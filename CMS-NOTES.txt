@@ -1,0 +1,317 @@
+================================================================================
+  MY CMS — نکات مهم و راهنمای تست
+  تاریخ: 1404/03/07  |  Laravel 11.54 / PHP 8.2 / MySQL 9.0
+================================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ بخش اول: نکات محیطی و نصب
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[1] PHP 8.2 vs 8.3
+  - چندین پکیج نسخه قدیمی‌تر نصب شد چون PHP 8.3 ندارید:
+    * spatie/laravel-permission     → v6.25.0   (نه v7)
+    * spatie/laravel-sluggable      → v3.8.1    (نه v4)
+    * intervention/image-laravel    → v1.5.9    (نه v4)
+    * pestphp/pest                  → v3.x      (نه v4)
+  - اگر در آینده PHP را به 8.3 ارتقا دادید، این پکیج‌ها را هم آپگرید کنید.
+
+[2] MySQL — مشکل رمز خالی
+  - MySQL 9.0 از mysql_native_password پشتیبانی نمی‌کند.
+  - PHP's mysqlnd رمز خالی را به عنوان «بدون رمز» تفسیر می‌کند.
+  - راه‌حل اعمال‌شده: رمز root به 'root' تغییر یافت.
+  - DB_PASSWORD=root در .env تنظیم شده.
+  - هرگز این رمز را در production استفاده نکنید.
+
+[3] دو نسخه MySQL روی سیستم
+  - MySQL 9.0.1 (نصب رسمی): /usr/local/mysql  ← در حال اجرا روی پورت 3306
+  - MySQL 9.3.0 (Homebrew):  /usr/local/Cellar/mysql/9.3.0  ← غیرفعال
+  - پروژه به نسخه رسمی 9.0.1 وصل است.
+  - بکاپ دیتادایرکتوری قدیمی: /usr/local/var/mysql_backup_8.3
+
+[4] تنظیمات موقت در .env
+  - CACHE_STORE=file     ← وقتی Redis راه‌اندازی شد به redis تغییر دهید
+  - QUEUE_CONNECTION=sync ← وقتی Redis راه‌اندازی شد به redis تغییر دهید
+  - SESSION_DRIVER=file  ← می‌توانید بگذارید یا به database تغییر دهید
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ بخش دوم: نکات مهم مدل‌ها
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[5] User Model
+  - getAvatarUrlAttribute: از سرویس ui-avatars.com استفاده می‌کند.
+    اگر اینترنت ندارید یا می‌خواهید offline کار کند، این را به یک
+    آواتار محلی (public/img/default-avatar.png) تغییر دهید.
+  - updateLastLogin(): timestamps=false می‌گذارد تا updated_at تغییر نکند.
+  - HasRoles از Spatie → نقش‌ها باید قبل از assignRole() در DB وجود داشته باشند.
+
+[6] Post Model
+  - doNotGenerateSlugsOnUpdate: اسلاگ بعد از اولین ذخیره تغییر نمی‌کند.
+    اگر می‌خواهید با تغییر title اسلاگ هم عوض شود، این خط را حذف کنید.
+  - Boot method: فقط هنگام creating (نه updating) published_at را set می‌کند.
+  - scopePublished: published_at <= now() را هم بررسی می‌کند،
+    یعنی پست‌هایی که published_at آینده دارند نمایش داده نمی‌شوند.
+
+[7] Category Model
+  - getFullPathAttribute: اگر parent در eager load نباشد، N+1 query ایجاد می‌کند.
+    هر جا full_path را نمایش می‌دهید، با->load('parent.parent.parent') load کنید.
+  - getAllChildrenIds: برای درخت‌های عمیق (بیش از 5 سطح) ممکن است کند باشد.
+    در آینده با یک CTE query جایگزین کنید.
+
+[8] Comment Model
+  - parent_id با cascadeOnDelete است: حذف کامنت والد، پاسخ‌ها را هم حذف می‌کند.
+    اگر می‌خواهید پاسخ‌ها بمانند، migration را به nullOnDelete تغییر دهید.
+
+[9] Setting Model
+  - Setting::get() و Setting::set() هیچ cache ندارند.
+    در production حتماً یک لایه cache اضافه کنید تا با هر درخواست
+    به دیتابیس وصل نشود.
+  - type های پشتیبانی‌شده: string, integer, float, boolean, json, array
+
+[10] SoftDeletes
+  - مدل‌های Post, Comment, Page, Category همه SoftDelete دارند.
+  - برای دیدن رکوردهای حذف‌شده: Model::withTrashed()->get()
+  - برای حذف کامل: $model->forceDelete()
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ بخش سوم: نکات Auth و Middleware
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[11] نقش subscriber در RegisterController
+  - $user->assignRole('subscriber') اجرا می‌شود.
+  - اگر نقش 'subscriber' در جدول roles وجود نداشته باشد، خطا می‌گیرید.
+  - قبل از تست ثبت‌نام حتماً Seeder را اجرا کنید (نگاه کنید به بخش تست).
+
+[12] redirect بر اساس نقش در Login
+  - admin         → /admin/dashboard  (این route هنوز وجود ندارد)
+  - editor/author → /admin/posts      (این route هنوز وجود ندارد)
+  - subscriber    → /                 (این route وجود دارد)
+  - تا وقتی admin panel را نساختید، login با نقش admin خطای 404 می‌دهد.
+    موقتاً در AuthenticatedSessionController می‌توانید به /dashboard تغییر دهید.
+
+[13] CheckPostOwnership Middleware
+  - Route باید پارامتر {post} داشته باشد وگرنه middleware عبور می‌دهد.
+  - با Route Model Binding (Post $post) و ID خام هر دو کار می‌کند.
+  - نقش‌های ممتاز: admin, super-admin, editor
+
+[14] Middleware Aliases (bootstrap/app.php)
+  - 'admin'       → AdminMiddleware
+  - 'permission'  → CheckPermissionMiddleware   (استفاده: permission:edit-posts)
+  - 'post.owner'  → CheckPostOwnership
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ بخش چهارم: نکات پکیج‌ها
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[15] Spatie Permission
+  - config/permission.php publish شده.
+  - cache driver برای permission را در config/permission.php بررسی کنید.
+    پیش‌فرض: cache driver اصلی (فعلاً file). در production Redis تنظیم کنید.
+  - بعد از تغییر نقش/permission کاربر: app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions()
+
+[16] Laravel Telescope
+  - فقط در محیط local فعال است (TelescopeServiceProvider را بررسی کنید).
+  - آدرس: http://localhost:8000/telescope
+  - اگر دیتابیس my_cms وصل است، جداول telescope باید وجود داشته باشند.
+  - در production: APP_ENV=production باشد تا Telescope غیرفعال شود.
+
+[17] Laravel Sanctum
+  - برای API authentication آماده است.
+  - migration create_personal_access_tokens_table اجرا شده.
+  - برای استفاده در API: HasApiTokens را به User model اضافه کنید.
+
+[18] Intervention Image
+  - config/image.php publish شده.
+  - driver پیش‌فرض: GD
+  - اگر GD روی سیستم نصب نیست: php -m | grep -i gd
+  - برای تغییر به Imagick: در config/image.php driver را عوض کنید.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ بخش پنجم: قدم‌های بعدی که هنوز انجام نشده
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[ ] RoleSeeder: ساخت نقش‌های admin, editor, author, subscriber, super-admin
+[ ] EloquentPostRepository و EloquentCategoryRepository (پیاده‌سازی interface ها)
+[ ] RepositoryServiceProvider: bind کردن interface به implementation
+[ ] Admin Panel routes و controllers
+[ ] API routes با Sanctum
+[ ] Form Requests برای validation
+[ ] تنظیم Redis وقتی آماده شد
+
+================================================================================
+ راهنمای تست مرحله‌به‌مرحله
+================================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ مرحله ۱ — اجرای Seeder نقش‌ها (مهم! قبل از هر چیز)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ابتدا این دستور را اجرا کنید تا نقش‌های لازم در DB ساخته شوند:
+
+  php artisan tinker
+
+  >>> \Spatie\Permission\Models\Role::create(['name' => 'super-admin', 'guard_name' => 'web']);
+  >>> \Spatie\Permission\Models\Role::create(['name' => 'admin', 'guard_name' => 'web']);
+  >>> \Spatie\Permission\Models\Role::create(['name' => 'editor', 'guard_name' => 'web']);
+  >>> \Spatie\Permission\Models\Role::create(['name' => 'author', 'guard_name' => 'web']);
+  >>> \Spatie\Permission\Models\Role::create(['name' => 'subscriber', 'guard_name' => 'web']);
+  >>> exit
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ مرحله ۲ — اجرای سرور
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  php artisan serve
+  → http://localhost:8000
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ مرحله ۳ — تست ثبت‌نام
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  1. برو به: http://localhost:8000/register
+  2. یک کاربر جدید بساز
+  3. بررسی کن با tinker که نقش subscriber گرفته:
+     php artisan tinker
+     >>> App\Models\User::first()->getRoleNames()
+     → باید ["subscriber"] برگرداند
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ مرحله ۴ — تست Login و redirect بر اساس نقش
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  1. با tinker یک admin بساز:
+     php artisan tinker
+     >>> $user = App\Models\User::factory()->create(['email' => 'admin@test.com', 'password' => bcrypt('password')]);
+     >>> $user->assignRole('admin');
+     >>> exit
+
+  2. برو به /login و با admin@test.com / password وارد شو
+  3. باید به /admin/dashboard redirect شود (فعلاً 404 است — طبیعی است)
+
+  4. با tinker یک author بساز و تست کن:
+     >>> $user = App\Models\User::factory()->create(['email' => 'author@test.com', 'password' => bcrypt('password')]);
+     >>> $user->assignRole('author');
+     → باید به /admin/posts redirect شود (فعلاً 404 است — طبیعی است)
+
+  5. یک subscriber عادی login کن → باید به / redirect شود ✓
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ مرحله ۵ — تست updateLastLogin
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  بعد از login کردن:
+  php artisan tinker
+  >>> App\Models\User::first()->last_login_at
+  → باید timestamp امروز باشد (نه null)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ مرحله ۶ — تست Middleware های Admin
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  یک route موقت در routes/web.php اضافه کنید:
+
+  Route::get('/test-admin', function() {
+      return 'شما ادمین هستید!';
+  })->middleware('admin');
+
+  - بدون login → باید به /login redirect شود ✓
+  - با login subscriber → باید به /login با error redirect شود ✓
+  - با login admin → باید "شما ادمین هستید!" نمایش دهد ✓
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ مرحله ۷ — تست Mدل‌ها با Tinker
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  php artisan tinker
+
+  // تست Category و slug خودکار
+  >>> $cat = App\Models\Category::create(['name' => 'تکنولوژی', 'is_active' => true]);
+  >>> $cat->slug   // باید 'tknvlvzhy' یا مشابه باشد
+
+  // تست Setting
+  >>> App\Models\Setting::set('site_name', 'My CMS');
+  >>> App\Models\Setting::get('site_name');  // باید 'My CMS' برگرداند
+  >>> App\Models\Setting::get('not_exist', 'default');  // باید 'default' برگرداند
+
+  // تست Post با auto publish_at
+  >>> $post = App\Models\Post::create([
+      'user_id' => 1, 'title' => 'پست تست', 'content' => 'محتوا',
+      'status' => 'published'
+  ]);
+  >>> $post->published_at  // باید now() باشد نه null ✓
+  >>> $post->slug          // باید 'pst-tst' یا مشابه باشد ✓
+
+  // تست reading_time
+  >>> $post->reading_time  // باید 'کمتر از یک دقیقه' باشد
+
+  // تست avatar پیش‌فرض
+  >>> App\Models\User::first()->avatar_url  // باید url به ui-avatars.com باشد
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ مرحله ۸ — اجرای Test Suite (Pest)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ./vendor/bin/pest
+
+  باید ببینید:
+  ✓ that true is true
+  ✓ it returns a successful response
+  Tests: 2 passed
+
+  NOTE: Breeze تست‌های Feature اضافه کرده (tests/Feature/Auth/).
+  این تست‌ها از RefreshDatabase استفاده می‌کنند.
+  مطمئن شوید در phpunit.xml دیتابیس sqlite in-memory تنظیم است:
+  <env name="DB_CONNECTION" value="sqlite"/>
+  <env name="DB_DATABASE" value=":memory:"/>
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ مرحله ۹ — تست Telescope
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  1. php artisan serve
+  2. برو به: http://localhost:8000/telescope
+  3. باید dashboard Telescope باز شود
+  4. چند درخواست HTTP بزن و در Requests tab ببین
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ مرحله ۱۰ — تست کامل با دستور خودکار
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  این دستور همه چیز را یکجا چک می‌کند:
+
+  php artisan about
+  php artisan migrate:status
+  php artisan route:list | grep -c GET
+  ./vendor/bin/pest --coverage
+
+================================================================================
+ خلاصه فایل‌های ایجادشده تا اینجا
+================================================================================
+
+  app/Models/
+    User.php, Post.php, Category.php, Tag.php,
+    Comment.php, Page.php, Setting.php, Menu.php
+
+  app/Http/Middleware/
+    AdminMiddleware.php
+    CheckPermissionMiddleware.php
+    CheckPostOwnership.php
+
+  app/Http/Controllers/Auth/
+    AuthenticatedSessionController.php  (سفارشی‌شده)
+    RegisteredUserController.php        (سفارشی‌شده)
+
+  app/Repositories/Contracts/
+    PostRepositoryInterface.php
+    CategoryRepositoryInterface.php
+
+  database/migrations/
+    14 migration (همه اجرا شده)
+
+  bootstrap/app.php
+    middleware aliases: admin, permission, post.owner
+
+  .env / .env.example
+    APP_NAME=MyCMS, APP_TIMEZONE=Asia/Tehran,
+    APP_LOCALE=fa, DB_CONNECTION=mysql, DB_PASSWORD=root
+
+================================================================================

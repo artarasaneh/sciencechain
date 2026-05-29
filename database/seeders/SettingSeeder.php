@@ -1,0 +1,42 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Setting;
+use Illuminate\Database\Seeder;
+
+class SettingSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $settings = [
+            // عمومی
+            ['key' => 'site_name',        'value' => 'تک‌بلاگ',                             'type' => 'string',  'group' => 'general', 'description' => 'نام سایت'],
+            ['key' => 'site_title',       'value' => 'تک‌بلاگ — مرجع آموزش برنامه‌نویسی',  'type' => 'string',  'group' => 'general', 'description' => 'عنوان سایت'],
+            ['key' => 'site_description', 'value' => 'آموزش برنامه‌نویسی، طراحی وب، هوش مصنوعی و آخرین اخبار دنیای فناوری به زبان فارسی', 'type' => 'string', 'group' => 'general', 'description' => 'توضیحات سایت'],
+            ['key' => 'admin_email',      'value' => 'admin@techblog.ir',                    'type' => 'string',  'group' => 'general', 'description' => 'ایمیل مدیر'],
+            ['key' => 'posts_per_page',   'value' => '12',                                   'type' => 'integer', 'group' => 'general', 'description' => 'تعداد پست در هر صفحه'],
+            ['key' => 'allow_comments',   'value' => '1',                                    'type' => 'boolean', 'group' => 'general', 'description' => 'اجازه ارسال دیدگاه'],
+            ['key' => 'comment_moderation', 'value' => '1',                                  'type' => 'boolean', 'group' => 'general', 'description' => 'تأیید دیدگاه قبل از نمایش'],
+
+            // SEO
+            ['key' => 'meta_title',       'value' => 'تک‌بلاگ — آموزش برنامه‌نویسی و فناوری', 'type' => 'string', 'group' => 'seo', 'description' => 'عنوان متا پیش‌فرض'],
+            ['key' => 'meta_description', 'value' => 'تک‌بلاگ یک مرجع فارسی برای آموزش برنامه‌نویسی، طراحی وب و هوش مصنوعی است.', 'type' => 'string', 'group' => 'seo', 'description' => 'توضیحات متا پیش‌فرض'],
+            ['key' => 'google_analytics', 'value' => '',                                     'type' => 'string',  'group' => 'seo', 'description' => 'کد Google Analytics'],
+
+            // شبکه‌های اجتماعی
+            ['key' => 'social_twitter',   'value' => 'https://twitter.com/techblog_ir',      'type' => 'string',  'group' => 'social', 'description' => 'آدرس توییتر'],
+            ['key' => 'social_telegram',  'value' => 'https://t.me/techblog_ir',             'type' => 'string',  'group' => 'social', 'description' => 'آدرس تلگرام'],
+            ['key' => 'social_instagram', 'value' => 'https://instagram.com/techblog.ir',    'type' => 'string',  'group' => 'social', 'description' => 'آدرس اینستاگرام'],
+            ['key' => 'social_github',    'value' => 'https://github.com/techblog-ir',       'type' => 'string',  'group' => 'social', 'description' => 'آدرس گیت‌هاب'],
+
+            // ایمیل
+            ['key' => 'mail_from_name',   'value' => 'تک‌بلاگ',                             'type' => 'string',  'group' => 'mail', 'description' => 'نام فرستنده ایمیل'],
+            ['key' => 'mail_from_address', 'value' => 'noreply@techblog.ir',                 'type' => 'string',  'group' => 'mail', 'description' => 'آدرس فرستنده ایمیل'],
+        ];
+
+        foreach ($settings as $setting) {
+            Setting::updateOrCreate(['key' => $setting['key']], $setting);
+        }
+    }
+}

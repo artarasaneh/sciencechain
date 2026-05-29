@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Page;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class PageController extends Controller
+{
+    /** قالب‌های مجاز برای صفحات */
+    private const TEMPLATES = ['default', 'full-width', 'sidebar', 'landing'];
+
+    /**
+     * لیست صفحات با امکان مرتب‌سازی
+     */
+    public function index(Request $request): View
+    {
+        $allowedSorts = ['title', 'status', 'order_column', 'created_at'];
+        $sortBy  = in_array($request->get('sort_by'), $allowedSorts, true)
+            ? $request->get('sort_by')
+            : 'order_column';
+        $sortDir = $request->get('sort_dir') === 'desc' ? 'desc' : 'asc';
+
+        $pages = Page::orderBy($sortBy, $sortDir)
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.pages.index', compact('pages'));
+    }
+
+    /**
+     * فرم ایجاد صفحه جدید
+     */
+    public function create(): View
+    {
+        $templates = self::TEMPLATES;
+
+        return view('admin.pages.create', compact('templates'));
+    }
+
+    /**
+     * ذخیره صفحه جدید
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate($this->rules(), $this->messages());
+
+        $page = Page::create($data);
+
+        return redirect()
+            ->route('admin.pages.edit', $page)
+            ->with('success', 'صفحه با موفقیت ایجاد شد.');
+    }
+
+    /**
+     * نمایش جزئیات صفحه — redirect به ویرایش
+     */
+    public function show(Page $page): RedirectResponse
+    {
+        return redirect()->route('admin.pages.edit', $page);
+    }
+
+    /**
+     * فرم ویرایش صفحه
+     */
+    public function edit(Page $page): View
+    {
+        $templates = self::TEMPLATES;
+
+        return view('admin.pages.edit', compact('page', 'templates'));
+    }
+
+    /**
+     * به‌روزرسانی صفحه
+     */
+    public function update(Request $request, Page $page): RedirectResponse
+    {
+        $data = $request->validate($this->rules($page->id), $this->messages());
+
+        $page->update($data);
+
+        return redirect()
+            ->route('admin.pages.edit', $page)
+            ->with('success', 'صفحه با موفقیت به‌روزرسانی شد.');
+    }
+
+    /**
+     * حذف (soft delete) صفحه
+     */
+    public function destroy(Page $page): RedirectResponse
+    {
+        $page->delete();
+
+        return redirect()
+            ->route('admin.pages.index')
+            ->with('success', 'صفحه با موفقیت حذف شد.');
+    }
+
+    /**
+     * قوانین اعتبارسنجی مشترک
+     *
+     * @return array<string, mixed>
+     */
+    private function rules(?int $ignoreId = null): array
+    {
+        return [
+            'title'            => ['required', 'string', 'max:255'],
+            'slug'             => ['nullable', 'string', 'max:255',
+                Rule::unique('pages', 'slug')->ignore($ignoreId)->whereNull('deleted_at'),
+            ],
+            'content'          => ['required', 'string'],
+            'template'         => ['nullable', 'string', 'in:' . implode(',', self::TEMPLATES)],
+            'status'           => ['required', 'in:draft,published'],
+            'meta_title'       => ['nullable', 'string', 'max:60'],
+            'meta_description' => ['nullable', 'string', 'max:160'],
+            'order_column'     => ['nullable', 'integer', 'min:0'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function messages(): array
+    {
+        return [
+            'title.required'       => 'عنوان صفحه الزامی است.',
+            'title.max'            => 'عنوان نباید بیشتر از ۲۵۵ کاراکتر باشد.',
+            'content.required'     => 'محتوای صفحه الزامی است.',
+            'status.required'      => 'وضعیت صفحه الزامی است.',
+            'status.in'            => 'وضعیت انتخاب‌شده معتبر نیست.',
+            'slug.unique'          => 'این slug قبلاً استفاده شده است.',
+            'template.in'          => 'قالب انتخاب‌شده معتبر نیست.',
+            'meta_title.max'       => 'عنوان SEO نباید بیشتر از ۶۰ کاراکتر باشد.',
+            'meta_description.max' => 'توضیحات SEO نباید بیشتر از ۱۶۰ کاراکتر باشد.',
+        ];
+    }
+}
