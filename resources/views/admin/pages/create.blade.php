@@ -4,7 +4,8 @@
 @section('page-title', 'صفحه جدید')
 
 @push('styles')
-<script src="https://cdn.tiny.cloud/1/{{ config('services.tinymce.key') }}/tinymce/7/tinymce.min.js" referrerpolicy="origin"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jodit@3.24.6/build/jodit.min.css">
+<script src="https://cdn.jsdelivr.net/npm/jodit@3.24.6/build/jodit.min.js"></script>
 @endpush
 
 @section('content')
@@ -162,15 +163,23 @@
 
 @push('scripts')
 <script>
-tinymce.init({
-    selector: '#content',
+Jodit.make('#content', {
     language: 'fa',
-    directionality: 'rtl',
+    direction: 'rtl',
     height: 500,
-    menubar: false,
-    plugins: ['lists', 'link', 'image', 'code', 'table', 'media', 'fullscreen'],
-    toolbar: 'undo redo | formatselect | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image media | code fullscreen',
-    content_style: "body { font-family: Vazirmatn, sans-serif; font-size: 14px; direction: rtl; }",
+    toolbarButtonSize: 'small',
+    buttons: [
+        'bold','italic','underline','strikethrough','|',
+        'ul','ol','|',
+        'paragraph','fontsize','|',
+        'image','link','table','|',
+        'align','|',
+        'undo','redo','|',
+        'hr','eraser','|',
+        'fullsize','source'
+    ],
+    uploader: { insertImageAsBase64URI: true },
+    style: { font: 'Vazirmatn, sans-serif', fontSize: '14px' },
 });
 
 const metaTitle = document.getElementById('metaTitle');
