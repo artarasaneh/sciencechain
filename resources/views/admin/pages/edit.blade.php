@@ -4,7 +4,7 @@
 @section('page-title', 'ویرایش صفحه')
 
 @push('styles')
-<script src="https://cdn.tiny.cloud/1/no-api-key/tinymce/7/tinymce.min.js" referrerpolicy="origin"></script>
+<script src="https://cdn.tiny.cloud/1/{{ config('services.tinymce.key') }}/tinymce/7/tinymce.min.js" referrerpolicy="origin"></script>
 @endpush
 
 @section('content')
