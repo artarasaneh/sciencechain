@@ -1,0 +1,199 @@
+@extends('admin.layouts.app')
+
+@section('title', 'ویرایش: ' . $page->title)
+@section('page-title', 'ویرایش صفحه')
+
+@push('styles')
+<script src="https://cdn.tiny.cloud/1/no-api-key/tinymce/7/tinymce.min.js" referrerpolicy="origin"></script>
+@endpush
+
+@section('content')
+
+<div class="flex items-center justify-between mb-5">
+    <div class="flex items-center gap-2 text-sm text-gray-500">
+        <a href="{{ route('admin.pages.index') }}" class="hover:text-blue-600">صفحات</a>
+        <span>/</span>
+        <span class="text-gray-700 truncate max-w-xs">{{ $page->title }}</span>
+        <span>/</span>
+        <span class="text-gray-500">ویرایش</span>
+    </div>
+    @if($page->status === 'published')
+        <a href="{{ route('page.show', $page->slug) }}" target="_blank"
+           class="text-sm text-gray-500 hover:text-blue-600 flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+            </svg>
+            مشاهده صفحه
+        </a>
+    @endif
+</div>
+
+<form method="POST" action="{{ route('admin.pages.update', $page) }}" id="pageForm">
+    @csrf @method('PUT')
+
+    <div class="flex gap-5 items-start">
+
+        {{-- ستون اصلی --}}
+        <div class="flex-1 space-y-4">
+
+            {{-- عنوان --}}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                <input type="text" name="title" value="{{ old('title', $page->title) }}"
+                       placeholder="عنوان صفحه را بنویسید..."
+                       class="w-full text-xl font-semibold border-0 outline-none placeholder-gray-300 text-gray-800 bg-transparent"
+                       required autofocus>
+                @error('title')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
+                <p class="text-xs text-gray-400 mt-2">slug: <span class="font-mono">{{ $page->slug }}</span></p>
+            </div>
+
+            {{-- slug --}}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Slug</label>
+                <input type="text" name="slug" value="{{ old('slug', $page->slug) }}"
+                       placeholder="اگر خالی بماند، slug تغییر نمی‌کند"
+                       class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 ltr">
+                @error('slug')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            {{-- محتوا --}}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                <label class="block text-sm font-medium text-gray-700 mb-2">محتوا</label>
+                <textarea name="content" id="content" class="w-full">{{ old('content', $page->content) }}</textarea>
+                @error('content')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            {{-- SEO --}}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                <h3 class="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    تنظیمات SEO
+                </h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">
+                            عنوان SEO
+                            <span id="metaTitleCount" class="text-gray-400 mr-1">{{ strlen(old('meta_title', $page->meta_title ?? '')) }}/60</span>
+                        </label>
+                        <input type="text" name="meta_title"
+                               value="{{ old('meta_title', $page->meta_title) }}"
+                               maxlength="60" id="metaTitle"
+                               class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">
+                            توضیحات SEO
+                            <span id="metaDescCount" class="text-gray-400 mr-1">{{ strlen(old('meta_description', $page->meta_description ?? '')) }}/160</span>
+                        </label>
+                        <textarea name="meta_description" rows="2" maxlength="160" id="metaDesc"
+                                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none">{{ old('meta_description', $page->meta_description) }}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            {{-- اطلاعات صفحه --}}
+            <div class="bg-gray-50 rounded-xl border border-gray-100 p-4 text-xs text-gray-500 flex flex-wrap gap-4">
+                <span>ایجاد: {{ $page->created_at->format('Y/m/d H:i') }}</span>
+                <span>آخرین ویرایش: {{ $page->updated_at->format('Y/m/d H:i') }}</span>
+            </div>
+
+        </div>
+
+        {{-- سایدبار --}}
+        <div class="w-72 flex-shrink-0 space-y-4">
+
+            {{-- دکمه‌های ذخیره --}}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-2">
+                <button type="submit"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2.5 rounded-lg transition">
+                    ذخیره تغییرات
+                </button>
+                <a href="{{ route('admin.pages.index') }}"
+                   class="block w-full text-center border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium py-2 rounded-lg transition">
+                    انصراف
+                </a>
+                <form method="POST" action="{{ route('admin.pages.destroy', $page) }}"
+                      onsubmit="return confirm('صفحه «{{ $page->title }}» حذف شود؟')">
+                    @csrf @method('DELETE')
+                    <button type="submit"
+                            class="w-full text-red-500 hover:bg-red-50 text-sm py-2 rounded-lg transition">
+                        حذف صفحه
+                    </button>
+                </form>
+            </div>
+
+            {{-- وضعیت و تنظیمات --}}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-3">
+                <h3 class="text-sm font-semibold text-gray-700">تنظیمات</h3>
+
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">وضعیت</label>
+                    <select name="status"
+                            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="draft"     {{ old('status', $page->status) === 'draft'     ? 'selected' : '' }}>پیش‌نویس</option>
+                        <option value="published" {{ old('status', $page->status) === 'published' ? 'selected' : '' }}>منتشرشده</option>
+                    </select>
+                    @error('status')
+                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">قالب</label>
+                    <select name="template"
+                            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        @foreach($templates as $tpl)
+                            <option value="{{ $tpl }}" {{ old('template', $page->template ?? 'default') === $tpl ? 'selected' : '' }}>
+                                {{ match($tpl) {
+                                    'default'    => 'پیش‌فرض',
+                                    'full-width' => 'تمام عرض',
+                                    'sidebar'    => 'با سایدبار',
+                                    'landing'    => 'لندینگ',
+                                    default      => $tpl,
+                                } }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">ترتیب نمایش</label>
+                    <input type="number" name="order_column" value="{{ old('order_column', $page->order_column ?? 0) }}"
+                           min="0"
+                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+
+        </div>
+    </div>
+</form>
+
+@endsection
+
+@push('scripts')
+<script>
+tinymce.init({
+    selector: '#content',
+    language: 'fa',
+    directionality: 'rtl',
+    height: 500,
+    menubar: false,
+    plugins: ['lists', 'link', 'image', 'code', 'table', 'media', 'fullscreen'],
+    toolbar: 'undo redo | formatselect | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image media | code fullscreen',
+    content_style: "body { font-family: Vazirmatn, sans-serif; font-size: 14px; direction: rtl; }",
+});
+
+const metaTitle = document.getElementById('metaTitle');
+const metaDesc  = document.getElementById('metaDesc');
+metaTitle.addEventListener('input', () => document.getElementById('metaTitleCount').textContent = metaTitle.value.length + '/60');
+metaDesc.addEventListener('input',  () => document.getElementById('metaDescCount').textContent  = metaDesc.value.length  + '/160');
+</script>
+@endpush
