@@ -1,0 +1,232 @@
+<?php
+
+namespace Modules\Shop\Services;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Modules\Shop\Events\OrderPlaced;
+use Modules\Shop\Events\OrderShipped;
+use Modules\Shop\Events\OrderStatusChanged;
+use Modules\Shop\Models\Address;
+use Modules\Shop\Models\Cart;
+use Modules\Shop\Models\Order;
+use Modules\Shop\Models\OrderItem;
+use Modules\Shop\Models\OrderStatusHistory;
+use Modules\Shop\Models\Payment;
+use RuntimeException;
+
+class OrderService
+{
+    public function __construct(
+        private readonly OrderStateMachine $stateMachine,
+    ) {}
+
+    /**
+     * ساخت سفارش از Payment تکمیل‌شده
+     * فراخوانی از UpdateOrderStatus Listener
+     *
+     * @throws \Throwable
+     */
+    public function createFromPayment(Payment $payment): Order
+    {
+        if ($payment->order_id) {
+            return Order::findOrFail($payment->order_id);
+        }
+
+        $gd = $payment->gateway_data ?? [];
+
+        $cartId    = $gd['cart_id']        ?? null;
+        $addressId = $gd['address_id']     ?? null;
+        $shipping  = $gd['shipping_method']?? null;
+        $shipCost  = (int) ($gd['shipping_cost'] ?? 0);
+
+        $cart = $cartId ? Cart::with(['items.product.mainImage', 'items.variation', 'coupon'])->find($cartId) : null;
+
+        if (! $cart || $cart->isEmpty()) {
+            throw new RuntimeException('سبد خرید برای ساخت سفارش یافت نشد.');
+        }
+
+        $address = $addressId ? Address::find($addressId) : null;
+
+        return DB::transaction(function () use ($payment, $cart, $address, $shipping, $shipCost) {
+            $subtotal       = $cart->subtotal();
+            $couponDiscount = $cart->couponDiscount();
+            $total          = $payment->amount;
+
+            $order = Order::create([
+                'order_number'   => $this->generateOrderNumber(),
+                'user_id'        => $payment->user_id,
+                'status'         => Order::STATUS_PROCESSING,
+                'payment_status' => Order::PAYMENT_PAID,
+                'subtotal'       => $subtotal,
+                'discount_amount'=> $couponDiscount,
+                'coupon_code'    => $cart->coupon?->code,
+                'coupon_discount'=> $couponDiscount,
+                'shipping_cost'  => $shipCost,
+                'tax_amount'     => 0,
+                'total'          => $total,
+                'shipping_address' => $address ? $this->addressSnapshot($address) : null,
+                'shipping_method'  => $shipping,
+            ]);
+
+            // ثبت آیتم‌ها با snapshot محصول
+            foreach ($cart->items as $item) {
+                $product = $item->product;
+                OrderItem::create([
+                    'order_id'         => $order->id,
+                    'product_id'       => $item->product_id,
+                    'variation_id'     => $item->variation_id,
+                    'product_snapshot' => $this->productSnapshot($item),
+                    'quantity'         => $item->quantity,
+                    'unit_price'       => $item->price,
+                    'subtotal'         => $item->price * $item->quantity,
+                    'discount'         => 0,
+                    'total'            => $item->price * $item->quantity,
+                ]);
+            }
+
+            // تاریخچه وضعیت
+            OrderStatusHistory::create([
+                'order_id'             => $order->id,
+                'from_status'          => null,
+                'to_status'            => Order::STATUS_PROCESSING,
+                'comment'              => 'سفارش پس از پرداخت موفق ثبت شد.',
+                'is_customer_notified' => true,
+                'created_at'           => now(),
+            ]);
+
+            // اتصال payment به order
+            $payment->update(['order_id' => $order->id]);
+
+            event(new OrderPlaced($order));
+
+            return $order;
+        });
+    }
+
+    /**
+     * تغییر وضعیت سفارش با اعتبارسنجی state machine
+     *
+     * @throws RuntimeException
+     */
+    public function changeStatus(
+        Order  $order,
+        string $newStatus,
+        string $comment          = '',
+        bool   $notifyCustomer   = true,
+        ?int   $changedBy        = null,
+    ): void {
+        $this->stateMachine->transition($order, $newStatus);
+
+        $fromStatus = $order->status;
+
+        $timestamps = match ($newStatus) {
+            Order::STATUS_SHIPPED   => ['shipped_at'   => now()],
+            Order::STATUS_DELIVERED => ['delivered_at' => now()],
+            Order::STATUS_COMPLETED => ['completed_at' => now()],
+            default                 => [],
+        };
+
+        $order->update(array_merge(['status' => $newStatus], $timestamps));
+
+        OrderStatusHistory::create([
+            'order_id'             => $order->id,
+            'from_status'          => $fromStatus,
+            'to_status'            => $newStatus,
+            'comment'              => $comment,
+            'is_customer_notified' => $notifyCustomer,
+            'changed_by'           => $changedBy ?? auth()->id(),
+            'created_at'           => now(),
+        ]);
+
+        event(new OrderStatusChanged($order, $fromStatus, $newStatus, $comment));
+
+        if ($newStatus === Order::STATUS_SHIPPED) {
+            event(new OrderShipped($order));
+        }
+    }
+
+    /**
+     * لغو سفارش
+     *
+     * @throws RuntimeException
+     */
+    public function cancel(Order $order, string $reason = '', ?int $changedBy = null): void
+    {
+        $this->changeStatus($order, Order::STATUS_CANCELLED, $reason, true, $changedBy);
+        $order->update(['cancelled_reason' => $reason]);
+
+        // بازگشت موجودی
+        foreach ($order->items as $item) {
+            if ($item->variation) {
+                $item->variation->increment('stock', $item->quantity);
+            } elseif ($item->product?->manage_stock) {
+                $item->product->increment('stock', $item->quantity);
+            }
+        }
+    }
+
+    /**
+     * ثبت کد رهگیری ارسال
+     */
+    public function addTracking(Order $order, string $trackingCode, string $carrier = ''): void
+    {
+        $order->update([
+            'tracking_code' => $trackingCode,
+            'carrier'       => $carrier,
+        ]);
+
+        if ($order->status === Order::STATUS_PROCESSING) {
+            $this->changeStatus($order, Order::STATUS_SHIPPED, "کد رهگیری: {$trackingCode}");
+        }
+    }
+
+    /**
+     * تولید شماره سفارش یکتا: ORD-YYYY-XXXXX
+     */
+    private function generateOrderNumber(): string
+    {
+        $year = now()->format('Y');
+
+        do {
+            $number = 'ORD-' . $year . '-' . strtoupper(Str::random(5));
+        } while (Order::where('order_number', $number)->exists());
+
+        return $number;
+    }
+
+    /**
+     * snapshot آدرس
+     * @return array<string, mixed>
+     */
+    private function addressSnapshot(Address $address): array
+    {
+        return [
+            'title'         => $address->title,
+            'receiver_name' => $address->receiver_name,
+            'phone'         => $address->phone,
+            'province'      => $address->province,
+            'city'          => $address->city,
+            'district'      => $address->district,
+            'address'       => $address->address,
+            'postal_code'   => $address->postal_code,
+        ];
+    }
+
+    /**
+     * snapshot محصول در لحظه خرید
+     * @return array<string, mixed>
+     */
+    private function productSnapshot(\Modules\Shop\Models\CartItem $item): array
+    {
+        $product = $item->product;
+        return [
+            'title'        => $product?->title,
+            'slug'         => $product?->slug,
+            'sku'          => $item->variation?->sku ?? $product?->sku,
+            'price'        => $item->price,
+            'image'        => $product?->mainImage?->image_path,
+            'variation'    => $item->variation?->attributes,
+        ];
+    }
+}

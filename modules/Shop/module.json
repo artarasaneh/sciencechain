@@ -1,0 +1,11 @@
+{
+    "name": "فروشگاه‌ساز",
+    "slug": "shop",
+    "version": "1.0.0",
+    "description": "ماژول کامل فروشگاه آنلاین با پشتیبانی از چند فروشنده، سبد خرید، درگاه پرداخت و مدیریت سفارشات",
+    "author": "MyCMS Team",
+    "icon": "shopping-bag",
+    "requires_laravel": "^11.0",
+    "requires_php": "^8.2",
+    "dependencies": []
+}

@@ -116,6 +116,20 @@
             </a>
             @endhasanyrole
 
+            {{-- محصولات — لینک به ادمین Shop Module که منبع واقعی تصویر است --}}
+            @hasanyrole(['admin', 'super-admin'])
+            @if(Route::has('admin.shop.products.index'))
+            <a href="{{ route('admin.shop.products.index') }}"
+               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.shop.products.*') ? 'active' : 'text-blue-100' }}">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                </svg>
+                محصولات
+            </a>
+            @endif
+            @endhasanyrole
+
             {{-- رسانه‌ها --}}
             @hasanyrole(['admin', 'super-admin', 'editor', 'author'])
             <a href="{{ route('admin.media.index') }}"
@@ -137,6 +151,180 @@
                           d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
                 </svg>
                 کاربران
+            </a>
+            @endhasanyrole
+
+            {{-- فروشگاه (فقط وقتی ماژول Shop فعال است) --}}
+            @if(Route::has('admin.shop.products.index'))
+            @hasanyrole(['admin', 'super-admin'])
+            <div x-data="{ open: {{ request()->routeIs('admin.shop.*') ? 'true' : 'false' }} }">
+                <button @click="open = !open"
+                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.shop.*') ? 'active' : 'text-blue-100' }}">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                        </svg>
+                        فروشگاه
+                    </span>
+                    <svg class="w-4 h-4 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+                <div x-show="open" class="mr-8 mt-1 space-y-0.5">
+                    <a href="{{ route('admin.shop.products.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.products.*') ? 'active' : 'text-blue-200' }}">
+                        محصولات
+                    </a>
+                    <a href="{{ route('admin.shop.categories.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.categories.*') ? 'active' : 'text-blue-200' }}">
+                        دسته‌بندی‌ها
+                    </a>
+                    <a href="{{ route('admin.shop.coupons.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.coupons.*') ? 'active' : 'text-blue-200' }}">
+                        کدهای تخفیف
+                    </a>
+                    <a href="{{ route('admin.shop.orders.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.orders.*') ? 'active' : 'text-blue-200' }}">
+                        سفارشات
+                    </a>
+                    {{-- فاز ۶ --}}
+                    <a href="{{ route('admin.shop.warehouses.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.warehouses.*') ? 'active' : 'text-blue-200' }}">
+                        انبارها
+                    </a>
+                    <a href="{{ route('admin.shop.stock.movements') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.stock.*') ? 'active' : 'text-blue-200' }}">
+                        موجودی
+                    </a>
+                    <a href="{{ route('admin.shop.shipping.zones.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.shipping.*') ? 'active' : 'text-blue-200' }}">
+                        ارسال
+                    </a>
+                    <a href="{{ route('admin.shop.tax.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.tax.*') ? 'active' : 'text-blue-200' }}">
+                        مالیات
+                    </a>
+                    <a href="{{ route('admin.shop.reviews.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.reviews.*') ? 'active' : 'text-blue-200' }}">
+                        نظرات
+                    </a>
+                    <a href="{{ route('admin.shop.returns.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.returns.*') ? 'active' : 'text-blue-200' }}">
+                        مرجوعی‌ها
+                    </a>
+                </div>
+            </div>
+            @endhasanyrole
+            @endif
+
+            {{-- چند فروشندگی (فقط وقتی ماژول MultiVendor فعال است) --}}
+            @if(Route::has('admin.vendors.index'))
+            @hasanyrole(['admin', 'super-admin'])
+            <div x-data="{ open: {{ request()->routeIs('admin.vendors.*') || request()->routeIs('admin.commissions.*') || request()->routeIs('admin.payouts.*') ? 'true' : 'false' }} }">
+                <button @click="open = !open"
+                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.vendors.*') || request()->routeIs('admin.commissions.*') || request()->routeIs('admin.payouts.*') ? 'active' : 'text-blue-100' }}">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                        </svg>
+                        فروشندگان
+                    </span>
+                    <svg class="w-4 h-4 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+                <div x-show="open" class="mr-8 mt-1 space-y-0.5">
+                    <a href="{{ route('admin.vendors.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.vendors.*') ? 'active' : 'text-blue-200' }}">
+                        فروشندگان
+                    </a>
+                    <a href="{{ route('admin.commissions.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.commissions.*') ? 'active' : 'text-blue-200' }}">
+                        کمیسیون‌ها
+                    </a>
+                    <a href="{{ route('admin.payouts.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.payouts.*') ? 'active' : 'text-blue-200' }}">
+                        تسویه‌ها
+                    </a>
+                </div>
+            </div>
+            @endhasanyrole
+            @endif
+
+            {{-- آنالیتیک فروشگاه (فقط وقتی ماژول ShopAnalytics فعال است) --}}
+            @if(Route::has('admin.analytics.dashboard'))
+            @hasanyrole(['admin', 'super-admin'])
+            <div x-data="{ open: {{ request()->routeIs('admin.analytics.*') ? 'true' : 'false' }} }">
+                <button @click="open = !open"
+                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.analytics.*') ? 'active' : 'text-blue-100' }}">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                        آنالیتیک
+                    </span>
+                    <svg class="w-4 h-4 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+                <div x-show="open" class="mr-8 mt-1 space-y-0.5">
+                    <a href="{{ route('admin.analytics.dashboard') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.analytics.dashboard') ? 'active' : 'text-blue-200' }}">
+                        داشبورد
+                    </a>
+                    <a href="{{ route('admin.analytics.sales') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.analytics.sales') ? 'active' : 'text-blue-200' }}">
+                        گزارش فروش
+                    </a>
+                    <a href="{{ route('admin.analytics.products') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.analytics.products') ? 'active' : 'text-blue-200' }}">
+                        محصولات
+                    </a>
+                    <a href="{{ route('admin.analytics.inventory') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.analytics.inventory') ? 'active' : 'text-blue-200' }}">
+                        موجودی
+                    </a>
+                    <a href="{{ route('admin.analytics.customers') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.analytics.customers') ? 'active' : 'text-blue-200' }}">
+                        مشتریان
+                    </a>
+                    <a href="{{ route('admin.analytics.abandoned-carts') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.analytics.abandoned-carts') ? 'active' : 'text-blue-200' }}">
+                        سبدهای رها شده
+                    </a>
+                    <a href="{{ route('admin.analytics.roi') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.analytics.roi') ? 'active' : 'text-blue-200' }}">
+                        ROI و کوپن
+                    </a>
+                </div>
+            </div>
+            @endhasanyrole
+            @endif
+
+            {{-- ماژول‌ها --}}
+            @hasanyrole(['admin', 'super-admin'])
+            <a href="{{ route('admin.modules.index') }}"
+               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.modules.*') ? 'active' : 'text-blue-100' }}">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                </svg>
+                ماژول‌ها
+            </a>
+            @endhasanyrole
+
+            {{-- قالب‌ها --}}
+            @hasanyrole(['admin', 'super-admin'])
+            <a href="{{ route('admin.themes.index') }}"
+               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.themes.*') ? 'active' : 'text-blue-100' }}">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                </svg>
+                قالب‌ها
             </a>
             @endhasanyrole
 

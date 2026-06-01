@@ -146,7 +146,7 @@ class PostService
             'is_featured'      => 'nullable|boolean',
             'is_commentable'   => 'nullable|boolean',
             'scheduled_at'     => 'nullable|date|after:now',
-            'tags'             => 'nullable|array',
+            'tags'             => 'sometimes|nullable|array',
             'tags.*'           => 'integer|exists:tags,id',
         ];
 

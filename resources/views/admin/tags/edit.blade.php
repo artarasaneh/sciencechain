@@ -11,7 +11,7 @@
     <span class="text-gray-700">{{ $tag->name }}</span>
 </div>
 
-<form method="POST" action="{{ route('admin.tags.update', $tag) }}">
+<form method="POST" action="{{ route('admin.tags.update', $tag) }}" id="edit-tag-form">
     @csrf @method('PUT')
 
     <div class="flex gap-5 items-start">
@@ -63,7 +63,7 @@
 
             {{-- ذخیره --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-2">
-                <button type="submit"
+                <button type="submit" form="edit-tag-form"
                         class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2.5 rounded-lg transition">
                     ذخیره تغییرات
                 </button>
@@ -71,14 +71,10 @@
                    class="block w-full text-center border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium py-2 rounded-lg transition">
                     انصراف
                 </a>
-                <form method="POST" action="{{ route('admin.tags.destroy', $tag) }}"
-                      onsubmit="return confirm('برچسب «{{ $tag->name }}» حذف شود؟')">
-                    @csrf @method('DELETE')
-                    <button type="submit"
-                            class="w-full text-red-500 hover:bg-red-50 text-sm py-2 rounded-lg transition">
-                        حذف برچسب
-                    </button>
-                </form>
+                <button type="submit" form="delete-tag-form"
+                        class="w-full text-red-500 hover:bg-red-50 text-sm py-2 rounded-lg transition">
+                    حذف برچسب
+                </button>
             </div>
 
             {{-- رنگ --}}
@@ -110,6 +106,12 @@
 
         </div>
     </div>
+</form>
+
+{{-- فرم حذف — خارج از فرم ویرایش تا nested form نشود --}}
+<form id="delete-tag-form" method="POST" action="{{ route('admin.tags.destroy', $tag) }}"
+      onsubmit="return confirm('برچسب «{{ $tag->name }}» حذف شود؟')">
+    @csrf @method('DELETE')
 </form>
 
 @endsection

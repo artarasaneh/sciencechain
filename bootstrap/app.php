@@ -19,6 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission'  => CheckPermissionMiddleware::class,
             'post.owner'  => CheckPostOwnership::class,
         ]);
+
+        // وبهوک‌های درگاه پرداخت از CSRF معاف هستند — امضا داخل WebhookController تایید می‌شود
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/payment/*',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

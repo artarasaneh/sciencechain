@@ -126,14 +126,11 @@
                    class="block w-full text-center border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium py-2 rounded-lg transition">
                     انصراف
                 </a>
-                <form method="POST" action="{{ route('admin.posts.destroy', $post) }}"
-                      onsubmit="return confirm('پست حذف شود؟')">
-                    @csrf @method('DELETE')
-                    <button type="submit"
-                            class="w-full text-red-500 hover:bg-red-50 text-sm py-2 rounded-lg transition">
-                        حذف پست
-                    </button>
-                </form>
+                <button type="button"
+                        onclick="if(confirm('پست حذف شود؟')) document.getElementById('deletePostForm').submit()"
+                        class="w-full text-red-500 hover:bg-red-50 text-sm py-2 rounded-lg transition">
+                    حذف پست
+                </button>
             </div>
 
             {{-- وضعیت --}}

@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Admin\CommentController as AdminCommentController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MediaController;
+use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Admin\PostController as AdminPostController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
@@ -12,6 +15,7 @@ use App\Http\Controllers\Admin\TagController as AdminTagController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Front\CategoryController;
 use App\Http\Controllers\Front\CommentController;
+use App\Http\Controllers\Front\ShopController;
 use App\Http\Controllers\Front\FeedController;
 use App\Http\Controllers\Front\HomeController;
 use App\Http\Controllers\Front\PageController;
@@ -35,6 +39,8 @@ Route::get('/category/{slug}', [CategoryController::class, 'show'])->name('categ
 Route::get('/tag/{slug}', [TagController::class, 'show'])->name('tag.show');
 
 Route::get('/search', [SearchController::class, 'index'])->name('search');
+
+Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
 
 Route::get('/page/{slug}', [PageController::class, 'show'])->name('page.show');
 
@@ -67,6 +73,9 @@ Route::prefix('admin')
     ->middleware(['auth', 'admin'])
     ->name('admin.')
     ->group(function () {
+
+        // ریدایرکت /admin و /admin/ به داشبورد
+        Route::get('/', fn () => redirect()->route('admin.dashboard'));
 
         // داشبورد
         Route::get('dashboard', [DashboardController::class, 'index'])
@@ -103,6 +112,12 @@ Route::prefix('admin')
         // کاربران
         Route::resource('users', UserController::class);
 
+        // محصولات — ریدایرکت به ادمین Shop Module که منبع واقعی تصاویر است
+        Route::get('products',                     fn () => redirect()->route('admin.shop.products.index'))->name('products.index');
+        Route::get('products/create',              fn () => redirect()->route('admin.shop.products.create'))->name('products.create');
+        Route::get('products/{product}/edit',      fn ($id) => redirect()->route('admin.shop.products.edit', $id))->name('products.edit');
+        Route::get('products/{product}',           fn ($id) => redirect()->route('admin.shop.products.edit', $id))->name('products.show');
+
         // تنظیمات
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
@@ -110,6 +125,18 @@ Route::prefix('admin')
         // پروفایل ادمین
         Route::get('profile', [AdminProfileController::class, 'edit'])->name('profile.edit');
         Route::put('profile', [AdminProfileController::class, 'update'])->name('profile.update');
+
+        // قالب‌ها
+        Route::get('themes', [ThemeController::class, 'index'])->name('themes.index');
+        Route::post('themes/{theme}/activate', [ThemeController::class, 'activate'])->name('themes.activate');
+
+        // ماژول‌ها
+        Route::get('modules', [ModuleController::class, 'index'])->name('modules.index');
+        Route::get('modules/{slug}', [ModuleController::class, 'show'])->name('modules.show');
+        Route::post('modules/{slug}/install', [ModuleController::class, 'install'])->name('modules.install');
+        Route::post('modules/{slug}/activate', [ModuleController::class, 'activate'])->name('modules.activate');
+        Route::post('modules/{slug}/deactivate', [ModuleController::class, 'deactivate'])->name('modules.deactivate');
+        Route::post('modules/{slug}/uninstall', [ModuleController::class, 'uninstall'])->name('modules.uninstall');
     });
 
 require __DIR__.'/auth.php';

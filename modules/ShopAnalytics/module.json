@@ -1,0 +1,16 @@
+{
+    "name": "آنالیتیک فروشگاه",
+    "slug": "shop-analytics",
+    "version": "1.0.0",
+    "description": "ماژول گزارش‌گیری و آمار فروشگاه — داشبورد، KPI، نمودار فروش، تحلیل مشتریان، سبدهای رها شده",
+    "author": "MyCMS Team",
+    "icon": "chart-bar",
+    "requires_laravel": "^11.0",
+    "requires_php": "^8.2",
+    "dependencies": {
+        "shop": "^1.0"
+    },
+    "optional_packages": [
+        "maatwebsite/excel"
+    ]
+}

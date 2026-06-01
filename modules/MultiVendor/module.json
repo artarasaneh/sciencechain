@@ -1,0 +1,16 @@
+{
+    "name": "چند فروشندگی",
+    "slug": "multi-vendor",
+    "version": "1.0.0",
+    "description": "سیستم کامل چند فروشندگی (Marketplace) — پنل فروشنده، کمیسیون، تسویه، تقسیم سفارش",
+    "author": "MyCMS Team",
+    "icon": "building-storefront",
+    "requires_laravel": "^11.0",
+    "requires_php": "^8.2",
+    "dependencies": {
+        "shop": "^1.0"
+    },
+    "optional_packages": [
+        "livewire/livewire"
+    ]
+}

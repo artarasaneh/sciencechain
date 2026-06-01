@@ -44,6 +44,9 @@
         mark { background-color: #fef08a; border-radius: 2px; padding: 0 2px; }
     </style>
 
+    {{-- Alpine.js --}}
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
     @stack('styles')
 </head>
 <body class="bg-gray-50 text-gray-900 antialiased">
@@ -74,6 +77,13 @@
                           {{ request()->routeIs('blog.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:text-blue-600 hover:bg-gray-50' }}">
                     وبلاگ
                 </a>
+                @if(class_exists(\Modules\Shop\Models\Product::class))
+                <a href="{{ route('shop.index') }}"
+                   class="px-3 py-2 rounded-lg text-sm font-medium transition
+                          {{ request()->routeIs('shop.*') ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:text-blue-600 hover:bg-gray-50' }}">
+                    فروشگاه
+                </a>
+                @endif
                 @foreach($menuItems as $item)
                     <a href="{{ $item['url'] ?? '#' }}"
                        class="px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-blue-600 hover:bg-gray-50 transition"
@@ -85,6 +95,33 @@
 
             {{-- جستجو و ورود --}}
             <div class="flex items-center gap-3">
+                {{-- آیکون سبد خرید --}}
+                @if(class_exists(\Modules\Shop\Models\Cart::class))
+                <a href="{{ route('shop.cart.index') }}"
+                   class="relative p-2 text-gray-500 hover:text-blue-600 transition"
+                   title="سبد خرید">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    </svg>
+                    @php
+                        try {
+                            $cartCount = app(\Modules\Shop\Services\CartService::class)->count();
+                        } catch (\Throwable) { $cartCount = 0; }
+                    @endphp
+                    @if($cartCount > 0)
+                    <span id="cart-count"
+                          class="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-xs font-bold w-4 h-4 flex items-center justify-center rounded-full leading-none">
+                        {{ $cartCount }}
+                    </span>
+                    @else
+                    <span id="cart-count"
+                          class="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-xs font-bold w-4 h-4 items-center justify-center rounded-full leading-none hidden">
+                        0
+                    </span>
+                    @endif
+                </a>
+                @endif
                 <form action="{{ route('search') }}" method="GET" class="relative hidden sm:block">
                     <input type="text" name="q"
                            value="{{ request('q') }}"
@@ -127,6 +164,10 @@
         <div id="mobileMenu" class="hidden md:hidden border-t border-gray-100 py-3 space-y-1">
             <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50">خانه</a>
             <a href="{{ route('blog.index') }}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50">وبلاگ</a>
+            @if(class_exists(\Modules\Shop\Models\Product::class))
+            <a href="{{ route('shop.index') }}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50">فروشگاه</a>
+            <a href="{{ route('shop.cart.index') }}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50">سبد خرید</a>
+            @endif
             @foreach($menuItems as $item)
                 <a href="{{ $item['url'] ?? '#' }}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50">
                     {{ $item['label'] ?? '' }}

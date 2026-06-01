@@ -1,0 +1,72 @@
+<?php
+
+namespace Modules\Shop\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Cart extends Model
+{
+    protected $fillable = [
+        'user_id', 'session_id', 'coupon_id', 'shipping_method_id', 'expires_at',
+    ];
+
+    protected $casts = ['expires_at' => 'datetime'];
+
+    /** @return BelongsTo<\App\Models\User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class);
+    }
+
+    /** @return BelongsTo<Coupon, $this> */
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
+    /** @return HasMany<CartItem> */
+    public function items(): HasMany
+    {
+        return $this->hasMany(CartItem::class)->with(['product.mainImage', 'variation']);
+    }
+
+    /** تعداد کل آیتم‌ها */
+    public function totalQuantity(): int
+    {
+        return $this->items->sum('quantity');
+    }
+
+    /** جمع قیمت بدون تخفیف */
+    public function subtotal(): int
+    {
+        return $this->items->sum(fn ($item) => $item->price * $item->quantity);
+    }
+
+    /** مبلغ تخفیف کوپن */
+    public function couponDiscount(): int
+    {
+        if (! $this->coupon) {
+            return 0;
+        }
+        return $this->coupon->calculateDiscount($this->subtotal());
+    }
+
+    /** مبلغ هزینه ارسال (فاز ۶ تکمیل می‌شود) */
+    public function shippingCost(): int
+    {
+        return 0;
+    }
+
+    /** مبلغ نهایی */
+    public function total(): int
+    {
+        return max(0, $this->subtotal() - $this->couponDiscount() + $this->shippingCost());
+    }
+
+    public function isEmpty(): bool
+    {
+        return $this->items->isEmpty();
+    }
+}

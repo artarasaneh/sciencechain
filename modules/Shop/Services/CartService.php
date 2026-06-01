@@ -1,0 +1,231 @@
+<?php
+
+namespace Modules\Shop\Services;
+
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Session;
+use Modules\Shop\Models\Cart;
+use Modules\Shop\Models\CartItem;
+use Modules\Shop\Models\Product;
+use Modules\Shop\Models\ProductVariation;
+
+class CartService
+{
+    /**
+     * سبد خرید فعلی را برمی‌گرداند یا ایجاد می‌کند
+     */
+    public function getCart(): Cart
+    {
+        if (Auth::check()) {
+            return Cart::with(['items.product.mainImage', 'items.variation', 'coupon'])
+                ->firstOrCreate(
+                    ['user_id' => Auth::id()],
+                    ['session_id' => $this->sessionId()]
+                );
+        }
+
+        return Cart::with(['items.product.mainImage', 'items.variation', 'coupon'])
+            ->firstOrCreate(['session_id' => $this->sessionId(), 'user_id' => null]);
+    }
+
+    /**
+     * افزودن محصول به سبد
+     *
+     * اگر محصول قبلاً در سبد است تعداد آن افزایش می‌یابد
+     */
+    public function add(int $productId, int $quantity = 1, ?int $variationId = null, array $options = []): CartItem
+    {
+        $cart    = $this->getCart();
+        $product = Product::findOrFail($productId);
+
+        // تعیین قیمت از تنوع یا محصول اصلی
+        $price = $variationId
+            ? ProductVariation::findOrFail($variationId)->price
+            : $product->price;
+
+        // بررسی موجودی
+        $this->checkStock($product, $variationId, $quantity);
+
+        // اگر آیتم مشابه وجود دارد تعداد را اضافه کن
+        $existing = $cart->items()
+            ->where('product_id', $productId)
+            ->where('variation_id', $variationId)
+            ->first();
+
+        if ($existing) {
+            $newQty = $existing->quantity + $quantity;
+            $this->checkStock($product, $variationId, $newQty);
+            $existing->update(['quantity' => $newQty]);
+            return $existing->fresh();
+        }
+
+        return $cart->items()->create([
+            'product_id'     => $productId,
+            'variation_id'   => $variationId,
+            'quantity'       => $quantity,
+            'price'          => $price,
+            'original_price' => $product->compare_price ?? $price,
+            'options'        => $options,
+        ]);
+    }
+
+    /**
+     * حذف آیتم از سبد
+     */
+    public function remove(int $cartItemId): void
+    {
+        $cart = $this->getCart();
+        $cart->items()->where('id', $cartItemId)->delete();
+    }
+
+    /**
+     * به‌روزرسانی تعداد یک آیتم
+     */
+    public function updateQuantity(int $cartItemId, int $quantity): CartItem
+    {
+        $cart = $this->getCart();
+        $item = $cart->items()->findOrFail($cartItemId);
+
+        if ($quantity <= 0) {
+            $item->delete();
+            return $item;
+        }
+
+        $this->checkStock($item->product, $item->variation_id, $quantity);
+
+        $item->update(['quantity' => $quantity]);
+
+        return $item->fresh();
+    }
+
+    /**
+     * خالی کردن کامل سبد
+     */
+    public function clear(): void
+    {
+        $cart = $this->getCart();
+        $cart->items()->delete();
+        $cart->update(['coupon_id' => null]);
+    }
+
+    /**
+     * ادغام سبد مهمان با سبد کاربر هنگام لاگین
+     *
+     * آیتم‌های سبد مهمان به سبد کاربر منتقل می‌شوند
+     */
+    public function mergeGuestCart(int $userId): void
+    {
+        $sessionId  = $this->sessionId();
+        $guestCart  = Cart::where('session_id', $sessionId)->where('user_id', null)->first();
+
+        if (! $guestCart || $guestCart->items->isEmpty()) {
+            return;
+        }
+
+        $userCart = Cart::firstOrCreate(
+            ['user_id' => $userId],
+            ['session_id' => $sessionId]
+        );
+
+        foreach ($guestCart->items as $guestItem) {
+            $existing = $userCart->items()
+                ->where('product_id', $guestItem->product_id)
+                ->where('variation_id', $guestItem->variation_id)
+                ->first();
+
+            if ($existing) {
+                $existing->increment('quantity', $guestItem->quantity);
+            } else {
+                $userCart->items()->create($guestItem->only([
+                    'product_id', 'variation_id', 'quantity', 'price', 'original_price', 'options',
+                ]));
+            }
+        }
+
+        // کوپن را هم انتقال بده اگر سبد کاربر کوپن نداشت
+        if (! $userCart->coupon_id && $guestCart->coupon_id) {
+            $userCart->update(['coupon_id' => $guestCart->coupon_id]);
+        }
+
+        $guestCart->delete();
+    }
+
+    /**
+     * اعمال کوپن تخفیف روی سبد
+     *
+     * @throws \RuntimeException
+     */
+    public function applyCoupon(string $code): Modules\Shop\Models\Coupon
+    {
+        // استفاده از CouponService برای validate
+        $couponService = app(CouponService::class);
+        $cart          = $this->getCart();
+        $coupon        = $couponService->validate($code, $cart);
+
+        $cart->update(['coupon_id' => $coupon->id]);
+
+        return $coupon;
+    }
+
+    /**
+     * حذف کوپن از سبد
+     */
+    public function removeCoupon(): void
+    {
+        $this->getCart()->update(['coupon_id' => null]);
+    }
+
+    /**
+     * تعداد کل آیتم‌های سبد (برای نمایش در header)
+     */
+    public function count(): int
+    {
+        return $this->getCart()->totalQuantity();
+    }
+
+    /**
+     * جمع‌بندی مالی کامل سبد
+     *
+     * @return array{subtotal: int, discount: int, shipping: int, total: int, coupon_code: string|null}
+     */
+    public function summary(): array
+    {
+        $cart = $this->getCart();
+
+        return [
+            'subtotal'    => $cart->subtotal(),
+            'discount'    => $cart->couponDiscount(),
+            'shipping'    => $cart->shippingCost(),
+            'total'       => $cart->total(),
+            'coupon_code' => $cart->coupon?->code,
+            'items_count' => $cart->totalQuantity(),
+        ];
+    }
+
+    /**
+     * بررسی موجودی کافی پیش از افزودن به سبد
+     *
+     * @throws \RuntimeException
+     */
+    private function checkStock(Product $product, ?int $variationId, int $quantity): void
+    {
+        if (! $product->manage_stock) {
+            return;
+        }
+
+        $available = $variationId
+            ? ProductVariation::find($variationId)?->stock ?? 0
+            : $product->stock;
+
+        if ($available < $quantity) {
+            throw new \RuntimeException(
+                "موجودی کافی نیست. حداکثر {$available} عدد در دسترس است."
+            );
+        }
+    }
+
+    private function sessionId(): string
+    {
+        return Session::getId();
+    }
+}

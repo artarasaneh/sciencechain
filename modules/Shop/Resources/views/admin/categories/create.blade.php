@@ -1,0 +1,87 @@
+@extends('admin.layouts.app')
+
+@section('title', 'دسته‌بندی جدید')
+@section('page-title', 'دسته‌بندی جدید')
+
+@section('content')
+
+<div class="flex items-center gap-2 text-sm text-gray-500 mb-5">
+    <a href="{{ route('admin.shop.categories.index') }}" class="hover:text-blue-600">دسته‌بندی‌ها</a>
+    <span>/</span>
+    <span class="text-gray-700">جدید</span>
+</div>
+
+<form method="POST" action="{{ route('admin.shop.categories.store') }}" id="cat-form">
+    @csrf
+
+    <div class="flex gap-5 items-start">
+        <div class="flex-1 space-y-4">
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">نام <span class="text-red-500">*</span></label>
+                    <input type="text" name="name" value="{{ old('name') }}" required
+                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Slug</label>
+                    <input type="text" name="slug" value="{{ old('slug') }}"
+                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">توضیحات</label>
+                    <textarea name="description" rows="3"
+                              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none">{{ old('description') }}</textarea>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 space-y-3">
+                <h3 class="text-sm font-semibold text-gray-700">تنظیمات SEO</h3>
+                <input type="text" name="meta_title" value="{{ old('meta_title') }}" maxlength="60"
+                       placeholder="عنوان SEO"
+                       class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <textarea name="meta_description" rows="2" maxlength="160" placeholder="توضیحات SEO"
+                          class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none">{{ old('meta_description') }}</textarea>
+            </div>
+
+        </div>
+
+        <div class="w-64 flex-shrink-0 space-y-4">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-2">
+                <button type="submit" form="cat-form"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2.5 rounded-lg transition">
+                    ذخیره
+                </button>
+                <a href="{{ route('admin.shop.categories.index') }}"
+                   class="block w-full text-center border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm py-2 rounded-lg transition">
+                    انصراف
+                </a>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-3">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">دسته والد</label>
+                    <select name="parent_id" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">بدون والد (ریشه)</option>
+                        @foreach($parents as $id => $name)
+                            <option value="{{ $id }}" {{ old('parent_id') == $id ? 'selected' : '' }}>{{ $name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ترتیب نمایش</label>
+                    <input type="number" name="order_column" value="{{ old('order_column', 0) }}" min="0"
+                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" name="is_active" value="1" {{ old('is_active', true) ? 'checked' : '' }}
+                           class="w-4 h-4 text-blue-600 rounded border-gray-300">
+                    <span class="text-sm text-gray-700">دسته‌بندی فعال</span>
+                </label>
+            </div>
+        </div>
+    </div>
+</form>
+
+@endsection

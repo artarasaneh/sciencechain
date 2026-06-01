@@ -1,0 +1,139 @@
+<?php
+
+namespace Modules\Shop\Providers;
+
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ServiceProvider;
+use Modules\Shop\Console\Commands\CancelUnpaidOrdersCommand;
+use Modules\Shop\Console\Commands\CheckLowStockCommand;
+use Modules\Shop\Events\OrderPlaced;
+use Modules\Shop\Events\OrderShipped;
+use Modules\Shop\Events\OrderStatusChanged;
+use Modules\Shop\Events\PaymentFailed;
+use Modules\Shop\Events\PaymentRefunded;
+use Modules\Shop\Events\PaymentSucceeded;
+use Modules\Shop\Listeners\SendOrderNotification;
+use Modules\Shop\Listeners\SendPaymentNotification;
+use Modules\Shop\Listeners\StockReservation;
+use Modules\Shop\Listeners\UpdateOrderStatus;
+use Modules\Shop\Repositories\Contracts\ProductRepositoryInterface;
+use Modules\Shop\Repositories\EloquentProductRepository;
+use Modules\Shop\Models\Warehouse;
+use Modules\Shop\Services\BarcodeService;
+use Modules\Shop\Services\OrderService;
+use Modules\Shop\Services\OrderStateMachine;
+use Modules\Shop\Services\ShippingService;
+use Modules\Shop\Services\StockService;
+use Modules\Shop\Services\TaxService;
+
+class ShopServiceProvider extends ServiceProvider
+{
+    /**
+     * @return void
+     */
+    public function register(): void
+    {
+        $this->mergeConfigFromModule('Config/config.php', 'shop');
+        $this->mergeConfigFromModule('Config/payment.php', 'payment');
+
+        $this->app->bind(ProductRepositoryInterface::class, EloquentProductRepository::class);
+
+        $this->app->singleton(OrderStateMachine::class);
+        $this->app->singleton(OrderService::class);
+
+        // فاز ۶ — سرویس‌های ارسال، انبارداری، مالیات، بارکد
+        $this->app->singleton(ShippingService::class);
+        $this->app->singleton(TaxService::class);
+        $this->app->singleton(BarcodeService::class);
+        $this->app->singleton(\Modules\Shop\Services\WalletService::class);
+        $this->app->singleton(\Modules\Shop\Services\LoyaltyService::class);
+        $this->app->singleton(\Modules\Shop\Services\ReviewService::class);
+        $this->app->singleton(\Modules\Shop\Services\ReturnService::class);
+
+        $this->app->singleton(StockService::class, function ($app) {
+            // Warehouse به‌عنوان placeholder inject می‌شود؛ StockService خودش default را resolve می‌کند
+            return new StockService(new Warehouse());
+        });
+    }
+
+    /**
+     * @return void
+     */
+    public function boot(): void
+    {
+        $this->loadRoutesFrom(module_path('shop', 'Routes/web.php'));
+        $this->loadViewsFrom(module_path('shop', 'Resources/views'), 'shop');
+        $this->loadMigrationsFrom(module_path('shop', 'Database/Migrations'));
+
+        $langPath = module_path('shop', 'Resources/lang');
+        if (is_dir($langPath)) {
+            $this->loadTranslationsFrom($langPath, 'shop');
+        }
+
+        $this->registerPaymentEvents();
+        $this->registerOrderEvents();
+        $this->registerCommands();
+    }
+
+    /**
+     * ثبت Event → Listener های پرداخت
+     */
+    private function registerPaymentEvents(): void
+    {
+        Event::listen(PaymentSucceeded::class, [UpdateOrderStatus::class, 'handleSucceeded']);
+        Event::listen(PaymentSucceeded::class, [SendPaymentNotification::class, 'handleSucceeded']);
+        Event::listen(PaymentSucceeded::class, [StockReservation::class, 'handleSucceeded']);
+
+        Event::listen(PaymentFailed::class, [UpdateOrderStatus::class, 'handleFailed']);
+        Event::listen(PaymentFailed::class, [SendPaymentNotification::class, 'handleFailed']);
+        Event::listen(PaymentFailed::class, [StockReservation::class, 'handleFailed']);
+
+        Event::listen(PaymentRefunded::class, [UpdateOrderStatus::class, 'handleRefunded']);
+    }
+    /**
+     * ثبت Event → Listener های سفارش
+     */
+    private function registerOrderEvents(): void
+    {
+        Event::listen(OrderPlaced::class,        [SendOrderNotification::class, 'handlePlaced']);
+        Event::listen(OrderStatusChanged::class, [SendOrderNotification::class, 'handleStatusChanged']);
+        Event::listen(OrderShipped::class,       [SendOrderNotification::class, 'handleShipped']);
+    }
+
+    /**
+     * ثبت Artisan Commands ماژول
+     */
+    private function registerCommands(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                CancelUnpaidOrdersCommand::class,
+                CheckLowStockCommand::class,
+            ]);
+
+            $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+                // هر شب ساعت ۲ سفارشات منقضی لغو می‌شوند
+                $schedule->command('shop:cancel-unpaid --hours=24')
+                    ->dailyAt('02:00')
+                    ->withoutOverlapping();
+
+                // هر ۴ ساعت هشدارهای کم‌موجودی بررسی می‌شود
+                $schedule->command('shop:check-low-stock')
+                    ->everySixHours()
+                    ->withoutOverlapping();
+            });
+        }
+    }
+
+    // نکته: برای معافیت وبهوک‌ها از CSRF در Laravel 11، به bootstrap/app.php این خط را اضافه کنید:
+    // $middleware->validateCsrfTokens(except: ['webhooks/payment/*']);
+
+    private function mergeConfigFromModule(string $relativePath, string $key): void
+    {
+        $path = module_path('shop', $relativePath);
+        if (file_exists($path)) {
+            $this->mergeConfigFrom($path, $key);
+        }
+    }
+}

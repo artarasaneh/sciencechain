@@ -11,6 +11,7 @@ use App\Repositories\EloquentPostRepository;
 use App\Services\MediaService;
 use App\Services\PostService;
 use App\Services\SettingService;
+use App\Services\ThemeService;
 use App\View\Composers\AdminComposer;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -44,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(MediaService::class),
             );
         });
+
+        $this->app->singleton(ThemeService::class);
     }
 
     /**

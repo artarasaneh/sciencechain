@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             PageSeeder::class,
             CommentSeeder::class,
             MenuSeeder::class,
+            ProductSeeder::class,
         ]);
     }
 }

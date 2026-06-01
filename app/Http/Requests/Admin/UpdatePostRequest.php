@@ -44,7 +44,7 @@ class UpdatePostRequest extends FormRequest
             'featured_image'   => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
             'is_featured'      => ['nullable', 'boolean'],
             'is_commentable'   => ['nullable', 'boolean'],
-            'tags'             => ['nullable', 'array'],
+            'tags'             => ['sometimes', 'nullable', 'array'],
             'tags.*'           => ['integer', 'exists:tags,id'],
             'meta_title'       => ['nullable', 'string', 'max:60'],
             'meta_description' => ['nullable', 'string', 'max:160'],

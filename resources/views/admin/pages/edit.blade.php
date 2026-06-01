@@ -113,7 +113,7 @@
 
             {{-- دکمه‌های ذخیره --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-2">
-                <button type="submit"
+                <button type="submit" form="pageForm"
                         class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2.5 rounded-lg transition">
                     ذخیره تغییرات
                 </button>
@@ -121,14 +121,10 @@
                    class="block w-full text-center border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium py-2 rounded-lg transition">
                     انصراف
                 </a>
-                <form method="POST" action="{{ route('admin.pages.destroy', $page) }}"
-                      onsubmit="return confirm('صفحه «{{ $page->title }}» حذف شود؟')">
-                    @csrf @method('DELETE')
-                    <button type="submit"
-                            class="w-full text-red-500 hover:bg-red-50 text-sm py-2 rounded-lg transition">
-                        حذف صفحه
-                    </button>
-                </form>
+                <button type="submit" form="delete-page-form"
+                        class="w-full text-red-500 hover:bg-red-50 text-sm py-2 rounded-lg transition">
+                    حذف صفحه
+                </button>
             </div>
 
             {{-- وضعیت و تنظیمات --}}
@@ -175,6 +171,12 @@
 
         </div>
     </div>
+</form>
+
+{{-- فرم حذف — خارج از فرم ویرایش تا nested form نشود --}}
+<form id="delete-page-form" method="POST" action="{{ route('admin.pages.destroy', $page) }}"
+      onsubmit="return confirm('صفحه «{{ $page->title }}» حذف شود؟')">
+    @csrf @method('DELETE')
 </form>
 
 @endsection

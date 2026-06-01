@@ -1,0 +1,220 @@
+<?php
+
+namespace Modules\Shop\Http\Controllers\Front;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Modules\Shop\Models\Address;
+use Modules\Shop\Services\CartService;
+use Modules\Shop\Services\CouponService;
+use Modules\Shop\Services\ShippingService;
+use Modules\Shop\Services\TaxService;
+
+class CheckoutController extends Controller
+{
+    public function __construct(
+        private readonly CartService $cartService,
+        private readonly CouponService $couponService,
+        private readonly ShippingService $shippingService,
+        private readonly TaxService $taxService,
+    ) {}
+
+    /** گام ۱ — انتخاب یا ثبت آدرس تحویل */
+    public function stepAddress(): View|RedirectResponse
+    {
+        $cart = $this->cartService->getCart();
+        if ($cart->isEmpty()) {
+            return redirect()->route('shop.cart.index')->with('error', 'سبد خرید شما خالی است.');
+        }
+
+        $addresses = Address::where('user_id', auth()->id())->latest()->get();
+
+        return view('shop::front.checkout.step-address', compact('cart', 'addresses'));
+    }
+
+    /** پردازش گام ۱ */
+    public function postAddress(Request $request): RedirectResponse
+    {
+        if ($request->input('address_action') === 'new') {
+            $data = $request->validate([
+                'title'         => ['required', 'string', 'max:50'],
+                'receiver_name' => ['required', 'string', 'max:100'],
+                'phone'         => ['required', 'string', 'max:15'],
+                'province'      => ['required', 'string', 'max:60'],
+                'city'          => ['required', 'string', 'max:60'],
+                'district'      => ['nullable', 'string', 'max:60'],
+                'address'       => ['required', 'string', 'max:300'],
+                'postal_code'   => ['nullable', 'string', 'max:10'],
+            ]);
+
+            $data['user_id'] = auth()->id();
+            $address = Address::create($data);
+            $addressId = $address->id;
+        } else {
+            $request->validate(['address_id' => ['required', 'exists:addresses,id']]);
+            $addressId = (int) $request->address_id;
+            // بررسی مالکیت آدرس
+            Address::where('id', $addressId)->where('user_id', auth()->id())->firstOrFail();
+        }
+
+        session(['checkout.address_id' => $addressId]);
+
+        return redirect()->route('shop.checkout.shipping');
+    }
+
+    /** گام ۲ — انتخاب روش ارسال */
+    public function stepShipping(): View|RedirectResponse
+    {
+        if (! session('checkout.address_id')) {
+            return redirect()->route('shop.checkout.address');
+        }
+
+        $cart    = $this->cartService->getCart();
+        $address = Address::find(session('checkout.address_id'));
+
+        // روش‌های ارسال واقعی از ShippingService
+        if ($address) {
+            $shippingMethods = $this->shippingService->getAvailableMethods($cart, $address)
+                ->map(fn ($method) => [
+                    'id'   => $method->id,
+                    'name' => $method->name . ' (' . $method->estimatedDeliveryText() . ')',
+                    'cost' => $this->shippingService->calculateCost($method, $cart),
+                ]);
+        } else {
+            $shippingMethods = collect();
+        }
+
+        // fallback اگر هیچ روشی تعریف نشده
+        if ($shippingMethods->isEmpty()) {
+            $shippingMethods = collect([
+                ['id' => 'standard', 'name' => 'ارسال معمولی (۳–۵ روز)', 'cost' => 30000],
+            ]);
+        }
+
+        return view('shop::front.checkout.step-shipping', compact('cart', 'shippingMethods'));
+    }
+
+    /** پردازش گام ۲ */
+    public function postShipping(Request $request): RedirectResponse
+    {
+        $request->validate(['shipping_method' => ['required']]);
+
+        $methodId = $request->shipping_method;
+        $cart     = $this->cartService->getCart();
+
+        // تلاش برای یافتن روش واقعی
+        $method = \Modules\Shop\Models\ShippingMethod::find($methodId);
+
+        if ($method) {
+            $cost = $this->shippingService->calculateCost($method, $cart);
+            session([
+                'checkout.shipping_method'      => $method->name,
+                'checkout.shipping_method_id'   => $method->id,
+                'checkout.shipping_cost'        => $cost,
+            ]);
+        } else {
+            // fallback برای روش‌های از‌پیش‌تعریف‌شده
+            $fallbackCosts = ['standard' => 30000, 'express' => 60000];
+            session([
+                'checkout.shipping_method' => $methodId,
+                'checkout.shipping_cost'   => $fallbackCosts[$methodId] ?? 0,
+            ]);
+        }
+
+        return redirect()->route('shop.checkout.coupon');
+    }
+
+    /** گام ۳ — اعمال کد تخفیف */
+    public function stepCoupon(): View|RedirectResponse
+    {
+        if (! session('checkout.shipping_method')) {
+            return redirect()->route('shop.checkout.shipping');
+        }
+
+        $cart    = $this->cartService->getCart();
+        $summary = $this->buildSummary($cart);
+
+        return view('shop::front.checkout.step-coupon', compact('cart', 'summary'));
+    }
+
+    /** پردازش گام ۳ */
+    public function postCoupon(Request $request): RedirectResponse
+    {
+        if ($request->filled('code')) {
+            try {
+                $cart   = $this->cartService->getCart();
+                $coupon = $this->couponService->validate($request->code, $cart);
+                $cart->update(['coupon_id' => $coupon->id]);
+            } catch (\RuntimeException $e) {
+                return back()->with('error', $e->getMessage());
+            }
+        }
+
+        return redirect()->route('shop.checkout.review');
+    }
+
+    /** گام ۴ — مرور نهایی و پرداخت */
+    public function stepReview(): View|RedirectResponse
+    {
+        if (! session('checkout.address_id')) {
+            return redirect()->route('shop.checkout.address');
+        }
+
+        $cart    = $this->cartService->getCart();
+        $address = Address::findOrFail(session('checkout.address_id'));
+        $summary = $this->buildSummary($cart);
+
+        return view('shop::front.checkout.step-review', compact('cart', 'address', 'summary'));
+    }
+
+    /**
+     * نهایی کردن سفارش — رد به درگاه پرداخت (فاز ۴)
+     */
+    public function placeOrder(Request $request): RedirectResponse
+    {
+        $cart = $this->cartService->getCart();
+        if ($cart->isEmpty()) {
+            return redirect()->route('shop.cart.index')->with('error', 'سبد خرید خالی است.');
+        }
+
+        // اطلاعات checkout از session ذخیره می‌شود تا OrderService در فاز ۵ استفاده کند
+        session([
+            'checkout.cart_id'  => $cart->id,
+            'checkout.ready'    => true,
+        ]);
+
+        // فاز ۴: PaymentController::initiate() رد می‌شود
+        return redirect()->route('shop.payment.initiate')
+            ->with('info', 'در حال انتقال به درگاه پرداخت...');
+    }
+
+    /**
+     * ساخت خلاصه مالی سفارش
+     *
+     * @return array{subtotal: int, discount: int, shipping: int, tax: int, total: int}
+     */
+    private function buildSummary(object $cart): array
+    {
+        $subtotal     = $cart->subtotal();
+        $discount     = $cart->couponDiscount();
+        $shipping     = (int) session('checkout.shipping_cost', 0);
+
+        // ارسال رایگان از طریق کوپن free_shipping
+        if ($cart->coupon?->type === 'free_shipping') {
+            $shipping = 0;
+        }
+
+        $afterDiscount = max(0, $subtotal - $discount);
+        // محاسبه مالیات از TaxService
+        $address = Address::find(session('checkout.address_id'));
+        $taxData = ($address)
+            ? $this->taxService->calculateForCart($cart, $address)
+            : ['amount' => 0, 'breakdown' => []];
+        $tax   = $taxData['amount'];
+        $total = $afterDiscount + $shipping + $tax;
+
+        return compact('subtotal', 'discount', 'shipping', 'tax', 'total');
+    }
+}
