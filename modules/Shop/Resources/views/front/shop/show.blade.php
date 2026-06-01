@@ -20,7 +20,7 @@
     <style>
         body { font-family: 'Vazirmatn', sans-serif; }
         .product-gallery__featured { position:relative; }
-        .product-gallery__featured .owl-item img { width:100%; aspect-ratio:1; object-fit:contain; background:#f9f9f9; }
+        .product-gallery__featured .owl-item img { width:100%; aspect-ratio:1/1; object-fit:cover; background:#f9f9f9; }
         .product-gallery__thumbnails-item img { width:70px; height:70px; object-fit:cover; border-radius:4px; cursor:pointer; opacity:.6; transition:opacity .2s; }
         .product-gallery__thumbnails-item.active img,
         .product-gallery__thumbnails-item img:hover { opacity:1; outline:2px solid #e52727; outline-offset:2px; }
@@ -29,8 +29,8 @@
         .input-number__input { border:none; text-align:center; width:100%; font-size:1rem; padding:8px 0; outline:none; }
         .input-number__add, .input-number__sub { width:36px; height:38px; display:flex; align-items:center; justify-content:center; background:#f5f5f5; cursor:pointer; font-size:1.2rem; user-select:none; flex-shrink:0; }
         .input-number__add:hover, .input-number__sub:hover { background:#eee; }
-        .product-card__image .image__body { display:block; position:relative; padding-top:100%; overflow:hidden; }
-        .product-card__image img.image__tag { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+        .product-card__image .image__body { display:block; aspect-ratio:1/1; overflow:hidden; }
+        .product-card__image img.image__tag { width:100%; height:100%; object-fit:cover; display:block; }
         #add-to-cart-msg { display:none; margin-top:10px; padding:10px 15px; border-radius:4px; font-size:.9rem; }
         #add-to-cart-msg.success { display:block; background:#d4edda; color:#155724; border:1px solid #c3e6cb; }
         #add-to-cart-msg.error { display:block; background:#f8d7da; color:#721c24; border:1px solid #f5c6cb; }
