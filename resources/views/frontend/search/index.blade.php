@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('content')
+@section('page-content')
 <div class="max-w-4xl mx-auto px-4 py-10">
 
     {{-- فرم جستجو --}}
