@@ -20,8 +20,8 @@
     <style>
         body { font-family: 'Vazirmatn', sans-serif; }
         .products-view__pagination .pagination { justify-content: center; }
-        .product-card__image .image__body { display:block; position:relative; padding-top:100%; overflow:hidden; }
-        .product-card__image img.image__tag { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+        .product-card__image .image__body { display:block; aspect-ratio:1/1; overflow:hidden; }
+        .product-card__image img.image__tag { width:100%; height:100%; object-fit:cover; display:block; }
         .product-card__price--old { text-decoration:line-through; color:#999; font-size:.875rem; }
         .product-card__no-image { aspect-ratio:1; background:#f5f5f5; display:flex; align-items:center; justify-content:center; }
     </style>
