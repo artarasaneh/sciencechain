@@ -1,0 +1,11 @@
+{
+    "name": "حراج ویژه (Flash Sale)",
+    "slug": "flash-sale",
+    "version": "1.0.0",
+    "description": "ماژول مدیریت حراج ویژه — محصولات با تایمر شمارش معکوس در صفحه اصلی",
+    "author": "MyCMS Team",
+    "icon": "fire",
+    "requires_laravel": "^11.0",
+    "requires_php": "^8.2",
+    "dependencies": {}
+}

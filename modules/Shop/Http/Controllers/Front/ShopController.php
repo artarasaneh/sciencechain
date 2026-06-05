@@ -69,6 +69,9 @@ class ShopController extends Controller
         ->where('status', 'published')
         ->firstOrFail();
 
+        // افزایش شمارنده بازدید
+        $product->increment('views_count');
+
         // محصولات مشابه از همان دسته
         $related = Product::with('mainImage')
             ->where('status', 'published')

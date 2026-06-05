@@ -20,7 +20,7 @@ class Product extends Model
         'price', 'compare_price', 'cost_price', 'sku', 'barcode',
         'stock', 'manage_stock', 'stock_status', 'weight', 'dimensions',
         'is_featured', 'is_downloadable', 'status', 'published_at',
-        'tax_class_id',
+        'tax_class_id', 'views_count',
     ];
 
     protected $casts = [
@@ -31,6 +31,7 @@ class Product extends Model
         'manage_stock'    => 'boolean',
         'is_featured'     => 'boolean',
         'is_downloadable' => 'boolean',
+        'views_count'     => 'integer',
         'dimensions'      => 'array',
         'published_at'    => 'datetime',
     ];
@@ -91,6 +92,12 @@ class Product extends Model
         return $this->hasMany(StockMovement::class)->orderByDesc('id');
     }
 
+    /** @return HasMany<OrderItem> */
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
     // ─── Scopes ───────────────────────────────────────────────────────────────
 
     public function scopePublished(Builder $query): Builder
@@ -115,6 +122,26 @@ class Product extends Model
               ->orWhere('sku', 'like', "%{$term}%")
               ->orWhere('short_description', 'like', "%{$term}%");
         });
+    }
+
+    /** محصولات تخفیف‌دار: compare_price پر است و از price بزرگ‌تر */
+    public function scopeOnSale(Builder $query): Builder
+    {
+        return $query->whereNotNull('compare_price')
+                     ->whereColumn('compare_price', '>', 'price');
+    }
+
+    /** پر بازدیدترین محصولات */
+    public function scopeMostViewed(Builder $query): Builder
+    {
+        return $query->orderByDesc('views_count');
+    }
+
+    /** پر فروش‌ترین بر اساس مجموع تعداد فروش در order_items */
+    public function scopeBestSelling(Builder $query): Builder
+    {
+        return $query->withSum('orderItems as total_sold', 'quantity')
+                     ->orderByDesc('total_sold');
     }
 
     public function scopeFilter(Builder $query, array $filters): Builder

@@ -2,7 +2,64 @@
 
 @section('title', config('app.name') . ' | صفحه اصلی')
 
+@push('scripts')
+<script>
+$(function () {
+    var block   = $('#featured-tabs-block');
+    if (!block.length) return;
+
+    var carousel = block.find('.owl-carousel');
+    var pool     = block.find('.featured-tabs-pool');
+
+    /* حذف handler تم و جایگزینی با منطق واقعی */
+    block.find('.section-header__groups-button').off('click').on('click', function () {
+        var $btn = $(this);
+        if ($btn.hasClass('section-header__groups-button--active')) return;
+
+        block.find('.section-header__groups-button').removeClass('section-header__groups-button--active');
+        $btn.addClass('section-header__groups-button--active');
+
+        var tab      = $btn.data('tab');
+        var $pool    = pool.find('[data-tab-products="' + tab + '"]');
+        var $empty   = $pool.find('.featured-tabs-empty');
+        var $items   = $pool.find('.block-products-carousel__column');
+        var $loader  = block.find('.block-products-carousel__carousel');
+
+        $loader.addClass('block-products-carousel__carousel--loading');
+
+        setTimeout(function () {
+            if ($items.length) {
+                carousel.trigger('replace.owl.carousel', [$items.clone(true)])
+                        .trigger('refresh.owl.carousel')
+                        .trigger('to.owl.carousel', [0, 0]);
+            } else {
+                /* حالت خالی: پیام نمایش داده می‌شود */
+                carousel.trigger('replace.owl.carousel', [
+                    $('<div class="block-products-carousel__column"><div class="block-products-carousel__cell" style="padding:2rem;text-align:center;color:#888;">' + ($empty.length ? $empty.text() : 'محصولی یافت نشد.') + '</div></div>')
+                ]).trigger('refresh.owl.carousel');
+            }
+            $loader.removeClass('block-products-carousel__carousel--loading');
+        }, 300);
+    });
+});
+</script>
+@endpush
+
 @section('content')
+            @php
+                $slideshowInstalled = \Modules\Slideshow\Models\Slide::isModuleInstalled();
+                $slides      = $slideshowInstalled
+                    ? \Modules\Slideshow\Models\Slide::active()->ordered()->get()
+                    : collect();
+                $ssSettings  = $slideshowInstalled
+                    ? \Illuminate\Support\Facades\DB::table('slideshow_settings')->pluck('value', 'key')
+                    : collect();
+            @endphp
+
+            @if($slideshowInstalled && $slides->isNotEmpty())
+                @include('slideshow::front.slideshow', ['slides' => $slides, 'settings' => $ssSettings])
+            @else
+            {{-- fallback استاتیک هنگامی که ماژول نصب نشده یا اسلایدی ندارد --}}
             <div class="block-space block-space--layout--divider-xs"></div>
             <div class="block block-slideshow">
                 <div class="container">
@@ -11,184 +68,66 @@
                             <a class="block-slideshow__item" href="">
                                 <span class="block-slideshow__item-image block-slideshow__item-image--desktop" style="background-image: url('{{ theme_asset('images/slides/slide-3.jpg') }}')"></span>
                                 <span class="block-slideshow__item-image block-slideshow__item-image--mobile" style="background-image: url('{{ theme_asset('images/slides/slide-3-mobile.jpg') }}')"></span>
-                                <span class="block-slideshow__item-offer">
-                                    30% OFF
-                                </span>
-                                <span class="block-slideshow__item-title">
-                                    When Buying Parts <br>
-                                    With Installation
-                                </span>
-                                <span class="block-slideshow__item-details">
-                                    Installation of parts in the services of<br>
-                                    our partners.
-                                </span>
-                                <span class="block-slideshow__item-button">
-                                    Shop Now
-                                </span>
+                                <span class="block-slideshow__item-offer">30% OFF</span>
+                                <span class="block-slideshow__item-title">When Buying Parts <br>With Installation</span>
+                                <span class="block-slideshow__item-details">Installation of parts in the services of<br>our partners.</span>
+                                <span class="block-slideshow__item-button">Shop Now</span>
                             </a>
                             <a class="block-slideshow__item" href="">
                                 <span class="block-slideshow__item-image block-slideshow__item-image--desktop" style="background-image: url('{{ theme_asset('images/slides/slide-2.jpg') }}')"></span>
                                 <span class="block-slideshow__item-image block-slideshow__item-image--mobile" style="background-image: url('{{ theme_asset('images/slides/slide-2-mobile.jpg') }}')"></span>
-                                <span class="block-slideshow__item-title">
-                                    Not enough<br>
-                                    spare parts?
-                                </span>
-                                <span class="block-slideshow__item-details">
-                                    We have everything you need – replacement parts,<br>
-                                    performance parts, accessories, oil & fluids,<br>
-                                    tools and much more...
-                                </span>
-                                <span class="block-slideshow__item-button">
-                                    Shop Now
-                                </span>
+                                <span class="block-slideshow__item-title">Not enough<br>spare parts?</span>
+                                <span class="block-slideshow__item-details">We have everything you need – replacement parts,<br>performance parts, accessories, oil & fluids,<br>tools and much more...</span>
+                                <span class="block-slideshow__item-button">Shop Now</span>
                             </a>
                             <a class="block-slideshow__item" href="">
                                 <span class="block-slideshow__item-image block-slideshow__item-image--desktop" style="background-image: url('{{ theme_asset('images/slides/slide-1.jpg') }}')"></span>
                                 <span class="block-slideshow__item-image block-slideshow__item-image--mobile" style="background-image: url('{{ theme_asset('images/slides/slide-1-mobile.jpg') }}')"></span>
-                                <span class="block-slideshow__item-offer">
-                                    30% OFF
-                                </span>
-                                <span class="block-slideshow__item-title">
-                                    Big Choice Of<br>
-                                    Wheel Tires
-                                </span>
-                                <span class="block-slideshow__item-details">
-                                    Any size and diameter, with or without spikes,<br>
-                                    summer or winter, rain or snow.
-                                </span>
-                                <span class="block-slideshow__item-button">
-                                    Shop Now
-                                </span>
+                                <span class="block-slideshow__item-offer">30% OFF</span>
+                                <span class="block-slideshow__item-title">Big Choice Of<br>Wheel Tires</span>
+                                <span class="block-slideshow__item-details">Any size and diameter, with or without spikes,<br>summer or winter, rain or snow.</span>
+                                <span class="block-slideshow__item-button">Shop Now</span>
                             </a>
                         </div>
                     </div>
                 </div>
             </div>
+            @endif
             <div class="block-space block-space--layout--divider-nl"></div>
+            @if($shopCategories->isNotEmpty())
             <div class="block block-brands block-brands--layout--columns-8-full">
                 <div class="container">
                     <ul class="block-brands__list">
+                        @php $brandFallbacks = range(1, 16); @endphp
+                        @foreach($shopCategories as $index => $category)
                         <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-1.png') }}" alt="">
-                                <span class="block-brands__item-name">AimParts</span>
+                            <a href="{{ route('shop.index', ['category' => $category->slug]) }}"
+                               class="block-brands__item-link">
+                                @if($category->image)
+                                    <img src="{{ asset('storage/' . $category->image) }}"
+                                         alt="{{ $category->name }}">
+                                @else
+                                    <img src="{{ theme_asset('images/brands/brand-' . ($brandFallbacks[$index % 16] ?? 1) . '.png') }}"
+                                         alt="{{ $category->name }}">
+                                @endif
+                                <span class="block-brands__item-name">{{ $category->name }}</span>
                             </a>
                         </li>
+                        @if(!$loop->last)
                         <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-2.png') }}" alt="">
-                                <span class="block-brands__item-name">WindEngine</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-3.png') }}" alt="">
-                                <span class="block-brands__item-name">TurboElectric</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-4.png') }}" alt="">
-                                <span class="block-brands__item-name">StartOne</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-5.png') }}" alt="">
-                                <span class="block-brands__item-name">Brandix</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-6.png') }}" alt="">
-                                <span class="block-brands__item-name">ABS-Brand</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-7.png') }}" alt="">
-                                <span class="block-brands__item-name">GreatCircle</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-8.png') }}" alt="">
-                                <span class="block-brands__item-name">JustRomb</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-9.png') }}" alt="">
-                                <span class="block-brands__item-name">FastWheels</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-10.png') }}" alt="">
-                                <span class="block-brands__item-name">Stroyka-X</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-11.png') }}" alt="">
-                                <span class="block-brands__item-name">Mission-51</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-12.png') }}" alt="">
-                                <span class="block-brands__item-name">FuelCorp</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-13.png') }}" alt="">
-                                <span class="block-brands__item-name">RedGate</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-14.png') }}" alt="">
-                                <span class="block-brands__item-name">Blocks</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-15.png') }}" alt="">
-                                <span class="block-brands__item-name">BlackBox</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
-                        <li class="block-brands__item">
-                            <a href="" class="block-brands__item-link">
-                                <img src="{{ theme_asset('images/brands/brand-16.png') }}" alt="">
-                                <span class="block-brands__item-name">SquareGarage</span>
-                            </a>
-                        </li>
-                        <li class="block-brands__divider" role="presentation"></li>
+                        @endif
+                        @endforeach
                     </ul>
                 </div>
             </div>
+            @endif
             <div class="block-space block-space--layout--divider-nl"></div>
+            @if($shopCategories->isNotEmpty())
             <div class="block block-categories">
                 <div class="container">
                     <div class="block-categories__header">
                         <div class="block-categories__title">
-                            Popular Categories
+                            دسته‌بندی‌های محبوب
                             <div class="decor block-categories__title-decor decor--type--center">
                                 <div class="decor__body">
                                     <div class="decor__start"></div>
@@ -209,199 +148,86 @@
                     </div>
                     <div class="container">
                         <div class="block-categories__list">
+                            @foreach($shopCategories as $i => $category)
+                            @php
+                                $catUrl   = route('shop.index', ['category' => $category->slug]);
+                                $fallback = theme_asset('images/categories/category-' . (($i % 6) + 1) . '-160x160.jpg');
+                                $imgSrc   = $category->image
+                                    ? asset('storage/' . $category->image)
+                                    : $fallback;
+                            @endphp
                             <div class="block-categories__item category-card category-card--layout--classic">
                                 <div class="category-card__body">
                                     <div class="category-card__content">
                                         <div class="category-card__image image image--type--category">
-                                            <a href="" class="image__body">
-                                                <img class="image__tag" src="{{ theme_asset('images/categories/category-1-160x160.jpg') }}" alt="">
+                                            <a href="{{ $catUrl }}" class="image__body">
+                                                <img class="image__tag" src="{{ $imgSrc }}" alt="{{ $category->name }}">
                                             </a>
                                         </div>
                                         <div class="category-card__info">
                                             <div class="category-card__name">
-                                                <a href="">Headlights</a>
+                                                <a href="{{ $catUrl }}">{{ $category->name }}</a>
                                             </div>
+                                            @if($category->children->isNotEmpty())
                                             <ul class="category-card__children">
-                                                <li><a href="">Headlights</a></li>
-                                                <li><a href="">Tail Lights</a></li>
-                                                <li><a href="">Fog Lights</a></li>
-                                                <li><a href="">Turn Signals</a></li>
-                                                <li><a href="">Switches & Relays</a></li>
+                                                @foreach($category->children->take(5) as $child)
+                                                <li>
+                                                    <a href="{{ route('shop.index', ['category' => $child->slug]) }}">
+                                                        {{ $child->name }}
+                                                    </a>
+                                                </li>
+                                                @endforeach
                                             </ul>
+                                            @endif
                                             <div class="category-card__actions">
-                                                <a href="" class="category-card__link">Shop All</a>
+                                                <a href="{{ $catUrl }}" class="category-card__link">مشاهده همه</a>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                            <div class="block-categories__item category-card category-card--layout--classic">
-                                <div class="category-card__body">
-                                    <div class="category-card__content">
-                                        <div class="category-card__image image image--type--category">
-                                            <a href="" class="image__body">
-                                                <img class="image__tag" src="{{ theme_asset('images/categories/category-2-160x160.jpg') }}" alt="">
-                                            </a>
-                                        </div>
-                                        <div class="category-card__info">
-                                            <div class="category-card__name">
-                                                <a href="">Fuel System</a>
-                                            </div>
-                                            <ul class="category-card__children">
-                                                <li><a href="">Fuel Pumps</a></li>
-                                                <li><a href="">Motor Oil</a></li>
-                                                <li><a href="">Spark Plugs</a></li>
-                                                <li><a href="">Fuel Injector</a></li>
-                                                <li><a href="">Control Motor</a></li>
-                                            </ul>
-                                            <div class="category-card__actions">
-                                                <a href="" class="category-card__link">Shop All</a>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="block-categories__item category-card category-card--layout--classic">
-                                <div class="category-card__body">
-                                    <div class="category-card__content">
-                                        <div class="category-card__image image image--type--category">
-                                            <a href="" class="image__body">
-                                                <img class="image__tag" src="{{ theme_asset('images/categories/category-3-160x160.jpg') }}" alt="">
-                                            </a>
-                                        </div>
-                                        <div class="category-card__info">
-                                            <div class="category-card__name">
-                                                <a href="">Body Parts</a>
-                                            </div>
-                                            <ul class="category-card__children">
-                                                <li><a href="">Bumpers</a></li>
-                                                <li><a href="">Hoods</a></li>
-                                                <li><a href="">Grilles</a></li>
-                                                <li><a href="">Fog Lights</a></li>
-                                                <li><a href="">Door Handles</a></li>
-                                            </ul>
-                                            <div class="category-card__actions">
-                                                <a href="" class="category-card__link">Shop All</a>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="block-categories__item category-card category-card--layout--classic">
-                                <div class="category-card__body">
-                                    <div class="category-card__content">
-                                        <div class="category-card__image image image--type--category">
-                                            <a href="" class="image__body">
-                                                <img class="image__tag" src="{{ theme_asset('images/categories/category-4-160x160.jpg') }}" alt="">
-                                            </a>
-                                        </div>
-                                        <div class="category-card__info">
-                                            <div class="category-card__name">
-                                                <a href="">Interior Parts</a>
-                                            </div>
-                                            <ul class="category-card__children">
-                                                <li><a href="">Dashboards</a></li>
-                                                <li><a href="">Seat Covers</a></li>
-                                                <li><a href="">Floor Mats</a></li>
-                                                <li><a href="">Sun Shades</a></li>
-                                                <li><a href="">Visors</a></li>
-                                            </ul>
-                                            <div class="category-card__actions">
-                                                <a href="" class="category-card__link">Shop All</a>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="block-categories__item category-card category-card--layout--classic">
-                                <div class="category-card__body">
-                                    <div class="category-card__content">
-                                        <div class="category-card__image image image--type--category">
-                                            <a href="" class="image__body">
-                                                <img class="image__tag" src="{{ theme_asset('images/categories/category-5-160x160.jpg') }}" alt="">
-                                            </a>
-                                        </div>
-                                        <div class="category-card__info">
-                                            <div class="category-card__name">
-                                                <a href="">Wheels & Tires</a>
-                                            </div>
-                                            <ul class="category-card__children">
-                                                <li><a href="">Wheel Covers</a></li>
-                                                <li><a href="">Brake Kits</a></li>
-                                                <li><a href="">Tire Chains</a></li>
-                                                <li><a href="">Wheel disks</a></li>
-                                                <li><a href="">Tires</a></li>
-                                            </ul>
-                                            <div class="category-card__actions">
-                                                <a href="" class="category-card__link">Shop All</a>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="block-categories__item category-card category-card--layout--classic">
-                                <div class="category-card__body">
-                                    <div class="category-card__content">
-                                        <div class="category-card__image image image--type--category">
-                                            <a href="" class="image__body">
-                                                <img class="image__tag" src="{{ theme_asset('images/categories/category-6-160x160.jpg') }}" alt="">
-                                            </a>
-                                        </div>
-                                        <div class="category-card__info">
-                                            <div class="category-card__name">
-                                                <a href="">Engine & Drivetrain</a>
-                                            </div>
-                                            <ul class="category-card__children">
-                                                <li><a href="">Air Filters</a></li>
-                                                <li><a href="">Oxygen Sensors</a></li>
-                                                <li><a href="">Heating</a></li>
-                                                <li><a href="">Exhaust</a></li>
-                                                <li><a href="">Cranks & Pistons</a></li>
-                                            </ul>
-                                            <div class="category-card__actions">
-                                                <a href="" class="category-card__link">Shop All</a>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                            @endforeach
                         </div>
                     </div>
                 </div>
             </div>
+            @endif
             <div class="block-space block-space--layout--divider-nl"></div>
-            <div class="block block-products-carousel" data-layout="grid-5">
+            <div class="block block-products-carousel" data-layout="grid-5" id="featured-tabs-block">
                 <div class="container">
                     <div class="section-header">
                         <div class="section-header__body">
-                            <h2 class="section-header__title">Featured Products</h2>
+                            <h2 class="section-header__title">محصولات ویژه</h2>
                             <div class="section-header__spring"></div>
                             <ul class="section-header__groups">
                                 <li class="section-header__groups-item">
-                                    <button type="button" class="section-header__groups-button section-header__groups-button--active">All</button>
+                                    <button type="button" data-tab="best_selling"
+                                        class="section-header__groups-button section-header__groups-button--active">
+                                        پرفروش‌ترین
+                                    </button>
                                 </li>
                                 <li class="section-header__groups-item">
-                                    <button type="button" class="section-header__groups-button">Power Tools</button>
+                                    <button type="button" data-tab="most_viewed"
+                                        class="section-header__groups-button">
+                                        پربازدیدترین
+                                    </button>
                                 </li>
                                 <li class="section-header__groups-item">
-                                    <button type="button" class="section-header__groups-button">Hand Tools</button>
-                                </li>
-                                <li class="section-header__groups-item">
-                                    <button type="button" class="section-header__groups-button">Plumbing</button>
+                                    <button type="button" data-tab="on_sale"
+                                        class="section-header__groups-button">
+                                        تخفیف‌دار
+                                    </button>
                                 </li>
                             </ul>
                             <div class="section-header__arrows">
                                 <div class="arrow section-header__arrow section-header__arrow--prev arrow--prev">
-                                    <button class="arrow__button" type="button"><svg width="7" height="11">
-                                            <path d="M6.7,0.3L6.7,0.3c-0.4-0.4-0.9-0.4-1.3,0L0,5.5l5.4,5.2c0.4,0.4,0.9,0.3,1.3,0l0,0c0.4-0.4,0.4-1,0-1.3l-4-3.9l4-3.9C7.1,1.2,7.1,0.6,6.7,0.3z" />
-                                        </svg>
+                                    <button class="arrow__button" type="button">
+                                        <svg width="7" height="11"><path d="M6.7,0.3L6.7,0.3c-0.4-0.4-0.9-0.4-1.3,0L0,5.5l5.4,5.2c0.4,0.4,0.9,0.3,1.3,0l0,0c0.4-0.4,0.4-1,0-1.3l-4-3.9l4-3.9C7.1,1.2,7.1,0.6,6.7,0.3z"/></svg>
                                     </button>
                                 </div>
                                 <div class="arrow section-header__arrow section-header__arrow--next arrow--next">
-                                    <button class="arrow__button" type="button"><svg width="7" height="11">
-                                            <path d="M0.3,10.7L0.3,10.7c0.4,0.4,0.9,0.4,1.3,0L7,5.5L1.6,0.3C1.2-0.1,0.7,0,0.3,0.3l0,0c-0.4,0.4-0.4,1,0,1.3l4,3.9l-4,3.9
-	C-0.1,9.8-0.1,10.4,0.3,10.7z" />
-                                        </svg>
+                                    <button class="arrow__button" type="button">
+                                        <svg width="7" height="11"><path d="M0.3,10.7L0.3,10.7c0.4,0.4,0.9,0.4,1.3,0L7,5.5L1.6,0.3C1.2-0.1,0.7,0,0.3,0.3l0,0c-0.4,0.4-0.4,1,0,1.3l4,3.9l-4,3.9C-0.1,9.8-0.1,10.4,0.3,10.7z"/></svg>
                                     </button>
                                 </div>
                             </div>
@@ -409,6 +235,42 @@
                         </div>
                     </div>
                     <div class="block-products-carousel__carousel">
+                        <div class="block-products-carousel__carousel-loader"></div>
+                        <div class="owl-carousel">
+                            {{-- محتوای اولیه: پرفروش‌ترین — با JS جایگزین می‌شود --}}
+                            @foreach($bestSellingProducts as $product)
+                                @include('components.theme.featured-product-card-carousel', compact('product'))
+                            @endforeach
+                        </div>
+                    </div>
+                    {{-- Pool پنهان برای سه تب --}}
+                    <div class="featured-tabs-pool" style="display:none" aria-hidden="true">
+                        <div data-tab-products="best_selling">
+                            @foreach($bestSellingProducts as $product)
+                                @include('components.theme.featured-product-card-carousel', compact('product'))
+                            @endforeach
+                        </div>
+                        <div data-tab-products="most_viewed">
+                            @if($mostViewedProducts->isEmpty())
+                            <div class="featured-tabs-empty">پربازدیدترین محصولی ثبت نشده.</div>
+                            @else
+                            @foreach($mostViewedProducts as $product)
+                                @include('components.theme.featured-product-card-carousel', compact('product'))
+                            @endforeach
+                            @endif
+                        </div>
+                        <div data-tab-products="on_sale">
+                            @if($onSaleProducts->isEmpty())
+                            <div class="featured-tabs-empty">در حال حاضر محصول تخفیف‌داری موجود نیست.</div>
+                            @else
+                            @foreach($onSaleProducts as $product)
+                                @include('components.theme.featured-product-card-carousel', compact('product'))
+                            @endforeach
+                            @endif
+                        </div>
+                    </div>
+                    @if(false)
+                    <div class="block-products-carousel__carousel" style="display:none">
                         <div class="block-products-carousel__carousel-loader"></div>
                         <div class="owl-carousel">
                             <div class="block-products-carousel__column">
@@ -1205,6 +1067,7 @@
                             </div>
                         </div>
                     </div>
+                    @endif
                 </div>
             </div>
             <div class="block-space block-space--layout--divider-nl"></div>
@@ -1238,6 +1101,11 @@
                     </div>
                 </div>
             </div>
+            {{-- ماژول حراج ویژه — اگر نصب شده و حراج فعالی وجود داشته باشد نمایش می‌دهد --}}
+            @if($activeFlashSale)
+                @include('flashsale::front.deal-zone', ['sale' => $activeFlashSale])
+            @endif
+            @if(false) {{-- کد استاتیک قدیمی — نگهداری برای مرجع --}}
             <div class="block-space block-space--layout--divider-nl"></div>
             <div class="block block-sale">
                 <div class="block-sale__content">
@@ -1929,6 +1797,7 @@
                     </div>
                 </div>
             </div>
+            @endif {{-- end @if(false) static deal zone --}}
             <div class="block-space block-space--layout--divider-nl"></div>
 
             <div class="block block-posts-carousel block-posts-carousel--layout--list" data-layout="list">

@@ -17,3 +17,94 @@
 - **Cache:** Redis
 - **Queue:** Redis
 - **Testing:** PHPUnit + Pest
+
+---
+
+## وضعیت فعلی پروژه (آخرین سشن: 2026-06-02) — ✅ تمام‌شده و تأییدشده
+
+### وضعیت: یکپارچه‌سازی کامل قالب Red Parts انجام شد — همه صفحات تست و تأیید شدند
+
+---
+
+## زنجیره لایه‌ها (نهایی — تغییر نده)
+
+```
+layouts.app  (master — full HTML, header, footer)
+    ├── frontend.layouts.app  (extends layouts.app — SEO stack + Alpine.js + @yield('page-content'))
+    │       └── صفحات: posts/index, posts/show, shop/index (app), category/show, page/show, search/index, tag/show
+    │           section name: @section('page-content')
+    │
+    └── frontend.layouts.theme  (extends layouts.app — thin wrapper)
+            └── صفحات: home, Modules/Shop/front/shop/index, Modules/Shop/front/shop/show
+                section name: @section('content')
+```
+
+**قوانین layout — هرگز تغییر نده:**
+- `layouts/app.blade.php` — مستر layout است؛ `<x-theme.header />` و `@include('frontend.partials._footer')` دارد
+- `frontend/layouts/theme.blade.php` — فقط `@extends('layouts.app')` است؛ HTML اضافه نگذار
+- `_footer.blade.php` — خودش `</div></body></html>` دارد؛ بعدش هیچ‌چیز نگذار
+- **هرگز** `<div class="site__body">` داخل `@section('content')` یا `@section('page-content')` نگذار — layout خودش این wrapper را دارد
+
+---
+
+## فایل‌های کلیدی (نهایی)
+
+| فایل | وضعیت | توضیح |
+|------|--------|-------|
+| `resources/views/layouts/app.blade.php` | ✅ نهایی | مستر layout — تغییر نده |
+| `resources/views/frontend/layouts/app.blade.php` | ✅ نهایی | extends layouts.app + SEO |
+| `resources/views/frontend/layouts/theme.blade.php` | ✅ نهایی | فقط @extends('layouts.app') |
+| `resources/views/components/theme/header.blade.php` | ✅ نهایی | هدر داینامیک |
+| `resources/views/frontend/partials/_footer.blade.php` | ✅ دست‌نخورده | footer + JS + </body></html> |
+| `resources/views/frontend/posts/index.blade.php` | ✅ نهایی | blog listing |
+| `resources/views/frontend/posts/show.blade.php` | ✅ نهایی | single post |
+| `resources/views/frontend/shop/index.blade.php` | ✅ نهایی | app shop listing |
+| `Modules/Shop/Resources/views/front/shop/index.blade.php` | ✅ نهایی | module shop listing |
+| `Modules/Shop/Resources/views/front/shop/show.blade.php` | ✅ نهایی | product detail |
+| `app/Services/MenuService.php` | ✅ نهایی | منوی داینامیک از DB |
+| `app/Services/ThemeService.php` | ✅ موجود | theme resolver |
+| `public/themes/default-shop/css/style.rtl.css` | ✅ override اضافه شد | image fixes در انتهای فایل |
+
+---
+
+## CSS Fixes تأییدشده — دست‌نخورده بماند
+
+### انتهای `public/themes/default-shop/css/style.rtl.css` (override با !important):
+- `.image--type--product .image__body` → `padding-bottom:100%; overflow:hidden` — مربعی اجباری
+- `.image--type--product .image__tag` → `object-fit:cover` — crop بدون کشیدگی
+- `.product-gallery__thumbnails-item img` → `80×80` مربعی
+
+### `@push('styles')` در `posts/index.blade.php` و `posts/show.blade.php`:
+- `.widget-posts__image` → `70×70` مربعی + `object-fit:cover` (sidebar آخرین مقالات)
+- `.post-card__image a` → `padding-bottom:66.67%` (نسبت ۳:۲)
+- `.post-card__image img` → absolute + `object-fit:cover`
+
+### `@push('styles')` در `posts/show.blade.php` (اضافی):
+- `.post-header--has-image` → `min-height:300px`
+- `.post-header__image` → `opacity:0.55` (تم پیش‌فرض 0.22 بود — تقریباً نامرئی)
+- `.post__author-avatar` → `70×70` مربعی
+- `.post-navigation__item-image` → `80×80` مربعی
+- `.comment__avatar` → `38×38` مربعی
+
+---
+
+## نکات فنی مهم (هرگز تغییر نده)
+
+- **Route فروشگاه**: `shop.category` وجود ندارد — همیشه از `route('shop.index', ['category'=>$slug])` استفاده کن
+- **Cart**: `Modules\Shop\Services\CartService` — متدها: `count()` و `getCart()`
+- **Asset**: `theme_asset($path)` در همه view‌ها
+- **منو DB**: location=`main_menu` (seeded)
+- **ProductCategory**: ستون مرتب‌سازی `order_column` است، نه `order`
+- **Active theme slug**: `default-shop` — مسیر assets: `public/themes/default-shop/`
+- **Module Shop**: route `/shop` توسط `Modules\Shop\Http\Controllers\Front\ShopController` رندر می‌شود (نه App controller)
+- **تصویر محصول**: `App\Models\Product` → ستون `image` (string path) — با `Storage::disk('public')->url($path)` نمایش بده
+- **تصویر پست**: `App\Models\Post` → ستون `featured_image` — با `asset('storage/' . $path)` نمایش بده
+
+---
+
+## کارهای باقی‌مانده (آینده)
+
+- [ ] صفحه cart و checkout بررسی شوند
+- [ ] صفحات account (dashboard, profile, orders) بررسی شوند
+- [ ] home.blade.php داینامیک شود (محصولات و مقالات از DB)
+- [ ] admin panel UI برای مدیریت منو

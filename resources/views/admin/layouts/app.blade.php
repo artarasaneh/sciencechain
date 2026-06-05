@@ -304,6 +304,72 @@
             @endhasanyrole
             @endif
 
+            {{-- اسلایدشو (فقط وقتی ماژول Slideshow فعال است) --}}
+            @if(Route::has('admin.slideshow.index'))
+            @hasanyrole(['admin', 'super-admin'])
+            <div x-data="{ open: {{ request()->routeIs('admin.slideshow.*') ? 'true' : 'false' }} }">
+                <button @click="open = !open"
+                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.slideshow.*') ? 'active' : 'text-blue-100' }}">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        اسلایدشو
+                    </span>
+                    <svg class="w-4 h-4 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+                <div x-show="open" class="mr-8 mt-1 space-y-0.5">
+                    <a href="{{ route('admin.slideshow.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.slideshow.index') || request()->routeIs('admin.slideshow.edit') ? 'active' : 'text-blue-200' }}">
+                        لیست اسلایدها
+                    </a>
+                    <a href="{{ route('admin.slideshow.create') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.slideshow.create') ? 'active' : 'text-blue-200' }}">
+                        + افزودن اسلاید
+                    </a>
+                    <a href="{{ route('admin.slideshow.settings') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.slideshow.settings') ? 'active' : 'text-blue-200' }}">
+                        تنظیمات
+                    </a>
+                </div>
+            </div>
+            @endhasanyrole
+            @endif
+
+            {{-- حراج ویژه (فقط وقتی ماژول FlashSale فعال است) --}}
+            @if(Route::has('admin.flash-sale.index'))
+            @hasanyrole(['admin', 'super-admin'])
+            <div x-data="{ open: {{ request()->routeIs('admin.flash-sale.*') ? 'true' : 'false' }} }">
+                <button @click="open = !open"
+                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.flash-sale.*') ? 'active' : 'text-blue-100' }}">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+                        </svg>
+                        حراج ویژه
+                    </span>
+                    <svg class="w-4 h-4 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+                <div x-show="open" class="mr-8 mt-1 space-y-0.5">
+                    <a href="{{ route('admin.flash-sale.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.flash-sale.index') || request()->routeIs('admin.flash-sale.edit') ? 'active' : 'text-blue-200' }}">
+                        لیست حراج‌ها
+                    </a>
+                    <a href="{{ route('admin.flash-sale.create') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.flash-sale.create') ? 'active' : 'text-blue-200' }}">
+                        + حراج جدید
+                    </a>
+                </div>
+            </div>
+            @endhasanyrole
+            @endif
+
             {{-- ماژول‌ها --}}
             @hasanyrole(['admin', 'super-admin'])
             <a href="{{ route('admin.modules.index') }}"
