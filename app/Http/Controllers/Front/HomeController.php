@@ -33,12 +33,13 @@ class HomeController extends Controller
             $onSaleProducts,
         ] = $this->getFeaturedProductGroups();
 
-        $activeFlashSale = $this->getActiveFlashSale();
+        $activeFlashSale    = $this->getActiveFlashSale();
+        $topRatedProducts   = $this->getTopRatedProducts();
 
         return view('frontend.home', compact(
             'latestPosts', 'popularPosts', 'topCategories', 'shopCategories',
             'bestSellingProducts', 'mostViewedProducts', 'onSaleProducts',
-            'activeFlashSale', 'newsCategories'
+            'activeFlashSale', 'newsCategories', 'topRatedProducts'
         ));
     }
 
@@ -83,6 +84,20 @@ class HomeController extends Controller
                 ->first();
         } catch (\Throwable) {
             return null;
+        }
+    }
+
+    /** سه محصول با بالاترین امتیاز نظرات تأییدشده */
+    private function getTopRatedProducts(): \Illuminate\Database\Eloquent\Collection
+    {
+        try {
+            return Product::with(['mainImage'])
+                ->where('status', 'published')
+                ->topRated()
+                ->limit(3)
+                ->get();
+        } catch (\Throwable) {
+            return collect();
         }
     }
 

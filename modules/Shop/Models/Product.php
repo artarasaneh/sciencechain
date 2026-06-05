@@ -98,6 +98,12 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    /** @return HasMany<ProductReview> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
+    }
+
     // ─── Scopes ───────────────────────────────────────────────────────────────
 
     public function scopePublished(Builder $query): Builder
@@ -135,6 +141,16 @@ class Product extends Model
     public function scopeMostViewed(Builder $query): Builder
     {
         return $query->orderByDesc('views_count');
+    }
+
+    /** بهترین امتیاز: میانگین نظرات تأییدشده، نزولی */
+    public function scopeTopRated(Builder $query): Builder
+    {
+        return $query
+            ->whereHas('reviews', fn ($q) => $q->where('status', 'approved'))
+            ->withAvg(['reviews' => fn ($q) => $q->where('status', 'approved')], 'rating')
+            ->withCount(['reviews' => fn ($q) => $q->where('status', 'approved')])
+            ->orderByDesc('reviews_avg_rating');
     }
 
     /** پر فروش‌ترین بر اساس مجموع تعداد فروش در order_items */
