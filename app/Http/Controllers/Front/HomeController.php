@@ -25,6 +25,7 @@ class HomeController extends Controller
         $popularPosts     = $this->postRepository->getPopular(5);
         $topCategories    = $this->categoryRepository->getWithPostCount()->take(5);
         $shopCategories   = $this->getShopCategories();
+        $newsCategories   = $this->getTopPostCategories();
 
         [
             $bestSellingProducts,
@@ -37,7 +38,7 @@ class HomeController extends Controller
         return view('frontend.home', compact(
             'latestPosts', 'popularPosts', 'topCategories', 'shopCategories',
             'bestSellingProducts', 'mostViewedProducts', 'onSaleProducts',
-            'activeFlashSale'
+            'activeFlashSale', 'newsCategories'
         ));
     }
 
@@ -82,6 +83,42 @@ class HomeController extends Controller
                 ->first();
         } catch (\Throwable) {
             return null;
+        }
+    }
+
+    /** سه دسته‌بندی پربار مقالات (بیشترین پست) برای تب‌های Latest News */
+    private function getTopPostCategories(): \Illuminate\Support\Collection
+    {
+        try {
+            $categories = $this->categoryRepository->getWithPostCount()
+                ->sortByDesc('posts_count')
+                ->take(3)
+                ->values();
+
+            if ($categories->isEmpty()) {
+                return collect();
+            }
+
+            $categoryIds = $categories->pluck('id')->all();
+
+            $allPosts = \App\Models\Post::with(['category', 'user'])
+                ->published()
+                ->whereIn('category_id', $categoryIds)
+                ->latest('published_at')
+                ->limit(30)
+                ->get()
+                ->groupBy('category_id');
+
+            $categories->each(function ($category) use ($allPosts) {
+                $category->setRelation(
+                    'latestPosts',
+                    $allPosts->get($category->id, collect())->take(6)
+                );
+            });
+
+            return $categories;
+        } catch (\Throwable) {
+            return collect();
         }
     }
 

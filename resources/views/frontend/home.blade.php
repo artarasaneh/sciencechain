@@ -42,7 +42,56 @@ $(function () {
         }, 300);
     });
 });
+
+/* =================== تب‌های آخرین اخبار =================== */
+$(function () {
+    var newsBlock = $('#news-tabs-block');
+    if (!newsBlock.length) return;
+
+    var newsCarousel = newsBlock.find('.owl-carousel');
+    var newsPool     = newsBlock.find('.news-tabs-pool');
+
+    newsBlock.find('.section-header__groups-button').off('click').on('click', function () {
+        var $btn = $(this);
+        if ($btn.hasClass('section-header__groups-button--active')) return;
+
+        newsBlock.find('.section-header__groups-button').removeClass('section-header__groups-button--active');
+        $btn.addClass('section-header__groups-button--active');
+
+        var tab    = $btn.data('newsTab');
+        var $items = newsPool.find('[data-news-tab="' + tab + '"]').children('.block-posts-carousel__item');
+
+        if ($items.length) {
+            newsCarousel.trigger('replace.owl.carousel', [$items.clone(true)])
+                        .trigger('refresh.owl.carousel')
+                        .trigger('to.owl.carousel', [0, 0]);
+        } else {
+            newsCarousel.trigger('replace.owl.carousel', [
+                $('<div class="block-posts-carousel__item"><div class="post-card"><div class="post-card__content"><div class="post-card__title"><h2>مقاله‌ای در این دسته‌بندی منتشر نشده است.</h2></div></div></div></div>')
+            ]).trigger('refresh.owl.carousel');
+        }
+    });
+});
 </script>
+@endpush
+
+@push('styles')
+<style>
+#news-tabs-block .post-card__image a {
+    display: block;
+    position: relative;
+    padding-bottom: 100%;
+    overflow: hidden;
+}
+#news-tabs-block .post-card__image img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+</style>
 @endpush
 
 @section('content')
@@ -1800,36 +1849,30 @@ $(function () {
             @endif {{-- end @if(false) static deal zone --}}
             <div class="block-space block-space--layout--divider-nl"></div>
 
-            <div class="block block-posts-carousel block-posts-carousel--layout--list" data-layout="list">
+            <div class="block block-posts-carousel block-posts-carousel--layout--list" data-layout="list" id="news-tabs-block">
                 <div class="container">
                     <div class="section-header">
                         <div class="section-header__body">
-                            <h2 class="section-header__title">Latest News</h2>
+                            <h2 class="section-header__title">آخرین اخبار</h2>
                             <div class="section-header__spring"></div>
-                            <ul class="section-header__links">
-                                <li class="section-header__links-item">
-                                    <a href="" class="section-header__links-link">Special Offers</a>
+                            @if($newsCategories->isNotEmpty())
+                            <ul class="section-header__groups">
+                                @foreach($newsCategories as $i => $cat)
+                                <li class="section-header__groups-item">
+                                    <button type="button" data-news-tab="{{ $cat->id }}"
+                                        class="section-header__groups-button {{ $i === 0 ? 'section-header__groups-button--active' : '' }}">
+                                        {{ $cat->name }}
+                                    </button>
                                 </li>
-                                <li class="section-header__links-item">
-                                    <a href="" class="section-header__links-link">New Arrivals</a>
-                                </li>
-                                <li class="section-header__links-item">
-                                    <a href="" class="section-header__links-link">Reviews</a>
-                                </li>
+                                @endforeach
                             </ul>
+                            @endif
                             <div class="section-header__arrows">
                                 <div class="arrow section-header__arrow section-header__arrow--prev arrow--prev">
-                                    <button class="arrow__button" type="button"><svg width="7" height="11">
-                                            <path d="M6.7,0.3L6.7,0.3c-0.4-0.4-0.9-0.4-1.3,0L0,5.5l5.4,5.2c0.4,0.4,0.9,0.3,1.3,0l0,0c0.4-0.4,0.4-1,0-1.3l-4-3.9l4-3.9C7.1,1.2,7.1,0.6,6.7,0.3z" />
-                                        </svg>
-                                    </button>
+                                    <button class="arrow__button" type="button"><svg width="7" height="11"><path d="M6.7,0.3L6.7,0.3c-0.4-0.4-0.9-0.4-1.3,0L0,5.5l5.4,5.2c0.4,0.4,0.9,0.3,1.3,0l0,0c0.4-0.4,0.4-1,0-1.3l-4-3.9l4-3.9C7.1,1.2,7.1,0.6,6.7,0.3z" /></svg></button>
                                 </div>
                                 <div class="arrow section-header__arrow section-header__arrow--next arrow--next">
-                                    <button class="arrow__button" type="button"><svg width="7" height="11">
-                                            <path d="M0.3,10.7L0.3,10.7c0.4,0.4,0.9,0.4,1.3,0L7,5.5L1.6,0.3C1.2-0.1,0.7,0,0.3,0.3l0,0c-0.4,0.4-0.4,1,0,1.3l4,3.9l-4,3.9
-	C-0.1,9.8-0.1,10.4,0.3,10.7z" />
-                                        </svg>
-                                    </button>
+                                    <button class="arrow__button" type="button"><svg width="7" height="11"><path d="M0.3,10.7L0.3,10.7c0.4,0.4,0.9,0.4,1.3,0L7,5.5L1.6,0.3C1.2-0.1,0.7,0,0.3,0.3l0,0c-0.4,0.4-0.4,1,0,1.3l4,3.9l-4,3.9C-0.1,9.8-0.1,10.4,0.3,10.7z" /></svg></button>
                                 </div>
                             </div>
                             <div class="section-header__divider"></div>
@@ -1837,16 +1880,68 @@ $(function () {
                     </div>
                     <div class="block-posts-carousel__carousel">
                         <div class="owl-carousel">
-                        <div class="owl-carousel">
-@forelse($latestPosts as $post)
+                            @if($newsCategories->isNotEmpty())
+                                @foreach($newsCategories->first()->latestPosts as $post)
+                                <div class="block-posts-carousel__item">
+                                    <div class="post-card">
+                                        <div class="post-card__image">
+                                            <a href="{{ route('blog.show', $post->slug) }}">
+                                                @if($post->featured_image)
+                                                    <img src="{{ asset('storage/' . $post->featured_image) }}" alt="{{ $post->title }}" loading="lazy">
+                                                @else
+                                                    <img src="{{ theme_asset('images/posts/post-1-730x485.jpg') }}" alt="{{ $post->title }}" loading="lazy">
+                                                @endif
+                                            </a>
+                                        </div>
+                                        <div class="post-card__content">
+                                            @if($post->category)
+                                            <div class="post-card__category">
+                                                <a href="{{ route('category.show', $post->category->slug) }}">{{ $post->category->name }}</a>
+                                            </div>
+                                            @endif
+                                            <div class="post-card__title">
+                                                <h2><a href="{{ route('blog.show', $post->slug) }}">{{ $post->title }}</a></h2>
+                                            </div>
+                                            <div class="post-card__date">
+                                                توسط <a href="#">{{ $post->user->name ?? 'نویسنده' }}</a> در {{ $post->created_at->translatedFormat('d F Y') }}
+                                            </div>
+                                            @if($post->excerpt)
+                                            <div class="post-card__excerpt">
+                                                <div class="typography">{{ Str::limit($post->excerpt, 140) }}</div>
+                                            </div>
+                                            @endif
+                                            <div class="post-card__more">
+                                                <a href="{{ route('blog.show', $post->slug) }}" class="btn btn-secondary btn-sm">ادامه مطلب</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                @endforeach
+                            @else
+                                <div class="block-posts-carousel__item">
+                                    <div class="post-card">
+                                        <div class="post-card__content">
+                                            <div class="post-card__title"><h2>هنوز مقاله‌ای منتشر نشده است.</h2></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                    {{-- Pool پنهان: مطالب همه تب‌ها برای جابجایی با JS --}}
+                    @if($newsCategories->isNotEmpty())
+                    <div class="news-tabs-pool" style="display:none" aria-hidden="true">
+                        @foreach($newsCategories as $cat)
+                        <div data-news-tab="{{ $cat->id }}">
+                            @forelse($cat->latestPosts as $post)
                             <div class="block-posts-carousel__item">
                                 <div class="post-card">
                                     <div class="post-card__image">
                                         <a href="{{ route('blog.show', $post->slug) }}">
                                             @if($post->featured_image)
-                                                <img src="{{ asset('storage/' . $post->featured_image) }}" alt="{{ $post->title }}">
+                                                <img src="{{ asset('storage/' . $post->featured_image) }}" alt="{{ $post->title }}" loading="lazy">
                                             @else
-                                                <img src="{{ theme_asset('images/posts/post-1-730x485.jpg') }}" alt="{{ $post->title }}">
+                                                <img src="{{ theme_asset('images/posts/post-1-730x485.jpg') }}" alt="{{ $post->title }}" loading="lazy">
                                             @endif
                                         </a>
                                     </div>
@@ -1873,16 +1968,20 @@ $(function () {
                                     </div>
                                 </div>
                             </div>
-@empty
+                            @empty
                             <div class="block-posts-carousel__item">
                                 <div class="post-card">
                                     <div class="post-card__content">
-                                        <div class="post-card__title"><h2>هنوز مقاله‌ای منتشر نشده است.</h2></div>
+                                        <div class="post-card__title"><h2>مقاله‌ای در این دسته‌بندی منتشر نشده است.</h2></div>
                                     </div>
                                 </div>
                             </div>
-@endforelse
+                            @endforelse
                         </div>
+                        @endforeach
+                    </div>
+                    @endif
+                </div>
             </div>
             <div class="block-space block-space--layout--divider-nl d-xl-block d-none"></div>
 
