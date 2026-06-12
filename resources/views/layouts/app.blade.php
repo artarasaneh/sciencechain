@@ -1,36 +1,39 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" content="{{ csrf_token() }}">
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', config('app.name'))</title>
+    @stack('head')
+    <link rel="icon" type="image/png" href="{{ theme_asset('images/favicon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ theme_asset('vendor/bootstrap/css/bootstrap.css') }}">
+    <link rel="stylesheet" href="{{ theme_asset('vendor/owl-carousel/assets/owl.carousel.min.css') }}">
+    <link rel="stylesheet" href="{{ theme_asset('vendor/photoswipe/photoswipe.css') }}">
+    <link rel="stylesheet" href="{{ theme_asset('vendor/photoswipe/default-skin/default-skin.css') }}">
+    <link rel="stylesheet" href="{{ theme_asset('vendor/select2/css/select2.min.css') }}">
+    <link rel="stylesheet" href="{{ theme_asset('css/style.rtl.css') }}">
+    <link rel="stylesheet" href="{{ theme_asset('css/style.header-classic-variant-one.rtl.css') }}" media="(min-width: 1200px)">
+    <link rel="stylesheet" href="{{ theme_asset('css/style.mobile-header-variant-one.rtl.css') }}" media="(max-width: 1199px)">
+    <link rel="stylesheet" href="{{ theme_asset('vendor/fontawesome/css/all.min.css') }}">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+        @yield('extra-styles')
+    </style>
+    @stack('styles')
+</head>
+<body>
+<div class="site">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+    <x-theme.header />
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+    {{-- محتوای صفحه --}}
+    <div class="site__body">
+        @yield('content')
+    </div>
 
-        <!-- Scripts -->
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
-    </head>
-    <body class="font-sans antialiased">
-        <div class="min-h-screen bg-gray-100">
-            @include('layouts.navigation')
-
-            <!-- Page Heading -->
-            @isset($header)
-                <header class="bg-white shadow">
-                    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-                        {{ $header }}
-                    </div>
-                </header>
-            @endisset
-
-            <!-- Page Content -->
-            <main>
-                {{ $slot }}
-            </main>
-        </div>
-    </body>
-</html>
+    @include('frontend.partials._footer')
+{{-- _footer بسته‌شدن </div><!-- site/end --> + مودال‌ها + JS + </body></html> را انجام می‌دهد --}}

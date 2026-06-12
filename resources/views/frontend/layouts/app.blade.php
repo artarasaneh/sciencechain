@@ -1,4 +1,4 @@
-@extends('frontend.layouts.theme')
+@extends('layouts.app')
 
 @push('head')
     {{-- SEO Tools --}}

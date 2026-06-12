@@ -93,7 +93,11 @@
                                 </button>
                             </div>
                             <div class="mobile-indicator d-none d-md-block">
-                                <a href="{{ auth()->check() ? route('admin.dashboard') : route('login') }}" class="mobile-indicator__button">
+                                @auth
+                                    <a href="{{ route('shop.account.dashboard') }}" class="mobile-indicator__button">
+                                @else
+                                    <a href="{{ route('login') }}" class="mobile-indicator__button">
+                                @endauth
                                     <span class="mobile-indicator__icon"><svg width="20" height="20">
                                             <path d="M20,20h-2c0-4.4-3.6-8-8-8s-8,3.6-8,8H0c0-4.2,2.6-7.8,6.3-9.3C4.9,9.6,4,7.9,4,6c0-3.3,2.7-6,6-6s6,2.7,6,6
 	c0,1.9-0.9,3.6-2.3,4.7C17.4,12.2,20,15.8,20,20z M14,6c0-2.2-1.8-4-4-4S6,3.8,6,6s1.8,4,4,4S14,8.2,14,6z" />
@@ -1559,62 +1563,86 @@
                         </a>
                     </div>
                     <div class="indicator indicator--trigger--click">
-                        <a href="account-login.html" class="indicator__button">
+                        @auth
+                            <a href="{{ route('shop.account.dashboard') }}" class="indicator__button">
+                        @else
+                            <a href="{{ route('login') }}" class="indicator__button">
+                        @endauth
                             <span class="indicator__icon">
                                 <svg width="32" height="32">
                                     <path d="M16,18C9.4,18,4,23.4,4,30H2c0-6.2,4-11.5,9.6-13.3C9.4,15.3,8,12.8,8,10c0-4.4,3.6-8,8-8s8,3.6,8,8c0,2.8-1.5,5.3-3.6,6.7
 	C26,18.5,30,23.8,30,30h-2C28,23.4,22.6,18,16,18z M22,10c0-3.3-2.7-6-6-6s-6,2.7-6,6s2.7,6,6,6S22,13.3,22,10z" />
                                 </svg>
                             </span>
-                            <span class="indicator__title">Hello, Log In</span>
-                            <span class="indicator__value">My Account</span>
+                            @auth
+                                <span class="indicator__title">سلام، {{ auth()->user()->name }}</span>
+                            @else
+                                <span class="indicator__title">ورود به حساب</span>
+                            @endauth
+                            <span class="indicator__value">حساب کاربری</span>
                         </a>
                         <div class="indicator__content">
                             <div class="account-menu">
-                                <form class="account-menu__form">
-                                    <div class="account-menu__form-title">
-                                        Log In to Your Account
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="header-signin-email" class="sr-only">Email address</label>
-                                        <input id="header-signin-email" type="email" class="form-control form-control-sm" placeholder="Email address">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="header-signin-password" class="sr-only">Password</label>
-                                        <div class="account-menu__form-forgot">
-                                            <input id="header-signin-password" type="password" class="form-control form-control-sm" placeholder="Password">
-                                            <a href="" class="account-menu__form-forgot-link">Forgot?</a>
+                                @auth
+                                    <a href="{{ route('shop.account.dashboard') }}" class="account-menu__user">
+                                        <div class="account-menu__user-avatar">
+                                            <img src="{{ auth()->user()->avatar_url }}" alt="{{ auth()->user()->name }}">
                                         </div>
-                                    </div>
-                                    <div class="form-group account-menu__form-button">
-                                        <button type="submit" class="btn btn-primary btn-sm">Login</button>
-                                    </div>
-                                    <div class="account-menu__form-link">
-                                        <a href="account-login.html">Create An Account</a>
-                                    </div>
-                                </form>
-                                <div class="account-menu__divider"></div>
-                                <a href="" class="account-menu__user">
-                                    <div class="account-menu__user-avatar">
-                                        <img src="{{ theme_asset('images/avatars/avatar-4.jpg') }}" alt="">
-                                    </div>
-                                    <div class="account-menu__user-info">
-                                        <div class="account-menu__user-name">Ryan Ford</div>
-                                        <div class="account-menu__user-email">red-parts@example.com</div>
-                                    </div>
-                                </a>
-                                <div class="account-menu__divider"></div>
-                                <ul class="account-menu__links">
-                                    <li><a href="account-dashboard.html">Dashboard</a></li>
-                                    <li><a href="account-dashboard.html">Garage</a></li>
-                                    <li><a href="account-profile.html">Edit Profile</a></li>
-                                    <li><a href="account-orders.html">Order History</a></li>
-                                    <li><a href="account-addresses.html">Addresses</a></li>
-                                </ul>
-                                <div class="account-menu__divider"></div>
-                                <ul class="account-menu__links">
-                                    <li><a href="account-login.html">Logout</a></li>
-                                </ul>
+                                        <div class="account-menu__user-info">
+                                            <div class="account-menu__user-name">{{ auth()->user()->display_name ?? auth()->user()->name }}</div>
+                                            <div class="account-menu__user-email">{{ auth()->user()->email }}</div>
+                                        </div>
+                                    </a>
+                                    <div class="account-menu__divider"></div>
+                                    <ul class="account-menu__links">
+                                        <li><a href="{{ route('shop.account.dashboard') }}">داشبورد</a></li>
+                                        <li><a href="{{ route('shop.account.profile') }}">ویرایش پروفایل</a></li>
+                                        <li><a href="{{ route('shop.account.addresses') }}">آدرس‌های من</a></li>
+                                        @if(auth()->user()->hasRole('admin'))
+                                            <li><a href="{{ route('admin.dashboard') }}">پنل مدیریت</a></li>
+                                        @endif
+                                    </ul>
+                                    <div class="account-menu__divider"></div>
+                                    <ul class="account-menu__links">
+                                        <li>
+                                            <form method="POST" action="{{ route('logout') }}" id="header-logout-form">
+                                                @csrf
+                                                <a href="{{ route('logout') }}"
+                                                   onclick="event.preventDefault(); document.getElementById('header-logout-form').submit();">
+                                                    خروج از حساب
+                                                </a>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                @else
+                                    <form class="account-menu__form" method="POST" action="{{ route('login') }}">
+                                        @csrf
+                                        <div class="account-menu__form-title">
+                                            ورود به حساب کاربری
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="header-signin-email" class="sr-only">ایمیل</label>
+                                            <input id="header-signin-email" type="email" name="email"
+                                                   class="form-control form-control-sm"
+                                                   placeholder="ایمیل" value="{{ old('email') }}" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="header-signin-password" class="sr-only">رمز عبور</label>
+                                            <div class="account-menu__form-forgot">
+                                                <input id="header-signin-password" type="password" name="password"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="رمز عبور" required>
+                                                <a href="{{ route('password.request') }}" class="account-menu__form-forgot-link">فراموشی رمز؟</a>
+                                            </div>
+                                        </div>
+                                        <div class="form-group account-menu__form-button">
+                                            <button type="submit" class="btn btn-primary btn-sm">ورود</button>
+                                        </div>
+                                        <div class="account-menu__form-link">
+                                            <a href="{{ route('register') }}">ایجاد حساب کاربری</a>
+                                        </div>
+                                    </form>
+                                @endauth
                             </div>
                         </div>
                     </div>

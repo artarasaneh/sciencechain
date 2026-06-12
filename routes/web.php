@@ -10,9 +10,13 @@ use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Admin\PostController as AdminPostController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
+use App\Http\Controllers\Admin\FooterSettingController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TagController as AdminTagController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\WidgetAssignmentController;
+use App\Http\Controllers\Admin\WidgetController;
+use App\Http\Controllers\Admin\WidgetZoneController;
 use App\Http\Controllers\Front\CategoryController;
 use App\Http\Controllers\Front\CommentController;
 use App\Http\Controllers\Front\ShopController;
@@ -122,6 +126,10 @@ Route::prefix('admin')
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
 
+        // تنظیمات فوتر
+        Route::get('settings/footer', [FooterSettingController::class, 'index'])->name('settings.footer');
+        Route::post('settings/footer', [FooterSettingController::class, 'update'])->name('settings.footer.update');
+
         // پروفایل ادمین
         Route::get('profile', [AdminProfileController::class, 'edit'])->name('profile.edit');
         Route::put('profile', [AdminProfileController::class, 'update'])->name('profile.update');
@@ -137,6 +145,18 @@ Route::prefix('admin')
         Route::post('modules/{slug}/activate', [ModuleController::class, 'activate'])->name('modules.activate');
         Route::post('modules/{slug}/deactivate', [ModuleController::class, 'deactivate'])->name('modules.deactivate');
         Route::post('modules/{slug}/uninstall', [ModuleController::class, 'uninstall'])->name('modules.uninstall');
+
+        // ویجت‌ها
+        Route::resource('widget-zones', WidgetZoneController::class);
+        Route::resource('widgets', WidgetController::class);
+        Route::post('widgets/{widget}/items/reorder', [WidgetController::class, 'reorderItems'])->name('widgets.items.reorder');
+        Route::post('widgets/{widget}/items', [WidgetController::class, 'storeItem'])->name('widgets.items.store');
+        Route::put('widgets/{widget}/items/{item}', [WidgetController::class, 'updateItem'])->name('widgets.items.update');
+        Route::delete('widgets/{widget}/items/{item}', [WidgetController::class, 'destroyItem'])->name('widgets.items.destroy');
+        Route::get('widget-assignments', [WidgetAssignmentController::class, 'index'])->name('widget-assignments.index');
+        Route::post('zones/{zone}/assign', [WidgetAssignmentController::class, 'assign'])->name('zones.assign');
+        Route::delete('zones/{zone}/unassign/{widget}', [WidgetAssignmentController::class, 'unassign'])->name('zones.unassign');
+        Route::post('widgets/{widget}/toggle-active', [WidgetAssignmentController::class, 'toggleActive'])->name('widgets.toggle-active');
     });
 
 require __DIR__.'/auth.php';

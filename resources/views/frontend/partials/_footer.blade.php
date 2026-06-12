@@ -13,58 +13,64 @@
                         <div class="row">
                             <div class="col-12 col-xl-4">
                                 <div class="site-footer__widget footer-contacts">
-                                    <h5 class="footer-contacts__title">Contact Us</h5>
-                                    <div class="footer-contacts__text">
-                                        Lorem ipsum dolor sit amet, consectetur adipiscing
-                                        elit. Integer in feugiat lorem.
-                                    </div>
+                                    {{-- لوگوی فوتر داینامیک --}}
+                                    @if(!empty($footerSettings['logo']))
+                                        <div class="footer-contacts__logo mb-3">
+                                            <img src="{{ Storage::url($footerSettings['logo']) }}"
+                                                 alt="{{ config('app.name') }}"
+                                                 style="max-height:50px; object-fit:contain;">
+                                        </div>
+                                    @endif
+
+                                    <h5 class="footer-contacts__title">تماس با ما</h5>
+
+                                    {{-- متن معرفی داینامیک --}}
+                                    @if(!empty($footerSettings['description']))
+                                        <div class="footer-contacts__text">
+                                            {{ $footerSettings['description'] }}
+                                        </div>
+                                    @endif
+
                                     <address class="footer-contacts__contacts">
-                                        <dl>
-                                            <dt>Phone Number</dt>
-                                            <dd>+1 (800) 060-07-30</dd>
-                                        </dl>
-                                        <dl>
-                                            <dt>Email Address</dt>
-                                            <dd>red-parts@example.com</dd>
-                                        </dl>
-                                        <dl>
-                                            <dt>Our Location</dt>
-                                            <dd>715 Fake Street, New York 10021 USA</dd>
-                                        </dl>
-                                        <dl>
-                                            <dt>Working Hours</dt>
-                                            <dd>Mon-Sat 10:00pm - 7:00pm</dd>
-                                        </dl>
+                                        @if(!empty($footerSettings['phone']))
+                                            <dl>
+                                                <dt>شماره تماس</dt>
+                                                <dd>{{ $footerSettings['phone'] }}</dd>
+                                            </dl>
+                                        @endif
+
+                                        @if(!empty($footerSettings['email']))
+                                            <dl>
+                                                <dt>آدرس ایمیل</dt>
+                                                <dd>
+                                                    <a href="mailto:{{ $footerSettings['email'] }}">
+                                                        {{ $footerSettings['email'] }}
+                                                    </a>
+                                                </dd>
+                                            </dl>
+                                        @endif
+
+                                        @if(!empty($footerSettings['address']))
+                                            <dl>
+                                                <dt>آدرس</dt>
+                                                <dd>{{ $footerSettings['address'] }}</dd>
+                                            </dl>
+                                        @endif
+
+                                        @if(!empty($footerSettings['working_hours']))
+                                            <dl>
+                                                <dt>ساعت کاری</dt>
+                                                <dd>{{ $footerSettings['working_hours'] }}</dd>
+                                            </dl>
+                                        @endif
                                     </address>
                                 </div>
                             </div>
                             <div class="col-6 col-md-3 col-xl-2">
-                                <div class="site-footer__widget footer-links">
-                                    <h5 class="footer-links__title">Information</h5>
-                                    <ul class="footer-links__list">
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">About Us</a></li>
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Delivery Information</a></li>
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Privacy Policy</a></li>
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Brands</a></li>
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Contact Us</a></li>
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Returns</a></li>
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Site Map</a></li>
-                                    </ul>
-                                </div>
+                                @widget('footer-col-1')
                             </div>
                             <div class="col-6 col-md-3 col-xl-2">
-                                <div class="site-footer__widget footer-links">
-                                    <h5 class="footer-links__title">My Account</h5>
-                                    <ul class="footer-links__list">
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Store Location</a></li>
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Order History</a></li>
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Wish List</a></li>
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Newsletter</a></li>
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Specials</a></li>
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Gift Certificates</a></li>
-                                        <li class="footer-links__item"><a href="" class="footer-links__link">Affiliate</a></li>
-                                    </ul>
-                                </div>
+                                @widget('footer-col-2')
                             </div>
                             <div class="col-12 col-md-6 col-xl-4">
                                 <div class="site-footer__widget footer-newsletter">

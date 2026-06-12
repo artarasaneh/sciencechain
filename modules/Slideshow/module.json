@@ -1,0 +1,11 @@
+{
+    "name": "اسلایدشو",
+    "slug": "slideshow",
+    "version": "1.0.0",
+    "description": "ماژول اسلایدشو — مدیریت اسلایدهای صفحه اصلی از پنل ادمین",
+    "author": "MyCMS Team",
+    "icon": "photo",
+    "requires_laravel": "^11.0",
+    "requires_php": "^8.2",
+    "dependencies": {}
+}

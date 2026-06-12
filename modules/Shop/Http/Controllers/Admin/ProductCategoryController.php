@@ -5,6 +5,7 @@ namespace Modules\Shop\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Modules\Shop\Models\ProductCategory;
 use Modules\Shop\Services\CategoryService;
@@ -41,9 +42,14 @@ class ProductCategoryController extends Controller
             'meta_description' => ['nullable', 'string', 'max:160'],
             'order_column'     => ['nullable', 'integer', 'min:0'],
             'is_active'        => ['boolean'],
+            'image'            => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         $data['is_active'] = $request->boolean('is_active', true);
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $request->file('image')->store('categories', 'public');
+        }
 
         $this->service->create($data);
 
@@ -71,9 +77,18 @@ class ProductCategoryController extends Controller
             'meta_description' => ['nullable', 'string', 'max:160'],
             'order_column'     => ['nullable', 'integer', 'min:0'],
             'is_active'        => ['boolean'],
+            'image'            => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         $data['is_active'] = $request->boolean('is_active', true);
+
+        if ($request->hasFile('image')) {
+            // حذف عکس قدیمی
+            if ($category->image) {
+                Storage::disk('public')->delete($category->image);
+            }
+            $data['image'] = $request->file('image')->store('categories', 'public');
+        }
 
         $this->service->update($category, $data);
 

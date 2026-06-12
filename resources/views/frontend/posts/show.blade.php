@@ -7,8 +7,36 @@
     {!! OpenGraph::generate() !!}
 @endpush
 
+@push('styles')
+<style>
+/* ── تصویر شاخص هدر ─────────────────────────────── */
+.post-header--has-image          { min-height: 300px; }
+.post-header__image              { opacity: .55 !important; }
+
+/* ── آواتار نویسنده ─────────────────────────────── */
+.post__author-avatar             { width: 70px; height: 70px; overflow: hidden; flex-shrink: 0; border-radius: 2px; }
+.post__author-avatar img         { width: 70px !important; height: 70px !important; object-fit: cover !important; display: block !important; }
+
+/* ── تصاویر پیمایش قبلی/بعدی ────────────────────── */
+.post-navigation__item-image     { width: 80px; height: 80px; overflow: hidden; flex-shrink: 0; }
+.post-navigation__item-image img { width: 80px !important; height: 80px !important; object-fit: cover !important; display: block !important; }
+
+/* ── آواتار نظرات ───────────────────────────────── */
+.comment__avatar                 { width: 38px !important; height: 38px !important; flex-shrink: 0; overflow: hidden; }
+.comment__avatar img             { width: 38px !important; height: 38px !important; object-fit: cover !important; display: block !important; }
+
+/* ── کارت مطالب مرتبط ─────────────────────────────*/
+.post-card__image                { overflow: hidden; }
+.post-card__image a              { display: block; position: relative; padding-bottom: 66.67%; }
+.post-card__image img            { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; }
+
+/* ── sidebar آخرین مقالات ───────────────────────── */
+.widget-posts__image             { width: 70px; height: 70px; flex-shrink: 0; overflow: hidden; border-radius: 2px; }
+.widget-posts__image img         { width: 70px !important; height: 70px !important; object-fit: cover !important; display: block !important; }
+</style>
+@endpush
+
 @section('page-content')
-    <div class="site__body">
         <div class="block post-view">
 
             {{-- ===== POST HEADER ===== --}}
@@ -394,7 +422,4 @@
 
             <div class="block-space block-space--layout--before-footer"></div>
         </div>{{-- /block post-view --}}
-    </div>
-    <!-- site__body / end -->
-
 @endsection

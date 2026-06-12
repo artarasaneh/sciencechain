@@ -9,14 +9,24 @@ class MenuSeeder extends Seeder
 {
     public function run(): void
     {
+        $mainMenuItems = [
+            ['label' => 'خانه',       'url' => '/',        'children' => []],
+            ['label' => 'فروشگاه',    'url' => '/shop',    'children' => []],
+            ['label' => 'وبلاگ',      'url' => '/blog',    'children' => []],
+            ['label' => 'درباره ما',  'url' => '/about',   'children' => []],
+            ['label' => 'تماس با ما', 'url' => '/contact', 'children' => []],
+        ];
+
+        Menu::updateOrCreate(
+            ['location' => 'main_menu'],
+            ['name' => 'منوی اصلی سایت', 'items' => $mainMenuItems]
+        );
+
         Menu::updateOrCreate(
             ['location' => 'header'],
             [
-                'name'  => 'منوی اصلی',
-                'items' => [
-                    ['label' => 'درباره ما',  'url' => '/page/about-us',  'target' => ''],
-                    ['label' => 'تماس با ما', 'url' => '/page/contact',   'target' => ''],
-                ],
+                'name'  => 'منوی هدر',
+                'items' => $mainMenuItems,
             ]
         );
 

@@ -3,7 +3,6 @@
 @section('title', $product->seo_title ?? $product->title . ' | ' . config('app.name'))
 
 @section('content')
-        <div class="site__body">
             {{-- breadcrumb --}}
             <div class="block-header block-header--has-breadcrumb block-header--has-title">
                 <div class="container">
@@ -318,9 +317,6 @@
                     <div class="block-space block-space--layout--before-footer"></div>
                 </div>
             </div>
-        </div>
-        <!-- site__body / end -->
-
         <script>
         (function() {
             // تنوع‌های محصول
@@ -499,6 +495,5 @@
             }
         })();
         </script>
-        <!-- site__body / end -->
-
+        <!-- /content -->
 @endsection

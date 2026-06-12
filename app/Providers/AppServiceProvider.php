@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Post;
+use App\Models\Setting;
 use App\Policies\PostPolicy;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
 use App\Repositories\Contracts\PostRepositoryInterface;
@@ -12,8 +13,11 @@ use App\Services\MediaService;
 use App\Services\PostService;
 use App\Services\SettingService;
 use App\Services\ThemeService;
+use App\Services\WidgetManager;
 use App\View\Composers\AdminComposer;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -47,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(ThemeService::class);
+        $this->app->singleton(WidgetManager::class);
     }
 
     /**
@@ -57,5 +62,32 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Post::class, PostPolicy::class);
 
         View::composer('admin.layouts.app', AdminComposer::class);
+
+        // Blade directive برای رندر ویجت‌های یک zone
+        Blade::directive('widget', function (string $expression) {
+            return "<?php echo app(\App\Services\WidgetManager::class)->render({$expression}); ?>";
+        });
+
+        // اشتراک‌گذاری متغیرهای فوتر در تمام view ها
+        // از Schema::hasTable برای جلوگیری از خطا در اولین migrate استفاده می‌شود
+        if (Schema::hasTable('settings')) {
+            View::share('footerSettings', [
+                'logo'          => Setting::get('footer_logo'),
+                'description'   => Setting::get('footer_description'),
+                'email'         => Setting::get('footer_email'),
+                'phone'         => Setting::get('footer_phone'),
+                'address'       => Setting::get('footer_address'),
+                'working_hours' => Setting::get('footer_working_hours'),
+            ]);
+        } else {
+            View::share('footerSettings', [
+                'logo'          => null,
+                'description'   => null,
+                'email'         => null,
+                'phone'         => null,
+                'address'       => null,
+                'working_hours' => null,
+            ]);
+        }
     }
 }

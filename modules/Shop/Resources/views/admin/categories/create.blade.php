@@ -11,7 +11,7 @@
     <span class="text-gray-700">جدید</span>
 </div>
 
-<form method="POST" action="{{ route('admin.shop.categories.store') }}" id="cat-form">
+<form method="POST" action="{{ route('admin.shop.categories.store') }}" id="cat-form" enctype="multipart/form-data">
     @csrf
 
     <div class="flex gap-5 items-start">
@@ -33,6 +33,20 @@
                     <label class="block text-sm font-medium text-gray-700 mb-1">توضیحات</label>
                     <textarea name="description" rows="3"
                               class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none">{{ old('description') }}</textarea>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 space-y-3">
+                <h3 class="text-sm font-semibold text-gray-700">تصویر دسته‌بندی</h3>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-2">این تصویر در صفحه اصلی و لیست دسته‌بندی‌ها نمایش داده می‌شود.</label>
+                    <input type="file" name="image" accept="image/jpg,image/jpeg,image/png,image/webp"
+                           onchange="previewCatImage(this)"
+                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                    <p class="text-xs text-gray-400 mt-1">JPG، PNG، WebP — حداکثر ۲ مگابایت</p>
+                    <img id="cat-image-preview" src="" alt="پیش‌نمایش"
+                         class="hidden mt-3 w-full h-32 object-cover rounded-lg border border-gray-200">
+                    @error('image') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>
 
@@ -84,4 +98,16 @@
     </div>
 </form>
 
+@push('scripts')
+<script>
+function previewCatImage(input) {
+    const preview = document.getElementById('cat-image-preview');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => { preview.src = e.target.result; preview.classList.remove('hidden'); };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+@endpush
 @endsection

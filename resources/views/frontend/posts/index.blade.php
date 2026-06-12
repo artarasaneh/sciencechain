@@ -7,8 +7,19 @@
     {!! OpenGraph::generate() !!}
 @endpush
 
+@push('styles')
+<style>
+/* تصویر sidebar — مربعی ۷۰×۷۰ */
+.widget-posts__image { width: 70px; height: 70px; flex-shrink: 0; overflow: hidden; border-radius: 2px; }
+.widget-posts__image img { width: 70px !important; height: 70px !important; object-fit: cover !important; display: block !important; }
+/* تصویر کارت مقاله — نسبت ۳:۲ یکسان برای همه */
+.post-card__image { overflow: hidden; }
+.post-card__image a { display: block; position: relative; padding-bottom: 66.67%; }
+.post-card__image img { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; }
+</style>
+@endpush
+
 @section('page-content')
-        <div class="site__body">
             <div class="block-header block-header--has-breadcrumb block-header--has-title">
                 <div class="container">
                     <div class="block-header__body">
@@ -211,7 +222,4 @@
                 </div>
             </div>
             <div class="block-space block-space--layout--before-footer"></div>
-        </div>
-        <!-- site__body / end -->
-
 @endsection

@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             CommentSeeder::class,
             MenuSeeder::class,
             ProductSeeder::class,
+            WidgetZoneSeeder::class,
         ]);
     }
 }
