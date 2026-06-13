@@ -42,7 +42,7 @@
         آخرین ذخیره: {{ savedTime }}
       </span>
 
-      <a v-if="builder.page?.slug" :href="`/p/${builder.page.slug}`" target="_blank"
+      <a v-if="builder.page?.slug" :href="`/${builder.page.slug}`" target="_blank"
          class="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white text-sm rounded transition-colors">
         پیش‌نمایش
       </a>

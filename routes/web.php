@@ -195,8 +195,8 @@ Route::prefix('api/builder')
     });
 
 // -------------------------------------------------------------------------
-// Page Builder — رندر صفحه منتشرشده
+// Page Builder — رندر صفحه منتشرشده (catch-all — باید آخرین route باشد)
 // -------------------------------------------------------------------------
-Route::get('/p/{slug}', [PageRenderController::class, 'show'])->name('builder.page.render');
+Route::get('/{slug}', [PageRenderController::class, 'show'])->name('builder.page.render');
 
 require __DIR__.'/auth.php';
