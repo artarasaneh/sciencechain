@@ -9,14 +9,28 @@ export const useBuilderStore = defineStore('builder', () => {
     const hasUnsavedChanges = ref(false)
 
     // -----------------------------------------------------------------------
+    // Internal helper — show error toast and re-throw so callers know
+    // -----------------------------------------------------------------------
+    function handleError(e, message) {
+        const ui = useUiStore()
+        const detail = e?.response?.data?.message ?? e?.message ?? ''
+        ui.showNotification(`${message}${detail ? ': ' + detail : ''}`, 'error')
+        console.error(message, e)
+    }
+
+    // -----------------------------------------------------------------------
     // Loaders
     // -----------------------------------------------------------------------
 
     async function loadPage(pageId) {
-        const res = await api.pages.get(pageId)
-        page.value = res.data.data
-        sections.value = res.data.data.sections ?? []
-        hasUnsavedChanges.value = false
+        try {
+            const res = await api.pages.get(pageId)
+            page.value = res.data.data
+            sections.value = res.data.data.sections ?? []
+            hasUnsavedChanges.value = false
+        } catch (e) {
+            handleError(e, 'خطا در بارگذاری صفحه')
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -32,7 +46,7 @@ export const useBuilderStore = defineStore('builder', () => {
             hasUnsavedChanges.value = false
             ui.showNotification('تغییرات ذخیره شد.')
         } catch (e) {
-            ui.showNotification('خطا در ذخیره‌سازی. دوباره تلاش کنید.', 'error')
+            handleError(e, 'خطا در ذخیره‌سازی')
         } finally {
             ui.setSaving(false)
         }
@@ -46,7 +60,7 @@ export const useBuilderStore = defineStore('builder', () => {
             page.value.status = res.data.data.status
             ui.showNotification('صفحه با موفقیت منتشر شد! ✓')
         } catch (e) {
-            ui.showNotification('خطا در انتشار صفحه. دوباره تلاش کنید.', 'error')
+            handleError(e, 'خطا در انتشار صفحه')
         } finally {
             ui.setSaving(false)
         }
@@ -57,31 +71,51 @@ export const useBuilderStore = defineStore('builder', () => {
     // -----------------------------------------------------------------------
 
     async function addSection() {
-        const res = await api.sections.create(page.value.id, {})
-        const section = { ...res.data.data, elements: [] }
-        sections.value.push(section)
-        hasUnsavedChanges.value = true
-        return section
+        try {
+            const res = await api.sections.create(page.value.id, {})
+            const section = { ...res.data.data, elements: [] }
+            sections.value.push(section)
+            hasUnsavedChanges.value = true
+            return section
+        } catch (e) {
+            handleError(e, 'خطا در افزودن سکشن')
+            return null
+        }
     }
 
     async function updateSection(sectionId, data) {
         const idx = sections.value.findIndex(s => s.id === sectionId)
         if (idx !== -1) Object.assign(sections.value[idx], data)
-        await api.sections.update(sectionId, data)
-        hasUnsavedChanges.value = true
+        try {
+            await api.sections.update(sectionId, data)
+            hasUnsavedChanges.value = true
+        } catch (e) {
+            handleError(e, 'خطا در به‌روزرسانی سکشن')
+        }
     }
 
     async function removeSection(sectionId) {
+        const backup = sections.value.find(s => s.id === sectionId)
         sections.value = sections.value.filter(s => s.id !== sectionId)
-        await api.sections.delete(sectionId)
-        hasUnsavedChanges.value = true
+        try {
+            await api.sections.delete(sectionId)
+            hasUnsavedChanges.value = true
+        } catch (e) {
+            // Rollback
+            if (backup) sections.value.push(backup)
+            handleError(e, 'خطا در حذف سکشن')
+        }
     }
 
     async function reorderSections(newSections) {
         sections.value = newSections
         const items = newSections.map((s, i) => ({ id: s.id, order_index: i }))
-        await api.sections.reorder(items)
-        hasUnsavedChanges.value = true
+        try {
+            await api.sections.reorder(items)
+            hasUnsavedChanges.value = true
+        } catch (e) {
+            handleError(e, 'خطا در مرتب‌سازی سکشن‌ها')
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -89,17 +123,23 @@ export const useBuilderStore = defineStore('builder', () => {
     // -----------------------------------------------------------------------
 
     async function addElement(sectionId, type) {
-        const res = await api.elements.create(sectionId, { type })
-        const section = sections.value.find(s => s.id === sectionId)
-        if (section) {
-            if (!section.elements) section.elements = []
-            section.elements.push(res.data.data)
+        try {
+            const res = await api.elements.create(sectionId, { type })
+            const section = sections.value.find(s => s.id === sectionId)
+            if (section) {
+                if (!section.elements) section.elements = []
+                section.elements.push(res.data.data)
+            }
+            hasUnsavedChanges.value = true
+            return res.data.data
+        } catch (e) {
+            handleError(e, 'خطا در افزودن المان')
+            return null
         }
-        hasUnsavedChanges.value = true
-        return res.data.data
     }
 
     async function updateElement(elementId, data) {
+        // Optimistic update in store
         for (const section of sections.value) {
             const el = section.elements?.find(e => e.id === elementId)
             if (el) {
@@ -108,28 +148,52 @@ export const useBuilderStore = defineStore('builder', () => {
                 break
             }
         }
-        await api.elements.update(elementId, data)
-        hasUnsavedChanges.value = true
+        try {
+            await api.elements.update(elementId, data)
+            hasUnsavedChanges.value = true
+        } catch (e) {
+            handleError(e, 'خطا در ذخیره المان')
+        }
     }
 
     async function removeElement(elementId) {
-        for (const section of sections.value) {
-            const idx = section.elements?.findIndex(e => e.id === elementId)
+        let backup = null
+        let backupSectionIdx = -1
+        let backupIdx = -1
+
+        for (let si = 0; si < sections.value.length; si++) {
+            const idx = sections.value[si].elements?.findIndex(e => e.id === elementId)
             if (idx !== undefined && idx !== -1) {
-                section.elements.splice(idx, 1)
+                backup = sections.value[si].elements[idx]
+                backupSectionIdx = si
+                backupIdx = idx
+                sections.value[si].elements.splice(idx, 1)
                 break
             }
         }
-        await api.elements.delete(elementId)
-        hasUnsavedChanges.value = true
+
+        try {
+            await api.elements.delete(elementId)
+            hasUnsavedChanges.value = true
+        } catch (e) {
+            // Rollback
+            if (backup && backupSectionIdx !== -1) {
+                sections.value[backupSectionIdx].elements.splice(backupIdx, 0, backup)
+            }
+            handleError(e, 'خطا در حذف المان')
+        }
     }
 
     async function reorderElements(sectionId, newElements) {
         const section = sections.value.find(s => s.id === sectionId)
         if (section) section.elements = newElements
         const items = newElements.map((e, i) => ({ id: e.id, order_index: i }))
-        await api.elements.reorder(items)
-        hasUnsavedChanges.value = true
+        try {
+            await api.elements.reorder(items)
+            hasUnsavedChanges.value = true
+        } catch (e) {
+            handleError(e, 'خطا در مرتب‌سازی المان‌ها')
+        }
     }
 
     function getElement(elementId) {
@@ -153,7 +217,6 @@ export const useBuilderStore = defineStore('builder', () => {
         const el = getElement(gridId)
         if (!el) return
 
-        // Deep-clone to avoid mutating the store ref directly before we confirm
         const children = JSON.parse(JSON.stringify(el.content?.children ?? []))
         if (!children[colIdx]) return
 

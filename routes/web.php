@@ -180,18 +180,18 @@ Route::prefix('api/builder')
         Route::delete('pages/{page}', [BuilderPageController::class, 'destroy'])->name('pages.destroy');
         Route::post('pages/{page}/publish', [BuilderPageController::class, 'publish'])->name('pages.publish');
 
-        // سکشن‌ها
+        // سکشن‌ها — static routes MUST come before {section} wildcard
         Route::post('pages/{page}/sections', [BuilderSectionController::class, 'store'])->name('sections.store');
+        Route::put('sections/reorder', [BuilderSectionController::class, 'reorder'])->name('sections.reorder');
         Route::put('sections/{section}', [BuilderSectionController::class, 'update'])->name('sections.update');
         Route::delete('sections/{section}', [BuilderSectionController::class, 'destroy'])->name('sections.destroy');
-        Route::put('sections/reorder', [BuilderSectionController::class, 'reorder'])->name('sections.reorder');
 
-        // المان‌ها
+        // المان‌ها — static routes MUST come before {element} wildcard
         Route::post('sections/{section}/elements', [BuilderElementController::class, 'store'])->name('elements.store');
-        Route::put('elements/{element}', [BuilderElementController::class, 'update'])->name('elements.update');
-        Route::delete('elements/{element}', [BuilderElementController::class, 'destroy'])->name('elements.destroy');
         Route::put('elements/reorder', [BuilderElementController::class, 'reorder'])->name('elements.reorder');
         Route::post('elements/upload-image', [BuilderElementController::class, 'uploadImage'])->name('elements.upload-image');
+        Route::put('elements/{element}', [BuilderElementController::class, 'update'])->name('elements.update');
+        Route::delete('elements/{element}', [BuilderElementController::class, 'destroy'])->name('elements.destroy');
     });
 
 // -------------------------------------------------------------------------
