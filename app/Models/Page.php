@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
@@ -48,6 +49,20 @@ class Page extends Model
             ->saveSlugsTo('slug')
             ->slugsShouldBeNoLongerThan(200)
             ->doNotGenerateSlugsOnUpdate();
+    }
+
+    // -------------------------------------------------------------------------
+    // Scopes
+    // -------------------------------------------------------------------------
+
+    // -------------------------------------------------------------------------
+    // Relations
+    // -------------------------------------------------------------------------
+
+    /** @return HasMany<PageSection, $this> */
+    public function sections(): HasMany
+    {
+        return $this->hasMany(PageSection::class)->orderBy('order_index');
     }
 
     // -------------------------------------------------------------------------
