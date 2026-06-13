@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import { api } from '../utils/api'
 import { useUiStore } from './uiStore'
 
@@ -26,18 +26,30 @@ export const useBuilderStore = defineStore('builder', () => {
     async function updatePageMeta(data) {
         const ui = useUiStore()
         ui.setSaving(true)
-        await api.pages.update(page.value.id, data)
-        Object.assign(page.value, data)
-        hasUnsavedChanges.value = false
-        ui.setSaving(false)
+        try {
+            await api.pages.update(page.value.id, data)
+            Object.assign(page.value, data)
+            hasUnsavedChanges.value = false
+            ui.showNotification('تغییرات ذخیره شد.')
+        } catch (e) {
+            ui.showNotification('خطا در ذخیره‌سازی. دوباره تلاش کنید.', 'error')
+        } finally {
+            ui.setSaving(false)
+        }
     }
 
     async function publishPage() {
         const ui = useUiStore()
         ui.setSaving(true)
-        const res = await api.pages.publish(page.value.id)
-        page.value.status = res.data.data.status
-        ui.setSaving(false)
+        try {
+            const res = await api.pages.publish(page.value.id)
+            page.value.status = res.data.data.status
+            ui.showNotification('صفحه با موفقیت منتشر شد! ✓')
+        } catch (e) {
+            ui.showNotification('خطا در انتشار صفحه. دوباره تلاش کنید.', 'error')
+        } finally {
+            ui.setSaving(false)
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -53,7 +65,6 @@ export const useBuilderStore = defineStore('builder', () => {
     }
 
     async function updateSection(sectionId, data) {
-        // Optimistic update
         const idx = sections.value.findIndex(s => s.id === sectionId)
         if (idx !== -1) Object.assign(sections.value[idx], data)
         await api.sections.update(sectionId, data)
@@ -89,11 +100,10 @@ export const useBuilderStore = defineStore('builder', () => {
     }
 
     async function updateElement(elementId, data) {
-        // Optimistic update
         for (const section of sections.value) {
             const el = section.elements?.find(e => e.id === elementId)
             if (el) {
-                if (data.content) el.content = { ...el.content, ...data.content }
+                if (data.content)  el.content  = { ...el.content,  ...data.content }
                 if (data.settings) el.settings = { ...el.settings, ...data.settings }
                 break
             }
@@ -130,6 +140,32 @@ export const useBuilderStore = defineStore('builder', () => {
         return null
     }
 
+    // -----------------------------------------------------------------------
+    // Grid child actions (children stored in grid element's content.children JSON)
+    // -----------------------------------------------------------------------
+
+    function getGridChild(gridId, colIdx, childId) {
+        const el = getElement(gridId)
+        return el?.content?.children?.[colIdx]?.find(c => c.id === childId) ?? null
+    }
+
+    async function updateGridChild(gridId, colIdx, childId, data) {
+        const el = getElement(gridId)
+        if (!el) return
+
+        // Deep-clone to avoid mutating the store ref directly before we confirm
+        const children = JSON.parse(JSON.stringify(el.content?.children ?? []))
+        if (!children[colIdx]) return
+
+        const childIdx = children[colIdx].findIndex(c => c.id === childId)
+        if (childIdx === -1) return
+
+        if (data.content)  children[colIdx][childIdx].content  = { ...children[colIdx][childIdx].content,  ...data.content }
+        if (data.settings) children[colIdx][childIdx].settings = { ...children[colIdx][childIdx].settings, ...data.settings }
+
+        await updateElement(gridId, { content: { ...el.content, children } })
+    }
+
     return {
         page,
         sections,
@@ -146,5 +182,7 @@ export const useBuilderStore = defineStore('builder', () => {
         removeElement,
         reorderElements,
         getElement,
+        getGridChild,
+        updateGridChild,
     }
 })
