@@ -17,6 +17,10 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WidgetAssignmentController;
 use App\Http\Controllers\Admin\WidgetController;
 use App\Http\Controllers\Admin\WidgetZoneController;
+use App\Http\Controllers\Api\Builder\ElementController as BuilderElementController;
+use App\Http\Controllers\Api\Builder\PageController as BuilderPageController;
+use App\Http\Controllers\Api\Builder\PageRenderController;
+use App\Http\Controllers\Api\Builder\SectionController as BuilderSectionController;
 use App\Http\Controllers\Front\CategoryController;
 use App\Http\Controllers\Front\CommentController;
 use App\Http\Controllers\Front\ShopController;
@@ -108,6 +112,8 @@ Route::prefix('admin')
 
         // صفحات
         Route::resource('pages', AdminPageController::class);
+        Route::get('pages/{page}/builder', fn (\App\Models\Page $page) => view('admin.pages.builder', compact('page')))
+            ->name('pages.builder');
 
         // رسانه (فقط لیست، آپلود، حذف)
         Route::resource('media', MediaController::class)
@@ -158,5 +164,39 @@ Route::prefix('admin')
         Route::delete('zones/{zone}/unassign/{widget}', [WidgetAssignmentController::class, 'unassign'])->name('zones.unassign');
         Route::post('widgets/{widget}/toggle-active', [WidgetAssignmentController::class, 'toggleActive'])->name('widgets.toggle-active');
     });
+
+// -------------------------------------------------------------------------
+// Page Builder API (session auth — same as admin panel)
+// -------------------------------------------------------------------------
+Route::prefix('api/builder')
+    ->middleware(['auth', 'admin'])
+    ->name('api.builder.')
+    ->group(function () {
+        // صفحات
+        Route::get('pages', [BuilderPageController::class, 'index'])->name('pages.index');
+        Route::post('pages', [BuilderPageController::class, 'store'])->name('pages.store');
+        Route::get('pages/{page}', [BuilderPageController::class, 'show'])->name('pages.show');
+        Route::put('pages/{page}', [BuilderPageController::class, 'update'])->name('pages.update');
+        Route::delete('pages/{page}', [BuilderPageController::class, 'destroy'])->name('pages.destroy');
+        Route::post('pages/{page}/publish', [BuilderPageController::class, 'publish'])->name('pages.publish');
+
+        // سکشن‌ها
+        Route::post('pages/{page}/sections', [BuilderSectionController::class, 'store'])->name('sections.store');
+        Route::put('sections/{section}', [BuilderSectionController::class, 'update'])->name('sections.update');
+        Route::delete('sections/{section}', [BuilderSectionController::class, 'destroy'])->name('sections.destroy');
+        Route::put('sections/reorder', [BuilderSectionController::class, 'reorder'])->name('sections.reorder');
+
+        // المان‌ها
+        Route::post('sections/{section}/elements', [BuilderElementController::class, 'store'])->name('elements.store');
+        Route::put('elements/{element}', [BuilderElementController::class, 'update'])->name('elements.update');
+        Route::delete('elements/{element}', [BuilderElementController::class, 'destroy'])->name('elements.destroy');
+        Route::put('elements/reorder', [BuilderElementController::class, 'reorder'])->name('elements.reorder');
+        Route::post('elements/upload-image', [BuilderElementController::class, 'uploadImage'])->name('elements.upload-image');
+    });
+
+// -------------------------------------------------------------------------
+// Page Builder — رندر صفحه منتشرشده
+// -------------------------------------------------------------------------
+Route::get('/p/{slug}', [PageRenderController::class, 'show'])->name('builder.page.render');
 
 require __DIR__.'/auth.php';
