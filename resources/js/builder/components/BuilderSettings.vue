@@ -273,6 +273,9 @@ const childContent  = reactive({})
 const childSettings = reactive({})
 
 watch(selectedEl, (el) => {
+  // Clear accumulated properties from previous selection first
+  for (const key in elContent)  delete elContent[key]
+  for (const key in elSettings) delete elSettings[key]
   if (!el) return
   Object.assign(elContent, el.content ?? {})
   Object.assign(elSettings, el.settings ?? {})
@@ -291,7 +294,18 @@ watch(selectedChild, (child) => {
 
 async function saveContent() {
   if (!selectedEl.value) return
-  await builder.updateElement(selectedEl.value.id, { content: { ...elContent } })
+  const el = selectedEl.value
+  let contentPayload
+  if (el.type === 'grid') {
+    // For grid: only send columns + preserve children from store (never overwrite with stale elContent.children)
+    contentPayload = {
+      columns: elContent.columns,
+      children: el.content?.children ?? [],
+    }
+  } else {
+    contentPayload = { ...elContent }
+  }
+  await builder.updateElement(el.id, { content: contentPayload })
 }
 
 async function saveSettings() {

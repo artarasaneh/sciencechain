@@ -157,8 +157,13 @@ async function onDrop(event, colIdx) {
 }
 
 async function persistChildren() {
+  // Deep-clone to break reactive proxy reference; send only grid-relevant fields
+  const childrenSnapshot = JSON.parse(JSON.stringify(children.value))
   await builder.updateElement(props.element.id, {
-    content: { ...content.value, children: children.value },
+    content: {
+      columns: content.value.columns ?? 2,
+      children: childrenSnapshot,
+    },
   })
 }
 </script>
