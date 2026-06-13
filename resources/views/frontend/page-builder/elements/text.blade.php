@@ -10,4 +10,4 @@
         isset($settings['lineHeight']) ? "line-height: {$settings['lineHeight']}" : '',
     ]));
 @endphp
-<{{ $tag }} style="{{ $style }}" class="pb-text mb-4">{!! $content['html'] ?? '' !!}</{{ $tag }}>
+<div style="{{ $style }}" class="pb-text mb-4">{!! $content['html'] ?? '' !!}</div>
