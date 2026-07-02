@@ -1,0 +1,276 @@
+# Laravel Visual Page Builder - Project Brief
+
+## Project Overview
+Build a Visual Page Builder system for an existing Laravel application, 
+inspired by Elementor's UX but built natively for Laravel + Vue.js 3.
+The builder allows admin users to visually create and edit pages using 
+drag-and-drop elements.
+
+---
+
+## Tech Stack
+- **Backend:** Laravel 10+ (PHP 8.2)
+- **Frontend:** Vue.js 3 (Composition API) + Vite
+- **Styling:** Tailwind CSS
+- **Drag & Drop:** Vue Draggable (sortable.js wrapper)
+- **State Management:** Pinia
+- **HTTP Client:** Axios
+- **Database:** MySQL
+
+---
+
+## Database Schema
+
+Create these migrations:
+
+### 1. pages table
+- id
+- title (string)
+- slug (string, unique)
+- status (enum: draft, published)
+- meta_title (string, nullable)
+- meta_description (text, nullable)
+- timestamps
+
+### 2. page_sections table
+- id
+- page_id (foreign key)
+- order_index (integer)
+- settings (json) -- background, padding, margin, etc
+- timestamps
+
+### 3. page_elements table
+- id
+- section_id (foreign key)
+- type (enum: text, image, button, grid)
+- order_index (integer)
+- content (json) -- element-specific data
+- settings (json) -- styling options
+- timestamps
+
+---
+
+## Backend Requirements
+
+### Models
+Create Eloquent models with relationships:
+- Page hasMany Section
+- Section belongsTo Page, hasMany Element
+- Element belongsTo Section
+
+### API Routes (prefix: /api/builder)
+GET    /pages                    - list all pages
+POST   /pages                    - create new page
+GET    /pages/{id}               - get page with sections & elements
+PUT    /pages/{id}               - update page meta
+DELETE /pages/{id}               - delete page
+
+POST   /pages/{id}/sections      - add section
+PUT    /sections/{id}            - update section settings
+DELETE /sections/{id}            - delete section
+PUT    /sections/reorder         - reorder sections [{id, order_index}]
+
+POST   /sections/{id}/elements   - add element to section
+PUT    /elements/{id}            - update element content & settings
+DELETE /elements/{id}            - delete element
+PUT    /elements/reorder         - reorder elements [{id, order_index}]
+
+POST   /pages/{id}/publish       - publish page
+
+### Controllers
+- PageController - CRUD for pages
+- SectionController - section management
+- ElementController - element management
+- PageRenderController - render published page as HTML
+
+### Middleware
+- Auth middleware on all /api/builder routes
+- Admin role check middleware
+
+---
+
+## Frontend Structure
+
+resources/js/
+├── builder/
+│   ├── App.vue                    # Root builder component
+│   ├── components/
+│   │   ├── BuilderCanvas.vue      # Main drag-drop canvas
+│   │   ├── BuilderSidebar.vue     # Left panel: element library
+│   │   ├── BuilderSettings.vue    # Right panel: element settings
+│   │   ├── BuilderToolbar.vue     # Top bar: save, preview, publish
+│   │   ├── sections/
+│   │   │   └── SectionWrapper.vue # Section container with controls
+│   │   └── elements/
+│   │       ├── BaseElement.vue    # Base element wrapper
+│   │       ├── TextElement.vue    # Rich text element
+│   │       ├── ImageElement.vue   # Image with upload
+│   │       ├── ButtonElement.vue  # CTA button
+│   │       └── GridElement.vue    # Column grid layout
+│   ├── stores/
+│   │   ├── builderStore.js        # Main state: page, sections, elements
+│   │   └── uiStore.js             # UI state: selected element, panels
+│   └── utils/
+│       └── api.js                 # Axios API calls
+
+---
+
+## Element Specifications
+
+### Text Element
+Content JSON:
+{
+  "html": "<p>Your text here</p>",
+  "tag": "h1|h2|h3|p"
+}
+Settings JSON:
+{
+  "fontSize": "16px",
+  "color": "#333333",
+  "textAlign": "left",
+  "fontWeight": "normal",
+  "lineHeight": "1.5"
+}
+
+### Image Element
+Content JSON:
+{
+  "src": "/storage/images/photo.jpg",
+  "alt": "description",
+  "caption": ""
+}
+Settings JSON:
+{
+  "width": "100%",
+  "height": "auto",
+  "borderRadius": "0px",
+  "objectFit": "cover"
+}
+
+### Button Element
+Content JSON:
+{
+  "label": "Click Here",
+  "url": "#",
+  "target": "_self"
+}
+Settings JSON:
+{
+  "backgroundColor": "#3B82F6",
+  "color": "#ffffff",
+  "padding": "12px 24px",
+  "borderRadius": "6px",
+  "fontSize": "16px"
+}
+
+### Grid Element
+Content JSON:
+{
+  "columns": 2,
+  "children": []
+}
+Settings JSON:
+{
+  "gap": "16px",
+  "columnWidths": ["50%", "50%"]
+}
+
+---
+
+## Builder UI Behavior
+
+### Canvas (Center Panel)
+- Show all sections vertically stacked
+- Each section has hover controls: [move up] [move down] [settings] [delete]
+- Inside sections, elements are draggable to reorder
+- Click any element to select it (highlights with blue border)
+- Double-click text element to edit inline
+- Empty canvas shows "Add Section" button
+
+### Left Sidebar - Element Library
+- Show 4 element cards: Text, Image, Button, Grid
+- Each card is draggable onto the canvas
+- Drag into a section to add element
+- Or click "+" button on section to pick element type
+
+### Right Panel - Settings
+- Shows when element is selected
+- For Text: font size, color, alignment, heading tag selector
+- For Image: alt text, width, border radius, upload button
+- For Button: label, URL, colors, border radius
+- For Grid: number of columns (2-4), gap size
+- For Section: background color, padding top/bottom
+
+### Top Toolbar
+- Left: Page title (editable)
+- Center: Device preview toggle (Desktop / Tablet / Mobile)
+- Right: [Save Draft] [Preview] [Publish] buttons
+- Show last saved time
+
+---
+
+## Page Rendering (Frontend Output)
+
+Create a PageRenderer Blade component that:
+- Loads page data from database
+- Renders sections as <section> tags
+- Renders each element type with inline styles from settings JSON
+- Is fully static HTML output (no Vue needed on frontend)
+- Supports responsive styles via Tailwind classes
+
+Route: GET /{slug} renders published page
+
+---
+
+## Admin Routes (Blade/Web)
+
+GET /admin/pages              - list pages (Blade view)
+GET /admin/pages/create       - create new page, redirect to builder
+GET /admin/pages/{id}/edit    - load Vue builder for this page
+
+---
+
+## Implementation Order
+
+Build in this exact sequence:
+
+1. Migrations & Models
+2. API Controllers & Routes
+3. Pinia stores (builderStore, uiStore)
+4. API utility (axios wrapper)
+5. BuilderToolbar component
+6. BuilderSidebar (element library)
+7. SectionWrapper component
+8. BaseElement + 4 element components
+9. BuilderSettings panel (reactive to selected element)
+10. BuilderCanvas with drag-drop (vue-draggable)
+11. App.vue (wire everything together)
+12. PageRenderer (Blade output)
+13. Admin Blade views (page list, builder loader)
+
+---
+
+## Important Constraints
+
+- All API responses use consistent JSON format:
+  { success: true, data: {...}, message: "" }
+- Auto-save every 30 seconds if there are unsaved changes
+- Optimistic UI updates (update local state before API confirms)
+- Mobile preview mode just scales canvas to 375px width
+- Image upload goes to Laravel storage with public disk
+- No external CSS frameworks in rendered output except Tailwind
+- Builder itself uses Tailwind for its UI
+
+---
+
+## Deliverables Checklist
+- [ ] All migrations
+- [ ] All models with relationships & fillable
+- [ ] All API controllers with validation
+- [ ] API routes file
+- [ ] All Vue components
+- [ ] All Pinia stores
+- [ ] Vite config update for builder entry point
+- [ ] PageRenderer Blade component
+- [ ] Admin Blade views
+- [ ] README with setup instructions

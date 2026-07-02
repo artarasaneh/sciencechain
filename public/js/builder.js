@@ -17,6 +17,7 @@ const SHAPE_DIVIDERS = {
 function pageBuilder(initialConfig, pageId, csrfToken) {
     return {
         config: initialConfig || { version: '1.0', containers: [] },
+        csrf: csrfToken,
         selected: null,
         selectedPath: null,
         history: [],
@@ -36,6 +37,11 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         },
         dividerTab: 'top',
         conditionalRulesError: '',
+        contextMenu: { show: false, x: 0, y: 0, containerId: null },
+        _clipboard: null,
+        _panelDragInitialized: false,
+        pbUploadProgress: 0,
+        pbUploadTarget: null,
 
         // ── INIT ──────────────────────────────────────────────
         init() {
@@ -53,6 +59,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 const pbCanvas = document.getElementById('pb-canvas');
                 if (pbCanvas) observer.observe(pbCanvas, { childList: true, subtree: true });
                 this.initResize();
+                this.initElementPanelDrag();
                 this.saveHistory();
                 this.initEntranceAnimations();
                 this.initScrollParallax();
@@ -83,11 +90,12 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 if (el._sortable) { el._sortable.destroy(); el._sortable = null; }
             });
 
+            window.__pbSortableInstances = [];
             const setup = (el) => {
                 el._sortable = new Sortable(el, {
                     group: 'pb-containers',
                     handle: '.pb-drag-handle',
-                    filter: '.pb-resize-handle',
+                    filter: '.pb-resize-handle, .pb-element-item',
                     preventOnFilter: true,
                     animation: 150,
                     ghostClass: 'pb-ghost',
@@ -95,6 +103,11 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     dragClass: 'pb-dragging',
                     fallbackOnBody: true,
                     swapThreshold: 0.65,
+                    onMove: (evt) => {
+                        if (evt.dragged && evt.to && evt.dragged.contains(evt.to)) {
+                            return false;
+                        }
+                    },
                     onStart: () => {
                         this._isDragging = true;
                         document.body.classList.add('pb-drag-active');
@@ -108,6 +121,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                         this.refreshSortable();
                     }
                 });
+                window.__pbSortableInstances.push(el._sortable);
             };
 
             setup(document.getElementById('pb-canvas'));
@@ -159,7 +173,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                         h._leftEl = document.querySelector(`[data-container-id="${h.dataset.leftId}"]`);
                         h._rightEl = document.querySelector(`[data-container-id="${h.dataset.rightId}"]`);
                         if (!h._leftEl || !h._rightEl) return;
-                        h._parentWidth = h.parentElement.offsetWidth;
+                        h._parentWidth = (h.closest('.pb-children-area') || h.parentElement).offsetWidth;
                         h._leftStartW = h._leftEl.offsetWidth;
                         h._rightStartW = h._rightEl.offsetWidth;
                         h._totalStartW = h._leftStartW + h._rightStartW;
@@ -194,7 +208,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                         h._pendingLeft = null; h._pendingRight = null;
                     }
                 },
-                modifiers: [interact.modifiers.restrictAxis({ axis: 'x' })]
+                lockAxis: 'x'
             });
         },
 
@@ -241,7 +255,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             const original = this.findContainer(id);
             if (!original) return;
             const clone = JSON.parse(JSON.stringify(original));
-            clone.id = 'c_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            this._regenerateIds(clone);
             const list = this.findParentList(id);
             const idx = list.findIndex(c => c.id === id);
             list.splice(idx + 1, 0, clone);
@@ -266,7 +280,9 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             return false;
         },
 
-        findParentList(id, list = this.config.containers) {
+        findParentList(id, list = null) {
+            const isTopCall = list === null;
+            if (isTopCall) list = this.config.containers;
             if (list.some(c => c.id === id)) return list;
             for (const c of list) {
                 if (c.children) {
@@ -274,7 +290,138 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     if (found) return found;
                 }
             }
-            return this.config.containers;
+            return isTopCall ? this.config.containers : null;
+        },
+
+        // ── CONTEXT MENU ─────────────────────────────────────
+        openContextMenu(event, containerId) {
+            this.selectContainer(containerId);
+            const menuW = 240, menuH = 340;
+            let x = event.clientX, y = event.clientY;
+            if (x + menuW > window.innerWidth) x = event.clientX - menuW;
+            if (y + menuH > window.innerHeight) y = event.clientY - menuH;
+            if (x < 0) x = 4;
+            if (y < 0) y = 4;
+            this.contextMenu = { show: true, x, y, containerId };
+        },
+
+        _regenerateIds(node) {
+            node.id = 'c_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            if (node.children && node.children.length) {
+                node.children.forEach(child => this._regenerateIds(child));
+            }
+        },
+
+        ctxContainerRef() {
+            return this.contextMenu.containerId ? this.findContainer(this.contextMenu.containerId) : null;
+        },
+
+        ctxEditContainer() {
+            this.contextMenu.show = false;
+        },
+
+        ctxAddFlexColumn() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            const container = this.findContainer(id);
+            if (!container || container.layout.containerType === 'grid') return;
+            if (container.children.length >= 12) return;
+
+            const child = this.defaultContainer();
+            child.structurePickerDismissed = true;
+            container.children.push(child);
+
+            const count = container.children.length;
+            const equalWidth = Math.round((100 / count) * 100) / 100;
+            container.children.forEach(c => {
+                if (c.layout && c.layout.width) {
+                    c.layout.width = { value: equalWidth, unit: '%' };
+                }
+            });
+
+            this.isDirty = true;
+            this.saveHistory();
+            this.$nextTick(() => {
+                this.refreshSortable();
+                this.refreshResize();
+            });
+        },
+
+        ctxDuplicateContainer() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            const original = this.findContainer(id);
+            if (!original) return;
+            const clone = JSON.parse(JSON.stringify(original));
+            this._regenerateIds(clone);
+            const list = this.findParentList(id);
+            const idx = list.findIndex(c => c.id === id);
+            list.splice(idx + 1, 0, clone);
+            this.saveHistory();
+            this.isDirty = true;
+        },
+
+        ctxAddSiblingContainer() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            const newC = this.defaultContainer();
+            const list = this.findParentList(id);
+            const idx = list.findIndex(c => c.id === id);
+            list.splice(idx + 1, 0, newC);
+            this.saveHistory();
+            this.isDirty = true;
+            this.refreshSortable();
+            this.$nextTick(() => this.selectContainer(newC.id));
+        },
+
+        ctxCopyContainer() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            const original = this.findContainer(id);
+            if (!original) return;
+            this._clipboard = JSON.parse(JSON.stringify(original));
+        },
+
+        ctxPasteContainer() {
+            if (!this._clipboard) return;
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            const clone = JSON.parse(JSON.stringify(this._clipboard));
+            this._regenerateIds(clone);
+            const list = this.findParentList(id);
+            const idx = list.findIndex(c => c.id === id);
+            list.splice(idx + 1, 0, clone);
+            this.saveHistory();
+            this.isDirty = true;
+            this.refreshSortable();
+        },
+
+        ctxReopenStructure() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            const container = this.findContainer(id);
+            if (!container) return;
+            if (container.children && container.children.length > 0) {
+                if (!confirm('تغییر ساختار، محتوای داخل کانتینر را پاک می‌کند. ادامه می‌دهید؟')) return;
+            }
+            container.children = [];
+            container.structurePickerDismissed = false;
+            this.saveHistory();
+            this.isDirty = true;
+        },
+
+        ctxDeleteContainer() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            const container = this.findContainer(id);
+            if (!container) return;
+            if (container.children && container.children.length > 0) {
+                if (!confirm('این کانتینر و تمام محتوای آن حذف خواهد شد. آیا مطمئن هستید؟')) return;
+            }
+            this.removeFromList(id, this.config.containers);
+            if (this.selected && this.selected.id === id) this.selected = null;
+            this.saveHistory();
+            this.isDirty = true;
         },
 
         defaultContainer() {
@@ -440,23 +587,53 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             return null;
         },
 
-        // ── GRID HELPERS ─────────────────────────────────────
-        gridChildrenAreaStyle(container) {
+        // ── LAYOUT HELPERS ───────────────────────────────────
+        childrenAreaStyle(container) {
             let base = '';
             if ((container.style.overlay && container.style.overlay.enabled) || container.style.background.type === 'video' || (container.style.shapeDividers && (container.style.shapeDividers.top.type !== 'none' || container.style.shapeDividers.bottom.type !== 'none'))) {
                 base = 'position:relative;z-index:2;';
             }
-            if (container.layout.containerType !== 'grid') return base;
             const l = container.layout;
-            const cols = l.gridCols || 3;
-            const rows = l.gridRowsCount || 2;
-            const rg = l.gridRowGap || '0px';
-            const cg = l.gridColGap || '0px';
-            let gridCss = 'grid-template-columns:repeat(' + cols + ',1fr);grid-template-rows:repeat(' + rows + ',1fr);gap:' + rg + ' ' + cg + ';';
-            if (l.gridAutoFlow) gridCss += 'grid-auto-flow:' + l.gridAutoFlow + ';';
-            if (l.gridJustifyItems) gridCss += 'justify-items:' + l.gridJustifyItems + ';';
-            if (l.gridAlignItems) gridCss += 'align-items:' + l.gridAlignItems + ';';
-            return base + gridCss;
+            if (l.containerType === 'grid') {
+                const cols = l.gridCols || 3;
+                const rows = l.gridRowsCount || 2;
+                const rg = l.gridRowGap || '0px';
+                const cg = l.gridColGap || '0px';
+                let gridCss = 'grid-template-columns:repeat(' + cols + ',1fr);grid-template-rows:repeat(' + rows + ',1fr);gap:' + rg + ' ' + cg + ';';
+                if (l.gridAutoFlow) gridCss += 'grid-auto-flow:' + l.gridAutoFlow + ';';
+                if (l.gridJustifyItems) gridCss += 'justify-items:' + l.gridJustifyItems + ';';
+                if (l.gridAlignItems) gridCss += 'align-items:' + l.gridAlignItems + ';';
+                return base + gridCss;
+            }
+            base += 'flex-direction:' + (l.direction || 'row') + ';';
+            base += 'justify-content:' + (l.justify || 'flex-start') + ';';
+            base += 'align-items:' + (l.align || 'stretch') + ';';
+            base += 'flex-wrap:' + (l.wrap ? 'wrap' : 'nowrap') + ';';
+            const gUnit = (l.gap && l.gap.unit) || 'px';
+            base += 'gap:' + (l.gap ? l.gap.row : 0) + gUnit + ' ' + (l.gap ? l.gap.col : 0) + gUnit + ';';
+            return base;
+        },
+
+        containerWrapperStyle(container, parent) {
+            const bp = this.activeBreakpoint;
+            const l = container.layout;
+            const bpWidth = (bp !== 'desktop' && l['width_' + bp]) ? l['width_' + bp] : l.width;
+            const val = (bpWidth && bpWidth.value != null) ? bpWidth.value : 100;
+            const unit = (bpWidth && bpWidth.unit) || '%';
+            if (parent && parent.layout && parent.layout.direction === 'row' && unit === '%') {
+                const cols = (parent.children || []).filter(c => c.type !== 'widget');
+                const N = cols.length;
+                const handleCount = Math.max(0, N - 1);
+                if (handleCount > 0) {
+                    const pGap = parent.layout.gap;
+                    const gapCol = pGap ? pGap.col : 0;
+                    const gapUnit = (pGap && pGap.unit) || 'px';
+                    const gapPx = gapUnit === 'px' ? (2 * N - 2) * gapCol : 0;
+                    const deduction = (handleCount * 8 + gapPx) / N;
+                    return 'width:calc(' + val + '% - ' + deduction.toFixed(1) + 'px)';
+                }
+            }
+            return 'width:' + val + unit;
         },
 
         gridEmptyCells(container) {
@@ -477,23 +654,11 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
 
             let styles = {};
 
-            // Layout — grid vs flex
-            // Grid layout is applied to .pb-children-area via gridChildrenAreaStyle(), not here
-            if (l.containerType === 'grid') {
-                styles.display = 'block';
-            } else {
-                styles.display = 'flex';
-                styles.flexDirection = l.direction || 'row';
-                styles.justifyContent = l.justify || 'flex-start';
-                styles.alignItems = l.align || 'stretch';
-                styles.flexWrap = l.wrap ? 'wrap' : 'nowrap';
-                const gUnit = (l.gap && l.gap.unit) || 'px';
-                styles.gap = (l.gap ? l.gap.row : 0) + gUnit + ' ' + (l.gap ? l.gap.col : 0) + gUnit;
-            }
+            // Layout props (flex/grid) are on .pb-children-area via childrenAreaStyle(), not here
+            styles.display = 'block';
 
-            // Width — resolve via breakpoint
-            const bpWidth = (breakpoint !== 'desktop' && l['width_' + breakpoint]) ? l['width_' + breakpoint] : l.width;
-            styles.width = ((bpWidth && bpWidth.value != null) ? bpWidth.value : 100) + ((bpWidth && bpWidth.unit) || '%');
+            // Width — always 100% here; actual width is on .pb-container-wrapper
+            styles.width = '100%';
 
             // MinHeight — resolve via breakpoint
             const bpMinH = (breakpoint !== 'desktop' && l['minHeight_' + breakpoint]) ? l['minHeight_' + breakpoint] : l.minHeight;
@@ -817,6 +982,96 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             }
         },
 
+        // ── ELEMENT PANEL DRAG ────────────────────────────────
+        initElementPanelDrag() {
+            if (this._panelDragInitialized) return;
+            this._panelDragInitialized = true;
+
+            const self = this;
+            let draggedWidgetType = null;
+
+            document.querySelectorAll('#pb-panel-elements .pb-element-item').forEach(item => {
+                item.addEventListener('dragstart', (e) => {
+                    draggedWidgetType = item.getAttribute('data-widget-type');
+                    e.dataTransfer.effectAllowed = 'copy';
+                    e.dataTransfer.setData('text/widget', draggedWidgetType);
+                    if (window.__pbSortableInstances) {
+                        window.__pbSortableInstances.forEach(s => { try { s.option('disabled', true); } catch(ex){} });
+                    }
+                });
+                item.addEventListener('dragend', () => {
+                    draggedWidgetType = null;
+                    if (window.__pbSortableInstances) {
+                        window.__pbSortableInstances.forEach(s => { try { s.option('disabled', false); } catch(ex){} });
+                    }
+                    document.querySelectorAll('.pb-drop-active').forEach(el => el.classList.remove('pb-drop-active'));
+                });
+            });
+
+            const canvas = document.getElementById('pb-canvas');
+            if (!canvas) return;
+
+            canvas.addEventListener('dragover', (e) => {
+                if (!draggedWidgetType) return;
+                const dropZone = e.target.closest('.pb-children-area, .pb-container-inner');
+                if (dropZone) {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'copy';
+                    document.querySelectorAll('.pb-drop-active').forEach(el => el.classList.remove('pb-drop-active'));
+                    dropZone.classList.add('pb-drop-active');
+                } else if (e.target.closest('#pb-canvas') && draggedWidgetType === 'container') {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'copy';
+                }
+            });
+
+            canvas.addEventListener('dragleave', (e) => {
+                const dropZone = e.target.closest('.pb-children-area, .pb-container-inner');
+                if (dropZone && !dropZone.contains(e.relatedTarget)) {
+                    dropZone.classList.remove('pb-drop-active');
+                }
+            });
+
+            canvas.addEventListener('drop', (e) => {
+                if (!draggedWidgetType) return;
+                const type = draggedWidgetType;
+                draggedWidgetType = null;
+                e.preventDefault();
+                e.stopPropagation();
+                document.querySelectorAll('.pb-drop-active').forEach(el => el.classList.remove('pb-drop-active'));
+
+                const resolveParentId = (target) => {
+                    const childrenArea = target.closest('.pb-children-area');
+                    if (childrenArea) {
+                        const pid = childrenArea.getAttribute('data-parent-id') || childrenArea.dataset.parentId;
+                        if (pid) return pid;
+                    }
+                    const nodeWrapper = target.closest('[data-node-id]');
+                    if (nodeWrapper) {
+                        return nodeWrapper.getAttribute('data-node-id') || null;
+                    }
+                    return null;
+                };
+
+                if (type === 'container') {
+                    const parentId = resolveParentId(e.target);
+                    if (parentId) {
+                        self.addChildContainer(parentId);
+                    } else {
+                        self.addContainer(null);
+                    }
+                    if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
+                    return;
+                }
+
+                const parentId = resolveParentId(e.target);
+                if (parentId) {
+                    self.addWidget(parentId, type);
+                    if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
+                }
+            });
+        },
+
         // ── WIDGETS ───────────────────────────────────────────
         openWidgetPicker(containerId) {
             this.widgetPickerFor = this.widgetPickerFor === containerId ? null : containerId;
@@ -824,13 +1079,14 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
 
         addWidget(parentId, widgetType) {
             const parent = this.findContainer(parentId);
-            if (!parent) return;
+            if (!parent) return null;
             const widget = this.defaultWidget(widgetType);
             parent.children.push(widget);
             this.widgetPickerFor = null;
             this.saveHistory();
             this.isDirty = true;
             this.$nextTick(() => this.selectContainer(widget.id));
+            return widget.id;
         },
 
         defaultWidget(widgetType) {
@@ -851,7 +1107,11 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 heading: { text:'عنوان جدید', tag:'h2', color:'#1e293b', align:'right', fontSize:32, fontWeight:700 },
                 text:    { text:'متن نمونه خود را اینجا وارد کنید.', color:'#374151', align:'right', fontSize:16, lineHeight:1.8 },
                 html:    { html:'<p>محتوای HTML اینجا</p>' },
-                button:  { text:'کلیک کنید', url:'#', target:'_self', align:'center', bgColor:'#6366f1', textColor:'#ffffff', paddingX:24, paddingY:12, borderRadius:8, fontSize:14 }
+                button:  { text:'کلیک کنید', url:'#', target:'_self', align:'center', bgColor:'#6366f1', textColor:'#ffffff', paddingX:24, paddingY:12, borderRadius:8, fontSize:14 },
+                image:   { src:'', alt:'', align:'center', width:'100%', link:'', linkTarget:'_self' },
+                video:   { src:'', type:'url', align:'center', autoplay:false, loop:false, muted:true, controls:true, width:'100%' },
+                divider: { color:'#e5e7eb', thickness:1, style:'solid', width:'100%' },
+                spacer:  { height:40 }
             };
             return { ...base, content: contents[widgetType] || {} };
         },
@@ -874,7 +1134,84 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         },
 
         widgetLabel(w) {
-            return { heading:'عنوان', text:'متن', html:'HTML', button:'دکمه' }[w.widget] || w.widget;
+            return { heading:'عنوان', text:'متن', html:'HTML', button:'دکمه', image:'تصویر', video:'ویدیو', divider:'جداکننده', spacer:'فاصله‌گذار' }[w.widget] || w.widget;
+        },
+
+        // ── UPLOAD ────────────────────────────────────────────
+        async pbUploadFile(file, type, widget) {
+            if (!file) return;
+
+            // حجم فایل را قبل از آپلود چک کن (100MB)
+            const maxBytes = 100 * 1024 * 1024;
+            if (file.size > maxBytes) {
+                alert('حجم فایل بیشتر از ۱۰۰ مگابایت است.');
+                return;
+            }
+
+            this.pbUploadProgress = 2;
+            this.pbUploadTarget = widget.id;
+
+            return new Promise((resolve, reject) => {
+                const form = new FormData();
+                form.append('file', file);
+
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', '/api/builder/upload');
+                xhr.setRequestHeader('Accept', 'application/json');
+                xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable) {
+                        this.pbUploadProgress = Math.round((e.loaded / e.total) * 90) + 5;
+                    }
+                };
+                xhr.onload = () => {
+                    this.pbUploadProgress = 0;
+                    this.pbUploadTarget = null;
+
+                    // وقتی post_max_size از سرور رد میشه، 413 برمیگردونه
+                    if (xhr.status === 413) {
+                        alert('حجم فایل از محدودیت سرور بیشتر است. لطفاً فایل کوچک‌تری انتخاب کنید.');
+                        reject(new Error('413'));
+                        return;
+                    }
+
+                    // گاهی PHP یک warning HTML قبل از JSON اضافه میکنه — JSON را extract میکنیم
+                    let res = null;
+                    const raw = xhr.responseText;
+                    const jsonStart = raw.indexOf('{');
+                    try {
+                        res = JSON.parse(jsonStart >= 0 ? raw.slice(jsonStart) : raw);
+                    } catch (e) {
+                        alert('خطای سرور — لطفاً مجدد تلاش کنید.');
+                        reject(e);
+                        return;
+                    }
+
+                    if (xhr.status >= 200 && xhr.status < 300 && res.success) {
+                        widget.content.src = res.url;
+                        this.pbUploadProgress = 100;
+                        this.isDirty = true;
+                        setTimeout(() => { this.pbUploadProgress = 0; }, 1500);
+                        resolve(res.url);
+                    } else {
+                        const msg = res.message || res.errors?.file?.[0] || 'خطا در آپلود';
+                        alert(msg);
+                        reject(new Error(msg));
+                    }
+                };
+                xhr.onerror = () => {
+                    this.pbUploadProgress = 0;
+                    this.pbUploadTarget = null;
+                    alert('خطای شبکه — مجدد تلاش کنید');
+                    reject(new Error('network error'));
+                };
+                xhr.send(form);
+            });
+        },
+
+        pbYoutubeEmbed(url) {
+            if (!url) return '';
+            const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/);
+            return match ? 'https://www.youtube.com/embed/' + match[1] : url;
         },
 
         // ── HOVER CSS INJECTION (Part A — file 02, extended file 03/06) ─
@@ -1106,11 +1443,18 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             });
         },
 
+        _forEachContainer(list, fn) {
+            for (const c of list) {
+                fn(c);
+                if (c.children) this._forEachContainer(c.children, fn);
+            }
+        },
+
         initParticles() {
             if (typeof tsParticles === 'undefined') return;
             clearTimeout(this._particlesTimer);
             this._particlesTimer = setTimeout(() => {
-                this.config.containers.forEach(container => {
+                this._forEachContainer(this.config.containers, container => {
                     if (!container.advanced || !container.advanced.particles) return;
                     const p = container.advanced.particles;
                     if (!p.enabled) return;
@@ -1128,6 +1472,91 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     });
                 });
             }, 300);
+        },
+
+        // ── STRUCTURE PICKER ─────────────────────────────────
+        applyStructurePreset(containerId, presetIndex) {
+            const container = this.findContainer(containerId);
+            if (!container) return;
+
+            const presets = [
+                [50, 50],
+                [33.33, 33.33, 33.34],
+                [33.33, 66.67],
+                [25, 25, 25, 25],
+                [100],
+                [66.67, 33.33]
+            ];
+            const gridColsMap = [2, 3, 2, 4, 1, 2];
+
+            if (container.layout.containerType === 'grid') {
+                container.layout.gridCols = gridColsMap[presetIndex];
+                container.structurePickerDismissed = true;
+            } else {
+                container.layout.direction = 'row';
+                container.layout.wrap = true;
+                presets[presetIndex].forEach(w => {
+                    const child = this.defaultContainer();
+                    child.layout.width = { value: w, unit: '%' };
+                    child.structurePickerDismissed = true;
+                    container.children.push(child);
+                });
+            }
+
+            this.isDirty = true;
+            this.saveHistory();
+            this.$nextTick(() => {
+                this.refreshSortable();
+                this.refreshResize();
+            });
+        },
+
+        addFlexColumn() {
+            if (!this.selected || this.selected.layout.containerType === 'grid') return;
+            if (this.selected.children.length >= 12) return;
+
+            const child = this.defaultContainer();
+            child.structurePickerDismissed = true;
+            this.selected.children.push(child);
+
+            const count = this.selected.children.length;
+            const equalWidth = Math.round((100 / count) * 100) / 100;
+            this.selected.children.forEach(c => {
+                if (c.layout && c.layout.width) {
+                    c.layout.width = { value: equalWidth, unit: '%' };
+                }
+            });
+
+            this.isDirty = true;
+            this.saveHistory();
+            this.$nextTick(() => {
+                this.refreshSortable();
+                this.refreshResize();
+            });
+        },
+
+        removeFlexColumn() {
+            if (!this.selected || this.selected.layout.containerType === 'grid') return;
+            if (this.selected.children.length === 0) return;
+
+            this.selected.children.pop();
+
+            if (this.selected.children.length > 0) {
+                const count = this.selected.children.length;
+                const equalWidth = Math.round((100 / count) * 100) / 100;
+                this.selected.children.forEach(c => {
+                    if (c.layout && c.layout.width) {
+                        c.layout.width = { value: equalWidth, unit: '%' };
+                    }
+                });
+            }
+
+            this.isDirty = true;
+            this.saveHistory();
+            this.$nextTick(() => {
+                this.refreshSortable();
+                this.refreshResize();
+            });
         },
 
         // ── OVERLAY STYLE (Part D — file 02) ──────────────────

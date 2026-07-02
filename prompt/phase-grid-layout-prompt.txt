@@ -1,0 +1,262 @@
+================================================================
+PHASE: GRID ELEMENT - LAYOUT TAB ONLY (Audit-First Implementation)
+================================================================
+
+CONTEXT FOR YOU (Claude Code):
+This Laravel page builder already has a fully implemented "Container" element
+(phases 00-09 already built: migration/model/seeder, Layout tab, Background/
+Overlay styling, Border/Shadow/Dividers, Advanced spacing/position, Motion
+effects, Transform/Responsive/Custom CSS, Drag-and-drop via SortableJS,
+Column resize via interact.js, and public render view).
+
+The admin toolbar panel already has TWO SEPARATE clickable items:
+  1. "کانتینر" (Container) — drops a flexbox-based container onto canvas
+  2. "شبکه‌ای" (Grid) — currently a separate/placeholder item that should drop
+     a CSS Grid-based container onto canvas
+
+When the user clicks either item, the element is added DIRECTLY to the page
+(no intermediate modal, no "choose layout type" popup). This is the existing
+UX flow and MUST be preserved exactly as-is. Do NOT add any modal, popup, or
+intermediate choice dialog. The decision between Grid and Flex happens by
+WHICH toolbar item the user clicks, nothing else.
+
+YOUR ROLE: Elementor (WordPress) is the UX/feature benchmark. In Elementor,
+Container and Grid are functionally similar building blocks but Grid uses
+CSS Grid properties (columns as fr units, rows as fr units, row-gap,
+column-gap, grid-auto-flow, justify-items, align-items) instead of Flexbox
+properties (flex-direction, justify-content, align-items, flex-wrap).
+
+SCOPE OF THIS PHASE — READ CAREFULLY:
+✅ IN SCOPE: Grid element's LAYOUT TAB ONLY (the equivalent of phase 01 for
+   Container, but for Grid). This means: container type/width settings,
+   the grid-specific fields (columns, rows, gaps, auto-flow, item alignment),
+   and wiring the "شبکه‌ای" toolbar button to drop a Grid element with these
+   defaults.
+❌ OUT OF SCOPE (DO NOT TOUCH): Style tab (background, border, shadow,
+   dividers) and Advanced tab (spacing, position, motion, transform,
+   responsive, custom CSS) for the Grid element. These will be wired in a
+   LATER phase. Do not pre-build them, do not stub them beyond what's
+   strictly needed for the Layout tab to render without errors, and do not
+   modify the existing Container's Style/Advanced implementation.
+❌ DO NOT modify, refactor, or "clean up" any of the existing Container
+   phase 00-09 code beyond what's explicitly instructed below.
+❌ DO NOT add any intermediate modal/popup for choosing layout type. The
+   existing direct-drop UX (click toolbar item → element appears on canvas)
+   must stay exactly as it is today for BOTH Container and Grid items.
+
+================================================================
+STEP 1 — MANDATORY AUDIT (do this BEFORE writing or changing any code)
+================================================================
+
+You must inspect the actual codebase and answer these three questions.
+Do NOT assume, do NOT guess, do NOT proceed to Step 2 until you have
+concrete, verified answers written out at the top of your response.
+
+AUDIT QUESTION 1 — Element type discriminator column:
+  - Open the Container migration file (phase 00) and the Container model.
+  - Does the database table have a column that identifies the element's
+    type (e.g. `type`, `element_type`, `widget_type`, or similar)?
+  - If YES: report the exact column name and its current possible values
+    (e.g. does it currently only ever store 'container'?).
+  - If NO such column exists: STOP. Do not create one yourself and do not
+    guess a design. Instead, report back: "No type discriminator column
+    found. Existing structure is: [describe what you found]." and propose
+    (but do not implement) two options for how a `type` value of 'grid'
+    could be distinguished from 'container'. Wait for confirmation before
+    writing any migration.
+
+AUDIT QUESTION 2 — JSON config schema structure:
+  - Find the JSON column (likely on the same table) that stores the
+    canonical container config (mentioned in prior phases as a MySQL
+    `json` column).
+  - Does this JSON structure have a top-level key (e.g. `layout`) under
+    which Flexbox-specific properties are nested (e.g. `direction`,
+    `justify_content`, `align_items`, `flex_wrap`, `gap`, etc.)?
+  - If YES: report the exact key name and the current sub-keys you find
+    for Flexbox layout properties.
+  - If NO, or if the structure is flat / different from this assumption:
+    STOP. Report exactly what JSON structure currently exists (paste the
+    relevant seeder/model code or a sample JSON) before proceeding. Do not
+    invent a new structure without flagging it first.
+
+AUDIT QUESTION 3 — Element drop function:
+  - Find the Alpine.js (or JS) function that handles adding a new element
+    to the canvas when a toolbar item is clicked (likely something like
+    `addElement(type)`, `dropWidget(type)`, or similar — search for the
+    click handler on existing toolbar items in the Blade view for the
+    widgets panel, the same panel shown with "کانتینر" and other items).
+  - Is this a GENERIC function that takes a `type` parameter and works for
+    any element type (image, heading, button, container, etc.)?
+  - If YES: report the function name, its file location, and its current
+    signature/parameters.
+  - If NO — e.g. if every element type has its own separate hardcoded
+    function — report that finding instead, and do not force-fit a generic
+    pattern; just tell me what you found so the wiring step (Step 2.4) can
+    be adapted to match the real pattern.
+
+AFTER COMPLETING THE AUDIT:
+  - If all three answers match the expected patterns above (a type column
+    exists, a `layout` JSON key exists, a generic drop function exists),
+    proceed directly to Step 2.
+  - If ANY answer deviates from the expected pattern, STOP after reporting
+    findings for that question and ask me how to proceed for that specific
+    item before writing any code for it. Do NOT silently invent a new
+    architecture for the part that deviated — the rest of the phase (parts
+    that DID match expectations) can still proceed normally.
+
+================================================================
+STEP 2 — IMPLEMENTATION (only after Step 1 audit is reported)
+================================================================
+
+2.1 — Type discriminator
+  Using the column found/confirmed in Audit Question 1, ensure a new
+  value (e.g. 'grid') can be stored for Grid elements, reusing the SAME
+  table and model as Container — do NOT create a separate table or a
+  separate Eloquent model. Grid is a variant of the same underlying
+  element record, distinguished only by this type value. If a migration
+  is genuinely needed to support the new value (e.g. enum constraint),
+  add the minimal migration required — do not restructure existing
+  columns.
+
+2.2 — Grid layout schema (JSON)
+  Using the `layout` key (or equivalent) found in Audit Question 2, define
+  the Grid-specific layout structure that will live under the same
+  top-level key when `type = grid`, modeled on the Elementor Grid panel
+  (reference: Layout tab → Container section → "موارد" section), with
+  these exact fields:
+
+    - grid_overview_toggle (boolean): corresponds to "طرح کلی شبکه" toggle
+      shown in the panel — default true (visible)
+    - columns (string, CSS grid-template-columns value in `fr` units):
+      default "1fr 1fr 1fr" (matches the "۳" / 3 columns default seen in
+      the reference screenshot)
+    - rows (string, CSS grid-template-rows value in `fr` units): default
+      "1fr 1fr" (matches the "۲" / 2 rows default seen in the reference
+      screenshot)
+    - row_gap (string, px or unit value): default null/empty (matches
+      reference screenshot showing empty gap fields)
+    - column_gap (string, px or unit value): default null/empty
+    - auto_flow (enum: 'row' | 'column' | 'row dense' | 'column dense'):
+      default 'row' (matches "ردیف" default seen in "جریان خودکار" field)
+    - justify_items (enum matching the 4-icon control seen in reference:
+      'start' | 'center' | 'stretch' | 'end' — verify exact icon meanings
+      against Elementor's actual "تراز کردن موارد" control before
+      finalizing default; default to 'stretch' unless audit of Elementor
+      reference shows otherwise)
+    - align_items (enum matching the 4-icon control seen in reference:
+      'start' | 'center' | 'stretch' | 'end'; default 'stretch')
+
+  Also include the standard container-level fields already present for
+  Container's Layout tab equivalents (do not duplicate work — reuse
+  whatever field names Container already uses for these, found via audit):
+    - content_width (e.g. 'boxed' / 'full') — same as Container's
+      "عرض محتوا" field
+    - width (px value) — same as Container's "عرض" field, default 1140
+    - min_height (px value) — same as Container's "کمترین ارتفاع" field
+
+  Update the seeder (or equivalent default-config source) so that when a
+  new Grid element is created, it is seeded with these defaults.
+
+2.3 — Layout tab Blade view for Grid
+  Create a new Blade partial (e.g.
+  `resources/views/admin/builder/panels/layout/grid.blade.php` — adjust
+  path to match the actual convention found during audit for where
+  Container's phase-01 layout partial lives) that renders:
+
+    a) Container settings group (collapsible, label "کانتینر"):
+       - "ردیف کشی" (Row Drag) toggle — match Container's existing toggle
+         pattern if Container has an equivalent; if not applicable to Grid,
+         omit and note this in your response.
+       - "چیدمان کانتینر" (Layout type) — for Grid this is informational/
+         locked since the type was already decided by which toolbar button
+         was clicked; do NOT render this as a changeable select for Grid
+         (no switching between flex/grid after creation in this phase).
+       - "عرض محتوا" (Content Width) select: 'boxed' / 'full'
+       - "عرض" (Width) px slider, default 1140
+       - "کمترین ارتفاع" (Min Height) px slider, default empty, with the
+         existing helper text style used in Container ("برای دستیابی به
+         کانتینر با ارتفاع کامل، از 100vh استفاده کنید.")
+
+    b) "موارد" (Items) settings group, exactly matching the reference
+       screenshot layout:
+       - "طرح کلی شبکه" (Grid Overview) toggle — pink/active styled toggle
+         matching existing toggle component used elsewhere in the builder
+       - "ستون‌ها" (Columns) — numeric stepper + slider control, unit
+         label "fr", default value 3
+       - "ردیف‌ها" (Rows) — numeric stepper + slider control, unit label
+         "fr", default value 2
+       - "شکاف‌ها" (Gaps) — linked/unlinked dual input (like Container's
+         existing "حاشیه خارجی" linked-input pattern — reuse that Alpine.js
+         link/unlink component if it exists), unit "px", with sub-labels
+         "ردیف" (row) and "ستون" (column)
+       - "جریان خودکار" (Auto Flow) — select dropdown with the 4 enum
+         values listed in 2.2
+       - "تراز کردن موارد" (Justify Items) — 4-icon button group control
+       - "تراز موارد" (Align Items) — 4-icon button group control
+
+    Use the exact same Alpine.js x-model binding conventions, Tailwind
+    classes, and reusable Blade components (sliders, linked-input pairs,
+    icon-button-groups, toggles) that Container's phase-01 Layout tab
+    already uses. Do not invent new UI components if equivalent ones
+    already exist — reuse them.
+
+    RTL/Persian labels: use the exact Persian strings shown above (taken
+    directly from the reference screenshots) for all field labels.
+
+2.4 — Wire the "شبکه‌ای" toolbar button
+  Using the function/pattern found in Audit Question 3:
+    - If a generic drop function exists: extend its call site for the
+      "شبکه‌ای" toolbar item (or add the call if it's currently a
+      placeholder/dead button) to pass type = 'grid' and trigger creation
+      of a new element record with the Grid defaults from Step 2.2.
+    - If no generic function exists: create the equivalent dedicated
+      function for Grid, mirroring whatever pattern Container's own drop
+      handler uses (found during audit), so the two stay consistent.
+  Confirm that clicking "شبکه‌ای" results in a new element appearing
+  directly on the canvas (no modal), rendered using the Grid Layout tab
+  Blade view from Step 2.3, with CSS Grid (`display: grid`) actually
+  applied in the live preview iframe/canvas using the seeded default
+  values (3 columns, 2 rows).
+
+2.5 — Public render (minimal, layout-only)
+  Ensure the public-facing render (equivalent of phase 09, but ONLY for
+  the layout/grid CSS — not style/advanced) outputs the correct
+  `display: grid; grid-template-columns: ...; grid-template-rows: ...;
+  gap: ... ; grid-auto-flow: ...; justify-items: ...; align-items: ...;`
+  inline style or scoped CSS, consistent with however Container currently
+  outputs its Flexbox equivalent CSS (reuse the same rendering mechanism/
+  pattern — same Blade view, same CSS generation helper/service class —
+  found during audit, do not create a parallel rendering system).
+
+================================================================
+TEST CHECKLIST (verify before reporting this phase complete)
+================================================================
+[ ] Audit findings for all 3 questions reported and either matched
+    expectations or were explicitly flagged and resolved before coding
+[ ] Clicking "کانتینر" toolbar item still works exactly as before
+    (regression check — Flexbox Container must be unaffected)
+[ ] Clicking "شبکه‌ای" toolbar item adds a new element directly to canvas
+    (no modal appears)
+[ ] New Grid element's Layout tab shows all fields listed in 2.3 with
+    correct default values and correct Persian labels
+[ ] Changing "ستون‌ها" (Columns) value in the panel updates the live
+    preview's grid-template-columns in real time
+[ ] Changing "ردیف‌ها" (Rows) value updates grid-template-rows in real
+    time
+[ ] Changing گپ، جریان خودکار، تراز کردن موارد، تراز موارد all reflect
+    live in the canvas preview
+[ ] Switching device preview (mobile/tablet/desktop icons in top toolbar)
+    does not break the Grid element (even if responsive grid values aren't
+    fully implemented yet in this phase, it must not throw JS errors)
+[ ] Saved Grid element reloads correctly after page refresh (JSON config
+    persists and renders the same grid as before reload)
+[ ] Style tab and Advanced tab for Grid element are confirmed NOT modified
+    in this phase (explicitly verify no unintended changes leaked into
+    those tabs)
+[ ] Existing Container element (phases 00-09) has zero regressions —
+    re-run through Container's own existing test checklist briefly to
+    confirm nothing broke
+
+================================================================
+END OF PHASE PROMPT
+================================================================

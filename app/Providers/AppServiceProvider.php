@@ -15,8 +15,11 @@ use App\Services\SettingService;
 use App\Services\ThemeService;
 use App\Services\WidgetManager;
 use App\View\Composers\AdminComposer;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -62,6 +65,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Post::class, PostPolicy::class);
 
         View::composer('admin.layouts.app', AdminComposer::class);
+
+        // نرخ‌گذار پیش‌فرض گروه میدل‌ور api (routes/api.php)
+        RateLimiter::for('api', function (Request $request) {
+            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
 
         // Blade directive برای رندر ویجت‌های یک zone
         Blade::directive('widget', function (string $expression) {

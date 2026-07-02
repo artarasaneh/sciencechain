@@ -1,0 +1,12 @@
+{
+    "name": "تجمیع‌کننده فروشندگان (Aggregator)",
+    "slug": "aggregator",
+    "version": "1.0.0",
+    "description": "اتصال فروشگاه‌های ووکامرس خارجی (از طریق افزونه TouchVers) و همگام‌سازی کاتالوگ محصولات آن‌ها با TouchVitrine",
+    "author": "Maryam Goharzad",
+    "homepage": "https://artarasaneh.com",
+    "icon": "arrow-path-rounded-square",
+    "requires_laravel": "^11.0",
+    "requires_php": "^8.2",
+    "dependencies": {}
+}

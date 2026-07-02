@@ -1,0 +1,516 @@
+=======================================================================
+  پرامپت کامل برای Claude Code
+  ماژول Slideshow برای Laravel
+=======================================================================
+
+## هدف پروژه
+
+یک ماژول کامل Slideshow برای Laravel بساز که:
+- در صفحه اصلی (homepage) نمایش داده شود
+- از طریق پنل ادمین قابل مدیریت باشد
+- قابلیت فعال/غیرفعال کردن (install/uninstall) داشته باشد
+
+=======================================================================
+## ساختار فایل‌های ماژول
+=======================================================================
+
+ساختار دایرکتوری را دقیقاً به شکل زیر بساز:
+
+```
+app/
+  Modules/
+    Slideshow/
+      Controllers/
+        SlideshowController.php       ← فرانت‌اند (نمایش اسلایدها)
+        Admin/
+          SlideshowAdminController.php ← ادمین (CRUD اسلایدها)
+          SlideshowSettingController.php ← تنظیمات و install/uninstall
+      Models/
+        Slide.php
+      Migrations/
+        2024_01_01_000001_create_slides_table.php
+        2024_01_01_000002_create_slideshow_settings_table.php
+      Views/
+        front/
+          slideshow.blade.php          ← ویو اسلایدشو برای صفحه اول
+        admin/
+          index.blade.php              ← لیست اسلایدها در ادمین
+          create.blade.php             ← فرم ایجاد اسلاید
+          edit.blade.php               ← فرم ویرایش اسلاید
+          settings.blade.php           ← تنظیمات و وضعیت ماژول
+      Routes/
+        web.php                        ← روت‌های فرانت
+        admin.php                      ← روت‌های ادمین
+      SlideshowServiceProvider.php     ← سرویس پروایدر اصلی
+      config.php                       ← تنظیمات پیش‌فرض ماژول
+```
+
+=======================================================================
+## دیتابیس - جداول مورد نیاز
+=======================================================================
+
+### جدول slides:
+```sql
+- id (bigint, primary key)
+- title (string, 255) ← تیتر h2
+- subtitle (string, 255, nullable) ← ریزتیتر / تخفیف
+- description (text, nullable) ← توضیحات
+- button_text (string, 100, nullable) ← متن دکمه
+- button_url (string, 500, nullable) ← لینک دکمه
+- background_image (string, 500, nullable) ← مسیر عکس بک‌گراند
+- sort_order (integer, default 0) ← ترتیب نمایش
+- is_active (boolean, default true) ← فعال/غیرفعال
+- created_at, updated_at (timestamps)
+```
+
+### جدول slideshow_settings:
+```sql
+- id (bigint, primary key)
+- key (string, 100, unique)
+- value (text, nullable)
+- created_at, updated_at (timestamps)
+
+← مقادیر پیش‌فرض برای این جدول:
+  'is_installed' => '1'
+  'autoplay'     => '1'
+  'interval'     => '5000'   (میلی‌ثانیه)
+  'show_arrows'  => '1'
+  'show_dots'    => '1'
+```
+
+=======================================================================
+## مدل‌ها (Models)
+=======================================================================
+
+### Slide.php:
+- fillable: title, subtitle, description, button_text, button_url, background_image, sort_order, is_active
+- cast: is_active به boolean
+- scope: active() ← فقط اسلایدهای فعال
+- scope: ordered() ← مرتب‌سازی بر اساس sort_order
+- متد: getImageUrl() ← برگرداندن URL کامل عکس یا عکس پیش‌فرض
+
+=======================================================================
+## کنترلرها
+=======================================================================
+
+### SlideshowController.php (فرانت):
+```php
+public function index()
+{
+    // بررسی آیا ماژول نصب و فعال است
+    // دریافت اسلایدهای فعال مرتب‌شده
+    // ارسال به ویو
+}
+```
+
+### SlideshowAdminController.php (ادمین CRUD):
+متدها: index, create, store, edit, update, destroy
+- در store و update: آپلود عکس بک‌گراند در پوشه public/uploads/slideshow/
+- validation کامل برای همه فیلدها
+- پیام‌های موفقیت/خطا با session flash
+- قابلیت تغییر ترتیب (sort_order) و وضعیت (is_active)
+
+### SlideshowSettingController.php (تنظیمات):
+```php
+public function index()   // نمایش صفحه تنظیمات
+public function install()   // نصب ماژول (is_installed = 1)
+public function uninstall() // حذف نصب (is_installed = 0)
+public function update()    // ذخیره تنظیمات autoplay, interval, etc.
+```
+
+=======================================================================
+## روت‌ها
+=======================================================================
+
+### روت‌های فرانت (Routes/web.php):
+```php
+Route::get('/slideshow-data', [SlideshowController::class, 'index'])
+     ->name('slideshow.index');
+// این روت برای دریافت JSON اسلایدها یا include در صفحه اول است
+```
+
+### روت‌های ادمین (Routes/admin.php):
+```php
+Route::prefix('admin/slideshow')->middleware(['auth', 'admin'])->group(function () {
+    Route::get('/', [SlideshowAdminController::class, 'index'])->name('admin.slideshow.index');
+    Route::get('/create', [SlideshowAdminController::class, 'create'])->name('admin.slideshow.create');
+    Route::post('/', [SlideshowAdminController::class, 'store'])->name('admin.slideshow.store');
+    Route::get('/{slide}/edit', [SlideshowAdminController::class, 'edit'])->name('admin.slideshow.edit');
+    Route::put('/{slide}', [SlideshowAdminController::class, 'update'])->name('admin.slideshow.update');
+    Route::delete('/{slide}', [SlideshowAdminController::class, 'destroy'])->name('admin.slideshow.destroy');
+    Route::get('/settings', [SlideshowSettingController::class, 'index'])->name('admin.slideshow.settings');
+    Route::post('/settings/install', [SlideshowSettingController::class, 'install'])->name('admin.slideshow.install');
+    Route::post('/settings/uninstall', [SlideshowSettingController::class, 'uninstall'])->name('admin.slideshow.uninstall');
+    Route::post('/settings/update', [SlideshowSettingController::class, 'update'])->name('admin.slideshow.settings.update');
+});
+```
+
+=======================================================================
+## ویوها - طراحی
+=======================================================================
+
+### ۱. ویو اصلی اسلایدشو: front/slideshow.blade.php
+
+این ویو یک **partial/component** است که در layout صفحه اول include می‌شود.
+
+**ساختار HTML هر اسلاید:**
+```html
+<section class="slideshow-section">
+  <div class="slideshow-wrapper">
+    <!-- هر اسلاید -->
+    <div class="slide" style="background-image: url('{{ $slide->getImageUrl() }}')">
+      <div class="slide-overlay"></div>
+      <div class="slide-content">
+        <!-- ریزتیتر (تخفیف / badge) -->
+        @if($slide->subtitle)
+        <span class="slide-subtitle">{{ $slide->subtitle }}</span>
+        @endif
+        
+        <!-- تیتر اصلی h2 -->
+        <h2 class="slide-title">{{ $slide->title }}</h2>
+        
+        <!-- توضیحات -->
+        @if($slide->description)
+        <p class="slide-description">{{ $slide->description }}</p>
+        @endif
+        
+        <!-- دکمه لینک‌دار -->
+        @if($slide->button_text && $slide->button_url)
+        <a href="{{ $slide->button_url }}" class="slide-btn">
+          {{ $slide->button_text }}
+        </a>
+        @endif
+      </div>
+    </div>
+    <!-- پایان اسلاید -->
+  </div>
+  
+  <!-- دکمه‌های ناوبری (arrows) -->
+  <!-- نقاط (dots/indicators) -->
+</section>
+```
+
+**استایل CSS - تم دارک/لاکچری:**
+```css
+:root {
+  --slide-overlay: rgba(0, 0, 0, 0.52);
+  --accent-color: #C9A84C;        /* طلایی گرم */
+  --accent-hover: #e8c76a;
+  --text-primary: #FFFFFF;
+  --text-secondary: rgba(255,255,255,0.82);
+  --subtitle-bg: rgba(201, 168, 76, 0.18);
+  --subtitle-border: #C9A84C;
+  --btn-bg: #C9A84C;
+  --btn-text: #1a1a1a;
+  --btn-hover-bg: #e8c76a;
+  --slide-height: 90vh;
+  --font-title: 'Playfair Display', 'Vazirmatn', serif;
+  --font-body: 'Vazirmatn', 'Segoe UI', sans-serif;
+}
+
+.slideshow-section {
+  position: relative;
+  width: 100%;
+  height: var(--slide-height);
+  overflow: hidden;
+  direction: rtl;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transition: opacity 0.8s ease, transform 1.2s ease;
+}
+
+.slide-overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--slide-overlay);
+}
+
+.slide-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  height: 100%;
+  padding: 0 8% 0 4%;
+  max-width: 700px;
+  animation: slideIn 0.9s ease forwards;
+}
+
+.slide-subtitle {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-color);
+  background: var(--subtitle-bg);
+  border: 1px solid var(--subtitle-border);
+  border-radius: 50px;
+  padding: 6px 18px;
+  margin-bottom: 1.2rem;
+}
+
+.slide-title {
+  font-family: var(--font-title);
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+  margin-bottom: 1.2rem;
+  text-shadow: 0 2px 16px rgba(0,0,0,0.35);
+}
+
+.slide-description {
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  color: var(--text-secondary);
+  line-height: 1.8;
+  margin-bottom: 2rem;
+  max-width: 520px;
+}
+
+.slide-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 14px 36px;
+  border-radius: 4px;
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: background 0.25s, transform 0.2s, box-shadow 0.25s;
+  box-shadow: 0 4px 24px rgba(201,168,76,0.25);
+}
+
+.slide-btn:hover {
+  background: var(--btn-hover-bg);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(201,168,76,0.4);
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Arrows */
+.slide-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  background: rgba(201,168,76,0.15);
+  border: 1px solid rgba(201,168,76,0.4);
+  color: #C9A84C;
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.25s;
+  display: flex; align-items: center; justify-content: center;
+}
+.slide-arrow:hover { background: #C9A84C; color: #1a1a1a; }
+.slide-arrow.prev { right: 24px; }
+.slide-arrow.next { left: 24px; }
+
+/* Dots */
+.slide-dots {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex; gap: 10px;
+  z-index: 10;
+}
+.slide-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.4);
+  border: 1px solid rgba(201,168,76,0.5);
+  cursor: pointer;
+  transition: all 0.25s;
+}
+.slide-dot.active {
+  background: #C9A84C;
+  transform: scale(1.3);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .slideshow-section { height: 70vh; }
+  .slide-content { padding: 0 5%; align-items: center; text-align: center; }
+}
+```
+
+**JavaScript - Slideshow Logic:**
+- تابع init() برای راه‌اندازی
+- autoplay با setInterval (بر اساس تنظیمات interval)
+- تابع goToSlide(index) برای رفتن به اسلاید مشخص
+- event listener برای arrows (prev/next)
+- event listener برای dots
+- توقف autoplay هنگام hover
+- شروع مجدد autoplay پس از خروج از hover
+
+---
+
+### ۲. صفحه ادمین - لیست اسلایدها: admin/index.blade.php
+
+**ساختار:**
+- extends از layout ادمین پروژه
+- جدول اسلایدها با ستون‌های: تصویر thumb، عنوان، ریزتیتر، وضعیت، ترتیب، عملیات (ویرایش/حذف)
+- دکمه "افزودن اسلاید جدید"
+- دکمه "تنظیمات ماژول"
+- toggle برای فعال/غیرفعال کردن هر اسلاید (AJAX یا form)
+- confirm قبل از حذف
+
+---
+
+### ۳. فرم ایجاد/ویرایش اسلاید: admin/create.blade.php و admin/edit.blade.php
+
+**فیلدها:**
+- عنوان (title) - input text - required
+- ریزتیتر (subtitle) - input text - مثال: "۳۰٪ تخفیف ویژه"
+- توضیحات (description) - textarea
+- متن دکمه (button_text) - input text
+- لینک دکمه (button_url) - input url
+- آپلود تصویر بک‌گراند - input file (با preview)
+- ترتیب نمایش (sort_order) - input number
+- وضعیت (is_active) - toggle/checkbox
+
+---
+
+### ۴. صفحه تنظیمات ماژول: admin/settings.blade.php
+
+**بخش‌ها:**
+
+**الف) وضعیت ماژول:**
+```
+[ ✅ ماژول نصب شده است ]
+  دکمه: "غیرفعال/حذف نصب ماژول" ← ارسال POST به uninstall route
+
+یا:
+
+[ ❌ ماژول نصب نشده است ]
+  دکمه: "نصب ماژول" ← ارسال POST به install route
+```
+- هنگام uninstall: اسلایدها حذف نمی‌شوند، فقط is_installed = 0 می‌شود
+- هنگام uninstall: اسلایدشو در فرانت نمایش داده نمی‌شود
+
+**ب) تنظیمات نمایش:**
+- پخش خودکار (autoplay) - toggle
+- فاصله بین اسلایدها (interval) - input number (میلی‌ثانیه)
+- نمایش فلش‌ها (show_arrows) - toggle
+- نمایش نقاط (show_dots) - toggle
+- دکمه ذخیره
+
+=======================================================================
+## SlideshowServiceProvider.php
+=======================================================================
+
+```php
+namespace App\Modules\Slideshow;
+
+use Illuminate\Support\ServiceProvider;
+
+class SlideshowServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->mergeConfigFrom(__DIR__.'/config.php', 'slideshow');
+    }
+
+    public function boot(): void
+    {
+        // بارگذاری میگریشن‌ها
+        $this->loadMigrationsFrom(__DIR__.'/Migrations');
+        
+        // بارگذاری ویوها
+        $this->loadViewsFrom(__DIR__.'/Views', 'slideshow');
+        
+        // بارگذاری روت‌های فرانت
+        $this->loadRoutesFrom(__DIR__.'/Routes/web.php');
+        
+        // بارگذاری روت‌های ادمین
+        $this->loadRoutesFrom(__DIR__.'/Routes/admin.php');
+    }
+}
+```
+
+ثبت این سرویس‌پروایدر در config/app.php یا bootstrap/providers.php
+
+=======================================================================
+## نحوه استفاده در صفحه اول
+=======================================================================
+
+در فایل layout یا view صفحه اصلی (مثلاً resources/views/front/home.blade.php):
+
+```blade
+{{-- بررسی نصب بودن ماژول و نمایش اسلایدشو --}}
+@if(\App\Modules\Slideshow\Models\Slide::isModuleInstalled())
+    @include('slideshow::front.slideshow')
+@endif
+```
+
+یا در کنترلر صفحه اصلی:
+```php
+$showSlideshow = \DB::table('slideshow_settings')
+    ->where('key', 'is_installed')
+    ->value('value') === '1';
+
+$slides = $showSlideshow
+    ? \App\Modules\Slideshow\Models\Slide::active()->ordered()->get()
+    : collect();
+```
+
+=======================================================================
+## نکات فنی مهم
+=======================================================================
+
+۱. **آپلود تصویر:**
+   - مسیر ذخیره: public/uploads/slideshow/
+   - فرمت‌های مجاز: jpg, jpeg, png, webp
+   - حداکثر حجم: 5MB
+   - Resize تصویر با intervention/image (اگر نصب است)
+
+۲. **امنیت:**
+   - CSRF token روی همه فرم‌ها
+   - middleware auth و admin روی روت‌های ادمین
+   - validate کردن همه ورودی‌ها
+
+۳. **ترتیب کار اجرا:**
+   - ثبت SlideshowServiceProvider
+   - اجرای php artisan migrate
+   - php artisan storage:link (اگر از storage استفاده می‌شود)
+
+۴. **فونت‌ها:**
+   - اضافه کردن Vazirmatn از Google Fonts یا CDN فارسی
+   - اضافه کردن Playfair Display از Google Fonts
+
+۵. **RTL:**
+   - تمام ویوها direction: rtl داشته باشند
+   - arrows معکوس (چپ = بعدی، راست = قبلی)
+
+=======================================================================
+## دستور شروع به Claude Code
+=======================================================================
+
+لطفاً با استناد به تمام مشخصات بالا:
+
+1. تمام فایل‌های ماژول Slideshow را بساز
+2. شروع با Migration، سپس Model، سپس Controller، سپس Views، سپس Routes، سپس ServiceProvider
+3. کد PHP باید با Laravel 10/11 سازگار باشد
+4. کامنت‌های فارسی برای توضیح بخش‌های مهم اضافه کن
+5. در پایان راهنمای نصب (README.md) داخل پوشه ماژول بساز
+
+=======================================================================

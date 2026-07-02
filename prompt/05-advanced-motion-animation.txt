@@ -1,0 +1,179 @@
+================================================================
+ FILE 05 / 10 — ADVANCED TAB، بخش موشن افکت و انیمیشن
+ پیش‌نیاز: فایل‌های ۰۰ تا ۰۴ اجرا و تأیید شده باشند.
+================================================================
+
+CONTEXT: Continues TAB-ADVANCED-INJECT-POINT. Covers: scroll effects
+(parallax), mouse track effects, sticky, entrance animations, block
+reveal, particles background. These require actual runtime JS
+behavior in the CANVAS PREVIEW (not just style strings) — implement
+real, working effects, not just config storage.
+
+Only modify:
+- resources/views/builder/index.blade.php (Advanced tab — append sections)
+- public/js/builder.js (new runtime effect functions + CSS keyframes
+  injection)
+- May add: public/css/builder-animations.css (keyframes library)
+
+----------------------------------------------------------------
+PART A — UI SECTIONS
+----------------------------------------------------------------
+
+Accordion "موشن افکت" (openSections.motion, default false)
+
+1. "افکت‌های اسکرول" (scroll parallax):
+   - "فعال" pb-toggle bound to advanced.motionEffects.scroll.enabled
+   - IF enabled:
+     - "جهت" pb-btn-group: عمودی(vertical) / افقی(horizontal)
+       bound to .direction
+     - "سرعت" — range slider 1-10, bound to .speed
+     - "شروع نما" / "پایان نما" — two number inputs 0-100 (%),
+       bound to .viewportStart / .viewportEnd
+       Hint: "درصدی از viewport که افکت در آن فعال است."
+
+2. "افکت‌های ماوس" (mouse track):
+   - "فعال" pb-toggle bound to advanced.motionEffects.mouse.enabled
+   - IF enabled:
+     - "نوع افکت" pb-select: چرخش سه‌بعدی(tilt) / حرکت(move) /
+       مقیاس(scale) — bound to .effect
+     - "سرعت" — range slider 1-5, bound to .speed
+
+3. "چسبان" (sticky):
+   - pb-btn-group 3 buttons: هیچ‌کدام(none) / بالا(top) / پایین(bottom)
+     bound to advanced.motionEffects.sticky
+   Hint: "از 'جایگاه: Sticky' در بخش طرح‌بندی پیشرفته (فایل ۰۴) برای
+   موقعیت دقیق‌تر استفاده کنید — این گزینه یک میانبر سریع است."
+
+4. "انیمیشن ورود" (entrance animation):
+   - "نوع انیمیشن" pb-select with these options (value → label):
+     none → بدون انیمیشن
+     fadeIn → ظاهر شدن
+     fadeInUp → ظاهر شدن از پایین
+     fadeInDown → ظاهر شدن از بالا
+     fadeInLeft → ظاهر شدن از راست
+     fadeInRight → ظاهر شدن از چپ
+     zoomIn → بزرگ‌نمایی
+     slideInUp → اسلاید از پایین
+     bound to advanced.motionEffects.entrance.animation
+   - IF animation !== 'none':
+     - "مدت زمان (ms)" number input bound to .duration (default 1000)
+     - "تاخیر (ms)" number input bound to .delay (default 0)
+
+5. "افکت بلوک آشکار" (block reveal) — separate sub-section within
+   "موشن افکت" accordion or its own:
+   - "فعال" pb-toggle bound to advanced.blockReveal.enabled
+   - IF enabled:
+     - "نوع" pb-select: از چپ(reveal-left) / از راست(reveal-right) /
+       از بالا(reveal-top) / از پایین(reveal-bottom) — bound to .type
+     - "رنگ" pb-color-row bound to .color
+
+6. "ذرات پس‌زمینه" (particles) — own accordion "ذرات پس‌زمینه"
+   (openSections.particles, default false):
+   - "فعال" pb-toggle bound to advanced.particles.enabled
+   - IF enabled:
+     - "تراکم" range slider 20-200, bound to .density
+     - "رنگ ذرات" pb-color-row bound to .color
+     - "سرعت" range slider 0.5-5 (step 0.5), bound to .speed
+     - Hint (11px gray, amber background like other warnings):
+       "این افکت از tsparticles (CDN) استفاده می‌کند و ممکن است روی
+       موبایل عملکرد را کاهش دهد."
+
+----------------------------------------------------------------
+PART B — RUNTIME IMPLEMENTATION (builder.js)
+----------------------------------------------------------------
+
+These effects must ACTUALLY RUN in the canvas preview (#pb-canvas-wrap),
+not just be stored config. Implement:
+
+1. CSS KEYFRAMES — create public/css/builder-animations.css with
+   @keyframes for: fadeIn, fadeInUp, fadeInDown, fadeInLeft,
+   fadeInRight, zoomIn, slideInUp (standard Animate.css-style
+   definitions, ~0.6s ease-out). Link this file in
+   resources/views/builder/index.blade.php <head> AND in
+   render.blade.php (file 09) <head>.
+   Also add:
+   .pb-reveal-left, .pb-reveal-right, .pb-reveal-top, .pb-reveal-bottom
+   — each uses a ::before pseudo-element that animates from
+   transform:scaleX(1)/scaleY(1) to scaleX(0)/scaleY(0) with
+   transform-origin set appropriately, background-color from
+   blockReveal.color, position:absolute, inset:0, z-index:5,
+   transition 0.8s ease.
+
+2. ENTRANCE ANIMATION TRIGGER — add to builder.js:
+   initEntranceAnimations() — called from init(). Uses
+   IntersectionObserver on all [data-container-id] elements with
+   advanced.motionEffects.entrance.animation !== 'none'. When element
+   enters viewport, add class `pb-anim-${animationName}` with
+   animation-duration and animation-delay set via inline style from
+   .duration/.delay. Use `threshold: 0.2`. Disconnect observer entry
+   after first trigger (animate once).
+   IMPORTANT: re-call this after any DOM update (config change) via
+   $nextTick + a small debounce (200ms) since x-html re-renders destroy
+   old observed elements.
+
+3. SCROLL PARALLAX — add applyScrollParallax(). On scroll event of
+   #pb-canvas-wrap (throttled via requestAnimationFrame), for each
+   container with motionEffects.scroll.enabled, compute element's
+   position relative to viewport (0-100% through viewportStart/End
+   range) and apply a CSS transform:
+     vertical: translateY(<offset>px) where offset = (scrollProgress - 0.5) * speed * 50
+     horizontal: translateX(...)
+   Apply directly via element.style.transform (not through Alpine
+   reactivity — direct DOM manipulation for performance).
+
+4. MOUSE TRACK — add applyMouseTrack(). On mousemove over
+   #pb-canvas-wrap, for each container with motionEffects.mouse.enabled,
+   compute mouse position relative to element center (-1 to 1 range
+   on each axis) and apply:
+     tilt: transform: perspective(1000px) rotateX(<y*speed*10>deg) rotateY(<x*speed*10>deg)
+     move: transform: translate(<x*speed*10>px, <y*speed*10>px)
+     scale: transform: scale(<1 + Math.abs(x)*speed*0.05>)
+   Reset transform on mouseleave.
+
+5. BLOCK REVEAL — implement as a CSS class added via
+   IntersectionObserver (same observer as entrance animations): when
+   element with blockReveal.enabled enters viewport, add class
+   `pb-reveal-active` which triggers the ::before scaleX/scaleY
+   transition to 0 (revealing content underneath).
+   The ::before element itself must be added to the container's HTML
+   in renderChildrenHTML() / main template when blockReveal.enabled,
+   with inline style background-color from blockReveal.color and a
+   class indicating direction (pb-reveal-left etc.)
+
+6. PARTICLES — load tsparticles from CDN:
+   <script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>
+   Add initParticles(): for each container with particles.enabled,
+   ensure a child div with a unique id `particles-${container.id}`
+   exists (absolutely positioned, inset:0, z-index:0, pointer-events:none
+   — add this div in the canvas template via x-if), then call
+   tsParticles.load(elementId, { particles: { number:{value:density},
+   color:{value:color}, move:{speed:speed}, size:{value:3} },
+   background:{color:'transparent'} }).
+   Re-init on config changes (debounced).
+
+----------------------------------------------------------------
+PART C — INIT WIRING
+----------------------------------------------------------------
+
+In init(), after saveHistory(), call (wrapped in $nextTick):
+  this.initEntranceAnimations();
+  this.initScrollParallax(); // attaches scroll listener once
+  this.initMouseTrack(); // attaches mousemove listener once
+  this.initParticles();
+
+Add a watcher: use Alpine's $watch on 'config' (deep) to re-trigger
+initEntranceAnimations() and initParticles() after a 300ms debounce,
+since DOM is regenerated via x-html.
+
+----------------------------------------------------------------
+TEST BEFORE REPORTING BACK:
+[ ] Set entrance animation to "fadeInUp" on a container, scroll it
+    out of view then back into view — confirm fade+slide-up plays once
+[ ] Enable scroll parallax (vertical, speed 5) on a container with a
+    background image — scroll the canvas and confirm subtle vertical shift
+[ ] Enable mouse tilt effect — move mouse over the container and
+    confirm 3D rotation follows cursor
+[ ] Enable block reveal "از چپ" with red color — scroll into view and
+    confirm a red panel slides away revealing content
+[ ] Enable particles — confirm animated dots appear inside the container
+================================================================

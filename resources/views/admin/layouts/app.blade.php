@@ -253,6 +253,20 @@
             @endhasanyrole
             @endif
 
+            {{-- تجمیع‌کننده (فقط وقتی ماژول Aggregator فعال است) --}}
+            @if(Route::has('admin.aggregator.sites.index'))
+            @hasanyrole(['admin', 'super-admin'])
+            <a href="{{ route('admin.aggregator.sites.index') }}"
+               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.aggregator.*') ? 'active' : 'text-blue-100' }}">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                سایت‌های تجمیعی
+            </a>
+            @endhasanyrole
+            @endif
+
             {{-- آنالیتیک فروشگاه (فقط وقتی ماژول ShopAnalytics فعال است) --}}
             @if(Route::has('admin.analytics.dashboard'))
             @hasanyrole(['admin', 'super-admin'])

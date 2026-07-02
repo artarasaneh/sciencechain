@@ -1,0 +1,174 @@
+================================================================
+PHASE: GRID ELEMENT - WIRE STYLE & ADVANCED TABS (Phases 02-06 → Grid)
+================================================================
+
+CONTEXT FOR YOU (Claude Code):
+The Grid element's LAYOUT TAB is now fully complete and tested:
+gridCols, gridRowsCount, gridRowGap, gridColGap, gridAutoFlow,
+gridJustifyItems, gridAlignItems all persist correctly, render correct
+CSS Grid output on both admin canvas (with dynamic cell placeholders)
+and public page, with zero regressions on the existing Container (flex)
+element.
+
+Originally, phases 02 through 06 were built ONLY for the Container
+(flex) element:
+  - Phase 02: Background/Overlay styling
+  - Phase 03: Border/Shadow/Dividers
+  - Phase 04: Advanced spacing/position
+  - Phase 05: Motion effects/animations/particles/entrance animations
+  - Phase 06: Transform/Responsive/Custom CSS
+
+This phase's goal: wire ALL FIVE of these (02-06) to the Grid element as
+well, so a Grid element has full feature parity with Container across
+the Style and Advanced tabs — the ONLY difference between Container and
+Grid should remain the Layout tab content (flex properties vs grid
+properties), which is already correctly separated.
+
+CRITICAL ASSUMPTION TO VERIFY, NOT TAKE FOR GRANTED:
+It is likely (but NOT confirmed) that phases 02-06 were built in a way
+that is layout-mode-agnostic — i.e. background, border, shadow, dividers,
+spacing, motion/animation, and transform are typically applied to a
+container's own box model and don't care whether its CHILDREN are
+arranged via flexbox or grid. If this is true, wiring these to Grid might
+be as simple as confirming the existing code already branches on
+`containerType` generically (or doesn't need to branch at all) rather
+than being hardcoded to only render/apply for `containerType === 'flex'`
+or hardcoded to only target a `.flex-container` class/selector.
+
+This assumption must be verified per-phase via audit before assuming any
+of them "just work" — do not skip the audit for any of the five phases
+even if it seems obvious.
+
+================================================================
+STEP 1 — MANDATORY AUDIT (do this BEFORE writing or changing any code)
+================================================================
+
+For EACH of the five phases below, answer the same three sub-questions.
+Do this for all five before writing any implementation code, and report
+all findings together as one consolidated audit report.
+
+For Phase 02 (Background/Overlay), Phase 03 (Border/Shadow/Dividers),
+Phase 04 (Advanced spacing/position), Phase 05 (Motion/Animation), and
+Phase 06 (Transform/Responsive/Custom CSS), answer:
+
+  (a) GATING CHECK — Is the Style/Advanced tab UI panel (the Blade view
+      that renders these settings in the sidebar) currently gated by any
+      condition on `containerType` (e.g. `@if($element->containerType ===
+      'flex')` or similar)? Or does it render unconditionally for any
+      element that has these fields in its config, regardless of
+      containerType?
+      Report: gated or unconditional, and exact file/line if gated.
+
+  (b) CSS GENERATION CHECK — In the CSS-generating function(s) for this
+      phase (in builder.js for live canvas preview, and in
+      render.blade.php / pbContainerStyle() or equivalent for public
+      output), is the generated CSS for this phase's properties (e.g.
+      background-image, border-radius, box-shadow, padding, animation-
+      name, transform) hardcoded to only apply inside a flex-specific
+      code branch? Or is it generated independently/before the
+      flex-vs-grid branching that controls display:flex vs display:grid?
+      Report: independent or entangled, and exact file/line.
+
+  (c) DATA MODEL CHECK — Does `defaultGrid()` (in builder.js, from the
+      earlier Grid Layout phase) currently include default values for
+      this phase's fields (e.g. does it set a default `background`,
+      `border`, `boxShadow`, `animation`, `transform` key alongside the
+      grid-specific keys), or are these fields entirely absent from a
+      newly-created Grid element's config until a user touches them in
+      the panel?
+      Report: present with defaults, present but empty, or absent.
+
+AFTER COMPLETING THE AUDIT FOR ALL FIVE PHASES:
+  - If for a given phase, (a) is unconditional, (b) is independent, and
+    (c) shows the fields are either present-with-defaults or cleanly
+    absent (not absent in a way that would cause a JS/PHP error when
+    accessed) — that phase requires NO code change. Just confirm in your
+    report that it already works for Grid and move to the next phase.
+  - If for a given phase, (a) is gated to flex-only, or (b) is entangled
+    with flex-specific logic, or (c) reveals a missing default that would
+    cause an error: that phase needs an explicit fix. Report exactly what
+    you found, and DO NOT silently patch it without listing the fix in
+    your audit report first — propose the fix, then proceed to Step 2 for
+    that specific phase only.
+
+================================================================
+STEP 2 — IMPLEMENTATION (only for phases flagged as needing a fix)
+================================================================
+
+For any of the five phases (02-06) flagged in Step 1 as needing a fix,
+apply the MINIMAL change needed to make it layout-mode-agnostic:
+
+  - If gated by containerType in the UI panel (Blade view): change the
+    condition so the section renders for BOTH 'flex' and 'grid' container
+    types (or remove the gate entirely if it should always render
+    regardless of type — confirm which is correct based on what the gate
+    was originally protecting).
+
+  - If CSS generation is entangled with flex-specific branching: extract
+    the phase-specific CSS generation so it runs independently of the
+    `containerType === 'grid' ? ... : ...` branch that controls display
+    mode — i.e. background/border/shadow/spacing/animation/transform CSS
+    should be generated and appended REGARDLESS of which display mode
+    branch executes, not duplicated inside both branches.
+
+  - If `defaultGrid()` is missing defaults that `defaultContainer()` has
+    for these phases: add the same default values to `defaultGrid()` that
+    `defaultContainer()` already uses for phases 02-06, so a fresh Grid
+    element behaves identically to a fresh Container element for these
+    fields (apart from the Layout tab content, which intentionally
+    differs).
+
+For phases that did NOT need a fix, do not touch them — do not refactor,
+rename, or "improve" working code as part of this phase.
+
+================================================================
+OUT OF SCOPE FOR THIS PHASE — DO NOT IMPLEMENT
+================================================================
+❌ Phase 07 (Drag-and-drop/SortableJS) for Grid — separate future phase
+❌ Phase 08 (Column resize/interact.js) for Grid — separate future phase
+❌ Phase 09 (Public render polish/QA checklist) beyond what's needed to
+   confirm phases 02-06 render correctly on the public page for Grid
+❌ Any change to the Layout tab (already complete) or to the dynamic cell
+   placeholder rendering (already complete) for Grid
+❌ Any change to Container's (flex) existing Style/Advanced behavior —
+   this phase only ensures Grid reaches parity with Container, not the
+   other way around
+
+================================================================
+TEST CHECKLIST (verify before reporting this phase complete)
+================================================================
+[ ] Consolidated audit report for all 5 phases (02-06) × 3 sub-questions
+    each = 15 findings, reported BEFORE any code was written
+[ ] For each phase, explicitly stated whether it needed a fix or already
+    worked, with file/line evidence
+[ ] Create a new Grid element, open Style tab → Background section: set
+    a background color, confirm it renders live on canvas
+[ ] Same Grid element → Border/Shadow section: set a border-radius and
+    box-shadow, confirm both render live on canvas
+[ ] Same Grid element → Advanced tab → Spacing: set custom padding,
+    confirm it renders live and does not interfere with grid-template-
+    columns/rows layout of children
+[ ] Same Grid element → Advanced tab → Motion: set an entrance animation,
+    confirm it plays correctly when the element is previewed/published
+[ ] Same Grid element → Advanced tab → Transform: apply a rotation or
+    scale transform, confirm it visually applies to the whole grid
+    container without breaking internal grid cell layout
+[ ] Save the Grid element with all the above settings, reload the page,
+    confirm every Style/Advanced setting persists correctly (round-trip
+    test, not just visual check — verify against DB/JSON config directly)
+[ ] Public page render: confirm background, border, shadow, spacing,
+    animation, and transform all appear correctly in the live published
+    page output for a Grid container (via pbContainerStyle() or
+    equivalent), matching what's shown in the admin canvas
+[ ] Regression check: open an EXISTING Container (flex) element, confirm
+    its Style/Advanced tab settings and rendering are completely
+    unaffected by any changes made in this phase
+[ ] No JavaScript console errors or PHP warnings/errors when toggling
+    through Style/Advanced tabs on a Grid element
+[ ] No JavaScript console errors when switching device preview modes
+    (mobile/tablet/desktop) with Style/Advanced settings applied to a
+    Grid element
+
+================================================================
+END OF PHASE PROMPT
+================================================================

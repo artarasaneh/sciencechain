@@ -1,0 +1,342 @@
+## FEATURE: Left Element Panel with Drag-and-Drop
+
+### CONTEXT
+The current builder has:
+- A right sidebar (`#pb-sidebar`) that shows ONLY the edit panel when an element is selected
+- Elements are added only via a pencil button inside each container (`openWidgetPicker`)
+- No independent element list panel exists
+
+### GOAL
+Add a permanent left panel listing draggable elements. When an element is dragged into a container/column, it gets added AND the edit panel opens automatically.
+
+---
+
+## AUDIT FIRST — before any code
+
+Run these and confirm output before writing anything:
+
+```bash
+grep -n "pb-sidebar\|pb-app\|pb-canvas-wrap" resources/views/builder/index.blade.php | head -20
+```
+
+```bash
+grep -n "addWidget\|openWidgetPicker\|widgetPicker\|pb-widget-picker" resources/views/builder/partials/container-node.blade.php
+```
+
+```bash
+grep -n "addWidget\|selected\b\|selectNode" public/js/builder.js | head -30
+```
+
+Paste output before proceeding.
+
+---
+
+## IMPLEMENTATION PLAN
+
+### STEP 1 — Add left panel HTML in `resources/views/builder/index.blade.php`
+
+**1a. Add CSS for the left panel** — insert BEFORE the closing `</style>` tag (search for `@media (max-width: 1024px)` block, add after it):
+
+```css
+/* LEFT ELEMENT PANEL */
+#pb-elements-panel {
+    width: 220px;
+    min-width: 220px;
+    background: #1e1e2e;
+    border-right: 1px solid #2d2d44;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 8px;
+    gap: 4px;
+    z-index: 10;
+}
+#pb-elements-panel h6 {
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 8px 8px 4px;
+    margin: 0;
+}
+.pb-element-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    cursor: grab;
+    color: #94a3b8;
+    font-size: 13px;
+    font-family: inherit;
+    background: #16213e;
+    border: 1px solid #2d2d44;
+    transition: all 0.15s;
+    user-select: none;
+}
+.pb-element-item:hover {
+    background: #1e293b;
+    color: #e2e8f0;
+    border-color: #6366f1;
+}
+.pb-element-item:active { cursor: grabbing; }
+.pb-element-item .pb-el-icon {
+    font-size: 15px;
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+}
+/* Drop zone highlight when dragging from panel */
+.pb-drop-active {
+    outline: 2px dashed #6366f1 !important;
+    outline-offset: 2px;
+    background: rgba(99, 102, 241, 0.06) !important;
+}
+```
+
+**1b. Add the left panel HTML** — find `<div id="pb-app"` and the `<div id="pb-canvas-wrap"` line. Insert the left panel HTML BETWEEN `<div id="pb-app"` opening tag and `<div id="pb-canvas-wrap"`:
+
+```html
+<!-- LEFT ELEMENT PANEL -->
+<div id="pb-elements-panel">
+    <h6>طرح‌بندی</h6>
+    <div class="pb-element-item" draggable="true" data-widget-type="container">
+        <span class="pb-el-icon">⊞</span>
+        <span>کانتینر</span>
+    </div>
+
+    <h6>المان‌ها</h6>
+    <div class="pb-element-item" draggable="true" data-widget-type="heading">
+        <span class="pb-el-icon">H</span>
+        <span>عنوان</span>
+    </div>
+    <div class="pb-element-item" draggable="true" data-widget-type="text">
+        <span class="pb-el-icon">¶</span>
+        <span>متن</span>
+    </div>
+    <div class="pb-element-item" draggable="true" data-widget-type="html">
+        <span class="pb-el-icon">&lt;/&gt;</span>
+        <span>HTML</span>
+    </div>
+    <div class="pb-element-item" draggable="true" data-widget-type="button">
+        <span class="pb-el-icon">▶</span>
+        <span>دکمه</span>
+    </div>
+    <div class="pb-element-item" draggable="true" data-widget-type="image">
+        <span class="pb-el-icon">🖼</span>
+        <span>تصویر</span>
+    </div>
+    <div class="pb-element-item" draggable="true" data-widget-type="video">
+        <span class="pb-el-icon">▷</span>
+        <span>ویدیو</span>
+    </div>
+    <div class="pb-element-item" draggable="true" data-widget-type="divider">
+        <span class="pb-el-icon">—</span>
+        <span>جداکننده</span>
+    </div>
+    <div class="pb-element-item" draggable="true" data-widget-type="spacer">
+        <span class="pb-el-icon">↕</span>
+        <span>فاصله‌گذار</span>
+    </div>
+</div>
+```
+
+---
+
+### STEP 2 — Add drag-and-drop logic in `public/js/builder.js`
+
+Find the `initBuilder()` function (or the function that runs on Alpine init — look for `init()` or `initSortable`). Add a call to `initElementPanelDrag()` at the END of that init function.
+
+Then add this new function INSIDE the `pageBuilder()` return object (alongside `addWidget`, `selectNode`, etc.):
+
+```javascript
+initElementPanelDrag() {
+    const self = this;
+
+    // Track which widget type is being dragged
+    let draggedWidgetType = null;
+
+    // Setup drag start on all panel items
+    document.querySelectorAll('#pb-elements-panel .pb-element-item').forEach(item => {
+        item.addEventListener('dragstart', (e) => {
+            draggedWidgetType = item.getAttribute('data-widget-type');
+            e.dataTransfer.effectAllowed = 'copy';
+            e.dataTransfer.setData('text/plain', draggedWidgetType);
+        });
+        item.addEventListener('dragend', () => {
+            draggedWidgetType = null;
+            // Remove all drop highlights
+            document.querySelectorAll('.pb-drop-active').forEach(el => {
+                el.classList.remove('pb-drop-active');
+            });
+        });
+    });
+
+    // Use event delegation on the canvas for drop zones
+    const canvas = document.getElementById('pb-canvas');
+    if (!canvas) return;
+
+    canvas.addEventListener('dragover', (e) => {
+        if (!draggedWidgetType) return;
+        // Find the closest container/column that can accept a drop
+        const dropZone = e.target.closest(
+            '.pb-col-inner, .pb-container-inner, .pb-widget-list'
+        );
+        if (dropZone) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+            // Highlight only this zone
+            document.querySelectorAll('.pb-drop-active').forEach(el => {
+                el.classList.remove('pb-drop-active');
+            });
+            dropZone.classList.add('pb-drop-active');
+        }
+    });
+
+    canvas.addEventListener('dragleave', (e) => {
+        const dropZone = e.target.closest(
+            '.pb-col-inner, .pb-container-inner, .pb-widget-list'
+        );
+        if (dropZone && !dropZone.contains(e.relatedTarget)) {
+            dropZone.classList.remove('pb-drop-active');
+        }
+    });
+
+    canvas.addEventListener('drop', (e) => {
+        if (!draggedWidgetType) return;
+        const dropZone = e.target.closest(
+            '.pb-col-inner, .pb-container-inner, .pb-widget-list'
+        );
+        if (!dropZone) return;
+
+        e.preventDefault();
+        dropZone.classList.remove('pb-drop-active');
+
+        // Find the parent node id from the drop zone
+        // The drop zone's parent container has x-data with the node id
+        const nodeWrapper = dropZone.closest('[data-node-id]');
+        if (!nodeWrapper) {
+            console.warn('[ElementPanel] Could not find data-node-id on drop target');
+            return;
+        }
+        const parentId = nodeWrapper.getAttribute('data-node-id');
+        if (!parentId) return;
+
+        // Add the widget and select it for editing
+        const newId = self.addWidget(parentId, draggedWidgetType);
+
+        // Open edit panel after a tick (Alpine needs to render first)
+        self.$nextTick(() => {
+            if (newId) {
+                self.selectNode(newId, 'widget');
+            }
+        });
+    });
+},
+```
+
+---
+
+### STEP 3 — Ensure `data-node-id` attribute exists on container/column wrappers
+
+In `resources/views/builder/partials/container-node.blade.php`, find the outermost wrapper div of the container (the one with class `pb-container-wrapper`). It should have:
+
+```html
+data-node-id="{{ $n }}.id"
+```
+
+**Check if this attribute already exists.** Run:
+```bash
+grep -n "data-node-id" resources/views/builder/partials/container-node.blade.php
+```
+
+If it does NOT exist, add `:data-node-id="{{ $n }}.id"` as an Alpine-bound attribute on the container wrapper:
+```html
+<div class="pb-container-wrapper" :data-node-id="{{ $n }}.id" ...>
+```
+
+Also check column wrappers. Run:
+```bash
+grep -n "pb-col\b\|pb-col-inner\|pb-col " resources/views/builder/partials/container-node.blade.php | head -20
+```
+
+If columns exist as child wrappers, they also need `:data-node-id` pointing to the column's node id.
+
+---
+
+### STEP 4 — Check `addWidget` return value in `public/js/builder.js`
+
+Find the `addWidget(parentId, widgetType)` function. Confirm it returns the new widget's id. It should look like:
+
+```javascript
+addWidget(parentId, widgetType) {
+    // ... creates widget object with generated id
+    const newWidget = { id: generated_id, ... };
+    // pushes to parent children
+    return newWidget.id; // ← MUST return the id
+}
+```
+
+If it does NOT return the id, add `return newWidget.id;` (or whatever variable holds the new widget) at the end of the function.
+
+---
+
+### STEP 5 — Check `selectNode` function signature
+
+Find `selectNode` in `public/js/builder.js`. Confirm its signature accepts `(id, type)`. If the current signature is different (e.g., only takes one argument), adjust the call in `initElementPanelDrag` accordingly.
+
+Run:
+```bash
+grep -n "selectNode\b" public/js/builder.js | head -10
+```
+
+---
+
+### STEP 6 — Call `initElementPanelDrag` on init
+
+Find where the builder initializes (look for the Alpine `init()` method or wherever `initSortable()` is called). Add:
+
+```javascript
+this.initElementPanelDrag();
+```
+
+right after the existing init calls.
+
+---
+
+## WHAT MUST NOT CHANGE
+
+- Do NOT touch the right sidebar (`#pb-sidebar`) structure or its Alpine bindings
+- Do NOT change `addWidget` logic beyond ensuring it returns the new id
+- Do NOT modify SortableJS initialization for existing containers/columns
+- Do NOT change `container-node.blade.php` except adding `data-node-id` if missing
+- Do NOT change routing, controller, or database logic
+
+---
+
+## VERIFICATION
+
+After implementation, verify:
+
+1. Left panel is visible when builder loads
+2. Dragging "عنوان" from left panel over a container highlights the drop zone
+3. Dropping adds the widget AND opens the right sidebar edit panel
+4. Existing pencil-button workflow still works
+5. Run:
+```bash
+grep -n "initElementPanelDrag\|data-node-id" public/js/builder.js | head -10
+grep -n "data-node-id" resources/views/builder/partials/container-node.blade.php
+grep -n "pb-elements-panel" resources/views/builder/index.blade.php
+```
+All three must return results.
+
+---
+
+## DELIVERABLE
+
+Report:
+- Which files were modified
+- What was added/changed in each
+- Output of the 3 verification grep commands above
+- Any issue found with `addWidget` return value or `selectNode` signature

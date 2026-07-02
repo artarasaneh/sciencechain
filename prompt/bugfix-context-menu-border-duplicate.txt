@@ -1,0 +1,143 @@
+================================================================
+BUGFIX: THREE SMALL UX FIXES — CONTEXT MENU / COLUMN BORDER / DUPLICATE
+================================================================
+
+CONTEXT:
+The page builder is functional. Three small issues need fixing:
+
+================================================================
+FIX 1 — ADD COLUMN OPTION IN CONTEXT MENU
+================================================================
+
+In the context menu (pb-context-menu in index.blade.php), add a new
+menu item "افزودن ستون" that calls the existing addFlexColumn() function
+(the same function triggered by the + button in the sidebar panel).
+
+Placement in menu: add it after "افزودن کانتینر جدید" with a separator
+before it. Final menu order:
+
+  ویرایش کانتینر
+  ─────────────
+  تکثیر              ⌘D
+  افزودن کانتینر جدید
+  افزودن ستون        ← NEW
+  ─────────────
+  کپی                ⌘C
+  چسباندن            ⌘V
+  ─────────────
+  ساختار
+  ─────────────
+  حذف                ⌫
+
+The "افزودن ستون" item should:
+- Only be visible/enabled when the selected container is a FLEX container
+  (containerType !== 'grid') AND children.length < 12
+- Be grayed out (disabled) if children.length >= 12
+- Call addFlexColumn() with the currently selected container's id
+- Close the context menu after clicking
+
+================================================================
+FIX 2 — SUBTLE BORDER ON EMPTY NESTED COLUMNS
+================================================================
+
+Currently empty nested columns (depth > 0, children.length === 0,
+structurePickerDismissed = true) are completely invisible — no border
+at all. This makes it impossible for the user to see where the column
+boundaries are.
+
+Fix: add a very subtle dashed border to the empty-nested state so
+column boundaries are visible but not distracting.
+
+In the CSS for `.pb-children-area.empty-nested` (currently in
+index.blade.php or a CSS file), change from no border to:
+
+  border: 1px dashed #e2e8f0;
+  border-radius: 4px;
+  min-height: 60px;
+
+This should be much lighter than the regular `.empty` class border
+(which uses `2px dashed #cbd5e1`). The goal: barely visible in normal
+state, but clear enough that the user knows a column exists there.
+
+Do NOT add any background color — keep it transparent.
+Do NOT change the hover or selected state borders — those already work.
+
+================================================================
+FIX 3 — DUPLICATE PLACES COPY NEXT TO ORIGINAL (SIBLING), NOT BELOW
+================================================================
+
+Currently ctxDuplicate() (or duplicateContainer()) places the duplicated
+container as a child of the parent OR at the wrong position. It should
+always be inserted as a SIBLING immediately after the original container
+in the parent's children array (or at the canvas top level if the
+original is a top-level container).
+
+Find the duplicate function in builder.js and fix the insertion logic:
+
+  WRONG: parent.children.push(clone)  ← adds to end regardless of position
+  WRONG: config.containers.push(clone) ← adds to end of canvas
+  CORRECT: find the index of the original in its parent's children array
+           (or in config.containers if top-level), then splice the clone
+           in at index + 1
+
+Pseudocode for correct behavior:
+  const parent = findParentOf(originalId)  // or null if top-level
+  const arr = parent ? parent.children : config.containers
+  const idx = arr.findIndex(c => c.id === originalId)
+  arr.splice(idx + 1, 0, clone)  // insert immediately after original
+
+Make sure _regenerateIds(clone) is called before insertion so all IDs
+in the clone are unique.
+
+================================================================
+STEP 1 — QUICK AUDIT BEFORE FIXING
+================================================================
+
+For each fix, find the exact file and line before changing anything:
+
+1. Context menu HTML: find the div/button for "افزودن کانتینر جدید" in
+   index.blade.php — the new "افزودن ستون" goes right after it.
+
+2. Empty-nested CSS: find where `.pb-children-area.empty-nested` is
+   currently defined — is it in index.blade.php <style> block or a
+   separate CSS file?
+
+3. Duplicate function: find ctxDuplicate() or equivalent in builder.js
+   — show the current insertion logic (the push/splice line) so we can
+   see exactly what's wrong.
+
+Report file/line for each, then apply all three fixes.
+
+================================================================
+TEST CHECKLIST
+================================================================
+
+FIX 1:
+[ ] Right-click a FLEX container with < 12 children → "افزودن ستون"
+    visible and enabled in menu
+[ ] Click "افزودن ستون" → new column added, widths redistributed equally,
+    menu closes
+[ ] Right-click a FLEX container with 12 children → "افزودن ستون" visible
+    but grayed out (disabled)
+[ ] Right-click a GRID container → "افزودن ستون" hidden or grayed out
+    (not applicable to grid)
+
+FIX 2:
+[ ] Create 2-column layout → each empty column has a very subtle dashed
+    border (1px dashed #e2e8f0) visible but not distracting
+[ ] The border is clearly lighter than the top-level empty container
+    border (which uses 2px dashed #cbd5e1)
+[ ] Hovering or selecting a column shows the normal selection highlight
+    (no regression on hover/select states)
+
+FIX 3:
+[ ] Duplicate a top-level container → clone appears immediately below
+    (next sibling) the original, not at the bottom of the canvas
+[ ] Duplicate a nested column → clone appears immediately after the
+    original column within the same parent
+[ ] All IDs in the duplicate are unique (no duplicate IDs on canvas)
+[ ] Save + reload → correct sibling position persists
+
+================================================================
+END OF BUGFIX PROMPT
+================================================================

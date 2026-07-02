@@ -1,0 +1,108 @@
+================================================================
+AUDIT-ONLY TASK: STATUS CHECK FOR PHASES 07 & 08 ON CONTAINER (FLEX)
+================================================================
+
+CONTEXT FOR YOU (Claude Code):
+This is an AUDIT-ONLY task. Do NOT write, modify, or generate any
+implementation code in this step. Your only job right now is to inspect
+the existing codebase and report findings. A separate implementation
+prompt will follow AFTER this audit is reviewed.
+
+Background: the original phased roadmap for the Container element
+(phases 00-09) included:
+  - Phase 07: Drag-and-drop reordering of children, using SortableJS
+    1.15.2
+  - Phase 08: Column resize functionality, using interact.js 1.10.27
+
+It is currently UNKNOWN whether these two phases were ever actually
+implemented for the Container (flex) element, partially implemented, or
+not started at all. Do not assume either way — verify directly.
+
+================================================================
+AUDIT QUESTIONS — answer all of these with file names and line numbers
+================================================================
+
+PHASE 07 — Drag-and-drop (SortableJS):
+
+  1. Search the codebase (JS files, Blade views, package.json/composer
+     dependencies, any CDN script tags) for any reference to "Sortable",
+     "SortableJS", or `Sortable.create(`.
+     - Is the SortableJS library actually loaded/included anywhere
+       (script tag, npm import, etc.)? Report where.
+     - If found: is `Sortable.create()` (or equivalent initialization)
+       actually called anywhere on a container's children list? Report
+       the exact file/line and what DOM element it's attached to.
+
+  2. If SortableJS initialization exists: test (by reading the code, not
+     necessarily running the browser) whether it is fully wired —
+     i.e. does it have an `onEnd` or `onUpdate` event handler that
+     actually updates the underlying data model (e.g. reordering the
+     `children` array and persisting the new order), or is it only
+     visually draggable in the DOM without saving the new order?
+
+  3. Is there a visible drag handle in the UI (e.g. a "::::" icon, similar
+     to what's shown when hovering a container in the reference
+     screenshots) that triggers this drag behavior? Report where this
+     handle is rendered, if it exists.
+
+  4. CONCLUSION for Phase 07: classify the current state as one of:
+     - "Not started" — no SortableJS code found at all
+     - "Partially implemented" — library loaded and/or initialized, but
+       missing key pieces (e.g. no persistence, no handle, doesn't work
+       for nested containers, etc.) — list exactly what's missing
+     - "Fully implemented and working" — initialization, drag handle, and
+       persistence to data model + database all confirmed present
+
+PHASE 08 — Column resize (interact.js):
+
+  1. Search the codebase for any reference to "interact.js", `interact(`,
+     or the interact.js CDN/npm reference.
+     - Is the interact.js library actually loaded/included anywhere?
+       Report where.
+     - If found: is `interact()` actually called anywhere to make a
+       column/child element resizable? Report exact file/line and what
+       DOM element it targets.
+
+  2. If interact.js initialization exists: does it have a `resizemove` (or
+     equivalent) handler that updates the underlying data model (e.g.
+     adjusting `flex-basis`, `width`, or a grid column's `fr` value) and
+     persists this to the database, or is it only a visual resize in the
+     browser without saving?
+
+  3. Is there a visible resize handle in the UI between adjacent
+     columns/children? Report where this is rendered, if it exists.
+
+  4. CONCLUSION for Phase 08: classify as one of:
+     - "Not started" — no interact.js code found at all
+     - "Partially implemented" — list exactly what's missing
+     - "Fully implemented and working" — initialization, handle, and
+       persistence all confirmed present
+
+================================================================
+ADDITIONAL CONTEXT NEEDED FOR FUTURE GRID WORK
+================================================================
+While auditing Phase 07, also answer this (needed for planning future
+Grid drag-and-drop work, NOT for implementation now):
+
+  - Does the current SortableJS setup (if it exists) treat each
+    container's children as a SINGLE flat sortable list (one group), or
+    are there already multiple independent sortable zones per element for
+    any reason?
+  - Is the `group` option (a SortableJS concept that allows dragging
+    items between different lists) used anywhere currently?
+
+This is purely informational for planning — do not act on it in this
+audit task.
+
+================================================================
+OUTPUT FORMAT
+================================================================
+Report findings as a clear table or structured list, one section for
+Phase 07 and one for Phase 08, each ending with an explicit one-line
+CONCLUSION (Not started / Partially implemented / Fully implemented).
+Do not proceed to write any implementation code — wait for the next
+prompt after this audit is reviewed.
+
+================================================================
+END OF AUDIT TASK
+================================================================

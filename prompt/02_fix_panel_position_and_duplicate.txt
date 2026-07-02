@@ -1,0 +1,192 @@
+## FIX: Two bugs in element panel — layout position + duplicate widget on drop
+
+### CONTEXT
+The element panel was added in the previous step. Two bugs exist:
+1. Element panel appears on the RIGHT side instead of LEFT
+2. Dragging an element creates TWO widgets instead of one
+
+---
+
+## AUDIT FIRST — read before touching anything
+
+### COMMAND 1 — find layout order in blade
+```bash
+grep -n "pb-elements-panel\|pb-canvas-wrap\|pb-sidebar\|pb-app" resources/views/builder/index.blade.php | head -20
+```
+
+### COMMAND 2 — find SortableJS init that might intercept drops
+```bash
+grep -n "Sortable\|onAdd\|onEnd\|group:" public/js/builder.js | head -40
+```
+
+### COMMAND 3 — find initElementPanelDrag drop handler
+```bash
+grep -n "initElementPanelDrag\|draggedWidgetType\|canvas.*drop\|drop.*canvas" public/js/builder.js | head -20
+```
+
+Paste output of all 3 before proceeding.
+
+---
+
+## FIX 1 — Element panel position (LEFT side)
+
+### Problem
+The HTML order in `#pb-app` is wrong. Current order is likely:
+```
+#pb-app
+  #pb-canvas-wrap   ← canvas first
+  #pb-elements-panel ← panel second (renders right)
+  #pb-sidebar        ← edit panel
+```
+
+Required order (RTL layout, elements on LEFT = last in DOM for RTL, or first with explicit CSS):
+
+### Solution A — reorder DOM (preferred)
+In `resources/views/builder/index.blade.php`, change the order inside `#pb-app` to:
+
+```html
+<div id="pb-app">
+    <!-- 1. LEFT: Element panel -->
+    <div id="pb-elements-panel">
+        ... (keep existing content unchanged)
+    </div>
+
+    <!-- 2. CENTER: Canvas -->
+    <div id="pb-canvas-wrap">
+        ... (keep existing content unchanged)
+    </div>
+
+    <!-- 3. RIGHT: Edit sidebar -->
+    <div id="pb-sidebar">
+        ... (keep existing content unchanged)
+    </div>
+</div>
+```
+
+**Important:** The page is RTL (`dir="rtl"`). In RTL flex layout:
+- First child in DOM = RIGHT side
+- Last child in DOM = LEFT side
+
+So for element panel to appear on LEFT in RTL, it must be the LAST child, OR use explicit CSS `order` property.
+
+### Use CSS order property (safer — avoids touching DOM structure):
+Add to `#pb-elements-panel` CSS:
+```css
+#pb-elements-panel {
+    order: 3; /* appears leftmost in RTL flex */
+}
+#pb-canvas-wrap {
+    order: 2;
+}
+#pb-sidebar {
+    order: 1; /* appears rightmost in RTL flex */
+}
+```
+
+**Choose whichever approach is cleaner given the current DOM structure. Do not duplicate content.**
+
+---
+
+## FIX 2 — Duplicate widget on drop
+
+### Problem
+When an element is dragged from the panel into a container, TWO widgets are created. This happens because BOTH:
+- The HTML5 `drop` event in `initElementPanelDrag()` calls `addWidget()`
+- SortableJS `onAdd` event also fires and calls `addWidget()` (because the draggable item enters a Sortable group)
+
+### Solution — prevent SortableJS from intercepting panel drags
+
+In `initElementPanelDrag()`, the `dragstart` handler must mark the event so SortableJS ignores it.
+
+**Step 1:** In the `dragstart` event for `.pb-element-item`, set a flag on the dataTransfer AND on a module-level variable:
+
+The current code already sets `draggedWidgetType`. We need to also prevent SortableJS from treating this drag as a sort operation.
+
+**Step 2:** Find ALL Sortable instances initialization. They look like:
+```javascript
+Sortable.create(el, { group: '...', onAdd: ... })
+// or
+new Sortable(el, { ... })
+```
+
+In each Sortable config, add a `filter` option that blocks `.pb-element-item` class:
+```javascript
+filter: '.pb-element-item',
+```
+
+AND add:
+```javascript
+onAdd: function(evt) {
+    // If this item came from the element panel, ignore it
+    if (evt.item.classList.contains('pb-element-item')) {
+        evt.item.parentNode.removeChild(evt.item);
+        return;
+    }
+    // ... existing onAdd logic
+}
+```
+
+**Step 3:** Alternatively (cleaner), in `initElementPanelDrag` dragstart, set a window-level flag:
+```javascript
+item.addEventListener('dragstart', (e) => {
+    draggedWidgetType = item.getAttribute('data-widget-type');
+    window.__pbPanelDragging = true;  // ADD THIS
+    e.dataTransfer.effectAllowed = 'copy';
+    e.dataTransfer.setData('text/plain', draggedWidgetType);
+});
+item.addEventListener('dragend', () => {
+    draggedWidgetType = null;
+    window.__pbPanelDragging = false;  // ADD THIS
+    document.querySelectorAll('.pb-drop-active').forEach(el => {
+        el.classList.remove('pb-drop-active');
+    });
+});
+```
+
+Then in every Sortable `onAdd` handler, add at the top:
+```javascript
+onAdd: function(evt) {
+    if (window.__pbPanelDragging) {
+        // Remove the cloned panel item that Sortable inserted
+        if (evt.item && evt.item.parentNode) {
+            evt.item.parentNode.removeChild(evt.item);
+        }
+        return; // let the HTML5 drop handler do the work
+    }
+    // ... existing onAdd logic continues
+}
+```
+
+---
+
+## WHAT MUST NOT CHANGE
+
+- Do NOT change the element list content (heading, text, html, button, image, video, divider, spacer)
+- Do NOT change the right sidebar (`#pb-sidebar`) edit panel logic
+- Do NOT change existing Sortable behavior for container-to-container dragging
+- Do NOT change `addWidget` logic
+- Do NOT touch routing, controller, or database
+
+---
+
+## VERIFICATION
+
+After fixes, run:
+
+```bash
+grep -n "order:" resources/views/builder/index.blade.php | grep -i "pb-elements\|pb-canvas\|pb-sidebar"
+```
+or
+```bash
+grep -n "pb-elements-panel\|pb-canvas-wrap\|pb-sidebar" resources/views/builder/index.blade.php | grep -v "class\|style\|CSS\|css" | head -10
+```
+
+```bash
+grep -n "__pbPanelDragging\|pb-element-item.*filter\|filter.*pb-element" public/js/builder.js | head -10
+```
+
+Report:
+1. Which fix approach was used for position (CSS order vs DOM reorder)
+2. Which fix approach was used for duplicate (window flag vs Sortable filter)
+3. Output of verification commands
+4. Any edge case found during implementation

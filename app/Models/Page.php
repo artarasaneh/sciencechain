@@ -20,6 +20,7 @@ class Page extends Model
     protected $fillable = [
         'title',
         'slug',
+        'config',
         'content',
         'template',
         'status',
@@ -34,6 +35,7 @@ class Page extends Model
     protected function casts(): array
     {
         return [
+            'config'       => 'array',
             'order_column' => 'integer',
         ];
     }

@@ -10,14 +10,22 @@ use Illuminate\View\View;
 class PageController extends Controller
 {
     /**
-     * نمایش صفحه استاتیک با slug
+     * نمایش صفحه — اگر config builder دارد builder.render را رندر می‌کند
      */
     public function show(string $slug): View
     {
-        $page = Page::published()->where('slug', $slug)->firstOrFail();
+        $page = Page::where('slug', $slug)->firstOrFail();
+
+        // صفحات page builder — نیازی به published ندارند (preview هم کار کند)
+        if (!empty($page->config['containers'])) {
+            return view('builder.render', compact('page'));
+        }
+
+        // صفحات استاتیک — باید published باشند
+        abort_unless($page->status === 'published', 404);
 
         $title       = $page->meta_title       ?: $page->title;
-        $description = $page->meta_description ?: strip_tags(mb_substr($page->content, 0, 160));
+        $description = $page->meta_description ?: strip_tags(mb_substr($page->content ?? '', 0, 160));
 
         SEOMeta::setTitle($title);
         SEOMeta::setDescription($description);

@@ -1,10 +1,19 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "artarasaneh/artacms",
+    "version": "1.0.0",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "ArtaCMS — سیستم مدیریت محتوای اختصاصی با پیج‌بیلدر ArtMentor",
+    "keywords": ["cms", "laravel", "page-builder", "artacms", "artmentor"],
+    "homepage": "https://artarasaneh.com",
     "license": "MIT",
+    "authors": [
+        {
+            "name": "Maryam Goharzad",
+            "homepage": "https://artarasaneh.com",
+            "role": "Developer"
+        }
+    ],
     "require": {
         "php": "^8.2",
         "artesaos/seotools": "^1.4",

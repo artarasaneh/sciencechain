@@ -1,0 +1,234 @@
+================================================================
+PHASE: STRUCTURE PICKER + ADD/REMOVE COLUMN (Flex & Grid)
+================================================================
+
+CONTEXT FOR YOU (Claude Code):
+Two new UX features need to be added. The audit confirmed the following
+current state (do NOT re-audit — use these findings directly):
+
+CURRENT STATE (confirmed):
+- Flex empty state: when children.length === 0 and containerType !== 'grid',
+  the .pb-children-area gets class 'empty' and shows a plain dashed box
+  with NO inner content or placeholder — just an empty visual box.
+  Injection point: add x-if block inside .pb-children-area in
+  container-node.blade.php before line ~96.
+- Grid empty state: gridEmptyCells() renders N placeholder cells with '+'
+  icons (one per empty cell). These '+' cells currently call
+  openWidgetPicker(container.id) on click — this is separate from the
+  new structure picker.
+- Grid +/- buttons: ALREADY EXIST and work (index.blade.php:651-664).
+  They change gridCols number only — they do NOT add/remove actual child
+  elements (correct for Grid, since columns are CSS-driven via
+  grid-template-columns: repeat(N, 1fr), not child-driven).
+- Flex has NO column count field. Flex columns = number of children.
+  Each child is an independent Container with its own layout.width
+  (flex-basis percentage). Add/Remove for Flex must add/remove REAL
+  children, not change a number.
+
+================================================================
+FEATURE 1 — STRUCTURE PICKER (shown inside empty element)
+================================================================
+
+1.1 — When to show the picker
+Show the structure picker INSIDE the element (not a modal/popup) when:
+  - Container (flex): children.length === 0 AND containerType !== 'grid'
+  - Grid: children.length === 0 AND containerType === 'grid'
+    (replace or supplement the existing '+' placeholder cells — see 1.3)
+
+Hide the picker (show normal children/content) when children.length > 0.
+This means once a user picks a structure and children are created, the
+picker disappears and the normal canvas editing mode takes over.
+
+There must also be a way to SKIP the picker and start with an empty
+container (for users who want to add children manually one by one). Add
+a small "رد کردن" (skip) link or button below the picker options that
+sets a flag (e.g. `container.structurePickerDismissed = true`) so the
+picker is hidden even when children.length === 0, and the normal empty
+drop-zone is shown instead.
+
+1.2 — The 6 preset structures (same for BOTH Flex and Grid)
+Both Container (flex) and Grid share the same 6 visual presets shown in
+the reference screenshots. The visual icons are small dashed-border
+mini-layouts showing the column arrangement. The 6 presets are:
+
+  Preset 1: 2 equal columns (icon: [|])
+  Preset 2: 3 equal columns (icon: [||])
+  Preset 3: 2 unequal columns, 1/3 + 2/3 (icon: [small|large])
+  Preset 4: 4 equal columns (icon: [|||])
+  Preset 5: 1 column full width (icon: [___])
+  Preset 6: 2 unequal columns, 2/3 + 1/3 (icon: [large|small])
+
+These icons must be rendered as ACTUAL CSS mini-layouts (small divs
+arranged like the preset), not images or SVGs, so they match the visual
+style of the reference screenshot (dashed borders, light gray fill).
+
+1.3 — What each preset DOES when selected:
+
+FOR FLEX (containerType !== 'grid'):
+  Each preset creates N child Container elements inside this container.
+  Each child gets:
+    - type: 'container'
+    - layout.containerType: 'flex'
+    - layout.width: the appropriate percentage (e.g. for 2 equal: 50%,
+      for 3 equal: 33.33%, for 1/3+2/3: 33.33% and 66.66%, etc.)
+    - All other defaults same as defaultContainer() produces
+  The parent container itself gets:
+    - layout.flexDirection: 'row'
+    - layout.flexWrap: 'nowrap' (or 'wrap' for responsive — use 'wrap')
+  Use the existing addContainer() or equivalent function to create each
+  child, or directly push to container.children using the same data
+  structure that addContainer() produces — do NOT invent a new data
+  structure. After creating children, call isDirty = true and
+  saveHistory().
+
+FOR GRID (containerType === 'grid'):
+  Each preset changes the gridCols value (NOT by adding children — Grid
+  columns are CSS-driven). Map presets to gridCols values:
+    Preset 1: gridCols = 2
+    Preset 2: gridCols = 3
+    Preset 3: gridCols = 2 (with note: unequal columns via fr units —
+      change grid-template-columns to '1fr 2fr' instead of 'repeat(2,1fr)'
+      if the current implementation supports custom fr strings; if not,
+      just use gridCols = 2 and note this limitation)
+    Preset 4: gridCols = 4
+    Preset 5: gridCols = 1
+    Preset 6: gridCols = 2 (same note as Preset 3, mirrored)
+  After setting gridCols, call isDirty = true. The existing
+  gridEmptyCells() and CSS generation will handle the rest automatically.
+
+1.4 — Visual design of the picker
+The picker renders inside the .pb-children-area, replacing the current
+empty dashed box. It should look like:
+  - A centered layout with the title "ساختار خود را انتخاب کنید" (exact
+    Persian text from reference screenshot)
+  - One row of 6 preset icons, each a clickable box
+  - Each icon: a small rectangle (~60×40px) with dashed border showing
+    the column layout using actual CSS divs, hover state shows a pink/
+    primary-color border to indicate selection
+  - Below the icons: a small "رد کردن" text link to dismiss the picker
+  - Use the same color variables and styling conventions already present
+    in the builder UI (dashed borders #cbd5e1, hover pink matches the
+    builder's primary color used elsewhere)
+
+================================================================
+FEATURE 2 — ADD/REMOVE COLUMN IN SETTINGS PANEL
+================================================================
+
+2.1 — For GRID (already has +/- buttons — extend behavior)
+The +/- buttons (index.blade.php:651-664) already change gridCols. This
+is CORRECT and sufficient for Grid — no change needed to the button
+logic itself. However, verify that:
+  (a) The '-' button correctly prevents going below 1 (already guarded:
+      `if(selected.layout.gridCols > 1) selected.layout.gridCols--`)
+  (b) The '+' button correctly prevents going above 12 (already guarded:
+      `if(selected.layout.gridCols < 12) selected.layout.gridCols++`)
+  (c) The same +/- exists for gridRowsCount (rows) with the same guards
+      — verify and add if missing.
+  (d) Changing gridCols via +/- updates the canvas cell placeholders in
+      real time (this should already work via Alpine reactivity on
+      gridCols — just verify).
+If (a)-(d) are all confirmed working, Grid requires NO code change for
+Feature 2 — just document it as already complete.
+
+2.2 — For FLEX (new feature — add +/- buttons to panel)
+Add a new section to the Flex Layout panel (in the "موارد" section,
+after the existing direction/justify/align/gap/wrap fields) with:
+
+  Label: "ستون‌ها"
+  Controls:
+    [−] button: removes the LAST child from container.children (if
+        children.length > 1 — never allow removing below 1 child,
+        or 0 if the user wants an empty container — guard: only remove
+        if children.length > 0)
+    Display: current children count (x-text="selected.children.length")
+    [+] button: adds a new child Container to container.children with:
+        - type: 'container'
+        - layout.containerType: 'flex'
+        - layout.width: (100 / (selected.children.length + 1)) + '%'
+          BUT also redistribute existing children widths equally:
+          after adding, set ALL children's layout.width to
+          (100 / newCount) + '%' so columns stay equal
+        - All other defaults same as defaultContainer()
+    After adding/removing, call isDirty = true and saveHistory() and
+    trigger a re-render/refresh as needed.
+
+  IMPORTANT for '-' (remove): when removing the last child, also
+  redistribute widths of remaining children equally (same formula as
+  above — divide 100% equally among remaining count).
+
+  IMPORTANT: this redistribution of widths on add/remove is what makes
+  Flex columns "feel like columns" — without it, adding a 3rd column
+  would leave the first two at 50% each and overflow. Always redistribute
+  all children widths whenever the count changes via these buttons.
+
+================================================================
+OUT OF SCOPE
+================================================================
+❌ Do not change existing drag-and-drop behavior — structure picker
+   creates initial children, after that drag-drop reorders normally
+❌ Do not change Grid's cell placeholder rendering (the existing '+' cells
+   that call openWidgetPicker) — the structure picker is shown ONLY when
+   children.length === 0, which is before any real widgets are added
+❌ Do not add responsive breakpoint support for column widths — all widths
+   are desktop-only in this phase
+❌ Do not add a "delete child" button on individual children in canvas —
+   the '-' button in the panel removes the LAST child only
+❌ Do not modify the public render (render.blade.php) — flex-basis
+   percentages already render correctly from layout.width, and grid
+   template columns already render from gridCols
+
+================================================================
+TEST CHECKLIST
+================================================================
+[ ] Audit step confirmed: no re-audit needed, using prior findings
+
+STRUCTURE PICKER — FLEX:
+[ ] Add a new Flex Container to canvas → picker appears inside element
+    with title "ساختار خود را انتخاب کنید" and 6 preset icons
+[ ] Click preset 2 (3 equal columns) → 3 child containers appear, each
+    with layout.width = 33.33%, arranged in a row on canvas
+[ ] Click preset 3 (1/3 + 2/3) → 2 children, widths 33.33% and 66.66%
+[ ] After selecting any preset, picker disappears and children are shown
+[ ] Click "رد کردن" on a fresh empty container → picker hides, normal
+    empty drop zone appears instead
+[ ] Save + reload → structure (children and widths) persists correctly
+
+STRUCTURE PICKER — GRID:
+[ ] Add a new Grid element → picker appears inside element with same 6
+    presets
+[ ] Click preset 4 (4 columns) → gridCols updates to 4, canvas shows 4
+    cell placeholder columns in real time
+[ ] After selecting any preset, picker disappears (children.length stays
+    0 but gridCols is set — the normal grid cell placeholders take over)
+[ ] "رد کردن" works for Grid too — hides picker without changing gridCols
+[ ] Save + reload → gridCols value persists
+
+ADD/REMOVE — GRID:
+[ ] +/- buttons in Layout panel change gridCols (already working —
+    confirm no regression)
+[ ] Same +/- exists for gridRowsCount (add if missing)
+[ ] Canvas updates cell placeholder count in real time when +/- clicked
+
+ADD/REMOVE — FLEX:
+[ ] New "ستون‌ها" section appears in Flex Layout panel with [−] count [+]
+[ ] Clicking '+' adds a child Container AND redistributes all widths
+    equally (e.g. 3 children → each 33.33%)
+[ ] Clicking '−' removes last child AND redistributes remaining widths
+    equally (e.g. back to 2 children → each 50%)
+[ ] Cannot go below 0 children (guard works)
+[ ] Cannot go above 12 children (add guard: children.length < 12)
+[ ] Save + reload → children count and widths persist correctly
+[ ] Public page render: flex columns render correctly with the
+    redistributed widths
+
+REGRESSION:
+[ ] Existing non-empty containers (with children from before this change)
+    do NOT show the structure picker — picker only shows when
+    children.length === 0 AND structurePickerDismissed is not true
+[ ] Existing Grid +/- stepper still works as before (no regression from
+    adding Grid row +/- if it was missing)
+[ ] No JavaScript console errors
+
+================================================================
+END OF PHASE PROMPT
+================================================================
