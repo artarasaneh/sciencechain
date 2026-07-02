@@ -1,0 +1,199 @@
+================================================================
+PHASE: UNLIMITED NESTING DEPTH (Recursive Blade Include Rewrite)
+================================================================
+
+CONTEXT FOR YOU (Claude Code):
+The admin builder canvas currently renders only 2 fixed levels: the
+top-level canvas (x-for over `config.containers`) and ONE level of
+children (x-for over `container.children`). Anything nested deeper than
+that renders as a static, non-interactive placeholder
+(`<span>محتوا اینجا</span>`) instead of real, editable widgets.
+
+The product requirement is UNLIMITED nesting depth — a Container or Grid
+must be able to contain another Container or Grid, to any depth, exactly
+like Elementor's container nesting.
+
+This was investigated via a prior audit, which confirmed:
+  - `render.blade.php` (the PUBLIC page renderer) already uses a
+    recursive PHP function (`renderContainer()` or equivalent) to handle
+    unlimited depth correctly on the public-facing output. The ADMIN
+    EDITOR template does not mirror this — it's the editor that needs
+    the fix, not the public renderer.
+  - Alpine.js has no native self-referencing `<template x-for>` — the
+    correct pattern is a recursive Blade `@include`, where a partial
+    includes itself for each nested child.
+  - SortableJS and the resize (interact.js) mechanisms are already
+    depth-agnostic: a `MutationObserver` on `#pb-canvas` (with
+    `subtree: true`, found in builder.js init(), ~line 47-54) detects ANY
+    new DOM nodes at any depth, debounces 100ms, and calls
+    `refreshSortable()` + `refreshResize()` automatically. It correctly
+    skips refreshing while `this._isDragging` is true. This means NO
+    changes are needed to the SortableJS/interact.js initialization
+    logic itself — it will pick up newly rendered nested
+    `.pb-children-area` elements automatically once the recursive
+    template renders them.
+  - Two safety mechanisms were identified as necessary BEFORE this
+    rewrite ships: (1) circular-reference prevention in the SortableJS
+    drag logic (a container must not be droppable into itself or into
+    one of its own descendants), and (2) a max-depth safety net in both
+    the Blade recursive partial and the PHP `renderContainer()` function,
+    to prevent runaway recursion/stack issues from a corrupted or
+    maliciously crafted config.
+
+================================================================
+STEP 1 — QUICK CONFIRMATION (lightweight, not a full re-audit)
+================================================================
+Before implementing, do a quick sanity check (not a full audit — the
+prior audit already covered the deep questions):
+
+  - Confirm the exact current file/path where the level-1 children
+    block lives (likely `resources/views/builder/index.blade.php`,
+    around the ~407-488 line range identified previously), so the new
+    partial can be extracted from the RIGHT existing markup, not
+    rewritten from scratch and risk losing some existing feature (resize
+    handles, drag handle, toolbar buttons, etc. that level 1 currently
+    has).
+  - Confirm whether level 1's children block and the (currently
+    non-recursive) level 2 placeholder share enough structure that ONE
+    unified partial can replace both, or whether level 1 has extra chrome
+    that needs to be preserved conditionally (e.g. only show certain
+    toolbar buttons at the top level, not at nested levels) — report
+    this before proceeding so the partial design accounts for it.
+
+================================================================
+STEP 2 — IMPLEMENTATION
+================================================================
+
+2.1 — Create the recursive Blade partial
+  Create a new Blade partial (e.g.
+  `resources/views/builder/partials/container-node.blade.php`) that:
+    - Accepts a `node` (the container/grid/widget element) and a `depth`
+      (integer, starting at 0 or 1 for top-level) as parameters.
+    - Renders the SAME markup/chrome currently used for level 1 (toolbar,
+      drag handle `.pb-drag-handle`, resize handle `.pb-resize-handle`,
+      `data-container-id`, the `.pb-children-area` wrapper, grid cell
+      placeholders if `node.layout.containerType === 'grid'`, etc.) —
+      reuse the exact existing markup found in Step 1, do not redesign
+      the visual appearance.
+    - For each child in `node.children`, recursively includes ITSELF:
+      `@include('builder.partials.container-node', ['node' => $child,
+      'depth' => $depth + 1])` — but since this is rendered inside an
+      Alpine `x-for` (children are dynamic, data-driven, not static
+      Blade-time data), confirm whether the recursive call needs to be
+      expressed as a Blade `@include` evaluated once per Alpine
+      iteration (i.e. the recursion is structural/static in the Blade
+      template — the actual recursion depth in the COMPILED HTML output
+      is bounded by how Blade and Alpine interact here). Use whichever
+      mechanism correctly achieves: Alpine's `x-for` driving the
+      reactive data loop, with each iteration's body being the recursive
+      partial's compiled markup, repeated as many times as needed by
+      Alpine at runtime regardless of how many times Blade "unrolled" it
+      at compile time. If this requires a different technique than a
+      simple `@include` of an `x-for` block to achieve true unlimited
+      runtime depth (since Blade compiles before Alpine ever sees the
+      data), identify and use the correct technique — flag this
+      explicitly in your response if it requires deviating from the
+      simple `@include` approach, and explain why.
+    - If a node is a 'widget' (not a container/grid), render the actual
+      widget content (whatever level 1 currently does for widget-type
+      children) instead of recursing further.
+
+2.2 — Replace the old fixed 2-level structure
+  Replace the current top-level canvas loop and the old single-level
+  children block with calls into this new recursive partial, so the
+  ENTIRE tree (canvas → any depth) is rendered through ONE consistent
+  mechanism instead of two different hardcoded levels.
+
+  Remove the old static placeholder (`<span>محتوا اینجا</span>`) entirely
+  — it should no longer be reachable once the recursive partial handles
+  all depths.
+
+2.3 — Circular-reference prevention
+  In the SortableJS configuration (the `setup()` function in
+  `initSortable()`), add a `onMove` (SortableJS's move-validation
+  callback) handler that prevents dropping a dragged container onto/into
+  itself or any of its own descendants. Concretely: before allowing a
+  move, check whether the drop target's `.pb-children-area` is contained
+  within the DOM subtree of the element currently being dragged (e.g.
+  using `draggedElement.contains(targetArea)` or equivalent), and reject
+  the move (return `false` from `onMove`) if so. Verify this works
+  correctly for at least 3 levels of nesting in testing (Step 3).
+
+2.4 — Max-depth safety net
+  Add a max-depth guard (configurable constant, e.g. `MAX_NESTING_DEPTH =
+  10`) in BOTH:
+    - The new Blade recursive partial (or its Alpine-side equivalent if
+      the depth tracking happens in JS) — if `depth` exceeds the max,
+      render a clear visual warning instead of continuing to recurse
+      (e.g. "حداکثر عمق تودرتو رسیده است" with no further nesting
+      allowed for that branch).
+    - The PHP `renderContainer()` (or equivalent) in `render.blade.php`
+      — same max-depth constant, same fallback behavior (stop recursing,
+      do not crash, do not silently drop content — render what exists up
+      to the max depth and skip deeper levels with a comment or log
+      entry, never a fatal error).
+  Use the SAME constant value in both places (define it once, e.g. in a
+  shared config/constants file, and reference it from both the Blade
+  partial and the PHP renderer, rather than hardcoding the number twice).
+
+================================================================
+OUT OF SCOPE
+================================================================
+❌ Do not change Style/Advanced tab behavior — unaffected by this phase.
+❌ Do not change the Grid Layout tab fields or cell placeholder rendering
+   logic — only how nesting depth is rendered/structured.
+❌ Do not modify the MutationObserver / SortableJS / interact.js core
+   initialization logic — confirmed already depth-agnostic, leave as is
+   except for the onMove addition in 2.3.
+❌ Do not attempt to "optimize" or refactor render.blade.php's existing
+   recursive PHP renderer beyond adding the shared max-depth constant —
+   it already works correctly for the public page.
+
+================================================================
+TEST CHECKLIST (verify before reporting this phase complete)
+================================================================
+[ ] Step 1 confirmation findings reported before implementation began
+[ ] Create a 4-level-deep nested structure: Container > Container > Grid
+    > Container > widget. Confirm ALL 4 levels render as real,
+    interactive elements in the admin canvas (not placeholders) —
+    screenshot or DOM evidence required, not just a claim
+[ ] Confirm a widget at the deepest level (level 4 in the test above) is
+    visible, clickable, and its settings panel opens correctly when
+    selected
+[ ] Drag-and-drop a widget at level 4 to reorder it among siblings at
+    the same level — confirm `syncOrderFromDOM` correctly persists the
+    new order (re ruse the already-fixed display:contents-aware sync
+    logic — confirm it still works correctly at this depth)
+[ ] Drag a container from level 2 and attempt to drop it INSIDE ITSELF
+    (or one of its own descendants at level 3/4) — confirm the onMove
+    guard REJECTS this drop and no circular reference is created
+[ ] Drag a container from level 1 into a DIFFERENT level-2 container
+    (legitimate cross-branch move, not circular) — confirm this STILL
+    WORKS correctly (the circular-reference guard must not be overly
+    broad and block legitimate moves)
+[ ] Create a structure exceeding MAX_NESTING_DEPTH (e.g. 12 levels if
+    max is 10) — confirm the Blade partial shows the depth-limit warning
+    at level 11+ instead of crashing or infinite-looping
+[ ] Same over-depth structure — confirm the PUBLIC page render
+    (render.blade.php) also respects the same max depth without a fatal
+    PHP error (e.g. stack overflow from uncontrolled recursion)
+[ ] Save the 4-level nested structure, reload the page, confirm all 4
+    levels and their settings (Style/Advanced included) persist
+    correctly from the database
+[ ] Regression check: confirm a SIMPLE 1-level structure (just a
+    Container with direct widget children, no nesting) still renders and
+    behaves exactly as before this rewrite
+[ ] Regression check: confirm Grid cell placeholders (introduced in the
+    earlier Grid Layout phase) still render correctly at the TOP level
+    after this rewrite, and also correctly at a NESTED level (e.g. a
+    Grid nested inside a Container at level 2)
+[ ] No JavaScript console errors or PHP warnings when working with deeply
+    nested structures
+[ ] No performance degradation/visible lag when working with a
+    moderately deep structure (e.g. 5-6 levels) — confirm the
+    MutationObserver's 100ms debounce doesn't cause noticeable UI lag
+    when many nested elements are added/reordered in quick succession
+
+================================================================
+END OF PHASE PROMPT
+================================================================

@@ -1,0 +1,176 @@
+================================================================
+ FILE 03 / 10 — STYLE TAB، بخش حاشیه، سایه، جدا کننده، طرح کیت
+ پیش‌نیاز: فایل‌های ۰۰، ۰۱، ۰۲ اجرا و تأیید شده باشند.
+================================================================
+
+CONTEXT: Completes TAB-STYLE-INJECT-POINT by adding Border, Shadow,
+Shape Divider, and Global Colors accordion sections (after Background
+and Overlay from file 02). Extends generateContainerStyle() and
+generateHoverCSS() from file 02.
+
+Only modify:
+- resources/views/builder/index.blade.php (Style tab — append sections)
+- public/js/builder.js (style generation additions)
+
+----------------------------------------------------------------
+PART A — BORDER SECTION UI
+----------------------------------------------------------------
+
+Accordion "حاشیه" (openSections.border, default false).
+
+1. State switcher (reuse pb-state-tabs from file 02, key stateTab.border)
+
+2. "نوع حاشیه" — pb-select: بدون حاشیه(none) / Solid / Dashed /
+   Dotted / Double / Groove
+   bound to border.type (border or borderHover depending on state tab)
+
+3. IF type !== 'none':
+   - "رنگ حاشیه" — pb-color-row, bound to border.color
+   - "ضخامت" — pb-4-grid (4 number inputs: بالا/راست/پایین/چپ) +
+     link toggle (🔗) bound to border.width.linked — when linked,
+     editing one field copies the value to all 4 (top/right/bottom/left)
+   CSS: .pb-4-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; }
+        .pb-4-grid-labels { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; font-size:10px; color:#94a3b8; text-align:center; margin-top:2px; }
+   Labels under the grid: بالا، راست، پایین، چپ
+
+4. "انحنای حاشیه" (border radius) — always visible (not gated by
+   type!=='none', radius applies to background clipping too):
+   - pb-4-grid (4 number inputs: گوشه بالا‌راست/بالا‌چپ/پایین‌راست/پایین‌چپ
+     — fields tl, tr, br, bl) + link toggle (🔗) bound to radius.linked
+   - unit select (px/%) applies to all 4, bound to radius.unit
+
+5. "سایه جعبه" (box-shadow) — nested within Border section:
+   - "فعال" pb-toggle bound to shadow.enabled (shadow or shadowHover)
+   - IF enabled:
+     - State switcher for shadow (stateTab.shadow) — separate from
+       border's state tab since shadow can have its own hover state
+     - 4 number inputs in a row: X / Y / Blur / Spread — bound to
+       shadow.x, .y, .blur, .spread
+     - "رنگ سایه" — color input (use rgba-capable input: native
+       color picker doesn't support alpha, so provide a text input
+       for rgba string alongside the color swatch)
+     - "Inset" — pb-toggle bound to shadow.inset
+
+----------------------------------------------------------------
+PART B — SHAPE DIVIDER SECTION UI
+----------------------------------------------------------------
+
+Accordion "جدا کننده" (openSections.divider, default false).
+
+1. Top/Bottom switcher — pb-btn-group two buttons: "بالا"(top) /
+   "پایین"(bottom). Add to builder.js data: dividerTab: 'top'
+   This selects which of style.shapeDividers.top /
+   style.shapeDividers.bottom is being edited.
+
+2. "نوع" — grid of shape thumbnails (2 columns), each a clickable
+   button showing a small SVG preview + the shape stored as a string
+   key. Implement AT LEAST these 12 types (match Elementor's set from
+   the screenshot): none, wave, curve, drops, triangles, clouds,
+   mountains, split, tilt, arrow, pyramids, waves-pattern.
+
+   For each shape, store a small inline SVG (viewBox "0 0 1000 100")
+   as a template literal in a JS object SHAPE_DIVIDERS = { wave: '<svg>...path...</svg>', ... }.
+   You may use simple geometric paths (don't need pixel-perfect
+   Elementor shapes — wave = sine-like path, triangles = zigzag,
+   mountains = jagged peaks, drops = rounded dripping shapes, clouds =
+   series of overlapping circles/arcs, split = diagonal line,
+   tilt = single diagonal, arrow = center triangle, pyramids = repeated
+   triangles, curve = single smooth arc, waves-pattern = layered waves).
+
+   Render the grid as buttons with the SVG inline (small, ~80x40px),
+   highlight selected with border-color:#6366f1.
+   Bind selection to shapeDividers[dividerTab].type
+
+3. IF type !== 'none':
+   - "رنگ" — pb-color-row bound to shapeDividers[dividerTab].color
+   - "عرض" — number input (%, 100-300 typical range) bound to .width
+   - "ارتفاع" — number input (px) bound to .height
+   - "وارون افقی" — pb-toggle bound to .flip
+   - "نمایش روی محتوا" (front/behind) — pb-toggle bound to .front
+     (label: "نمایش روی محتوا" when true = divider has higher z-index
+     than children)
+
+----------------------------------------------------------------
+PART C — GLOBAL COLORS (طرح کیت) SECTION UI
+----------------------------------------------------------------
+
+Accordion "طرح کیت" (openSections.kit, default false). Add to
+openSections: kit:false
+
+1. "کشش پس‌زمینه کانتینر" — color picker bound to
+   style.globalColors.containerBg. Hint text below (11px gray):
+   "این رنگ به صورت global در کل سایت قابل استفاده است (پیاده‌سازی
+   کامل global colors نیاز به جدول جدا در دیتابیس دارد — این فیلد
+   فقط مقدار را در همین کانتینر ذخیره می‌کند)."
+
+2. "رنگ لینک‌ها" — color picker bound to style.globalColors.linkColor
+   Hint: این رنگ روی تمام تگ‌های <a> داخل این کانتینر اعمال می‌شود
+   (via generateHoverCSS-style injected <style> rule:
+   `[data-container-id="ID"] a { color: <linkColor>; }`)
+
+3. "لایه پس‌زمینه" — pb-toggle bound to style.globalColors.useBgLayer
+   Hint: فعال‌سازی یک لایه پس‌زمینه اضافه پشت کانتینر (z-index:-1،
+   همان ابعاد کانتینر، رنگ از containerBg)
+
+----------------------------------------------------------------
+PART D — generateContainerStyle() & generateHoverCSS() ADDITIONS
+----------------------------------------------------------------
+
+In generateContainerStyle(container, breakpoint, state):
+  const s = state==='hover' ? merge(container.style, container.style.*Hover) : container.style;
+  -- use the appropriate border/shadow object based on state --
+
+  Border:
+    if (border.type !== 'none') {
+      styles.borderStyle = border.type;
+      styles.borderColor = border.color;
+      styles.borderWidth = `${w.top}px ${w.right}px ${w.bottom}px ${w.left}px`;
+    }
+    styles.borderRadius = `${r.tl}${r.unit} ${r.tr}${r.unit} ${r.br}${r.unit} ${r.bl}${r.unit}`;
+
+  Shadow:
+    if (shadow.enabled) {
+      styles.boxShadow = `${shadow.inset?'inset ':''}${shadow.x}px ${shadow.y}px ${shadow.blur}px ${shadow.spread}px ${shadow.color}`;
+    }
+
+  Global colors:
+    if (globalColors.containerBg) styles.backgroundColor = globalColors.containerBg;
+      (only if background.type==='classic' && !background.color — i.e.
+       globalColors.containerBg acts as a fallback, don't override an
+       explicitly-set background.color)
+
+SHAPE DIVIDERS RENDERING (separate from inline style — these are
+absolutely-positioned SVG elements):
+  Add renderShapeDividers(container) returning an HTML string with
+  up to 2 <div> wrappers (top/bottom), each:
+    <div style="position:absolute; left:0; right:0; [top:0|bottom:0];
+                 height:<height>px; width:100%; overflow:hidden;
+                 z-index:<front ? 2 : 0>; transform:<flip ? 'scaleX(-1)' : 'none'>;
+                 line-height:0">
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none"
+           style="width:<width>%; height:100%; fill:<color>">
+        <path d="..."/>
+      </svg>
+    </div>
+  Insert this output via x-html as a sibling inside .pb-container-inner,
+  positioned via container needing position:relative (ensure this is
+  set whenever any divider type !== 'none', same as overlay/video logic
+  from file 02).
+
+generateHoverCSS(container) — extend to include border/shadow hover
+properties using the same selector pattern from file 02.
+
+----------------------------------------------------------------
+TEST BEFORE REPORTING BACK:
+[ ] Set border type to Solid, 2px, color #6366f1 — confirm visible
+    border on canvas container
+[ ] Set border radius linked, set tl=20 — confirm all 4 corners become 20
+[ ] Enable shadow, set y=8 blur=24 — confirm visible drop shadow
+[ ] Pick "Wave" shape divider for top, color white, height 80 —
+    confirm SVG wave appears at top of container
+[ ] Toggle "وارون افقی" — confirm wave flips horizontally
+[ ] Set global link color to red, add (manually, via custom HTML if
+    no rich text widget exists yet) a test <a> tag inside a container's
+    custom CSS area as a sanity check, OR confirm the injected CSS rule
+    exists in devtools even if no <a> tags are present yet
+================================================================

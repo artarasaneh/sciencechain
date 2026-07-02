@@ -1,0 +1,265 @@
+================================================================
+ FILE 09 / 10 — رندر نهایی صفحه (Public View) + چک‌لیست کامل QA
+ پیش‌نیاز: فایل‌های ۰۰ تا ۰۸ اجرا و تأیید شده باشند.
+================================================================
+
+CONTEXT: Builds the clean public-facing output (resources/views/builder/render.blade.php)
+that renders config.containers WITHOUT any editor chrome, applying
+every style/layout/advanced property from the Master Schema. Then runs
+a full feature checklist against the live editor built in files 00-08.
+
+Only modify:
+- resources/views/builder/render.blade.php (complete rewrite)
+- public/css/builder-animations.css (ensure included)
+- app/Http/Controllers/PageBuilderController.php (no changes expected,
+  verify render() method still works)
+
+----------------------------------------------------------------
+PART A — RENDER VIEW STRUCTURE
+----------------------------------------------------------------
+
+resources/views/builder/render.blade.php — write COMPLETE file:
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ $page->title }}</title>
+  <link rel="stylesheet" href="{{ asset('css/builder-animations.css') }}">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Vazirmatn','Segoe UI',sans-serif; }
+    @media (min-width: 1025px) { .pb-hide-desktop { display:none !important; } }
+    @media (min-width: 768px) and (max-width: 1024px) { .pb-hide-tablet { display:none !important; } }
+    @media (max-width: 767px) { .pb-hide-mobile { display:none !important; } }
+    /* RESPONSIVE WIDTH/PADDING/MARGIN OVERRIDES — generated below per container */
+    {!! $responsiveCss !!}
+    /* HOVER + CUSTOM CSS — generated below per container */
+    {!! $customCss !!}
+  </style>
+</head>
+<body>
+  @foreach($page->config['containers'] ?? [] as $container)
+    {!! renderContainer($container) !!}
+  @endforeach
+
+  <!-- Particles + entrance animation runtime (lightweight, public version) -->
+  <script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>
+  <script>
+    // IntersectionObserver for entrance animations + block reveal
+    document.querySelectorAll('[data-entrance]').forEach(el => {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const anim = el.dataset.entrance;
+            const duration = el.dataset.entranceDuration || 1000;
+            const delay = el.dataset.entranceDelay || 0;
+            el.style.animationDuration = duration + 'ms';
+            el.style.animationDelay = delay + 'ms';
+            el.classList.add('pb-anim-' + anim);
+            obs.disconnect();
+          }
+        });
+      }, { threshold: 0.2 });
+      obs.observe(el);
+    });
+    document.querySelectorAll('[data-reveal]').forEach(el => {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            el.classList.add('pb-reveal-active');
+            obs.disconnect();
+          }
+        });
+      }, { threshold: 0.2 });
+      obs.observe(el);
+    });
+    // Particles
+    document.querySelectorAll('[data-particles]').forEach(el => {
+      const cfg = JSON.parse(el.dataset.particles);
+      tsParticles.load(el.id, {
+        particles: { number:{value:cfg.density}, color:{value:cfg.color}, move:{speed:cfg.speed}, size:{value:3} },
+        background: { color: 'transparent' }
+      });
+    });
+    // Scroll parallax (lightweight)
+    const parallaxEls = document.querySelectorAll('[data-parallax]');
+    if (parallaxEls.length) {
+      window.addEventListener('scroll', () => {
+        requestAnimationFrame(() => {
+          parallaxEls.forEach(el => {
+            const cfg = JSON.parse(el.dataset.parallax);
+            const rect = el.getBoundingClientRect();
+            const progress = 1 - (rect.top / window.innerHeight);
+            const offset = (progress - 0.5) * cfg.speed * 50;
+            el.style.transform = cfg.direction === 'horizontal'
+              ? `translateX(${offset}px)` : `translateY(${offset}px)`;
+          });
+        });
+      });
+    }
+  </script>
+</body>
+</html>
+
+----------------------------------------------------------------
+PART B — PHP HELPER: renderContainer()
+----------------------------------------------------------------
+
+Add as a helper — either a Blade component class, a view composer
+helper function registered in a service provider, or a simple
+recursive Blade @php block at the top of render.blade.php (acceptable
+for this scope). It must:
+
+1. Generate inline style string from container.layout + container.style
+   + container.advanced — PORT THE LOGIC from builder.js's
+   generateContainerStyle() to PHP, covering:
+   - display (flex/grid), direction, justify, align, wrap, gap, width,
+     minHeight, contentWidth/boxedMaxWidth
+   - background (classic/gradient/image — video handled separately
+     as <video> tag)
+   - border, border-radius, box-shadow
+   - margin, padding (desktop values — responsive handled via CSS
+     classes + separate media-query CSS block, see Part C)
+   - align-self, order, flex, position, sticky offset, z-index, overflow
+   - transform (rotate, skew, scale, offset, flip)
+
+2. Output HTML structure per container:
+   <div {!! $cssId ? 'id="'.$cssId.'"' : '' !!}
+        class="pb-c {{ $cssClass }} {{ $hideClasses }}"
+        style="{{ $inlineStyle }}"
+        {!! $customDataAttrs !!}
+        {!! $entranceAttrs !!}
+        {!! $parallaxAttrs !!}>
+
+     @if($container['style']['background']['type'] === 'video' && !empty($container['style']['background']['video']['url']))
+       <video autoplay muted loop playsinline
+              poster="{{ $container['style']['background']['video']['fallbackImage'] }}"
+              style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0">
+         <source src="{{ $container['style']['background']['video']['url'] }}" type="video/mp4">
+       </video>
+     @endif
+
+     @if($container['style']['overlay']['enabled'])
+       <div style="position:absolute;inset:0;pointer-events:none;z-index:1;{{ $overlayStyle }}"></div>
+     @endif
+
+     {!! renderShapeDividers($container) !!}
+
+     @if($container['advanced']['blockReveal']['enabled'])
+       <div class="pb-reveal-{{ $container['advanced']['blockReveal']['type'] }}"
+            data-reveal
+            style="background-color:{{ $container['advanced']['blockReveal']['color'] }}"></div>
+     @endif
+
+     @if($container['advanced']['particles']['enabled'])
+       <div id="particles-{{ $container['id'] }}"
+            data-particles='{{ json_encode($container['advanced']['particles']) }}'
+            style="position:absolute;inset:0;z-index:0;pointer-events:none"></div>
+     @endif
+
+     <div style="position:relative;z-index:2;width:100%;{{ $container['layout']['containerType']==='grid' ? 'display:contents' : '' }}">
+       @foreach($container['children'] ?? [] as $child)
+         {!! renderContainer($child) !!}
+       @endforeach
+     </div>
+   </div>
+
+3. CONDITIONAL DISPLAY — before rendering a container, check
+   $container['advanced']['conditionalDisplay']['enabled']. If true,
+   evaluate rules (basic: support rule type "auth" with value
+   true/false → checks auth()->check(); any other/unknown rule types
+   → default to showing the element, log nothing, just render).
+   If evaluation says "hide", return empty string for this container
+   (and skip its children entirely).
+
+----------------------------------------------------------------
+PART C — RESPONSIVE CSS GENERATION ($responsiveCss)
+----------------------------------------------------------------
+
+For each container that has *_tablet or *_mobile overrides (width,
+minHeight, margin, padding from files 01/04), generate media-query CSS
+blocks targeting [data-container-id="<id>"] (add data-container-id as
+a regular HTML attribute in the render output too, alongside cssId —
+needed for these selectors):
+
+@media (max-width: 1024px) {
+  [data-container-id="ID"] { width: ...; padding: ...; /* tablet overrides */ }
+}
+@media (max-width: 767px) {
+  [data-container-id="ID"] { width: ...; padding: ...; /* mobile overrides */ }
+}
+
+Build this string by recursively walking all containers, collect into
+$responsiveCss, pass to the view.
+
+----------------------------------------------------------------
+PART D — HOVER + CUSTOM CSS ($customCss)
+----------------------------------------------------------------
+
+Port generateHoverCSS() and generateCustomCSS() logic from builder.js
+(files 02/03/06) to PHP, recursively walk all containers, concatenate
+into $customCss, pass to the view. Selector replacement ("selector" →
+[data-container-id="ID"]) works identically.
+
+----------------------------------------------------------------
+PART E — FULL FEATURE QA CHECKLIST (run against /builder/{id} AND
+the resulting /page/{slug})
+----------------------------------------------------------------
+
+LAYOUT TAB:
+[ ] Flex vs Grid container type both render correctly on public page
+[ ] Direction row/column/reverse variants render correctly
+[ ] Justify/Align all 6/4 options visibly change alignment
+[ ] Gap (linked + unlinked, different row/col values) applies correctly
+[ ] Width with breakpoint switcher: desktop/tablet/mobile values all
+    apply at correct screen sizes on /page/{slug}
+[ ] Min-height with vh unit works (try 100vh — fills viewport)
+[ ] Content width Boxed respects max-width and centers
+[ ] Grid: gridColumns custom value (e.g. "repeat(3,1fr)") renders
+    correct column count
+
+STYLE TAB:
+[ ] Background: classic color, gradient (linear+radial), image
+    (all position/size/repeat combos), video all render on public page
+[ ] Background hover state changes color on :hover (desktop only —
+    acceptable, document as known limitation on touch devices)
+[ ] Overlay color + gradient + opacity renders correctly over background
+[ ] Border: all 6 types, radius (linked + per-corner), hover state
+[ ] Shadow: normal + hover, inset works
+[ ] Shape dividers: all implemented types render top/bottom, flip
+    works, front/behind z-index respected
+[ ] Global link color applies to <a> tags inside container
+
+ADVANCED TAB:
+[ ] Margin/padding linked+unlinked+units+responsive all apply
+[ ] Align-self/order/flex-size affect layout as expected
+[ ] Position sticky with offset works on scroll
+[ ] Z-index layering correct with overlapping containers
+[ ] CSS ID/Class present in DOM, custom CSS via "selector" applies
+[ ] Conditional display (auth rule) hides/shows based on login state
+[ ] Overflow hidden clips child content correctly
+[ ] Scroll parallax effect visible on /page/{slug}
+[ ] Mouse tilt/move/scale effect — NOTE: mouse effects are
+    EDITOR-PREVIEW-ONLY per file 05 scope; confirm whether also wired
+    on public page (if customer wants this, implement same mousemove
+    listener in render.blade.php's <script>)
+[ ] Entrance animations play once on scroll-into-view
+[ ] Block reveal animates on scroll-into-view
+[ ] Particles render and animate
+[ ] Transform (rotate/skew/scale/flip/offset) + hover transform
+[ ] Responsive hide desktop/tablet/mobile — test by resizing browser
+    to each breakpoint
+[ ] Custom attributes appear as data-* on the element
+
+DRAG & DROP / RESIZE:
+[ ] All file 07 + file 08 tests still pass after this file's changes
+    (render view changes shouldn't affect editor — confirm no
+    regressions)
+
+----------------------------------------------------------------
+REPORT BACK: list any checklist items that FAIL, with the exact
+behavior observed vs expected. We will create a final file 10 (bugfix
+patch) targeting only the failing items if needed.
+================================================================

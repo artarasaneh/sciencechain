@@ -40,7 +40,7 @@
         </p>
     </div>
     <div class="footer">
-        © {{ date('Y') }} MyCMS — تمامی حقوق محفوظ است
+        © {{ date('Y') }} ArtaCMS — تمامی حقوق محفوظ است
     </div>
 </div>
 </body>

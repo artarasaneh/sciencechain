@@ -1,0 +1,137 @@
+================================================================
+ FILE 04 / 10 — ADVANCED TAB، بخش طرح‌بندی پیشرفته
+ پیش‌نیاز: فایل‌های ۰۰ تا ۰۳ اجرا و تأیید شده باشند.
+================================================================
+
+CONTEXT: Begins filling TAB-ADVANCED-INJECT-POINT. This file covers:
+margin, padding, align-self, order, flex size, position, z-index,
+CSS ID/class, overflow, conditional display (basic). Motion effects,
+transform, responsive visibility, and custom CSS come in files 05-06.
+
+Only modify:
+- resources/views/builder/index.blade.php (Advanced tab — first sections)
+- public/js/builder.js (generateContainerStyle additions)
+
+----------------------------------------------------------------
+PART A — SECTION: "طرح‌بندی پیشرفته" (margin/padding/position/etc.)
+----------------------------------------------------------------
+
+Accordion key: openSections.layoutAdvanced (default true)
+
+1. "حاشیه خارجی" (margin):
+   - 4 number inputs (بالا/راست/پایین/چپ) in pb-4-grid with labels
+   - link toggle (🔗) bound to margin.linked
+   - unit select (px/em/rem/%) bound to margin.unit
+   - WITH BREAKPOINT SWITCHER (reuse pattern from file 01) — path
+     'advanced.margin'. Add advanced.margin_tablet / margin_mobile
+     to defaultContainer() (same shape: {top,right,bottom,left,unit,linked})
+
+2. "فاصله داخلی" (padding):
+   - identical structure to margin, bound to advanced.padding
+   - WITH BREAKPOINT SWITCHER — advanced.padding_tablet / padding_mobile
+
+3. "Align Self" — pb-btn-group, 4 buttons (آیکون‌محور یا متنی):
+   شروع(flex-start) / مرکز(center) / پایان(flex-end) / کشش(stretch) /
+   خودکار(auto) — actually 5 options total, use a pb-select if 5
+   doesn't fit nicely in button group. Bound to advanced.alignSelf.
+   Hint text (11px gray): "این کنترل فقط روی این المان تاثیر می‌گذارد."
+
+4. "ترتیب" (order) — number input, bound to advanced.order.
+   Hint: "ترتیب نمایش این المان نسبت به سایر فرزندان (flex order)."
+
+5. "اندازه" (flex size) — pb-btn-group 4 buttons:
+   پیش‌فرض(default) / رشد(grow) / کوچک‌شدن(shrink) / ممنوع(none) / دلخواه(custom)
+   — actually 5 values total per Master Schema (flexSize field).
+   IF flexSize==='custom', show 3 number inputs: Grow / Shrink / Basis
+   (basis can be text input accepting "auto" or a number+unit) bound
+   to advanced.flexCustom.{grow,shrink,basis}
+
+6. "جایگاه" (position) — pb-select: پیش‌فرض(default) / Absolute /
+   Fixed / Sticky. bound to advanced.position
+   IF position==='sticky', show "فاصله چسبیدن (px)" number input
+   bound to advanced.stickyOffset
+
+7. "ایندکس Z" (z-index) — number input bound to advanced.zIndex
+
+8. "شناسه CSS" (cssId) — text input bound to advanced.cssId.
+   Validate format hint (11px gray): "فقط حروف انگلیسی، اعداد، خط تیره
+   و زیرخط — بدون فاصله."
+
+9. "کلاس‌های CSS" (cssClass) — text input bound to advanced.cssClass
+   placeholder "class-one class-two"
+
+10. "نمایش شرط‌ها" (conditionalDisplay) — basic implementation:
+    - "فعال" pb-toggle bound to advanced.conditionalDisplay.enabled
+    - IF enabled, show a textarea (monospace, small) bound to a JSON
+      string representation of advanced.conditionalDisplay.rules —
+      use x-model with a computed get/set via a small helper:
+      add method conditionalRulesText(container) get/set that
+      JSON.stringify/JSON.parse the rules array, wrapped in try/catch
+      (on parse error, don't crash — show error message below textarea)
+    - Hint (11px gray): "نمونه: [{\"type\":\"user_logged_in\",\"value\":true}]
+      — پردازش این شرط‌ها باید در render.blade.php (فایل ۰۹) انجام شود
+      و فعلاً فقط ذخیره می‌شود."
+
+11. "Overflow" — pb-btn-group 2 buttons: نمایان(visible) / مخفی(hidden)
+    bound to advanced.overflow
+
+----------------------------------------------------------------
+PART B — generateContainerStyle() ADDITIONS
+----------------------------------------------------------------
+
+Extend the function:
+
+  Margin/Padding — resolve via breakpoint (same pattern as width/minHeight
+  from file 01: check advanced.margin_<breakpoint> first, fallback to
+  advanced.margin):
+    const m = resolveResponsive(container, 'advanced.margin', breakpoint);
+    styles.margin = `${m.top}${m.unit} ${m.right}${m.unit} ${m.bottom}${m.unit} ${m.left}${m.unit}`;
+    (same for padding)
+
+  Align Self:
+    if (advanced.alignSelf !== 'auto') styles.alignSelf = advanced.alignSelf;
+
+  Order:
+    if (advanced.order !== 0) styles.order = advanced.order;
+
+  Flex Size:
+    switch(advanced.flexSize) {
+      case 'grow': styles.flex = '1 1 auto'; break;
+      case 'shrink': styles.flex = '0 1 auto'; break;
+      case 'none': styles.flex = '0 0 auto'; break;
+      case 'custom': styles.flex = `${flexCustom.grow} ${flexCustom.shrink} ${flexCustom.basis}`; break;
+      // 'default': don't set flex
+    }
+
+  Position:
+    if (advanced.position !== 'default') {
+      styles.position = advanced.position;
+      if (advanced.position === 'sticky') {
+        styles.top = advanced.stickyOffset + 'px';
+      }
+    }
+
+  Z-index:
+    if (advanced.zIndex !== 0) styles.zIndex = advanced.zIndex;
+
+  Overflow:
+    if (advanced.overflow === 'hidden') styles.overflow = 'hidden';
+
+CSS ID / Class — these are NOT part of the inline style string. In the
+canvas template, bind:
+  :id="container.advanced.cssId || null"
+  :class="container.advanced.cssClass ? container.advanced.cssClass.split(' ') : []"
+on .pb-container-inner (in addition to existing classes — merge, don't
+replace pb-container-inner).
+
+----------------------------------------------------------------
+TEST BEFORE REPORTING BACK:
+[ ] Set padding to 60px all sides (linked), confirm canvas spacing increases
+[ ] Switch breakpoint to "موبایل", set padding to 20px — confirm
+    desktop value (60px) preserved when switching back
+[ ] Set position to Sticky with offset 0 — confirm container gets
+    position:sticky in computed styles (devtools)
+[ ] Set cssId to "hero-section" — confirm <div id="hero-section"> in DOM
+[ ] Set flexSize to Grow on a child inside a row container — confirm
+    it expands to fill available space
+================================================================

@@ -1,0 +1,147 @@
+================================================================
+   PROMPT FOR CLAUDE CODE - Laravel Dynamic Theme System
+================================================================
+
+I have a Laravel project and I want to implement a dynamic theme/template system. 
+Here is what I need:
+
+## Project Structure
+- The project already exists as a Laravel application
+- I have placed an HTML/CSS shop template inside a folder named `template` in the project root
+- The template folder contains standard HTML, CSS, JS, and image files
+
+## Requirements
+
+### 1. Theme Management System
+Create a complete theme management system with the following:
+
+**Database:**
+- Migration for a `themes` table with fields: id, name, slug, description, preview_image, 
+  is_active, version, author, created_at, updated_at
+- Seeder to register the default shop theme from the `template` folder
+
+**Models & Logic:**
+- `Theme` model with scopes for active theme
+- `ThemeService` class to handle: activating a theme, getting current active theme, 
+  loading theme assets, and switching themes with a single method call
+
+### 2. File Structure Convention
+Establish this convention for themes:
+
+resources/themes/
+├── default-shop/          ← converted from /template folder
+│   ├── views/
+│   │   ├── layout.blade.php
+│   │   ├── home.blade.php
+│   │   ├── partials/
+│   │   │   ├── header.blade.php
+│   │   │   └── footer.blade.php
+│   ├── assets/
+│   │   ├── css/
+│   │   ├── js/
+│   │   └── images/
+│   └── theme.json         ← theme metadata file
+
+### 3. Convert Template
+- Read all HTML files from the `/template` folder
+- Convert them to proper Blade templates under `resources/themes/default-shop/`
+- Extract common header and footer into partials
+- Copy all CSS, JS, and image assets to `resources/themes/default-shop/assets/`
+- Create `theme.json` with metadata
+
+### 4. Theme Loading Middleware
+- Create `LoadActiveTheme` middleware
+- Register it in the HTTP kernel
+- Middleware should: read active theme from DB (with cache), set view paths dynamically 
+  to load from the active theme's views folder, share theme data with all views
+
+### 5. Asset Publishing
+- Create an Artisan command: `php artisan theme:install {theme-name}`
+  that copies theme assets from `resources/themes/{name}/assets/` 
+  to `public/themes/{name}/`
+- Create command: `php artisan theme:activate {theme-name}` 
+  to switch the active theme in DB and clear cache
+- Create command: `php artisan theme:list` to show all available themes
+
+### 6. Admin Panel for Theme Switching
+Create a simple admin route and controller:
+- `GET /admin/themes` → list all themes with preview
+- `POST /admin/themes/{id}/activate` → activate a theme with one click
+- Blade view for the theme manager showing theme cards with a preview image 
+  and "Activate" button
+
+### 7. Helper & Facade
+- Create a `Theme` facade with methods: `active()`, `asset($path)`, `view($name)`
+- Create a global helper function `theme_asset($path)` that returns the correct 
+  public URL for the current theme's asset
+- Use `theme_asset('css/style.css')` instead of `asset()` in blade files
+
+### 8. Adding New Themes Later
+Document and implement the convention so any new theme can be added by:
+1. Creating a folder under `resources/themes/{new-theme-name}/`
+2. Adding `theme.json` with metadata
+3. Running `php artisan theme:install {new-theme-name}`
+4. Activating via admin panel or `php artisan theme:activate {new-theme-name}`
+
+### 9. Cache Strategy
+- Cache the active theme in Laravel cache (key: `active_theme`) for 60 minutes
+- Clear cache automatically when theme is switched
+- Use `config()` to store current theme data at runtime
+
+## Technical Notes
+- Laravel version: check composer.json
+- Use Laravel's `ViewFinder` to dynamically add theme view paths
+- Ensure fallback to default theme if active theme files are missing
+- Add proper error handling if theme folder doesn't exist
+
+## Deliverables
+Please create all necessary files:
+- [ ] Migration
+- [ ] Theme model
+- [ ] ThemeService
+- [ ] LoadActiveTheme middleware  
+- [ ] ThemeController (admin)
+- [ ] Artisan commands (install, activate, list)
+- [ ] Theme facade and helper
+- [ ] Convert /template files to blade under resources/themes/default-shop/
+- [ ] Admin views for theme management
+- [ ] Update AppServiceProvider to register theme service
+- [ ] Route entries for admin theme management
+
+Start by reading the /template folder structure, then proceed step by step.
+
+================================================================
+   راهنمای استفاده (بعد از اجرای پرامپت)
+================================================================
+
+بعد از اینکه Claude Code فایل‌ها رو ساخت، این دستورات رو اجرا کن:
+
+1. php artisan migrate
+2. php artisan db:seed --class=ThemeSeeder
+3. php artisan theme:install default-shop
+4. php artisan theme:activate default-shop
+
+================================================================
+   برای اضافه کردن قالب جدید در آینده
+================================================================
+
+1. فولدر قالب جدید رو در مسیر زیر بساز:
+   resources/themes/{نام-قالب-جدید}/
+
+2. فایل theme.json رو اضافه کن:
+   {
+     "name": "نام قالب",
+     "slug": "theme-slug",
+     "version": "1.0.0",
+     "author": "نام سازنده",
+     "description": "توضیحات قالب"
+   }
+
+3. دستورات زیر رو اجرا کن:
+   php artisan theme:install {نام-قالب}
+
+4. از پنل ادمین (/admin/themes) قالب رو با یک کلیک فعال کن
+   یا دستور زیر رو اجرا کن:
+   php artisan theme:activate {نام-قالب}
+
+================================================================

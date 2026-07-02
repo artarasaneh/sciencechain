@@ -1,0 +1,62 @@
+## AUDIT ONLY — READ FILES AND PASTE RAW CODE. NO IMPLEMENTATION.
+
+Do not summarize. Do not say "it exists". Paste the actual code.
+
+---
+
+### COMMAND 1
+Run this and paste the FULL output:
+```
+grep -n "element\|widget\|toolbox\|sidebar\|panel" resources/views/builder/index.blade.php | head -60
+```
+
+---
+
+### COMMAND 2
+Run this and paste the FULL output:
+```
+grep -n "draggable\|data-type\|element-type\|widget-type" resources/views/builder/index.blade.php | head -40
+```
+
+---
+
+### COMMAND 3
+Run this and paste the FULL output:
+```
+grep -n "draggable\|element-list\|widget-list\|toolbox" public/js/builder.js | head -60
+```
+
+---
+
+### COMMAND 4
+Run this and paste the FULL output:
+```
+grep -n "onAdd\|onEnd\|drop\|insertElement\|addElement\|addWidget" public/js/builder.js | head -40
+```
+
+---
+
+### COMMAND 5
+Paste lines 1–80 of resources/views/builder/index.blade.php
+(the opening layout — I need to see the left panel HTML structure)
+
+---
+
+### COMMAND 6
+Search for any file that lists draggable elements/widgets in the left sidebar:
+```
+grep -rn "heading\|text\|button\|html" resources/views/builder/ | grep -i "drag\|element\|widget" | head -30
+```
+
+---
+
+### COMMAND 7
+Run this and paste the FULL output:
+```
+grep -n "activeElement\|selectedElement\|editPanel\|openPanel\|showPanel" public/js/builder.js | head -40
+```
+
+---
+
+DO NOT write any code. DO NOT modify any file.
+Paste the raw terminal output for each command above.

@@ -1,0 +1,210 @@
+You are working on a Laravel-based website with a custom installable theme system. The active theme is called **Red Parts**, and its HTML template files are located in the `/template/` folder at the **project root** (not inside `resources/views`). These static HTML files are the **visual and structural reference** — you must study them carefully and replicate their design, CSS classes, and markup patterns when building Blade views.
+
+---
+
+## SESSION MEMORY SYSTEM — READ THIS FIRST, EVERY SESSION
+
+### At the start of EVERY session:
+1. Check if `PROGRESS.md` exists at the project root.
+2. If it exists: read it completely before doing anything else. It contains the full history of what has been done, what files were created/modified, and what remains. Resume from where the last session ended.
+3. If it does NOT exist: this is the first session. Create `PROGRESS.md` immediately with the structure defined below, then proceed with TASK 0.
+
+### After completing EVERY task or sub-task:
+Update `PROGRESS.md` immediately — do not wait until the end of the session. Each update must be appended, never overwrite previous entries.
+
+### If the session ends unexpectedly:
+Write a "SESSION INTERRUPTED" entry in `PROGRESS.md` with the last completed step and what was in progress.
+
+---
+
+## PROGRESS.md STRUCTURE
+
+Maintain this exact format in `PROGRESS.md`:
+
+```
+# Project Progress Log
+# Theme: Red Parts | Project: Laravel Theme System
+
+## STATUS: [IN PROGRESS / COMPLETED]
+## Last updated: [date and time]
+## Current session goal: [what this session is working on]
+
+---
+
+## COMPLETED TASKS
+
+### [TASK NAME] — Completed [date]
+- Files created:
+  - `path/to/file.php` — what it does
+- Files modified:
+  - `path/to/file.blade.php` — what changed
+- Notes: [any important decisions, patterns found, or warnings]
+
+---
+
+## CURRENT TASK IN PROGRESS
+
+### [TASK NAME]
+- Step completed: [last finished step]
+- Step next: [what to do next]
+- Blockers: [any issues found]
+
+---
+
+## REMAINING TASKS
+
+- [ ] TASK 0 — Study Phase
+- [ ] TASK 1 — Dynamic Header Component
+- [ ] TASK 2 — Master Layout File
+- [ ] TASK 3 — Refactor Existing Pages
+- [ ] TASK 4 — Theme Switcher Architecture
+
+---
+
+## DECISIONS & PATTERNS DISCOVERED
+
+(Record any findings from reading the codebase here — existing services, cart system used, JS stack, etc.)
+
+---
+
+## FILES INDEX
+
+(Running list of every file touched in this project)
+| File | Action | Session | Notes |
+|------|--------|---------|-------|
+```
+
+---
+
+## PROJECT CONTEXT
+
+### Theme Source Files (READ-ONLY REFERENCE)
+- Location: `/template/` at project root
+- These are static HTML files that define the look and feel of Red Parts
+- All CSS, JS, and asset references in these HTML files show you what to link in Blade views
+- Study the header section in these HTML files carefully before writing any code
+
+### Already Implemented Pages (in `resources/views/`)
+The following pages have already been partially built using Red Parts markup:
+- `blog` (listing page)
+- `shop` (product listing)
+- `single-blog` (single blog post)
+- `single-product` (single product page)
+
+Before starting, read these existing Blade files to understand the current implementation pattern, asset paths, and any theme helper already in use.
+
+---
+
+## TASK 0 — Study Phase (Do This First)
+
+1. Open and read the HTML files inside `/template/` — especially any file that contains a `<header>` section.
+2. Identify the exact CSS classes, HTML structure, logo markup, menu markup, and icon patterns used.
+3. Open the existing Blade views (blog, shop, single-blog, single-product) and understand how they currently load assets and structure markup.
+4. Record all findings (existing services, cart system, JS stack, patterns) in the **DECISIONS & PATTERNS DISCOVERED** section of `PROGRESS.md`.
+5. Only after completing this study should you begin writing any code.
+
+---
+
+## TASK 1 — Dynamic Header Blade Component
+
+Create a reusable Blade component at:
+`resources/views/components/theme/header.blade.php`
+
+The markup and CSS classes must **exactly match** the header found in the `/template/` HTML files — do not invent new structure.
+
+### Header must include:
+
+#### 1. Dynamic Logo
+- Pull logo URL from a theme settings source (check if a `theme_settings` DB table, `ThemeService`, or `config('theme.logo')` already exists — use it; otherwise create a clean `ThemeService`).
+- Render the logo inside the same `<img>` or wrapper element structure found in `/template/` header HTML.
+- Fall back to `config('app.name')` as text if no logo is configured.
+- Logo must be swappable via admin/config without touching Blade.
+
+#### 2. Dynamic Navigation Menu
+- Load menu items from the database or a config-driven `MenuService`.
+- Support: top-level links + one dropdown level (matching the structure in `/template/` HTML).
+- If a `Menu` model or `MenuService` already exists, extend it. If not, create a minimal one under `App\Services\MenuService`.
+- Active item detection via `request()->routeIs()` or `request()->is()`.
+- Menu items must be manageable (not hardcoded in Blade).
+
+#### 3. User Account Area
+- @auth: show user avatar/name + dropdown (Profile, Orders, Logout) — match the account dropdown pattern in `/template/` HTML.
+- @guest: show Login / Register links styled per the template.
+
+#### 4. Shopping Cart
+- Cart icon with item count badge — match the exact icon/badge markup from `/template/` HTML.
+- Pull count from the cart system already in use (session, model, or service — detect which one).
+- Badge updates dynamically (use Alpine.js, Livewire, or vanilla JS — match the stack in use).
+- Clicking opens mini-cart or navigates to `/cart`.
+
+---
+
+## TASK 2 — Master Layout File
+
+Create or update the master layout at:
+`resources/views/layouts/app.blade.php`
+
+Requirements:
+- Include the header component: <x-theme.header />
+- Include the footer component similarly (extract footer from `/template/` HTML if not already done)
+- @yield('content') for page body
+- Load all CSS/JS assets exactly as they appear in the `/template/` HTML files (same paths, same order)
+- This is the **single layout** all pages will extend
+
+---
+
+## TASK 3 — Refactor Existing Pages
+
+Update these views to extend the master layout and remove any duplicated header/footer markup:
+
+- blog listing view
+- shop listing view
+- single blog post view
+- single product view
+
+Each file should follow this structure:
+
+@extends('layouts.app')
+
+@section('content')
+  {{-- page-specific markup only --}}
+@endsection
+
+Remove ALL header and footer HTML from these files — they must not contain duplicate structure.
+
+---
+
+## TASK 4 — Theme Switcher Architecture
+
+Build the system so future themes can be swapped by changing a single value:
+
+- Theme HTML source files live in `/template/{theme-name}/` at project root
+- Compiled/referenced Blade views live in `resources/views/`
+- A `ThemeService` at `App\Services\ThemeService` resolves the active theme name from DB or `config('theme.active')`
+- Controllers resolve views through the service: view(ThemeService::view('layouts.app'))
+- Swapping themes in the future requires only pointing to a new theme folder and its corresponding Blade views
+
+---
+
+## STRICT RULES
+
+- **Always read `PROGRESS.md` at session start** — never assume what was done in a previous session.
+- **Always update `PROGRESS.md` after each task** — not at the end, but immediately after each step.
+- **Always read `/template/` HTML files first** — every class name, wrapper div, and asset path must come from there, not be invented.
+- Do NOT change the visual design — replicate it exactly in Blade.
+- Do NOT duplicate code — header and footer live in one place only.
+- Extend existing services/models if they already exist; never create duplicates.
+- All new PHP classes: PSR-4, correct namespace, placed in `App\Services\` or `App\Models\`.
+- Leave {{-- TODO: admin panel UI needed here --}} comments where CMS management is out of scope.
+
+---
+
+## DELIVERABLES
+
+1. `PROGRESS.md` — session memory and progress log (created/updated every session)
+2. `resources/views/components/theme/header.blade.php` — dynamic header component
+3. `resources/views/layouts/app.blade.php` — master layout
+4. `App\Services\ThemeService.php` — theme resolver (if not present)
+5. `App\Services\MenuService.php` + optional Menu migration/seeder — dynamic menu
+6. Refactored: blog, shop, single-blog, single-product Blade views
+7. Any required migrations or seeders

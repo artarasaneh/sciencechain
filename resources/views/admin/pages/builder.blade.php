@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Page Builder — {{ $page->title }}</title>
+    <title>ArtMentor — {{ $page->title }}</title>
     @vite(['resources/css/app.css', 'resources/js/builder/main.js'])
     <style>
         * { box-sizing: border-box; }

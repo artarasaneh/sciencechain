@@ -1,0 +1,483 @@
+================================================================
+ FILE 00 / 10 — FOUNDATION & MASTER JSON SCHEMA
+ پایه پروژه + اسکیمای مرجع (همه فایل‌های بعدی به این ارجاع می‌دهند)
+================================================================
+
+ROLE: You are a senior Laravel developer building a visual page builder
+(like Elementor) for a custom CMS admin panel.
+
+STACK (strict, do not substitute):
+- Laravel 11 + Blade
+- Alpine.js 3.14.1 (CDN)
+- SortableJS 1.15.2 (CDN) — added in file 07
+- interact.js 1.10.27 (CDN) — added in file 08
+- Tailwind CSS (builder UI only)
+- MySQL (json column)
+
+THIS FILE ONLY BUILDS: database, model, controller, routes, and a
+MINIMAL Blade/JS skeleton. Sidebar tabs (Layout/Style/Advanced) are
+EMPTY PLACEHOLDERS in this file — they get filled in files 01-06.
+DO NOT implement sidebar field UI in this file. DO NOT implement
+drag/drop or resize in this file (files 07-08).
+
+----------------------------------------------------------------
+PART A — MASTER JSON SCHEMA (CANONICAL — every other file refers
+to this exact structure by field path. Do not rename any field.)
+----------------------------------------------------------------
+
+Each container object in config.containers[] (recursively, children
+also follow this exact shape):
+
+{
+  "id": "c_<timestamp>_<random5>",
+  "type": "container",
+
+  "layout": {
+    "containerType": "flex" | "grid",
+    "direction": "row" | "row-reverse" | "column" | "column-reverse",
+    "justify": "flex-start" | "center" | "flex-end" | "space-between" | "space-around" | "space-evenly",
+    "align": "flex-start" | "center" | "flex-end" | "stretch",
+    "wrap": true | false,
+    "gap": { "row": 20, "col": 20, "unit": "px" },
+    "width": { "value": 100, "unit": "%" },
+    "minHeight": { "value": 0, "unit": "px" },
+    "contentWidth": "full" | "boxed",
+    "boxedMaxWidth": 1200,
+    "stretchRows": false,
+    "gridColumns": "repeat(3, 1fr)",
+    "gridRows": "auto",
+    "gridGap": { "row": 20, "col": 20 }
+  },
+
+  "style": {
+    "background": {
+      "type": "classic" | "gradient" | "image" | "video",
+      "color": "#ffffff",
+      "gradient": {
+        "type": "linear" | "radial",
+        "angle": 135,
+        "stops": [ {"color":"#667eea","position":0}, {"color":"#764ba2","position":100} ]
+      },
+      "image": { "src": "", "position": "center center", "size": "cover", "repeat": "no-repeat", "attachment": "scroll" },
+      "video": { "url": "", "playOnMobile": false, "fallbackImage": "" }
+    },
+    "backgroundHover": { /* same shape as background, all optional/empty by default */ },
+    "overlay": {
+      "enabled": false,
+      "type": "color" | "gradient",
+      "color": "rgba(0,0,0,0.5)",
+      "gradient": { "type":"linear","angle":135,"stops":[{"color":"#000000","position":0},{"color":"#000000","position":100}] },
+      "opacity": 50
+    },
+    "overlayHover": { /* same shape as overlay */ },
+    "border": {
+      "type": "none" | "solid" | "dashed" | "dotted" | "double" | "groove",
+      "width": { "top":1,"right":1,"bottom":1,"left":1,"linked":true },
+      "color": "#e5e7eb",
+      "radius": { "tl":0,"tr":0,"br":0,"bl":0,"unit":"px","linked":true }
+    },
+    "borderHover": { /* same shape as border, plus "transitionDuration": 300 */ },
+    "shadow": { "enabled": false, "x":0,"y":4,"blur":16,"spread":0,"color":"rgba(0,0,0,0.1)","inset":false },
+    "shadowHover": { /* same shape as shadow */ },
+    "shapeDividers": {
+      "top":    { "type": "none", "color": "#ffffff", "width": 100, "height": 100, "flip": false, "front": false },
+      "bottom": { "type": "none", "color": "#ffffff", "width": 100, "height": 100, "flip": false, "front": false }
+    },
+    "globalColors": { "containerBg": "", "linkColor": "", "useBgLayer": false }
+  },
+
+  "advanced": {
+    "margin": { "top":0,"right":0,"bottom":0,"left":0,"unit":"px","linked":false },
+    "padding": { "top":40,"right":20,"bottom":40,"left":20,"unit":"px","linked":false },
+    "alignSelf": "auto" | "flex-start" | "center" | "flex-end" | "stretch",
+    "order": 0,
+    "flexSize": "default" | "grow" | "shrink" | "custom",
+    "flexCustom": { "grow":0, "shrink":1, "basis":"auto" },
+    "position": "default" | "absolute" | "fixed" | "sticky",
+    "stickyOffset": 0,
+    "zIndex": 0,
+    "cssId": "",
+    "cssClass": "",
+    "overflow": "visible" | "hidden",
+    "conditionalDisplay": { "enabled": false, "rules": [] },
+    "motionEffects": {
+      "scroll": { "enabled": false, "direction": "vertical", "speed": 4, "viewportStart": 0, "viewportEnd": 100 },
+      "mouse": { "enabled": false, "effect": "tilt", "speed": 1 },
+      "sticky": "none" | "top" | "bottom",
+      "entrance": { "animation": "none", "duration": 1000, "delay": 0 }
+    },
+    "blockReveal": { "enabled": false, "type": "reveal-left", "color": "#6366f1" },
+    "particles": { "enabled": false, "density": 80, "color": "#6366f1", "speed": 1 },
+    "transform": { "rotate":0,"rotateX":0,"rotateY":0,"skewX":0,"skewY":0,"scaleX":1,"scaleY":1,"flipH":false,"flipV":false,"offsetX":0,"offsetY":0 },
+    "transformHover": { /* same shape as transform, plus "transitionDuration": 300 */ },
+    "responsive": { "hideDesktop": false, "hideTablet": false, "hideMobile": false },
+    "customAttributes": [],
+    "customCss": ""
+  },
+
+  "children": []
+}
+
+NOTE on "responsive values": Many fields (width, minHeight, padding,
+margin, gap, font sizes if added later) MUST be storable per-breakpoint.
+For THIS file, store single values only (as shown above). File 01
+introduces the breakpoint switcher pattern and will document how
+per-breakpoint overrides are layered on top WITHOUT changing these
+field names (an optional sibling object e.g. layout.width_tablet,
+layout.width_mobile, following the exact same {value,unit} shape).
+
+----------------------------------------------------------------
+PART B — DATABASE
+----------------------------------------------------------------
+
+File: database/migrations/xxxx_create_pages_table.php
+
+<?php
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration {
+    public function up(): void {
+        Schema::create('pages', function (Blueprint $table) {
+            $table->id();
+            $table->string('title');
+            $table->string('slug')->unique();
+            $table->json('config')->nullable();
+            $table->enum('status', ['draft','published'])->default('draft');
+            $table->timestamps();
+        });
+    }
+    public function down(): void {
+        Schema::dropIfExists('pages');
+    }
+};
+
+File: app/Models/Page.php
+
+<?php
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+
+class Page extends Model {
+    protected $fillable = ['title','slug','config','status'];
+    protected $casts = ['config' => 'array'];
+
+    protected static function booted(): void {
+        static::creating(function ($page) {
+            if (empty($page->slug)) {
+                $page->slug = Str::slug($page->title) . '-' . Str::random(4);
+            }
+            if (empty($page->config)) {
+                $page->config = ['version' => '1.0', 'containers' => []];
+            }
+        });
+    }
+}
+
+File: database/seeders/PageSeeder.php
+
+<?php
+namespace Database\Seeders;
+use App\Models\Page;
+use Illuminate\Database\Seeder;
+
+class PageSeeder extends Seeder {
+    public function run(): void {
+        Page::firstOrCreate(['slug' => 'test-page'], [
+            'title' => 'صفحه تست',
+            'config' => ['version' => '1.0', 'containers' => []],
+            'status' => 'draft',
+        ]);
+    }
+}
+
+Run: php artisan migrate && php artisan db:seed --class=PageSeeder
+
+----------------------------------------------------------------
+PART C — ROUTES & CONTROLLER
+----------------------------------------------------------------
+
+routes/web.php — ADD (do not remove existing routes):
+
+use App\Http\Controllers\PageBuilderController;
+Route::get('/builder/{page}', [PageBuilderController::class,'edit'])->name('builder.edit');
+Route::get('/page/{slug}', [PageBuilderController::class,'render'])->name('page.render');
+
+routes/api.php — ADD:
+
+use App\Http\Controllers\PageBuilderController;
+Route::post('/builder/{page}/save', [PageBuilderController::class,'save'])->name('builder.save');
+Route::post('/builder/{page}/publish', [PageBuilderController::class,'publish'])->name('builder.publish');
+
+app/Http/Controllers/PageBuilderController.php — write COMPLETE file:
+
+<?php
+namespace App\Http\Controllers;
+
+use App\Models\Page;
+use Illuminate\Http\Request;
+
+class PageBuilderController extends Controller
+{
+    public function edit(Page $page) {
+        return view('builder.index', compact('page'));
+    }
+
+    public function render(string $slug) {
+        $page = Page::where('slug', $slug)->firstOrFail();
+        return view('builder.render', compact('page'));
+    }
+
+    public function save(Request $request, Page $page) {
+        $request->validate(['config' => 'required|array']);
+        $page->update(['config' => $request->input('config')]);
+        return response()->json(['success' => true, 'message' => 'ذخیره شد']);
+    }
+
+    public function publish(Page $page) {
+        $page->update(['status' => 'published']);
+        return response()->json(['success' => true, 'message' => 'منتشر شد']);
+    }
+}
+
+----------------------------------------------------------------
+PART D — MINIMAL BLADE SKELETON
+----------------------------------------------------------------
+
+File: resources/views/builder/index.blade.php — write COMPLETE file
+with this structure (placeholders are literal <!-- COMMENT --> markers
+that LATER FILES will fill in — keep these markers exactly as written,
+do not delete them):
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ویرایشگر — {{ $page->title }}</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <script src="{{ asset('js/builder.js') }}"></script>
+  <style>
+    /* === BASE BUILDER STYLES === */
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Vazirmatn','Segoe UI',sans-serif; background:#1e1e2e; }
+    #pb-toolbar { height:56px; background:#1a1a2e; border-bottom:1px solid #2d2d44; display:flex; align-items:center; justify-content:space-between; padding:0 16px; position:fixed; top:0; left:0; right:0; z-index:1000; }
+    .pb-btn { padding:6px 14px; border-radius:6px; font-size:13px; cursor:pointer; border:1px solid transparent; font-family:inherit; }
+    .pb-btn-ghost { background:transparent; color:#94a3b8; border-color:#334155; }
+    .pb-btn-primary { background:#6366f1; color:#fff; }
+    .pb-btn-success { background:#10b981; color:#fff; }
+    #pb-app { display:flex; height:100vh; padding-top:56px; }
+    #pb-canvas-wrap { flex:1; overflow-y:auto; background:#f1f5f9; padding:24px; }
+    #pb-canvas { min-height: calc(100vh - 104px); }
+    #pb-sidebar { width:340px; min-width:340px; background:#fff; border-left:1px solid #e2e8f0; overflow-y:auto; }
+    .pb-container-wrapper { position:relative; border:2px dashed transparent; margin-bottom:4px; }
+    .pb-container-wrapper:hover { border-color:#818cf8; }
+    .pb-container-wrapper.pb-selected { border-color:#6366f1 !important; }
+    .pb-empty-canvas { display:flex; flex-direction:column; align-items:center; justify-content:center; height:400px; border:3px dashed #cbd5e1; border-radius:16px; color:#94a3b8; cursor:pointer; }
+    .pb-toast { position:fixed; bottom:24px; right:24px; z-index:9999; padding:12px 20px; border-radius:8px; font-size:13px; font-weight:500; }
+    .pb-toast.success { background:#10b981; color:#fff; }
+    .pb-toast.error { background:#ef4444; color:#fff; }
+    /* SIDEBAR-CSS-INJECT-POINT (files 01-06 add styles here) */
+  </style>
+</head>
+<body>
+<div x-data="pageBuilder(@json($page->config ?? ['version'=>'1.0','containers'=>[]]), {{ $page->id }}, '{{ csrf_token() }}')"
+     x-init="init()">
+
+  <div id="pb-toolbar">
+    <div style="color:#818cf8;font-weight:700">⚡ Page Builder</div>
+    <div style="display:flex;gap:8px">
+      <button class="pb-btn pb-btn-ghost" @click="undo()" :disabled="historyIndex<=0">↩ واگرد</button>
+      <button class="pb-btn pb-btn-ghost" @click="redo()" :disabled="historyIndex>=history.length-1">↪ تکرار</button>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a href="/page/{{ $page->slug }}" target="_blank" class="pb-btn pb-btn-ghost" style="text-decoration:none;color:#94a3b8">پیش‌نمایش ↗</a>
+      <button class="pb-btn pb-btn-ghost" @click="save()" x-text="isSaving ? 'در حال ذخیره...' : 'ذخیره'"></button>
+      <button class="pb-btn pb-btn-success" @click="publish()">انتشار</button>
+    </div>
+  </div>
+
+  <div id="pb-app">
+    <div id="pb-canvas-wrap" @click.self="selected=null">
+      <div id="pb-canvas">
+        <template x-if="config.containers.length===0">
+          <div class="pb-empty-canvas" @click="addContainer()">
+            <div style="font-size:48px">＋</div>
+            <h3>اولین کانتینر را اضافه کنید</h3>
+          </div>
+        </template>
+        <template x-for="container in config.containers" :key="container.id">
+          <div class="pb-container-wrapper"
+               :class="{'pb-selected': selected && selected.id===container.id}"
+               :data-container-id="container.id"
+               @click.stop="selectContainer(container.id)">
+            <!-- OVERLAY-BAR-INJECT-POINT (file 07 adds drag handle + action buttons) -->
+            <div class="pb-container-inner" :style="generateContainerStyle(container)">
+              <!-- CHILDREN-RENDER-INJECT-POINT (file 01 adds recursive children + grid/flex rendering) -->
+              <div style="min-height:60px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px" x-show="container.children.length===0">
+                محتوا اینجا
+              </div>
+            </div>
+          </div>
+        </template>
+        <template x-if="config.containers.length>0">
+          <button class="pb-btn" style="width:100%;border:2px dashed #cbd5e1;background:transparent;color:#94a3b8;padding:10px;margin-top:8px" @click="addContainer()">＋ افزودن کانتینر جدید</button>
+        </template>
+      </div>
+    </div>
+
+    <div id="pb-sidebar">
+      <template x-if="!selected">
+        <div style="padding:40px 20px;text-align:center;color:#94a3b8">
+          <div style="font-size:40px;margin-bottom:12px">👆</div>
+          <div>یک کانتینر انتخاب کنید</div>
+        </div>
+      </template>
+      <template x-if="selected">
+        <div>
+          <div style="padding:14px 16px;border-bottom:1px solid #e2e8f0;font-size:13px;font-weight:600">ویرایش کانتینر</div>
+          <div style="display:flex;border-bottom:1px solid #e2e8f0">
+            <button style="flex:1;padding:10px;font-size:12px;background:none;border:none;cursor:pointer" :style="activeTab==='layout' ? 'color:#6366f1;font-weight:600;border-bottom:2px solid #6366f1' : 'color:#64748b'" @click="activeTab='layout'">طرح‌بندی</button>
+            <button style="flex:1;padding:10px;font-size:12px;background:none;border:none;cursor:pointer" :style="activeTab==='style' ? 'color:#6366f1;font-weight:600;border-bottom:2px solid #6366f1' : 'color:#64748b'" @click="activeTab='style'">استایل</button>
+            <button style="flex:1;padding:10px;font-size:12px;background:none;border:none;cursor:pointer" :style="activeTab==='advanced' ? 'color:#6366f1;font-weight:600;border-bottom:2px solid #6366f1' : 'color:#64748b'" @click="activeTab='advanced'">پیشرفته</button>
+          </div>
+          <!-- TAB-LAYOUT-INJECT-POINT (file 01) -->
+          <template x-if="activeTab==='layout'">
+            <div style="padding:16px;color:#94a3b8;font-size:12px">(محتوای تب طرح‌بندی در فایل ۰۱ اضافه می‌شود)</div>
+          </template>
+          <!-- TAB-STYLE-INJECT-POINT (files 02-03) -->
+          <template x-if="activeTab==='style'">
+            <div style="padding:16px;color:#94a3b8;font-size:12px">(محتوای تب استایل در فایل‌های ۰۲-۰۳ اضافه می‌شود)</div>
+          </template>
+          <!-- TAB-ADVANCED-INJECT-POINT (files 04-06) -->
+          <template x-if="activeTab==='advanced'">
+            <div style="padding:16px;color:#94a3b8;font-size:12px">(محتوای تب پیشرفته در فایل‌های ۰۴-۰۶ اضافه می‌شود)</div>
+          </template>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <div x-show="toast.show" :class="['pb-toast', toast.type]" x-text="toast.message"></div>
+</div>
+</body>
+</html>
+
+----------------------------------------------------------------
+PART E — JS SKELETON
+----------------------------------------------------------------
+
+File: public/js/builder.js — write COMPLETE file with EXACTLY this
+structure. defaultContainer() MUST return an object matching the
+Master JSON Schema in Part A EXACTLY (every field present, every
+default value as specified). Other functions are minimal now —
+generateContainerStyle() only needs to handle layout.direction,
+layout.justify, layout.align, layout.wrap, layout.gap, layout.width,
+style.background.color (classic type only) for THIS file. All other
+style generation is added incrementally in files 02-06 — but the
+FUNCTION SIGNATURE must stay generateContainerStyle(container, breakpoint='desktop', state='normal')
+so later files can extend it without renaming.
+
+function pageBuilder(initialConfig, pageId, csrfToken) {
+  return {
+    config: initialConfig || { version:'1.0', containers:[] },
+    selected: null,
+    history: [],
+    historyIndex: -1,
+    isDirty: false,
+    isSaving: false,
+    activeTab: 'layout',
+    activeBreakpoint: 'desktop',  // 'desktop'|'tablet'|'mobile' — used from file 01 onward
+    toast: { show:false, message:'', type:'success' },
+
+    init() {
+      this.saveHistory();
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey||e.metaKey) && e.key==='z') { e.preventDefault(); this.undo(); }
+        if ((e.ctrlKey||e.metaKey) && e.key==='y') { e.preventDefault(); this.redo(); }
+        if ((e.ctrlKey||e.metaKey) && e.key==='s') { e.preventDefault(); this.save(); }
+      });
+    },
+
+    defaultContainer() {
+      // return full object per MASTER JSON SCHEMA, Part A, with id:
+      // 'c_' + Date.now() + '_' + Math.random().toString(36).substr(2,5)
+    },
+
+    addContainer(parentId=null) {
+      const c = this.defaultContainer();
+      if (parentId) { const p=this.findContainer(parentId); if(p) p.children.push(c); }
+      else this.config.containers.push(c);
+      this.saveHistory(); this.isDirty=true;
+      this.$nextTick(()=>this.selectContainer(c.id));
+    },
+
+    duplicateContainer(id) { /* deep clone with new id, insert after original in parent list */ },
+    deleteContainer(id) { /* confirm, remove recursively, clear selection if needed */ },
+    selectContainer(id) { this.selected=this.findContainer(id); this.activeTab='layout'; },
+    findContainer(id, list=null) { /* recursive search through config.containers */ },
+    findParentList(id, list=null) { /* recursive — returns array containing the container with this id */ },
+
+    generateContainerStyle(container, breakpoint='desktop', state='normal') {
+      // returns inline CSS string. For THIS file implement only:
+      // display:flex, flex-direction, justify-content, align-items,
+      // flex-wrap, gap, width, background-color (if style.background.type==='classic')
+    },
+
+    saveHistory() { /* clone config to history, max 50, trim future on new action */ },
+    undo() {}, redo() {},
+
+    async save() {
+      this.isSaving=true;
+      try {
+        const res = await fetch(`/api/builder/${pageId}/save`, {
+          method:'POST',
+          headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrfToken},
+          body: JSON.stringify({ config: this.config })
+        });
+        const data = await res.json();
+        this.isDirty=false;
+        this.showToast(data.message||'ذخیره شد','success');
+      } catch(e) { this.showToast('خطا','error'); }
+      finally { this.isSaving=false; }
+    },
+
+    async publish() {
+      await this.save();
+      const res = await fetch(`/api/builder/${pageId}/publish`, {
+        method:'POST', headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrfToken}
+      });
+      const data = await res.json();
+      this.showToast(data.message||'منتشر شد','success');
+    },
+
+    showToast(message,type='success') {
+      this.toast={show:true,message,type};
+      setTimeout(()=>this.toast.show=false,3000);
+    }
+  };
+}
+
+----------------------------------------------------------------
+DELIVERABLES — create/modify exactly these files:
+1. database/migrations/xxxx_create_pages_table.php
+2. app/Models/Page.php
+3. database/seeders/PageSeeder.php
+4. routes/web.php (add only)
+5. routes/api.php (add only)
+6. app/Http/Controllers/PageBuilderController.php
+7. resources/views/builder/index.blade.php
+8. public/js/builder.js
+9. resources/views/builder/render.blade.php — minimal stub for now:
+   simply loop config.containers and render an empty <div> per
+   container with a comment "rendered output — completed in file 09"
+
+AFTER BUILDING: run php artisan migrate && php artisan db:seed --class=PageSeeder
+Then confirm route /builder/1 loads, shows empty canvas with
+"اولین کانتینر را اضافه کنید", and clicking it adds a container
+with a visible white box (background-color from defaultContainer).
+Report back before I send file 01.
+================================================================

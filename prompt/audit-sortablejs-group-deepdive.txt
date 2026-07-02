@@ -1,0 +1,104 @@
+================================================================
+AUDIT-ONLY TASK: DEEP-DIVE ON SORTABLEJS `group` USAGE FOR FUTURE GRID PLANNING
+================================================================
+
+CONTEXT FOR YOU (Claude Code):
+This is an AUDIT-ONLY task. Do NOT write, modify, or generate any
+implementation code in this step. The previous audit confirmed Phase 07
+(Drag-and-drop) is "Fully implemented and working" for Container, citing
+"cross-list drag (js:88 group)" as evidence. This task needs a deeper,
+precise explanation of exactly how that `group` configuration works
+today, because it directly affects how Drag-and-drop for the Grid element
+(future phase) should be designed — specifically, whether Grid's 6 (or
+N) individual cell placeholders can each be a separate SortableJS list
+sharing one `group`, reusing the existing pattern, or whether the
+existing `group` usage is for something unrelated that doesn't transfer.
+
+================================================================
+AUDIT QUESTIONS — answer with exact code, not paraphrasing
+================================================================
+
+1. OPEN the file and show the exact code around js:80-136 (the full
+   SortableJS initialization block referenced in the previous audit,
+   including the `group` option, `onEnd`/`onUpdate` handler, and the
+   `syncOrderFromDOM` function). Paste the actual relevant code (or the
+   meaningful subset of it — the Sortable.create() call signature plus
+   the group config plus the event handler) so it can be reviewed
+   directly, not just described.
+
+2. WHAT IS THE `group` VALUE currently set to? Is it:
+   (a) the same static string/object for every container instance on the
+       page (meaning ALL containers on a page belong to one shared group,
+       so a child can be dragged from ANY container to ANY OTHER
+       container on the page), or
+   (b) a dynamically generated value unique per parent container (meaning
+       children can only be reordered WITHIN their own parent, and
+       cross-list dragging only happens between a specific container and
+       its own nested children, not between unrelated containers)?
+   Report exactly which, with the code evidence.
+
+3. WHAT IS THE ACTUAL USE CASE this `group` config currently serves in
+   the existing Container implementation? Concretely: if a page has two
+   sibling Container elements, each with their own children, can a user
+   currently drag a child element FROM Container A INTO Container B? Or
+   is `group` only used to allow dragging from a PARENT container into
+   ONE OF ITS OWN nested child containers (i.e. moving an element deeper
+   into the tree), which is a different use case than moving between
+   unrelated sibling containers?
+
+4. HOW is `Sortable.create()` invoked — once globally for the whole page
+   (a single list spanning all top-level elements), or once PER
+   container instance (meaning every container element on the canvas
+   gets its own independent `Sortable.create()` call when it's rendered)?
+   This matters because Grid will need multiple lists (one per cell) to
+   exist simultaneously WITHIN the same parent element, which is a
+   different scenario from multiple independent containers scattered
+   across a page.
+
+5. Does `syncOrderFromDOM` (or whatever function persists the new order
+   after a drag event) operate on a SINGLE flat `children` array per
+   container, or does it have any concept of grouping children into
+   sub-lists/sub-arrays (which would be relevant if Grid needs to track
+   "which cell" a child belongs to, e.g. via a `gridCellIndex` property,
+   versus just relying on DOM order + CSS auto-placement as previously
+   decided)?
+
+6. Is there any EXISTING precedent in the codebase — even outside
+   Container — for rendering multiple independent SortableJS lists
+   within a single parent element (e.g. multiple Sortable.create() calls
+   targeting different child `<div>`s inside the same parent DOM node)?
+   If yes, show where. If no, confirm that this would be a genuinely new
+   pattern for this codebase.
+
+================================================================
+CONCLUSION TO PROVIDE
+================================================================
+Based on findings 1-6, give a direct recommendation (not an
+implementation, just a recommendation) for ONE of these two approaches
+for future Grid drag-and-drop, and explain why in 2-3 sentences:
+
+  OPTION A — Single shared list per Grid element: all of a Grid's
+  children live in ONE Sortable list (similar to how Container already
+  works), and visual placement into specific cells is purely handled by
+  CSS grid-auto-flow based on DOM order — no per-cell SortableJS
+  instances needed. Reordering within the list changes which cell an
+  item visually lands in, but the user is reordering a list, not
+  "dropping into cell #4" directly.
+
+  OPTION B — Multiple lists per Grid element: each of the N cells in a
+  Grid gets its OWN Sortable.create() instance, all sharing a common
+  `group` so items can be dragged from one cell's list to another
+  cell's list directly, requiring new code to track which cell-list an
+  item currently belongs to (e.g. a `gridCellIndex` property) and persist
+  that alongside DOM order.
+
+State clearly which option is more consistent with the EXISTING
+architecture (based on what you found in questions 1-6) and which would
+require building genuinely new patterns not currently present anywhere
+in the codebase. Do not write any implementation code for either option
+yet — this audit's only output is the recommendation and supporting
+evidence.
+
+================================================================
+END OF AUDIT TASK
+================================================================

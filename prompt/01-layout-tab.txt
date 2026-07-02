@@ -1,0 +1,227 @@
+================================================================
+ FILE 01 / 10 — LAYOUT TAB (طرح‌بندی)
+ پیش‌نیاز: فایل ۰۰ اجرا و تأیید شده باشد.
+================================================================
+
+CONTEXT: This file fills the "TAB-LAYOUT-INJECT-POINT" placeholder
+in resources/views/builder/index.blade.php. It also extends
+generateContainerStyle() in public/js/builder.js for layout-related
+properties, and adds the RESPONSIVE BREAKPOINT SWITCHER pattern used
+by every later file.
+
+DO NOT touch the Style or Advanced tab placeholders. DO NOT implement
+drag/drop or resize (files 07-08). Only modify:
+- resources/views/builder/index.blade.php (Layout tab content + canvas
+  rendering for grid/flex direction)
+- public/js/builder.js (generateContainerStyle additions + breakpoint
+  helper functions)
+
+----------------------------------------------------------------
+PART A — RESPONSIVE BREAKPOINT SWITCHER (reusable pattern)
+----------------------------------------------------------------
+
+Many fields need per-breakpoint values (desktop/tablet/mobile), exactly
+like Elementor's small monitor/tablet/mobile icons next to a field.
+
+Add this small icon-group component, used inline next to any field
+that supports responsive overrides:
+
+<div class="pb-bp-switcher">
+  <button :class="{active: activeBreakpoint==='desktop'}" @click="activeBreakpoint='desktop'" title="دسکتاپ">🖥</button>
+  <button :class="{active: activeBreakpoint==='tablet'}" @click="activeBreakpoint='tablet'" title="تبلت">📱</button>
+  <button :class="{active: activeBreakpoint==='mobile'}" @click="activeBreakpoint='mobile'" title="موبایل">📲</button>
+</div>
+
+CSS to add inside SIDEBAR-CSS-INJECT-POINT:
+.pb-bp-switcher { display:inline-flex; gap:2px; }
+.pb-bp-switcher button { width:22px; height:22px; border:1px solid #e5e7eb; background:#fff; border-radius:4px; cursor:pointer; font-size:11px; padding:0; }
+.pb-bp-switcher button.active { background:#6366f1; border-color:#6366f1; color:#fff; }
+
+DATA MODEL FOR RESPONSIVE FIELDS:
+For a field like layout.width that needs responsive overrides, store:
+  layout.width            → desktop value (always present, from Master Schema)
+  layout.width_tablet     → { value, unit } or null if "inherit"
+  layout.width_mobile     → { value, unit } or null if "inherit"
+
+Helper functions to add in builder.js:
+  getResponsiveField(container, path)
+    - path example: 'layout.width'
+    - if activeBreakpoint==='desktop' return container.layout.width
+    - else return container.layout[path+'_'+activeBreakpoint] (suffix on last segment)
+      if null, return the desktop value (inherited) but mark as placeholder
+
+  setResponsiveField(container, path, value)
+    - if activeBreakpoint==='desktop' set container.layout.width = value
+    - else set container.layout.width_tablet / width_mobile = value
+
+In THIS file, apply the breakpoint switcher to: layout.width and
+layout.minHeight only (these are the ones visible in the Elementor
+screenshots). Other files will apply the same pattern to their own
+fields (padding, margin, font-size if added later, etc.) — the
+switcher UI and helper functions are SHARED, write them once here.
+
+----------------------------------------------------------------
+PART B — LAYOUT TAB UI (replace TAB-LAYOUT-INJECT-POINT)
+----------------------------------------------------------------
+
+Build TWO collapsible accordion sections: "کانتینر" and "موارد".
+Use this exact accordion pattern (reuse in every later file too):
+
+<div class="pb-accordion-header" @click="toggleSection('SECTION_KEY')">
+  <span>عنوان بخش</span>
+  <span x-text="openSections.SECTION_KEY ? '▲' : '▼'"></span>
+</div>
+<template x-if="openSections.SECTION_KEY">
+  <div class="pb-accordion-body"> ... fields ... </div>
+</template>
+
+Add to builder.js data: openSections: { container:true, items:true }
+Add method: toggleSection(key) { this.openSections[key] = !this.openSections[key]; }
+
+CSS to add:
+.pb-accordion-header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; cursor:pointer; font-size:13px; font-weight:500; color:#374151; background:#fafafa; border-bottom:1px solid #f1f5f9; }
+.pb-accordion-header:hover { background:#f3f4f6; }
+.pb-accordion-body { padding:12px 16px; border-bottom:1px solid #f1f5f9; }
+.pb-field { margin-bottom:12px; }
+.pb-label { display:block; font-size:11px; color:#6b7280; margin-bottom:4px; font-weight:500; }
+.pb-input { width:100%; padding:6px 10px; border:1px solid #e5e7eb; border-radius:6px; font-size:12px; font-family:inherit; background:#fff; color:#1e293b; }
+.pb-select { cursor:pointer; }
+.pb-row { display:flex; gap:8px; align-items:center; }
+.pb-toggle { position:relative; width:40px; height:22px; display:inline-block; }
+.pb-toggle input { opacity:0; width:0; height:0; }
+.pb-toggle-slider { position:absolute; inset:0; background:#e5e7eb; border-radius:22px; cursor:pointer; transition:.2s; }
+.pb-toggle-slider::before { content:''; position:absolute; width:16px; height:16px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.2s; }
+.pb-toggle input:checked + .pb-toggle-slider { background:#6366f1; }
+.pb-toggle input:checked + .pb-toggle-slider::before { transform:translateX(18px); }
+.pb-btn-group { display:flex; border:1px solid #e5e7eb; border-radius:6px; overflow:hidden; }
+.pb-btn-group button { flex:1; padding:6px 4px; border:none; background:#fff; cursor:pointer; font-size:11px; color:#6b7280; border-right:1px solid #e5e7eb; font-family:inherit; }
+.pb-btn-group button:last-child { border-right:none; }
+.pb-btn-group button.active { background:#6366f1; color:#fff; }
+.pb-unit-input { display:flex; }
+.pb-unit-input input { border-radius:6px 0 0 6px; border-right:none; }
+.pb-unit-input select { border-radius:0 6px 6px 0; width:auto; min-width:52px; padding:6px 4px; font-size:11px; }
+
+═══ SECTION 1: "کانتینر" (openSections.container) ═══
+
+1. چیدمان کانتینر (containerType) — pb-btn-group, two buttons:
+   "Flexbox" (value 'flex') / "Grid" (value 'grid')
+   x-model equivalent: @click sets selected.layout.containerType
+
+2. ردیف کششی (stretchRows) — pb-toggle bound to selected.layout.stretchRows
+
+3. عرض محتوا (contentWidth) — pb-select: "تمام عرض"(full) / "Boxed"(boxed)
+   if contentWidth==='boxed', show extra field "حداکثر عرض (px)" → selected.layout.boxedMaxWidth
+
+4. عرض (width) — WITH BREAKPOINT SWITCHER. pb-unit-input:
+   number input bound via getResponsiveField/setResponsiveField for 'layout.width'
+   unit select: % | px | vw
+
+5. کمترین ارتفاع (minHeight) — WITH BREAKPOINT SWITCHER. Same pattern,
+   path 'layout.minHeight', unit select: px | vh
+   Below the field show small hint text (11px, gray): "برای دستیابی به
+   ارتفاع کامل، از 100vh استفاده کنید."
+
+6. IF containerType==='grid', show additional fields:
+   - "ستون‌های گرید" (gridColumns) — text input, placeholder "repeat(3, 1fr)"
+   - "فاصله گرید" (gridGap) — two number inputs (row/col) like the gap
+     field in section 2
+
+═══ SECTION 2: "موارد" (openSections.items) — HIDE this entire
+section when selected.layout.containerType==='grid' (items/flex
+settings don't apply to grid containers in this implementation) ═══
+
+1. جهت (direction) — pb-btn-group with 4 buttons using arrow icons
+   (→ ردیف / ↓ ستون / ← معکوس / ↑ ستون معکوس), values:
+   'row' | 'column' | 'row-reverse' | 'column-reverse'
+
+2. تراز کردن محتوا (justify) — pb-select with 6 options:
+   شروع(flex-start) / مرکز(center) / پایان(flex-end) /
+   فاصله بین(space-between) / فاصله اطراف(space-around) / فاصله یکسان(space-evenly)
+
+3. تراز موارد (align) — pb-select with 4 options:
+   شروع(flex-start) / مرکز(center) / پایان(flex-end) / کشش(stretch)
+
+4. شکاف‌ها (gap) — label "شکاف‌ها", two number inputs side by side
+   labeled "ردیف" and "ستون", PLUS a link/unlink toggle button (🔗)
+   between them. When linked, changing one updates both. Unit select
+   (px/em/rem/%) applies to both. Bind to selected.layout.gap.row,
+   .col, .unit, and a new boolean selected.layout.gap.linked (add this
+   field to defaultContainer() in builder.js — extend Master Schema
+   gap object with "linked": true).
+
+5. Wrap — pb-btn-group two buttons: "Wrap" / "No Wrap", values
+   true/false bound to selected.layout.wrap
+
+----------------------------------------------------------------
+PART C — generateContainerStyle() ADDITIONS (builder.js)
+----------------------------------------------------------------
+
+Extend the function (signature stays
+generateContainerStyle(container, breakpoint='desktop', state='normal')):
+
+- If layout.containerType === 'grid':
+    display: grid
+    grid-template-columns: <layout.gridColumns>
+    grid-template-rows: <layout.gridRows>
+    gap: <gridGap.row>px <gridGap.col>px
+  Else (flex, default):
+    display: flex
+    flex-direction, justify-content, align-items, flex-wrap as before
+    gap: <gap.row><unit> <gap.col><unit>
+
+- width / minHeight: resolve via breakpoint param —
+    if breakpoint==='desktop': use layout.width / layout.minHeight
+    else: use layout.width_<breakpoint> ?? fallback to desktop value
+  Output width as value+unit, minHeight as value+unit (only if value>0)
+
+- contentWidth==='boxed': add max-width:<boxedMaxWidth>px; margin-left:auto; margin-right:auto;
+
+- stretchRows: if true and this container is itself inside a flex row
+  parent, add align-self:stretch (best-effort; document this as a
+  known limitation if full implementation is complex)
+
+----------------------------------------------------------------
+PART D — CANVAS RENDERING UPDATE
+----------------------------------------------------------------
+
+Replace CHILDREN-RENDER-INJECT-POINT with a RECURSIVE child renderer.
+Since Blade/Alpine can't easily do recursive components without
+x-component, implement recursion using a <template> with
+x-if + a named Alpine component via Alpine.data(), OR (simpler,
+preferred): write a single global JS function renderContainerHTML(container, depth)
+that returns an HTML string, and bind it via x-html on a wrapper div.
+
+Approach (use this — simpler and reliable):
+  Add to builder.js: renderChildrenHTML(container) — returns HTML
+  string for container.children, recursively, where each child is:
+  <div class="pb-container-wrapper ..." data-container-id="..."
+       @click handled via delegation — add a single click listener
+       on #pb-canvas in init() that walks event.target up to the
+       nearest [data-container-id], reads its id, calls selectContainer(id)>
+  Apply :style from generateContainerStyle(child) inline (compute the
+  style string in JS and embed as style="...").
+
+In the main blade template, replace CHILDREN-RENDER-INJECT-POINT with:
+  <div class="pb-children-area" x-html="renderChildrenHTML(container)"></div>
+
+Note: x-html breaks Alpine reactivity inside the generated HTML — that
+is ACCEPTABLE for now (selection/highlighting still works via the click
+delegation + a manual re-render trigger: call this.$nextTick() after
+any config change that affects children, OR simply rely on Alpine's
+reactivity re-evaluating x-html automatically when container.children
+changes, which it does since x-html re-evaluates on every reactive
+dependency change).
+
+Add CSS:
+.pb-children-area { display:flex; flex-wrap:wrap; min-height:40px; width:100%; }
+.pb-children-area.empty { border:2px dashed #cbd5e1; border-radius:6px; align-items:center; justify-content:center; color:#94a3b8; font-size:12px; padding:20px; }
+
+----------------------------------------------------------------
+TEST BEFORE REPORTING BACK:
+[ ] Add a container, set direction to "ستون", confirm canvas reflows vertically
+[ ] Switch containerType to Grid, set gridColumns to "repeat(2, 1fr)",
+    add a child container, confirm 2-column grid appears
+[ ] Click breakpoint icon for "تبلت", change width to 80%, switch back
+    to "دسکتاپ" — desktop width must remain unchanged (separate storage confirmed)
+[ ] Set gap row=30 col=10, unlink, set col=10 only — row must stay 30
+================================================================

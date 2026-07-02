@@ -1,0 +1,175 @@
+================================================================
+ FILE 08 / 10 — RESIZE عرض ستون‌ها (interact.js)
+ پیش‌نیاز: فایل‌های ۰۰ تا ۰۷ اجرا و تأیید شده باشند.
+================================================================
+
+CONTEXT: Adds drag-to-resize handles between sibling columns inside a
+row-direction flex container. Must not conflict with SortableJS from
+file 07 (already filtered via `.pb-resize-handle` in initSortable).
+
+Only modify:
+- resources/views/builder/index.blade.php (interact.js CDN, resize
+  handle markup + CSS)
+- public/js/builder.js (initResize, refreshResize, renderChildrenHTML
+  update to insert handles)
+- app/Http/Controllers/PageBuilderController.php (width normalization
+  on save)
+
+----------------------------------------------------------------
+PART A — CDN
+----------------------------------------------------------------
+
+Add to <head>:
+  <script src="https://cdn.jsdelivr.net/npm/interactjs@1.10.27/dist/interact.min.js"></script>
+
+----------------------------------------------------------------
+PART B — RESIZE HANDLE MARKUP
+----------------------------------------------------------------
+
+In renderChildrenHTML(container) (builder.js, from file 01): when
+container.layout.direction === 'row' (and containerType !== 'grid'),
+after rendering each child EXCEPT the last, insert:
+
+<div class="pb-resize-handle"
+     data-left-id="${child.id}"
+     data-right-id="${container.children[index+1].id}"
+     data-parent-id="${container.id}"></div>
+
+CSS:
+.pb-resize-handle { width:8px; cursor:col-resize; background:transparent; flex-shrink:0; position:relative; z-index:10; transition:background .2s; display:flex; align-items:center; justify-content:center; }
+.pb-resize-handle:hover, .pb-resize-handle.active { background:rgba(99,102,241,0.15); }
+.pb-resize-handle::after { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:3px; height:36px; background:#6366f1; border-radius:2px; opacity:0; transition:opacity .2s; }
+.pb-resize-handle:hover::after, .pb-resize-handle.active::after { opacity:1; }
+
+----------------------------------------------------------------
+PART C — INTERACT.JS INIT (builder.js)
+----------------------------------------------------------------
+
+Add:
+
+initResize() {
+  if (typeof interact === 'undefined') return;
+  interact('.pb-resize-handle').unset(); // clear previous bindings
+
+  interact('.pb-resize-handle').draggable({
+    listeners: {
+      start: (event) => {
+        const h = event.target;
+        h.classList.add('active');
+        h._leftEl = document.querySelector(`[data-container-id="${h.dataset.leftId}"]`);
+        h._rightEl = document.querySelector(`[data-container-id="${h.dataset.rightId}"]`);
+        if (!h._leftEl || !h._rightEl) return;
+        h._parentWidth = h.parentElement.offsetWidth;
+        h._leftStartW = h._leftEl.offsetWidth;
+        h._rightStartW = h._rightEl.offsetWidth;
+        h._totalStartW = h._leftStartW + h._rightStartW;
+      },
+      move: (event) => {
+        const h = event.target;
+        if (!h._leftEl || !h._rightEl) return;
+        const dx = event.dx;
+        const parentWidth = h._parentWidth;
+        let newLeftPx = h._leftEl.offsetWidth + dx;
+        let newRightPx = h._rightEl.offsetWidth - dx;
+        const minPx = parentWidth * 0.10;
+        if (newLeftPx < minPx) { newLeftPx = minPx; newRightPx = h._totalStartW - minPx; }
+        if (newRightPx < minPx) { newRightPx = minPx; newLeftPx = h._totalStartW - minPx; }
+        const leftPct = Math.round((newLeftPx / parentWidth) * 100);
+        const rightPct = 100 - leftPct;
+        h._leftEl.style.width = leftPct + '%';
+        h._rightEl.style.width = rightPct + '%';
+        h._pendingLeft = leftPct;
+        h._pendingRight = rightPct;
+      },
+      end: (event) => {
+        const h = event.target;
+        h.classList.remove('active');
+        if (h._pendingLeft == null) return;
+        const leftC = this.findContainer(h.dataset.leftId);
+        const rightC = this.findContainer(h.dataset.rightId);
+        if (leftC) leftC.layout.width = { value: h._pendingLeft, unit: '%' };
+        if (rightC) rightC.layout.width = { value: h._pendingRight, unit: '%' };
+        this.saveHistory();
+        this.isDirty = true;
+        h._pendingLeft = null; h._pendingRight = null;
+      }
+    },
+    modifiers: [interact.modifiers.restrictAxis({ axis: 'x' })]
+  });
+},
+
+refreshResize() {
+  this.$nextTick(() => this.initResize());
+},
+
+----------------------------------------------------------------
+PART D — WIRING & CONFLICT RESOLUTION
+----------------------------------------------------------------
+
+1. In init(), call this.initResize() after this.initSortable()
+   (both inside the same $nextTick block).
+
+2. The MutationObserver from file 07 (which calls refreshSortable on
+   DOM changes) must ALSO call refreshResize(). Update the observer
+   callback to call both.
+
+3. CONFLICT CHECK: SortableJS is configured with
+   `filter: '.pb-resize-handle', preventOnFilter: true` (file 07) —
+   confirm this is still present. This prevents Sortable from
+   intercepting pointerdown on resize handles. If dragging a resize
+   handle still triggers a Sortable drag (visual glitch where the
+   column itself starts moving), add explicit event handling:
+   in initResize's start listener, call event.stopPropagation() and
+   also add `event.target.closest('[data-container-id]')?.setAttribute('draggable','false')`
+   temporarily, restoring it in the end listener.
+
+----------------------------------------------------------------
+PART E — WIDTH NORMALIZATION ON SAVE (Controller)
+----------------------------------------------------------------
+
+In app/Http/Controllers/PageBuilderController.php, update save():
+
+public function save(Request $request, Page $page) {
+    $request->validate(['config' => 'required|array']);
+    $config = $request->input('config');
+    $config['containers'] = $this->normalizeWidths($config['containers'] ?? []);
+    $page->update(['config' => $config]);
+    return response()->json(['success' => true, 'message' => 'ذخیره شد']);
+}
+
+private function normalizeWidths(array $containers): array {
+    foreach ($containers as &$container) {
+        if (!empty($container['children']) && ($container['layout']['direction'] ?? '') === 'row') {
+            $children = &$container['children'];
+            $rowChildren = array_filter($children, fn($c) => ($c['layout']['width']['unit'] ?? '%') === '%');
+            $total = array_sum(array_map(fn($c) => $c['layout']['width']['value'] ?? 0, $rowChildren));
+            if ($total > 0 && abs($total - 100) > 0.5) {
+                foreach ($children as &$child) {
+                    if (($child['layout']['width']['unit'] ?? '%') === '%') {
+                        $child['layout']['width']['value'] = round(($child['layout']['width']['value'] / $total) * 100, 2);
+                    }
+                }
+            }
+        }
+        if (!empty($container['children'])) {
+            $container['children'] = $this->normalizeWidths($container['children']);
+        }
+    }
+    return $containers;
+}
+
+----------------------------------------------------------------
+TEST BEFORE REPORTING BACK:
+[ ] Create a row container with 2 child columns (50%/50% default) —
+    confirm a resize handle appears between them
+[ ] Drag the handle right by ~100px — confirm left column grows,
+    right column shrinks proportionally, both update live
+[ ] Drag past the 10% minimum — confirm it stops at 10%/90%, doesn't
+    go to 0 or negative
+[ ] After resizing, drag-reorder the same two columns (file 07 drag
+    handle ⠿) — confirm NO conflict (page doesn't freeze, columns
+    reorder correctly)
+[ ] Save, reload the page — confirm widths persist and sum to ~100%
+[ ] Add a 3rd column to the row — confirm 2 resize handles appear
+    (between col1-2 and col2-3), and resizing one doesn't break the other
+================================================================

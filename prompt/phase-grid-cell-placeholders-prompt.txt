@@ -1,0 +1,195 @@
+================================================================
+PHASE: GRID ELEMENT - DYNAMIC CELL PLACEHOLDERS (Bugfix / Missing Piece)
+================================================================
+
+CONTEXT FOR YOU (Claude Code):
+The Grid Layout tab (previous phase) is functionally complete on the
+SETTINGS side: gridCols, gridRowsCount, gridRowGap, gridColGap,
+gridAutoFlow, gridJustifyItems, gridAlignItems all persist correctly to
+the database and the public render outputs correct CSS Grid properties.
+
+HOWEVER, a missing piece was discovered: in the ADMIN BUILDER CANVAS, a
+Grid element currently renders as a single empty drop area (just one
+placeholder box), regardless of gridCols/gridRowsCount values. It does
+NOT visually render as a grid of individual cells, and elements cannot
+be dropped into specific cells.
+
+REFERENCE BEHAVIOR (Elementor, confirmed via screenshots):
+When a Grid container has e.g. 3 columns and 2 rows, the admin canvas
+must show 6 separate dashed-border placeholder boxes arranged in the
+actual grid pattern (3 across, 2 down), each being an individual drop
+target. This must update in real time whenever the user changes the
+"ستون‌ها" (Columns) or "ردیف‌ها" (Rows) values in the Layout tab panel —
+e.g. changing columns from 3 to 4 must immediately add a 4th column of
+placeholder boxes in the canvas, without requiring a save/reload.
+
+Element placement behavior: when a widget is dropped, it should land in
+the grid following `grid-auto-flow` (auto-placement into the next empty
+cell) — the user does NOT need to manually pick a target cell first.
+Manual repositioning (dragging an existing element from one cell to
+another) is explicitly OUT OF SCOPE for this phase — that belongs to the
+future Drag-and-drop phase (07) and should not be attempted here.
+
+================================================================
+STEP 1 — MANDATORY AUDIT (do this BEFORE writing or changing any code)
+================================================================
+
+AUDIT QUESTION 1 — Has the Drag-and-drop phase (SortableJS, referred to
+as phase 07 in the original 00-09 roadmap) already been implemented for
+the Container (flex) element?
+  - Search for any SortableJS initialization, `Sortable.create(...)` calls,
+    or drag-handle related code in builder.js and the Blade canvas view.
+  - If YES (SortableJS is already wired for Container): report exactly
+    which DOM selector/class SortableJS targets as its "container" /ا
+    drop-zone group (e.g. `.children-dropzone`, `.element-children`, or
+    similar), and how child elements are currently appended to that zone
+    in the data model (e.g. a flat `children` array per element).
+  - If NO (SortableJS / drag-and-drop has not been implemented yet for
+    Container either): report that finding. In that case, this phase
+    should ONLY render the visual grid cell placeholders and wire the
+    EXISTING simple "add element" flow (the same direct-add mechanism
+    Container currently uses for adding children) to target a specific
+    cell — do not attempt to build a drag-reorder mechanism from scratch
+    here.
+
+AUDIT QUESTION 2 — How does the canvas currently render a Container's
+empty/single drop area (the placeholder box with dashed border)?
+  - Find the Blade partial or JS template responsible for rendering an
+    empty container's drop zone in the admin canvas (likely a `<div>`
+    with a dashed border style and some "drop element here" hint).
+  - Report the file and the exact markup/Alpine.js structure used, since
+    the new grid-cell placeholders should reuse this same visual style
+    (dashed border, hint text/icon) — just repeated N times in a CSS
+    grid layout, not invent a new placeholder style.
+
+AUDIT QUESTION 3 — How are child elements currently stored and rendered
+within a Container in the canvas (both for an empty container and one
+with existing children)?
+  - Confirm whether children are stored as a flat array (e.g.
+    `element.children = [...]`) with no positional/cell metadata, or
+    whether some positional data already exists.
+  - Report this, since for Grid we need to decide whether a child element
+    needs a `gridCellIndex` (or similar) property to remember which cell
+    it occupies, or whether the visual position is purely derived from
+    DOM order + CSS `grid-auto-flow` (no extra metadata needed).
+
+AFTER COMPLETING THE AUDIT: report findings for all three questions
+before writing any implementation code. If Audit Question 1 reveals that
+SortableJS is already wired for Container in a way that assumes a SINGLE
+flat drop-zone per container (which is the common case), flag this
+explicitly — because Grid will need either (a) N separate SortableJS
+zones, one per cell, sharing the same `group` config so items can move
+between them in a LATER phase, or (b) a single zone with CSS Grid
+auto-placement and no per-cell targeting in THIS phase. Recommend (b) for
+this phase specifically, since manual cell-to-cell drag is out of scope,
+but confirm this is technically consistent with whatever Audit Question 1
+finds before proceeding — do not silently pick an approach that conflicts
+with the existing Container drag-drop wiring.
+
+================================================================
+STEP 2 — IMPLEMENTATION (only after Step 1 audit is reported)
+================================================================
+
+2.1 — Dynamic cell placeholder rendering
+  In the canvas Blade/Alpine.js template responsible for rendering a
+  Grid element (the one created in the previous Layout phase), add logic
+  that:
+    - Reads `gridCols` and `gridRowsCount` from the element's layout
+      config.
+    - Renders `gridCols * gridRowsCount` placeholder boxes when the Grid
+      element has FEWER actual children than that number (i.e. still
+      show empty-cell placeholders for unfilled cells, so the user can
+      see the full grid shape and click/drop into any remaining cell).
+    - If the Grid element already has `n` children, render those `n`
+      children in their natural DOM/auto-flow order, and additionally
+      render `(gridCols * gridRowsCount) - n` empty placeholders to fill
+      out the visual grid shape (clamped to zero if children exceed the
+      cell count — Grid can overflow into additional auto-generated rows
+      per standard CSS Grid behavior, so don't hide extra children, just
+      don't show negative placeholders).
+    - Apply the SAME CSS grid properties to this placeholder wrapper that
+      are already applied to the live container in 2.2 of the previous
+      phase (grid-template-columns, grid-template-rows, gap, etc.) so
+      that placeholders visually align into the correct N×M grid pattern
+      in the admin canvas, matching the reference screenshot (e.g. 3
+      columns × 2 rows = 6 evenly spaced dashed boxes).
+    - This rendering must be REACTIVE: changing gridCols or gridRowsCount
+      in the Layout tab panel must update the canvas placeholder count/
+      layout immediately (Alpine.js reactivity — no save/reload required),
+      exactly as the existing flex Container's other live-preview bindings
+      already behave (reuse the same reactivity pattern/mechanism found
+      in the codebase, do not introduce a new one).
+
+2.2 — Reuse existing placeholder visual style
+  Use the exact dashed-border placeholder markup found in Audit Question
+  2 for each individual cell — do not create a new visual style. Each
+  empty cell placeholder should be clickable/droppable using whatever
+  existing mechanism Container currently uses to let a user add a child
+  element into an empty drop zone (e.g. clicking it opens the same widget
+  panel, or it accepts a drag-drop from the sidebar panel).
+
+2.3 — Element placement on add
+  When the user adds a widget into a Grid element (via whichever existing
+  mechanism Audit Question 1/3 confirms — click-to-add or drag-drop from
+  sidebar), the new element should simply be appended to the Grid's
+  children array in the same way it currently works for Container (flat
+  append, no manual cell selection UI). Visual placement in the correct
+  cell is then handled automatically by the browser's native CSS Grid
+  auto-placement (grid-auto-flow) — do NOT build any "pick a cell first"
+  UI for this phase.
+
+2.4 — Confirm CSS consistency
+  Double check that the LIVE container (once it has children) and the
+  EMPTY placeholder grid (before any children are added) use identical
+  grid-template-columns/rows/gap values — i.e. a Grid element should look
+  the same shape whether empty or partially filled, so the user never
+  sees a layout "jump" when adding the first element.
+
+================================================================
+OUT OF SCOPE FOR THIS PHASE — DO NOT IMPLEMENT
+================================================================
+❌ Manual drag-to-reposition an existing child from one cell to another
+   (deferred to the future Drag-and-drop phase 07, applies to both
+   Container and Grid)
+❌ Per-cell explicit assignment (e.g. "place this element in row 2,
+   column 3" via a dropdown or coordinate picker) — Elementor itself does
+   not require this for basic usage; auto-flow placement is sufficient
+❌ Any change to Style tab or Advanced tab for Grid (still deferred to a
+   later phase, as previously agreed)
+❌ Any modification to existing Container (flex) drop-zone behavior —
+   this phase only adds NEW behavior for Grid; Container's existing
+   single-dropzone rendering must remain completely unchanged
+
+================================================================
+TEST CHECKLIST (verify before reporting this phase complete)
+================================================================
+[ ] Audit findings for all 3 questions reported before any code was
+    written
+[ ] Creating a new Grid element with default 3 columns × 2 rows shows
+    exactly 6 dashed placeholder boxes arranged in a 3×2 pattern in the
+    admin canvas (matching the reference screenshot)
+[ ] Changing "ستون‌ها" from 3 to 4 in the Layout panel immediately shows
+    a 4th column of placeholders in canvas (no save/reload needed)
+[ ] Changing "ردیف‌ها" from 2 to 1 immediately removes the second row of
+    placeholders from canvas
+[ ] Clicking/dropping a widget into any empty cell successfully adds it
+    as a child of the Grid element (using the existing add-element
+    mechanism — verify which one applies based on Audit Question 1/3
+    findings)
+[ ] After adding 1 element to a 3×2 grid, the canvas shows that 1 element
+    in its auto-placed cell PLUS 5 remaining empty placeholders (total
+    visual shape still reads as a 3×2 grid)
+[ ] Adding more elements than gridCols * gridRowsCount (e.g. 7 elements
+    in a 3×2 grid) does not break the layout — CSS Grid auto-generates
+    an additional row and all 7 elements remain visible and editable
+[ ] Saving and reloading the page preserves both the children AND the
+    correct placeholder count for any remaining empty cells
+[ ] Existing Container (flex) element's empty/single dropzone rendering
+    is completely unaffected — regression check on at least one existing
+    flex container confirms no visual or functional change
+[ ] No JavaScript console errors when switching between device preview
+    modes (mobile/tablet/desktop) with a Grid element on canvas
+
+================================================================
+END OF PHASE PROMPT
+================================================================

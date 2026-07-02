@@ -1,0 +1,233 @@
+================================================================
+PHASE: UX IMPROVEMENTS — EMPTY COLUMN VISUAL + CONTEXT MENU
+================================================================
+
+CONTEXT FOR YOU (Claude Code):
+This is a UX improvement phase. The page builder is fully functional.
+Two visual/interaction problems need to be fixed to match Elementor's
+UX pattern:
+
+PROBLEM 1: Empty columns show an unnecessary dashed-border placeholder
+box inside them. When a user creates 2 columns via Structure Picker or
+Add Column, each empty column immediately shows a dashed drop-zone box
+inside it — even though no content has been added yet. This is visually
+noisy and confusing. In Elementor, empty columns are plain empty spaces
+with no inner box — the column boundary itself (shown when selected/
+hovered) is sufficient visual feedback.
+
+PROBLEM 2: There is no right-click context menu on containers/columns.
+Elementor provides a rich context menu on right-click that gives quick
+access to common actions without needing to open the sidebar panel.
+
+================================================================
+STEP 1 — MANDATORY AUDIT (before any code changes)
+================================================================
+
+1. Find where the empty-state dashed border box is rendered inside a
+   child container (the one that shows inside each column when
+   children.length === 0). This is DIFFERENT from the Structure Picker
+   (which was added in a previous phase). Specifically find:
+   - The CSS class responsible for the dashed border on an empty
+     `.pb-children-area` (likely `.pb-children-area.empty` with
+     `border: 2px dashed ...`)
+   - The exact condition that triggers this (likely
+     `children.length === 0 && containerType !== 'grid'`)
+   - Report file/line for both the CSS and the Alpine condition
+
+2. Find the existing toolbar (the bar with X, :::, + buttons shown above
+   a selected container). Report:
+   - Which file/line renders this toolbar
+   - What the current buttons/actions are
+   - Whether it already has any right-click handler or context menu
+
+3. Confirm whether a global click/right-click handler already exists
+   anywhere in builder.js that intercepts contextmenu events, or if
+   this is completely new functionality.
+
+Report all findings before writing any code.
+
+================================================================
+STEP 2 — IMPLEMENTATION
+================================================================
+
+---
+FIX 1: Remove unnecessary dashed border from empty child containers
+---
+
+The goal: when a container is used as a COLUMN (i.e. it is a direct
+child of another container, meaning depth > 0), its empty state should
+NOT show a dashed border box. The column boundary is already visible
+from its parent container's selection state — the inner empty box is
+redundant and visually noisy.
+
+Rules:
+- If a container is at the TOP LEVEL (depth === 0, direct child of
+  canvas): keep the existing empty state visual (dashed border) so the
+  user knows there is a container there even when nothing is inside it.
+- If a container is NESTED (depth > 0, i.e. it is a column/child inside
+  another container): when children.length === 0, show NO dashed border
+  box — just empty space. The parent container's border and the
+  hover/select highlight is sufficient.
+- Grid empty state (cell placeholders with + icons): keep these exactly
+  as they are — do NOT change Grid's empty cell behavior.
+- The Structure Picker (shown when children.length === 0 AND
+  structurePickerDismissed is not set): keep this exactly as is for
+  ALL depths — the structure picker should still appear inside nested
+  empty containers when first created.
+
+Implementation: in `container-node.blade.php`, modify the condition that
+applies the `empty` CSS class (or the empty-state visual) to only apply
+when `$depth === 0`. For `$depth > 0`, when children.length === 0 and
+structurePickerDismissed is true (or picker was already used), render
+a plain transparent drop zone with no border — just enough invisible
+area that SortableJS can still detect it as a valid drop target (keep
+`min-height: 40px` or similar so there's a droppable area, but no
+visible border or background).
+
+IMPORTANT: the drop zone must remain functional for drag-and-drop even
+when invisible — SortableJS needs a physical DOM element with dimensions
+to accept drops. Only the VISUAL border/background should be removed,
+not the element itself.
+
+---
+FIX 2: Right-click context menu on containers
+---
+
+When the user right-clicks on any container (at any nesting depth),
+show a custom context menu (prevent the browser's default context menu).
+The context menu should appear at the cursor position and contain these
+items in this order, matching the Elementor reference screenshot:
+
+  1. ویرایش کانتینر     — opens the sidebar panel for this container
+                           (same as clicking the container to select it)
+  2. ─────────────────  — separator
+  3. تکثیر              — duplicate this container (with all its children)
+                           Keyboard hint: D+⌘
+  4. افزودن کانتینر جدید — add a new empty Container after this one
+                           (sibling, not child)
+  5. ─────────────────  — separator
+  6. کپی                — copy this container to clipboard (internal
+                           builder clipboard, not OS clipboard)
+                           Keyboard hint: C+⌘
+  7. چسباندن            — paste from internal clipboard (disabled/grayed
+                           if clipboard is empty)
+                           Keyboard hint: V+⌘
+  8. ─────────────────  — separator
+  9. ساختار             — open the Structure Picker for this container
+                           (sets structurePickerDismissed = false so the
+                           picker reappears inside the container, allowing
+                           the user to change the column layout)
+  10. ─────────────────  — separator
+  11. حذف               — delete this container (with confirmation if it
+                           has children: show "این کانتینر و تمام محتوای
+                           آن حذف خواهد شد. آیا مطمئن هستید؟" confirm
+                           dialog before deleting)
+                           Keyboard hint: ⌫
+
+TECHNICAL REQUIREMENTS for context menu:
+
+  - Triggered by: `contextmenu` event on `.pb-container-wrapper` or
+    `.pb-container-inner` (whichever is the outermost clickable area of
+    a container in the current DOM structure — check during audit)
+  - The right-clicked container must be identified and set as the
+    `selected` container (same as left-click selection) before the menu
+    appears, so all menu actions operate on the correct container
+  - Only ONE context menu visible at a time — clicking anywhere outside
+    the menu (or pressing Escape) closes it
+  - The menu must be positioned so it doesn't overflow the viewport:
+    if the cursor is near the right/bottom edge, flip the menu to appear
+    left/above the cursor instead
+  - The menu must work at ALL nesting depths (top-level containers,
+    nested columns, grid cells, etc.)
+  - Z-index must be high enough to appear above all other builder UI
+    elements (toolbar, overlay bars, resize handles, etc.)
+  - Style: match the existing builder UI style — white background, subtle
+    box-shadow, rounded corners (8px), item hover state uses the same
+    primary/pink color used elsewhere in the builder, separator lines are
+    light gray, disabled items (paste when empty) are grayed out
+    (opacity: 0.4, cursor: not-allowed), keyboard hints are shown right-
+    aligned in each row in a lighter color
+  - RTL: menu labels are in Persian (RTL text), keyboard shortcuts are
+    shown on the LEFT side of each row (since this is RTL layout)
+
+ACTIONS THAT ALREADY EXIST and just need to be wired to menu items:
+  - Select/edit: already works via click
+  - Delete: likely already exists (the X button in toolbar)
+  - Duplicate: may or may not exist — check during audit
+  - Add new container: already exists (+ button behavior)
+
+ACTIONS THAT MAY NEED TO BE BUILT:
+  - Internal clipboard (copy/paste): if not already implemented, build a
+    simple `this._clipboard = deepClone(container)` mechanism. On paste,
+    insert the cloned container after the currently selected one, with
+    all IDs regenerated (use the same ID generation pattern already used
+    in addContainer()/addGrid()).
+  - "ساختار" (reopen structure picker): simply set
+    `container.structurePickerDismissed = false` AND set
+    `container.children = []` — but ONLY after a confirmation dialog:
+    "تغییر ساختار، محتوای داخل کانتینر را پاک می‌کند. ادامه می‌دهید؟"
+    If confirmed, clear children and show picker. If cancelled, do nothing.
+
+================================================================
+OUT OF SCOPE
+================================================================
+❌ Do not change the Grid element's cell placeholder behavior (+  icons)
+❌ Do not change the Structure Picker appearance or logic
+❌ Do not add keyboard shortcut handling (the hints are display-only for
+   now — implementing actual keyboard shortcuts is a future phase)
+❌ Do not add a context menu for WIDGET elements (only containers/columns
+   get the context menu in this phase)
+❌ Do not change any Style/Advanced/Layout panel behavior
+
+================================================================
+TEST CHECKLIST
+================================================================
+
+FIX 1 — Empty column visual:
+[ ] Create a 2-column flex container via Structure Picker → each column
+    shows NO dashed border box inside (plain empty space)
+[ ] Hover over an empty column → column boundary is visible from parent
+    selection, no inner dashed box appears
+[ ] Drag a widget into an empty column → widget appears normally inside
+    the column with its own border/chrome
+[ ] Top-level empty container (depth=0) STILL shows its dashed border
+    (no regression)
+[ ] Structure Picker still appears inside a fresh empty nested column
+    when first created (before structurePickerDismissed is set)
+[ ] After dismissing picker in a nested column → plain empty space, no
+    dashed border
+[ ] SortableJS can still accept drops into visually-empty nested columns
+    (drag a widget from the sidebar and drop it into an empty column —
+    it should land correctly)
+[ ] Grid cell placeholders are completely unaffected
+
+FIX 2 — Context menu:
+[ ] Right-click on a top-level container → context menu appears at cursor
+    with all 8 items (including separators)
+[ ] Right-click on a nested column → same context menu appears correctly
+[ ] Browser's default context menu is suppressed (does not appear)
+[ ] Click outside menu → menu closes
+[ ] Press Escape → menu closes
+[ ] Menu near right edge of viewport → flips to appear left of cursor
+[ ] Menu near bottom edge → flips to appear above cursor
+[ ] "ویرایش کانتینر" → sidebar opens for that container
+[ ] "تکثیر" → container is duplicated as a sibling with new IDs
+[ ] "افزودن کانتینر جدید" → new empty container added after this one
+[ ] "کپی" → container copied to internal clipboard
+[ ] "چسباندن" → paste works (new container inserted with regenerated IDs)
+[ ] "چسباندن" is grayed out when clipboard is empty
+[ ] "ساختار" → confirmation dialog appears → on confirm, children cleared
+    and structure picker reappears inside container
+[ ] "ساختار" → on cancel of confirmation dialog → nothing changes
+[ ] "حذف" on container WITH children → confirmation dialog appears →
+    on confirm, container and all children deleted
+[ ] "حذف" on EMPTY container → deleted immediately without confirmation
+[ ] Only one context menu visible at a time (right-clicking a second
+    container closes the first menu)
+[ ] No JavaScript console errors when using any menu item
+[ ] Save + reload → all actions (duplicate, paste, delete) persisted
+    correctly to database
+
+================================================================
+END OF PHASE PROMPT
+================================================================

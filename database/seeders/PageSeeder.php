@@ -55,5 +55,13 @@ class PageSeeder extends Seeder
         foreach ($pages as $pageData) {
             Page::updateOrCreate(['slug' => $pageData['slug']], $pageData);
         }
+
+        // صفحه تست page builder
+        Page::firstOrCreate(['slug' => 'test-page'], [
+            'title'   => 'صفحه تست',
+            'config'  => ['version' => '1.0', 'containers' => []],
+            'content' => '',
+            'status'  => 'draft',
+        ]);
     }
 }

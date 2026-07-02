@@ -1,0 +1,338 @@
+## FIX: Merge panels into single left tabbed panel + fix duplicate widget on drop
+
+### CONTEXT
+Current state:
+- Two separate panels exist: left element panel + right edit sidebar
+- Dragging from element panel creates TWO widgets (duplicate bug not fixed)
+- Goal: ONE panel on the LEFT with two tabs: "المان‌ها" (elements) and "ویرایش" (edit)
+- When element is dropped into container → switch to "ویرایش" tab automatically
+
+---
+
+## AUDIT FIRST
+
+```bash
+grep -n "pb-elements-panel\|pb-sidebar\|pb-app\|order:" resources/views/builder/index.blade.php | head -30
+```
+
+```bash
+grep -n "Sortable.create\|new Sortable\|group:\|onAdd\|onEnd\|onMove\|__pbPanelDragging\|filter:" public/js/builder.js | head -50
+```
+
+```bash
+grep -n "addWidget\b" public/js/builder.js | head -20
+```
+
+Paste output before any changes.
+
+---
+
+## FIX 1 — Merge into single left tabbed panel
+
+### 1a. In `resources/views/builder/index.blade.php`
+
+**Remove `#pb-sidebar` from its current position.**
+**Remove `#pb-elements-panel` from its current position.**
+
+Replace both with a SINGLE unified panel, inserted as the FIRST child inside `#pb-app`:
+
+```html
+<!-- UNIFIED LEFT PANEL -->
+<div id="pb-left-panel">
+
+    <!-- Tab headers -->
+    <div id="pb-panel-tabs">
+        <button
+            id="pb-tab-elements"
+            class="pb-panel-tab active"
+            onclick="pbSwitchTab('elements')"
+        >المان‌ها</button>
+        <button
+            id="pb-tab-edit"
+            class="pb-panel-tab"
+            onclick="pbSwitchTab('edit')"
+        >ویرایش</button>
+    </div>
+
+    <!-- Tab: Elements list -->
+    <div id="pb-panel-elements" class="pb-panel-content">
+        <div class="pb-el-section-label">طرح‌بندی</div>
+        <div class="pb-element-item" draggable="true" data-widget-type="container">
+            <span class="pb-el-icon">⊞</span><span>کانتینر</span>
+        </div>
+
+        <div class="pb-el-section-label">المان‌ها</div>
+        <div class="pb-element-item" draggable="true" data-widget-type="heading">
+            <span class="pb-el-icon">H</span><span>عنوان</span>
+        </div>
+        <div class="pb-element-item" draggable="true" data-widget-type="text">
+            <span class="pb-el-icon">¶</span><span>متن</span>
+        </div>
+        <div class="pb-element-item" draggable="true" data-widget-type="html">
+            <span class="pb-el-icon">&lt;/&gt;</span><span>HTML</span>
+        </div>
+        <div class="pb-element-item" draggable="true" data-widget-type="button">
+            <span class="pb-el-icon">▶</span><span>دکمه</span>
+        </div>
+        <div class="pb-element-item" draggable="true" data-widget-type="image">
+            <span class="pb-el-icon">🖼</span><span>تصویر</span>
+        </div>
+        <div class="pb-element-item" draggable="true" data-widget-type="video">
+            <span class="pb-el-icon">▷</span><span>ویدیو</span>
+        </div>
+        <div class="pb-element-item" draggable="true" data-widget-type="divider">
+            <span class="pb-el-icon">—</span><span>جداکننده</span>
+        </div>
+        <div class="pb-element-item" draggable="true" data-widget-type="spacer">
+            <span class="pb-el-icon">↕</span><span>فاصله‌گذار</span>
+        </div>
+    </div>
+
+    <!-- Tab: Edit panel (was #pb-sidebar) -->
+    <div id="pb-panel-edit" class="pb-panel-content" style="display:none;">
+        <!-- PASTE THE ENTIRE INNER CONTENT OF THE OLD #pb-sidebar HERE -->
+        <!-- Everything between <div id="pb-sidebar"> and </div><!-- end sidebar --> -->
+    </div>
+
+</div>
+```
+
+**IMPORTANT:** The edit tab content must be the EXACT inner HTML of the old `#pb-sidebar` — every Alpine binding, `x-show`, `x-text`, template, tab, and form field must be preserved identically. Do not summarize or omit anything.
+
+### 1b. CSS — replace old panel CSS with unified panel CSS
+
+Remove old `#pb-sidebar` and `#pb-elements-panel` CSS blocks entirely.
+Remove the `order:` rules added previously.
+
+Add this new CSS (insert in `<style>` block):
+
+```css
+/* UNIFIED LEFT PANEL */
+#pb-app {
+    display: flex;
+    flex-direction: row-reverse; /* RTL: canvas right of panel */
+}
+
+#pb-left-panel {
+    width: 300px;
+    min-width: 300px;
+    background: #ffffff;
+    border-right: 1px solid #e2e8f0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+#pb-panel-tabs {
+    display: flex;
+    border-bottom: 2px solid #e2e8f0;
+    background: #f8fafc;
+    flex-shrink: 0;
+}
+
+.pb-panel-tab {
+    flex: 1;
+    padding: 12px 8px;
+    font-size: 13px;
+    font-family: inherit;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    cursor: pointer;
+    color: #64748b;
+    font-weight: 500;
+    transition: all 0.15s;
+}
+
+.pb-panel-tab.active {
+    color: #6366f1;
+    border-bottom-color: #6366f1;
+}
+
+.pb-panel-content {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 8px;
+}
+
+.pb-el-section-label {
+    color: #94a3b8;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 8px 4px 4px;
+    margin-top: 4px;
+}
+
+.pb-element-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    cursor: grab;
+    color: #374151;
+    font-size: 13px;
+    font-family: inherit;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    transition: all 0.15s;
+    user-select: none;
+}
+
+.pb-element-item:hover {
+    background: #ede9fe;
+    color: #4f46e5;
+    border-color: #6366f1;
+}
+
+.pb-element-item:active { cursor: grabbing; }
+
+.pb-el-icon {
+    font-size: 15px;
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+/* Drop zone highlight */
+.pb-drop-active {
+    outline: 2px dashed #6366f1 !important;
+    outline-offset: 2px;
+    background: rgba(99, 102, 241, 0.06) !important;
+}
+
+/* Canvas takes remaining space */
+#pb-canvas-wrap {
+    flex: 1;
+    overflow-y: auto;
+    background: #f1f5f9;
+    padding: 24px;
+    position: relative;
+}
+```
+
+### 1c. Add tab switching function (plain JS, outside Alpine)
+
+Add this BEFORE the closing `</body>` tag:
+
+```html
+<script>
+function pbSwitchTab(tab) {
+    document.getElementById('pb-panel-elements').style.display = tab === 'elements' ? 'flex' : 'none';
+    document.getElementById('pb-panel-edit').style.display    = tab === 'edit'     ? 'flex' : 'none';
+    document.getElementById('pb-tab-elements').classList.toggle('active', tab === 'elements');
+    document.getElementById('pb-tab-edit').classList.toggle('active', tab === 'edit');
+}
+
+// Called from builder.js after a widget is dropped/selected
+window.pbOpenEditTab = function() {
+    pbSwitchTab('edit');
+};
+</script>
+```
+
+---
+
+## FIX 2 — Duplicate widget (root cause fix)
+
+The `window.__pbPanelDragging` approach failed because SortableJS fires before the flag is checked, or the flag is reset too early.
+
+**Use a completely different approach: disable SortableJS on all drop zones while a panel drag is active.**
+
+In `public/js/builder.js`, find `initElementPanelDrag()` and replace the dragstart/dragend handlers with:
+
+```javascript
+item.addEventListener('dragstart', (e) => {
+    draggedWidgetType = item.getAttribute('data-widget-type');
+    e.dataTransfer.effectAllowed = 'copy';
+    e.dataTransfer.setData('text/widget', draggedWidgetType);
+
+    // Disable ALL Sortable instances so they don't intercept this drag
+    document.querySelectorAll('[data-sortable-id]').forEach(el => {
+        if (el._sortable) el._sortable.option('disabled', true);
+    });
+    // Fallback: disable by stored reference
+    if (window.__pbSortableInstances) {
+        window.__pbSortableInstances.forEach(s => s.option('disabled', true));
+    }
+});
+
+item.addEventListener('dragend', () => {
+    draggedWidgetType = null;
+
+    // Re-enable ALL Sortable instances
+    document.querySelectorAll('[data-sortable-id]').forEach(el => {
+        if (el._sortable) el._sortable.option('disabled', false);
+    });
+    if (window.__pbSortableInstances) {
+        window.__pbSortableInstances.forEach(s => s.option('disabled', false));
+    }
+
+    document.querySelectorAll('.pb-drop-active').forEach(el => {
+        el.classList.remove('pb-drop-active');
+    });
+});
+```
+
+**Now store Sortable instances globally when created.** Find every `Sortable.create(...)` or `new Sortable(...)` call. After each one, push to a global array:
+
+```javascript
+// Example — wherever Sortable is created:
+const sortableInstance = Sortable.create(el, { ... });
+window.__pbSortableInstances = window.__pbSortableInstances || [];
+window.__pbSortableInstances.push(sortableInstance);
+```
+
+Do this for EVERY Sortable.create call in the file.
+
+### Also fix the drop handler to switch to edit tab:
+
+In the `canvas.addEventListener('drop', ...)` handler inside `initElementPanelDrag`, after the `addWidget` call, add:
+
+```javascript
+// Switch to edit tab to show properties
+if (typeof window.pbOpenEditTab === 'function') {
+    window.pbOpenEditTab();
+}
+```
+
+---
+
+## WHAT MUST NOT CHANGE
+
+- All Alpine.js bindings inside the edit panel (x-show, x-text, x-model, @click, etc.)
+- All Sortable behavior for dragging containers/columns between positions
+- addWidget logic
+- Container structure picker, grid layout, context menu
+- Routing, controllers, database
+
+---
+
+## VERIFICATION
+
+```bash
+grep -n "pb-left-panel\|pb-panel-tabs\|pbSwitchTab\|pbOpenEditTab" resources/views/builder/index.blade.php | head -15
+```
+
+```bash
+grep -n "__pbSortableInstances\|option.*disabled\|pbOpenEditTab" public/js/builder.js | head -15
+```
+
+```bash
+# Confirm old separate sidebar and element panel are gone
+grep -n "id=\"pb-sidebar\"\|id=\"pb-elements-panel\"" resources/views/builder/index.blade.php
+```
+
+Last command must return NO results (both old panels removed).
+
+Report:
+1. How many Sortable.create calls exist and were updated
+2. Output of all 3 verification commands
+3. Any Alpine binding that had to be moved from #pb-sidebar to #pb-panel-edit

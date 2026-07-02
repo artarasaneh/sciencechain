@@ -1,0 +1,201 @@
+================================================================
+ FILE 02 / 10 — STYLE TAB، بخش پس‌زمینه و روکش (Background + Overlay)
+ پیش‌نیاز: فایل‌های ۰۰ و ۰۱ اجرا و تأیید شده باشند.
+================================================================
+
+CONTEXT: Fills part of TAB-STYLE-INJECT-POINT (the Background and
+Overlay accordion sections only — Border/Shadow/Divider come in file 03).
+Extends generateContainerStyle() for background + overlay rendering,
+including the normal/hover state switcher pattern (reused in files 03 and 06).
+
+Only modify:
+- resources/views/builder/index.blade.php (Style tab content)
+- public/js/builder.js (generateContainerStyle additions, hover CSS injection)
+
+----------------------------------------------------------------
+PART A — NORMAL/HOVER STATE SWITCHER (reusable pattern)
+----------------------------------------------------------------
+
+Several sections (Background, Border, Shadow in file 03; Transform in
+file 06) have separate "normal" and "hover" configs in the Master
+Schema (e.g. style.background vs style.backgroundHover).
+
+Add this tab switcher at the TOP of each such accordion body:
+
+<div class="pb-state-tabs">
+  <button :class="{active: stateTab.background==='normal'}" @click="stateTab.background='normal'">عادی</button>
+  <button :class="{active: stateTab.background==='hover'}" @click="stateTab.background='hover'">هاور</button>
+</div>
+
+Add to builder.js data: stateTab: { background:'normal', border:'normal', shadow:'normal', transform:'normal', overlay:'normal' }
+
+Use a computed helper instead of repeating x-model paths:
+  activeBg() { return this.stateTab.background==='hover' ? this.selected.style.backgroundHover : this.selected.style.background; }
+Bind all background fields to activeBg().xxx via x-model — since
+Alpine x-model works with getter/setter only through direct paths,
+INSTEAD use this approach: bind directly with conditional paths:
+  x-model="stateTab.background==='hover' ? selected.style.backgroundHover.color : selected.style.background.color"
+This is verbose but reliable. Apply the same ternary pattern for every
+nested field in this file.
+
+CSS to add:
+.pb-state-tabs { display:flex; gap:4px; margin-bottom:10px; }
+.pb-state-tabs button { flex:1; padding:6px; border:1px solid #e5e7eb; background:#fff; border-radius:6px; font-size:11px; cursor:pointer; font-family:inherit; }
+.pb-state-tabs button.active { background:#6366f1; color:#fff; border-color:#6366f1; }
+
+HOVER CSS INJECTION: Since inline styles can't represent :hover, hover
+styles must be injected as a <style> tag with a selector targeting the
+container's unique id. In builder.js add:
+  generateHoverCSS(container)
+    - returns a CSS rule string: `[data-container-id="${container.id}"]:hover { ...properties from generateContainerStyle(container, activeBreakpoint, 'hover')... }`
+    - only include properties where the hover config differs from default/empty
+In the Blade canvas template, add ONE <style> element with
+x-html="config.containers.map(c => generateHoverCSSRecursive(c)).join('\n')"
+placed once near top of #pb-canvas. Add generateHoverCSSRecursive()
+that walks children too.
+
+----------------------------------------------------------------
+PART B — BACKGROUND SECTION UI
+----------------------------------------------------------------
+
+Accordion section "پس‌زمینه" (openSections.background, default true).
+Add to openSections in builder.js: background:true, overlay:false (this file),
+border:false, shadow:false, divider:false (file 03).
+
+1. State switcher (Part A) at top.
+
+2. نوع پس‌زمینه — pb-btn-group, 4 buttons:
+   کلاسیک(classic) / گرادیان(gradient) / تصویر(image) / ویدیو(video)
+   bound to background.type (respecting active state tab)
+
+3. IF type==='classic':
+   - "رنگ" field: pb-color-row (native <input type="color"> 32x32 +
+     text input for hex/rgba), bound to background.color
+   CSS for pb-color-row:
+   .pb-color-row { display:flex; gap:6px; align-items:center; }
+   .pb-color-preview { width:32px; height:32px; border-radius:6px; border:1px solid #e5e7eb; cursor:pointer; flex-shrink:0; padding:0; }
+
+4. IF type==='gradient':
+   - "نوع گرادیان" pb-btn-group: خطی(linear) / دایره‌ای(radial)
+   - IF linear: "زاویه" — range slider 0-360, show current value
+     "° <value>", bound to gradient.angle
+   - "رنگ‌های گرادیان" — for each item in gradient.stops[] render:
+       <input type="color"> + number input for "position" (0-100, %)
+       + a "✕" remove button (min 2 stops, can't remove if only 2 left)
+     Below stops list, "+ افزودن رنگ" button → pushes
+     {color:'#cccccc', position:50} to stops array
+   - Live gradient preview bar: a div 100% width, height 24px,
+     border-radius 4px, background = the generated CSS gradient string
+     (computed inline via :style)
+
+5. IF type==='image':
+   - "آدرس تصویر" — text input (URL), placeholder "https://..."
+     (note: actual upload UI is out of scope — URL only)
+   - "موقعیت" pb-select: 9 options (center center, top right/center/left,
+     center right/left, bottom right/center/left) — Persian labels:
+     "مرکز مرکز"، "بالا چپ" و غیره (use RTL-appropriate naming but
+     keep CSS values as standard LTR position strings)
+   - "اندازه" pb-select: Cover / Contain / Auto
+   - "تکرار" pb-select: بدون تکرار(no-repeat) / تکرار(repeat) /
+     تکرار افقی(repeat-x) / تکرار عمودی(repeat-y)
+   - "پیوست" pb-select: ثابت(scroll) / چسبان(fixed)
+   - Live thumbnail preview: 100% width, 80px height, background-image
+     from the URL, background-size cover, border-radius 6px, border
+     1px solid #e5e7eb — only show if src is non-empty
+
+6. IF type==='video':
+   - "آدرس ویدیو (mp4)" — text input, placeholder "https://.../video.mp4"
+   - "تصویر جایگزین" — text input (fallbackImage URL), used as poster
+   - "پخش در موبایل" — pb-toggle bound to video.playOnMobile
+
+----------------------------------------------------------------
+PART C — OVERLAY SECTION UI
+----------------------------------------------------------------
+
+Accordion section "روکش پس‌زمینه" (openSections.overlay, default false).
+
+1. "فعال" — pb-toggle bound to overlay.enabled (respecting state tab
+   — use selected.style.overlay or selected.style.overlayHover)
+
+2. If enabled, show:
+   - State switcher (separate from background's — use stateTab.overlay)
+   - "نوع روکش" pb-btn-group: رنگ(color) / گرادیان(gradient)
+   - IF color: color picker bound to overlay.color (use rgba format
+     so opacity can be embedded, OR keep opacity separate — use the
+     separate opacity field as specified in schema)
+   - IF gradient: same stops UI as background gradient (reuse same
+     markup pattern, bound to overlay.gradient)
+   - "میزان شفافیت" — range slider 0-100, bound to overlay.opacity,
+     show "٪<value>" next to it
+
+----------------------------------------------------------------
+PART D — generateContainerStyle() ADDITIONS (builder.js)
+----------------------------------------------------------------
+
+Extend generateContainerStyle(container, breakpoint, state):
+  const bg = state==='hover' ? container.style.backgroundHover : container.style.background;
+
+  switch(bg.type) {
+    case 'classic':
+      if (bg.color) styles.backgroundColor = bg.color;
+      break;
+    case 'gradient':
+      const stops = bg.gradient.stops.map(s=>`${s.color} ${s.position}%`).join(', ');
+      styles.backgroundImage = bg.gradient.type==='linear'
+        ? `linear-gradient(${bg.gradient.angle}deg, ${stops})`
+        : `radial-gradient(circle, ${stops})`;
+      break;
+    case 'image':
+      if (bg.image.src) {
+        styles.backgroundImage = `url('${bg.image.src}')`;
+        styles.backgroundPosition = bg.image.position;
+        styles.backgroundSize = bg.image.size;
+        styles.backgroundRepeat = bg.image.repeat;
+        styles.backgroundAttachment = bg.image.attachment;
+      }
+      break;
+    case 'video':
+      // video background requires an actual <video> element behind
+      // content, not just inline style. For 'normal' state (not hover),
+      // if bg.video.url is set, the canvas renderer (renderChildrenHTML /
+      // main container template) must insert:
+      //   <video class="pb-bg-video" autoplay muted loop playsinline
+      //          style="position:absolute;inset:0;width:100%;height:100%;
+      //          object-fit:cover;z-index:0"
+      //          poster="<fallbackImage>">
+      //     <source src="<url>" type="video/mp4">
+      //   </video>
+      // and the container itself needs position:relative + overflow:hidden
+      // and its content needs z-index:1 / position:relative.
+      // Implement this in the canvas template for the top-level container
+      // wrapper (.pb-container-inner) — add position:relative + overflow:hidden
+      // when background.type==='video', and prepend the <video> tag via
+      // x-html alongside renderChildrenHTML output (or as a sibling element
+      // controlled by x-if="container.style.background.type==='video' && container.style.background.video.url").
+      break;
+  }
+
+  // Overlay (only relevant for 'normal' rendering in canvas preview —
+  // hover overlay goes into generateHoverCSS instead)
+  // Overlay is rendered as a separate absolutely-positioned div, NOT
+  // part of the inline style string. Add to canvas template:
+  //   <div x-show="container.style.overlay.enabled"
+  //        :style="generateOverlayStyle(container)"
+  //        style="position:absolute;inset:0;pointer-events:none;z-index:1"></div>
+  // and add generateOverlayStyle(container) that returns background +
+  // opacity CSS based on overlay.type/color/gradient/opacity.
+  // Ensure container gets position:relative when overlay.enabled or
+  // background.type==='video'.
+
+----------------------------------------------------------------
+TEST BEFORE REPORTING BACK:
+[ ] Set background type to Gradient, add 3 color stops, confirm live
+    preview bar updates and canvas container shows the gradient
+[ ] Set background type to Image with a real image URL, confirm it
+    renders cover-sized in canvas
+[ ] Enable overlay with 50% black, confirm canvas shows a dark layer
+    over the background image
+[ ] Switch state tab to "هاور", set a different background color,
+    hover over the container in canvas — confirm color changes
+    (check the injected <style> tag in browser devtools)
+================================================================

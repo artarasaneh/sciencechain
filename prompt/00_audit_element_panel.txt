@@ -1,0 +1,102 @@
+## AUDIT ONLY — DO NOT WRITE ANY CODE OR MODIFY ANY FILE
+
+Your task is to read and report. Nothing else.
+
+---
+
+### GOAL
+I need to understand the current state of the page builder's element/widget panel before making any changes.
+
+---
+
+### STEP 1 — Find the builder layout view
+
+Search for the main page builder Blade view. It likely lives in one of:
+- `resources/views/admin/builder/`
+- `resources/views/admin/page-builder/`
+- `resources/views/admin/pages/`
+
+List every `.blade.php` file found in those directories.
+
+---
+
+### STEP 2 — Find the left sidebar / element panel
+
+Look for any Blade partial or component that:
+- Lists draggable elements/widgets (text, image, button, HTML, heading, etc.)
+- Has words like: `elements`, `widgets`, `panel`, `sidebar`, `toolbox`, `element-list`
+
+Search in:
+- `resources/views/admin/builder/`
+- `resources/views/components/`
+- Any `partials/` subdirectory
+
+Report: does an element panel partial exist? If yes, show its full file path and the first 60 lines of its content.
+
+---
+
+### STEP 3 — Find where elements are currently rendered/listed
+
+Search JS files (in `public/js/` or `resources/js/`) for:
+- `draggable`
+- `element-list`
+- `widget-list`
+- `sortable` related to elements (not containers)
+
+Also search Blade files for `x-draggable` or `data-element-type` or similar attributes.
+
+Report what you find, including file paths and relevant line numbers.
+
+---
+
+### STEP 4 — Find the left panel HTML structure
+
+In the main builder layout, identify:
+- Is there a `<div>` or `<aside>` on the LEFT side of the page?
+- What is its current content? (settings panel? empty? element list?)
+- What CSS classes does it have?
+
+Show the relevant HTML structure (the left panel wrapper, approximately 30–50 lines).
+
+---
+
+### STEP 5 — Find element drop / drop zone logic
+
+Search for JavaScript that handles:
+- Dropping an element INTO a container or column
+- Any `onEnd`, `onAdd`, or `drop` event handlers related to adding elements
+
+Report file paths and the relevant function names/code blocks.
+
+---
+
+### STEP 6 — Find the element settings/edit panel
+
+Search for the panel that shows element properties after clicking the pencil icon. Look for:
+- A panel with tabs like "طرح‌بندی", "استایل", "پیشرفته"
+- Alpine.js data with `activeElement`, `selectedElement`, or similar
+- Any `x-show` or `v-show` toggled by element selection
+
+Report: file path, the Alpine component name or `x-data` value, and how it gets triggered.
+
+---
+
+### DELIVERABLE
+
+Respond with a structured report:
+
+```
+BUILDER MAIN VIEW: [path]
+ELEMENT PANEL EXISTS: yes / no
+ELEMENT PANEL PATH: [path or "none"]
+LEFT SIDEBAR EXISTS: yes / no
+LEFT SIDEBAR CLASSES: [classes]
+DROP HANDLER FILE: [path]
+DROP HANDLER FUNCTION: [name]
+EDIT PANEL FILE: [path]
+EDIT PANEL TRIGGER: [how it opens]
+```
+
+Then paste the raw relevant code sections for each finding.
+
+DO NOT modify, create, or delete any file. Read only.

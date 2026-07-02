@@ -1,0 +1,201 @@
+================================================================
+PROMPT FOR CLAUDE CODE - LARAVEL FOOTER SETTINGS FEATURE
+================================================================
+تاریخ: 2026-06-11
+پروژه: سیستم مدیریت محتوا - Laravel
+ویژگی: تنظیمات فوتر داینامیک در پنل مدیریت
+================================================================
+
+لطفاً یک ویژگی کامل برای مدیریت فوتر سایت در پروژه Laravel من پیاده‌سازی کن.
+
+---
+
+## هدف کلی
+
+در پنل مدیریت (Admin Panel)، در بخش «تنظیمات»، یک صفحه جدید با عنوان «تنظیمات فوتر» اضافه شود. مدیر سایت بتواند اطلاعات زیر را ذخیره کند، و این اطلاعات به‌صورت داینامیک در فوتر قالب فعلی سایت نمایش داده شوند.
+
+---
+
+## فیلدهای مورد نیاز در فرم تنظیمات فوتر
+
+1. **لوگوی فوتر** (footer_logo) — آپلود تصویر (jpg/png/webp/svg)
+2. **متن معرفی سایت** (footer_description) — textarea یک پاراگراف
+3. **آدرس ایمیل** (footer_email) — input type email
+4. **شماره تماس** (footer_phone) — input type text
+5. **ساعت کاری** (footer_working_hours) — input type text (مثال: شنبه تا چهارشنبه ۹ تا ۱۷)
+
+---
+
+## مراحل پیاده‌سازی
+
+### ۱. Migration
+
+یک جدول جدید به نام `site_settings` بساز (اگر وجود ندارد) با ستون‌های:
+- id
+- key (string, unique)
+- value (text, nullable)
+- timestamps
+
+اگر جدول `site_settings` از قبل موجود است، از همان استفاده کن.
+
+---
+
+### ۲. Model
+
+مدل `SiteSetting` با متدهای کمکی:
+- `static get(string $key, $default = null)` — دریافت مقدار با کلید
+- `static set(string $key, $value)` — ذخیره یا آپدیت مقدار
+
+---
+
+### ۳. Controller
+
+کنترلر `Admin\FooterSettingController` با متدهای:
+- `index()` — نمایش فرم با مقادیر فعلی
+- `update(Request $request)` — اعتبارسنجی و ذخیره مقادیر
+
+اعتبارسنجی:
+- footer_logo: nullable, image, mimes:jpg,jpeg,png,webp,svg, max:2048
+- footer_description: nullable, string, max:1000
+- footer_email: nullable, email, max:255
+- footer_phone: nullable, string, max:50
+- footer_working_hours: nullable, string, max:255
+
+آپلود لوگو در مسیر `storage/app/public/footer/` ذخیره شود.
+
+---
+
+### ۴. Routes
+
+در فایل `routes/web.php` داخل گروه admin middleware اضافه کن:
+
+```php
+Route::get('admin/settings/footer', [FooterSettingController::class, 'index'])->name('admin.settings.footer');
+Route::post('admin/settings/footer', [FooterSettingController::class, 'update'])->name('admin.settings.footer.update');
+```
+
+---
+
+### ۵. View — فرم ادمین
+
+فایل: `resources/views/admin/settings/footer.blade.php`
+
+یک فرم کامل شامل:
+- فیلد آپلود لوگو با پیش‌نمایش تصویر فعلی (اگر موجود باشد)
+- textarea برای توضیحات
+- input برای ایمیل، تلفن، ساعت کاری
+- دکمه ذخیره
+- نمایش پیام success/error با session flash
+
+---
+
+### ۶. View Helper یا Blade Service Provider
+
+یک `View Composer` یا `AppServiceProvider` share بنویس که متغیرهای فوتر را در تمام View ها به اشتراک بگذارد:
+
+```php
+view()->share('footerSettings', [
+    'logo'          => SiteSetting::get('footer_logo'),
+    'description'   => SiteSetting::get('footer_description'),
+    'email'         => SiteSetting::get('footer_email'),
+    'phone'         => SiteSetting::get('footer_phone'),
+    'working_hours' => SiteSetting::get('footer_working_hours'),
+]);
+```
+
+---
+
+### ۷. بروزرسانی فوتر قالب فعلی
+
+در فایل فوتر موجود سایت (احتمالاً `resources/views/layouts/footer.blade.php` یا `partials/footer.blade.php`) بخش مربوطه را به‌صورت داینامیک بازنویسی کن:
+
+```blade
+{{-- Logo --}}
+@if($footerSettings['logo'])
+    <img src="{{ Storage::url($footerSettings['logo']) }}" alt="لوگو فوتر">
+@endif
+
+{{-- Description --}}
+@if($footerSettings['description'])
+    <p>{{ $footerSettings['description'] }}</p>
+@endif
+
+{{-- Contact Info --}}
+@if($footerSettings['email'])
+    <a href="mailto:{{ $footerSettings['email'] }}">{{ $footerSettings['email'] }}</a>
+@endif
+
+@if($footerSettings['phone'])
+    <span>{{ $footerSettings['phone'] }}</span>
+@endif
+
+@if($footerSettings['working_hours'])
+    <span>{{ $footerSettings['working_hours'] }}</span>
+@endif
+```
+
+---
+
+### ۸. لینک Storage
+
+دستور `php artisan storage:link` را اجرا کن تا فایل‌های آپلودشده در public قابل دسترس باشند.
+
+---
+
+## خروجی‌های مورد انتظار از تو
+
+لطفاً فایل‌های زیر را کامل بنویس:
+
+1. `database/migrations/xxxx_create_site_settings_table.php`
+2. `app/Models/SiteSetting.php`
+3. `app/Http/Controllers/Admin/FooterSettingController.php`
+4. `app/Http/Requests/FooterSettingRequest.php`
+5. `app/Providers/AppServiceProvider.php` — بخش boot را آپدیت کن
+6. `resources/views/admin/settings/footer.blade.php`
+7. بخش footer قالب فعلی را با کد داینامیک جایگزین کن
+8. بروزرسانی `routes/web.php`
+
+---
+
+## نکات مهم
+
+- از Laravel 10+ استفاده می‌شود
+- پنل ادمین از middleware `auth` و `admin` استفاده می‌کند
+- فایل‌های آپلودی در `storage/app/public` ذخیره می‌شوند
+- اگر جدول `site_settings` از قبل وجود دارد، migration جدید نساز و فقط از مدل استفاده کن
+- کدها باید clean، کامنت‌دار (به فارسی یا انگلیسی) و production-ready باشند
+
+---
+
+## مستندسازی تغییرات
+
+در انتها، یک فایل `CHANGES.md` در ریشه پروژه ایجاد کن و تمام تغییرات را مستند کن:
+
+```markdown
+# CHANGES.md
+
+## [Footer Dynamic Settings] - 2026-06-11
+
+### Added
+- Migration: `site_settings` table
+- Model: `App\Models\SiteSetting` with get/set helpers
+- Controller: `Admin\FooterSettingController` (index, update)
+- Request: `FooterSettingRequest` with validation rules
+- View: `admin/settings/footer.blade.php`
+- Route: GET/POST `admin/settings/footer`
+- AppServiceProvider: shared `$footerSettings` variable to all views
+
+### Modified
+- `resources/views/layouts/footer.blade.php` — replaced static content with dynamic variables
+- `app/Providers/AppServiceProvider.php` — added view share in boot()
+- `routes/web.php` — added footer settings routes
+
+### Notes
+- Logo stored in: `storage/app/public/footer/`
+- Access via: `Storage::url($path)`
+- Run `php artisan storage:link` if not already done
+```
+
+================================================================
+END OF PROMPT
+================================================================

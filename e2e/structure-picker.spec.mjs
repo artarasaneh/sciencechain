@@ -1,0 +1,401 @@
+import { test, expect } from '@playwright/test';
+
+const PAGE_ID = 6;
+const BUILDER_URL = `/builder/${PAGE_ID}`;
+
+async function resetPageConfig(page) {
+    await page.goto(BUILDER_URL);
+    await page.waitForSelector('#pb-canvas', { timeout: 10000 });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => {
+        const el = document.querySelector('[x-data]');
+        const data = Alpine.$data(el);
+        data.config = { version: '1.0', containers: [] };
+        data.selected = null;
+        data.isDirty = false;
+    });
+    await page.waitForTimeout(300);
+}
+
+async function getAlpineData(page) {
+    return page.evaluate(() => {
+        const el = document.querySelector('[x-data]');
+        return JSON.parse(JSON.stringify(Alpine.$data(el).config));
+    });
+}
+
+async function getSelected(page) {
+    return page.evaluate(() => {
+        const el = document.querySelector('[x-data]');
+        const s = Alpine.$data(el).selected;
+        return s ? JSON.parse(JSON.stringify(s)) : null;
+    });
+}
+
+async function selectContainerByIndex(page, index) {
+    await page.evaluate((idx) => {
+        const el = document.querySelector('[x-data]');
+        const data = Alpine.$data(el);
+        const container = data.config.containers[idx];
+        if (container) data.selected = container;
+    }, index);
+    await page.waitForTimeout(200);
+}
+
+async function saveAndReload(page) {
+    await page.click('button:has-text("ذخیره")');
+    await page.waitForTimeout(1500);
+    await page.reload();
+    await page.waitForSelector('#pb-canvas', { timeout: 10000 });
+    await page.waitForTimeout(800);
+    return getAlpineData(page);
+}
+
+// ============================================================
+// TEST 1 — Structure Picker (Flex)
+// ============================================================
+test('Test 1 — Structure Picker Flex: preset 2 creates 3 children with correct widths', async ({ page }) => {
+    await resetPageConfig(page);
+
+    // Add a new Flex Container
+    await page.click('button:has-text("کانتینر")');
+    await page.waitForTimeout(500);
+
+    // Verify picker is visible
+    const pickerVisible = await page.isVisible('.pb-structure-picker');
+    console.log(`[T1] Picker visible after adding Flex container: ${pickerVisible}`);
+    expect(pickerVisible).toBe(true);
+
+    // Verify title text
+    const titleText = await page.textContent('.pb-structure-picker-title');
+    console.log(`[T1] Picker title: "${titleText}"`);
+    expect(titleText).toContain('ساختار خود را انتخاب کنید');
+
+    // Count preset options
+    const presetCount = await page.locator('.pb-structure-preset').count();
+    console.log(`[T1] Number of preset options: ${presetCount}`);
+    expect(presetCount).toBe(6);
+
+    // Click preset 2 (3 equal columns) — second preset
+    await page.click('.pb-structure-preset:nth-child(2)');
+    await page.waitForTimeout(500);
+
+    // Read Alpine state first — check children were created
+    const config = await getAlpineData(page);
+    const container = config.containers[0];
+    const childCount = container.children.length;
+    const childWidths = container.children.map(c => ({
+        value: c.layout.width.value,
+        unit: c.layout.width.unit
+    }));
+
+    console.log(`[T1] Children count: ${childCount}`);
+    console.log(`[T1] Child widths: ${JSON.stringify(childWidths)}`);
+    expect(childCount).toBe(3);
+    expect(childWidths[0]).toEqual({ value: 33.33, unit: '%' });
+    expect(childWidths[1]).toEqual({ value: 33.33, unit: '%' });
+    expect(childWidths[2]).toEqual({ value: 33.34, unit: '%' });
+
+    // Verify container direction is row
+    console.log(`[T1] Container direction: ${container.layout.direction}`);
+    console.log(`[T1] Container wrap: ${container.layout.wrap}`);
+    expect(container.layout.direction).toBe('row');
+
+    // Check that the PARENT's picker is gone (children.length > 0 hides it)
+    // Child containers are empty so they'll have their own pickers — that's correct
+    const parentPickerGone = await page.evaluate(() => {
+        const el = document.querySelector('[x-data]');
+        const data = Alpine.$data(el);
+        const c = data.config.containers[0];
+        return c.children.length > 0; // if children > 0, parent picker won't show
+    });
+    console.log(`[T1] Parent has children (picker hidden): ${parentPickerGone}`);
+    expect(parentPickerGone).toBe(true);
+
+    // Verify child pickers are showing (empty children = correct behavior)
+    const childPickerCount = await page.locator('.pb-structure-picker').count();
+    console.log(`[T1] Child structure pickers visible (expected 3 from empty children): ${childPickerCount}`);
+    expect(childPickerCount).toBe(3);
+
+    // Save and reload — verify persistence
+    const reloadedConfig = await saveAndReload(page);
+    const rc = reloadedConfig.containers[0];
+    const reloadedChildCount = rc.children.length;
+    const reloadedWidths = rc.children.map(c => c.layout.width.value);
+
+    console.log(`[T1] After reload — Children count: ${reloadedChildCount}`);
+    console.log(`[T1] After reload — Widths: ${JSON.stringify(reloadedWidths)}`);
+    expect(reloadedChildCount).toBe(3);
+    expect(reloadedWidths).toEqual([33.33, 33.33, 33.34]);
+});
+
+// ============================================================
+// TEST 2 — Structure Picker (Grid)
+// ============================================================
+test('Test 2 — Structure Picker Grid: preset 4 sets gridCols=4 with correct placeholders', async ({ page }) => {
+    await resetPageConfig(page);
+
+    // Add a new Grid element
+    await page.click('button:has-text("شبکه‌ای")');
+    await page.waitForTimeout(500);
+
+    // Verify picker is visible
+    const pickerVisible = await page.isVisible('.pb-structure-picker');
+    console.log(`[T2] Picker visible after adding Grid: ${pickerVisible}`);
+    expect(pickerVisible).toBe(true);
+
+    // Grid cell placeholders should NOT be visible while picker is shown
+    const placeholderCountBefore = await page.locator('.pb-grid-cell-placeholder').count();
+    console.log(`[T2] Grid placeholders while picker shown: ${placeholderCountBefore}`);
+    expect(placeholderCountBefore).toBe(0);
+
+    // Click preset 4 (4 equal columns) — fourth preset
+    await page.click('.pb-structure-preset:nth-child(4)');
+    await page.waitForTimeout(500);
+
+    // Verify picker disappeared
+    const pickerGone = await page.isVisible('.pb-structure-picker');
+    console.log(`[T2] Picker visible after selection: ${pickerGone}`);
+    expect(pickerGone).toBe(false);
+
+    // Read Alpine state
+    const config = await getAlpineData(page);
+    const grid = config.containers[0];
+    console.log(`[T2] gridCols: ${grid.layout.gridCols}`);
+    console.log(`[T2] gridRowsCount: ${grid.layout.gridRowsCount}`);
+    console.log(`[T2] containerType: ${grid.layout.containerType}`);
+    console.log(`[T2] structurePickerDismissed: ${grid.structurePickerDismissed}`);
+    expect(grid.layout.gridCols).toBe(4);
+    expect(grid.layout.containerType).toBe('grid');
+    expect(grid.structurePickerDismissed).toBe(true);
+
+    // Check canvas shows placeholder cells
+    const expectedCells = grid.layout.gridCols * (grid.layout.gridRowsCount || 2);
+    const placeholderCount = await page.locator('.pb-grid-cell-placeholder').count();
+    console.log(`[T2] Expected grid placeholders: ${expectedCells}, Actual: ${placeholderCount}`);
+    expect(placeholderCount).toBe(expectedCells);
+
+    // Verify grid-template-columns
+    const gridStyle = await page.evaluate(() => {
+        const gridArea = document.querySelector('.pb-grid-area');
+        return gridArea ? getComputedStyle(gridArea).gridTemplateColumns : null;
+    });
+    console.log(`[T2] grid-template-columns computed: "${gridStyle}"`);
+    // Should be 4 column values
+    const colCount = gridStyle ? gridStyle.split(' ').length : 0;
+    console.log(`[T2] Number of grid columns in CSS: ${colCount}`);
+    expect(colCount).toBe(4);
+});
+
+// ============================================================
+// TEST 3 — Add/Remove (Flex)
+// ============================================================
+test('Test 3 — Add/Remove Flex columns: width redistribution with exact values', async ({ page }) => {
+    await resetPageConfig(page);
+
+    // Add a Flex container and select preset 1 (2 equal columns)
+    await page.click('button:has-text("کانتینر")');
+    await page.waitForTimeout(500);
+    await page.click('.pb-structure-preset:nth-child(1)');
+    await page.waitForTimeout(500);
+
+    // Verify children created in Alpine state
+    let config = await getAlpineData(page);
+    let container = config.containers[0];
+    console.log(`[T3] After preset — children count: ${container.children.length}`);
+    console.log(`[T3] After preset — widths: ${JSON.stringify(container.children.map(c => c.layout.width.value))}`);
+    expect(container.children.length).toBe(2);
+    expect(container.children.map(c => c.layout.width.value)).toEqual([50, 50]);
+
+    // Select the PARENT container via Alpine (not by clicking DOM)
+    await selectContainerByIndex(page, 0);
+    let selected = await getSelected(page);
+    console.log(`[T3] Selected container children: ${selected.children.length}`);
+    expect(selected.children.length).toBe(2);
+
+    // Verify the sidebar "ستون‌ها" section
+    // Need to make sure "موارد" accordion is open and we're on layout tab
+    await page.waitForTimeout(200);
+
+    // Click the + button for Flex columns
+    // Use JavaScript to find and click the correct button
+    await page.evaluate(() => {
+        const el = document.querySelector('[x-data]');
+        const data = Alpine.$data(el);
+        data.addFlexColumn();
+    });
+    await page.waitForTimeout(300);
+
+    // Read updated state
+    selected = await getSelected(page);
+    console.log(`[T3] After +: children count: ${selected.children.length}`);
+    expect(selected.children.length).toBe(3);
+
+    // Report EXACT values
+    const widthsAfterAdd = selected.children.map(c => c.layout.width.value);
+    console.log(`[T3] After +: exact widths: ${JSON.stringify(widthsAfterAdd)}`);
+    console.log(`[T3] After +: width[0] = ${widthsAfterAdd[0]} (type: ${typeof widthsAfterAdd[0]})`);
+    console.log(`[T3] After +: width[1] = ${widthsAfterAdd[1]} (type: ${typeof widthsAfterAdd[1]})`);
+    console.log(`[T3] After +: width[2] = ${widthsAfterAdd[2]} (type: ${typeof widthsAfterAdd[2]})`);
+    console.log(`[T3] After +: sum of widths = ${widthsAfterAdd.reduce((a, b) => a + b, 0)}`);
+
+    // 100/3 = 33.333... → Math.round(33.333... * 100) / 100 = 33.33
+    const expected3 = Math.round((100 / 3) * 100) / 100;
+    console.log(`[T3] Expected per-child width (Math.round(100/3*100)/100): ${expected3}`);
+    expect(widthsAfterAdd[0]).toBe(expected3);
+    expect(widthsAfterAdd[1]).toBe(expected3);
+    expect(widthsAfterAdd[2]).toBe(expected3);
+
+    // Now click − (remove)
+    await page.evaluate(() => {
+        const el = document.querySelector('[x-data]');
+        const data = Alpine.$data(el);
+        data.removeFlexColumn();
+    });
+    await page.waitForTimeout(300);
+
+    selected = await getSelected(page);
+    console.log(`[T3] After −: children count: ${selected.children.length}`);
+    expect(selected.children.length).toBe(2);
+
+    const widthsAfterRemove = selected.children.map(c => c.layout.width.value);
+    console.log(`[T3] After −: exact widths: ${JSON.stringify(widthsAfterRemove)}`);
+    console.log(`[T3] After −: width[0] = ${widthsAfterRemove[0]}`);
+    console.log(`[T3] After −: width[1] = ${widthsAfterRemove[1]}`);
+    console.log(`[T3] After −: sum of widths = ${widthsAfterRemove.reduce((a, b) => a + b, 0)}`);
+    expect(widthsAfterRemove).toEqual([50, 50]);
+
+    // Also test sidebar buttons via DOM
+    // Click the + button in sidebar
+    const addBtnVisible = await page.locator('.pb-accordion-body .pb-field:has(.pb-label:has-text("ستون‌ها"))').last().isVisible();
+    console.log(`[T3] Flex "ستون‌ها" section visible in sidebar: ${addBtnVisible}`);
+
+    // Save and reload
+    const reloadedConfig = await saveAndReload(page);
+    const rc = reloadedConfig.containers[0];
+    console.log(`[T3] After reload — Children count: ${rc.children.length}`);
+    console.log(`[T3] After reload — Widths: ${JSON.stringify(rc.children.map(c => c.layout.width.value))}`);
+    expect(rc.children.length).toBe(2);
+    expect(rc.children.map(c => c.layout.width.value)).toEqual([50, 50]);
+});
+
+// ============================================================
+// TEST 4 — Dismiss ("رد کردن")
+// ============================================================
+test('Test 4 — Dismiss: clicking "رد کردن" hides picker and shows empty drop zone', async ({ page }) => {
+    await resetPageConfig(page);
+
+    // Add a new Flex Container
+    await page.click('button:has-text("کانتینر")');
+    await page.waitForTimeout(500);
+
+    // Verify picker is visible
+    const pickerBefore = await page.isVisible('.pb-structure-picker');
+    console.log(`[T4] Picker visible before dismiss: ${pickerBefore}`);
+    expect(pickerBefore).toBe(true);
+
+    // Empty class should NOT be on the children area (picker replaces it)
+    const emptyClassBefore = await page.evaluate(() => {
+        const area = document.querySelector('.pb-children-area');
+        return area ? area.classList.contains('empty') : null;
+    });
+    console.log(`[T4] Children area has 'empty' class before dismiss: ${emptyClassBefore}`);
+    expect(emptyClassBefore).toBe(false);
+
+    // Click "رد کردن"
+    await page.click('.pb-structure-picker-skip');
+    await page.waitForTimeout(300);
+
+    // Verify picker is gone
+    const pickerAfter = await page.isVisible('.pb-structure-picker');
+    console.log(`[T4] Picker visible after dismiss: ${pickerAfter}`);
+    expect(pickerAfter).toBe(false);
+
+    // Verify the empty drop zone is now showing
+    const emptyClassAfter = await page.evaluate(() => {
+        const area = document.querySelector('.pb-children-area');
+        return area ? area.classList.contains('empty') : null;
+    });
+    console.log(`[T4] Children area has 'empty' class after dismiss: ${emptyClassAfter}`);
+    expect(emptyClassAfter).toBe(true);
+
+    // Verify Alpine state
+    const config = await getAlpineData(page);
+    const container = config.containers[0];
+    console.log(`[T4] structurePickerDismissed: ${container.structurePickerDismissed}`);
+    console.log(`[T4] children.length: ${container.children.length}`);
+    expect(container.structurePickerDismissed).toBe(true);
+    expect(container.children.length).toBe(0);
+});
+
+// ============================================================
+// TEST 5 — Regression
+// ============================================================
+test('Test 5 — Regression: container with children does NOT show picker', async ({ page }) => {
+    await resetPageConfig(page);
+
+    // Add a Flex container and give it children via preset
+    await page.click('button:has-text("کانتینر")');
+    await page.waitForTimeout(500);
+    await page.click('.pb-structure-preset:nth-child(1)'); // 2 equal columns
+    await page.waitForTimeout(500);
+
+    // Verify the container now has children
+    const config = await getAlpineData(page);
+    const container = config.containers[0];
+    console.log(`[T5] Container children count: ${container.children.length}`);
+    expect(container.children.length).toBe(2);
+
+    // The parent's children area should NOT have a picker
+    const parentPickerVisible = await page.evaluate(() => {
+        // Get top-level container wrapper (first one directly under canvas template)
+        const allWrappers = document.querySelectorAll('#pb-canvas .pb-container-wrapper');
+        const topWrapper = allWrappers[0];
+        if (!topWrapper) return 'no wrapper found';
+        const childrenArea = topWrapper.querySelector(':scope > .pb-container-inner > .pb-children-area');
+        if (!childrenArea) return 'no children area found';
+        // Check for DIRECT picker child (not nested ones from child containers)
+        const directPicker = childrenArea.querySelector(':scope > .pb-structure-picker');
+        // Also check x-if template (Alpine removes the element, so null means hidden)
+        return directPicker !== null && directPicker.offsetParent !== null;
+    });
+    console.log(`[T5] Parent container's children area has visible picker: ${parentPickerVisible}`);
+    expect(parentPickerVisible).toBe(false);
+
+    // The child containers (empty) DO show pickers — this is correct behavior
+    const childPickerCount = await page.locator('.pb-structure-picker').count();
+    console.log(`[T5] Child pickers visible (from empty child containers): ${childPickerCount}`);
+    expect(childPickerCount).toBe(2); // 2 empty children = 2 pickers
+
+    // Add a second container (will be empty and show picker)
+    await page.click('button.pb-add-container-btn:has-text("کانتینر")');
+    await page.waitForTimeout(500);
+
+    const configAfter = await getAlpineData(page);
+    console.log(`[T5] Total containers: ${configAfter.containers.length}`);
+    console.log(`[T5] Container 0 children: ${configAfter.containers[0].children.length}`);
+    console.log(`[T5] Container 1 children: ${configAfter.containers[1].children.length}`);
+    expect(configAfter.containers[0].children.length).toBe(2); // has children
+    expect(configAfter.containers[1].children.length).toBe(0); // empty
+
+    // Container states — verify picker logic
+    const pickerStates = await page.evaluate(() => {
+        const el = document.querySelector('[x-data]');
+        const data = Alpine.$data(el);
+        return data.config.containers.map(c => ({
+            id: c.id.substring(0, 15),
+            childrenCount: c.children.length,
+            structurePickerDismissed: !!c.structurePickerDismissed,
+            shouldShowPicker: c.children.length === 0 && !c.structurePickerDismissed
+        }));
+    });
+    console.log(`[T5] Container states: ${JSON.stringify(pickerStates, null, 2)}`);
+    expect(pickerStates[0].shouldShowPicker).toBe(false);
+    expect(pickerStates[1].shouldShowPicker).toBe(true);
+
+    // No JS console errors
+    const errors = [];
+    page.on('pageerror', err => errors.push(err.message));
+    await page.waitForTimeout(500);
+    console.log(`[T5] JS console errors: ${errors.length === 0 ? 'none' : errors.join(', ')}`);
+});

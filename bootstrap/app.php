@@ -23,8 +23,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // وبهوک‌های درگاه پرداخت از CSRF معاف هستند — امضا داخل WebhookController تایید می‌شود
         $middleware->validateCsrfTokens(except: [
             'webhooks/payment/*',
+            'api/builder/*/save',
+            'api/builder/*/publish',
+            'api/builder/upload',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // مسیرهای api/* همیشه JSON برگردانند (حتی بدون هدر Accept) —
+        // لازم برای پاسخ‌های خطای واضح (مثل 429 rate limit) به TouchVers
+        $exceptions->shouldRenderJsonWhen(function (\Illuminate\Http\Request $request, \Throwable $e) {
+            return $request->is('api/*') || $request->expectsJson();
+        });
     })->create();

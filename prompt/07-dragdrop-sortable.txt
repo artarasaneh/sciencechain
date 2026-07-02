@@ -1,0 +1,172 @@
+================================================================
+ FILE 07 / 10 — DRAG & DROP (SortableJS)
+ پیش‌نیاز: فایل‌های ۰۰ تا ۰۶ اجرا و تأیید شده باشند.
+================================================================
+
+CONTEXT: All sidebar UI is complete (files 00-06). This file adds the
+visual drag-and-drop layer using SortableJS: drag handle, nested
+sortable lists, add/duplicate/delete overlay controls on hover/select,
+and reordering logic that syncs back to config.containers.
+
+Only modify:
+- resources/views/builder/index.blade.php (add SortableJS CDN, overlay
+  bar markup replacing OVERLAY-BAR-INJECT-POINT, CSS for drag states)
+- public/js/builder.js (initSortable, syncOrderFromDOM, refreshSortable)
+
+----------------------------------------------------------------
+PART A — CDN & INIT
+----------------------------------------------------------------
+
+Add to <head>:
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+
+In init(), after existing calls, add (wrapped in $nextTick):
+  this.initSortable();
+
+----------------------------------------------------------------
+PART B — OVERLAY BAR (replace OVERLAY-BAR-INJECT-POINT)
+----------------------------------------------------------------
+
+For EACH container (top-level AND nested children rendered via
+renderChildrenHTML), add an overlay bar that appears on hover/selection:
+
+<div class="pb-container-overlay">
+  <div class="pb-overlay-label">
+    <span class="pb-drag-handle">⠿</span>
+    <span x-text="container.children.length > 0 || container.layout.containerType==='grid' ? 'کانتینر' : 'کانتینر'"></span>
+  </div>
+  <div class="pb-overlay-actions">
+    <button class="pb-overlay-btn" @click.stop="addChildContainer(container.id)" title="افزودن فرزند">＋</button>
+    <button class="pb-overlay-btn" @click.stop="duplicateContainer(container.id)" title="تکثیر">⎘</button>
+    <button class="pb-overlay-btn pb-overlay-danger" @click.stop="deleteContainer(container.id)" title="حذف">✕</button>
+  </div>
+</div>
+
+NOTE: For NESTED containers rendered via x-html (renderChildrenHTML
+in builder.js, from file 01), this overlay bar must be generated as
+an HTML STRING within that function — including the SAME onclick
+behavior. Since x-html content doesn't have Alpine directives active,
+implement button clicks via plain `onclick` attributes calling global
+helper functions, e.g.:
+  onclick="window.pbAddChild('${container.id}')"
+  onclick="window.pbDuplicate('${container.id}')"
+  onclick="window.pbDelete('${container.id}')"
+And in builder.js init(), expose:
+  window.pbAddChild = (id) => this.addChildContainer(id);
+  window.pbDuplicate = (id) => this.duplicateContainer(id);
+  window.pbDelete = (id) => this.deleteContainer(id);
+(bind `this` correctly via arrow functions inside init())
+
+CSS to add:
+.pb-container-overlay { display:none; position:absolute; top:-2px; left:-2px; right:-2px; height:28px; background:#6366f1; align-items:center; justify-content:space-between; padding:0 8px; z-index:20; border-radius:4px 4px 0 0; }
+.pb-container-wrapper:hover > .pb-container-overlay,
+.pb-container-wrapper.pb-selected > .pb-container-overlay { display:flex; }
+.pb-overlay-label { color:#fff; font-size:11px; font-weight:500; display:flex; align-items:center; gap:6px; }
+.pb-overlay-actions { display:flex; gap:4px; }
+.pb-overlay-btn { width:22px; height:22px; border:none; border-radius:4px; cursor:pointer; background:rgba(255,255,255,0.2); color:#fff; font-size:11px; display:flex; align-items:center; justify-content:center; padding:0; }
+.pb-overlay-btn:hover { background:rgba(255,255,255,0.35); }
+.pb-overlay-danger:hover { background:rgba(239,68,68,0.6); }
+.pb-drag-handle { cursor:grab; }
+.pb-drag-handle:active { cursor:grabbing; }
+.pb-ghost { opacity:0.4; background:#e0e7ff !important; border:2px dashed #6366f1 !important; }
+.pb-chosen { outline:2px solid #6366f1; }
+.pb-dragging { opacity:0.9; box-shadow:0 8px 32px rgba(99,102,241,0.3); }
+
+----------------------------------------------------------------
+PART C — SORTABLE INITIALIZATION
+----------------------------------------------------------------
+
+Add to builder.js:
+
+initSortable() {
+  if (typeof Sortable === 'undefined') return;
+  // Destroy previous instances to avoid duplicates on re-render
+  document.querySelectorAll('.pb-children-area, #pb-canvas').forEach(el => {
+    if (el._sortable) { el._sortable.destroy(); el._sortable = null; }
+  });
+
+  const setup = (el) => {
+    el._sortable = new Sortable(el, {
+      group: 'pb-containers',
+      handle: '.pb-drag-handle',
+      filter: '.pb-resize-handle', // file 08 will rely on this
+      preventOnFilter: true,
+      animation: 150,
+      ghostClass: 'pb-ghost',
+      chosenClass: 'pb-chosen',
+      dragClass: 'pb-dragging',
+      fallbackOnBody: true,
+      swapThreshold: 0.65,
+      onEnd: () => {
+        this.syncOrderFromDOM();
+        this.saveHistory();
+        this.isDirty = true;
+        this.refreshSortable(); // re-bind after DOM regenerated by x-html
+      }
+    });
+  };
+
+  setup(document.getElementById('pb-canvas'));
+  document.querySelectorAll('.pb-children-area').forEach(setup);
+},
+
+refreshSortable() {
+  this.$nextTick(() => this.initSortable());
+},
+
+syncOrderFromDOM() {
+  const readList = (el) => {
+    const items = [];
+    el.querySelectorAll(':scope > [data-container-id]').forEach(node => {
+      const id = node.dataset.containerId;
+      const found = this.findContainer(id);
+      if (found) {
+        const childArea = node.querySelector(':scope > .pb-children-area');
+        if (childArea) found.children = readList(childArea);
+        items.push(found);
+      }
+    });
+    return items;
+  };
+  this.config.containers = readList(document.getElementById('pb-canvas'));
+},
+
+----------------------------------------------------------------
+PART D — RE-BIND AFTER REACTIVITY-DRIVEN RE-RENDERS
+----------------------------------------------------------------
+
+Because x-html (used for nested children since file 01) destroys and
+recreates DOM nodes whenever container.children changes, Sortable
+instances on .pb-children-area elements become stale. Add a
+MutationObserver in init() watching #pb-canvas for childList changes
+(subtree:true), debounced 100ms, calling refreshSortable(). Make sure
+this doesn't create infinite loops (Sortable's own DOM moves during
+drag will also trigger mutations — guard with a flag `this._isDragging`
+set true in onStart and false in onEnd, and skip MutationObserver
+callback while `_isDragging` is true).
+
+----------------------------------------------------------------
+PART E — EMPTY CHILDREN AREA DROP TARGET
+----------------------------------------------------------------
+
+Ensure .pb-children-area.empty (zero children) is STILL a valid
+Sortable target with sufficient height (min-height:60px when empty,
+defined in file 01 CSS — verify this is at least 60px so dragging
+into an empty container is easy) and shows a visible dashed border +
+"کشیدن و رها کردن المان‌ها اینجا" placeholder text when empty AND
+the canvas is in "drag mode" (a dragged item exists). Use Sortable's
+onStart callback to add class `pb-drag-active` to body, and CSS:
+  body.pb-drag-active .pb-children-area.empty { border-color:#6366f1; background:#f5f3ff; }
+
+----------------------------------------------------------------
+TEST BEFORE REPORTING BACK:
+[ ] Add 3 top-level containers — drag the 2nd above the 1st using the
+    ⠿ handle, confirm order persists after save+reload
+[ ] Add a child container inside container A — drag it OUT into
+    container B's empty area, confirm it moves (nesting works)
+[ ] While dragging, confirm empty containers highlight as drop targets
+[ ] Click "✕" (delete) on a nested child — confirm only that child
+    is removed, siblings remain
+[ ] Click "⎘" (duplicate) — confirm a copy appears immediately after
+    the original with a different id
+================================================================

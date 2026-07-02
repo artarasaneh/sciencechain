@@ -1,0 +1,177 @@
+================================================================
+ FILE 06 / 10 — ADVANCED TAB، بخش تبدیل، واکنش‌گرا، ویژگی‌ها و CSS سفارشی
+ پیش‌نیاز: فایل‌های ۰۰ تا ۰۵ اجرا و تأیید شده باشند.
+================================================================
+
+CONTEXT: Completes TAB-ADVANCED-INJECT-POINT (final sections). After
+this file, ALL sidebar UI from the Master Schema is implemented. Files
+07-08 add drag/drop + resize. File 09 builds the public render view.
+
+Only modify:
+- resources/views/builder/index.blade.php (Advanced tab — final sections)
+- public/js/builder.js (generateContainerStyle final additions, custom
+  CSS injection, custom attributes rendering)
+
+----------------------------------------------------------------
+PART A — TRANSFORM SECTION UI
+----------------------------------------------------------------
+
+Accordion "تبدیل" (openSections.transform, default false)
+
+1. Warning note (amber background, 11px): "⚠ استفاده از Transform
+   روی کانتینرهای Sticky یا Fixed می‌تواند نتایج غیرمنتظره ایجاد کند."
+
+2. State switcher (reuse pb-state-tabs, key stateTab.transform) —
+   toggles between advanced.transform and advanced.transformHover
+
+3. "چرخش" (rotate) — number input (deg), bound to transform.rotate
+   Also add two more for 3D: "چرخش X" / "چرخش Y" — bound to
+   .rotateX / .rotateY (number inputs, deg)
+
+4. "انحراف" (skew) — two number inputs side by side: Skew X / Skew Y,
+   bound to transform.skewX / .skewY
+
+5. "مقیاس" (scale) — two number inputs: Scale X / Scale Y, step 0.1,
+   bound to transform.scaleX / .scaleY (default 1)
+
+6. "افست" (offset/translate) — two number inputs: X / Y (px), bound
+   to transform.offsetX / .offsetY
+   Hint: "این مقدار معادل translate است — برای جابجایی المان بدون
+   تاثیر بر layout."
+
+7. "برگردان افقی" / "برگردان عمودی" — two pb-toggles side by side,
+   bound to transform.flipH / .flipV
+
+8. IF stateTab.transform==='hover': show extra field "مدت زمان ترنزیشن
+   (ms)" number input bound to transformHover.transitionDuration
+   (default 300)
+
+----------------------------------------------------------------
+PART B — RESPONSIVE VISIBILITY SECTION UI
+----------------------------------------------------------------
+
+Accordion "واکنش‌گرا" (openSections.responsive, default false)
+
+Three rows, each: label + pb-toggle, right-aligned label, toggle on left
+(or vice versa per RTL convention used elsewhere):
+1. "مخفی در دسکتاپ" — advanced.responsive.hideDesktop
+2. "مخفی در تبلت" — advanced.responsive.hideTablet
+3. "مخفی در موبایل" — advanced.responsive.hideMobile
+
+Below, add a live indicator (small colored dots) showing current
+activeBreakpoint (from file 01's switcher) so user understands which
+breakpoint they're previewing — but these 3 toggles are NOT
+breakpoint-dependent themselves (they directly map to CSS media
+query classes regardless of activeBreakpoint).
+
+In the CANVAS PREVIEW, reflect these by adding a semi-transparent
+striped overlay + "مخفی در [breakpoint]" badge when the corresponding
+hide flag is true AND activeBreakpoint matches — so editors can see
+what will be hidden without needing to resize the browser.
+
+----------------------------------------------------------------
+PART C — CUSTOM ATTRIBUTES SECTION UI
+----------------------------------------------------------------
+
+Accordion "ویژگی‌های دلخواه" (openSections.customAttrs, default false)
+
+- List of key-value pairs from advanced.customAttributes[] (array of
+  {key, value})
+- For each item: two text inputs (key | value) side by side + "✕"
+  remove button
+- "+ افزودن ویژگی" button → pushes {key:'', value:''} to the array
+- Hint (11px gray): "این ویژگی‌ها به صورت data-attribute روی المان HTML
+  اعمال می‌شوند. مثال: data-key=\"value\""
+
+In the canvas template, bind these via a computed attribute object —
+since Alpine can't directly spread dynamic attributes easily, use
+x-bind to a generated object:
+  Add method customAttrsObject(container) returning
+  { ['data-'+attr.key]: attr.value } merged for all entries with
+  non-empty key, then in template:
+  <div ... x-bind="customAttrsObject(container)"> — Alpine supports
+  x-bind with an object expression for binding multiple attributes.
+
+----------------------------------------------------------------
+PART D — CUSTOM CSS SECTION UI
+----------------------------------------------------------------
+
+Accordion "CSS سفارشی" (openSections.customCss, default false)
+
+- Large textarea (monospace, 11px, min-height 120px, resize:vertical)
+  bound to advanced.customCss
+- Above it, hint text: "از 'selector' برای هدف قرار دادن این کانتینر
+  استفاده کنید — مثال: selector { background: red; } selector:hover { ... }"
+- Below it, hint (11px gray): "'selector' هنگام رندر با
+  [data-container-id=\"<id_این_کانتینر>\"] جایگزین می‌شود."
+
+IMPLEMENTATION: Add to builder.js generateCustomCSS(container):
+  - takes container.advanced.customCss string
+  - replaces literal occurrences of the word "selector" with
+    `[data-container-id="${container.id}"]`
+  - returns the resulting CSS string
+
+Add this output to the SAME aggregated <style> tag used for
+generateHoverCSS (from file 02/03) — concatenate:
+  generateHoverCSSRecursive(c) + '\n' + generateCustomCSSRecursive(c)
+where generateCustomCSSRecursive walks children and joins all
+non-empty customCss outputs.
+
+----------------------------------------------------------------
+PART E — FINAL generateContainerStyle() ADDITIONS (transform)
+----------------------------------------------------------------
+
+Extend generateContainerStyle for the 'normal' state:
+  const t = container.advanced.transform;
+  let transforms = [];
+  if (t.rotate) transforms.push(`rotate(${t.rotate}deg)`);
+  if (t.rotateX) transforms.push(`rotateX(${t.rotateX}deg)`);
+  if (t.rotateY) transforms.push(`rotateY(${t.rotateY}deg)`);
+  if (t.skewX) transforms.push(`skewX(${t.skewX}deg)`);
+  if (t.skewY) transforms.push(`skewY(${t.skewY}deg)`);
+  if (t.scaleX !== 1 || t.scaleY !== 1) transforms.push(`scale(${t.scaleX}, ${t.scaleY})`);
+  if (t.offsetX || t.offsetY) transforms.push(`translate(${t.offsetX}px, ${t.offsetY}px)`);
+  if (t.flipH) transforms.push('scaleX(-1)');
+  if (t.flipV) transforms.push('scaleY(-1)');
+  if (transforms.length) {
+    styles.transform = transforms.join(' ');
+    if (transforms.some(x=>x.startsWith('rotateX')||x.startsWith('rotateY'))) {
+      styles.transformStyle = 'preserve-3d';
+    }
+  }
+
+For HOVER transform — add to generateHoverCSS(container): if
+transformHover has any non-default values, generate:
+  [data-container-id="ID"]:hover {
+    transform: <computed from transformHover>;
+    transition: transform <transformHover.transitionDuration>ms ease;
+  }
+
+RESPONSIVE VISIBILITY — these map to CSS classes, not inline styles.
+In the canvas template AND in generateContainerStyle's class binding,
+add (via :class binding on .pb-container-wrapper / .pb-container-inner):
+  { 'pb-hide-desktop': container.advanced.responsive.hideDesktop,
+    'pb-hide-tablet': container.advanced.responsive.hideTablet,
+    'pb-hide-mobile': container.advanced.responsive.hideMobile }
+Add CSS media queries:
+  @media (min-width: 1025px) { .pb-hide-desktop { display:none !important; } }
+  @media (min-width: 768px) and (max-width: 1024px) { .pb-hide-tablet { display:none !important; } }
+  @media (max-width: 767px) { .pb-hide-mobile { display:none !important; } }
+
+----------------------------------------------------------------
+TEST BEFORE REPORTING BACK:
+[ ] Set rotate to 5deg on a container — confirm slight tilt in canvas
+[ ] Switch transform state tab to "هاور", set scaleX/scaleY to 1.05 —
+    hover over container, confirm subtle zoom with smooth transition
+[ ] Toggle "مخفی در موبایل" — confirm canvas shows the striped overlay
+    badge when activeBreakpoint is "موبایل", and resizing actual browser
+    to <767px hides it on /page/{slug} (test after file 09, note this
+    as pending if render view not yet built)
+[ ] Add custom attribute key="data-testid" value="hero" — confirm
+    data-data-testid... NO — confirm attribute renders as
+    data-testid="hero" on the element (key should NOT be double-prefixed;
+    if your customAttrsObject implementation prefixes with 'data-',
+    instruct the user to enter keys WITHOUT 'data-' prefix, e.g. just "testid")
+[ ] Add custom CSS: "selector { border: 3px dotted red; }" — confirm
+    red dotted border appears (proves selector replacement works)
+================================================================

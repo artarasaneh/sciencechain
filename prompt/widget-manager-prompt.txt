@@ -1,0 +1,95 @@
+I need you to build a **Widget Manager System** in Laravel, similar to WordPress widgets. Here is the full requirements:
+
+**Database Structure:**
+
+Create migrations for these tables:
+- `widget_zones` — id, name (string, unique key like 'footer-col-1'), label (Persian display name), description, timestamps
+- `widgets` — id, title, type (enum: 'links', more types later), is_active (boolean, default true), order (integer), timestamps
+- `widget_items` — id, widget_id (foreign key), title, url, order (integer), target (enum: '_self', '_blank'), is_active (boolean), timestamps
+- `widget_zone_assignments` — id, widget_id, zone_name (foreign key to widget_zones.name), order (integer), timestamps
+
+**Models & Relationships:**
+- `Widget` hasMany `WidgetItem`, belongsToMany `WidgetZone` through `widget_zone_assignments`
+- `WidgetZone` belongsToMany `Widget`
+- `WidgetItem` belongsTo `Widget`
+- Add scopes: `active()` on both Widget and WidgetItem
+
+**Core Logic — WidgetManager Service:**
+
+Create `App\Services\WidgetManager` class with:
+- `getZone(string $zone): Collection` — returns all active widgets assigned to a zone, ordered
+- `render(string $zone): string` — renders all widgets in a zone as HTML
+- Register it as a singleton in `AppServiceProvider`
+
+**Blade Integration:**
+
+Create a Blade directive `@widget('zone-name')` registered in `AppServiceProvider`:
+
+Blade::directive('widget', function ($zone) {
+    return "<?php echo app(\App\Services\WidgetManager::class)->render($zone); ?>";
+});
+
+Create Blade views:
+- `resources/views/widgets/zone.blade.php` — loops through widgets in a zone
+- `resources/views/widgets/types/links.blade.php` — renders a links widget (ul > li > a)
+
+**Admin CRUD Controllers:**
+
+Create these controllers with full CRUD (index, create, store, edit, update, destroy):
+- `Admin\WidgetZoneController` — manage zones
+- `Admin\WidgetController` — manage widgets, with ability to add/remove/reorder WidgetItems via AJAX
+- `Admin\WidgetAssignmentController` — assign/unassign widgets to zones, toggle active status
+
+**Admin Views:**
+
+For widget management page build a clean UI where:
+- Admin can see all widgets listed
+- Click on a widget to expand and manage its items (add/edit/delete links with title, url, target)
+- Reorder items with up/down buttons
+- Toggle widget active/inactive
+
+For zone management page:
+- Show all registered zones
+- For each zone show which widgets are assigned
+- Drag or select widgets to assign to a zone
+- Reorder assigned widgets per zone
+
+**Routes:**
+
+Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () {
+    Route::resource('widget-zones', Admin\WidgetZoneController::class);
+    Route::resource('widgets', Admin\WidgetController::class);
+    Route::post('widgets/{widget}/items', [Admin\WidgetController::class, 'storeItem']);
+    Route::delete('widgets/{widget}/items/{item}', [Admin\WidgetController::class, 'destroyItem']);
+    Route::put('widgets/{widget}/items/{item}', [Admin\WidgetController::class, 'updateItem']);
+    Route::post('zones/{zone}/assign', [Admin\WidgetAssignmentController::class, 'assign']);
+    Route::delete('zones/{zone}/unassign/{widget}', [Admin\WidgetAssignmentController::class, 'unassign']);
+});
+
+**Usage in Footer Blade:**
+
+After everything is set up, the footer should work like this:
+
+<div class="footer-col-1">
+    @widget('footer-col-1')
+</div>
+<div class="footer-col-2">
+    @widget('footer-col-2')
+</div>
+
+If no widget is assigned to a zone or all widgets are inactive, render nothing.
+
+**Seeder:**
+
+Create a `WidgetZoneSeeder` that registers these default zones:
+- `footer-col-1` => "فوتر ستون اول"
+- `footer-col-2` => "فوتر ستون دوم"
+- `sidebar`      => "سایدبار"
+- `header`       => "هدر"
+
+**Important notes:**
+- All code must follow Laravel best practices and use Eloquent relationships properly
+- Widget system must be extendable — in the future we will add new widget types (text, image, menu). Design the type system with this in mind
+- Use Repository pattern or Service layer, not fat controllers
+- Add proper validation in all form requests using `App\Http\Requests`
+- Return proper JSON responses for AJAX endpoints

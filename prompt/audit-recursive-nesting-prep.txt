@@ -1,0 +1,115 @@
+================================================================
+AUDIT-ONLY TASK: TEMPLATE STRUCTURE CHECK BEFORE RECURSIVE NESTING REWRITE
+================================================================
+
+CONTEXT FOR YOU (Claude Code):
+This is an AUDIT-ONLY task. Do NOT write, modify, or generate any
+implementation code in this step. The previous bugfix (syncOrderFromDOM
+display:contents fix) is already committed and working correctly for
+LEVEL 1 (direct children of a top-level Container/Grid).
+
+However, that same investigation revealed a much bigger structural
+limitation: the current Alpine.js template only renders TWO levels deep
+total — the canvas level (x-for over top-level containers) and ONE level
+of children (x-for over container.children). Anything nested deeper than
+that (a Container or Grid inside another Container/Grid, going 2+ levels
+deep) is NOT rendered as real interactive widgets at all — it currently
+just shows a static placeholder string (reported as `<span>محتوا
+اینجا</span>`).
+
+The product requirement is UNLIMITED nesting depth (Container inside
+Container inside Container inside Grid inside Container, etc. — no
+fixed limit), matching how Elementor itself supports infinite nesting of
+containers. This means the current 2-level-only template structure is
+insufficient and needs to become a genuinely RECURSIVE structure that
+can render any depth, not just one extra hardcoded level.
+
+Before writing the recursive rewrite, this audit must answer the
+following so the rewrite is scoped correctly and doesn't break anything
+that already works.
+
+================================================================
+AUDIT QUESTIONS
+================================================================
+
+1. EXACT CURRENT TEMPLATE STRUCTURE:
+   - Show the exact Blade/Alpine code for BOTH rendering levels:
+     (a) the top-level loop (likely `x-for="container in
+         config.containers"` or similar, rendering into `#pb-canvas`)
+     (b) the one level of children rendering (the `x-for="(child,
+         childIndex) in container.children"` block found in the previous
+         audit at index.blade.php lines ~407-488)
+   - Are these two blocks structurally IDENTICAL (i.e. literally
+     duplicated/copy-pasted Blade markup with only the loop variable
+     names changed), or are they meaningfully different in what they
+     render (e.g. level 1 has extra wrapper chrome — toolbar, resize
+     handles — that level 2 doesn't have)?
+   - Report this with the actual code for both blocks side by side.
+
+2. WHAT EXACTLY RENDERS FOR A CHILD THAT IS ITSELF A CONTAINER/GRID, AT
+   THE DEEPEST CURRENTLY-RENDERED LEVEL (level 2)?
+   - Find the exact conditional (likely an `x-if="child.type ===
+     'container'"` or similar) that currently decides what to render for
+     a container-type child at level 2.
+   - Confirm: does it currently render the static placeholder text
+     (`<span>محتوا اینجا</span>`) specifically because there's no level-3
+     loop defined, or is there some other reason (e.g. a deliberate
+     "preview only, click to enter" UX pattern that was intentionally
+     simplified)? Report which.
+
+3. IS ALPINE.JS USED ANYWHERE ELSE IN THIS CODEBASE WITH A SELF-
+   REFERENCING / RECURSIVE COMPONENT PATTERN (e.g. a named Alpine
+   component or a Blade `@include` that includes itself with a depth
+   parameter)? Search broadly, not just in this file. Report yes/no with
+   evidence either way — this matters because Alpine.js doesn't have
+   native recursive `<template>` support the way some frameworks do, so
+   recursion is usually achieved via a recursive Blade `@include` (Blade
+   partial including itself) rather than a single inline `x-for` block
+   referencing itself.
+
+4. HOW DOES THE EXISTING SortableJS SETUP (`initSortable()`,
+   `setup()` function applied to every `.pb-children-area`) get
+   triggered/re-attached when NEW DOM is rendered? Specifically: if a
+   recursive Blade include creates a NEW `.pb-children-area` at depth 3,
+   4, 5, etc., dynamically as the user adds nested containers, does the
+   current `initSortable()` mechanism get re-run automatically (e.g. via
+   an Alpine `x-init` hook on each newly rendered area, or some other
+   reactive mechanism), or does it currently rely on querying ALL
+   `.pb-children-area` elements ONCE on page load / once after specific
+   actions? Report the exact re-attachment mechanism, since a recursive
+   template will create new `.pb-children-area` elements dynamically at
+   arbitrary depth and SortableJS needs to be initialized on each one as
+   it's created, not just once at page load.
+
+5. HOW IS THE RESIZE HANDLE (interact.js, Phase 08) WIRED relative to
+   nesting depth? Does the current resize implementation make any
+   assumption about a fixed/known nesting depth (e.g. CSS selectors that
+   assume a specific DOM depth, or JS that walks a fixed number of
+   `parentElement` calls), which would break if depth becomes variable
+   and unlimited?
+
+6. PERFORMANCE/SAFETY CHECK: is there any existing safeguard against
+   infinite recursion or extremely deep nesting (e.g. a max-depth check,
+   or protection against a user accidentally dragging a Container INTO
+   ITSELF or into its own descendant, which would create a circular
+   reference and likely crash the recursive renderer)? Report what
+   exists, if anything.
+
+================================================================
+OUTPUT FORMAT
+================================================================
+Report all 6 findings clearly, with actual code snippets where
+requested (not paraphrasing). End with a brief technical recommendation
+(2-4 sentences) on whether the cleanest path forward is:
+  (a) converting the existing single-level children block into a
+      recursive Blade `@include` partial that includes itself, passing
+      the current container/depth down, with Alpine state (`x-data`)
+      scoped appropriately at each recursion level, or
+  (b) some other pattern better suited to what you found in questions
+      1-6.
+Do NOT write the actual implementation yet — this task ends with the
+recommendation. A separate implementation prompt will follow.
+
+================================================================
+END OF AUDIT TASK
+================================================================

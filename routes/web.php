@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\PageBuilderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Admin\CommentController as AdminCommentController;
@@ -166,7 +167,19 @@ Route::prefix('admin')
     });
 
 // -------------------------------------------------------------------------
-// Page Builder API (session auth — same as admin panel)
+// ArtMentor — ویرایشگر JSON config
+// -------------------------------------------------------------------------
+Route::prefix('builder')->name('builder.')->group(function () {
+    Route::get('/{page}', [PageBuilderController::class, 'edit'])->name('edit');
+});
+
+// ArtMentor API — ذخیره و انتشار (بدون auth برای سادگی تست؛ در پروداکشن auth اضافه کن)
+Route::post('/api/builder/{page}/save', [PageBuilderController::class, 'save'])->name('builder.save');
+Route::post('/api/builder/{page}/publish', [PageBuilderController::class, 'publish'])->name('builder.publish');
+Route::post('/api/builder/upload', [PageBuilderController::class, 'upload'])->name('builder.upload');
+
+// -------------------------------------------------------------------------
+// ArtMentor API (session auth — same as admin panel)
 // -------------------------------------------------------------------------
 Route::prefix('api/builder')
     ->middleware(['auth', 'admin'])
@@ -195,8 +208,17 @@ Route::prefix('api/builder')
     });
 
 // -------------------------------------------------------------------------
-// Page Builder — رندر صفحه منتشرشده (catch-all — باید آخرین route باشد)
+// Auth routes — باید قبل از catch-all باشند تا /login و /register گم نشوند
 // -------------------------------------------------------------------------
-Route::get('/{slug}', [PageRenderController::class, 'show'])->name('builder.page.render');
-
 require __DIR__.'/auth.php';
+
+// -------------------------------------------------------------------------
+// صفحات پویا — catch-all — باید آخرین route باشد
+// PageController هم builder.render (JSON config) هم static page را پشتیبانی می‌کند
+// -------------------------------------------------------------------------
+// «products» عمداً استثنا شده: ماژول Aggregator صفحه‌ی فهرست عمومی محصولات را
+// در همین مسیر (بدون پیشوند) ثبت می‌کند، ولی چون ماژول‌ها دیرتر از این فایل
+// core بارگذاری می‌شوند، بدون این استثنا catch-all همیشه زودتر آن را می‌قاپد
+Route::get('/{slug}', [PageController::class, 'show'])
+    ->where('slug', '^(?!products$)[^/]+$')
+    ->name('builder.page.render');
