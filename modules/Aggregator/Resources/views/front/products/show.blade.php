@@ -1,6 +1,6 @@
 @extends('frontend.layouts.theme')
 
-@section('title', $product->title . ' | ' . config('app.name'))
+@section('title', $displayTitle . ' | ' . config('app.name'))
 
 @section('content')
             {{-- breadcrumb --}}
@@ -14,7 +14,7 @@
                                     <a href="{{ route('home') }}" class="breadcrumb__item-link">خانه</a>
                                 </li>
                                 <li class="breadcrumb__item breadcrumb__item--current breadcrumb__item--last" aria-current="page">
-                                    <span class="breadcrumb__item-link">{{ Str::limit($product->title, 40) }}</span>
+                                    <span class="breadcrumb__item-link">{{ Str::limit($displayTitle, 40) }}</span>
                                 </li>
                                 <li class="breadcrumb__title-safe-area" role="presentation"></li>
                             </ol>
@@ -34,14 +34,14 @@
                             @php
                                 $placeholders = ['product-1-500x500.jpg','product-2-500x500.jpg','product-3-500x500.jpg','product-4-500x500.jpg','product-5-500x500.jpg','product-6-500x500.jpg'];
                                 $fallback = theme_asset('images/products/' . $placeholders[$product->id % 6]);
-                                $imgSrc   = $product->image_url ?: $fallback;
+                                $imgSrc   = $displayImage ?: $fallback;
                             @endphp
                             <div class="product-gallery product-gallery--layout--product-full product__gallery" data-layout="product-full">
                                 <div class="product-gallery__featured">
                                     <div class="image image--type--product">
                                         <div class="image__body">
                                             <img class="image__tag" src="{{ $imgSrc }}"
-                                                 alt="{{ $product->title }}"
+                                                 alt="{{ $displayTitle }}"
                                                  onerror="this.onerror=null;this.src='{{ $fallback }}'">
                                         </div>
                                     </div>
@@ -50,7 +50,7 @@
 
                             {{-- هدر محصول --}}
                             <div class="product__header">
-                                <h1 class="product__title">{{ $product->title }}</h1>
+                                <h1 class="product__title">{{ $displayTitle }}</h1>
                             </div>
 
                             {{-- فروشنده --}}
@@ -110,8 +110,48 @@
                         </div>
                     </div>
 
-                    {{-- توضیحات --}}
-                    @if($product->description)
+                    {{-- مقایسه فروشندگان — فقط وقتی محصول به یک canonical product با ۲+ عضو متصل است --}}
+                    @if ($comparisonRows->isNotEmpty())
+                    <div class="block-space block-space--layout--divider-nl"></div>
+                    <div class="block">
+                        <h3 class="block-header__title" style="margin-bottom: 1rem;">مقایسه فروشندگان ({{ $comparisonRows->count() }})</h3>
+                        <div class="table-responsive">
+                            <table class="w-full text-sm bg-white rounded-xl shadow-sm overflow-hidden">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-4 py-3 text-right font-medium text-gray-600">فروشنده</th>
+                                        <th class="px-4 py-3 text-right font-medium text-gray-600">قیمت</th>
+                                        <th class="px-4 py-3 text-right font-medium text-gray-600">موجودی</th>
+                                        <th class="px-4 py-3"></th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    @foreach ($comparisonRows as $row)
+                                    <tr class="{{ $row->id === $product->id ? 'bg-indigo-50' : '' }}">
+                                        <td class="px-4 py-3">{{ $row->site->site_name }}</td>
+                                        <td class="px-4 py-3">{{ number_format($row->price) }} تومان</td>
+                                        <td class="px-4 py-3">{{ $row->stock_status === 'instock' ? 'موجود' : 'ناموجود' }}</td>
+                                        <td class="px-4 py-3">
+                                            <a href="{{ $row->product_url }}" target="_blank" rel="noopener noreferrer nofollow"
+                                               class="text-indigo-600 text-xs">مشاهده و خرید</a>
+                                        </td>
+                                    </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    @else
+                    <div class="block-space block-space--layout--divider-nl"></div>
+                    <div class="block">
+                        <p class="text-sm text-gray-400">
+                            اگر فروشنده دیگری همین محصول را دارد، هنگام sync محصول خودش می‌تواند از پنل فروشنده درخواست اتصال به این محصول را ثبت کند.
+                        </p>
+                    </div>
+                    @endif
+
+                    {{-- توضیحات — descriptionHtml از قبل توسط HtmlSanitizerService پاک‌سازی شده (نه raw) --}}
+                    @if($descriptionHtml)
                     <div class="block-space block-space--layout--divider-nl"></div>
                     <div class="block">
                         <div class="product-tabs product-tabs--layout--full">
@@ -126,7 +166,7 @@
                                 <div class="product-tabs__content">
                                     <div class="product-tabs__pane product-tabs__pane--active">
                                         <div class="typography">
-                                            {{ $product->description }}
+                                            {!! $descriptionHtml !!}
                                         </div>
                                     </div>
                                 </div>

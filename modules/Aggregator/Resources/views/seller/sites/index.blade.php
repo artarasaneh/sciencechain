@@ -1,46 +1,45 @@
 @extends('aggregator::seller.layouts.app')
 
-@section('content')
-<div class="flex justify-end mb-4">
-    <a href="{{ route('aggregator.sites.create') }}"
-       class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">+ معرفی سایت جدید</a>
+@section('seller-content')
+<div class="d-flex justify-content-end mb-3">
+    <a href="{{ route('aggregator.sites.create') }}" class="btn btn-primary btn-sm">+ معرفی سایت جدید</a>
 </div>
 
-<div class="bg-white rounded-xl shadow-sm overflow-hidden">
-    <table class="w-full text-sm">
-        <thead class="bg-gray-50">
-            <tr>
-                <th class="px-4 py-3 text-right font-medium text-gray-600">نام سایت</th>
-                <th class="px-4 py-3 text-right font-medium text-gray-600">آدرس</th>
-                <th class="px-4 py-3 text-right font-medium text-gray-600">site_id</th>
-                <th class="px-4 py-3 text-right font-medium text-gray-600">وضعیت</th>
-                <th class="px-4 py-3 text-right font-medium text-gray-600">آخرین sync</th>
-                <th class="px-4 py-3"></th>
-            </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-100">
-            @forelse ($sites as $site)
-            <tr>
-                <td class="px-4 py-3">{{ $site->site_name }}</td>
-                <td class="px-4 py-3 text-gray-500">{{ $site->site_url }}</td>
-                <td class="px-4 py-3 font-mono text-xs">{{ $site->site_id }}</td>
-                <td class="px-4 py-3">
-                    <span class="px-2 py-1 rounded text-xs bg-gray-100">{{ $site->status }}</span>
-                </td>
-                <td class="px-4 py-3 text-gray-500">{{ $site->last_synced_at?->diffForHumans() ?? '—' }}</td>
-                <td class="px-4 py-3 flex gap-3 items-center">
-                    <a href="{{ route('aggregator.sites.products.index', $site) }}" class="text-xs text-indigo-600">مدیریت محصولات</a>
-                    <form method="POST" action="{{ route('aggregator.sites.regenerate-key', $site) }}"
-                          onsubmit="return confirm('کلید فعلی بلافاصله غیرفعال می‌شود. ادامه می‌دهید؟')">
-                        @csrf
-                        <button class="text-xs text-indigo-600">چرخش کلید</button>
-                    </form>
-                </td>
-            </tr>
-            @empty
-            <tr><td colspan="6" class="px-4 py-6 text-center text-gray-400">هنوز سایتی معرفی نکرده‌اید.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>نام سایت</th>
+                    <th>آدرس</th>
+                    <th>site_id</th>
+                    <th>وضعیت</th>
+                    <th>آخرین sync</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($sites as $site)
+                <tr>
+                    <td>{{ $site->site_name }}</td>
+                    <td class="text-muted">{{ $site->site_url }}</td>
+                    <td><code>{{ $site->site_id }}</code></td>
+                    <td><span class="badge badge-light">{{ $site->status }}</span></td>
+                    <td class="text-muted">{{ $site->last_synced_at?->diffForHumans() ?? '—' }}</td>
+                    <td class="d-flex align-items-center" style="gap:.75rem">
+                        <a href="{{ route('aggregator.sites.products.index', $site) }}" class="small">مدیریت محصولات</a>
+                        <form method="POST" action="{{ route('aggregator.sites.regenerate-key', $site) }}"
+                              onsubmit="return confirm('کلید فعلی بلافاصله غیرفعال می‌شود. ادامه می‌دهید؟')">
+                            @csrf
+                            <button type="submit" class="btn btn-link btn-sm p-0 small">چرخش کلید</button>
+                        </form>
+                    </td>
+                </tr>
+                @empty
+                <tr><td colspan="6" class="text-center text-muted py-4">هنوز سایتی معرفی نکرده‌اید.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </div>
 @endsection

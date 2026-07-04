@@ -21,4 +21,16 @@ return [
      * هم‌راستا با سایر جداول پروژه (مثل vendors, categories)
      */
     'soft_delete_products' => true,
+
+    /*
+     * کلاس پیاده‌ساز فعلی ProductMatchingStrategy — جایگزینی با یک استراتژی
+     * مبتنی بر AI در آینده فقط با تغییر همین مقدار انجام می‌شود
+     */
+    'matching_strategy' => env('AGGREGATOR_MATCHING_STRATEGY', \Modules\Aggregator\Services\Matching\SimpleTextMatchingStrategy::class),
+
+    /*
+     * حداقل امتیاز اطمینان (۰ تا ۱۰۰) که بالاتر از آن یک پیشنهاد تطبیق خودکار
+     * به فروشنده نمایش داده می‌شود
+     */
+    'matching_confidence_threshold' => env('AGGREGATOR_MATCHING_THRESHOLD', 60),
 ];

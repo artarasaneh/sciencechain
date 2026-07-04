@@ -2,9 +2,13 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Aggregator\Http\Controllers\Admin\ApprovalController;
+use Modules\Aggregator\Http\Controllers\Admin\ManualProductController;
+use Modules\Aggregator\Http\Controllers\Admin\MergeRequestController as AdminMergeRequestController;
 use Modules\Aggregator\Http\Controllers\Front\PublicCatalogController;
 use Modules\Aggregator\Http\Controllers\Front\PublicProductController;
 use Modules\Aggregator\Http\Controllers\ImportStatusController;
+use Modules\Aggregator\Http\Controllers\MergeRequestController;
+use Modules\Aggregator\Http\Controllers\ProductMatchingController;
 use Modules\Aggregator\Http\Controllers\SiteController;
 use Modules\Aggregator\Http\Controllers\SiteProductController;
 
@@ -30,7 +34,29 @@ Route::prefix('seller/aggregator')
         Route::get('/sites/{site}/products', [SiteProductController::class, 'index'])->name('products.index');
         Route::post('/sites/{site}/products/{product}/toggle-visibility', [SiteProductController::class, 'toggleVisibility'])
             ->name('products.toggle-visibility');
+        Route::post('/sites/{site}/products/bulk-visibility', [SiteProductController::class, 'bulkUpdateVisibility'])
+            ->name('products.bulk-visibility');
+
+        Route::get('/sites/{site}/products/{product}/matching', [ProductMatchingController::class, 'show'])
+            ->name('products.matching.show');
+        Route::post('/sites/{site}/products/{product}/matching/request', [ProductMatchingController::class, 'requestMerge'])
+            ->name('products.matching.request');
     });
+
+// ─── پنل فروشنده — درخواست‌های اتصال (merge requests) که مقصدشان یکی از
+// canonical productهای این فروشنده است — تایید/رد مالک (فاز ۲، بخش ۲.D) ─────
+Route::prefix('seller/aggregator/merge-requests')
+    ->middleware(['web', 'auth'])
+    ->name('aggregator.merge-requests.')
+    ->group(function () {
+        Route::get('/', [MergeRequestController::class, 'index'])->name('index');
+        Route::post('/{mergeRequest}/approve', [MergeRequestController::class, 'approve'])->name('approve');
+        Route::post('/{mergeRequest}/reject', [MergeRequestController::class, 'reject'])->name('reject');
+    });
+
+// ─── /seller/aggregator بدون ادامه مسیر — حدس طبیعی کاربر برای داشبورد؛ قبلاً
+// هیچ route ای برایش ثبت نشده بود و ۴۰۴ واقعی می‌داد ────────────────────────
+Route::redirect('/seller/aggregator', '/seller/aggregator/sites')->middleware(['web', 'auth']);
 
 // ─── پنل ادمین — تایید/رد سایت‌ها + مدیریت نمایش محصولات ───────────────────
 Route::prefix('admin/aggregator')
@@ -43,6 +69,34 @@ Route::prefix('admin/aggregator')
         Route::post('/sites/{site}/reject', [ApprovalController::class, 'reject'])->name('reject');
         Route::post('/sites/{site}/products/{product}/toggle-visibility', [ApprovalController::class, 'toggleProductVisibility'])
             ->name('products.toggle-visibility');
+        Route::post('/sites/{site}/products/bulk-visibility', [ApprovalController::class, 'bulkUpdateProductVisibility'])
+            ->name('products.bulk-visibility');
+    });
+
+// ─── پنل ادمین — CRUD دستی محصولات برای سایت‌های manual (فروشگاه اصلی و
+// مشابه — فاز ۳، بخش ۲.D). عمداً به یک site خاص hardcode نشده؛ کنترلر خودش
+// abort_unless(connection_type === 'manual') را بررسی می‌کند ────────────────
+Route::prefix('admin/aggregator/sites/{site}/manual-products')
+    ->middleware(['web', 'auth', 'admin'])
+    ->name('admin.aggregator.manual-products.')
+    ->group(function () {
+        Route::get('/', [ManualProductController::class, 'index'])->name('index');
+        Route::get('/create', [ManualProductController::class, 'create'])->name('create');
+        Route::post('/', [ManualProductController::class, 'store'])->name('store');
+        Route::get('/{product}/edit', [ManualProductController::class, 'edit'])->name('edit');
+        Route::put('/{product}', [ManualProductController::class, 'update'])->name('update');
+        Route::delete('/{product}', [ManualProductController::class, 'destroy'])->name('destroy');
+    });
+
+// ─── پنل ادمین — بررسی نهایی merge requestها + لغو اتصال (فاز ۲، بخش ۲.D) ──
+Route::prefix('admin/aggregator/merge-requests')
+    ->middleware(['web', 'auth', 'admin'])
+    ->name('admin.aggregator.merge-requests.')
+    ->group(function () {
+        Route::get('/', [AdminMergeRequestController::class, 'index'])->name('index');
+        Route::post('/{mergeRequest}/approve', [AdminMergeRequestController::class, 'approve'])->name('approve');
+        Route::post('/{mergeRequest}/reject', [AdminMergeRequestController::class, 'reject'])->name('reject');
+        Route::post('/{mergeRequest}/unlink', [AdminMergeRequestController::class, 'unlink'])->name('unlink');
     });
 
 // ─── import-status (بخش ۵.۳) — مصرف داخلی/ادمین، auth با session نه HMAC ──

@@ -92,9 +92,12 @@ test.afterAll(async () => {
 
     const ids = createdSiteDbIds.join(',');
     await tinker(`
+        $canonicalIds = \\Modules\\Aggregator\\Models\\AggRawProduct::withTrashed()->whereIn('agg_site_id', [${ids}])
+            ->whereNotNull('canonical_product_id')->pluck('canonical_product_id');
         \\Modules\\Aggregator\\Models\\AggRawProduct::whereIn('agg_site_id', [${ids}])->forceDelete();
         \\Modules\\Aggregator\\Models\\AggSyncLog::whereIn('agg_site_id', [${ids}])->delete();
         \\Modules\\Aggregator\\Models\\AggSite::whereIn('id', [${ids}])->delete();
+        \\Modules\\Aggregator\\Models\\AggCanonicalProduct::whereIn('id', $canonicalIds)->delete();
         echo 'cleaned';
     `);
 });

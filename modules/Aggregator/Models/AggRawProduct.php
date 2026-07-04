@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class AggRawProduct extends Model
@@ -15,9 +16,11 @@ class AggRawProduct extends Model
     protected $table = 'agg_raw_products';
 
     /**
-     * توجه: is_visible عمداً در fillable نیست — فقط از طریق toggleVisibility()
-     * تغییر می‌کند تا payload های sync (که از TouchVers می‌آیند) هرگز نتوانند
-     * این فیلد را دستکاری کنند؛ این فقط با تصمیم فروشنده یا ادمین عوض می‌شود.
+     * توجه: is_visible و canonical_product_id عمداً در fillable نیستند — این دو
+     * فقط از طریق متدهای اختصاصی (toggleVisibility، لینک/آنلینک canonical) تغییر
+     * می‌کنند تا payload های sync (که از TouchVers می‌آیند) هرگز نتوانند این
+     * فیلدها را دستکاری کنند؛ این‌ها فقط با تصمیم فروشنده/ادمین یا منطق تطبیق
+     * محصول عوض می‌شوند.
      *
      * @var list<string>
      */
@@ -64,6 +67,16 @@ class AggRawProduct extends Model
         return $this->belongsTo(AggSite::class, 'agg_site_id');
     }
 
+    public function canonicalProduct(): BelongsTo
+    {
+        return $this->belongsTo(AggCanonicalProduct::class, 'canonical_product_id');
+    }
+
+    public function mergeRequests(): HasMany
+    {
+        return $this->hasMany(AggMergeRequest::class, 'agg_raw_product_id');
+    }
+
     // -------------------------------------------------------------------------
     // Scopes
     // -------------------------------------------------------------------------
@@ -87,5 +100,19 @@ class AggRawProduct extends Model
     {
         $this->is_visible = ! $this->is_visible;
         $this->save();
+    }
+
+    /** اتصال به یک canonical product — فقط بعد از تایید ادمین یا first-mover */
+    public function linkToCanonical(int $canonicalProductId): void
+    {
+        static::whereKey($this->id)->update(['canonical_product_id' => $canonicalProductId]);
+        $this->canonical_product_id = $canonicalProductId;
+    }
+
+    /** لغو اتصال (un-merge) — فقط ادمین */
+    public function unlinkCanonical(): void
+    {
+        static::whereKey($this->id)->update(['canonical_product_id' => null]);
+        $this->canonical_product_id = null;
     }
 }

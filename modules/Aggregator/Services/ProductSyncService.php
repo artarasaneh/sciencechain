@@ -12,16 +12,26 @@ use Modules\Aggregator\Models\AggSite;
  */
 class ProductSyncService
 {
-    /** یک آیتم محصول را طبق فیلد action اعمال می‌کند */
-    public function apply(AggSite $site, array $product): void
+    public function __construct(private readonly MatchingService $matchingService)
+    {
+    }
+
+    /**
+     * یک آیتم محصول را طبق فیلد action اعمال می‌کند.
+     * برای action=upsert رکورد نهایی را برمی‌گرداند (مثلاً برای گرفتن slug
+     * تازه‌تولیدشده توسط فراخوان‌های دیگر مثل CRUD دستی ادمین در فاز ۳) —
+     * برای delete همیشه null است. فراخوان‌های قبلی (sync/bulk-import) که
+     * void در نظر می‌گرفتند بدون تغییر کار می‌کنند چون مقدار را نادیده می‌گیرند.
+     */
+    public function apply(AggSite $site, array $product): ?AggRawProduct
     {
         if (($product['action'] ?? 'upsert') === 'delete') {
             $this->delete($site, $product['external_product_id']);
 
-            return;
+            return null;
         }
 
-        $this->upsert($site, $product);
+        return $this->upsert($site, $product);
     }
 
     private function upsert(AggSite $site, array $product): AggRawProduct
@@ -34,11 +44,13 @@ class ProductSyncService
             ->where('external_product_id', $product['external_product_id'])
             ->first();
 
+        $isNew = $existing === null;
+
         // slug فقط یک‌بار (هنگام ساخت) تولید می‌شود تا URL صفحه‌ی محصول با آپدیت
         // قیمت/موجودی تغییر نکند
         $slug = $existing?->slug ?: $this->generateUniqueSlug($product['title']);
 
-        return AggRawProduct::withTrashed()->updateOrCreate(
+        $raw = AggRawProduct::withTrashed()->updateOrCreate(
             [
                 'agg_site_id'          => $site->id,
                 'external_product_id'  => $product['external_product_id'],
@@ -62,6 +74,15 @@ class ProductSyncService
                 'deleted_at'         => null,
             ],
         );
+
+        // تطبیق فقط برای محصولات تازه وارد شده اجرا می‌شود — sync های بعدی
+        // (آپدیت قیمت/موجودی) این محصول قبلاً یا لینک شده یا خودش canonical
+        // شده و نباید دوباره پردازش شود
+        if ($isNew) {
+            $this->matchingService->processNewProduct($raw);
+        }
+
+        return $raw;
     }
 
     private function delete(AggSite $site, int|string $externalProductId): void
@@ -71,7 +92,7 @@ class ProductSyncService
             ->delete();
     }
 
-    /** ساخت slug یکتا — هم‌الگو با Modules\Shop\Services\ProductService::generateSlug */
+    /** ساخت slug یکتا — با همان الگوی افزایش شماره که در جای دیگری از پروژه هم استفاده شده */
     private function generateUniqueSlug(string $title): string
     {
         $base  = Str::slug($title) ?: 'product';

@@ -23,6 +23,8 @@ class AggSite extends Model
         'site_url',
         'site_id',
         'secret_key_hash',
+        'connection_type',
+        'is_primary_store',
         'status',
         'plugin_version',
         'last_synced_at',
@@ -42,7 +44,8 @@ class AggSite extends Model
     protected function casts(): array
     {
         return [
-            'last_synced_at' => 'datetime',
+            'last_synced_at'   => 'datetime',
+            'is_primary_store' => 'boolean',
         ];
     }
 

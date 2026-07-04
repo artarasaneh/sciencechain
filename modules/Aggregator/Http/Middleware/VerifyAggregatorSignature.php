@@ -56,6 +56,15 @@ class VerifyAggregatorSignature
             return false;
         }
 
+        // فاز ۳ — سایت‌های manual (فروشگاه اصلی، مدیریت‌شده توسط ادمین) هرگز
+        // نباید از این مسیر عبور کنند؛ چون site_id/secret_key_hash برای این
+        // سایت‌ها اصلاً وجود ندارد (nullable شده) این حالت عملاً غیرممکن است،
+        // اما این بررسی صریح به‌عنوان دفاع در عمق نگه داشته می‌شود، نه صرفاً
+        // اتکا به نبود credentials
+        if ($site->connection_type === 'manual') {
+            return false;
+        }
+
         try {
             $rawSecret = $this->hmac->decryptSecretKey($site->secret_key_hash);
         } catch (\Throwable) {

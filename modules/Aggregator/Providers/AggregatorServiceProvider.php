@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Modules\Aggregator\Console\Commands\SetupPrimaryStoreCommand;
+use Modules\Aggregator\Contracts\ProductMatchingStrategy;
 use Modules\Aggregator\Http\Middleware\VerifyAggregatorSignature;
 
 class AggregatorServiceProvider extends ServiceProvider
@@ -17,6 +19,8 @@ class AggregatorServiceProvider extends ServiceProvider
         if (file_exists($configPath)) {
             $this->mergeConfigFrom($configPath, 'aggregator');
         }
+
+        $this->registerMatchingStrategy();
     }
 
     public function boot(): void
@@ -28,6 +32,17 @@ class AggregatorServiceProvider extends ServiceProvider
 
         $this->registerMiddleware();
         $this->registerRateLimiters();
+        $this->registerCommands();
+    }
+
+    /** ثبت Artisan Commands ماژول (فاز ۳) */
+    private function registerCommands(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                SetupPrimaryStoreCommand::class,
+            ]);
+        }
     }
 
     /** ثبت middleware تایید امضای HMAC در router */
@@ -45,6 +60,16 @@ class AggregatorServiceProvider extends ServiceProvider
             $limit = (int) config('aggregator.sync_rate_limit_per_minute', 60);
 
             return Limit::perMinute($limit)->by($request->header('X-Site-Id') ?: $request->ip());
+        });
+    }
+
+    /** بایند پیاده‌سازی فعلی استراتژی تطبیق — قابل جایگزینی با تنظیم config */
+    private function registerMatchingStrategy(): void
+    {
+        $this->app->bind(ProductMatchingStrategy::class, function ($app) {
+            $strategyClass = config('aggregator.matching_strategy');
+
+            return $app->make($strategyClass);
         });
     }
 }
