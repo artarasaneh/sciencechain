@@ -424,6 +424,9 @@ C26,18.5,30,23.8,30,30h-2C28,23.4,22.6,18,16,18z M22,10c0-3.3-2.7-6-6-6s-6,2.7-6
                                 <li><a href="{{ route('shop.account.dashboard') }}">داشبورد</a></li>
                                 <li><a href="{{ route('shop.account.profile') }}">ویرایش پروفایل</a></li>
                                 <li><a href="{{ route('shop.account.addresses') }}">آدرس‌های من</a></li>
+                                @if(Route::has('aggregator.sites.index'))
+                                    <li><a href="{{ route('aggregator.sites.index') }}">پنل فروشنده (تجمیع‌کننده)</a></li>
+                                @endif
                                 @if(auth()->user()->hasRole('admin'))
                                     <li><a href="{{ route('admin.dashboard') }}">پنل مدیریت</a></li>
                                 @endif

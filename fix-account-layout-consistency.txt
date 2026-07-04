@@ -1,0 +1,72 @@
+# TASK: Unify Customer Account Panel Layout — Fix Broken Pages (Orders, Returns, Wallet)
+
+## CONTEXT
+The customer account area has multiple pages. The Profile page (/account/profile) renders CORRECTLY:
+- Two-column layout: sidebar (right, RTL) with account menu + main content area (left) with white card blocks.
+- Sidebar shows: داشبورد، سفارشات، علاقه‌مندی‌ها، آدرس‌ها، نظرات، مرجوعی‌ها، کیف پول، امتیازات، پروفایل، خروج — with active-item red indicator.
+- Content sections are wrapped in styled cards (white background, header with title, padding, shadow).
+
+The following pages are BROKEN and do NOT match this layout:
+1. /account/orders — sidebar is completely missing; order cards render full-width, unstyled, stacked vertically with no card grid.
+2. /account/returns — sidebar renders, but the main content (page title "مرجوعی‌ها" and the empty-state message) falls BELOW the sidebar instead of beside it. Layout collapses.
+3. /account/wallet — layout is severely broken: sidebar floats detached, main content area is invisible/empty, and "تاریخچه تراکنش‌ها" section renders at the bottom of the page outside the account layout entirely.
+
+## ROOT CAUSE HYPOTHESIS (verify in audit — do not assume)
+Most likely one or more of:
+- These Blade views do not extend the same shared account layout that profile.blade.php uses, OR they extend it but yield/section names mismatch.
+- Unclosed/mismatched HTML tags (missing </div>) breaking the two-column grid.
+- Missing wrapper classes (container / row / card classes from the RedParts theme).
+
+## PHASE 1 — AUDIT (READ-ONLY, no writes)
+1. Locate the account views directory and list all account-related Blade files (profile, orders, returns, wallet, dashboard, addresses, reviews, points, wishlist).
+2. Open profile.blade.php (the WORKING page). Document exactly:
+   - Which layout it extends (@extends) and which sections it defines (@section names).
+   - The wrapper HTML structure: container classes, row/column classes, card markup (card, card-header, card-body or theme equivalents).
+   - How the sidebar is included (partial include? part of the layout?).
+3. Open orders, returns, and wallet Blade files. For each, document the exact structural differences vs profile.blade.php:
+   - Different @extends target or section names?
+   - Missing wrapper divs or classes?
+   - Unbalanced open/close tags? (Count opening vs closing divs if needed.)
+4. Check the account layout file itself and the sidebar partial for anything conditional that could hide the sidebar on specific routes.
+5. OUTPUT the audit findings as a short report BEFORE writing any code. List the exact root cause per page.
+
+## PHASE 2 — IMPLEMENTATION
+Scope: ONLY the account-area Blade views (and, if one exists, the shared account layout / sidebar partial). 
+
+1. If a shared account layout does not already exist, extract one from profile.blade.php:
+   - resources/views/.../account/layout.blade.php (or the project's existing convention — follow what the audit found, do not invent a new convention).
+   - It must contain: the two-column structure, sidebar include with active-menu-item detection, and a @yield('account-content') (or matching existing name) for the inner content.
+2. Refactor profile, orders, returns, and wallet to extend this single shared layout and inject ONLY their inner content into the content section.
+3. Inside the content section of each page, wrap content in the same card markup profile uses:
+   - Orders: each order as a styled card consistent with the theme (order number, status badge, item count, total, action buttons جزئیات/فاکتور), with the status filter tabs styled consistently at the top.
+   - Returns: page title inside a card header, empty-state message inside card body.
+   - Wallet: balance/summary card + "تاریخچه تراکنش‌ها" card with the empty-state message inside card body.
+4. Preserve ALL existing functionality: routes, controllers, data passed to views, filter tabs on orders, tracking codes display, invoice buttons. This is a VIEW-LAYER refactor only.
+5. RTL: keep dir="rtl" behavior identical to profile page.
+
+## HARD STOP-CONDITIONS
+- Do NOT touch routes/web.php or any routes file.
+- Do NOT modify controllers, models, or migrations.
+- Do NOT touch any file outside the account views (and the one shared layout/partial they use).
+- Do NOT add new features (no new pages, no new menu items, no pagination changes).
+- If fixing the layout appears to require changes outside this scope, STOP and report — do not implement.
+
+## PHASE 3 — VERIFICATION (Playwright, real HTTP against live URLs)
+Status-code checks are NOT sufficient here — all four pages already return 200 while broken. Tests MUST assert DOM structure:
+
+For EACH of /account/profile, /account/orders, /account/returns, /account/wallet (authenticated session):
+1. Response status is 200.
+2. The account sidebar element exists AND contains the menu items: سفارشات، مرجوعی‌ها، کیف پول، پروفایل.
+3. The sidebar and the main content card are SIBLINGS inside the same row/grid container (assert via selector structure, e.g. both are children of the same layout row element) — this catches the "content falls below sidebar" bug.
+4. The main content area contains at least one card element with the theme's card class.
+5. The correct sidebar item has the active state on each respective page.
+6. Page-specific: orders page shows the status filter tabs AND at least one order card with a جزئیات button; wallet page shows the تاریخچه تراکنش‌ها heading INSIDE the content column (not after the layout container).
+7. Additionally assert HTML validity of the layout: no console errors, and (recommended) run each page's HTML through a tag-balance check or assert that the footer element is a sibling AFTER the account layout container, not nested inside it.
+
+Run all tests. Report results with actual pass/fail per assertion — do not summarize as "all passing" without listing each check.
+
+## DELIVERABLE
+1. Audit report (root cause per page).
+2. List of every file modified.
+3. Playwright test file path + full test output.
+4. Update PROGRESS.md with what was done.

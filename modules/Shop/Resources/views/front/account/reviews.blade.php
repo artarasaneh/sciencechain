@@ -1,69 +1,52 @@
-@extends('frontend.layouts.app')
+@extends('shop::front.account.layout')
 @section('title', 'نظرات من')
 
-@section('content')
-<div class="max-w-6xl mx-auto px-4 py-8 flex gap-6" dir="rtl">
-    @include('shop::front.account._sidebar')
-
-    <main class="flex-1 min-w-0 space-y-5">
-        @if(session('success'))
-            <div class="bg-green-50 border border-green-200 text-green-800 rounded-xl px-4 py-3 text-sm">{{ session('success') }}</div>
-        @endif
-
-        {{-- منتظر نظر --}}
-        @if($pendingItems->isNotEmpty())
-        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5">
-            <h2 class="text-sm font-semibold text-amber-800 mb-3">می‌توانید برای این محصولات نظر بدهید</h2>
-            <div class="space-y-3">
-                @foreach($pendingItems as $item)
-                <div class="flex items-center gap-3 bg-white rounded-xl p-3">
-                    <img src="{{ $item->product?->main_image_url }}" class="w-12 h-12 object-cover rounded-lg">
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm font-medium text-gray-800 truncate">{{ $item->product_title }}</p>
-                    </div>
-                    <a href="{{ route('shop.account.reviews.create', $item->product_id) }}"
-                       class="shrink-0 bg-amber-500 hover:bg-amber-600 text-white text-xs px-3 py-1.5 rounded-lg transition">
-                        ثبت نظر
-                    </a>
-                </div>
-                @endforeach
+@section('account-content')
+@if($pendingItems->isNotEmpty())
+<div class="card mb-4">
+    <div class="card-header"><h5>می‌توانید برای این محصولات نظر بدهید</h5></div>
+    <div class="card-divider"></div>
+    <div class="card-body card-body--padding--2">
+        @foreach($pendingItems as $item)
+        <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
+            <div class="d-flex align-items-center" style="gap:.75rem">
+                <img src="{{ $item->product?->main_image_url }}" style="width:48px;height:48px;object-fit:cover;border-radius:.25rem">
+                <span class="small">{{ $item->product_title }}</span>
             </div>
+            <a href="{{ route('shop.account.reviews.create', $item->product_id) }}" class="btn btn-secondary btn-sm">ثبت نظر</a>
         </div>
-        @endif
-
-        {{-- نظرات ثبت‌شده --}}
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm">
-            <div class="px-5 py-4 border-b border-gray-50">
-                <h2 class="font-semibold text-gray-800">نظرات ثبت‌شده</h2>
-            </div>
-
-            @forelse($myReviews as $review)
-            <div class="px-5 py-4 border-b border-gray-50 last:border-0">
-                <div class="flex items-start gap-3">
-                    <img src="{{ $review->product?->main_image_url }}" class="w-12 h-12 object-cover rounded-xl shrink-0">
-                    <div class="flex-1">
-                        <div class="flex items-center justify-between">
-                            <p class="text-sm font-medium text-gray-800">{{ $review->product?->title }}</p>
-                            <span class="text-xs px-2 py-0.5 rounded-full
-                                {{ $review->status === 'approved' ? 'bg-green-100 text-green-700' : ($review->status === 'pending' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700') }}">
-                                {{ $review->status === 'approved' ? 'تأیید شده' : ($review->status === 'pending' ? 'در انتظار تأیید' : 'رد شده') }}
-                            </span>
-                        </div>
-                        <div class="text-amber-400 text-sm mt-0.5">{{ $review->starDisplay() }}</div>
-                        @if($review->title)
-                            <p class="text-sm font-medium text-gray-700 mt-1">{{ $review->title }}</p>
-                        @endif
-                        <p class="text-sm text-gray-500 mt-1 line-clamp-2">{{ $review->body }}</p>
-                        <p class="text-xs text-gray-400 mt-1">{{ $review->created_at->diffForHumans() }}</p>
-                    </div>
-                </div>
-            </div>
-            @empty
-            <div class="px-5 py-12 text-center text-gray-400 text-sm">هنوز نظری ثبت نکرده‌اید.</div>
-            @endforelse
-        </div>
-
-        <div>{{ $myReviews->links() }}</div>
-    </main>
+        @endforeach
+    </div>
 </div>
+@endif
+
+<div class="card">
+    <div class="card-header"><h5>نظرات ثبت‌شده</h5></div>
+    <div class="card-divider"></div>
+    <div class="card-body card-body--padding--2">
+        @forelse($myReviews as $review)
+        <div class="d-flex align-items-start py-3 border-bottom" style="gap:.75rem">
+            <img src="{{ $review->product?->main_image_url }}" style="width:48px;height:48px;object-fit:cover;border-radius:.5rem;flex-shrink:0">
+            <div class="flex-grow-1">
+                <div class="d-flex align-items-center justify-content-between flex-wrap">
+                    <p class="mb-0 font-weight-bold small">{{ $review->product?->title }}</p>
+                    <span class="badge badge-light">
+                        {{ $review->status === 'approved' ? 'تأیید شده' : ($review->status === 'pending' ? 'در انتظار تأیید' : 'رد شده') }}
+                    </span>
+                </div>
+                <div class="small" style="color:#e8a53f">{{ $review->starDisplay() }}</div>
+                @if($review->title)
+                    <p class="mb-0 small font-weight-bold mt-1">{{ $review->title }}</p>
+                @endif
+                <p class="mb-0 small text-muted mt-1">{{ $review->body }}</p>
+                <p class="mb-0 text-muted mt-1" style="font-size:.75rem">{{ $review->created_at->diffForHumans() }}</p>
+            </div>
+        </div>
+        @empty
+        <p class="text-center text-muted py-5 mb-0">هنوز نظری ثبت نکرده‌اید.</p>
+        @endforelse
+    </div>
+</div>
+
+<div class="mt-3">{{ $myReviews->links() }}</div>
 @endsection

@@ -261,3 +261,915 @@ same as every other module in this project. An admin needs to install + activate
       all changes were additive (`modules/Aggregator/*`, `routes/api.php`,
       `bootstrap/app.php` routing/exception wiring, `AppServiceProvider` rate
       limiters, `.env`/`.env.example` queue driver, this file, and the new e2e spec).
+
+---
+
+# Phase 01b — Bugfix: Bulk Visibility Toggle + Seller Dashboard Navigation
+## STATUS: COMPLETED
+## Last updated: 2026-07-03
+
+Direct follow-up to Phase 1 above. Two problems reported by the real site owner
+in actual usage (not synthetic test data): no bulk approve/hide for products,
+and the seller dashboard had dead-end navigation. Per
+`phase-01b-bugfix-bulk-toggle-seller-dashboard.txt`, section 0's audit was done
+**before** any code change — see that finding summarized below, since the two
+problems turned out to have different root causes than "broken code."
+
+## Root causes found (not just symptoms)
+
+1. **Bulk toggle never existed.** Confirmed via the audit that only a
+   single-row `toggleVisibility()` existed in both `SiteProductController` and
+   `Admin\ApprovalController` — this was net-new feature work, not a fix. The
+   single-row toggle itself was already correct.
+2. **Seller dashboard "404s" were a missing-navigation-entry-point problem, not
+   a routing bug.** All routes in `modules/Aggregator/Routes/web.php` were
+   already correctly named and middleware'd — no naming mismatches, no bad
+   route-model-binding. Three concrete, distinct causes instead:
+   - `seller/layouts/app.blade.php` had **zero navigation menu** — every seller
+     page only linked to the *next* page via content-embedded links, with no
+     way back except browser history.
+   - The main site's global account dropdown
+     (`resources/views/components/theme/header.blade.php`) had **no link at
+     all** into the aggregator seller panel — sellers had no discoverable way
+     in from normal site navigation.
+   - The bare URL `/seller/aggregator` (a natural guess for "the dashboard")
+     had **no route registered** — only `/seller/aggregator/sites` did — so
+     visiting it was a literal, reproducible 404.
+3. **The dual-gating UI confusion is real but was already correct behavior,
+   not a bug.** `AggRawProduct::scopePubliclyVisible()` requires **both**
+   `is_visible = true` **and** the parent site's `status = 'active'`. A seller
+   toggling a product visible while their site isn't yet admin-approved would
+   see no change on `/products` — correct, but not communicated clearly
+   enough. Addressed with inline UI notes, not a new state/workflow.
+
+## What was built
+
+- **Bulk visibility toggle** (`SiteProductController::bulkUpdateVisibility()`,
+  `Admin\ApprovalController::bulkUpdateProductVisibility()`): checkbox column +
+  "select all" + two buttons ("نمایش گروهی" / "پنهان‌سازی گروهی") in both
+  `seller/sites/products.blade.php` and `admin/approvals/show.blade.php`.
+  Updates go through the query builder (`AggRawProduct::whereIn(...)->update(...)`)
+  inside a `DB::transaction`, not a per-row loop — and bypass `$fillable` the
+  same intentional way the existing single-row `toggleVisibility()` does.
+- **Authorization**: before updating, the count of submitted product IDs that
+  actually belong to the site being acted on is compared against the submitted
+  ID count; any mismatch (a crafted ID from another site) aborts the entire
+  request with 403 — nothing is partially applied.
+- **Seller dashboard nav fix**:
+  - `seller/layouts/app.blade.php` now has a real sidebar (سایت‌های من /
+    معرفی سایت جدید / محصولات «site» when in that context / فروشگاه عمومی).
+  - `routes/web.php`: `Route::redirect('/seller/aggregator', '/seller/aggregator/sites')`
+    fixes the literal bare-URL 404.
+  - `resources/views/components/theme/header.blade.php`: added one entry-point
+    link ("پنل فروشنده (تجمیع‌کننده)") into the account-menu dropdown, guarded
+    by `Route::has(...)` so it's a no-op if the module is ever deactivated.
+- **Dual-gating clarity**: inline amber notice near the bulk buttons on both
+  the seller products page and admin approval page when the site's `status`
+  isn't `active`, explaining that public visibility needs both flags.
+
+## Explicitly NOT touched (per spec's Out of Scope, section 3)
+- ArtaCMS core admin menu/sidebar — untouched.
+- No new visibility states beyond the existing `is_visible` boolean / site
+  `status` enum.
+- Page builder module — untouched.
+- No product matching / price history / other Phase 2 items.
+
+## Testing (`e2e/aggregator-bulk-toggle-and-nav.spec.mjs`, all via real
+browser UI clicks + direct DB assertions, not verbal claims)
+
+```
+Running 5 tests using 1 worker
+  ✓ 1. bulk toggle — seller view: hide 3 products, reload, UI + DB both show is_visible=false
+  ✓ 2. bulk toggle — admin view: hide 2 products of a different site, UI + DB both show is_visible=false
+  ✓ 3. authorization: crafted bulk request mixing own + foreign-site product id is rejected (403), foreign product unchanged
+  ✓ 4. seller dashboard navigation: entry point exists in header, every sidebar link click returns 200
+  ✓ 6. public /products regression: bulk-hidden products disappear from listing and their URLs 404
+  5 passed
+```
+
+Regression re-run of the original Phase 1 suite, same session:
+```
+Running 10 tests using 1 worker (e2e/aggregator-sync.spec.mjs)
+  ✓ 1–10 all passed
+  10 passed
+```
+Combined run of both spec files together: **15/15 passed.**
+
+## Files changed
+- `modules/Aggregator/Http/Controllers/SiteProductController.php` — added `bulkUpdateVisibility()`.
+- `modules/Aggregator/Http/Controllers/Admin/ApprovalController.php` — added `bulkUpdateProductVisibility()`.
+- `modules/Aggregator/Routes/web.php` — added both bulk-visibility routes + the `/seller/aggregator` redirect.
+- `modules/Aggregator/Resources/views/seller/sites/products.blade.php` — checkboxes, select-all, bulk buttons, dual-gating notice.
+- `modules/Aggregator/Resources/views/admin/approvals/show.blade.php` — same, admin side.
+- `modules/Aggregator/Resources/views/seller/layouts/app.blade.php` — added sidebar navigation.
+- `resources/views/components/theme/header.blade.php` — added seller-panel entry-point link in the account dropdown.
+- `e2e/aggregator-bulk-toggle-and-nav.spec.mjs` — new, 5 tests (created).
+
+---
+
+# Phase 02 — Cross-Seller Product Matching & Canonical Linking
+## STATUS: COMPLETED
+## Last updated: 2026-07-03
+
+Follow-up to Phase 1/01b above, per
+`phase-02-cross-seller-product-matching.txt`. Adds Torob-style product
+grouping ACROSS sellers within the Aggregator module — entirely self-
+contained, no coupling with the core shop's product system.
+
+## Audit findings (section 0, before any code)
+- Confirmed `agg_raw_products` schema and that Phase 01b's bulk-toggle +
+  dashboard-nav fixes were still working: re-ran both prior suites together
+  — **15/15 passing** before starting.
+- Confirmed zero pre-existing "canonical product" concept anywhere in the
+  codebase (grep, zero matches).
+- `agg_sync_logs.event_type` is a restricted MySQL **ENUM**
+  (`handshake`/`bulk_import`/`incremental_sync`) — adding merge-related
+  event types required an `ALTER TABLE ... MODIFY` migration (via
+  `DB::statement`), not just adding fillable values.
+
+## Two conflicts between the spec doc and the actual codebase (flagged + resolved per section 4's instructions)
+1. **"New product detail page (does not exist yet)" — it already existed**
+   (built in Phase 1, single-seller view). Extended the existing
+   `front/products/show.blade.php` + kept the existing `/products/{slug}`
+   route rather than adding a new route pattern — simpler, backward-
+   compatible with the Phase 01b regression test that already asserts this
+   route's 404 behavior.
+2. **Contract namespace in the doc (`App\Modules\Aggregator\Contracts\...`)
+   doesn't match this module's real convention.** Used
+   `Modules\Aggregator\Contracts\ProductMatchingStrategy` instead, consistent
+   with every other class in the module and the doc's own "fully
+   self-contained" requirement.
+
+## Ambiguity resolved (logged per section 4)
+The spec's `/products` display rule ("canonical if 2+ members, else
+standalone raw product") doesn't cover a first-mover's canonical, which
+*does* get a `canonical_product_id` immediately despite having exactly 1
+member. Treated a 1-member canonical group identically to a standalone row
+(no "N sellers" badge, no comparison table) — visually unchanged from
+today, since a first-mover canonical's title/image are copied from that same
+raw product at creation anyway.
+
+## What was built
+- **Schema**: `agg_canonical_products` (title/representative_image_url/
+  created_by_agg_site_id), nullable `agg_raw_products.canonical_product_id`
+  FK (kept out of `$fillable`, same protective pattern as `is_visible` —
+  mutated only via `AggRawProduct::linkToCanonical()`/`unlinkCanonical()`),
+  `agg_merge_requests` (full dual-approval state machine columns).
+- **Pluggable matching**: `Contracts\ProductMatchingStrategy` interface +
+  `SimpleTextMatchingStrategy` (normalized token-overlap / Jaccard-style
+  score 0–100, explicitly ignores price). Bound via
+  `config('aggregator.matching_strategy')` in `AggregatorServiceProvider` —
+  a future AI-based strategy swaps in with zero controller/UI changes.
+  Threshold configurable via `aggregator.matching_confidence_threshold`
+  (default 60).
+- **First-mover auto-canonicalization**: hooked into
+  `ProductSyncService::upsert()` — only runs once, on genuine row creation
+  (not on every subsequent price/stock sync). If a suggestion clears the
+  threshold, the product is left unlinked (seller decides later); otherwise
+  it becomes its own new canonical product immediately, no approval needed.
+- **Merge request dual-approval flow** (`MatchingService`): seller-facing
+  matching/suggestion page (auto-suggestions + manual search) at
+  `.../products/{product}/matching`; owner inbox at
+  `/seller/aggregator/merge-requests` (approve/reject, no reason required);
+  admin review screen at `/admin/aggregator/merge-requests` (side-by-side
+  comparison, approve/reject-with-required-reason/un-merge). Every decision
+  logged to `agg_sync_logs` with new event types
+  (`canonical_created`/`merge_requested`/`merge_owner_approved`/
+  `merge_owner_rejected`/`merge_admin_approved`/`merge_admin_rejected`/
+  `merge_unlinked`).
+- **"Owner" interpretation** (part D.1): confirmed as-specified — the owner
+  is the seller of the site that created the target canonical
+  (`canonical.createdByAggSite.user_id`). No conflict found; implemented
+  as-is, no correction needed.
+- **Authorization**: owner-approval endpoint checks the caller owns the
+  target canonical's originating site (403 otherwise); admin endpoints sit
+  behind the existing `admin` middleware (redirects non-admins away, rather
+  than a literal 403 — functionally equivalent access denial, noted in test
+  7's comments).
+- **Public `/products`**: now groups raw products by
+  `canonical_product_id` (dedup — one row per canonical group with 2+
+  members, "N فروشنده — مقایسه قیمت" badge); standalone/lone-canonical rows
+  unchanged from Phase 1.
+- **Public product detail page**: seller comparison table (seller name,
+  price, stock, outbound link) when the product's canonical group has 2+
+  members, sorted by linked site's `created_at` ascending, with the
+  required `// TODO(sort-by-price)` comment at the exact sort call site in
+  `PublicProductController::comparisonRowsFor()`. Standalone/lone-canonical
+  products show only an informational note (no action button — merge
+  requests only originate from a seller's own dashboard, per spec).
+- **Un-merge**: admin action nulls `canonical_product_id` on the raw
+  product; canonical product itself is never deleted, even if left empty.
+
+## Explicitly not built (per spec's Out of Scope, section 3)
+- No real AI/ML/embedding matching — only the pluggable interface + the one
+  simple text-token strategy.
+- No canonical title/image edit UI — logged below as a Phase 3 candidate.
+- No price-based sort for the comparison table (TODO comment in place
+  instead, as required).
+- No backfill of historical raw products — only new syncs and new merge
+  requests are affected going forward.
+- No email/SMS notifications — in-app status only.
+- Core routes/web.php catch-all — untouched; new routes registered the same
+  way as Phase 1 (module's own `Routes/web.php` + `loadRoutesFrom`).
+
+## Core-shop isolation (test 12 — static grep, not just runtime)
+```
+$ grep -rnE 'App\\Models\\Product\b|App\\Models\\ProductCategory\b|Modules\\Shop\\' modules/Aggregator --include=*.php
+(zero matches)
+```
+One incidental pre-existing Phase-1 comment in `ProductSyncService.php`
+referenced `Modules\Shop\Services\ProductService` purely as documentation
+(explaining the slug-generation pattern) — not an actual import or code
+coupling, but reworded to remove the reference entirely so the isolation
+guarantee stays unambiguous for future audits.
+
+## Testing (`e2e/aggregator-canonical-matching.spec.mjs`, all 12 scenarios)
+```
+Running 12 tests using 1 worker
+  ✓ 1. first-mover: new product with no existing match auto-becomes its own canonical product
+  ✓ 2. matching suggestion: high token-overlap title surfaces seller 1's canonical as a suggestion, no auto-link
+  ✓ 3. below-threshold: an unrelated title does not surface a suggestion, and becomes its own canonical (first-mover)
+  ✓ 4. merge request full happy path: request -> owner approves -> admin approves -> linked
+  ✓ 5. owner rejection: status rejected, stays unlinked, a second request for the same pair is still allowed
+  ✓ 6. admin rejection after owner approval: requires a non-empty reason, sets status rejected
+  ✓ 7. authorization: non-owner cannot owner-approve, non-admin cannot admin-approve
+  ✓ 8. public detail page: seller comparison table shows exactly the linked sellers, ascending by site created_at, correct outbound links
+  ✓ 9. standalone product page: a raw product with no canonical linkage (or lone canonical) shows no comparison table
+  ✓ 10. un-merge: admin unlinks an approved merge — canonical_product_id nulled, canonical still exists, product reappears standalone on /products
+  ✓ 11. regression — full prior-phase suites › re-run e2e/aggregator-sync.spec.mjs and e2e/aggregator-bulk-toggle-and-nav.spec.mjs (15/15 nested)
+  ✓ 12. core-shop isolation check › zero matches
+  12 passed (1.4m)
+```
+Verified after the run: zero orphaned canonical products, zero leftover
+`e2e-*@test.local` users — cleanup is complete.
+
+### A real bug found and fixed along the way
+Building this phase's tests surfaced a genuine **test-hygiene leak in the
+Phase 1 regression suite**: `e2e/aggregator-sync.spec.mjs` creates raw
+products through the real sync pipeline, which (now that first-mover
+auto-canonicalization exists) silently creates `agg_canonical_products` rows
+its own `afterAll` never knew to clean up — and the first attempt at a fix
+still missed the row created by test 6 specifically, because that test
+soft-deletes its own raw product mid-test and the cleanup query's default
+Eloquent scope silently excludes soft-deleted rows (needed `withTrashed()`).
+Fixed in `e2e/aggregator-sync.spec.mjs`'s `afterAll`. Without this fix, every
+future regression run would permanently leak one more orphaned canonical
+product into the database.
+
+## Phase 3 candidates (not built, logged per deliverables)
+- [ ] Canonical product title/image manual correction UI (admin-only).
+- [ ] Switch comparison-table sort from site-membership-date to price
+      ascending, once matching accuracy is validated (see the TODO comment
+      in `PublicProductController::comparisonRowsFor()`).
+- [ ] Real AI/embedding-based `ProductMatchingStrategy` swap-in.
+- [ ] Email/SMS notifications for merge request status changes.
+- [ ] Backfill/re-matching of historical (pre-Phase-2) raw products.
+
+## Files changed
+- `modules/Aggregator/Database/Migrations/2026_07_04_090000_create_agg_canonical_products_table.php` — new.
+- `modules/Aggregator/Database/Migrations/2026_07_04_090001_add_canonical_product_id_to_agg_raw_products_table.php` — new.
+- `modules/Aggregator/Database/Migrations/2026_07_04_090002_create_agg_merge_requests_table.php` — new.
+- `modules/Aggregator/Database/Migrations/2026_07_04_090003_add_merge_event_types_to_agg_sync_logs_table.php` — new.
+- `modules/Aggregator/Models/AggCanonicalProduct.php` — new.
+- `modules/Aggregator/Models/AggMergeRequest.php` — new.
+- `modules/Aggregator/Models/AggRawProduct.php` — added `canonicalProduct()`/`mergeRequests()` relations + `linkToCanonical()`/`unlinkCanonical()`.
+- `modules/Aggregator/Contracts/ProductMatchingStrategy.php` — new.
+- `modules/Aggregator/Services/Matching/SimpleTextMatchingStrategy.php` — new.
+- `modules/Aggregator/Services/MatchingService.php` — new.
+- `modules/Aggregator/Services/ProductSyncService.php` — hooked in first-mover matching on new-row creation; reworded one comment (isolation cleanup).
+- `modules/Aggregator/Providers/AggregatorServiceProvider.php` — bind `ProductMatchingStrategy`.
+- `modules/Aggregator/Config/config.php` — `matching_strategy` + `matching_confidence_threshold` keys.
+- `modules/Aggregator/Http/Controllers/ProductMatchingController.php` — new.
+- `modules/Aggregator/Http/Controllers/MergeRequestController.php` — new (seller owner-approval inbox).
+- `modules/Aggregator/Http/Controllers/Admin/MergeRequestController.php` — new (admin review screen).
+- `modules/Aggregator/Http/Controllers/Front/PublicCatalogController.php` — canonical-aware grouping/dedup.
+- `modules/Aggregator/Http/Controllers/Front/PublicProductController.php` — seller comparison table logic.
+- `modules/Aggregator/Http/Controllers/SiteProductController.php` — unchanged this phase (verified, not touched).
+- `modules/Aggregator/Routes/web.php` — matching + merge-request routes (seller and admin).
+- `modules/Aggregator/Resources/views/seller/products/matching.blade.php` — new.
+- `modules/Aggregator/Resources/views/seller/merge-requests/index.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/merge-requests/index.blade.php` — new.
+- `modules/Aggregator/Resources/views/seller/sites/products.blade.php` — added per-row "بررسی تطبیق" link.
+- `modules/Aggregator/Resources/views/seller/layouts/app.blade.php` — added "درخواست‌های اتصال" nav entry.
+- `modules/Aggregator/Resources/views/admin/approvals/index.blade.php` — added link to the new admin merge-requests screen.
+- `modules/Aggregator/Resources/views/front/products/index.blade.php` — grouped listing, "N فروشنده" badge.
+- `modules/Aggregator/Resources/views/front/products/show.blade.php` — comparison table / standalone note.
+- `e2e/aggregator-canonical-matching.spec.mjs` — new, 12 tests (created).
+- `e2e/aggregator-sync.spec.mjs` — fixed a test-data leak in `afterAll` (see "A real bug found and fixed along the way" above).
+
+---
+
+# Phase — Core Account Section Fix + Aggregator Theme Consistency
+## STATUS: COMPLETED
+## Last updated: 2026-07-04
+
+Per `phase-account-fix-and-theme-consistency.txt`. Two parts: (A) fix the
+customer-facing `/account` section, which was reported as broken; (B) make
+the Aggregator module's seller-facing views visually indistinguishable from
+the rest of the site instead of a bolted-on Tailwind admin-style panel.
+
+## Audit findings (section 0, before any code)
+
+**1. `/account` root cause — a routing regression, not a missing feature.**
+`modules/Shop/Routes/web.php` already registers a complete `account`
+route group (`shop.account.dashboard` at bare `account`, plus
+`profile`/`addresses`/`wishlist`/`wallet`/`points`/`returns`/`reviews`, all
+backed by a real `AccountController` + Blade views extending
+`frontend.layouts.app`) — this was **not** missing or broken. The actual bug:
+core `routes/web.php`'s catch-all builder-page route
+(`Route::get('/{slug}', ...)->where('slug', '^(?!products$)[^/]+$')`,
+introduced 2026-06-13 in `be8dc0d`) matches the single segment `account`
+and is registered *before* module routes load, so it always won the match
+first and 404'd (via `PageController@show` finding no builder page named
+"account"). Confirmed empirically: unauthenticated `GET /account` → 404,
+`GET /account/profile` and `GET /account/addresses` → 302 (redirect to
+login, i.e. those *did* reach the real controller — only the bare
+`/account` URL was shadowed). Same root cause the 2026-07-04 Aggregator
+commit had already worked around for `products` — nobody had extended that
+fix to `account` (or to `/cart`, which has the identical bug — **found but
+left unfixed, out of scope for this phase**; see Remaining below). Fixed by
+adding `account` to the same negative-lookahead exclusion.
+- `git log --oneline -- routes/web.php` confirmed this is a regression from
+  the page-builder catch-all commit, not a long-standing gap — the Shop
+  module's account routes predate it.
+
+**2. Site theme system.** Layout chain matches this file's own documented
+rules exactly: `layouts/app.blade.php` (master, `<x-theme.header/>` +
+`_footer.blade.php`) ← `frontend/layouts/app.blade.php` (`@extends`, SEO
+stack, `@section('page-content')`/`@section('content')` forwarding). No
+separate "account-area" shell layout exists — Shop's account pages already
+extend `frontend.layouts.app` directly. **Found the theme's own native,
+pre-built account-dashboard components** in `template/account-*.html`
+(demo HTML shipped with the Red Parts theme, never wired to real routes)
+plus their fully-implemented CSS already present in
+`public/themes/default-shop/css/style.rtl.css`: `.account-nav` (sidebar
+nav), `.dashboard`/`.dashboard__orders` (content grid), `.address-card`,
+`.profile-card`, `.card-table`. This *is* "the same shared components"
+audit step 2 was asking to identify — used directly, zero new CSS added.
+
+**3. Aggregator seller pages' actual prior state.**
+`modules/Aggregator/Resources/views/seller/layouts/app.blade.php` was a
+**fully standalone HTML document** (`<!DOCTYPE html>`...`</html>`, its own
+`@vite(['resources/css/app.css'])` pulling in Tailwind) — no
+`<x-theme.header/>`, no shared footer, indigo color scheme instead of the
+theme's red, no RTL header/nav matching the rest of the site. The 5 content
+pages (`sites/index`, `sites/create`, `sites/products`,
+`merge-requests/index`, `products/matching`) were themselves fine (short,
+`@extends` + `@section('content')`) but styled entirely in Tailwind
+utility classes — which don't even render on the *public* site (Tailwind
+is only loaded on `admin.layouts.app` and per-module dashboard shells;
+confirmed via `grep -rl @vite resources/views modules` — only admin,
+builder, guest, and two module "vendor dashboard" layouts use it). This
+also surfaced a **real, pre-existing, unrelated-to-routing bug**: Shop's
+own `/account/*` pages used the same Tailwind utility classes with no
+Tailwind ever loaded on the public layout chain, so before this phase they
+rendered as an unstyled stack of giant raw SVG icons (screenshotted and
+confirmed) — fixed as part of Part A below since it made the "already
+working" account pages practically unusable.
+
+## Part A — core `/account` fix
+
+- **Routing**: `routes/web.php` catch-all regex extended from
+  `^(?!products$)[^/]+$` to `^(?!products$|account$)[^/]+$`.
+- **Visual/markup fix (the pre-existing Tailwind-with-no-Tailwind bug
+  above)**: rewrote `modules/Shop/Resources/views/front/account/_sidebar.blade.php`,
+  `dashboard.blade.php`, `profile.blade.php`, `addresses.blade.php` to use
+  the theme's own native `.account-nav`/`.dashboard`/`.card`/`.card-table`/
+  `.address-card`/Bootstrap-form classes (all already shipped in
+  `style.rtl.css` and the Bootstrap vendor CSS) instead of Tailwind. Zero
+  new CSS added anywhere.
+- **Addresses edit gap**: the controller already had a full
+  `updateAddress()` + `shop.account.addresses.update` route, but the view
+  had no edit form at all (only add/set-default/delete) — required outcome
+  3 explicitly asks for add/edit/delete, so added a per-row toggle-to-edit
+  form (mirrors the existing add-form toggle pattern) rather than inventing
+  new backend logic.
+- Logout link in the sidebar reuses the exact hidden-form-plus-`<a>`
+  pattern already used by `components/theme/header.blade.php`'s own
+  account-menu logout, for zero new JS.
+- Addresses list, dashboard order table, profile forms: all field names
+  verified against the actual `Address`/`User` models — no invented fields.
+
+## Part B — Aggregator seller theme consistency
+
+- `modules/Aggregator/Resources/views/seller/layouts/app.blade.php` now
+  `@extends('frontend.layouts.app')` (chosen over a hypothetical dedicated
+  "account-area" layout because no such separate layout exists — Part A
+  confirmed `/account` itself extends `frontend.layouts.app` directly, so
+  seller pages do the same, for identical treatment) and reuses the exact
+  same native `.account-nav` sidebar component as `/account` — not a
+  copy, a real `@extends` dependency on the core layout, per the module
+  boundary rule in the phase spec. `@yield('content')` → `@yield('seller-content')`
+  to avoid colliding with `frontend.layouts.app`'s own `@section('content')`
+  forwarding slot.
+- The 5 content pages (`sites/index`, `sites/create`, `sites/products`,
+  `merge-requests/index`, `products/matching`) had their Tailwind utility
+  classes replaced with Bootstrap (`.card`, `.btn`, `.table`, `.badge`,
+  `.alert`, `.form-control`) — genuine, already-loaded theme/vendor classes,
+  not invented ones. All 5 files remain short `@extends` + `@section`
+  bodies; no HTML/head/body/header markup was copy-pasted in (isolation
+  test 8 below asserts this with a real grep).
+- No genuinely new reusable slot was needed on the shared layout — seller
+  pages fit `frontend.layouts.app`'s existing `content`/`page-content`
+  forwarding mechanism without modification. No core layout file's markup
+  was changed.
+- Zero Aggregator business logic, matching/merge-request logic, or schema
+  touched — confirmed via `git diff --stat` scope (only `Routes/web.php`
+  untouched, `Resources/views/seller/**` and nothing else under
+  `modules/Aggregator`).
+
+## Testing (`e2e/account-and-seller-theme.spec.mjs`, all 8 scenarios from section 4)
+
+```
+Running 8 tests using 1 worker
+  ✓ 1. /account, /account/profile, /account/addresses all return 200 for an authenticated regular customer
+  ✓ 2. account pages share the same shared layout/header markers as a known-working core page (/shop)
+  ✓ 3. profile edit persists to the database
+  ✓ 4. addresses CRUD: add, edit, delete — each step verified in the UI and the DB
+  ✓ 5. navigation: from /account, the rendered sidebar links reach profile and addresses
+  ✓ 6. Aggregator seller pages share the same structural layout markers as /account
+  ✓ 7. regression: prior Aggregator phase suites still pass together with this spec
+  ✓ 8. isolation check: seller views extend the shared layout, no core header/footer markup copy-pasted in
+  8 passed
+```
+Structural markers used for test 2/6 (the testable proxy for "same theme,"
+per the spec's own instruction not to judge this visually): `.site`,
+`.site__header`, `.site__mobile-header` (all from `<x-theme.header/>` +
+`layouts.app`'s `.site` wrapper) — each asserted present exactly once on
+`/shop`, all three `/account/*` pages, and both seller pages.
+
+Full regression, run as separate invocations to avoid resource contention
+between `aggregator-canonical-matching.spec.mjs`'s own nested
+sub-process regression test and a sibling worker running the same two
+files directly (a self-inflicted issue from combining too many spec files
+into one `npx playwright test` call — not a product bug):
+```
+npx playwright test e2e/aggregator-sync.spec.mjs e2e/aggregator-bulk-toggle-and-nav.spec.mjs e2e/account-and-seller-theme.spec.mjs
+  23 passed (40.5s)
+
+npx playwright test e2e/aggregator-canonical-matching.spec.mjs   (includes its own nested re-run of sync + bulk-toggle-and-nav, 15/15)
+  12 passed (1.6m)
+```
+Combined: **35/35 passed**, zero regressions. One existing assertion in
+`e2e/aggregator-bulk-toggle-and-nav.spec.mjs` (test 1's success-banner
+selector, test 4's `nav` locator) was updated to match the new markup —
+noted here per the spec's own instruction that Part B intentionally
+changes view markup and existing tests may need updating to match, as
+long as they still assert the same underlying behavior.
+
+## Explicitly NOT touched / not built
+- No Aggregator business logic, matching, merge-request, or sync code.
+- No Aggregator database schema change.
+- No admin-facing views or layouts.
+- `/cart` has the exact same catch-all-shadowing bug as `/account` did
+  (confirmed via `curl`) — **left unfixed**, out of scope for this phase
+  (Part A is scoped strictly to the account area). Logged here as a
+  Phase-candidate fix using the same one-line regex exclusion pattern.
+- Wishlist/wallet/points/returns/reviews account sub-pages were not
+  restyled (still Tailwind-only markup) — only the three pages the spec's
+  required outcomes named (dashboard/profile/addresses) plus the shared
+  `_sidebar.blade.php` partial they all `@include`.
+
+## Files changed
+Core (Part A):
+- `routes/web.php` — catch-all regex now also excludes `account`.
+- `modules/Shop/Resources/views/front/account/_sidebar.blade.php` — native `.account-nav` markup.
+- `modules/Shop/Resources/views/front/account/dashboard.blade.php` — native `.dashboard`/`.card-table` markup.
+- `modules/Shop/Resources/views/front/account/profile.blade.php` — native `.card`/Bootstrap form markup.
+- `modules/Shop/Resources/views/front/account/addresses.blade.php` — native `.address-card` markup + added the missing edit form.
+
+Module (Part B), `modules/Aggregator/Resources/views/seller/` only:
+- `layouts/app.blade.php` — now `@extends('frontend.layouts.app')`, reuses `.account-nav`.
+- `sites/index.blade.php`, `sites/create.blade.php`, `sites/products.blade.php`, `merge-requests/index.blade.php`, `products/matching.blade.php` — Tailwind → Bootstrap classes, `@section('content')` → `@section('seller-content')`.
+
+Tests:
+- `e2e/account-and-seller-theme.spec.mjs` — new, 8 tests (created).
+- `e2e/aggregator-bulk-toggle-and-nav.spec.mjs` — 2 selectors updated to match Part B's new seller markup (`.alert-success` instead of a Tailwind class, `.account-nav` instead of unscoped `nav`).
+
+---
+
+# Task — Unify Customer Account Panel Layout (Orders/Returns/Wallet)
+## STATUS: COMPLETED
+## Last updated: 2026-07-04
+
+Per `fix-account-layout-consistency.txt`. Direct follow-up to the phase
+above: that phase only fixed `dashboard`/`profile`/`addresses` (the three
+pages its own outcome list named); the remaining account sub-pages were
+explicitly logged as "not restyled" at the time. This task fixes three of
+those — `/account/orders`, `/account/returns`, `/account/wallet` — which
+were reported broken relative to the working `/account/profile` layout.
+
+## Audit report (Phase 1, read-only — root cause per page)
+
+Reference (working) page: `modules/Shop/Resources/views/front/account/profile.blade.php`
+extends `frontend.layouts.app`, defines `@section('content')`, and wraps
+everything in `.block-space` → `.block` → `.container.container--max--xl`
+→ `.row` → [`@include('shop::front.account._sidebar')`, a `col-12
+col-lg-3` column] + [a `col-12 col-lg-9` column holding `.card`/`.card-header`/
+`.card-divider`/`.card-body` blocks]. No dedicated shared layout file
+existed yet — every account page duplicated this wrapper inline.
+
+1. **`/account/orders`** (`modules/Shop/Resources/views/front/orders/index.blade.php`):
+   extends `frontend.layouts.app` directly and **never includes the sidebar
+   partial at all** — its `@section('content')` is a bare
+   `<div class="max-w-4xl mx-auto py-10 px-4">` with pure Tailwind utility
+   classes throughout. Confirms the reported symptom exactly ("sidebar is
+   completely missing; cards render full-width, unstyled").
+2. **`/account/returns`** (`modules/Shop/Resources/views/front/account/returns/index.blade.php`):
+   *does* `@include` the sidebar, but wraps it and the `<main>` content in
+   `<div class="max-w-6xl mx-auto px-4 py-8 flex gap-6">` — a **Tailwind**
+   `flex` container. Tailwind is not loaded anywhere on the public site
+   (confirmed in the prior phase's audit — only `admin.layouts.app` and
+   per-module dashboard shells load it), so this class does nothing; the
+   sidebar's own `.col-12.col-lg-3` (a Bootstrap grid column, which only
+   lays out horizontally inside a Bootstrap `.row` with
+   `display:flex`) has no such parent here, so it and `<main>` render as
+   two stacked block-level elements — content collapses below the
+   sidebar. Exactly the reported bug.
+3. **`/account/wallet`** (`modules/Shop/Resources/views/front/account/wallet.blade.php`):
+   identical root cause to `/account/returns` (same broken
+   `max-w-6xl ... flex gap-6` wrapper) — plus its own content additionally
+   uses Tailwind gradient/color utilities (`bg-gradient-to-br`,
+   `bg-green-100`, etc.) that render as plain unstyled boxes. This combination
+   is what produced the more severe "sidebar floats detached, main content
+   invisible" description; "تاریخچه تراکنش‌ها renders at the bottom, outside
+   the layout" was a description of this same collapsed/unstyled stacking,
+   not a literal DOM-nesting bug — verified below.
+4. **HTML validity check** (open vs. close `<div>` count in each file):
+   `orders/index.blade.php` 13/13, `returns/index.blade.php` 11/11,
+   `wallet.blade.php` 13/13 — **all balanced**. No unclosed-tag bug in any
+   of the three; the entire defect is the wrapper-class mismatch described
+   above (Tailwind classes that don't exist in the loaded CSS, instead of
+   the real Bootstrap `.row`/`.col-*` grid).
+5. **Sidebar partial itself** (`_sidebar.blade.php`): renders
+   unconditionally, no route-based hiding logic — ruled out as a cause.
+6. Every other account sub-page not named in this task's scope
+   (`returns/show`, `returns/create`, `wallet-charge`, `wishlist`,
+   `reviews`, `points`, and `orders/show`) has the **same**
+   `max-w-* flex gap-6` (or `max-w-* mx-auto`, for the two without a
+   sidebar) wrapper bug — confirmed via the same grep pattern. **Not
+   fixed**, per this task's explicit scope (only orders/returns/wallet
+   index pages) — logged as a follow-up candidate below.
+
+## Phase 2 — implementation
+
+Extracted the shared layout the task asked for, following the *existing*
+project convention exactly (`frontend.layouts.app`'s own
+`@extends`+`@section('content')`+`@yield('page-content')` forwarding
+pattern) rather than inventing a new one:
+
+- **New**: `modules/Shop/Resources/views/front/account/layout.blade.php`
+  (`shop::front.account.layout`) — `@extends('frontend.layouts.app')`,
+  renders the sidebar + two-column grid exactly as `profile.blade.php`
+  already did, plus a `@yield('account-content')` slot. Also centralizes
+  `session('success')`/`session('error')`/`$errors->all()` alert rendering
+  (previously duplicated ad hoc per page) so every page that extends it
+  gets consistent flash/validation-error display for free.
+- `profile.blade.php`, `orders/index.blade.php`, `returns/index.blade.php`,
+  `wallet.blade.php` now `@extends('shop::front.account.layout')` and
+  `@section('account-content')` with only their inner content — the
+  duplicated wrapper/sidebar-include markup is gone from all four.
+- Content re-wrapped in the same card markup `profile.blade.php` uses:
+  orders as `.card` rows (status badge, item count, total, جزئیات/فاکتور
+  buttons) with the filter tabs re-styled as `.btn`/`.btn-primary`
+  instead of Tailwind pills; returns as a card header + card-body list;
+  wallet as a balance-summary card + a `.card-table` (the same native
+  theme table component `dashboard.blade.php` already uses) for
+  "تاریخچه تراکنش‌ها".
+- **Untouched, deliberately**: `dashboard.blade.php` and
+  `addresses.blade.php` still inline their own copy of the wrapper
+  structure rather than extending the new shared layout — not named in
+  this task's refactor list (only profile/orders/returns/wallet were), and
+  they are not broken. Logged as a natural next step if the shared layout
+  should eventually become the single source of truth for all seven
+  account pages.
+- All existing data/functionality preserved exactly: same routes,
+  same controller-supplied variables (`$orders`/`$returns`/`$wallet`/
+  `$transactions`/`$user`), same status-filter query-string behavior,
+  same tracking-code/invoice/جزئیات conditionals — this was a view-layer
+  refactor only.
+- Per the hard stop-conditions: no routes, controllers, models, or
+  migrations touched; no new pages/menu items/pagination behavior added;
+  nothing outside the account views + the one new shared layout file was
+  modified.
+
+## Testing (`e2e/account-layout-consistency.spec.mjs`, all 7 checks from Phase 3)
+
+```
+Running 6 tests using 1 worker
+  ✓ 1. /account/profile — unified layout (sidebar + content siblings, active item, card)
+  ✓ 2. /account/orders — unified layout + filter tabs + order card with جزئیات button
+  ✓ 3. /account/returns — unified layout (sidebar + content siblings, active item, card)
+  ✓ 4. /account/wallet — unified layout + تاریخچه تراکنش‌ها heading inside the content column
+  ✓ 5. HTML integrity: balanced <div> tags in the five account Blade sources
+  ✓ 6. footer is never nested inside the account layout body, on any of the four pages
+  6 passed (27.3s)
+```
+Each of tests 1–4 internally asserts, per Phase 3's checklist, against a
+real authenticated session and real DB-backed order fixture:
+1. HTTP 200. 2. `.account-nav` sidebar exists and contains
+سفارشات/مرجوعی‌ها/کیف‌پول/پروفایل links. 3. the sidebar's grid column and
+the `.col-lg-9` content column share the same parent element (the
+`.row`) — the concrete structural proxy for "siblings, not stacked". 4. at
+least one `.card` inside the content column. 5. exactly one
+`.account-nav__item--active` matching the current page. Test 2 additionally
+asserts all 7 status-filter tabs and a real order card (seeded via a real
+`Order`+`OrderItem` fixture) with a working جزئیات link. Test 4 asserts
+the "تاریخچه تراکنش‌ها" heading is a descendant of `.col-lg-9` specifically
+(not just present anywhere on the page — this is what would have caught
+the original "renders outside the layout" bug). Tests 5–6 cover check 7:
+static tag-balance on the Blade sources, and a DOM assertion that
+`footer.site__footer` is never a descendant of `.site__body` on any of the
+four pages.
+
+Full regression (separate invocations, per the established note above
+about the nested-subprocess contention issue):
+```
+npx playwright test e2e/aggregator-sync.spec.mjs e2e/aggregator-bulk-toggle-and-nav.spec.mjs e2e/account-and-seller-theme.spec.mjs e2e/account-layout-consistency.spec.mjs
+  29 passed (47.2s)
+
+npx playwright test e2e/aggregator-canonical-matching.spec.mjs   (includes its own nested re-run of sync + bulk-toggle-and-nav, 15/15)
+  12 passed (1.5m)
+```
+Combined: **41/41 passed**, zero regressions, no existing test needed
+updating this time (no shared selectors touched).
+
+## Explicitly NOT touched / not built
+- No routes, controllers, models, or migrations.
+- `dashboard.blade.php` / `addresses.blade.php` — not migrated to the new
+  shared layout (not named in scope, not broken).
+- `returns/show.blade.php`, `returns/create.blade.php`,
+  `wallet-charge.blade.php`, `wishlist.blade.php`, `reviews.blade.php`,
+  `points.blade.php`, `orders/show.blade.php` — confirmed to have the
+  identical Tailwind-wrapper bug (audit point 6 above) but **not fixed**;
+  out of this task's explicit scope. Natural next candidate: migrate these
+  onto `shop::front.account.layout` too.
+- No new pages, menu items, or pagination changes.
+
+## Files changed
+- `modules/Shop/Resources/views/front/account/layout.blade.php` — new shared account layout.
+- `modules/Shop/Resources/views/front/account/profile.blade.php` — refactored onto the shared layout.
+- `modules/Shop/Resources/views/front/orders/index.blade.php` — refactored onto the shared layout, sidebar restored, Bootstrap markup.
+- `modules/Shop/Resources/views/front/account/returns/index.blade.php` — refactored onto the shared layout, Bootstrap markup.
+- `modules/Shop/Resources/views/front/account/wallet.blade.php` — refactored onto the shared layout, `.card-table` for transaction history.
+- `e2e/account-layout-consistency.spec.mjs` — new, 6 tests (created).
+
+---
+
+# Follow-up — Unify wishlist/reviews/points onto the shared account layout
+## STATUS: COMPLETED
+## Last updated: 2026-07-04
+
+Direct continuation of the task above — the user pointed out `/account/wishlist`,
+`/account/reviews`, and `/account/points` were still inconsistent, which
+matches exactly what that task's own "Explicitly NOT touched" section had
+already flagged as the same bug, deferred as out of scope at the time.
+
+## Root cause (identical to orders/returns/wallet, reconfirmed)
+All three files extended `frontend.layouts.app` directly and wrapped
+their content in the same non-functional Tailwind
+`<div class="max-w-6xl mx-auto px-4 py-8 flex gap-6">` wrapper (Tailwind
+isn't loaded on the public site) instead of the shared
+`shop::front.account.layout`. Div-balance was fine in all three
+(11/11, 15/15, 15/15) — purely the same wrapper-class defect, no markup
+corruption.
+
+## What was done
+Refactored all three onto `shop::front.account.layout` (`@section('account-content')`),
+same treatment as the earlier orders/returns/wallet fix — Tailwind utility
+classes replaced with the real theme/Bootstrap components already used
+elsewhere in the account area, all existing functionality and
+controller-supplied variables preserved exactly:
+- `wishlist.blade.php` — product grid using `.card`/`.card-img-top`
+  (Bootstrap grid `.row`/`.col-*`), "افزودن به سبد"/"حذف" buttons unchanged.
+- `reviews.blade.php` — pending-review prompt card + submitted-reviews
+  card, `.badge` for status instead of Tailwind color pills, star display
+  and all conditionals (title/body/verified) preserved.
+- `points.blade.php` — balance summary card, "نحوه کسب امتیاز" info card,
+  and `.card-table` for "تاریخچه امتیازات" (same native table component
+  `wallet.blade.php`/`dashboard.blade.php` already use).
+- No routes, controllers, models, or migrations touched.
+
+## Testing
+Extended `e2e/account-layout-consistency.spec.mjs` in place (same spec,
+since it's the same consistency concern) rather than creating a new file:
+- `SIDEBAR_LABELS` broadened from 4 to all 8 real sidebar entries.
+- New tests 7–9: `/account/wishlist` (unified layout + a product card with
+  a working "افزودن به سبد" button), `/account/reviews` (unified layout +
+  a seeded review actually visible inside the content column),
+  `/account/points` (unified layout + "تاریخچه امتیازات" heading inside
+  the content column, not leaked outside it).
+- Tests 5–6 renumbered to 10–11 and extended to cover all 8 Blade sources
+  / 7 pages instead of 5/4.
+- Fixtures extended: a real `Wishlist`, `ProductReview`, `LoyaltyPoint` +
+  `LoyaltyTransaction` row, all against the first existing `Product` in
+  the dev DB (read-only reference, nothing created/mutated on the product
+  itself), cleaned up in `afterAll`.
+
+```
+Running 9 tests using 1 worker
+  ✓ 1. /account/profile — unified layout (sidebar + content siblings, active item, card)
+  ✓ 2. /account/orders — unified layout + filter tabs + order card with جزئیات button
+  ✓ 3. /account/returns — unified layout (sidebar + content siblings, active item, card)
+  ✓ 4. /account/wallet — unified layout + تاریخچه تراکنش‌ها heading inside the content column
+  ✓ 7. /account/wishlist — unified layout + product card with an add-to-cart button
+  ✓ 8. /account/reviews — unified layout + submitted review visible inside the content column
+  ✓ 9. /account/points — unified layout + تاریخچه امتیازات heading inside the content column
+  ✓ 10. HTML integrity: balanced <div> tags in the eight account Blade sources
+  ✓ 11. footer is never nested inside the account layout body, on any of the seven pages
+  9 passed (40.0s)
+```
+
+Full regression:
+```
+npx playwright test e2e/aggregator-sync.spec.mjs e2e/aggregator-bulk-toggle-and-nav.spec.mjs e2e/account-and-seller-theme.spec.mjs e2e/account-layout-consistency.spec.mjs
+  32 passed (49.5s)
+
+npx playwright test e2e/aggregator-canonical-matching.spec.mjs   (includes its own nested re-run of sync + bulk-toggle-and-nav, 15/15)
+  12 passed (1.4m)   — first attempt hit the same nested-subprocess resource
+                        contention noted earlier in this file (test 11 failed
+                        alone); re-ran standalone immediately after and it
+                        passed clean. Not a product regression.
+```
+Combined: **44/44 passed**, zero regressions.
+
+## Remaining account sub-pages with the same unfixed bug
+`returns/show.blade.php`, `returns/create.blade.php`,
+`wallet-charge.blade.php`, `orders/show.blade.php` still have the identical
+Tailwind-wrapper defect and were not touched (not requested). All seven of
+the *index/listing* account pages are now unified; only these four
+secondary/nested pages remain.
+
+## Files changed
+- `modules/Shop/Resources/views/front/account/wishlist.blade.php` — refactored onto the shared layout.
+- `modules/Shop/Resources/views/front/account/reviews.blade.php` — refactored onto the shared layout.
+- `modules/Shop/Resources/views/front/account/points.blade.php` — refactored onto the shared layout, `.card-table` for points history.
+- `e2e/account-layout-consistency.spec.mjs` — extended, +5 tests (now 9 total), fixtures extended.
+
+---
+
+# Phase 03 — Primary Store: Admin-Managed Manual Site + Existing Product Import
+## STATUS: COMPLETED
+## Last updated: 2026-07-05
+
+Per `phase-03-primary-store-manual-site.txt`. Lets the site owner represent
+touchvitrin.com's own existing catalog as a "primary store" seller inside the
+Aggregator module — managed directly by admins, no API/TouchVers handshake —
+while ranking ahead of other sellers' matching products by default.
+
+## Audit findings (section 0, before any code)
+1. `php artisan route:list --path=products` confirmed **case (a)**:
+   `/products/{slug}` is already served by `Modules\Aggregator\Http\Controllers\Front\PublicProductController`
+   (built in Phase 1/2) — there is no separate core-site product table/controller.
+   touchvitrin.com's real products, once entered, are `agg_raw_products` rows like
+   any other seller's — there is nothing to "import" from a different schema.
+2. Section 0.2 (core table schema) — moot, case (a) applies.
+3. `agg_sites`: `site_id`/`secret_key_hash` (and `user_id`, per part D's "no
+   external seller tied to a manual site") were **not** nullable before this
+   phase — made nullable here (see schema change below).
+4. Confirmed the existing sort logic and the exact `// TODO(sort-by-price)`
+   call site added in Phase 2 (`PublicProductController::comparisonRowsFor()`)
+   and the `/products` listing's grouping logic
+   (`PublicCatalogController::index()`) — both extended, not replaced, per
+   part E below.
+5. Current dev DB has **zero** pre-existing `agg_raw_products` rows, so there
+   was no real historical data to reconcile a criteria against — the data-fix
+   command (below) only acts when an admin explicitly names a source site via
+   `--from-site`, rather than guessing at "which existing rows belong to the
+   primary store."
+
+## What was built
+
+- **Schema** (`2026_07_05_100000_add_primary_store_support_to_agg_sites_table.php`):
+  `agg_sites.connection_type` ENUM(`api`,`manual`) default `api`; `is_primary_store`
+  boolean default false; `user_id`/`site_id`/`secret_key_hash` made nullable via
+  raw `ALTER TABLE ... MODIFY` (doctrine/dbal isn't installed, same pattern as
+  Phase 2's `agg_sync_logs` enum-modify migration).
+- **Manual-site creation + primary-store uniqueness**:
+  `AggregatorSiteService::createManualSite()` — creates a `status=active`
+  site with no user/site_id/secret, and enforces (inside a `DB::transaction`
+  with `lockForUpdate()`) that only one `is_primary_store=true` row can ever
+  exist, throwing rather than silently allowing a second one.
+- **Hard API boundary**: `VerifyAggregatorSignature::isValid()` now rejects
+  (401, same generic status the middleware already uses for every other
+  auth failure) any resolved site with `connection_type=manual`, checked
+  explicitly before the HMAC step — defense in depth on top of the fact that
+  manual sites have no `site_id`/`secret_key_hash` to authenticate with in
+  the first place. Covers **both** `/handshake` and `/sync/products` since
+  both routes share this one middleware.
+- **Case-(a) data-fix command** (`aggregator:setup-primary-store`,
+  `Console/Commands/SetupPrimaryStoreCommand.php`): idempotently creates the
+  "TouchVitrine" manual/primary-store site (no-op if one already exists), and
+  — only when an admin explicitly passes `--from-site={id}` — reassigns that
+  site's existing `agg_raw_products` rows to the primary store by changing
+  `agg_site_id` alone (`product_url`/`slug`/`title`/`description` untouched,
+  preserving SEO exactly as required). No product import path was built
+  (correctly out of scope for case (a) per section 2C) — the site owner
+  enters/edits touchvitrin.com's real catalog directly through the admin CRUD
+  below.
+- **Admin manual-product CRUD** (`Admin\ManualProductController` +
+  `admin/manual-products/{index,create,edit,_form}.blade.php`, admin-only
+  routes under `admin/aggregator/sites/{site}/manual-products/*`): generic
+  over any `connection_type=manual` site (`ensureManualSite()` checks the
+  resolved site, not a hardcoded ID) rather than special-cased to one row.
+  Writes go through the **same** `ProductSyncService::apply()` upsert method
+  the sync API uses — no parallel write path — so manually-entered products
+  run through Phase 2's matching pipeline (first-mover canonicalization /
+  suggestions) exactly like API-synced ones. `ProductSyncService::apply()`
+  was changed from `void` to returning `?AggRawProduct` so the controller can
+  read back the generated slug and self-fill `product_url` when the admin
+  leaves it blank (a manual product's "live URL" is the aggregator's own
+  product page, which doesn't exist until the slug is generated inside the
+  upsert) — existing sync/bulk-import callers are unaffected since they
+  already ignored the return value. Entry points added from the existing
+  admin approvals screens (`admin/approvals/index.blade.php` and
+  `show.blade.php`) so this isn't a URL admins have to guess.
+- **Display priority** (part E): both `PublicCatalogController::index()`
+  (representative-row selection per canonical group) and
+  `PublicProductController::comparisonRowsFor()` (seller comparison table)
+  now sort by `is_primary_store` (via the linked `AggSite`) **first**, falling
+  back to the existing tie-breaker (site membership date) unchanged when
+  neither/both rows are primary-store — the required `// TODO(sort-by-price)`
+  comment is kept in place and extended to note `is_primary_store` must stay
+  the first sort key even after that future change, confirming the
+  higher-price-still-first business rule is deliberate.
+
+## Ambiguity/ ambiguity check confirmed, not found
+Only one row was ever allowed to hold `is_primary_store=true` throughout
+development and testing (enforced by `createManualSite()`); no pre-existing
+ambiguous primary-store-like record was found in the data.
+
+## Explicitly NOT built (per spec's Out of Scope, section 3)
+- No change to the API-connected seller flow beyond the explicit manual-site
+  rejection check.
+- No change to the matching/canonicalization logic itself — manual products
+  flow through the exact same `MatchingService::processNewProduct()` hook
+  as API-synced ones.
+- No URL redirect infrastructure — case (a) means URLs never move tables to
+  begin with.
+- No deletion/modification of any pre-existing product data.
+- No content-pipeline automation for the "~100 products/day" — only the
+  admin CRUD + data-fix command that could support that workflow.
+
+## Testing (`e2e/aggregator-primary-store.spec.mjs`, all 9 scenarios from section 5)
+```
+Running 9 tests using 1 worker
+  ✓ 1. creating the TouchVitrine manual site via admin: connection_type=manual, is_primary_store=true, no credentials, active
+  ✓ 2. API rejection: a crafted site_id impersonating the manual site is rejected on both handshake and sync, no data changes
+  ✓ 3-4. import command idempotency + fidelity: reassigning an existing site's products preserves URLs/description/attributes exactly, twice-run creates no duplicates
+  ✓ 5. manual CRUD via admin UI: new product is created, visible in agg_raw_products, and enters the matching pipeline
+  ✓ 6. authorization: a non-admin seller cannot reach the manual product CRUD routes
+  ✓ 7. sort order: canonical product linked to primary store + one API seller — primary store row appears first regardless of membership dates
+  ✓ 8. fallback sort: canonical product NOT linked to the primary store keeps the existing membership-date order
+  ✓ 9. regression — full prior-phase suites (Phases 1, 01b, 02)
+      › re-run e2e/aggregator-sync.spec.mjs + aggregator-bulk-toggle-and-nav.spec.mjs (15 passed)
+      › re-run e2e/aggregator-canonical-matching.spec.mjs, incl. its own nested regression (12 passed)
+  9 passed (2.1m)
+```
+Full combined regression, all Aggregator + account/theme suites together in one invocation:
+```
+npx playwright test e2e/aggregator-sync.spec.mjs e2e/aggregator-bulk-toggle-and-nav.spec.mjs e2e/account-and-seller-theme.spec.mjs e2e/account-layout-consistency.spec.mjs e2e/aggregator-primary-store.spec.mjs
+  41 passed (3.1m)   — includes aggregator-canonical-matching.spec.mjs's own
+                        12-test regression, run as a nested subprocess by
+                        primary-store test 9, reported separately
+```
+Zero regressions. Test 9's nested canonical-matching re-run needed an explicit
+`test.setTimeout(240_000)` (Playwright's 60s default isn't enough for a
+subprocess that itself takes ~1.5m including its own further-nested
+regression run) — the only infrastructure fix needed, not a product bug.
+One stray leftover fixture (`e2e-detailo-...`, from `aggregator-canonical-matching.spec.mjs`'s
+pre-existing test 8) surfaced from running that file concurrently as both a
+direct suite and a nested subprocess in the same session — the same class of
+nested-subprocess contention already flagged in Phase 2/account-layout notes
+above, not caused by anything in this phase; cleaned up manually, no code
+change made to that older test.
+
+## Phase 4 candidates (not built, logged per deliverables)
+- [ ] Real SEO redirect infrastructure — not needed now (case (a) means no
+      URL changes), but would become necessary if a future case-(b)-style
+      migration ever did move products between tables/URLs.
+- [ ] Content-pipeline tooling for the daily ~100 new manual products
+      (bulk CSV import, SEO copywriting assistance) — the admin CRUD +
+      data-fix command here are the building blocks, not that pipeline.
+- [ ] Canonical product's `representative_image_url`/title still isn't
+      admin-editable (same Phase 2 candidate, still open).
+
+## Files changed
+- `modules/Aggregator/Database/Migrations/2026_07_05_100000_add_primary_store_support_to_agg_sites_table.php` — new.
+- `modules/Aggregator/Console/Commands/SetupPrimaryStoreCommand.php` — new.
+- `modules/Aggregator/Http/Controllers/Admin/ManualProductController.php` — new.
+- `modules/Aggregator/Resources/views/admin/manual-products/index.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/manual-products/create.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/manual-products/edit.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/manual-products/_form.blade.php` — new.
+- `modules/Aggregator/Models/AggSite.php` — `connection_type`/`is_primary_store` fillable + boolean cast.
+- `modules/Aggregator/Services/AggregatorSiteService.php` — `createManualSite()`.
+- `modules/Aggregator/Services/ProductSyncService.php` — `apply()`/`upsert()` now return `?AggRawProduct` instead of `void`.
+- `modules/Aggregator/Http/Middleware/VerifyAggregatorSignature.php` — explicit `connection_type=manual` rejection.
+- `modules/Aggregator/Providers/AggregatorServiceProvider.php` — registers `SetupPrimaryStoreCommand`.
+- `modules/Aggregator/Http/Controllers/Front/PublicCatalogController.php` — `is_primary_store`-first representative sort.
+- `modules/Aggregator/Http/Controllers/Front/PublicProductController.php` — `is_primary_store`-first comparison-table sort.
+- `modules/Aggregator/Routes/web.php` — manual-products admin routes.
+- `modules/Aggregator/Resources/views/admin/approvals/index.blade.php` — primary-store badge + manual-products entry link.
+- `modules/Aggregator/Resources/views/admin/approvals/show.blade.php` — primary-store badge + manual-products entry link.
+- `e2e/aggregator-primary-store.spec.mjs` — new, 9 tests (created; test 9/regression added to close out this session).
