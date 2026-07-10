@@ -1,3 +1,10 @@
+import Sortable from 'sortablejs';
+import interact from 'interactjs';
+import { tsParticles } from 'tsparticles-engine';
+import { loadFull } from 'tsparticles';
+
+(async () => { await loadFull(tsParticles); })();
+
 // ── SHAPE DIVIDER PATHS (Part B — file 03) ────────────────────
 const SHAPE_DIVIDERS = {
     none: null,
@@ -1579,3 +1586,5 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         }
     };
 }
+
+window.pageBuilder = pageBuilder;

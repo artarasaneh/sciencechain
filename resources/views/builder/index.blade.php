@@ -4,12 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ویرایشگر — {{ $page->title }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/interactjs@1.10.27/dist/interact.min.js"></script>
-    <script src="{{ asset('js/builder.js') }}"></script>
+    @vite(['resources/js/pagebuilder.js', 'resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="{{ asset('css/builder-animations.css') }}">
-    <script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>
     <style>
         /* BUILDER EDITOR STYLES */
         * { box-sizing: border-box; }
