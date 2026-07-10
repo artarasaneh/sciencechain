@@ -113,8 +113,6 @@ Route::prefix('admin')
 
         // صفحات
         Route::resource('pages', AdminPageController::class);
-        Route::get('pages/{page}/builder', fn (\App\Models\Page $page) => view('admin.pages.builder', compact('page')))
-            ->name('pages.builder');
 
         // رسانه (فقط لیست، آپلود، حذف)
         Route::resource('media', MediaController::class)
