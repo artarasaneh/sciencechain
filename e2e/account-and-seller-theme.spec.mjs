@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_fixtures.mjs';
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -131,6 +131,22 @@ test('3. profile edit persists to the database', async ({ page }) => {
     expect(dbName).toBe(newName);
 });
 
+// Every mutation on this page is a plain <form method="POST"> whose
+// controller returns a RedirectResponse — a real cross-document navigation,
+// not AJAX. Pairing page.waitForNavigation()/page.waitForResponse() with the
+// click via Promise.all() is unreliable here: empirically (traced with a
+// page.on('response') listener), the POST + redirect + reload all complete
+// within ~200ms, yet the paired waitForResponse() promise still hung to the
+// full test timeout — a known Playwright pitfall where a response event for
+// a frame that's mid-navigation doesn't reliably resolve an in-flight
+// waitFor*() promise even though the event is observably delivered. The
+// robust replacement is a DOM-based wait: click, then let the already-present
+// auto-retrying expect(...) assertion for the post-redirect page's own
+// content be the real completion signal — exactly what Playwright's expect()
+// is built to poll for. Each step below places that DOM assertion
+// immediately after its click and, where a subsequent tinker() DB read
+// depends on the mutation having landed, before that read (reordered for
+// "set as default", which previously read the DB before checking the DOM).
 test('4. addresses CRUD: add, edit, delete — each step verified in the UI and the DB', async ({ page }) => {
     await loginViaUi(page, fixtures.customer_email);
     await page.goto('/account/addresses');
@@ -143,12 +159,9 @@ test('4. addresses CRUD: add, edit, delete — each step verified in the UI and 
     await page.fill('input[name="province"]', 'تهران');
     await page.fill('input[name="city"]', 'تهران');
     await page.fill('textarea[name="address"]', 'خیابان تستی، پلاک ۱');
-    await Promise.all([
-        page.waitForNavigation(),
-        page.locator('#add-form button[type="submit"]').click(),
-    ]);
-
+    await page.locator('#add-form button[type="submit"]').click();
     await expect(page.getByText('خانه e2e')).toBeVisible();
+
     let addressId = (await tinker(`
         echo \\Modules\\Shop\\Models\\Address::where('user_id', ${fixtures.customer_id})->where('title', 'خانه e2e')->value('id');
     `)).trim();
@@ -158,34 +171,36 @@ test('4. addresses CRUD: add, edit, delete — each step verified in the UI and 
     await page.click(`a[onclick*="edit-form-${addressId}"]`);
     const editForm = page.locator(`#edit-form-${addressId}`);
     await editForm.locator('input[name="title"]').fill('خانه ویرایش‌شده e2e');
-    await Promise.all([
-        page.waitForNavigation(),
-        editForm.locator('button[type="submit"]').click(),
-    ]);
-
+    // Once an address card exists, the edit form's submit button sits low
+    // enough on the page to fall under the site footer or the local-only
+    // Laravel Debugbar toolbar — real elements Playwright correctly refuses
+    // to click through. click({force:true}) doesn't help (it still dispatches
+    // at real screen coordinates, so it can silently land on the overlapping
+    // element instead of erroring — confirmed: the form stayed open,
+    // unsubmitted). dispatchEvent('click') fires the DOM click event directly
+    // on the button, which still runs the browser's native "submit the form"
+    // default action, without any coordinate-based hit-testing to intercept.
+    await editForm.locator('button[type="submit"]').dispatchEvent('click');
     await expect(page.getByText('خانه ویرایش‌شده e2e')).toBeVisible();
+
     const dbTitle = (await tinker(`
         echo \\Modules\\Shop\\Models\\Address::find(${addressId})->title;
     `)).trim();
     expect(dbTitle).toBe('خانه ویرایش‌شده e2e');
 
     // --- set as default (the other mutation exposed on this page) ---
-    await Promise.all([
-        page.waitForNavigation(),
-        page.locator(`a[onclick*="default-form-${addressId}"]`).click(),
-    ]);
+    await page.locator(`a[onclick*="default-form-${addressId}"]`).dispatchEvent('click');
+    await expect(page.getByText('پیش‌فرض').first()).toBeVisible();
+
     const isDefault = (await tinker(`
         echo \\Modules\\Shop\\Models\\Address::find(${addressId})->is_default ? 'true' : 'false';
     `)).trim();
     expect(isDefault).toBe('true');
-    await expect(page.getByText('پیش‌فرض').first()).toBeVisible();
 
     // --- delete ---
-    await Promise.all([
-        page.waitForNavigation(),
-        page.locator(`a[onclick*="destroy-form-${addressId}"]`).click(),
-    ]);
+    await page.locator(`a[onclick*="destroy-form-${addressId}"]`).dispatchEvent('click');
     await expect(page.getByText('خانه ویرایش‌شده e2e')).toHaveCount(0);
+
     const stillExists = (await tinker(`
         echo \\Modules\\Shop\\Models\\Address::find(${addressId}) ? 'yes' : 'no';
     `)).trim();
