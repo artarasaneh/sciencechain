@@ -764,6 +764,25 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             this.activeTab = 'layout';
         },
 
+        // ── SETTINGS HANDLE (Phase 2.2/2.3) ────────────────────
+        // The type name shown inside the handle chip (nested containers
+        // only) and used to build its "ویرایش {type}" tooltip/aria-label.
+        // `depth` is passed in from the Blade recursion since it isn't part
+        // of the node's own data.
+        handleLabel(node, depth) {
+            if (node.layout && node.layout.gridCols != null) return 'شبکه‌ای';
+            return depth === 0 ? 'کانتینر' : 'ستون';
+        },
+
+        // Clicking the handle chip both selects the node AND switches the
+        // left panel to its settings ("ویرایش") tab — item 3's "selects the
+        // element and opens its settings panel". Plain clicks elsewhere on
+        // the wrapper only select (existing behavior, unchanged).
+        openHandleSettings(id) {
+            this.selectContainer(id);
+            if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
+        },
+
         findContainer(id, list = null) {
             const containers = list || this.config.containers;
             for (const c of containers) {

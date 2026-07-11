@@ -66,13 +66,34 @@
             padding: 8px 4px 4px; margin-top: 4px;
         }
 
-        /* CONTAINER WRAPPER */
+        /* CONTAINER WRAPPER — Phase 2.1: hierarchy-aware outline. Border
+           width/style is reserved at rest (via a transparent/dashed color)
+           so hover/selected never shifts layout; only the COLOR ever
+           becomes a real, saturated value, and only on hover/selected —
+           never permanently (BUILDER-AUDIT.md Phase 2.1). */
         .pb-container-wrapper {
-            position: relative; border: 2px dashed transparent;
-            transition: border-color 0.15s; margin-bottom: 4px;
+            position: relative; border: 1px solid transparent;
+            transition: border-color 0.15s, border-style 0.15s; margin-bottom: 4px;
         }
-        .pb-container-wrapper:hover { border-color: #818cf8; }
-        .pb-container-wrapper.pb-selected { border-color: #6366f1 !important; }
+        /* Mother (top-level, depth 0): solid #2084ff, ONLY on hover/selected. */
+        .pb-container-wrapper.pb-depth-0:hover,
+        .pb-container-wrapper.pb-depth-0.pb-selected {
+            border-color: #2084ff;
+        }
+        /* Nested (depth > 0): neutral gray, dashed — visible at rest only
+           while empty (so an empty drop target stays discoverable without
+           hovering), solid gray on hover/selected. Never the mother's
+           saturated blue — "distinct parent color vs. gray children". */
+        .pb-container-wrapper.pb-depth-n {
+            border-style: dashed;
+        }
+        .pb-container-wrapper.pb-depth-n.pb-empty-self {
+            border-color: #9DA5AE;
+        }
+        .pb-container-wrapper.pb-depth-n:hover,
+        .pb-container-wrapper.pb-depth-n.pb-selected {
+            border-style: solid; border-color: #9DA5AE;
+        }
         .pb-container-inner { position: relative; width: 100%; }
         .pb-container-overlay {
             display: none; position: absolute; top: -2px; left: -2px; right: -2px;
@@ -90,8 +111,17 @@
         }
         .pb-overlay-btn:hover { background: rgba(255,255,255,0.35); }
         .pb-overlay-danger:hover { background: rgba(239,68,68,0.6); }
-        .pb-drag-handle { cursor: grab; }
-        .pb-drag-handle:active { cursor: grabbing; }
+        /* SETTINGS HANDLE — Phase 2.2/2.3: the element-type label lives here
+           now (nowhere else), never rendered on the mother container (see
+           container-node.blade.php's depth-gated block). It is a genuinely
+           clickable affordance (selects + opens settings) AND the drag
+           handle, so per Phase 2.4 it gets cursor:move, not cursor:pointer. */
+        .pb-handle-chip {
+            display: flex; align-items: center; gap: 5px; height: 20px;
+            padding: 0 7px; border-radius: 4px; background: #9DA5AE;
+            color: white; font-size: 11px; font-weight: 500; cursor: move;
+        }
+        .pb-handle-chip i { font-size: 10px; }
 
         /* DRAG STATES */
         .pb-ghost { opacity: 0.4; background: #e0e7ff !important; border: 2px dashed #6366f1 !important; }
@@ -126,7 +156,11 @@
         }
         body.pb-drag-active .pb-children-area.empty { border-color: #6366f1; background: #f5f3ff; }
         .pb-children-area.empty-nested {
-            min-height: 60px; border: 1px dashed #e2e8f0; border-radius: 4px; background: transparent;
+            /* No border here (Phase 2.1): the nested column's own
+               .pb-container-wrapper (its parent) already shows the
+               #9DA5AE dashed empty-hint outline — a second dashed box
+               drawn just inside it would double up the same hint. */
+            min-height: 60px; border: none; border-radius: 4px; background: transparent;
         }
         body.pb-drag-active .pb-children-area.empty-nested { border: 2px dashed #6366f1; background: #f5f3ff; border-radius: 6px; }
         .pb-grid-cell-placeholder {
