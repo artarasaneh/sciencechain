@@ -362,6 +362,61 @@ test('Phase 5.3 — per-device padding: mobile edit does not affect desktop, and
     assert.equal(mobileAfter, '91', 'mobile value should persist across breakpoint switches');
 });
 
+// Definition-of-done spec (c): the PUBLIC frontend render — not the editor —
+// must emit a mobile-only padding value inside the correct @media query.
+// Uses its own disposable page (not the shared PAGE_ID fixture) since it
+// needs a specific advanced.padding/padding_mobile shape the SCRATCH_CONFIG
+// baseline doesn't have, and visits the real public URL a site visitor
+// would see, not the editor.
+test('Phase 5.4(c) — frontend style output for mobile-only padding lands inside a max-width:767px media query', async ({ page }) => {
+    const config = JSON.parse(JSON.stringify(SCRATCH_CONFIG));
+    const container = config.containers[0];
+    const containerId = container.id;
+    // Phase 4 default shape: desktop padding empty, only the mobile
+    // override actually set.
+    container.advanced.padding = { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true };
+    container.advanced.padding_mobile = { top: '55', right: '', bottom: '', left: '', unit: 'px', linked: true };
+
+    const configJson = JSON.stringify(config).replace(/'/g, "\\'");
+    const slug = `pw-builder-verify-mobile-${Date.now()}`;
+    const stdout = await tinker(`
+        $p = \\App\\Models\\Page::create([
+            'title' => 'PW-BUILDER-VERIFY-MOBILE-PADDING',
+            'slug' => '${slug}',
+            'content' => '',
+            'config' => json_decode('${configJson}', true),
+            'status' => 'draft',
+        ]);
+        echo $p->id;
+    `);
+    const disposablePageId = stdout.trim().match(/\d+/)[0];
+
+    try {
+        const response = await page.goto(`/page/${slug}`, { waitUntil: 'networkidle', timeout: 15000 });
+        expect(response.status()).toBe(200);
+        const html = await page.content();
+
+        // padding-top:55px must appear specifically INSIDE the mobile
+        // @media block for this container's own data-container-id — not
+        // just anywhere on the page (e.g. leaked into the desktop inline
+        // style, which would mean the cascade/scoping is wrong).
+        const mediaRe = new RegExp(
+            `@media \\(max-width:767px\\)\\{\\[data-container-id="${containerId}"\\]\\{[^}]*padding-top:55px[^}]*\\}\\}`
+        );
+        console.log(`[5.4c] media query present: ${mediaRe.test(html)}`);
+        expect(html).toMatch(mediaRe);
+
+        // And NOT present in the container's own desktop inline style.
+        const inlineStyleMatch = html.match(new RegExp(`data-container-id="${containerId}"[^>]*style="([^"]*)"`));
+        console.log(`[5.4c] desktop inline style: ${inlineStyleMatch ? inlineStyleMatch[1] : '(not found)'}`);
+        if (inlineStyleMatch) {
+            expect(inlineStyleMatch[1]).not.toContain('padding-top:55px');
+        }
+    } finally {
+        await tinker(`\\App\\Models\\Page::find(${disposablePageId})?->delete(); echo 'deleted';`);
+    }
+});
+
 test('Phase 6.5a — shape divider top/bottom position mapping is correct (not swapped)', async ({ page }) => {
     await gotoFresh(page);
     await selectFirstContainerAndOpenEdit(page);

@@ -45,6 +45,12 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         toast: { show: false, message: '', type: 'success' },
         activeTab: 'layout',
         activeBreakpoint: 'desktop',
+        // Phase 5.1: single named source for the editor canvas's preview
+        // width per device — mirrored (by value/convention, not literally
+        // shared) by PB_BREAKPOINT_TABLET/PB_BREAKPOINT_MOBILE in
+        // resources/views/builder/render.blade.php, which needs the same
+        // numbers for its @media query boundaries.
+        CANVAS_BREAKPOINTS: { tablet: 1024, mobile: 767 },
         stateTab: { background: 'normal', border: 'normal', shadow: 'normal', transform: 'normal', overlay: 'normal' },
         widgetPickerFor: null,
         activeSidebarSections: {
@@ -870,6 +876,15 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             if (!el) return false;
             const tag = el.tagName;
             return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+        },
+
+        // Phase 5.1: shrinks + centers the editor canvas to simulate the
+        // active device's viewport width. Desktop gets no constraint at all
+        // (full width) — only tablet/mobile apply a max-width.
+        canvasWrapStyle() {
+            if (this.activeBreakpoint === 'tablet') return `max-width:${this.CANVAS_BREAKPOINTS.tablet}px;margin-left:auto;margin-right:auto;`;
+            if (this.activeBreakpoint === 'mobile') return `max-width:${this.CANVAS_BREAKPOINTS.mobile}px;margin-left:auto;margin-right:auto;`;
+            return '';
         },
 
         findContainer(id, list = null) {

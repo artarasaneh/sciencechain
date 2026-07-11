@@ -38,6 +38,36 @@ if (!function_exists('pbShapeDividers')) {
     }
 }
 
+// ── RESPONSIVE BREAKPOINTS (Phase 5.1/5.4) — single named source, mirrored
+// by CANVAS_BREAKPOINTS in resources/js/pagebuilder.js (the editor's own
+// canvas-resize constant). PHP and JS can't literally share one constant
+// across languages; keep these two values in sync by convention. ────────
+if (!defined('PB_BREAKPOINT_TABLET')) define('PB_BREAKPOINT_TABLET', 1024);
+if (!defined('PB_BREAKPOINT_MOBILE')) define('PB_BREAKPOINT_MOBILE', 767);
+
+// ── SPACING LONGHAND HELPER ───────────────────────────────────────────────
+// Phase 4 gave containers empty-string padding/margin sides by default and
+// fixed the JS-side style generator to emit independent longhand properties
+// per side instead of one shorthand (a single empty side makes a shorthand
+// like "margin:10px px px px" invalid CSS, silently dropping the WHOLE
+// declaration — including sides the user DID set). This is the same fix,
+// PHP-side, shared by both the desktop and the tablet/mobile emitters below
+// — the desktop emitter had never been fixed and was serving broken CSS to
+// real site visitors for any container created after Phase 4.
+if (!function_exists('pbSpacingLonghand')) {
+    function pbSpacingLonghand(?array $vals, string $prop): string {
+        if (!$vals || !isset($vals['unit'])) return '';
+        $unit = $vals['unit'];
+        $out  = [];
+        foreach (['top', 'right', 'bottom', 'left'] as $side) {
+            $v = $vals[$side] ?? '';
+            if ($v === '' || $v === null) continue;
+            $out[] = "{$prop}-{$side}:{$v}{$unit}";
+        }
+        return implode(';', $out);
+    }
+}
+
 // ── INLINE STYLE GENERATOR ────────────────────────────────────────────────
 if (!function_exists('pbContainerStyle')) {
     function pbContainerStyle(array $container, array $parentCtx = []): string {
@@ -133,17 +163,12 @@ if (!function_exists('pbContainerStyle')) {
             $css[] = "box-shadow:{$inset}{$sh['x']}px {$sh['y']}px {$sh['blur']}px {$sh['spread']}px {$sh['color']}";
         }
 
-        // Spacing desktop
-        $m = $adv['margin'] ?? [];
-        if (!empty($m) && isset($m['unit'])) {
-            $mu    = $m['unit'];
-            $css[] = "margin:{$m['top']}{$mu} {$m['right']}{$mu} {$m['bottom']}{$mu} {$m['left']}{$mu}";
-        }
-        $p = $adv['padding'] ?? [];
-        if (!empty($p) && isset($p['unit'])) {
-            $pu    = $p['unit'];
-            $css[] = "padding:{$p['top']}{$pu} {$p['right']}{$pu} {$p['bottom']}{$pu} {$p['left']}{$pu}";
-        }
+        // Spacing desktop — longhand per side, skipping empty ones (see
+        // pbSpacingLonghand() above).
+        $mCss = pbSpacingLonghand($adv['margin'] ?? null, 'margin');
+        if ($mCss !== '') $css[] = $mCss;
+        $pCss = pbSpacingLonghand($adv['padding'] ?? null, 'padding');
+        if ($pCss !== '') $css[] = $pCss;
 
         // Align-self
         $alignSelf = $adv['alignSelf'] ?? 'auto';
@@ -521,11 +546,11 @@ if (!function_exists('pbBuildResponsiveCss')) {
             if ($wT) $tab[] = "width:{$wT['value']}{$wT['unit']}";
             $mhT = $l['minHeight_tablet'] ?? null;
             if ($mhT && ($mhT['value'] ?? 0) > 0) $tab[] = "min-height:{$mhT['value']}{$mhT['unit']}";
-            $pT  = $adv['padding_tablet'] ?? null;
-            if ($pT && isset($pT['unit'])) $tab[] = "padding:{$pT['top']}{$pT['unit']} {$pT['right']}{$pT['unit']} {$pT['bottom']}{$pT['unit']} {$pT['left']}{$pT['unit']}";
-            $mT  = $adv['margin_tablet'] ?? null;
-            if ($mT && isset($mT['unit'])) $tab[] = "margin:{$mT['top']}{$mT['unit']} {$mT['right']}{$mT['unit']} {$mT['bottom']}{$mT['unit']} {$mT['left']}{$mT['unit']}";
-            if ($tab) $css .= "@media (max-width:1024px){[data-container-id=\"{$id}\"]{" . implode(';', $tab) . "}}\n";
+            $pT = pbSpacingLonghand($adv['padding_tablet'] ?? null, 'padding');
+            if ($pT !== '') $tab[] = $pT;
+            $mT = pbSpacingLonghand($adv['margin_tablet'] ?? null, 'margin');
+            if ($mT !== '') $tab[] = $mT;
+            if ($tab) $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){[data-container-id=\"{$id}\"]{" . implode(';', $tab) . "}}\n";
 
             // Mobile overrides
             $mob = [];
@@ -533,11 +558,11 @@ if (!function_exists('pbBuildResponsiveCss')) {
             if ($wM) $mob[] = "width:{$wM['value']}{$wM['unit']}";
             $mhM = $l['minHeight_mobile'] ?? null;
             if ($mhM && ($mhM['value'] ?? 0) > 0) $mob[] = "min-height:{$mhM['value']}{$mhM['unit']}";
-            $pM  = $adv['padding_mobile'] ?? null;
-            if ($pM && isset($pM['unit'])) $mob[] = "padding:{$pM['top']}{$pM['unit']} {$pM['right']}{$pM['unit']} {$pM['bottom']}{$pM['unit']} {$pM['left']}{$pM['unit']}";
-            $mM  = $adv['margin_mobile'] ?? null;
-            if ($mM && isset($mM['unit'])) $mob[] = "margin:{$mM['top']}{$mM['unit']} {$mM['right']}{$mM['unit']} {$mM['bottom']}{$mM['unit']} {$mM['left']}{$mM['unit']}";
-            if ($mob) $css .= "@media (max-width:767px){[data-container-id=\"{$id}\"]{" . implode(';', $mob) . "}}\n";
+            $pM = pbSpacingLonghand($adv['padding_mobile'] ?? null, 'padding');
+            if ($pM !== '') $mob[] = $pM;
+            $mM = pbSpacingLonghand($adv['margin_mobile'] ?? null, 'margin');
+            if ($mM !== '') $mob[] = $mM;
+            if ($mob) $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"]{" . implode(';', $mob) . "}}\n";
 
             if (!empty($container['children'])) {
                 $css .= pbBuildResponsiveCss($container['children']);
