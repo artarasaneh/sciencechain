@@ -292,8 +292,12 @@ test('Phase 4.2 — link toggle mirrors one side to all four; unlink lets them d
     await gotoFresh(page);
     await selectFirstContainerAndOpenEdit(page);
     await openSidebarTab(page, 'پیشرفته');
-    // layoutAdvanced accordion is open by default; padding is .pb-4-grid index 1 (margin=0, padding=1)
-    const linkBtn = page.locator('.pb-accordion-body button[title="اتصال/جدا کردن"]').nth(1);
+    // layoutAdvanced accordion is open by default; padding is .pb-4-grid index 1
+    // (margin=0, padding=1). Selected by the shared .pb-link-btn class, not by
+    // title text — Phase 4.2 gives the button two state-dependent tooltips
+    // ("اتصال مقادیر" / "جدا کردن مقادیر") instead of one static title, so a
+    // single fixed title string no longer identifies it.
+    const linkBtn = page.locator('.pb-accordion-body .pb-link-btn').nth(1);
     const grid = page.locator('.pb-accordion-body .pb-4-grid').nth(1);
     const inputs = grid.locator('input');
 
@@ -301,21 +305,21 @@ test('Phase 4.2 — link toggle mirrors one side to all four; unlink lets them d
     const data0 = await rootData(page);
     if (!data0.containers[0].advanced.padding.linked) await linkBtn.click();
     await page.waitForTimeout(150);
-    await inputs.nth(0).fill('77');
+    await inputs.nth(0).fill('10');
     await inputs.nth(0).dispatchEvent('input');
     await page.waitForTimeout(150);
     const linkedVals = await Promise.all([0, 1, 2, 3].map(i => inputs.nth(i).inputValue()));
-    assert.deepEqual(linkedVals, ['77', '77', '77', '77'], 'all four sides should mirror when linked');
+    assert.deepEqual(linkedVals, ['10', '10', '10', '10'], 'all four sides should mirror when linked');
 
     // unlink and diverge
     await linkBtn.click();
     await page.waitForTimeout(150);
-    await inputs.nth(1).fill('12');
-    await inputs.nth(1).dispatchEvent('input');
+    await inputs.nth(3).fill('20'); // left = index 3 (بالا/راست/پایین/چپ)
+    await inputs.nth(3).dispatchEvent('input');
     await page.waitForTimeout(150);
     const unlinkedVals = await Promise.all([0, 1, 2, 3].map(i => inputs.nth(i).inputValue()));
-    assert.equal(unlinkedVals[0], '77');
-    assert.equal(unlinkedVals[1], '12');
+    assert.equal(unlinkedVals[0], '10', 'top untouched by the unlinked edit');
+    assert.equal(unlinkedVals[3], '20', 'only left changed');
 });
 
 test('Phase 4.3 — changing unit selector does not convert the numeric value', async ({ page }) => {
