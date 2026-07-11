@@ -97,6 +97,15 @@ function accordionBodyFor(page, headerLabel) {
     return header.locator('xpath=following-sibling::div[contains(@class,"pb-accordion-body")][1]');
 }
 
+// Exact match on a context menu item's inner label span (Phase 3.3 added
+// "چسباندن استایل" alongside "چسباندن" — an item's full text also
+// concatenates its shortcut hint, e.g. "چسباندنCtrl+V", and "چسباندن" is a
+// genuine substring of "چسباندن استایل", so a plain hasText/text substring
+// match on the whole item would ambiguously resolve to both).
+function menuItemByLabel(scope, label) {
+    return scope.locator(`.pb-context-menu-item:has(.pb-context-menu-label:text-is("${label}"))`);
+}
+
 test('Phase 1.4 — structure preset assigns % widths to children', async ({ page }) => {
     await gotoFresh(page);
     const before = await rootData(page);
@@ -241,7 +250,7 @@ test('Phase 3.2 — Paste disabled until Copy; Paste != Duplicate', async ({ pag
 
     // 1) Paste is disabled with empty clipboard, and a forced click is a no-op
     await wrapper.click({ button: 'right' });
-    const pasteItem = menu.locator('.pb-context-menu-item', { hasText: 'چسباندن' });
+    const pasteItem = menuItemByLabel(menu, 'چسباندن');
     const disabledClass = await pasteItem.evaluate(el => el.classList.contains('disabled'));
     assert.equal(disabledClass, true, 'paste item should have .disabled class when clipboard empty');
     const n0 = (await rootData(page)).containers.length;
@@ -271,7 +280,7 @@ test('Phase 3.2 — Paste disabled until Copy; Paste != Duplicate', async ({ pag
     assert.equal(clipboardState.id, targetId, 'clipboard should hold the copied container (pre-regeneration)');
 
     await wrapper.click({ button: 'right' });
-    const pasteItem2 = menu.locator('.pb-context-menu-item', { hasText: 'چسباندن' });
+    const pasteItem2 = menuItemByLabel(menu, 'چسباندن');
     assert.equal(await pasteItem2.evaluate(el => el.classList.contains('disabled')), false, 'paste should now be enabled');
     await pasteItem2.click();
     await page.waitForTimeout(150);

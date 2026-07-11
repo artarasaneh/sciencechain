@@ -1360,3 +1360,97 @@ all green, no exceptions this time. `npm run build` succeeds. Manually
 verified via screenshots: mother shows no handle chip at rest or on hover;
 a nested column shows a gray dashed hint at rest (empty) and the handle
 chip + solid gray outline on hover.
+
+---
+
+### Arta Builder Elementor-parity — Phase 3: right-click context menu behavioral rewrite (2026-07-11)
+
+**Verified state (not re-litigated):** menu dismissal (outside-click, Escape,
+closing on another open) already worked correctly per the Phase 1
+investigation — not touched this phase.
+
+**What a human will now SEE/DO differently in the editor:**
+- Every context menu item now has an icon (FontAwesome), and the shortcut
+  hints read "Ctrl+D" / "Ctrl+C" / "Ctrl+V" / "Ctrl+Shift+V" (was the Mac
+  "⌘" glyph, misleading for this Windows/Linux-first audience).
+- **The shortcuts now actually work.** Previously they were decorative text
+  only. With a container selected (and focus NOT inside a text field),
+  `Ctrl+D` duplicates, `Ctrl+C` copies, `Ctrl+V` pastes, `Ctrl+Shift+V`
+  pastes style — all guarded so normal copy/paste inside any sidebar
+  input/textarea/color field is completely unaffected.
+- **"چسباندن استایل" (Paste Style)** is a new menu item: copy a container,
+  right-click a different one, and only its background/border/shadow/
+  padding/margin transfer — content, children, and layout direction are
+  left untouched. Values already identical to the target's are skipped.
+- **The clipboard now survives navigation/reload** — Copy writes to
+  `localStorage['artabuilder_clipboard']`, not just an in-memory field, so
+  Paste/Paste Style stay enabled after leaving and returning to the editor.
+- **"افزودن ستون" (Add Column) is gone** from the menu entirely — it was
+  flagged as broken/incomprehensible; the in-canvas [+]/preset flow and
+  drag-drop remain the way to add columns.
+- The menu now opens 2px offset from the exact click point, so a fast
+  second click can no longer land on — and silently swallow — the first
+  item underneath the still-settling cursor.
+
+**Confirmed correct, no code change needed (verified via new DOM/position
+assertions, not just re-asserted from the audit):**
+- **3.4 (duplicate respects flex direction):** the clone is spliced into
+  the *same* parent list the original lives in, so it's governed by
+  whatever `direction` that parent currently has — row duplicates sit side
+  by side, column duplicates stack, with no special-casing tied to the
+  original preset. Verified by re-testing the same parent under both
+  directions and comparing actual `getBoundingClientRect()` values (had to
+  account for this canvas being RTL: "side by side" in a row means the
+  clone renders to the *left* of the original, not the right).
+- **3.5 (duplicate alignment):** `advanced.margin` already defaults to all
+  zeros (`{top:0,right:0,bottom:0,left:0}`) — there was no injected-default-
+  margin root cause to fix. A duplicated clone already sits flush with its
+  source (same row `top` / same column `left`, within a 2px tolerance).
+- **3.6 (delete → space redistribution):** already works via CSS alone,
+  confirmed with a real rendered-width assertion — deleting one of two
+  `flex-grow:1` children (Phase 1's preset-created children only) lets the
+  survivor's actual box width grow to fill the freed space, even though its
+  *stored* width value is untouched (still 50%). No manual percentage
+  recalculation engine was written or is needed.
+
+**One real, unrelated bug found and fixed as a hard blocker for 3.8:** the
+root `x-data="pageBuilder(...)"` element also had `x-init="init()"`.
+Alpine 3 already auto-calls a component's `init()` method if one exists —
+this component has always had both, so `init()` (and everything it wires:
+the global keydown listener, the MutationObserver, SortableJS, resize,
+animations…) was running **twice** on every page load. It went unnoticed
+because doubling most of those registrations is silently harmless. Wiring
+Ctrl+V made it directly visible: every paste inserted two clones instead of
+one. Removed the redundant `x-init="init()"` — Alpine's automatic call is
+sufficient and is the idiomatic pattern anyway.
+
+**Explicitly NOT touched (out of scope per the phase plan):** menu
+dismissal logic (verified already correct); the "افزودن ستون" underlying
+function `ctxAddFlexColumn()` — deleted along with its menu item, since
+nothing else referenced it; `advanced.padding`'s hardcoded 40/20 defaults
+(Phase 4.1's concern, not margin's).
+
+**Files touched:**
+- `resources/js/pagebuilder.js` — new `copyToClipboard()`/
+  `pasteFromClipboard()`/`pasteStyleToNode()`/`isValidClipboardNode()`/
+  `loadClipboardFromStorage()` (shared by both the context menu and the new
+  keyboard shortcuts); `isTypingContext()` guard; `ctxAddFlexColumn()`
+  removed; `ctxDuplicateContainer()` simplified to delegate to the existing
+  `duplicateContainer()`; 2px menu-offset in `openContextMenu()`.
+- `resources/views/builder/index.blade.php` — context menu markup gets FA
+  icons + a new `.pb-context-menu-label` wrapper on every item, the new
+  "چسباندن استایل" item, "افزودن ستون" item removed, shortcut hints changed
+  to `Ctrl+…` text; removed the redundant `x-init="init()"`.
+- `e2e/empty-column-context-menu.spec.mjs` — fixed Tests 3 & 4's ambiguous
+  `چسباندن` substring match (now also matches "چسباندن استایل") via a new
+  `menuItemByLabel()` exact-match helper; `resetPageConfig()` now also
+  clears the localStorage clipboard key; added 8 new Phase 3 tests covering
+  definition-of-done specs (a)-(e), the 3.4/3.5 direction/alignment
+  verification, and the Ctrl+C/Ctrl+V keyboard shortcut.
+- `e2e/builder-audit-verification.spec.mjs` — same `چسباندن` ambiguity fix
+  (new `menuItemByLabel()` helper) in the pre-existing Phase 3.2 test.
+
+**Testing:** `empty-column-context-menu.spec.mjs` (12/12, including Tests 3
+& 4 — this phase's required acceptance tests), `builder-audit-verification
+.spec.mjs` (18/18), `structure-picker.spec.mjs` (8/8) — 38/38 green, no
+exceptions. `npm run build` succeeds.

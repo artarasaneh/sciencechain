@@ -79,6 +79,10 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
 
         // ── INIT ──────────────────────────────────────────────
         init() {
+            // Restore the builder clipboard from localStorage (Phase 3.2) so
+            // Paste/Paste-Style stay enabled across page loads/navigation,
+            // not just within the current in-memory session.
+            this._clipboard = this.loadClipboardFromStorage();
             this.$nextTick(() => {
                 this.initSortable();
                 window.pbAddChild = (id) => this.addChildContainer(id);
@@ -104,6 +108,20 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); this.undo(); }
                 if ((e.ctrlKey || e.metaKey) && e.key === 'y') { e.preventDefault(); this.redo(); }
                 if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); this.save(); }
+
+                // Container clipboard shortcuts (Phase 3.2/3.3/3.8), mirroring
+                // the context menu's Ctrl+D/C/V/Shift+V hints. Guarded by
+                // isTypingContext() — Ctrl+C/V in particular must keep working
+                // as normal text copy/paste inside any input/textarea/color
+                // field in the sidebar, not get hijacked into a container
+                // clipboard operation.
+                if (!this.isTypingContext() && this.selected && (e.ctrlKey || e.metaKey)) {
+                    const key = e.key.toLowerCase();
+                    if (!e.shiftKey && key === 'd') { e.preventDefault(); this.duplicateContainer(this.selected.id); }
+                    else if (!e.shiftKey && key === 'c') { e.preventDefault(); this.copyToClipboard(this.selected.id); }
+                    else if (!e.shiftKey && key === 'v') { e.preventDefault(); this.pasteFromClipboard(this.selected.id); }
+                    else if (e.shiftKey && key === 'v') { e.preventDefault(); this.pasteStyleToNode(this.selected.id); }
+                }
             });
             let _motionDebounce;
             this.$watch('config', () => {
@@ -484,7 +502,15 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         openContextMenu(event, containerId) {
             this.selectContainer(containerId);
             const menuW = 240, menuH = 340;
-            let x = event.clientX, y = event.clientY;
+            // Phase 3.9: open 2px away from the exact click point so the
+            // cursor never lands exactly on the first item — a menu whose
+            // top-left is pinned to the click coordinates puts the pointer
+            // directly over item 1, and a second, immediate click (e.g. a
+            // fast double-click-ish right-click-then-left-click) can land on
+            // that same pixel before the user has visually registered the
+            // menu, silently "swallowing" what the user meant as a fresh
+            // click on the canvas underneath.
+            let x = event.clientX + 2, y = event.clientY + 2;
             if (x + menuW > window.innerWidth) x = event.clientX - menuW;
             if (y + menuH > window.innerHeight) y = event.clientY - menuH;
             if (x < 0) x = 4;
@@ -507,45 +533,10 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             this.contextMenu.show = false;
         },
 
-        ctxAddFlexColumn() {
-            const id = this.contextMenu.containerId;
-            this.contextMenu.show = false;
-            const container = this.findContainer(id);
-            if (!container || container.layout.containerType === 'grid') return;
-            if (container.children.length >= 12) return;
-
-            const child = this.defaultContainer();
-            child.structurePickerDismissed = true;
-            container.children.push(child);
-
-            const count = container.children.length;
-            const equalWidth = Math.round((100 / count) * 100) / 100;
-            container.children.forEach(c => {
-                if (c.layout && c.layout.width) {
-                    c.layout.width = { value: equalWidth, unit: '%' };
-                }
-            });
-
-            this.isDirty = true;
-            this.saveHistory();
-            this.$nextTick(() => {
-                this.refreshSortable();
-                this.refreshResize();
-            });
-        },
-
         ctxDuplicateContainer() {
             const id = this.contextMenu.containerId;
             this.contextMenu.show = false;
-            const original = this.findContainer(id);
-            if (!original) return;
-            const clone = JSON.parse(JSON.stringify(original));
-            this._regenerateIds(clone);
-            const list = this.findParentList(id);
-            const idx = list.findIndex(c => c.id === id);
-            list.splice(idx + 1, 0, clone);
-            this.saveHistory();
-            this.isDirty = true;
+            this.duplicateContainer(id);
         },
 
         ctxAddSiblingContainer() {
@@ -561,26 +552,109 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             this.$nextTick(() => this.selectContainer(newC.id));
         },
 
-        ctxCopyContainer() {
-            const id = this.contextMenu.containerId;
-            this.contextMenu.show = false;
-            const original = this.findContainer(id);
-            if (!original) return;
-            this._clipboard = JSON.parse(JSON.stringify(original));
+        // ── CLIPBOARD (Phase 3.2/3.3) ──────────────────────────
+        // Copy/Paste and Duplicate are two genuinely separate code paths:
+        // Duplicate (above, and duplicateContainer()) always clones the
+        // right-clicked/selected node itself, in place. Copy/Paste route
+        // through this shared clipboard, which is what makes Paste insert
+        // whatever was last explicitly copied — possibly a completely
+        // different node — rather than re-cloning the paste target.
+        CLIPBOARD_KEY: 'artabuilder_clipboard',
+
+        // A minimal shape check — enough to reject empty/corrupt/foreign
+        // localStorage content (e.g. another app's data under a colliding
+        // key) without needing a full schema validator. Only container/grid
+        // nodes are ever copyable (the context menu's @contextmenu handler
+        // is only wired to .pb-container-wrapper, never widgets), so
+        // requiring a `layout` object is a real, meaningful check, not a
+        // rubber stamp.
+        isValidClipboardNode(obj) {
+            return !!(obj && typeof obj === 'object' && typeof obj.id === 'string' && obj.layout && typeof obj.layout === 'object');
         },
 
-        ctxPasteContainer() {
-            if (!this._clipboard) return;
-            const id = this.contextMenu.containerId;
-            this.contextMenu.show = false;
+        loadClipboardFromStorage() {
+            try {
+                const raw = localStorage.getItem(this.CLIPBOARD_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                return this.isValidClipboardNode(parsed) ? parsed : null;
+            } catch (e) {
+                return null;
+            }
+        },
+
+        // Copy writes to BOTH the reactive in-memory field (so Paste's
+        // `:class="{ disabled: !_clipboard }"` binding updates immediately)
+        // and localStorage (so the clipboard survives navigation/reload —
+        // Alpine's component re-inits from scratch on a full page load,
+        // there is no SPA state to carry it across otherwise).
+        copyToClipboard(id) {
+            const original = this.findContainer(id);
+            if (!original) return;
+            const clone = JSON.parse(JSON.stringify(original));
+            this._clipboard = clone;
+            try { localStorage.setItem(this.CLIPBOARD_KEY, JSON.stringify(clone)); } catch (e) { /* storage unavailable/full — in-memory clipboard still works this session */ }
+        },
+
+        // Pastes the clipboard element as a new sibling immediately after
+        // `targetId` in targetId's OWN parent list — into the right-clicked
+        // container's parent at the correct position (Phase 3.2), never
+        // inside the target and never overwriting it.
+        pasteFromClipboard(targetId) {
+            if (!this.isValidClipboardNode(this._clipboard)) return;
+            const list = this.findParentList(targetId);
+            const idx = list.findIndex(c => c.id === targetId);
             const clone = JSON.parse(JSON.stringify(this._clipboard));
             this._regenerateIds(clone);
-            const list = this.findParentList(id);
-            const idx = list.findIndex(c => c.id === id);
             list.splice(idx + 1, 0, clone);
             this.saveHistory();
             this.isDirty = true;
             this.refreshSortable();
+            return clone;
+        },
+
+        // Style-only transfer (Phase 3.3): background/border/shadow/
+        // padding/margin ONLY — never content, layout direction, or
+        // children. A value already identical to the target's current one
+        // is left untouched, both to honor the plan's explicit "skip"
+        // requirement and so a style-paste that changes nothing doesn't
+        // create a no-op undo step.
+        STYLE_PASTE_KEYS: [['style', 'background'], ['style', 'border'], ['style', 'shadow'], ['advanced', 'padding'], ['advanced', 'margin']],
+
+        pasteStyleToNode(targetId) {
+            if (!this.isValidClipboardNode(this._clipboard)) return;
+            const target = this.findContainer(targetId);
+            if (!target) return;
+            const source = this._clipboard;
+            let changed = false;
+            this.STYLE_PASTE_KEYS.forEach(([group, key]) => {
+                if (!source[group] || source[group][key] === undefined) return;
+                const sourceVal = JSON.parse(JSON.stringify(source[group][key]));
+                if (JSON.stringify(target[group][key]) === JSON.stringify(sourceVal)) return;
+                target[group][key] = sourceVal;
+                changed = true;
+            });
+            if (!changed) return;
+            this.saveHistory();
+            this.isDirty = true;
+        },
+
+        ctxCopyContainer() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            this.copyToClipboard(id);
+        },
+
+        ctxPasteContainer() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            this.pasteFromClipboard(id);
+        },
+
+        ctxPasteStyle() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            this.pasteStyleToNode(id);
         },
 
         ctxReopenStructure() {
@@ -781,6 +855,16 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         openHandleSettings(id) {
             this.selectContainer(id);
             if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
+        },
+
+        // Guards the global Ctrl+C/V/D/Shift+V shortcuts (Phase 3.8) from
+        // hijacking normal text copy/paste while the user is typing in any
+        // sidebar input/textarea/select or a contenteditable field.
+        isTypingContext() {
+            const el = document.activeElement;
+            if (!el) return false;
+            const tag = el.tagName;
+            return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
         },
 
         findContainer(id, list = null) {

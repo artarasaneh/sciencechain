@@ -297,6 +297,13 @@
         }
         .pb-context-menu-item.danger { color: #ef4444; }
         .pb-context-menu-item.danger:hover { background: #fef2f2; color: #dc2626; }
+        /* Phase 3.8: icon + label as one flex group so justify-content:
+           space-between on the item still puts the shortcut hint at the
+           opposite end (right-aligned in this RTL menu, i.e. visually left
+           in an LTR reading — "left-aligned in RTL" per the plan). */
+        .pb-context-menu-label { display: flex; align-items: center; gap: 9px; }
+        .pb-context-menu-label i { width: 13px; text-align: center; font-size: 12px; color: #9ca3af; }
+        .pb-context-menu-item:hover .pb-context-menu-label i { color: inherit; }
         .pb-context-menu-shortcut { font-size: 11px; color: #94a3b8; direction: ltr; }
         .pb-context-menu-separator { height: 1px; background: #e5e7eb; margin: 4px 0; }
 
@@ -420,7 +427,6 @@
 <body>
 <script id="pb-config-data" type="application/json">{!! json_encode($page->config ?? ['version'=>'1.0','containers'=>[]]) !!}</script>
 <div x-data="pageBuilder(JSON.parse(document.getElementById('pb-config-data').textContent), {{ $page->id }}, '{{ csrf_token() }}')"
-     x-init="init()"
      @change.window="autoSave()">
 
     <!-- TOOLBAR -->
@@ -2475,38 +2481,36 @@
          @keydown.escape.window="contextMenu.show = false"
          x-cloak>
         <div class="pb-context-menu-item" @click="ctxEditContainer()">
-            <span>ویرایش کانتینر</span>
+            <span class="pb-context-menu-label"><i class="fa-solid fa-pen" aria-hidden="true"></i>ویرایش کانتینر</span>
         </div>
         <div class="pb-context-menu-separator"></div>
         <div class="pb-context-menu-item" @click="ctxDuplicateContainer()">
-            <span>تکثیر</span>
-            <span class="pb-context-menu-shortcut">⌘D</span>
+            <span class="pb-context-menu-label"><i class="fa-regular fa-clone" aria-hidden="true"></i>تکثیر</span>
+            <span class="pb-context-menu-shortcut">Ctrl+D</span>
         </div>
         <div class="pb-context-menu-item" @click="ctxAddSiblingContainer()">
-            <span>افزودن کانتینر جدید</span>
-        </div>
-        <div class="pb-context-menu-item"
-             x-show="ctxContainerRef() && ctxContainerRef().layout.containerType !== 'grid'"
-             :class="{ 'disabled': ctxContainerRef() && ctxContainerRef().children.length >= 12 }"
-             @click="ctxAddFlexColumn()">
-            <span>افزودن ستون</span>
+            <span class="pb-context-menu-label"><i class="fa-solid fa-plus" aria-hidden="true"></i>افزودن کانتینر جدید</span>
         </div>
         <div class="pb-context-menu-separator"></div>
         <div class="pb-context-menu-item" @click="ctxCopyContainer()">
-            <span>کپی</span>
-            <span class="pb-context-menu-shortcut">⌘C</span>
+            <span class="pb-context-menu-label"><i class="fa-regular fa-copy" aria-hidden="true"></i>کپی</span>
+            <span class="pb-context-menu-shortcut">Ctrl+C</span>
         </div>
         <div class="pb-context-menu-item" :class="{ 'disabled': !_clipboard }" @click="ctxPasteContainer()">
-            <span>چسباندن</span>
-            <span class="pb-context-menu-shortcut">⌘V</span>
+            <span class="pb-context-menu-label"><i class="fa-regular fa-paste" aria-hidden="true"></i>چسباندن</span>
+            <span class="pb-context-menu-shortcut">Ctrl+V</span>
+        </div>
+        <div class="pb-context-menu-item" :class="{ 'disabled': !_clipboard }" @click="ctxPasteStyle()">
+            <span class="pb-context-menu-label"><i class="fa-solid fa-brush" aria-hidden="true"></i>چسباندن استایل</span>
+            <span class="pb-context-menu-shortcut">Ctrl+Shift+V</span>
         </div>
         <div class="pb-context-menu-separator"></div>
         <div class="pb-context-menu-item" @click="ctxReopenStructure()">
-            <span>ساختار</span>
+            <span class="pb-context-menu-label"><i class="fa-solid fa-table-cells" aria-hidden="true"></i>ساختار</span>
         </div>
         <div class="pb-context-menu-separator"></div>
         <div class="pb-context-menu-item danger" @click="ctxDeleteContainer()">
-            <span>حذف</span>
+            <span class="pb-context-menu-label"><i class="fa-regular fa-trash-can" aria-hidden="true"></i>حذف</span>
             <span class="pb-context-menu-shortcut">⌫</span>
         </div>
     </div>
