@@ -72,23 +72,19 @@ async function saveAndReload(page) {
 // ============================================================
 // TEST 1 — Structure Picker (Flex) — Phase 1 acceptance
 // ============================================================
-// Rewritten to BUILDER-AUDIT.md §2 "Phase 1 — Container creation flow &
-// structure picker", defect 1.1: "Chooser not single-instance / not
-// dismissible / leaves orphan" (REPRODUCES as of this writing). The Phase 1
-// spec is: (a) a preset-created child already has a defined structure, so it
-// must NOT open its own picker (previously this test asserted the opposite —
-// see git history — which was itself the stale expectation, not the app);
-// (b) only one structure-picker chooser may be open across the whole canvas
-// at a time ("single-instance"). (a) already holds in the current code
-// (applyStructurePreset() sets child.structurePickerDismissed = true for
-// every preset-created child) — verified below and expected to PASS. (b) is
-// not implemented anywhere (no global "close others" coordination exists,
-// only a per-node structurePickerDismissed flag) — verified below and
-// expected to FAIL until Phase 1 lands. test.fail() marks the test as a
-// whole as expected-red so it doesn't show up as a spurious suite failure;
-// remove test.fail() once Phase 1 implements single-instance coordination.
+// BUILDER-AUDIT.md §2 "Phase 1 — Container creation flow & structure
+// picker", defect 1.1: "Chooser not single-instance / not dismissible /
+// leaves orphan". Phase 1 landed single-instance coordination for this
+// per-node picker via `activeStructurePickerId`: addContainer()/addGrid()/
+// ctxReopenStructure() each claim it for the node they just made eligible,
+// and the picker template only shows the one whose id currently matches
+// (x-show="activeStructurePickerId === node.id"), so opening a new one
+// always closes whichever other picker was showing — both (a) preset-created
+// children never open their own picker (applyStructurePreset() sets
+// child.structurePickerDismissed = true for every one) and (b) at most one
+// picker is visible across the whole canvas now hold genuinely, verified
+// below.
 test('Test 1 — Structure Picker Flex (Phase 1 acceptance): preset creates 3 children with correct widths, no per-child pickers, single-instance chooser', async ({ page }) => {
-    test.fail(true, 'Phase 1 not implemented — BUILDER-AUDIT.md defect 1.1 (chooser not single-instance)');
     await resetPageConfig(page);
 
     // Add a new Flex Container
@@ -175,12 +171,9 @@ test('Test 1 — Structure Picker Flex (Phase 1 acceptance): preset creates 3 ch
 
     // Phase 1 spec (b): single-instance chooser. Add two more empty
     // top-level containers back to back, without dismissing either picker.
-    // A correct single-instance implementation must ensure that opening the
-    // 3rd container's picker closes/prevents the 2nd's, so at most 1
-    // .pb-structure-picker is visible at any time. Currently REPRODUCES
-    // (BUILDER-AUDIT.md 1.1): each node's structurePickerDismissed flag is
-    // fully independent, so both stay open simultaneously — this is the part
-    // expected to fail until Phase 1.
+    // A correct single-instance implementation ensures that opening the 3rd
+    // container's picker closes/prevents the 2nd's, so at most 1
+    // .pb-structure-picker is visible at any time.
     await page.click('button.pb-add-container-btn:has-text("کانتینر")');
     await page.waitForFunction(() => {
         const el = document.querySelector('[x-data]');
@@ -390,13 +383,12 @@ test('Test 4 — Dismiss: clicking "رد کردن" hides picker and shows empty 
 // ============================================================
 // TEST 5 — Regression — Phase 1 acceptance
 // ============================================================
-// Rewritten to the same Phase 1 spec as Test 1 (BUILDER-AUDIT.md §2, defect
-// 1.1): preset-created children must not show their own picker (already
-// true — expected to PASS), and only one structure-picker may be open across
-// the canvas at a time (single-instance chooser — not implemented, expected
-// to FAIL until Phase 1). test.fail() marks the whole test as expected-red.
+// Same Phase 1 spec as Test 1 (BUILDER-AUDIT.md §2, defect 1.1):
+// preset-created children must not show their own picker, and only one
+// structure-picker may be open across the canvas at a time. Both hold
+// genuinely now via the activeStructurePickerId coordinator — see Test 1's
+// comment for the mechanism.
 test('Test 5 — Regression (Phase 1 acceptance): container with children does NOT show picker, preset children have no picker of their own, single-instance chooser', async ({ page }) => {
-    test.fail(true, 'Phase 1 not implemented — BUILDER-AUDIT.md defect 1.1 (chooser not single-instance)');
     await resetPageConfig(page);
 
     // Add a Flex container and give it children via preset
@@ -480,8 +472,7 @@ test('Test 5 — Regression (Phase 1 acceptance): container with children does N
     // a 3rd empty container without dismissing anything — a correct
     // single-instance implementation must close/prevent container 1's picker
     // once container 2's opens, so at most 1 .pb-structure-picker is visible
-    // at a time. Currently REPRODUCES (BUILDER-AUDIT.md 1.1): no such
-    // coordination exists, so both stay open — expected to fail until Phase 1.
+    // at a time.
     await page.click('button.pb-add-container-btn:has-text("کانتینر")');
     await page.waitForFunction(() => {
         const el = document.querySelector('[x-data]');
@@ -490,4 +481,162 @@ test('Test 5 — Regression (Phase 1 acceptance): container with children does N
     const visiblePickerCount = await page.locator('.pb-structure-picker:visible').count();
     console.log(`[T5] Visible pickers with containers 1 and 2 both empty/undismissed (single-instance chooser expects 1): ${visiblePickerCount}`);
     expect(visiblePickerCount).toBe(1);
+});
+
+// ============================================================
+// TEST 6 — New global container chooser (Phase 1, toolbar "+"): single
+// instance, and mutually exclusive with the old per-node picker
+// ============================================================
+// Phase 1 item 2 adds a second, brand-new structure-chooser mechanism: a
+// single-instance global overlay opened via the toolbar "+" button
+// (#pb-open-chooser-btn → openContainerChooser() → the `chooser` reactive
+// field → .pb-container-chooser). It is structurally single-instance (one
+// reactive field, one rendered overlay), but the canvas now has TWO
+// different "structure chooser" mechanisms (this one and the pre-existing
+// per-node .pb-structure-picker), so "opening a chooser closes any other
+// open chooser" must hold ACROSS them too, not just within each one.
+test('Test 6 — New global chooser (Phase 1): single-instance overlay, mutually exclusive with the old per-node picker', async ({ page }) => {
+    await resetPageConfig(page);
+
+    // Open the OLD per-node picker first (canvas-empty-state "کانتینر" button).
+    await page.click('button:has-text("کانتینر")');
+    const oldPicker = page.locator('.pb-structure-picker');
+    await expect(oldPicker).toBeVisible();
+
+    const newChooser = page.locator('.pb-container-chooser');
+    await expect(newChooser).toBeHidden();
+
+    // Opening the NEW global chooser must close the OLD picker.
+    await page.click('#pb-open-chooser-btn');
+    await expect(newChooser).toBeVisible();
+    await expect(oldPicker).toBeHidden();
+    console.log('[T6] Old picker hidden once new chooser opened: true');
+
+    // Title matches the Phase 1 spec's exact copy.
+    await expect(page.locator('.pb-chooser-title')).toHaveText('ساختار خود را انتخاب کنید');
+
+    // Exactly 12 presets (Phase 1.3 — Elementor's container-preset set).
+    const presetCount = await page.locator('.pb-chooser-preset').count();
+    console.log(`[T6] New chooser preset count: ${presetCount}`);
+    expect(presetCount).toBe(12);
+
+    // Close the new chooser, then re-open the OLD picker (still eligible —
+    // the empty container from the first click is still undismissed) — this
+    // must in turn close the NEW chooser back out, proving the exclusion
+    // holds in both directions, not just one.
+    await page.click('.pb-chooser-close');
+    await expect(newChooser).toBeHidden();
+
+    await page.click('#pb-open-chooser-btn');
+    await expect(newChooser).toBeVisible();
+    // Re-claim the old picker's slot from a second empty container. Driven
+    // via the store method directly (not a button click) because the new
+    // chooser's own backdrop is still open at this point and — correctly —
+    // intercepts clicks on the canvas underneath it; addContainer() is
+    // exactly what button.pb-add-container-btn calls.
+    await page.evaluate(() => {
+        const el = document.querySelector('[x-data]');
+        Alpine.$data(el).addContainer();
+    });
+    await expect(page.locator('.pb-structure-picker:visible')).toHaveCount(1);
+    await expect(newChooser).toBeHidden();
+    console.log('[T6] New chooser hidden once old picker re-claimed: true');
+});
+
+// ============================================================
+// TEST 7 — New global container chooser dismissal is zero-artifact
+// ============================================================
+// Phase 1 item 2: dismissible via close button, Escape, and click-outside —
+// and every dismissal path must leave ZERO elements in the tree, since
+// nothing is written to config.containers until a preset is actually chosen
+// (chooseStructurePreset()).
+test('Test 7 — New global chooser: close button / Escape / outside-click all dismiss with zero tree artifacts', async ({ page }) => {
+    await resetPageConfig(page);
+    const chooser = page.locator('.pb-container-chooser');
+
+    // --- Close button ---
+    await page.click('#pb-open-chooser-btn');
+    await expect(chooser).toBeVisible();
+    await page.click('.pb-chooser-close');
+    await expect(chooser).toBeHidden();
+    let config = await getAlpineData(page);
+    console.log(`[T7] Containers after close-button dismissal: ${config.containers.length}`);
+    expect(config.containers.length).toBe(0);
+
+    // --- Escape key ---
+    await page.click('#pb-open-chooser-btn');
+    await expect(chooser).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(chooser).toBeHidden();
+    config = await getAlpineData(page);
+    console.log(`[T7] Containers after Escape dismissal: ${config.containers.length}`);
+    expect(config.containers.length).toBe(0);
+
+    // --- Click outside (on the backdrop, well clear of the centered panel) ---
+    await page.click('#pb-open-chooser-btn');
+    await expect(chooser).toBeVisible();
+    await page.mouse.click(10, 10);
+    await expect(chooser).toBeHidden();
+    config = await getAlpineData(page);
+    console.log(`[T7] Containers after outside-click dismissal: ${config.containers.length}`);
+    expect(config.containers.length).toBe(0);
+
+    // No DOM artifact either — dismissal never renders a .pb-container-wrapper.
+    await expect(page.locator('.pb-container-wrapper')).toHaveCount(0);
+});
+
+// ============================================================
+// TEST 8 — New global chooser: 33-66 preset produces correct flex-basis
+// ============================================================
+// Phase 1.3/1.4: selecting a preset creates the parent container with
+// children sized by percentage flex-basis AND flex-grow:1 (Phase 3.6 needs
+// flex-grow so deleting a sibling later lets the rest fill 100%
+// automatically). Verified both in Alpine state and in the actual rendered
+// DOM style, using the '33-66' preset from the required 12-preset set.
+test('Test 8 — New global chooser: 33-66 preset produces 2 children with correct flex-basis in the DOM', async ({ page }) => {
+    await resetPageConfig(page);
+
+    await page.click('#pb-open-chooser-btn');
+    await expect(page.locator('.pb-container-chooser')).toBeVisible();
+
+    await page.click('.pb-chooser-preset[data-preset-id="33-66"]');
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        const c = Alpine.$data(el).config.containers[0];
+        return c && c.children.length === 2;
+    });
+
+    // Chooser is gone and left no picker of its own on the new children.
+    await expect(page.locator('.pb-container-chooser')).toBeHidden();
+    await expect(page.locator('.pb-structure-picker:visible')).toHaveCount(0);
+
+    const config = await getAlpineData(page);
+    const container = config.containers[0];
+    console.log(`[T8] Children: ${JSON.stringify(container.children.map(c => ({ width: c.layout.width, flexGrow: c.layout.flexGrow, dismissed: c.structurePickerDismissed })))}`);
+    expect(container.layout.direction).toBe('row');
+    expect(container.children.length).toBe(2);
+    expect(container.children[0].layout.width).toEqual({ value: 33.33, unit: '%' });
+    expect(container.children[1].layout.width).toEqual({ value: 66.67, unit: '%' });
+    expect(container.children[0].layout.flexGrow).toBe(true);
+    expect(container.children[1].layout.flexGrow).toBe(true);
+    expect(container.children[0].structurePickerDismissed).toBe(true);
+    expect(container.children[1].structurePickerDismissed).toBe(true);
+
+    // DOM-level: the actual inline style Alpine wrote onto each child wrapper
+    // carries flex-basis (not width) at the preset's percentage, plus
+    // flex-grow:1 — not just the underlying data model.
+    const childStyles = await page.evaluate((ids) => {
+        return ids.map(id => document.querySelector(`.pb-container-wrapper[data-container-id="${id}"]`).getAttribute('style'));
+    }, container.children.map(c => c.id));
+    console.log(`[T8] Child DOM styles: ${JSON.stringify(childStyles)}`);
+    expect(childStyles[0]).toContain('flex-grow:1');
+    expect(childStyles[0]).toMatch(/flex-basis:calc\(33\.33% -/);
+    expect(childStyles[1]).toContain('flex-grow:1');
+    expect(childStyles[1]).toMatch(/flex-basis:calc\(66\.67% -/);
+
+    // Save and reload — verify persistence.
+    const reloadedConfig = await saveAndReload(page);
+    const rc = reloadedConfig.containers[0];
+    console.log(`[T8] After reload — widths: ${JSON.stringify(rc.children.map(c => c.layout.width))}`);
+    expect(rc.children.map(c => c.layout.width)).toEqual([{ value: 33.33, unit: '%' }, { value: 66.67, unit: '%' }]);
 });

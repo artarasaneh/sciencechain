@@ -95,9 +95,15 @@
              :style="childrenAreaStyle({{ $n }})"
              :data-parent-id="{{ $n }}.id">
 
-            <!-- Structure Picker -->
+            <!-- Structure Picker: x-if governs DOM existence (unchanged — an
+                 empty, undismissed node is always "eligible"), x-show governs
+                 which one is actually visible. Single-instance coordination
+                 (BUILDER-AUDIT.md defect 1.1): addContainer()/addGrid()/
+                 ctxReopenStructure() all claim activeStructurePickerId for
+                 the node they just made eligible, so opening a new one
+                 always closes whichever other picker was showing. -->
             <template x-if="{{ $n }}.children.length === 0 && !{{ $n }}.structurePickerDismissed">
-                <div class="pb-structure-picker" @click.stop>
+                <div class="pb-structure-picker" x-show="activeStructurePickerId === {{ $n }}.id" @click.stop>
                     <div class="pb-structure-picker-title">ساختار خود را انتخاب کنید</div>
                     <div class="pb-structure-picker-options">
                         <div class="pb-structure-preset" @click="applyStructurePreset({{ $n }}.id, 0)" title="۲ ستون برابر">
@@ -119,7 +125,7 @@
                             <div class="pb-preset-icon"><div class="pb-preset-col" style="flex:2"></div><div class="pb-preset-col" style="flex:1"></div></div>
                         </div>
                     </div>
-                    <button class="pb-structure-picker-skip" @click="{{ $n }}.structurePickerDismissed = true">رد کردن</button>
+                    <button class="pb-structure-picker-skip" @click="{{ $n }}.structurePickerDismissed = true; if (activeStructurePickerId === {{ $n }}.id) activeStructurePickerId = null">رد کردن</button>
                 </div>
             </template>
 
