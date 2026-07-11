@@ -7,8 +7,8 @@
     $childIdxVar = $childVar . 'Idx';
 @endphp
 
-<div class="pb-container-wrapper"
-     :class="{ 'pb-selected': selected && selected.id === {{ $n }}.id, 'pb-hide-desktop': {{ $n }}.advanced.responsive && {{ $n }}.advanced.responsive.hideDesktop, 'pb-hide-tablet': {{ $n }}.advanced.responsive && {{ $n }}.advanced.responsive.hideTablet, 'pb-hide-mobile': {{ $n }}.advanced.responsive && {{ $n }}.advanced.responsive.hideMobile }"
+<div class="pb-container-wrapper {{ $depth === 0 ? 'pb-depth-0' : 'pb-depth-n' }}"
+     :class="{ 'pb-selected': selected && selected.id === {{ $n }}.id, 'pb-empty-self': {{ $n }}.children.length === 0, 'pb-hide-desktop': {{ $n }}.advanced.responsive && {{ $n }}.advanced.responsive.hideDesktop, 'pb-hide-tablet': {{ $n }}.advanced.responsive && {{ $n }}.advanced.responsive.hideTablet, 'pb-hide-mobile': {{ $n }}.advanced.responsive && {{ $n }}.advanced.responsive.hideMobile }"
      :data-container-id="{{ $n }}.id"
      :data-node-id="{{ $n }}.id"
      :style="containerWrapperStyle({{ $n }}, {{ $parentN ?: 'null' }})"
@@ -17,10 +17,25 @@
 
     <!-- Overlay bar -->
     <div class="pb-container-overlay">
-        <div class="pb-overlay-label">
-            <span class="pb-drag-handle">&#10783;</span>
-            <span x-text="{{ $n }}.layout && {{ $n }}.layout.gridCols != null ? 'شبکه‌ای' : '{{ $depth === 0 ? "کانتینر" : "ستون" }}'"></span>
+        {{-- Settings handle (Phase 2.2/2.3): the element-type label lives
+             inside this chip and the chip only exists on nested
+             containers/columns — never on the top-level mother container.
+             Click selects + opens the settings panel; it also doubles as
+             the SortableJS drag handle (cursor:move, not pointer). --}}
+        @if($depth > 0)
+        <div class="pb-handle-chip pb-drag-handle"
+             role="button" tabindex="0"
+             @click.stop="openHandleSettings({{ $n }}.id)"
+             @keydown.enter.stop="openHandleSettings({{ $n }}.id)"
+             @keydown.space.stop.prevent="openHandleSettings({{ $n }}.id)"
+             :title="'ویرایش ' + handleLabel({{ $n }}, {{ $depth }})"
+             :aria-label="'ویرایش ' + handleLabel({{ $n }}, {{ $depth }})">
+            <i class="fa-solid fa-up-down-left-right" aria-hidden="true"></i>
+            <span x-text="handleLabel({{ $n }}, {{ $depth }})"></span>
         </div>
+        @else
+        <span></span>
+        @endif
         <div class="pb-overlay-actions">
             <button class="pb-overlay-btn" @click.stop="addChildContainer({{ $n }}.id)" title="افزودن فرزند">&#8862;</button>
             <button class="pb-overlay-btn" @click.stop="openWidgetPicker({{ $n }}.id)" title="افزودن ویجت" style="background:rgba(217,119,6,0.4)">&#9998;</button>

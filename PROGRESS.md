@@ -1266,3 +1266,97 @@ area → preset grid" two-step Elementor flow is collapsed into one click here
 grid" sub-step, since grid presets are explicitly out of scope this phase;
 the Back button today behaves identically to Close (there is no separate
 first screen to return to yet).
+
+---
+
+### Arta Builder Elementor-parity — Phase 2: canvas visuals (colors, labels, cursor, settings handle) (2026-07-11)
+
+**What a human will now SEE differently in the editor:**
+- Containers no longer show a permanent colored border. At rest, both the
+  top-level (mother) container and nested containers/columns are visually
+  quiet — the mother is fully invisible until hovered/selected; a nested
+  container shows, at most, a faint gray (`#9DA5AE`) **dashed** hint, and
+  only while it's empty (so an empty drop target stays discoverable without
+  hovering).
+- Hovering or selecting the **mother** container now shows a **solid
+  `#2084ff` blue** 1px outline — never permanent, never shown at rest.
+- Hovering or selecting a **nested** container/column shows a **solid gray
+  `#9DA5AE`** outline — deliberately never the mother's blue, so the canvas
+  reads as "one blue root, gray children" instead of every box competing
+  for attention at once.
+- The element-type label ("کانتینر" / "ستون" / "شبکه‌ای") no longer floats
+  permanently — it now lives **inside a small gray handle chip** that only
+  appears on hover/selection, and **only on nested containers**. The
+  top-level mother container never shows this chip at all (confirmed
+  visually — screenshot comparison during this session).
+- The chip has a proper icon (FontAwesome `fa-up-down-left-right`), a
+  translated tooltip + `aria-label` ("ویرایش {نوع}"), `cursor:move` (not
+  `pointer`), and — new behavior — **clicking it now switches the left
+  panel straight to the "ویرایش" (settings) tab**, not just selecting the
+  node (previously you had to click twice: once on the canvas, then again
+  on the "ویرایش" tab button).
+- The existing add/duplicate/delete action icons in the hover bar are
+  unchanged and still work on every depth, including the mother — only the
+  handle chip itself is depth-gated.
+- Fixed, as a direct consequence of the above: an empty nested column no
+  longer draws a *second*, redundant dashed box inside itself — the
+  column's own outline (new, from this phase) already carries that hint,
+  so the inner drop-zone's border was removed. This was
+  `empty-column-context-menu.spec.mjs` Test 1, flagged as a known
+  pre-existing failure in the Phase 1 report — now genuinely green.
+
+**What was NOT touched (explicitly out of scope per the phase plan):**
+- Widget labels/overlays (`.pb-widget-wrapper`/`.pb-widget-overlay`) — the
+  phase's items 1-4 only name "containers"; widgets keep their existing
+  always-was-hover-only styling untouched.
+- The hover bar's own background color/action buttons — still the existing
+  indigo bar with unstyled icon buttons; only the handle-chip slot inside
+  it changed.
+- A real Elementor-style two-step "[+] area → preset grid" for the settings
+  handle itself — items 1-4 describe outline/label/cursor/handle
+  *visibility*, not a new creation flow (that's Phase 1's chooser, already
+  built).
+
+**One accepted behavior change, called out explicitly:** the top-level
+mother container's `.pb-drag-handle` element no longer exists (it lived
+inside the now-depth-gated handle chip), so **mother containers can no
+longer be reordered by drag** in this phase. No e2e test exercised an actual
+drag-and-drop reorder of top-level containers before this change (only a
+cursor-style check, updated below) and the phase plan explicitly required
+the handle to be absent on the mother container — this is the direct,
+literal consequence of that requirement. Flagging in case a future phase
+needs to restore top-level reordering through a different affordance (e.g.
+the overlay bar itself, or a dedicated non-chip drag zone).
+
+**Files touched:**
+- `resources/views/builder/index.blade.php` — `.pb-container-wrapper`
+  border rules rewritten depth-aware (`.pb-depth-0` / `.pb-depth-n` /
+  `.pb-empty-self`); new `.pb-handle-chip` styling; removed the old
+  blanket `.pb-selected { border-color: #6366f1 !important }` rule; removed
+  the dashed border from `.pb-children-area.empty-nested`.
+- `resources/views/builder/partials/container-node.blade.php` — wrapper
+  gets a static `pb-depth-0`/`pb-depth-n` class (from Blade's `$depth`, not
+  reactive) and a reactive `pb-empty-self` class; the old always-rendered
+  `.pb-overlay-label` (icon + label span) replaced with a `@if($depth > 0)`
+  gated `.pb-handle-chip` (role="button", keyboard-accessible, FA icon,
+  translated tooltip/aria-label); mother containers render an empty
+  placeholder in that slot instead.
+- `resources/js/pagebuilder.js` — new `handleLabel(node, depth)` helper
+  (shared by the chip's label text and its tooltip/aria-label) and
+  `openHandleSettings(id)` (select + switch to the "ویرایش" tab).
+- `e2e/builder-audit-verification.spec.mjs` — added Phase 2.3(a)/(b)
+  (definition-of-done specs a+b: no handle chip on the mother, handle chip
+  shown on hover for a nested container) and Phase 2.1 (definition-of-done
+  spec c: no solid colored border on a non-selected/non-hovered container).
+  Rewrote the stale Phase 2.4 cursor test — it hard-coded the pre-Phase-2
+  audit finding of `cursor:grab`, which this phase intentionally replaces
+  with `cursor:move` per the explicit spec, and asserted against `.first()`
+  `.pb-drag-handle`, which no longer exists on the mother container at all.
+
+**Testing:** `builder-audit-verification.spec.mjs` (18/18),
+`structure-picker.spec.mjs` (8/8), `empty-column-context-menu.spec.mjs`
+(5/5, including the previously-documented Test 1 failure — now fixed) —
+all green, no exceptions this time. `npm run build` succeeds. Manually
+verified via screenshots: mother shows no handle chip at rest or on hover;
+a nested column shows a gray dashed hint at rest (empty) and the handle
+chip + solid gray outline on hover.

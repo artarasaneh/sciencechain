@@ -132,6 +132,87 @@ test('Phase 2.2 — element label hidden at rest, shown on hover/select', async 
     assert.equal(hoverDisplay, 'flex', 'expected display:flex on hover');
 });
 
+// ============================================================
+// PHASE 2 — canvas visuals (colors, labels, cursor, settings handle)
+// ============================================================
+// Definition-of-done spec (a)+(b): the settings handle chip — which now
+// also carries the element-type label (Phase 2.2) — is never rendered on
+// the top-level mother container, and only appears on a nested
+// container/column once hovered (or selected).
+test('Phase 2.3(a) — settings handle chip is absent on the mother container', async ({ page }) => {
+    await gotoFresh(page);
+    const mother = page.locator('.pb-container-wrapper').first();
+    await mother.hover();
+    await expect(mother.locator('.pb-handle-chip')).toHaveCount(0);
+});
+
+test('Phase 2.3(b) — settings handle chip appears on hover for a nested container, hidden at rest', async ({ page }) => {
+    await gotoFresh(page);
+
+    // Create a real depth>0 container via the 50/50 preset.
+    await page.locator('.pb-add-container-btn', { hasText: 'افزودن کانتینر' }).click();
+    const newId = (await rootData(page)).containers.at(-1).id;
+    const newWrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
+    await newWrapper.locator('.pb-structure-preset').nth(0).click(); // 50/50
+    await expect(newWrapper.locator('.pb-container-wrapper')).toHaveCount(2);
+    // The preset button the mouse just clicked no longer exists — the new
+    // children now occupy that screen position, so the cursor is still
+    // physically resting over the first child's box, leaving it genuinely
+    // :hover'd by the real cursor position. Move away first so "hidden at
+    // rest" reflects an actually-unhovered state, not this artifact.
+    await page.mouse.move(0, 0);
+
+    const child = newWrapper.locator('.pb-container-wrapper').first();
+    const chip = child.locator('.pb-handle-chip');
+    await expect(chip).toBeHidden();
+    await child.hover();
+    await expect(chip).toBeVisible();
+    await expect(chip.locator('i.fa-up-down-left-right')).toHaveCount(1);
+
+    // Clicking the chip both selects the node and switches to the settings
+    // ("ویرایش") tab — item 3's "opens its settings panel".
+    await chip.click();
+    await expect(child).toHaveClass(/pb-selected/);
+    await expect(page.locator('#pb-tab-edit')).toHaveClass(/active/);
+});
+
+// Definition-of-done spec (c): a non-selected, non-hovered container never
+// shows a solid, saturated-colored border — only ever transparent (mother,
+// or a non-empty nested column) or a faint gray DASHED hint (an empty
+// nested column) — never the mother's own #2084ff.
+test('Phase 2.1 — non-selected containers show no solid colored border at rest', async ({ page }) => {
+    await gotoFresh(page);
+
+    const mother = page.locator('.pb-container-wrapper').first();
+    const motherStyle = await mother.evaluate(el => {
+        const cs = getComputedStyle(el);
+        return { style: cs.borderTopStyle, color: cs.borderTopColor };
+    });
+    console.log(`[Phase2.1] mother border at rest: ${JSON.stringify(motherStyle)}`);
+    assert.ok(
+        motherStyle.color === 'rgba(0, 0, 0, 0)' || motherStyle.style !== 'solid',
+        'mother container must not show a solid, colored border at rest'
+    );
+
+    await page.locator('.pb-add-container-btn', { hasText: 'افزودن کانتینر' }).click();
+    const newId = (await rootData(page)).containers.at(-1).id;
+    const newWrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
+    await newWrapper.locator('.pb-structure-preset').nth(0).click(); // 50/50
+    await expect(newWrapper.locator('.pb-container-wrapper')).toHaveCount(2);
+    // See Phase 2.3(b)'s comment: the click leaves the cursor genuinely
+    // :hover'd over the first child's new position, which would falsely
+    // read as a hover-state border here.
+    await page.mouse.move(0, 0);
+    const child = newWrapper.locator('.pb-container-wrapper').first();
+    const childStyle = await child.evaluate(el => {
+        const cs = getComputedStyle(el);
+        return { style: cs.borderTopStyle, color: cs.borderTopColor };
+    });
+    console.log(`[Phase2.1] nested empty child border at rest: ${JSON.stringify(childStyle)}`);
+    assert.notEqual(childStyle.style, 'solid', 'nested column must not show a SOLID border at rest');
+    assert.notEqual(childStyle.color, 'rgb(32, 132, 255)', 'nested column must never use the mother\'s #2084ff');
+});
+
 test('Phase 3.1 — context menu closes on outside-click and Escape', async ({ page }) => {
     await gotoFresh(page);
     const wrapper = page.locator('.pb-container-wrapper').first();
@@ -397,13 +478,25 @@ test('Phase 6.4 — border renders with box-sizing:border-box and correct sides/
     assert.equal(style.color, 'rgb(255, 0, 0)');
 });
 
-test('Phase 2.4 — cursor:pointer only on interactive affordances, not the generic wrapper area', async ({ page }) => {
+// Rewritten for Phase 2's explicit cursor contract (supersedes the pre-Phase-2
+// audit finding of cursor:grab): the settings/drag handle is cursor:move, not
+// grab or pointer, and — per Phase 2.3 — doesn't exist at all on the mother
+// container, so there's nothing to grab there in the first place.
+test('Phase 2.4 — cursor:pointer only on interactive affordances; drag handle is cursor:move, absent on the mother container', async ({ page }) => {
     await gotoFresh(page);
     const wrapper = page.locator('.pb-container-wrapper').first();
     const wrapperCursor = await wrapper.evaluate(el => getComputedStyle(el).cursor);
-    const handleCursor = await wrapper.locator('.pb-drag-handle').first().evaluate(el => getComputedStyle(el).cursor).catch(() => null);
     assert.notEqual(wrapperCursor, 'pointer', 'generic wrapper area should not be cursor:pointer');
-    if (handleCursor) assert.equal(handleCursor, 'grab', 'drag handle should be cursor:grab');
+    await expect(wrapper.locator('.pb-drag-handle')).toHaveCount(0);
+
+    await page.locator('.pb-add-container-btn', { hasText: 'افزودن کانتینر' }).click();
+    const newId = (await rootData(page)).containers.at(-1).id;
+    const newWrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
+    await newWrapper.locator('.pb-structure-preset').nth(0).click(); // 50/50
+    await expect(newWrapper.locator('.pb-container-wrapper')).toHaveCount(2);
+    const handle = newWrapper.locator('.pb-container-wrapper').first().locator('.pb-drag-handle');
+    const handleCursor = await handle.evaluate(el => getComputedStyle(el).cursor);
+    assert.equal(handleCursor, 'move', 'nested drag handle should be cursor:move');
 });
 
 test('Phase 3.5 — duplicate clone is axis-aligned with source and inherits identical settings', async ({ page }) => {
