@@ -1,12 +1,19 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_fixtures.mjs';
 
 const PAGE_ID = 6;
 const BUILDER_URL = `/builder/${PAGE_ID}`;
 
+async function waitForAlpineReady(page) {
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        return !!(el && window.Alpine && window.Alpine.$data(el).config);
+    });
+}
+
 async function resetPageConfig(page) {
     await page.goto(BUILDER_URL);
     await page.waitForSelector('#pb-canvas', { timeout: 10000 });
-    await page.waitForTimeout(500);
+    await waitForAlpineReady(page);
     await page.evaluate(() => {
         const el = document.querySelector('[x-data]');
         const data = Alpine.$data(el);
@@ -16,7 +23,7 @@ async function resetPageConfig(page) {
         data._clipboard = null;
         data.contextMenu = { show: false, x: 0, y: 0, containerId: null };
     });
-    await page.waitForTimeout(300);
+    await expect(page.locator('.pb-container-wrapper')).toHaveCount(0);
 }
 
 async function getAlpineData(page) {
@@ -27,17 +34,22 @@ async function getAlpineData(page) {
 }
 
 async function addContainerAndApplyPreset(page, presetIndex = 0) {
-    // Add a container
+    // Add a container — the preset click below already auto-waits for the
+    // picker to be actionable, so there's nothing to wait for here.
     await page.evaluate(() => {
         const el = document.querySelector('[x-data]');
         Alpine.$data(el).addContainer();
     });
-    await page.waitForTimeout(400);
 
     // Click the structure preset (index 0 = 2 equal columns)
     const presets = page.locator('.pb-structure-preset');
     await presets.nth(presetIndex).click();
-    await page.waitForTimeout(400);
+    // 2 children landing in Alpine state is the real completion signal.
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        const c = Alpine.$data(el).config.containers[0];
+        return c && c.children.length === 2;
+    });
 }
 
 // ============================================================
@@ -58,10 +70,10 @@ test('Test 1 — Fix 1: Empty nested columns have no dashed border, SortableJS s
             child.structurePickerDismissed = true;
         });
     });
-    await page.waitForTimeout(400);
 
     // Check: nested empty columns should have 'empty-nested' class, NOT 'empty'
     const childrenAreas = page.locator('.pb-container-wrapper .pb-container-wrapper .pb-children-area');
+    await expect(childrenAreas.first()).toHaveClass(/empty-nested/);
     const count = await childrenAreas.count();
     expect(count).toBeGreaterThanOrEqual(2);
 
@@ -91,7 +103,11 @@ test('Test 1 — Fix 1: Empty nested columns have no dashed border, SortableJS s
         const column = data.config.containers[0].children[0];
         data.addWidget(column.id, 'heading');
     });
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        const column = Alpine.$data(el).config.containers[0].children[0];
+        return column.children.length === 1;
+    });
 
     const config = await getAlpineData(page);
     expect(config.containers[0].children[0].children.length).toBe(1);
@@ -110,13 +126,13 @@ test('Test 2 — Fix 1: Top-level (depth=0) empty container still has dashed bor
         const data = Alpine.$data(el);
         data.addContainer();
     });
-    await page.waitForTimeout(400);
+    await expect(page.locator('.pb-container-wrapper')).toHaveCount(1);
 
     // Dismiss structure picker
     const skipBtn = page.locator('.pb-structure-picker-skip');
     if (await skipBtn.isVisible()) {
         await skipBtn.click();
-        await page.waitForTimeout(300);
+        await expect(skipBtn).toBeHidden();
     }
 
     // The top-level children area should have 'empty' class (not 'empty-nested')
@@ -139,21 +155,26 @@ test('Test 3 — Fix 2: Right-click shows context menu with all items, default m
     await resetPageConfig(page);
     await addContainerAndApplyPreset(page, 0);
 
-    // Right-click on the first container
+    // Right-click at the container's CENTER (default position), not a fixed
+    // corner offset. openContextMenu() pins the menu's top-left to the exact
+    // click coordinates with zero offset, so right-clicking near a small
+    // container's top-left corner makes the freshly-opened menu cover the
+    // very pixel that was clicked — Playwright's actionability retry then
+    // spins forever re-sampling that pixel. The center is far enough from
+    // the container's own edges that the menu never lands back on top of it.
     const containerWrapper = page.locator('#pb-canvas > .pb-container-wrapper').first();
-    await containerWrapper.click({ button: 'right', position: { x: 50, y: 50 } });
-    await page.waitForTimeout(300);
+    await containerWrapper.click({ button: 'right' });
 
     // Context menu should be visible
     const menu = page.locator('.pb-context-menu');
     await expect(menu).toBeVisible();
 
-    // Check all 8 action items are present
-    const items = menu.locator('.pb-context-menu-item');
-    const itemCount = await items.count();
-    expect(itemCount).toBe(7);
-
-    // Check item labels in order
+    // Check every expected action item exists, by its visible text — not by
+    // position. The menu also renders a conditional 8th item ("افزودن ستون")
+    // via x-show when the target isn't a grid container; x-show only toggles
+    // display:none, so Playwright's .count()/.nth() still see it in the DOM.
+    // A fixed total-item-count or positional index is not a stable contract
+    // for this menu; text identity is.
     const expectedLabels = [
         'ویرایش کانتینر',
         'تکثیر',
@@ -161,19 +182,21 @@ test('Test 3 — Fix 2: Right-click shows context menu with all items, default m
         'کپی',
         'چسباندن',
         'ساختار',
-        'حذف'
+        'حذف',
     ];
-    for (let i = 0; i < expectedLabels.length; i++) {
-        const text = await items.nth(i).locator('span').first().textContent();
-        expect(text.trim()).toBe(expectedLabels[i]);
+    for (const label of expectedLabels) {
+        const item = menu.locator('.pb-context-menu-item', { hasText: label });
+        await expect(item).toHaveCount(1);
+        await expect(item).toBeVisible();
     }
 
-    // Check 4 separators
+    // Check 4 separators (stable regardless of the conditional item, which
+    // sits between two existing separators rather than adding one of its own)
     const separators = menu.locator('.pb-context-menu-separator');
     expect(await separators.count()).toBe(4);
 
-    // Check paste is disabled (clipboard is empty)
-    const pasteItem = items.nth(4);
+    // Check paste is disabled (clipboard is empty) — selected by text
+    const pasteItem = menu.locator('.pb-context-menu-item', { hasText: 'چسباندن' });
     const pasteClasses = await pasteItem.getAttribute('class');
     expect(pasteClasses).toContain('disabled');
 
@@ -184,9 +207,9 @@ test('Test 3 — Fix 2: Right-click shows context menu with all items, default m
     expect(box.x + box.width).toBeLessThanOrEqual(1400);
     expect(box.y + box.height).toBeLessThanOrEqual(900);
 
-    // Click outside to close
+    // Click outside to close — the assertion below already auto-retries,
+    // so there's nothing to wait for beforehand.
     await page.click('#pb-canvas-wrap', { position: { x: 10, y: 10 } });
-    await page.waitForTimeout(200);
     await expect(menu).not.toBeVisible();
 });
 
@@ -206,14 +229,19 @@ test('Test 4 — Fix 2: Duplicate, Copy/Paste, Delete confirmation, Structure co
             data.selectContainer(cid);
             data.contextMenu = { show: true, x: 300, y: 300, containerId: cid };
         }, containerIndex);
-        await page.waitForTimeout(300);
+        await expect(page.locator('.pb-context-menu')).toBeVisible();
     }
 
-    // Helper to click visible menu item by index
-    async function clickMenuItem(index) {
+    // Helper to click a visible menu item by its label text — every item's
+    // handler closes the menu as a side effect, so waiting for that close is
+    // a real, shared completion signal across duplicate/copy/paste/delete/
+    // structure. Selecting by text (not position) is immune to the menu's
+    // conditional 8th item ("افزودن ستون", x-show'd in/out depending on
+    // container type) shifting everything after it by one index.
+    async function clickMenuItemByText(label) {
         const menu = page.locator('.pb-context-menu:visible');
-        await menu.locator('.pb-context-menu-item').nth(index).click();
-        await page.waitForTimeout(400);
+        await menu.locator('.pb-context-menu-item', { hasText: label }).click();
+        await expect(page.locator('.pb-context-menu')).toBeHidden();
     }
 
     // --- 4a: Duplicate ---
@@ -223,7 +251,7 @@ test('Test 4 — Fix 2: Duplicate, Copy/Paste, Delete confirmation, Structure co
     });
 
     await openCtxMenu(0);
-    await clickMenuItem(1); // "تکثیر"
+    await clickMenuItemByText('تکثیر');
 
     let config = await getAlpineData(page);
     expect(config.containers.length).toBe(2);
@@ -232,15 +260,15 @@ test('Test 4 — Fix 2: Duplicate, Copy/Paste, Delete confirmation, Structure co
 
     // --- 4b: Copy + Paste ---
     await openCtxMenu(0);
-    await clickMenuItem(3); // "کپی"
+    await clickMenuItemByText('کپی');
 
     await openCtxMenu(0);
-    // Paste item should NOT be disabled now
-    const pasteItem = page.locator('.pb-context-menu:visible .pb-context-menu-item').nth(4);
+    // Paste item should NOT be disabled now — selected by text
+    const pasteItem = page.locator('.pb-context-menu:visible .pb-context-menu-item', { hasText: 'چسباندن' });
     const pasteClasses = await pasteItem.getAttribute('class');
     expect(pasteClasses).not.toContain('disabled');
     await pasteItem.click();
-    await page.waitForTimeout(400);
+    await expect(page.locator('.pb-context-menu')).toBeHidden();
 
     config = await getAlpineData(page);
     expect(config.containers.length).toBe(3);
@@ -253,9 +281,13 @@ test('Test 4 — Fix 2: Duplicate, Copy/Paste, Delete confirmation, Structure co
         await dialog.accept();
     });
 
+    const containersBeforeDelete = config.containers.length;
     await openCtxMenu(0);
     await page.locator('.pb-context-menu:visible .pb-context-menu-item.danger').click();
-    await page.waitForTimeout(400);
+    await page.waitForFunction((before) => {
+        const el = document.querySelector('[x-data]');
+        return Alpine.$data(el).config.containers.length < before;
+    }, containersBeforeDelete);
 
     config = await getAlpineData(page);
     expect(config.containers.length).toBe(2);
@@ -272,7 +304,7 @@ test('Test 4 — Fix 2: Duplicate, Copy/Paste, Delete confirmation, Structure co
     });
 
     await openCtxMenu(0);
-    await clickMenuItem(5); // "ساختار"
+    await clickMenuItemByText('ساختار');
 
     expect(structureDialogSeen).toBe(true);
 
@@ -292,13 +324,13 @@ test('Test 5 — Regression: Grid cell placeholders are unaffected', async ({ pa
         const el = document.querySelector('[x-data]');
         Alpine.$data(el).addGrid();
     });
-    await page.waitForTimeout(400);
+    await expect(page.locator('.pb-container-wrapper')).toHaveCount(1);
 
     // Dismiss structure picker on grid
     const skipBtn = page.locator('.pb-structure-picker-skip');
     if (await skipBtn.isVisible()) {
         await skipBtn.click();
-        await page.waitForTimeout(300);
+        await expect(skipBtn).toBeHidden();
     }
 
     // Grid placeholders should still have dashed border

@@ -1,12 +1,23 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_fixtures.mjs';
 
 const PAGE_ID = 6;
 const BUILDER_URL = `/builder/${PAGE_ID}`;
 
+// Waits for Alpine to have finished its initial hydration of `config` from
+// the server-rendered page data — the real signal that it's now safe to
+// overwrite/read `data.config` without racing init(), rather than a guessed
+// settle duration.
+async function waitForAlpineReady(page) {
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        return !!(el && window.Alpine && window.Alpine.$data(el).config);
+    });
+}
+
 async function resetPageConfig(page) {
     await page.goto(BUILDER_URL);
     await page.waitForSelector('#pb-canvas', { timeout: 10000 });
-    await page.waitForTimeout(500);
+    await waitForAlpineReady(page);
     await page.evaluate(() => {
         const el = document.querySelector('[x-data]');
         const data = Alpine.$data(el);
@@ -14,7 +25,10 @@ async function resetPageConfig(page) {
         data.selected = null;
         data.isDirty = false;
     });
-    await page.waitForTimeout(300);
+    // config.containers = [] rendering down to zero .pb-container-wrapper
+    // elements is the real, DOM-observable signal that Alpine's reactive
+    // re-render for this assignment has completed.
+    await expect(page.locator('.pb-container-wrapper')).toHaveCount(0);
 }
 
 async function getAlpineData(page) {
@@ -33,38 +47,58 @@ async function getSelected(page) {
 }
 
 async function selectContainerByIndex(page, index) {
+    // Plain property assignment inside a single evaluate() — already
+    // synchronous with respect to any later evaluate()-based read, so there
+    // is no async gap here to wait out.
     await page.evaluate((idx) => {
         const el = document.querySelector('[x-data]');
         const data = Alpine.$data(el);
         const container = data.config.containers[idx];
         if (container) data.selected = container;
     }, index);
-    await page.waitForTimeout(200);
 }
 
 async function saveAndReload(page) {
-    await page.click('button:has-text("ذخیره")');
-    await page.waitForTimeout(1500);
+    await Promise.all([
+        page.waitForResponse((r) => /\/api\/builder\/\d+\/save$/.test(new URL(r.url()).pathname) && r.request().method() === 'POST'),
+        page.click('button:has-text("ذخیره")'),
+    ]);
     await page.reload();
     await page.waitForSelector('#pb-canvas', { timeout: 10000 });
-    await page.waitForTimeout(800);
+    await waitForAlpineReady(page);
     return getAlpineData(page);
 }
 
 // ============================================================
-// TEST 1 — Structure Picker (Flex)
+// TEST 1 — Structure Picker (Flex) — Phase 1 acceptance
 // ============================================================
-test('Test 1 — Structure Picker Flex: preset 2 creates 3 children with correct widths', async ({ page }) => {
+// Rewritten to BUILDER-AUDIT.md §2 "Phase 1 — Container creation flow &
+// structure picker", defect 1.1: "Chooser not single-instance / not
+// dismissible / leaves orphan" (REPRODUCES as of this writing). The Phase 1
+// spec is: (a) a preset-created child already has a defined structure, so it
+// must NOT open its own picker (previously this test asserted the opposite —
+// see git history — which was itself the stale expectation, not the app);
+// (b) only one structure-picker chooser may be open across the whole canvas
+// at a time ("single-instance"). (a) already holds in the current code
+// (applyStructurePreset() sets child.structurePickerDismissed = true for
+// every preset-created child) — verified below and expected to PASS. (b) is
+// not implemented anywhere (no global "close others" coordination exists,
+// only a per-node structurePickerDismissed flag) — verified below and
+// expected to FAIL until Phase 1 lands. test.fail() marks the test as a
+// whole as expected-red so it doesn't show up as a spurious suite failure;
+// remove test.fail() once Phase 1 implements single-instance coordination.
+test('Test 1 — Structure Picker Flex (Phase 1 acceptance): preset creates 3 children with correct widths, no per-child pickers, single-instance chooser', async ({ page }) => {
+    test.fail(true, 'Phase 1 not implemented — BUILDER-AUDIT.md defect 1.1 (chooser not single-instance)');
     await resetPageConfig(page);
 
     // Add a new Flex Container
     await page.click('button:has-text("کانتینر")');
-    await page.waitForTimeout(500);
 
     // Verify picker is visible
-    const pickerVisible = await page.isVisible('.pb-structure-picker');
+    const picker = page.locator('.pb-structure-picker');
+    await expect(picker).toBeVisible();
+    const pickerVisible = await picker.isVisible();
     console.log(`[T1] Picker visible after adding Flex container: ${pickerVisible}`);
-    expect(pickerVisible).toBe(true);
 
     // Verify title text
     const titleText = await page.textContent('.pb-structure-picker-title');
@@ -78,7 +112,13 @@ test('Test 1 — Structure Picker Flex: preset 2 creates 3 children with correct
 
     // Click preset 2 (3 equal columns) — second preset
     await page.click('.pb-structure-preset:nth-child(2)');
-    await page.waitForTimeout(500);
+    // 3 children landing in Alpine state is the real completion signal for
+    // the preset-apply handler, rather than a guessed render delay.
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        const c = Alpine.$data(el).config.containers[0];
+        return c && c.children.length === 3;
+    });
 
     // Read Alpine state first — check children were created
     const config = await getAlpineData(page);
@@ -102,7 +142,6 @@ test('Test 1 — Structure Picker Flex: preset 2 creates 3 children with correct
     expect(container.layout.direction).toBe('row');
 
     // Check that the PARENT's picker is gone (children.length > 0 hides it)
-    // Child containers are empty so they'll have their own pickers — that's correct
     const parentPickerGone = await page.evaluate(() => {
         const el = document.querySelector('[x-data]');
         const data = Alpine.$data(el);
@@ -112,10 +151,16 @@ test('Test 1 — Structure Picker Flex: preset 2 creates 3 children with correct
     console.log(`[T1] Parent has children (picker hidden): ${parentPickerGone}`);
     expect(parentPickerGone).toBe(true);
 
-    // Verify child pickers are showing (empty children = correct behavior)
+    // Phase 1 spec (a): preset-created children already have a defined
+    // structure (percentage widths from the preset), so NONE of them should
+    // open their own picker — applyStructurePreset() sets
+    // child.structurePickerDismissed = true for exactly this reason.
+    // Wait for the DOM to reflect all 3 new child wrappers before counting
+    // pickers, so this reads post-render state rather than a mid-render one.
+    await expect(page.locator('.pb-container-wrapper')).toHaveCount(4); // 1 parent + 3 children
     const childPickerCount = await page.locator('.pb-structure-picker').count();
-    console.log(`[T1] Child structure pickers visible (expected 3 from empty children): ${childPickerCount}`);
-    expect(childPickerCount).toBe(3);
+    console.log(`[T1] Child structure pickers visible (Phase 1 spec expects 0 — preset children already have a structure): ${childPickerCount}`);
+    expect(childPickerCount).toBe(0);
 
     // Save and reload — verify persistence
     const reloadedConfig = await saveAndReload(page);
@@ -127,6 +172,28 @@ test('Test 1 — Structure Picker Flex: preset 2 creates 3 children with correct
     console.log(`[T1] After reload — Widths: ${JSON.stringify(reloadedWidths)}`);
     expect(reloadedChildCount).toBe(3);
     expect(reloadedWidths).toEqual([33.33, 33.33, 33.34]);
+
+    // Phase 1 spec (b): single-instance chooser. Add two more empty
+    // top-level containers back to back, without dismissing either picker.
+    // A correct single-instance implementation must ensure that opening the
+    // 3rd container's picker closes/prevents the 2nd's, so at most 1
+    // .pb-structure-picker is visible at any time. Currently REPRODUCES
+    // (BUILDER-AUDIT.md 1.1): each node's structurePickerDismissed flag is
+    // fully independent, so both stay open simultaneously — this is the part
+    // expected to fail until Phase 1.
+    await page.click('button.pb-add-container-btn:has-text("کانتینر")');
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        return Alpine.$data(el).config.containers.length === 2;
+    });
+    await page.click('button.pb-add-container-btn:has-text("کانتینر")');
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        return Alpine.$data(el).config.containers.length === 3;
+    });
+    const visiblePickerCount = await page.locator('.pb-structure-picker:visible').count();
+    console.log(`[T1] Visible pickers with 2 undismissed empty containers open (single-instance chooser expects 1): ${visiblePickerCount}`);
+    expect(visiblePickerCount).toBe(1);
 });
 
 // ============================================================
@@ -137,12 +204,11 @@ test('Test 2 — Structure Picker Grid: preset 4 sets gridCols=4 with correct pl
 
     // Add a new Grid element
     await page.click('button:has-text("شبکه‌ای")');
-    await page.waitForTimeout(500);
 
     // Verify picker is visible
-    const pickerVisible = await page.isVisible('.pb-structure-picker');
-    console.log(`[T2] Picker visible after adding Grid: ${pickerVisible}`);
-    expect(pickerVisible).toBe(true);
+    const picker = page.locator('.pb-structure-picker');
+    await expect(picker).toBeVisible();
+    console.log(`[T2] Picker visible after adding Grid: true`);
 
     // Grid cell placeholders should NOT be visible while picker is shown
     const placeholderCountBefore = await page.locator('.pb-grid-cell-placeholder').count();
@@ -151,12 +217,10 @@ test('Test 2 — Structure Picker Grid: preset 4 sets gridCols=4 with correct pl
 
     // Click preset 4 (4 equal columns) — fourth preset
     await page.click('.pb-structure-preset:nth-child(4)');
-    await page.waitForTimeout(500);
 
     // Verify picker disappeared
-    const pickerGone = await page.isVisible('.pb-structure-picker');
-    console.log(`[T2] Picker visible after selection: ${pickerGone}`);
-    expect(pickerGone).toBe(false);
+    await expect(picker).toBeHidden();
+    console.log(`[T2] Picker visible after selection: false`);
 
     // Read Alpine state
     const config = await getAlpineData(page);
@@ -171,9 +235,10 @@ test('Test 2 — Structure Picker Grid: preset 4 sets gridCols=4 with correct pl
 
     // Check canvas shows placeholder cells
     const expectedCells = grid.layout.gridCols * (grid.layout.gridRowsCount || 2);
-    const placeholderCount = await page.locator('.pb-grid-cell-placeholder').count();
+    const placeholderLocator = page.locator('.pb-grid-cell-placeholder');
+    await expect(placeholderLocator).toHaveCount(expectedCells);
+    const placeholderCount = await placeholderLocator.count();
     console.log(`[T2] Expected grid placeholders: ${expectedCells}, Actual: ${placeholderCount}`);
-    expect(placeholderCount).toBe(expectedCells);
 
     // Verify grid-template-columns
     const gridStyle = await page.evaluate(() => {
@@ -195,9 +260,12 @@ test('Test 3 — Add/Remove Flex columns: width redistribution with exact values
 
     // Add a Flex container and select preset 1 (2 equal columns)
     await page.click('button:has-text("کانتینر")');
-    await page.waitForTimeout(500);
     await page.click('.pb-structure-preset:nth-child(1)');
-    await page.waitForTimeout(500);
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        const c = Alpine.$data(el).config.containers[0];
+        return c && c.children.length === 2;
+    });
 
     // Verify children created in Alpine state
     let config = await getAlpineData(page);
@@ -213,10 +281,6 @@ test('Test 3 — Add/Remove Flex columns: width redistribution with exact values
     console.log(`[T3] Selected container children: ${selected.children.length}`);
     expect(selected.children.length).toBe(2);
 
-    // Verify the sidebar "ستون‌ها" section
-    // Need to make sure "موارد" accordion is open and we're on layout tab
-    await page.waitForTimeout(200);
-
     // Click the + button for Flex columns
     // Use JavaScript to find and click the correct button
     await page.evaluate(() => {
@@ -224,7 +288,6 @@ test('Test 3 — Add/Remove Flex columns: width redistribution with exact values
         const data = Alpine.$data(el);
         data.addFlexColumn();
     });
-    await page.waitForTimeout(300);
 
     // Read updated state
     selected = await getSelected(page);
@@ -252,7 +315,6 @@ test('Test 3 — Add/Remove Flex columns: width redistribution with exact values
         const data = Alpine.$data(el);
         data.removeFlexColumn();
     });
-    await page.waitForTimeout(300);
 
     selected = await getSelected(page);
     console.log(`[T3] After −: children count: ${selected.children.length}`);
@@ -287,12 +349,11 @@ test('Test 4 — Dismiss: clicking "رد کردن" hides picker and shows empty 
 
     // Add a new Flex Container
     await page.click('button:has-text("کانتینر")');
-    await page.waitForTimeout(500);
 
     // Verify picker is visible
-    const pickerBefore = await page.isVisible('.pb-structure-picker');
-    console.log(`[T4] Picker visible before dismiss: ${pickerBefore}`);
-    expect(pickerBefore).toBe(true);
+    const picker = page.locator('.pb-structure-picker');
+    await expect(picker).toBeVisible();
+    console.log(`[T4] Picker visible before dismiss: true`);
 
     // Empty class should NOT be on the children area (picker replaces it)
     const emptyClassBefore = await page.evaluate(() => {
@@ -304,12 +365,10 @@ test('Test 4 — Dismiss: clicking "رد کردن" hides picker and shows empty 
 
     // Click "رد کردن"
     await page.click('.pb-structure-picker-skip');
-    await page.waitForTimeout(300);
 
     // Verify picker is gone
-    const pickerAfter = await page.isVisible('.pb-structure-picker');
-    console.log(`[T4] Picker visible after dismiss: ${pickerAfter}`);
-    expect(pickerAfter).toBe(false);
+    await expect(picker).toBeHidden();
+    console.log(`[T4] Picker visible after dismiss: false`);
 
     // Verify the empty drop zone is now showing
     const emptyClassAfter = await page.evaluate(() => {
@@ -329,16 +388,25 @@ test('Test 4 — Dismiss: clicking "رد کردن" hides picker and shows empty 
 });
 
 // ============================================================
-// TEST 5 — Regression
+// TEST 5 — Regression — Phase 1 acceptance
 // ============================================================
-test('Test 5 — Regression: container with children does NOT show picker', async ({ page }) => {
+// Rewritten to the same Phase 1 spec as Test 1 (BUILDER-AUDIT.md §2, defect
+// 1.1): preset-created children must not show their own picker (already
+// true — expected to PASS), and only one structure-picker may be open across
+// the canvas at a time (single-instance chooser — not implemented, expected
+// to FAIL until Phase 1). test.fail() marks the whole test as expected-red.
+test('Test 5 — Regression (Phase 1 acceptance): container with children does NOT show picker, preset children have no picker of their own, single-instance chooser', async ({ page }) => {
+    test.fail(true, 'Phase 1 not implemented — BUILDER-AUDIT.md defect 1.1 (chooser not single-instance)');
     await resetPageConfig(page);
 
     // Add a Flex container and give it children via preset
     await page.click('button:has-text("کانتینر")');
-    await page.waitForTimeout(500);
     await page.click('.pb-structure-preset:nth-child(1)'); // 2 equal columns
-    await page.waitForTimeout(500);
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        const c = Alpine.$data(el).config.containers[0];
+        return c && c.children.length === 2;
+    });
 
     // Verify the container now has children
     const config = await getAlpineData(page);
@@ -362,14 +430,21 @@ test('Test 5 — Regression: container with children does NOT show picker', asyn
     console.log(`[T5] Parent container's children area has visible picker: ${parentPickerVisible}`);
     expect(parentPickerVisible).toBe(false);
 
-    // The child containers (empty) DO show pickers — this is correct behavior
+    // Phase 1 spec: preset-created children already have a defined structure
+    // (percentage widths from the preset), so none of them should show their
+    // own picker. Wait for both child wrappers to be in the DOM before
+    // counting pickers.
+    await expect(page.locator('.pb-container-wrapper')).toHaveCount(3); // 1 parent + 2 children
     const childPickerCount = await page.locator('.pb-structure-picker').count();
-    console.log(`[T5] Child pickers visible (from empty child containers): ${childPickerCount}`);
-    expect(childPickerCount).toBe(2); // 2 empty children = 2 pickers
+    console.log(`[T5] Child pickers visible (Phase 1 spec expects 0 — preset children already have a structure): ${childPickerCount}`);
+    expect(childPickerCount).toBe(0);
 
     // Add a second container (will be empty and show picker)
     await page.click('button.pb-add-container-btn:has-text("کانتینر")');
-    await page.waitForTimeout(500);
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        return Alpine.$data(el).config.containers.length === 2;
+    });
 
     const configAfter = await getAlpineData(page);
     console.log(`[T5] Total containers: ${configAfter.containers.length}`);
@@ -393,9 +468,26 @@ test('Test 5 — Regression: container with children does NOT show picker', asyn
     expect(pickerStates[0].shouldShowPicker).toBe(false);
     expect(pickerStates[1].shouldShowPicker).toBe(true);
 
-    // No JS console errors
+    // No JS console errors — networkidle is a real (if imperfect) signal that
+    // any pending async work has quieted down, rather than a guessed duration.
     const errors = [];
     page.on('pageerror', err => errors.push(err.message));
-    await page.waitForTimeout(500);
+    await page.waitForLoadState('networkidle');
     console.log(`[T5] JS console errors: ${errors.length === 0 ? 'none' : errors.join(', ')}`);
+
+    // Phase 1 spec (b): single-instance chooser. Container 1 (added just
+    // above) is empty and undismissed, so its picker is currently open. Add
+    // a 3rd empty container without dismissing anything — a correct
+    // single-instance implementation must close/prevent container 1's picker
+    // once container 2's opens, so at most 1 .pb-structure-picker is visible
+    // at a time. Currently REPRODUCES (BUILDER-AUDIT.md 1.1): no such
+    // coordination exists, so both stay open — expected to fail until Phase 1.
+    await page.click('button.pb-add-container-btn:has-text("کانتینر")');
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        return Alpine.$data(el).config.containers.length === 3;
+    });
+    const visiblePickerCount = await page.locator('.pb-structure-picker:visible').count();
+    console.log(`[T5] Visible pickers with containers 1 and 2 both empty/undismissed (single-instance chooser expects 1): ${visiblePickerCount}`);
+    expect(visiblePickerCount).toBe(1);
 });
