@@ -33,6 +33,18 @@
         .pb-btn-icon { width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; }
         .pb-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+        /* RESPONSIVE SWITCHER (Phase 5.1/5.2) — toolbar device radio group */
+        #pb-responsive-switcher { display: flex; align-items: center; gap: 2px; background: #12121e; border-radius: 8px; padding: 3px; }
+        .pb-rs-btn {
+            width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+            border: none; border-radius: 6px; background: transparent; color: #94a3b8;
+            cursor: pointer; font-size: 13px; transition: all 0.15s;
+        }
+        .pb-rs-btn:hover { color: #e2e8f0; }
+        .pb-rs-btn.active { background: #6366f1; color: #fff; }
+        .pb-rs-close { color: #f87171; }
+        .pb-rs-close:hover { color: #fca5a5; }
+
         /* LAYOUT */
         #pb-app { display: flex; flex-direction: row-reverse; height: 100vh; padding-top: 56px; }
         #pb-canvas-wrap {
@@ -451,6 +463,34 @@
             <button id="pb-open-chooser-btn" class="pb-btn pb-btn-ghost pb-btn-icon" @click="openContainerChooser()" title="{{ __('builder.add_structure') }}" aria-label="{{ __('builder.add_structure') }}">
                 <i class="fa-solid fa-plus" aria-hidden="true"></i>
             </button>
+
+            <!-- RESPONSIVE SWITCHER (Phase 5.1/5.2) — always-available device
+                 radio group; the close (×) button only appears once a
+                 non-desktop device is active, since there's nothing to
+                 "close" from desktop. -->
+            <div id="pb-responsive-switcher" role="radiogroup" aria-label="{{ __('builder.device_switcher') }}">
+                <button type="button" class="pb-rs-btn" :class="{ active: activeBreakpoint === 'desktop' }"
+                        @click="activeBreakpoint = 'desktop'" role="radio" :aria-checked="activeBreakpoint === 'desktop'"
+                        title="{{ __('builder.desktop') }}" aria-label="{{ __('builder.desktop') }}">
+                    <i class="fa-solid fa-desktop" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="pb-rs-btn" :class="{ active: activeBreakpoint === 'tablet' }"
+                        @click="activeBreakpoint = 'tablet'" role="radio" :aria-checked="activeBreakpoint === 'tablet'"
+                        title="{{ __('builder.tablet') }}" aria-label="{{ __('builder.tablet') }}">
+                    <i class="fa-solid fa-tablet-screen-button" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="pb-rs-btn" :class="{ active: activeBreakpoint === 'mobile' }"
+                        @click="activeBreakpoint = 'mobile'" role="radio" :aria-checked="activeBreakpoint === 'mobile'"
+                        title="{{ __('builder.mobile') }}" aria-label="{{ __('builder.mobile') }}">
+                    <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="pb-rs-btn pb-rs-close" x-show="activeBreakpoint !== 'desktop'"
+                        @click="activeBreakpoint = 'desktop'"
+                        title="{{ __('builder.back_to_desktop') }}" aria-label="{{ __('builder.back_to_desktop') }}">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+
             <span x-show="isDirty" style="font-size:11px;color:#facc15;">&#9679; تغییرات ذخیره نشده</span>
         </div>
         <div class="pb-toolbar-right">
@@ -466,7 +506,7 @@
     <div id="pb-app">
 
         <!-- CANVAS -->
-        <div id="pb-canvas-wrap" @click.self="selected = null">
+        <div id="pb-canvas-wrap" @click.self="selected = null" :style="canvasWrapStyle()">
             <div id="pb-canvas">
 
                 <!-- Hover + Custom CSS injection (Part A — file 02, Part D — file 06) -->

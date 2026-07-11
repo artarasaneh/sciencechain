@@ -737,3 +737,82 @@ test('Test 10 — Phase 4.2(c): padding.linked persists across save + reload of 
     console.log(`[T10] padding.linked after save+reload: ${stored}`);
     expect(stored).toBe(false);
 });
+
+// ============================================================
+// PHASE 5 — responsive editing (device switcher)
+// ============================================================
+
+test('Test 11 — Phase 5.1(a): clicking the mobile toolbar button constrains the canvas wrapper to 767px', async ({ page }) => {
+    await resetPageConfig(page);
+    const wrap = page.locator('#pb-canvas-wrap');
+    const switcher = page.locator('#pb-responsive-switcher .pb-rs-btn'); // desktop=0, tablet=1, mobile=2
+
+    await expect(wrap).toHaveCSS('max-width', 'none');
+
+    await switcher.nth(1).click();
+    await expect(switcher.nth(1)).toHaveClass(/active/);
+    await expect(wrap).toHaveCSS('max-width', '1024px');
+
+    await switcher.nth(2).click();
+    await expect(switcher.nth(2)).toHaveClass(/active/);
+    const maxWidth = await wrap.evaluate(el => getComputedStyle(el).maxWidth);
+    console.log(`[T11] canvas wrapper max-width after clicking mobile: ${maxWidth}`);
+    expect(maxWidth).toBe('767px');
+    // Centered, not just capped — getComputedStyle resolves "margin:auto" to
+    // its actual used pixel value, not the literal keyword, so centering is
+    // checked as left/right margins being equal, not as the string "auto".
+    const margins = await wrap.evaluate(el => {
+        const cs = getComputedStyle(el);
+        return { left: cs.marginLeft, right: cs.marginRight };
+    });
+    console.log(`[T11] canvas wrapper margins: ${JSON.stringify(margins)}`);
+    expect(margins.left).toBe(margins.right);
+    expect(parseFloat(margins.left)).toBeGreaterThan(0);
+
+    // Close button (only present/visible off desktop) returns to desktop.
+    const closeBtn = page.locator('.pb-rs-close');
+    await expect(closeBtn).toBeVisible();
+    await closeBtn.click();
+    await expect(wrap).toHaveCSS('max-width', 'none');
+    await expect(closeBtn).toBeHidden();
+});
+
+test("Test 12 — Phase 5.3(b): padding-top set on mobile doesn't affect desktop, and is restored when switching back", async ({ page }) => {
+    await resetPageConfig(page);
+    const newId = await page.evaluate(() => {
+        const el = document.querySelector('[x-data]');
+        const data = Alpine.$data(el);
+        data.addContainer();
+        const c = data.config.containers.at(-1);
+        c.structurePickerDismissed = true;
+        return c.id;
+    });
+    const wrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
+    await wrapper.click();
+    await page.click('#pb-tab-edit');
+    await page.locator('.pb-sidebar-tab', { hasText: 'پیشرفته' }).click();
+
+    // Padding is .pb-4-grid/.pb-bp-switcher index 1 (margin=0, padding=1),
+    // same convention as Test 9/10.
+    const bpSwitcher = page.locator('.pb-accordion-body .pb-bp-switcher').nth(1);
+    const topInput = page.locator('.pb-accordion-body .pb-4-grid').nth(1).locator('input').first();
+    const [desktopBtn, , mobileBtn] = [0, 1, 2].map(i => bpSwitcher.locator('button').nth(i));
+
+    await mobileBtn.click();
+    await topInput.fill('30');
+    await topInput.dispatchEvent('input');
+    await expect(topInput).toHaveValue('30');
+
+    await desktopBtn.click();
+    // Fresh container's desktop padding is empty by Phase 4 default —
+    // unaffected by the mobile edit.
+    await expect(topInput).toHaveValue('');
+
+    await mobileBtn.click();
+    await expect(topInput).toHaveValue('30');
+
+    const stored = (await getAlpineData(page)).containers[0].advanced;
+    console.log(`[T12] padding.top: ${JSON.stringify(stored.padding.top)}, padding_mobile.top: ${JSON.stringify(stored.padding_mobile.top)}`);
+    expect(stored.padding.top).toBe('');
+    expect(stored.padding_mobile.top).toBe('30');
+});

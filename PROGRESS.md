@@ -1539,3 +1539,89 @@ container's padding/margin fields render visibly gray/placeholder, not
 black/real text; verified the Style tab's new link-mirror-on-input behavior
 end-to-end (not covered by the pre-existing Advanced-tab test, since it's
 genuinely new logic).
+
+---
+
+### Arta Builder Elementor-parity — Phase 5: responsive editing (device switcher) (2026-07-11)
+
+**What a human will now SEE differently in the editor:**
+- The toolbar has a **new device switcher** (desktop/tablet/mobile icons +
+  a close ✕) next to the undo/redo/add-structure buttons. It was
+  completely absent before — the per-control breakpoint buttons already
+  worked for *editing* responsive values, but nothing resized the canvas
+  itself.
+- **Clicking tablet or mobile now visibly shrinks and centers the canvas**
+  to simulate that device's viewport (1024px / 767px), instead of doing
+  nothing. Desktop restores full width. The close (✕) button — only shown
+  once you're off desktop, since there's nothing to "close" from desktop
+  itself — is a fast way back.
+- Per-device padding/margin editing (the small per-control device-icon
+  group already built into the Advanced tab) is unchanged in behavior —
+  it already worked correctly; this phase makes it finally match what the
+  canvas *looks like*, instead of being the only responsive-aware thing
+  in the editor.
+
+**What a site VISITOR will now see differently:** any container whose
+padding/margin has *any* empty side (Phase 4's new default) used to render
+**broken CSS** on the actual public page — `margin:px px px px` or similar,
+which is invalid and silently drops the entire declaration, including
+sides the user genuinely set. This was live and unrelated to responsive
+editing specifically, but sits in the exact function this phase needed to
+touch for the `@media` breakpoint constant anyway — a container created
+after Phase 4 landed and never explicitly given a margin/padding would
+have quietly lost ANY spacing a designer set on it on the live site. Fixed
+at all three levels (desktop, tablet override, mobile override).
+
+**Confirmed already correct, not touched:**
+- **5.3's per-device storage** (`padding`/`padding_tablet`/`padding_mobile`,
+  same for margin) and its cascade rule (desktop applies unless overridden)
+  were already fully built in earlier phases via `getResponsiveField()`/
+  `setResponsiveField()` — fully generic, not padding/margin-specific.
+  Nothing needed here beyond the frontend bug fix above.
+- **No schema migration was needed or written.** The plan explicitly asks
+  for a read-time migration if old saved pages need one — checked
+  `getResponsiveField()`'s fallback (`bpVal !== null && bpVal !== undefined
+  ? bpVal : parent[fieldName]`): a page saved before `_tablet`/`_mobile`
+  keys existed simply doesn't have them, which this fallback already
+  treats identically to an explicit `null` — cascades to desktop
+  automatically, by construction. Writing a migration function would have
+  been dead code solving an already-solved problem.
+
+**Files touched:**
+- `resources/js/pagebuilder.js` — new `CANVAS_BREAKPOINTS` constant
+  (`{tablet:1024, mobile:767}`) and `canvasWrapStyle()`, applied to
+  `#pb-canvas-wrap` via `:style`.
+- `resources/views/builder/index.blade.php` — new `#pb-responsive-switcher`
+  toolbar group (FA `fa-desktop`/`fa-tablet-screen-button`/
+  `fa-mobile-screen-button`/`fa-xmark`, `role="radiogroup"`, active-state
+  highlighting), its CSS, and the `:style="canvasWrapStyle()"` binding.
+- `resources/views/builder/render.blade.php` — new `PB_BREAKPOINT_TABLET`/
+  `PB_BREAKPOINT_MOBILE` PHP constants (mirroring `CANVAS_BREAKPOINTS` by
+  value/convention — PHP and JS can't literally share one constant) used
+  in place of the hardcoded `1024`/`767` literals; new shared
+  `pbSpacingLonghand()` helper (PHP port of the same fix Phase 4 already
+  applied JS-side) used to fix the real bug above in both
+  `pbContainerStyle()` (desktop) and `pbBuildResponsiveCss()`
+  (tablet/mobile `@media` blocks).
+- `lang/fa/builder.php`, `lang/en/builder.php` — new translation keys for
+  the device switcher's labels/tooltips.
+- `e2e/structure-picker.spec.mjs` — added Test 11 (definition-of-done spec
+  a: clicking mobile constrains `#pb-canvas-wrap` to exactly `767px` and
+  centers it; also verifies tablet's `1024px` and the close button) and
+  Test 12 (spec b: padding-top set to `'30'` on mobile leaves desktop's
+  value at Phase 4's empty default, restored on switching back).
+- `e2e/builder-audit-verification.spec.mjs` — added Phase 5.4(c) (spec c:
+  a disposable page with mobile-only padding, visited at its real public
+  URL, asserts the rendered HTML contains `padding-top:55px` specifically
+  inside `@media (max-width:767px){[data-container-id="..."]{...}}`, and
+  NOT in the container's own desktop inline style).
+
+**Testing:** `structure-picker.spec.mjs` (12/12), `builder-audit-verification
+.spec.mjs` (19/19), `empty-column-context-menu.spec.mjs` (12/12) — 43/43
+green. Also re-ran `public-render-flex.spec.mjs` and `public-render-qa
+.spec.mjs` (unmodified, not part of this commit) since this phase touches
+the same `render.blade.php` they exercise — both still pass, confirming the
+longhand-spacing fix doesn't change output for containers that already had
+real (non-empty) values. `npm run build` succeeds. Manually verified via
+screenshot: clicking mobile visibly shrinks and centers the canvas with the
+new toolbar switcher showing the active device and close button.
