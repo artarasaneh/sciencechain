@@ -640,3 +640,100 @@ test('Test 8 — New global chooser: 33-66 preset produces 2 children with corre
     console.log(`[T8] After reload — widths: ${JSON.stringify(rc.children.map(c => c.layout.width))}`);
     expect(rc.children.map(c => c.layout.width)).toEqual([{ value: 33.33, unit: '%' }, { value: 66.67, unit: '%' }]);
 });
+
+// ============================================================
+// PHASE 4 — dimensions control: defaults + linked values
+// ============================================================
+
+// Opens the settings panel (left-panel "ویرایش" tab, then the "پیشرفته"
+// sub-tab) for whichever node is currently `selected` — shared by both new
+// Phase 4 tests below since each needs to inspect the padding .pb-4-grid.
+async function openAdvancedTabForSelected(page) {
+    await page.click('#pb-tab-edit');
+    const tab = page.locator('.pb-sidebar-tab', { hasText: 'پیشرفته' });
+    await tab.click();
+    await expect(tab).toHaveClass(/active/);
+}
+
+test('Test 9 — Phase 4.1(a): a newly created container has empty padding inputs with placeholder text, not pre-filled numbers', async ({ page }) => {
+    await resetPageConfig(page);
+
+    // Plain addContainer() (not a preset) — a single leaf node with no
+    // children, which is what "a newly created container" means for a
+    // dimensions-control check. Dismiss its structure picker immediately;
+    // the picker itself isn't what this test is about.
+    const newId = await page.evaluate(() => {
+        const el = document.querySelector('[x-data]');
+        const data = Alpine.$data(el);
+        data.addContainer();
+        const c = data.config.containers.at(-1);
+        c.structurePickerDismissed = true;
+        return c.id;
+    });
+
+    const wrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
+    await wrapper.click();
+    await expect(wrapper).toHaveClass(/pb-selected/);
+    await openAdvancedTabForSelected(page);
+
+    // layoutAdvanced's two .pb-4-grid blocks are margin (0) then padding (1).
+    const inputs = page.locator('.pb-accordion-body .pb-4-grid').nth(1).locator('input');
+    await expect(inputs).toHaveCount(4);
+    const values = await Promise.all([0, 1, 2, 3].map(i => inputs.nth(i).inputValue()));
+    console.log(`[T9] fresh container padding input values: ${JSON.stringify(values)}`);
+    expect(values).toEqual(['', '', '', '']);
+
+    const placeholders = await Promise.all([0, 1, 2, 3].map(i => inputs.nth(i).getAttribute('placeholder')));
+    console.log(`[T9] fresh container padding placeholders: ${JSON.stringify(placeholders)}`);
+    // top/right/bottom/left — the exact numbers that used to be real stored
+    // defaults (40/20/40/20) now only ever appear as placeholder hints.
+    expect(placeholders).toEqual(['40', '20', '40', '20']);
+
+    // The underlying data is a literal empty string, not 0/null — Phase
+    // 4.1's explicit requirement, and what makes generateContainerStyle()
+    // correctly emit no padding at all until the user types something.
+    const stored = (await getAlpineData(page)).containers[0].advanced.padding;
+    console.log(`[T9] stored padding: ${JSON.stringify(stored)}`);
+    expect(stored).toEqual({ top: '', right: '', bottom: '', left: '', unit: 'px', linked: true });
+});
+
+test('Test 10 — Phase 4.2(c): padding.linked persists across save + reload of the same container', async ({ page }) => {
+    await resetPageConfig(page);
+
+    const newId = await page.evaluate(() => {
+        const el = document.querySelector('[x-data]');
+        const data = Alpine.$data(el);
+        data.addContainer();
+        const c = data.config.containers.at(-1);
+        c.structurePickerDismissed = true;
+        // Explicitly flip off the default (linked: true) so the persistence
+        // check is meaningful — surviving a reload as "true" could just be
+        // a fresh-node default recreated by chance, not real persistence.
+        c.advanced.padding.linked = false;
+        return c.id;
+    });
+
+    const wrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
+    await wrapper.click();
+    await openAdvancedTabForSelected(page);
+    const linkBtn = page.locator('.pb-accordion-body .pb-link-btn').nth(1); // padding
+    await expect(linkBtn).not.toHaveClass(/active/);
+    await expect(linkBtn).toHaveAttribute('title', 'جدا کردن مقادیر');
+
+    // Save (persists to the DB) and reload the whole builder page.
+    await saveAndReload(page);
+
+    // Re-select the SAME container (its id survives the round-trip since
+    // nothing regenerates ids on a plain save) and re-open its settings.
+    const wrapper2 = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
+    await wrapper2.click();
+    await expect(wrapper2).toHaveClass(/pb-selected/);
+    await openAdvancedTabForSelected(page);
+
+    const linkBtnAfter = page.locator('.pb-accordion-body .pb-link-btn').nth(1);
+    await expect(linkBtnAfter).not.toHaveClass(/active/);
+    await expect(linkBtnAfter).toHaveAttribute('title', 'جدا کردن مقادیر');
+    const stored = (await getAlpineData(page)).containers[0].advanced.padding.linked;
+    console.log(`[T10] padding.linked after save+reload: ${stored}`);
+    expect(stored).toBe(false);
+});

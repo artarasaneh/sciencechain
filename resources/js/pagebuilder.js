@@ -767,10 +767,15 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     globalColors: { containerBg: '', linkColor: '', useBgLayer: false }
                 },
                 advanced: {
-                    margin:        { top: 0,  right: 0,  bottom: 0,  left: 0,  unit: 'px', linked: false },
+                    // Phase 4.1: stored value starts EMPTY (never a real
+                    // number) — 40/20/0 now live only as input placeholders
+                    // (DIMENSION_PLACEHOLDERS) and CSS never renders a
+                    // padding/margin the user didn't actually type
+                    // (generateContainerStyle() skips empty sides entirely).
+                    margin:        { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true },
                     margin_tablet: null,
                     margin_mobile: null,
-                    padding:        { top: 40, right: 20, bottom: 40, left: 20, unit: 'px', linked: false },
+                    padding:        { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true },
                     padding_tablet: null,
                     padding_mobile: null,
                     alignSelf: 'auto',
@@ -1027,11 +1032,28 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 styles.boxShadow = `${sh.inset ? 'inset ' : ''}${sh.x}px ${sh.y}px ${sh.blur}px ${sh.spread}px ${sh.color}`;
             }
 
-            // Spacing — breakpoint-aware
+            // Spacing — breakpoint-aware. Phase 4.1: padding/margin sides
+            // default to '' (never a real number), so this can't emit a
+            // single `margin:`/`padding:` shorthand — one empty side would
+            // make the ENTIRE shorthand value invalid CSS (e.g.
+            // "10px px px px"), silently dropping even the sides the user
+            // DID set. Longhand per-side properties, only for sides that
+            // actually have a value, is what makes "empty by default" work
+            // correctly rather than by the accident of shorthand parsing.
             const m = this.resolveResponsive(container, 'advanced.margin', breakpoint);
-            if (m) styles.margin = `${m.top}${m.unit} ${m.right}${m.unit} ${m.bottom}${m.unit} ${m.left}${m.unit}`;
+            if (m) {
+                if (m.top !== '' && m.top != null) styles.marginTop = m.top + m.unit;
+                if (m.right !== '' && m.right != null) styles.marginRight = m.right + m.unit;
+                if (m.bottom !== '' && m.bottom != null) styles.marginBottom = m.bottom + m.unit;
+                if (m.left !== '' && m.left != null) styles.marginLeft = m.left + m.unit;
+            }
             const p = this.resolveResponsive(container, 'advanced.padding', breakpoint);
-            if (p) styles.padding = `${p.top}${p.unit} ${p.right}${p.unit} ${p.bottom}${p.unit} ${p.left}${p.unit}`;
+            if (p) {
+                if (p.top !== '' && p.top != null) styles.paddingTop = p.top + p.unit;
+                if (p.right !== '' && p.right != null) styles.paddingRight = p.right + p.unit;
+                if (p.bottom !== '' && p.bottom != null) styles.paddingBottom = p.bottom + p.unit;
+                if (p.left !== '' && p.left != null) styles.paddingLeft = p.left + p.unit;
+            }
 
             // Advanced — align-self, order, flex-size
             if (adv.alignSelf && adv.alignSelf !== 'auto') styles.alignSelf = adv.alignSelf;
@@ -1122,6 +1144,42 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 ? { ...cur, top: value, right: value, bottom: value, left: value }
                 : { ...cur, [side]: value };
             this.setResponsiveField(container, path, upd);
+        },
+
+        // Same linked-mirror rule as updateSpacingField(), but for controls
+        // that intentionally do NOT go through the responsive breakpoint
+        // system (Phase 4.2's Style-tab "فضابندی" control edits
+        // advanced.padding/margin directly, always desktop — routing it
+        // through getResponsiveField()/setResponsiveField() would silently
+        // make it start reading/writing `_tablet`/`_mobile` behind a UI
+        // that has no per-field breakpoint indicator to explain why, the
+        // moment some OTHER control switched the global activeBreakpoint).
+        updateSpacingFieldDirect(obj, side, value) {
+            if (obj.linked) {
+                obj.top = value; obj.right = value; obj.bottom = value; obj.left = value;
+            } else {
+                obj[side] = value;
+            }
+        },
+
+        // Phase 4.2 link/unlink toggle icon + tooltip text, shared by every
+        // 4-side dimensions control (padding, margin, border-width,
+        // border-radius).
+        linkTooltip(isLinked) {
+            return isLinked ? 'اتصال مقادیر' : 'جدا کردن مقادیر';
+        },
+
+        // Phase 4.1: the numbers padding/margin used to be hardcoded WITH
+        // (40/20 padding, 0 margin) now live here only, surfaced purely as
+        // input placeholders — never written into a container's actual
+        // data until the user types something themselves.
+        DIMENSION_PLACEHOLDERS: {
+            padding: { top: 40, right: 20, bottom: 40, left: 20 },
+            margin: { top: 0, right: 0, bottom: 0, left: 0 },
+        },
+        dimPlaceholder(group, side) {
+            const g = this.DIMENSION_PLACEHOLDERS[group];
+            return (g && g[side] != null) ? g[side] : 0;
         },
 
         // ── CONDITIONAL DISPLAY HELPERS (Part A — file 04) ────

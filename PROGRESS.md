@@ -1454,3 +1454,88 @@ nothing else referenced it; `advanced.padding`'s hardcoded 40/20 defaults
 & 4 — this phase's required acceptance tests), `builder-audit-verification
 .spec.mjs` (18/18), `structure-picker.spec.mjs` (8/8) — 38/38 green, no
 exceptions. `npm run build` succeeds.
+
+---
+
+### Arta Builder Elementor-parity — Phase 4: dimensions control — defaults + linked values (2026-07-11)
+
+**What a human will now SEE differently in the editor:**
+- A brand-new container's padding/margin inputs (Style tab "فضابندی" AND
+  Advanced tab "طرح‌بندی پیشرفته" — both edit the same underlying data) are
+  now **empty**, showing the old hardcoded numbers (40/20 padding, 0 margin)
+  only as light-gray placeholder hints, not real values. Nothing renders on
+  the canvas for a side the user hasn't actually set.
+- Both padding/margin controls, **plus border-width and border-radius**,
+  now show a real link/unlink icon (`fa-link` / `fa-link-slash`) instead of
+  a plain color-only button — and the tooltip now says which state you're
+  in ("اتصال مقادیر" when linked, "جدا کردن مقادیر" when unlinked) instead
+  of one static, ambiguous "اتصال/جدا کردن" for both states.
+- **The Style tab's padding/margin control gained a link toggle it never
+  had before** — previously only the Advanced tab's copy could link/unlink;
+  typing in one side there did nothing to the other three.
+- New containers default to **linked**, per spec — previously padding/
+  margin defaulted to unlinked while border-width/radius defaulted to
+  linked, an inconsistency now resolved the same way everywhere.
+- Link/unlink state saves and reloads correctly, same as any other setting.
+
+**A real bug found and fixed as part of making "empty by default" actually
+work:** `generateContainerStyle()` built a single `margin:`/`padding:`
+CSS *shorthand* string from all four sides. With even one side legitimately
+empty (now the default), that produces invalid CSS like `margin: 10px px
+px px;` — browsers drop the **entire** shorthand declaration, silently
+losing the side(s) the user explicitly DID set, not just the empty ones.
+Rewrote it to emit independent longhand properties
+(`margin-top`/`margin-right`/…) and only for sides that actually have a
+value — this is required for 4.1 to function correctly per-side, not an
+unrelated refactor.
+
+**Confirmed correct, no change needed:** 4.3 (unit selector must not
+silently convert values) was already true everywhere — every unit
+`<select>`'s `@change` only ever writes `.unit`, never touches the four
+numeric sides.
+
+**Explicitly NOT touched (out of scope per the phase plan):**
+`layout.gap` (a 2-value, not 4-side, control — 4.1/4.2's text names only
+padding/margin/border-width/border-radius) keeps its existing numeric
+default and plain-colored link button. Two dead, unwired functions
+(`setPaddingLinked`/`setMarginLinked`, referencing a `style.padding`/
+`style.margin` path that has never existed in `defaultContainer()`) were
+left alone — zero call sites, not this phase's job to clean up. The
+Style-tab/Advanced-tab duplicate padding control itself (BUILDER-AUDIT.md
+Phase 6.7) was not merged/removed — both now work correctly and
+consistently, which was the actual ask.
+
+**Files touched:**
+- `resources/js/pagebuilder.js` — `defaultContainer()`'s
+  `advanced.margin`/`advanced.padding` now `{top:'',right:'',bottom:'',
+  left:'',unit:'px',linked:true}`; `generateContainerStyle()`'s spacing
+  block rewritten to longhand-per-side, empty-skipping; new
+  `updateSpacingFieldDirect()` (non-responsive linked-mirror, for the Style
+  tab's control specifically — deliberately NOT routed through
+  `getResponsiveField()`/`setResponsiveField()`, since that would have
+  silently made the Style tab responsive-aware behind a UI with no
+  per-field breakpoint indicator to explain why); `linkTooltip()`,
+  `DIMENSION_PLACEHOLDERS`/`dimPlaceholder()`.
+- `resources/views/builder/index.blade.php` — new shared `.pb-link-btn`/
+  `.pb-input::placeholder` CSS; link icon + placeholder attributes added to
+  both padding/margin controls and to border-width/border-radius; Advanced
+  tab's `@input` handlers stopped unary-`+`-coercing the input value
+  (`+$event.target.value` turns `''` into `0` on clear, defeating 4.1) —
+  now pass the raw string through.
+- `e2e/builder-audit-verification.spec.mjs` — fixed the pre-existing Phase
+  4.2 test's `button[title="اتصال/جدا کردن"]` selector (that exact title no
+  longer exists on any element now that it's state-dependent); aligned its
+  values to the spec's literal "10 in top" / "20 in left" wording.
+- `e2e/structure-picker.spec.mjs` — added Test 9 (definition-of-done spec a:
+  fresh container's padding inputs are empty with the right placeholders,
+  plus the underlying stored value literally `''`) and Test 10 (spec c:
+  `padding.linked` survives an actual save + page reload of the same
+  container, not just an in-memory toggle).
+
+**Testing:** `structure-picker.spec.mjs` (10/10), `builder-audit-verification
+.spec.mjs` (18/18), `empty-column-context-menu.spec.mjs` (12/12) — 40/40
+green. `npm run build` succeeds. Manually verified via screenshot: fresh
+container's padding/margin fields render visibly gray/placeholder, not
+black/real text; verified the Style tab's new link-mirror-on-input behavior
+end-to-end (not covered by the pre-existing Advanced-tab test, since it's
+genuinely new logic).

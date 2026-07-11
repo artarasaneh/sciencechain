@@ -235,6 +235,11 @@
             background: white; color: #1e293b;
         }
         .pb-input:focus { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99,102,241,0.1); }
+        /* Phase 4.1: placeholder-only defaults (padding/margin) must read as
+           an obvious hint, not a real value — browsers' own default
+           placeholder color isn't reliably distinct from .pb-input's own
+           dark text color. */
+        .pb-input::placeholder { color: #94a3b8; opacity: 1; }
         .pb-select {
             appearance: none;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%236b7280' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
@@ -249,6 +254,14 @@
         .pb-toggle input:checked + .pb-toggle-slider { background: #6366f1; }
         .pb-toggle input:checked + .pb-toggle-slider::before { transform: translateX(18px); }
         .pb-4-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+        /* Phase 4.2: shared link/unlink toggle for every 4-side dimensions
+           control (padding, margin, border-width, border-radius). */
+        .pb-link-btn {
+            width: 26px; height: 26px; flex-shrink: 0; display: flex; align-items: center;
+            justify-content: center; padding: 0; border: 1px solid #e5e7eb; border-radius: 4px;
+            background: #fff; color: #6b7280; cursor: pointer; font-size: 12px; transition: all 0.15s;
+        }
+        .pb-link-btn.active { background: #6366f1; color: #fff; border-color: #6366f1; }
         .pb-btn-group { display: flex; border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; }
         .pb-btn-group button {
             flex: 1; padding: 6px 4px; border: none; background: white; cursor: pointer;
@@ -1588,10 +1601,12 @@
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
                                                         <label class="pb-label" style="margin:0">ضخامت</label>
-                                                        <button style="padding:2px 8px;border:1px solid #e5e7eb;border-radius:4px;cursor:pointer;font-size:13px;transition:all .15s"
-                                                                :style="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked ? 'background:#6366f1;color:#fff;border-color:#6366f1' : 'background:#fff'"
+                                                        <button class="pb-link-btn" :class="{ active: (stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked }"
                                                                 @click="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked = !(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked"
-                                                                title="اتصال/جدا کردن">&#128279;</button>
+                                                                :title="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked)"
+                                                                :aria-label="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked)">
+                                                            <i :class="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'" aria-hidden="true"></i>
+                                                        </button>
                                                     </div>
                                                     <div class="pb-4-grid">
                                                         <input type="number" class="pb-input" min="0"
@@ -1623,10 +1638,12 @@
                                                         <option value="px">px</option>
                                                         <option value="%">%</option>
                                                     </select>
-                                                    <button style="padding:2px 8px;border:1px solid #e5e7eb;border-radius:4px;cursor:pointer;font-size:13px;transition:all .15s"
-                                                            :style="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked ? 'background:#6366f1;color:#fff;border-color:#6366f1' : 'background:#fff'"
+                                                    <button class="pb-link-btn" :class="{ active: (stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked }"
                                                             @click="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked = !(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked"
-                                                            title="اتصال/جدا کردن">&#128279;</button>
+                                                            :title="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked)"
+                                                            :aria-label="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked)">
+                                                        <i :class="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'" aria-hidden="true"></i>
+                                                    </button>
                                                 </div>
                                             </div>
                                             <div class="pb-4-grid">
@@ -1856,31 +1873,47 @@
                                 <template x-if="activeSidebarSections.spacing">
                                     <div class="pb-accordion-body">
                                         <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                 <label class="pb-label" style="margin:0">Padding (داخلی)</label>
-                                                <select class="pb-input pb-select" x-model="selected.advanced.padding.unit" style="width:64px;font-size:11px">
-                                                    <option>px</option><option>em</option><option>rem</option>
-                                                </select>
+                                                <div class="pb-row" style="gap:4px">
+                                                    <select class="pb-input pb-select" x-model="selected.advanced.padding.unit" style="width:64px;font-size:11px">
+                                                        <option>px</option><option>em</option><option>rem</option>
+                                                    </select>
+                                                    <button class="pb-link-btn" :class="{ active: selected.advanced.padding.linked }"
+                                                            @click="selected.advanced.padding.linked = !selected.advanced.padding.linked"
+                                                            :title="linkTooltip(selected.advanced.padding.linked)"
+                                                            :aria-label="linkTooltip(selected.advanced.padding.linked)">
+                                                        <i :class="selected.advanced.padding.linked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
                                             </div>
                                             <div class="pb-4-grid" style="margin-top:6px">
-                                                <div><label class="pb-label">بالا</label><input type="number" class="pb-input" x-model.number="selected.advanced.padding.top" min="0"></div>
-                                                <div><label class="pb-label">راست</label><input type="number" class="pb-input" x-model.number="selected.advanced.padding.right" min="0"></div>
-                                                <div><label class="pb-label">پایین</label><input type="number" class="pb-input" x-model.number="selected.advanced.padding.bottom" min="0"></div>
-                                                <div><label class="pb-label">چپ</label><input type="number" class="pb-input" x-model.number="selected.advanced.padding.left" min="0"></div>
+                                                <div><label class="pb-label">بالا</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('padding','top')" :value="selected.advanced.padding.top" @input="updateSpacingFieldDirect(selected.advanced.padding, 'top', $event.target.value)"></div>
+                                                <div><label class="pb-label">راست</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('padding','right')" :value="selected.advanced.padding.right" @input="updateSpacingFieldDirect(selected.advanced.padding, 'right', $event.target.value)"></div>
+                                                <div><label class="pb-label">پایین</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('padding','bottom')" :value="selected.advanced.padding.bottom" @input="updateSpacingFieldDirect(selected.advanced.padding, 'bottom', $event.target.value)"></div>
+                                                <div><label class="pb-label">چپ</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('padding','left')" :value="selected.advanced.padding.left" @input="updateSpacingFieldDirect(selected.advanced.padding, 'left', $event.target.value)"></div>
                                             </div>
                                         </div>
                                         <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                 <label class="pb-label" style="margin:0">Margin (خارجی)</label>
-                                                <select class="pb-input pb-select" x-model="selected.advanced.margin.unit" style="width:64px;font-size:11px">
-                                                    <option>px</option><option>em</option><option>rem</option>
-                                                </select>
+                                                <div class="pb-row" style="gap:4px">
+                                                    <select class="pb-input pb-select" x-model="selected.advanced.margin.unit" style="width:64px;font-size:11px">
+                                                        <option>px</option><option>em</option><option>rem</option>
+                                                    </select>
+                                                    <button class="pb-link-btn" :class="{ active: selected.advanced.margin.linked }"
+                                                            @click="selected.advanced.margin.linked = !selected.advanced.margin.linked"
+                                                            :title="linkTooltip(selected.advanced.margin.linked)"
+                                                            :aria-label="linkTooltip(selected.advanced.margin.linked)">
+                                                        <i :class="selected.advanced.margin.linked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
                                             </div>
                                             <div class="pb-4-grid" style="margin-top:6px">
-                                                <div><label class="pb-label">بالا</label><input type="number" class="pb-input" x-model.number="selected.advanced.margin.top"></div>
-                                                <div><label class="pb-label">راست</label><input type="number" class="pb-input" x-model.number="selected.advanced.margin.right"></div>
-                                                <div><label class="pb-label">پایین</label><input type="number" class="pb-input" x-model.number="selected.advanced.margin.bottom"></div>
-                                                <div><label class="pb-label">چپ</label><input type="number" class="pb-input" x-model.number="selected.advanced.margin.left"></div>
+                                                <div><label class="pb-label">بالا</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','top')" :value="selected.advanced.margin.top" @input="updateSpacingFieldDirect(selected.advanced.margin, 'top', $event.target.value)"></div>
+                                                <div><label class="pb-label">راست</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','right')" :value="selected.advanced.margin.right" @input="updateSpacingFieldDirect(selected.advanced.margin, 'right', $event.target.value)"></div>
+                                                <div><label class="pb-label">پایین</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','bottom')" :value="selected.advanced.margin.bottom" @input="updateSpacingFieldDirect(selected.advanced.margin, 'bottom', $event.target.value)"></div>
+                                                <div><label class="pb-label">چپ</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','left')" :value="selected.advanced.margin.left" @input="updateSpacingFieldDirect(selected.advanced.margin, 'left', $event.target.value)"></div>
                                             </div>
                                         </div>
                                     </div>
@@ -1914,20 +1947,22 @@
                                                         @change="setResponsiveField(selected, 'advanced.margin', {...getResponsiveField(selected, 'advanced.margin'), unit: $event.target.value})">
                                                     <option>px</option><option>em</option><option>rem</option><option>%</option>
                                                 </select>
-                                                <button style="padding:2px 8px;border:1px solid #e5e7eb;border-radius:4px;cursor:pointer;font-size:13px;transition:all .15s"
-                                                        :style="getResponsiveField(selected, 'advanced.margin').linked ? 'background:#6366f1;color:#fff;border-color:#6366f1' : 'background:#fff'"
+                                                <button class="pb-link-btn" :class="{ active: getResponsiveField(selected, 'advanced.margin').linked }"
                                                         @click="setResponsiveField(selected, 'advanced.margin', {...getResponsiveField(selected, 'advanced.margin'), linked: !getResponsiveField(selected, 'advanced.margin').linked})"
-                                                        title="اتصال/جدا کردن">&#128279;</button>
+                                                        :title="linkTooltip(getResponsiveField(selected, 'advanced.margin').linked)"
+                                                        :aria-label="linkTooltip(getResponsiveField(selected, 'advanced.margin').linked)">
+                                                    <i :class="getResponsiveField(selected, 'advanced.margin').linked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'" aria-hidden="true"></i>
+                                                </button>
                                             </div>
                                             <div class="pb-4-grid">
                                                 <div><label class="pb-label">بالا</label>
-                                                    <input type="number" class="pb-input" :value="getResponsiveField(selected,'advanced.margin').top" @input="updateSpacingField(selected,'advanced.margin','top',+$event.target.value)"></div>
+                                                    <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','top')" :value="getResponsiveField(selected,'advanced.margin').top" @input="updateSpacingField(selected,'advanced.margin','top',$event.target.value)"></div>
                                                 <div><label class="pb-label">راست</label>
-                                                    <input type="number" class="pb-input" :value="getResponsiveField(selected,'advanced.margin').right" @input="updateSpacingField(selected,'advanced.margin','right',+$event.target.value)"></div>
+                                                    <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','right')" :value="getResponsiveField(selected,'advanced.margin').right" @input="updateSpacingField(selected,'advanced.margin','right',$event.target.value)"></div>
                                                 <div><label class="pb-label">پایین</label>
-                                                    <input type="number" class="pb-input" :value="getResponsiveField(selected,'advanced.margin').bottom" @input="updateSpacingField(selected,'advanced.margin','bottom',+$event.target.value)"></div>
+                                                    <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','bottom')" :value="getResponsiveField(selected,'advanced.margin').bottom" @input="updateSpacingField(selected,'advanced.margin','bottom',$event.target.value)"></div>
                                                 <div><label class="pb-label">چپ</label>
-                                                    <input type="number" class="pb-input" :value="getResponsiveField(selected,'advanced.margin').left" @input="updateSpacingField(selected,'advanced.margin','left',+$event.target.value)"></div>
+                                                    <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','left')" :value="getResponsiveField(selected,'advanced.margin').left" @input="updateSpacingField(selected,'advanced.margin','left',$event.target.value)"></div>
                                             </div>
                                         </div>
 
@@ -1947,20 +1982,22 @@
                                                         @change="setResponsiveField(selected, 'advanced.padding', {...getResponsiveField(selected, 'advanced.padding'), unit: $event.target.value})">
                                                     <option>px</option><option>em</option><option>rem</option><option>%</option>
                                                 </select>
-                                                <button style="padding:2px 8px;border:1px solid #e5e7eb;border-radius:4px;cursor:pointer;font-size:13px;transition:all .15s"
-                                                        :style="getResponsiveField(selected, 'advanced.padding').linked ? 'background:#6366f1;color:#fff;border-color:#6366f1' : 'background:#fff'"
+                                                <button class="pb-link-btn" :class="{ active: getResponsiveField(selected, 'advanced.padding').linked }"
                                                         @click="setResponsiveField(selected, 'advanced.padding', {...getResponsiveField(selected, 'advanced.padding'), linked: !getResponsiveField(selected, 'advanced.padding').linked})"
-                                                        title="اتصال/جدا کردن">&#128279;</button>
+                                                        :title="linkTooltip(getResponsiveField(selected, 'advanced.padding').linked)"
+                                                        :aria-label="linkTooltip(getResponsiveField(selected, 'advanced.padding').linked)">
+                                                    <i :class="getResponsiveField(selected, 'advanced.padding').linked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'" aria-hidden="true"></i>
+                                                </button>
                                             </div>
                                             <div class="pb-4-grid">
                                                 <div><label class="pb-label">بالا</label>
-                                                    <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'advanced.padding').top" @input="updateSpacingField(selected,'advanced.padding','top',+$event.target.value)"></div>
+                                                    <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','top')" :value="getResponsiveField(selected,'advanced.padding').top" @input="updateSpacingField(selected,'advanced.padding','top',$event.target.value)"></div>
                                                 <div><label class="pb-label">راست</label>
-                                                    <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'advanced.padding').right" @input="updateSpacingField(selected,'advanced.padding','right',+$event.target.value)"></div>
+                                                    <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','right')" :value="getResponsiveField(selected,'advanced.padding').right" @input="updateSpacingField(selected,'advanced.padding','right',$event.target.value)"></div>
                                                 <div><label class="pb-label">پایین</label>
-                                                    <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'advanced.padding').bottom" @input="updateSpacingField(selected,'advanced.padding','bottom',+$event.target.value)"></div>
+                                                    <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','bottom')" :value="getResponsiveField(selected,'advanced.padding').bottom" @input="updateSpacingField(selected,'advanced.padding','bottom',$event.target.value)"></div>
                                                 <div><label class="pb-label">چپ</label>
-                                                    <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'advanced.padding').left" @input="updateSpacingField(selected,'advanced.padding','left',+$event.target.value)"></div>
+                                                    <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','left')" :value="getResponsiveField(selected,'advanced.padding').left" @input="updateSpacingField(selected,'advanced.padding','left',$event.target.value)"></div>
                                             </div>
                                         </div>
 
