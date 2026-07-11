@@ -3,6 +3,16 @@ import interact from 'interactjs';
 import { tsParticles } from 'tsparticles-engine';
 import { loadFull } from 'tsparticles';
 
+// Font Awesome 6/7 Free — solid + regular only (no brands, no CDN). This is
+// the icon foundation for all builder phases (Phase 1 uses it for the new
+// container chooser's close/back buttons). fontawesome.css carries the
+// shared icon glyph table; solid.css/regular.css each only add the
+// @font-face + family selector for their own weight, so importing brands.css
+// would be the only way to pull in the brands font file — we don't.
+import '@fortawesome/fontawesome-free/css/fontawesome.css';
+import '@fortawesome/fontawesome-free/css/solid.css';
+import '@fortawesome/fontawesome-free/css/regular.css';
+
 (async () => { await loadFull(tsParticles); })();
 
 // ── SHAPE DIVIDER PATHS (Part B — file 03) ────────────────────
@@ -46,6 +56,23 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         conditionalRulesError: '',
         contextMenu: { show: false, x: 0, y: 0, containerId: null },
         _clipboard: null,
+
+        // ── SINGLE-INSTANCE STRUCTURE CHOOSER (Phase 1) ──────────
+        // `chooser` backs the NEW global overlay (toolbar "+" entry point):
+        // a single reactive field rendered once, so at most one instance of
+        // IT can ever be open. `activeStructurePickerId` backs the EXISTING
+        // per-node inline picker (still used by addContainer()/addGrid()'s
+        // pre-existing callers and ctxReopenStructure()) — that mechanism
+        // renders one potential picker per empty/undismissed node, so a
+        // coordinator is what makes only one of those visible at a time
+        // (BUILDER-AUDIT.md defect 1.1). The two mechanisms are also
+        // mutually exclusive of EACH OTHER: opening either one clears the
+        // other's active slot (openContainerChooser() clears
+        // activeStructurePickerId; addContainer()/addGrid()/
+        // ctxReopenStructure() clear chooser.open) so at most one structure
+        // chooser — old or new — is ever visible across the whole canvas.
+        chooser: { open: false, insertion: null },
+        activeStructurePickerId: null,
         _panelDragInitialized: false,
         pbUploadProgress: 0,
         pbUploadTarget: null,
@@ -197,8 +224,16 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                         if (newRightPx < minPx) { newRightPx = minPx; newLeftPx = h._totalStartW - minPx; }
                         const leftPct = Math.round((newLeftPx / parentWidth) * 100);
                         const rightPct = 100 - leftPct;
+                        // Set both width and flex-basis for live visual feedback:
+                        // flexGrow-flagged children (Phase 1 preset children) are
+                        // sized via flex-basis, which wins over width on a flex
+                        // item — setting only width would silently no-op the drag
+                        // for those. Non-flexGrow children ignore the flex-basis
+                        // set here since they don't use it once Alpine re-renders.
                         h._leftEl.style.width = leftPct + '%';
+                        h._leftEl.style.flexBasis = leftPct + '%';
                         h._rightEl.style.width = rightPct + '%';
+                        h._rightEl.style.flexBasis = rightPct + '%';
                         h._pendingLeft = leftPct;
                         h._pendingRight = rightPct;
                     },
@@ -225,6 +260,11 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
 
         // ── CONTAINER CRUD ────────────────────────────────────
         addContainer(parentId = null) {
+            // Cross-system mutual exclusion (BUILDER-AUDIT.md 1.1): this old
+            // per-node picker and the new global chooser are two different
+            // "structure choosers" over the same canvas — opening one must
+            // close the other, not just instances of itself.
+            this.chooser.open = false;
             const newContainer = this.defaultContainer();
             if (parentId) {
                 const parent = this.findContainer(parentId);
@@ -234,6 +274,10 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             } else {
                 this.config.containers.push(newContainer);
             }
+            // Claims the single-instance picker slot — this new, empty node
+            // is now the only one whose picker is visible, closing whatever
+            // else was open (BUILDER-AUDIT.md defect 1.1).
+            this.activeStructurePickerId = newContainer.id;
             this.saveHistory();
             this.isDirty = true;
             this.refreshSortable();
@@ -245,6 +289,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         },
 
         addGrid(parentId = null) {
+            this.chooser.open = false;
             const newGrid = this.defaultGrid();
             if (parentId) {
                 const parent = this.findContainer(parentId);
@@ -252,10 +297,145 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             } else {
                 this.config.containers.push(newGrid);
             }
+            this.activeStructurePickerId = newGrid.id;
             this.saveHistory();
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newGrid.id));
+        },
+
+        // ── SINGLE-INSTANCE STRUCTURE CHOOSER — new creation flow ──
+        // Elementor-style two-step flow (BUILDER-AUDIT.md 1.1/1.2): opening
+        // this does NOT touch config.containers — nothing is created until a
+        // preset is actually chosen (chooseStructurePreset()), so dismissing
+        // via close/Escape/outside-click (closeContainerChooser()) always
+        // leaves zero artifacts in the tree. `chooser` is a single reactive
+        // field rendered by one overlay instance, so opening a new one is
+        // structurally single-instance — there is no second copy to close.
+        openContainerChooser(parentId = null) {
+            // Cross-system mutual exclusion — see addContainer()/addGrid().
+            this.activeStructurePickerId = null;
+            this.chooser = { open: true, insertion: parentId ? { kind: 'child', parentId } : { kind: 'root' } };
+        },
+
+        closeContainerChooser() {
+            this.chooser.open = false;
+        },
+
+        // Elementor container-preset IDs (Phase 1.3) — order matters only in
+        // that it's the order presets render in the grid.
+        FLEX_PRESETS: ['c100', 'r100', '50-50', '33-66', '25-25-25-25', '25-50-25', '50-50-50-50', '50-50-100', 'c100-c50-50', '33-33-33-33-33-33', '33-33-33-33-66', '66-33-33-66'],
+
+        // Tokenizes a preset id on '-'; each token is an optional direction
+        // marker ('c'=column, 'r'=row — only meaningful for a lone,
+        // unsplit token) followed by a percentage-ish integer. Tokens are
+        // grouped into rows by accumulating the RAW values until the running
+        // sum reaches ~100 — this is what lets one id like "50-50-100" or
+        // "33-33-33-33-33-33" describe more than one row stacked
+        // vertically, matching Elementor's own multi-row presets. Each row's
+        // raw values are then proportionally normalized to sum to exactly
+        // 100.00 (last item absorbs the rounding remainder — the same
+        // convention already used elsewhere in this file), so e.g. the raw
+        // [33, 66] pair becomes the canonical 33.33/66.67 split.
+        parsePresetRows(presetId) {
+            const tokens = presetId.split('-').map(tok => {
+                const m = tok.match(/^([a-z]*)(\d+)$/);
+                return { dir: m[1] || null, value: Number(m[2]) };
+            });
+            const rawRows = [];
+            let current = [];
+            let sum = 0;
+            tokens.forEach(t => {
+                current.push(t);
+                sum += t.value;
+                if (sum >= 99) { rawRows.push(current); current = []; sum = 0; }
+            });
+            if (current.length) rawRows.push(current);
+
+            return rawRows.map(row => {
+                const raw = row.map(t => t.value);
+                const rawSum = raw.reduce((a, b) => a + b, 0);
+                const normalized = raw.map(v => Math.round((v / rawSum) * 10000) / 100);
+                const diff = Math.round((100 - normalized.reduce((a, b) => a + b, 0)) * 100) / 100;
+                normalized[normalized.length - 1] = Math.round((normalized[normalized.length - 1] + diff) * 100) / 100;
+                const direction = row.length === 1 && row[0].dir === 'c' ? 'column' : 'row';
+                return { direction, columns: normalized };
+            });
+        },
+
+        // Builds the actual node tree for a preset using defaultContainer()
+        // for every node (so style/advanced defaults match hand-created
+        // containers). Leaf columns get structurePickerDismissed=true
+        // (Phase 1.5 — they already have a defined structure from the
+        // preset, so they get no picker of their own) and
+        // layout.flexGrow=true so containerWrapperStyle() emits
+        // flex-basis+flex-grow:1 instead of a bare width (Phase 3.6 —
+        // deleting a sibling later lets the rest fill 100% automatically).
+        buildPresetContainer(presetId) {
+            const rows = this.parsePresetRows(presetId);
+            const makeLeaf = (pct) => {
+                const leaf = this.defaultContainer();
+                leaf.layout.width = { value: pct, unit: '%' };
+                leaf.layout.flexGrow = true;
+                leaf.structurePickerDismissed = true;
+                return leaf;
+            };
+            const makeRow = (row) => {
+                const rowContainer = this.defaultContainer();
+                rowContainer.layout.direction = row.direction;
+                rowContainer.structurePickerDismissed = true;
+                rowContainer.children = row.columns.map(makeLeaf);
+                return rowContainer;
+            };
+            const parent = this.defaultContainer();
+            if (rows.length === 1) {
+                parent.layout.direction = rows[0].direction;
+                parent.children = rows[0].columns.map(makeLeaf);
+            } else {
+                parent.layout.direction = 'column';
+                parent.children = rows.map(makeRow);
+            }
+            return parent;
+        },
+
+        // Small gray-block SVG thumbnail for a preset button (Phase 1.3 —
+        // "like Elementor's"): one <rect> per column, one row of rects per
+        // parsed row, stacked top-to-bottom when there's more than one row.
+        presetThumbnailSvg(presetId) {
+            const rows = this.parsePresetRows(presetId);
+            const W = 44, H = 30, pad = 2, gap = 2;
+            const rowH = (H - pad * 2 - gap * (rows.length - 1)) / rows.length;
+            let rects = '';
+            rows.forEach((row, ri) => {
+                const y = pad + ri * (rowH + gap);
+                const usableW = W - pad * 2 - gap * (row.columns.length - 1);
+                let x = pad;
+                row.columns.forEach((pct) => {
+                    const w = usableW * (pct / 100);
+                    rects += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${rowH.toFixed(1)}" fill="#D5DADE" rx="1.5"></rect>`;
+                    x += w + gap;
+                });
+            });
+            return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${rects}</svg>`;
+        },
+
+        // The only place a preset picked from the NEW chooser actually
+        // mutates config.containers — everything before this point (opening
+        // the chooser, browsing presets) is non-destructive.
+        chooseStructurePreset(presetId) {
+            if (!this.chooser.open || !this.chooser.insertion) return;
+            const newContainer = this.buildPresetContainer(presetId);
+            if (this.chooser.insertion.kind === 'child') {
+                const parent = this.findContainer(this.chooser.insertion.parentId);
+                if (parent) parent.children.push(newContainer);
+            } else {
+                this.config.containers.push(newContainer);
+            }
+            this.chooser.open = false;
+            this.saveHistory();
+            this.isDirty = true;
+            this.refreshSortable();
+            this.$nextTick(() => this.selectContainer(newContainer.id));
         },
 
         duplicateContainer(id) {
@@ -413,6 +593,8 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             }
             container.children = [];
             container.structurePickerDismissed = false;
+            this.activeStructurePickerId = container.id;
+            this.chooser.open = false;
             this.saveHistory();
             this.isDirty = true;
         },
@@ -627,6 +809,15 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             const bpWidth = (bp !== 'desktop' && l['width_' + bp]) ? l['width_' + bp] : l.width;
             const val = (bpWidth && bpWidth.value != null) ? bpWidth.value : 100;
             const unit = (bpWidth && bpWidth.unit) || '%';
+            // layout.flexGrow (Phase 1.3/3.6): opt-in, set only on children
+            // built by the new preset system (buildPresetContainer()). Every
+            // other container keeps the exact same 'width:...' output as
+            // before — this only changes the CSS property name (and adds
+            // flex-grow/shrink) for nodes that explicitly ask for it, so
+            // deleting a sibling later lets flex-grow:1 redistribute the
+            // freed space instead of leaving a gap.
+            const sizeProp = l.flexGrow ? 'flex-basis' : 'width';
+            const extra = l.flexGrow ? 'flex-grow:1;flex-shrink:1;' : '';
             if (parent && parent.layout && parent.layout.direction === 'row' && unit === '%') {
                 const cols = (parent.children || []).filter(c => c.type !== 'widget');
                 const N = cols.length;
@@ -637,10 +828,11 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     const gapUnit = (pGap && pGap.unit) || 'px';
                     const gapPx = gapUnit === 'px' ? (2 * N - 2) * gapCol : 0;
                     const deduction = (handleCount * 8 + gapPx) / N;
-                    return 'width:calc(' + val + '% - ' + deduction.toFixed(1) + 'px)';
+                    return extra + sizeProp + ':calc(' + val + '% - ' + deduction.toFixed(1) + 'px)';
                 }
+                return extra + sizeProp + ':' + val + '%';
             }
-            return 'width:' + val + unit;
+            return sizeProp + ':' + val + unit;
         },
 
         gridEmptyCells(container) {

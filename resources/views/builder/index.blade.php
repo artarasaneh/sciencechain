@@ -266,6 +266,40 @@
         .pb-context-menu-shortcut { font-size: 11px; color: #94a3b8; direction: ltr; }
         .pb-context-menu-separator { height: 1px; background: #e5e7eb; margin: 4px 0; }
 
+        /* CONTAINER CHOOSER (Phase 1 — single-instance overlay) */
+        .pb-container-chooser-backdrop {
+            position: fixed; inset: 0; background: rgba(15,15,26,0.45); z-index: 10001;
+        }
+        .pb-container-chooser {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            z-index: 10002; background: #fff; border-radius: 12px; width: 420px;
+            max-width: calc(100vw - 32px); box-shadow: 0 16px 48px rgba(0,0,0,0.25);
+            direction: rtl;
+        }
+        .pb-chooser-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px; border-bottom: 1px solid #e2e8f0;
+        }
+        .pb-chooser-title { font-size: 13px; font-weight: 600; color: #1e293b; }
+        .pb-chooser-back, .pb-chooser-close {
+            width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+            border: none; background: none; color: #6b7280; cursor: pointer; border-radius: 6px;
+            font-size: 13px; transition: all 0.15s;
+        }
+        .pb-chooser-back:hover, .pb-chooser-close:hover { background: #f1f5f9; color: #6366f1; }
+        .pb-chooser-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+            padding: 16px; max-height: 60vh; overflow-y: auto;
+        }
+        .pb-chooser-preset {
+            border: 2px solid #e2e8f0; border-radius: 8px; background: #fff;
+            padding: 8px 4px; cursor: pointer; transition: all 0.15s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .pb-chooser-preset:hover { border-color: #6366f1; background: #f5f3ff; }
+        .pb-chooser-preset svg rect { fill: #D5DADE; }
+        .pb-chooser-preset:hover svg rect { fill: #a5b4fc; }
+
         /* WIDGET WRAPPER */
         .pb-widget-wrapper {
             position: relative; border: 2px dashed transparent;
@@ -361,6 +395,9 @@
         <div class="pb-toolbar-center">
             <button class="pb-btn pb-btn-ghost pb-btn-icon" @click="undo()" :disabled="historyIndex <= 0" title="واگرد (Ctrl+Z)">&#8617;</button>
             <button class="pb-btn pb-btn-ghost pb-btn-icon" @click="redo()" :disabled="historyIndex >= history.length - 1" title="تکرار (Ctrl+Y)">&#8618;</button>
+            <button id="pb-open-chooser-btn" class="pb-btn pb-btn-ghost pb-btn-icon" @click="openContainerChooser()" title="{{ __('builder.add_structure') }}" aria-label="{{ __('builder.add_structure') }}">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            </button>
             <span x-show="isDirty" style="font-size:11px;color:#facc15;">&#9679; تغییرات ذخیره نشده</span>
         </div>
         <div class="pb-toolbar-right">
@@ -2355,6 +2392,40 @@
             </div><!-- end edit tab -->
         </div><!-- end left panel -->
     </div><!-- end app -->
+
+    <!-- CONTAINER CHOOSER (Phase 1 — single-instance, dismissible, zero-artifact) -->
+    <div class="pb-container-chooser-backdrop" x-show="chooser.open" @click="closeContainerChooser()" x-cloak></div>
+    <div class="pb-container-chooser"
+         x-show="chooser.open"
+         x-transition:enter="transition ease-out duration-100"
+         x-transition:enter-start="opacity-0 scale-95"
+         x-transition:enter-end="opacity-100 scale-100"
+         x-transition:leave="transition ease-in duration-75"
+         x-transition:leave-start="opacity-100 scale-100"
+         x-transition:leave-end="opacity-0 scale-95"
+         @click.outside="closeContainerChooser()"
+         @keydown.escape.window="closeContainerChooser()"
+         x-cloak>
+        <div class="pb-chooser-header">
+            <button class="pb-chooser-back" @click="closeContainerChooser()" title="{{ __('builder.back') }}" aria-label="{{ __('builder.back') }}">
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
+            <div class="pb-chooser-title">{{ __('builder.choose_structure') }}</div>
+            <button class="pb-chooser-close" @click="closeContainerChooser()" title="{{ __('builder.close') }}" aria-label="{{ __('builder.close') }}">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="pb-chooser-grid">
+            <template x-for="presetId in FLEX_PRESETS" :key="presetId">
+                <button class="pb-chooser-preset"
+                        :data-preset-id="presetId"
+                        @click="chooseStructurePreset(presetId)"
+                        x-html="presetThumbnailSvg(presetId)"
+                        :title="presetId"
+                        :aria-label="presetId"></button>
+            </template>
+        </div>
+    </div>
 
     <!-- CONTEXT MENU -->
     <div class="pb-context-menu"

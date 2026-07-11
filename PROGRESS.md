@@ -1173,3 +1173,96 @@ change made to that older test.
 - `modules/Aggregator/Resources/views/admin/approvals/index.blade.php` — primary-store badge + manual-products entry link.
 - `modules/Aggregator/Resources/views/admin/approvals/show.blade.php` — primary-store badge + manual-products entry link.
 - `e2e/aggregator-primary-store.spec.mjs` — new, 9 tests (created; test 9/regression added to close out this session).
+
+---
+
+### Arta Builder Elementor-parity — Phase 1: container creation flow & structure picker (2026-07-11)
+
+**What a human will now SEE differently in the editor:**
+- A new **"+" icon button** in the toolbar center (next to undo/redo) opens a
+  brand-new **single-instance container chooser**: a centered overlay panel
+  titled "ساختار خود را انتخاب کنید" showing **12** gray-block SVG preset
+  thumbnails (Elementor's own preset set: `c100, r100, 50-50, 33-66,
+  25-25-25-25, 25-50-25, 50-50-50-50, 50-50-100, c100-c50-50,
+  33-33-33-33-33-33, 33-33-33-33-66, 66-33-33-66`), with FontAwesome
+  close (✕) and back (‹) icon buttons, both RTL-correct.
+- This new chooser is dismissible three ways — close button, `Escape`, or
+  clicking anywhere outside — and **none of the three ever leave a container
+  behind**: nothing is written into the page's element tree until a preset
+  thumbnail is actually clicked.
+- Selecting a preset creates the parent + child containers in one step, with
+  children sized by `flex-basis` **and** `flex-grow:1` (not plain `width`),
+  so a later delete of one sibling lets the rest expand to fill the freed
+  space automatically (sets up Phase 3.6, not built yet).
+- The pre-existing per-node inline picker (small popover with 6 presets,
+  opened by the "کانتینر"/"افزودن کانتینر"/"افزودن فرزند" buttons and by
+  dragging a "کانتینر" element onto the canvas) is unchanged in its preset
+  content and entry points — out of scope for this phase, see "What was NOT
+  touched" below — but it is now genuinely **single-instance**: opening any
+  one picker (old or new) closes every other picker instance, old or new,
+  anywhere on the canvas. Previously, adding several empty containers back
+  to back left multiple pickers open simultaneously (BUILDER-AUDIT.md
+  defect 1.1) — confirmed fixed by `structure-picker.spec.mjs` Tests 1 & 5,
+  which are this phase's formal acceptance tests.
+- FontAwesome 6/7 Free (solid + regular) is now bundled via `npm`/Vite —
+  no CDN — as the icon foundation for this and future phases; only the new
+  chooser's close/back buttons use it yet.
+
+**What was NOT touched (explicitly out of scope per the phase plan):**
+- Grid presets (`addGrid()` / the grid-flavored old inline picker) — plan
+  says grid presets are future work; grids still use the old 6-slot picker.
+- The drag-and-drop "کانتینر" element → canvas flow — still calls
+  `addContainer()`/`addChildContainer()` directly (immediate creation, old
+  6-preset picker); out of scope ("drag-widget-here drop zone changes").
+  It also still closes any open new chooser, per the single-instance rule.
+- The existing "کانتینر" / "افزودن کانتینر" / "افزودن فرزند" buttons —
+  left wired to the old `addContainer()`/`addGrid()` flow rather than
+  rerouted to the new chooser, specifically so `builder-audit-verification
+  .spec.mjs`'s Phase 1.4 test (which asserts the old picker's 33/66-preset
+  behavior on `.pb-add-container-btn`) keeps passing unmodified — introducing
+  a second, richer entry point without breaking the first was judged safer
+  than a wholesale replacement for this phase.
+- Context-menu "ساختار" (re-open structure) — still uses the old picker;
+  Phase 3 territory.
+
+**Files touched:**
+- `resources/js/pagebuilder.js` — `chooser` state + `openContainerChooser()`
+  /`closeContainerChooser()`/`chooseStructurePreset()`, `FLEX_PRESETS`,
+  `parsePresetRows()`, `buildPresetContainer()`, `presetThumbnailSvg()`,
+  `containerWrapperStyle()` grown a `flex-basis`+`flex-grow:1` branch gated
+  on `layout.flexGrow`, cross-system mutual exclusion between the old and
+  new chooser mechanisms, FontAwesome CSS imports.
+- `resources/views/builder/index.blade.php` — toolbar "+" button
+  (`#pb-open-chooser-btn`), the new chooser's markup/CSS.
+- `resources/views/builder/partials/container-node.blade.php` — old picker
+  now `x-show`-gated on `activeStructurePickerId` instead of always-visible
+  once eligible.
+- `lang/fa/builder.php`, `lang/en/builder.php` — new translation keys
+  (`choose_structure`, `close`, `back`, `add_structure`).
+- `package.json` / `package-lock.json` — `@fortawesome/fontawesome-free`
+  `^7.3.0` added as a real dependency (self-hosted, bundled via Vite).
+- `e2e/structure-picker.spec.mjs` — Tests 1 & 5's `test.fail()` markers
+  removed (both now pass genuinely); added Tests 6–8: new-chooser
+  single-instance + cross-exclusion with the old picker, close/Escape/
+  outside-click dismissal with a zero-tree-artifact assertion, and the
+  `33-66` preset's exact `flex-basis`/`flex-grow` values verified in the
+  live DOM style (not just Alpine state).
+
+**Testing:** `structure-picker.spec.mjs` (8/8), `empty-column-context-menu
+.spec.mjs` (5/5), `builder-audit-verification.spec.mjs` (13/13) — all green,
+except the one pre-existing, out-of-scope failure documented below.
+`npm run build` succeeds.
+
+**Pre-existing failure (not introduced by this phase, left as-is):**
+`empty-column-context-menu.spec.mjs` Test 1 ("Empty nested columns have no
+dashed border") fails — `.pb-children-area` computed `border-style` is
+`dashed`, expected `none`. This is a Phase 2 (canvas visuals / outline
+colors) concern, not touched by anything in this phase's diff — verified
+the failing assertion targets CSS this phase never wrote to.
+
+**Deferred to a later phase (not a defect, just not built yet):** the "[+]
+area → preset grid" two-step Elementor flow is collapsed into one click here
+(toolbar "+" opens the grid directly) rather than a first "add flex vs.
+grid" sub-step, since grid presets are explicitly out of scope this phase;
+the Back button today behaves identically to Close (there is no separate
+first screen to return to yet).
