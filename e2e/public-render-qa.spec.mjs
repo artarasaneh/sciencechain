@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_fixtures.mjs';
 
 test('Public render QA — contact page (page 2)', async ({ page }) => {
   const jsErrors = [];

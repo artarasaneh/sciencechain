@@ -1,13 +1,20 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_fixtures.mjs';
 
 const BUILDER_URL = '/builder/6';
 const PUBLIC_URL = '/test-page';
+
+async function waitForAlpineReady(page) {
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        return !!(el && window.Alpine && window.Alpine.$data(el).config);
+    });
+}
 
 test('public render: flex columns are side-by-side with correct layout', async ({ page }) => {
     // Step 1: Create a page with 2-column flex layout via builder
     await page.goto(BUILDER_URL);
     await page.waitForSelector('#pb-canvas', { timeout: 10000 });
-    await page.waitForTimeout(500);
+    await waitForAlpineReady(page);
 
     // Clear and create a 2-column layout with some content
     await page.evaluate(() => {
@@ -16,24 +23,29 @@ test('public render: flex columns are side-by-side with correct layout', async (
         data.config.containers = [];
         data.selected = null;
     });
-    await page.waitForTimeout(300);
+    await expect(page.locator('.pb-container-wrapper')).toHaveCount(0);
 
-    // Add container
+    // Add container — the applyStructurePreset() call right after reads the
+    // container back via its own evaluate() on the same synchronous chain,
+    // so there's nothing async to wait out here.
     await page.evaluate(() => {
         const el = document.querySelector('[x-data]');
         Alpine.$data(el).addContainer();
     });
-    await page.waitForTimeout(400);
 
     // Apply 50/50 preset
-    const containerId = await page.evaluate(() => {
+    await page.evaluate(() => {
         const el = document.querySelector('[x-data]');
         const data = Alpine.$data(el);
         const c = data.config.containers[0];
         data.applyStructurePreset(c.id, 0);
         return c.id;
     });
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        const c = Alpine.$data(el).config.containers[0];
+        return c && c.children.length === 2;
+    });
 
     // Add heading widgets to both columns so they're visible
     await page.evaluate(() => {
@@ -50,16 +62,19 @@ test('public render: flex columns are side-by-side with correct layout', async (
             });
         });
     });
-    await page.waitForTimeout(300);
+    // Rendered heading text is the real signal the widget push reached the DOM.
+    await expect(page.getByText('Column 1')).toBeVisible();
+    await expect(page.getByText('Column 2')).toBeVisible();
 
     // Save the page
-    await page.click('button:has-text("ذخیره")');
-    await page.waitForTimeout(2000);
+    await Promise.all([
+        page.waitForResponse((r) => /\/api\/builder\/\d+\/save$/.test(new URL(r.url()).pathname) && r.request().method() === 'POST'),
+        page.click('button:has-text("ذخیره")'),
+    ]);
 
     // Step 2: Open public URL and measure layout
     await page.goto(PUBLIC_URL);
     await page.waitForSelector('.pb-c', { timeout: 10000 });
-    await page.waitForTimeout(500);
 
     const measurements = await page.evaluate(() => {
         const allContainers = document.querySelectorAll('.pb-c');

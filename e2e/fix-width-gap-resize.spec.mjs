@@ -1,11 +1,14 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_fixtures.mjs';
 
 const BUILDER_URL = '/builder/6';
 const HANDLE_WIDTH = 8;
 
 async function waitForBuilder(page) {
     await page.waitForSelector('#pb-canvas', { timeout: 10000 });
-    await page.waitForTimeout(500);
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        return !!(el && window.Alpine && window.Alpine.$data(el).config);
+    });
 }
 
 function alpine(page) {
@@ -23,15 +26,16 @@ async function clearContainers(page) {
         data.selected = null;
         data.isDirty = false;
     });
-    await page.waitForTimeout(300);
+    await expect(page.locator('.pb-container-wrapper')).toHaveCount(0);
 }
 
 async function addContainerAndPickPreset(page, presetIndex) {
+    // The container-id read right after is a plain evaluate() in the same
+    // synchronous chain as addContainer(), so there's no gap to wait out.
     await page.evaluate(() => {
         const el = document.querySelector('[x-data]');
         Alpine.$data(el).addContainer();
     });
-    await page.waitForTimeout(400);
 
     const containerId = await page.evaluate(() => {
         const el = document.querySelector('[x-data]');
@@ -43,7 +47,21 @@ async function addContainerAndPickPreset(page, presetIndex) {
         const el = document.querySelector('[x-data]');
         Alpine.$data(el).applyStructurePreset(id, idx);
     }, { id: containerId, idx: presetIndex });
-    await page.waitForTimeout(600);
+    // Wait for the children Alpine actually created (works for every preset,
+    // including the single-column one that has no resize handle at all).
+    await page.waitForFunction(({ id }) => {
+        const find = (list) => {
+            for (const c of list) {
+                if (c.id === id) return c;
+                const found = find(c.children || []);
+                if (found) return found;
+            }
+            return null;
+        };
+        const el = document.querySelector('[x-data]');
+        const container = find(Alpine.$data(el).config.containers);
+        return container && container.children.length > 0;
+    }, { id: containerId });
 
     return containerId;
 }
@@ -231,7 +249,10 @@ test('regression: single container and grid work correctly', async ({ page }) =>
         const el = document.querySelector('[x-data]');
         Alpine.$data(el).addGrid();
     });
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        return Alpine.$data(el).config.containers.length === 2;
+    });
 
     const results = await page.evaluate(() => {
         const el = document.querySelector('[x-data]');

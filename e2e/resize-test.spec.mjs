@@ -1,7 +1,51 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_fixtures.mjs';
 
 const BUILDER_URL = 'http://127.0.0.1:8000/builder/2';
 const SAVE_URL    = 'http://127.0.0.1:8000/api/builder/2/save';
+
+// Waits for Alpine to have hydrated `config` from the server-rendered page
+// data — the real completion signal for "the builder finished booting",
+// rather than a guessed post-networkidle settle duration.
+async function waitForAlpineReady(page) {
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        return !!(el && window.Alpine && window.Alpine.$data(el).config);
+    });
+}
+
+// NOTE — deliberate exception to "no fixed waits": tried pacing this via
+// requestAnimationFrame first (a real browser signal, not a guessed
+// duration), but interact.js's gesture recognition turned out to depend on
+// actual elapsed wall-clock time between pointer events (it never
+// registered the drag under frame-paced dispatch — verified by hand: the
+// rAF version hung waiting for a width change that never came). There is no
+// app-observable condition to wait for mid-gesture; the delay itself is the
+// thing being simulated (a human dragging at a certain speed), so a small
+// fixed wait per step is the correct tool here, not a code smell.
+async function dragHandle(page, handle, startX, startY, dragDistance) {
+    await page.mouse.move(startX, startY);
+    await page.waitForTimeout(100);
+
+    await handle.dispatchEvent('pointerdown', {
+        bubbles: true, clientX: startX, clientY: startY,
+        pointerId: 1, pointerType: 'mouse', button: 0,
+    });
+    await page.waitForTimeout(100);
+
+    for (let i = 1; i <= 10; i++) {
+        const x = startX + (dragDistance * i / 10);
+        await handle.dispatchEvent('pointermove', {
+            bubbles: true, clientX: x, clientY: startY,
+            pointerId: 1, pointerType: 'mouse', button: 0,
+        });
+        await page.waitForTimeout(30);
+    }
+
+    await handle.dispatchEvent('pointerup', {
+        bubbles: true, clientX: startX + dragDistance, clientY: startY,
+        pointerId: 1, pointerType: 'mouse', button: 0,
+    });
+}
 
 test('Column resize: no console errors, widths change, persists after reload', async ({ page }) => {
     const consoleErrors = [];
@@ -21,21 +65,28 @@ test('Column resize: no console errors, widths change, persists after reload', a
 
     // ── Step 1: Open builder (now empty) ────────────────────
     await page.goto(BUILDER_URL, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(1000);
+    await waitForAlpineReady(page);
 
     // ── Step 2: Add a parent container (empty state button) ─
     const addBtn = page.locator('button:has-text("کانتینر")').first();
     await expect(addBtn).toBeVisible({ timeout: 5000 });
     await addBtn.click();
-    await page.waitForTimeout(500);
 
     // ── Step 3: Add two child containers inside the parent ──
     const addChildBtn = page.locator('button[title="افزودن فرزند"]').first();
     await expect(addChildBtn).toBeVisible({ timeout: 5000 });
     await addChildBtn.click();
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        const p = window.Alpine.$data(el).config.containers[0];
+        return p && p.children.length === 1;
+    });
     await addChildBtn.click();
-    await page.waitForTimeout(800);
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        const p = window.Alpine.$data(el).config.containers[0];
+        return p && p.children.length === 2;
+    });
 
     // Set both children to 50% width so they sit side-by-side
     await page.evaluate(() => {
@@ -47,10 +98,10 @@ test('Column resize: no console errors, widths change, persists after reload', a
             parent.children[1].layout.width = { value: 50, unit: '%' };
         }
     });
-    await page.waitForTimeout(800);
 
     // ── Step 4: Verify resize handles exist ─────────────────
     const handles = page.locator('.pb-resize-handle');
+    await expect(handles.first()).toBeAttached();
     const handleCount = await handles.count();
     console.log('Resize handles found: ' + handleCount);
     expect(handleCount).toBeGreaterThanOrEqual(1);
@@ -95,49 +146,19 @@ test('Column resize: no console errors, widths change, persists after reload', a
 
     const startX = handleBox.x + handleBox.width / 2;
     const startY = handleBox.y + handleBox.height / 2;
-    const dragDistance = 80;
 
-    // interact.js listens for pointer events — dispatch them explicitly
-    await page.mouse.move(startX, startY);
-    await page.waitForTimeout(100);
-
-    // Use dispatchEvent for pointerdown to ensure interact.js catches it
-    await handle.dispatchEvent('pointerdown', {
-        bubbles: true,
-        clientX: startX,
-        clientY: startY,
-        pointerId: 1,
-        pointerType: 'mouse',
-        button: 0,
-    });
-    await page.waitForTimeout(100);
-
-    // Move in increments
-    for (let i = 1; i <= 10; i++) {
-        const x = startX + (dragDistance * i / 10);
-        await handle.dispatchEvent('pointermove', {
-            bubbles: true,
-            clientX: x,
-            clientY: startY,
-            pointerId: 1,
-            pointerType: 'mouse',
-            button: 0,
-        });
-        await page.waitForTimeout(30);
-    }
-
-    await handle.dispatchEvent('pointerup', {
-        bubbles: true,
-        clientX: startX + dragDistance,
-        clientY: startY,
-        pointerId: 1,
-        pointerType: 'mouse',
-        button: 0,
-    });
-    await page.waitForTimeout(500);
+    // interact.js listens for pointer events — dispatch them explicitly,
+    // paced by real animation frames (see dragHandle/nextFrame above).
+    await dragHandle(page, handle, startX, startY, 80);
 
     // ── Step 7: Verify widths changed ───────────────────────
-    // Read from Alpine data model (the source of truth after drag end)
+    // Read from Alpine data model (the source of truth after drag end) —
+    // wait for the reactive commit rather than a guessed settle duration.
+    await page.waitForFunction(() => {
+        const el = document.querySelector('[x-data]');
+        const p = window.Alpine.$data(el).config.containers[0];
+        return p.children[0].layout.width.value !== 50;
+    });
     const widthsAfter = await page.evaluate(() => {
         const el = document.querySelector('[x-data]');
         const data = window.Alpine.$data(el);
@@ -166,16 +187,18 @@ test('Column resize: no console errors, widths change, persists after reload', a
     expect(interactErrors).toHaveLength(0);
 
     // ── Step 9: Save via Alpine's save() method ──────────────
-    await page.evaluate(() => {
-        const el = document.querySelector('[x-data]');
-        const data = window.Alpine.$data(el);
-        return data.save();
-    });
-    await page.waitForTimeout(2000);
+    await Promise.all([
+        page.waitForResponse((r) => /\/api\/builder\/\d+\/save$/.test(new URL(r.url()).pathname) && r.request().method() === 'POST'),
+        page.evaluate(() => {
+            const el = document.querySelector('[x-data]');
+            const data = window.Alpine.$data(el);
+            return data.save();
+        }),
+    ]);
 
     // ── Step 10: Reload and verify persistence ──────────────
     await page.reload({ waitUntil: 'networkidle' });
-    await page.waitForTimeout(1500);
+    await waitForAlpineReady(page);
 
     // Read from Alpine data after reload
     const widthsReloaded = await page.evaluate(() => {
@@ -234,7 +257,7 @@ test('Nested resize (level 2): resize works inside a nested container', async ({
     expect(resetRes.ok()).toBeTruthy();
 
     await page.goto(BUILDER_URL, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(1000);
+    await waitForAlpineReady(page);
 
     // Build structure via Alpine: root → child → 2 grandchildren
     const ids = await page.evaluate(() => {
@@ -263,12 +286,12 @@ test('Nested resize (level 2): resize works inside a nested container', async ({
             grandchild1: child.children[1].id
         };
     });
-    await page.waitForTimeout(1000);
 
     console.log('Structure IDs: ' + JSON.stringify(ids));
 
     // ── Step 1: Verify resize handle exists at level 2 ──────
     const handles = page.locator('.pb-resize-handle');
+    await expect(handles.first()).toBeAttached();
     const handleCount = await handles.count();
     console.log('[Nested] Resize handles found: ' + handleCount);
     expect(handleCount).toBeGreaterThanOrEqual(1);
@@ -318,32 +341,16 @@ test('Nested resize (level 2): resize works inside a nested container', async ({
     // ── Step 4: Drag the handle to the right ────────────────
     const startX = handleBox.x + handleBox.width / 2;
     const startY = handleBox.y + handleBox.height / 2;
-    const dragDistance = 60;
-
-    await page.mouse.move(startX, startY);
-    await page.waitForTimeout(100);
-
-    await targetHandle.dispatchEvent('pointerdown', {
-        bubbles: true, clientX: startX, clientY: startY,
-        pointerId: 1, pointerType: 'mouse', button: 0,
-    });
-    await page.waitForTimeout(100);
-
-    for (let i = 1; i <= 10; i++) {
-        await targetHandle.dispatchEvent('pointermove', {
-            bubbles: true, clientX: startX + (dragDistance * i / 10), clientY: startY,
-            pointerId: 1, pointerType: 'mouse', button: 0,
-        });
-        await page.waitForTimeout(30);
-    }
-
-    await targetHandle.dispatchEvent('pointerup', {
-        bubbles: true, clientX: startX + dragDistance, clientY: startY,
-        pointerId: 1, pointerType: 'mouse', button: 0,
-    });
-    await page.waitForTimeout(500);
+    await dragHandle(page, targetHandle, startX, startY, 60);
 
     // ── Step 5: Verify widths changed ───────────────────────
+    await page.waitForFunction((ids) => {
+        const el = document.querySelector('[x-data]');
+        const data = window.Alpine.$data(el);
+        const root = data.config.containers[0];
+        const child = root.children[0];
+        return child.children[0].layout.width.value !== 50;
+    }, ids);
     const widthsAfter = await page.evaluate(() => {
         const el = document.querySelector('[x-data]');
         const data = window.Alpine.$data(el);
@@ -374,15 +381,17 @@ test('Nested resize (level 2): resize works inside a nested container', async ({
     expect(interactErrors).toHaveLength(0);
 
     // ── Step 7: Save ────────────────────────────────────────
-    await page.evaluate(() => {
-        const el = document.querySelector('[x-data]');
-        return window.Alpine.$data(el).save();
-    });
-    await page.waitForTimeout(2000);
+    await Promise.all([
+        page.waitForResponse((r) => /\/api\/builder\/\d+\/save$/.test(new URL(r.url()).pathname) && r.request().method() === 'POST'),
+        page.evaluate(() => {
+            const el = document.querySelector('[x-data]');
+            return window.Alpine.$data(el).save();
+        }),
+    ]);
 
     // ── Step 8: Reload and verify persistence ───────────────
     await page.reload({ waitUntil: 'networkidle' });
-    await page.waitForTimeout(1500);
+    await waitForAlpineReady(page);
 
     const widthsReloaded = await page.evaluate(() => {
         const el = document.querySelector('[x-data]');
