@@ -7,6 +7,9 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Modules\Aggregator\Console\Commands\ExportLegacyBotbleSqlCommand;
+use Modules\Aggregator\Console\Commands\ImportLegacyBotbleCatalogCommand;
+use Modules\Aggregator\Console\Commands\MatchLegacyBotbleProductsCommand;
 use Modules\Aggregator\Console\Commands\SetupPrimaryStoreCommand;
 use Modules\Aggregator\Contracts\ProductMatchingStrategy;
 use Modules\Aggregator\Http\Middleware\VerifyAggregatorSignature;
@@ -41,6 +44,9 @@ class AggregatorServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 SetupPrimaryStoreCommand::class,
+                ImportLegacyBotbleCatalogCommand::class,
+                ExportLegacyBotbleSqlCommand::class,
+                MatchLegacyBotbleProductsCommand::class,
             ]);
         }
     }

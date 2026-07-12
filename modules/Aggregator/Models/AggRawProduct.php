@@ -31,6 +31,7 @@ class AggRawProduct extends Model
         'title',
         'slug',
         'description',
+        'long_description',
         'price',
         'stock_quantity',
         'stock_status',

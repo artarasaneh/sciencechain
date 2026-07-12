@@ -181,6 +181,31 @@
                     </div>
                     @endif
 
+                    {{-- long_description (فاز ۵) — longDescriptionHtml هم قبلاً sanitize شده (نه raw) --}}
+                    @if($longDescriptionHtml)
+                    <div class="block-space block-space--layout--divider-nl"></div>
+                    <div class="block">
+                        <div class="product-tabs product-tabs--layout--full">
+                            <div class="product-tabs__pane product-tabs__pane--active">
+                                <div class="product-tabs__head">
+                                    <ul class="product-tabs__list">
+                                        <li class="product-tabs__item product-tabs__item--active">
+                                            <a href="#">توضیحات تکمیلی</a>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div class="product-tabs__content">
+                                    <div class="product-tabs__pane product-tabs__pane--active">
+                                        <div class="typography">
+                                            {!! $longDescriptionHtml !!}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    @endif
+
                     <div class="block-space block-space--layout--before-footer"></div>
                 </div>
             </div>

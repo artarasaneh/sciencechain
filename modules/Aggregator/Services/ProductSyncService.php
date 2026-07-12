@@ -47,8 +47,10 @@ class ProductSyncService
         $isNew = $existing === null;
 
         // slug فقط یک‌بار (هنگام ساخت) تولید می‌شود تا URL صفحه‌ی محصول با آپدیت
-        // قیمت/موجودی تغییر نکند
-        $slug = $existing?->slug ?: $this->generateUniqueSlug($product['title']);
+        // قیمت/موجودی تغییر نکند. اگر payload خودش slug صریح بدهد (مثلاً فاز ۵ —
+        // حفظ دقیق اسلاگ Botble قدیمی)، همان استفاده می‌شود؛ در غیر این‌صورت
+        // مثل قبل تولید خودکار از عنوان.
+        $slug = $existing?->slug ?: ($product['slug'] ?? $this->generateUniqueSlug($product['title']));
 
         $raw = AggRawProduct::withTrashed()->updateOrCreate(
             [
@@ -60,6 +62,7 @@ class ProductSyncService
                 'title'              => $product['title'],
                 'slug'               => $slug,
                 'description'        => $product['description'] ?? null,
+                'long_description'   => $product['long_description'] ?? null,
                 'price'              => $product['price'],
                 'stock_quantity'     => $product['stock_quantity'] ?? null,
                 'stock_status'       => $product['stock_status'],
@@ -77,8 +80,11 @@ class ProductSyncService
 
         // تطبیق فقط برای محصولات تازه وارد شده اجرا می‌شود — sync های بعدی
         // (آپدیت قیمت/موجودی) این محصول قبلاً یا لینک شده یا خودش canonical
-        // شده و نباید دوباره پردازش شود
-        if ($isNew) {
+        // شده و نباید دوباره پردازش شود. skip_matching فقط توسط فاز ۵ (legacy
+        // botble import) صریحاً true فرستاده می‌شود — Safeguard 3: تطبیق برای
+        // این ردیف‌ها باید بعداً و جدا روی production اجرا شود، چون محیط
+        // import محلی دید واقعی به داده‌های سایر فروشندگان ندارد
+        if ($isNew && ($product['skip_matching'] ?? false) === false) {
             $this->matchingService->processNewProduct($raw);
         }
 

@@ -23,7 +23,7 @@ class PublicProductController extends Controller
     public function show(string $slug): View
     {
         $product = AggRawProduct::publiclyVisible()
-            ->with(['site', 'canonicalProduct'])
+            ->with(['site', 'canonicalProduct', 'categories'])
             ->where('slug', $slug)
             ->firstOrFail();
 
@@ -34,8 +34,13 @@ class PublicProductController extends Controller
         // توضیحات از سایت فروشنده (کمتر قابل‌اعتماد) می‌آید — قبل از رندر بدون
         // escape باید پاک‌سازی شود، وگرنه یک فروشنده می‌تواند stored XSS بگذارد
         $descriptionHtml = $this->sanitizer->sanitize($product->description);
+        // long_description (فاز ۵ — محتوای بلند/مقاله SEO از کاتالوگ Botble
+        // قدیمی) هم باید جدا و کامل نمایش داده شود، نه merge با description
+        $longDescriptionHtml = $product->long_description !== null
+            ? $this->sanitizer->sanitize($product->long_description)
+            : null;
 
-        return view('aggregator::front.products.show', compact('product', 'comparisonRows', 'displayTitle', 'displayImage', 'descriptionHtml'));
+        return view('aggregator::front.products.show', compact('product', 'comparisonRows', 'displayTitle', 'displayImage', 'descriptionHtml', 'longDescriptionHtml'));
     }
 
     /** @return Collection<int, AggRawProduct> */

@@ -44,4 +44,26 @@ return [
      * تعداد تلاش مجدد job پردازش CSV در صورت شکست
      */
     'csv_import_max_tries' => env('AGGREGATOR_CSV_IMPORT_MAX_TRIES', 3),
+
+    /*
+     * فاز ۵ — آدرس پایه‌ی self-hosted که فایل‌های تصویر کاتالوگ قدیمی Botble
+     * (کپی‌شده دستی توسط صاحب سایت) زیر آن قرار دارند
+     */
+    'legacy_import_image_base_url' => env('AGGREGATOR_LEGACY_IMAGE_BASE_URL', 'https://touchvitrin.com/storage/'),
+
+    /*
+     * فاز ۵ — آدرس پایه‌ی صفحه محصول عمومی همین ماژول برای ساخت product_url
+     */
+    'legacy_import_product_base_url' => env('AGGREGATOR_LEGACY_PRODUCT_BASE_URL', 'https://touchvitrin.com/products/'),
+
+    /*
+     * فاز ۵ — تعداد تلاش مجدد job وارد کردن کاتالوگ قدیمی در صورت شکست
+     */
+    'legacy_import_max_tries' => env('AGGREGATOR_LEGACY_IMPORT_MAX_TRIES', 3),
+
+    /*
+     * فاز ۵ — timeout (ثانیه) و همزمانی برای verify کردن هر image_url با HTTP واقعی
+     */
+    'legacy_import_http_timeout' => env('AGGREGATOR_LEGACY_IMPORT_HTTP_TIMEOUT', 8),
+    'legacy_import_http_concurrency' => env('AGGREGATOR_LEGACY_IMPORT_HTTP_CONCURRENCY', 20),
 ];
