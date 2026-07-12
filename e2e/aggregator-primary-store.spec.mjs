@@ -389,7 +389,12 @@ test('7. sort order: canonical product linked to primary store + one API seller 
     const res = await request.get(`/products/${slug}`);
     const table = comparisonTableHtml(await res.text());
 
-    const primaryIndex = table.indexOf('touchvitrin.test');
+    // توجه: دیگر نمی‌شود از روی لینک «مشاهده و خرید» (product_url) ردیف
+    // فروشگاه اصلی را در جدول پیدا کرد — آن لینک برای ردیف is_primary_store
+    // عمداً مخفی شده (فروشگاه اصلی سایت بیرونی واقعی برای هدایت کاربر ندارد)؛
+    // به‌جایش از ستون نام فروشنده که برای هر دو ردیف همیشه نمایش داده
+    // می‌شود استفاده می‌کنیم
+    const primaryIndex = table.indexOf(primaryStore.site_name);
     const sellerIndex = table.indexOf(`sort-seller-${RUN}`);
     expect(primaryIndex).toBeGreaterThan(-1);
     expect(sellerIndex).toBeGreaterThan(-1);

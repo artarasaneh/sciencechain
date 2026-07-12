@@ -50,9 +50,23 @@ class PublicCatalogController extends Controller
     /**
      * فاز ۰۸ — نقطه‌ی ورود homepage، برای زمانی که Shop غیرفعال است و
      * Aggregator باید محتوای صفحه اصلی را رندر کند (به‌جای HomeController).
+     *
+     * فاز ۰۸b — query خودش را دارد، جدا از index()'s پاژینیت‌شده: همان قانون
+     * visibility/de-duplication، بدون فیلتر قیمت/مرتب‌سازی کاربر، ۲۰ محصول
+     * آخر (created_at نزولی)، بدون صفحه‌بندی. عمداً دو مسیر کد جدا نگه
+     * داشته شده تا تغییر آینده در یکی، دیگری را تحت تأثیر قرار ندهد.
      */
     public function homepage(Request $request): View
     {
-        return $this->index($request);
+        $query = AggRawProduct::publiclyVisible()
+            ->whereNotNull('slug')
+            ->with(['site', 'canonicalProduct']);
+
+        $products = $this->listingService->latest($query, 20);
+
+        return view('aggregator::front.products.homepage', [
+            'products'      => $products,
+            'topCategories' => AggCategory::roots()->ordered()->get(),
+        ]);
     }
 }
