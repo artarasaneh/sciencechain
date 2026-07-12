@@ -8,6 +8,7 @@ use Modules\Aggregator\Http\Controllers\Admin\ManualProductController;
 use Modules\Aggregator\Http\Controllers\Admin\MergeRequestController as AdminMergeRequestController;
 use Modules\Aggregator\Http\Controllers\Admin\PrimaryStoreSettingsController;
 use Modules\Aggregator\Http\Controllers\Front\PublicCatalogController;
+use Modules\Aggregator\Http\Controllers\Front\PublicCategoryController;
 use Modules\Aggregator\Http\Controllers\Front\PublicProductController;
 use Modules\Aggregator\Http\Controllers\ImportStatusController;
 use Modules\Aggregator\Http\Controllers\MergeRequestController;
@@ -19,6 +20,17 @@ use Modules\Aggregator\Http\Controllers\SiteProductController;
 Route::get('/products', [PublicCatalogController::class, 'index'])
     ->middleware('web')
     ->name('aggregator.products.index');
+
+// فاز ۰۷ (پیگیری) — /product-categories/{slug} به‌جای /products/category/{slug}
+// چون آدرس واقعی سایت قدیمی Botble دقیقاً همین پیشوند بود
+// (touchvitrin.com/product-categories/{slug} — طبق legacy_slugs.prefix)؛
+// این تغییر یعنی آدرس‌های ایندکس‌شده‌ی قدیمی گوگل روی سایت جدید هم عیناً کار
+// می‌کنند، به شرطی که slug واقعی هم حفظ شده باشد (رجوع به fix همین فاز در
+// ImportCategoryTreeCommand). یک بخشی و کاملاً مجزا از الگوی /products —
+// امکان تداخل با /products یا /products/{slug} وجود ندارد
+Route::get('/product-categories/{slug}', [PublicCategoryController::class, 'show'])
+    ->middleware('web')
+    ->name('aggregator.products.category');
 
 Route::get('/products/{slug}', [PublicProductController::class, 'show'])
     ->middleware('web')

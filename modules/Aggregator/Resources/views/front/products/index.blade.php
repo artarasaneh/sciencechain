@@ -25,61 +25,67 @@
 
             <div class="block">
                 <div class="container">
-                    @if ($products->count() > 0)
-                    <div class="products-view__list products-list products-list--grid--4" data-layout="grid" data-with-features="false">
-                        <div class="products-list__content">
-                            @foreach ($products as $group)
-                            @php
-                                $product = $group->representative;
-                                $title   = $product->canonicalProduct->title ?? $product->title;
-                                $image   = $product->canonicalProduct->representative_image_url ?? $product->image_url;
-                                $placeholders = ['product-1-245x245.jpg','product-2-245x245.jpg','product-3-245x245.jpg','product-4-245x245.jpg','product-5-245x245.jpg','product-6-245x245.jpg'];
-                                $fallback = theme_asset('images/products/' . $placeholders[$product->id % 6]);
-                                $imgSrc   = $image ?: $fallback;
-                            @endphp
-                            <div class="products-list__item">
-                                <div class="product-card">
-                                    <div class="product-card__image">
-                                        <div class="image image--type--product">
-                                            <a href="{{ route('aggregator.products.show', $product->slug) }}" class="image__body">
-                                                <img class="image__tag" src="{{ $imgSrc }}" alt="{{ $title }}"
-                                                     onerror="this.onerror=null;this.src='{{ $fallback }}'">
-                                            </a>
-                                        </div>
-                                    </div>
-                                    <div class="product-card__info">
-                                        <div class="product-card__name">
-                                            <a href="{{ route('aggregator.products.show', $product->slug) }}">{{ $title }}</a>
-                                        </div>
-                                        @if ($group->member_count >= 2)
-                                        <div class="product-card__vendor text-xs text-indigo-600">
-                                            {{ $group->member_count }} فروشنده — مقایسه قیمت
-                                        </div>
-                                        @else
-                                        <div class="product-card__vendor text-xs text-gray-500">
-                                            فروشنده: {{ $product->site->site_name }}
-                                        </div>
-                                        @endif
-                                    </div>
-                                    <div class="product-card__footer">
-                                        <div class="product-card__prices">
-                                            <div class="product-card__price product-card__price--current">
-                                                {{ number_format($product->price) }} تومان
+                    <div class="block-split">
+                        {{-- فاز ۰۷b — همان partial سایدبار صفحه‌ی دسته‌بندی، بدون دسته‌ی جاری --}}
+                        @include('aggregator::front.products._sidebar', [
+                            'category' => null,
+                            'children' => collect(),
+                            'topCategories' => $topCategories,
+                            'priceMin' => $priceMin,
+                            'priceMax' => $priceMax,
+                            'sort' => $sort,
+                            'filterActionUrl' => route('aggregator.products.index'),
+                        ])
+
+                        {{-- محتوای اصلی --}}
+                        <div class="block-split__item block-split__item-content col-auto">
+                            <div class="block">
+                                <div class="products-view">
+                                    {{-- نوار ابزار --}}
+                                    <div class="products-view__options view-options view-options--offcanvas--always">
+                                        <div class="view-options__body">
+                                            <button type="button" class="view-options__filters-button filters-button">
+                                                <span class="filters-button__icon"><svg width="16" height="16"><path d="M7,14v-2h9v2H7z M14,7h2v2h-2V7z M12.5,6C12.8,6,13,6.2,13,6.5v3c0,0.3-0.2,0.5-0.5,0.5h-2C10.2,10,10,9.8,10,9.5v-3C10,6.2,10.2,6,10.5,6H12.5z M7,2h9v2H7V2z M5.5,5h-2C3.2,5,3,4.8,3,4.5v-3C3,1.2,3.2,1,3.5,1h2C5.8,1,6,1.2,6,1.5v3C6,4.8,5.8,5,5.5,5z M0,2h2v2H0V2z M9,9H0V7h9V9z M2,14H0v-2h2V14z M3.5,11h2C5.8,11,6,11.2,6,11.5v3C6,14.8,5.8,15,5.5,15h-2C3.2,15,3,14.8,3,14.5v-3C3,11.2,3.2,11,3.5,11z" /></svg></span>
+                                                <span class="filters-button__title">فیلترها</span>
+                                            </button>
+                                            <div class="view-options__legend">
+                                                {{ $products->total() }} محصول
+                                            </div>
+                                            <div class="view-options__spring"></div>
+                                            <div class="view-options__select">
+                                                <label for="view-option-sort">مرتب‌سازی:</label>
+                                                <select id="view-option-sort" class="form-control form-control-sm"
+                                                        onchange="window.location=this.value">
+                                                    @foreach(['' => 'پیش‌فرض', 'price_asc' => 'ارزان‌ترین', 'price_desc' => 'گران‌ترین'] as $val => $label)
+                                                    <option value="{{ request()->fullUrlWithQuery(['sort' => $val ?: null, 'page' => null]) }}"
+                                                            {{ ($sort ?? '') === $val ? 'selected' : '' }}>
+                                                        {{ $label }}
+                                                    </option>
+                                                    @endforeach
+                                                </select>
                                             </div>
                                         </div>
                                     </div>
+
+                                    @if ($products->count() > 0)
+                                    <div class="products-view__list products-list products-list--grid--4" data-layout="grid" data-with-features="false">
+                                        <div class="products-list__content">
+                                            @foreach ($products as $group)
+                                                @include('aggregator::front.products._card', ['group' => $group])
+                                            @endforeach
+                                        </div>
+                                    </div>
+
+                                    @include('aggregator::front.products._pagination', ['products' => $products])
+                                    @else
+                                    <p class="text-center text-gray-500 py-10">هنوز محصولی برای نمایش وجود ندارد.</p>
+                                    @endif
                                 </div>
                             </div>
-                            @endforeach
                         </div>
+                        {{-- /محتوای اصلی --}}
                     </div>
-
-                    <div class="mt-4">
-                        {{ $products->links() }}
-                    </div>
-                    @else
-                    <p class="text-center text-gray-500 py-10">هنوز محصولی برای نمایش وجود ندارد.</p>
-                    @endif
+                    <div class="block-space block-space--layout--before-footer"></div>
                 </div>
             </div>
 @endsection

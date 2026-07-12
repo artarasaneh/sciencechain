@@ -51,6 +51,16 @@
                             {{-- هدر محصول --}}
                             <div class="product__header">
                                 <h1 class="product__title">{{ $displayTitle }}</h1>
+                                {{-- تگ‌های دسته‌بندی (فاز ۰۷) — فقط اگر محصول دسته‌بندی ساختاریافته داشته باشد --}}
+                                @if($product->categories->isNotEmpty())
+                                <div class="product__categories tags tags--sm">
+                                    <div class="tags__list">
+                                        @foreach($product->categories as $cat)
+                                            <a href="{{ route('aggregator.products.category', $cat->slug) }}">{{ $cat->name }}</a>
+                                        @endforeach
+                                    </div>
+                                </div>
+                                @endif
                             </div>
 
                             {{-- فروشنده --}}
