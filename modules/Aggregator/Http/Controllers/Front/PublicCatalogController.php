@@ -46,4 +46,13 @@ class PublicCatalogController extends Controller
             'sort'          => $filters['sort'],
         ]);
     }
+
+    /**
+     * فاز ۰۸ — نقطه‌ی ورود homepage، برای زمانی که Shop غیرفعال است و
+     * Aggregator باید محتوای صفحه اصلی را رندر کند (به‌جای HomeController).
+     */
+    public function homepage(Request $request): View
+    {
+        return $this->index($request);
+    }
 }

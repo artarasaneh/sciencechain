@@ -26,7 +26,7 @@ use App\Http\Controllers\Front\CategoryController;
 use App\Http\Controllers\Front\CommentController;
 use App\Http\Controllers\Front\ShopController;
 use App\Http\Controllers\Front\FeedController;
-use App\Http\Controllers\Front\HomeController;
+use App\Http\Controllers\Front\HomepageResolver;
 use App\Http\Controllers\Front\PageController;
 use App\Http\Controllers\Front\PostController;
 use App\Http\Controllers\Front\SearchController;
@@ -39,7 +39,10 @@ use Illuminate\Support\Facades\Route;
 // سایت عمومی
 // -------------------------------------------------------------------------
 
-Route::get('/', [HomeController::class, 'index'])->name('home');
+// فاز ۰۸ — تصمیم Shop-first-then-Aggregator-then-fallback بر اساس وضعیت
+// فعال‌سازی ماژول‌ها؛ HomeController خودش دست‌نخورده باقی مانده و توسط
+// HomepageResolver صدا زده می‌شود، نه جایگزین شده
+Route::get('/', [HomepageResolver::class, 'render'])->name('home');
 
 Route::get('/blog', [PostController::class, 'index'])->name('blog.index');
 Route::get('/blog/{slug}', [PostController::class, 'show'])->name('blog.show');
