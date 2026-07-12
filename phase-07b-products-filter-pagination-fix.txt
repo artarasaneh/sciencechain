@@ -1,0 +1,143 @@
+PHASE 07b — Bugfix: Filter Sidebar on Main Listing + Pagination Display
+(TouchVitrine Aggregator module — modules/Aggregator)
+
+============================================================
+0. MANDATORY AUDIT STEP — DO THIS FIRST, BEFORE WRITING ANY CODE
+============================================================
+Read-only. Do not create, edit, or delete any file in this step.
+
+1. Confirm current state of /products (PublicCatalogController::index +
+   its Blade view): does it currently render ANY category tree sidebar
+   or price filter at all, or was Phase 07's filtering sidebar built
+   only inside the category browse page's view (category.blade.php)?
+   Report exactly which Blade file(s) contain the sidebar markup today.
+2. Reproduce the pagination display bug on BOTH
+   https://omidesmaeili.ir/products and
+   https://omidesmaeili.ir/product-categories/{slug} and report the
+   EXACT visual/structural problem (e.g. numbers out of order, wrong
+   CSS classes applied, pagination links losing query-string filters
+   like price_min/price_max/sort on page 2+, duplicate page-number
+   rendering, RTL direction issue with prev/next arrows). Do not assume
+   the cause — inspect the actual rendered HTML and the pagination
+   component/view being used.
+3. Determine ROOT CAUSE of the pagination issue: is it
+   (a) a shared pagination component whose CSS classes don't match the
+   theme conventions established in the earlier theme-consistency phase
+   (i.e. it never looked right, unrelated to Phase 07), or
+   (b) a regression introduced by Phase 07 specifically because
+   paginate()->appends() or equivalent isn't preserving the new
+   price_min/price_max/sort/category query parameters on page links,
+   causing links to reset filters and produce inconsistent/duplicate-
+   looking navigation?
+   Report which one, with evidence (git blame / diff timing against
+   Phase 07's commit, if useful), before fixing anything.
+4. Confirm the exact category-tree-sidebar Blade partial built in
+   Phase 07 (for the category page) so it can be REUSED on /products
+   rather than rebuilt.
+
+Report all findings in writing before implementing anything.
+
+============================================================
+1. CONTEXT
+============================================================
+Phase 07 built a category tree + price filter sidebar, but scoped it
+only to the new /product-categories/{slug} page — the main /products
+listing was never given the same sidebar. The site owner expects both
+pages to have consistent filtering. Separately, pagination controls on
+one or both pages are visually broken/out of order.
+
+============================================================
+2. SCOPE — IN SCOPE FOR THIS PHASE
+============================================================
+
+A) Add filter sidebar to /products
+   - Reuse the EXACT category-tree-sidebar partial from Phase 07 (found
+     in audit step 4) — do not create a second, slightly-different
+     sidebar implementation.
+   - On /products (the unfiltered "all categories" view), the sidebar
+     shows the full top-level category tree (no category pre-selected/
+     highlighted, since this page isn't scoped to one category).
+   - Price range filter and sort control (price asc/desc/default) work
+     identically to how they already work on the category page — same
+     query parameters (`price_min`, `price_max`, `sort`), same backend
+     filtering logic reused, not reimplemented.
+   - Clicking a category from this sidebar navigates to
+     `/product-categories/{slug}` (the existing category page), it does
+     NOT need its own separate in-place filtering-by-category on
+     /products itself — /products stays the "all categories" entry
+     point, category-specific filtering already lives on the category
+     page.
+
+B) Fix pagination
+   - Fix whatever root cause audit step 3 identifies.
+   - If it's cause (b) (query string not preserved), ensure ALL
+     pagination links on both /products and /product-categories/{slug}
+     preserve the current price_min/price_max/sort (and, on the category
+     page, the category slug itself) so that navigating to page 2 does
+     not silently reset applied filters.
+   - If it's cause (a) (pre-existing, unrelated theme/CSS mismatch), fix
+     the actual markup/CSS to match the site's established pagination
+     convention (from the theme-consistency phase) — don't introduce a
+     third, different-looking pagination style.
+   - Either way, the fix must apply consistently to BOTH pages, since
+     they should share the same pagination component.
+
+============================================================
+3. OUT OF SCOPE — DO NOT BUILD THIS
+============================================================
+- Any new filter type beyond category + price (already Phase 07's
+  scope) — no brand/attribute filters.
+- In-place multi-category selection on /products (e.g. checking several
+  categories at once without navigating) — clicking a category still
+  navigates to its dedicated page, per part A.
+- Any change to admin category management or the legacy import/backfill
+  commands.
+- Any change to core Shop/MultiVendor pagination or listing pages.
+
+============================================================
+4. PERMISSIONS
+============================================================
+Full read/write access within modules/Aggregator (controllers, views,
+routes only under the existing Phase 07 files). No core file changes
+expected; if audit finds the shared pagination component itself lives
+outside modules/Aggregator (e.g. a core Blade component), report this
+and recommend whether to extend it generically or wrap it — don't fork
+core pagination markup into the module without flagging it first.
+
+============================================================
+5. TESTING REQUIREMENTS
+============================================================
+Playwright / feature tests, real assertions.
+
+1. /products sidebar: assert the category tree sidebar renders with the
+   correct top-level categories, matching Phase 07's category page
+   sidebar structure (same partial, so same output shape).
+2. /products price filter: assert applying price_min/price_max returns
+   only products in range, consistent with the existing category-page
+   behav1or.
+3. Pagination — query preservation: on /products with price_min set,
+   assert the "page 2" link's href includes price_min unchanged. Same
+   test on /product-categories/{slug} with price_min set, asserting the
+   category slug AND price_min both persist in the page-2 link.
+4. Pagination — visual/structural correctness: assert page numbers
+   render in ascending order with no duplicates, and (if RTL is the
+   site's convention per earlier phases) previous/next controls point
+   the correct visual direction.
+5. Category link navigation: clicking a category in /products' sidebar
+   navigates to the correct /product-categories/{slug} URL.
+6. Regression: re-run the full flat Aggregator test suite and paste
+   real output confirming nothing regressed.
+
+============================================================
+6. DELIVERABLES
+============================================================
+- [ ] Written audit findings (section 0), especially the pagination
+      root-cause determination (a or b, with evidence).
+- [ ] Category + price filter sidebar added to /products, reusing
+      Phase 07's existing partial.
+- [ ] Pagination fix applied consistently to both pages.
+- [ ] All 6 test scenarios passing with real output, including full
+      regression.
+- [ ] PROGRESS.md updated: root cause of the pagination bug and what
+      was actually wrong (not just "fixed it").
+- [ ] List of every file changed/created, for upload.
