@@ -1328,13 +1328,17 @@
                                             <label class="pb-label">نوع پس‌زمینه</label>
                                             <div class="pb-btn-group">
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='classic'}"
-                                                        @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='classic' : selected.style.background.type='classic'">کلاسیک</button>
+                                                        @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='classic' : selected.style.background.type='classic'"
+                                                        title="کلاسیک" aria-label="کلاسیک"><i class="fa-solid fa-paint-roller" aria-hidden="true"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='gradient'}"
-                                                        @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='gradient' : selected.style.background.type='gradient'">گرادیان</button>
+                                                        @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='gradient' : selected.style.background.type='gradient'"
+                                                        title="گرادیان" aria-label="گرادیان"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='image'}"
-                                                        @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='image' : selected.style.background.type='image'">تصویر</button>
+                                                        @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='image' : selected.style.background.type='image'"
+                                                        title="تصویر" aria-label="تصویر"><i class="fa-regular fa-image" aria-hidden="true"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='video'}"
-                                                        @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='video' : selected.style.background.type='video'">ویدیو</button>
+                                                        @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='video' : selected.style.background.type='video'"
+                                                        title="ویدیو" aria-label="ویدیو"><i class="fa-solid fa-video" aria-hidden="true"></i></button>
                                             </div>
                                         </div>
 
@@ -1498,6 +1502,33 @@
                                             </div>
                                         </template>
 
+                                        <!-- Global background layer (Phase 6.6) — moved here from "طرح کیت":
+                                             this color + toggle together ARE a background feature (an extra
+                                             reusable-color layer behind the container), so they belong in
+                                             Background, not Kit. Same underlying selected.style.globalColors.*
+                                             keys as before — no data migration, old saved pages still read
+                                             correctly. -->
+                                        <div style="border-top:1px solid #f1f5f9;margin-top:12px;padding-top:12px">
+                                            <div class="pb-field">
+                                                <label class="pb-label">رنگ پس‌زمینه سراسری (Global)</label>
+                                                <div class="pb-color-row">
+                                                    <input type="color" class="pb-color-preview" x-model="selected.style.globalColors.containerBg">
+                                                    <input type="text" class="pb-input" x-model="selected.style.globalColors.containerBg" placeholder="#ffffff">
+                                                </div>
+                                                <div style="font-size:11px;color:#9ca3af;margin-top:4px">این رنگ به صورت global در کل سایت قابل استفاده است (پیاده‌سازی کامل global colors نیاز به جدول جدا در دیتابیس دارد — این فیلد فقط مقدار را در همین کانتینر ذخیره می‌کند).</div>
+                                            </div>
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">لایه پس‌زمینه اضافه</label>
+                                                    <label class="pb-toggle" style="display:inline-block">
+                                                        <input type="checkbox" x-model="selected.style.globalColors.useBgLayer">
+                                                        <span class="pb-toggle-slider"></span>
+                                                    </label>
+                                                </div>
+                                                <div style="font-size:11px;color:#9ca3af;margin-top:4px">فعال‌سازی یک لایه پس‌زمینه اضافه پشت کانتینر (z-index:-1، همان ابعاد کانتینر، رنگ از رنگ پس‌زمینه سراسری بالا)</div>
+                                            </div>
+                                        </div>
+
                                     </div>
                                 </template>
 
@@ -1616,11 +1647,12 @@
                                                     :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type"
                                                     @change="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type=$event.target.value">
                                                 <option value="none">بدون حاشیه</option>
-                                                <option value="solid">Solid</option>
-                                                <option value="dashed">Dashed</option>
-                                                <option value="dotted">Dotted</option>
-                                                <option value="double">Double</option>
-                                                <option value="groove">Groove</option>
+                                                <option value="solid">توپر</option>
+                                                <option value="dashed">خط‌چین</option>
+                                                <option value="dotted">نقطه‌چین</option>
+                                                <option value="double">دوخطی</option>
+                                                <option value="groove">شیاردار</option>
+                                                <option value="ridge">برجسته</option>
                                             </select>
                                         </div>
 
@@ -1800,8 +1832,8 @@
                                             <template x-for="shapeKey in getShapeDividerKeys()" :key="shapeKey">
                                                 <button :style="selected.style.shapeDividers[dividerTab].type===shapeKey ? 'border-color:#6366f1;background:#f5f3ff' : 'border-color:#e5e7eb;background:#fff'"
                                                         style="padding:6px;border:2px solid;border-radius:6px;cursor:pointer;text-align:center;font-family:inherit"
-                                                        @click="selected.style.shapeDividers[dividerTab].type=shapeKey">
-                                                    <div x-text="shapeKey" style="font-size:9px;color:#6b7280;margin-bottom:4px;font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+                                                        @click="selected.style.shapeDividers[dividerTab].type = (selected.style.shapeDividers[dividerTab].type===shapeKey ? 'none' : shapeKey)">
+                                                    <div x-text="shapeKey === 'none' ? 'هیچکدام' : shapeKey" style="font-size:9px;color:#6b7280;margin-bottom:4px;font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
                                                     <template x-if="shapeKey !== 'none'">
                                                         <svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:100%;height:28px;display:block"
                                                              :style="'fill:' + (selected.style.shapeDividers[dividerTab].type===shapeKey ? '#6366f1' : '#94a3b8')">
@@ -1876,14 +1908,10 @@
                                 </div>
                                 <template x-if="activeSidebarSections.kit">
                                     <div class="pb-accordion-body">
-                                        <div class="pb-field">
-                                            <label class="pb-label">کشش پس‌زمینه کانتینر</label>
-                                            <div class="pb-color-row">
-                                                <input type="color" class="pb-color-preview" x-model="selected.style.globalColors.containerBg">
-                                                <input type="text" class="pb-input" x-model="selected.style.globalColors.containerBg" placeholder="#ffffff">
-                                            </div>
-                                            <div style="font-size:11px;color:#9ca3af;margin-top:4px">این رنگ به صورت global در کل سایت قابل استفاده است (پیاده‌سازی کامل global colors نیاز به جدول جدا در دیتابیس دارد — این فیلد فقط مقدار را در همین کانتینر ذخیره می‌کند).</div>
-                                        </div>
+                                        <!-- Phase 6.6: the container-background color + its "extra layer"
+                                             toggle moved to the "پس‌زمینه" (Background) accordion above — they
+                                             ARE a background feature, not a "kit" one. Link color stays here:
+                                             it's a genuine reusable/consistency color, not background-related. -->
                                         <div class="pb-field">
                                             <label class="pb-label">رنگ لینک‌ها</label>
                                             <div class="pb-color-row">
@@ -1892,72 +1920,16 @@
                                             </div>
                                             <div style="font-size:11px;color:#9ca3af;margin-top:4px">این رنگ روی تمام تگ‌های &lt;a&gt; داخل این کانتینر اعمال می‌شود.</div>
                                         </div>
-                                        <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                <label class="pb-label" style="margin:0">لایه پس‌زمینه</label>
-                                                <label class="pb-toggle" style="display:inline-block">
-                                                    <input type="checkbox" x-model="selected.style.globalColors.useBgLayer">
-                                                    <span class="pb-toggle-slider"></span>
-                                                </label>
-                                            </div>
-                                            <div style="font-size:11px;color:#9ca3af;margin-top:4px">فعال‌سازی یک لایه پس‌زمینه اضافه پشت کانتینر (z-index:-1، همان ابعاد کانتینر، رنگ از containerBg)</div>
-                                        </div>
                                     </div>
                                 </template>
 
-                                <!-- Spacing -->
-                                <div class="pb-accordion-header" @click="toggleSection('spacing')">
-                                    <span>فضابندی</span>
-                                    <span x-text="activeSidebarSections.spacing ? '▲' : '▼'"></span>
-                                </div>
-                                <template x-if="activeSidebarSections.spacing">
-                                    <div class="pb-accordion-body">
-                                        <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                <label class="pb-label" style="margin:0">Padding (داخلی)</label>
-                                                <div class="pb-row" style="gap:4px">
-                                                    <select class="pb-input pb-select" x-model="selected.advanced.padding.unit" style="width:64px;font-size:11px">
-                                                        <option>px</option><option>em</option><option>rem</option>
-                                                    </select>
-                                                    <button class="pb-link-btn" :class="{ active: selected.advanced.padding.linked }"
-                                                            @click="selected.advanced.padding.linked = !selected.advanced.padding.linked"
-                                                            :title="linkTooltip(selected.advanced.padding.linked)"
-                                                            :aria-label="linkTooltip(selected.advanced.padding.linked)">
-                                                        <i :class="selected.advanced.padding.linked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'" aria-hidden="true"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <div class="pb-4-grid" style="margin-top:6px">
-                                                <div><label class="pb-label">بالا</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('padding','top')" :value="selected.advanced.padding.top" @input="updateSpacingFieldDirect(selected.advanced.padding, 'top', $event.target.value)"></div>
-                                                <div><label class="pb-label">راست</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('padding','right')" :value="selected.advanced.padding.right" @input="updateSpacingFieldDirect(selected.advanced.padding, 'right', $event.target.value)"></div>
-                                                <div><label class="pb-label">پایین</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('padding','bottom')" :value="selected.advanced.padding.bottom" @input="updateSpacingFieldDirect(selected.advanced.padding, 'bottom', $event.target.value)"></div>
-                                                <div><label class="pb-label">چپ</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('padding','left')" :value="selected.advanced.padding.left" @input="updateSpacingFieldDirect(selected.advanced.padding, 'left', $event.target.value)"></div>
-                                            </div>
-                                        </div>
-                                        <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                <label class="pb-label" style="margin:0">Margin (خارجی)</label>
-                                                <div class="pb-row" style="gap:4px">
-                                                    <select class="pb-input pb-select" x-model="selected.advanced.margin.unit" style="width:64px;font-size:11px">
-                                                        <option>px</option><option>em</option><option>rem</option>
-                                                    </select>
-                                                    <button class="pb-link-btn" :class="{ active: selected.advanced.margin.linked }"
-                                                            @click="selected.advanced.margin.linked = !selected.advanced.margin.linked"
-                                                            :title="linkTooltip(selected.advanced.margin.linked)"
-                                                            :aria-label="linkTooltip(selected.advanced.margin.linked)">
-                                                        <i :class="selected.advanced.margin.linked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'" aria-hidden="true"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <div class="pb-4-grid" style="margin-top:6px">
-                                                <div><label class="pb-label">بالا</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','top')" :value="selected.advanced.margin.top" @input="updateSpacingFieldDirect(selected.advanced.margin, 'top', $event.target.value)"></div>
-                                                <div><label class="pb-label">راست</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','right')" :value="selected.advanced.margin.right" @input="updateSpacingFieldDirect(selected.advanced.margin, 'right', $event.target.value)"></div>
-                                                <div><label class="pb-label">پایین</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','bottom')" :value="selected.advanced.margin.bottom" @input="updateSpacingFieldDirect(selected.advanced.margin, 'bottom', $event.target.value)"></div>
-                                                <div><label class="pb-label">چپ</label><input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','left')" :value="selected.advanced.margin.left" @input="updateSpacingFieldDirect(selected.advanced.margin, 'left', $event.target.value)"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
+                                <!-- Phase 6.7: the Style-tab "فضابندی" (padding/margin) editor that used
+                                     to live here has been removed — it was a plain, non-responsive
+                                     duplicate of the Advanced tab's "طرح‌بندی پیشرفته" padding/margin
+                                     controls (same selected.advanced.padding/margin keys, breakpoint-aware
+                                     there via getResponsiveField/setResponsiveField). No data migration
+                                     needed: the Advanced tab already reads/writes the exact same keys, so
+                                     pages saved while this section existed keep working unchanged. -->
                             </div>
                         </template>
 
