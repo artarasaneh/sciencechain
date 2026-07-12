@@ -1253,14 +1253,19 @@
     <script src="{{ theme_asset('js/number.js') }}"></script>
     <script src="{{ theme_asset('js/main.js') }}"></script>
 
+    {{-- فاز ۰۸ — این فایل روی هر صفحه لود می‌شود؛ بدون این گارد، اگر Shop
+         غیرفعال باشد، همین route('shop.cart.*') های زیر کل سایت را 500
+         می‌کنند، نه فقط سبد خرید را خراب می‌کنند --}}
+    @php $shopActive = module_active('shop'); @endphp
+
     <!-- cart AJAX -->
     <script>
     (function () {
         var CSRF         = document.querySelector('meta[name="csrf-token"]').content;
-        var cartAddUrl   = '{{ route("shop.cart.add") }}';
-        var cartMiniUrl  = '{{ route("shop.cart.mini") }}';
-        var cartIndexUrl = '{{ route("shop.cart.index") }}';
-        var checkoutUrl  = '{{ route("shop.checkout.address") }}';
+        var cartAddUrl   = '{{ $shopActive ? route("shop.cart.add") : "#" }}';
+        var cartMiniUrl  = '{{ $shopActive ? route("shop.cart.mini") : "#" }}';
+        var cartIndexUrl = '{{ $shopActive ? route("shop.cart.index") : "#" }}';
+        var checkoutUrl  = '{{ $shopActive ? route("shop.checkout.address") : "#" }}';
         var cartBase     = '{{ url("cart") }}/';
 
         function updateCartUI(count, subtotal) {
@@ -1352,10 +1357,10 @@
     <script>
     (function () {
         var CSRF         = document.querySelector('meta[name="csrf-token"]').content;
-        var cartAddUrl   = '{{ route("shop.cart.add") }}';
-        var cartMiniUrl  = '{{ route("shop.cart.mini") }}';
-        var cartIndexUrl = '{{ route("shop.cart.index") }}';
-        var checkoutUrl  = '{{ route("shop.checkout.address") }}';
+        var cartAddUrl   = '{{ $shopActive ? route("shop.cart.add") : "#" }}';
+        var cartMiniUrl  = '{{ $shopActive ? route("shop.cart.mini") : "#" }}';
+        var cartIndexUrl = '{{ $shopActive ? route("shop.cart.index") : "#" }}';
+        var checkoutUrl  = '{{ $shopActive ? route("shop.checkout.address") : "#" }}';
         var cartBase     = '{{ url("cart") }}/';
 
         function updateCartUI(count, subtotal) {

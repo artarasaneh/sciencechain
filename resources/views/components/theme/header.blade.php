@@ -1,14 +1,27 @@
 @php
     use App\Services\MenuService;
 
-    /* ──────────────── سبد خرید ──────────────── */
-    try {
-        $cartSvc   = app(\Modules\Shop\Services\CartService::class);
-        $cartCount = $cartSvc->count();
-        $miniCart  = $cartSvc->getCart();
-        $miniItems = $miniCart->items->take(4);
-        $miniTotal = $miniCart->subtotal();
-    } catch (\Throwable $e) {
+    /* ──────────────── فاز ۰۸ — وضعیت فعال‌سازی ماژول‌ها ──────────────────
+       هدر روی هر صفحه‌ی سایت رندر می‌شود (لایه‌ی master)، پس هر route('shop.*')
+       بدون گارد، اگر Shop غیرفعال باشد، کل سایت را با RouteNotFoundException
+       500 می‌کند — نه فقط صفحه اصلی. همین‌جا یک‌بار محاسبه می‌شود. */
+    $shopActive       = module_active('shop');
+    $aggregatorActive = module_active('aggregator');
+
+    /* ──────────────── سبد خرید — فقط وقتی Shop فعال است ──────────────── */
+    if ($shopActive) {
+        try {
+            $cartSvc   = app(\Modules\Shop\Services\CartService::class);
+            $cartCount = $cartSvc->count();
+            $miniCart  = $cartSvc->getCart();
+            $miniItems = $miniCart->items->take(4);
+            $miniTotal = $miniCart->subtotal();
+        } catch (\Throwable $e) {
+            $cartCount = 0;
+            $miniItems = collect();
+            $miniTotal = 0;
+        }
+    } else {
         $cartCount = 0;
         $miniItems = collect();
         $miniTotal = 0;
@@ -111,7 +124,7 @@ c0,2.8,2.2,5,5,5c2.8,0,5-2.2,5-5C13,5.2,10.8,3,8,3z" />
                     </div>
                     <div class="mobile-indicator d-none d-md-block">
                         @auth
-                            <a href="{{ route('shop.account.dashboard') }}" class="mobile-indicator__button">
+                            <a href="{{ $shopActive ? route('shop.account.dashboard') : route('home') }}" class="mobile-indicator__button">
                         @else
                             <a href="{{ route('login') }}" class="mobile-indicator__button">
                         @endauth
@@ -123,6 +136,8 @@ c0,1.9-0.9,3.6-2.3,4.7C17.4,12.2,20,15.8,20,20z M14,6c0-2.2-1.8-4-4-4S6,3.8,6,6s
                             </span>
                         </a>
                     </div>
+                    {{-- سبد خرید فقط وقتی Shop فعال است — Aggregator سبد خرید خودش را ندارد --}}
+                    @if($shopActive)
                     <div class="mobile-indicator">
                         <a href="{{ route('shop.cart.index') }}" class="mobile-indicator__button">
                             <span class="mobile-indicator__icon">
@@ -137,6 +152,7 @@ C17.9,5.2,17.7,5,17.5,5H9.4C9.2,5,9,4.8,9,4.6V3.4C9,3.2,9.2,3,9.4,3h9.2C19.4,3,2
                             </span>
                         </a>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -161,7 +177,7 @@ C17.9,5.2,17.7,5,17.5,5H9.4C9.2,5,9,4.8,9,4.6V3.4C9,3.2,9.2,3,9.4,3h9.2C19.4,3,2
                 <div class="topbar__item-spring"></div>
                 @auth
                     <div class="topbar__item-text">
-                        <a class="topbar__link" href="{{ route('shop.account.dashboard') }}">{{ auth()->user()->name }}</a>
+                        <a class="topbar__link" href="{{ $shopActive ? route('shop.account.dashboard') : route('home') }}">{{ auth()->user()->name }}</a>
                     </div>
                 @else
                     <div class="topbar__item-text">
@@ -176,6 +192,14 @@ C17.9,5.2,17.7,5,17.5,5H9.4C9.2,5,9,4.8,9,4.6V3.4C9,3.2,9.2,3,9.4,3h9.2C19.4,3,2
 
         {{-- Navbar (departments + main menu + phone) --}}
         <div class="header__navbar">
+            {{--
+                فاز ۰۸، بخش D — منبع لینک‌های دسته‌بندی منوی اصلی، با همان
+                اولویت Shop-first-then-Aggregator-then-nothing که برای
+                homepage به کار رفت (بدون این گارد، اگر Shop غیرفعال باشد
+                همین بلوک با route('shop.index', ...) کل سایت را 500 می‌کند،
+                نه فقط منو را خراب می‌کند — چون هدر روی هر صفحه است).
+            --}}
+            @if($shopActive || $aggregatorActive)
             <div class="header__navbar-departments">
                 <div class="departments">
                     <button class="departments__button" type="button">
@@ -194,54 +218,72 @@ C17.9,5.2,17.7,5,17.5,5H9.4C9.2,5,9,4.8,9,4.6V3.4C9,3.2,9.2,3,9.4,3h9.2C19.4,3,2
                     <div class="departments__menu">
                         <div class="departments__arrow"></div>
                         <div class="departments__body">
-                            {{-- TODO: admin panel UI needed here — دسته‌بندی‌های داینامیک --}}
-                            @php
-                                $deptCategories = \App\Models\ProductCategory::whereNull('parent_id')
-                                    ->with('children')->orderBy('order_column')->limit(12)->get();
-                            @endphp
-                            <ul class="departments__list">
-                                <li class="departments__list-padding" role="presentation"></li>
-                                @foreach($deptCategories as $cat)
-                                    @if($cat->children->isNotEmpty())
-                                        <li class="departments__item departments__item--has-submenu">
-                                            <a href="{{ route('shop.index', ['category' => $cat->slug]) }}" class="departments__item-link">
-                                                {{ $cat->name }}
-                                                <span class="departments__item-arrow">
-                                                    <svg width="7" height="11">
-                                                        <path d="M0.3,10.7L0.3,10.7c0.4,0.4,0.9,0.4,1.3,0L7,5.5L1.6,0.3C1.2-0.1,0.7,0,0.3,0.3l0,0c-0.4,0.4-0.4,1,0,1.3l4,3.9l-4,3.9
+                            @if($shopActive)
+                                {{-- TODO: admin panel UI needed here — دسته‌بندی‌های داینامیک --}}
+                                @php
+                                    $deptCategories = \App\Models\ProductCategory::whereNull('parent_id')
+                                        ->with('children')->orderBy('order_column')->limit(12)->get();
+                                @endphp
+                                <ul class="departments__list">
+                                    <li class="departments__list-padding" role="presentation"></li>
+                                    @foreach($deptCategories as $cat)
+                                        @if($cat->children->isNotEmpty())
+                                            <li class="departments__item departments__item--has-submenu">
+                                                <a href="{{ route('shop.index', ['category' => $cat->slug]) }}" class="departments__item-link">
+                                                    {{ $cat->name }}
+                                                    <span class="departments__item-arrow">
+                                                        <svg width="7" height="11">
+                                                            <path d="M0.3,10.7L0.3,10.7c0.4,0.4,0.9,0.4,1.3,0L7,5.5L1.6,0.3C1.2-0.1,0.7,0,0.3,0.3l0,0c-0.4,0.4-0.4,1,0,1.3l4,3.9l-4,3.9
 C-0.1,9.8-0.1,10.4,0.3,10.7z" />
-                                                    </svg>
-                                                </span>
-                                            </a>
-                                            <div class="departments__item-menu">
-                                                <div class="megamenu departments__megamenu departments__megamenu--size--sm">
-                                                    <div class="row">
-                                                        <div class="col-12">
-                                                            <ul class="megamenu__links megamenu-links megamenu-links--root">
-                                                                @foreach($cat->children as $child)
-                                                                    <li class="megamenu-links__item">
-                                                                        <a class="megamenu-links__item-link" href="{{ route('shop.index', ['category' => $child->slug]) }}">{{ $child->name }}</a>
-                                                                    </li>
-                                                                @endforeach
-                                                            </ul>
+                                                        </svg>
+                                                    </span>
+                                                </a>
+                                                <div class="departments__item-menu">
+                                                    <div class="megamenu departments__megamenu departments__megamenu--size--sm">
+                                                        <div class="row">
+                                                            <div class="col-12">
+                                                                <ul class="megamenu__links megamenu-links megamenu-links--root">
+                                                                    @foreach($cat->children as $child)
+                                                                        <li class="megamenu-links__item">
+                                                                            <a class="megamenu-links__item-link" href="{{ route('shop.index', ['category' => $child->slug]) }}">{{ $child->name }}</a>
+                                                                        </li>
+                                                                    @endforeach
+                                                                </ul>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </li>
-                                    @else
+                                            </li>
+                                        @else
+                                            <li class="departments__item">
+                                                <a href="{{ route('shop.index', ['category' => $cat->slug]) }}" class="departments__item-link">{{ $cat->name }}</a>
+                                            </li>
+                                        @endif
+                                    @endforeach
+                                    <li class="departments__list-padding" role="presentation"></li>
+                                </ul>
+                            @else
+                                {{-- Shop غیرفعال، Aggregator فعال — دسته‌بندی‌های سطح‌بالای همان ماژول
+                                     (همان AggCategory::roots() که در سایدبار /products هم استفاده می‌شود) --}}
+                                @php
+                                    $aggDeptCategories = \Modules\Aggregator\Models\AggCategory::roots()->ordered()->limit(12)->get();
+                                @endphp
+                                <ul class="departments__list">
+                                    <li class="departments__list-padding" role="presentation"></li>
+                                    @foreach($aggDeptCategories as $cat)
                                         <li class="departments__item">
-                                            <a href="{{ route('shop.index', ['category' => $cat->slug]) }}" class="departments__item-link">{{ $cat->name }}</a>
+                                            <a href="{{ route('aggregator.products.category', $cat->slug) }}" class="departments__item-link">{{ $cat->name }}</a>
                                         </li>
-                                    @endif
-                                @endforeach
-                                <li class="departments__list-padding" role="presentation"></li>
-                            </ul>
+                                    @endforeach
+                                    <li class="departments__list-padding" role="presentation"></li>
+                                </ul>
+                            @endif
                             <div class="departments__menu-container"></div>
                         </div>
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- Main Navigation Menu --}}
             <div class="header__navbar-menu">
@@ -389,7 +431,7 @@ c0,2.8,2.2,5,5,5c2.8,0,5-2.2,5-5C13,5.2,10.8,3,8,3z" />
             {{-- Account --}}
             <div class="indicator indicator--trigger--click">
                 @auth
-                    <a href="{{ route('shop.account.dashboard') }}" class="indicator__button">
+                    <a href="{{ $shopActive ? route('shop.account.dashboard') : route('home') }}" class="indicator__button">
                 @else
                     <a href="{{ route('login') }}" class="indicator__button">
                 @endauth
@@ -409,7 +451,7 @@ C26,18.5,30,23.8,30,30h-2C28,23.4,22.6,18,16,18z M22,10c0-3.3-2.7-6-6-6s-6,2.7-6
                 <div class="indicator__content">
                     <div class="account-menu">
                         @auth
-                            <a href="{{ route('shop.account.dashboard') }}" class="account-menu__user">
+                            <a href="{{ $shopActive ? route('shop.account.dashboard') : route('home') }}" class="account-menu__user">
                                 <div class="account-menu__user-avatar">
                                     <img src="{{ auth()->user()->avatar_url ?? 'https://ui-avatars.com/api/?name=' . urlencode(auth()->user()->name) }}"
                                          alt="{{ auth()->user()->name }}">
@@ -421,9 +463,12 @@ C26,18.5,30,23.8,30,30h-2C28,23.4,22.6,18,16,18z M22,10c0-3.3-2.7-6-6-6s-6,2.7-6
                             </a>
                             <div class="account-menu__divider"></div>
                             <ul class="account-menu__links">
-                                <li><a href="{{ route('shop.account.dashboard') }}">داشبورد</a></li>
-                                <li><a href="{{ route('shop.account.profile') }}">ویرایش پروفایل</a></li>
-                                <li><a href="{{ route('shop.account.addresses') }}">آدرس‌های من</a></li>
+                                {{-- داشبورد/پروفایل/آدرس‌ها صفحات خود Shop هستند — بدون Shop معنی ندارند --}}
+                                @if($shopActive)
+                                    <li><a href="{{ route('shop.account.dashboard') }}">داشبورد</a></li>
+                                    <li><a href="{{ route('shop.account.profile') }}">ویرایش پروفایل</a></li>
+                                    <li><a href="{{ route('shop.account.addresses') }}">آدرس‌های من</a></li>
+                                @endif
                                 @if(Route::has('aggregator.sites.index'))
                                     <li><a href="{{ route('aggregator.sites.index') }}">پنل فروشنده (تجمیع‌کننده)</a></li>
                                 @endif
@@ -474,7 +519,9 @@ C26,18.5,30,23.8,30,30h-2C28,23.4,22.6,18,16,18z M22,10c0-3.3-2.7-6-6-6s-6,2.7-6
                 </div>
             </div>
 
-            {{-- Cart Dropcart --}}
+            {{-- Cart Dropcart — فقط وقتی Shop فعال است؛ Aggregator سبد خرید خودش را
+                 ندارد (به سایت فروشندگان لینک می‌دهد، نه یک سبد داخلی) --}}
+            @if($shopActive)
             <div class="indicator indicator--trigger--click">
                 <a href="{{ route('shop.cart.index') }}" class="indicator__button">
                     <span class="indicator__icon">
@@ -539,6 +586,7 @@ c-0.6,0-1-0.4-1-1s0.4-1,1-1h15.5c0.8,0,1.5,0.4,2,1c0.5,0.6,0.6,1.5,0.4,2.2l-3.1,
                     </div>
                 </div>
             </div>
+            @endif
         </div>
     </div>
 </header>

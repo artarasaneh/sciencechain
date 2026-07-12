@@ -12,6 +12,21 @@ if (! function_exists('theme_asset')) {
     }
 }
 
+if (! function_exists('module_active')) {
+    /**
+     * آیا ماژول داده‌شده (بر اساس slug) هم‌اکنون فعال است؟ — فاز ۰۸،
+     * برای گارد کردن جاهایی از core که به route()های یک ماژول وابسته‌اند
+     * (مثلاً هدر/فوتر که به route('shop.*') نیاز دارند) بدون فعال بودن
+     * تضمینی آن ماژول.
+     *
+     * @param string $slug   نام ماژول (مثلاً 'shop', 'aggregator')
+     */
+    function module_active(string $slug): bool
+    {
+        return app(\App\Modules\ModuleManager::class)->isActive($slug);
+    }
+}
+
 if (! function_exists('module_path')) {
     /**
      * مسیر کامل پوشه یک ماژول را برمی‌گرداند.

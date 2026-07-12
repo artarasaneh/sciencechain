@@ -1,0 +1,181 @@
+PHASE 08 — Homepage & Menu Fallback Based on Module Activation State
+(CORE routing change — explicitly NOT confined to modules/Aggregator)
+
+============================================================
+IMPORTANT SCOPE NOTE — READ BEFORE STARTING
+============================================================
+Every previous Aggregator phase enforced strict isolation: the module
+never touches core homepage/routing files without explicit sign-off.
+This phase is a deliberate, one-time exception, because the decision
+of "which module's content shows on the homepage" is inherently a
+cross-module, core-level concern — it cannot correctly live inside
+either module's own isolated ServiceProvider. Confirm you understand
+this is a departure from the established pattern before proceeding, and
+keep the footprint as small as possible (a thin core decision point that
+delegates rendering to each module, not a rewrite of either module's
+own logic).
+
+============================================================
+0. MANDATORY AUDIT STEP — DO THIS FIRST, BEFORE WRITING ANY CODE
+============================================================
+Read-only. Do not create, edit, or delete any file in this step.
+
+1. Find the current homepage route/controller (`/`) and report exactly
+   what it does today — is it owned by Modules\Shop directly (meaning
+   disabling Shop already breaks `/` right now, before this phase even
+   starts), or by a core controller that currently calls into Shop for
+   content?
+2. Find the current main navigation menu system (referenced in project
+   memory as a menu/widget system with a "main_menu" location) and
+   report how category links are currently populated — from Shop's
+   category table, hardcoded, or a menu builder — so the fallback logic
+   can plug into the same mechanism rather than building a parallel one.
+3. Confirm the exact module-activation-check mechanism used by this
+   project's custom module system (referenced in Phase 01's audit as
+   "DB-activation-gated... ModuleManager") — the exact method/call to
+   check `is Shop active` and `is Aggregator active` at runtime.
+4. Confirm what a reasonable "homepage" for the Aggregator module would
+   render today — does modules/Aggregator have any existing view
+   suitable as a homepage (e.g. the /products index), or does one need
+   to be built specifically for this purpose? Report what's reusable.
+5. Report the current fallback behavior (if any) when Shop is disabled
+   today, without any of this phase's changes — reproduce it and note
+   the exact error/blank-page behavior, so the "neither active" fix in
+   this phase can be verified as an actual improvement.
+
+Report all findings in writing before implementing anything.
+
+============================================================
+1. CONTEXT
+============================================================
+The site owner wants the homepage and main category menu to adapt based
+on which of two modules is active:
+- Shop active (regardless of Aggregator's state) → homepage/menu render
+  from Shop, exactly as today. Shop takes priority if both are active.
+- Shop inactive, Aggregator active → homepage shows the Aggregator
+  module's product listing/categories instead, using the SAME site
+  theme/layout (no visual "different app" feeling — consistent with the
+  theme-consistency work done in an earlier phase).
+- Neither active → the site must not error out. Show a minimal, valid
+  page (e.g. a simple "no products configured" or default CMS page) —
+  not a 500 error, not a blank white screen.
+
+This decision point is core-level, but each module's actual rendering
+logic stays inside its own module — the core layer only decides WHICH
+module to delegate to.
+
+============================================================
+2. SCOPE — IN SCOPE FOR THIS PHASE
+============================================================
+
+A) Core decision point
+   - A small, clearly-named core controller/service (e.g. a single
+     method like `HomepageResolver::render()`) that:
+     1. Checks if Shop is active → if yes, delegate to Shop's existing
+        homepage controller/view unchanged.
+     2. Else checks if Aggregator is active → if yes, delegate to
+        Aggregator's own homepage view (part B).
+     3. Else renders a minimal safe fallback page (part C).
+   - This resolver is the ONLY new core-level file (plus its route
+     registration) — it must not reimplement Shop's or Aggregator's
+     rendering logic, only decide which to call.
+
+B) Aggregator homepage view
+   - modules/Aggregator gets its own homepage-appropriate view (can
+     reuse the existing /products index content/layout per audit step 4
+     — e.g. render the same listing with category sidebar built in
+     Phase 07/07b) exposed via a method the core resolver can call
+     directly (not a redirect, a direct render, so the URL stays `/`).
+
+C) Fallback: swappable placeholder for a future corporate homepage
+   - The site owner will provide a real "corporate site" layout for this
+     case LATER — this phase does NOT build that final design. Instead,
+     build the fallback as a clearly isolated, single Blade view (e.g.
+     `resources/views/homepage-fallback.blade.php` or wherever core
+     views live per audit) that the resolver calls directly by a fixed,
+     documented name/path.
+   - For now, this view's content is a minimal, on-theme placeholder
+     (reuse the site's existing layout/header/footer) — e.g. a simple
+     centered message, NOT a 500 error or blank page.
+   - Design the resolver so that swapping this placeholder for the
+     future real corporate homepage later requires ONLY replacing the
+     contents of this one view file — no changes to the resolver's
+     logic, routing, or the Shop/Aggregator branches. State this
+     explicitly in a code comment at the resolver's fallback branch so
+     a future session knows exactly which single file to replace.
+
+D) Main menu category links
+   - Apply the same Shop-first-then-Aggregator-then-nothing logic to
+     wherever the main menu currently sources its category links (per
+     audit step 2), so the menu doesn't show broken/empty category
+     links when Shop is inactive and Aggregator is providing the
+     homepage instead.
+
+============================================================
+3. OUT OF SCOPE — DO NOT BUILD THIS
+============================================================
+- Actually disabling Shop's order/checkout/warehouse/payment
+  functionality — this phase only changes what renders on the homepage
+  and menu. If the site owner separately decides to fully deactivate
+  Shop (including commerce features), that has consequences (broken
+  orders/returns/warehouse admin, per earlier warnings) that are NOT
+  addressed or mitigated by this phase — do not imply otherwise in any
+  UI text.
+- Any change to Shop's or Aggregator's own internal rendering logic
+  beyond exposing a callable homepage-render method.
+- A settings UI for the site owner to manually override this priority
+  (Shop-first is hardcoded per this spec) — note as a future candidate
+  if the site owner wants manual control later.
+- Handling more than two modules in this priority chain — this is
+  specifically Shop-then-Aggregator-then-fallback, not a generic
+  N-module homepage plugin system.
+
+============================================================
+4. PERMISSIONS
+============================================================
+This phase explicitly authorizes touching core homepage/routing/menu
+files, per the site owner's direct instruction — but keep changes
+minimal and additive (a new resolver + a route change), not a rewrite
+of unrelated core files. If implementing this requires touching
+anything beyond the homepage route, the menu-link-source, and one new
+Aggregator homepage view, STOP and report why before proceeding.
+
+============================================================
+5. TESTING REQUIREMENTS
+============================================================
+Playwright / feature tests, real assertions, testing all three states
+by actually toggling module activation (not mocking the check).
+
+1. Shop active, Aggregator active: assert `/` renders Shop's homepage
+   content (Shop takes priority).
+2. Shop inactive, Aggregator active: assert `/` renders the Aggregator
+   homepage view (product listing/categories), with the same
+   layout/header/footer markers used elsewhere (theme consistency
+   check, same structural assertion pattern as the earlier theme-
+   consistency phase).
+3. Neither active: assert `/` returns HTTP 200 with the placeholder
+   fallback view's content, NOT a 500 error or blank page — and assert
+   (via a code/file check, not just HTTP) that this content comes from
+   the single, clearly-named swappable view file, not inline in the
+   resolver itself.
+4. Main menu: assert category links in the main menu correctly reflect
+   whichever module is active per the same priority rule.
+5. Regression: re-run the full flat Aggregator test suite AND any
+   existing core/Shop tests that cover the homepage, pasting real output
+   confirming nothing regressed.
+
+============================================================
+6. DELIVERABLES
+============================================================
+- [ ] Written audit findings (section 0).
+- [ ] Core HomepageResolver (or equivalent) — minimal, delegates only.
+- [ ] Aggregator homepage view, callable directly by the resolver.
+- [ ] Minimal safe fallback page for the "neither active" case.
+- [ ] Main menu category-link source updated with the same priority
+      logic.
+- [ ] All 5 test scenarios passing with real output, including full
+      regression.
+- [ ] PROGRESS.md updated: exact files touched in core vs. module,
+      explicitly confirming no Shop commerce functionality (orders,
+      checkout, warehouse) was touched or affected by this phase.
+- [ ] List of every file changed/created, for upload.
