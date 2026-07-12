@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_fixtures.mjs';
 import { execFile } from 'node:child_process';
 import crypto from 'node:crypto';
 import http from 'node:http';

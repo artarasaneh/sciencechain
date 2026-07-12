@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_fixtures.mjs';
 import { execFile } from 'node:child_process';
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -9,8 +9,9 @@ const execFileAsync = promisify(execFile);
 
 // PHASE 02 — cross-seller product matching & canonical linking
 // (see phase-02-cross-seller-product-matching.txt, section 5, scenarios 1-10;
-// scenario 11 = regression re-run below in its own describe block; scenario 12
-// = core-shop isolation grep, also below).
+// scenario 12 = core-shop isolation grep, below). Regression across spec files
+// is no longer re-run as a nested subprocess here — run all aggregator spec
+// files together instead, e.g. `npm run test:aggregator`.
 // Requires: `php artisan serve` on 127.0.0.1:8000 (see playwright.config.mjs baseURL).
 //
 // NOTE: every test builds its own fixtures from scratch (no test relies on
@@ -520,19 +521,6 @@ test('10. un-merge: admin unlinks an approved merge — canonical_product_id nul
     const detailRes = await request.get(`/products/${rawRequesterRefreshed.slug}`);
     const detailHtml = await detailRes.text();
     expect(detailHtml).not.toContain('مقایسه فروشندگان');
-});
-
-test.describe('11. regression — full prior-phase suites', () => {
-    test('re-run e2e/aggregator-sync.spec.mjs and e2e/aggregator-bulk-toggle-and-nav.spec.mjs', async () => {
-        const { stdout, stderr } = await execFileAsync(
-            'npx',
-            ['playwright', 'test', 'e2e/aggregator-sync.spec.mjs', 'e2e/aggregator-bulk-toggle-and-nav.spec.mjs', '--reporter=list'],
-            { cwd: PROJECT_ROOT, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 },
-        );
-        const output = stdout + stderr;
-        console.log(output);
-        expect(output).toMatch(/15 passed/);
-    });
 });
 
 test.describe('12. core-shop isolation check', () => {

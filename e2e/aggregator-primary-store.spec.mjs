@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_fixtures.mjs';
 import { execFile } from 'node:child_process';
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -437,30 +437,6 @@ test('8. fallback sort: canonical product NOT linked to the primary store keeps 
     expect(olderIndex).toBeLessThan(newerIndex);
 });
 
-test.describe('9. regression — full prior-phase suites (Phases 1, 01b, 02)', () => {
-    test('re-run e2e/aggregator-sync.spec.mjs and e2e/aggregator-bulk-toggle-and-nav.spec.mjs', async () => {
-        const { stdout, stderr } = await execFileAsync(
-            'npx',
-            ['playwright', 'test', 'e2e/aggregator-sync.spec.mjs', 'e2e/aggregator-bulk-toggle-and-nav.spec.mjs', '--reporter=list'],
-            { cwd: PROJECT_ROOT, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 },
-        );
-        const output = stdout + stderr;
-        console.log(output);
-        expect(output).toMatch(/15 passed/);
-    });
-
-    test('re-run e2e/aggregator-canonical-matching.spec.mjs (includes its own nested regression of Phases 1/01b)', async () => {
-        // this file's own suite takes ~1.4-1.6m (12 tests, one of which shells
-        // out to a further nested regression run) — well past Playwright's
-        // default 60s per-test timeout, so it needs its own explicit budget
-        test.setTimeout(240_000);
-        const { stdout, stderr } = await execFileAsync(
-            'npx',
-            ['playwright', 'test', 'e2e/aggregator-canonical-matching.spec.mjs', '--reporter=list'],
-            { cwd: PROJECT_ROOT, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 },
-        );
-        const output = stdout + stderr;
-        console.log(output);
-        expect(output).toMatch(/12 passed/);
-    });
-});
+// Regression across spec files is no longer re-run as a nested subprocess
+// here — run all aggregator spec files together instead, e.g.
+// `npm run test:aggregator`.
