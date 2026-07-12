@@ -57,7 +57,7 @@
          :style="generateContainerStyle({{ $n }})"
          :id="{{ $n }}.advanced.cssId || null"
          :class="{{ $n }}.advanced.cssClass ? {{ $n }}.advanced.cssClass.split(' ') : []"
-         x-bind="customAttrsObject({{ $n }})">
+         x-effect="applyCustomAttrs($el, {{ $n }})">
 
         <!-- Video background -->
         <template x-if="{{ $n }}.style.background.type === 'video' && {{ $n }}.style.background.video.url">
@@ -90,7 +90,7 @@
         <!-- Particles layer -->
         <template x-if="{{ $n }}.advanced.particles && {{ $n }}.advanced.particles.enabled">
             <div :id="'particles-' + {{ $n }}.id"
-                 style="position:absolute;inset:0;z-index:0;pointer-events:none"></div>
+                 style="position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden"></div>
         </template>
 
         <!-- Responsive hide overlay -->

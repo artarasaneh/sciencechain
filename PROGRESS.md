@@ -1724,3 +1724,225 @@ override — not a regression from this phase. Two pre-existing specs
 (`public-render-qa.spec.mjs`, `resize-test.spec.mjs`) hardcode an absolute
 `http://127.0.0.1:8000/...` URL instead of using Playwright's `baseURL`, so
 they fail under any port override; unrelated to Phase 6 and left as-is.
+
+---
+
+### Arta Builder Elementor-parity — Phase 7: Advanced tab fixes (2026-07-12)
+
+**What a human will now SEE differently in the editor (container → ویرایش → پیشرفته):**
+- **"طرح‌بندی پیشرفته"** — Margin and Padding each now render with the same
+  compact "unit + link button in one row, 4 inputs, shared بالا/راست/پایین/چپ
+  labels below" component the Style tab's border width/radius controls
+  already used, instead of a per-input inline `<label>`. Pure layout/spacing
+  restructure — same bound fields, same values, same breakpoint switcher.
+- **"تبدیل" (Transform)** is no longer one big always-expanded block once
+  opened: چرخش (Rotate), انحراف (Skew), مقیاس (Scale), and افست (Offset) are
+  now separate rows, each collapsed by default behind a pencil (`fa-pen`)
+  icon — clicking a pencil expands only that row's inputs, and opening a
+  different row's pencil auto-collapses whichever was open (never more than
+  one open at a time). برگردان (Flip) stays outside this collapse pattern —
+  it's a one-click toggle, not a value to dial in — and is now two real icon
+  toggle **buttons** (`fa-left-right` / `fa-up-down`, filled/active when on)
+  instead of the old checkbox-slider pair; still applies
+  `scaleX(-1)`/`scaleY(-1)` and is toggleable back off.
+- **"ویژگی‌های دلخواه" (Custom Attributes)** is now a single textarea — one
+  `key|value` per line (Elementor's own convention) — instead of a
+  add/remove key+value row repeater. The key is used **verbatim** as the
+  rendered attribute name (type `data-test|hello` → the container's DOM node
+  gets `data-test="hello"`; type `aria-hidden|true` → `aria-hidden="true"`,
+  etc. — nothing is auto-prefixed with `data-` anymore, unlike before). No
+  dynamic-tags trigger icon added: none exists anywhere in this codebase
+  (re-confirmed, matching BUILDER-AUDIT.md), so per the phase's own scoping
+  rule that's logged as future work, not built here.
+- **"ذرات پس‌زمینه" (Particles)** gained three controls that didn't exist
+  before: a شفافیت (opacity) slider, حداقل/حداکثر (min/max) اندازه ذرات
+  (particle size) number inputs, and a شکل ذرات (shape) dropdown — دایره
+  (circle, default), مربع (square), مثلث (triangle), ستاره (star), چندضلعی
+  (polygon), خط (line). All six are shapes the already-installed tsParticles
+  2.12.0 (`loadFull`) natively registers (`tsparticles-shape-{circle,square,
+  polygon,star,line}` — square's package also registers `edge`; polygon's
+  also registers `triangle`) — no new shape library, no custom drawer code.
+  The particles layer itself was already correctly scoped inside its own
+  container (`position:absolute;inset:0`, confirmed via a live DOM test, not
+  page/body-level); this phase additionally added `overflow:hidden` to that
+  layer in both the editor and the public render, per the plan's explicit
+  ask, even though nothing was observed bleeding past the container edge.
+
+**A real, pre-existing bug found and fixed (not asked for, but blocking the
+phase's own Definition of Done):** Custom Attributes' live "type it, see it
+on the DOM" requirement (explicitly required by this phase) did not work
+before this phase's `applyCustomAttrs()` fix, and would not have worked with
+the *old* repeater UI either — `x-bind="customAttrsObject(container)"` (a
+bare, argument-less `x-bind`, Alpine's "bind a whole object of attributes at
+once" form) turns out to only evaluate **once**, at initial mount; Alpine's
+own directive source wraps the single-attribute `x-bind:foo="..."` form in a
+reactive `effect()`, but never does so for the bare object form. So this
+binding could never reflect *any* post-mount edit — old data would print all
+custom attributes it had at initial page load and then silently freeze.
+Fixed by switching the container node's binding to `x-effect="applyCustomAttrs
+($el, container)"` (`x-effect` genuinely reactive), backed by a new
+`applyCustomAttrs()` helper that diffs the previous vs. next attribute-name
+set on that exact element and manually `setAttribute`/`removeAttribute`s —
+confirmed via a live DOM assertion (Phase 7.3's Playwright test) that typing
+now reflects on the container node without a save/reload round-trip.
+
+**What was NOT touched (confirmed already correct by BUILDER-AUDIT.md, or
+genuinely out of scope):**
+- 7.4a (particles scoped to whole page) — audit's "DOES NOT REPRODUCE" stood
+  up under a live DOM check; not a real defect, no code path changed it.
+- Global `.pb-label`/`.pb-input` font-size/height were left untouched
+  (already effectively ~11px / ~28px everywhere, computed from existing
+  padding+border+line-height) — 7.1's compact-scale ask was already
+  satisfied at the global level; only this specific panel's inconsistent
+  4px/6px/12px ad hoc spacing needed normalizing (now a scoped
+  `.pb-compact-body` class, 8px between fields, applied to the
+  "طرح‌بندی پیشرفته" and "تبدیل" accordion bodies only — not sitewide).
+- Public-render tsParticles CDN `<script>` tag in `render.blade.php`
+  (`cdn.jsdelivr.net`) — a real, separate CDN-reliance issue flagged in
+  BUILDER-AUDIT.md's Phase 0 read (Iran-based users, unreliable external
+  CDNs), but outside this phase's explicit scope (which only asked for
+  particle scope/opacity/size/shape, not a build-pipeline migration); the
+  public output's inline particles config *was* updated to pass through the
+  new opacity/size/shape fields so the published page matches the editor,
+  but the script's source stays CDN-loaded for now.
+
+**Files touched:**
+- `resources/js/pagebuilder.js` — `transformRowOpen` UI-only state; particles
+  default gained `opacity`/`sizeMin`/`sizeMax`/`shape`; `customAttrsObject()`
+  stopped auto-prefixing `data-`; new `applyCustomAttrs()` (the reactivity
+  fix above), `customAttributesText()`/`setCustomAttributesText()` textarea
+  getter/setter pair (same pattern as the pre-existing
+  `conditionalRulesText`/`setConditionalRulesText`); `initParticles()`'s
+  `tsParticles.load()` config gained `opacity`/`shape`/`size:{min,max}`.
+- `resources/views/builder/index.blade.php` — Margin/Padding restructured
+  onto the shared dimensions component; Transform section split into
+  pencil-expand rows + icon-button Flip; Custom Attributes repeater replaced
+  with the textarea; Particles panel gained opacity/size/shape controls
+  (with an `x-init` backfill for containers saved before this phase, so old
+  data doesn't render blank sliders); new scoped `.pb-compact-body` CSS rule.
+- `resources/views/builder/partials/container-node.blade.php` — custom
+  attributes binding switched from `x-bind` to `x-effect="applyCustomAttrs(...)"`;
+  particles layer div gained `overflow:hidden`.
+- `resources/views/builder/render.blade.php` — custom attribute rendering no
+  longer prepends `data-`; particles layer div gained `overflow:hidden`; the
+  public tsParticles bootstrap script's config gained opacity/shape/size.
+- `e2e/builder-audit-verification.spec.mjs` — rewrote Phase 7.2b for the new
+  button markup (old test targeted the now-removed checkbox-slider
+  structure); added Phase 7.2a (row collapsed by default, pencil expands
+  exactly one row at a time), Phase 7.3 (typed `data-test|hello` → live
+  `data-test="hello"` on the container node).
+
+**Testing:** `builder-audit-verification.spec.mjs` full suite (21/21),
+`structure-picker.spec.mjs` (12/12), `empty-column-context-menu.spec.mjs`
+(12/12), `public-render-flex.spec.mjs` (1/1) — 46/46 green. `npm run build`
+succeeds. Manually verified via screenshots: Margin/Padding's compact
+4-grid+labels layout, Transform's collapsed-by-default pencil rows (and one
+expanded), the Flip icon buttons, the Custom Attributes textarea with its
+`data-test|hello` example, and the Particles panel's new شفافیت/اندازه/شکل
+controls all rendering correctly end to end.
+
+---
+
+## Arta Builder Elementor-parity — full 7-phase summary (2026-07-07 → 2026-07-12)
+
+What follows is what a person actually sees differently in the page-builder
+editor now, compared to before Phase 0's audit started. Each phase's own
+entry above has the full file-by-file detail; this is the consolidated
+before/after.
+
+**Phase 0 (audit only, no behavior change):** Produced `BUILDER-AUDIT.md`
+mapping every feature named in the plan to real code, confirming/denying
+each reported defect against the actual source rather than the bug report's
+prose. Also removed an entirely orphaned, unrelated Vue/Pinia page builder
+("Builder A") that shared no code with the Alpine-based builder these
+phases touch, and migrated the surviving builder's SortableJS/interact.js
+off `public/js/` + inline `<script>` tags onto Vite/npm bundling.
+
+**Phase 1 — container creation:** *Before:* clicking "Container" opened an
+inline per-node chooser; several could be open at once with no way to close
+one without picking a preset, littering the canvas with abandoned pickers,
+and the preset set was a thin 6 options. *After:* a toolbar "+" opens a
+single always-on-top, always-dismissible (✕ / Escape / outside-click)
+overlay with Elementor's full 12-preset grid; nothing is written to the
+page until a preset is actually clicked; opening any picker (old or new)
+closes every other one anywhere on the canvas.
+
+**Phase 2 — canvas visuals:** *Before:* every container showed the same
+saturated colored outline permanently, nested "element type" labels were
+either always visible or never, the cursor didn't distinguish draggable
+handles from generic canvas, and there was no per-container settings
+affordance beyond right-click. *After:* the mother container gets a solid
+blue outline only on hover/select; nested containers get a neutral gray
+dashed outline (visible at rest only while empty, solid on hover/select);
+each nested container has its own settings-handle chip (hidden on the
+mother, `cursor:move` — distinct from the rest of the canvas, which is
+never `cursor:pointer` outside real affordances).
+
+**Phase 3 — context menu:** *Before:* right-click behavior was inconsistent
+about closing, Paste worked identically to Duplicate (no real clipboard),
+there was no "paste style," and deleting a flex sibling left a gap instead
+of redistributing space. *After:* the menu reliably closes on outside-click/
+Escape; Copy/Paste is a real clipboard distinct from Duplicate; a "paste
+style" option transfers only style properties (never content/structure);
+deleting a sibling built via the Phase 1 presets lets the remaining
+children's `flex-grow:1` fill the freed space automatically, with no manual
+width recalculation.
+
+**Phase 4 — dimensions control:** *Before:* every new container was
+hardcoded to `padding:40/20` and `gap:20`, indistinguishable in the UI from
+a value the designer actually chose; the 4-side padding/margin/border
+inputs had no link/unlink affordance, and switching the unit dropdown
+silently converted the stored number. *After:* new containers start with
+genuinely empty padding/margin (visible only as placeholder text showing
+what the *old* hardcoded default used to be); a link/unlink toggle
+(`fa-link`/`fa-link-slash`) mirrors one side to all four when linked, and
+lets them diverge when unlinked, persisting correctly across save/reload;
+changing px→em/rem/% only changes the unit label, never the number.
+
+**Phase 5 — responsive editing:** *Before:* desktop/tablet/mobile buttons
+existed in the toolbar but did nothing visible — no actual canvas resize,
+despite per-device padding/margin storage already existing underneath.
+*After:* clicking tablet/mobile actually constrains and centers the editor
+canvas (1024px / 767px) with a close button back to full width; a
+mobile-only padding edit is confirmed (via a real published-page fetch, not
+just editor state) to land inside an actual `@media (max-width:767px)`
+block in the rendered CSS, never leaking into the desktop style.
+
+**Phase 6 — Style tab:** *Before:* background type was 4 plain-text
+buttons; every new container defaulted to opaque white background (killing
+dark-theme inheritance); the border-type dropdown showed raw English CSS
+keywords in an otherwise-Persian UI; shape-divider selections could be
+picked but never cleared once set (BUILDER-AUDIT.md's "biggest problem");
+a color control lived under an unrelated "طرح کیت" heading; and the exact
+same padding/margin editor existed, non-responsively, in *both* the Style
+tab and the Advanced tab. *After:* background type is 4 tooltipped icon
+buttons; new containers default to transparent background; border-type
+options read توپر/خط‌چین/نقطه‌چین/دوخطی/شیاردار/برجسته; every shape-divider
+tile (including a first, explicit "هیچکدام" / none) toggles off when
+clicked again; the background-related color moved out of Kit into
+Background; the Style tab's duplicate padding/margin editor is gone
+(Advanced tab's responsive-aware version is the only copy left).
+
+**Phase 7 — Advanced tab:** *Before:* the "طرح‌بندی پیشرفته" panel's
+padding/margin used a different (per-input-labeled) layout than the rest of
+the app's dimension controls; the whole Transform section, once opened,
+showed all nine numeric fields simultaneously with no way to focus just one;
+Flip had a working checkbox-slider but not the icon-button style the plan
+called for; Custom Attributes was a structured key/value repeater rather
+than the textarea convention Elementor uses (and its live-DOM binding
+turned out to be silently non-reactive after the initial page load, a
+latent bug this phase found and fixed); and particles had no opacity or
+size control and no shape choice at all. *After:* the dimensions layout is
+now visually identical to the rest of the app; Transform's rotate/skew/
+scale/offset are collapsed-by-default pencil-expand rows, one open at a
+time, with Flip as two always-visible icon toggle buttons; Custom
+Attributes is a one-`key|value`-per-line textarea whose edits now
+genuinely reflect live on the container's DOM node; particles gained
+opacity, min/max size, and a 6-shape dropdown, all using the tsParticles
+version already installed.
+
+**Cumulative testing:** `builder-audit-verification.spec.mjs` (21/21),
+`structure-picker.spec.mjs` (12/12), `empty-column-context-menu.spec.mjs`
+(12/12), `public-render-flex.spec.mjs`/`public-render-qa.spec.mjs` (flex
+layout unaffected) — every Playwright acceptance test written across all
+seven phases is green as of this commit, and `npm run build` succeeds.

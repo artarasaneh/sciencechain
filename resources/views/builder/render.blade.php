@@ -406,11 +406,14 @@ if (!function_exists('renderContainer')) {
 
         $inlineStyle = 'position:relative;' . pbContainerStyle($container, $parentCtx);
 
-        // Custom data-* attributes
+        // Custom attributes (Phase 7.3): the designer types the full
+        // attribute name themselves (one `key|value` per line in the
+        // textarea), so the stored key is used verbatim — no `data-` prefix
+        // added here.
         $customDataAttrs = '';
         foreach ($adv['customAttributes'] ?? [] as $attr) {
             if (!empty($attr['key'])) {
-                $customDataAttrs .= ' data-' . htmlspecialchars($attr['key'])
+                $customDataAttrs .= ' ' . htmlspecialchars($attr['key'])
                                  . '="' . htmlspecialchars($attr['value'] ?? '') . '"';
             }
         }
@@ -492,7 +495,7 @@ if (!function_exists('renderContainer')) {
             $pData = htmlspecialchars(json_encode($particles), ENT_QUOTES);
             $html .= "<div id=\"particles-" . htmlspecialchars($id) . "\""
                    . " data-particles='{$pData}'"
-                   . " style=\"position:absolute;inset:0;z-index:0;pointer-events:none\"></div>\n";
+                   . " style=\"position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden\"></div>\n";
         }
 
         // Inner children wrapper — carries the flex/grid layout
@@ -705,7 +708,14 @@ $customCss     = pbBuildCustomCss($allContainers);
     document.querySelectorAll('[data-particles]').forEach(el => {
       const cfg = JSON.parse(el.dataset.particles);
       tsParticles.load(el.id, {
-        particles: { number:{value:cfg.density}, color:{value:cfg.color}, move:{speed:cfg.speed}, size:{value:3} },
+        particles: {
+          number:  { value: cfg.density },
+          color:   { value: cfg.color },
+          move:    { speed: cfg.speed },
+          opacity: { value: cfg.opacity ?? 1 },
+          shape:   { type: cfg.shape || 'circle' },
+          size:    { value: { min: cfg.sizeMin ?? 2, max: cfg.sizeMax ?? 5 } }
+        },
         background: { color: 'transparent' }
       });
     });
