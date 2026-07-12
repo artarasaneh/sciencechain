@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CacheController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\PageBuilderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
@@ -170,6 +171,10 @@ Route::prefix('admin')
         // منوها
         Route::resource('menus', MenuController::class)->except(['show']);
         Route::put('menus/{menu}/items', [MenuController::class, 'updateItems'])->name('menus.items.update');
+
+        // کش
+        Route::get('cache', [CacheController::class, 'index'])->name('cache.index');
+        Route::post('cache/clear', [CacheController::class, 'clear'])->name('cache.clear');
     });
 
 // -------------------------------------------------------------------------
