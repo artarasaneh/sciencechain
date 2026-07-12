@@ -291,6 +291,13 @@
         /* 4-GRID LABELS (Part A — file 03) */
         .pb-4-grid-labels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: 10px; color: #94a3b8; text-align: center; margin-top: 2px; }
 
+        /* Phase 7.1: compact, consistent 8px vertical rhythm for the
+           "طرح‌بندی پیشرفته" (Advanced-tab layout) panel specifically —
+           visual/spacing only, replaces the ad hoc 4px/6px/12px margins
+           that were scattered across its individual controls before. */
+        .pb-compact-body .pb-field { margin-bottom: 8px; }
+        .pb-compact-body .pb-field:last-child { margin-bottom: 0; }
+
         /* STATE TABS (Part A — file 02) */
         .pb-state-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
         .pb-state-tabs button { flex: 1; padding: 6px; border: 1px solid #e5e7eb; background: #fff; border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit; }
@@ -1941,11 +1948,15 @@
                                     <span x-text="activeSidebarSections.layoutAdvanced ? '▲' : '▼'"></span>
                                 </div>
                                 <template x-if="activeSidebarSections.layoutAdvanced">
-                                    <div class="pb-accordion-body">
+                                    <div class="pb-accordion-body pb-compact-body">
 
-                                        <!-- 1. Margin with breakpoint switcher -->
+                                        <!-- 1. Margin with breakpoint switcher — Phase 7.1: restructured onto
+                                             the same "4 inputs + link button in one row, shared labels row
+                                             below" component the Style tab's border width/radius controls
+                                             already use (Phase 4), instead of a per-input inline <label>.
+                                             Zero change to the bound values/handlers below. -->
                                         <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
                                                 <label class="pb-label" style="margin:0">حاشیه خارجی (Margin)</label>
                                                 <div class="pb-bp-switcher">
                                                     <button :class="{active: activeBreakpoint==='desktop'}" @click="activeBreakpoint='desktop'" title="دسکتاپ">&#128421;</button>
@@ -1967,20 +1978,17 @@
                                                 </button>
                                             </div>
                                             <div class="pb-4-grid">
-                                                <div><label class="pb-label">بالا</label>
-                                                    <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','top')" :value="getResponsiveField(selected,'advanced.margin').top" @input="updateSpacingField(selected,'advanced.margin','top',$event.target.value)"></div>
-                                                <div><label class="pb-label">راست</label>
-                                                    <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','right')" :value="getResponsiveField(selected,'advanced.margin').right" @input="updateSpacingField(selected,'advanced.margin','right',$event.target.value)"></div>
-                                                <div><label class="pb-label">پایین</label>
-                                                    <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','bottom')" :value="getResponsiveField(selected,'advanced.margin').bottom" @input="updateSpacingField(selected,'advanced.margin','bottom',$event.target.value)"></div>
-                                                <div><label class="pb-label">چپ</label>
-                                                    <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','left')" :value="getResponsiveField(selected,'advanced.margin').left" @input="updateSpacingField(selected,'advanced.margin','left',$event.target.value)"></div>
+                                                <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','top')" :value="getResponsiveField(selected,'advanced.margin').top" @input="updateSpacingField(selected,'advanced.margin','top',$event.target.value)">
+                                                <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','right')" :value="getResponsiveField(selected,'advanced.margin').right" @input="updateSpacingField(selected,'advanced.margin','right',$event.target.value)">
+                                                <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','bottom')" :value="getResponsiveField(selected,'advanced.margin').bottom" @input="updateSpacingField(selected,'advanced.margin','bottom',$event.target.value)">
+                                                <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','left')" :value="getResponsiveField(selected,'advanced.margin').left" @input="updateSpacingField(selected,'advanced.margin','left',$event.target.value)">
                                             </div>
+                                            <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
                                         </div>
 
-                                        <!-- 2. Padding with breakpoint switcher -->
+                                        <!-- 2. Padding with breakpoint switcher (same restructure as Margin above) -->
                                         <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
                                                 <label class="pb-label" style="margin:0">فاصله داخلی (Padding)</label>
                                                 <div class="pb-bp-switcher">
                                                     <button :class="{active: activeBreakpoint==='desktop'}" @click="activeBreakpoint='desktop'" title="دسکتاپ">&#128421;</button>
@@ -2002,15 +2010,12 @@
                                                 </button>
                                             </div>
                                             <div class="pb-4-grid">
-                                                <div><label class="pb-label">بالا</label>
-                                                    <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','top')" :value="getResponsiveField(selected,'advanced.padding').top" @input="updateSpacingField(selected,'advanced.padding','top',$event.target.value)"></div>
-                                                <div><label class="pb-label">راست</label>
-                                                    <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','right')" :value="getResponsiveField(selected,'advanced.padding').right" @input="updateSpacingField(selected,'advanced.padding','right',$event.target.value)"></div>
-                                                <div><label class="pb-label">پایین</label>
-                                                    <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','bottom')" :value="getResponsiveField(selected,'advanced.padding').bottom" @input="updateSpacingField(selected,'advanced.padding','bottom',$event.target.value)"></div>
-                                                <div><label class="pb-label">چپ</label>
-                                                    <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','left')" :value="getResponsiveField(selected,'advanced.padding').left" @input="updateSpacingField(selected,'advanced.padding','left',$event.target.value)"></div>
+                                                <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','top')" :value="getResponsiveField(selected,'advanced.padding').top" @input="updateSpacingField(selected,'advanced.padding','top',$event.target.value)">
+                                                <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','right')" :value="getResponsiveField(selected,'advanced.padding').right" @input="updateSpacingField(selected,'advanced.padding','right',$event.target.value)">
+                                                <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','bottom')" :value="getResponsiveField(selected,'advanced.padding').bottom" @input="updateSpacingField(selected,'advanced.padding','bottom',$event.target.value)">
+                                                <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','left')" :value="getResponsiveField(selected,'advanced.padding').left" @input="updateSpacingField(selected,'advanced.padding','left',$event.target.value)">
                                             </div>
+                                            <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
                                         </div>
 
                                         <!-- 3. Align Self -->
@@ -2126,7 +2131,7 @@
                                     <span x-text="activeSidebarSections.transform ? '▲' : '▼'"></span>
                                 </div>
                                 <template x-if="activeSidebarSections.transform">
-                                    <div class="pb-accordion-body">
+                                    <div class="pb-accordion-body pb-compact-body">
                                         <!-- Warning note -->
                                         <div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:8px 10px;font-size:11px;color:#92400e;margin-bottom:10px">⚠ استفاده از Transform روی کانتینرهای Sticky یا Fixed می‌تواند نتایج غیرمنتظره ایجاد کند.</div>
                                         <!-- State switcher -->
@@ -2134,97 +2139,162 @@
                                             <button :class="{active: stateTab.transform==='normal'}" @click="stateTab.transform='normal'">عادی</button>
                                             <button :class="{active: stateTab.transform==='hover'}" @click="stateTab.transform='hover'">هاور</button>
                                         </div>
-                                        <!-- چرخش -->
-                                        <div class="pb-row" style="gap:6px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">چرخش (deg)</label>
-                                                <input type="number" class="pb-input"
-                                                       :value="stateTab.transform==='hover' ? selected.advanced.transformHover.rotate : selected.advanced.transform.rotate"
-                                                       @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.rotate = +$event.target.value) : (selected.advanced.transform.rotate = +$event.target.value)">
+
+                                        <!-- Phase 7.2a: closed-by-default, pencil-icon per-row expand (mirrors
+                                             Elementor) — only one row's inputs render at a time; opening a
+                                             different row's pencil auto-closes whichever was open, since
+                                             transformRowOpen holds a single value, not a set. Nothing here
+                                             changes what's stored — same advanced.transform(Hover).* fields,
+                                             same bindings, purely how/when the inputs are shown. -->
+
+                                        <!-- چرخش (Rotate) -->
+                                        <div class="pb-field">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">چرخش (Rotate)</label>
+                                                <button class="pb-link-btn" :class="{active: transformRowOpen==='rotate'}"
+                                                        @click="transformRowOpen = (transformRowOpen==='rotate' ? null : 'rotate')"
+                                                        title="ویرایش چرخش" aria-label="ویرایش چرخش">
+                                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                                </button>
                                             </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">چرخش X (deg)</label>
-                                                <input type="number" class="pb-input"
-                                                       :value="stateTab.transform==='hover' ? selected.advanced.transformHover.rotateX : selected.advanced.transform.rotateX"
-                                                       @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.rotateX = +$event.target.value) : (selected.advanced.transform.rotateX = +$event.target.value)">
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">چرخش Y (deg)</label>
-                                                <input type="number" class="pb-input"
-                                                       :value="stateTab.transform==='hover' ? selected.advanced.transformHover.rotateY : selected.advanced.transform.rotateY"
-                                                       @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.rotateY = +$event.target.value) : (selected.advanced.transform.rotateY = +$event.target.value)">
-                                            </div>
+                                            <template x-if="transformRowOpen==='rotate'">
+                                                <div class="pb-row" style="gap:6px;margin-top:6px">
+                                                    <div style="flex:1">
+                                                        <label class="pb-label">چرخش (deg)</label>
+                                                        <input type="number" class="pb-input"
+                                                               :value="stateTab.transform==='hover' ? selected.advanced.transformHover.rotate : selected.advanced.transform.rotate"
+                                                               @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.rotate = +$event.target.value) : (selected.advanced.transform.rotate = +$event.target.value)">
+                                                    </div>
+                                                    <div style="flex:1">
+                                                        <label class="pb-label">چرخش X (deg)</label>
+                                                        <input type="number" class="pb-input"
+                                                               :value="stateTab.transform==='hover' ? selected.advanced.transformHover.rotateX : selected.advanced.transform.rotateX"
+                                                               @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.rotateX = +$event.target.value) : (selected.advanced.transform.rotateX = +$event.target.value)">
+                                                    </div>
+                                                    <div style="flex:1">
+                                                        <label class="pb-label">چرخش Y (deg)</label>
+                                                        <input type="number" class="pb-input"
+                                                               :value="stateTab.transform==='hover' ? selected.advanced.transformHover.rotateY : selected.advanced.transform.rotateY"
+                                                               @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.rotateY = +$event.target.value) : (selected.advanced.transform.rotateY = +$event.target.value)">
+                                                    </div>
+                                                </div>
+                                            </template>
                                         </div>
+
                                         <!-- انحراف (Skew) -->
-                                        <div class="pb-row" style="gap:6px;margin-top:8px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">انحراف X</label>
-                                                <input type="number" class="pb-input"
-                                                       :value="stateTab.transform==='hover' ? selected.advanced.transformHover.skewX : selected.advanced.transform.skewX"
-                                                       @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.skewX = +$event.target.value) : (selected.advanced.transform.skewX = +$event.target.value)">
+                                        <div class="pb-field">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">انحراف (Skew)</label>
+                                                <button class="pb-link-btn" :class="{active: transformRowOpen==='skew'}"
+                                                        @click="transformRowOpen = (transformRowOpen==='skew' ? null : 'skew')"
+                                                        title="ویرایش انحراف" aria-label="ویرایش انحراف">
+                                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                                </button>
                                             </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">انحراف Y</label>
-                                                <input type="number" class="pb-input"
-                                                       :value="stateTab.transform==='hover' ? selected.advanced.transformHover.skewY : selected.advanced.transform.skewY"
-                                                       @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.skewY = +$event.target.value) : (selected.advanced.transform.skewY = +$event.target.value)">
-                                            </div>
+                                            <template x-if="transformRowOpen==='skew'">
+                                                <div class="pb-row" style="gap:6px;margin-top:6px">
+                                                    <div style="flex:1">
+                                                        <label class="pb-label">انحراف X</label>
+                                                        <input type="number" class="pb-input"
+                                                               :value="stateTab.transform==='hover' ? selected.advanced.transformHover.skewX : selected.advanced.transform.skewX"
+                                                               @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.skewX = +$event.target.value) : (selected.advanced.transform.skewX = +$event.target.value)">
+                                                    </div>
+                                                    <div style="flex:1">
+                                                        <label class="pb-label">انحراف Y</label>
+                                                        <input type="number" class="pb-input"
+                                                               :value="stateTab.transform==='hover' ? selected.advanced.transformHover.skewY : selected.advanced.transform.skewY"
+                                                               @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.skewY = +$event.target.value) : (selected.advanced.transform.skewY = +$event.target.value)">
+                                                    </div>
+                                                </div>
+                                            </template>
                                         </div>
+
                                         <!-- مقیاس (Scale) -->
-                                        <div class="pb-row" style="gap:6px;margin-top:8px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">مقیاس X</label>
-                                                <input type="number" class="pb-input" step="0.1"
-                                                       :value="stateTab.transform==='hover' ? selected.advanced.transformHover.scaleX : selected.advanced.transform.scaleX"
-                                                       @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.scaleX = +$event.target.value) : (selected.advanced.transform.scaleX = +$event.target.value)">
+                                        <div class="pb-field">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">مقیاس (Scale)</label>
+                                                <button class="pb-link-btn" :class="{active: transformRowOpen==='scale'}"
+                                                        @click="transformRowOpen = (transformRowOpen==='scale' ? null : 'scale')"
+                                                        title="ویرایش مقیاس" aria-label="ویرایش مقیاس">
+                                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                                </button>
                                             </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">مقیاس Y</label>
-                                                <input type="number" class="pb-input" step="0.1"
-                                                       :value="stateTab.transform==='hover' ? selected.advanced.transformHover.scaleY : selected.advanced.transform.scaleY"
-                                                       @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.scaleY = +$event.target.value) : (selected.advanced.transform.scaleY = +$event.target.value)">
-                                            </div>
+                                            <template x-if="transformRowOpen==='scale'">
+                                                <div class="pb-row" style="gap:6px;margin-top:6px">
+                                                    <div style="flex:1">
+                                                        <label class="pb-label">مقیاس X</label>
+                                                        <input type="number" class="pb-input" step="0.1"
+                                                               :value="stateTab.transform==='hover' ? selected.advanced.transformHover.scaleX : selected.advanced.transform.scaleX"
+                                                               @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.scaleX = +$event.target.value) : (selected.advanced.transform.scaleX = +$event.target.value)">
+                                                    </div>
+                                                    <div style="flex:1">
+                                                        <label class="pb-label">مقیاس Y</label>
+                                                        <input type="number" class="pb-input" step="0.1"
+                                                               :value="stateTab.transform==='hover' ? selected.advanced.transformHover.scaleY : selected.advanced.transform.scaleY"
+                                                               @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.scaleY = +$event.target.value) : (selected.advanced.transform.scaleY = +$event.target.value)">
+                                                    </div>
+                                                </div>
+                                            </template>
                                         </div>
+
                                         <!-- افست (Offset / Translate) -->
-                                        <div class="pb-row" style="gap:6px;margin-top:8px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">افست X (px)</label>
-                                                <input type="number" class="pb-input"
-                                                       :value="stateTab.transform==='hover' ? selected.advanced.transformHover.offsetX : selected.advanced.transform.offsetX"
-                                                       @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.offsetX = +$event.target.value) : (selected.advanced.transform.offsetX = +$event.target.value)">
+                                        <div class="pb-field">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">افست (Offset)</label>
+                                                <button class="pb-link-btn" :class="{active: transformRowOpen==='offset'}"
+                                                        @click="transformRowOpen = (transformRowOpen==='offset' ? null : 'offset')"
+                                                        title="ویرایش افست" aria-label="ویرایش افست">
+                                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                                </button>
                                             </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">افست Y (px)</label>
-                                                <input type="number" class="pb-input"
-                                                       :value="stateTab.transform==='hover' ? selected.advanced.transformHover.offsetY : selected.advanced.transform.offsetY"
-                                                       @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.offsetY = +$event.target.value) : (selected.advanced.transform.offsetY = +$event.target.value)">
+                                            <template x-if="transformRowOpen==='offset'">
+                                                <div>
+                                                    <div class="pb-row" style="gap:6px;margin-top:6px">
+                                                        <div style="flex:1">
+                                                            <label class="pb-label">افست X (px)</label>
+                                                            <input type="number" class="pb-input"
+                                                                   :value="stateTab.transform==='hover' ? selected.advanced.transformHover.offsetX : selected.advanced.transform.offsetX"
+                                                                   @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.offsetX = +$event.target.value) : (selected.advanced.transform.offsetX = +$event.target.value)">
+                                                        </div>
+                                                        <div style="flex:1">
+                                                            <label class="pb-label">افست Y (px)</label>
+                                                            <input type="number" class="pb-input"
+                                                                   :value="stateTab.transform==='hover' ? selected.advanced.transformHover.offsetY : selected.advanced.transform.offsetY"
+                                                                   @input="stateTab.transform==='hover' ? (selected.advanced.transformHover.offsetY = +$event.target.value) : (selected.advanced.transform.offsetY = +$event.target.value)">
+                                                        </div>
+                                                    </div>
+                                                    <div style="font-size:11px;color:#9ca3af;margin-top:4px">این مقدار معادل translate است — برای جابجایی المان بدون تاثیر بر layout.</div>
+                                                </div>
+                                            </template>
+                                        </div>
+
+                                        <!-- برگردان (Flip) — Phase 7.2b: real icon toggle BUTTONS (not a
+                                             checkbox slider), always visible (not behind a pencil — a flip is
+                                             a one-click toggle, not a value to dial in, so it stays out of
+                                             the collapse pattern above, matching Elementor's own treatment). -->
+                                        <div class="pb-field">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">برگردان (Flip)</label>
+                                                <div class="pb-row" style="gap:6px">
+                                                    <button class="pb-link-btn"
+                                                            :class="{active: stateTab.transform==='hover' ? selected.advanced.transformHover.flipH : selected.advanced.transform.flipH}"
+                                                            @click="stateTab.transform==='hover' ? (selected.advanced.transformHover.flipH = !selected.advanced.transformHover.flipH) : (selected.advanced.transform.flipH = !selected.advanced.transform.flipH)"
+                                                            title="برگردان افقی" aria-label="برگردان افقی">
+                                                        <i class="fa-solid fa-left-right" aria-hidden="true"></i>
+                                                    </button>
+                                                    <button class="pb-link-btn"
+                                                            :class="{active: stateTab.transform==='hover' ? selected.advanced.transformHover.flipV : selected.advanced.transform.flipV}"
+                                                            @click="stateTab.transform==='hover' ? (selected.advanced.transformHover.flipV = !selected.advanced.transformHover.flipV) : (selected.advanced.transform.flipV = !selected.advanced.transform.flipV)"
+                                                            title="برگردان عمودی" aria-label="برگردان عمودی">
+                                                        <i class="fa-solid fa-up-down" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
-                                        <div style="font-size:11px;color:#9ca3af;margin-top:4px">این مقدار معادل translate است — برای جابجایی المان بدون تاثیر بر layout.</div>
-                                        <!-- برگردان (Flip) -->
-                                        <div class="pb-row" style="gap:6px;margin-top:8px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">برگردان افقی</label>
-                                                <label class="pb-toggle">
-                                                    <input type="checkbox"
-                                                           :checked="stateTab.transform==='hover' ? selected.advanced.transformHover.flipH : selected.advanced.transform.flipH"
-                                                           @change="stateTab.transform==='hover' ? (selected.advanced.transformHover.flipH = $event.target.checked) : (selected.advanced.transform.flipH = $event.target.checked)">
-                                                    <span class="pb-toggle-slider"></span>
-                                                </label>
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">برگردان عمودی</label>
-                                                <label class="pb-toggle">
-                                                    <input type="checkbox"
-                                                           :checked="stateTab.transform==='hover' ? selected.advanced.transformHover.flipV : selected.advanced.transform.flipV"
-                                                           @change="stateTab.transform==='hover' ? (selected.advanced.transformHover.flipV = $event.target.checked) : (selected.advanced.transform.flipV = $event.target.checked)">
-                                                    <span class="pb-toggle-slider"></span>
-                                                </label>
-                                            </div>
-                                        </div>
+
                                         <!-- مدت ترنزیشن — فقط در حالت هاور -->
                                         <template x-if="stateTab.transform === 'hover'">
-                                            <div class="pb-field" style="margin-top:8px">
+                                            <div class="pb-field">
                                                 <label class="pb-label">مدت زمان ترنزیشن (ms)</label>
                                                 <input type="number" class="pb-input" x-model.number="selected.advanced.transformHover.transitionDuration">
                                             </div>
@@ -2267,15 +2337,18 @@
                                 </div>
                                 <template x-if="activeSidebarSections.customAttrs">
                                     <div class="pb-accordion-body">
-                                        <div style="font-size:11px;color:#9ca3af;margin-bottom:8px">این ویژگی‌ها به صورت data-attribute روی المان HTML اعمال می‌شوند. مثال: data-key="value"</div>
-                                        <template x-for="(attr, idx) in selected.advanced.customAttributes" :key="idx">
-                                            <div class="pb-row" style="gap:6px;margin-bottom:6px;align-items:center">
-                                                <input type="text" class="pb-input" style="flex:1" placeholder="کلید (بدون data-)" x-model="attr.key">
-                                                <input type="text" class="pb-input" style="flex:1" placeholder="مقدار" x-model="attr.value">
-                                                <button style="flex-shrink:0;width:24px;height:24px;border:none;border-radius:4px;background:#ef4444;color:white;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center" @click="selected.advanced.customAttributes.splice(idx,1)">✕</button>
-                                            </div>
-                                        </template>
-                                        <button style="width:100%;background:#6366f1;color:white;border:none;border-radius:6px;padding:7px;font-size:12px;cursor:pointer;margin-top:4px" @click="selected.advanced.customAttributes.push({key:'', value:''})">+ افزودن ویژگی</button>
+                                        <!-- Phase 7.3: one `key|value` per line (Elementor's own convention) —
+                                             the key is used VERBATIM as the rendered attribute name (type
+                                             "data-test|hello" to get data-test="hello"; type "aria-hidden|true"
+                                             for aria-hidden="true", etc. — nothing is auto-prefixed). No
+                                             dynamic-tags trigger icon: none exists in this codebase yet
+                                             (confirmed in BUILDER-AUDIT.md), so per the phase's own scoping
+                                             rule that's future work, not built here. -->
+                                        <div style="font-size:11px;color:#9ca3af;margin-bottom:8px">هر خط یک ویژگی — به فرمت <code style="background:#f3f4f6;padding:1px 4px;border-radius:3px">key|value</code>. کلید عیناً همان‌طور که تایپ می‌شود روی المان HTML اعمال می‌شود. مثال: <code style="background:#f3f4f6;padding:1px 4px;border-radius:3px">data-test|hello</code></div>
+                                        <textarea class="pb-input" rows="5"
+                                                  style="resize:vertical;font-family:monospace;font-size:11px"
+                                                  :value="customAttributesText(selected)"
+                                                  @input="setCustomAttributesText(selected, $event.target.value)"></textarea>
                                     </div>
                                 </template>
 
@@ -2446,8 +2519,17 @@
                                             <label class="pb-label" style="margin:0">فعال</label>
                                             <label class="pb-toggle"><input type="checkbox" x-model="selected.advanced.particles.enabled"><span class="pb-toggle-slider"></span></label>
                                         </div>
+                                        <!-- Phase 7.4b/c: backfill fields that don't exist yet on containers
+                                             saved before this phase (opacity/sizeMin/sizeMax/shape) — runs
+                                             once when this branch mounts; a no-op for any container that
+                                             already has them (new containers always do, via defaultContainer()). -->
                                         <template x-if="selected.advanced.particles.enabled">
-                                            <div>
+                                            <div x-init="
+                                                selected.advanced.particles.opacity ??= 1;
+                                                selected.advanced.particles.sizeMin ??= 2;
+                                                selected.advanced.particles.sizeMax ??= 5;
+                                                selected.advanced.particles.shape ??= 'circle';
+                                            ">
                                                 <div class="pb-field">
                                                     <label class="pb-label">تراکم (<span x-text="selected.advanced.particles.density"></span>)</label>
                                                     <input type="range" style="width:100%" x-model.number="selected.advanced.particles.density" min="20" max="200" step="1">
@@ -2463,8 +2545,36 @@
                                                     <label class="pb-label">سرعت (<span x-text="selected.advanced.particles.speed"></span>)</label>
                                                     <input type="range" style="width:100%" x-model.number="selected.advanced.particles.speed" min="0.5" max="5" step="0.5">
                                                 </div>
+                                                <div class="pb-field">
+                                                    <label class="pb-label">شفافیت (<span x-text="selected.advanced.particles.opacity"></span>)</label>
+                                                    <input type="range" style="width:100%" x-model.number="selected.advanced.particles.opacity" min="0.1" max="1" step="0.05">
+                                                </div>
+                                                <div class="pb-field">
+                                                    <label class="pb-label">اندازه ذرات (px)</label>
+                                                    <div class="pb-row" style="gap:6px">
+                                                        <div style="flex:1">
+                                                            <label class="pb-label" style="font-size:10px">حداقل</label>
+                                                            <input type="number" class="pb-input" min="1" max="50" step="1" x-model.number="selected.advanced.particles.sizeMin">
+                                                        </div>
+                                                        <div style="flex:1">
+                                                            <label class="pb-label" style="font-size:10px">حداکثر</label>
+                                                            <input type="number" class="pb-input" min="1" max="50" step="1" x-model.number="selected.advanced.particles.sizeMax">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field">
+                                                    <label class="pb-label">شکل ذرات</label>
+                                                    <select class="pb-input pb-select" x-model="selected.advanced.particles.shape">
+                                                        <option value="circle">دایره</option>
+                                                        <option value="square">مربع</option>
+                                                        <option value="triangle">مثلث</option>
+                                                        <option value="star">ستاره</option>
+                                                        <option value="polygon">چندضلعی</option>
+                                                        <option value="line">خط</option>
+                                                    </select>
+                                                </div>
                                                 <div style="font-size:11px;color:#9ca3af;margin-top:4px;background:#fef3c7;padding:6px 8px;border-radius:4px">
-                                                    این افکت از tsparticles (CDN) استفاده می‌کند و ممکن است روی موبایل عملکرد را کاهش دهد.
+                                                    این افکت از tsparticles استفاده می‌کند و ممکن است روی موبایل عملکرد را کاهش دهد.
                                                 </div>
                                             </div>
                                         </template>

@@ -458,6 +458,9 @@ test('Phase 6.5a — shape divider top/bottom position mapping is correct (not s
     await expect.poll(() => dividerHtml.innerHTML()).toMatch(/bottom:\s*0/);
 });
 
+// Phase 7.2b — rewritten for the icon toggle BUTTONS this phase replaced the
+// checkbox-slider control with (fa-left-right / fa-up-down, per the plan);
+// the old test's xpath targeted the now-removed label.pb-toggle structure.
 test('Phase 7.2b — flip H/V toggle buttons exist and apply scaleX(-1)/scaleY(-1)', async ({ page }) => {
     await gotoFresh(page);
     await selectFirstContainerAndOpenEdit(page);
@@ -468,23 +471,66 @@ test('Phase 7.2b — flip H/V toggle buttons exist and apply scaleX(-1)/scaleY(-
     const before = await inner.evaluate(el => el.style.transform || '');
     assert.doesNotMatch(before, /scaleX|scaleY/, 'no flip transform should be applied initially');
 
-    // .pb-toggle input is opacity:0/width:0/height:0 (visual slider carries the click target),
-    // so click the slider — the real interaction path a user takes — not the input itself.
-    const flipHLabel = page.locator('label.pb-label', { hasText: 'برگردان افقی' });
-    const flipHSlider = flipHLabel.locator('xpath=following-sibling::label[contains(@class,"pb-toggle")][1]//span[contains(@class,"pb-toggle-slider")]');
-    await flipHSlider.click();
-    // style is reflected as the inline "style" attribute, so toHaveAttribute
-    // polls the exact same string the old evaluate()+assert pair read once.
-    await expect(inner).toHaveAttribute('style', /scaleX\(-1\)/);
-    const afterH = await inner.evaluate(el => el.style.transform || '');
-    assert.match(afterH, /scaleX\(-1\)/, 'flipH should apply scaleX(-1)');
+    const flipHBtn = page.locator('button[title="برگردان افقی"]');
+    const flipVBtn = page.locator('button[title="برگردان عمودی"]');
+    await expect(flipHBtn.locator('i.fa-left-right')).toBeAttached();
+    await expect(flipVBtn.locator('i.fa-up-down')).toBeAttached();
 
-    const flipVLabel = page.locator('label.pb-label', { hasText: 'برگردان عمودی' });
-    const flipVSlider = flipVLabel.locator('xpath=following-sibling::label[contains(@class,"pb-toggle")][1]//span[contains(@class,"pb-toggle-slider")]');
-    await flipVSlider.click();
+    await flipHBtn.click();
+    await expect(inner).toHaveAttribute('style', /scaleX\(-1\)/);
+    await expect(flipHBtn).toHaveClass(/active/);
+
+    await flipVBtn.click();
     await expect(inner).toHaveAttribute('style', /scaleY\(-1\)/);
-    const afterV = await inner.evaluate(el => el.style.transform || '');
-    assert.match(afterV, /scaleY\(-1\)/, 'flipV should apply scaleY(-1)');
+    await expect(flipVBtn).toHaveClass(/active/);
+
+    // Toggleable off (per the plan: "Toggleable off").
+    await flipHBtn.click();
+    await expect(inner).not.toHaveAttribute('style', /scaleX\(-1\)/);
+    await expect(flipHBtn).not.toHaveClass(/active/);
+});
+
+// Phase 7.2a — closed-by-default, pencil-click expand, one row at a time.
+test('Phase 7.2a — transform row is collapsed by default and expands on pencil click', async ({ page }) => {
+    await gotoFresh(page);
+    await selectFirstContainerAndOpenEdit(page);
+    await openSidebarTab(page, 'پیشرفته');
+    await openAccordion(page, 'تبدیل');
+    const body = accordionBodyFor(page, 'تبدیل');
+
+    // Collapsed by default: none of the rotate/skew/scale/offset inputs exist in the DOM yet.
+    await expect(body.locator('input[type=number]')).toHaveCount(0);
+
+    const rotatePencil = body.locator('button[title="ویرایش چرخش"]');
+    await rotatePencil.click();
+    await expect(body.locator('input[type=number]')).toHaveCount(3); // rotate, rotateX, rotateY
+
+    // Opening a different row's pencil closes the first (single transformRowOpen value).
+    const skewPencil = body.locator('button[title="ویرایش انحراف"]');
+    await skewPencil.click();
+    await expect(body.locator('input[type=number]')).toHaveCount(2); // skewX, skewY only
+
+    // Clicking the same pencil again collapses it back to zero.
+    await skewPencil.click();
+    await expect(body.locator('input[type=number]')).toHaveCount(0);
+});
+
+// Phase 7.3 — custom attributes textarea: "key|value" per line, key used
+// verbatim (no auto "data-" prefix) as the rendered attribute on the
+// container's own DOM node.
+test('Phase 7.3 — custom attribute "data-test|hello" renders as data-test="hello" on the container', async ({ page }) => {
+    await gotoFresh(page);
+    await selectFirstContainerAndOpenEdit(page);
+    await openSidebarTab(page, 'پیشرفته');
+    await openAccordion(page, 'دلخواه');
+    const body = accordionBodyFor(page, 'دلخواه');
+
+    const textarea = body.locator('textarea');
+    await textarea.fill('data-test|hello');
+    await textarea.dispatchEvent('input');
+
+    const inner = page.locator('.pb-container-wrapper').first().locator('.pb-container-inner').first();
+    await expect(inner).toHaveAttribute('data-test', 'hello');
 });
 
 test('Phase 7.4a — particles layer is a descendant of its own container, not page/body level', async ({ page }) => {

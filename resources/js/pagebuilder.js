@@ -59,6 +59,11 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             layoutAdvanced: true, motion: false, particles: false, transform: false, responsive: false, customAttrs: false, custom: false
         },
         dividerTab: 'top',
+        // Phase 7.2a: which single Transform row (rotate/skew/scale/offset)
+        // is expanded — UI-only, never persisted, mirrors the pencil-click
+        // "one at a time" pattern (opening a new row's pencil closes any
+        // other already-open row, since this is a single value not a set).
+        transformRowOpen: null,
         conditionalRulesError: '',
         contextMenu: { show: false, x: 0, y: 0, containerId: null },
         _clipboard: null,
@@ -808,7 +813,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                         entrance: { animation: 'none', duration: 1000, delay: 0 }
                     },
                     blockReveal: { enabled: false, type: 'reveal-left', color: '#6366f1' },
-                    particles:   { enabled: false, density: 80, color: '#6366f1', speed: 1 },
+                    particles:   { enabled: false, density: 80, color: '#6366f1', speed: 1, opacity: 1, sizeMin: 2, sizeMax: 5, shape: 'circle' },
                     transform: {
                         rotate: 0, rotateX: 0, rotateY: 0,
                         skewX: 0, skewY: 0,
@@ -1641,17 +1646,57 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             return css;
         },
 
-        // ── CUSTOM ATTRIBUTES (Part C/E — file 06) ────────────
+        // ── CUSTOM ATTRIBUTES (Phase 7.3 — Elementor's key|value-per-line
+        // textarea convention: the designer types the FULL attribute name
+        // themselves, one per line, so a `data-` prefix is only present when
+        // they actually typed it — this function must NOT add one on top).
         customAttrsObject(container) {
             const attrs = container.advanced && container.advanced.customAttributes;
             if (!attrs || !attrs.length) return {};
             const result = {};
             attrs.forEach(attr => {
                 if (attr.key && attr.key.trim()) {
-                    result['data-' + attr.key.trim()] = attr.value || '';
+                    result[attr.key.trim()] = attr.value || '';
                 }
             });
             return result;
+        },
+
+        // Bare `x-bind="obj"` (Alpine's multi-attribute form) only evaluates
+        // once at mount — Alpine's own directive source wraps the `x-bind:foo`
+        // single-attribute form in a reactive `effect()`, but NOT the bare
+        // object form, so it never re-applies attributes after the initial
+        // render. That's fine for attributes fixed at creation time, but the
+        // whole point of Phase 7.3's textarea is editing this live and seeing
+        // it reflected immediately — so this container-node's custom
+        // attributes go through `x-effect` (genuinely reactive) calling this,
+        // which manually diffs and re-applies data-* mounts to the target
+        // element instead of relying on x-bind's one-shot object binding.
+        applyCustomAttrs(el, container) {
+            const next = this.customAttrsObject(container);
+            const prevKeys = el._pbCustomAttrKeys || [];
+            prevKeys.forEach(key => { if (!(key in next)) el.removeAttribute(key); });
+            Object.entries(next).forEach(([key, value]) => el.setAttribute(key, value));
+            el._pbCustomAttrKeys = Object.keys(next);
+        },
+
+        // Textarea getter/setter pair (same pattern as conditionalRulesText/
+        // setConditionalRulesText): the array of {key,value} stays the real
+        // stored shape (unchanged from before this phase, so nothing about
+        // persistence/save format changes), the textarea is just a derived
+        // one-line-per-entry text view of it.
+        customAttributesText(container) {
+            const attrs = (container.advanced && container.advanced.customAttributes) || [];
+            return attrs.map(a => `${a.key || ''}|${a.value || ''}`).join('\n');
+        },
+        setCustomAttributesText(container, text) {
+            container.advanced.customAttributes = text.split('\n')
+                .map(line => {
+                    const idx = line.indexOf('|');
+                    if (idx === -1) return { key: line.trim(), value: '' };
+                    return { key: line.slice(0, idx).trim(), value: line.slice(idx + 1).trim() };
+                })
+                .filter(a => a.key);
         },
 
         // ── SHAPE DIVIDERS (Part B/D — file 03) ───────────────
@@ -1828,10 +1873,12 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     if (!el) return;
                     tsParticles.load(elId, {
                         particles: {
-                            number: { value: p.density || 80 },
-                            color:  { value: p.color   || '#6366f1' },
-                            move:   { enable: true, speed: p.speed || 1 },
-                            size:   { value: 3 }
+                            number:  { value: p.density || 80 },
+                            color:   { value: p.color   || '#6366f1' },
+                            move:    { enable: true, speed: p.speed || 1 },
+                            opacity: { value: p.opacity ?? 1 },
+                            shape:   { type: p.shape || 'circle' },
+                            size:    { value: { min: p.sizeMin ?? 2, max: p.sizeMax ?? 5 } }
                         },
                         background: { color: 'transparent' }
                     });
