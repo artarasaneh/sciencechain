@@ -38,4 +38,43 @@ class WidgetManager
 
         return view('widgets.zone', compact('widgets'))->render();
     }
+
+    /**
+     * zone های ستون فوتر (footer-col-*) که حداقل یک ویجت فعال دارند —
+     * مرتب‌شده بر اساس پیشوند عددی نام (footer-col-1 .. footer-col-N)،
+     * چون zone خودش ستون order ندارد.
+     *
+     * @return Collection<int, array{zone: WidgetZone, widgets: Collection}>
+     */
+    public function getFooterColumns(): Collection
+    {
+        return WidgetZone::where('name', 'like', 'footer-col-%')
+            ->get()
+            ->map(fn (WidgetZone $zone) => [
+                'zone'    => $zone,
+                'widgets' => $this->getZone($zone->name),
+            ])
+            ->filter(fn (array $column) => $column['widgets']->isNotEmpty())
+            ->sortBy(function (array $column) {
+                preg_match('/-(\d+)$/', $column['zone']->name, $matches);
+
+                return isset($matches[1]) ? (int) $matches[1] : PHP_INT_MAX;
+            })
+            ->values();
+    }
+
+    /**
+     * ستون‌های فوتر را در یک grid پویا رندر می‌کند — اگر همه zone ها خالی
+     * باشند رشته خالی برمی‌گرداند (بدون هیچ markup ای)
+     */
+    public function renderFooterColumns(): string
+    {
+        $columns = $this->getFooterColumns();
+
+        if ($columns->isEmpty()) {
+            return '';
+        }
+
+        return view('widgets.footer-columns', compact('columns'))->render();
+    }
 }

@@ -38,9 +38,12 @@
         $mainMenu = [];
     }
 
-    /* ──────────────── لوگو ──────────────── */
+    /* ──────────────── لوگو ────────────────
+       ذخیره‌شده در public/uploads/branding/ (نه storage/app/public) چون
+       هاست اشتراکی SSH ندارد و symlink می‌تواند از کار بیفتد */
     try {
-        $logoUrl = app(\App\Services\SettingService::class)->get('logo_url');
+        $headerLogoFile = \App\Models\Setting::get('header_logo');
+        $logoUrl = $headerLogoFile ? asset('uploads/branding/' . $headerLogoFile) : null;
     } catch (\Throwable $e) {
         $logoUrl = null;
     }

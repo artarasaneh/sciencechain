@@ -13,11 +13,25 @@ class StoreWidgetRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title'     => ['required', 'string', 'max:255'],
-            'type'      => ['required', 'string', Rule::in(['links', 'menu', 'text', 'html', 'recent_posts'])],
-            'content'   => ['nullable', 'string'],
-            'is_active' => ['boolean'],
-            'order'     => ['integer', 'min:0'],
+            'title'        => ['required', 'string', 'max:255'],
+            'type'         => ['required', 'string', Rule::in(['links', 'menu', 'text', 'html', 'recent_posts', 'social'])],
+            'content'      => ['nullable', 'string'],
+            'is_active'    => ['boolean'],
+            'order'        => ['integer', 'min:0'],
+            'social'       => ['array'],
+            'social.*.icon'  => ['nullable', 'string', 'max:100'],
+            'social.*.label' => ['nullable', 'string', 'max:255'],
+            'social.*.url'   => ['nullable', 'string', 'max:500', function (string $attribute, mixed $value, callable $fail) {
+                if ($value === null || $value === '') {
+                    return;
+                }
+                if (preg_match('/^(tel:|mailto:)/i', $value)) {
+                    return;
+                }
+                if (! filter_var($value, FILTER_VALIDATE_URL)) {
+                    $fail('آدرس URL نامعتبر است.');
+                }
+            }],
         ];
     }
 }

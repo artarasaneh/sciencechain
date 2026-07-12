@@ -41,6 +41,11 @@ class WidgetController extends Controller
         $data = $request->validated();
         $data['is_active'] = $request->boolean('is_active', true);
 
+        if ($data['type'] === 'social') {
+            $data['content'] = $this->buildSocialContent($data['social'] ?? []);
+        }
+        unset($data['social']);
+
         Widget::create($data);
 
         return redirect()->route('admin.widgets.index')
@@ -65,10 +70,41 @@ class WidgetController extends Controller
         $data = $request->validated();
         $data['is_active'] = $request->boolean('is_active');
 
+        if ($data['type'] === 'social') {
+            $data['content'] = $this->buildSocialContent($data['social'] ?? []);
+        }
+        unset($data['social']);
+
         $widget->update($data);
 
         return redirect()->route('admin.widgets.edit', $widget)
             ->with('success', 'ویجت بروزرسانی شد.');
+    }
+
+    /**
+     * تبدیل ردیف‌های شبکه اجتماعی به JSON مرتب — پاک‌سازی HTML و حذف ردیف‌های بدون URL
+     *
+     * @param array<int, array<string, mixed>> $rows
+     */
+    private function buildSocialContent(array $rows): string
+    {
+        $clean = [];
+
+        foreach ($rows as $row) {
+            $url = trim(strip_tags($row['url'] ?? ''));
+
+            if ($url === '') {
+                continue;
+            }
+
+            $clean[] = [
+                'icon'  => trim(strip_tags($row['icon'] ?? '')),
+                'label' => trim(strip_tags($row['label'] ?? '')),
+                'url'   => $url,
+            ];
+        }
+
+        return json_encode($clean, JSON_UNESCAPED_UNICODE);
     }
 
     /**
