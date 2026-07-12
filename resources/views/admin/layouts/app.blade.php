@@ -290,9 +290,9 @@
             وقتی ماژول Aggregator فعال باشد و سایت فروشگاه اصلی ساخته شده باشد) --}}
             @if(Route::has('admin.aggregator.primary-store.manual-products'))
             @hasanyrole(['admin', 'super-admin'])
-            <div x-data="{ open: {{ request()->routeIs('admin.aggregator.primary-store.*') || request()->routeIs('admin.aggregator.manual-products.*') ? 'true' : 'false' }} }">
+            <div x-data="{ open: {{ request()->routeIs('admin.aggregator.primary-store.*') || request()->routeIs('admin.aggregator.manual-products.*') || request()->routeIs('admin.aggregator.categories.*') ? 'true' : 'false' }} }">
                 <button @click="open = !open"
-                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.aggregator.primary-store.*') || request()->routeIs('admin.aggregator.manual-products.*') ? 'active' : 'text-blue-100' }}">
+                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.aggregator.primary-store.*') || request()->routeIs('admin.aggregator.manual-products.*') || request()->routeIs('admin.aggregator.categories.*') ? 'active' : 'text-blue-100' }}">
                     <span class="flex items-center gap-3">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -323,6 +323,12 @@
                        class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.aggregator.manual-products.index') ? 'active' : 'text-blue-200' }}">
                         لیست محصولات فروشگاه اصلی
                     </a>
+                    @if(Route::has('admin.aggregator.categories.index'))
+                    <a href="{{ route('admin.aggregator.categories.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.aggregator.categories.*') ? 'active' : 'text-blue-200' }}">
+                        دسته‌بندی‌ها
+                    </a>
+                    @endif
                 </div>
             </div>
             @endhasanyrole
