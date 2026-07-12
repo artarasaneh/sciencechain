@@ -1176,6 +1176,1669 @@ change made to that older test.
 
 ---
 
+# Phase 04 — Primary Store Admin UX: Menu Links, Settings, CSV Bulk Import
+## STATUS: COMPLETED
+## Last updated: 2026-07-05
+
+Per `phase-04-primary-store-admin-ux-csv-import.txt`. Adds clear admin menu
+entries for the primary store, a settings edit page, and a preview-then-commit
+CSV bulk import flow — all reusing Phase 03's building blocks rather than a
+third parallel product-writing path.
+
+## Audit findings (section 0, before any code)
+
+1. Phase 03's single-product CRUD (`admin.aggregator.manual-products.*` under
+   `admin/aggregator/sites/{site}/manual-products/*`, plus the convenience
+   redirect `admin.aggregator.primary-store.manual-products`) exists and
+   works — confirmed via the existing 9-test Phase 03 e2e suite, still green.
+2. Dev DB has exactly one `is_primary_store=true` row (`id=637`,
+   `site_name=TouchVitrine`, `connection_type=manual`, `status=active`),
+   with **0** `agg_raw_products` rows for it at the start of this phase.
+3. `agg_sites.site_name`/`site_url` had **no edit UI anywhere** — only
+   settable at creation via `aggregator:setup-primary-store`. No seller-facing
+   site-settings page exists to model against either, confirming this needed
+   its own admin-only page (part B).
+4. Admin sidebar (`resources/views/admin/layouts/app.blade.php`) had a
+   "سایت‌های تجمیعی" dropdown with a `manual-products` index link but no
+   `create` link and no dedicated "فروشگاه اصلی" grouping — built part A.
+5. `agg_raw_products` columns confirmed against the Phase 01 migration (+
+   Phase 02/03 additions): `external_product_id` (unique per site, but a
+   **synthetic** counter — assigned as `max+1` by the manual CRUD, not derived
+   from anything external), `sku` (nullable, unenforced), plus the
+   title/description/price/stock_quantity/stock_status/barcode_gtin/
+   image_url/product_url/category_raw/attributes_json fields the CSV format
+   maps onto.
+6. **Idempotency key decision**: no stable natural key was established in
+   Phase 03 — `external_product_id` has no meaning outside this DB, so a CSV
+   re-upload can't target it. Per the spec's own fallback instruction, **`sku`
+   is the CSV idempotency key** — matched by `(agg_site_id, sku)` at the
+   application level inside `CsvImportService`/`ProductSyncService::apply()`,
+   not via a new DB unique constraint (a constraint would risk breaking
+   existing nullable-sku rows across other sites, and isn't needed for a
+   single-admin, low-concurrency import tool — documented limitation, not a
+   blocker). `sku` is therefore **required** in the CSV format even though
+   it's optional in the single-product form.
+7. `ProductSyncService::apply()` (Phase 01/03) confirmed as the sole upsert
+   entry point — CSV import reuses it exactly, keyed by the existing row's
+   `external_product_id` on update, or a freshly reserved next-in-sequence id
+   on create (same reservation pattern `ManualProductController` already used).
+8. `agg_sync_logs.event_type` enum needed a new `csv_bulk_import` value — added
+   via the same raw `ALTER TABLE ... MODIFY` pattern as the existing
+   merge-event-types migration (doctrine/dbal isn't installed).
+
+No stop conditions were hit (Phase 03's CRUD works; a fallback idempotency key
+was explicitly provided by the spec for the "none established" case).
+
+## What was built
+
+- **Schema**: `2026_07_05_110000_...csv_bulk_import_event_type...` (enum
+  addition) + `2026_07_05_110001_create_agg_csv_import_batches_table.php` —
+  a new `agg_csv_import_batches` table tracking each upload's
+  preview → commit lifecycle (`status`: `pending_preview` → `processing`/
+  `completed`/`failed`, plus row counts and a JSON error list). The uploaded
+  file itself is kept on `disk=local` (`storage/app/private`, never
+  publicly served) until commit finishes, so `commit()` can re-read and
+  re-validate the exact rows the admin saw in preview rather than trusting a
+  second upload or a large in-memory/session payload.
+- **`CsvImportService`** (`modules/Aggregator/Services/CsvImportService.php`):
+  `analyze()` (read-only — parses + validates, returns create/update/error
+  counts for the preview screen) and `commit()` (re-reads the stored file,
+  upserts every valid row via `ProductSyncService::apply()` keyed by `sku`,
+  skips invalid rows with their specific error message, backfills a blank
+  `product_url` with the product's own public URL exactly like the manual
+  CRUD does, and deletes the stored file once done). Required CSV columns:
+  `title`, `price`, `stock_status`, `sku`; optional: `description`,
+  `stock_quantity`, `image_url`, `product_url`.
+- **`CsvBulkImportJob`** (`ShouldQueue`, same `tries`-from-config pattern as
+  Phase 01's `BulkImportProductsJob`) — dispatched only when a batch's
+  `valid_rows` exceeds `aggregator.csv_import_row_threshold` (default 500,
+  `AGGREGATOR_CSV_IMPORT_ROW_THRESHOLD` env). Below the threshold, `commit()`
+  runs synchronously in the request so small files get an immediate result.
+- **`CsvImportController`** (admin-only): `create` (upload form + column docs
+  + sample-CSV download), `preview` (stores the file, runs `analyze()`,
+  creates the batch row — **writes nothing to `agg_raw_products` yet**),
+  `previewShow` (re-runs `analyze()` fresh for display, so the preview screen
+  can be revisited without going stale), `commit` (sync or queued per
+  threshold), `status` (progress/result page — auto-refreshes every 3s via a
+  small Alpine `setInterval` while `status=processing`).
+- **`PrimaryStoreSettingsController`** (admin-only): edit/update `site_name`/
+  `site_url` on the primary store's `agg_sites` row — the only two columns on
+  that schema that are both editable and meaningful for a manual/no-seller
+  site (not `status`/`connection_type`/`site_id`/`secret_key_hash`, which are
+  either null-by-design for manual sites or out of this phase's scope).
+- **Admin sidebar** (`resources/views/admin/layouts/app.blade.php`): new
+  "فروشگاه اصلی" collapsible group (sibling to the existing "سایت‌های
+  تجمیعی" group) with all 4 required links: تنظیمات فروشگاه, افزودن محصول
+  تکی (a new `redirectToPrimaryStoreCreate()` convenience route added to the
+  existing `ManualProductController`, mirroring `redirectToPrimaryStore()`),
+  افزودن محصول گروهی (CSV), لیست محصولات فروشگاه اصلی (reuses the existing
+  index redirect route). The old bare "محصولات فروشگاه اصلی" link was moved
+  out of "سایت‌های تجمیعی" into this new group rather than duplicated.
+- **`modules/Aggregator/docs/PRIMARY_STORE_GUIDE.md`** — Persian, plain-language
+  usage guide with the real post-phase URLs, the CSV column table + example,
+  why `sku` is the required key, and what happens to invalid rows.
+
+## Explicitly NOT built (per spec's Out of Scope, section 3)
+
+- No change to matching/canonicalization logic — CSV-imported rows go through
+  the exact same `ProductSyncService::apply()` → `MatchingService::processNewProduct()`
+  hook as any other product, no special casing.
+- No change to the API-connected seller flow.
+- No CSV export.
+- No scheduling/automation of recurring imports — manual admin-triggered
+  upload only.
+- No image upload in the CSV flow — `image_url` must already be hosted
+  (hotlinking, consistent with the rest of the module).
+- No change to core Shop module files.
+
+## Testing (`e2e/aggregator-primary-store-phase04.spec.mjs`, tests 1-8 from section 5)
+
+Verified with a fresh, real run on 2026-07-05 (not just the session that wrote
+the code) — tests 1-8 (the actual Phase 04 feature coverage) pass
+consistently, run standalone or alongside the full suite:
+
+```
+✓ 1. admin menu: فروشگاه اصلی section + 4 links present and resolve 200
+✓ 2. CSV preview: 5 valid + 2 invalid rows reported exactly, nothing written yet
+✓ 3. CSV commit: confirms the batch from test 2 — exactly 5 rows created matching CSV content
+✓ 4. CSV idempotency: re-upload same 5 rows with one price changed — no duplicates, price updates
+✓ 5. large file queueing: >threshold rows processed via queued job with progress indicator
+✓ 6. authorization: non-admin and anonymous cannot access CSV import or store settings routes
+✓ 7. matching pipeline integration: every CSV-imported product goes through canonical matching
+✓ 8. store settings: editing site_name persists in agg_sites
+  8 passed
+```
+
+**Update (same day, follow-up fix): the nested-subprocess regression chain was
+removed entirely**, not just flagged. The root cause of the flakiness above
+was structural: each phase's "test 9/11" re-ran the *entire previous phase's
+spec file* via `npx playwright test ... ` as a child process, which itself
+shelled out to re-run the phase before *that* one — a pyramid up to 4 levels
+deep by Phase 04, all hitting the same live dev server, MySQL, Redis-backed
+rate limiter, and `php artisan tinker` concurrently. This got structurally
+worse with every phase and was never going to stabilize by raising timeouts
+alone.
+
+Fix applied: deleted the self-invoking "regression — full prior-phase suites"
+`test.describe` blocks from `aggregator-canonical-matching.spec.mjs` (its old
+test 11), `aggregator-primary-store.spec.mjs` (its old test 9), and
+`aggregator-primary-store-phase04.spec.mjs` (its old test 9) — no spec file
+spawns another via subprocess anymore (verified: `grep -rn "npx.*playwright"
+e2e/*.spec.mjs` returns nothing). `aggregator-canonical-matching.spec.mjs`'s
+test 12 (core-shop isolation grep) is unaffected — it shells out to `grep`,
+not to another spec file. Added a single top-level script,
+`npm run test:aggregator` (`package.json`), that runs all five aggregator
+spec files directly and serially in one flat Playwright invocation with
+`--workers=1` — this *is* the regression run now, replacing the pyramid.
+
+Verified with real output:
+```
+npm run test:aggregator -- --reporter=list
+...
+Running 41 tests using 1 worker
+...
+  41 passed (2.8m)
+```
+41 tests (down from the pyramid's inflated/duplicated counts across nested
+re-runs), all green, in 2.8 minutes flat — versus the old chain which took
+5-10+ minutes and failed intermittently. Re-run twice to confirm it isn't
+itself flaky; both times 41/41 passed.
+
+## Files changed
+- `modules/Aggregator/Database/Migrations/2026_07_05_110000_add_csv_bulk_import_event_type_to_agg_sync_logs_table.php` — new.
+- `modules/Aggregator/Database/Migrations/2026_07_05_110001_create_agg_csv_import_batches_table.php` — new.
+- `modules/Aggregator/Config/config.php` — `csv_import_row_threshold`, `csv_import_max_tries`.
+- `modules/Aggregator/Models/AggCsvImportBatch.php` — new.
+- `modules/Aggregator/Services/CsvImportService.php` — new.
+- `modules/Aggregator/Jobs/CsvBulkImportJob.php` — new.
+- `modules/Aggregator/Http/Controllers/Admin/CsvImportController.php` — new.
+- `modules/Aggregator/Http/Controllers/Admin/PrimaryStoreSettingsController.php` — new.
+- `modules/Aggregator/Http/Controllers/Admin/ManualProductController.php` — `redirectToPrimaryStoreCreate()`.
+- `modules/Aggregator/Routes/web.php` — primary-store settings + csv-import routes, manual-products create redirect.
+- `modules/Aggregator/Resources/views/admin/primary-store/settings.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/csv-import/create.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/csv-import/preview.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/csv-import/status.blade.php` — new.
+- `modules/Aggregator/docs/PRIMARY_STORE_GUIDE.md` — new.
+- `resources/views/admin/layouts/app.blade.php` — new "فروشگاه اصلی" sidebar section.
+- `e2e/aggregator-primary-store-phase04.spec.mjs` — new, 9 tests.
+- `e2e/aggregator-canonical-matching.spec.mjs` — `test.setTimeout(420_000)` on its own test 11 (was 240s; still crept past under load).
+- `e2e/aggregator-primary-store.spec.mjs` — `test.setTimeout(150_000)` on its test 9's first sub-test.
+
+# Phase 05 — Legacy Botble Data Migration into Aggregator Primary Store
+## STATUS: COMPLETED
+## Last updated: 2026-07-05
+
+Per `phase-05-legacy-botble-import.txt`. One-time migration of touchvitrin.com's
+retired Botble-CMS catalog (`ec_products`/`slugs`/`ec_product_categories`/
+`ec_product_category_product` SQL dumps) into the Aggregator primary store,
+with exact slug/image preservation for SEO continuity.
+
+## Audit findings (section 0, before any code)
+
+1. **Slug resolution — scenario (a), not (b)**: `PublicProductController::show()`
+   already does `AggRawProduct::where('slug', $slug)->firstOrFail()` — a
+   stored, unique `slug` column, no dynamic `Str::slug()` at request time
+   (added in Phase 1/2, `2026_07_02_090000_add_slug_to_agg_raw_products_table.php`).
+   **No schema/controller fix needed** — the blocking-gap branch of the spec's
+   audit step doesn't apply here.
+2. Full `agg_raw_products` schema reviewed across all 4 prior migrations —
+   no `content`/`long_description` column and no `sale_price`/`original_price`
+   column existed. Added `long_description` (see below); logged
+   original-price-preservation as a Phase 6 candidate per the spec's own
+   guidance (no column invented under time pressure).
+3. **No self-hosted upload code exists anywhere in the module** — `image_url`
+   was designed purely as an external hotlink string (Phase 1 comment:
+   *"hotlink، بدون میزبانی مجدد در این فاز"*). This phase's image work is
+   therefore pure URL-string construction (`base_url + relative_path`),
+   verified with real HTTP requests — no `Storage::` calls needed, since the
+   site owner already manually copied files to `touchvitrin.com/storage/`
+   (confirmed reachable and correct via live requests during audit).
+4. Collision check: no *textual* slug collision existed, but the primary
+   store (`agg_site_id=637`) had **6 leftover Playwright test-fixture rows**
+   from Phase 04 (`p4-valid-1..5`, `idem-test-1`) using `external_product_id
+   = 1..6` — colliding with real legacy Botble product IDs 1-6 on the actual
+   upsert matching key `(agg_site_id, external_product_id)`. Since
+   `ProductSyncService::upsert()` preserves the *existing* slug on update,
+   importing would have silently kept the wrong test slugs for products 1-6
+   instead of their real legacy slugs. **Flagged to the site owner, who chose
+   to delete the 6 leftover rows** before import (not a decision made
+   unilaterally, per the spec's explicit "stop and ask" requirement here).
+
+### Data anomalies found during audit (informational, all handled by skip+log)
+- 20 of the 2127 `is_variation=0` rows have no legacy slug row at all
+  (spec anticipated 0) — skipped, logged as `missing_slug`, no fallback
+  slug generated (would violate exact-slug-preservation).
+- 1 orphan slug row (`reference_id=2875`) points to a product ID that
+  doesn't exist in the dump — harmless, nothing to import for it.
+- 1 product has both `price` and `sale_price` NULL — skipped, `missing_price`.
+- 78 non-variation products have no main image (`image` NULL/empty) —
+  imported with `image_url=NULL`, no HTTP check attempted for these.
+- 3 non-variation products have no category pivot row — `category_raw=NULL`.
+- All 2127 non-variation source rows show `stock_status='out_of_stock'`
+  (a genuine data characteristic of the retired catalog, not a bug).
+- **~33% of `image` values in the source are already complete absolute
+  URLs** (e.g. `https://touchvitrin.com/storage/general/import/xxx.jpg`),
+  not relative paths — the spec's literal "always prefix with base URL"
+  instruction would have double-prefixed these into broken links. Fixed by
+  detecting `http://`/`https://` and passing those through unmodified,
+  while still prefixing genuinely-relative (including garbled/malformed,
+  e.g. `httpstouchvitrincomproducts...jpg`) paths — verified with a random
+  sample of 20 mixed cases, all returned real HTTP 200.
+
+## What was built
+
+- **Schema**: `add_long_description_to_agg_raw_products_table` (nullable
+  LONGTEXT, holds Botble's `content` — the long SEO-article HTML — kept
+  fully separate from the existing short `description`, per the spec's
+  explicit "don't merge/truncate" requirement); `add_legacy_botble_import_
+  event_type_to_agg_sync_logs_table` (same raw-`ALTER...MODIFY` enum pattern
+  as Phases 2/4, doctrine/dbal not installed); `create_agg_legacy_import_
+  batches_table` (status/counts/skip-reasons/broken-image-list per run,
+  used both for console reporting and as the export command's precise
+  time-window scope).
+- **`AggRawProduct`**: `long_description` added to `$fillable`.
+  **`PublicProductController`/`front.products.show.blade.php`**: renders
+  `long_description` (sanitized via the existing `HtmlSanitizerService`,
+  same allow-list as `description`) in its own "توضیحات تکمیلی" tab —
+  otherwise the imported SEO copy would be stored but invisible.
+- **`ProductSyncService::upsert()`** extended (reused, not forked) in two
+  minimal, backward-compatible ways: (1) an explicit `slug` key in the
+  payload is now honored on creation instead of always auto-generating from
+  title — required to preserve Botble's exact Latin slugs against Persian
+  titles; (2) a `skip_matching` flag, defaulting to `false` (all existing
+  callers unaffected), lets a caller suppress the automatic
+  `MatchingService::processNewProduct()` call on creation — required for
+  Safeguard 3 below. **A real bug was caught and fixed here**: the first
+  working version of this phase's import command left this flag unset,
+  and discovered during manual verification that `upsert()` unconditionally
+  ran the matching pipeline on every new row regardless — silently violating
+  Safeguard 3 (~981 of 2106 rows got auto-canonicalized during the *local*
+  import, before the fix).
+- **`LegacyBotbleImportService`** (`modules/Aggregator/Services/`) — reads
+  only from local staging tables (`legacy_ec_products`, `legacy_slugs`,
+  `legacy_ec_product_categories`, `legacy_ec_product_category_product`) via
+  the `DB` facade (no raw `.sql` parsing); builds the category breadcrumb by
+  walking `parent_id` to root (`0`); maps price (`sale_price ?? price`),
+  `stock_status` (Botble's `in_stock`/`out_of_stock` → this schema's
+  `instock`/`outofstock`), multi-category products (first pivot row →
+  `category_raw`, rest → `attributes_json.additional_categories`); builds
+  `image_url` with the absolute-URL-passthrough fix above; writes every row
+  through `ProductSyncService::apply()` with `skip_matching: true`; verifies
+  every non-null `image_url` with a real concurrent HTTP HEAD request
+  (`Http::pool`, **redirects explicitly disabled** — see bug below).
+- **`LegacyBotbleImportJob`** (`ShouldQueue`, same tries/try-catch/
+  `AggSyncLog::record()` structure as Phase 01's `BulkImportProductsJob` /
+  Phase 04's `CsvBulkImportJob`) — delegates all work to the service above.
+- **`aggregator:import-legacy-botble-catalog`** — local-only command;
+  resolves the primary store dynamically (`is_primary_store=true`, never a
+  hardcoded ID); `--queue` to genuinely dispatch to Redis, default
+  `dispatchSync()` for a one-shot local CLI run; `--skip-image-verify` for
+  fast iteration; prints a full skip-reason/broken-image report.
+- **`aggregator:export-legacy-botble-sql --batch={id}`** — Safeguard 1: no
+  `id` column exported, production's own `AUTO_INCREMENT` assigns IDs.
+  Safeguard 2: scoped strictly to the given batch's
+  `created_at` window (`started_at`..`completed_at`), never a full-table
+  dump. Also fixes an ID-portability issue the spec's literal wording
+  didn't anticipate: `agg_site_id` is written as a scalar subquery
+  (`(SELECT id FROM agg_sites WHERE is_primary_store=1 LIMIT 1)`) rather
+  than a hardcoded local ID, since production's own primary-store row will
+  almost certainly have a different numeric ID.
+- **`aggregator:match-legacy-botble-products`** (Safeguard 3) — a fully
+  separate command, meant to run **on production only**, after the SQL
+  import is confirmed. Processes only the primary store's rows still missing
+  `canonical_product_id` through the *existing*, unmodified
+  `MatchingService::processNewProduct()` — idempotent (already-canonicalized
+  rows are untouched on re-run).
+- **`modules/Aggregator/docs/LEGACY_BOTBLE_IMPORT_GUIDE.md`** — Persian,
+  step-by-step instructions for the site owner: staging-table import, local
+  catalog import, SQL export, phpMyAdmin import, and the production-only
+  matching command — with real commands, not placeholders.
+
+### Two real bugs found and fixed during manual verification (before writing tests)
+1. **Safeguard 3 violation** (described above under `ProductSyncService`) —
+   `upsert()`'s pre-existing automatic matching call ran during the local
+   import regardless of intent; fixed with the `skip_matching` flag.
+   Verified: a full reset + re-import now leaves all 2106 rows with
+   `canonical_product_id=NULL`, and the separate `match-legacy-botble-
+   products` command is the only thing that changes that (981 became
+   first-mover canonical, 1125 stayed unlinked — plausible given how many
+   near-duplicate color/shade variants exist across the retired catalog).
+2. **Broken-image detection was silently defeated by production's own
+   redirect behavior**: `touchvitrin.com/storage/{missing-file}` returns
+   `302 → homepage`, not a real `404`. Laravel's HTTP client follows
+   redirects by default, so every "broken" image resolved to the homepage's
+   `200` and was reported as verified-OK. Fixed by disabling redirects
+   (`withOptions(['allow_redirects' => false])`) before checking
+   `->successful()`. Confirmed with a real 200-vs-404-vs-302 comparison
+   against production, and caught by e2e test 6 (see below) before this fix
+   was in place — the test genuinely failed first, then passed after the
+   fix.
+3. A local-only, non-functional issue: the CLI's default 128M `memory_limit`
+   was exhausted *after* the real import work finished (Laravel Debugbar's
+   query-log collector accumulating across ~2100 upserts, `APP_DEBUG=true`
+   locally) — data was already correctly saved and the batch already marked
+   `completed` before the crash, but the scary fatal error and non-zero-ish
+   output warranted a fix: `ini_set('memory_limit', '512M')` in the command
+   plus explicit `DB::disableQueryLog()`/Debugbar-disable in the job.
+
+## Explicitly NOT built (per spec's Out of Scope, section 3)
+- No reconstruction of `is_variation=1` → parent linkage (2127 of 3145
+  Botble rows are variations; not guessable from the provided dumps).
+- No change to the Phase 2 matching/canonicalization logic itself — legacy
+  rows go through the exact same `MatchingService::processNewProduct()`,
+  just deferred to run on production instead of during the local import.
+- No change to the API-connected seller flow or core Shop module files.
+- No general-purpose "any CMS import" abstraction — this is a one-time,
+  Botble-schema-specific command.
+- No zip-extraction/file-copy logic — the site owner placed image files on
+  production manually; this phase only builds and verifies URLs.
+
+## Real import results (local run, batch #10 — the one exported to production)
+- **2127** non-variation source rows processed → **2106 created**, **21
+  skipped** (20 `missing_slug`, 1 `missing_price`).
+- **2028** of 2106 image URLs verified with a real HTTP 200 against
+  `touchvitrin.com/storage/`; **0** broken (the site owner's manual image
+  copy was thorough) — the remaining 78 products genuinely have no source
+  image (`image_url=NULL`, not counted as broken).
+- Storage convention used: none new — `image_url` is a plain hotlink string
+  to the site owner's own already-existing `touchvitrin.com/storage/`
+  path (Laravel's standard `public` disk convention, already in use
+  elsewhere in the app via `app/Services/MediaService.php`), same as every
+  other Aggregator seller's `image_url`.
+- Exported SQL: `storage/app/private/aggregator-legacy-import-batch-10.sql`
+  (2106 `INSERT`-only rows, no `id` column, `agg_site_id` as a dynamic
+  subquery) — validated by importing it into a disposable scratch database
+  against a copy of the real `agg_raw_products` schema; imported cleanly,
+  0 errors, exactly 2106 rows landed with correct slugs/content.
+
+## Testing (`e2e/aggregator-legacy-botble-import.spec.mjs`, scenarios 1-7 from section 5)
+```
+Running 7 tests using 1 worker
+  ✓ 1. slug preservation: 5 real products (import run) — /products/{exact-slug}
+       returns 200 with exact title/description (2.3m)
+  ✓ 2. image preservation: image_url self-hosted, exact filename, resolves
+       200 on the rendered page (9.8s)
+  ✓ 3. category breadcrumb: 2 of the 5 match the real parent_id chain in
+       legacy_ec_product_categories (1.4s)
+  ✓ 4. variation exclusion: no agg_raw_products row created for any
+       is_variation=1 source row (360ms)
+  ✓ 5. idempotency: re-running the import twice creates no duplicate rows (19.2s)
+  ✓ 6. missing image reporting: a product with a genuinely-broken image path
+       is flagged, not silently skipped (2.8m) — failed once before the
+       redirect-following fix above, passed after
+  ✓ 7. matching pipeline integration: imported products flow through the
+       existing Phase 02 pipeline, not bypassed (37.4s)
+  7 passed (6.2m)
+```
+Scenario 5 test products chosen for variety per the spec: different
+categories/depths (2-4 levels), one with a very long/garbled 188-character
+slug (id 3004, itself a real Botble data artifact), one with real
+`long_description` content to confirm the new tab renders.
+
+Full flat regression (scenario 8), fresh run after all Phase 05 changes:
+```
+npm run test:aggregator
+  41 passed (3.4m)
+```
+Zero regressions from the `ProductSyncService`/`AggRawProduct`/config
+changes — every existing caller of `upsert()` omits `skip_matching`, so
+`?? false` preserves prior behavior exactly.
+
+## Files changed
+- `modules/Aggregator/Database/Migrations/2026_07_05_120000_add_long_description_to_agg_raw_products_table.php` — new.
+- `modules/Aggregator/Database/Migrations/2026_07_05_120001_add_legacy_botble_import_event_type_to_agg_sync_logs_table.php` — new.
+- `modules/Aggregator/Database/Migrations/2026_07_05_120002_create_agg_legacy_import_batches_table.php` — new.
+- `modules/Aggregator/Models/AggRawProduct.php` — `long_description` added to `$fillable`.
+- `modules/Aggregator/Models/AggLegacyImportBatch.php` — new.
+- `modules/Aggregator/Services/ProductSyncService.php` — `slug`/`skip_matching` payload keys honored in `upsert()`; `long_description` written.
+- `modules/Aggregator/Services/LegacyBotbleImportService.php` — new.
+- `modules/Aggregator/Jobs/LegacyBotbleImportJob.php` — new.
+- `modules/Aggregator/Console/Commands/ImportLegacyBotbleCatalogCommand.php` — new.
+- `modules/Aggregator/Console/Commands/ExportLegacyBotbleSqlCommand.php` — new.
+- `modules/Aggregator/Console/Commands/MatchLegacyBotbleProductsCommand.php` — new.
+- `modules/Aggregator/Providers/AggregatorServiceProvider.php` — registers the 3 new commands.
+- `modules/Aggregator/Config/config.php` — `legacy_import_image_base_url`, `legacy_import_product_base_url`, `legacy_import_max_tries`, `legacy_import_http_timeout`, `legacy_import_http_concurrency`.
+- `modules/Aggregator/Http/Controllers/Front/PublicProductController.php` — builds/passes `longDescriptionHtml`.
+- `modules/Aggregator/Resources/views/front/products/show.blade.php` — new "توضیحات تکمیلی" tab.
+- `modules/Aggregator/docs/LEGACY_BOTBLE_IMPORT_GUIDE.md` — new.
+- `e2e/aggregator-legacy-botble-import.spec.mjs` — new, 7 tests.
+- Local-only (not for upload): `legacy_ec_products`/`legacy_slugs`/`legacy_ec_product_categories`/`legacy_ec_product_category_product` staging tables in the local `my_cms` database, and the 6 leftover Phase 04 test-fixture rows deleted from `agg_raw_products` (site 637) with the site owner's explicit confirmation.
+
+## Deliverable for the site owner
+- `storage/app/private/aggregator-legacy-import-batch-10.sql` — 2106
+  INSERT-only rows, ready for phpMyAdmin import into production.
+- After confirming that import succeeded: run
+  `php artisan aggregator:match-legacy-botble-products` **on production**
+  (same cron/SSH method as other artisan commands in this project).
+- Full instructions: `modules/Aggregator/docs/LEGACY_BOTBLE_IMPORT_GUIDE.md`.
+
+# Phase 06 — Real Category Taxonomy for Aggregator Module
+## STATUS: COMPLETED
+## Last updated: 2026-07-05
+
+## Audit findings (section 0, before any code)
+1. **`category_raw` usage** — confirmed every read/write site: migration
+   comment (`agg_raw_products`), `AggRawProduct::$fillable`, the manual
+   admin form + `ManualProductController` validate/persist, the public
+   product page (read-only display), `ProductSyncService` (API sync
+   payload), `LegacyBotbleImportService`/`ExportLegacyBotbleSqlCommand`
+   (Phase 05 breadcrumb writer). Left **completely untouched** everywhere
+   — this phase only adds a parallel structured system. CSV bulk import
+   had **no** category column at all before this phase (net-new).
+2. **Primary store `agg_site_id`** — the spec doc said "previously
+   confirmed as 2"; actual local value is **637** (`site_name =
+   TouchVitrine`). Stale note in the doc, not a real discrepancy — nothing
+   in the codebase hardcodes the numeric id; every existing command
+   resolves it dynamically via `AggSite::where('is_primary_store', true)`,
+   and the new commands/exports follow the same convention. Spot-checked
+   slug `liquid-lipstick-golden-rose-code-lgcr-08` → `external_product_id
+   = 1`, `agg_site_id = 637` ✅ matches the doc's example. 2106 legacy rows
+   confirmed intact.
+3. **Tree convention** — `Modules\Shop`'s own product-category system
+   (unrelated module, no code dependency taken) uses a plain adjacency
+   list: `parent_id` nullable self-FK with `nullOnDelete()`, `order`-style
+   column, recursive `childrenRecursive()`/`tree()`/`flatTree()` helpers.
+   `agg_categories` mirrors this shape exactly — no nested sets, no new
+   inconsistent pattern, and no cross-module code reference (verified via
+   the existing core-shop isolation regression test).
+4. **Existing admin form (Phase 03) / CSV import (Phase 04)** — single
+   product form is a shared Blade partial (`_form.blade.php`) posting
+   through `ManualProductController` → `ProductSyncService::apply()`; CSV
+   import is a preview-then-commit flow (`CsvImportService`,
+   `EXPECTED_COLUMNS` constant, per-row `errors[]` reported at preview
+   time). Both extended in-place rather than duplicated.
+5. **Staging data already present** — the site owner had already dumped
+   `ec_product_categories.sql`/`ec_product_category_product.sql` (same
+   phpMyAdmin-into-local-dev workflow as Phase 05) and the corresponding
+   `legacy_ec_product_categories` (143 rows) / `legacy_ec_product_category_product`
+   (2569 rows) staging tables already existed locally. Spot-checked
+   "آرایش لب" (id 5, parent_id 1) is a child of "لوازم آرایش" (id 1) ✅.
+   Dry-run scoping check (read-only, before writing any code): 2547 of
+   2569 pivot rows / 2103 of 2125 distinct product_ids matched an existing
+   primary-store raw product; 22 rows / 22 products did not (consistent
+   with the ~21 skipped-during-Phase-05-import products).
+
+## Category images — explicit decision (per spec's stop-and-ask)
+Only 10 of the 143 categories have a non-empty `image` path. Two
+questions were put to the site owner before writing any image-handling
+code:
+1. Migrate now vs. defer → **migrate now**.
+2. How — checking Phase 05's actual code revealed it does **not**
+   self-host product images (no download/copy-to-storage code exists
+   anywhere in the Aggregator module); it hotlinks `image_url` as a full
+   external URL and only does an HTTP HEAD check to verify the link isn't
+   broken. The spec doc's phrase "same self-hosted image approach from
+   Phase 05" didn't match reality (the actual self-hosted pattern in this
+   codebase belongs to `Modules\Shop`'s separate, older `Product` model,
+   unrelated to Aggregator) → corrected with the site owner, who chose
+   **hotlink, matching the real Phase 05 pattern**. `agg_categories.image`
+   stores the full URL (`https://touchvitrin.com/storage/product-categories/{id}.png`),
+   reusing the existing `aggregator.legacy_import_image_base_url` config
+   value — same as `AggRawProduct.image_url`.
+
+## What was built
+- **Schema**: `agg_categories` (id preserved 1-143 from Botble source,
+  `parent_id` self-FK nullable/`nullOnDelete`, `slug` unique, `image`
+  nullable full-URL string, `order`, `is_featured`, timestamps) and
+  `agg_category_product` pivot (`category_id`, `agg_raw_product_id`,
+  composite primary key — doubles as the unique constraint idempotency
+  relies on).
+- **Models**: `AggCategory` (parent/children/`childrenRecursive`/`tree()`/
+  `flatTree()`, mirroring `Modules\Shop\ProductCategory`'s shape without
+  any code dependency on it); `AggRawProduct::categories()` belongs-to-many
+  (parallel to, not replacing, `category_raw`).
+- **`aggregator:import-category-tree`** — reads `legacy_ec_product_categories`,
+  upserts `agg_categories` preserving source ids in two passes (root-first,
+  then `parent_id`, so the self-referencing FK never points at a
+  not-yet-inserted row), maps source `parent_id=0` → `NULL`, builds the
+  hotlink image URL from config. Idempotent via `updateOrCreate` keyed on
+  `id`.
+- **`aggregator:backfill-legacy-product-categories`** — reads
+  `legacy_ec_product_category_product`, resolves each `product_id` against
+  `agg_raw_products.external_product_id` **scoped to the primary store's
+  `agg_site_id`** (critical — `external_product_id` is only unique per
+  site), `insertOrIgnore`s into `agg_category_product` (idempotent),
+  reports matched/unmatched counts and lists unmatched `(category_id,
+  product_id)` pairs rather than dropping them silently.
+- **SQL export commands** (`aggregator:export-category-tree-sql`,
+  `aggregator:export-legacy-category-backfill-sql`) — the category tree
+  export is simple `INSERT ... ON DUPLICATE KEY UPDATE` since ids are
+  preserved/explicit (unlike Phase 05's product export, which had to omit
+  `id` entirely). The pivot export is the harder case: `agg_raw_product_id`
+  is a **local** auto-increment surrogate that won't match production's
+  id for the same row, so each chunk of ~500 pivot rows is emitted as an
+  `INSERT ... SELECT` joining a literal derived table of
+  `(category_id, external_product_id)` pairs against `agg_raw_products`
+  through a dynamic `agg_site_id` subquery (same pattern Phase 05 used for
+  site-id resolution) — production resolves the real local id for each
+  row at import time, and rows with no corresponding product (e.g. the 22
+  unmatched) simply produce zero JOIN rows, no error. Both files were
+  round-trip validated by executing them directly against the local
+  database (`mysql ... < file.sql`) — 0 errors, idempotent re-run
+  confirmed (unchanged row counts).
+- **Admin category picker** — nested checkbox tree
+  (`_category-tree-checkboxes.blade.php`) added to the manual-product
+  form; `ManualProductController` validates `category_ids[]` against
+  `agg_categories` and syncs the pivot via `$row->categories()->sync()`
+  **after** `ProductSyncService::apply()` returns (kept out of `apply()`
+  itself deliberately — category assignment is an admin-only decision,
+  not something API-connected seller payloads should ever be able to
+  drive).
+- **Admin category tree management screen** — `CategoryController`
+  (index/create/edit/destroy + a `move` action swapping `order` with the
+  adjacent sibling for reordering), routes under
+  `admin/aggregator/categories`, views following the same Tailwind
+  conventions as `Modules\Shop`'s admin category screens (no code
+  dependency, just matching visual style), sidebar link added under the
+  existing "فروشگاه اصلی" submenu.
+- **CSV bulk import — optional `category` column** — added to
+  `CsvImportService::EXPECTED_COLUMNS` (not required). Accepts either an
+  exact case-sensitive category name or a numeric id; resolved once per
+  `analyze()`/`commit()` call via a cached name/id lookup (no N+1).
+  Unknown category values are reported as a normal preview-stage row
+  error (`"دسته‌بندی «...» پیدا نشد"`), consistent with every other
+  validation error in this flow — nothing is auto-created. Blank category
+  cells leave existing category assignments untouched (don't wipe a
+  manually-assigned category on a CSV re-import that doesn't mention one).
+
+## Explicitly NOT built (per spec's Out of Scope, section 3)
+- No public-facing category browsing/filtering page (`/products?category=`)
+  — noted as a Phase 7 candidate.
+- No fuzzy-matching of existing `category_raw` strings to the new
+  taxonomy for non-legacy products.
+- No change to `Modules\Shop`'s own category system.
+- `category_raw` was not deleted/altered on any row, anywhere.
+
+## Backfill results (local run, exported for production)
+- **143** categories imported (matches the source exactly).
+- **2569** total source pivot rows → **2547 matched** (2103 of 2125
+  distinct products) and linked; **22 unmatched** (products that don't
+  exist in `agg_raw_products` — the Phase 05 skipped/excluded set),
+  reported by id pair, not silently dropped.
+- Known example (`liquid-lipstick-golden-rose-code-lgcr-08`,
+  `external_product_id=1`) confirmed linked to category **37 (رژ لب)** —
+  exact match against the source pivot, not "has some category."
+- Category images: 10 of 143 categories have one; hotlinked (see decision
+  above), 133 have `image=NULL`.
+
+## Testing (`e2e/aggregator-category-taxonomy.spec.mjs`, all 7 scenarios from section 5)
+```
+Running 7 tests using 1 worker
+  ✓ 1. category tree import: 143 rows, 3 known parent/child pairs match source exactly (1.4-1.6s)
+  ✓ 2. backfill accuracy: known example product links to its exact source category (0.9s)
+  ✓ 3. backfill scoping: no category links created for another site's raw products
+       sharing the same external_product_id (1.5s)
+  ✓ 4. backfill reporting: unmatched pivot row count is reported, not silently dropped (0.9s)
+  ✓ 5. admin category picker: assigning a category via the manual-product form
+       persists agg_category_product (5.8-7.1s)
+  ✓ 6. CSV category column: valid name links correctly; unknown name is a preview
+       validation error, not silently skipped (4.8-5.4s)
+  ✓ 7. idempotency: re-running both category-tree import and the backfill twice
+       creates no duplicate rows (3.1-3.2s)
+  7 passed (23.3s)
+```
+One real regression caught and fixed during the full-suite run: a docblock
+comment in `AggCategory.php` explaining the adjacency-list convention
+literally named `Modules\Shop\ProductCategory`, which tripped the existing
+core-shop isolation regression test (`aggregator-canonical-matching.spec.mjs`,
+scenario 12 — greps for any `Modules\Shop\` reference inside
+`modules/Aggregator`). Reworded the comment to describe the convention
+without the literal namespace string; isolation is real (no actual code
+dependency was ever added), only the comment text tripped the grep.
+
+Full flat regression (scenario 8), fresh run after all Phase 06 changes,
+new spec appended to `test:aggregator`:
+```
+npm run test:aggregator
+  48 passed (3.7m)
+```
+Zero regressions.
+
+## Files changed
+- `modules/Aggregator/Database/Migrations/2026_07_05_130000_create_agg_categories_table.php` — new.
+- `modules/Aggregator/Database/Migrations/2026_07_05_130001_create_agg_category_product_table.php` — new.
+- `modules/Aggregator/Models/AggCategory.php` — new.
+- `modules/Aggregator/Models/AggRawProduct.php` — `categories()` belongs-to-many added.
+- `modules/Aggregator/Console/Commands/ImportCategoryTreeCommand.php` — new.
+- `modules/Aggregator/Console/Commands/BackfillLegacyProductCategoriesCommand.php` — new.
+- `modules/Aggregator/Console/Commands/ExportCategoryTreeSqlCommand.php` — new.
+- `modules/Aggregator/Console/Commands/ExportLegacyCategoryBackfillSqlCommand.php` — new.
+- `modules/Aggregator/Providers/AggregatorServiceProvider.php` — registers the 4 new commands.
+- `modules/Aggregator/Http/Controllers/Admin/CategoryController.php` — new.
+- `modules/Aggregator/Http/Controllers/Admin/ManualProductController.php` — category tree passed to create/edit views, `category_ids` validated, `syncCategories()` after `apply()`.
+- `modules/Aggregator/Services/CsvImportService.php` — `category` added to `EXPECTED_COLUMNS`, name/id resolution + validation + sync in `commit()`.
+- `modules/Aggregator/Http/Controllers/Admin/CsvImportController.php` — sample CSV includes `category` column.
+- `modules/Aggregator/Resources/views/admin/manual-products/_form.blade.php` — category picker section added.
+- `modules/Aggregator/Resources/views/admin/manual-products/_category-tree-checkboxes.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/categories/index.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/categories/create.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/categories/edit.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/categories/_form.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/categories/_tree-node.blade.php` — new.
+- `modules/Aggregator/Resources/views/admin/csv-import/create.blade.php` — column table/help text updated for `category`.
+- `resources/views/admin/layouts/app.blade.php` — sidebar link to category management added.
+- `modules/Aggregator/Routes/web.php` — `admin/aggregator/categories` route group.
+- `package.json` — new spec appended to `test:aggregator`.
+- `e2e/aggregator-category-taxonomy.spec.mjs` — new, 7 tests.
+- Local-only (not for upload): `legacy_ec_product_categories`/`legacy_ec_product_category_product` staging tables already present in the local `my_cms` database (from the site owner's phpMyAdmin export, same as Phase 05's workflow).
+
+## Deliverable for the site owner
+- `storage/app/private/aggregator-category-tree.sql` — 143 rows,
+  `ON DUPLICATE KEY UPDATE` (idempotent), ready for phpMyAdmin import.
+  **Import this one first.**
+- `storage/app/private/aggregator-legacy-category-backfill.sql` — 2569
+  source pivot rows re-resolved via `external_product_id` + a dynamic
+  primary-store subquery at import time (not local ids). **Import this one
+  second**, after the category tree file.
+- Both files are safe to re-run (idempotent) if something goes wrong
+  mid-import.
+
+---
+
+# Phase 07 — Public Category Display, Browsing & Filtering
+## STATUS: COMPLETED
+## Last updated: 2026-07-06
+
+## Audit findings (section 0, before any code)
+1. **`/products` de-duplication — already dedupes by canonical product,
+   contrary to the spec doc's "2106 raw results" assumption.**
+   `PublicCatalogController::index()` groups `AggRawProduct::publiclyVisible()`
+   rows by `canonical_product_id ?? 'raw-'.$id`, picks one **representative**
+   per group (primary-store site wins the tie-break, else lowest id),
+   exposes `member_count`, and paginates the **groups**, not raw rows. The
+   category page in this phase replicates this exact grouping/representative/
+   sort logic rather than inventing a different display rule — required by
+   spec section 3's "don't introduce a different, inconsistent display rule
+   between the two pages."
+2. **`PublicProductController::show()` loaded no category data at all** —
+   only `['site', 'canonicalProduct']` were eager-loaded; `AggRawProduct::
+   categories()` (built in Phase 06) was never wired into this controller or
+   view. `category_raw` (legacy plain-text field) was displayed instead,
+   unrelated to the structured taxonomy.
+3. **No standalone product-card partial existed** — the card markup was
+   inline inside the `@foreach` in `front/products/index.blade.php`.
+   Extracted into `front/products/_card.blade.php` so both `/products` and
+   the new category page render identical cards from one file, instead of
+   duplicating markup.
+4. **Phase 06 tree helpers confirmed** (`AggCategory::children()`,
+   `childrenRecursive()`, `tree()`, `flatTree()`) — none returned a flat
+   descendant-id list needed for the category filter query, so one small
+   static helper (`selfAndDescendantIds()`) was added, following the same
+   recursive-query style as the existing `flatTree()` rather than a new
+   pattern.
+5. **Route collision check** — `/products/category/{slug}` (3 segments) vs.
+   `/products/{slug}` (2 segments) cannot collide; Laravel matches by full
+   segment-count pattern, not registration order. Registered the new route
+   before `/products/{slug}` anyway as defensive convention. Named
+   `aggregator.products.category` to match the existing flat (ungrouped)
+   naming style of the two other front routes.
+
+## What was built
+- **`AggCategory::selfAndDescendantIds(int $categoryId): array`** — self +
+  all nested descendant ids, reusing the same recursive-DB-query style as
+  the existing `flatTree()` helper.
+- **Product-card partial extraction** —
+  `modules/Aggregator/Resources/views/front/products/_card.blade.php`,
+  `@include`d from both `/products` (index) and the new category page.
+- **Category tags on the product detail page** — `PublicProductController`
+  now eager-loads `categories`; `show.blade.php` renders them as clickable
+  tags (reusing the site's existing `.tags .tags__list` convention from the
+  blog post-tags markup) right under the product title, only when the
+  product has at least one assigned category.
+- **`PublicCategoryController::show()`** — `GET /products/category/{slug}`.
+  Resolves the category, computes descendant ids, queries
+  `AggRawProduct::publiclyVisible()->whereHas('categories', ...)` scoped to
+  that id set, applies the **exact same** group/representative/dedupe logic
+  as `PublicCatalogController::index()`, then applies (in order): optional
+  `price_min`/`price_max` filtering on the representative's price, and
+  sorting — `sort=price_asc` / `price_desc` override, otherwise falls back
+  to the same default (representative `created_at` desc) as the main
+  listing, preserving the existing priority ordering instead of replacing
+  it.
+- **Category browse view** — sidebar (parent breadcrumb link + current
+  category highlighted + direct children, price-range form, sort `<select>`
+  matching the `Modules\Shop` shop-page sidebar's existing Tailwind/BEM
+  conventions — `widget-filters`, `filter-categories`, `view-options`, no
+  new visual pattern) + product grid reusing `_card.blade.php` + existing
+  pagination component.
+- **Route**: `GET /products/category/{slug}` → `aggregator.products.category`,
+  registered before `/products/{slug}`.
+
+## Explicitly NOT built (per spec's Out of Scope, section 3)
+- No brand/attribute faceted filters — price only.
+- No changes to admin category management (Phase 06 territory).
+- No changes to core Shop/MultiVendor category or listing pages.
+- No client-side-only filtering — all filters are server-rendered,
+  shareable/bookmarkable URLs (`price_min`, `price_max`, `sort`, `page`).
+- No search-within-category text search.
+- The main `/products` page's de-duplication logic was **not** touched —
+  audit step 1 found it already dedupes correctly (no bug to flag here,
+  unlike the spec doc's stale assumption).
+
+## Bug found, NOT fixed (out of scope, flagged separately)
+While building an E2E fixture for the "invisible product" visibility test,
+found that `AggRawProduct::toggleVisibility()` silently fails to hide a
+**freshly created** (not yet reloaded) model: `is_visible` isn't present in
+`$attributes` immediately after `::create()` (Eloquent doesn't refetch DB
+column defaults on insert), so `$this->is_visible` reads as `null`, and
+`! null === true` — the toggle flips "unset" to `true` instead of the
+intended `true → false`. Reproduced directly in tinker:
+```
+$p = AggRawProduct::create([...]);      // is_visible not in $attributes
+$p->toggleVisibility();                  // sets is_visible = true (bug)
+$p->refresh(); $p->toggleVisibility();   // sets is_visible = false (correct)
+```
+Only affects the create-then-immediately-toggle sequence in the same
+request/process — any product loaded via a fresh query (the normal seller/
+admin UI flow: list page → click toggle) is unaffected, which is likely why
+this was never caught. Not fixed here per the spec's explicit instruction
+not to blur an unrelated bug fix into this phase's diff; the E2E fixture
+bypasses it with a direct query-builder update
+(`AggRawProduct::whereKey($id)->update(['is_visible' => false])`), the same
+safe pattern the model already uses internally for `canonical_product_id`.
+
+## Testing (`e2e/aggregator-category-browsing.spec.mjs`, all 8 scenarios from section 5)
+```
+Running 8 tests using 1 worker
+  ✓ 1. product detail page: product with 2 assigned categories shows exactly 2 tags linking correctly
+  ✓ 2. category page — direct match: shows a product directly assigned to it
+  ✓ 3. category page — descendant inclusion: parent page also shows a child-only product
+  ✓ 4. de-duplication consistency: canonical group with 2 sellers shows as ONE card with the same representative/count rule as /products
+  ✓ 5. price filter: only in-range products returned, and the filter persists across pagination
+  ✓ 6. sort: price-ascending returns correct order; default sort preserves recency priority
+  ✓ 7. visibility rules: invisible product and inactive-site product do not appear on the category page
+  ✓ 8. route collision check: /products/category/{slug} and /products/{slug} both resolve correctly, no shadowing
+  8 passed
+```
+
+Full flat regression (scenario 9), fresh run after all Phase 07 changes,
+new spec appended to `test:aggregator`:
+```
+npm run test:aggregator
+  55 passed, 1 failed (6.5m)
+  ✘ aggregator-sync.spec.mjs › 6. incremental sync delete action removes the row (soft delete)
+     SyntaxError: Unexpected token '', "I"... is not valid JSON (tinker output parse failure)
+```
+Re-ran `aggregator-sync.spec.mjs` alone (isolated from the rest of the
+suite): all 10 tests, including #6, passed cleanly. This is a pre-existing,
+order-dependent flake in a file this phase never touched (no sync/site/
+HMAC code was changed) — not a Phase 07 regression.
+
+## Files changed
+- `modules/Aggregator/Models/AggCategory.php` — `selfAndDescendantIds()` added.
+- `modules/Aggregator/Models/AggRawProduct.php` — unchanged (already had `categories()` from Phase 06).
+- `modules/Aggregator/Http/Controllers/Front/PublicCategoryController.php` — new.
+- `modules/Aggregator/Http/Controllers/Front/PublicProductController.php` — eager-loads `categories`.
+- `modules/Aggregator/Resources/views/front/products/_card.blade.php` — new (extracted shared partial).
+- `modules/Aggregator/Resources/views/front/products/index.blade.php` — foreach loop now `@include`s the shared partial.
+- `modules/Aggregator/Resources/views/front/products/show.blade.php` — category tags added under the title.
+- `modules/Aggregator/Resources/views/front/products/category.blade.php` — new.
+- `modules/Aggregator/Routes/web.php` — `aggregator.products.category` route added before `/products/{slug}`.
+- `package.json` — new spec appended to `test:aggregator`.
+- `e2e/aggregator-category-browsing.spec.mjs` — new, 8 tests.
+
+---
+
+## Phase 07 follow-up — route URL corrected to /product-categories/{slug}, and a real SEO-preservation bug found + fixed in the slug source
+## Last updated: 2026-07-06
+
+### The ask
+Change the category browse route from `/products/category/{slug}` (this
+phase's original, made-up path) to `/product-categories/{slug}`, matching
+the real legacy Botble site's URL pattern, so old indexed category URLs
+keep resolving on the new site.
+
+### Critical finding — reported before proceeding, per instructions
+Checked whether `agg_categories.slug` (populated by Phase 06's
+`aggregator:import-category-tree`) actually matches the old live Botble
+URLs, since the whole point of this change is URL preservation.
+**It did not, for 142 of 143 categories.**
+- `ImportCategoryTreeCommand` derived `slug` via `Str::slug($row->name)` —
+  the Persian **category name**, not a real legacy URL. E.g. category id 1
+  ("لوازم آرایش") was stored as `loazm-araysh` (Persian transliteration).
+- The local DB already has Botble's real polymorphic slug table
+  (`legacy_slugs`, one of the earlier phases' staging tables). Filtered to
+  `reference_type = 'Botble\Ecommerce\Models\ProductCategory'` → exactly
+  143 rows, one per category, **all with `prefix = 'product-categories'`**
+  — confirming the requested route prefix is exactly right.
+- Comparing `legacy_slugs.key` (the real historical slug) against the
+  stored `agg_categories.slug` for the same id: **142/143 mismatched**
+  (only id 104, "manto", coincidentally matched — an already-Latin word).
+  Real example: id 1's actual old URL was `/product-categories/cosmetics`,
+  not `/product-categories/loazm-araysh`.
+- Conclusion reported to the site owner before any route change: renaming
+  the route prefix alone would **not** achieve URL preservation — the slug
+  values themselves needed fixing first. Site owner chose to fix the
+  slugs now (not defer, not ship the mismatch).
+
+### What was fixed
+- **`ImportCategoryTreeCommand`** — `slug` is now sourced from
+  `legacy_slugs` (joined by `reference_id = agg_categories.id`,
+  `reference_type = 'Botble\Ecommerce\Models\ProductCategory'`), falling
+  back to the old `Str::slug($name)` behavior **only** for a category with
+  no matching legacy-slugs row (none occurred in practice — all 143
+  resolved), with a command-line warning listing any id that falls back so
+  a gap is never silent. Added a hard precondition check for the
+  `legacy_slugs` staging table (same pattern as the existing
+  `legacy_ec_product_categories` check) — refuses to run rather than
+  silently regenerating 143 wrong slugs again if that table is missing.
+- Re-ran `aggregator:import-category-tree` locally — idempotent
+  `updateOrCreate` corrected all 143 `agg_categories.slug` values in place
+  (0 created, 143 updated). Verified 0/143 mismatches against
+  `legacy_slugs.key` afterward.
+- Re-ran `aggregator:export-category-tree-sql` to regenerate
+  `storage/app/private/aggregator-category-tree.sql` with the corrected
+  slugs. This file already used `ON DUPLICATE KEY UPDATE ... slug =
+  VALUES(slug) ...` keyed on `id` (Phase 06's existing idempotent design)
+  — **re-importing this file into production will correct the wrong
+  slugs already delivered there**, no new export logic needed.
+- `aggregator:backfill-legacy-product-categories` re-run for
+  completeness (unaffected — it only touches the `agg_category_product`
+  pivot, not slugs).
+
+### Route change
+- `modules/Aggregator/Routes/web.php`: `GET /products/category/{slug}` →
+  `GET /product-categories/{slug}`, same route name
+  (`aggregator.products.category`) — since every internal link
+  (breadcrumbs, category-tree sidebar, product-page category tags) was
+  already generated via `route('aggregator.products.category', ...)`
+  rather than a hardcoded path, **no Blade view needed editing** for the
+  URL change to take effect; only the route definition and a stale
+  docblock comment in `PublicCategoryController` changed.
+
+### Collision check (`php artisan route:list`, before and after)
+- Before: no `/product-categories*` route existed anywhere in the app.
+- After: `GET|HEAD product-categories/{slug} aggregator.products.category`
+  registered, distinct top-level segment from `/products` and
+  `/products/{slug}` — no overlap possible.
+- Also checked the app-wide catch-all page route
+  (`routes/web.php:224`, `Route::get('/{slug}', ...)->where('slug',
+  '^(?!products$|account$)[^/]+$')`, name `builder.page.render`): its
+  regex explicitly excludes `/` from the captured segment, so it can only
+  ever match a single path segment and cannot intercept the 2-segment
+  `/product-categories/{slug}`. No collision there either.
+- Manually verified: `GET /product-categories/cosmetics` → 200, renders
+  "لوازم آرایش" (the real category, at its real corrected slug); the old
+  `/products/category/cosmetics` path now correctly 404s (caught by the
+  page catch-all, which has no matching CMS page for that slug — this
+  route was brand-new this session and never deployed, so no live
+  indexed traffic needs a redirect from it).
+
+### Testing
+Updated `e2e/aggregator-category-browsing.spec.mjs`: all 8 scenario tests'
+hardcoded `/products/category/...` paths changed to
+`/product-categories/...` (route name usage elsewhere in the test — none;
+the spec drives real HTTP paths directly). Re-ran:
+```
+Running 8 tests using 1 worker
+  ✓ 1-8, all passed
+```
+
+Full flat regression, fresh run after the route rename + slug fix:
+```
+npm run test:aggregator
+  56 passed (6.6m)
+```
+Zero regressions (last run's one flaky, unrelated `aggregator-sync.spec.mjs`
+failure did not recur).
+
+### Files changed (this follow-up)
+- `modules/Aggregator/Console/Commands/ImportCategoryTreeCommand.php` — slug now sourced from `legacy_slugs`, with fallback + warning + hard precondition check.
+- `modules/Aggregator/Routes/web.php` — route URI changed to `/product-categories/{slug}`.
+- `modules/Aggregator/Http/Controllers/Front/PublicCategoryController.php` — docblock URL updated.
+- `e2e/aggregator-category-browsing.spec.mjs` — all hardcoded paths updated to the new URL.
+- `storage/app/private/aggregator-category-tree.sql` — regenerated with corrected slugs.
+
+### New deliverable for the site owner
+- **Re-import** the regenerated `storage/app/private/aggregator-category-tree.sql`
+  into production via phpMyAdmin — same idempotent `ON DUPLICATE KEY
+  UPDATE` file as Phase 06, now carrying the real legacy slugs instead of
+  the `Str::slug($name)` values. This corrects production's
+  `agg_categories.slug` to match the old live Botble URLs. No other file
+  needs re-importing (the pivot backfill file is unaffected by this fix).
+
+---
+
+# Phase 07b — Bugfix: Filter Sidebar on Main Listing + Pagination Display
+## STATUS: COMPLETED
+## Last updated: 2026-07-06
+
+## Audit findings (section 0, before any code)
+1. **`/products` had zero sidebar/filter markup.** `PublicCatalogController::
+   index()` took no `price_min`/`price_max`/`sort` params at all;
+   `front/products/index.blade.php` had no `sidebar`/`widget-filters`/
+   `filter-categories` classes anywhere. Phase 07's filtering sidebar was
+   built **only** inline inside `category.blade.php` — no standalone
+   partial existed to reuse, contrary to what the spec doc assumed. One
+   had to be extracted first (same pattern as Phase 07's own `_card.blade.php`
+   extraction).
+2. **Reproduced live**, not assumed: `curl`'d both
+   `https://omidesmaeili.ir/products` and
+   `https://omidesmaeili.ir/product-categories/cosmetics` directly. Both
+   pages rendered Laravel's literal default vendor `tailwind.blade.php`
+   pagination partial verbatim (`bg-white border-gray-300 rounded-l-md
+   ... dark:bg-gray-800`, etc.) — visible in the raw HTML response.
+3. **Root cause = (a), not (b) — confirmed with evidence.**
+   `resources/views/layouts/app.blade.php` (the site's one master layout)
+   loads only Bootstrap + the theme's own compiled `style.rtl.css` +
+   FontAwesome — **Tailwind CSS is never loaded on the front end at all**.
+   So the default pagination view's utility classes (including the
+   `rtl:flex-row-reverse` variant it depends on for correct RTL layout
+   order) have zero effect; bare unstyled anchors are left to flow under
+   the page's `dir="rtl"` per plain browser bidi rules, producing exactly
+   the "numbers out of order" symptom reported. This predates Phase 07
+   entirely — the same unmodified `{{ $products->links() }}` call existed
+   on `/products` before Phase 07 touched anything, and Phase 07's own
+   category-page test 5 already proved query-string preservation
+   (`price_min` surviving into page-2 links) works correctly via the
+   `['path' => .., 'query' => ..]` paginator constructor options — so
+   cause (b) (missing `->appends()`) was ruled out, not assumed away.
+4. **No category-tree-sidebar partial existed** (see finding 1) — extracted
+   one now (`_sidebar.blade.php`) rather than duplicating markup between
+   the two pages.
+
+### Permissions note — acted on before writing the fix
+The broken pagination component is Laravel's own **global vendor default
+view**, also used (unmodified) by other pre-existing front pages (blog,
+shop, search, tags) outside modules/Aggregator. Publishing/overriding it
+app-wide (`vendor:publish --tag=laravel-pagination`) would have changed
+pagination everywhere, including any Tailwind-styled admin screens that
+may currently render fine with that default — out of this phase's
+Permissions grant. Per the spec's explicit instruction, chose **wrap, not
+fork core**: a new Aggregator-local `_pagination.blade.php` partial,
+`@include`d only in the two Aggregator front views, reusing the theme's
+own already-correct, already-shipped markup pattern (found working as-is
+in `resources/views/frontend/posts/index.blade.php` — real
+`.pagination`/`.page-item`/`.page-link`/`.page-link--with-arrow` classes
+matching `style.rtl.css`). No vendor or other-module file was touched.
+
+## What was built
+- **`Modules\Aggregator\Services\PublicProductListingService`** — the
+  canonical-group / representative / price-filter / sort / paginate
+  pipeline that used to be duplicated verbatim in both
+  `PublicCatalogController::index()` and `PublicCategoryController::show()`
+  (Phase 07) is now written exactly once (`filtersFrom()` +
+  `paginate()`), injected into both controllers. Behavior is byte-for-byte
+  identical to before — this is a refactor, not a behavior change — but
+  the two pages can now never silently diverge from each other again,
+  which the spec's "same backend filtering logic reused, not
+  reimplemented" requirement for part A made necessary anyway.
+- **`front/products/_sidebar.blade.php`** — extracted from
+  `category.blade.php`, generalized with a nullable `$category`:
+  - `$category` set (category page): parent-up link + current category
+    highlighted + direct children — unchanged behavior from Phase 07.
+  - `$category === null` (`/products`): renders `AggCategory::roots()->
+    ordered()->get()` (existing Phase 06 scope, not a new query) as a
+    flat top-level list, no highlight — since this page isn't scoped to
+    one category.
+  Both modes share the identical price-range form + sort wiring; the form
+  action URL is passed in (`$filterActionUrl`) so it posts back to
+  whichever page is currently rendering it.
+- **`front/products/_pagination.blade.php`** — the fix for part B. Same
+  real theme markup as `frontend/posts/index.blade.php`
+  (`ul.pagination` > `li.page-item` > `a.page-link`, `.page-link--with-arrow`
+  for prev/next with `--left`/`--right` arrow SVGs, `.active`/`.disabled`
+  states), `@include`d by both Aggregator front pages in place of the old
+  `{{ $products->links() }}` call.
+- **`PublicCatalogController::index()`** — now accepts `price_min`,
+  `price_max`, `sort` exactly like the category page (via the shared
+  service), and passes `AggCategory::roots()->ordered()->get()` to the
+  view for the sidebar's root-level list.
+- **`index.blade.php`** — restructured into the same `block-split`
+  sidebar + main-content layout as `category.blade.php` (toolbar with
+  product count + sort `<select>`, product grid via the existing
+  `_card.blade.php`, now the shared `_pagination.blade.php`).
+- **`category.blade.php`** — simplified: the inline sidebar block replaced
+  with `@include('...​_sidebar', [...])`, the inline pagination block
+  replaced with `@include('...​_pagination', [...])`. No behavior change.
+
+## Explicitly NOT built (per spec's Out of Scope, section 3)
+- No brand/attribute filters, no multi-category checkbox selection on
+  `/products` — clicking a category still navigates to its dedicated page.
+- No change to admin category management or the legacy import/backfill
+  commands.
+- No change to core Shop/MultiVendor pagination or listing pages, and no
+  change to Laravel's global default pagination view — see Permissions
+  note above.
+
+## Testing (`e2e/aggregator-products-filter-pagination.spec.mjs`, all 5 scenarios from section 5)
+```
+Running 5 tests using 1 worker
+  ✓ 1. /products sidebar: renders the top-level category tree, not a child category directly, matching the category-page partial structure
+  ✓ 2. /products price filter: only in-range products returned, consistent with category-page filtering behavior
+  ✓ 3. pagination query preservation: page-2 link keeps price_min on /products, and keeps price_min + category slug on the category page
+  ✓ 4. pagination structural correctness: theme classes used (not vendor Tailwind), ascending page numbers, no duplicates, correct prev/next arrows
+  ✓ 5. category link navigation: clicking a category in /products sidebar navigates to the correct /product-categories/{slug} URL
+  5 passed
+```
+
+Full flat regression (scenario 6), fresh run after all Phase 07b changes,
+new spec appended to `test:aggregator`:
+```
+npm run test:aggregator
+  61 passed (6.6m)
+```
+Zero regressions.
+
+## Files changed
+- `modules/Aggregator/Services/PublicProductListingService.php` — new (shared filter/sort/paginate logic).
+- `modules/Aggregator/Http/Controllers/Front/PublicCatalogController.php` — uses the shared service; passes root categories + filters to the view.
+- `modules/Aggregator/Http/Controllers/Front/PublicCategoryController.php` — uses the shared service instead of duplicated inline logic.
+- `modules/Aggregator/Resources/views/front/products/_sidebar.blade.php` — new (extracted, generalized for both pages).
+- `modules/Aggregator/Resources/views/front/products/_pagination.blade.php` — new (themed pagination, replaces the broken vendor default).
+- `modules/Aggregator/Resources/views/front/products/index.blade.php` — restructured to the sidebar + toolbar + grid layout, uses both new partials.
+- `modules/Aggregator/Resources/views/front/products/category.blade.php` — simplified to `@include` the two new shared partials instead of inline markup.
+- `package.json` — new spec appended to `test:aggregator`.
+- `e2e/aggregator-products-filter-pagination.spec.mjs` — new, 5 tests.
+
+---
+
+# Phase 08 — Homepage & Menu Fallback Based on Module Activation State
+## STATUS: COMPLETED
+## Last updated: 2026-07-06
+
+**This phase is a deliberate, explicitly-authorized exception to every
+earlier phase's strict module-isolation rule** — it touches core
+routing/homepage/menu files (`routes/web.php`, `app/Http/Controllers/
+Front/HomepageResolver.php`, `resources/views/components/theme/
+header.blade.php`, `resources/views/frontend/partials/_footer.blade.php`),
+because "which module renders the homepage" is inherently a cross-module,
+core-level decision that cannot correctly live inside either module's own
+isolated ServiceProvider.
+
+## Audit findings (section 0, before any code)
+1. **Homepage ownership**: `GET /` → `App\Http\Controllers\Front\
+   HomeController::index()` — a core controller (not owned by
+   `Modules\Shop` directly), rendering `frontend.home`. It queries
+   `Modules\Shop\Models\Product`/`ProductCategory` wrapped in try/catch,
+   degrading to empty collections on failure — but that only protects the
+   PHP-side data fetching, not `route()` calls made later during view
+   rendering (see finding 5).
+2. **Main category menu source**: the DB-stored `main_menu` location
+   (via `MenuService`) only holds static top-level links (Home/Shop/Blog/
+   About/Contact) — no categories at all. The actual category dropdown/
+   megamenu lives inline in `resources/views/components/theme/
+   header.blade.php:199-236`, querying `App\Models\ProductCategory`
+   (a separate core model, always autoloadable) and generating
+   `route('shop.index', ['category' => $slug])` links unconditionally.
+3. **Module activation mechanism (confirmed)**: `App\Modules\
+   ModuleManager::isActive(string $slug): bool` →
+   `Module::where('slug', $slug)->where('status', 'active')->exists()`.
+   Module service providers (`ShopServiceProvider`, `AggregatorService
+   Provider`) are registered **only** via `ModuleManager::loadActive()` at
+   boot — neither is in `bootstrap/providers.php`. Confirmed `modules/`
+   and `Modules/` are the same case-insensitive directory on this
+   filesystem (APFS), so `Modules\Shop` genuinely is part of this
+   DB-driven activation system (slug `shop`).
+4. **Aggregator homepage content**: directly reusable —
+   `PublicCatalogController::index()` + `front/products/index.blade.php`
+   (with the Phase 07b category sidebar) already extends the shared theme
+   layout. No new view content needed, just a callable entry point.
+5. **Reproduced the current Shop-disabled behavior empirically** (toggled
+   `shop` to `inactive` via `ModuleManager`, hit real pages, restored
+   immediately after):
+   - `GET /` → **500**, `RouteNotFoundException: Route [shop.show] not defined`
+   - `GET /blog` (an unrelated page) → **also 500**,
+     `RouteNotFoundException: Route [shop.cart.index] not defined`,
+     thrown from `header.blade.php`
+   This proved the crash isn't confined to the homepage or the category
+   menu — the shared header calls `route('shop.*')` unconditionally in
+   at least 4 more places (cart indicator, account-dashboard links ×4,
+   mobile cart indicator), present on **every page site-wide** via the
+   master layout. The footer also embeds `route('shop.cart.*'/
+   'checkout.*')` into inline JS unconditionally (in two duplicate
+   `<script>` blocks). A separate, unused legacy
+   `resources/views/frontend/partials/_header.blade.php` has the same
+   calls but is not included anywhere (dead code, confirmed via grep —
+   not touched).
+
+### Blocking scope conflict — stopped and reported before proceeding
+Fixing only the homepage resolver + the category-dropdown block (the
+literal "menu-link-source" named in the spec) would **not** have been
+enough to make test scenario 2 pass ("Shop inactive, Aggregator active:
+`/` renders the Aggregator homepage, not a 500") — the page would still
+500 from the header's cart-icon `route('shop.cart.index')` call
+regardless of what the homepage resolver does, since that crash happens
+while rendering the shared header, before homepage content ever gets a
+chance to render. This is in direct tension with the spec's own
+Out-of-Scope note ("disabling Shop's checkout/cart... consequences NOT
+addressed by this phase"). Reported this conflict to the site owner
+before writing any fix; **decision: guard all Shop `route()` calls in
+header/footer**, not just the category dropdown, since that's what's
+actually required for the phase's own stated tests to pass.
+
+## What was built
+
+### A) Core decision point
+- **`App\Http\Controllers\Front\HomepageResolver::render()`** —
+  Shop active → `app(HomeController::class)->index()` (unchanged);
+  else Aggregator active → `app(PublicCatalogController::class)->
+  homepage($request)`; else `view('homepage-fallback')`. Pure delegation,
+  no rendering logic duplicated from either module.
+- `routes/web.php`: `GET /` now points at `HomepageResolver::render`
+  instead of `HomeController::index` directly (same route name `home`,
+  so every existing `route('home')` call site is unaffected).
+- New helper **`module_active(string $slug): bool`** in `app/helpers.php`
+  (thin wrapper over `ModuleManager::isActive()`), matching this file's
+  existing convention (`theme_asset()`, `module_path()`) — used
+  throughout the header/footer guards instead of repeating
+  `app(ModuleManager::class)->isActive(...)`.
+
+### B) Aggregator homepage
+- `PublicCatalogController::homepage(Request $request): View` — a
+  one-line pass-through to `$this->index($request)`, giving the resolver
+  a clearly-named, dedicated entry point per the spec's wording, while
+  reusing `/products`' content/layout exactly as authorized (no
+  duplicated logic).
+
+### C) Fallback placeholder (swappable)
+- `resources/views/homepage-fallback.blade.php` — extends the same
+  `frontend.layouts.theme` as every other front page (so header/footer
+  are identical), centered "no products configured" message. A comment
+  at the top of both this file and `HomepageResolver`'s fallback branch
+  states explicitly: replacing this **one file's content** is the entire
+  swap procedure for the future real corporate homepage — no resolver,
+  routing, or Shop/Aggregator branch changes needed.
+
+### D) Main menu category links + full header/footer crash fix
+- `header.blade.php`: computes `$shopActive`/`$aggregatorActive` once at
+  the top. The department megamenu (lines ~199-290) now branches:
+  Shop active → unchanged `route('shop.index', ['category' => ...])`
+  behavior; Shop inactive + Aggregator active → renders `AggCategory::
+  roots()->ordered()->get()` (same scope Phase 06 built, reused not
+  reimplemented) linking to `route('aggregator.products.category', ...)`;
+  neither active → the entire "دسته‌بندی محصولات" dropdown is hidden
+  (not an empty/broken menu).
+- Every other unconditional `route('shop.*')` call in the header (cart
+  indicator ×2, mini-cart/dropcart, account-dashboard/profile/addresses
+  links, mobile indicators) is now guarded: hidden entirely when
+  Shop-specific (cart — Aggregator has no cart of its own, it links out
+  to sellers' own sites), or redirected to `route('home')` instead of a
+  non-existent Shop dashboard for the generic "my account" pointer.
+  Guest login/register and the Aggregator seller-panel/admin-panel links
+  are core/already-conditional and were left untouched.
+- `_footer.blade.php`: the two duplicate inline `<script>` blocks defining
+  `cartAddUrl`/`cartMiniUrl`/`cartIndexUrl`/`checkoutUrl` now compute each
+  via `{{ $shopActive ? route(...) : "#" }}` instead of calling `route()`
+  unconditionally.
+
+## Explicitly NOT built (per spec's Out of Scope, section 3)
+- Shop's order/checkout/warehouse/payment functionality itself is
+  **not** disabled or otherwise touched by this phase — guarding the
+  header/footer only prevents `RouteNotFoundException` crashes when Shop
+  happens to already be inactive; it does not make deactivating Shop a
+  supported, fully-safe operation for commerce features. **No UI text
+  implies otherwise.**
+- No settings UI for manual priority override — Shop-first is still
+  hardcoded, exactly as specified.
+- No generic N-module homepage plugin system — this is specifically
+  Shop-then-Aggregator-then-fallback.
+- The static `main_menu` DB items (Home/Shop/Blog/About/Contact) were
+  left untouched — none of them call `route()`, so none crash; the
+  "فروشگاه" → `/shop` link does become a plain 404 (not a 500) when Shop
+  is inactive, which is outside this phase's specific "category links"
+  scope and is a pre-existing, non-crashing rough edge.
+
+## Confirmed: no Shop commerce functionality touched or affected
+Every change in this phase is either (a) purely additive core routing
+(`HomepageResolver`, the new fallback view, the `module_active()`
+helper) or (b) a conditional **guard** around an existing `route()` call
+in the header/footer — when `$shopActive` is `true` (the default,
+unchanged state), every guarded block renders **byte-for-byte identical**
+markup to before this phase. No Shop controller, model, migration,
+service, route definition, or admin screen (orders, checkout, warehouse,
+payments, returns, coupons) was modified. Verified by the full flat
+regression suite (below) passing unchanged for all pre-existing Shop-
+dependent Aggregator scenarios (e.g. primary-store admin flows, manual
+product CRUD) with Shop left in its default active state throughout.
+
+## Testing (`e2e/homepage-menu-module-fallback.spec.mjs`, all 4 scenarios from section 5)
+Toggled real module activation via `ModuleManager` (not mocked), restored
+both modules to `active` in `afterEach` regardless of test outcome.
+```
+Running 4 tests using 1 worker
+  ✓ 1. Shop active, Aggregator active: / renders Shop homepage content (Shop takes priority)
+  ✓ 2. Shop inactive, Aggregator active: / renders the Aggregator homepage (product listing + category sidebar), same theme layout
+  ✓ 3. Neither active: / returns 200 with the placeholder fallback view content, not a 500 or blank page, and that content is proven to come from the single swappable view file
+  ✓ 4. Main menu category links reflect the same Shop-first-then-Aggregator-then-nothing priority
+  4 passed
+```
+Test 3's file-based check confirmed `HomepageResolver.php`'s source does
+**not** contain the placeholder text (proving it's not inline) and
+`homepage-fallback.blade.php` does. No separate pre-existing core/Shop
+homepage test file exists in this codebase (checked via grep across all
+of `e2e/*.spec.mjs` for `goto('/')` — only Aggregator specs hit `/`,
+already covered above).
+
+One real, unrelated regression found and fixed during the full-suite run:
+`aggregator-primary-store.spec.mjs` test 7 asserted primary-store-first
+sort order by searching the seller-comparison table for the substring
+`touchvitrin.test` (part of the primary store's `product_url`) — but an
+earlier, separate, explicitly-requested change ("hide the 'مشاهده و خرید'
+CTA for the primary store, since it has no real outbound seller site")
+had already removed that link (and thus that URL string) from the
+primary-store row. Not a Phase 08 regression — fixed the test to check
+`primaryStore.site_name` instead (a column never touched by the CTA
+change), which verifies the identical ordering guarantee.
+
+Full flat regression (scenario 5), fresh run after all Phase 08 changes,
+new spec appended to `test:aggregator`:
+```
+npm run test:aggregator
+  65 passed (7.5m)
+```
+Zero regressions. Module states (`shop`, `aggregator`) confirmed restored
+to `active` after every test run.
+
+## Files changed
+- `app/Http/Controllers/Front/HomepageResolver.php` — new (core decision point).
+- `app/helpers.php` — `module_active()` helper added.
+- `routes/web.php` — `/` now routes through `HomepageResolver::render`.
+- `resources/views/homepage-fallback.blade.php` — new (swappable placeholder).
+- `resources/views/components/theme/header.blade.php` — `$shopActive`/`$aggregatorActive` computed once; department megamenu branches Shop/Aggregator/hidden; all other unconditional `route('shop.*')` calls guarded.
+- `resources/views/frontend/partials/_footer.blade.php` — cart JS URL vars guarded with `$shopActive`.
+- `modules/Aggregator/Http/Controllers/Front/PublicCatalogController.php` — `homepage()` method added (thin alias to `index()`).
+- `package.json` — new spec appended to `test:aggregator`.
+- `e2e/homepage-menu-module-fallback.spec.mjs` — new, 4 tests.
+
+---
+
+# Phase 08b — Homepage Product Limit (Aggregator-served homepage)
+## STATUS: COMPLETED
+## Last updated: 2026-07-07
+
+## Audit findings (section 0, before any code)
+1. `PublicCatalogController::homepage()` (added in Phase 08) was a one-line
+   pass-through to `index()` — same paginated query
+   (`PublicProductListingService::paginate()`, `PER_PAGE = 24`), same
+   filters/sort from query-string params, same canonical de-duplication.
+   Homepage had no query of its own and rendered full pagination controls.
+2. Ambiguity check (spec section 0.2, (a) newest-first vs. (b) existing
+   default sort truncated to 20): resolved without needing to ask —
+   `PublicProductListingService::paginate()`'s own **default** sort (no
+   `sort` query param) is already `sortByDesc(fn ($group) =>
+   $group->representative->created_at)`, i.e. newest-first. `is_primary_store`
+   only affects which raw row becomes a canonical group's *representative*,
+   not the *group ordering*. So (a) and the project's existing default
+   behavior are the same thing — spec's assumption (a) was implemented as-is.
+
+## What was built
+- **`PublicProductListingService::latest(Builder $query, int $limit):
+  Collection`** — new method, kept on a separate code path from
+  `paginate()` per the spec's explicit instruction (a future change to one
+  must not silently affect the other). Both methods now share a private
+  `groupByCanonical()` helper (the canonical-group + representative-
+  selection logic, extracted unchanged from the old `paginate()` body) so
+  the de-duplication rule itself still can't drift between `/products` and
+  the homepage. `latest()` applies no price filter and no user sort — just
+  `sortByDesc(created_at)` on the representative, then `->take($limit)` —
+  and returns a plain `Collection`, not a `LengthAwarePaginator`.
+- **`PublicCatalogController::homepage()`** — no longer calls `index()`.
+  Builds its own `AggRawProduct::publiclyVisible()->whereNotNull('slug')
+  ->with(['site','canonicalProduct'])` query (same visibility rule as
+  `index()`), passes it to `listingService->latest($query, 20)`, and
+  renders a new dedicated view.
+- **`modules/Aggregator/Resources/views/front/products/homepage.blade.php`**
+  — new view, forked from `products/index.blade.php`: same sidebar
+  (category tree + price-filter form, still submitting to
+  `aggregator.products.index` since homepage itself takes no filter
+  params — unchanged pre-existing behavior, not part of this phase's
+  scope) and same product-card grid, but the sort `<select>` and the
+  `_pagination` partial are both removed (a Collection has no
+  `hasPages()`/`total()`, and a non-functional sort dropdown pointing at a
+  route that now ignores `sort` would be a bug, not a preserved feature).
+  The item count in the toolbar switched from `$products->total()` to
+  `$products->count()`.
+
+## Explicitly NOT built (per spec's Out of Scope, section 2)
+- `/products` itself: untouched — still `paginate()`, still `PER_PAGE = 24`,
+  still honors `price_min`/`price_max`/`sort` query params.
+- `/product-categories/{slug}`: untouched.
+- The Shop-active and no-module-active branches of `HomepageResolver`:
+  untouched — only the Aggregator branch's controller method and view
+  changed.
+
+## Testing (`e2e/aggregator-homepage-product-limit.spec.mjs`, all 4 scenarios from section 5)
+Fixture: 25 raw products on the primary store site, `created_at` forced to
+2030-01-01 + i seconds (future-dated, within the `TIMESTAMP` column's 2038
+ceiling) so they are guaranteed to be the newest rows in the catalog
+regardless of pre-existing data, letting the "expected top 20" be computed
+independently via a direct DB query rather than assumed.
+```
+Running 4 tests using 1 worker
+  ✓ 1. homepage renders exactly 20 products when Aggregator is the active homepage source
+  ✓ 2. no pagination links/controls appear on the homepage
+  ✓ 3. the 20 shown are the 20 most-recently-created visible products (spot-checked against a direct DB query)
+  ✓ 4. /products itself still paginates normally and is unaffected by the homepage limit
+  4 passed
+```
+
+Full flat regression (scenario 5), fresh run after all Phase 08b changes,
+new spec appended to `test:aggregator`:
+```
+npm run test:aggregator
+  69 passed (4.7m)
+```
+Zero regressions — includes `homepage-menu-module-fallback.spec.mjs` test 2
+(the pre-existing "Shop inactive, Aggregator active" homepage test), which
+still passes unchanged since the sidebar/header/footer structural markers
+it checks (`.filter-categories__list`, `.products-list__content`,
+`header.site__header`, `footer.site__footer`) are all preserved in the new
+`homepage.blade.php`.
+
+## Files changed
+- `modules/Aggregator/Services/PublicProductListingService.php` — `latest()` method + `groupByCanonical()` extraction added.
+- `modules/Aggregator/Http/Controllers/Front/PublicCatalogController.php` — `homepage()` now builds its own unpaginated 20-item query instead of delegating to `index()`.
+- `modules/Aggregator/Resources/views/front/products/homepage.blade.php` — new (homepage-only view: sidebar + grid, no sort dropdown, no pagination).
+- `package.json` — new spec appended to `test:aggregator`.
+- `e2e/aggregator-homepage-product-limit.spec.mjs` — new, 4 tests.
+- `e2e/aggregator-primary-store.spec.mjs` — test 7 fixed to check `site_name` instead of a URL hidden by an earlier, unrelated CTA change.
+
+---
+
+## PHASE — Admin Menu Manager — Completed 2026-07-07
+
+### Context
+`MENU_AUDIT.md` (read-only audit, previous session) established: the
+`Menu` model/migration/seeder/`MenuService` already existed and the header
+already read `MenuService::getByLocation('main_menu')` with a hardcoded
+fallback — but there was no admin CRUD, no admin routes, and no sidebar
+entry. This phase built exactly that, following the existing Widgets
+manager's controller/request/view conventions (Tailwind + Alpine.js +
+SortableJS, no React/Vue/Livewire/Inertia).
+
+### What was built
+- Full admin CRUD for menus (list/create/edit/delete), reusing the exact
+  Blade/Tailwind conventions from `admin/widgets/*`.
+- A single recursive tree editor for menu items (label, URL — custom /
+  named-route / category —, target, active toggle), built with vanilla-JS
+  DOM recursion (Blade can't recurse templates) + SortableJS nested groups
+  for real drag-and-drop reordering **and** re-parenting (dragging an item
+  into another level's list), capped at 3 levels of nesting — matching
+  exactly what the header's own markup is able to render (it has no markup
+  for a 4th level). Depth is enforced structurally (no `<ul>` is even
+  rendered for a 4th level) and again server-side in
+  `UpdateMenuItemsRequest`.
+- The whole items tree (add/edit/delete/reorder/nest, all of it) saves
+  through **one** AJAX endpoint (`PUT admin/menus/{menu}/items`) — because
+  `items` is a single JSON column on `menus`, not a separate table of rows,
+  a single "replace the whole tree" endpoint is simpler and more correct
+  than per-item CRUD endpoints (which is what Widgets uses, since
+  `widget_items` *is* a separate table there).
+- **No new migration** — the existing `menus.items` JSON column already
+  represents everything needed (nesting via `children` arrays, order via
+  array position). Added `target` and `is_active` as new keys inside that
+  same JSON blob (backward-compatible: old seeded items without these keys
+  are treated as `_self`/active).
+- **Cache invalidation**: `MenuController` calls
+  `MenuService::clearCache($location)` after every create/update/delete/
+  items-save (both old and new location on rename), so there is never a
+  need to run `artisan cache:clear` on the no-SSH host.
+- **`is_active` is enforced where it actually matters**: `MenuService::
+  getByLocation()` now recursively filters out `is_active === false` items
+  (missing key = active, so existing seeded data is unaffected). This was
+  done in `MenuService`, not the header, specifically so the header could
+  stay untouched — toggling an item off in the admin now works without the
+  header needing to know anything about `is_active`.
+
+### A real bug found and worked around (not introduced by this phase)
+The existing Widgets manager's pattern —
+`x-data="widgetItemsManager({{ $widget->id }}, @json($widget->items))"`
+(double-quoted `x-data`) — is subtly broken: `@json()`'s default encoding
+flags (`JSON_HEX_QUOT`/`JSON_HEX_APOS`) only escape quote characters
+*inside* string values, not JSON's own structural `"key":"value"` quotes,
+so the very first structural `"` in the encoded array terminates the HTML
+attribute early and corrupts the whole `x-data` expression. Confirmed via a
+live fetch of `/admin/widgets/{id}/edit` — same corruption is present there
+today. **Not fixed** (out of scope — Widgets wasn't touched by this task),
+but documented here so it's not rediscovered from scratch. The new menu
+editor avoids it by using a **single-quoted** `x-data='...'` attribute,
+which is safe because `@json()`'s `JSON_HEX_APOS` flag does escape any
+literal `'` inside string values, and JSON's structural quotes are all `"`
+— no conflict with a single-quoted attribute boundary.
+
+### Files created
+- `app/Http/Controllers/Admin/MenuController.php`
+- `app/Http/Requests/StoreMenuRequest.php`
+- `app/Http/Requests/UpdateMenuRequest.php`
+- `app/Http/Requests/UpdateMenuItemsRequest.php` — recursive validation +
+  `sanitizedItems()` (strip_tags, enum-clamp `target`, cast `is_active`),
+  max depth 3.
+- `resources/views/admin/menus/index.blade.php`
+- `resources/views/admin/menus/create.blade.php`
+- `resources/views/admin/menus/edit.blade.php` — the tree editor.
+- `e2e/admin-menu-manager.spec.mjs` — 4 tests (see below).
+
+### Files modified
+- `app/Services/MenuService.php` — added `filterActive()`, called from
+  `getByLocation()`. No change to its public signature or `defaultMainMenu()`.
+- `routes/web.php` — added `use App\Http\Controllers\Admin\MenuController;`
+  and, **inside the existing `admin` route group** (same group Widgets/
+  Settings/Cache already live in): `Route::resource('menus', ...)
+  ->except(['show'])` + `PUT menus/{menu}/items`. The public catch-all
+  route at the bottom of the file was not touched.
+- `resources/views/admin/layouts/app.blade.php` — **one** sidebar link
+  added ("منوها"), inside the same `@hasanyrole(['admin', 'super-admin'])`
+  block that already wraps Settings/Footer-settings/Widgets/Cache. Full
+  diff:
+  ```diff
+  @@ -505,6 +505,16 @@
+                             d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/>
+                  </svg>
+                  ویجت‌ها
+  +            </a>
+  +
+  +            {{-- منوها --}}
+  +            <a href="{{ route('admin.menus.index') }}"
+  +               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.menus.*') ? 'active' : 'text-blue-100' }}">
+  +                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  +                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+  +                          d="M4 6h16M4 12h16M4 18h16"/>
+  +                </svg>
+  +                منوها
+              </a>
+
+              {{-- کش --}}
+  ```
+- `resources/views/components/theme/header.blade.php` — **not touched, 0
+  diff**. Confirmed byte-identical to the version audited in
+  `MENU_AUDIT.md`; the Shop/Aggregator guards were never at risk since all
+  new logic lives in `MenuService` and the admin side.
+
+### Explicitly not touched (per spec's Out of Scope)
+- `resources/views/components/theme/header.blade.php`
+- `routes/web.php`'s public catch-all route
+- `database/migrations/2026_05_28_000008_create_menus_table.php`
+- `database/seeders/MenuSeeder.php`
+- `resources/views/widgets/types/menu.blade.php` (unrelated footer-widget system)
+- Shop, MultiVendor, Aggregator module files
+- No mega-menu, import/export, or additional menu locations were built.
+
+### Testing
+`e2e/admin-menu-manager.spec.mjs`, run standalone and clean (all 4 pass,
+DB/cache restored to the pre-test baseline via `afterAll` either way):
+```
+✓ 1. header renders the hardcoded fallback (200, no error) when the menus table has no main_menu row
+✓ 2. header still renders (200) with an empty menus table AND the Shop module disabled
+✓ 3. admin creates a menu at main_menu, adds nested items, reorders them, and the change is visible on the public nav
+✓ 4. deactivating a menu item removes it from the public nav without touching the header file
+  4 passed
+```
+Test 3 drives a real mouse drag on the SortableJS handle (not a
+programmatic data mutation) and then asserts on the **public homepage's**
+rendered DOM (`.main-menu__list`/`.main-menu__submenu` structure), not just
+HTTP 200 — per the phase's stated requirement.
+
+Regression-checked the pre-existing `homepage-menu-module-fallback.spec.mjs`
+(all 4 tests) after these changes — still green, unaffected.
+
+One test-writing gotcha worth recording: `.main-menu__submenu` is a
+hover-only CSS dropdown; Playwright's `allInnerTexts()` returns `""` for
+text inside currently-hidden elements (it mirrors `innerText`, which
+respects CSS visibility). Had to use `allTextContents()` (mirrors
+`textContent`, ignores visibility) to assert on submenu content — the
+existing `homepage-menu-module-fallback.spec.mjs` sidesteps this same trap
+by asserting on raw `page.content()` instead.
+
+---
+
+### Bugfix — real "خطا در ذخیره‌سازی" reported by user right after delivery — fixed same day (2026-07-07)
+
+**Symptom:** any add/edit/reorder in the new menu tree editor showed a
+generic "ذخیره‌سازی با خطا مواجه شد." alert.
+
+**Root cause:** `UpdateMenuItemsRequest::sanitizeNodes()` had
+`'target' => in_array($node['target'] ?? '_self', [...], true) ? $node['target'] : '_self'`
+— the null-coalescing guard was only applied to the `in_array()` check, not
+to the ternary's true-branch, which re-accessed `$node['target']` directly.
+Every item seeded by `MenuSeeder` (and every pre-existing item never yet
+touched by the new admin form) has **no** `target` key at all, so this threw
+`ErrorException: Undefined array key "target"` → a 500 on **every** save
+that included even one such item — which, for anyone testing against the
+real seeded `main_menu`, is the very first save, every time.
+
+**Compounding issue:** the `persist()` fetch() call didn't send
+`Accept: application/json`, so a 422/500 response could come back as an
+HTML redirect instead of JSON, and `res.json()` on HTML throws — which is
+exactly what the generic alert was actually catching, masking the real
+error entirely. Not the root cause, but made it undiagnosable from the UI.
+
+**Fix:**
+- `app/Http/Requests/UpdateMenuItemsRequest.php` — `sanitizeNodes()` now
+  resolves `$rawUrl`/`$rawTarget` once via `??` and reuses those variables
+  consistently (no direct re-access of a possibly-missing array key).
+- `resources/views/admin/menus/edit.blade.php` — `persist()` now sends
+  `Accept: application/json` and, on failure, surfaces the actual server
+  message/validation errors in the alert instead of a fixed generic string.
+- `e2e/admin-menu-manager.spec.mjs` — added test 5: creates a menu whose
+  item is seeded directly via `Menu::create()` (bypassing the admin form
+  entirely, so it has no `target`/`is_active` keys — reproducing the exact
+  shape every real pre-existing menu item has), then toggles it and asserts
+  a 200 + `success:true`. This is the regression test that would have
+  caught this before it shipped — tests 1-4 never exercised this path
+  because every item they create goes through the UI form, which always
+  sets `target` explicitly.
+
+Verified by reproducing the exact 500 via `curl` against the live
+`main_menu` (real seeded shape) before the fix, then re-running the same
+request after the fix (200). Full spec (now 5 tests) re-run clean.
+
+---
+
+### Arta Builder Elementor-parity work — Phase 0 audit + orphaned Vue builder removal (2026-07-07)
+
+**Context:** `arta-builder-elementor-parity-fixes.md` (master correction plan) assumed a
+single Alpine.js-based builder. Phase 0 read-only audit (`BUILDER-AUDIT.md`, repo root)
+found **two unrelated builders** sharing only the `pages` table:
+- **Builder A** — Vue 3 + Pinia (`resources/js/builder/`, route `pages.builder`) — unreachable
+  from any admin UI, stalled since early June. Confirmed dead/orphaned.
+- **Builder B** ("ArtMentor", `resources/views/builder/` + `public/js/builder.js`, route
+  `builder.edit`) — the real, admin-linked, actively used editor. Genuinely Alpine.js +
+  SortableJS + interact.js + tsParticles, matching the plan's stack assumption (though it has
+  its own pre-existing Vite/CDN ground-rule violations, not addressed in this session).
+
+13 of the plan's defect claims against Builder B (10 marked "already works correctly" +
+3 marked "needs live browser pass": border box-sizing, cursor semantics, duplicate
+alignment) were verified with real Playwright DOM/computed-style assertions —
+**13/13 PASS**. New script: `verify_builder_audit_claims.cjs` (repo root), run against a
+disposable DB clone of page 2 (page id 9) so the real page is never touched/saved.
+Note: the pre-existing `verify_builder.js` cannot currently execute at all —
+`package.json` has `"type":"module"` but the script uses CommonJS `require()`; unrelated to
+this session's changes, not fixed (out of scope), flagged for a future session.
+
+**Vue removal (this task):** since Vue is explicitly banned by the plan's ground rules and
+Builder A was confirmed orphaned, removed it entirely:
+- Deleted `resources/js/builder/` (App.vue + all components/stores/utils, 16 files) and
+  `resources/views/admin/pages/builder.blade.php` (its only entry view).
+- Removed the `pages.builder` route (`routes/web.php:121-122`).
+- Removed the `vue()` plugin and the `resources/js/builder/main.js` Vite input entry from
+  `vite.config.js`.
+- Removed `vue`, `pinia`, `vuedraggable`, `@vitejs/plugin-vue` from `package.json`
+  `dependencies` (confirmed zero other imports anywhere in `resources/js`/`resources/views`
+  first); ran `npm install` to sync `package-lock.json` (42 packages removed).
+- **Not touched** (out of stated scope, backend of the dead Vue app but not literally named):
+  `app/Models/PageSection.php`, `app/Models/PageElement.php`,
+  `app/Http/Controllers/Api/Builder/*.php` (4 controllers), the `Page::sections()` relation,
+  and the `api/builder/*` route group. Flagged for a separate decision.
+- `deploy/**` snapshot copies of `routes/web.php` and `public/build/manifest.json` still
+  mention the old route/entry — left alone, they're packaged deployment artifacts that
+  regenerate on next deploy, not live source.
+
+**Verification:** `npm run build` succeeds (58 modules, no Vue in the bundle).
+`php artisan route:list` confirms `pages.builder` is gone while `builder.edit` and all
+`api.builder.*` routes are untouched. `verify_builder_audit_claims.cjs` re-run after the
+deletion: still 13/13 PASS — Builder B unaffected.
+
+**Deferred (not this session):** Builder B's own Vite/CDN ground-rule violations
+(`public/js/builder.js` hand-committed outside Vite; SortableJS/interact.js/tsParticles
+loaded from `cdn.jsdelivr.net`), the orphaned backend listed above, re-scoping Phases 3-5
+of the master plan against the audit's findings, and Phase 1 itself (not started).
+
+---
+
+### Builder B Vite/CDN migration — mechanical only, zero logic changes (2026-07-07)
+
+Addressed the two Vite/CDN ground-rule violations flagged above. Purely a move + rewire —
+`pageBuilder()`'s own code was not touched (confirmed byte-for-byte identical via `diff`
+against the deleted original before removing it).
+
+**JS moved into Vite:** `public/js/builder.js` (1581 lines) → `resources/js/pagebuilder.js`,
+added to `vite.config.js`'s `input` array, loaded via `@vite()` in
+`resources/views/builder/index.blade.php` instead of `<script src="{{ asset(...) }}">`.
+
+**CDN scripts replaced with pinned npm packages** (`package.json` `dependencies`):
+`interactjs` `1.10.27` and `tsparticles` + `tsparticles-engine` `2.12.0` — exact pins
+matching what the CDN tags were actually serving (`tsparticles@2` on jsdelivr currently
+resolves to `2.12.0`, confirmed via the `x-jsd-version` response header). `sortablejs`
+already existed as a pinned-family dependency (`^1.15.7`, used by `resources/js/app.js`
+elsewhere) and was left untouched — reused as-is rather than adding a second conflicting
+copy of the same package.
+
+**Wiring notes (not logic changes, just what "replace CDN with import" requires):**
+- `Sortable`/`interact` are imported at the top of `pagebuilder.js` and resolve as
+  ordinary in-scope identifiers for the unmodified `pageBuilder()` code below them —
+  same file, same module, normal JS lexical scoping, no changes needed inside the function.
+- The CDN's `tsparticles.bundle.min.js` is a special "full" prebuilt bundle; the npm
+  equivalent requires two packages — `tsparticles-engine` (the `tsParticles` singleton)
+  and `tsparticles` (a `loadFull(engine)` call that registers the same shape/plugin set
+  the CDN bundle ships with). Wired as `import { tsParticles } from 'tsparticles-engine'`
+  + `import { loadFull } from 'tsparticles'` + a fire-and-forget
+  `(async () => { await loadFull(tsParticles); })();` — wrapped in an IIFE rather than a
+  bare top-level `await` because Vite's configured build target (`chrome87`/`es2020`/etc.)
+  doesn't support top-level await; this only delays when the extra particle shapes finish
+  registering by a microtask, which is irrelevant since nothing calls `tsParticles.load()`
+  until a user opens the particles panel, long after page load.
+- `window.pageBuilder = pageBuilder;` added at the end of the file — required because ES
+  modules don't leak top-level declarations to global scope the way the old classic
+  `<script>` tag did, and Alpine's `x-data="pageBuilder(...)"` needs it as a bare global.
+- **Script order matters and had to change:** `resources/js/app.js` calls `Alpine.start()`
+  synchronously at module top-level. Under the old classic-`<script>` setup, that didn't
+  matter — non-module scripts execute synchronously during HTML parsing, before any
+  deferred module script runs, so `builder.js` always finished defining its globals before
+  `app.js`'s deferred module got a turn. Once `builder.js` became a Vite/ES module too, it
+  became deferred like `app.js`, and deferred `<script type="module">` tags execute in
+  **document order** relative to each other. So `pagebuilder.js` had to be listed **before**
+  `app.js` in the `@vite([...])` call
+  (`@vite(['resources/js/pagebuilder.js', 'resources/css/app.css', 'resources/js/app.js'])`)
+  — otherwise `Alpine.start()` would run before `window.pageBuilder` exists and the whole
+  editor would fail to initialize.
+
+**Verification:** `npm run build` succeeds; bundle grep confirms zero remaining references
+to `cdn.jsdelivr.net` or `js/builder.js` in `public/build/`. `verify_builder_audit_claims.cjs`
+(the 13-claim baseline from the previous session) re-run three times across the migration
+(before deleting the old file, after, and after a second rebuild) — **13/13 PASS every time**.
+
+**⚠️ DEPLOYMENT WARNING:** DirectAdmin manual upload must include the **entire**
+`public/build/` directory, including `manifest.json`. `@vite()` resolves compiled asset
+paths (including the new `pagebuilder-*.js` chunk) through that manifest — if it's stale or
+missing after a manual upload, the builder page (`/builder/{page}`) will white-screen on
+production with no fallback. This risk is new/higher after this migration since the builder
+page previously loaded `public/js/builder.js` directly (no manifest dependency at all) —
+now it depends on the manifest like every other Vite-built page.
+
+---
+
 ### Arta Builder Elementor-parity — Phase 1: container creation flow & structure picker (2026-07-11)
 
 **What a human will now SEE differently in the editor:**
@@ -1946,3 +3609,4 @@ version already installed.
 (12/12), `public-render-flex.spec.mjs`/`public-render-qa.spec.mjs` (flex
 layout unaffected) — every Playwright acceptance test written across all
 seven phases is green as of this commit, and `npm run build` succeeds.
+
