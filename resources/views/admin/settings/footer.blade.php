@@ -23,16 +23,52 @@
 
     <div class="space-y-5">
 
+        {{-- ===================== لوگوی هدر ===================== --}}
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+            <h3 class="text-sm font-semibold text-gray-800 mb-4">لوگوی هدر</h3>
+
+            @if($settings['header_logo'])
+                <div class="mb-3">
+                    <img src="{{ asset('uploads/branding/' . $settings['header_logo']) }}"
+                         alt="لوگوی فعلی هدر"
+                         class="h-16 object-contain rounded border border-gray-200 p-1">
+                    <p class="text-xs text-gray-400 mt-1">لوگوی فعلی — آپلود فایل جدید، آن را جایگزین می‌کند</p>
+                    <label class="flex items-center gap-2 mt-2 text-xs text-gray-600 cursor-pointer">
+                        <input type="checkbox" name="remove_header_logo" value="1" class="rounded text-red-600">
+                        حذف لوگو و بازگشت به پیش‌فرض تم
+                    </label>
+                </div>
+            @endif
+
+            <input type="file"
+                   name="header_logo"
+                   id="header_logo"
+                   accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                   class="block w-full text-sm text-gray-600
+                          file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0
+                          file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700
+                          hover:file:bg-blue-100 cursor-pointer">
+            <p class="text-xs text-gray-400 mt-1">فرمت‌های مجاز: jpg، png، webp، svg — حداکثر ۲ مگابایت</p>
+
+            @error('header_logo')
+                <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+            @enderror
+        </div>
+
         {{-- ===================== لوگوی فوتر ===================== --}}
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
             <h3 class="text-sm font-semibold text-gray-800 mb-4">لوگوی فوتر</h3>
 
             @if($settings['logo'])
                 <div class="mb-3">
-                    <img src="{{ Storage::url($settings['logo']) }}"
+                    <img src="{{ asset('uploads/branding/' . $settings['logo']) }}"
                          alt="لوگوی فعلی فوتر"
                          class="h-16 object-contain rounded border border-gray-200 p-1">
                     <p class="text-xs text-gray-400 mt-1">لوگوی فعلی — آپلود فایل جدید، آن را جایگزین می‌کند</p>
+                    <label class="flex items-center gap-2 mt-2 text-xs text-gray-600 cursor-pointer">
+                        <input type="checkbox" name="remove_footer_logo" value="1" class="rounded text-red-600">
+                        حذف لوگو و بازگشت به پیش‌فرض تم
+                    </label>
                 </div>
             @endif
 
@@ -44,6 +80,7 @@
                           file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0
                           file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700
                           hover:file:bg-blue-100 cursor-pointer">
+            <p class="text-xs text-gray-400 mt-1">فرمت‌های مجاز: jpg، png، webp، svg — حداکثر ۲ مگابایت</p>
 
             @error('footer_logo')
                 <p class="mt-1 text-xs text-red-500">{{ $message }}</p>

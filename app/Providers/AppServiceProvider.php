@@ -76,6 +76,11 @@ class AppServiceProvider extends ServiceProvider
             return "<?php echo app(\App\Services\WidgetManager::class)->render({$expression}); ?>";
         });
 
+        // Blade directive برای رندر پویای ستون‌های فوتر (footer-col-*)
+        Blade::directive('footerColumns', function () {
+            return '<?php echo app(\App\Services\WidgetManager::class)->renderFooterColumns(); ?>';
+        });
+
         // اشتراک‌گذاری متغیرهای فوتر در تمام view ها
         // از Schema::hasTable برای جلوگیری از خطا در اولین migrate استفاده می‌شود
         if (Schema::hasTable('settings')) {

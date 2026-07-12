@@ -3,6 +3,10 @@
 @section('title', 'ویرایش ویجت')
 @section('page-title', 'ویرایش ویجت: ' . $widget->title)
 
+@push('styles')
+<link rel="stylesheet" href="{{ theme_asset('vendor/fontawesome/css/all.min.css') }}">
+@endpush
+
 @section('content')
 
 @if(session('success'))
@@ -38,7 +42,40 @@
                         <option value="text"         {{ $widget->type === 'text'         ? 'selected' : '' }}>متن ساده (text)</option>
                         <option value="html"         {{ $widget->type === 'html'         ? 'selected' : '' }}>HTML آزاد (html)</option>
                         <option value="recent_posts" {{ $widget->type === 'recent_posts' ? 'selected' : '' }}>آخرین مقالات (recent_posts)</option>
+                        <option value="social"       {{ $widget->type === 'social'       ? 'selected' : '' }}>شبکه‌های اجتماعی (social)</option>
                     </select>
+                </div>
+
+                {{-- ردیف‌های شبکه اجتماعی — فقط برای نوع social --}}
+                <div id="social-repeater" x-show="type === 'social'" x-cloak
+                     x-data='socialRepeater(@json($widget->type === "social" ? (json_decode($widget->content ?? "[]", true) ?: []) : old("social", [])))'>
+                    <label class="block text-xs font-medium text-gray-600 mb-2">ردیف‌های شبکه اجتماعی</label>
+
+                    <ul class="space-y-2 mb-3" x-ref="list" x-init="initSortable($refs.list)">
+                        <template x-for="(row, index) in rows" :key="index">
+                            <li data-social-row class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2">
+                                <span class="drag-handle cursor-move text-gray-400 flex-shrink-0" title="جابجایی">⠿</span>
+                                <i class="flex-shrink-0 w-5 text-center text-gray-600" :class="row.icon || 'fas fa-question-circle'"></i>
+                                <input type="text" :name="'social[' + index + '][icon]'" x-model="row.icon"
+                                       placeholder="کلاس آیکون — مثل fab fa-instagram"
+                                       class="flex-1 min-w-0 rounded-lg border border-gray-200 px-2 py-1.5 text-xs">
+                                <input type="text" :name="'social[' + index + '][label]'" x-model="row.label"
+                                       placeholder="برچسب (اختیاری)"
+                                       class="flex-1 min-w-0 rounded-lg border border-gray-200 px-2 py-1.5 text-xs">
+                                <input type="text" :name="'social[' + index + '][url]'" x-model="row.url"
+                                       placeholder="آدرس URL"
+                                       class="flex-1 min-w-0 rounded-lg border border-gray-200 px-2 py-1.5 text-xs">
+                                <button type="button" @click="removeRow(index)"
+                                        class="text-red-500 hover:text-red-700 text-xs flex-shrink-0">حذف</button>
+                            </li>
+                        </template>
+                        <li x-show="rows.length === 0" class="text-xs text-gray-400 text-center py-2">
+                            هنوز ردیفی اضافه نشده.
+                        </li>
+                    </ul>
+
+                    <button type="button" @click="addRow()"
+                            class="text-xs text-blue-600 hover:underline">+ افزودن ردیف</button>
                 </div>
 
                 {{-- فیلد محتوا — فقط برای انواع text و html --}}
@@ -272,6 +309,33 @@ function widgetItemsManager(widgetId, initialItems) {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
                 body: JSON.stringify({ ids: this.items.map(i => i.id) }),
+            });
+        },
+    };
+}
+
+function socialRepeater(initialRows) {
+    return {
+        rows: initialRows ?? [],
+
+        addRow() {
+            this.rows.push({ icon: '', label: '', url: '' });
+        },
+
+        removeRow(index) {
+            this.rows.splice(index, 1);
+        },
+
+        initSortable(el) {
+            new Sortable(el, {
+                handle: '.drag-handle',
+                animation: 150,
+                forceFallback: true,
+                fallbackTolerance: 3,
+                onEnd: (evt) => {
+                    const moved = this.rows.splice(evt.oldIndex, 1)[0];
+                    this.rows.splice(evt.newIndex, 0, moved);
+                },
             });
         },
     };

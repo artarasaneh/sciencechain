@@ -5,17 +5,25 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FooterSettingRequest;
 use App\Models\Setting;
-use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class FooterSettingController extends Controller
 {
+    /**
+     * پوشه‌ای که لوگوها در آن ذخیره می‌شوند — مستقیم زیر public/، نه
+     * storage/app/public، چون هاست اشتراکی SSH ندارد و symlink می‌تواند
+     * از کار بیفتد (همان الگوی موجود در ماژول‌های Slideshow/FlashSale)
+     */
+    private const LOGO_DIR = 'uploads/branding';
+
     /**
      * نمایش فرم تنظیمات فوتر با مقادیر فعلی
      */
     public function index(): View
     {
         $settings = [
+            'header_logo'   => Setting::get('header_logo'),
             'logo'          => Setting::get('footer_logo'),
             'description'   => Setting::get('footer_description'),
             'email'         => Setting::get('footer_email'),
@@ -32,11 +40,8 @@ class FooterSettingController extends Controller
      */
     public function update(FooterSettingRequest $request): RedirectResponse
     {
-        // آپلود لوگو در صورت وجود
-        if ($request->hasFile('footer_logo')) {
-            $path = $request->file('footer_logo')->store('footer', 'public');
-            Setting::set('footer_logo', $path);
-        }
+        $this->handleLogo($request, 'header_logo');
+        $this->handleLogo($request, 'footer_logo');
 
         Setting::set('footer_description',   $request->input('footer_description', ''));
         Setting::set('footer_email',          $request->input('footer_email', ''));
@@ -47,5 +52,52 @@ class FooterSettingController extends Controller
         return redirect()
             ->route('admin.settings.footer')
             ->with('success', 'تنظیمات فوتر با موفقیت ذخیره شد.');
+    }
+
+    /**
+     * آپلود، جایگزینی یا حذف یک لوگو (header_logo یا footer_logo)
+     */
+    private function handleLogo(FooterSettingRequest $request, string $key): void
+    {
+        if ($request->boolean('remove_' . $key)) {
+            $this->deleteLogoFile(Setting::get($key));
+            Setting::set($key, '');
+
+            return;
+        }
+
+        if (! $request->hasFile($key)) {
+            return;
+        }
+
+        $this->deleteLogoFile(Setting::get($key));
+
+        $file     = $request->file($key);
+        $filename = $key . '_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+        $dest     = public_path(self::LOGO_DIR);
+
+        if (! is_dir($dest)) {
+            mkdir($dest, 0775, true);
+        }
+
+        $file->move($dest, $filename);
+
+        Setting::set($key, $filename);
+    }
+
+    /**
+     * حذف فیزیکی فایل لوگوی قبلی از دیسک (در صورت وجود)
+     */
+    private function deleteLogoFile(?string $filename): void
+    {
+        if (! $filename) {
+            return;
+        }
+
+        $path = public_path(self::LOGO_DIR . '/' . $filename);
+
+        if (file_exists($path)) {
+            unlink($path);
+        }
     }
 }
