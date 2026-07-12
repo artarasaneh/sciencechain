@@ -506,6 +506,16 @@
                 </svg>
                 ویجت‌ها
             </a>
+
+            {{-- منوها --}}
+            <a href="{{ route('admin.menus.index') }}"
+               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.menus.*') ? 'active' : 'text-blue-100' }}">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+                منوها
+            </a>
             @endhasanyrole
 
         </nav>
