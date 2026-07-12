@@ -20,7 +20,7 @@ class MenuService
         return Cache::remember("menu.location.{$location}", self::CACHE_TTL, function () use ($location) {
             $menu = Menu::where('location', $location)->first();
 
-            return $menu ? ($menu->items ?? []) : [];
+            return $menu ? $this->filterActive($menu->items ?? []) : [];
         });
     }
 
@@ -30,6 +30,33 @@ class MenuService
     public function clearCache(string $location): void
     {
         Cache::forget("menu.location.{$location}");
+    }
+
+    /**
+     * آیتم‌های غیرفعال (is_active === false) را به صورت بازگشتی حذف می‌کند.
+     * آیتم‌های قدیمی/seed شده که اصلاً کلید is_active ندارند فعال در نظر
+     * گرفته می‌شوند (سازگاری با داده‌های موجود).
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    private function filterActive(array $items): array
+    {
+        $result = [];
+
+        foreach ($items as $item) {
+            if (array_key_exists('is_active', $item) && ! $item['is_active']) {
+                continue;
+            }
+
+            if (! empty($item['children'])) {
+                $item['children'] = $this->filterActive($item['children']);
+            }
+
+            $result[] = $item;
+        }
+
+        return array_values($result);
     }
 
     /**

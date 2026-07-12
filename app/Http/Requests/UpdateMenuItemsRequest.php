@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Contracts\Validation\Validator as ValidatorContract;
+use Illuminate\Foundation\Http\FormRequest;
+
+class UpdateMenuItemsRequest extends FormRequest
+{
+    /**
+     * حداکثر عمق تودرتویی — دقیقاً همان چیزی که هدر سایت رندر می‌کند
+     * (آیتم اصلی ← زیرمنو ← زیر-زیرمنو)، سطح چهارم رندر نمی‌شود.
+     */
+    private const MAX_DEPTH = 3;
+
+    public function authorize(): bool { return true; }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'items' => ['present', 'array'],
+        ];
+    }
+
+    public function withValidator(ValidatorContract $validator): void
+    {
+        $validator->after(function (ValidatorContract $validator) {
+            $items = $this->input('items', []);
+
+            if (! is_array($items)) {
+                $validator->errors()->add('items', 'ساختار آیتم‌های منو نامعتبر است.');
+
+                return;
+            }
+
+            $this->validateNodes($items, 1, $validator, 'items');
+        });
+    }
+
+    /**
+     * هر گره را به صورت بازگشتی اعتبارسنجی می‌کند: label، url، target، is_active، children.
+     *
+     * @param  array<int, mixed>  $nodes
+     */
+    private function validateNodes(array $nodes, int $depth, ValidatorContract $validator, string $path): void
+    {
+        foreach ($nodes as $index => $node) {
+            $nodePath = "{$path}.{$index}";
+
+            if (! is_array($node)) {
+                $validator->errors()->add($nodePath, 'آیتم منو نامعتبر است.');
+                continue;
+            }
+
+            $label = $node['label'] ?? null;
+            if (! is_string($label) || trim($label) === '' || mb_strlen($label) > 255) {
+                $validator->errors()->add("{$nodePath}.label", 'برچسب آیتم منو الزامی است (حداکثر ۲۵۵ کاراکتر).');
+            }
+
+            $url = $node['url'] ?? null;
+            if ($url !== null && (! is_string($url) || mb_strlen($url) > 500)) {
+                $validator->errors()->add("{$nodePath}.url", 'آدرس URL نامعتبر است.');
+            }
+
+            $target = $node['target'] ?? '_self';
+            if (! in_array($target, ['_self', '_blank'], true)) {
+                $validator->errors()->add("{$nodePath}.target", 'مقدار target نامعتبر است.');
+            }
+
+            if (array_key_exists('is_active', $node) && ! is_bool($node['is_active'])) {
+                $validator->errors()->add("{$nodePath}.is_active", 'مقدار is_active باید true یا false باشد.');
+            }
+
+            $children = $node['children'] ?? [];
+            if (! is_array($children)) {
+                $validator->errors()->add("{$nodePath}.children", 'ساختار زیرمنو نامعتبر است.');
+
+                continue;
+            }
+
+            if (! empty($children)) {
+                if ($depth >= self::MAX_DEPTH) {
+                    $validator->errors()->add(
+                        "{$nodePath}.children",
+                        'حداکثر ۳ سطح تودرتویی پشتیبانی می‌شود (هدر سایت بیشتر از این رندر نمی‌کند).'
+                    );
+
+                    continue;
+                }
+
+                $this->validateNodes($children, $depth + 1, $validator, "{$nodePath}.children");
+            }
+        }
+    }
+
+    /**
+     * آیتم‌ها را با مقادیر پیش‌فرض و پاک‌سازی‌شده (strip_tags) آماده ذخیره می‌کند.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function sanitizedItems(): array
+    {
+        return $this->sanitizeNodes($this->input('items', []));
+    }
+
+    /**
+     * @param  array<int, mixed>  $nodes
+     * @return array<int, array<string, mixed>>
+     */
+    private function sanitizeNodes(array $nodes): array
+    {
+        $clean = [];
+
+        foreach ($nodes as $node) {
+            if (! is_array($node)) {
+                continue;
+            }
+
+            $children = is_array($node['children'] ?? null) ? $this->sanitizeNodes($node['children']) : [];
+
+            $rawUrl = $node['url'] ?? null;
+            $rawTarget = $node['target'] ?? '_self';
+
+            $clean[] = [
+                'label'     => trim(strip_tags((string) ($node['label'] ?? ''))),
+                'url'       => $rawUrl !== null && $rawUrl !== '' ? trim(strip_tags((string) $rawUrl)) : null,
+                'target'    => in_array($rawTarget, ['_self', '_blank'], true) ? $rawTarget : '_self',
+                'is_active' => array_key_exists('is_active', $node) ? (bool) $node['is_active'] : true,
+                'children'  => $children,
+            ];
+        }
+
+        return $clean;
+    }
+}

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Admin\CommentController as AdminCommentController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MediaController;
+use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\ModuleController;
 use App\Http\Controllers\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Admin\PostController as AdminPostController;
@@ -165,6 +166,10 @@ Route::prefix('admin')
         Route::post('zones/{zone}/assign', [WidgetAssignmentController::class, 'assign'])->name('zones.assign');
         Route::delete('zones/{zone}/unassign/{widget}', [WidgetAssignmentController::class, 'unassign'])->name('zones.unassign');
         Route::post('widgets/{widget}/toggle-active', [WidgetAssignmentController::class, 'toggleActive'])->name('widgets.toggle-active');
+
+        // منوها
+        Route::resource('menus', MenuController::class)->except(['show']);
+        Route::put('menus/{menu}/items', [MenuController::class, 'updateItems'])->name('menus.items.update');
     });
 
 // -------------------------------------------------------------------------
