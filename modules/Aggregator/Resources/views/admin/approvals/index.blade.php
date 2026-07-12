@@ -16,6 +16,12 @@
         </div>
     @endif
 
+    @if (session('error'))
+        <div class="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg px-4 py-3">
+            {{ session('error') }}
+        </div>
+    @endif
+
     {{-- تب‌های وضعیت --}}
     <div class="flex gap-2 text-sm flex-wrap">
         @foreach([

@@ -2,8 +2,10 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Aggregator\Http\Controllers\Admin\ApprovalController;
+use Modules\Aggregator\Http\Controllers\Admin\CsvImportController;
 use Modules\Aggregator\Http\Controllers\Admin\ManualProductController;
 use Modules\Aggregator\Http\Controllers\Admin\MergeRequestController as AdminMergeRequestController;
+use Modules\Aggregator\Http\Controllers\Admin\PrimaryStoreSettingsController;
 use Modules\Aggregator\Http\Controllers\Front\PublicCatalogController;
 use Modules\Aggregator\Http\Controllers\Front\PublicProductController;
 use Modules\Aggregator\Http\Controllers\ImportStatusController;
@@ -71,6 +73,38 @@ Route::prefix('admin/aggregator')
             ->name('products.toggle-visibility');
         Route::post('/sites/{site}/products/bulk-visibility', [ApprovalController::class, 'bulkUpdateProductVisibility'])
             ->name('products.bulk-visibility');
+    });
+
+// ─── پنل ادمین — لینک‌های ثابت منو به CRUD محصولات فروشگاه اصلی، بدون نیاز به
+// دانستن site id از قبل (سایدبار نمی‌تواند {site} را در زمان رندر پر کند) ──
+Route::get('/admin/aggregator/primary-store/manual-products', [ManualProductController::class, 'redirectToPrimaryStore'])
+    ->middleware(['web', 'auth', 'admin'])
+    ->name('admin.aggregator.primary-store.manual-products');
+
+Route::get('/admin/aggregator/primary-store/manual-products/create', [ManualProductController::class, 'redirectToPrimaryStoreCreate'])
+    ->middleware(['web', 'auth', 'admin'])
+    ->name('admin.aggregator.primary-store.manual-products.create');
+
+// ─── پنل ادمین — تنظیمات فروشگاه اصلی (site_name/site_url) — فاز ۴، بخش ۲.B ─
+Route::prefix('admin/aggregator/primary-store/settings')
+    ->middleware(['web', 'auth', 'admin'])
+    ->name('admin.aggregator.primary-store.settings.')
+    ->group(function () {
+        Route::get('/', [PrimaryStoreSettingsController::class, 'edit'])->name('edit');
+        Route::put('/', [PrimaryStoreSettingsController::class, 'update'])->name('update');
+    });
+
+// ─── پنل ادمین — ورود گروهی (CSV) محصولات فروشگاه اصلی — فاز ۴، بخش ۲.C ────
+Route::prefix('admin/aggregator/primary-store/csv-import')
+    ->middleware(['web', 'auth', 'admin'])
+    ->name('admin.aggregator.primary-store.csv-import.')
+    ->group(function () {
+        Route::get('/', [CsvImportController::class, 'create'])->name('create');
+        Route::get('/sample', [CsvImportController::class, 'sample'])->name('sample');
+        Route::post('/preview', [CsvImportController::class, 'preview'])->name('preview');
+        Route::get('/{batch}/preview', [CsvImportController::class, 'previewShow'])->name('preview.show');
+        Route::post('/{batch}/commit', [CsvImportController::class, 'commit'])->name('commit');
+        Route::get('/{batch}/status', [CsvImportController::class, 'status'])->name('status');
     });
 
 // ─── پنل ادمین — CRUD دستی محصولات برای سایت‌های manual (فروشگاه اصلی و

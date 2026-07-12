@@ -30,6 +30,39 @@ class ManualProductController extends Controller
     {
     }
 
+    /**
+     * لینک ثابت منوی ادمین به این CRUD نیاز دارد بدون این‌که id سایت را از قبل
+     * بداند (چون فقط داخل route قابل تعیین است، نه در زمان رندر سایدبار) —
+     * این اکشن همان تنها سایت is_primary_store=true را پیدا کرده و کاربر را
+     * به index واقعی آن هدایت می‌کند.
+     */
+    public function redirectToPrimaryStore(): RedirectResponse
+    {
+        $primaryStore = AggSite::where('is_primary_store', true)->first();
+
+        if (! $primaryStore) {
+            return redirect()
+                ->route('admin.aggregator.sites.index')
+                ->with('error', 'هنوز هیچ «فروشگاه اصلی» ساخته نشده است (php artisan aggregator:setup-primary-store را اجرا کنید).');
+        }
+
+        return redirect()->route('admin.aggregator.manual-products.index', $primaryStore);
+    }
+
+    /** همان نیاز بالا، برای لینک منوی «افزودن محصول تکی» */
+    public function redirectToPrimaryStoreCreate(): RedirectResponse
+    {
+        $primaryStore = AggSite::where('is_primary_store', true)->first();
+
+        if (! $primaryStore) {
+            return redirect()
+                ->route('admin.aggregator.sites.index')
+                ->with('error', 'هنوز هیچ «فروشگاه اصلی» ساخته نشده است (php artisan aggregator:setup-primary-store را اجرا کنید).');
+        }
+
+        return redirect()->route('admin.aggregator.manual-products.create', $primaryStore);
+    }
+
     public function index(AggSite $site): View
     {
         $this->ensureManualSite($site);

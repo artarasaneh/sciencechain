@@ -33,4 +33,15 @@ return [
      * به فروشنده نمایش داده می‌شود
      */
     'matching_confidence_threshold' => env('AGGREGATOR_MATCHING_THRESHOLD', 60),
+
+    /*
+     * تعداد ردیف معتبر CSV که بالاتر از آن، commit به‌صورت صف (queue) پردازش
+     * می‌شود به‌جای مسدود کردن درخواست HTTP ادمین (فاز ۴)
+     */
+    'csv_import_row_threshold' => env('AGGREGATOR_CSV_IMPORT_ROW_THRESHOLD', 500),
+
+    /*
+     * تعداد تلاش مجدد job پردازش CSV در صورت شکست
+     */
+    'csv_import_max_tries' => env('AGGREGATOR_CSV_IMPORT_MAX_TRIES', 3),
 ];

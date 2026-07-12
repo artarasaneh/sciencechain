@@ -256,14 +256,75 @@
             {{-- تجمیع‌کننده (فقط وقتی ماژول Aggregator فعال است) --}}
             @if(Route::has('admin.aggregator.sites.index'))
             @hasanyrole(['admin', 'super-admin'])
-            <a href="{{ route('admin.aggregator.sites.index') }}"
-               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.aggregator.*') ? 'active' : 'text-blue-100' }}">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                </svg>
-                سایت‌های تجمیعی
-            </a>
+            <div x-data="{ open: {{ request()->routeIs('admin.aggregator.*') ? 'true' : 'false' }} }">
+                <button @click="open = !open"
+                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.aggregator.*') ? 'active' : 'text-blue-100' }}">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        سایت‌های تجمیعی
+                    </span>
+                    <svg class="w-4 h-4 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+                <div x-show="open" class="mr-8 mt-1 space-y-0.5">
+                    <a href="{{ route('admin.aggregator.sites.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.aggregator.sites.*') ? 'active' : 'text-blue-200' }}">
+                        سایت‌های متصل‌شده
+                    </a>
+                    @if(Route::has('admin.aggregator.merge-requests.index'))
+                    <a href="{{ route('admin.aggregator.merge-requests.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.aggregator.merge-requests.*') ? 'active' : 'text-blue-200' }}">
+                        درخواست‌های اتصال
+                    </a>
+                    @endif
+                </div>
+            </div>
+            @endhasanyrole
+            @endif
+
+            {{-- فروشگاه اصلی (فاز ۴ — تنظیمات + افزودن تکی/گروهی + لیست، فقط
+            وقتی ماژول Aggregator فعال باشد و سایت فروشگاه اصلی ساخته شده باشد) --}}
+            @if(Route::has('admin.aggregator.primary-store.manual-products'))
+            @hasanyrole(['admin', 'super-admin'])
+            <div x-data="{ open: {{ request()->routeIs('admin.aggregator.primary-store.*') || request()->routeIs('admin.aggregator.manual-products.*') ? 'true' : 'false' }} }">
+                <button @click="open = !open"
+                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.aggregator.primary-store.*') || request()->routeIs('admin.aggregator.manual-products.*') ? 'active' : 'text-blue-100' }}">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                        </svg>
+                        فروشگاه اصلی
+                    </span>
+                    <svg class="w-4 h-4 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+                <div x-show="open" class="mr-8 mt-1 space-y-0.5">
+                    <a href="{{ route('admin.aggregator.primary-store.settings.edit') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.aggregator.primary-store.settings.*') ? 'active' : 'text-blue-200' }}">
+                        تنظیمات فروشگاه
+                    </a>
+                    <a href="{{ route('admin.aggregator.primary-store.manual-products.create') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.aggregator.manual-products.create') ? 'active' : 'text-blue-200' }}">
+                        افزودن محصول تکی
+                    </a>
+                    @if(Route::has('admin.aggregator.primary-store.csv-import.create'))
+                    <a href="{{ route('admin.aggregator.primary-store.csv-import.create') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.aggregator.primary-store.csv-import.*') ? 'active' : 'text-blue-200' }}">
+                        افزودن محصول گروهی (CSV)
+                    </a>
+                    @endif
+                    <a href="{{ route('admin.aggregator.primary-store.manual-products') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.aggregator.manual-products.index') ? 'active' : 'text-blue-200' }}">
+                        لیست محصولات فروشگاه اصلی
+                    </a>
+                </div>
+            </div>
             @endhasanyrole
             @endif
 

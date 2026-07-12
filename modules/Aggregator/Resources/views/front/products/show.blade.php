@@ -96,7 +96,10 @@
                                         </div>
                                     </div>
 
-                                    {{-- CTA — این محصول توسط TouchVitrine فروخته نمی‌شود؛ به سایت اصلی فروشنده لینک می‌شود --}}
+                                    {{-- CTA — فقط برای فروشگاه‌های متصل از طریق افزونه؛ برای فروشگاه اصلی
+                                    (is_primary_store) نمایش داده نمی‌شود چون لینک بیرونی واقعی‌ای وجود
+                                    ندارد (اغلب همین صفحه یا خالی است) --}}
+                                    @unless($product->site->is_primary_store)
                                     <div class="product__actions">
                                         <div class="product__actions-item product__actions-item--addtocart">
                                             <a href="{{ $product->product_url }}" target="_blank" rel="noopener noreferrer nofollow"
@@ -105,6 +108,7 @@
                                             </a>
                                         </div>
                                     </div>
+                                    @endunless
                                 </div>
                             </div>
                         </div>
@@ -132,8 +136,10 @@
                                         <td class="px-4 py-3">{{ number_format($row->price) }} تومان</td>
                                         <td class="px-4 py-3">{{ $row->stock_status === 'instock' ? 'موجود' : 'ناموجود' }}</td>
                                         <td class="px-4 py-3">
+                                            @unless($row->site->is_primary_store)
                                             <a href="{{ $row->product_url }}" target="_blank" rel="noopener noreferrer nofollow"
                                                class="text-indigo-600 text-xs">مشاهده و خرید</a>
+                                            @endunless
                                         </td>
                                     </tr>
                                     @endforeach
