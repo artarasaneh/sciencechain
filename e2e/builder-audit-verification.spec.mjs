@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_fixtures.mjs';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import path from 'node:path';
@@ -14,6 +14,14 @@ import { promisify } from 'node:util';
 // Each test runs against its own disposable page (created in beforeAll, deleted
 // in afterAll) so the real content pages are never touched.
 // Requires: `php artisan serve` on 127.0.0.1:8000 (playwright.config.js baseURL).
+//
+// All waits below are condition-based (expect(...) auto-retry, expect.poll, or
+// waiting for a specific DOM/class change) rather than fixed waitForTimeout
+// sleeps — Alpine's @click/@input handlers run synchronously, so most
+// state mutations are already reflected by the time the triggering
+// Playwright action's promise resolves; the remaining cases wait for the
+// specific DOM signal (a class, a count, an attribute) that the next
+// assertion actually depends on.
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -70,22 +78,36 @@ async function rootData(page) {
     });
 }
 
+async function containerCount(page) {
+    return (await rootData(page)).containers.length;
+}
+
+// Selects the first top-level container and switches the left panel to its
+// "edit" tab. The wrapper gaining .pb-selected and the sidebar tabs becoming
+// visible are the real signals the rest of the test depends on — Alpine sets
+// them synchronously inside the @click handler, so these resolve immediately
+// once true rather than after a fixed delay.
 async function selectFirstContainerAndOpenEdit(page) {
-    await page.locator('.pb-container-wrapper').first().click();
-    await page.waitForTimeout(150);
+    const wrapper = page.locator('.pb-container-wrapper').first();
+    await wrapper.click();
+    await expect(wrapper).toHaveClass(/pb-selected/);
     await page.locator('#pb-tab-edit').click();
-    await page.waitForTimeout(150);
+    await expect(page.locator('.pb-sidebar-tab').first()).toBeVisible();
 }
 
 async function openSidebarTab(page, label) {
-    await page.locator('.pb-sidebar-tab', { hasText: label }).click();
-    await page.waitForTimeout(150);
+    const tab = page.locator('.pb-sidebar-tab', { hasText: label });
+    await tab.click();
+    await expect(tab).toHaveClass(/active/);
 }
 
+// Accordion bodies are rendered via `<template x-if="activeSidebarSections.X">`
+// — the body element doesn't exist in the DOM at all until expanded, so
+// waiting for it to attach is a precise, real signal (not a guessed delay).
 async function openAccordion(page, label) {
     const header = page.locator('.pb-accordion-header', { hasText: label });
     await header.click();
-    await page.waitForTimeout(150);
+    await expect(accordionBodyFor(page, label)).toBeVisible();
 }
 
 // Scoped accordion-body locator: several sections (e.g. "background") are open
@@ -108,16 +130,20 @@ function menuItemByLabel(scope, label) {
 
 test('Phase 1.4 — structure preset assigns % widths to children', async ({ page }) => {
     await gotoFresh(page);
-    const before = await rootData(page);
-    const beforeN = before.containers.length;
+    const beforeN = await containerCount(page);
 
     await page.locator('.pb-add-container-btn', { hasText: 'افزودن کانتینر' }).click();
-    await page.waitForTimeout(200);
 
-    // newest container is the last one; its structure picker should be open
-    const newWrapper = page.locator('.pb-container-wrapper').last();
+    // Anchor on the new container's own id rather than `.last()` — once the
+    // preset adds children, they're nested .pb-container-wrapper elements
+    // too, so a positional `.last()` would start resolving to the last CHILD
+    // instead of the parent as soon as they exist.
+    const newId = (await rootData(page)).containers.at(-1).id;
+    const newWrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
     await newWrapper.locator('.pb-structure-preset').nth(2).click(); // index 2 = 33/66 preset
-    await page.waitForTimeout(200);
+    // 2 children rendered as nested .pb-container-wrapper elements is the real
+    // signal that Alpine finished pushing the preset's children into the tree.
+    await expect(newWrapper.locator('.pb-container-wrapper')).toHaveCount(2);
 
     const after = await rootData(page);
     assert.equal(after.containers.length, beforeN + 1, 'expected one new top-level container');
@@ -133,12 +159,9 @@ test('Phase 2.2 — element label hidden at rest, shown on hover/select', async 
     await gotoFresh(page);
     const wrapper = page.locator('.pb-container-wrapper').first();
     const overlay = wrapper.locator('.pb-container-overlay').first();
-    const restDisplay = await overlay.evaluate(el => getComputedStyle(el).display);
-    assert.equal(restDisplay, 'none', 'expected display:none at rest');
+    await expect(overlay).toHaveCSS('display', 'none');
     await wrapper.hover();
-    await page.waitForTimeout(150);
-    const hoverDisplay = await overlay.evaluate(el => getComputedStyle(el).display);
-    assert.equal(hoverDisplay, 'flex', 'expected display:flex on hover');
+    await expect(overlay).toHaveCSS('display', 'flex');
 });
 
 // ============================================================
@@ -228,19 +251,15 @@ test('Phase 3.1 — context menu closes on outside-click and Escape', async ({ p
     const menu = page.locator('.pb-context-menu');
 
     await wrapper.click({ button: 'right' });
-    await page.waitForTimeout(150);
-    assert.equal(await menu.isVisible(), true, 'menu should be open after right-click');
+    await expect(menu).toBeVisible();
 
     await page.mouse.click(5, 5); // outside click
-    await page.waitForTimeout(150);
-    assert.equal(await menu.isVisible(), false, 'menu should close on outside click');
+    await expect(menu).toBeHidden();
 
     await wrapper.click({ button: 'right' });
-    await page.waitForTimeout(150);
-    assert.equal(await menu.isVisible(), true, 'menu should reopen');
+    await expect(menu).toBeVisible();
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
-    assert.equal(await menu.isVisible(), false, 'menu should close on Escape');
+    await expect(menu).toBeHidden();
 });
 
 test('Phase 3.2 — Paste disabled until Copy; Paste != Duplicate', async ({ page }) => {
@@ -251,21 +270,21 @@ test('Phase 3.2 — Paste disabled until Copy; Paste != Duplicate', async ({ pag
     // 1) Paste is disabled with empty clipboard, and a forced click is a no-op
     await wrapper.click({ button: 'right' });
     const pasteItem = menuItemByLabel(menu, 'چسباندن');
-    const disabledClass = await pasteItem.evaluate(el => el.classList.contains('disabled'));
-    assert.equal(disabledClass, true, 'paste item should have .disabled class when clipboard empty');
-    const n0 = (await rootData(page)).containers.length;
+    await expect(pasteItem).toHaveClass(/disabled/);
+    const n0 = await containerCount(page);
+    // dispatchEvent('click') resolves only after Alpine's synchronous handler
+    // has run, so the guard's no-op is already reflected — no extra wait needed.
     await pasteItem.dispatchEvent('click'); // bypass pointer-events:none, hit the JS guard directly
-    await page.waitForTimeout(150);
-    const n1 = (await rootData(page)).containers.length;
-    assert.equal(n1, n0, 'paste with empty clipboard must not mutate the tree');
+    assert.equal(await containerCount(page), n0, 'paste with empty clipboard must not mutate the tree');
     await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
 
     // 2) Duplicate clones the right-clicked node in place
     const before = await rootData(page);
     const targetId = before.containers[0].id;
     await wrapper.click({ button: 'right' });
     await menu.locator('.pb-context-menu-item', { hasText: 'تکثیر' }).click();
-    await page.waitForTimeout(150);
+    await expect(page.locator('.pb-container-wrapper')).toHaveCount(n0 + 1);
     const afterDup = await rootData(page);
     assert.equal(afterDup.containers.length, n0 + 1, 'duplicate should add exactly one container');
     assert.equal(afterDup.containers[0].id, targetId, 'original stays at index 0');
@@ -274,16 +293,15 @@ test('Phase 3.2 — Paste disabled until Copy; Paste != Duplicate', async ({ pag
     // 3) Copy then Paste: clipboard gets populated, paste becomes enabled, inserts clipboard content
     await wrapper.click({ button: 'right' });
     await menu.locator('.pb-context-menu-item', { hasText: 'کپی' }).click();
-    await page.waitForTimeout(150);
+    await expect.poll(async () => (await rootData(page)).clipboard).not.toBeNull();
     const clipboardState = (await rootData(page)).clipboard;
-    assert.notEqual(clipboardState, null, 'clipboard should be populated after Copy');
     assert.equal(clipboardState.id, targetId, 'clipboard should hold the copied container (pre-regeneration)');
 
     await wrapper.click({ button: 'right' });
     const pasteItem2 = menuItemByLabel(menu, 'چسباندن');
-    assert.equal(await pasteItem2.evaluate(el => el.classList.contains('disabled')), false, 'paste should now be enabled');
+    await expect(pasteItem2).not.toHaveClass(/disabled/);
     await pasteItem2.click();
-    await page.waitForTimeout(150);
+    await expect(page.locator('.pb-container-wrapper')).toHaveCount(n0 + 2);
     const afterPaste = await rootData(page);
     assert.equal(afterPaste.containers.length, n0 + 2, 'paste should add exactly one more container');
 });
@@ -304,19 +322,19 @@ test('Phase 4.2 — link toggle mirrors one side to all four; unlink lets them d
     // ensure linked = true
     const data0 = await rootData(page);
     if (!data0.containers[0].advanced.padding.linked) await linkBtn.click();
-    await page.waitForTimeout(150);
     await inputs.nth(0).fill('10');
     await inputs.nth(0).dispatchEvent('input');
-    await page.waitForTimeout(150);
+    // waiting for the mirrored side to pick up the value is the real signal
+    // that Alpine's watch-driven mirroring has run.
+    await expect(inputs.nth(1)).toHaveValue('10');
     const linkedVals = await Promise.all([0, 1, 2, 3].map(i => inputs.nth(i).inputValue()));
     assert.deepEqual(linkedVals, ['10', '10', '10', '10'], 'all four sides should mirror when linked');
 
     // unlink and diverge
     await linkBtn.click();
-    await page.waitForTimeout(150);
     await inputs.nth(3).fill('20'); // left = index 3 (بالا/راست/پایین/چپ)
     await inputs.nth(3).dispatchEvent('input');
-    await page.waitForTimeout(150);
+    await expect(inputs.nth(3)).toHaveValue('20');
     const unlinkedVals = await Promise.all([0, 1, 2, 3].map(i => inputs.nth(i).inputValue()));
     assert.equal(unlinkedVals[0], '10', 'top untouched by the unlinked edit');
     assert.equal(unlinkedVals[3], '20', 'only left changed');
@@ -332,9 +350,9 @@ test('Phase 4.3 — changing unit selector does not convert the numeric value', 
 
     const before = await topInput.inputValue(); // default padding.top = 40
     await unitSelect.selectOption('em');
-    await page.waitForTimeout(150);
-    const after = await topInput.inputValue();
-    assert.equal(before, after, 'numeric value must not change when switching unit');
+    // toHaveValue polls, so this proves the value is (and stays) unchanged
+    // rather than just sampling once after an arbitrary delay.
+    await expect(topInput).toHaveValue(before);
 });
 
 test('Phase 5.3 — per-device padding: mobile edit does not affect desktop, and persists', async ({ page }) => {
@@ -343,23 +361,25 @@ test('Phase 5.3 — per-device padding: mobile edit does not affect desktop, and
     await openSidebarTab(page, 'پیشرفته');
     const grid = page.locator('.pb-accordion-body .pb-4-grid').nth(1);
     const bpSwitcher = page.locator('.pb-accordion-body .pb-bp-switcher').nth(1);
+    const mobileBtn = bpSwitcher.locator('button').nth(2);
+    const desktopBtn = bpSwitcher.locator('button').nth(0);
+    const topInput = grid.locator('input').nth(0);
 
-    const desktopBefore = await grid.locator('input').nth(0).inputValue();
-    await bpSwitcher.locator('button').nth(2).click(); // mobile
-    await page.waitForTimeout(150);
-    await grid.locator('input').nth(0).fill('91');
-    await grid.locator('input').nth(0).dispatchEvent('input');
-    await page.waitForTimeout(150);
+    const desktopBefore = await topInput.inputValue();
+    await mobileBtn.click();
+    await expect(mobileBtn).toHaveClass(/active/);
+    await topInput.fill('91');
+    await topInput.dispatchEvent('input');
+    await expect(topInput).toHaveValue('91');
 
-    await bpSwitcher.locator('button').nth(0).click(); // desktop
-    await page.waitForTimeout(150);
-    const desktopAfter = await grid.locator('input').nth(0).inputValue();
+    await desktopBtn.click();
+    await expect(desktopBtn).toHaveClass(/active/);
+    const desktopAfter = await topInput.inputValue();
     assert.equal(desktopAfter, desktopBefore, 'desktop value must be unaffected by mobile edit');
 
-    await bpSwitcher.locator('button').nth(2).click(); // back to mobile
-    await page.waitForTimeout(150);
-    const mobileAfter = await grid.locator('input').nth(0).inputValue();
-    assert.equal(mobileAfter, '91', 'mobile value should persist across breakpoint switches');
+    await mobileBtn.click();
+    await expect(mobileBtn).toHaveClass(/active/);
+    await expect(topInput).toHaveValue('91');
 });
 
 // Definition-of-done spec (c): the PUBLIC frontend render — not the editor —
@@ -423,22 +443,19 @@ test('Phase 6.5a — shape divider top/bottom position mapping is correct (not s
     await openSidebarTab(page, 'استایل');
     await openAccordion(page, 'جدا کننده');
     const dividerBody = accordionBodyFor(page, 'جدا کننده');
+    const dividerHtml = page.locator('.pb-container-wrapper').first().locator('[x-html]').first();
 
     // dividerTab defaults to 'top'; pick shape index 1 ('wave', index 0 is 'none')
     const shapeGrid = dividerBody.locator('div[style*="grid-template-columns"]').first();
     await shapeGrid.locator('button').nth(1).click();
-    await page.waitForTimeout(150);
-    const topHtml = await page.locator('.pb-container-wrapper').first().locator('[x-html]').first().innerHTML();
-    assert.match(topHtml, /top:\s*0/, 'top divider should render with top:0');
+    await expect.poll(() => dividerHtml.innerHTML()).toMatch(/top:\s*0/);
+    const topHtml = await dividerHtml.innerHTML();
     assert.doesNotMatch(topHtml, /bottom:\s*0/, 'top divider should not render with bottom:0');
 
     // switch to bottom tab, pick a shape there too
     await dividerBody.locator('button', { hasText: 'پایین' }).click();
-    await page.waitForTimeout(150);
     await shapeGrid.locator('button').nth(1).click();
-    await page.waitForTimeout(150);
-    const bottomHtml = await page.locator('.pb-container-wrapper').first().locator('[x-html]').first().innerHTML();
-    assert.match(bottomHtml, /bottom:\s*0/, 'bottom divider should render with bottom:0');
+    await expect.poll(() => dividerHtml.innerHTML()).toMatch(/bottom:\s*0/);
 });
 
 test('Phase 7.2b — flip H/V toggle buttons exist and apply scaleX(-1)/scaleY(-1)', async ({ page }) => {
@@ -456,14 +473,16 @@ test('Phase 7.2b — flip H/V toggle buttons exist and apply scaleX(-1)/scaleY(-
     const flipHLabel = page.locator('label.pb-label', { hasText: 'برگردان افقی' });
     const flipHSlider = flipHLabel.locator('xpath=following-sibling::label[contains(@class,"pb-toggle")][1]//span[contains(@class,"pb-toggle-slider")]');
     await flipHSlider.click();
-    await page.waitForTimeout(150);
+    // style is reflected as the inline "style" attribute, so toHaveAttribute
+    // polls the exact same string the old evaluate()+assert pair read once.
+    await expect(inner).toHaveAttribute('style', /scaleX\(-1\)/);
     const afterH = await inner.evaluate(el => el.style.transform || '');
     assert.match(afterH, /scaleX\(-1\)/, 'flipH should apply scaleX(-1)');
 
     const flipVLabel = page.locator('label.pb-label', { hasText: 'برگردان عمودی' });
     const flipVSlider = flipVLabel.locator('xpath=following-sibling::label[contains(@class,"pb-toggle")][1]//span[contains(@class,"pb-toggle-slider")]');
     await flipVSlider.click();
-    await page.waitForTimeout(150);
+    await expect(inner).toHaveAttribute('style', /scaleY\(-1\)/);
     const afterV = await inner.evaluate(el => el.style.transform || '');
     assert.match(afterV, /scaleY\(-1\)/, 'flipV should apply scaleY(-1)');
 });
@@ -479,9 +498,13 @@ test('Phase 7.4a — particles layer is a descendant of its own container, not p
     // .pb-toggle input is opacity:0/width:0/height:0 — click the visible slider instead
     const enableSlider = accordionBodyFor(page, 'ذرات').locator('.pb-toggle-slider').first();
     await enableSlider.click();
-    await page.waitForTimeout(1200); // 300ms debounce in initParticles() + CDN tsParticles.load() time
 
     const particlesElId = 'particles-' + containerId;
+    // tsParticles injects a <canvas> once it finishes loading (debounced +
+    // async) — waiting for that canvas is the real completion signal, not a
+    // guessed "debounce + load time" duration.
+    await expect(page.locator(`#${particlesElId} canvas`)).toBeAttached({ timeout: 5000 });
+
     const count = await page.locator(`#${particlesElId}`).count();
     assert.equal(count, 1, 'expected exactly one particles layer element for this container');
 
@@ -516,20 +539,20 @@ test('Phase 6.4 — border renders with box-sizing:border-box and correct sides/
 
     const typeSelect = borderBody.locator('select.pb-select').first();
     await typeSelect.selectOption('solid');
-    await page.waitForTimeout(150);
 
     const colorText = borderBody.locator('.pb-color-row input[type=text]').first();
     await colorText.fill('#ff0000');
     await colorText.dispatchEvent('input');
-    await page.waitForTimeout(150);
 
     // width.linked is true by default on a fresh container -> setting "top" mirrors all sides
     const widthInputs = borderBody.locator('.pb-4-grid').first().locator('input');
     await widthInputs.nth(0).fill('3');
     await widthInputs.nth(0).dispatchEvent('input');
-    await page.waitForTimeout(150);
 
     const inner = page.locator('.pb-container-wrapper').first().locator('.pb-container-inner').first();
+    // computed border-top-width settling to 3px is the real signal that the
+    // reactive style re-render (type + color + all four widths) has finished.
+    await expect(inner).toHaveCSS('border-top-width', '3px');
     const style = await inner.evaluate(el => {
         const c = getComputedStyle(el);
         return {
@@ -544,6 +567,81 @@ test('Phase 6.4 — border renders with box-sizing:border-box and correct sides/
     assert.equal(style.bottom, '3px'); assert.equal(style.left, '3px');
     assert.equal(style.topStyle, 'solid');
     assert.equal(style.color, 'rgb(255, 0, 0)');
+});
+
+// Definition-of-done spec (b): every choice in the shape-divider grid is
+// toggleable — clicking the currently-selected shape deselects it back to
+// 'none', rather than being permanently stuck once chosen (BUILDER-AUDIT.md
+// 6.5b, "the biggest problem": selection could never be cleared).
+test('Phase 6.5(b) — clicking an already-selected shape divider deselects it back to none', async ({ page }) => {
+    await gotoFresh(page);
+    await selectFirstContainerAndOpenEdit(page);
+    await openSidebarTab(page, 'استایل');
+    await openAccordion(page, 'جدا کننده');
+    const dividerBody = accordionBodyFor(page, 'جدا کننده');
+    const shapeGrid = dividerBody.locator('div[style*="grid-template-columns"]').first();
+
+    // Index 0 is "none"; index 1 is the first real shape.
+    await shapeGrid.locator('button').nth(1).click();
+    let type = (await rootData(page)).containers[0].style.shapeDividers.top.type;
+    console.log(`[6.5b] shape type after first click: ${type}`);
+    expect(type).not.toBe('none');
+
+    // Clicking the SAME shape again must deselect it, not re-select it.
+    await shapeGrid.locator('button').nth(1).click();
+    type = (await rootData(page)).containers[0].style.shapeDividers.top.type;
+    console.log(`[6.5b] shape type after clicking the same shape again: ${type}`);
+    expect(type).toBe('none');
+});
+
+// Definition-of-done spec (d): "فضابندی بین فرزندان" (gap) belongs only in
+// the Layout tab — confirms no duplicate gap control exists in the Style
+// tab's DOM (Phase 6.7). Unlike padding/margin (Phase 4, which deliberately
+// kept both a Style-tab and an Advanced-tab copy working), gap has never had
+// a second copy anywhere in this codebase — this test locks that in.
+test('Phase 6.7(d) — gap control exists only in the Layout tab, absent from the Style tab DOM', async ({ page }) => {
+    await gotoFresh(page);
+    // The gap control only renders for flex containers (it's hidden behind
+    // `x-if="selected.layout.containerType !== 'grid'"` — gap doesn't apply
+    // to a grid, which uses gridColGap/gridRowGap instead), and the shared
+    // fixture's own container is a grid — add a plain flex container instead.
+    await page.locator('.pb-add-container-btn', { hasText: 'افزودن کانتینر' }).click();
+    const newId = (await rootData(page)).containers.at(-1).id;
+    await page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`).click();
+    await page.locator('#pb-tab-edit').click();
+
+    // Counts LIVE (rendered) elements only, via the real DOM tree — NOT via
+    // page.content()'s serialized HTML, which also includes the raw,
+    // unprocessed markup still sitting inside every inert <template x-if="...">
+    // tag regardless of which branch is currently active (that's how Alpine's
+    // x-if works: the <template> itself always stays in the document, only
+    // its rendered clone toggles), so a plain string search over
+    // page.content() would "find" the Layout tab's markup even while the
+    // Style tab is showing. document.querySelectorAll('*') correctly does
+    // NOT descend into <template> contents, so this only sees what's
+    // actually rendered. Also side-steps Alpine directive modifiers
+    // (x-model.number) being part of the literal attribute NAME, which a
+    // plain CSS attribute-value selector can't match across every modifier
+    // combination used in this codebase.
+    const countGapBoundElements = () => page.evaluate(() => {
+        return Array.from(document.querySelectorAll('*')).filter(el =>
+            Array.from(el.attributes).some(attr => attr.value.includes('selected.layout.gap.'))
+        ).length;
+    });
+
+    const layoutTab = page.locator('.pb-sidebar-tab').nth(0); // always first/leftmost
+    await layoutTab.click();
+    await expect(layoutTab).toHaveClass(/active/);
+    const gapInLayout = await countGapBoundElements();
+    console.log(`[6.7d] rendered gap-bound elements with Layout tab active: ${gapInLayout}`);
+    expect(gapInLayout).toBeGreaterThan(0);
+
+    // Style tab: gap control absent from the DOM entirely, not just hidden
+    // (x-if unmounts the whole Layout-tab block when activeTab !== 'layout').
+    await openSidebarTab(page, 'استایل');
+    const gapInStyle = await countGapBoundElements();
+    console.log(`[6.7d] rendered gap-bound elements with Style tab active: ${gapInStyle}`);
+    expect(gapInStyle).toBe(0);
 });
 
 // Rewritten for Phase 2's explicit cursor contract (supersedes the pre-Phase-2
@@ -570,10 +668,12 @@ test('Phase 2.4 — cursor:pointer only on interactive affordances; drag handle 
 test('Phase 3.5 — duplicate clone is axis-aligned with source and inherits identical settings', async ({ page }) => {
     await gotoFresh(page);
     await page.locator('.pb-add-container-btn', { hasText: 'افزودن کانتینر' }).click();
-    await page.waitForTimeout(200);
-    const newWrapper = page.locator('.pb-container-wrapper').last();
+    // Anchor on id, not `.last()` — see Phase 1.4 for why a positional
+    // locator drifts once children (also .pb-container-wrapper) exist.
+    const newId = (await rootData(page)).containers.at(-1).id;
+    const newWrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
     await newWrapper.locator('.pb-structure-preset').nth(0).click(); // 50/50, row direction
-    await page.waitForTimeout(200);
+    await expect(newWrapper.locator('.pb-container-wrapper')).toHaveCount(2);
 
     const data0 = await rootData(page);
     const parent = data0.containers[data0.containers.length - 1];
@@ -583,9 +683,10 @@ test('Phase 3.5 — duplicate clone is axis-aligned with source and inherits ide
 
     const child0Wrapper = page.locator(`.pb-container-wrapper[data-container-id="${child0Id}"]`);
     await child0Wrapper.hover();
-    await page.waitForTimeout(150);
+    // .click() below already auto-waits for the overlay button to become
+    // visible (it's display:flex only on hover/selection).
     await child0Wrapper.locator('.pb-overlay-btn[title="تکثیر"]').click();
-    await page.waitForTimeout(200);
+    await expect(newWrapper.locator('.pb-container-wrapper')).toHaveCount(3);
 
     const data1 = await rootData(page);
     const parentAfter = data1.containers.find(c => c.id === parent.id);

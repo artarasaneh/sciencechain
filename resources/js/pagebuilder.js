@@ -55,7 +55,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         widgetPickerFor: null,
         activeSidebarSections: {
             container: true, items: true,
-            background: true, overlay: false, border: false, shadow: false, divider: false, kit: false, spacing: true,
+            background: true, overlay: false, border: false, shadow: false, divider: false, kit: false,
             layoutAdvanced: true, motion: false, particles: false, transform: false, responsive: false, customAttrs: false, custom: false
         },
         dividerTab: 'top',
@@ -717,7 +717,13 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 style: {
                     background: {
                         type: 'classic',
-                        color: '#ffffff',
+                        // Phase 6.2: transparent/unset by default — a real
+                        // container background breaks dark themes (every new
+                        // container was opaque white until the designer
+                        // explicitly picked a color). generateContainerStyle()
+                        // already only emits background-color when this is
+                        // truthy, so '' correctly means "inherit, no color".
+                        color: '',
                         gradient: {
                             type: 'linear',
                             angle: 135,
@@ -1159,22 +1165,6 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 ? { ...cur, top: value, right: value, bottom: value, left: value }
                 : { ...cur, [side]: value };
             this.setResponsiveField(container, path, upd);
-        },
-
-        // Same linked-mirror rule as updateSpacingField(), but for controls
-        // that intentionally do NOT go through the responsive breakpoint
-        // system (Phase 4.2's Style-tab "فضابندی" control edits
-        // advanced.padding/margin directly, always desktop — routing it
-        // through getResponsiveField()/setResponsiveField() would silently
-        // make it start reading/writing `_tablet`/`_mobile` behind a UI
-        // that has no per-field breakpoint indicator to explain why, the
-        // moment some OTHER control switched the global activeBreakpoint).
-        updateSpacingFieldDirect(obj, side, value) {
-            if (obj.linked) {
-                obj.top = value; obj.right = value; obj.bottom = value; obj.left = value;
-            } else {
-                obj[side] = value;
-            }
         },
 
         // Phase 4.2 link/unlink toggle icon + tooltip text, shared by every

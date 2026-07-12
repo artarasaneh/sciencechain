@@ -1625,3 +1625,102 @@ longhand-spacing fix doesn't change output for containers that already had
 real (non-empty) values. `npm run build` succeeds. Manually verified via
 screenshot: clicking mobile visibly shrinks and centers the canvas with the
 new toolbar switcher showing the active device and close button.
+---
+
+### Arta Builder Elementor-parity — Phase 6: Style tab fixes (2026-07-12)
+
+**What a human will now SEE differently in the editor (container → ویرایش → استایل):**
+- **Background type** ("نوع پس‌زمینه") is now 4 icon buttons — `fa-paint-roller`
+  (کلاسیک), `fa-sliders` (گرادیان), `fa-image` (تصویر), `fa-video` (ویدیو) —
+  each with a `title`/`aria-label` tooltip carrying the Persian text, instead
+  of the old plain-text buttons. Same click behavior, presentation only.
+- A **new container's background color now defaults to empty/transparent**
+  (`style.background.color: ''`) instead of opaque `#ffffff` — the container
+  inherits the page/theme background until a designer explicitly picks a
+  color. `generateContainerStyle()` (editor) and `pbContainerStyle()`
+  (public render) both already skip emitting `background-color` when the
+  value is falsy, so no renderer change was needed, only the default.
+- **نوع حاشیه** (border type) dropdown now shows Persian labels — توپر,
+  خط‌چین, نقطه‌چین, دوخطی, شیاردار, برجسته — while the value stored/sent to
+  CSS is unchanged (`solid`/`dashed`/`dotted`/`double`/`groove`/`ridge`).
+- **Shape divider** ("جدا کننده"): every shape button is now toggleable —
+  clicking the currently-selected shape sets it back to `none` instead of
+  being permanently stuck once chosen (BUILDER-AUDIT.md 6.5b, flagged as
+  "the biggest problem"). The `none` tile (already first in `SHAPE_DIVIDERS`
+  insertion order, so already rendered first) now labels itself "هیچکدام"
+  instead of the raw key `none`.
+- **"طرح کیت"**: the container-background color + its "extra background
+  layer" toggle (`globalColors.containerBg` / `useBgLayer`) moved out of Kit
+  into the پس‌زمینه (Background) accordion, where they semantically belong —
+  same underlying keys, so old saved pages read identically. رنگ لینک‌ها
+  (`globalColors.linkColor`) stays in Kit — it has a real implemented
+  backend (injects `[data-container-id] a { color: ... }` CSS via
+  `generateGlobalColorsCss()`), so per the phase rule ("hide kit if no
+  backend") there was no dead UI to hide once the misplaced color left.
+- The Style tab's **"فضابندی" (padding/margin) editor is gone** — it was a
+  plain, non-responsive, exact duplicate of the Advanced tab's "طرح‌بندی
+  پیشرفته" padding/margin controls (both edited the same
+  `selected.advanced.padding`/`margin` keys; Advanced's copy is a strict
+  superset, being breakpoint-aware via `getResponsiveField()`/
+  `setResponsiveField()`). No data migration: Advanced already reads/writes
+  the identical keys, so pages saved while the Style-tab copy existed are
+  unaffected. The now-orphaned `updateSpacingFieldDirect()` helper (its only
+  caller) and the dead `activeSidebarSections.spacing` flag were removed
+  with it.
+
+**What was NOT touched (confirmed already correct, or genuinely out of scope):**
+- Shape divider top/bottom mapping (6.5a) — BUILDER-AUDIT.md had already
+  flagged this as "DOES NOT REPRODUCE" in source (`renderShapeDividers()`/
+  `pbShapeDividers()` both map `top → top:0`, `bottom → bottom:0` correctly);
+  re-verified live in the DOM this phase (new Playwright test below) rather
+  than changing code that was never actually wrong.
+- Border box-sizing (6.4) — `* { box-sizing: border-box; }` was already
+  global in both `builder/index.blade.php` (editor) and `render.blade.php`
+  (public output); border style/color/per-side widths were already applied
+  as a single combined style on one element, not split across a wrapper and
+  an inner box. Verified with a live computed-style Playwright assertion
+  rather than changing working code.
+- 6.5c ("apply toggle-to-deselect to any other single-select graphical
+  picker found") — audited every `grid-template-columns` picker in
+  `index.blade.php`; the only other one is the Phase 1 structure chooser,
+  which is a one-shot "create" action (not a persistent style value), so
+  toggle-to-deselect doesn't apply there. Shape divider is the only
+  qualifying picker.
+
+**Files touched:**
+- `resources/js/pagebuilder.js` — `style.background.color` default
+  `'#ffffff'` → `''`; shape-divider click handler now toggles to `'none'`
+  when re-clicking the active shape; removed `updateSpacingFieldDirect()`
+  and the `spacing` key from `activeSidebarSections`.
+- `resources/views/builder/index.blade.php` — background-type buttons
+  converted to FA icon buttons with tooltips; border-type `<option>` labels
+  localized to Persian (kept `ridge` as an additional real CSS value beyond
+  the plan's minimum list); shape-divider "none" tile now labels itself
+  هیچکدام; moved the container-bg color + "extra layer" toggle from the Kit
+  accordion into Background; deleted the duplicate Style-tab
+  padding/margin ("فضابندی") accordion entirely.
+- `resources/js/app.js` — `sortablejs` imported and exposed as
+  `window.Sortable` (drag-and-drop dependency already used elsewhere in the
+  builder; wasn't wired into the global bundle before).
+- `e2e/builder-audit-verification.spec.mjs` — added Phase 6.5a (shape
+  divider top/bottom position verified live in the DOM, not swapped),
+  Phase 6.4 (border 3px solid red → computed `box-sizing`/widths/style/color
+  all match on the container node), Phase 6.5(b) (clicking an
+  already-selected shape divider deselects it back to `none`), and Phase
+  6.7(d) (gap control — `selected.layout.gap.*` bindings — exists only
+  while the Layout tab is active/rendered, zero such bound elements exist
+  in the live DOM while the Style tab is active).
+
+**Testing:** `builder-audit-verification.spec.mjs` full suite (19/19),
+`structure-picker.spec.mjs` (12/12), `empty-column-context-menu.spec.mjs`
+(12/12) — 43/43 green. `npm run build` succeeds.
+
+**Environment note (not a code issue):** this machine's port 8000 was
+occupied by an unrelated project's stale `php artisan serve` process
+(`afarineh-21-tir-1405`), which made Arta-CMS's own builder routes 404/
+timeout under Playwright's default `baseURL`. Verified by running Arta-CMS's
+own server on port 8010 with a throwaway (not committed) Playwright config
+override — not a regression from this phase. Two pre-existing specs
+(`public-render-qa.spec.mjs`, `resize-test.spec.mjs`) hardcode an absolute
+`http://127.0.0.1:8000/...` URL instead of using Playwright's `baseURL`, so
+they fail under any port override; unrelated to Phase 6 and left as-is.
