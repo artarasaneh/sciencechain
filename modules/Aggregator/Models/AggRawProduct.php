@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -76,6 +77,17 @@ class AggRawProduct extends Model
     public function mergeRequests(): HasMany
     {
         return $this->hasMany(AggMergeRequest::class, 'agg_raw_product_id');
+    }
+
+    /**
+     * فاز ۶ — دسته‌بندی‌های ساختاریافته (موازی با category_raw، نه جایگزین آن) —
+     * یک محصول می‌تواند چند دسته داشته باشد (مطابق واقعیت داده منبع Botble)
+     *
+     * @return BelongsToMany<AggCategory>
+     */
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(AggCategory::class, 'agg_category_product', 'agg_raw_product_id', 'category_id');
     }
 
     // -------------------------------------------------------------------------

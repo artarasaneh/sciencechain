@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Modules\Aggregator\Models\AggCategory;
 use Modules\Aggregator\Models\AggRawProduct;
 use Modules\Aggregator\Models\AggSite;
 use Modules\Aggregator\Services\ProductSyncService;
@@ -76,7 +77,9 @@ class ManualProductController extends Controller
     {
         $this->ensureManualSite($site);
 
-        return view('aggregator::admin.manual-products.create', compact('site'));
+        $categoryTree = AggCategory::tree();
+
+        return view('aggregator::admin.manual-products.create', compact('site', 'categoryTree'));
     }
 
     public function store(Request $request, AggSite $site): RedirectResponse
@@ -92,6 +95,7 @@ class ManualProductController extends Controller
         $row = $this->productSyncService->apply($site, $this->toSyncPayload($data, $nextExternalId));
 
         $this->backfillSelfUrlIfBlank($row);
+        $this->syncCategories($row, $data);
 
         return redirect()
             ->route('admin.aggregator.manual-products.index', $site)
@@ -103,7 +107,10 @@ class ManualProductController extends Controller
         $this->ensureManualSite($site);
         abort_unless($product->agg_site_id === $site->id, 404);
 
-        return view('aggregator::admin.manual-products.edit', compact('site', 'product'));
+        $categoryTree = AggCategory::tree();
+        $selectedCategoryIds = $product->categories()->pluck('agg_categories.id')->all();
+
+        return view('aggregator::admin.manual-products.edit', compact('site', 'product', 'categoryTree', 'selectedCategoryIds'));
     }
 
     public function update(Request $request, AggSite $site, AggRawProduct $product): RedirectResponse
@@ -116,6 +123,7 @@ class ManualProductController extends Controller
         $row = $this->productSyncService->apply($site, $this->toSyncPayload($data, $product->external_product_id));
 
         $this->backfillSelfUrlIfBlank($row);
+        $this->syncCategories($row, $data);
 
         return redirect()
             ->route('admin.aggregator.manual-products.index', $site)
@@ -153,6 +161,8 @@ class ManualProductController extends Controller
             'product_url'     => ['nullable', 'url', 'max:2000'],
             'category_raw'    => ['nullable', 'string', 'max:255'],
             'attributes_json' => ['nullable', 'json'],
+            'category_ids'    => ['nullable', 'array'],
+            'category_ids.*'  => ['integer', 'exists:agg_categories,id'],
         ]);
     }
 
@@ -186,6 +196,20 @@ class ManualProductController extends Controller
     {
         if ($row && blank($row->product_url)) {
             $row->forceFill(['product_url' => url('/products/' . $row->slug)])->save();
+        }
+    }
+
+    /**
+     * فاز ۶ — واگذاری دسته‌بندی ساختاریافته فقط از طریق فرم ادمین (نه
+     * ProductSyncService::apply()) چون این یک تصمیم ادمینی است، نه چیزی
+     * که از payload sync سایت‌های API-connected بیاید.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function syncCategories(?AggRawProduct $row, array $data): void
+    {
+        if ($row) {
+            $row->categories()->sync($data['category_ids'] ?? []);
         }
     }
 }

@@ -7,7 +7,11 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Modules\Aggregator\Console\Commands\BackfillLegacyProductCategoriesCommand;
 use Modules\Aggregator\Console\Commands\ExportLegacyBotbleSqlCommand;
+use Modules\Aggregator\Console\Commands\ExportCategoryTreeSqlCommand;
+use Modules\Aggregator\Console\Commands\ExportLegacyCategoryBackfillSqlCommand;
+use Modules\Aggregator\Console\Commands\ImportCategoryTreeCommand;
 use Modules\Aggregator\Console\Commands\ImportLegacyBotbleCatalogCommand;
 use Modules\Aggregator\Console\Commands\MatchLegacyBotbleProductsCommand;
 use Modules\Aggregator\Console\Commands\SetupPrimaryStoreCommand;
@@ -47,6 +51,10 @@ class AggregatorServiceProvider extends ServiceProvider
                 ImportLegacyBotbleCatalogCommand::class,
                 ExportLegacyBotbleSqlCommand::class,
                 MatchLegacyBotbleProductsCommand::class,
+                ImportCategoryTreeCommand::class,
+                BackfillLegacyProductCategoriesCommand::class,
+                ExportCategoryTreeSqlCommand::class,
+                ExportLegacyCategoryBackfillSqlCommand::class,
             ]);
         }
     }

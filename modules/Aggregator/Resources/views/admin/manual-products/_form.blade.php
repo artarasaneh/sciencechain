@@ -56,6 +56,17 @@
         </div>
 
         <div class="md:col-span-2">
+            <label class="block text-sm text-gray-600 mb-1">دسته‌بندی‌های ساختاریافته (اختیاری — چند انتخابی)</label>
+            <div class="max-h-64 overflow-y-auto border border-gray-300 rounded-lg px-3 py-2">
+                @include('aggregator::admin.manual-products._category-tree-checkboxes', [
+                    'categories' => $categoryTree,
+                    'selectedCategoryIds' => $selectedCategoryIds ?? [],
+                    'depth' => 0,
+                ])
+            </div>
+        </div>
+
+        <div class="md:col-span-2">
             <label class="block text-sm text-gray-600 mb-1">آدرس تصویر</label>
             <input type="url" name="image_url" value="{{ old('image_url', $product->image_url ?? '') }}"
                    placeholder="https://..." class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">

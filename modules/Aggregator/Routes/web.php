@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Aggregator\Http\Controllers\Admin\ApprovalController;
+use Modules\Aggregator\Http\Controllers\Admin\CategoryController;
 use Modules\Aggregator\Http\Controllers\Admin\CsvImportController;
 use Modules\Aggregator\Http\Controllers\Admin\ManualProductController;
 use Modules\Aggregator\Http\Controllers\Admin\MergeRequestController as AdminMergeRequestController;
@@ -120,6 +121,20 @@ Route::prefix('admin/aggregator/sites/{site}/manual-products')
         Route::get('/{product}/edit', [ManualProductController::class, 'edit'])->name('edit');
         Route::put('/{product}', [ManualProductController::class, 'update'])->name('update');
         Route::delete('/{product}', [ManualProductController::class, 'destroy'])->name('destroy');
+    });
+
+// ─── پنل ادمین — مدیریت درخت دسته‌بندی ساختاریافته (فاز ۶، بخش ۲.D) ────────
+Route::prefix('admin/aggregator/categories')
+    ->middleware(['web', 'auth', 'admin'])
+    ->name('admin.aggregator.categories.')
+    ->group(function () {
+        Route::get('/', [CategoryController::class, 'index'])->name('index');
+        Route::get('/create', [CategoryController::class, 'create'])->name('create');
+        Route::post('/', [CategoryController::class, 'store'])->name('store');
+        Route::get('/{category}/edit', [CategoryController::class, 'edit'])->name('edit');
+        Route::put('/{category}', [CategoryController::class, 'update'])->name('update');
+        Route::delete('/{category}', [CategoryController::class, 'destroy'])->name('destroy');
+        Route::post('/{category}/move', [CategoryController::class, 'move'])->name('move');
     });
 
 // ─── پنل ادمین — بررسی نهایی merge requestها + لغو اتصال (فاز ۲، بخش ۲.D) ──
