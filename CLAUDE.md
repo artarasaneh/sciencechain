@@ -108,3 +108,33 @@ layouts.app  (master — full HTML, header, footer)
 - [ ] صفحات account (dashboard, profile, orders) بررسی شوند
 - [ ] home.blade.php داینامیک شود (محصولات و مقالات از DB)
 - [ ] admin panel UI برای مدیریت منو
+
+---
+## Arta Builder — ساختار و محدودیت‌ها
+
+### فایل‌های اصلی
+- **JS اصلی**: `resources/js/pagebuilder.js` — همه منطق builder اینجاست
+- **Controller**: `app/Http/Controllers/PageBuilderController.php`
+- **View اصلی**: `resources/views/builder/index.blade.php`
+- **Container node**: `resources/views/builder/partials/container-node.blade.php`
+- **Render (frontend)**: `resources/views/frontend/page-builder/render.blade.php`
+
+### Stack محدودیت‌ها (هرگز تغییر نده)
+- فقط Alpine.js 3.x — بدون React/Vue/Livewire
+- فقط SortableJS و interact.js برای drag-drop
+- فقط Tailwind CSS — بدون CSS framework دیگه
+- tsParticles برای particles (import شده در pagebuilder.js)
+- Font Awesome 6 Free (self-hosted، بدون CDN)
+
+### قوانین کدنویسی Builder
+- هر تغییر در pagebuilder.js باید با `npm run build` کامپایل بشه
+- بعد از build، فایل `public/build/assets/pagebuilder-*.js` آپدیت می‌شه
+- هیچ وقت فایل compiled در public/build رو مستقیم ویرایش نکن
+- Alpine.js v3: هیچ‌وقت از `display:contents` wrapper برای nested data استفاده نکن
+
+### باگ‌های شناخته‌شده (در صف fix)
+- [ ] BUG-01: Right-click menu بسته نمی‌شه با کلیک چپ
+- [ ] BUG-02: Paste = Duplicate (هر دو یک کار انجام می‌دن)
+- [ ] BUG-03: Shape divider بالا/پایین جاشون عوضه + deselect کار نمی‌کنه
+- [ ] BUG-04: Particles روی کل صفحه اعمال می‌شه نه container انتخابی
+---
