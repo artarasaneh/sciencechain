@@ -90,7 +90,7 @@
         /* Mother (top-level, depth 0): solid #2084ff, ONLY on hover/selected. */
         .pb-container-wrapper.pb-depth-0:hover,
         .pb-container-wrapper.pb-depth-0.pb-selected {
-            border-color: #2084ff;
+            border-color: #ff2084;
         }
         /* Nested (depth > 0): neutral gray, dashed — visible at rest only
            while empty (so an empty drop target stays discoverable without
