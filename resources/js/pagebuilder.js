@@ -1922,7 +1922,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 container.layout.gridCols = gridColsMap[presetIndex];
                 container.structurePickerDismissed = true;
             } else {
-                container.layout.direction = 'row';
+                if (!container.layout.direction) container.layout.direction = 'row';
                 container.layout.wrap = true;
                 presets[presetIndex].forEach(w => {
                     const child = this.defaultContainer();
