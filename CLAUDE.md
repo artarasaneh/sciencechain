@@ -137,4 +137,11 @@ layouts.app  (master — full HTML, header, footer)
 - [ ] BUG-02: Paste = Duplicate (هر دو یک کار انجام می‌دن)
 - [ ] BUG-03: Shape divider بالا/پایین جاشون عوضه + deselect کار نمی‌کنه
 - [ ] BUG-04: Particles روی کل صفحه اعمال می‌شه نه container انتخابی
+
+### الگوهای فنی تأیید شده
+- **Context menu close**: از capture-phase document listener استفاده کن
+  (`addEventListener('click', fn, true)`) — نه @click.outside.
+  دلیل: @click.stop روی .pb-container-wrapper باعث می‌شه bubble phase
+  هیچ‌وقت به document نرسه.
+- **BUG-01**: ✅ Fixed in 96b7254
 ---
