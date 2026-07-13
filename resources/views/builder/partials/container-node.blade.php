@@ -31,7 +31,6 @@
              :title="'ویرایش ' + handleLabel({{ $n }}, {{ $depth }})"
              :aria-label="'ویرایش ' + handleLabel({{ $n }}, {{ $depth }})">
             <i class="fa-solid fa-up-down-left-right" aria-hidden="true"></i>
-            <span x-text="handleLabel({{ $n }}, {{ $depth }})"></span>
         </div>
         @else
         <span></span>
