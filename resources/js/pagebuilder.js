@@ -93,7 +93,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             // Restore the builder clipboard from localStorage (Phase 3.2) so
             // Paste/Paste-Style stay enabled across page loads/navigation,
             // not just within the current in-memory session.
-            this._clipboard = this.loadClipboardFromStorage();
+            this._clipboard = null;
             this.$nextTick(() => {
                 this.initSortable();
                 window.pbAddChild = (id) => this.addChildContainer(id);
