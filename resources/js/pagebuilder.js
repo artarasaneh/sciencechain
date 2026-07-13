@@ -1888,6 +1888,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     const el = document.getElementById(elId);
                     if (!el) return;
                     tsParticles.load(elId, {
+                        fullScreen: { enable: false },
                         particles: {
                             number:  { value: p.density || 80 },
                             color:   { value: p.color   || '#6366f1' },
