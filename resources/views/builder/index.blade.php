@@ -527,8 +527,8 @@
                     <div class="icon">&#65291;</div>
                     <h3>اولین بلوک را اضافه کنید</h3>
                     <div style="display:flex;gap:12px;margin-top:12px">
-                        <button class="pb-btn pb-btn-ghost" style="font-size:13px;padding:8px 20px" @click.stop="addContainer()">&#9776; کانتینر</button>
-                        <button class="pb-btn pb-btn-ghost" style="font-size:13px;padding:8px 20px" @click.stop="addGrid()">&#9783; شبکه‌ای</button>
+                        <button class="pb-btn pb-btn-ghost" style="font-size:13px;padding:8px 20px" @click.stop="openContainerChooser()">&#9776; کانتینر</button>
+                        <button class="pb-btn pb-btn-ghost" style="font-size:13px;padding:8px 20px" @click.stop="openContainerChooser()">&#9783; شبکه‌ای</button>
                     </div>
                 </div>
 
@@ -539,10 +539,10 @@
 
                 <!-- Add container/grid buttons -->
                 <div x-show="config.containers.length > 0" style="display:flex;gap:8px;margin-top:8px">
-                    <button class="pb-add-container-btn" style="flex:1" @click="addContainer()">
+                    <button class="pb-add-container-btn" style="flex:1" @click="openContainerChooser()">
                         &#9776; افزودن کانتینر
                     </button>
-                    <button class="pb-add-container-btn" style="flex:1" @click="addGrid()">
+                    <button class="pb-add-container-btn" style="flex:1" @click="openContainerChooser()">
                         &#9783; افزودن شبکه‌ای
                     </button>
                 </div>
