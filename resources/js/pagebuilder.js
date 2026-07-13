@@ -1720,7 +1720,10 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 if (!cfg || cfg.type === 'none' || !SHAPE_DIVIDERS[cfg.type]) return '';
                 const path = SHAPE_DIVIDERS[cfg.type];
                 const posStyle = position === 'top' ? 'top:0' : 'bottom:0';
-                const transform = cfg.flip ? 'scaleX(-1)' : 'none';
+                const isTop = position === 'top';
+                const flipX = cfg.flip ? 'scaleX(-1)' : '';
+                const flipY = isTop ? 'scaleY(-1)' : '';
+                const transform = [flipX, flipY].filter(Boolean).join(' ') || 'none';
                 const zIndex = cfg.front ? 2 : 0;
                 return `<div style="position:absolute;left:0;right:0;${posStyle};height:${cfg.height || 100}px;width:100%;overflow:hidden;z-index:${zIndex};transform:${transform};line-height:0"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:${cfg.width || 100}%;height:100%;fill:${cfg.color || '#ffffff'}"><path d="${path}"/></svg></div>`;
             };
