@@ -90,9 +90,8 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
 
         // ── INIT ──────────────────────────────────────────────
         init() {
-            // Restore the builder clipboard from localStorage (Phase 3.2) so
-            // Paste/Paste-Style stay enabled across page loads/navigation,
-            // not just within the current in-memory session.
+            // Clipboard is session-only — intentionally not restored from localStorage.
+            // User must explicitly Copy in this session before Paste is enabled.
             this._clipboard = null;
             this.$nextTick(() => {
                 this.initSortable();
