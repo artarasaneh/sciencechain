@@ -87,7 +87,7 @@
             position: relative; border: 1px solid transparent;
             transition: border-color 0.15s, border-style 0.15s; margin-bottom: 4px;
         }
-        /* Mother (top-level, depth 0): solid #2084ff, ONLY on hover/selected. */
+        /* Mother (top-level, depth 0): solid #ff2084, ONLY on hover/selected. */
         .pb-container-wrapper.pb-depth-0:hover,
         .pb-container-wrapper.pb-depth-0.pb-selected {
             border-color: #ff2084;
