@@ -1927,6 +1927,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 presets[presetIndex].forEach(w => {
                     const child = this.defaultContainer();
                     child.layout.width = { value: w, unit: '%' };
+                    child.layout.flexGrow = true;
                     child.structurePickerDismissed = true;
                     container.children.push(child);
                 });
