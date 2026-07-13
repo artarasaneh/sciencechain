@@ -2636,7 +2636,6 @@
          x-transition:leave-start="opacity-100 scale-100"
          x-transition:leave-end="opacity-0 scale-95"
          :style="'top:' + contextMenu.y + 'px;left:' + contextMenu.x + 'px'"
-         @click.outside="contextMenu.show = false"
          @keydown.escape.window="contextMenu.show = false"
          x-cloak>
         <div class="pb-context-menu-item" @click="ctxEditContainer()">

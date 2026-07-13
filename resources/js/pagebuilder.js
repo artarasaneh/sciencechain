@@ -144,6 +144,20 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     });
                 }, 300);
             });
+            // BUG-01: @click.outside on the context menu never fired because
+            // .pb-container-wrapper/.pb-widget-wrapper call @click.stop,
+            // which stops the click from bubbling to document before
+            // Alpine's outside-click listener (bubble-phase, no .capture)
+            // ever sees it. A capture-phase listener runs before any .stop
+            // further down the tree, so it isn't affected.
+            document.addEventListener('click', (e) => {
+                if (this.contextMenu.show && e.button === 0) {
+                    const menu = document.querySelector('.pb-context-menu');
+                    if (menu && !menu.contains(e.target)) {
+                        this.contextMenu.show = false;
+                    }
+                }
+            }, true);
         },
 
         // ── SORTABLE ──────────────────────────────────────────
