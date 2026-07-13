@@ -135,7 +135,8 @@ layouts.app  (master — full HTML, header, footer)
 ### باگ‌های شناخته‌شده (در صف fix)
 - [ ] BUG-01: Right-click menu بسته نمی‌شه با کلیک چپ
 - [ ] BUG-02: Paste = Duplicate (هر دو یک کار انجام می‌دن)
-- [ ] BUG-03: Shape divider بالا/پایین جاشون عوضه + deselect کار نمی‌کنه
+- [x] BUG-03a: Shape divider top orientation fixed in d166a14 (scaleY(-1) for top position)
+- [ ] BUG-03b: Shape divider deselect — needs live repro to confirm if still broken
 - [ ] BUG-04: Particles روی کل صفحه اعمال می‌شه نه container انتخابی
 
 ### الگوهای فنی تأیید شده
