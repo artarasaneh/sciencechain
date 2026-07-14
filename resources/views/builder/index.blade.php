@@ -1221,35 +1221,35 @@
                                                 <div class="pb-field">
                                                     <label class="pb-label">جهت</label>
                                                     <div class="pb-btn-group">
-                                                        <button :class="{active: selected.layout.direction==='row'}" @click="selected.layout.direction='row'">&#8594; ردیف</button>
-                                                        <button :class="{active: selected.layout.direction==='column'}" @click="selected.layout.direction='column'">&#8595; ستون</button>
-                                                        <button :class="{active: selected.layout.direction==='row-reverse'}" @click="selected.layout.direction='row-reverse'">&#8592; معکوس</button>
-                                                        <button :class="{active: selected.layout.direction==='column-reverse'}" @click="selected.layout.direction='column-reverse'">&#8593; ستون معکوس</button>
+                                                        <button :class="{active: selected.layout.direction==='row'}" @click="selected.layout.direction='row'" title="ردیف"><i class="fa-solid fa-arrow-right"></i></button>
+                                                        <button :class="{active: selected.layout.direction==='column'}" @click="selected.layout.direction='column'" title="ستون"><i class="fa-solid fa-arrow-down"></i></button>
+                                                        <button :class="{active: selected.layout.direction==='row-reverse'}" @click="selected.layout.direction='row-reverse'" title="معکوس"><i class="fa-solid fa-arrow-left"></i></button>
+                                                        <button :class="{active: selected.layout.direction==='column-reverse'}" @click="selected.layout.direction='column-reverse'" title="ستون معکوس"><i class="fa-solid fa-arrow-up"></i></button>
                                                     </div>
                                                 </div>
 
                                                 <!-- 2. Justify -->
                                                 <div class="pb-field">
                                                     <label class="pb-label">تراز کردن محتوا</label>
-                                                    <select class="pb-input pb-select" x-model="selected.layout.justify">
-                                                        <option value="flex-start">شروع</option>
-                                                        <option value="center">مرکز</option>
-                                                        <option value="flex-end">پایان</option>
-                                                        <option value="space-between">فاصله بین</option>
-                                                        <option value="space-around">فاصله اطراف</option>
-                                                        <option value="space-evenly">فاصله یکسان</option>
-                                                    </select>
+                                                    <div class="pb-btn-group">
+                                                        <button :class="{active: selected.layout.justify==='flex-start'}" @click="selected.layout.justify='flex-start'" title="شروع"><i class="fa-solid fa-align-left"></i></button>
+                                                        <button :class="{active: selected.layout.justify==='center'}" @click="selected.layout.justify='center'" title="مرکز"><i class="fa-solid fa-align-center"></i></button>
+                                                        <button :class="{active: selected.layout.justify==='flex-end'}" @click="selected.layout.justify='flex-end'" title="پایان"><i class="fa-solid fa-align-right"></i></button>
+                                                        <button :class="{active: selected.layout.justify==='space-between'}" @click="selected.layout.justify='space-between'" title="فاصله بین"><i class="fa-solid fa-arrows-left-right-to-line"></i></button>
+                                                        <button :class="{active: selected.layout.justify==='space-around'}" @click="selected.layout.justify='space-around'" title="فاصله اطراف"><i class="fa-solid fa-table-columns"></i></button>
+                                                        <button :class="{active: selected.layout.justify==='space-evenly'}" @click="selected.layout.justify='space-evenly'" title="فاصله یکسان"><i class="fa-solid fa-pause"></i></button>
+                                                    </div>
                                                 </div>
 
                                                 <!-- 3. Align -->
                                                 <div class="pb-field">
                                                     <label class="pb-label">تراز موارد</label>
-                                                    <select class="pb-input pb-select" x-model="selected.layout.align">
-                                                        <option value="flex-start">شروع</option>
-                                                        <option value="center">مرکز</option>
-                                                        <option value="flex-end">پایان</option>
-                                                        <option value="stretch">کشش</option>
-                                                    </select>
+                                                    <div class="pb-btn-group">
+                                                        <button :class="{active: selected.layout.align==='flex-start'}" @click="selected.layout.align='flex-start'" title="شروع"><i class="fa-solid fa-arrows-up-to-line"></i></button>
+                                                        <button :class="{active: selected.layout.align==='center'}" @click="selected.layout.align='center'" title="مرکز"><i class="fa-solid fa-compress"></i></button>
+                                                        <button :class="{active: selected.layout.align==='flex-end'}" @click="selected.layout.align='flex-end'" title="پایان"><i class="fa-solid fa-arrows-down-to-line"></i></button>
+                                                        <button :class="{active: selected.layout.align==='stretch'}" @click="selected.layout.align='stretch'" title="کشش"><i class="fa-solid fa-up-down"></i></button>
+                                                    </div>
                                                 </div>
 
                                                 <!-- 4. Gap with link toggle and unit -->
@@ -1286,8 +1286,8 @@
                                                 <div class="pb-field">
                                                     <label class="pb-label">Wrap</label>
                                                     <div class="pb-btn-group">
-                                                        <button :class="{active: selected.layout.wrap === true}" @click="selected.layout.wrap = true">Wrap</button>
-                                                        <button :class="{active: selected.layout.wrap === false}" @click="selected.layout.wrap = false">No Wrap</button>
+                                                        <button :class="{active: selected.layout.wrap === true}" @click="selected.layout.wrap = true" title="Wrap"><i class="fa-solid fa-turn-down"></i></button>
+                                                        <button :class="{active: selected.layout.wrap === false}" @click="selected.layout.wrap = false" title="No Wrap"><i class="fa-solid fa-minus"></i></button>
                                                     </div>
                                                 </div>
 
