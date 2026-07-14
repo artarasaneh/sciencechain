@@ -1312,20 +1312,6 @@
                                                     </div>
                                                 </div>
 
-                                                <!-- 6. Flex Columns +/- -->
-                                                <div class="pb-field">
-                                                    <label class="pb-label">ستون‌ها</label>
-                                                    <div class="pb-row" style="gap:6px;align-items:center">
-                                                        <button style="width:28px;height:28px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:pointer;font-size:16px;flex-shrink:0"
-                                                                @click="removeFlexColumn()"
-                                                                :disabled="selected.children.length === 0">−</button>
-                                                        <div class="pb-input" style="text-align:center;flex:1;pointer-events:none" x-text="selected.children.length"></div>
-                                                        <button style="width:28px;height:28px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:pointer;font-size:16px;flex-shrink:0"
-                                                                @click="addFlexColumn()"
-                                                                :disabled="selected.children.length >= 12">+</button>
-                                                    </div>
-                                                </div>
-
                                             </div>
                                         </template>
                                     </div>
