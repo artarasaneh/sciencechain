@@ -490,6 +490,10 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             list.splice(idx + 1, 0, clone);
             this.saveHistory();
             this.isDirty = true;
+            this.$nextTick(() => {
+                this.refreshSortable();
+                this.refreshResize();
+            });
         },
 
         deleteContainer(id) {
