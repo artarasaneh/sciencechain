@@ -61,7 +61,7 @@
 
     <!-- Container inner -->
     <div class="pb-container-inner"
-         :style="generateContainerStyle({{ $n }})"
+         :style="generateContainerStyle({{ $n }}, activeBreakpoint)"
          :id="{{ $n }}.advanced.cssId || null"
          :class="{{ $n }}.advanced.cssClass ? {{ $n }}.advanced.cssClass.split(' ') : []"
          x-effect="applyCustomAttrs($el, {{ $n }})">
