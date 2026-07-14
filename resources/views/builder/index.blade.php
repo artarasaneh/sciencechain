@@ -1746,7 +1746,7 @@
                                                        :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.bl"
                                                        @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.bl=+$event.target.value; if(b.radius.linked){b.radius.tl=b.radius.bl;b.radius.tr=b.radius.bl;b.radius.br=b.radius.bl;}">
                                             </div>
-                                            <div class="pb-4-grid-labels"><span>بالا‌راست</span><span>بالا‌چپ</span><span>پایین‌راست</span><span>پایین‌چپ</span></div>
+                                            <div class="pb-4-grid-labels"><span>بالا‌چپ</span><span>بالا‌راست</span><span>پایین‌راست</span><span>پایین‌چپ</span></div>
                                         </div>
 
                                         <!-- Shadow (nested within Border) -->
