@@ -1917,7 +1917,7 @@
 
                                 <!-- Global Colors / Kit (Part C — file 03) -->
                                 <div class="pb-accordion-header" @click="toggleSection('kit')">
-                                    <span>طرح کیت</span>
+                                    <span>رنگ لینک‌ها</span>
                                     <span x-text="activeSidebarSections.kit ? '▲' : '▼'"></span>
                                 </div>
                                 <template x-if="activeSidebarSections.kit">
@@ -1927,7 +1927,7 @@
                                              ARE a background feature, not a "kit" one. Link color stays here:
                                              it's a genuine reusable/consistency color, not background-related. -->
                                         <div class="pb-field">
-                                            <label class="pb-label">رنگ لینک‌ها</label>
+                                            <label class="pb-label">رنگ</label>
                                             <div class="pb-color-row">
                                                 <input type="color" class="pb-color-preview" x-model="selected.style.globalColors.linkColor">
                                                 <input type="text" class="pb-input" x-model="selected.style.globalColors.linkColor" placeholder="#6366f1">
