@@ -51,6 +51,14 @@
         </template>
     </div>
 
+    @if($depth > 0)
+    <div class="pb-corner-settings"
+         @click.stop="openHandleSettings({{ $n }}.id)"
+         title="تنظیمات">
+        <i class="fa-solid fa-square-caret-up" aria-hidden="true"></i>
+    </div>
+    @endif
+
     <!-- Container inner -->
     <div class="pb-container-inner"
          :style="generateContainerStyle({{ $n }})"

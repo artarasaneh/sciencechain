@@ -135,6 +135,27 @@
         }
         .pb-handle-chip i { font-size: 10px; }
 
+        .pb-corner-settings {
+            display: none;
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 20px;
+            height: 20px;
+            background: #6366f1;
+            color: white;
+            font-size: 10px;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 25;
+            border-radius: 0 0 0 4px;
+        }
+        .pb-container-wrapper:hover > .pb-corner-settings,
+        .pb-container-wrapper.pb-selected > .pb-corner-settings {
+            display: flex;
+        }
+
         /* DRAG STATES */
         .pb-ghost { opacity: 0.4; background: #e0e7ff !important; border: 2px dashed #6366f1 !important; }
         .pb-chosen { outline: 2px solid #6366f1; }
