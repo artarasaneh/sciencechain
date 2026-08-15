@@ -794,7 +794,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         // comment above).
         dropZoneChooseFlexPreset(presetId) {
             const newContainer = this.buildPresetContainer(presetId);
-            if (this.dropZoneDirection) newContainer.layout.direction = this.dropZoneDirection;
+            newContainer.layout.direction = this.dropZoneDirection || 'row';
             this.config.containers.push(newContainer);
             this.saveHistory();
             this.isDirty = true;
@@ -1030,6 +1030,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             // direction (parsePresetRows()) is left alone, so this can't
             // scramble presets like '50-50-100' into something unparseable.
             if (this.chooser.direction) newContainer.layout.direction = this.chooser.direction;
+            if (!newContainer.layout.direction) newContainer.layout.direction = 'row';
             const ins = this.chooser.insertion;
             if (ins.kind === 'child') {
                 const parent = this.findContainer(ins.parentId);
@@ -1070,8 +1071,38 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             });
         },
 
+        // Counts every descendant (nested containers + widgets) under node —
+        // used only to word the delete confirm; removeFromList() below
+        // already removes the whole subtree regardless of this count.
+        countDescendants(node) {
+            let count = 0;
+            if (node.children) {
+                node.children.forEach(child => {
+                    count++;
+                    count += this.countDescendants(child);
+                });
+            }
+            return count;
+        },
+
+        findNodeById(id, list) {
+            for (const node of list) {
+                if (node.id === id) return node;
+                if (node.children) {
+                    const found = this.findNodeById(id, node.children);
+                    if (found) return found;
+                }
+            }
+            return null;
+        },
+
         deleteContainer(id) {
-            if (!confirm('حذف این کانتینر؟')) return;
+            const targetNode = this.findNodeById(id, this.config.containers);
+            const descendants = targetNode ? this.countDescendants(targetNode) : 0;
+            const msg = descendants > 0
+                ? `این کانتینر دارای ${descendants} آیتم داخلی است. همه حذف شوند؟`
+                : 'آیا این کانتینر حذف شود؟';
+            if (!confirm(msg)) return;
             this.removeFromList(id, this.config.containers);
             if (this.selected && this.selected.id === id) this.selected = null;
             this.saveHistory();

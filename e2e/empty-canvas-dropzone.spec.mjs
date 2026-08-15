@@ -6,9 +6,20 @@ import { test, expect } from './_fixtures.mjs';
 // .pb-empty-canvas via dropZoneStep, no overlay/backdrop. The overlay-based
 // .pb-container-chooser (Popup 2A/2B) still exists for the toolbar "+" and
 // insert-before/after zones — untouched, and asserted absent here.
+//
+// .pb-between-containers (the smaller drop zone shown once containers already
+// exist) duplicates the SAME .pb-dropzone-state-* markup as the root drop
+// zone — both copies sit in the DOM at all times (only one's ancestor is
+// actually display:none via x-show), so every drop-zone-internal locator
+// below is scoped to the ROOT instance specifically via rootDropZone(),
+// not just the .pb-empty-canvas selector itself.
 
 const PAGE_ID = 6;
 const BUILDER_URL = `/builder/${PAGE_ID}`;
+
+function rootDropZone(page) {
+    return page.locator('.pb-empty-canvas:not(.pb-between-containers)');
+}
 
 async function waitForAlpineReady(page) {
     await page.waitForFunction(() => {
@@ -33,7 +44,7 @@ async function resetPageConfig(page) {
         data.dropZoneDirection = 'row';
     });
     await expect(page.locator('.pb-container-wrapper')).toHaveCount(0);
-    await expect(page.locator('.pb-empty-canvas')).toBeVisible();
+    await expect(rootDropZone(page)).toBeVisible();
 }
 
 async function getAlpineData(page) {
@@ -62,17 +73,18 @@ async function expectNoOverlay(page) {
 // ============================================================
 test('Test 1 — Empty canvas shows the drop zone in its initial state with a "+" button and helper text', async ({ page }) => {
     await resetPageConfig(page);
+    const dz = rootDropZone(page);
 
     expect(await getDropZoneStep(page)).toBe('initial');
-    await expect(page.locator('.pb-dropzone-state-initial')).toBeVisible();
-    await expect(page.locator('.pb-dropzone-state-layout')).toBeHidden();
-    await expect(page.locator('.pb-dropzone-state-presets')).toBeHidden();
+    await expect(dz.locator('.pb-dropzone-state-initial')).toBeVisible();
+    await expect(dz.locator('.pb-dropzone-state-layout')).toBeHidden();
+    await expect(dz.locator('.pb-dropzone-state-presets')).toBeHidden();
 
-    const addBtn = page.locator('.pb-empty-canvas-add');
+    const addBtn = dz.locator('.pb-empty-canvas-add');
     await expect(addBtn).toBeVisible();
     await expect(addBtn.locator('i.fa-plus')).toHaveCount(1);
 
-    const helperText = await page.locator('.pb-dropzone-state-initial p').textContent();
+    const helperText = await dz.locator('.pb-dropzone-state-initial p').textContent();
     console.log(`[T1] helper text: "${helperText}"`);
     expect(helperText.trim()).toBe('آیتم مورد نظر خود را اینجا کشیده و رها کنید');
 
@@ -84,16 +96,16 @@ test('Test 1 — Empty canvas shows the drop zone in its initial state with a "+
 // ============================================================
 test('Test 2 — Click "+" shows the layout-type options inside the drop zone itself, not as a modal', async ({ page }) => {
     await resetPageConfig(page);
+    const dz = rootDropZone(page);
 
-    await page.click('.pb-empty-canvas-add');
+    await dz.locator('.pb-empty-canvas-add').click();
     expect(await getDropZoneStep(page)).toBe('layout-type');
 
     // Still the same .pb-empty-canvas box — just a different internal state.
-    const dropZone = page.locator('.pb-empty-canvas');
-    await expect(dropZone).toBeVisible();
-    const layoutState = dropZone.locator('.pb-dropzone-state-layout');
+    await expect(dz).toBeVisible();
+    const layoutState = dz.locator('.pb-dropzone-state-layout');
     await expect(layoutState).toBeVisible();
-    await expect(page.locator('.pb-dropzone-state-initial')).toBeHidden();
+    await expect(dz.locator('.pb-dropzone-state-initial')).toBeHidden();
 
     const title = await layoutState.locator('.pb-chooser-title').textContent();
     console.log(`[T2] title: "${title}"`);
@@ -117,9 +129,10 @@ test('Test 2 — Click "+" shows the layout-type options inside the drop zone it
 // ============================================================
 test('Test 3 — No full-screen overlay or backdrop is ever rendered for the empty-canvas flow', async ({ page }) => {
     await resetPageConfig(page);
+    const dz = rootDropZone(page);
 
     await expectNoOverlay(page);
-    await page.click('.pb-empty-canvas-add');
+    await dz.locator('.pb-empty-canvas-add').click();
     expect(await getDropZoneStep(page)).toBe('layout-type');
     await expectNoOverlay(page);
 
@@ -134,15 +147,16 @@ test('Test 3 — No full-screen overlay or backdrop is ever rendered for the emp
 // ============================================================
 test('Test 4 — Closing the layout-type step via "×" returns to the initial state with zero tree artifacts', async ({ page }) => {
     await resetPageConfig(page);
-    await page.click('.pb-empty-canvas-add');
+    const dz = rootDropZone(page);
+    await dz.locator('.pb-empty-canvas-add').click();
     expect(await getDropZoneStep(page)).toBe('layout-type');
 
-    await page.click('.pb-dropzone-state-layout .pb-chooser-close');
+    await dz.locator('.pb-dropzone-state-layout .pb-chooser-close').click();
 
     expect(await getDropZoneStep(page)).toBe('initial');
-    await expect(page.locator('.pb-dropzone-state-initial')).toBeVisible();
-    await expect(page.locator('.pb-dropzone-state-layout')).toBeHidden();
-    await expect(page.locator('.pb-empty-canvas')).toBeVisible();
+    await expect(dz.locator('.pb-dropzone-state-initial')).toBeVisible();
+    await expect(dz.locator('.pb-dropzone-state-layout')).toBeHidden();
+    await expect(dz).toBeVisible();
 
     const config = await getAlpineData(page);
     console.log(`[T4] containers after close: ${config.containers.length}`);
@@ -154,20 +168,21 @@ test('Test 4 — Closing the layout-type step via "×" returns to the initial st
 // ============================================================
 // TEST 5 — "فلکس باکس" -> flex presets appear INSIDE the drop zone
 // ============================================================
-test('Test 5 — Choosing "فلکس باکس" shows the flex presets + direction toggle inline, inside the drop zone', async ({ page }) => {
+test('Test 5 — Choosing "فلکس باکس" shows the flex presets inline, inside the drop zone', async ({ page }) => {
     await resetPageConfig(page);
-    await page.click('.pb-empty-canvas-add');
-    await page.click('.pb-layout-type-option[data-layout-type="flex"]');
+    const dz = rootDropZone(page);
+    await dz.locator('.pb-empty-canvas-add').click();
+    await dz.locator('.pb-layout-type-option[data-layout-type="flex"]').click();
 
     expect(await getDropZoneStep(page)).toBe('flex-presets');
-    const presetsState = page.locator('.pb-dropzone-state-presets');
+    const presetsState = dz.locator('.pb-dropzone-state-presets');
     await expect(presetsState).toBeVisible();
-    await expect(page.locator('.pb-dropzone-state-layout')).toBeHidden();
+    await expect(dz.locator('.pb-dropzone-state-layout')).toBeHidden();
 
-    const directionToggle = presetsState.locator('.pb-chooser-direction-toggle');
-    await expect(directionToggle).toBeVisible();
-    await expect(directionToggle.locator('button')).toHaveCount(2);
-    await expect(directionToggle.locator('button').first()).toHaveClass(/active/);
+    // The dropZoneDirection toggle was removed from the inline drop-zone
+    // flow (Prompt A Fix 4) — no toggle UI here anymore, direction always
+    // defaults to 'row' (see Test 7).
+    await expect(presetsState.locator('.pb-chooser-direction-toggle')).toHaveCount(0);
 
     const presetCount = await presetsState.locator('.pb-chooser-preset').count();
     console.log(`[T5] flex preset count: ${presetCount}`);
@@ -181,15 +196,16 @@ test('Test 5 — Choosing "فلکس باکس" shows the flex presets + direction
 // ============================================================
 test('Test 6 — Back button in flex presets returns to the layout-type step, presets hidden', async ({ page }) => {
     await resetPageConfig(page);
-    await page.click('.pb-empty-canvas-add');
-    await page.click('.pb-layout-type-option[data-layout-type="flex"]');
+    const dz = rootDropZone(page);
+    await dz.locator('.pb-empty-canvas-add').click();
+    await dz.locator('.pb-layout-type-option[data-layout-type="flex"]').click();
     expect(await getDropZoneStep(page)).toBe('flex-presets');
 
-    await page.click('.pb-dropzone-state-presets .pb-chooser-back');
+    await dz.locator('.pb-dropzone-state-presets .pb-chooser-back').click();
 
     expect(await getDropZoneStep(page)).toBe('layout-type');
-    await expect(page.locator('.pb-dropzone-state-layout')).toBeVisible();
-    await expect(page.locator('.pb-dropzone-state-presets')).toBeHidden();
+    await expect(dz.locator('.pb-dropzone-state-layout')).toBeVisible();
+    await expect(dz.locator('.pb-dropzone-state-presets')).toBeHidden();
 
     const config = await getAlpineData(page);
     expect(config.containers.length).toBe(0);
@@ -198,12 +214,13 @@ test('Test 6 — Back button in flex presets returns to the layout-type step, pr
 // ============================================================
 // TEST 7 — Flex preset click creates the container, drop zone gone
 // ============================================================
-test('Test 7 — Clicking a flex preset creates the container with the chosen direction and the drop zone disappears', async ({ page }) => {
+test('Test 7 — Clicking a flex preset creates the container defaulting to row direction and the drop zone disappears', async ({ page }) => {
     await resetPageConfig(page);
-    await page.click('.pb-empty-canvas-add');
-    await page.click('.pb-layout-type-option[data-layout-type="flex"]');
+    const dz = rootDropZone(page);
+    await dz.locator('.pb-empty-canvas-add').click();
+    await dz.locator('.pb-layout-type-option[data-layout-type="flex"]').click();
 
-    await page.click('.pb-dropzone-state-presets .pb-chooser-preset[data-preset-id="50-50"]');
+    await dz.locator('.pb-dropzone-state-presets .pb-chooser-preset[data-preset-id="50-50"]').click();
 
     await page.waitForFunction(() => {
         const el = document.querySelector('[x-data]');
@@ -217,7 +234,7 @@ test('Test 7 — Clicking a flex preset creates the container with the chosen di
     expect(container.children.map(c => c.layout.width.value)).toEqual([50, 50]);
     expect(container.layout.direction).toBe('row');
 
-    await expect(page.locator('.pb-empty-canvas')).toBeHidden();
+    await expect(dz).toBeHidden();
     expect(await getDropZoneStep(page)).toBe('initial'); // reset for next time
     await expectNoOverlay(page);
 });
@@ -227,11 +244,12 @@ test('Test 7 — Clicking a flex preset creates the container with the chosen di
 // ============================================================
 test('Test 8 — Choosing "شبکه‌ای" shows the grid presets inline, inside the drop zone', async ({ page }) => {
     await resetPageConfig(page);
-    await page.click('.pb-empty-canvas-add');
-    await page.click('.pb-layout-type-option[data-layout-type="grid"]');
+    const dz = rootDropZone(page);
+    await dz.locator('.pb-empty-canvas-add').click();
+    await dz.locator('.pb-layout-type-option[data-layout-type="grid"]').click();
 
     expect(await getDropZoneStep(page)).toBe('grid-presets');
-    const presetsState = page.locator('.pb-dropzone-state-presets');
+    const presetsState = dz.locator('.pb-dropzone-state-presets');
     await expect(presetsState).toBeVisible();
 
     const presetCount = await presetsState.locator('.pb-chooser-preset').count();
@@ -243,7 +261,8 @@ test('Test 8 — Choosing "شبکه‌ای" shows the grid presets inline, insid
         await expect(presetsState.locator(`.pb-chooser-preset[data-preset-id="${id}"]`)).toHaveCount(1);
     }
 
-    // No direction toggle for the grid path — flex-only control.
+    // No direction toggle for the grid path — flex-only control, and now
+    // removed from the inline flow entirely (Prompt A Fix 4).
     await expect(presetsState.locator('.pb-chooser-direction-toggle')).toHaveCount(0);
 
     await expectNoOverlay(page);
@@ -254,15 +273,16 @@ test('Test 8 — Choosing "شبکه‌ای" shows the grid presets inline, insid
 // ============================================================
 test('Test 9 — Back button in grid presets returns to the layout-type step, presets hidden', async ({ page }) => {
     await resetPageConfig(page);
-    await page.click('.pb-empty-canvas-add');
-    await page.click('.pb-layout-type-option[data-layout-type="grid"]');
+    const dz = rootDropZone(page);
+    await dz.locator('.pb-empty-canvas-add').click();
+    await dz.locator('.pb-layout-type-option[data-layout-type="grid"]').click();
     expect(await getDropZoneStep(page)).toBe('grid-presets');
 
-    await page.click('.pb-dropzone-state-presets .pb-chooser-back');
+    await dz.locator('.pb-dropzone-state-presets .pb-chooser-back').click();
 
     expect(await getDropZoneStep(page)).toBe('layout-type');
-    await expect(page.locator('.pb-dropzone-state-layout')).toBeVisible();
-    await expect(page.locator('.pb-dropzone-state-presets')).toBeHidden();
+    await expect(dz.locator('.pb-dropzone-state-layout')).toBeVisible();
+    await expect(dz.locator('.pb-dropzone-state-presets')).toBeHidden();
 
     const config = await getAlpineData(page);
     expect(config.containers.length).toBe(0);
@@ -273,10 +293,11 @@ test('Test 9 — Back button in grid presets returns to the layout-type step, pr
 // ============================================================
 test('Test 10 — Clicking a grid preset creates a grid container with the right column count and the drop zone disappears', async ({ page }) => {
     await resetPageConfig(page);
-    await page.click('.pb-empty-canvas-add');
-    await page.click('.pb-layout-type-option[data-layout-type="grid"]');
+    const dz = rootDropZone(page);
+    await dz.locator('.pb-empty-canvas-add').click();
+    await dz.locator('.pb-layout-type-option[data-layout-type="grid"]').click();
 
-    await page.click('.pb-dropzone-state-presets .pb-chooser-preset[data-preset-id="grid-3"]');
+    await dz.locator('.pb-dropzone-state-presets .pb-chooser-preset[data-preset-id="grid-3"]').click();
 
     await page.waitForFunction(() => {
         const el = document.querySelector('[x-data]');
@@ -289,7 +310,7 @@ test('Test 10 — Clicking a grid preset creates a grid container with the right
     expect(grid.layout.gridCols).toBe(3);
     expect(grid.layout.containerType).toBe('grid');
 
-    await expect(page.locator('.pb-empty-canvas')).toBeHidden();
+    await expect(dz).toBeHidden();
     expect(await getDropZoneStep(page)).toBe('initial');
     await expectNoOverlay(page);
 });
