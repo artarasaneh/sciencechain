@@ -48,6 +48,7 @@ class PageController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate($this->rules(), $this->messages());
+        $data['content'] = $data['content'] ?? ''; // ستون content در DB اجازه null نمی‌دهد
 
         $page = Page::create($data);
 
@@ -80,6 +81,7 @@ class PageController extends Controller
     public function update(Request $request, Page $page): RedirectResponse
     {
         $data = $request->validate($this->rules($page->id), $this->messages());
+        $data['content'] = $data['content'] ?? ''; // ستون content در DB اجازه null نمی‌دهد
 
         $page->update($data);
 
@@ -112,7 +114,7 @@ class PageController extends Controller
             'slug'             => ['nullable', 'string', 'max:255',
                 Rule::unique('pages', 'slug')->ignore($ignoreId)->whereNull('deleted_at'),
             ],
-            'content'          => ['required', 'string'],
+            'content'          => ['nullable', 'string'],
             'template'         => ['nullable', 'string', 'in:' . implode(',', self::TEMPLATES)],
             'status'           => ['required', 'in:draft,published'],
             'meta_title'       => ['nullable', 'string', 'max:60'],
