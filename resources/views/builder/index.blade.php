@@ -95,58 +95,26 @@
         }
         .pb-el-section-label:first-child { border-top: none; margin-top: 0; padding-top: 4px; }
 
-        /* CONTAINER WRAPPER — Elementor-exact:
-           CSS outline (not border) → zero layout shift, exactly like Elementor.
-           Depth-0 (section): #BF47A0 — Depth-n (nested): Elementor purple #7C3AED */
+        /* CONTAINER WRAPPER — CSS outline (not border) → zero layout shift.
+           Minimal: single #64748b outline color at every depth, same as
+           the chip — no more pink/purple depth distinction. */
         .pb-container-wrapper {
             position: relative; outline: 1px solid transparent; outline-offset: 0;
             transition: outline-color 0.12s, outline-width 0.12s; margin-bottom: 16px;
         }
-        .pb-container-wrapper.pb-depth-n { margin: 6px; }
+        .pb-container-wrapper.pb-depth-n { margin: 4px; }
+        .pb-container-wrapper.pb-depth-0 { margin-bottom: 24px; }
 
-        /* INSERT-BEFORE zone: نوار کوچک "+" در بالای هر depth-0 container */
-        .pb-insert-before-zone {
-            position: absolute; top: -13px; left: 0; right: 0; height: 26px;
-            display: flex; justify-content: center; align-items: center;
-            opacity: 0; transition: opacity 0.15s; z-index: 200; cursor: pointer;
-            pointer-events: none;
-        }
-        .pb-depth-0.pb-hovered > .pb-insert-before-zone,
-        .pb-depth-0.pb-selected > .pb-insert-before-zone { opacity: 1; pointer-events: auto; }
-        .pb-insert-before-zone span {
-            background: #6366f1; color: #fff; font-size: 11px; font-weight: 600;
-            padding: 2px 12px 2px 8px; border-radius: 12px; display: flex; align-items: center; gap: 4px;
-            box-shadow: 0 2px 8px rgba(99,102,241,0.4);
-            white-space: nowrap;
-        }
-        .pb-insert-before-zone:hover span { background: #4f46e5; }
-
-        /* INSERT-AFTER zone: همان اما در پایین */
-        .pb-insert-after-zone {
-            position: absolute; bottom: -13px; left: 0; right: 0; height: 26px;
-            display: flex; justify-content: center; align-items: center;
-            opacity: 0; transition: opacity 0.15s; z-index: 200; cursor: pointer;
-            pointer-events: none;
-        }
-        .pb-depth-0.pb-hovered > .pb-insert-after-zone,
-        .pb-depth-0.pb-selected > .pb-insert-after-zone { opacity: 1; pointer-events: auto; }
-        .pb-insert-after-zone span {
-            background: #6366f1; color: #fff; font-size: 11px; font-weight: 600;
-            padding: 2px 12px 2px 8px; border-radius: 12px; display: flex; align-items: center; gap: 4px;
-            box-shadow: 0 2px 8px rgba(99,102,241,0.4);
-            white-space: nowrap;
-        }
-        .pb-insert-after-zone:hover span { background: #4f46e5; }
         /* Empty nested: faint dashed indicator (drop-target hint) */
         .pb-container-wrapper.pb-depth-n.pb-empty-self { outline: 1px dashed #B0B8C1; }
         /* Depth-0 section hover/selected */
-        .pb-container-wrapper.pb-depth-0.pb-hovered { outline: 1px solid #BF47A0; }
-        .pb-container-wrapper.pb-depth-0.pb-selected { outline: 2px solid #BF47A0; }
+        .pb-container-wrapper.pb-depth-0.pb-hovered { outline: 1px solid #64748b; }
+        .pb-container-wrapper.pb-depth-0.pb-selected { outline: 2px solid #64748b; }
         /* Nested container hover/selected */
-        .pb-container-wrapper.pb-depth-n.pb-hovered { outline: 1px solid #7C3AED; }
-        .pb-container-wrapper.pb-depth-n.pb-selected { outline: 2px solid #7C3AED; }
+        .pb-container-wrapper.pb-depth-n.pb-hovered { outline: 1px solid #64748b; }
+        .pb-container-wrapper.pb-depth-n.pb-selected { outline: 2px solid #64748b; }
 
-        .pb-container-inner { position: relative; width: 100%; }
+        .pb-container-inner { position: relative; width: 100%; padding-bottom: 4px; }
         /* Fix 7 — visually separates a parent container from its children.
            Class not yet applied anywhere (container-node.blade.php out of
            scope for this pass) — ready for when it is. */
@@ -319,7 +287,7 @@
         /* Smaller drop zone shown after at least one container already
            exists (Fix 1) — same dashed-box look as the root .pb-empty-canvas,
            just shorter. */
-        .pb-empty-canvas.pb-between-containers { min-height: 80px; width: 60%; margin: 12px auto; }
+        .pb-empty-canvas.pb-between-containers { min-height: 80px; width: 60%; margin: 8px auto; }
         /* Inline drop-zone states (STATE 2/3) — everything renders inside the
            dashed box itself, no overlay/backdrop. */
         .pb-dropzone-state-initial,
