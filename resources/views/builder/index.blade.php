@@ -100,8 +100,9 @@
            Depth-0 (section): #BF47A0 — Depth-n (nested): Elementor purple #7C3AED */
         .pb-container-wrapper {
             position: relative; outline: 1px solid transparent; outline-offset: 0;
-            transition: outline-color 0.12s, outline-width 0.12s; margin-bottom: 4px;
+            transition: outline-color 0.12s, outline-width 0.12s; margin-bottom: 16px;
         }
+        .pb-container-wrapper.pb-depth-n { margin: 6px; }
 
         /* INSERT-BEFORE zone: نوار کوچک "+" در بالای هر depth-0 container */
         .pb-insert-before-zone {
@@ -153,54 +154,47 @@
             outline: 2px solid #94a3b8; outline-offset: 3px; border-radius: 6px;
         }
 
-        /* Elementor-style compact toolbar chip — floats above the container top border.
-           RTL page: chip sits at the top-RIGHT corner (right:-2px), direction:ltr so icons/text don't mirror.
-           border-radius: TR=4 (outer top-right) — BL=0 (connects to container top-right border in RTL) */
+        /* Minimal top-center chip — same #64748b for every depth, no label,
+           just ::: (edit/drag) + (add before) × (delete). */
         .pb-container-overlay {
-            display: flex; position: absolute; top: -28px; right: -2px;
-            left: auto; width: auto; height: 28px; align-items: stretch;
-            z-index: 100; border-radius: 4px 4px 0 4px;
+            display: flex; position: absolute; top: -24px; left: 50%;
+            transform: translateX(-50%);
+            width: auto; height: 24px; align-items: stretch;
+            z-index: 100; border-radius: 6px; overflow: hidden;
             opacity: 0; pointer-events: none; transition: opacity 0.15s;
-            white-space: nowrap; overflow: visible;
-            box-shadow: 0 -2px 8px rgba(0,0,0,0.15);
+            white-space: nowrap;
             direction: ltr;
         }
-        /* Depth-based chip colors — Elementor exact */
-        .pb-container-wrapper.pb-depth-0 > .pb-container-overlay { background: #BF47A0; }
-        .pb-container-wrapper.pb-depth-n > .pb-container-overlay { background: #7C3AED; }
+        .pb-container-wrapper.pb-depth-0 > .pb-container-overlay,
+        .pb-container-wrapper.pb-depth-n > .pb-container-overlay { background: #64748b; }
         .pb-container-wrapper.pb-hovered > .pb-container-overlay,
         .pb-container-wrapper.pb-selected > .pb-container-overlay {
             opacity: 1; pointer-events: auto;
         }
-        .pb-overlay-label { color: white; font-size: 11px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
         /* Thin vertical separator between handle chip and action buttons */
-        .pb-overlay-sep { width: 1px; background: rgba(255,255,255,0.3); align-self: stretch; margin: 4px 0; flex-shrink: 0; }
+        .pb-overlay-sep { width: 1px; background: rgba(255,255,255,0.3); align-self: stretch; margin: 3px 0; flex-shrink: 0; }
         .pb-overlay-actions { display: flex; gap: 0; }
         .pb-overlay-btn {
-            width: 26px; height: 28px; border: none; cursor: pointer;
-            background: rgba(255,255,255,0.1); color: white; font-size: 12px;
+            width: 24px; height: 24px; border: none; cursor: pointer;
+            background: rgba(255,255,255,0.1); color: white; font-size: 11px;
             display: flex; align-items: center; justify-content: center; padding: 0;
             transition: background 0.15s;
         }
-        /* RTL: first DOM button appears on the right (near handle chip) — no special radius needed.
-           The leftmost DOM button (last-child in actions) gets top-left rounded in RTL. */
-        .pb-overlay-btn:last-child { border-radius: 4px 0 0 0; }
         .pb-overlay-btn:hover { background: rgba(255,255,255,0.25); }
         .pb-overlay-danger:hover { background: rgba(239,68,68,0.6) !important; }
-        /* Handle chip: drag affordance + element type label.
-           RTL: chip is at top-right → handle chip is at the RIGHT end of the flex row.
-           Top-right corner (TR) is the outer corner → border-radius: 0 4px 0 0 */
+        /* Handle chip: drag affordance only now (label removed). Parent
+           .pb-container-overlay clips to its own border-radius, so no
+           per-corner radius needed here. */
         .pb-handle-chip {
-            display: flex; align-items: center; gap: 5px; height: 28px;
-            padding: 0 9px; border-radius: 0 4px 0 0;
-            background: transparent;
+            display: flex; align-items: center; gap: 5px; height: 24px;
+            padding: 0 8px; background: transparent;
             color: white; font-size: 11px; font-weight: 500; cursor: move;
         }
         .pb-handle-chip i { font-size: 10px; }
         .pb-handle-chip span { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-        /* Corner settings — small edit badge at top-LEFT (RTL end side = visual left).
-           Matches container depth color. */
+        /* Corner settings — small minimal edit badge at top-LEFT (RTL end
+           side = visual left). White/neutral, not depth-colored. */
         .pb-corner-settings {
             display: none;
             position: absolute;
@@ -208,16 +202,17 @@
             left: 0;
             width: 20px;
             height: 20px;
-            color: white;
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: #64748b;
             font-size: 10px;
             align-items: center;
             justify-content: center;
             cursor: pointer;
             z-index: 25;
-            border-radius: 0 0 4px 0;
+            border-radius: 4px;
         }
-        .pb-container-wrapper.pb-depth-0 > .pb-corner-settings { background: #BF47A0; }
-        .pb-container-wrapper.pb-depth-n > .pb-corner-settings { background: #7C3AED; }
+        .pb-corner-settings:hover { border-color: #64748b; color: #334155; }
         .pb-container-wrapper.pb-hovered > .pb-corner-settings,
         .pb-container-wrapper.pb-selected > .pb-corner-settings {
             display: flex;
@@ -609,19 +604,27 @@
         }
         .pb-widget-wrapper:hover { outline: 1px solid #61CE70; }
         .pb-widget-wrapper.pb-selected { outline: 2px solid #61CE70; }
-        .pb-widget-overlay {
-            display: flex; position: absolute; top: -28px; right: -2px;
-            left: auto; width: auto; height: 28px; align-items: stretch;
-            background: #61CE70; z-index: 20; border-radius: 4px 4px 0 4px;
-            opacity: 0; pointer-events: none; transition: opacity 0.15s;
-            white-space: nowrap; overflow: visible;
-            box-shadow: 0 -2px 8px rgba(0,0,0,0.15);
-            direction: ltr;
+        /* Minimal widget controls — no floating bar, just two small hover-only
+           circles: pencil top-left (edit), × top-right (delete). */
+        .pb-widget-edit-btn,
+        .pb-widget-delete-btn {
+            position: absolute; top: 4px; width: 20px; height: 20px;
+            border-radius: 50%; background: white; border: 1px solid #e2e8f0;
+            color: #64748b; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-size: 10px; opacity: 0; transition: opacity 0.15s;
+            z-index: 20;
         }
-        .pb-widget-wrapper:hover .pb-widget-overlay,
-        .pb-widget-wrapper.pb-selected .pb-widget-overlay {
-            opacity: 1; pointer-events: auto;
+        .pb-widget-edit-btn { left: 4px; }
+        .pb-widget-delete-btn { right: 4px; }
+        .pb-widget-wrapper:hover .pb-widget-edit-btn,
+        .pb-widget-wrapper:hover .pb-widget-delete-btn,
+        .pb-widget-wrapper.pb-selected .pb-widget-edit-btn,
+        .pb-widget-wrapper.pb-selected .pb-widget-delete-btn {
+            opacity: 1;
         }
+        .pb-widget-edit-btn:hover,
+        .pb-widget-delete-btn:hover { border-color: #64748b; color: #334155; }
+        .pb-widget-delete-btn:hover { border-color: #ef4444; color: #ef4444; }
         .pb-widget-preview { pointer-events: none; min-height: 24px; }
 
         /* WIDGET PICKER */
