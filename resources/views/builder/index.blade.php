@@ -263,6 +263,16 @@
             min-height: 60px; border: none; border-radius: 4px; background: transparent;
         }
         body.pb-drag-active .pb-children-area.empty-nested { border: 2px dashed #6366f1; background: #f5f3ff; border-radius: 6px; }
+        .pb-col-empty-add {
+            display: flex; align-items: center; justify-content: center;
+            width: 100%; min-height: 60px; cursor: pointer;
+        }
+        .pb-col-add-btn {
+            width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #cbd5e1;
+            background: white; color: #94a3b8; display: flex; align-items: center;
+            justify-content: center; cursor: pointer; transition: all 0.15s; font-size: 14px;
+        }
+        .pb-col-add-btn:hover { border-color: #6366f1; color: #6366f1; transform: scale(1.1); }
         .pb-grid-cell-placeholder {
             min-height: 60px; border: 2px dashed #cbd5e1; border-radius: 6px;
             display: flex; align-items: center; justify-content: center;
@@ -921,17 +931,87 @@
                 </template>
 
                 <!-- Drop zone between/after existing containers — same inline
-                     dropZoneStep flow as the root .pb-empty-canvas above. -->
+                     dropZoneStep flow as the root .pb-empty-canvas above.
+                     States 2/3 are duplicated here (not shared with the root
+                     block) because the root .pb-empty-canvas that contains
+                     them is itself hidden once config.containers.length > 0 —
+                     without its own copy, dropZoneStep changes here would
+                     have nowhere visible to render. -->
                 <div class="pb-empty-canvas pb-between-containers"
                      x-show="config.containers.length > 0"
                      x-cloak>
-                    <div class="pb-dropzone-state-initial">
+
+                    <div class="pb-dropzone-state-initial" x-show="dropZoneStep === 'initial'">
                         <button type="button" class="pb-empty-canvas-add"
                                 @click.stop="dropZoneStep = 'layout-type'"
                                 title="افزودن کانتینر">
                             <i class="fa-solid fa-plus" aria-hidden="true"></i>
                         </button>
                         <p>کانتینر جدید اضافه کنید</p>
+                    </div>
+
+                    <div class="pb-dropzone-state-layout" x-show="dropZoneStep === 'layout-type'" x-cloak>
+                        <div class="pb-chooser-header">
+                            <button class="pb-chooser-back" @click.stop="dropZoneBack()" title="{{ __('builder.back') }}" aria-label="{{ __('builder.back') }}">
+                                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                            </button>
+                            <div class="pb-chooser-title">از کدام چیدمان می‌خواهید استفاده کنید؟</div>
+                            <button class="pb-chooser-close" @click.stop="dropZoneReset()" title="{{ __('builder.close') }}" aria-label="{{ __('builder.close') }}">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="pb-layout-type-options">
+                            <button type="button" class="pb-layout-type-option" data-layout-type="flex" @click.stop="dropZoneNext('flex')">
+                                <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <rect x="2" y="4" width="16" height="24" rx="2" fill="#D5DADE"></rect>
+                                    <rect x="22" y="4" width="24" height="24" rx="2" fill="#D5DADE"></rect>
+                                </svg>
+                                <span>فلکس باکس</span>
+                            </button>
+                            <button type="button" class="pb-layout-type-option" data-layout-type="grid" @click.stop="dropZoneNext('grid')">
+                                <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <rect x="2" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
+                                    <rect x="26" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
+                                    <rect x="2" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
+                                    <rect x="26" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
+                                </svg>
+                                <span>شبکه‌ای</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pb-dropzone-state-presets" x-show="dropZoneStep === 'flex-presets' || dropZoneStep === 'grid-presets'" x-cloak>
+                        <div class="pb-chooser-header">
+                            <button class="pb-chooser-back" @click.stop="dropZoneBack()" title="{{ __('builder.back') }}" aria-label="{{ __('builder.back') }}">
+                                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                            </button>
+                            <div class="pb-chooser-title">{{ __('builder.choose_structure') }}</div>
+                            <button class="pb-chooser-close" @click.stop="dropZoneReset()" title="{{ __('builder.close') }}" aria-label="{{ __('builder.close') }}">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="pb-chooser-grid">
+                            <template x-if="dropZoneStep === 'flex-presets'">
+                                <template x-for="presetId in FLEX_PRESETS" :key="presetId">
+                                    <button class="pb-chooser-preset"
+                                            :data-preset-id="presetId"
+                                            @click.stop="dropZoneChooseFlexPreset(presetId)"
+                                            x-html="presetThumbnailSvg(presetId)"
+                                            :title="presetId"
+                                            :aria-label="presetId"></button>
+                                </template>
+                            </template>
+                            <template x-if="dropZoneStep === 'grid-presets'">
+                                <template x-for="preset in GRID_PRESETS" :key="preset.id">
+                                    <button class="pb-chooser-preset"
+                                            :data-preset-id="preset.id"
+                                            @click.stop="dropZoneChooseGridPreset(preset)"
+                                            x-html="gridPresetThumbnailSvg(preset)"
+                                            :title="preset.label"
+                                            :aria-label="preset.label"></button>
+                                </template>
+                            </template>
+                        </div>
                     </div>
                 </div>
 
