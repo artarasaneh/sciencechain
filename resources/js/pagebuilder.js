@@ -3,17 +3,312 @@ import interact from 'interactjs';
 import { tsParticles } from 'tsparticles-engine';
 import { loadFull } from 'tsparticles';
 
-// Font Awesome 6/7 Free — solid + regular only (no brands, no CDN). This is
-// the icon foundation for all builder phases (Phase 1 uses it for the new
-// container chooser's close/back buttons). fontawesome.css carries the
-// shared icon glyph table; solid.css/regular.css each only add the
-// @font-face + family selector for their own weight, so importing brands.css
-// would be the only way to pull in the brands font file — we don't.
+// Font Awesome 7 Free — solid + regular + brands.
+// fontawesome.css: shared glyph table & utility classes
+// solid.css / regular.css / brands.css: each adds the @font-face for its weight.
 import '@fortawesome/fontawesome-free/css/fontawesome.css';
 import '@fortawesome/fontawesome-free/css/solid.css';
 import '@fortawesome/fontawesome-free/css/regular.css';
+import '@fortawesome/fontawesome-free/css/brands.css';
 
 (async () => { await loadFull(tsParticles); })();
+
+// ── FONT AWESOME ICON PICKER — icon library ───────────────────
+// لیست آیکون‌های Font Awesome 6 Free برای Icon Picker
+const FA_ICONS = [
+    // ── Basic / UI ──────────────────────────────────────────────
+    {cls:'fa-solid fa-star',          name:'star',            cat:'basic'},
+    {cls:'fa-regular fa-star',        name:'star',            cat:'basic'},
+    {cls:'fa-solid fa-heart',         name:'heart',           cat:'basic'},
+    {cls:'fa-regular fa-heart',       name:'heart',           cat:'basic'},
+    {cls:'fa-solid fa-check',         name:'check',           cat:'basic'},
+    {cls:'fa-solid fa-xmark',         name:'xmark',           cat:'basic'},
+    {cls:'fa-solid fa-plus',          name:'plus',            cat:'basic'},
+    {cls:'fa-solid fa-minus',         name:'minus',           cat:'basic'},
+    {cls:'fa-solid fa-circle-check',  name:'circle-check',    cat:'basic'},
+    {cls:'fa-solid fa-circle-xmark',  name:'circle-xmark',    cat:'basic'},
+    {cls:'fa-solid fa-circle-info',   name:'circle-info',     cat:'basic'},
+    {cls:'fa-solid fa-circle-plus',   name:'circle-plus',     cat:'basic'},
+    {cls:'fa-solid fa-circle-minus',  name:'circle-minus',    cat:'basic'},
+    {cls:'fa-solid fa-circle',        name:'circle',          cat:'basic'},
+    {cls:'fa-regular fa-circle',      name:'circle',          cat:'basic'},
+    {cls:'fa-solid fa-square',        name:'square',          cat:'basic'},
+    {cls:'fa-regular fa-square',      name:'square',          cat:'basic'},
+    {cls:'fa-solid fa-square-check',  name:'square-check',    cat:'basic'},
+    {cls:'fa-solid fa-ban',           name:'ban',             cat:'basic'},
+    {cls:'fa-solid fa-bolt',          name:'bolt',            cat:'basic'},
+    {cls:'fa-solid fa-fire',          name:'fire',            cat:'basic'},
+    {cls:'fa-solid fa-gem',           name:'gem',             cat:'basic'},
+    {cls:'fa-solid fa-crown',         name:'crown',           cat:'basic'},
+    {cls:'fa-solid fa-flag',          name:'flag',            cat:'basic'},
+    {cls:'fa-solid fa-bookmark',      name:'bookmark',        cat:'basic'},
+    {cls:'fa-regular fa-bookmark',    name:'bookmark',        cat:'basic'},
+    {cls:'fa-solid fa-tag',           name:'tag',             cat:'basic'},
+    {cls:'fa-solid fa-tags',          name:'tags',            cat:'basic'},
+    {cls:'fa-solid fa-bell',          name:'bell',            cat:'basic'},
+    {cls:'fa-regular fa-bell',        name:'bell',            cat:'basic'},
+    {cls:'fa-solid fa-thumbs-up',     name:'thumbs-up',       cat:'basic'},
+    {cls:'fa-solid fa-thumbs-down',   name:'thumbs-down',     cat:'basic'},
+    {cls:'fa-solid fa-hand-pointer',  name:'hand-pointer',    cat:'basic'},
+    {cls:'fa-solid fa-eye',           name:'eye',             cat:'basic'},
+    {cls:'fa-regular fa-eye',         name:'eye',             cat:'basic'},
+    {cls:'fa-solid fa-eye-slash',     name:'eye-slash',       cat:'basic'},
+    {cls:'fa-solid fa-lock',          name:'lock',            cat:'basic'},
+    {cls:'fa-solid fa-lock-open',     name:'lock-open',       cat:'basic'},
+    {cls:'fa-solid fa-key',           name:'key',             cat:'basic'},
+    {cls:'fa-solid fa-shield',        name:'shield',          cat:'basic'},
+    {cls:'fa-solid fa-shield-halved', name:'shield-halved',   cat:'basic'},
+    {cls:'fa-solid fa-magnifying-glass',name:'search',        cat:'basic'},
+    {cls:'fa-solid fa-filter',        name:'filter',          cat:'basic'},
+    {cls:'fa-solid fa-sliders',       name:'sliders',         cat:'basic'},
+    {cls:'fa-solid fa-gear',          name:'gear',            cat:'basic'},
+    {cls:'fa-solid fa-gears',         name:'gears',           cat:'basic'},
+    {cls:'fa-solid fa-wrench',        name:'wrench',          cat:'basic'},
+    {cls:'fa-solid fa-screwdriver',   name:'screwdriver',     cat:'basic'},
+    {cls:'fa-solid fa-hammer',        name:'hammer',          cat:'basic'},
+    {cls:'fa-solid fa-trash',         name:'trash',           cat:'basic'},
+    {cls:'fa-regular fa-trash-can',   name:'trash-can',       cat:'basic'},
+    {cls:'fa-solid fa-pen',           name:'pen',             cat:'basic'},
+    {cls:'fa-solid fa-pen-to-square', name:'pen-to-square',   cat:'basic'},
+    {cls:'fa-solid fa-pencil',        name:'pencil',          cat:'basic'},
+    {cls:'fa-solid fa-copy',          name:'copy',            cat:'basic'},
+    {cls:'fa-solid fa-paste',         name:'paste',           cat:'basic'},
+    {cls:'fa-solid fa-cut',           name:'scissors',        cat:'basic'},
+    {cls:'fa-solid fa-share',         name:'share',           cat:'basic'},
+    {cls:'fa-solid fa-upload',        name:'upload',          cat:'basic'},
+    {cls:'fa-solid fa-download',      name:'download',        cat:'basic'},
+    {cls:'fa-solid fa-link',          name:'link',            cat:'basic'},
+    {cls:'fa-solid fa-ellipsis',      name:'ellipsis',        cat:'basic'},
+    {cls:'fa-solid fa-ellipsis-vertical',name:'ellipsis-vertical',cat:'basic'},
+    // ── Arrows / Navigation ────────────────────────────────────
+    {cls:'fa-solid fa-arrow-right',   name:'arrow-right',     cat:'arrows'},
+    {cls:'fa-solid fa-arrow-left',    name:'arrow-left',      cat:'arrows'},
+    {cls:'fa-solid fa-arrow-up',      name:'arrow-up',        cat:'arrows'},
+    {cls:'fa-solid fa-arrow-down',    name:'arrow-down',      cat:'arrows'},
+    {cls:'fa-solid fa-arrows-left-right',name:'arrows-left-right',cat:'arrows'},
+    {cls:'fa-solid fa-arrows-up-down',name:'arrows-up-down',  cat:'arrows'},
+    {cls:'fa-solid fa-chevron-right', name:'chevron-right',   cat:'arrows'},
+    {cls:'fa-solid fa-chevron-left',  name:'chevron-left',    cat:'arrows'},
+    {cls:'fa-solid fa-chevron-up',    name:'chevron-up',      cat:'arrows'},
+    {cls:'fa-solid fa-chevron-down',  name:'chevron-down',    cat:'arrows'},
+    {cls:'fa-solid fa-angle-right',   name:'angle-right',     cat:'arrows'},
+    {cls:'fa-solid fa-angle-left',    name:'angle-left',      cat:'arrows'},
+    {cls:'fa-solid fa-angle-up',      name:'angle-up',        cat:'arrows'},
+    {cls:'fa-solid fa-angle-down',    name:'angle-down',      cat:'arrows'},
+    {cls:'fa-solid fa-angles-right',  name:'angles-right',    cat:'arrows'},
+    {cls:'fa-solid fa-angles-left',   name:'angles-left',     cat:'arrows'},
+    {cls:'fa-solid fa-rotate-right',  name:'rotate-right',    cat:'arrows'},
+    {cls:'fa-solid fa-rotate-left',   name:'rotate-left',     cat:'arrows'},
+    {cls:'fa-solid fa-turn-up',       name:'turn-up',         cat:'arrows'},
+    {cls:'fa-solid fa-turn-down',     name:'turn-down',       cat:'arrows'},
+    {cls:'fa-solid fa-reply',         name:'reply',           cat:'arrows'},
+    {cls:'fa-solid fa-forward',       name:'forward',         cat:'arrows'},
+    {cls:'fa-solid fa-backward',      name:'backward',        cat:'arrows'},
+    {cls:'fa-solid fa-up-right-from-square',name:'external-link',cat:'arrows'},
+    {cls:'fa-solid fa-house',         name:'house',           cat:'arrows'},
+    {cls:'fa-solid fa-map',           name:'map',             cat:'arrows'},
+    {cls:'fa-solid fa-location-dot',  name:'location-dot',    cat:'arrows'},
+    {cls:'fa-solid fa-compass',       name:'compass',         cat:'arrows'},
+    {cls:'fa-solid fa-route',         name:'route',           cat:'arrows'},
+    // ── Communication ─────────────────────────────────────────
+    {cls:'fa-solid fa-envelope',      name:'envelope',        cat:'comm'},
+    {cls:'fa-regular fa-envelope',    name:'envelope',        cat:'comm'},
+    {cls:'fa-solid fa-envelope-open', name:'envelope-open',   cat:'comm'},
+    {cls:'fa-solid fa-phone',         name:'phone',           cat:'comm'},
+    {cls:'fa-solid fa-phone-flip',    name:'phone-flip',      cat:'comm'},
+    {cls:'fa-solid fa-mobile',        name:'mobile',          cat:'comm'},
+    {cls:'fa-solid fa-mobile-screen', name:'mobile-screen',   cat:'comm'},
+    {cls:'fa-solid fa-message',       name:'message',         cat:'comm'},
+    {cls:'fa-regular fa-message',     name:'message',         cat:'comm'},
+    {cls:'fa-solid fa-comments',      name:'comments',        cat:'comm'},
+    {cls:'fa-regular fa-comments',    name:'comments',        cat:'comm'},
+    {cls:'fa-solid fa-comment',       name:'comment',         cat:'comm'},
+    {cls:'fa-solid fa-paper-plane',   name:'paper-plane',     cat:'comm'},
+    {cls:'fa-regular fa-paper-plane', name:'paper-plane',     cat:'comm'},
+    {cls:'fa-solid fa-at',            name:'at',              cat:'comm'},
+    {cls:'fa-solid fa-hashtag',       name:'hashtag',         cat:'comm'},
+    {cls:'fa-solid fa-share-nodes',   name:'share-nodes',     cat:'comm'},
+    {cls:'fa-solid fa-rss',           name:'rss',             cat:'comm'},
+    {cls:'fa-solid fa-satellite-dish',name:'satellite-dish',  cat:'comm'},
+    // ── Media ─────────────────────────────────────────────────
+    {cls:'fa-solid fa-play',          name:'play',            cat:'media'},
+    {cls:'fa-solid fa-pause',         name:'pause',           cat:'media'},
+    {cls:'fa-solid fa-stop',          name:'stop',            cat:'media'},
+    {cls:'fa-solid fa-forward-step',  name:'forward-step',    cat:'media'},
+    {cls:'fa-solid fa-backward-step', name:'backward-step',   cat:'media'},
+    {cls:'fa-solid fa-volume-high',   name:'volume-high',     cat:'media'},
+    {cls:'fa-solid fa-volume-low',    name:'volume-low',      cat:'media'},
+    {cls:'fa-solid fa-volume-xmark',  name:'volume-xmark',    cat:'media'},
+    {cls:'fa-solid fa-music',         name:'music',           cat:'media'},
+    {cls:'fa-solid fa-headphones',    name:'headphones',      cat:'media'},
+    {cls:'fa-solid fa-microphone',    name:'microphone',      cat:'media'},
+    {cls:'fa-solid fa-video',         name:'video',           cat:'media'},
+    {cls:'fa-solid fa-camera',        name:'camera',          cat:'media'},
+    {cls:'fa-regular fa-image',       name:'image',           cat:'media'},
+    {cls:'fa-solid fa-images',        name:'images',          cat:'media'},
+    {cls:'fa-solid fa-film',          name:'film',            cat:'media'},
+    {cls:'fa-solid fa-photo-film',    name:'photo-film',      cat:'media'},
+    {cls:'fa-solid fa-podcast',       name:'podcast',         cat:'media'},
+    {cls:'fa-solid fa-radio',         name:'radio',           cat:'media'},
+    {cls:'fa-solid fa-tv',            name:'tv',              cat:'media'},
+    // ── Commerce / Business ─────────────────────────────────────
+    {cls:'fa-solid fa-cart-shopping', name:'cart-shopping',   cat:'commerce'},
+    {cls:'fa-solid fa-cart-plus',     name:'cart-plus',       cat:'commerce'},
+    {cls:'fa-solid fa-bag-shopping',  name:'bag-shopping',    cat:'commerce'},
+    {cls:'fa-solid fa-store',         name:'store',           cat:'commerce'},
+    {cls:'fa-solid fa-shop',          name:'shop',            cat:'commerce'},
+    {cls:'fa-solid fa-credit-card',   name:'credit-card',     cat:'commerce'},
+    {cls:'fa-solid fa-money-bill',    name:'money-bill',      cat:'commerce'},
+    {cls:'fa-solid fa-dollar-sign',   name:'dollar-sign',     cat:'commerce'},
+    {cls:'fa-solid fa-percent',       name:'percent',         cat:'commerce'},
+    {cls:'fa-solid fa-receipt',       name:'receipt',         cat:'commerce'},
+    {cls:'fa-solid fa-ticket',        name:'ticket',          cat:'commerce'},
+    {cls:'fa-solid fa-gift',          name:'gift',            cat:'commerce'},
+    {cls:'fa-solid fa-box',           name:'box',             cat:'commerce'},
+    {cls:'fa-solid fa-boxes-stacked', name:'boxes',           cat:'commerce'},
+    {cls:'fa-solid fa-truck',         name:'truck',           cat:'commerce'},
+    {cls:'fa-solid fa-truck-fast',    name:'truck-fast',      cat:'commerce'},
+    {cls:'fa-solid fa-warehouse',     name:'warehouse',       cat:'commerce'},
+    {cls:'fa-solid fa-chart-line',    name:'chart-line',      cat:'commerce'},
+    {cls:'fa-solid fa-chart-bar',     name:'chart-bar',       cat:'commerce'},
+    {cls:'fa-solid fa-chart-pie',     name:'chart-pie',       cat:'commerce'},
+    {cls:'fa-solid fa-trophy',        name:'trophy',          cat:'commerce'},
+    {cls:'fa-solid fa-award',         name:'award',           cat:'commerce'},
+    {cls:'fa-solid fa-medal',         name:'medal',           cat:'commerce'},
+    {cls:'fa-solid fa-handshake',     name:'handshake',       cat:'commerce'},
+    {cls:'fa-solid fa-briefcase',     name:'briefcase',       cat:'commerce'},
+    {cls:'fa-solid fa-building',      name:'building',        cat:'commerce'},
+    {cls:'fa-solid fa-industry',      name:'industry',        cat:'commerce'},
+    // ── People ────────────────────────────────────────────────
+    {cls:'fa-solid fa-user',          name:'user',            cat:'people'},
+    {cls:'fa-regular fa-user',        name:'user',            cat:'people'},
+    {cls:'fa-solid fa-users',         name:'users',           cat:'people'},
+    {cls:'fa-solid fa-user-plus',     name:'user-plus',       cat:'people'},
+    {cls:'fa-solid fa-user-check',    name:'user-check',      cat:'people'},
+    {cls:'fa-solid fa-user-tie',      name:'user-tie',        cat:'people'},
+    {cls:'fa-solid fa-user-circle',   name:'user-circle',     cat:'people'},
+    {cls:'fa-solid fa-person',        name:'person',          cat:'people'},
+    {cls:'fa-solid fa-child',         name:'child',           cat:'people'},
+    {cls:'fa-solid fa-baby',          name:'baby',            cat:'people'},
+    {cls:'fa-solid fa-address-card',  name:'address-card',    cat:'people'},
+    {cls:'fa-solid fa-id-card',       name:'id-card',         cat:'people'},
+    {cls:'fa-solid fa-id-badge',      name:'id-badge',        cat:'people'},
+    {cls:'fa-solid fa-graduation-cap',name:'graduation-cap',  cat:'people'},
+    {cls:'fa-solid fa-stethoscope',   name:'stethoscope',     cat:'people'},
+    // ── Files / Documents ─────────────────────────────────────
+    {cls:'fa-solid fa-file',          name:'file',            cat:'files'},
+    {cls:'fa-regular fa-file',        name:'file',            cat:'files'},
+    {cls:'fa-solid fa-file-lines',    name:'file-lines',      cat:'files'},
+    {cls:'fa-solid fa-file-pdf',      name:'file-pdf',        cat:'files'},
+    {cls:'fa-solid fa-file-image',    name:'file-image',      cat:'files'},
+    {cls:'fa-solid fa-file-video',    name:'file-video',      cat:'files'},
+    {cls:'fa-solid fa-file-audio',    name:'file-audio',      cat:'files'},
+    {cls:'fa-solid fa-file-code',     name:'file-code',       cat:'files'},
+    {cls:'fa-solid fa-file-zipper',   name:'file-zipper',     cat:'files'},
+    {cls:'fa-solid fa-folder',        name:'folder',          cat:'files'},
+    {cls:'fa-regular fa-folder',      name:'folder',          cat:'files'},
+    {cls:'fa-solid fa-folder-open',   name:'folder-open',     cat:'files'},
+    {cls:'fa-solid fa-paperclip',     name:'paperclip',       cat:'files'},
+    {cls:'fa-solid fa-newspaper',     name:'newspaper',       cat:'files'},
+    {cls:'fa-solid fa-book',          name:'book',            cat:'files'},
+    {cls:'fa-solid fa-book-open',     name:'book-open',       cat:'files'},
+    {cls:'fa-solid fa-bookmark',      name:'bookmark',        cat:'files'},
+    {cls:'fa-solid fa-clipboard',     name:'clipboard',       cat:'files'},
+    {cls:'fa-regular fa-clipboard',   name:'clipboard',       cat:'files'},
+    {cls:'fa-solid fa-list',          name:'list',            cat:'files'},
+    {cls:'fa-solid fa-list-ul',       name:'list-ul',         cat:'files'},
+    {cls:'fa-solid fa-list-check',    name:'list-check',      cat:'files'},
+    {cls:'fa-solid fa-table',         name:'table',           cat:'files'},
+    // ── Technology ────────────────────────────────────────────
+    {cls:'fa-solid fa-laptop',        name:'laptop',          cat:'tech'},
+    {cls:'fa-solid fa-desktop',       name:'desktop',         cat:'tech'},
+    {cls:'fa-solid fa-tablet',        name:'tablet',          cat:'tech'},
+    {cls:'fa-solid fa-keyboard',      name:'keyboard',        cat:'tech'},
+    {cls:'fa-solid fa-mouse',         name:'mouse',           cat:'tech'},
+    {cls:'fa-solid fa-print',         name:'print',           cat:'tech'},
+    {cls:'fa-solid fa-database',      name:'database',        cat:'tech'},
+    {cls:'fa-solid fa-server',        name:'server',          cat:'tech'},
+    {cls:'fa-solid fa-code',          name:'code',            cat:'tech'},
+    {cls:'fa-solid fa-terminal',      name:'terminal',        cat:'tech'},
+    {cls:'fa-solid fa-bug',           name:'bug',             cat:'tech'},
+    {cls:'fa-solid fa-wifi',          name:'wifi',            cat:'tech'},
+    {cls:'fa-solid fa-bluetooth',     name:'bluetooth',       cat:'tech'},
+    {cls:'fa-solid fa-battery-full',  name:'battery-full',    cat:'tech'},
+    {cls:'fa-solid fa-plug',          name:'plug',            cat:'tech'},
+    {cls:'fa-solid fa-power-off',     name:'power-off',       cat:'tech'},
+    {cls:'fa-solid fa-cloud',         name:'cloud',           cat:'tech'},
+    {cls:'fa-solid fa-cloud-arrow-up',name:'cloud-upload',    cat:'tech'},
+    {cls:'fa-solid fa-cloud-arrow-down',name:'cloud-download',cat:'tech'},
+    {cls:'fa-solid fa-robot',         name:'robot',           cat:'tech'},
+    {cls:'fa-solid fa-microchip',     name:'microchip',       cat:'tech'},
+    {cls:'fa-solid fa-satellite',     name:'satellite',       cat:'tech'},
+    // ── Nature / Travel ──────────────────────────────────────
+    {cls:'fa-solid fa-sun',           name:'sun',             cat:'nature'},
+    {cls:'fa-regular fa-sun',         name:'sun',             cat:'nature'},
+    {cls:'fa-solid fa-moon',          name:'moon',            cat:'nature'},
+    {cls:'fa-solid fa-snowflake',     name:'snowflake',       cat:'nature'},
+    {cls:'fa-solid fa-cloud-sun',     name:'cloud-sun',       cat:'nature'},
+    {cls:'fa-solid fa-cloud-rain',    name:'cloud-rain',      cat:'nature'},
+    {cls:'fa-solid fa-wind',          name:'wind',            cat:'nature'},
+    {cls:'fa-solid fa-tree',          name:'tree',            cat:'nature'},
+    {cls:'fa-solid fa-leaf',          name:'leaf',            cat:'nature'},
+    {cls:'fa-solid fa-seedling',      name:'seedling',        cat:'nature'},
+    {cls:'fa-solid fa-spa',           name:'spa',             cat:'nature'},
+    {cls:'fa-solid fa-earth-asia',    name:'earth-asia',      cat:'nature'},
+    {cls:'fa-solid fa-earth-americas',name:'earth-americas',  cat:'nature'},
+    {cls:'fa-solid fa-car',           name:'car',             cat:'nature'},
+    {cls:'fa-solid fa-plane',         name:'plane',           cat:'nature'},
+    {cls:'fa-solid fa-bicycle',       name:'bicycle',         cat:'nature'},
+    {cls:'fa-solid fa-ship',          name:'ship',            cat:'nature'},
+    {cls:'fa-solid fa-train',         name:'train',           cat:'nature'},
+    // ── Health / Food ─────────────────────────────────────────
+    {cls:'fa-solid fa-heart-pulse',   name:'heart-pulse',     cat:'health'},
+    {cls:'fa-solid fa-pills',         name:'pills',           cat:'health'},
+    {cls:'fa-solid fa-syringe',       name:'syringe',         cat:'health'},
+    {cls:'fa-solid fa-hospital',      name:'hospital',        cat:'health'},
+    {cls:'fa-solid fa-kit-medical',   name:'kit-medical',     cat:'health'},
+    {cls:'fa-solid fa-dumbbell',      name:'dumbbell',        cat:'health'},
+    {cls:'fa-solid fa-utensils',      name:'utensils',        cat:'health'},
+    {cls:'fa-solid fa-mug-hot',       name:'mug-hot',         cat:'health'},
+    {cls:'fa-solid fa-pizza-slice',   name:'pizza-slice',     cat:'health'},
+    {cls:'fa-solid fa-burger',        name:'burger',          cat:'health'},
+    {cls:'fa-solid fa-apple-whole',   name:'apple',           cat:'health'},
+    {cls:'fa-solid fa-glass-water',   name:'glass-water',     cat:'health'},
+    // ── Brands ────────────────────────────────────────────────
+    {cls:'fa-brands fa-instagram',    name:'instagram',       cat:'brands'},
+    {cls:'fa-brands fa-facebook',     name:'facebook',        cat:'brands'},
+    {cls:'fa-brands fa-facebook-f',   name:'facebook-f',      cat:'brands'},
+    {cls:'fa-brands fa-x-twitter',    name:'x-twitter',       cat:'brands'},
+    {cls:'fa-brands fa-twitter',      name:'twitter',         cat:'brands'},
+    {cls:'fa-brands fa-telegram',     name:'telegram',        cat:'brands'},
+    {cls:'fa-brands fa-whatsapp',     name:'whatsapp',        cat:'brands'},
+    {cls:'fa-brands fa-youtube',      name:'youtube',         cat:'brands'},
+    {cls:'fa-brands fa-linkedin',     name:'linkedin',        cat:'brands'},
+    {cls:'fa-brands fa-linkedin-in',  name:'linkedin-in',     cat:'brands'},
+    {cls:'fa-brands fa-github',       name:'github',          cat:'brands'},
+    {cls:'fa-brands fa-gitlab',       name:'gitlab',          cat:'brands'},
+    {cls:'fa-brands fa-tiktok',       name:'tiktok',          cat:'brands'},
+    {cls:'fa-brands fa-pinterest',    name:'pinterest',       cat:'brands'},
+    {cls:'fa-brands fa-snapchat',     name:'snapchat',        cat:'brands'},
+    {cls:'fa-brands fa-discord',      name:'discord',         cat:'brands'},
+    {cls:'fa-brands fa-slack',        name:'slack',           cat:'brands'},
+    {cls:'fa-brands fa-wordpress',    name:'wordpress',       cat:'brands'},
+    {cls:'fa-brands fa-google',       name:'google',          cat:'brands'},
+    {cls:'fa-brands fa-google-play',  name:'google-play',     cat:'brands'},
+    {cls:'fa-brands fa-apple',        name:'apple',           cat:'brands'},
+    {cls:'fa-brands fa-android',      name:'android',         cat:'brands'},
+    {cls:'fa-brands fa-windows',      name:'windows',         cat:'brands'},
+    {cls:'fa-brands fa-paypal',       name:'paypal',          cat:'brands'},
+    {cls:'fa-brands fa-stripe',       name:'stripe',          cat:'brands'},
+    {cls:'fa-brands fa-cc-visa',      name:'cc-visa',         cat:'brands'},
+    {cls:'fa-brands fa-cc-mastercard',name:'cc-mastercard',   cat:'brands'},
+    {cls:'fa-brands fa-spotify',      name:'spotify',         cat:'brands'},
+    {cls:'fa-brands fa-amazon',       name:'amazon',          cat:'brands'},
+    {cls:'fa-brands fa-dropbox',      name:'dropbox',         cat:'brands'},
+    {cls:'fa-brands fa-sketch',       name:'sketch',          cat:'brands'},
+    {cls:'fa-brands fa-figma',        name:'figma',           cat:'brands'},
+    {cls:'fa-brands fa-npm',          name:'npm',             cat:'brands'},
+];
 
 // ── SHAPE DIVIDER PATHS (Part B — file 03) ────────────────────
 const SHAPE_DIVIDERS = {
@@ -31,7 +326,7 @@ const SHAPE_DIVIDERS = {
     'waves-pattern': 'M0,70 C200,100 400,40 600,70 C800,100 900,50 1000,70 L1000,100 L0,100 Z'
 };
 
-function pageBuilder(initialConfig, pageId, csrfToken) {
+function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
     return {
         config: initialConfig || { version: '1.0', containers: [] },
         csrf: csrfToken,
@@ -41,6 +336,9 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         historyIndex: -1,
         isDirty: false,
         isSaving: false,
+        isPublishing: false,
+        saveStatus: 'idle',   // 'idle' | 'saving' | 'saved' | 'publishing' | 'published'
+        _saveStatusTimer: null,
         saveTimer: null,
         toast: { show: false, message: '', type: 'success' },
         activeTab: 'layout',
@@ -58,6 +356,31 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             background: true, overlay: false, border: false, shadow: false, divider: false, kit: false,
             layoutAdvanced: true, motion: false, particles: false, transform: false, responsive: false, customAttrs: false, custom: false
         },
+        // ── LISTS FOR SETTINGS DROPDOWNS ─────────────────────────
+        postCategories: [],   // [{id, name, slug}] — بارگذاری در init
+
+        // ── MEDIA PICKER ─────────────────────────────────────────
+        mediaPicker: {
+            open:    false,
+            tab:     'library',   // 'library' | 'upload'
+            files:   [],
+            loading: false,
+            search:  '',
+            fileType: 'image',    // 'image' | 'video' | 'all'
+            _widget: null,        // المان هدف
+            _field:  'src',       // فیلد هدف (src | avatar | gallery)
+            _callback: null,      // حالت callback — اگر set باشه widget/field نادیده گرفته می‌شه
+            _uploadProgress: 0,
+        },
+
+        // ── ICON PICKER ──────────────────────────────────────────────
+        iconPicker: {
+            open:     false,
+            callback: null,   // تابعی که با کلاس آیکون انتخابی صدا می‌شود
+            search:   '',
+            category: 'all',
+        },
+
         dividerTab: 'top',
         // Phase 7.2a: which single Transform row (rotate/skew/scale/offset)
         // is expanded — UI-only, never persisted, mirrors the pencil-click
@@ -66,7 +389,20 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         transformRowOpen: null,
         conditionalRulesError: '',
         contextMenu: { show: false, x: 0, y: 0, containerId: null },
+        widgetContextMenu: { show: false, x: 0, y: 0, widgetId: null },
+        colorPicker: {
+            show: false, x: 0, y: 0,
+            h: 0, s: 100, v: 100, a: 1,
+            format: 'hex',
+            hexInput: '#000000',
+            _setter: null,
+            _originalValue: null,
+            swatches: [],
+            dragging: false,
+            _gradientRect: null,
+        },
         _clipboard: null,
+        _styleClipboard: null,
 
         // ── SINGLE-INSTANCE STRUCTURE CHOOSER (Phase 1) ──────────
         // `chooser` backs the NEW global overlay (toolbar "+" entry point):
@@ -82,7 +418,17 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         // activeStructurePickerId; addContainer()/addGrid()/
         // ctxReopenStructure() clear chooser.open) so at most one structure
         // chooser — old or new — is ever visible across the whole canvas.
-        chooser: { open: false, insertion: null },
+        chooser: { open: false, insertion: null, direction: 'row' },
+        // ── LAYOUT TYPE CHOOSER (Popup 1 — flexbox vs grid) ──────────
+        // Sits in front of `chooser` (flex presets) and `gridChooser` (grid
+        // presets): the empty-canvas "+" opens THIS first, and picking a
+        // type hands the same `insertion` context forward to whichever of
+        // the two preset pickers applies. Follows the exact single-instance/
+        // zero-artifact/mutual-exclusion conventions `chooser` already uses
+        // (see the comment above `chooser`) — nothing is written to
+        // config.containers until a preset is actually picked in step 2.
+        layoutTypeChooser: { open: false, insertion: null },
+        gridChooser: { open: false, insertion: null },
         activeStructurePickerId: null,
         _panelDragInitialized: false,
         pbUploadProgress: 0,
@@ -114,6 +460,9 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 this.initMouseTrack();
                 this.initParticles();
             });
+            // بارگذاری دسته‌بندی‌های مطالب برای dropdown تنظیمات المان‌های posts
+            this.fetchPostCategories();
+
             document.addEventListener('keydown', (e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); this.undo(); }
                 if ((e.ctrlKey || e.metaKey) && e.key === 'y') { e.preventDefault(); this.redo(); }
@@ -130,11 +479,17 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     if (!e.shiftKey && key === 'd') { e.preventDefault(); this.duplicateContainer(this.selected.id); }
                     else if (!e.shiftKey && key === 'c') { e.preventDefault(); this.copyToClipboard(this.selected.id); }
                     else if (!e.shiftKey && key === 'v') { e.preventDefault(); this.pasteFromClipboard(this.selected.id); }
-                    else if (e.shiftKey && key === 'v') { e.preventDefault(); this.pasteStyleToNode(this.selected.id); }
+                    else if (e.shiftKey && key === 'c') { e.preventDefault(); this.contextMenu.containerId = this.selected.id; this.ctxCopyStyle(); }
+                    else if (e.shiftKey && key === 'v') { e.preventDefault(); this.contextMenu.containerId = this.selected.id; this.ctxPasteStyle(); }
                 }
             });
             let _motionDebounce;
             this.$watch('config', () => {
+                // Mark unsaved whenever any part of config changes (covers
+                // both container/widget prop edits via x-model in the
+                // settings panel, AND structural changes like add/delete/
+                // reorder — all of which mutate config.containers in-place).
+                this.isDirty = true;
                 clearTimeout(_motionDebounce);
                 _motionDebounce = setTimeout(() => {
                     this.$nextTick(() => {
@@ -143,6 +498,25 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     });
                 }, 300);
             });
+            // خودکار سوئیچ پنل: وقتی المان انتخاب می‌شه → تب ویرایش، وقتی دی‌سلکت می‌شه → تب المان‌ها
+            this.$watch('selected', (val, oldVal) => {
+                if (!val && typeof window.pbSwitchTab === 'function') {
+                    window.pbSwitchTab('elements');
+                }
+                // مدیریت چرخه حیات TinyMCE
+                // اگر همان richtext widget است (فقط content تغییر کرده — تایپ کاربر)
+                // نباید destroy/reinit شود — فقط وقتی widget واقعاً عوض شده
+                const sameWidget = val && oldVal && val.id === oldVal.id;
+                if (!sameWidget) {
+                    if (oldVal && oldVal.widget === 'richtext') {
+                        this._pbDestroyTinyMCE(oldVal);
+                    }
+                    if (val && val.widget === 'richtext') {
+                        // کمی صبر می‌کنیم تا Alpine درخت DOM را بروزرسانی کند (x-if)
+                        setTimeout(() => this._pbInitTinyMCE(), 80);
+                    }
+                }
+            });
             // BUG-01: @click.outside on the context menu never fired because
             // .pb-container-wrapper/.pb-widget-wrapper call @click.stop,
             // which stops the click from bubbling to document before
@@ -150,12 +524,18 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             // ever sees it. A capture-phase listener runs before any .stop
             // further down the tree, so it isn't affected.
             document.addEventListener('click', (e) => {
-                if (this.contextMenu.show && e.button === 0) {
-                    const menu = document.querySelector('.pb-context-menu');
-                    if (menu && !menu.contains(e.target)) {
-                        this.contextMenu.show = false;
-                    }
-                }
+                if (e.button !== 0) return;
+                const isInside = (sel) => {
+                    const els = document.querySelectorAll(sel);
+                    for (const el of els) { if (el.contains(e.target)) return true; }
+                    return false;
+                };
+                if (this.contextMenu.show && !isInside('.pb-context-menu'))
+                    this.contextMenu.show = false;
+                if (this.widgetContextMenu.show && !isInside('.pb-context-menu'))
+                    this.widgetContextMenu.show = false;
+                if (this.colorPicker.show && !isInside('.pb-color-picker') && !e.target.closest('.pb-color-preview'))
+                    this.colorPicker.show = false;
             }, true);
         },
 
@@ -357,11 +737,127 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         openContainerChooser(parentId = null) {
             // Cross-system mutual exclusion — see addContainer()/addGrid().
             this.activeStructurePickerId = null;
-            this.chooser = { open: true, insertion: parentId ? { kind: 'child', parentId } : { kind: 'root' } };
+            this.layoutTypeChooser.open = false;
+            this.gridChooser.open = false;
+            this.chooser = { open: true, insertion: parentId ? { kind: 'child', parentId } : { kind: 'root' }, direction: 'row' };
         },
 
         closeContainerChooser() {
             this.chooser.open = false;
+        },
+
+        // ── LAYOUT TYPE CHOOSER (Popup 1) ──────────────────────
+        // Empty-canvas "+" entry point: ask flexbox-vs-grid before either
+        // preset picker opens. `insertion` is threaded through unchanged to
+        // whichever picker the user ends up on, so "back" can return here
+        // without losing where the new container was headed.
+        openLayoutTypeChooser(insertion = { kind: 'root' }) {
+            this.activeStructurePickerId = null;
+            this.chooser.open = false;
+            this.gridChooser.open = false;
+            this.layoutTypeChooser = { open: true, insertion };
+        },
+
+        closeLayoutTypeChooser() {
+            this.layoutTypeChooser.open = false;
+        },
+
+        chooseLayoutType(kind) {
+            const insertion = this.layoutTypeChooser.insertion;
+            this.layoutTypeChooser.open = false;
+            if (kind === 'grid') {
+                this.gridChooser = { open: true, insertion };
+            } else {
+                this.chooser = { open: true, insertion, direction: 'row' };
+            }
+        },
+
+        backToLayoutTypeChooser() {
+            const insertion = this.chooser.insertion;
+            this.chooser.open = false;
+            this.layoutTypeChooser = { open: true, insertion };
+        },
+
+        backToLayoutTypeChooserFromGrid() {
+            const insertion = this.gridChooser.insertion;
+            this.gridChooser.open = false;
+            this.layoutTypeChooser = { open: true, insertion };
+        },
+
+        closeGridChooser() {
+            this.gridChooser.open = false;
+        },
+
+        // Shared backdrop's click handler — dismisses whichever of the three
+        // choosers is currently open, zero-artifact (nothing was written to
+        // config.containers by any of them yet).
+        closeAllChoosers() {
+            this.layoutTypeChooser.open = false;
+            this.chooser.open = false;
+            this.gridChooser.open = false;
+        },
+
+        // Elementor-style grid presets (column counts + a couple of uneven
+        // fraction splits) for Popup 2B. `fractions`, when present, becomes
+        // the literal grid-template-columns value instead of the equal-width
+        // repeat(cols,1fr) childrenAreaStyle() otherwise emits for a grid
+        // container — see chooseGridPreset() and childrenAreaStyle().
+        GRID_PRESETS: [
+            { id: 'grid-1', cols: 1, label: '۱ ستون' },
+            { id: 'grid-2', cols: 2, label: '۲ ستون' },
+            { id: 'grid-3', cols: 3, label: '۳ ستون' },
+            { id: 'grid-2u', cols: 2, label: '۱/۳ + ۲/۳', fractions: ['1fr', '2fr'] },
+            { id: 'grid-3u', cols: 3, label: '۱/۴ + ۱/۲ + ۱/۴', fractions: ['1fr', '2fr', '1fr'] },
+            { id: 'grid-4', cols: 4, label: '۴ ستون' },
+        ],
+
+        // Dashed-border cell thumbnail for a grid preset button — same 44x30
+        // canvas as presetThumbnailSvg() but strokes rather than fills, so
+        // the two picker grids read as visually distinct (solid = flex,
+        // dashed = grid) at a glance.
+        gridPresetThumbnailSvg(preset) {
+            const W = 44, H = 30, pad = 2, gap = 2;
+            const weights = (preset.fractions || Array(preset.cols).fill('1fr')).map(f => parseFloat(f) || 1);
+            const totalWeight = weights.reduce((a, b) => a + b, 0);
+            const usableW = W - pad * 2 - gap * (preset.cols - 1);
+            let rects = '', x = pad;
+            weights.forEach(w => {
+                const cw = usableW * (w / totalWeight);
+                rects += `<rect x="${x.toFixed(1)}" y="${pad}" width="${cw.toFixed(1)}" height="${(H - pad * 2).toFixed(1)}" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2" rx="1.5"></rect>`;
+                x += cw + gap;
+            });
+            return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${rects}</svg>`;
+        },
+
+        // The only place a preset picked from the grid chooser actually
+        // mutates config.containers — mirrors chooseStructurePreset() below.
+        chooseGridPreset(preset) {
+            if (!this.gridChooser.open || !this.gridChooser.insertion) return;
+            const newGrid = this.defaultGrid();
+            newGrid.layout.gridCols = preset.cols;
+            newGrid.layout.gridRowsCount = 1;
+            if (preset.fractions) newGrid.layout.gridColTemplate = preset.fractions.join(' ');
+            newGrid.structurePickerDismissed = true;
+            const ins = this.gridChooser.insertion;
+            if (ins.kind === 'child') {
+                const parent = this.findContainer(ins.parentId);
+                if (parent) parent.children.push(newGrid);
+            } else if (ins.kind === 'before') {
+                const found = this.findContainerParentArrayAndIndex(ins.targetId);
+                if (found) found.arr.splice(found.idx, 0, newGrid);
+                else this.config.containers.unshift(newGrid);
+            } else if (ins.kind === 'after') {
+                const found = this.findContainerParentArrayAndIndex(ins.targetId);
+                if (found) found.arr.splice(found.idx + 1, 0, newGrid);
+                else this.config.containers.push(newGrid);
+            } else {
+                this.config.containers.push(newGrid);
+            }
+            this.gridChooser.open = false;
+            this.saveHistory();
+            this.isDirty = true;
+            this.refreshSortable();
+            this.$nextTick(() => this.selectContainer(newGrid.id));
         },
 
         // Elementor container-preset IDs (Phase 1.3) — order matters only in
@@ -464,12 +960,69 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         // The only place a preset picked from the NEW chooser actually
         // mutates config.containers — everything before this point (opening
         // the chooser, browsing presets) is non-destructive.
+        // ── INSERT BEFORE / AFTER helpers ─────────────────────────────────
+        // آرایه parent و index یک container را در هر سطح از درخت پیدا می‌کند
+        findContainerParentArrayAndIndex(targetId) {
+            const rootIdx = this.config.containers.findIndex(c => c.id === targetId);
+            if (rootIdx !== -1) return { arr: this.config.containers, idx: rootIdx };
+            const search = (list) => {
+                for (const c of list) {
+                    const ci = (c.children || []).findIndex(ch => ch.id === targetId);
+                    if (ci !== -1) return { arr: c.children, idx: ci };
+                    const deep = search(c.children || []);
+                    if (deep) return deep;
+                }
+                return null;
+            };
+            return search(this.config.containers);
+        },
+
+        // باز کردن chooser برای insert قبل از یک container خاص
+        openContainerChooserBefore(targetId) {
+            this.activeStructurePickerId = null;
+            this.chooser = { open: true, insertion: { kind: 'before', targetId }, direction: 'row' };
+        },
+
+        // باز کردن chooser برای insert بعد از یک container خاص
+        openContainerChooserAfter(targetId) {
+            this.activeStructurePickerId = null;
+            this.chooser = { open: true, insertion: { kind: 'after', targetId }, direction: 'row' };
+        },
+
+        // context menu shortcuts
+        ctxInsertBefore() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            if (id) this.openContainerChooserBefore(id);
+        },
+        ctxInsertAfter() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            if (id) this.openContainerChooserAfter(id);
+        },
+
         chooseStructurePreset(presetId) {
             if (!this.chooser.open || !this.chooser.insertion) return;
             const newContainer = this.buildPresetContainer(presetId);
-            if (this.chooser.insertion.kind === 'child') {
-                const parent = this.findContainer(this.chooser.insertion.parentId);
+            // Popup 2A's row/column toggle overrides only the OUTER
+            // container's own direction — a multi-row preset's per-row
+            // direction (parsePresetRows()) is left alone, so this can't
+            // scramble presets like '50-50-100' into something unparseable.
+            if (this.chooser.direction) newContainer.layout.direction = this.chooser.direction;
+            const ins = this.chooser.insertion;
+            if (ins.kind === 'child') {
+                const parent = this.findContainer(ins.parentId);
                 if (parent) parent.children.push(newContainer);
+            } else if (ins.kind === 'before') {
+                // کانتینر جدید قبل از targetId وارد می‌شود
+                const found = this.findContainerParentArrayAndIndex(ins.targetId);
+                if (found) found.arr.splice(found.idx, 0, newContainer);
+                else this.config.containers.unshift(newContainer);
+            } else if (ins.kind === 'after') {
+                // کانتینر جدید بعد از targetId وارد می‌شود
+                const found = this.findContainerParentArrayAndIndex(ins.targetId);
+                if (found) found.arr.splice(found.idx + 1, 0, newContainer);
+                else this.config.containers.push(newContainer);
             } else {
                 this.config.containers.push(newContainer);
             }
@@ -526,9 +1079,29 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             return isTopCall ? this.config.containers : null;
         },
 
+        // والد مستقیم یک node را برمی‌گرداند (null اگر ریشه، undefined اگر پیدا نشد)
+        findParentContainerOf(id) {
+            const search = (list, par) => {
+                for (const c of list) {
+                    if (c.id === id) return par;
+                    const r = search(c.children || [], c);
+                    if (r !== undefined) return r;
+                }
+                return undefined;
+            };
+            return search(this.config.containers, null);
+        },
+
+        // انتخاب والد یک ویجت (برای دکمه «انتخاب کانتینر» در overlay)
+        selectParentOfWidget(widgetId) {
+            const parent = this.findParentContainerOf(widgetId);
+            if (parent) this.selectContainer(parent.id);
+        },
+
         // ── CONTEXT MENU ─────────────────────────────────────
         openContextMenu(event, containerId) {
             this.selectContainer(containerId);
+            this.widgetContextMenu.show = false; // widget menu را ببند
             const menuW = 240, menuH = 340;
             // Phase 3.9: open 2px away from the exact click point so the
             // cursor never lands exactly on the first item — a menu whose
@@ -682,7 +1255,268 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         ctxPasteStyle() {
             const id = this.contextMenu.containerId;
             this.contextMenu.show = false;
-            this.pasteStyleToNode(id);
+            if (!this._styleClipboard) return;
+            const target = this.findContainer(id);
+            if (!target) return;
+            target.style = JSON.parse(JSON.stringify(this._styleClipboard));
+            this.saveHistory();
+            this.isDirty = true;
+            this.showToast('استایل چسبانده شد', 'success');
+        },
+
+        /** کپی استایل کانتینر انتخاب‌شده به کلیپ‌بورد استایل */
+        ctxCopyStyle() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            const container = this.findContainer(id);
+            if (!container) return;
+            this._styleClipboard = JSON.parse(JSON.stringify(container.style || {}));
+            this.showToast('استایل کپی شد', 'success');
+        },
+
+        /** بازنشانی استایل کانتینر به حالت پیش‌فرض */
+        ctxResetStyle() {
+            const id = this.contextMenu.containerId;
+            this.contextMenu.show = false;
+            const container = this.findContainer(id);
+            if (!container) return;
+            const defaultStyle = this.defaultContainer().style;
+            container.style = JSON.parse(JSON.stringify(defaultStyle));
+            this.saveHistory();
+            this.isDirty = true;
+            this.showToast('استایل بازنشانی شد', 'success');
+        },
+
+        // ── WIDGET CONTEXT MENU ─────────────────────────────────
+        /** باز کردن context menu روی یک widget */
+        openWidgetContextMenu(event, widgetId) {
+            this.selectContainer(widgetId);
+            // context menu کانتینر را ببند
+            this.contextMenu.show = false;
+            const menuW = 240, menuH = 300;
+            let x = event.clientX + 2;
+            let y = event.clientY + 2;
+            if (x + menuW > window.innerWidth)  x = event.clientX - menuW - 2;
+            if (y + menuH > window.innerHeight) y = event.clientY - menuH - 2;
+            this.widgetContextMenu = { show: true, x, y, widgetId };
+        },
+
+        /** ویرایش المان — المان را انتخاب کرده و پنل تنظیمات را باز می‌کند */
+        ctxEditWidget() {
+            const id = this.widgetContextMenu.widgetId;
+            this.widgetContextMenu.show = false;
+            this.selectContainer(id);
+            if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
+        },
+
+        ctxDuplicateWidget() {
+            const id = this.widgetContextMenu.widgetId;
+            this.widgetContextMenu.show = false;
+            this.duplicateContainer(id);
+        },
+
+        ctxCopyWidget() {
+            const id = this.widgetContextMenu.widgetId;
+            this.widgetContextMenu.show = false;
+            const widget = this.findContainer(id);
+            if (!widget) return;
+            this._clipboard = JSON.parse(JSON.stringify(widget));
+            this.showToast('المان کپی شد', 'success');
+        },
+
+        ctxCopyWidgetStyle() {
+            const id = this.widgetContextMenu.widgetId;
+            this.widgetContextMenu.show = false;
+            const widget = this.findContainer(id);
+            if (!widget) return;
+            this._styleClipboard = JSON.parse(JSON.stringify(widget.style || {}));
+            this.showToast('استایل المان کپی شد', 'success');
+        },
+
+        ctxPasteWidgetStyle() {
+            const id = this.widgetContextMenu.widgetId;
+            this.widgetContextMenu.show = false;
+            if (!this._styleClipboard) return;
+            const widget = this.findContainer(id);
+            if (!widget) return;
+            widget.style = JSON.parse(JSON.stringify(this._styleClipboard));
+            this.saveHistory();
+            this.isDirty = true;
+            this.showToast('استایل المان چسبانده شد', 'success');
+        },
+
+        ctxResetWidgetStyle() {
+            const id = this.widgetContextMenu.widgetId;
+            this.widgetContextMenu.show = false;
+            const widget = this.findContainer(id);
+            if (!widget) return;
+            widget.style = {};
+            this.saveHistory();
+            this.isDirty = true;
+            this.showToast('استایل المان بازنشانی شد', 'success');
+        },
+
+        ctxDeleteWidget() {
+            const id = this.widgetContextMenu.widgetId;
+            this.widgetContextMenu.show = false;
+            this.deleteContainer(id);
+        },
+
+        // ── COLOR PICKER ─────────────────────────────────────────
+
+        /** HEX → {r,g,b,a} */
+        _hexToRgb(hex) {
+            hex = (hex||'#000').replace('#','');
+            if (hex.length===3) hex=hex.split('').map(c=>c+c).join('');
+            if (hex.length===6) hex+='ff';
+            return {
+                r:parseInt(hex.substr(0,2),16),
+                g:parseInt(hex.substr(2,2),16),
+                b:parseInt(hex.substr(4,2),16),
+                a:parseInt(hex.substr(6,2),16)/255,
+            };
+        },
+
+        /** RGB → {h,s,v} */
+        _rgbToHsv(r,g,b) {
+            r/=255;g/=255;b/=255;
+            const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+            let h=0,s=max===0?0:d/max,v=max;
+            if(d!==0){
+                if(max===r) h=((g-b)/d+(g<b?6:0))/6;
+                else if(max===g) h=((b-r)/d+2)/6;
+                else h=((r-g)/d+4)/6;
+            }
+            return {h:Math.round(h*360),s:Math.round(s*100),v:Math.round(v*100)};
+        },
+
+        /** HSV → {r,g,b} */
+        _hsvToRgb(h,s,v) {
+            h/=360;s/=100;v/=100;
+            const i=Math.floor(h*6),f=h*6-i,
+                  p=v*(1-s),q=v*(1-f*s),t=v*(1-(1-f)*s);
+            let r,g,b;
+            switch(i%6){
+                case 0:r=v;g=t;b=p;break;case 1:r=q;g=v;b=p;break;
+                case 2:r=p;g=v;b=t;break;case 3:r=p;g=q;b=v;break;
+                case 4:r=t;g=p;b=v;break;case 5:r=v;g=p;b=q;break;
+            }
+            return {r:Math.round(r*255),g:Math.round(g*255),b:Math.round(b*255)};
+        },
+
+        /** RGB+A → HEX string */
+        _toHex(r,g,b,a=1) {
+            const h=n=>n.toString(16).padStart(2,'0').toUpperCase();
+            return '#'+h(r)+h(g)+h(b)+(a<1?h(Math.round(a*255)):'');
+        },
+
+        /** رنگ فعلی به HEX */
+        cpCurrentHex() {
+            const {r,g,b}=this._hsvToRgb(this.colorPicker.h,this.colorPicker.s,this.colorPicker.v);
+            return this._toHex(r,g,b,this.colorPicker.a);
+        },
+
+        /** sync hexInput از h/s/v/a */
+        cpSyncHex() {
+            this.colorPicker.hexInput=this.cpCurrentHex();
+        },
+
+        /** parse string ورودی → h/s/v/a */
+        cpParseColor(val) {
+            if(!val){this.colorPicker.h=0;this.colorPicker.s=0;this.colorPicker.v=0;this.colorPicker.a=1;this.cpSyncHex();return;}
+            val=val.trim();
+            let r=0,g=0,b=0,a=1;
+            if(val.startsWith('#')){
+                const c=this._hexToRgb(val);r=c.r;g=c.g;b=c.b;a=c.a;
+            } else if(val.startsWith('rgb')){
+                const m=val.match(/rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)(?:[, ]+([\d.]+))?\)/);
+                if(m){r=+m[1];g=+m[2];b=+m[3];a=m[4]!==undefined?+m[4]:1;}
+            }
+            const hsv=this._rgbToHsv(r,g,b);
+            this.colorPicker.h=hsv.h;this.colorPicker.s=hsv.s;this.colorPicker.v=hsv.v;this.colorPicker.a=a;
+            this.cpSyncHex();
+        },
+
+        /** باز کردن color picker */
+        openColorPicker(event, getter, setter) {
+            const raw = getter();
+            this.colorPicker._setter = setter;
+            this.colorPicker._originalValue = raw;
+            this.cpParseColor(raw || '#6366f1');
+            const rect = event.currentTarget.getBoundingClientRect();
+            let x = rect.right + 10, y = rect.top - 10;
+            if (x + 285 > window.innerWidth) x = rect.left - 293;
+            if (y + 450 > window.innerHeight) y = window.innerHeight - 458;
+            if (y < 8) y = 8;
+            this.colorPicker.x = Math.round(x);
+            this.colorPicker.y = Math.round(y);
+            this.colorPicker.show = true;
+        },
+
+        /** اعمال رنگ به model */
+        cpCommit() {
+            this.cpSyncHex();
+            if (this.colorPicker._setter) this.colorPicker._setter(this.colorPicker.hexInput);
+        },
+
+        /** شروع drag روی gradient */
+        cpGradientDown(e) {
+            this.colorPicker.dragging = true;
+            this.colorPicker._gradientRect = e.currentTarget.getBoundingClientRect();
+            this._cpApplyGradientEvent(e);
+        },
+
+        /** حرکت موس (window level) */
+        cpGradientMoveWindow(e) {
+            if (!this.colorPicker.dragging) return;
+            this._cpApplyGradientEvent(e);
+        },
+
+        _cpApplyGradientEvent(e) {
+            const rect = this.colorPicker._gradientRect;
+            if (!rect) return;
+            const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+            this.colorPicker.s = Math.round(x * 100);
+            this.colorPicker.v = Math.round((1 - y) * 100);
+            this.cpCommit();
+        },
+
+        cpHueChange(val)   { this.colorPicker.h = +val; this.cpCommit(); },
+        cpAlphaChange(val) { this.colorPicker.a = +val / 100; this.cpCommit(); },
+
+        /** تغییر hex از input */
+        cpHexInputApply() {
+            let val = this.colorPicker.hexInput.trim();
+            if (!val.startsWith('#')) val = '#' + val;
+            if (/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/.test(val)) {
+                this.cpParseColor(val); this.cpCommit();
+            }
+        },
+
+        cpAddSwatch() {
+            const hex = this.cpCurrentHex();
+            if (!this.colorPicker.swatches.includes(hex)) {
+                this.colorPicker.swatches.unshift(hex);
+                if (this.colorPicker.swatches.length > 14) this.colorPicker.swatches.pop();
+            }
+        },
+
+        cpApplySwatch(hex) { this.cpParseColor(hex); this.cpCommit(); },
+
+        cpReset() {
+            if (this.colorPicker._originalValue) {
+                this.cpParseColor(this.colorPicker._originalValue); this.cpCommit();
+            }
+        },
+
+        /** EyeDropper API (مرورگرهای مدرن) */
+        async cpEyedropper() {
+            if (!window.EyeDropper) { this.showToast('EyeDropper پشتیبانی نمی‌شود', 'error'); return; }
+            try {
+                const result = await new EyeDropper().open();
+                this.cpParseColor(result.sRGBHex); this.cpCommit();
+            } catch(e) {}
         },
 
         ctxReopenStructure() {
@@ -734,7 +1568,23 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     minHeight_mobile: null,
                     contentWidth: 'full',
                     boxedMaxWidth: 1200,
-                    stretchRows: false
+                    stretchRows: false,
+                    // Elementor-parity fields
+                    htmlTag: 'div',
+                    heightType: 'default',
+                    alignContent: 'normal',
+                    alignContent_tablet: null,
+                    alignContent_mobile: null,
+                    direction_tablet: null,
+                    direction_mobile: null,
+                    justify_tablet: null,
+                    justify_mobile: null,
+                    align_tablet: null,
+                    align_mobile: null,
+                    wrap_tablet: null,
+                    wrap_mobile: null,
+                    gap_tablet: null,
+                    gap_mobile: null
                 },
                 style: {
                     background: {
@@ -875,6 +1725,10 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         selectContainer(id) {
             this.selected = this.findContainer(id);
             this.activeTab = 'layout';
+            // خودکار تب ویرایش را باز کن وقتی المانی انتخاب می‌شه
+            if (this.selected && typeof window.pbOpenEditTab === 'function') {
+                window.pbOpenEditTab();
+            }
         },
 
         // ── SETTINGS HANDLE (Phase 2.2/2.3) ────────────────────
@@ -930,7 +1784,7 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         // ── LAYOUT HELPERS ───────────────────────────────────
         childrenAreaStyle(container) {
             let base = '';
-            if ((container.style.overlay && container.style.overlay.enabled) || container.style.background.type === 'video' || (container.style.shapeDividers && (container.style.shapeDividers.top.type !== 'none' || container.style.shapeDividers.bottom.type !== 'none'))) {
+            if ((container.style.overlay && container.style.overlay.enabled) || container.style.background.type === 'video' || (container.style.shapeDividers && ((container.style.shapeDividers.top && container.style.shapeDividers.top.type !== 'none') || (container.style.shapeDividers.bottom && container.style.shapeDividers.bottom.type !== 'none')))) {
                 base = 'position:relative;z-index:2;';
             }
             const l = container.layout;
@@ -939,22 +1793,37 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 const rows = l.gridRowsCount || 2;
                 const rg = l.gridRowGap || '0px';
                 const cg = l.gridColGap || '0px';
-                let gridCss = 'grid-template-columns:repeat(' + cols + ',1fr);grid-template-rows:repeat(' + rows + ',1fr);gap:' + rg + ' ' + cg + ';';
+                // Grid-preset uneven splits (Popup 2B, e.g. '1fr 2fr') store
+                // their literal template on gridColTemplate; every other grid
+                // container (old per-node picker, hand-edited gridCols) keeps
+                // the equal-width repeat() it always emitted.
+                const colTemplate = l.gridColTemplate || ('repeat(' + cols + ',1fr)');
+                let gridCss = 'grid-template-columns:' + colTemplate + ';grid-template-rows:repeat(' + rows + ',1fr);gap:' + rg + ' ' + cg + ';';
                 if (l.gridAutoFlow) gridCss += 'grid-auto-flow:' + l.gridAutoFlow + ';';
                 if (l.gridJustifyItems) gridCss += 'justify-items:' + l.gridJustifyItems + ';';
                 if (l.gridAlignItems) gridCss += 'align-items:' + l.gridAlignItems + ';';
                 return base + gridCss;
             }
-            base += 'flex-direction:' + (l.direction || 'row') + ';';
-            base += 'justify-content:' + (l.justify || 'flex-start') + ';';
-            base += 'align-items:' + (l.align || 'stretch') + ';';
-            base += 'flex-wrap:' + (l.wrap ? 'wrap' : 'nowrap') + ';';
-            const gUnit = (l.gap && l.gap.unit) || 'px';
-            base += 'gap:' + (l.gap ? l.gap.row : 0) + gUnit + ' ' + (l.gap ? l.gap.col : 0) + gUnit + ';';
+            // Breakpoint-aware flex layout (Elementor-parity)
+            const bp = this.activeBreakpoint;
+            const dir = this.resolveResponsive(container, 'layout.direction', bp) || 'row';
+            const jus = this.resolveResponsive(container, 'layout.justify', bp) || 'flex-start';
+            const ali = this.resolveResponsive(container, 'layout.align', bp) || 'stretch';
+            const wrapRaw = this.resolveResponsive(container, 'layout.wrap', bp);
+            const wrap = (wrapRaw !== null && wrapRaw !== undefined) ? wrapRaw : true;
+            const gapObj = this.resolveResponsive(container, 'layout.gap', bp) || l.gap || { row: 0, col: 0, unit: 'px' };
+            const gUnit = (gapObj && gapObj.unit) || 'px';
+            base += 'flex-direction:' + dir + ';';
+            base += 'justify-content:' + jus + ';';
+            base += 'align-items:' + ali + ';';
+            base += 'flex-wrap:' + (wrap ? 'wrap' : 'nowrap') + ';';
+            base += 'gap:' + (gapObj ? gapObj.row : 0) + gUnit + ' ' + (gapObj ? gapObj.col : 0) + gUnit + ';';
+            const ac = this.resolveResponsive(container, 'layout.alignContent', bp) || 'normal';
+            if (ac && ac !== 'normal') base += 'align-content:' + ac + ';';
             return base;
         },
 
-        containerWrapperStyle(container, parent) {
+        containerWrapperStyle(container, parent, hasTrailingHandle = false) {
             const bp = this.activeBreakpoint;
             const l = container.layout;
             const bpWidth = (bp !== 'desktop' && l['width_' + bp]) ? l['width_' + bp] : l.width;
@@ -977,13 +1846,54 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     const pGap = parent.layout.gap;
                     const gapCol = pGap ? pGap.col : 0;
                     const gapUnit = (pGap && pGap.unit) || 'px';
-                    const gapPx = gapUnit === 'px' ? (2 * N - 2) * gapCol : 0;
+                    // Resize-handles now render nested inside the wrapper of the
+                    // column immediately before them (childWrapperStyle) instead
+                    // of as an independent flex sibling, so .pb-children-area only
+                    // has (N-1) real gaps between the N column wrappers, not
+                    // (2N-2) as when each handle sat between two gaps of its own.
+                    const gapPx = gapUnit === 'px' ? (N - 1) * gapCol : 0;
                     const deduction = (handleCount * 8 + gapPx) / N;
-                    return extra + sizeProp + ':calc(' + val + '% - ' + deduction.toFixed(1) + 'px)';
+                    // A column hosting its own trailing handle needs its wrapper
+                    // 8px wider than its visual content width, so the handle can
+                    // sit inside without shrinking the column itself — the inner
+                    // container fills 100% of the wrapper and the nested handle's
+                    // fixed 8px comes out of the inner container via ordinary
+                    // flexbox shrink (default flex-shrink:1 on the inner div vs.
+                    // flex-shrink:0 on .pb-resize-handle).
+                    const compensation = hasTrailingHandle ? 8 : 0;
+                    return extra + sizeProp + ':calc(' + val + '% - ' + (deduction - compensation).toFixed(1) + 'px)';
                 }
                 return extra + sizeProp + ':' + val + '%';
             }
             return sizeProp + ':' + val + unit;
+        },
+
+        // ── PER-CHILD WRAPPER (x-for item root in container-node.blade.php) ──
+        // SortableJS calls getBoundingClientRect() directly on the DIRECT DOM
+        // child of .pb-children-area to compute drag geometry (ghost placement,
+        // swap threshold, drop index) — it has no notion of display:contents.
+        // A display:contents element always reports an all-zero rect, so any
+        // container nested one level or more inside another container (i.e.
+        // any real page layout, not just the bare canvas) had broken drag
+        // reordering. Widgets never hit this — their wrapper was already a
+        // normal block box. This gives every wrapper a genuine box: containers
+        // get the same width/flex-basis math containerWrapperStyle always
+        // computed, just applied here instead of on the inner
+        // .pb-container-wrapper (which now fills 100% of this wrapper — see
+        // the depth-gated :style in container-node.blade.php).
+        childWrapperStyle(parent, child, idx) {
+            if (child.type === 'widget') {
+                return 'width:100%;display:block';
+            }
+            // Must mirror the resize-handle <template x-if> condition in
+            // container-node.blade.php EXACTLY (same array index, same
+            // "immediate next sibling" check) — this decides whether a
+            // handle actually gets nested inside this wrapper, and the
+            // width compensation in containerWrapperStyle only makes sense
+            // if it agrees with that render condition.
+            const next = parent.children[idx + 1];
+            const hasTrailingHandle = parent.layout.direction === 'row' && idx < parent.children.length - 1 && !!next && next.type !== 'widget';
+            return 'display:flex;align-items:stretch;min-width:0;' + this.containerWrapperStyle(child, parent, hasTrailingHandle);
         },
 
         gridEmptyCells(container) {
@@ -1010,10 +1920,15 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             // Width — always 100% here; actual width is on .pb-container-wrapper
             styles.width = '100%';
 
-            // MinHeight — resolve via breakpoint
-            const bpMinH = (breakpoint !== 'desktop' && l['minHeight_' + breakpoint]) ? l['minHeight_' + breakpoint] : l.minHeight;
-            if (bpMinH && bpMinH.value > 0) {
-                styles.minHeight = bpMinH.value + (bpMinH.unit || 'px');
+            // Height type / MinHeight — resolve via breakpoint
+            const heightType = l.heightType || 'default';
+            if (heightType === 'fit-to-screen') {
+                styles.minHeight = '100vh';
+            } else {
+                const bpMinH = (breakpoint !== 'desktop' && l['minHeight_' + breakpoint]) ? l['minHeight_' + breakpoint] : l.minHeight;
+                if (bpMinH && bpMinH.value > 0) {
+                    styles.minHeight = bpMinH.value + (bpMinH.unit || 'px');
+                }
             }
 
             if (l.contentWidth === 'boxed') {
@@ -1036,8 +1951,8 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 styles.backgroundRepeat = bg.image.repeat || 'no-repeat';
                 styles.backgroundAttachment = bg.image.attachment || 'scroll';
             } else if (bg.type === 'gradient') {
-                const g = bg.gradient;
-                const stops = g.stops.map(st => `${st.color} ${st.position}%`).join(', ');
+                const g = bg.gradient || {};
+                const stops = (g.stops || []).map(st => `${st.color} ${st.position}%`).join(', ');
                 if (g.type === 'linear') {
                     styles.backgroundImage = `linear-gradient(${g.angle || 135}deg, ${stops})`;
                 } else {
@@ -1236,9 +2151,262 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             if (widget.widget === 'html') {
                 return `<div style="padding:8px">${c.html || ''}</div>`;
             }
+            if (widget.widget === 'richtext') {
+                const preview = c.html || '';
+                if (preview) {
+                    return `<div style="padding:8px;direction:rtl;font-family:Vazirmatn,sans-serif;font-size:14px;line-height:1.8">${preview}</div>`;
+                }
+                return `<div style="padding:12px;text-align:center;background:#f8fafc;border:2px dashed #e2e8f0;border-radius:6px"><i class="fa-solid fa-pen-to-square" style="font-size:20px;color:#94a3b8;display:block;margin-bottom:6px"></i><span style="font-size:12px;color:#94a3b8">ویرایشگر متن پیشرفته</span></div>`;
+            }
             if (widget.widget === 'button') {
                 return `<div style="text-align:${c.align||'center'};padding:8px"><span style="display:inline-block;background:${c.bgColor||'#6366f1'};color:${c.textColor||'#fff'};padding:${c.paddingY||12}px ${c.paddingX||24}px;border-radius:${c.borderRadius||8}px;font-size:${c.fontSize||14}px;font-weight:600">${c.text || 'دکمه'}</span></div>`;
             }
+            if (widget.widget === 'icon') {
+                return `<div style="text-align:${c.align||'center'};padding:12px"><i class="${c.icon||'fa-solid fa-star'}" style="font-size:${c.size||48}px;color:${c.color||'#6366f1'}"></i></div>`;
+            }
+            if (widget.widget === 'alert') {
+                const alertColors = {info:{bg:'#eff6ff',border:'#3b82f6',text:'#1d4ed8',icon:'fa-solid fa-circle-info'}, success:{bg:'#f0fdf4',border:'#22c55e',text:'#15803d',icon:'fa-solid fa-circle-check'}, warning:{bg:'#fffbeb',border:'#f59e0b',text:'#b45309',icon:'fa-solid fa-triangle-exclamation'}, danger:{bg:'#fef2f2',border:'#ef4444',text:'#b91c1c',icon:'fa-solid fa-circle-xmark'}};
+                const t = alertColors[c.type||'info'];
+                return `<div style="background:${t.bg};border-right:4px solid ${t.border};border-radius:6px;padding:12px 16px;display:flex;gap:10px;align-items:flex-start"><i class="${t.icon}" style="color:${t.border};font-size:16px;margin-top:2px"></i><div><div style="font-weight:700;color:${t.text};font-size:14px">${c.title||'توجه'}</div><div style="color:${t.text};font-size:13px;margin-top:4px;opacity:.85">${c.text||''}</div></div></div>`;
+            }
+            if (widget.widget === 'star-rating') {
+                const stars = Array.from({length:c.maxStars||5},(_,i)=>`<i class="${i < (c.rating||4) ? 'fa-solid' : 'fa-regular'} fa-star" style="color:${i < (c.rating||4) ? (c.color||'#f59e0b') : '#d1d5db'};font-size:${c.size||24}px"></i>`).join('');
+                return `<div style="text-align:${c.align||'right'};padding:8px;display:flex;align-items:center;gap:8px;justify-content:${c.align==='left'?'flex-start':c.align==='right'?'flex-end':'center'}">${c.labelPos==='left'&&c.label?`<span style="font-size:13px">${c.label}</span>`:''}${stars}${c.labelPos!=='left'&&c.label?`<span style="font-size:13px">${c.label}</span>`:''}</div>`;
+            }
+            if (widget.widget === 'counter') {
+                return `<div style="text-align:${c.align||'center'};padding:12px"><div style="font-size:${c.fontSize||48}px;font-weight:700;color:${c.color||'#6366f1'}">${c.prefix||''}${c.number||0}${c.suffix||''}</div>${c.title?`<div style="font-size:${c.titleFontSize||16}px;color:${c.titleColor||'#374151'};margin-top:6px">${c.title}</div>`:''}</div>`;
+            }
+            if (widget.widget === 'audio') {
+                return `<div style="padding:8px;background:#f8fafc;border-radius:8px;border:1px dashed #e2e8f0;display:flex;align-items:center;gap:10px"><i class="fa-solid fa-music" style="font-size:24px;color:#6366f1"></i><span style="font-size:12px;color:#6b7280">${c.src ? 'فایل صوتی' : 'آدرس صدا وارد نشده'}</span></div>`;
+            }
+            if (widget.widget === 'menu-anchor') {
+                return `<div style="padding:4px 8px;background:#fef3c7;border-radius:4px;border:1px dashed #f59e0b;font-size:11px;color:#92400e;display:inline-flex;align-items:center;gap:6px"><i class="fa-solid fa-anchor"></i> لنگر: ${c.anchorId||'(تنظیم نشده)'}</div>`;
+            }
+            if (widget.widget === 'image-box') {
+                return `<div style="text-align:${c.align||'center'};padding:8px">${c.src?`<img src="${c.src}" style="max-width:${c.imgWidth||'100%'};border-radius:6px;margin-bottom:10px">`:'<div style="background:#f1f5f9;border:2px dashed #e2e8f0;border-radius:8px;height:80px;display:flex;align-items:center;justify-content:center;margin-bottom:10px"><i class="fa-regular fa-image" style="font-size:24px;color:#94a3b8"></i></div>'}<div style="font-size:${c.titleSize||20}px;font-weight:700;color:${c.titleColor||'#1e293b'}">${c.title||'عنوان'}</div><div style="font-size:${c.textSize||14}px;color:${c.textColor||'#6b7280'};margin-top:6px">${c.text||''}</div></div>`;
+            }
+            if (widget.widget === 'icon-box') {
+                return `<div style="text-align:${c.align||'center'};padding:12px"><div style="margin-bottom:12px"><i class="${c.icon||'fa-solid fa-rocket'}" style="font-size:${c.iconSize||40}px;color:${c.iconColor||'#6366f1'}${c.iconBg?`;background:${c.iconBg};padding:12px;border-radius:${c.iconBgRadius||50}%`:''};"></i></div><div style="font-size:${c.titleSize||20}px;font-weight:700;color:${c.titleColor||'#1e293b'}">${c.title||'عنوان'}</div><div style="font-size:${c.textSize||14}px;color:${c.textColor||'#6b7280'};margin-top:6px">${c.text||''}</div></div>`;
+            }
+            if (widget.widget === 'icon-list') {
+                const items = (c.items||[]).map(it=>`<div style="display:flex;align-items:center;gap:8px;padding:${c.spacing||10}px 0${c.divider?`;border-bottom:1px solid ${c.dividerColor||'#e5e7eb'}`:''}"><i class="${it.icon||'fa-solid fa-check'}" style="color:${it.color||'#6366f1'};font-size:${c.iconSize||16}px;min-width:${c.iconSize||16}px"></i><span style="font-size:${c.textSize||14}px;color:${c.textColor||'#374151'}">${it.text||''}</span></div>`).join('');
+                return `<div style="padding:8px">${items}</div>`;
+            }
+            if (widget.widget === 'progress-bar') {
+                const bars = (c.items||[]).map(it=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:${c.labelSize||13}px;color:${c.labelColor||'#374151'};font-weight:600">${it.label||''}</span>${c.showPercent?`<span style="font-size:${c.labelSize||13}px;color:${it.color||'#6366f1'};font-weight:600">${it.value||0}%</span>`:''}</div><div style="background:${c.bgColor||'#e5e7eb'};border-radius:${c.borderRadius||6}px;height:${c.height||12}px;overflow:hidden"><div style="width:${it.value||0}%;height:100%;background:${it.color||'#6366f1'};border-radius:${c.borderRadius||6}px"></div></div></div>`).join('');
+                return `<div style="padding:8px">${bars}</div>`;
+            }
+            if (widget.widget === 'testimonial') {
+                const stars = c.showRating ? Array.from({length:5},(_,i)=>`<i class="${i<(c.rating||5)?'fa-solid':'fa-regular'} fa-star" style="color:${i<(c.rating||5)?'#f59e0b':'#d1d5db'};font-size:14px"></i>`).join('') : '';
+                return `<div style="background:${c.bgColor||'#f8fafc'};border:1px solid ${c.borderColor||'#e2e8f0'};border-radius:10px;padding:20px;text-align:${c.align||'center'}"><div style="font-size:32px;color:#94a3b8;margin-bottom:8px">"</div><p style="color:${c.textColor||'#374151'};font-size:15px;line-height:1.7;margin:0 0 12px">${c.text||''}</p>${stars?`<div style="margin-bottom:10px">${stars}</div>`:''}<div style="font-weight:700;color:${c.nameColor||'#1e293b'};font-size:14px">${c.name||''}</div><div style="color:${c.roleColor||'#6b7280'};font-size:12px;margin-top:3px">${c.role||''}</div></div>`;
+            }
+            if (widget.widget === 'social-icons') {
+                const iconMap = {instagram:'fa-brands fa-instagram',telegram:'fa-brands fa-telegram',whatsapp:'fa-brands fa-whatsapp',twitter:'fa-brands fa-x-twitter',facebook:'fa-brands fa-facebook-f',linkedin:'fa-brands fa-linkedin-in',youtube:'fa-brands fa-youtube',github:'fa-brands fa-github'};
+                const icons = (c.items||[]).map(it=>`<a href="${it.url||'#'}" style="display:inline-flex;align-items:center;justify-content:center;width:${c.size||36}px;height:${c.size||36}px;background:${c.style==='filled'?(it.color||'#6366f1'):'transparent'};border:${c.style==='outline'?`2px solid ${it.color||'#6366f1'}`:'none'};border-radius:${c.borderRadius||8}px;color:${c.style==='filled'?'#fff':(it.color||'#6366f1')};text-decoration:none;transition:opacity .2s" title="${it.platform||''}"><i class="${iconMap[it.platform||'instagram']||'fa-brands fa-instagram'}" style="font-size:${Math.round((c.size||36)*.45)}px"></i></a>`).join('');
+                return `<div style="text-align:${c.align||'center'};padding:8px;display:flex;gap:${c.spacing||8}px;flex-wrap:wrap;justify-content:${c.align==='left'?'flex-start':c.align==='right'?'flex-end':'center'}">${icons}</div>`;
+            }
+            if (widget.widget === 'google-map') {
+                return `<div style="background:#e5e7eb;border-radius:8px;height:${c.height||200}px;display:flex;align-items:center;justify-content:center;overflow:hidden"><i class="fa-solid fa-map-location-dot" style="font-size:36px;color:#6b7280;margin-left:10px"></i><span style="color:#6b7280;font-size:14px">${c.address||'نقشه گوگل'}</span></div>`;
+            }
+            if (widget.widget === 'tabs') {
+                const items = c.items||[];
+                const tabBtns = items.map((it,i)=>`<div style="padding:8px 16px;cursor:pointer;background:${i===(c.activeTab||0)?(c.activeTabBg||'#6366f1'):(c.tabBg||'#f1f5f9')};color:${i===(c.activeTab||0)?(c.activeTabColor||'#fff'):(c.tabColor||'#374151')};border-radius:6px 6px 0 0;font-size:13px;font-weight:${i===(c.activeTab||0)?'700':'500'};white-space:nowrap">${it.label||`تب ${i+1}`}</div>`).join('');
+                const activeItem = items[c.activeTab||0];
+                return `<div><div style="display:flex;gap:4px;flex-wrap:wrap">${tabBtns}</div><div style="background:${c.contentBg||'#fff'};border:1px solid ${c.activeTabBg||'#6366f1'};border-radius:0 6px 6px 6px;padding:14px;font-size:14px;color:#374151;min-height:60px">${activeItem?activeItem.content:'محتوا'}</div></div>`;
+            }
+            if (widget.widget === 'accordion') {
+                const items = c.items||[];
+                return `<div style="border:1px solid ${c.borderColor||'#e5e7eb'};border-radius:${c.borderRadius||8}px;overflow:hidden">${items.map((it,i)=>`<div style="border-bottom:${i<items.length-1?`1px solid ${c.borderColor||'#e5e7eb'}`:'none'}"><div style="background:${c.headerBg||'#f8fafc'};padding:12px 16px;font-size:14px;font-weight:600;color:${c.headerColor||'#1e293b'};display:flex;justify-content:space-between;align-items:center"><span>${it.title||''}</span><i class="${i===0&&(c.openFirst||true)?c.iconOpen||'fa-solid fa-minus':c.iconClosed||'fa-solid fa-plus'}" style="font-size:12px;color:#6b7280"></i></div>${i===0&&c.openFirst!==false?`<div style="background:${c.contentBg||'#fff'};padding:12px 16px;font-size:13px;color:${c.contentColor||'#374151'}">${it.content||''}</div>`:''}</div>`).join('')}</div>`;
+            }
+            if (widget.widget === 'countdown') {
+                return `<div style="display:flex;gap:${c.gap||12}px;justify-content:center;padding:8px;flex-wrap:wrap">${['روز','ساعت','دقیقه','ثانیه'].map((lbl,i)=>`<div style="background:${c.bgColor||'#6366f1'};color:${c.textColor||'#fff'};border-radius:${c.borderRadius||12}px;padding:12px 16px;text-align:center;min-width:70px"><div style="font-size:${c.digitSize||42}px;font-weight:700;line-height:1">00</div><div style="font-size:${c.labelSize||12}px;color:${c.labelColor||'rgba(255,255,255,0.8)'};margin-top:4px">${lbl}</div></div>`).join('')}</div>`;
+            }
+            if (widget.widget === 'image-gallery') {
+                const imgs = c.images||[];
+                if (!imgs.length) return `<div style="background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;padding:24px;text-align:center;color:#94a3b8"><i class="fa-solid fa-images" style="font-size:32px;margin-bottom:8px;display:block"></i><div style="font-size:12px">تصاویر هنوز اضافه نشده</div></div>`;
+                return `<div style="display:grid;grid-template-columns:repeat(${c.columns||3},1fr);gap:${c.gap||12}px">${imgs.map(img=>`<div style="overflow:hidden;border-radius:${c.borderRadius||8}px;height:${c.imgHeight||200}px"><img src="${img.src||img}" style="width:100%;height:100%;object-fit:cover"></div>`).join('')}</div>`;
+            }
+
+            // ── المان‌های مطالب ───────────────────────────────────────────
+            if (widget.widget === 'posts-grid') {
+                const cols = Math.max(1, Math.min(parseInt(c.columns)||3, 6));
+                const previewCount = Math.max(1, Math.min(parseInt(c.count)||6, 24));
+                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:8px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#6366f1;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
+                const card = () => `<div style="border:1px solid #e2e8f0;border-radius:${c.cardRadius||10}px;overflow:hidden;background:${c.cardBg||'#fff'}">${c.showImage!==false?'<div style="background:#f1f5f9;height:110px;display:flex;align-items:center;justify-content:center"><i class="fa-regular fa-image" style="font-size:24px;color:#94a3b8"></i></div>':''}  <div style="padding:10px">${c.showCategory!==false?'<div style="font-size:10px;color:#6366f1;margin-bottom:3px;font-weight:600">دسته‌بندی</div>':''}<div style="font-size:12px;font-weight:700;color:#1e293b;line-height:1.4">عنوان مطلب نمونه</div>${c.showDate!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:3px">۱۴۰۳/۰۱/۰۱</div>':''}${c.showExcerpt!==false?'<div style="font-size:10px;color:#6b7280;margin-top:4px;line-height:1.5">خلاصه کوتاه متن مطلب اینجا...</div>':''}</div></div>`;
+                const cards = Array.from({length:previewCount}, card).join('');
+                return `<div style="padding:6px">${c.title?`<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px">${c.title}</div>`:''}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:10px">${cards}</div>${dbBadge}</div>`;
+            }
+            if (widget.widget === 'posts-list') {
+                const previewCount = Math.max(1, Math.min(parseInt(c.count)||5, 20));
+                const imgW = c.imageWidth||120, imgH = c.imgHeight||90;
+                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:6px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#6366f1;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
+                const row = () => `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;${c.divider!==false?'border-bottom:1px solid #f1f5f9':''}">${c.showImage!==false?`<div style="background:#f1f5f9;width:${imgW}px;height:${imgH}px;flex-shrink:0;border-radius:6px;display:flex;align-items:center;justify-content:center"><i class="fa-regular fa-image" style="color:#94a3b8;font-size:16px"></i></div>`:''}<div style="flex:1;min-width:0">${c.showCategory!==false?'<div style="font-size:10px;color:#6366f1;font-weight:600;margin-bottom:2px">دسته‌بندی</div>':''}<div style="font-size:12px;font-weight:700;color:#1e293b">عنوان مطلب نمونه</div>${c.showExcerpt!==false?'<div style="font-size:10px;color:#6b7280;margin-top:3px;line-height:1.5">خلاصه کوتاه مطلب...</div>':''}${c.showDate!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:3px">۱۴۰۳/۰۱/۰۱</div>':''}</div></div>`;
+                return `<div style="padding:6px">${Array.from({length:previewCount},row).join('')}${dbBadge}</div>`;
+            }
+
+            // ── المان‌های محصولات ─────────────────────────────────────────
+            if (widget.widget === 'products-grid') {
+                const cols = Math.max(1, Math.min(parseInt(c.columns)||4, 6));
+                const previewCount = Math.max(1, Math.min(parseInt(c.count)||8, 24));
+                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:8px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#6366f1;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
+                const card = () => `<div style="border:1px solid #e2e8f0;border-radius:${c.cardRadius||10}px;overflow:hidden;background:${c.cardBg||'#fff'}">${c.showImage!==false?'<div style="background:#f1f5f9;height:100px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-box" style="font-size:22px;color:#94a3b8"></i></div>':''}<div style="padding:8px"><div style="font-size:11px;font-weight:700;color:#1e293b;margin-bottom:4px">نام محصول</div>${c.showPrice!==false?'<div style="font-size:11px;color:#6366f1;font-weight:700">۱۵۰,۰۰۰ تومان</div>':''}${c.showAddToCart!==false?'<div style="margin-top:6px;background:#6366f1;color:#fff;border-radius:5px;padding:4px;text-align:center;font-size:10px">افزودن به سبد</div>':''}</div></div>`;
+                const cards = Array.from({length:previewCount}, card).join('');
+                return `<div style="padding:6px">${c.title?`<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px">${c.title}</div>`:''}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px">${cards}</div>${dbBadge}</div>`;
+            }
+            if (widget.widget === 'product-categories') {
+                const cols = Math.max(1, Math.min(parseInt(c.columns)||3, 6));
+                const previewCount = Math.max(1, Math.min(parseInt(c.count)||6, 24));
+                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:8px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#6366f1;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
+                const card = () => `<div style="border:1px solid #e2e8f0;border-radius:8px;text-align:center;padding:12px;background:#fff">${c.showIcon!==false?'<div style="background:#eef2ff;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 8px"><i class="fa-solid fa-tag" style="color:#6366f1;font-size:16px"></i></div>':''}<div style="font-size:11px;font-weight:700;color:#1e293b">نام دسته‌بندی</div>${c.showCount!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:2px">۱۲ محصول</div>':''}</div>`;
+                const cards = Array.from({length:previewCount}, card).join('');
+                return `<div style="padding:6px">${c.title?`<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px">${c.title}</div>`:''}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px">${cards}</div>${dbBadge}</div>`;
+            }
+            // ── Form ──────────────────────────────────────────────────────────
+            if (widget.widget === 'form') {
+                const fields = (c.fields || []).slice(0, 4);
+                const fHTML = fields.map(f => {
+                    const inp = f.type === 'textarea'
+                        ? `<div style="height:56px;background:${c.inputBg||'#fff'};border:1px solid ${c.inputBorderColor||'#e5e7eb'};border-radius:${c.inputRadius||8}px;padding:6px 10px;font-size:11px;color:#9ca3af;direction:rtl;line-height:1.5">${f.placeholder||''}</div>`
+                        : `<div style="height:34px;background:${c.inputBg||'#fff'};border:1px solid ${c.inputBorderColor||'#e5e7eb'};border-radius:${c.inputRadius||8}px;padding:0 10px;display:flex;align-items:center;font-size:11px;color:#9ca3af;direction:rtl">${f.placeholder||''}</div>`;
+                    return `<div style="margin-bottom:9px"><label style="display:block;font-size:12px;font-weight:600;color:${c.labelColor||'#374151'};margin-bottom:4px;direction:rtl">${f.label||''}${f.required?'<span style="color:#ef4444;margin-right:2px">*</span>':''}</label>${inp}</div>`;
+                }).join('');
+                const bAlign = c.submitAlign==='center'?'center':c.submitAlign==='left'?'flex-start':'flex-end';
+                return `<div style="padding:12px">${fHTML}<div style="display:flex;justify-content:${bAlign};margin-top:4px"><div style="background:${c.submitBg||'#6366f1'};color:${c.submitColor||'#fff'};padding:8px 20px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer">${c.submitText||'ارسال پیام'}</div></div></div>`;
+            }
+            // ── CTA ───────────────────────────────────────────────────────────
+            if (widget.widget === 'cta') {
+                const bg = c.bgType==='image'&&c.bgImage ? `url('${c.bgImage}') center/cover no-repeat` : (c.bgColor||'#1e293b');
+                const pad = Math.min(parseInt(c.padding)||60, 40);
+                const aMap = {center:'center', left:'flex-start', right:'flex-end'};
+                const bAlign = aMap[c.align] || 'center';
+                return `<div style="background:${bg};border-radius:${c.borderRadius||12}px;padding:${pad}px 20px;text-align:${c.align||'center'};position:relative;overflow:hidden">
+                    ${c.bgType==='image'&&c.bgImage?`<div style="position:absolute;inset:0;background:${c.overlayColor||'#000'};opacity:${c.overlay||0.4}"></div>`:''}
+                    <div style="position:relative;z-index:1">
+                        <div style="font-size:${Math.min(parseInt(c.titleSize)||30,22)}px;font-weight:700;color:${c.titleColor||'#fff'};margin-bottom:10px;line-height:1.4">${c.title||'عنوان CTA'}</div>
+                        ${c.subtitle?`<div style="font-size:${Math.min(parseInt(c.subtitleSize)||16,13)}px;color:${c.subtitleColor||'#94a3b8'};margin-bottom:18px">${c.subtitle}</div>`:''}
+                        <div style="display:flex;justify-content:${bAlign}"><div style="background:${c.btnBg||'#6366f1'};color:${c.btnColor||'#fff'};padding:10px 24px;border-radius:8px;font-size:13px;font-weight:600">${c.btnText||'شروع کنید'}</div></div>
+                    </div>
+                </div>`;
+            }
+            // ── Price Table ───────────────────────────────────────────────────
+            if (widget.widget === 'price-table') {
+                const plans = (c.plans||[]).slice(0,3);
+                const featBg = c.featuredBg||'#6366f1', featClr = c.featuredColor||'#fff';
+                const chk = c.checkColor||'#10b981', crs = c.crossColor||'#ef4444';
+                const pHTML = plans.map(p => {
+                    const feat = p.featured;
+                    const fList = (p.features||[]).slice(0,5).map(f =>
+                        `<div style="display:flex;align-items:center;gap:5px;padding:4px 0;font-size:10px;color:#374151;border-bottom:1px solid #f1f5f9">
+                            <i class="fa-solid ${f.ok?'fa-check':'fa-xmark'}" style="color:${f.ok?chk:crs};font-size:9px;min-width:10px"></i><span>${f.text}</span>
+                        </div>`).join('');
+                    return `<div style="border:${feat?`2px solid ${featBg}`:`1px solid ${c.cardBorderColor||'#e5e7eb'}`};border-radius:${c.borderRadius||12}px;overflow:hidden;background:${c.cardBg||'#fff'};flex:1;min-width:0">
+                        ${feat?`<div style="background:${featBg};color:${featClr};text-align:center;padding:3px;font-size:10px;font-weight:700">${c.featuredLabel||'پرطرفدار'}</div>`:''}
+                        <div style="padding:12px">
+                            <div style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:5px">${p.name}</div>
+                            <div style="font-size:18px;font-weight:800;color:${feat?featBg:'#1e293b'};line-height:1">${p.price}</div>
+                            <div style="font-size:9px;color:#94a3b8;margin-bottom:8px">${c.currency||'تومان'} / ${p.period||'ماهانه'}</div>
+                            ${fList}
+                            <div style="margin-top:10px;background:${feat?featBg:'#f1f5f9'};color:${feat?featClr:'#374151'};border-radius:6px;padding:6px;text-align:center;font-size:11px;font-weight:600">${p.btnText||'شروع کنید'}</div>
+                        </div>
+                    </div>`;
+                }).join('');
+                return `<div style="padding:8px;display:flex;gap:${Math.min(parseInt(c.gap)||20,10)}px">${pHTML}</div>`;
+            }
+            // ── Testimonial Carousel ──────────────────────────────────────────
+            if (widget.widget === 'testimonial-carousel') {
+                const items = c.items || [];
+                const item = items[0] || {name:'نام کاربر', role:'مشتری', text:'نظر کاربر', rating:5};
+                const stars = Array.from({length:5},(_,i) => `<i class="fa-${i<(item.rating||5)?'solid':'regular'} fa-star" style="color:${c.starColor||'#f59e0b'};font-size:12px"></i>`).join('');
+                const initials = ((item.name||'').split(' ').map(w=>w[0]||'').join('').substring(0,2)) || 'کا';
+                const dots = items.length>1&&c.showDots!==false ? `<div style="display:flex;justify-content:center;gap:5px;margin-top:12px">${items.map((_,i)=>`<div style="width:${i===0?'18px':'7px'};height:7px;border-radius:10px;background:${i===0?'#6366f1':'#cbd5e1'}"></div>`).join('')}</div>` : '';
+                return `<div style="background:${c.bgColor||'#f8fafc'};padding:16px;border-radius:${c.borderRadius||12}px">
+                    <div style="background:${c.cardBg||'#fff'};border-radius:${c.borderRadius||12}px;padding:16px;${c.cardShadow!==false?'box-shadow:0 2px 10px rgba(0,0,0,0.07)':''}">
+                        ${c.showRating!==false?`<div style="margin-bottom:8px">${stars}</div>`:''}
+                        <p style="font-size:12px;color:${c.textColor||'#374151'};line-height:1.8;margin-bottom:12px;direction:rtl">"${item.text}"</p>
+                        <div style="display:flex;align-items:center;gap:8px;justify-content:flex-end">
+                            <div>
+                                <div style="font-size:12px;font-weight:700;color:${c.nameColor||'#1e293b'};text-align:right">${item.name}</div>
+                                <div style="font-size:10px;color:${c.roleColor||'#6b7280'};text-align:right">${item.role||''}</div>
+                            </div>
+                            ${c.showAvatar!==false?`<div style="width:36px;height:36px;border-radius:50%;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#6366f1;flex-shrink:0">${initials}</div>`:''}
+                        </div>
+                    </div>
+                    ${dots}
+                </div>`;
+            }
+            // ── TOC ──────────────────────────────────────────────────────────────
+            if (widget.widget === 'toc') {
+                const c = widget.content;
+                const items = [
+                    {text:'مقدمه', level:'h2'},
+                    {text:'بخش اول', level:'h2'},
+                    {text:'جزئیات بخش اول', level:'h3'},
+                    {text:'بخش دوم', level:'h2'},
+                    {text:'نتیجه‌گیری', level:'h2'},
+                ];
+                const itemsHtml = items.map((it,i) => {
+                    const indent = it.level==='h3'&&c.indentH3!==false ? 'padding-right:14px;' : it.level==='h4'&&c.indentH4!==false ? 'padding-right:28px;' : '';
+                    const prefix = c.style==='numbers' ? `${i+1}. ` : c.style==='bullets' ? '• ' : '';
+                    return `<div style="${indent}padding:4px 8px;font-size:12px;color:${c.linkColor||'#374151'};cursor:pointer">${prefix}${it.text}</div>`;
+                }).join('');
+                const borderStyle = c.borderLeft!==false ? `border-right:3px solid ${c.borderColor||'#6366f1'};` : '';
+                return `<div style="background:${c.bgColor||'#f8fafc'};border-radius:${c.borderRadius||8}px;padding:${Math.min(parseInt(c.padding)||16,12)}px;${borderStyle}">
+                    ${c.showTitle!==false?`<div style="font-size:14px;font-weight:700;color:${c.titleColor||'#1e293b'};margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e5e7eb">${c.title||'فهرست مطالب'}</div>`:''}
+                    ${itemsHtml}
+                </div>`;
+            }
+            // ── Header Widgets ────────────────────────────────────────────────────
+            if (widget.widget === 'site-logo') {
+                const logoSrc = c.logoUrl || '';
+                const w = c.width || 120;
+                if (logoSrc) {
+                    return `<a href="${c.link||'/'}" style="display:inline-block"><img src="${logoSrc}" alt="${c.alt||'لوگو'}" style="width:${w}px;max-height:60px;object-fit:contain"></a>`;
+                }
+                if (c.showSiteName) {
+                    return `<a href="${c.link||'/'}" style="font-size:20px;font-weight:700;color:${c.siteNameColor||'#1e293b'};text-decoration:none">نام سایت</a>`;
+                }
+                return `<div style="width:${w}px;height:50px;background:#f1f5f9;border:2px dashed #e2e8f0;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-image" style="font-size:20px;color:#94a3b8;margin-left:6px"></i><span style="font-size:12px;color:#94a3b8">لوگو سایت</span></div>`;
+            }
+            if (widget.widget === 'nav-menu') {
+                const gap = c.gap || 24;
+                const dir = c.direction || 'horizontal';
+                const linkColor = c.linkColor || '#1e293b';
+                const fs = c.fontSize || 14;
+                const fw = c.fontWeight || 500;
+                const flexDir = dir === 'vertical' ? 'column' : 'row';
+                const sampleLinks = ['خانه','درباره ما','خدمات','تماس با ما'];
+                const linksHtml = sampleLinks.map((t,i) => `<a href="#" style="color:${linkColor};font-size:${fs}px;font-weight:${fw};text-decoration:none;white-space:nowrap${i===0?';color:#6366f1':''}">${t}</a>`).join('');
+                return `<nav style="display:flex;flex-direction:${flexDir};gap:${gap}px;align-items:center;flex-wrap:wrap;padding:8px">${linksHtml}</nav>`;
+            }
+            if (widget.widget === 'search-bar') {
+                const w = c.width || '100%';
+                const radius = c.borderRadius || 8;
+                const bg = c.bgColor || '#f1f5f9';
+                const ic = c.iconColor || '#6366f1';
+                const ph = c.placeholder || 'جستجو کنید...';
+                return `<div style="display:flex;align-items:center;background:${bg};border-radius:${radius}px;padding:8px 12px;width:${w};border:1px solid #e2e8f0"><i class="fa-solid fa-magnifying-glass" style="color:${ic};font-size:14px;margin-left:8px;flex-shrink:0"></i><span style="font-size:13px;color:#94a3b8;flex:1">${ph}</span></div>`;
+            }
+            if (widget.widget === 'header-cart') {
+                const ic = c.iconColor || '#1e293b';
+                const badge = c.badgeColor || '#6366f1';
+                const sz = c.iconSize || 22;
+                const label = c.showLabel ? '<span style="font-size:12px;margin-right:6px">سبد خرید</span>' : '';
+                return `<a href="${c.cartUrl||'/cart'}" style="display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:${ic};position:relative;padding:8px">
+                    ${label}<i class="fa-solid fa-cart-shopping" style="font-size:${sz}px;color:${ic}"></i>
+                    <span style="position:absolute;top:0;right:0;background:${badge};color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700">3</span>
+                </a>`;
+            }
+            if (widget.widget === 'header-button') {
+                const bg = c.bgColor || '#6366f1';
+                const tc = c.textColor || '#ffffff';
+                const px = c.paddingX || 20;
+                const py = c.paddingY || 10;
+                const fs = c.fontSize || 14;
+                const radius = c.borderRadius || 8;
+                const icon = c.icon ? `<i class="${c.icon}" style="margin-left:6px"></i>` : '';
+                return `<a href="${c.url||'#'}" target="${c.target||'_self'}" style="display:inline-flex;align-items:center;background:${bg};color:${tc};padding:${py}px ${px}px;border-radius:${radius}px;font-size:${fs}px;font-weight:600;text-decoration:none">${icon}${c.text||'دکمه هدر'}</a>`;
+            }
+
             return '';
         },
 
@@ -1288,6 +2456,11 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             this.history.push(clone);
             if (this.history.length > 50) this.history.shift();
             this.historyIndex = this.history.length - 1;
+            // وقتی تغییر جدیدی ثبت شد، status رو به unsaved برگردون
+            if (this.saveStatus === 'saved' || this.saveStatus === 'published') {
+                this.saveStatus = 'idle';
+                clearTimeout(this._saveStatusTimer);
+            }
         },
 
         undo() {
@@ -1309,19 +2482,35 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         },
 
         // ── SAVE / PUBLISH ────────────────────────────────────
+
+        /** تنظیم وضعیت دکمه با auto-reset بعد از N ثانیه */
+        _setSaveStatus(status, resetAfterMs = 3000) {
+            this.saveStatus = status;
+            clearTimeout(this._saveStatusTimer);
+            if (resetAfterMs > 0) {
+                this._saveStatusTimer = setTimeout(() => {
+                    // فقط اگر تغییر جدیدی نداده باشن reset نشه به idle
+                    if (!this.isDirty) this.saveStatus = 'idle';
+                }, resetAfterMs);
+            }
+        },
+
         async save() {
             if (this.isSaving) return;
             this.isSaving = true;
+            this._setSaveStatus('saving', 0);
             try {
-                const res = await fetch(`/api/builder/${pageId}/save`, {
+                const res = await fetch(saveUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
                     body: JSON.stringify({ config: this.config })
                 });
                 const data = await res.json();
                 this.isDirty = false;
+                this._setSaveStatus('saved', 3000);
                 this.showToast(data.message || 'ذخیره شد', 'success');
             } catch (e) {
+                this._setSaveStatus('idle', 0);
                 this.showToast('خطا در ذخیره‌سازی', 'error');
             } finally {
                 this.isSaving = false;
@@ -1334,16 +2523,31 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
         },
 
         async publish() {
-            await this.save();
+            if (this.isPublishing) return;
+            this.isPublishing = true;
+            this._setSaveStatus('publishing', 0);
             try {
-                const res = await fetch(`/api/builder/${pageId}/publish`, {
+                // اول ذخیره کن بدون تغییر status
+                const saveRes = await fetch(saveUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                    body: JSON.stringify({ config: this.config })
+                });
+                await saveRes.json();
+                this.isDirty = false;
+
+                const res = await fetch(publishUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken }
                 });
                 const data = await res.json();
+                this._setSaveStatus('published', 4000);
                 this.showToast(data.message || 'منتشر شد', 'success');
             } catch (e) {
+                this._setSaveStatus('idle', 0);
                 this.showToast('خطا در انتشار', 'error');
+            } finally {
+                this.isPublishing = false;
             }
         },
 
@@ -1406,7 +2610,11 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     e.dataTransfer.dropEffect = 'copy';
                     document.querySelectorAll('.pb-drop-active').forEach(el => el.classList.remove('pb-drop-active'));
                     dropZone.classList.add('pb-drop-active');
-                } else if (e.target.closest('#pb-canvas') && draggedWidgetType === 'container') {
+                } else if (e.target.closest('#pb-canvas') && (draggedWidgetType === 'container' || self.config.containers.length === 0)) {
+                    // Fully empty canvas has no .pb-children-area yet for any
+                    // widget type to land in — allow the drop directly on
+                    // #pb-canvas (the drop-zone markup lives there) so the
+                    // 'drop' handler's empty-canvas branch below can run.
                     e.preventDefault();
                     e.dataTransfer.dropEffect = 'copy';
                 }
@@ -1426,6 +2634,26 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 e.preventDefault();
                 e.stopPropagation();
                 document.querySelectorAll('.pb-drop-active').forEach(el => el.classList.remove('pb-drop-active'));
+
+                // Empty-canvas auto-container: ANY widget (or the 'container'
+                // element itself) dropped directly on a fully empty canvas
+                // skips the structure picker entirely — single-column flex
+                // container (same shape as the 'c100' preset), dropped
+                // widget goes straight inside its one column, no popup.
+                if (self.config.containers.length === 0) {
+                    const newContainer = self.buildPresetContainer('c100');
+                    const column = newContainer.children[0];
+                    if (type !== 'container') {
+                        column.children.push(self.defaultWidget(type));
+                    }
+                    self.config.containers.push(newContainer);
+                    self.saveHistory();
+                    self.isDirty = true;
+                    self.refreshSortable();
+                    self.$nextTick(() => self.selectContainer(column.id));
+                    if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
+                    return;
+                }
 
                 const resolveParentId = (target) => {
                     const childrenArea = target.closest('.pb-children-area');
@@ -1494,11 +2722,99 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                 heading: { text:'عنوان جدید', tag:'h2', color:'#1e293b', align:'right', fontSize:32, fontWeight:700 },
                 text:    { text:'متن نمونه خود را اینجا وارد کنید.', color:'#374151', align:'right', fontSize:16, lineHeight:1.8 },
                 html:    { html:'<p>محتوای HTML اینجا</p>' },
+                richtext: { html:'<p>محتوای خود را اینجا وارد کنید.</p>' },
                 button:  { text:'کلیک کنید', url:'#', target:'_self', align:'center', bgColor:'#6366f1', textColor:'#ffffff', paddingX:24, paddingY:12, borderRadius:8, fontSize:14 },
                 image:   { src:'', alt:'', align:'center', width:'100%', link:'', linkTarget:'_self' },
                 video:   { src:'', type:'url', align:'center', autoplay:false, loop:false, muted:true, controls:true, width:'100%' },
-                divider: { color:'#e5e7eb', thickness:1, style:'solid', width:'100%' },
-                spacer:  { height:40 }
+                divider: { color:'#e5e7eb', thickness:1, style:'solid', width:'100%', align:'center' },
+                spacer:  { height:40 },
+                // ── New Elementor-parity widgets ──────────────────
+                icon:          { icon:'fa-solid fa-star', color:'#6366f1', size:48, align:'center', link:'', linkTarget:'_self' },
+                alert:         { type:'info', title:'توجه', text:'این یک پیام هشدار است.', dismissible:false },
+                'star-rating': { rating:4, maxStars:5, color:'#f59e0b', size:24, align:'right', label:'', labelPos:'right' },
+                counter:       { number:250, prefix:'', suffix:'+', title:'مشتری راضی', duration:2000, color:'#6366f1', titleColor:'#374151', fontSize:48, titleFontSize:16, align:'center' },
+                audio:         { src:'', type:'url', controls:true, autoplay:false, loop:false, width:'100%' },
+                'menu-anchor': { anchorId:'' },
+                'image-box':   { src:'', alt:'', title:'عنوان جعبه', text:'توضیحات مختصر در مورد این آیتم را اینجا بنویسید.', titleTag:'h3', imgPos:'top', imgWidth:'100%', align:'center', titleColor:'#1e293b', textColor:'#6b7280', titleSize:20, textSize:14, link:'', linkTarget:'_self' },
+                'icon-box':    { icon:'fa-solid fa-rocket', iconColor:'#6366f1', iconSize:40, iconBg:'', iconBgRadius:50, title:'عنوان جعبه', text:'توضیحات کوتاه را اینجا بنویسید.', titleTag:'h3', titleColor:'#1e293b', textColor:'#6b7280', titleSize:20, textSize:14, align:'center', link:'', linkTarget:'_self' },
+                'icon-list':   { items:[{icon:'fa-solid fa-check', text:'آیتم اول', color:'#6366f1'},{icon:'fa-solid fa-check', text:'آیتم دوم', color:'#6366f1'},{icon:'fa-solid fa-check', text:'آیتم سوم', color:'#6366f1'}], iconSize:16, textColor:'#374151', textSize:14, spacing:10, divider:false, dividerColor:'#e5e7eb' },
+                'progress-bar':{ items:[{label:'طراحی', value:85, color:'#6366f1'},{label:'توسعه', value:70, color:'#8b5cf6'}], height:12, borderRadius:6, bgColor:'#e5e7eb', labelColor:'#374151', labelSize:13, showPercent:true, animated:true },
+                testimonial:   { text:'این یک نظر کاربر نمونه است. محصول عالی بود و از خریدم راضی هستم.', name:'نام کاربر', role:'مشتری', avatar:'', rating:5, showRating:true, align:'center', bgColor:'#f8fafc', borderColor:'#e2e8f0', textColor:'#374151', nameColor:'#1e293b', roleColor:'#6b7280' },
+                'social-icons':{ items:[{platform:'instagram',url:'#',color:'#e1306c'},{platform:'telegram',url:'#',color:'#2CA5E0'},{platform:'whatsapp',url:'#',color:'#25D366'}], size:36, spacing:8, align:'center', style:'filled', borderRadius:8 },
+                'google-map':  { address:'', embedUrl:'', lat:35.6892, lng:51.3890, zoom:14, height:350 },
+                tabs:          { items:[{label:'تب اول', content:'محتوای تب اول را اینجا بنویسید.'},{label:'تب دوم', content:'محتوای تب دوم را اینجا بنویسید.'},{label:'تب سوم', content:'محتوای تب سوم را اینجا بنویسید.'}], activeTab:0, tabBg:'#f1f5f9', activeTabBg:'#6366f1', activeTabColor:'#ffffff', tabColor:'#374151', contentBg:'#ffffff', borderRadius:8 },
+                accordion:     { items:[{title:'سوال یا عنوان اول', content:'پاسخ یا محتوای مربوطه را اینجا بنویسید.', _open:true},{title:'سوال یا عنوان دوم', content:'پاسخ یا محتوای مربوطه را اینجا بنویسید.', _open:false}], openFirst:true, iconOpen:'fa-solid fa-minus', iconClosed:'fa-solid fa-plus', headerBg:'#f8fafc', headerColor:'#1e293b', contentBg:'#ffffff', contentColor:'#374151', borderColor:'#e5e7eb', borderRadius:8 },
+                countdown:     { targetDate:'', targetTime:'23:59', title:'تا رویداد مهم', showDays:true, showHours:true, showMinutes:true, showSeconds:true, bgColor:'#6366f1', textColor:'#ffffff', labelColor:'rgba(255,255,255,0.8)', digitSize:42, labelSize:12, gap:12, borderRadius:12 },
+                'image-gallery':{ images:[], columns:3, gap:12, borderRadius:8, imgHeight:200, lightbox:true, hoverEffect:'zoom' },
+                'image-carousel':{ images:[], height:300, autoplay:true, interval:3000, showArrows:true, showDots:true, borderRadius:8, objectFit:'cover', _slide:0 },
+                toggle:        { items:[{title:'عنوان اول', content:'محتوای اول را اینجا بنویسید.', _open:false},{title:'عنوان دوم', content:'محتوای دوم را اینجا بنویسید.', _open:false}], iconOpen:'fa-solid fa-minus', iconClosed:'fa-solid fa-plus', headerBg:'#f8fafc', headerColor:'#1e293b', contentBg:'#ffffff', contentColor:'#374151', borderColor:'#e5e7eb', borderRadius:8 },
+                'read-more':   { previewText:'این متن کوتاه در ابتدا نمایش داده می‌شود. برای مشاهده محتوای کامل روی دکمه کلیک کنید.', fullText:'این محتوای کامل است که پس از کلیک روی دکمه بیشتر بخوانید نمایش داده می‌شود. می‌توانید متن طولانی‌تری را اینجا قرار دهید.', btnText:'بیشتر بخوانید', lessText:'کمتر', btnColor:'#6366f1', btnTextColor:'#ffffff', textColor:'#374151', fontSize:14, align:'right', btnAlign:'right' },
+                // ── المان‌های مطالب و محصولات ──────────────────────────────
+                'posts-grid':       { title:'', count:6, columns:3, category:'', orderBy:'latest', layout:'card', showImage:true, showExcerpt:true, showDate:true, showCategory:true, showAuthor:false, btnText:'بیشتر بخوانید', cardBg:'#ffffff', cardRadius:10 },
+                'posts-list':       { count:5, category:'', orderBy:'latest', showImage:true, showExcerpt:true, showDate:true, showCategory:true, showAuthor:false, imageWidth:120, imgHeight:90, divider:true },
+                'products-grid':    { title:'', count:8, columns:4, category:'', orderBy:'latest', featured:false, showImage:true, showPrice:true, showComparePrice:true, showAddToCart:true, cardBg:'#ffffff', cardRadius:10 },
+                'product-categories':{ title:'دسته‌بندی‌ها', count:6, columns:3, parentOnly:true, showCount:true, showIcon:true },
+                // ── المان‌های جدید: Form / CTA / Price Table / Testimonial Carousel ──
+                form: {
+                    fields:[
+                        {id:'f1',type:'text',    label:'نام',    name:'name',    placeholder:'نام شما',       required:true,  width:'100'},
+                        {id:'f2',type:'email',   label:'ایمیل',  name:'email',   placeholder:'ایمیل شما',     required:true,  width:'100'},
+                        {id:'f3',type:'tel',     label:'تلفن',   name:'phone',   placeholder:'شماره تماس',    required:false, width:'100'},
+                        {id:'f4',type:'textarea',label:'پیام',   name:'message', placeholder:'پیام شما',      required:true,  rows:5, width:'100'},
+                    ],
+                    submitText:'ارسال پیام', submitBg:'#6366f1', submitColor:'#ffffff', submitAlign:'right',
+                    toEmail:'', subject:'پیام جدید از فرم تماس',
+                    successMsg:'پیام شما با موفقیت ارسال شد.', errorMsg:'خطایی رخ داد. لطفاً دوباره تلاش کنید.',
+                    labelColor:'#374151', inputBg:'#ffffff', inputBorderColor:'#e5e7eb',
+                    inputRadius:8, labelSize:14, inputSize:14,
+                },
+                cta: {
+                    title:'آماده شروع هستید؟', subtitle:'همین امروز با ما تماس بگیرید و از خدمات ما بهره‌مند شوید.',
+                    btnText:'شروع کنید', btnUrl:'#', btnBg:'#6366f1', btnColor:'#ffffff',
+                    btnStyle:'filled', btnSize:'lg', align:'center',
+                    bgType:'color', bgColor:'#1e293b', bgImage:'',
+                    overlay:0.4, overlayColor:'#000000',
+                    titleColor:'#ffffff', subtitleColor:'#94a3b8', titleSize:30, subtitleSize:16,
+                    padding:60, borderRadius:12,
+                },
+                'price-table': {
+                    plans:[
+                        {name:'پایه',    price:'رایگان',   period:'ماهانه', desc:'برای شروع مناسب',             features:[{text:'۵ پروژه',ok:true},{text:'۱۰ گیگابایت',ok:true},{text:'پشتیبانی ایمیل',ok:true},{text:'دسترسی API',ok:false},{text:'پشتیبانی ۲۴ ساعته',ok:false}], btnText:'شروع رایگان', btnUrl:'#', featured:false},
+                        {name:'حرفه‌ای', price:'۱۹۹,۰۰۰', period:'ماهانه', desc:'برای کسب‌وکارهای در حال رشد', features:[{text:'پروژه نامحدود',ok:true},{text:'۱۰۰ گیگابایت',ok:true},{text:'پشتیبانی ایمیل',ok:true},{text:'دسترسی API',ok:true},{text:'پشتیبانی ۲۴ ساعته',ok:false}], btnText:'شروع کنید', btnUrl:'#', featured:true},
+                        {name:'سازمانی', price:'۴۹۹,۰۰۰', period:'ماهانه', desc:'برای سازمان‌های بزرگ',          features:[{text:'پروژه نامحدود',ok:true},{text:'فضای نامحدود',ok:true},{text:'پشتیبانی اختصاصی',ok:true},{text:'دسترسی API',ok:true},{text:'پشتیبانی ۲۴ ساعته',ok:true}], btnText:'تماس با ما', btnUrl:'#', featured:false},
+                    ],
+                    currency:'تومان', featuredLabel:'پرطرفدار',
+                    featuredBg:'#6366f1', featuredColor:'#ffffff',
+                    checkColor:'#10b981', crossColor:'#ef4444',
+                    cardBg:'#ffffff', cardBorderColor:'#e5e7eb', borderRadius:12, gap:20, columns:3,
+                },
+                'testimonial-carousel': {
+                    items:[
+                        {name:'علی محمدی',  role:'مدیرعامل',        avatar:'', text:'این محصول کاملاً کار ما را متحول کرد. کیفیت بی‌نظیر و پشتیبانی عالی دارد.', rating:5},
+                        {name:'سارا احمدی', role:'مدیر بازاریابی',  avatar:'', text:'بهترین سرمایه‌گذاری که تا به حال انجام داده‌ایم. به همه توصیه می‌کنم.', rating:5},
+                        {name:'رضا کریمی',  role:'توسعه‌دهنده',     avatar:'', text:'ابزار فوق‌العاده‌ای برای تیم‌های توسعه. کار با آن بسیار لذت‌بخش است.', rating:4},
+                    ],
+                    autoplay:true, interval:4000, showArrows:true, showDots:true, showRating:true, showAvatar:true,
+                    bgColor:'#f8fafc', cardBg:'#ffffff',
+                    textColor:'#374151', nameColor:'#1e293b', roleColor:'#6b7280', starColor:'#f59e0b',
+                    borderRadius:12, cardShadow:true, _slide:0,
+                },
+                toc: {
+                    title:'فهرست مطالب', showTitle:true,
+                    levels:['h2','h3'], style:'bullets',
+                    sticky:false, stickyTop:20,
+                    bgColor:'#f8fafc', borderRadius:8, padding:16,
+                    titleColor:'#1e293b', titleSize:16,
+                    linkColor:'#374151', activeColor:'#6366f1',
+                    borderLeft:true, borderColor:'#6366f1',
+                    indentH3:true, indentH4:true,
+                },
+                // ── Header Widgets ────────────────────────────────────
+                'site-logo':    { logoUrl:'', alt:'لوگوی سایت', width:140, link:'/', showSiteName:true, siteNameColor:'#1e293b' },
+                'nav-menu':     { menuSlug:'main-menu', direction:'horizontal', linkColor:'#1e293b', hoverColor:'#6366f1', fontSize:14, fontWeight:500, gap:24 },
+                'search-bar':   { placeholder:'جستجو کنید...', action:'/search', paramName:'q', bgColor:'#f1f5f9', iconColor:'#6366f1', width:'100%', borderRadius:8 },
+                'header-cart':  { cartUrl:'/cart', iconColor:'#1e293b', badgeColor:'#6366f1', iconSize:22, showLabel:false },
+                'header-button':{ text:'تماس با ما', url:'#', target:'_self', bgColor:'#6366f1', textColor:'#ffffff', fontSize:14, borderRadius:8, paddingX:20, paddingY:10, icon:'' },
             };
             return { ...base, content: contents[widgetType] || {} };
         },
@@ -1520,8 +2836,142 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
             return css.join(';');
         },
 
+        // ── Canvas preview helpers (used by container-node.blade.php via x-html) ──
+        renderAlertHTML(c) {
+            const cfgs = {
+                info:    {bg:'#eff6ff',border:'#3b82f6',text:'#1d4ed8',icon:'fa-solid fa-circle-info'},
+                success: {bg:'#f0fdf4',border:'#22c55e',text:'#15803d',icon:'fa-solid fa-circle-check'},
+                warning: {bg:'#fffbeb',border:'#f59e0b',text:'#b45309',icon:'fa-solid fa-triangle-exclamation'},
+                danger:  {bg:'#fef2f2',border:'#ef4444',text:'#b91c1c',icon:'fa-solid fa-circle-xmark'},
+            };
+            const t = cfgs[c.type||'info'] || cfgs.info;
+            return `<div style="background:${t.bg};border-right:4px solid ${t.border};border-radius:6px;padding:10px 14px;display:flex;gap:10px;align-items:flex-start"><i class="${t.icon}" style="color:${t.border};font-size:15px;margin-top:2px"></i><div><div style="font-weight:700;color:${t.text};font-size:13px">${c.title||'توجه'}</div><div style="color:${t.text};font-size:12px;margin-top:3px;opacity:.85">${c.text||''}</div></div></div>`;
+        },
+
+        renderSocialHTML(c) {
+            const iconMap = {instagram:'fa-brands fa-instagram',telegram:'fa-brands fa-telegram',whatsapp:'fa-brands fa-whatsapp',twitter:'fa-brands fa-x-twitter',facebook:'fa-brands fa-facebook-f',linkedin:'fa-brands fa-linkedin-in',youtube:'fa-brands fa-youtube',github:'fa-brands fa-github'};
+            const size = c.size||36, spacing = c.spacing||8, style = c.style||'filled', radius = c.borderRadius||8;
+            const justify = c.align==='left'?'flex-start':(c.align==='right'?'flex-end':'center');
+            const icons = (c.items||[]).map(it=>{
+                const fa = iconMap[it.platform||'instagram']||'fa-brands fa-instagram';
+                let bg, border, clr;
+                if (style === 'filled') {
+                    bg = `background:${it.color||'#6366f1'}`;
+                    border = ';border:none';
+                    clr = '#fff';
+                } else if (style === 'outline') {
+                    bg = 'background:transparent';
+                    border = `;border:2px solid ${it.color||'#6366f1'}`;
+                    clr = it.color||'#6366f1';
+                } else {
+                    // minimal — icon only, no bg, no border
+                    bg = 'background:transparent';
+                    border = ';border:none';
+                    clr = it.color||'#6366f1';
+                }
+                return `<a href="${it.url||'#'}" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;${bg}${border};border-radius:${radius}px;color:${clr};text-decoration:none"><i class="${fa}" style="font-size:${Math.round(size*.45)}px"></i></a>`;
+            }).join('');
+            return `<div style="display:flex;gap:${spacing}px;flex-wrap:wrap;justify-content:${justify};padding:6px">${icons}</div>`;
+        },
+
         widgetLabel(w) {
-            return { heading:'عنوان', text:'متن', html:'HTML', button:'دکمه', image:'تصویر', video:'ویدیو', divider:'جداکننده', spacer:'فاصله‌گذار' }[w.widget] || w.widget;
+            return {
+                heading:'عنوان', text:'متن', html:'HTML', richtext:'ویرایشگر متن', button:'دکمه', image:'تصویر',
+                video:'ویدیو', divider:'جداکننده', spacer:'فاصله‌گذار',
+                icon:'آیکون', alert:'هشدار', 'star-rating':'ستاره‌بندی',
+                counter:'شمارنده', audio:'صدا', 'menu-anchor':'لنگر',
+                'image-box':'جعبه تصویر', 'icon-box':'جعبه آیکون',
+                'icon-list':'لیست آیکون', 'progress-bar':'نوار پیشرفت',
+                testimonial:'نظر کاربر', 'social-icons':'شبکه‌های اجتماعی',
+                'google-map':'نقشه', tabs:'تب‌بندی', accordion:'آکاردئون',
+                countdown:'شمارش معکوس', 'image-gallery':'گالری تصاویر',
+                'image-carousel':'کاروسل تصویر', toggle:'تغییر وضعیت', 'read-more':'بیشتر بخوانید',
+                'posts-grid':'شبکه مطالب', 'posts-list':'لیست مطالب',
+                'products-grid':'شبکه محصولات', 'product-categories':'دسته‌بندی محصولات',
+                form:'فرم تماس', cta:'CTA', 'price-table':'جدول قیمت', 'testimonial-carousel':'کاروسل نظرات',
+                toc:'فهرست مطالب',
+                'site-logo':'لوگو سایت', 'nav-menu':'منوی ناوبری',
+                'search-bar':'نوار جستجو', 'header-cart':'سبد خرید',
+                'header-button':'دکمه هدر'
+            }[w.widget] || w.widget;
+        },
+
+        // ── TINYMCE RICH TEXT EDITOR ──────────────────────────
+        /**
+         * مقداردهی اولیه TinyMCE برای المان ویرایشگر متن
+         * این متد وقتی selected.widget === 'richtext' می‌شود فراخوانی می‌شود
+         */
+        _pbInitTinyMCE() {
+            if (typeof tinymce === 'undefined') return;
+            const el = document.getElementById('pb-richtext-editor');
+            if (!el) return;
+
+            // اگر نمونه قبلی وجود دارد حذف می‌کنیم
+            const existing = tinymce.get('pb-richtext-editor');
+            if (existing) existing.remove();
+
+            const self = this;
+            tinymce.init({
+                selector: '#pb-richtext-editor',
+                license_key: 'gpl',
+                language: 'fa',
+                language_url: '/tinymce/langs/fa.js',
+                directionality: 'rtl',
+                base_url: '/tinymce',
+                suffix: '.min',
+                height: 450,
+                resize: false,
+                menubar: false,
+                plugins: [
+                    'lists', 'link', 'image', 'table', 'code', 'fullscreen',
+                    'searchreplace', 'wordcount'
+                ],
+                toolbar: 'undo redo | styles | bold italic underline | forecolor backcolor | alignright aligncenter alignleft | bullist numlist | link | removeformat | code fullscreen',
+                toolbar_mode: 'sliding',
+                toolbar_sticky: false,
+                content_style: [
+                    'body { font-family: Vazirmatn, Tahoma, Arial, sans-serif;',
+                    '       font-size: 15px; line-height: 1.8; direction: rtl;',
+                    '       text-align: right; margin: 8px 12px; color: #1e293b; }',
+                    'img { max-width: 100%; height: auto; }',
+                    'table { border-collapse: collapse; width: 100%; }',
+                    'td, th { border: 1px solid #e5e7eb; padding: 6px 10px; }',
+                    'blockquote { border-right: 4px solid #6366f1; margin: 0; padding: 8px 16px; background: #f8fafc; }'
+                ].join(''),
+                skin: 'oxide',
+                content_css: false,
+                promotion: false,
+                branding: false,
+                setup(editor) {
+                    editor.on('init', () => {
+                        // محتوای فعلی را در ادیتور بارگذاری می‌کنیم
+                        if (self.selected && self.selected.widget === 'richtext') {
+                            editor.setContent(self.selected.content.html || '');
+                        }
+                    });
+                    // همگام‌سازی محتوا با Alpine هر بار که تغییر می‌کند
+                    editor.on('change keyup input NodeChange', () => {
+                        if (self.selected && self.selected.widget === 'richtext') {
+                            self.selected.content.html = editor.getContent();
+                            self.isDirty = true;
+                        }
+                    });
+                }
+            });
+        },
+
+        /**
+         * حذف TinyMCE و ذخیره محتوا قبل از حذف
+         */
+        _pbDestroyTinyMCE(widgetToSave) {
+            if (typeof tinymce === 'undefined') return;
+            const ed = tinymce.get('pb-richtext-editor');
+            if (ed) {
+                if (widgetToSave && widgetToSave.widget === 'richtext') {
+                    widgetToSave.content.html = ed.getContent();
+                }
+                ed.remove();
+            }
         },
 
         // ── UPLOAD ────────────────────────────────────────────
@@ -1574,7 +3024,15 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     }
 
                     if (xhr.status >= 200 && xhr.status < 300 && res.success) {
-                        widget.content.src = res.url;
+                        // gallery-image: push to images array instead of setting src
+                        if (type === 'gallery-image') {
+                            if (!Array.isArray(widget.content.images)) widget.content.images = [];
+                            widget.content.images.push({ src: res.url, alt: '' });
+                        } else if (type === 'avatar') {
+                            widget.content.avatar = res.url;
+                        } else {
+                            widget.content.src = res.url;
+                        }
                         this.pbUploadProgress = 100;
                         this.isDirty = true;
                         setTimeout(() => { this.pbUploadProgress = 0; }, 1500);
@@ -1591,6 +3049,153 @@ function pageBuilder(initialConfig, pageId, csrfToken) {
                     alert('خطای شبکه — مجدد تلاش کنید');
                     reject(new Error('network error'));
                 };
+                xhr.send(form);
+            });
+        },
+
+        // ── MEDIA PICKER METHODS ──────────────────────────────────
+
+        /** باز کردن media picker برای یک المان */
+        openMediaPicker(widget, field = 'src', fileType = 'image') {
+            this.mediaPicker._widget  = widget;
+            this.mediaPicker._field   = field;
+            this.mediaPicker.fileType = fileType;
+            this.mediaPicker.open     = true;
+            this.mediaPicker.tab      = 'library';
+            this.mediaPicker.search   = '';
+            this.fetchMediaFiles();
+        },
+
+        closeMediaPicker() {
+            this.mediaPicker.open = false;
+        },
+
+        // ── ICON PICKER METHODS ──────────────────────────────────
+        /**
+         * باز کردن Icon Picker — callback با کلاس FA انتخابی صدا می‌شود
+         * مثال: openIconPicker(cls => selected.content.icon = cls)
+         */
+        openIconPicker(callback) {
+            this.iconPicker.callback = callback;
+            this.iconPicker.search   = '';
+            this.iconPicker.category = 'all';
+            this.iconPicker.open     = true;
+        },
+
+        /** انتخاب آیکون و بستن پاپ‌آپ */
+        selectIcon(cls) {
+            if (typeof this.iconPicker.callback === 'function') {
+                this.iconPicker.callback(cls);
+                this.isDirty = true;
+            }
+            this.iconPicker.open     = false;
+            this.iconPicker.callback = null;
+        },
+
+        /** بستن Icon Picker بدون انتخاب */
+        closeIconPicker() {
+            this.iconPicker.open     = false;
+            this.iconPicker.callback = null;
+        },
+
+        /** لیست آیکون‌های فیلترشده بر اساس جستجو و دسته */
+        filteredIcons() {
+            const q   = (this.iconPicker.search || '').toLowerCase().trim();
+            const cat = this.iconPicker.category;
+            return FA_ICONS.filter(ic => {
+                if (cat !== 'all' && ic.cat !== cat) return false;
+                if (q && !ic.name.includes(q) && !ic.cls.includes(q))  return false;
+                return true;
+            });
+        },
+
+        /** باز کردن media picker با callback (برای مسیرهای nested مثل style.background.image.src) */
+        openMediaPickerWithCallback(callback, fileType = 'image') {
+            this.mediaPicker._callback = callback;
+            this.mediaPicker._widget   = null;
+            this.mediaPicker._field    = null;
+            this.mediaPicker.fileType  = fileType;
+            this.mediaPicker.open      = true;
+            this.mediaPicker.tab       = 'library';
+            this.mediaPicker.search    = '';
+            this.fetchMediaFiles();
+        },
+
+        /** انتخاب یک فایل از کتابخانه و اعمال روی المان */
+        selectMediaFile(url) {
+            const { _widget, _field, _callback } = this.mediaPicker;
+            if (_callback) {
+                // حالت callback — مستقیم تابع را صدا می‌زنیم
+                _callback(url);
+                this.mediaPicker._callback = null;
+                this.isDirty = true;
+            } else if (_widget) {
+                if (_field === 'avatar') {
+                    _widget.content.avatar = url;
+                } else if (_field === 'gallery') {
+                    if (!Array.isArray(_widget.content.images)) _widget.content.images = [];
+                    _widget.content.images.push({ src: url, alt: '' });
+                } else {
+                    _widget.content[_field] = url;
+                }
+                this.isDirty = true;
+            }
+            this.closeMediaPicker();
+        },
+
+        /** بارگذاری لیست فایل‌ها از API با فیلتر نوع */
+        async fetchPostCategories() {
+            try {
+                const res = await fetch('/api/builder/post-categories');
+                this.postCategories = await res.json();
+            } catch (e) {
+                // در صورت خطا، آرایه خالی باقی می‌ماند
+            }
+        },
+
+        async fetchMediaFiles() {
+            this.mediaPicker.loading = true;
+            try {
+                const url = `/api/builder/media-files?type=${this.mediaPicker.fileType}`;
+                const res = await fetch(url, {
+                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                });
+                this.mediaPicker.files = await res.json();
+            } catch (e) {
+                console.error('media-files fetch error', e);
+            }
+            this.mediaPicker.loading = false;
+        },
+
+        /** آپلود از تب upload در media picker و بازگشت به library */
+        async pbMediaPickerUpload(file) {
+            if (!file) return;
+            this.mediaPicker._uploadProgress = 2;
+            const form = new FormData();
+            form.append('file', file);
+            form.append('_token', this.csrf);
+            return new Promise((resolve) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', '/api/builder/media-upload');
+                xhr.setRequestHeader('Accept', 'application/json');
+                xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable) {
+                        this.mediaPicker._uploadProgress = Math.round((e.loaded / e.total) * 90) + 5;
+                    }
+                };
+                xhr.onload = async () => {
+                    this.mediaPicker._uploadProgress = 0;
+                    let res = null;
+                    try { res = JSON.parse(xhr.responseText); } catch {}
+                    if (res && res.success) {
+                        // رفرش کتابخانه و انتخاب فایل آپلودشده
+                        await this.fetchMediaFiles();
+                        this.mediaPicker.tab = 'library';
+                        this.selectMediaFile(res.url);
+                    }
+                    resolve(res);
+                };
+                xhr.onerror = () => { this.mediaPicker._uploadProgress = 0; resolve(null); };
                 xhr.send(form);
             });
         },
