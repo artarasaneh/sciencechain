@@ -103,16 +103,16 @@
             transition: outline-color 0.12s, outline-width 0.12s; margin-bottom: 16px;
         }
         .pb-container-wrapper.pb-depth-n { margin: 4px; }
-        .pb-container-wrapper.pb-depth-0 { margin-bottom: 24px; }
+        .pb-container-wrapper.pb-depth-0 { margin-bottom: 12px; }
 
         /* Empty nested: faint dashed indicator (drop-target hint) */
         .pb-container-wrapper.pb-depth-n.pb-empty-self { outline: 1px dashed #B0B8C1; }
-        /* Depth-0 section hover/selected */
-        .pb-container-wrapper.pb-depth-0.pb-hovered { outline: 1px solid #64748b; }
-        .pb-container-wrapper.pb-depth-0.pb-selected { outline: 2px solid #64748b; }
-        /* Nested container hover/selected */
-        .pb-container-wrapper.pb-depth-n.pb-hovered { outline: 1px solid #64748b; }
-        .pb-container-wrapper.pb-depth-n.pb-selected { outline: 2px solid #64748b; }
+        /* Depth-0 section hover/selected — clearly visible solid blue */
+        .pb-container-wrapper.pb-depth-0.pb-hovered { outline: 2px solid #3b82f6; }
+        .pb-container-wrapper.pb-depth-0.pb-selected { outline: 2px solid #3b82f6; }
+        /* Nested container hover/selected — subtle dashed */
+        .pb-container-wrapper.pb-depth-n.pb-hovered { outline: 1px dashed #cbd5e1; }
+        .pb-container-wrapper.pb-depth-n.pb-selected { outline: 1px dashed #94a3b8; }
 
         .pb-container-inner { position: relative; width: 100%; padding-bottom: 4px; }
         /* Fix 7 — visually separates a parent container from its children.
@@ -161,13 +161,14 @@
         .pb-handle-chip i { font-size: 10px; }
         .pb-handle-chip span { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-        /* Corner settings — small minimal edit badge at top-LEFT (RTL end
-           side = visual left). White/neutral, not depth-colored. */
+        /* Corner settings — small minimal edit badge at top-RIGHT, inside
+           the container bounds. White/neutral, not depth-colored. */
         .pb-corner-settings {
             display: none;
             position: absolute;
-            top: 0;
-            left: 0;
+            top: 4px;
+            right: 4px;
+            left: auto;
             width: 20px;
             height: 20px;
             background: white;
@@ -287,7 +288,7 @@
         /* Smaller drop zone shown after at least one container already
            exists (Fix 1) — same dashed-box look as the root .pb-empty-canvas,
            just shorter. */
-        .pb-empty-canvas.pb-between-containers { min-height: 80px; width: 60%; margin: 8px auto; }
+        .pb-empty-canvas.pb-between-containers { min-height: 60px; width: 60%; margin: 0 auto 12px; }
         /* Inline drop-zone states (STATE 2/3) — everything renders inside the
            dashed box itself, no overlay/backdrop. */
         .pb-dropzone-state-initial,

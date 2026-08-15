@@ -17,9 +17,17 @@
      @click.stop="selectContainer({{ $n }}.id)"
      @contextmenu.stop.prevent="openContextMenu($event, {{ $n }}.id)">
 
-    <!-- Overlay bar (minimal chip: ::: edit/drag, + add-before, × delete —
+    {{-- Chip: mother (depth-0) containers only — DOM order + / ::: / ×, and
+         .pb-container-overlay has direction:ltr so that DOM order IS the
+         visual left-to-right order (not reversed by the page's RTL). --}}
+    @if($depth === 0)
+    <!-- Overlay bar (minimal chip: + add-before, ::: edit/drag, × delete —
          no label, same #64748b color regardless of depth) -->
     <div class="pb-container-overlay">
+        <div class="pb-overlay-actions">
+            <button class="pb-overlay-btn" @click.stop="openContainerChooserBefore({{ $n }}.id)" title="افزودن کانتینر قبل"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+        </div>
+        <div class="pb-overlay-sep"></div>
         {{-- Settings handle — click selects + opens the settings panel; it
              also doubles as the SortableJS drag handle (cursor:move, not
              pointer). --}}
@@ -34,7 +42,6 @@
         </div>
         <div class="pb-overlay-sep"></div>
         <div class="pb-overlay-actions">
-            <button class="pb-overlay-btn" @click.stop="openContainerChooserBefore({{ $n }}.id)" title="افزودن کانتینر قبل"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
             <button class="pb-overlay-btn pb-overlay-danger" @click.stop="deleteContainer({{ $n }}.id)" title="حذف">&#10005;</button>
         </div>
         <template x-if="widgetPickerFor === {{ $n }}.id">
@@ -68,6 +75,7 @@
             </div>
         </template>
     </div>
+    @endif
 
     @if($depth > 0)
     <div class="pb-corner-settings"
