@@ -17,13 +17,6 @@
      @click.stop="selectContainer({{ $n }}.id)"
      @contextmenu.stop.prevent="openContextMenu($event, {{ $n }}.id)">
 
-    @if($depth === 0)
-    {{-- Insert-before zone: نوار "+" که بالای کانتینر هنگام hover ظاهر می‌شود --}}
-    <div class="pb-insert-before-zone" @click.stop="openContainerChooserBefore({{ $n }}.id)" title="افزودن کانتینر قبل از این">
-        <span><i class="fa-solid fa-plus" style="font-size:9px"></i> کانتینر قبل</span>
-    </div>
-    @endif
-
     <!-- Overlay bar (minimal chip: ::: edit/drag, + add-before, × delete —
          no label, same #64748b color regardless of depth) -->
     <div class="pb-container-overlay">
@@ -821,10 +814,4 @@
         </div>
     </div>
 
-    @if($depth === 0)
-    {{-- Insert-after zone: نوار "+" که پایین کانتینر هنگام hover ظاهر می‌شود --}}
-    <div class="pb-insert-after-zone" @click.stop="openContainerChooserAfter({{ $n }}.id)" title="افزودن کانتینر بعد از این">
-        <span><i class="fa-solid fa-plus" style="font-size:9px"></i> کانتینر بعد</span>
-    </div>
-    @endif
 </div>
