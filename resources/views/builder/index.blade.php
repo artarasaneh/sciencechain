@@ -61,6 +61,7 @@
                HTML5 drag از داخل پنل در Chrome کار نکنه */
             overflow: visible;
             display: flex; flex-direction: column; flex-shrink: 0;
+            font-family: 'Vazirmatn', 'Segoe UI', sans-serif;
         }
         #pb-panel-tabs {
             display: flex; border-bottom: 2px solid #e2e8f0;
@@ -145,6 +146,12 @@
         .pb-container-wrapper.pb-depth-n.pb-selected { outline: 2px solid #7C3AED; }
 
         .pb-container-inner { position: relative; width: 100%; }
+        /* Fix 7 — visually separates a parent container from its children.
+           Class not yet applied anywhere (container-node.blade.php out of
+           scope for this pass) — ready for when it is. */
+        .pb-container-wrapper.pb-has-children > .pb-container-inner {
+            outline: 2px solid #94a3b8; outline-offset: 3px; border-radius: 6px;
+        }
 
         /* Elementor-style compact toolbar chip — floats above the container top border.
            RTL page: chip sits at the top-RIGHT corner (right:-2px), direction:ltr so icons/text don't mirror.
@@ -303,7 +310,11 @@
             transition: background 0.15s, transform 0.15s; margin-bottom: 14px; padding: 0;
         }
         .pb-empty-canvas-add:hover { background: #4f46e5; transform: scale(1.06); }
-        .pb-empty-canvas p { color: #4f4f4f; font-size: 14px; text-align: center; margin: 0; }
+        .pb-empty-canvas p { color: #4f4f4f; font-size: 14px; text-align: center; margin: 0; font-family: 'Vazirmatn', 'Segoe UI', sans-serif; }
+        /* Smaller drop zone shown after at least one container already
+           exists (Fix 1) — same dashed-box look as the root .pb-empty-canvas,
+           just shorter. */
+        .pb-empty-canvas.pb-between-containers { min-height: 80px; width: 60%; margin: 12px auto; }
         /* Inline drop-zone states (STATE 2/3) — everything renders inside the
            dashed box itself, no overlay/backdrop. */
         .pb-dropzone-state-initial,
@@ -312,7 +323,7 @@
         .pb-dropzone-state-layout .pb-chooser-header,
         .pb-dropzone-state-presets .pb-chooser-header { width: 100%; border-bottom: none; padding: 0 0 12px; }
         .pb-dropzone-state-presets .pb-chooser-grid {
-            display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+            display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;
             width: 100%; max-height: none; padding: 4px 0 0;
         }
 
@@ -540,7 +551,7 @@
             display: flex; align-items: center; justify-content: space-between;
             padding: 14px 16px; border-bottom: 1px solid #e2e8f0;
         }
-        .pb-chooser-title { font-size: 13px; font-weight: 600; color: #1e293b; }
+        .pb-chooser-title { font-size: 13px; font-weight: 600; color: #1e293b; font-family: 'Vazirmatn', 'Segoe UI', sans-serif; }
         .pb-chooser-back, .pb-chooser-close {
             width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
             border: none; background: none; color: #6b7280; cursor: pointer; border-radius: 6px;
@@ -568,6 +579,7 @@
             padding: 20px 12px; cursor: pointer; transition: all 0.15s; font-family: inherit;
             font-size: 13px; font-weight: 500; color: #1e293b;
         }
+        .pb-layout-type-option span { white-space: nowrap; font-size: 13px; font-weight: 400; font-family: 'Vazirmatn', 'Segoe UI', sans-serif; }
         .pb-layout-type-option:hover { border-color: #6366f1; background: #f5f3ff; }
 
         /* POPUP 2A — flex-direction toggle */
@@ -878,16 +890,6 @@
                                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                             </button>
                         </div>
-                        <template x-if="dropZoneStep === 'flex-presets'">
-                            <div class="pb-chooser-direction-toggle">
-                                <button type="button" :class="{ active: dropZoneDirection === 'row' }" @click.stop="dropZoneDirection = 'row'" title="ردیفی (row)" aria-label="ردیفی">
-                                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-                                </button>
-                                <button type="button" :class="{ active: dropZoneDirection === 'column' }" @click.stop="dropZoneDirection = 'column'" title="ستونی (column)" aria-label="ستونی">
-                                    <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
-                                </button>
-                            </div>
-                        </template>
                         <div class="pb-chooser-grid">
                             <template x-if="dropZoneStep === 'flex-presets'">
                                 <template x-for="presetId in FLEX_PRESETS" :key="presetId">
@@ -918,14 +920,19 @@
                     @include('builder.partials.container-node', ['nodeVar' => 'container', 'depth' => 0])
                 </template>
 
-                <!-- Add container/grid buttons -->
-                <div x-show="config.containers.length > 0" style="display:flex;gap:8px;margin-top:8px">
-                    <button class="pb-add-container-btn" style="flex:1" @click="openContainerChooser()">
-                        &#9776; افزودن کانتینر
-                    </button>
-                    <button class="pb-add-container-btn" style="flex:1" @click="openContainerChooser()">
-                        &#9783; افزودن شبکه‌ای
-                    </button>
+                <!-- Drop zone between/after existing containers — same inline
+                     dropZoneStep flow as the root .pb-empty-canvas above. -->
+                <div class="pb-empty-canvas pb-between-containers"
+                     x-show="config.containers.length > 0"
+                     x-cloak>
+                    <div class="pb-dropzone-state-initial">
+                        <button type="button" class="pb-empty-canvas-add"
+                                @click.stop="dropZoneStep = 'layout-type'"
+                                title="افزودن کانتینر">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        </button>
+                        <p>کانتینر جدید اضافه کنید</p>
+                    </div>
                 </div>
 
             </div>
