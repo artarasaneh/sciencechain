@@ -419,15 +419,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         // ctxReopenStructure() clear chooser.open) so at most one structure
         // chooser — old or new — is ever visible across the whole canvas.
         chooser: { open: false, insertion: null, direction: 'row' },
-        // ── LAYOUT TYPE CHOOSER (Popup 1 — flexbox vs grid) ──────────
-        // Sits in front of `chooser` (flex presets) and `gridChooser` (grid
-        // presets): the empty-canvas "+" opens THIS first, and picking a
-        // type hands the same `insertion` context forward to whichever of
-        // the two preset pickers applies. Follows the exact single-instance/
-        // zero-artifact/mutual-exclusion conventions `chooser` already uses
-        // (see the comment above `chooser`) — nothing is written to
-        // config.containers until a preset is actually picked in step 2.
-        layoutTypeChooser: { open: false, insertion: null },
+        // ── EMPTY-CANVAS DROP ZONE STATE ──────────────────────────
+        // Drives the inline (no overlay) creation flow rendered entirely
+        // inside .pb-empty-canvas — see dropZoneNext()/dropZoneBack()/
+        // dropZoneReset() below. 'initial' | 'layout-type' | 'flex-presets'
+        // | 'grid-presets'.
+        dropZoneStep: 'initial',
+        dropZoneDirection: 'row',
         gridChooser: { open: false, insertion: null },
         activeStructurePickerId: null,
         _panelDragInitialized: false,
@@ -737,7 +735,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         openContainerChooser(parentId = null) {
             // Cross-system mutual exclusion — see addContainer()/addGrid().
             this.activeStructurePickerId = null;
-            this.layoutTypeChooser.open = false;
             this.gridChooser.open = false;
             this.chooser = { open: true, insertion: parentId ? { kind: 'child', parentId } : { kind: 'root' }, direction: 'row' };
         },
@@ -746,55 +743,79 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             this.chooser.open = false;
         },
 
-        // ── LAYOUT TYPE CHOOSER (Popup 1) ──────────────────────
-        // Empty-canvas "+" entry point: ask flexbox-vs-grid before either
-        // preset picker opens. `insertion` is threaded through unchanged to
-        // whichever picker the user ends up on, so "back" can return here
-        // without losing where the new container was headed.
-        openLayoutTypeChooser(insertion = { kind: 'root' }) {
-            this.activeStructurePickerId = null;
-            this.chooser.open = false;
-            this.gridChooser.open = false;
-            this.layoutTypeChooser = { open: true, insertion };
-        },
-
-        closeLayoutTypeChooser() {
-            this.layoutTypeChooser.open = false;
-        },
-
-        chooseLayoutType(kind) {
-            const insertion = this.layoutTypeChooser.insertion;
-            this.layoutTypeChooser.open = false;
-            if (kind === 'grid') {
-                this.gridChooser = { open: true, insertion };
-            } else {
-                this.chooser = { open: true, insertion, direction: 'row' };
-            }
-        },
-
+        // Popup 1 (layout type) no longer exists as a shared overlay screen —
+        // the empty-canvas flow now lives entirely inline (dropZoneNext()/
+        // dropZoneBack()/dropZoneReset() below). `chooser`/`gridChooser`
+        // (Popup 2A/2B) are still reachable from the toolbar "+" and the
+        // insert-before/after zones, so their back buttons stay wired to
+        // these two methods — just as a plain close now, since there's no
+        // more shared screen to return to.
         backToLayoutTypeChooser() {
-            const insertion = this.chooser.insertion;
             this.chooser.open = false;
-            this.layoutTypeChooser = { open: true, insertion };
         },
 
         backToLayoutTypeChooserFromGrid() {
-            const insertion = this.gridChooser.insertion;
             this.gridChooser.open = false;
-            this.layoutTypeChooser = { open: true, insertion };
         },
 
         closeGridChooser() {
             this.gridChooser.open = false;
         },
 
-        // Shared backdrop's click handler — dismisses whichever of the three
-        // choosers is currently open, zero-artifact (nothing was written to
-        // config.containers by any of them yet).
+        // Shared backdrop's click handler — dismisses whichever chooser is
+        // currently open, zero-artifact (nothing was written to
+        // config.containers by either of them yet).
         closeAllChoosers() {
-            this.layoutTypeChooser.open = false;
             this.chooser.open = false;
             this.gridChooser.open = false;
+        },
+
+        // ── EMPTY-CANVAS DROP ZONE — inline creation flow ──────────
+        // Everything renders inside .pb-empty-canvas itself, no overlay/
+        // backdrop. dropZoneStep drives which of the three inline states is
+        // shown; always inserts at root — the drop zone only ever shows
+        // while config.containers is already empty.
+        dropZoneNext(type) {
+            this.dropZoneStep = type === 'grid' ? 'grid-presets' : 'flex-presets';
+        },
+
+        dropZoneBack() {
+            this.dropZoneStep = (this.dropZoneStep === 'flex-presets' || this.dropZoneStep === 'grid-presets')
+                ? 'layout-type'
+                : 'initial';
+        },
+
+        dropZoneReset() {
+            this.dropZoneStep = 'initial';
+            this.dropZoneDirection = 'row';
+        },
+
+        // Mirrors chooseStructurePreset() but always inserts at root (see
+        // comment above).
+        dropZoneChooseFlexPreset(presetId) {
+            const newContainer = this.buildPresetContainer(presetId);
+            if (this.dropZoneDirection) newContainer.layout.direction = this.dropZoneDirection;
+            this.config.containers.push(newContainer);
+            this.saveHistory();
+            this.isDirty = true;
+            this.refreshSortable();
+            this.$nextTick(() => this.selectContainer(newContainer.id));
+            this.dropZoneReset();
+        },
+
+        // Mirrors chooseGridPreset() but always inserts at root.
+        dropZoneChooseGridPreset(preset) {
+            const newGrid = this.defaultGrid();
+            newGrid.layout.gridCols = preset.cols;
+            newGrid.layout.gridRowsCount = 1;
+            if (preset.fractions) newGrid.layout.gridColTemplate = preset.fractions.join(' ');
+            newGrid.structurePickerDismissed = true;
+            this.config.containers.push(newGrid);
+            this.saveHistory();
+            this.isDirty = true;
+            this.refreshSortable();
+            this.$nextTick(() => this.selectContainer(newGrid.id));
+            this.dropZoneReset();
         },
 
         // Elementor-style grid presets (column counts + a couple of uneven

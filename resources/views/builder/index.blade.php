@@ -291,7 +291,7 @@
         /* EMPTY CANVAS — 60%-wide, centered drop zone */
         .pb-empty-canvas {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            width: 60%; min-height: 200px; margin: 24px auto; padding: 24px;
+            width: 60%; min-height: 280px; margin: 24px auto; padding: 24px;
             border: 2px dashed #d1d1d1; border-radius: 12px;
             color: #4f4f4f; transition: border-color 0.2s, background 0.2s; text-align: center;
         }
@@ -304,6 +304,17 @@
         }
         .pb-empty-canvas-add:hover { background: #4f46e5; transform: scale(1.06); }
         .pb-empty-canvas p { color: #4f4f4f; font-size: 14px; text-align: center; margin: 0; }
+        /* Inline drop-zone states (STATE 2/3) — everything renders inside the
+           dashed box itself, no overlay/backdrop. */
+        .pb-dropzone-state-initial,
+        .pb-dropzone-state-layout,
+        .pb-dropzone-state-presets { width: 100%; display: flex; flex-direction: column; align-items: center; }
+        .pb-dropzone-state-layout .pb-chooser-header,
+        .pb-dropzone-state-presets .pb-chooser-header { width: 100%; border-bottom: none; padding: 0 0 12px; }
+        .pb-dropzone-state-presets .pb-chooser-grid {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+            width: 100%; max-height: none; padding: 4px 0 0;
+        }
 
         /* SIDEBAR STYLES */
         .pb-sidebar-header {
@@ -809,14 +820,97 @@
                 <!-- Hover + Custom CSS injection (Part A — file 02, Part D — file 06) -->
                 <style x-html="config.containers.map(c => generateHoverCSSRecursive(c) + '\n' + generateCustomCSSRecursive(c)).join('\n')"></style>
 
-                <!-- Empty state — drop zone: "+" opens Popup 1 (layout type), or drag any element directly onto it (initElementPanelDrag()'s empty-canvas branch) -->
+                <!-- Empty state — drop zone: entire creation flow (layout type → structure
+                     presets) renders INLINE inside this dashed box via dropZoneStep, no
+                     overlay/backdrop. Dragging any element directly onto it also works
+                     (initElementPanelDrag()'s empty-canvas branch). -->
                 <div class="pb-empty-canvas"
                      x-show="config.containers.length === 0"
                      x-cloak>
-                    <button type="button" class="pb-empty-canvas-add" @click.stop="openLayoutTypeChooser()" title="{{ __('builder.add_structure') }}" aria-label="{{ __('builder.add_structure') }}">
-                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    </button>
-                    <p>آیتم مورد نظر خود را اینجا کشیده و رها کنید</p>
+
+                    <!-- STATE 1 — initial -->
+                    <div class="pb-dropzone-state-initial" x-show="dropZoneStep === 'initial'">
+                        <button type="button" class="pb-empty-canvas-add" @click.stop="dropZoneStep = 'layout-type'" title="{{ __('builder.add_structure') }}" aria-label="{{ __('builder.add_structure') }}">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        </button>
+                        <p>آیتم مورد نظر خود را اینجا کشیده و رها کنید</p>
+                    </div>
+
+                    <!-- STATE 2 — layout type selector (flex vs grid) -->
+                    <div class="pb-dropzone-state-layout" x-show="dropZoneStep === 'layout-type'" x-cloak>
+                        <div class="pb-chooser-header">
+                            <button class="pb-chooser-back" @click.stop="dropZoneBack()" title="{{ __('builder.back') }}" aria-label="{{ __('builder.back') }}">
+                                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                            </button>
+                            <div class="pb-chooser-title">از کدام چیدمان می‌خواهید استفاده کنید؟</div>
+                            <button class="pb-chooser-close" @click.stop="dropZoneReset()" title="{{ __('builder.close') }}" aria-label="{{ __('builder.close') }}">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="pb-layout-type-options">
+                            <button type="button" class="pb-layout-type-option" data-layout-type="flex" @click.stop="dropZoneNext('flex')">
+                                <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <rect x="2" y="4" width="16" height="24" rx="2" fill="#D5DADE"></rect>
+                                    <rect x="22" y="4" width="24" height="24" rx="2" fill="#D5DADE"></rect>
+                                </svg>
+                                <span>فلکس باکس</span>
+                            </button>
+                            <button type="button" class="pb-layout-type-option" data-layout-type="grid" @click.stop="dropZoneNext('grid')">
+                                <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <rect x="2" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
+                                    <rect x="26" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
+                                    <rect x="2" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
+                                    <rect x="26" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
+                                </svg>
+                                <span>شبکه‌ای</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STATE 3A/3B — flex / grid structure presets -->
+                    <div class="pb-dropzone-state-presets" x-show="dropZoneStep === 'flex-presets' || dropZoneStep === 'grid-presets'" x-cloak>
+                        <div class="pb-chooser-header">
+                            <button class="pb-chooser-back" @click.stop="dropZoneBack()" title="{{ __('builder.back') }}" aria-label="{{ __('builder.back') }}">
+                                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                            </button>
+                            <div class="pb-chooser-title">{{ __('builder.choose_structure') }}</div>
+                            <button class="pb-chooser-close" @click.stop="dropZoneReset()" title="{{ __('builder.close') }}" aria-label="{{ __('builder.close') }}">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <template x-if="dropZoneStep === 'flex-presets'">
+                            <div class="pb-chooser-direction-toggle">
+                                <button type="button" :class="{ active: dropZoneDirection === 'row' }" @click.stop="dropZoneDirection = 'row'" title="ردیفی (row)" aria-label="ردیفی">
+                                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" :class="{ active: dropZoneDirection === 'column' }" @click.stop="dropZoneDirection = 'column'" title="ستونی (column)" aria-label="ستونی">
+                                    <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </template>
+                        <div class="pb-chooser-grid">
+                            <template x-if="dropZoneStep === 'flex-presets'">
+                                <template x-for="presetId in FLEX_PRESETS" :key="presetId">
+                                    <button class="pb-chooser-preset"
+                                            :data-preset-id="presetId"
+                                            @click.stop="dropZoneChooseFlexPreset(presetId)"
+                                            x-html="presetThumbnailSvg(presetId)"
+                                            :title="presetId"
+                                            :aria-label="presetId"></button>
+                                </template>
+                            </template>
+                            <template x-if="dropZoneStep === 'grid-presets'">
+                                <template x-for="preset in GRID_PRESETS" :key="preset.id">
+                                    <button class="pb-chooser-preset"
+                                            :data-preset-id="preset.id"
+                                            @click.stop="dropZoneChooseGridPreset(preset)"
+                                            x-html="gridPresetThumbnailSvg(preset)"
+                                            :title="preset.label"
+                                            :aria-label="preset.label"></button>
+                                </template>
+                            </template>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Containers loop -->
@@ -4892,49 +4986,13 @@
         </div><!-- end left panel -->
     </div><!-- end app -->
 
-    <!-- STRUCTURE CHOOSERS: Popup 1 (layout type) → Popup 2A (flex) / Popup 2B (grid) —
-         single-instance, dismissible, zero-artifact (nothing hits config.containers
-         until a preset is actually picked). One shared backdrop underneath all three. -->
-    <div class="pb-container-chooser-backdrop" x-show="layoutTypeChooser.open || chooser.open || gridChooser.open" @click="closeAllChoosers()" x-cloak></div>
-
-    <!-- POPUP 1 — Flexbox vs Grid -->
-    <div class="pb-container-chooser pb-layout-type-chooser"
-         x-show="layoutTypeChooser.open"
-         x-transition:enter="transition ease-out duration-100"
-         x-transition:enter-start="opacity-0 scale-95"
-         x-transition:enter-end="opacity-100 scale-100"
-         x-transition:leave="transition ease-in duration-75"
-         x-transition:leave-start="opacity-100 scale-100"
-         x-transition:leave-end="opacity-0 scale-95"
-         @click.outside="closeLayoutTypeChooser()"
-         @keydown.escape.window="closeLayoutTypeChooser()"
-         x-cloak>
-        <div class="pb-chooser-header">
-            <span style="width:28px"></span>
-            <div class="pb-chooser-title">از کدام چیدمان می‌خواهید استفاده کنید؟</div>
-            <button class="pb-chooser-close" @click="closeLayoutTypeChooser()" title="{{ __('builder.close') }}" aria-label="{{ __('builder.close') }}">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-            </button>
-        </div>
-        <div class="pb-layout-type-options">
-            <button type="button" class="pb-layout-type-option" data-layout-type="flex" @click="chooseLayoutType('flex')">
-                <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <rect x="2" y="4" width="16" height="24" rx="2" fill="#D5DADE"></rect>
-                    <rect x="22" y="4" width="24" height="24" rx="2" fill="#D5DADE"></rect>
-                </svg>
-                <span>فلکس باکس</span>
-            </button>
-            <button type="button" class="pb-layout-type-option" data-layout-type="grid" @click="chooseLayoutType('grid')">
-                <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <rect x="2" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                    <rect x="26" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                    <rect x="2" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                    <rect x="26" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
-                </svg>
-                <span>شبکه‌ای</span>
-            </button>
-        </div>
-    </div>
+    <!-- STRUCTURE CHOOSERS: Popup 2A (flex) / Popup 2B (grid) — still used by the
+         toolbar "+" (openContainerChooser()) and the insert-before/after zones
+         (openContainerChooserBefore()/After()). The empty-canvas flow no longer
+         goes through these — see .pb-empty-canvas's inline dropZoneStep states
+         above. Single-instance, dismissible, zero-artifact (nothing hits
+         config.containers until a preset is actually picked). -->
+    <div class="pb-container-chooser-backdrop" x-show="chooser.open || gridChooser.open" @click="closeAllChoosers()" x-cloak></div>
 
     <!-- POPUP 2A — Flexbox structure presets -->
     <div class="pb-container-chooser"
