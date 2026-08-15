@@ -24,13 +24,12 @@
     </div>
     @endif
 
-    <!-- Overlay bar -->
+    <!-- Overlay bar (minimal chip: ::: edit/drag, + add-before, × delete —
+         no label, same #64748b color regardless of depth) -->
     <div class="pb-container-overlay">
-        {{-- Settings handle (Phase 2.2/2.3): the element-type label lives
-             inside this chip and the chip only exists on nested
-             containers/columns — never on the top-level mother container.
-             Click selects + opens the settings panel; it also doubles as
-             the SortableJS drag handle (cursor:move, not pointer). --}}
+        {{-- Settings handle — click selects + opens the settings panel; it
+             also doubles as the SortableJS drag handle (cursor:move, not
+             pointer). --}}
         <div class="pb-handle-chip pb-drag-handle"
              role="button" tabindex="0"
              @click.stop="openHandleSettings({{ $n }}.id)"
@@ -39,11 +38,10 @@
              :title="'ویرایش ' + handleLabel({{ $n }}, {{ $depth }})"
              :aria-label="'ویرایش ' + handleLabel({{ $n }}, {{ $depth }})">
             <i class="fa-solid fa-up-down-left-right" aria-hidden="true"></i>
-            <span x-text="handleLabel({{ $n }}, {{ $depth }})"></span>
         </div>
         <div class="pb-overlay-sep"></div>
         <div class="pb-overlay-actions">
-            <button class="pb-overlay-btn" @click.stop="selectContainer({{ $n }}.id); $nextTick(() => pbSwitchTab('elements'))" title="افزودن ویجت"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+            <button class="pb-overlay-btn" @click.stop="openContainerChooserBefore({{ $n }}.id)" title="افزودن کانتینر قبل"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
             <button class="pb-overlay-btn pb-overlay-danger" @click.stop="deleteContainer({{ $n }}.id)" title="حذف">&#10005;</button>
         </div>
         <template x-if="widgetPickerFor === {{ $n }}.id">
@@ -81,8 +79,8 @@
     @if($depth > 0)
     <div class="pb-corner-settings"
          @click.stop="openHandleSettings({{ $n }}.id)"
-         title="تنظیمات">
-        <i class="fa-regular fa-square-caret-up" aria-hidden="true"></i>
+         title="ویرایش کانتینر">
+        <i class="fa-solid fa-pen" aria-hidden="true"></i>
     </div>
     @endif
 
@@ -207,28 +205,19 @@
                                  :data-container-id="{{ $childVar }}.id"
                                  @click.stop="selectContainer({{ $childVar }}.id)"
                                  @contextmenu.stop.prevent="openWidgetContextMenu($event, {{ $childVar }}.id)">
-                                <div class="pb-widget-overlay">
-                                    <div style="display:flex;align-items:center;gap:6px">
-                                        <div class="pb-handle-chip pb-drag-handle"
-                                             role="button"
-                                             @click.stop="selectContainer({{ $childVar }}.id)"
-                                             title="جابجایی ویجت"
-                                             style="background:rgba(255,255,255,0.2);cursor:move">
-                                            <i class="fa-solid fa-up-down-left-right" aria-hidden="true"></i>
-                                        </div>
-                                        {{-- دکمه انتخاب کانتینر والد —‌ کاربر می‌تواند از ویجت به ستون مادر بپرد --}}
-                                        <button class="pb-overlay-btn"
-                                                @click.stop="selectParentOfWidget({{ $childVar }}.id)"
-                                                title="انتخاب کانتینر والد"
-                                                style="background:rgba(99,102,241,0.5);font-size:10px;padding:2px 6px;border-radius:4px;line-height:1">
-                                            <i class="fa-solid fa-arrow-up" style="font-size:9px"></i> ستون
-                                        </button>
-                                        <div class="pb-overlay-label" style="color:white;font-size:11px" x-text="widgetLabel({{ $childVar }})"></div>
-                                    </div>
-                                    <div class="pb-overlay-actions">
-                                        <button class="pb-overlay-btn" @click.stop="duplicateContainer({{ $childVar }}.id)">&#9064;</button>
-                                        <button class="pb-overlay-btn" @click.stop="deleteContainer({{ $childVar }}.id)" style="background:rgba(239,68,68,0.3)">&#10005;</button>
-                                    </div>
+                                {{-- Minimal widget controls (drag-handle, parent-select, duplicate
+                                     are still reachable via right-click — openWidgetContextMenu()
+                                     above): just an edit pencil top-left and a delete × top-right,
+                                     both hover-only, no bar. --}}
+                                <div class="pb-widget-edit-btn"
+                                     :title="'ویرایش ' + widgetLabel({{ $childVar }})"
+                                     @click.stop="selectContainer({{ $childVar }}.id)">
+                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                </div>
+                                <div class="pb-widget-delete-btn"
+                                     title="حذف"
+                                     @click.stop="deleteContainer({{ $childVar }}.id)">
+                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                                 </div>
                                 <div class="pb-widget-preview" :style="generateWidgetStyle({{ $childVar }})">
                                     <template x-if="{{ $childVar }}.widget === 'heading'">
