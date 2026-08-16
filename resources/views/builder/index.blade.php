@@ -3501,7 +3501,7 @@
                                         <!-- 3. Content Width -->
                                         <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                                             <label class="pb-label" style="margin:0;white-space:nowrap">عرض محتوا</label>
-                                            <select class="pb-input pb-select" x-model="selected.layout.contentWidth" style="width:auto;min-width:110px;padding:3px 6px;height:auto">
+                                            <select class="pb-input pb-select" x-model="selected.layout.contentWidth" style="width:auto;min-width:110px;padding:2px 6px;font-size:12px;height:28px">
                                                 <option value="full">تمام عرض</option>
                                                 <option value="boxed">جعبه‌ای</option>
                                             </select>
