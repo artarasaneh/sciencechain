@@ -114,7 +114,7 @@
         .pb-container-wrapper.pb-depth-n.pb-hovered { outline: 1px dashed #cbd5e1; }
         .pb-container-wrapper.pb-depth-n.pb-selected { outline: 1px dashed #94a3b8; }
 
-        .pb-container-inner { position: relative; width: 100%; padding-bottom: 4px; }
+        .pb-container-inner { position: relative; width: 100%; padding: 10px; }
         /* Fix 7 — visually separates a parent container from its children.
            Class not yet applied anywhere (container-node.blade.php out of
            scope for this pass) — ready for when it is. */
@@ -208,7 +208,7 @@
 
         /* CHILDREN AREA */
         .pb-children-area {
-            display: flex; flex-wrap: wrap; min-height: 40px; width: 100%;
+            display: flex; flex-wrap: wrap; min-height: 40px; width: 100%; gap: 20px;
         }
         .pb-children-area.pb-grid-area {
             display: grid;
