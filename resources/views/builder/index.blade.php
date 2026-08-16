@@ -55,8 +55,8 @@
         }
         #pb-canvas { min-height: calc(100vh - 104px); padding-top: 32px; }
         #pb-left-panel {
-            width: 300px; min-width: 300px; background: #ffffff;
-            border-right: 1px solid #e2e8f0;
+            width: 300px; min-width: 300px; background: #f5f5f5;
+            border-right: 1px solid #e6e9ec;
             /* overflow: visible — نه hidden، چون overflow:hidden روی parent باعث می‌شه
                HTML5 drag از داخل پنل در Chrome کار نکنه */
             overflow: visible;
@@ -64,16 +64,16 @@
             font-family: 'Vazirmatn', 'Segoe UI', sans-serif;
         }
         #pb-panel-tabs {
-            display: flex; border-bottom: 2px solid #e2e8f0;
-            background: #f8fafc; flex-shrink: 0;
+            display: flex; border-bottom: 2px solid #e6e9ec;
+            background: #ffffff; flex-shrink: 0;
         }
         .pb-panel-tab {
             flex: 1; padding: 12px 8px; font-size: 13px; font-family: inherit;
             background: transparent; border: none; border-bottom: 2px solid transparent;
-            margin-bottom: -2px; cursor: pointer; color: #64748b; font-weight: 500;
+            margin-bottom: -2px; cursor: pointer; color: #9b9b9b; font-weight: 500;
             transition: all 0.15s;
         }
-        .pb-panel-tab.active { color: #6366f1; border-bottom-color: #6366f1; }
+        .pb-panel-tab.active { color: #555555; border-bottom-color: #9b9b9b; }
         .pb-panel-content {
             flex: 1; overflow-y: auto; display: flex; flex-direction: column;
             gap: 4px; padding: 8px;
@@ -88,10 +88,10 @@
         }
         .pb-el-section-label {
             grid-column: 1 / -1;
-            color: #94a3b8; font-size: 10px; font-weight: 600;
+            color: #9b9b9b; font-size: 10px; font-weight: 600;
             text-transform: uppercase; letter-spacing: 0.08em;
             padding: 10px 4px 4px; margin-top: 4px;
-            border-top: 1px solid #f1f5f9;
+            border-top: 1px solid #e6e9ec;
         }
         .pb-el-section-label:first-child { border-top: none; margin-top: 0; padding-top: 4px; }
 
@@ -308,34 +308,34 @@
 
         /* SIDEBAR STYLES */
         .pb-sidebar-header {
-            padding: 14px 16px; border-bottom: 1px solid #e2e8f0;
-            font-size: 13px; font-weight: 600; color: #1e293b;
+            padding: 14px 16px; border-bottom: 1px solid #e6e9ec;
+            font-size: 13px; font-weight: 600; color: #555555;
         }
-        .pb-sidebar-tabs { display: flex; border-bottom: 1px solid #e2e8f0; }
+        .pb-sidebar-tabs { display: flex; border-bottom: 1px solid #e6e9ec; }
         .pb-sidebar-tab {
             flex: 1; padding: 10px 8px; text-align: center; font-size: 12px;
-            cursor: pointer; color: #64748b; border-bottom: 2px solid transparent;
+            cursor: pointer; color: #9b9b9b; border-bottom: 2px solid transparent;
             transition: all 0.15s; font-family: inherit; background: none;
             border-top: none; border-left: none; border-right: none;
         }
-        .pb-sidebar-tab.active { color: #6366f1; border-bottom-color: #6366f1; font-weight: 500; }
+        .pb-sidebar-tab.active { color: #555555; border-bottom-color: #9b9b9b; font-weight: 500; }
         .pb-accordion-header {
             display: flex; justify-content: space-between; align-items: center;
             padding: 10px 16px; cursor: pointer; font-size: 13px; font-weight: 500;
-            color: #374151; border-bottom: 1px solid #f1f5f9; background: #fafafa;
+            color: #555555; border-bottom: 1px solid #e6e9ec; background: #f9f9f9;
             user-select: none;
         }
-        .pb-accordion-header:hover { background: #f3f4f6; }
-        .pb-accordion-body { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; }
+        .pb-accordion-header:hover { background: #efefef; }
+        .pb-accordion-body { padding: 12px 16px; border-bottom: 1px solid #e6e9ec; background: #ffffff; }
         .pb-field { margin-bottom: 12px; }
-        .pb-label { display: block; font-size: 11px; color: #6b7280; margin-bottom: 4px; font-weight: 500; }
+        .pb-label { display: block; font-size: 11px; color: #555555; margin-bottom: 4px; font-weight: 500; }
         .pb-input {
-            width: 100%; padding: 6px 10px; border: 1px solid #e5e7eb; border-radius: 6px;
+            width: 100%; padding: 6px 10px; border: 1px solid #d5d8dc; border-radius: 6px;
             font-size: 12px; font-family: inherit; outline: none; transition: border-color 0.15s;
-            background: white; color: #1e293b;
+            background: #ffffff; color: #555555;
         }
-        .pb-input:focus { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99,102,241,0.1); }
-        .pb-input::placeholder { color: #94a3b8; opacity: 1; }
+        .pb-input:focus { border-color: #9b9b9b; box-shadow: 0 0 0 2px rgba(99,102,241,0.1); }
+        .pb-input::placeholder { color: #aaaaaa; opacity: 1; }
         .pb-select {
             appearance: none;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%236b7280' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
@@ -357,15 +357,15 @@
             justify-content: center; padding: 0; border: 1px solid #e5e7eb; border-radius: 4px;
             background: #fff; color: #6b7280; cursor: pointer; font-size: 12px; transition: all 0.15s;
         }
-        .pb-link-btn.active { background: #6366f1; color: #fff; border-color: #6366f1; }
-        .pb-btn-group { display: flex; border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; }
+        .pb-link-btn.active { background: #9b9b9b; color: #555555; border-color: #9b9b9b; }
+        .pb-btn-group { display: flex; border: 1px solid #d5d8dc; border-radius: 6px; overflow: hidden; }
         .pb-btn-group button {
-            flex: 1; padding: 6px 4px; border: none; background: white; cursor: pointer;
-            font-size: 11px; color: #6b7280; border-right: 1px solid #e5e7eb;
+            flex: 1; padding: 6px 4px; border: none; background: #f9f9f9; cursor: pointer;
+            font-size: 11px; color: #555555; border-right: 1px solid #d5d8dc;
             transition: all 0.15s; font-family: inherit;
         }
         .pb-btn-group button:last-child { border-right: none; }
-        .pb-btn-group button.active, .pb-btn-group button:hover { background: #6366f1; color: white; }
+        .pb-btn-group button.active, .pb-btn-group button:hover { background: #d4d4d4; color: #555555; }
         .pb-unit-input { display: flex; }
         .pb-unit-input input { border-radius: 6px 0 0 6px; border-right: none; }
         .pb-unit-input select { border-radius: 0 6px 6px 0; width: auto; min-width: 52px; padding: 6px 4px; font-size: 11px; }
