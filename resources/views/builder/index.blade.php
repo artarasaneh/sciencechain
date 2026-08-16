@@ -3487,9 +3487,9 @@
                                         </template>
 
                                         <!-- 0. HTML Tag (Elementor-parity) -->
-                                        <div class="pb-field">
-                                            <label class="pb-label">تگ HTML</label>
-                                            <select class="pb-input pb-select" x-model="selected.layout.htmlTag">
+                                        <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                                            <label class="pb-label" style="margin:0;white-space:nowrap">تگ HTML</label>
+                                            <select class="pb-input pb-select" x-model="selected.layout.htmlTag" style="width:auto;min-width:110px;padding:2px 6px;font-size:12px;height:28px">
                                                 <option value="div">div</option>
                                                 <option value="section">section</option>
                                                 <option value="article">article</option>
