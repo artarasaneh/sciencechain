@@ -642,6 +642,9 @@
         .pb-bp-dropdown-menu button { width:28px; height:28px; border:none; background:transparent; cursor:pointer; font-size:11px; color:#555555; display:flex; align-items:center; justify-content:center; }
         .pb-bp-dropdown-menu button:hover { background:#f5f5f5; color:#e07b39; }
         .pb-bp-dropdown-menu button.active { background:#555555; color:#fff; }
+        .pb-slider { -webkit-appearance:none; appearance:none; width:100%; height:3px; background:#d5d8dc; border-radius:2px; outline:none; cursor:pointer; }
+        .pb-slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:14px; height:14px; background:#555555; border-radius:50%; cursor:pointer; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
+        .pb-slider::-moz-range-thumb { width:14px; height:14px; background:#555555; border-radius:50%; cursor:pointer; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
 
         /* RESPONSIVE */
         @media (max-width: 1024px) { #pb-left-panel { width: 260px; min-width: 260px; } }
@@ -3537,11 +3540,20 @@
                                                     </div>
                                                 </div>
                                             </div>
+                                            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+                                                <input type="range" class="pb-slider"
+                                                       :min="getResponsiveField(selected, 'layout.width').unit === 'px' ? 0 : 0"
+                                                       :max="getResponsiveField(selected, 'layout.width').unit === 'px' ? 2000 : getResponsiveField(selected, 'layout.width').unit === 'vw' ? 100 : 100"
+                                                       :value="getResponsiveField(selected, 'layout.width').value || 0"
+                                                       @input="setResponsiveField(selected, 'layout.width', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.width').unit}); selected.layout.flexGrow = false;"
+                                                       style="flex:1">
+                                            </div>
                                             <div class="pb-unit-input">
                                                 <input type="number" class="pb-input"
                                                        :value="getResponsiveField(selected, 'layout.width').value"
                                                        @input="setResponsiveField(selected, 'layout.width', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.width').unit}); selected.layout.flexGrow = false;"
-                                                       min="0">
+                                                       min="0"
+                                                       style="width:60px">
                                                 <select class="pb-input pb-select"
                                                         :value="getResponsiveField(selected, 'layout.width').unit"
                                                         @change="setResponsiveField(selected, 'layout.width', {value: getResponsiveField(selected, 'layout.width').value, unit: $event.target.value})">
@@ -3574,11 +3586,20 @@
                                                         </div>
                                                     </div>
                                                 </div>
+                                                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+                                                    <input type="range" class="pb-slider"
+                                                           :min="0"
+                                                           :max="getResponsiveField(selected, 'layout.minHeight').unit === 'vh' ? 100 : 1000"
+                                                           :value="getResponsiveField(selected, 'layout.minHeight').value || 0"
+                                                           @input="setResponsiveField(selected, 'layout.minHeight', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.minHeight').unit})"
+                                                           style="flex:1">
+                                                </div>
                                                 <div class="pb-unit-input">
                                                     <input type="number" class="pb-input"
                                                            :value="getResponsiveField(selected, 'layout.minHeight').value"
                                                            @input="setResponsiveField(selected, 'layout.minHeight', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.minHeight').unit})"
-                                                           min="0">
+                                                           min="0"
+                                                           style="width:60px">
                                                     <select class="pb-input pb-select"
                                                             :value="getResponsiveField(selected, 'layout.minHeight').unit"
                                                             @change="setResponsiveField(selected, 'layout.minHeight', {value: getResponsiveField(selected, 'layout.minHeight').value, unit: $event.target.value})">
