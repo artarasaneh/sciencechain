@@ -2004,7 +2004,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         },
 
         // ── STYLE GENERATION ──────────────────────────────────
-        generateContainerStyle(container, breakpoint = 'desktop', state = 'normal') {
+        generateContainerStyle(container, breakpoint = 'desktop', state = 'normal', depth = 0) {
             const l = container.layout;
             const s = container.style;
             const adv = container.advanced;
@@ -2035,7 +2035,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 styles.marginRight = 'auto';
             }
 
-            if (l.stretchRows) {
+            if (l.stretchRows && depth === 0) {
                 styles.width = '100vw';
                 styles.marginLeft = 'calc(-50vw + 50% + (var(--pb-panel-w, 300px) / 2))';
                 styles.marginRight = 'calc(-50vw + 50% - (var(--pb-panel-w, 300px) / 2))';
@@ -3309,8 +3309,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         },
 
         // ── HOVER CSS INJECTION (Part A — file 02, extended file 03/06) ─
-        generateHoverCSS(container) {
-            const hoverStyles = this.generateContainerStyle(container, this.activeBreakpoint, 'hover');
+        generateHoverCSS(container, depth = 0) {
+            const hoverStyles = this.generateContainerStyle(container, this.activeBreakpoint, 'hover', depth);
             let css = '';
             if (hoverStyles) {
                 css += `[data-container-id="${container.id}"]:hover .pb-container-inner { ${hoverStyles} }`;
@@ -3339,12 +3339,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             return css;
         },
 
-        generateHoverCSSRecursive(container) {
-            let css = this.generateHoverCSS(container);
+        generateHoverCSSRecursive(container, depth = 0) {
+            let css = this.generateHoverCSS(container, depth);
             if (container.children) {
                 container.children.forEach(child => {
                     if (child.type !== 'widget') {
-                        css += '\n' + this.generateHoverCSSRecursive(child);
+                        css += '\n' + this.generateHoverCSSRecursive(child, depth + 1);
                     }
                 });
             }
