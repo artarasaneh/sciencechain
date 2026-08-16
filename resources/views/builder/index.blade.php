@@ -897,9 +897,97 @@
                     </div>
                 </div>
 
-                <!-- Containers loop -->
+                <!-- Containers loop — wrapped in .pb-root-fragment (plain div,
+                     NOT display:contents — see CLAUDE.md's Alpine rule) so the
+                     inline "insert before" canvas below can be a normal-flow
+                     sibling of the root container while x-for still sees a
+                     single root element per iteration. syncOrderFromDOM()
+                     recurses through .pb-root-fragment so drag-reorder keeps
+                     working across this extra wrapper level. -->
                 <template x-for="container in config.containers" :key="container.id">
-                    @include('builder.partials.container-node', ['nodeVar' => 'container', 'depth' => 0])
+                    <div class="pb-root-fragment">
+                        <div class="pb-empty-canvas pb-between-containers"
+                             x-show="beforeCanvas.show && beforeCanvas.targetId === container.id"
+                             x-cloak>
+
+                            <div class="pb-dropzone-state-initial" x-show="beforeCanvas.step === 'initial'">
+                                <button type="button" class="pb-empty-canvas-add"
+                                        @click.stop="beforeCanvas.step = 'layout-type'"
+                                        title="افزودن کانتینر">
+                                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                </button>
+                                <p>کانتینر جدید اضافه کنید</p>
+                            </div>
+
+                            <div class="pb-dropzone-state-layout" x-show="beforeCanvas.step === 'layout-type'" x-cloak>
+                                <div class="pb-chooser-header">
+                                    <button class="pb-chooser-back" @click.stop="beforeCanvasBack()" title="بازگشت">
+                                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="pb-chooser-title">از کدام چیدمان می‌خواهید استفاده کنید؟</div>
+                                    <button class="pb-chooser-close" @click.stop="closeBeforeCanvas()" title="بستن">
+                                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <div class="pb-layout-type-options">
+                                    <button type="button" class="pb-layout-type-option" @click.stop="beforeCanvasNext('flex')">
+                                        <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                            <rect x="2" y="4" width="16" height="24" rx="2" fill="#D5DADE"></rect>
+                                            <rect x="22" y="4" width="24" height="24" rx="2" fill="#D5DADE"></rect>
+                                        </svg>
+                                        <span>فلکس باکس</span>
+                                    </button>
+                                    <button type="button" class="pb-layout-type-option" @click.stop="beforeCanvasNext('grid')">
+                                        <svg width="48" height="32" viewBox="0 0 48 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                            <rect x="2" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
+                                            <rect x="26" y="2" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
+                                            <rect x="2" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
+                                            <rect x="26" y="17" width="20" height="13" rx="1.5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"></rect>
+                                        </svg>
+                                        <span>شبکه‌ای</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="pb-dropzone-state-presets"
+                                 x-show="beforeCanvas.step === 'flex-presets' || beforeCanvas.step === 'grid-presets'"
+                                 x-cloak>
+                                <div class="pb-chooser-header">
+                                    <button class="pb-chooser-back" @click.stop="beforeCanvasBack()" title="بازگشت">
+                                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="pb-chooser-title">ساختار را انتخاب کنید</div>
+                                    <button class="pb-chooser-close" @click.stop="closeBeforeCanvas()" title="بستن">
+                                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <div class="pb-chooser-grid">
+                                    <template x-if="beforeCanvas.step === 'flex-presets'">
+                                        <template x-for="presetId in FLEX_PRESETS" :key="presetId">
+                                            <button class="pb-chooser-preset"
+                                                    :data-preset-id="presetId"
+                                                    @click.stop="beforeCanvasChooseFlex(presetId)"
+                                                    x-html="presetThumbnailSvg(presetId)"
+                                                    :title="presetId"
+                                                    :aria-label="presetId"></button>
+                                        </template>
+                                    </template>
+                                    <template x-if="beforeCanvas.step === 'grid-presets'">
+                                        <template x-for="preset in GRID_PRESETS" :key="preset.id">
+                                            <button class="pb-chooser-preset"
+                                                    :data-preset-id="preset.id"
+                                                    @click.stop="beforeCanvasChooseGrid(preset)"
+                                                    x-html="gridPresetThumbnailSvg(preset)"
+                                                    :title="preset.label"
+                                                    :aria-label="preset.label"></button>
+                                        </template>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+
+                        @include('builder.partials.container-node', ['nodeVar' => 'container', 'depth' => 0])
+                    </div>
                 </template>
 
                 <!-- Drop zone between/after existing containers — same inline

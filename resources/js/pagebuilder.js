@@ -426,6 +426,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         // | 'grid-presets'.
         dropZoneStep: 'initial',
         dropZoneDirection: 'row',
+        beforeCanvas: { show: false, targetId: null, step: 'initial', direction: 'row' },
         gridChooser: { open: false, insertion: null },
         activeStructurePickerId: null,
         _panelDragInitialized: false,
@@ -594,6 +595,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                         if (child.dataset && child.dataset.containerId) {
                             items.push(child);
                         } else if (child.style && child.style.display === 'contents') {
+                            collectNodes(child);
+                        } else if (child.classList && child.classList.contains('pb-root-fragment')) {
                             collectNodes(child);
                         }
                     }
@@ -788,6 +791,49 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         dropZoneReset() {
             this.dropZoneStep = 'initial';
             this.dropZoneDirection = 'row';
+        },
+
+        openBeforeCanvas(targetId) {
+            this.beforeCanvas = { show: true, targetId, step: 'initial', direction: 'row' };
+        },
+        closeBeforeCanvas() {
+            this.beforeCanvas = { show: false, targetId: null, step: 'initial', direction: 'row' };
+        },
+        beforeCanvasNext(type) {
+            this.beforeCanvas.step = type === 'grid' ? 'grid-presets' : 'flex-presets';
+        },
+        beforeCanvasBack() {
+            this.beforeCanvas.step = (
+                this.beforeCanvas.step === 'flex-presets' ||
+                this.beforeCanvas.step === 'grid-presets'
+            ) ? 'layout-type' : 'initial';
+        },
+        beforeCanvasChooseFlex(presetId) {
+            const newContainer = this.buildPresetContainer(presetId);
+            newContainer.layout.direction = this.beforeCanvas.direction || 'row';
+            const found = this.findContainerParentArrayAndIndex(this.beforeCanvas.targetId);
+            if (found) found.arr.splice(found.idx, 0, newContainer);
+            else this.config.containers.unshift(newContainer);
+            this.saveHistory();
+            this.isDirty = true;
+            this.refreshSortable();
+            this.$nextTick(() => this.selectContainer(newContainer.id));
+            this.closeBeforeCanvas();
+        },
+        beforeCanvasChooseGrid(preset) {
+            const newGrid = this.defaultGrid();
+            newGrid.layout.gridCols = preset.cols;
+            newGrid.layout.gridRowsCount = 1;
+            if (preset.fractions) newGrid.layout.gridColTemplate = preset.fractions.join(' ');
+            newGrid.structurePickerDismissed = true;
+            const found = this.findContainerParentArrayAndIndex(this.beforeCanvas.targetId);
+            if (found) found.arr.splice(found.idx, 0, newGrid);
+            else this.config.containers.unshift(newGrid);
+            this.saveHistory();
+            this.isDirty = true;
+            this.refreshSortable();
+            this.$nextTick(() => this.selectContainer(newGrid.id));
+            this.closeBeforeCanvas();
         },
 
         // Mirrors chooseStructurePreset() but always inserts at root (see
