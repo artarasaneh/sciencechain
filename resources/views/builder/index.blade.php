@@ -637,10 +637,10 @@
         .pb-bp-switcher button.active { background:#555555; border-color:#555555; color:#ffffff; }
         .pb-bp-dropdown { position:relative; display:inline-block; }
         .pb-bp-dropdown-btn { width:22px; height:22px; border:1px solid #d5d8dc; background:#f9f9f9; border-radius:4px; cursor:pointer; font-size:11px; padding:0; color:#555555; display:flex; align-items:center; justify-content:center; }
-        .pb-bp-dropdown-btn:hover { background:#555555; color:#fff; border-color:#555555; }
+        .pb-bp-dropdown-btn:hover { background:#f9f9f9; color:#e07b39; border-color:#e07b39; }
         .pb-bp-dropdown-menu { position:absolute; top:26px; left:0; background:#fff; border:1px solid #d5d8dc; border-radius:4px; box-shadow:0 2px 8px rgba(0,0,0,0.1); z-index:9999; display:flex; flex-direction:column; min-width:28px; }
         .pb-bp-dropdown-menu button { width:28px; height:28px; border:none; background:transparent; cursor:pointer; font-size:11px; color:#555555; display:flex; align-items:center; justify-content:center; }
-        .pb-bp-dropdown-menu button:hover { background:#f5f5f5; }
+        .pb-bp-dropdown-menu button:hover { background:#f5f5f5; color:#e07b39; }
         .pb-bp-dropdown-menu button.active { background:#555555; color:#fff; }
 
         /* RESPONSIVE */
@@ -3528,12 +3528,12 @@
                                                 <label class="pb-label" style="margin:0">عرض</label>
                                                 <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                     <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                        <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                        <i :class="activeBreakpoint === 'desktop' ? 'fa-regular fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-regular fa-tablet-screen-button' : 'fa-regular fa-mobile-screen-button'" aria-hidden="true"></i>
                                                     </button>
                                                     <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-regular fa-desktop"></i></button>
+                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-regular fa-tablet-screen-button"></i></button>
+                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-regular fa-mobile-screen-button"></i></button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -3565,12 +3565,12 @@
                                                     <label class="pb-label" style="margin:0">کمترین ارتفاع</label>
                                                     <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                         <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                            <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'fa-regular fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-regular fa-tablet-screen-button' : 'fa-regular fa-mobile-screen-button'" aria-hidden="true"></i>
                                                         </button>
                                                         <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-regular fa-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-regular fa-tablet-screen-button"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-regular fa-mobile-screen-button"></i></button>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -3725,12 +3725,12 @@
                                                         <label class="pb-label" style="margin:0">جهت</label>
                                                         <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                             <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-regular fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-regular fa-tablet-screen-button' : 'fa-regular fa-mobile-screen-button'" aria-hidden="true"></i>
                                                             </button>
                                                             <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-regular fa-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-regular fa-tablet-screen-button"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-regular fa-mobile-screen-button"></i></button>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -3748,12 +3748,12 @@
                                                         <label class="pb-label" style="margin:0">تراز کردن محتوا</label>
                                                         <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                             <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-regular fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-regular fa-tablet-screen-button' : 'fa-regular fa-mobile-screen-button'" aria-hidden="true"></i>
                                                             </button>
                                                             <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-regular fa-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-regular fa-tablet-screen-button"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-regular fa-mobile-screen-button"></i></button>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -3773,12 +3773,12 @@
                                                         <label class="pb-label" style="margin:0">تراز موارد</label>
                                                         <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                             <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-regular fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-regular fa-tablet-screen-button' : 'fa-regular fa-mobile-screen-button'" aria-hidden="true"></i>
                                                             </button>
                                                             <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-regular fa-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-regular fa-tablet-screen-button"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-regular fa-mobile-screen-button"></i></button>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -3804,12 +3804,12 @@
                                                             </select>
                                                             <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                                 <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                                    <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                                    <i :class="activeBreakpoint === 'desktop' ? 'fa-regular fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-regular fa-tablet-screen-button' : 'fa-regular fa-mobile-screen-button'" aria-hidden="true"></i>
                                                                 </button>
                                                                 <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                                    <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                                    <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                                    <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-regular fa-desktop"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-regular fa-tablet-screen-button"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-regular fa-mobile-screen-button"></i></button>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -3842,12 +3842,12 @@
                                                         <label class="pb-label" style="margin:0">Wrap</label>
                                                         <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                             <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-regular fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-regular fa-tablet-screen-button' : 'fa-regular fa-mobile-screen-button'" aria-hidden="true"></i>
                                                             </button>
                                                             <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-regular fa-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-regular fa-tablet-screen-button"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-regular fa-mobile-screen-button"></i></button>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -3864,12 +3864,12 @@
                                                             <label class="pb-label" style="margin:0">تراز محتوا (Align Content)</label>
                                                             <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                                 <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                                    <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                                    <i :class="activeBreakpoint === 'desktop' ? 'fa-regular fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-regular fa-tablet-screen-button' : 'fa-regular fa-mobile-screen-button'" aria-hidden="true"></i>
                                                                 </button>
                                                                 <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                                    <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                                    <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                                    <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-regular fa-desktop"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-regular fa-tablet-screen-button"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-regular fa-mobile-screen-button"></i></button>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -4555,12 +4555,12 @@
                                                 <label class="pb-label" style="margin:0">حاشیه خارجی (Margin)</label>
                                                 <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                     <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                        <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                        <i :class="activeBreakpoint === 'desktop' ? 'fa-regular fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-regular fa-tablet-screen-button' : 'fa-regular fa-mobile-screen-button'" aria-hidden="true"></i>
                                                     </button>
                                                     <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-regular fa-desktop"></i></button>
+                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-regular fa-tablet-screen-button"></i></button>
+                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-regular fa-mobile-screen-button"></i></button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -4592,12 +4592,12 @@
                                                 <label class="pb-label" style="margin:0">فاصله داخلی (Padding)</label>
                                                 <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                     <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                        <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                        <i :class="activeBreakpoint === 'desktop' ? 'fa-regular fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-regular fa-tablet-screen-button' : 'fa-regular fa-mobile-screen-button'" aria-hidden="true"></i>
                                                     </button>
                                                     <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-regular fa-desktop"></i></button>
+                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-regular fa-tablet-screen-button"></i></button>
+                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-regular fa-mobile-screen-button"></i></button>
                                                     </div>
                                                 </div>
                                             </div>
