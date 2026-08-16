@@ -630,7 +630,7 @@
         .pb-chip:hover { border-color:#6366f1; color:#6366f1; background:#f1f5f9; }
         .pb-chip-active { padding:4px 10px; border:1px solid #6366f1; border-radius:20px; background:#6366f1; color:#fff; font-size:11px; cursor:pointer; font-family:inherit; white-space:nowrap; }
         .pb-bp-switcher button { width:22px; height:22px; border:1px solid #e5e7eb; background:#fff; border-radius:4px; cursor:pointer; font-size:11px; padding:0; }
-        .pb-bp-switcher button.active { background:#6366f1; border-color:#6366f1; color:#fff; }
+        .pb-bp-switcher button.active { background:#555555; border-color:#555555; color:#ffffff; }
 
         /* RESPONSIVE */
         @media (max-width: 1024px) { #pb-left-panel { width: 260px; min-width: 260px; } }
