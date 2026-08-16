@@ -107,7 +107,7 @@ if (!function_exists('pbContainerStyle')) {
         }
 
         // Content width boxed
-        if (($l['contentWidth'] ?? 'full') === 'boxed') {
+        if (($l['contentWidth'] ?? 'full') === 'boxed' && empty($l['stretchRows'])) {
             $maxW  = $l['boxedMaxWidth'] ?? 1200;
             $css[] = "max-width:{$maxW}px";
             $css[] = 'margin-left:auto';
@@ -1716,6 +1716,10 @@ if (!function_exists('renderContainer')) {
             // Align content (when wrap=true, Elementor-parity)
             $ac = $l['alignContent'] ?? 'normal';
             if ($ac && $ac !== 'normal') $innerStyle .= ";align-content:{$ac}";
+        }
+        if (!empty($l['stretchRows']) && ($l['contentWidth'] ?? 'full') === 'boxed') {
+            $maxW = $l['boxedMaxWidth'] ?? 1200;
+            $innerStyle .= ";max-width:{$maxW}px;margin-left:auto;margin-right:auto";
         }
         $html      .= "<div class=\"pb-ci\" style=\"{$innerStyle}\">\n";
         $childCtx = [];
