@@ -3784,7 +3784,7 @@
                                                                    min="0">
                                                         </div>
                                                         <button style="padding:4px 8px;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer;font-size:14px;flex-shrink:0;align-self:flex-end;margin-bottom:1px;transition:all .15s"
-                                                                :style="getResponsiveField(selected,'layout.gap').linked ? 'background:#6366f1;color:#fff;border-color:#6366f1' : 'background:#fff'"
+                                                                :style="getResponsiveField(selected,'layout.gap').linked ? 'background:#555555;color:#ffffff;border-color:#555555' : 'background:#fff'"
                                                                 @click="setResponsiveField(selected,'layout.gap',{...getResponsiveField(selected,'layout.gap'),linked:!getResponsiveField(selected,'layout.gap').linked})"
                                                                 title="اتصال/جدا کردن">&#128279;</button>
                                                         <div style="flex:1">
