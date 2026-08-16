@@ -3473,10 +3473,10 @@
                                         <template x-if="selected.layout.containerType !== 'grid' || selected.layout.gridCols == null">
                                             <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                                                 <label class="pb-label" style="margin:0;white-space:nowrap">چیدمان کانتینر</label>
-                                                <div class="pb-btn-group" style="width:auto">
-                                                    <button :class="{active: selected.layout.containerType==='flex'}" @click="selected.layout.containerType='flex'">Flexbox</button>
-                                                    <button :class="{active: selected.layout.containerType==='grid'}" @click="selected.layout.containerType='grid'">Grid</button>
-                                                </div>
+                                                <select class="pb-input pb-select" x-model="selected.layout.containerType" style="width:auto;min-width:110px;padding:2px 6px;font-size:12px;height:28px">
+                                                    <option value="flex">فلکس باکس</option>
+                                                    <option value="grid">شبکه‌ای</option>
+                                                </select>
                                             </div>
                                         </template>
                                         <template x-if="selected.layout.containerType === 'grid' && selected.layout.gridCols != null">
