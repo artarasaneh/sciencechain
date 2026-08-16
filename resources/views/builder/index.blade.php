@@ -64,6 +64,8 @@
             font-family: 'Vazirmatn', 'Segoe UI', sans-serif;
         }
         #pb-left-panel.collapsed { width: 14px; min-width: 14px; overflow: hidden; }
+        #pb-app { --pb-panel-w: 300px; }
+        #pb-app:has(#pb-left-panel.collapsed) { --pb-panel-w: 14px; }
         #pb-left-panel.collapsed #pb-panel-toggle { left: 0 !important; }
         #pb-panel-tabs {
             display: flex; border-bottom: 2px solid #e6e9ec;

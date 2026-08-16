@@ -2036,7 +2036,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             }
 
             if (l.stretchRows) {
-                styles.alignSelf = 'stretch';
+                styles.width = '100vw';
+                styles.marginLeft = 'calc(-50vw + 50% + (var(--pb-panel-w, 300px) / 2))';
+                styles.marginRight = 'calc(-50vw + 50% - (var(--pb-panel-w, 300px) / 2))';
+                styles.maxWidth = 'none';
+                styles.position = 'relative';
             }
 
             // Background
