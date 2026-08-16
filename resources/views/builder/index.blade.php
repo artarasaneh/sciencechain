@@ -288,12 +288,17 @@
         /* Smaller drop zone shown after at least one container already
            exists (Fix 1) — same dashed-box look as the root .pb-empty-canvas,
            just shorter. */
-        .pb-empty-canvas.pb-between-containers { min-height: 60px; width: 60%; margin: 0 auto 12px; }
+        .pb-empty-canvas.pb-between-containers { min-height: 60px; width: 60%; margin: 20px auto; }
+        /* Spacing between root containers themselves (the wrapper added
+           around each one for the before-canvas insert flow). */
+        .pb-root-fragment { margin-bottom: 20px; }
         /* Inline drop-zone states (STATE 2/3) — everything renders inside the
            dashed box itself, no overlay/backdrop. */
         .pb-dropzone-state-initial,
         .pb-dropzone-state-layout,
         .pb-dropzone-state-presets { width: 100%; display: flex; flex-direction: column; align-items: center; }
+        /* Positioning context for the before-canvas's close (×) button. */
+        .pb-dropzone-state-initial { position: relative; }
         .pb-dropzone-state-layout .pb-chooser-header,
         .pb-dropzone-state-presets .pb-chooser-header { width: 100%; border-bottom: none; padding: 0 0 12px; }
         .pb-dropzone-state-presets .pb-chooser-grid {
@@ -917,6 +922,14 @@
                                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
                                 </button>
                                 <p>کانتینر جدید اضافه کنید</p>
+                                <button type="button"
+                                        class="pb-chooser-close"
+                                        @click.stop="closeBeforeCanvas()"
+                                        title="بستن"
+                                        aria-label="بستن"
+                                        style="position:absolute;top:8px;left:8px;">
+                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                </button>
                             </div>
 
                             <div class="pb-dropzone-state-layout" x-show="beforeCanvas.step === 'layout-type'" x-cloak>
