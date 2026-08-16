@@ -25,7 +25,7 @@
          no label, same #64748b color regardless of depth) -->
     <div class="pb-container-overlay">
         <div class="pb-overlay-actions">
-            <button class="pb-overlay-btn" @click.stop="openContainerChooserBefore({{ $n }}.id)" title="افزودن کانتینر قبل"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+            <button class="pb-overlay-btn" @click.stop="openBeforeCanvas({{ $n }}.id)" title="افزودن کانتینر قبل"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
         </div>
         <div class="pb-overlay-sep"></div>
         {{-- Settings handle — click selects + opens the settings panel; it
