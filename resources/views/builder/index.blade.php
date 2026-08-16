@@ -338,7 +338,8 @@
             font-size: 12px; font-family: inherit; outline: none; transition: border-color 0.15s;
             background: #ffffff; color: #555555;
         }
-        .pb-input:focus { border-color: #9b9b9b; box-shadow: 0 0 0 2px rgba(99,102,241,0.1); }
+        .pb-input:focus { border-color: #9b9b9b; box-shadow: 0 0 0 2px rgba(155,155,155,0.15); }
+        .pb-select:hover { border-color: #e07b39; color: #e07b39; }
         .pb-input::placeholder { color: #aaaaaa; opacity: 1; }
         .pb-select {
             appearance: none;
@@ -351,7 +352,7 @@
         .pb-toggle input { opacity: 0; width: 0; height: 0; }
         .pb-toggle-slider { position: absolute; inset: 0; background: #e5e7eb; border-radius: 22px; cursor: pointer; transition: background 0.2s; }
         .pb-toggle-slider::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: transform 0.2s; }
-        .pb-toggle input:checked + .pb-toggle-slider { background: #6366f1; }
+        .pb-toggle input:checked + .pb-toggle-slider { background: #e07b39; }
         .pb-toggle input:checked + .pb-toggle-slider::before { transform: translateX(18px); }
         .pb-4-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
         /* Phase 4.2: shared link/unlink toggle for every 4-side dimensions
@@ -3472,7 +3473,10 @@
                                         <div class="pb-field">
                                             <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                 <label class="pb-label" style="margin:0">ردیف کششی</label>
-                                                <label class="pb-toggle" style="display:inline-block">
+                                                <label class="pb-toggle" style="display:inline-flex;align-items:center;gap:6px">
+                                                    <span x-text="selected.layout.stretchRows ? 'فعال' : 'غیرفعال'"
+                                                          :style="selected.layout.stretchRows ? 'color:#e07b39;font-size:11px;font-weight:500' : 'color:#9b9b9b;font-size:11px'"
+                                                          style="min-width:42px;text-align:right"></span>
                                                     <input type="checkbox" x-model="selected.layout.stretchRows">
                                                     <span class="pb-toggle-slider"></span>
                                                 </label>
@@ -3585,7 +3589,7 @@
                                                             :value="getResponsiveField(selected, 'layout.minHeight').unit"
                                                             @change="setResponsiveField(selected, 'layout.minHeight', {value: getResponsiveField(selected, 'layout.minHeight').value, unit: $event.target.value})"
                                                             style="width:auto;padding:2px 4px;font-size:11px;height:24px">
-                                                        <option>px</option><option>vh</option>
+                                                        <option>px</option><option>em</option><option>rem</option><option>vh</option>
                                                     </select>
                                                 </div>
                                                 <!-- LINE 2: slider + number input -->
