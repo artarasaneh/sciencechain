@@ -3513,18 +3513,18 @@
                                         <!-- 3. Content Width -->
                                         <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                                             <label class="pb-label" style="margin:0;white-space:nowrap">عرض محتوا</label>
-                                            <select class="pb-input pb-select" x-model="selected.layout.contentWidth" style="width:auto;min-width:110px;padding:2px 6px;font-size:12px;height:28px">
+                                            <select class="pb-input pb-select" x-model="selected.layout.contentWidth" style="width:auto;min-width:110px;padding:2px 6px;font-size:12px;height:28px"
+                                                    @change="
+                                                        if (selected.layout.contentWidth === 'boxed') {
+                                                            setResponsiveField(selected, 'layout.width', {value: selected.layout.boxedMaxWidth || 1200, unit: 'px'});
+                                                        } else if (selected.layout.contentWidth === 'full') {
+                                                            setResponsiveField(selected, 'layout.width', {value: 100, unit: '%'});
+                                                        }
+                                                    ">
                                                 <option value="full">تمام عرض</option>
                                                 <option value="boxed">جعبه‌ای</option>
                                             </select>
                                         </div>
-                                        <template x-if="selected.layout.contentWidth === 'boxed'">
-                                            <div class="pb-field">
-                                                <label class="pb-label">حداکثر عرض (px)</label>
-                                                <input type="number" class="pb-input" x-model.number="selected.layout.boxedMaxWidth" min="0">
-                                            </div>
-                                        </template>
-
                                         <!-- 4. Width WITH breakpoint switcher -->
                                         <div class="pb-field">
                                             <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
@@ -3543,7 +3543,7 @@
                                             <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
                                                 <input type="range" class="pb-slider"
                                                        :min="getResponsiveField(selected, 'layout.width').unit === 'px' ? 0 : 0"
-                                                       :max="getResponsiveField(selected, 'layout.width').unit === 'px' ? 2000 : getResponsiveField(selected, 'layout.width').unit === 'vw' ? 100 : 100"
+                                                       :max="getResponsiveField(selected, 'layout.width').unit === 'px' ? 2000 : getResponsiveField(selected, 'layout.width').unit === 'em' ? 200 : getResponsiveField(selected, 'layout.width').unit === 'rem' ? 200 : 100"
                                                        :value="getResponsiveField(selected, 'layout.width').value || 0"
                                                        @input="setResponsiveField(selected, 'layout.width', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.width').unit}); selected.layout.flexGrow = false;"
                                                        style="flex:1">
@@ -3557,7 +3557,7 @@
                                                 <select class="pb-input pb-select"
                                                         :value="getResponsiveField(selected, 'layout.width').unit"
                                                         @change="setResponsiveField(selected, 'layout.width', {value: getResponsiveField(selected, 'layout.width').value, unit: $event.target.value})">
-                                                    <option>%</option><option>px</option><option>vw</option>
+                                                    <option>px</option><option>%</option><option>em</option><option>vw</option><option>rem</option>
                                                 </select>
                                             </div>
                                         </div>
