@@ -2036,11 +2036,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             }
 
             if (l.stretchRows && depth === 0) {
-                styles.width = '100vw';
-                styles.marginLeft = 'calc(-50vw + 50% + (var(--pb-panel-w, 300px) / 2))';
-                styles.marginRight = 'calc(-50vw + 50% - (var(--pb-panel-w, 300px) / 2))';
+                styles.width = 'calc(100% + 48px)';
+                styles.marginLeft = '-24px';
+                styles.marginRight = '-24px';
                 styles.maxWidth = 'none';
-                styles.position = 'relative';
             }
 
             // Background
