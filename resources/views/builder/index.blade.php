@@ -3501,18 +3501,10 @@
                                         <!-- 3. Content Width -->
                                         <div class="pb-field">
                                             <label class="pb-label">عرض محتوا</label>
-                                            <div class="pb-btn-group">
-                                                <button :class="{active: selected.layout.contentWidth==='boxed'}"
-                                                        @click="selected.layout.contentWidth='boxed'"
-                                                        title="جعبه‌ای">
-                                                    <i class="fa-solid fa-box" aria-hidden="true"></i>
-                                                </button>
-                                                <button :class="{active: selected.layout.contentWidth==='full'}"
-                                                        @click="selected.layout.contentWidth='full'"
-                                                        title="تمام عرض">
-                                                    <i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i>
-                                                </button>
-                                            </div>
+                                            <select class="pb-input pb-select" x-model="selected.layout.contentWidth">
+                                                <option value="full">تمام عرض</option>
+                                                <option value="boxed">Boxed</option>
+                                            </select>
                                         </div>
                                         <template x-if="selected.layout.contentWidth === 'boxed'">
                                             <div class="pb-field">
