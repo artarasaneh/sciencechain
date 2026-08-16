@@ -3458,11 +3458,22 @@
                                 <template x-if="activeSidebarSections.container">
                                     <div class="pb-accordion-body">
 
+                                        <!-- 2. Stretch Rows -->
+                                        <div class="pb-field">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">ردیف کششی</label>
+                                                <label class="pb-toggle" style="display:inline-block">
+                                                    <input type="checkbox" x-model="selected.layout.stretchRows">
+                                                    <span class="pb-toggle-slider"></span>
+                                                </label>
+                                            </div>
+                                        </div>
+
                                         <!-- 1. Container Type -->
                                         <template x-if="selected.layout.containerType !== 'grid' || selected.layout.gridCols == null">
-                                            <div class="pb-field">
-                                                <label class="pb-label">چیدمان کانتینر</label>
-                                                <div class="pb-btn-group">
+                                            <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                                                <label class="pb-label" style="margin:0;white-space:nowrap">چیدمان کانتینر</label>
+                                                <div class="pb-btn-group" style="width:auto">
                                                     <button :class="{active: selected.layout.containerType==='flex'}" @click="selected.layout.containerType='flex'">Flexbox</button>
                                                     <button :class="{active: selected.layout.containerType==='grid'}" @click="selected.layout.containerType='grid'">Grid</button>
                                                 </div>
@@ -3487,17 +3498,6 @@
                                                 <option value="footer">footer</option>
                                                 <option value="aside">aside</option>
                                             </select>
-                                        </div>
-
-                                        <!-- 2. Stretch Rows -->
-                                        <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                <label class="pb-label" style="margin:0">ردیف کششی</label>
-                                                <label class="pb-toggle" style="display:inline-block">
-                                                    <input type="checkbox" x-model="selected.layout.stretchRows">
-                                                    <span class="pb-toggle-slider"></span>
-                                                </label>
-                                            </div>
                                         </div>
 
                                         <!-- 3. Content Width -->
