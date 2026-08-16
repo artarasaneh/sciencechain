@@ -3527,54 +3527,10 @@
                                         </div>
                                         <!-- 4. Width WITH breakpoint switcher -->
                                         <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
-                                                <label class="pb-label" style="margin:0">عرض</label>
-                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
-                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                        <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
-                                                    </button>
-                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-                                                <input type="range" class="pb-slider"
-                                                       :min="getResponsiveField(selected, 'layout.width').unit === 'px' ? 0 : 0"
-                                                       :max="getResponsiveField(selected, 'layout.width').unit === 'px' ? 2000 : getResponsiveField(selected, 'layout.width').unit === 'em' ? 200 : getResponsiveField(selected, 'layout.width').unit === 'rem' ? 200 : 100"
-                                                       :value="getResponsiveField(selected, 'layout.width').value || 0"
-                                                       @input="setResponsiveField(selected, 'layout.width', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.width').unit}); selected.layout.flexGrow = false;"
-                                                       style="flex:1">
-                                            </div>
-                                            <div class="pb-unit-input">
-                                                <input type="number" class="pb-input"
-                                                       :value="getResponsiveField(selected, 'layout.width').value"
-                                                       @input="setResponsiveField(selected, 'layout.width', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.width').unit}); selected.layout.flexGrow = false;"
-                                                       min="0"
-                                                       style="width:60px">
-                                                <select class="pb-input pb-select"
-                                                        :value="getResponsiveField(selected, 'layout.width').unit"
-                                                        @change="setResponsiveField(selected, 'layout.width', {value: getResponsiveField(selected, 'layout.width').value, unit: $event.target.value})">
-                                                    <option>px</option><option>%</option><option>em</option><option>vw</option><option>rem</option>
-                                                </select>
-                                            </div>
-                                        </div>
-
-                                        <!-- 5. Height Type (Elementor-parity) -->
-                                        <div class="pb-field">
-                                            <label class="pb-label">نوع ارتفاع</label>
-                                            <div class="pb-btn-group">
-                                                <button :class="{active: (selected.layout.heightType||'default')==='default'}" @click="selected.layout.heightType='default'" title="پیش‌فرض">پیش‌فرض</button>
-                                                <button :class="{active: selected.layout.heightType==='min-height'}" @click="selected.layout.heightType='min-height'" title="کمترین ارتفاع">کمترین ارتفاع</button>
-                                                <button :class="{active: selected.layout.heightType==='fit-to-screen'}" @click="selected.layout.heightType='fit-to-screen'" title="تمام صفحه">تمام صفحه</button>
-                                            </div>
-                                        </div>
-                                        <template x-if="selected.layout.heightType === 'min-height'">
-                                            <div class="pb-field">
-                                                <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
-                                                    <label class="pb-label" style="margin:0">کمترین ارتفاع</label>
+                                            <!-- LINE 1: label + bp-dropdown + unit-dropdown -->
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">عرض</label>
                                                     <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                         <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
                                                             <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
@@ -3586,25 +3542,75 @@
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+                                                <select class="pb-input pb-select"
+                                                        :value="getResponsiveField(selected, 'layout.width').unit"
+                                                        @change="setResponsiveField(selected, 'layout.width', {value: getResponsiveField(selected, 'layout.width').value, unit: $event.target.value})"
+                                                        style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                    <option>px</option><option>%</option><option>em</option><option>vw</option><option>rem</option>
+                                                </select>
+                                            </div>
+                                            <!-- LINE 2: slider + number input -->
+                                            <div style="display:flex;align-items:center;gap:6px">
+                                                <input type="range" class="pb-slider"
+                                                       :min="0"
+                                                       :max="getResponsiveField(selected, 'layout.width').unit === 'px' ? 2000 : getResponsiveField(selected, 'layout.width').unit === 'em' ? 200 : getResponsiveField(selected, 'layout.width').unit === 'rem' ? 200 : 100"
+                                                       :value="getResponsiveField(selected, 'layout.width').value || 0"
+                                                       @input="setResponsiveField(selected, 'layout.width', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.width').unit}); selected.layout.flexGrow = false;"
+                                                       style="flex:1">
+                                                <input type="number" class="pb-input"
+                                                       :value="getResponsiveField(selected, 'layout.width').value"
+                                                       @input="setResponsiveField(selected, 'layout.width', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.width').unit}); selected.layout.flexGrow = false;"
+                                                       min="0"
+                                                       style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                            </div>
+                                        </div>
+
+                                        <!-- 5. Height Type (Elementor-parity) -->
+                                        <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                                            <label class="pb-label" style="margin:0;white-space:nowrap">نوع ارتفاع</label>
+                                            <div class="pb-btn-group" style="width:auto">
+                                                <button :class="{active: (selected.layout.heightType||'default')==='default'}" @click="selected.layout.heightType='default'" title="پیش‌فرض">پیش‌فرض</button>
+                                                <button :class="{active: selected.layout.heightType==='min-height'}" @click="selected.layout.heightType='min-height'" title="کمترین ارتفاع">کمترین ارتفاع</button>
+                                                <button :class="{active: selected.layout.heightType==='fit-to-screen'}" @click="selected.layout.heightType='fit-to-screen'" title="تمام صفحه">تمام صفحه</button>
+                                            </div>
+                                        </div>
+                                        <template x-if="selected.layout.heightType === 'min-height'">
+                                            <div class="pb-field">
+                                                <!-- LINE 1: label + bp-dropdown + unit-dropdown -->
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                    <div style="display:flex;align-items:center;gap:4px">
+                                                        <label class="pb-label" style="margin:0">کمترین ارتفاع</label>
+                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                            </button>
+                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <select class="pb-input pb-select"
+                                                            :value="getResponsiveField(selected, 'layout.minHeight').unit"
+                                                            @change="setResponsiveField(selected, 'layout.minHeight', {value: getResponsiveField(selected, 'layout.minHeight').value, unit: $event.target.value})"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option>px</option><option>vh</option>
+                                                    </select>
+                                                </div>
+                                                <!-- LINE 2: slider + number input -->
+                                                <div style="display:flex;align-items:center;gap:6px">
                                                     <input type="range" class="pb-slider"
                                                            :min="0"
                                                            :max="getResponsiveField(selected, 'layout.minHeight').unit === 'vh' ? 100 : 1000"
                                                            :value="getResponsiveField(selected, 'layout.minHeight').value || 0"
                                                            @input="setResponsiveField(selected, 'layout.minHeight', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.minHeight').unit})"
                                                            style="flex:1">
-                                                </div>
-                                                <div class="pb-unit-input">
                                                     <input type="number" class="pb-input"
                                                            :value="getResponsiveField(selected, 'layout.minHeight').value"
                                                            @input="setResponsiveField(selected, 'layout.minHeight', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.minHeight').unit})"
                                                            min="0"
-                                                           style="width:60px">
-                                                    <select class="pb-input pb-select"
-                                                            :value="getResponsiveField(selected, 'layout.minHeight').unit"
-                                                            @change="setResponsiveField(selected, 'layout.minHeight', {value: getResponsiveField(selected, 'layout.minHeight').value, unit: $event.target.value})">
-                                                        <option>px</option><option>vh</option>
-                                                    </select>
+                                                           style="width:56px;padding:2px 4px;font-size:11px;height:24px">
                                                 </div>
                                             </div>
                                         </template>
