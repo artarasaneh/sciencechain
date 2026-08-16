@@ -3565,21 +3565,11 @@
                                             </div>
                                         </div>
 
-                                        <!-- 5. Height Type (Elementor-parity) -->
-                                        <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                                            <label class="pb-label" style="margin:0;white-space:nowrap">نوع ارتفاع</label>
-                                            <div class="pb-btn-group" style="width:auto">
-                                                <button :class="{active: (selected.layout.heightType||'default')==='default'}" @click="selected.layout.heightType='default'" title="پیش‌فرض">پیش‌فرض</button>
-                                                <button :class="{active: selected.layout.heightType==='min-height'}" @click="selected.layout.heightType='min-height'" title="کمترین ارتفاع">کمترین ارتفاع</button>
-                                                <button :class="{active: selected.layout.heightType==='fit-to-screen'}" @click="selected.layout.heightType='fit-to-screen'" title="تمام صفحه">تمام صفحه</button>
-                                            </div>
-                                        </div>
-                                        <template x-if="selected.layout.heightType === 'min-height'">
-                                            <div class="pb-field">
+                                        <div class="pb-field">
                                                 <!-- LINE 1: label + bp-dropdown + unit-dropdown -->
                                                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                                                     <div style="display:flex;align-items:center;gap:4px">
-                                                        <label class="pb-label" style="margin:0">کمترین ارتفاع</label>
+                                                        <label class="pb-label" style="margin:0">ارتفاع</label>
                                                         <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                             <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
                                                                 <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
@@ -3613,7 +3603,6 @@
                                                            style="width:56px;padding:2px 4px;font-size:11px;height:24px">
                                                 </div>
                                             </div>
-                                        </template>
 
 
                                     </div>
