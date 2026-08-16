@@ -70,7 +70,7 @@ if (!function_exists('pbSpacingLonghand')) {
 
 // ── INLINE STYLE GENERATOR ────────────────────────────────────────────────
 if (!function_exists('pbContainerStyle')) {
-    function pbContainerStyle(array $container, array $parentCtx = []): string {
+    function pbContainerStyle(array $container, array $parentCtx = [], int $depth = 0): string {
         $l   = $container['layout']   ?? [];
         $s   = $container['style']    ?? [];
         $adv = $container['advanced'] ?? [];
@@ -114,7 +114,7 @@ if (!function_exists('pbContainerStyle')) {
             $css[] = 'margin-right:auto';
         }
 
-        if (!empty($l['stretchRows'])) {
+        if (!empty($l['stretchRows']) && $depth === 0) {
             $css[] = 'width:100vw';
             $css[] = 'margin-left:calc(-50vw + 50%)';
             $css[] = 'margin-right:calc(-50vw + 50%)';
@@ -1602,7 +1602,7 @@ if (!function_exists('renderContainer')) {
         if (!empty($adv['hideTablet']))  $hideClasses .= ' pb-hide-tablet';
         if (!empty($adv['hideMobile']))  $hideClasses .= ' pb-hide-mobile';
 
-        $inlineStyle = 'position:relative;' . pbContainerStyle($container, $parentCtx);
+        $inlineStyle = 'position:relative;' . pbContainerStyle($container, $parentCtx, $depth);
 
         // Custom attributes (Phase 7.3): the designer types the full
         // attribute name themselves (one `key|value` per line in the
