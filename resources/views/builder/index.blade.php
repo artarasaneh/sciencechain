@@ -63,6 +63,8 @@
             display: flex; flex-direction: column; flex-shrink: 0;
             font-family: 'Vazirmatn', 'Segoe UI', sans-serif;
         }
+        #pb-left-panel.collapsed { width: 14px; min-width: 14px; overflow: hidden; }
+        #pb-left-panel.collapsed #pb-panel-toggle { left: 0 !important; }
         #pb-panel-tabs {
             display: flex; border-bottom: 2px solid #e6e9ec;
             background: #ffffff; flex-shrink: 0;
@@ -354,8 +356,8 @@
            control (padding, margin, border-width, border-radius). */
         .pb-link-btn {
             width: 26px; height: 26px; flex-shrink: 0; display: flex; align-items: center;
-            justify-content: center; padding: 0; border: 1px solid #e5e7eb; border-radius: 4px;
-            background: #fff; color: #6b7280; cursor: pointer; font-size: 12px; transition: all 0.15s;
+            justify-content: center; padding: 0; border: 1px solid #d5d8dc; border-radius: 4px;
+            background: #f9f9f9; color: #555555; cursor: pointer; font-size: 12px; transition: all 0.15s;
         }
         .pb-link-btn.active { background: #9b9b9b; color: #555555; border-color: #9b9b9b; }
         .pb-btn-group { display: flex; border: 1px solid #d5d8dc; border-radius: 6px; overflow: hidden; }
@@ -1092,7 +1094,13 @@
         </div>
 
         <!-- UNIFIED LEFT PANEL -->
-        <div id="pb-left-panel">
+        <div id="pb-left-panel" style="position:relative;">
+            <button id="pb-panel-toggle"
+                    onclick="(function(btn){var p=btn.closest('#pb-left-panel');p.classList.toggle('collapsed');btn.querySelector('i').style.transform=p.classList.contains('collapsed')?'rotate(0deg)':'rotate(180deg)';})(this)"
+                    title="بستن/باز کردن پنل"
+                    style="position:absolute;left:-14px;top:50%;transform:translateY(-50%);width:14px;height:48px;background:#f5f5f5;border:1px solid #e6e9ec;border-right:none;border-radius:6px 0 0 6px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#9b9b9b;font-size:10px;z-index:10;">
+                <i class="fa-solid fa-chevron-left" style="transition:transform 0.2s;transform:rotate(180deg);" aria-hidden="true"></i>
+            </button>
 
             <!-- Tab headers -->
             <div id="pb-panel-tabs">
