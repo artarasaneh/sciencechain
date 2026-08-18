@@ -2773,7 +2773,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 if (type === 'container') {
                     const parentId = resolveParentId(e.target);
                     if (parentId) {
-                        self.addChildContainer(parentId);
+                        self.openContainerChooser(parentId);
                     } else {
                         self.addContainer(null);
                     }
