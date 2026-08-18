@@ -1,4 +1,5 @@
 import Sortable from 'sortablejs';
+import '@mdi/font/css/materialdesignicons.min.css';
 import interact from 'interactjs';
 import { tsParticles } from 'tsparticles-engine';
 import { loadFull } from 'tsparticles';

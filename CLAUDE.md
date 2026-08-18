@@ -125,6 +125,7 @@ layouts.app  (master — full HTML, header, footer)
 - فقط Tailwind CSS — بدون CSS framework دیگه
 - tsParticles برای particles (import شده در pagebuilder.js)
 - Font Awesome 6 Free (self-hosted، بدون CDN)
+- @mdi/font (Material Design Icons) — approved for additional icon coverage alongside FA6 Free
 
 ### قوانین کدنویسی Builder
 - هر تغییر در pagebuilder.js باید با `npm run build` کامپایل بشه
