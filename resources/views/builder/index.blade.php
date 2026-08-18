@@ -174,20 +174,20 @@
         .pb-corner-settings {
             display: none;
             position: absolute;
-            top: 4px;
-            right: 4px;
+            top: 0;
+            right: 0;
             left: auto;
-            width: 20px;
-            height: 20px;
-            background: white;
-            border: 1px solid #e2e8f0;
-            color: #64748b;
-            font-size: 10px;
+            width: 16px;
+            height: 16px;
+            background: transparent;
+            border: 2px solid #e0004f;
+            color: transparent;
+            font-size: 0;
             align-items: center;
             justify-content: center;
             cursor: pointer;
             z-index: 25;
-            border-radius: 4px;
+            border-radius: 0;
         }
         .pb-corner-settings:hover { border-color: #64748b; color: #334155; }
         .pb-container-wrapper.pb-hovered > .pb-corner-settings,
