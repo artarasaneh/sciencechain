@@ -339,7 +339,7 @@
             background: #ffffff; color: #555555;
         }
         .pb-input:focus { border-color: #9b9b9b; box-shadow: 0 0 0 2px rgba(155,155,155,0.15); }
-        .pb-select:hover { border-color: #1967d2; color: #1967d2; }
+        .pb-select:hover { border-color: #1967d2; }
         .pb-input::placeholder { color: #aaaaaa; opacity: 1; }
         .pb-select {
             appearance: none;
@@ -354,6 +354,10 @@
         .pb-toggle-slider::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: transform 0.2s; }
         .pb-toggle input:checked + .pb-toggle-slider { background: #1967d2; }
         .pb-toggle input:checked + .pb-toggle-slider::before { transform: translateX(18px); }
+        .pb-toggle-text { position:relative; display:inline-flex; align-items:center; justify-content:center; width:64px; height:24px; border-radius:12px; background:#e5e7eb; cursor:pointer; transition:background 0.2s; border:none; padding:0; }
+        .pb-toggle-text.active { background:#1967d2; }
+        .pb-toggle-text-slider { font-size:11px; font-weight:500; color:#fff; user-select:none; pointer-events:none; }
+        .pb-toggle-text:not(.active) .pb-toggle-text-slider { color:#6b7280; }
         .pb-4-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
         /* Phase 4.2: shared link/unlink toggle for every 4-side dimensions
            control (padding, margin, border-width, border-radius). */
@@ -3473,12 +3477,9 @@
                                         <div class="pb-field">
                                             <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                 <label class="pb-label" style="margin:0">ردیف کششی</label>
-                                                <label class="pb-toggle" style="display:inline-flex;align-items:center;gap:6px">
-                                                    <span x-text="selected.layout.stretchRows ? 'فعال' : 'غیرفعال'"
-                                                          :style="selected.layout.stretchRows ? 'color:#1967d2;font-size:11px;font-weight:500' : 'color:#9b9b9b;font-size:11px'"
-                                                          style="min-width:42px;text-align:right"></span>
-                                                    <input type="checkbox" x-model="selected.layout.stretchRows">
-                                                    <span class="pb-toggle-slider"></span>
+                                                <label class="pb-toggle-text" :class="{'active': selected.layout.stretchRows}">
+                                                    <input type="checkbox" x-model="selected.layout.stretchRows" style="opacity:0;width:0;height:0;position:absolute">
+                                                    <span class="pb-toggle-text-slider" x-text="selected.layout.stretchRows ? 'فعال' : 'غیرفعال'"></span>
                                                 </label>
                                             </div>
                                         </div>
