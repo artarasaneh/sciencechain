@@ -1112,9 +1112,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             const parent = this.findParentContainerOf(id);
             if (parent && parent.layout.direction === 'row' && parent.layout.containerType !== 'grid') {
                 const siblings = list.filter(c => c.type !== 'widget');
-                const equalWidth = Math.round((100 / siblings.length) * 100) / 100;
-                siblings.forEach(c => {
-                    c.layout.width = { value: equalWidth, unit: '%' };
+                const N = siblings.length;
+                siblings.forEach((c, i) => {
+                    const base = Math.floor(100 / N * 100) / 100;
+                    const remainder = i === N - 1 ? Math.round((100 - base * (N - 1)) * 100) / 100 : base;
+                    c.layout.width = { value: i === N - 1 ? remainder : base, unit: '%' };
                     c.layout.flexGrow = true;
                 });
             }
