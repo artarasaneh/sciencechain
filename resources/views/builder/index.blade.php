@@ -3571,11 +3571,11 @@
                                                        :min="0"
                                                        :max="getResponsiveField(selected, 'layout.width').unit === 'px' ? 2000 : getResponsiveField(selected, 'layout.width').unit === 'em' ? 200 : getResponsiveField(selected, 'layout.width').unit === 'rem' ? 200 : 100"
                                                        :value="getResponsiveField(selected, 'layout.width').value || 0"
-                                                       @input="setResponsiveField(selected, 'layout.width', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.width').unit}); selected.layout.flexGrow = false;"
+                                                       @input="const _w0 = getResponsiveField(selected, 'layout.width').value; setResponsiveField(selected, 'layout.width', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.width').unit}); if (+$event.target.value !== _w0) selected.layout.flexGrow = false;"
                                                        style="flex:1">
                                                 <input type="number" class="pb-input"
                                                        :value="getResponsiveField(selected, 'layout.width').value"
-                                                       @input="setResponsiveField(selected, 'layout.width', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.width').unit}); selected.layout.flexGrow = false;"
+                                                       @input="const _w0 = getResponsiveField(selected, 'layout.width').value; setResponsiveField(selected, 'layout.width', {value: +$event.target.value, unit: getResponsiveField(selected, 'layout.width').unit}); if (+$event.target.value !== _w0) selected.layout.flexGrow = false;"
                                                        min="0"
                                                        style="width:56px;padding:2px 4px;font-size:11px;height:24px">
                                             </div>
