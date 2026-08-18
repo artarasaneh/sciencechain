@@ -3753,24 +3753,26 @@
 
                                                 <!-- 1. Direction — responsive (Elementor-parity) -->
                                                 <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
-                                                        <label class="pb-label" style="margin:0">جهت</label>
-                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
-                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
-                                                            </button>
-                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                    <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
+                                                        <div style="display:flex;align-items:center;gap:4px">
+                                                            <label class="pb-label" style="margin:0">جهت</label>
+                                                            <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                    <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                    <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                                </div>
                                                             </div>
                                                         </div>
-                                                    </div>
-                                                    <div class="pb-btn-group">
-                                                        <button :class="{active: getResponsiveField(selected,'layout.direction')==='row'}" @click="setResponsiveField(selected,'layout.direction','row')" title="ردیف"><i class="fa-solid fa-arrow-right"></i></button>
-                                                        <button :class="{active: getResponsiveField(selected,'layout.direction')==='column'}" @click="setResponsiveField(selected,'layout.direction','column')" title="ستون"><i class="fa-solid fa-arrow-down"></i></button>
-                                                        <button :class="{active: getResponsiveField(selected,'layout.direction')==='row-reverse'}" @click="setResponsiveField(selected,'layout.direction','row-reverse')" title="معکوس"><i class="fa-solid fa-arrow-left"></i></button>
-                                                        <button :class="{active: getResponsiveField(selected,'layout.direction')==='column-reverse'}" @click="setResponsiveField(selected,'layout.direction','column-reverse')" title="ستون معکوس"><i class="fa-solid fa-arrow-up"></i></button>
+                                                        <div class="pb-btn-group" style="width:auto">
+                                                            <button :class="{active: getResponsiveField(selected,'layout.direction')==='row'}" @click="setResponsiveField(selected,'layout.direction','row')" title="ردیف"><i class="fa-solid fa-arrow-up"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.direction')==='column'}" @click="setResponsiveField(selected,'layout.direction','column')" title="ستون"><i class="fa-solid fa-arrow-down"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.direction')==='row-reverse'}" @click="setResponsiveField(selected,'layout.direction','row-reverse')" title="معکوس"><i class="fa-solid fa-arrow-right"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.direction')==='column-reverse'}" @click="setResponsiveField(selected,'layout.direction','column-reverse')" title="ستون معکوس"><i class="fa-solid fa-arrow-left"></i></button>
+                                                        </div>
                                                     </div>
                                                 </div>
 
