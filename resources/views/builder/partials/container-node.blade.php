@@ -8,7 +8,7 @@
 @endphp
 
 <div class="pb-container-wrapper {{ $depth === 0 ? 'pb-depth-0' : 'pb-depth-n' }}"
-     :class="{ 'pb-selected': selected && selected.id === {{ $n }}.id, 'pb-empty-self': {{ $n }}.children.length === 0, 'pb-has-children': {{ $n }}.children.some(c => c.type === 'container'), 'pb-hide-desktop': {{ $n }}.advanced.responsive && {{ $n }}.advanced.responsive.hideDesktop, 'pb-hide-tablet': {{ $n }}.advanced.responsive && {{ $n }}.advanced.responsive.hideTablet, 'pb-hide-mobile': {{ $n }}.advanced.responsive && {{ $n }}.advanced.responsive.hideMobile }"
+     :class="{ 'pb-selected': selected && selected.id === {{ $n }}.id, 'pb-empty-self': {{ $n }}.children.length === 0, 'pb-has-children': {{ $n }}.children.some(c => c.type === 'container'), 'pb-stretched': {{ $n }}.layout.stretchRows && {{ $depth }} === 0, 'pb-hide-desktop': {{ $n }}.advanced.responsive && {{ $n }}.advanced.responsive.hideDesktop, 'pb-hide-tablet': {{ $n }}.advanced.responsive && {{ $n }}.advanced.responsive.hideTablet, 'pb-hide-mobile': {{ $n }}.advanced.responsive && {{ $n }}.advanced.responsive.hideMobile }"
      :data-container-id="{{ $n }}.id"
      :data-node-id="{{ $n }}.id"
      {{-- depth>0: sizing lives on the real x-for item wrapper below (childWrapperStyle) —
