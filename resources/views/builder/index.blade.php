@@ -597,29 +597,27 @@
             position: relative; outline: 1px solid transparent; outline-offset: 0;
             transition: outline-color 0.12s, outline-width 0.12s; width: 100%;
         }
-        .pb-widget-wrapper:hover { outline: 1px solid #61CE70; }
-        .pb-widget-wrapper.pb-selected { outline: 2px solid #61CE70; }
+        .pb-widget-wrapper:hover { outline: 1px dashed #61CE70; }
+        .pb-widget-wrapper.pb-selected { outline: 2px dashed #61CE70; }
         /* Minimal widget controls — no floating bar, just two small hover-only
            circles: pencil top-left (edit), × top-right (delete). */
-        .pb-widget-edit-btn,
-        .pb-widget-delete-btn {
-            position: absolute; top: 4px; width: 20px; height: 20px;
-            border-radius: 50%; background: white; border: 1px solid #e2e8f0;
-            color: #64748b; display: flex; align-items: center; justify-content: center;
+        .pb-widget-edit-btn {
+            position: absolute; top: 0; left: 0;
+            width: 18px; height: 18px;
+            border-radius: 0;
+            background: #61CE70;
+            border: none;
+            color: white;
+            display: flex; align-items: center; justify-content: center;
             cursor: pointer; font-size: 10px; opacity: 0; transition: opacity 0.15s;
             z-index: 20;
         }
-        .pb-widget-edit-btn { left: 4px; }
-        .pb-widget-delete-btn { right: 4px; }
+        .pb-widget-delete-btn { display: none; }
         .pb-widget-wrapper:hover .pb-widget-edit-btn,
-        .pb-widget-wrapper:hover .pb-widget-delete-btn,
-        .pb-widget-wrapper.pb-selected .pb-widget-edit-btn,
-        .pb-widget-wrapper.pb-selected .pb-widget-delete-btn {
+        .pb-widget-wrapper.pb-selected .pb-widget-edit-btn {
             opacity: 1;
         }
-        .pb-widget-edit-btn:hover,
-        .pb-widget-delete-btn:hover { border-color: #64748b; color: #334155; }
-        .pb-widget-delete-btn:hover { border-color: #ef4444; color: #ef4444; }
+        .pb-widget-edit-btn:hover { background: #4ab859; }
         .pb-widget-preview { pointer-events: none; min-height: 24px; }
 
         /* WIDGET PICKER */
