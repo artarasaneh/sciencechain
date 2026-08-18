@@ -3794,10 +3794,10 @@
                                                             </div>
                                                         </div>
                                                         <div class="pb-btn-group" style="width:auto">
-                                                            <button :class="{active: getResponsiveField(selected,'layout.justify')==='flex-start'}" @click="setResponsiveField(selected,'layout.justify','flex-start')" title="شروع"><i class="fa-solid fa-align-left"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.justify')==='center'}" @click="setResponsiveField(selected,'layout.justify','center')" title="مرکز"><i class="fa-solid fa-align-center"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.justify')==='flex-end'}" @click="setResponsiveField(selected,'layout.justify','flex-end')" title="پایان"><i class="fa-solid fa-align-right"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.justify')==='space-between'}" @click="setResponsiveField(selected,'layout.justify','space-between')" title="فاصله یکسان"><i class="fa-solid fa-align-justify"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.justify')==='flex-start'}" @click="setResponsiveField(selected,'layout.justify','flex-start')" title="شروع"><i class="mdi mdi-arrow-expand-down"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.justify')==='center'}" @click="setResponsiveField(selected,'layout.justify','center')" title="مرکز"><i class="mdi mdi-format-horizontal-align-center"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.justify')==='flex-end'}" @click="setResponsiveField(selected,'layout.justify','flex-end')" title="پایان"><i class="mdi mdi-arrow-expand-up"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.justify')==='space-between'}" @click="setResponsiveField(selected,'layout.justify','space-between')" title="فاصله یکسان"><i class="mdi mdi-arrow-expand-vertical"></i></button>
                                                         </div>
                                                     </div>
                                                 </div>
