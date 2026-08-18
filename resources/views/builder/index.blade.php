@@ -592,20 +592,20 @@
         .pb-chooser-direction-toggle button:hover { border-color: #a5b4fc; }
         .pb-chooser-direction-toggle button.active { border-color: #6366f1; background: #6366f1; color: #fff; }
 
-        /* WIDGET WRAPPER — Elementor-exact: green #61CE70, outline (no layout shift) */
+        /* WIDGET WRAPPER — Elementor-exact: green #6e6e6e, outline (no layout shift) */
         .pb-widget-wrapper {
             position: relative; outline: 1px solid transparent; outline-offset: 0;
             transition: outline-color 0.12s, outline-width 0.12s; width: 100%;
         }
-        .pb-widget-wrapper:hover { outline: 1px dashed #61CE70; }
-        .pb-widget-wrapper.pb-selected { outline: 2px dashed #61CE70; }
+        .pb-widget-wrapper:hover { outline: 1px dashed #6e6e6e; }
+        .pb-widget-wrapper.pb-selected { outline: 2px dashed #6e6e6e; }
         /* Minimal widget controls — no floating bar, just two small hover-only
            circles: pencil top-left (edit), × top-right (delete). */
         .pb-widget-edit-btn {
             position: absolute; top: 0; left: 0;
             width: 18px; height: 18px;
             border-radius: 0;
-            background: #61CE70;
+            background: #6e6e6e;
             border: none;
             color: white;
             display: flex; align-items: center; justify-content: center;
@@ -617,7 +617,7 @@
         .pb-widget-wrapper.pb-selected .pb-widget-edit-btn {
             opacity: 1;
         }
-        .pb-widget-edit-btn:hover { background: #4ab859; }
+        .pb-widget-edit-btn:hover { background: #555555; }
         .pb-widget-preview { pointer-events: none; min-height: 24px; }
 
         /* WIDGET PICKER */
