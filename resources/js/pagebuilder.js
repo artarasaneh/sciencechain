@@ -1925,9 +1925,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             return base;
         },
 
-        containerWrapperStyle(container, parent, hasTrailingHandle = false) {
+        containerWrapperStyle(container, parent, hasTrailingHandle = false, depth = 0) {
             const bp = this.activeBreakpoint;
             const l = container.layout;
+            if (l.stretchRows && depth === 0) {
+                return 'width:calc(100% + 48px);margin-left:-24px;margin-right:-24px;';
+            }
             const bpWidth = (bp !== 'desktop' && l['width_' + bp]) ? l['width_' + bp] : l.width;
             const val = (bpWidth && bpWidth.value != null) ? bpWidth.value : 100;
             const unit = (bpWidth && bpWidth.unit) || '%';
@@ -1995,7 +1998,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             // if it agrees with that render condition.
             const next = parent.children[idx + 1];
             const hasTrailingHandle = parent.layout.direction === 'row' && idx < parent.children.length - 1 && !!next && next.type !== 'widget';
-            return 'display:flex;align-items:stretch;min-width:0;' + this.containerWrapperStyle(child, parent, hasTrailingHandle);
+            return 'display:flex;align-items:stretch;min-width:0;' + this.containerWrapperStyle(child, parent, hasTrailingHandle, 1);
         },
 
         gridEmptyCells(container) {
