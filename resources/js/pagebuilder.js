@@ -1106,10 +1106,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             if (!original) return;
             const clone = JSON.parse(JSON.stringify(original));
             this._regenerateIds(clone);
-            const list = this.findParentList(id);
+            const parent = this.findParentContainerOf(id);
+            const list = parent ? parent.children : this.config.containers;
             const idx = list.findIndex(c => c.id === id);
             list.splice(idx + 1, 0, clone);
-            const parent = this.findParentContainerOf(id);
             if (parent && parent.layout.direction === 'row' && parent.layout.containerType !== 'grid') {
                 const siblings = list.filter(c => c.type !== 'widget');
                 const equalWidth = Math.round((100 / siblings.length) * 100) / 100;
