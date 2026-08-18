@@ -1229,7 +1229,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         },
 
         _regenerateIds(node) {
-            node.id = 'c_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            if (!this._idCounter) this._idCounter = 0;
+            this._idCounter++;
+            node.id = 'c_' + Date.now() + '_' + this._idCounter + '_' + Math.random().toString(36).substr(2, 5);
             if (node.children && node.children.length) {
                 node.children.forEach(child => this._regenerateIds(child));
             }
