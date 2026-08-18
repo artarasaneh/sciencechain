@@ -114,6 +114,10 @@
         /* Depth-0 section hover/selected — clearly visible solid blue */
         .pb-container-wrapper.pb-depth-0.pb-hovered { outline: 2px solid #3b82f6; }
         .pb-container-wrapper.pb-depth-0.pb-selected { outline: 2px solid #3b82f6; }
+        .pb-container-wrapper.pb-depth-0.pb-hovered.pb-stretched { outline: none; }
+        .pb-container-wrapper.pb-depth-0.pb-selected.pb-stretched { outline: none; }
+        .pb-container-wrapper.pb-depth-0.pb-stretched.pb-hovered > .pb-container-inner { outline: 2px solid #3b82f6; }
+        .pb-container-wrapper.pb-depth-0.pb-stretched.pb-selected > .pb-container-inner { outline: 2px solid #3b82f6; }
         /* Nested container hover/selected — subtle dashed */
         .pb-container-wrapper.pb-depth-n.pb-hovered { outline: 1px dashed #cbd5e1; }
         .pb-container-wrapper.pb-depth-n.pb-selected { outline: 1px dashed #94a3b8; }
