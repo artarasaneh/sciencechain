@@ -1928,9 +1928,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         containerWrapperStyle(container, parent, hasTrailingHandle = false, depth = 0) {
             const bp = this.activeBreakpoint;
             const l = container.layout;
-            if (l.stretchRows && depth === 0) {
-                return 'width:calc(100% + 48px);margin-left:-24px;margin-right:-24px;';
-            }
             const bpWidth = (bp !== 'desktop' && l['width_' + bp]) ? l['width_' + bp] : l.width;
             const val = (bpWidth && bpWidth.value != null) ? bpWidth.value : 100;
             const unit = (bpWidth && bpWidth.unit) || '%';
