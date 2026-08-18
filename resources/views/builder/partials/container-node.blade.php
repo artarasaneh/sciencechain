@@ -81,7 +81,6 @@
     <div class="pb-corner-settings"
          @click.stop="openHandleSettings({{ $n }}.id)"
          title="ویرایش کانتینر">
-        <i class="fa-solid fa-pen" aria-hidden="true"></i>
     </div>
     @endif
 
