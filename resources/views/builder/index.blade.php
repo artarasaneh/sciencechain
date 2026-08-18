@@ -929,7 +929,8 @@
                      recurses through .pb-root-fragment so drag-reorder keeps
                      working across this extra wrapper level. -->
                 <template x-for="container in config.containers" :key="container.id">
-                    <div class="pb-root-fragment">
+                    <div class="pb-root-fragment"
+                         :style="container.layout.stretchRows ? 'width:calc(100% + 48px);margin-left:-24px;margin-right:-24px;' : ''">
                         <div class="pb-empty-canvas pb-between-containers"
                              x-show="beforeCanvas.show && beforeCanvas.targetId === container.id"
                              x-cloak>
