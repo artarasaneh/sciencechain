@@ -119,8 +119,8 @@
         .pb-container-wrapper.pb-depth-0.pb-stretched.pb-hovered > .pb-container-inner { outline: 2px solid #3b82f6; }
         .pb-container-wrapper.pb-depth-0.pb-stretched.pb-selected > .pb-container-inner { outline: 2px solid #3b82f6; }
         /* Nested container hover/selected — subtle dashed */
-        .pb-container-wrapper.pb-depth-n.pb-hovered { outline: 1px dashed #cbd5e1; }
-        .pb-container-wrapper.pb-depth-n.pb-selected { outline: 1px dashed #94a3b8; }
+        .pb-container-wrapper.pb-depth-n.pb-hovered { outline: 1px dashed #e0004f; }
+        .pb-container-wrapper.pb-depth-n.pb-selected { outline: 2px dashed #e0004f; }
 
         .pb-container-inner { position: relative; width: 100%; padding: 10px; }
         /* Fix 7 — visually separates a parent container from its children.
