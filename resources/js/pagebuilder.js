@@ -438,6 +438,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             // Clipboard is session-only — intentionally not restored from localStorage.
             // User must explicitly Copy in this session before Paste is enabled.
             this._clipboard = null;
+            this._dedupeIds(this.config.containers);
             this.$nextTick(() => {
                 this.initSortable();
                 window.pbAddChild = (id) => this.addChildContainer(id);
@@ -1226,6 +1227,17 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             if (x < 0) x = 4;
             if (y < 0) y = 4;
             this.contextMenu = { show: true, x, y, containerId };
+        },
+
+        // Self-heals legacy/colliding ids in loaded config: two nodes sharing
+        // an id break Alpine's :key reconciliation in the x-for loops above,
+        // which can leave a stale duplicate DOM node behind for that id.
+        _dedupeIds(nodes, seen = new Set()) {
+            nodes.forEach(n => {
+                if (seen.has(n.id)) this._regenerateIds(n);
+                seen.add(n.id);
+                if (n.children && n.children.length) this._dedupeIds(n.children, seen);
+            });
         },
 
         _regenerateIds(node) {
