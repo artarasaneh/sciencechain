@@ -3804,25 +3804,27 @@
 
                                                 <!-- 3. Align Items — responsive + baseline -->
                                                 <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
-                                                        <label class="pb-label" style="margin:0">تراز موارد</label>
-                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
-                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
-                                                            </button>
-                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                    <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
+                                                        <div style="display:flex;align-items:center;gap:4px">
+                                                            <label class="pb-label" style="margin:0">تراز المان‌ها</label>
+                                                            <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                    <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                    <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                                </div>
                                                             </div>
                                                         </div>
-                                                    </div>
-                                                    <div class="pb-btn-group">
-                                                        <button :class="{active: getResponsiveField(selected,'layout.align')==='flex-start'}" @click="setResponsiveField(selected,'layout.align','flex-start')" title="شروع"><i class="fa-solid fa-arrows-up-to-line"></i></button>
-                                                        <button :class="{active: getResponsiveField(selected,'layout.align')==='center'}" @click="setResponsiveField(selected,'layout.align','center')" title="مرکز"><i class="fa-solid fa-compress"></i></button>
-                                                        <button :class="{active: getResponsiveField(selected,'layout.align')==='flex-end'}" @click="setResponsiveField(selected,'layout.align','flex-end')" title="پایان"><i class="fa-solid fa-arrows-down-to-line"></i></button>
-                                                        <button :class="{active: getResponsiveField(selected,'layout.align')==='stretch'}" @click="setResponsiveField(selected,'layout.align','stretch')" title="کشش"><i class="fa-solid fa-up-down"></i></button>
-                                                        <button :class="{active: getResponsiveField(selected,'layout.align')==='baseline'}" @click="setResponsiveField(selected,'layout.align','baseline')" title="Baseline"><i class="fa-solid fa-ruler-horizontal"></i></button>
+                                                        <div class="pb-btn-group" style="width:auto">
+                                                            <button :class="{active: getResponsiveField(selected,'layout.align')==='flex-start'}" @click="setResponsiveField(selected,'layout.align', getResponsiveField(selected,'layout.align')==='flex-start' ? 'stretch' : 'flex-start')" title="شروع"><i class="fa-solid fa-arrows-up-to-line"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.align')==='center'}" @click="setResponsiveField(selected,'layout.align', getResponsiveField(selected,'layout.align')==='center' ? 'stretch' : 'center')" title="مرکز"><i class="fa-solid fa-compress"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.align')==='flex-end'}" @click="setResponsiveField(selected,'layout.align', getResponsiveField(selected,'layout.align')==='flex-end' ? 'stretch' : 'flex-end')" title="پایان"><i class="fa-solid fa-arrows-down-to-line"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.align')==='stretch'}" @click="setResponsiveField(selected,'layout.align','stretch')" title="کشش"><i class="fa-solid fa-up-down"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.align')==='baseline'}" @click="setResponsiveField(selected,'layout.align', getResponsiveField(selected,'layout.align')==='baseline' ? 'stretch' : 'baseline')" title="Baseline"><i class="fa-solid fa-ruler-horizontal"></i></button>
+                                                        </div>
                                                     </div>
                                                 </div>
 
