@@ -2040,9 +2040,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             }
 
             if (l.stretchRows && depth === 0) {
-                styles.width = 'calc(100% + 48px)';
-                styles.marginLeft = '-24px';
-                styles.marginRight = '-24px';
                 styles.maxWidth = 'none';
             }
 
