@@ -107,6 +107,7 @@
             transition: outline-color 0.12s, outline-width 0.12s; margin-bottom: 16px;
         }
         .pb-container-wrapper.pb-depth-n { margin: 4px; }
+        .pb-container-wrapper.pb-depth-n > .pb-container-inner { height: 100%; }
         .pb-container-wrapper.pb-depth-0 { margin-bottom: 12px; }
 
         /* Empty nested: faint dashed indicator (drop-target hint) */
