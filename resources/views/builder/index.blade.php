@@ -177,10 +177,10 @@
             top: 0;
             right: 0;
             left: auto;
-            width: 16px;
-            height: 16px;
-            background: transparent;
-            border: 2px solid #e0004f;
+            width: 18px;
+            height: 18px;
+            background: #e0004f;
+            border: none;
             color: transparent;
             font-size: 0;
             align-items: center;
@@ -189,7 +189,15 @@
             z-index: 25;
             border-radius: 0;
         }
-        .pb-corner-settings:hover { border-color: #64748b; color: #334155; }
+        .pb-corner-settings::after {
+            content: '';
+            display: block;
+            width: 10px;
+            height: 10px;
+            border: 1.5px solid rgba(255,255,255,0.9);
+            border-radius: 1px;
+        }
+        .pb-corner-settings:hover { background: #b8003f; }
         .pb-container-wrapper.pb-hovered > .pb-corner-settings,
         .pb-container-wrapper.pb-selected > .pb-corner-settings {
             display: flex;
