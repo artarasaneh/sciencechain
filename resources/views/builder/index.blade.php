@@ -3768,10 +3768,10 @@
                                                             </div>
                                                         </div>
                                                         <div class="pb-btn-group" style="width:auto">
-                                                            <button :class="{active: getResponsiveField(selected,'layout.direction')==='row'}" @click="setResponsiveField(selected,'layout.direction','row')" title="ردیف"><i class="fa-solid fa-arrow-up"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.direction')==='column'}" @click="setResponsiveField(selected,'layout.direction','column')" title="ستون"><i class="fa-solid fa-arrow-down"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.direction')==='row-reverse'}" @click="setResponsiveField(selected,'layout.direction','row-reverse')" title="معکوس"><i class="fa-solid fa-arrow-right"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.direction')==='column-reverse'}" @click="setResponsiveField(selected,'layout.direction','column-reverse')" title="ستون معکوس"><i class="fa-solid fa-arrow-left"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.direction')==='row'}" @click="setResponsiveField(selected,'layout.direction','row')" title="ردیف - افقی"><i class="fa-solid fa-arrow-left"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.direction')==='column'}" @click="setResponsiveField(selected,'layout.direction','column')" title="ستون - عمودی"><i class="fa-solid fa-arrow-down"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.direction')==='row-reverse'}" @click="setResponsiveField(selected,'layout.direction','row-reverse')" title="سطر - معکوس شده"><i class="fa-solid fa-arrow-right"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.direction')==='column-reverse'}" @click="setResponsiveField(selected,'layout.direction','column-reverse')" title="ستون - معکوس شده"><i class="fa-solid fa-arrow-up"></i></button>
                                                         </div>
                                                     </div>
                                                 </div>
