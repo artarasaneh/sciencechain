@@ -335,7 +335,7 @@
             transition: all 0.15s; font-family: inherit; background: none;
             border-top: none; border-left: none; border-right: none;
         }
-        .pb-sidebar-tab.active { color: #555555; border-bottom-color: #9b9b9b; font-weight: 500; }
+        .pb-sidebar-tab.active { color: #1967d2; border-bottom-color: #1967d2; font-weight: 500; }
         .pb-accordion-header {
             display: flex; justify-content: space-between; align-items: center;
             padding: 10px 16px; cursor: pointer; font-size: 13px; font-weight: 500;
