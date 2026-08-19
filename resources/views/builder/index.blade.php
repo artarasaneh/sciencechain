@@ -3823,7 +3823,7 @@
                                                             <button :class="{active: getResponsiveField(selected,'layout.align')==='flex-start'}" @click="setResponsiveField(selected,'layout.align', getResponsiveField(selected,'layout.align')==='flex-start' ? 'stretch' : 'flex-start')" title="شروع"><i class="mdi mdi-arrow-expand-down"></i></button>
                                                             <button :class="{active: getResponsiveField(selected,'layout.align')==='center'}" @click="setResponsiveField(selected,'layout.align', getResponsiveField(selected,'layout.align')==='center' ? 'stretch' : 'center')" title="مرکز"><i class="mdi mdi-format-vertical-align-center"></i></button>
                                                             <button :class="{active: getResponsiveField(selected,'layout.align')==='flex-end'}" @click="setResponsiveField(selected,'layout.align', getResponsiveField(selected,'layout.align')==='flex-end' ? 'stretch' : 'flex-end')" title="پایان"><i class="mdi mdi-arrow-expand-up"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.align')==='stretch'}" @click="setResponsiveField(selected,'layout.align','stretch')" title="کشش"><i class="mdi mdi-arrow-expand-vertical"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.align')==='stretch'}" @click="setResponsiveField(selected,'layout.align','stretch')" title="کشش"><i class="mdi mdi-arrow-expand-horizontal"></i></button>
                                                         </div>
                                                     </div>
                                                 </div>
