@@ -3922,18 +3922,18 @@
                         <template x-if="activeTab === 'style'">
                             <div>
                                 <!-- Background -->
-                                <div class="pb-accordion-header" @click="toggleSection('background')">
+                                <div class="pb-accordion-header" @click="toggleSection('background')" style="display:flex;align-items:center;justify-content:space-between">
                                     <span>پس‌زمینه</span>
-                                    <span x-text="activeSidebarSections.background ? '▲' : '▼'"></span>
+                                    <div style="display:flex;align-items:center;gap:6px" @click.stop>
+                                        <div class="pb-state-tabs" style="margin:0">
+                                            <button :class="{active: stateTab.background==='normal'}" @click.stop="stateTab.background='normal'">عادی</button>
+                                            <button :class="{active: stateTab.background==='hover'}" @click.stop="stateTab.background='hover'">هاور</button>
+                                        </div>
+                                        <span x-text="activeSidebarSections.background ? '▲' : '▼'"></span>
+                                    </div>
                                 </div>
                                 <template x-if="activeSidebarSections.background">
                                     <div class="pb-accordion-body">
-
-                                        <!-- State Switcher (Part A — file 02) -->
-                                        <div class="pb-state-tabs">
-                                            <button :class="{active: stateTab.background==='normal'}" @click="stateTab.background='normal'">عادی</button>
-                                            <button :class="{active: stateTab.background==='hover'}" @click="stateTab.background='hover'">هاور</button>
-                                        </div>
 
                                         <!-- Background Type — 4 buttons -->
                                         <div class="pb-field">
@@ -3941,16 +3941,16 @@
                                             <div class="pb-btn-group">
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='classic'}"
                                                         @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='classic' : selected.style.background.type='classic'"
-                                                        title="کلاسیک" aria-label="کلاسیک"><i class="fa-solid fa-paint-roller" aria-hidden="true"></i></button>
+                                                        title="رنگ ساده"><i class="mdi mdi-format-color-fill"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='gradient'}"
                                                         @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='gradient' : selected.style.background.type='gradient'"
-                                                        title="گرادیان" aria-label="گرادیان"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button>
+                                                        title="گرادیان"><i class="mdi mdi-gradient-vertical"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='image'}"
                                                         @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='image' : selected.style.background.type='image'"
-                                                        title="تصویر" aria-label="تصویر"><i class="fa-regular fa-image" aria-hidden="true"></i></button>
+                                                        title="تصویر"><i class="mdi mdi-image"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='video'}"
                                                         @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='video' : selected.style.background.type='video'"
-                                                        title="ویدیو" aria-label="ویدیو"><i class="fa-solid fa-video" aria-hidden="true"></i></button>
+                                                        title="ویدیو"><i class="mdi mdi-video"></i></button>
                                             </div>
                                         </div>
 
