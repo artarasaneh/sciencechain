@@ -3830,15 +3830,9 @@
 
                                                 <!-- 4. Gap — responsive -->
                                                 <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
-                                                        <label class="pb-label" style="margin:0">شکاف‌ها</label>
-                                                        <div style="display:flex;align-items:center;gap:6px">
-                                                            <select class="pb-input pb-select"
-                                                                    :value="getResponsiveField(selected,'layout.gap').unit"
-                                                                    @change="setResponsiveField(selected,'layout.gap',{...getResponsiveField(selected,'layout.gap'),unit:$event.target.value})"
-                                                                    style="width:64px;font-size:11px">
-                                                                <option>px</option><option>em</option><option>rem</option><option>%</option>
-                                                            </select>
+                                                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                        <div style="display:flex;align-items:center;gap:4px">
+                                                            <label class="pb-label" style="margin:0">شکاف‌ها</label>
                                                             <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                                 <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
                                                                     <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
@@ -3850,25 +3844,35 @@
                                                                 </div>
                                                             </div>
                                                         </div>
+                                                        <select class="pb-input pb-select"
+                                                                :value="getResponsiveField(selected,'layout.gap').unit"
+                                                                @change="setResponsiveField(selected,'layout.gap',{...getResponsiveField(selected,'layout.gap'),unit:$event.target.value})"
+                                                                style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                            <option>px</option><option>em</option><option>rem</option><option>%</option>
+                                                        </select>
                                                     </div>
-                                                    <div class="pb-row" style="gap:6px">
-                                                        <div style="flex:1">
-                                                            <label class="pb-label">ردیف</label>
+                                                    <div style="display:flex;align-items:center;gap:6px">
+                                                        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px">
                                                             <input type="number" class="pb-input"
                                                                    :value="getResponsiveField(selected,'layout.gap').row"
                                                                    @input="setResponsiveField(selected,'layout.gap',{...getResponsiveField(selected,'layout.gap'),row:+$event.target.value,col:getResponsiveField(selected,'layout.gap').linked?+$event.target.value:getResponsiveField(selected,'layout.gap').col})"
-                                                                   min="0">
+                                                                   min="0"
+                                                                   style="width:100%;text-align:center;padding:2px 4px;font-size:12px;height:28px">
+                                                            <span style="font-size:10px;color:#9b9b9b">ردیف</span>
                                                         </div>
-                                                        <button style="padding:4px 8px;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer;font-size:14px;flex-shrink:0;align-self:flex-end;margin-bottom:1px;transition:all .15s"
-                                                                :style="getResponsiveField(selected,'layout.gap').linked ? 'background:#555555;color:#ffffff;border-color:#555555' : 'background:#fff'"
-                                                                @click="setResponsiveField(selected,'layout.gap',{...getResponsiveField(selected,'layout.gap'),linked:!getResponsiveField(selected,'layout.gap').linked})"
-                                                                title="اتصال/جدا کردن">&#128279;</button>
-                                                        <div style="flex:1">
-                                                            <label class="pb-label">ستون</label>
+                                                        <button style="padding:4px 8px;border:1px solid #d5d8dc;border-radius:6px;cursor:pointer;font-size:12px;flex-shrink:0;align-self:flex-start;margin-top:1px;transition:all .15s;background:#f9f9f9;color:#555555"
+                                                                :style="getResponsiveField(selected,'layout.gap').linked ? 'background:#555555;color:#fff;border-color:#555555' : ''"
+                                                                @click.stop="setResponsiveField(selected,'layout.gap',{...getResponsiveField(selected,'layout.gap'),linked:!getResponsiveField(selected,'layout.gap').linked})"
+                                                                title="اتصال/جدا کردن">
+                                                            <i class="fa-solid fa-link" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px">
                                                             <input type="number" class="pb-input"
                                                                    :value="getResponsiveField(selected,'layout.gap').col"
                                                                    @input="setResponsiveField(selected,'layout.gap',{...getResponsiveField(selected,'layout.gap'),col:+$event.target.value,row:getResponsiveField(selected,'layout.gap').linked?+$event.target.value:getResponsiveField(selected,'layout.gap').row})"
-                                                                   min="0">
+                                                                   min="0"
+                                                                   style="width:100%;text-align:center;padding:2px 4px;font-size:12px;height:28px">
+                                                            <span style="font-size:10px;color:#9b9b9b">ستون</span>
                                                         </div>
                                                     </div>
                                                 </div>
