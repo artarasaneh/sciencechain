@@ -658,7 +658,7 @@
         .pb-bp-dropdown-menu button { width:28px; height:28px; border:none; background:transparent; cursor:pointer; font-size:11px; color:#555555; display:flex; align-items:center; justify-content:center; }
         .pb-bp-dropdown-menu button:hover { background:#f5f5f5; color:#1967d2; }
         .pb-bp-dropdown-menu button.active { background:#555555; color:#fff; }
-        .mdi { font-size: 18px; line-height: 1; }
+        .mdi { font-size: 14px; line-height: 1; }
         .pb-slider { -webkit-appearance:none; appearance:none; width:100%; height:3px; background:#d5d8dc; border-radius:2px; outline:none; cursor:pointer; }
         .pb-slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:14px; height:14px; background:#555555; border-radius:50%; cursor:pointer; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
         .pb-slider::-moz-range-thumb { width:14px; height:14px; background:#555555; border-radius:50%; cursor:pointer; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
