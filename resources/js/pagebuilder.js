@@ -992,7 +992,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 const rowContainer = this.defaultContainer();
                 rowContainer.layout.direction = row.direction;
                 rowContainer.structurePickerDismissed = true;
-                rowContainer.children = row.columns.map(makeLeaf);
+                rowContainer.children = [...row.columns].reverse().map(makeLeaf);
                 return rowContainer;
             };
             const parent = this.defaultContainer();
