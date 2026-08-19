@@ -1681,7 +1681,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     containerType: 'flex',
                     direction: 'row',
                     justify: 'flex-start',
-                    align: 'stretch',
+                    align: null,
                     wrap: true,
                     gap: { row: 20, col: 20, unit: 'px', linked: true },
                     width: { value: 100, unit: '%' },
