@@ -3943,9 +3943,6 @@
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='gradient'}"
                                                         @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='gradient' ? null : 'gradient'"
                                                         title="گرادیان"><i class="mdi mdi-gradient-vertical"></i></button>
-                                                <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='image'}"
-                                                        @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='image' ? null : 'image'"
-                                                        title="تصویر"><i class="mdi mdi-image"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='video'}"
                                                         @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='video' ? null : 'video'"
                                                         title="ویدیو"><i class="mdi mdi-video"></i></button>
