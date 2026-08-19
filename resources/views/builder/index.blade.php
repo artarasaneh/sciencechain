@@ -3943,6 +3943,9 @@
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='gradient'}"
                                                         @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='gradient' ? null : 'gradient'"
                                                         title="گرادیان"><i class="mdi mdi-gradient-vertical"></i></button>
+                                                <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='image'}"
+                                                        @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='image' ? null : 'image'"
+                                                        title="تصویر"><i class="mdi mdi-image"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='video'}"
                                                         @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='video' ? null : 'video'"
                                                         title="ویدیو"><i class="mdi mdi-video"></i></button>
@@ -3959,38 +3962,6 @@
                                                         <button type="button" class="pb-color-preview"
                                                                 :style="`background:${stateTab.background==='hover' ? selected.style.backgroundHover.color : selected.style.background.color}`"
                                                                 @click.stop="openColorPicker($event, ()=>stateTab.background==='hover'?selected.style.backgroundHover.color:selected.style.background.color, v=>{ stateTab.background==='hover'?selected.style.backgroundHover.color=v:selected.style.background.color=v })"></button>
-                                                    </div>
-                                                </div>
-                                                <!-- Image field -->
-                                                <div class="pb-field" style="margin-top:8px">
-                                                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                                                        <label class="pb-label" style="margin:0">تصویر</label>
-                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
-                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
-                                                            </button>
-                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div style="border:2px dashed #d5d8dc;border-radius:6px;min-height:80px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#f9f9f9;position:relative"
-                                                         @click.stop="openMediaPickerWithCallback(v => { stateTab.background==='hover' ? selected.style.backgroundHover.image={src:v,position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'} : selected.style.background.image={src:v,position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'}; stateTab.background==='hover' ? selected.style.backgroundHover.type='image' : selected.style.background.type='image' })">
-                                                        <template x-if="!(stateTab.background==='hover' ? selected.style.backgroundHover.image?.src : selected.style.background.image?.src)">
-                                                            <div style="text-align:center;color:#9b9b9b">
-                                                                <i class="mdi mdi-image-plus" style="font-size:24px;display:block;margin-bottom:4px"></i>
-                                                                <span style="font-size:11px">کلیک کنید تا تصویر انتخاب کنید</span>
-                                                            </div>
-                                                        </template>
-                                                        <template x-if="stateTab.background==='hover' ? selected.style.backgroundHover.image?.src : selected.style.background.image?.src">
-                                                            <div style="width:100%;height:80px;background-size:cover;background-position:center;border-radius:4px;position:relative"
-                                                                 :style="`background-image:url('${stateTab.background==='hover' ? selected.style.backgroundHover.image?.src : selected.style.background.image?.src}')`">
-                                                                <button @click.stop="stateTab.background==='hover' ? selected.style.backgroundHover.image={src:'',position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'} : selected.style.background.image={src:'',position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'}"
-                                                                        style="position:absolute;top:4px;left:4px;background:rgba(0,0,0,0.5);color:white;border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px">×</button>
-                                                            </div>
-                                                        </template>
                                                     </div>
                                                 </div>
                                             </div>
@@ -4049,6 +4020,38 @@
                                         <!-- Image -->
                                         <template x-if="(stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type) === 'image'">
                                             <div>
+                                                <!-- Image field -->
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                        <label class="pb-label" style="margin:0">تصویر</label>
+                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                            </button>
+                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div style="border:2px dashed #d5d8dc;border-radius:6px;min-height:80px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#f9f9f9;position:relative"
+                                                         @click.stop="openMediaPickerWithCallback(v => { stateTab.background==='hover' ? selected.style.backgroundHover.image={src:v,position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'} : selected.style.background.image={src:v,position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'}; stateTab.background==='hover' ? selected.style.backgroundHover.type='image' : selected.style.background.type='image' })">
+                                                        <template x-if="!(stateTab.background==='hover' ? selected.style.backgroundHover.image?.src : selected.style.background.image?.src)">
+                                                            <div style="text-align:center;color:#9b9b9b">
+                                                                <i class="mdi mdi-image-plus" style="font-size:24px;display:block;margin-bottom:4px"></i>
+                                                                <span style="font-size:11px">کلیک کنید تا تصویر انتخاب کنید</span>
+                                                            </div>
+                                                        </template>
+                                                        <template x-if="stateTab.background==='hover' ? selected.style.backgroundHover.image?.src : selected.style.background.image?.src">
+                                                            <div style="width:100%;height:80px;background-size:cover;background-position:center;border-radius:4px;position:relative"
+                                                                 :style="`background-image:url('${stateTab.background==='hover' ? selected.style.backgroundHover.image?.src : selected.style.background.image?.src}')`">
+                                                                <button @click.stop="stateTab.background==='hover' ? selected.style.backgroundHover.image={src:'',position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'} : selected.style.background.image={src:'',position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'}"
+                                                                        style="position:absolute;top:4px;left:4px;background:rgba(0,0,0,0.5);color:white;border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px">×</button>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </div>
                                                 <div class="pb-field">
                                                     <label class="pb-label">تصویر پس‌زمینه</label>
                                                     <!-- دکمه انتخاب از رسانه -->
