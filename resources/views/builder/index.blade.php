@@ -4105,18 +4105,43 @@
                                         <template x-if="(stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type) === 'video'">
                                             <div>
                                                 <div class="pb-field">
-                                                    <label class="pb-label">آدرس ویدیو (mp4)</label>
-                                                    <input type="text" class="pb-input"
-                                                           :value="stateTab.background==='hover' ? selected.style.backgroundHover.video.url : selected.style.background.video.url"
-                                                           @input="stateTab.background==='hover' ? selected.style.backgroundHover.video.url=$event.target.value : selected.style.background.video.url=$event.target.value"
-                                                           placeholder="https://.../video.mp4">
+                                                    <label class="pb-label">ویدیو (mp4)</label>
+                                                    <div style="border:2px dashed #d5d8dc;border-radius:6px;min-height:60px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#f9f9f9;margin-bottom:6px"
+                                                         @click.stop="openMediaPickerWithCallback(v => { stateTab.background==='hover' ? selected.style.backgroundHover.video={...selected.style.backgroundHover.video, url:v} : selected.style.background.video={...selected.style.background.video, url:v} }, 'video')">
+                                                        <template x-if="!(stateTab.background==='hover' ? selected.style.backgroundHover.video?.url : selected.style.background.video?.url)">
+                                                            <div style="text-align:center;color:#9b9b9b">
+                                                                <i class="mdi mdi-video-plus" style="font-size:20px;display:block"></i>
+                                                                <span style="font-size:11px">کلیک کنید تا ویدیو انتخاب کنید</span>
+                                                            </div>
+                                                        </template>
+                                                        <template x-if="stateTab.background==='hover' ? selected.style.backgroundHover.video?.url : selected.style.background.video?.url">
+                                                            <div style="display:flex;align-items:center;gap:6px;padding:8px">
+                                                                <i class="mdi mdi-video" style="font-size:16px;color:#555555"></i>
+                                                                <span style="font-size:11px;color:#555555;word-break:break-all" x-text="(stateTab.background==='hover' ? selected.style.backgroundHover.video?.url : selected.style.background.video?.url)?.split('/').pop()"></span>
+                                                                <button @click.stop="stateTab.background==='hover' ? selected.style.backgroundHover.video={...selected.style.backgroundHover.video, url:''} : selected.style.background.video={...selected.style.background.video, url:''}"
+                                                                        style="margin-right:auto;background:rgba(0,0,0,0.1);border:none;border-radius:50%;width:18px;height:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;color:#555">×</button>
+                                                            </div>
+                                                        </template>
+                                                    </div>
                                                 </div>
                                                 <div class="pb-field">
                                                     <label class="pb-label">تصویر جایگزین</label>
-                                                    <input type="text" class="pb-input"
-                                                           :value="stateTab.background==='hover' ? selected.style.backgroundHover.video.fallbackImage : selected.style.background.video.fallbackImage"
-                                                           @input="stateTab.background==='hover' ? selected.style.backgroundHover.video.fallbackImage=$event.target.value : selected.style.background.video.fallbackImage=$event.target.value"
-                                                           placeholder="https://...">
+                                                    <div style="border:2px dashed #d5d8dc;border-radius:6px;min-height:60px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#f9f9f9"
+                                                         @click.stop="openMediaPickerWithCallback(v => { stateTab.background==='hover' ? selected.style.backgroundHover.video={...selected.style.backgroundHover.video, fallbackImage:v} : selected.style.background.video={...selected.style.background.video, fallbackImage:v} })">
+                                                        <template x-if="!(stateTab.background==='hover' ? selected.style.backgroundHover.video?.fallbackImage : selected.style.background.video?.fallbackImage)">
+                                                            <div style="text-align:center;color:#9b9b9b">
+                                                                <i class="mdi mdi-image-plus" style="font-size:20px;display:block"></i>
+                                                                <span style="font-size:11px">تصویر جایگزین انتخاب کنید</span>
+                                                            </div>
+                                                        </template>
+                                                        <template x-if="stateTab.background==='hover' ? selected.style.backgroundHover.video?.fallbackImage : selected.style.background.video?.fallbackImage">
+                                                            <div style="width:100%;height:60px;background-size:cover;background-position:center;border-radius:4px;position:relative"
+                                                                 :style="`background-image:url('${stateTab.background==='hover' ? selected.style.backgroundHover.video?.fallbackImage : selected.style.background.video?.fallbackImage}')`">
+                                                                <button @click.stop="stateTab.background==='hover' ? selected.style.backgroundHover.video={...selected.style.backgroundHover.video, fallbackImage:''} : selected.style.background.video={...selected.style.background.video, fallbackImage:''}"
+                                                                        style="position:absolute;top:4px;left:4px;background:rgba(0,0,0,0.5);color:white;border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px">×</button>
+                                                            </div>
+                                                        </template>
+                                                    </div>
                                                 </div>
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
