@@ -3877,32 +3877,10 @@
                                                     </div>
                                                 </div>
 
-                                                <!-- 5. Wrap — responsive -->
                                                 <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
-                                                        <label class="pb-label" style="margin:0">Wrap</label>
-                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
-                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
-                                                            </button>
-                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="pb-btn-group">
-                                                        <button :class="{active: getResponsiveField(selected,'layout.wrap') === true}" @click="setResponsiveField(selected,'layout.wrap',true)" title="Wrap"><i class="fa-solid fa-turn-down"></i></button>
-                                                        <button :class="{active: getResponsiveField(selected,'layout.wrap') === false}" @click="setResponsiveField(selected,'layout.wrap',false)" title="No Wrap"><i class="fa-solid fa-minus"></i></button>
-                                                    </div>
-                                                </div>
-
-                                                <!-- 6. Align Content — responsive, only when wrap=true -->
-                                                <template x-if="getResponsiveField(selected,'layout.wrap')">
-                                                    <div class="pb-field">
-                                                        <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
-                                                            <label class="pb-label" style="margin:0">تراز محتوا (Align Content)</label>
+                                                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                        <div style="display:flex;align-items:center;gap:4px">
+                                                            <label class="pb-label" style="margin:0">Wrap</label>
                                                             <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                                 <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
                                                                     <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
@@ -3914,16 +3892,13 @@
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        <div class="pb-btn-group">
-                                                            <button :class="{active: (getResponsiveField(selected,'layout.alignContent')||'normal')==='normal'}" @click="setResponsiveField(selected,'layout.alignContent','normal')" title="عادی">عادی</button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.alignContent')==='flex-start'}" @click="setResponsiveField(selected,'layout.alignContent','flex-start')" title="شروع"><i class="fa-solid fa-arrows-up-to-line"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.alignContent')==='center'}" @click="setResponsiveField(selected,'layout.alignContent','center')" title="مرکز"><i class="fa-solid fa-compress"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.alignContent')==='flex-end'}" @click="setResponsiveField(selected,'layout.alignContent','flex-end')" title="پایان"><i class="fa-solid fa-arrows-down-to-line"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.alignContent')==='space-between'}" @click="setResponsiveField(selected,'layout.alignContent','space-between')" title="فاصله بین"><i class="fa-solid fa-arrows-left-right-to-line"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.alignContent')==='space-around'}" @click="setResponsiveField(selected,'layout.alignContent','space-around')" title="فاصله اطراف"><i class="fa-solid fa-table-columns"></i></button>
+                                                        <div class="pb-btn-group" style="width:auto">
+                                                            <button :class="{active: !getResponsiveField(selected,'layout.wrap')}" @click="setResponsiveField(selected,'layout.wrap',false)" title="No Wrap"><i class="mdi mdi-wrap-disabled"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.wrap')}" @click="setResponsiveField(selected,'layout.wrap',true)" title="Wrap"><i class="mdi mdi-wrap"></i></button>
                                                         </div>
                                                     </div>
-                                                </template>
+                                                    <p style="font-size:11px;color:#9b9b9b;margin:0;line-height:1.5">با انتخاب No Wrap المان های داخل کانتینر در یک خط باقی می مانند و با انتخاب Wrap به چند خط تقسیم می شوند.</p>
+                                                </div>
 
                                             </div>
                                         </template>
