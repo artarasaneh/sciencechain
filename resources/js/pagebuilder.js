@@ -440,6 +440,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             // User must explicitly Copy in this session before Paste is enabled.
             this._clipboard = null;
             this._dedupeIds(this.config.containers);
+            this._normalizeContainerDefaults(this.config.containers);
             this.$nextTick(() => {
                 this.initSortable();
                 window.pbAddChild = (id) => this.addChildContainer(id);
@@ -1238,6 +1239,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 if (seen.has(n.id)) this._regenerateIds(n);
                 seen.add(n.id);
                 if (n.children && n.children.length) this._dedupeIds(n.children, seen);
+            });
+        },
+
+        _normalizeContainerDefaults(nodes) {
+            nodes.forEach(n => {
+                if (n.layout && n.layout.align === 'stretch') n.layout.align = null;
+                if (n.children && n.children.length) this._normalizeContainerDefaults(n.children);
             });
         },
 
