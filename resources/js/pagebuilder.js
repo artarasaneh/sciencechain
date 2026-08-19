@@ -1245,6 +1245,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         _normalizeContainerDefaults(nodes) {
             nodes.forEach(n => {
                 if (n.layout && n.layout.align === 'stretch') n.layout.align = null;
+                if (n.layout && n.layout.justify === 'flex-start') n.layout.justify = null;
                 if (n.children && n.children.length) this._normalizeContainerDefaults(n.children);
             });
         },
