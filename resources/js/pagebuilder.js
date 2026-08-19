@@ -1640,6 +1640,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         cpReset() {
             if (this.colorPicker._originalValue) {
                 this.cpParseColor(this.colorPicker._originalValue); this.cpCommit();
+            } else {
+                if (this.colorPicker._setter) this.colorPicker._setter('');
+                this.colorPicker.show = false;
             }
         },
 
