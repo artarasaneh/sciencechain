@@ -1074,11 +1074,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         chooseStructurePreset(presetId) {
             if (!this.chooser.open || !this.chooser.insertion) return;
             const newContainer = this.buildPresetContainer(presetId);
-            // Popup 2A's row/column toggle overrides only the OUTER
-            // container's own direction — a multi-row preset's per-row
-            // direction (parsePresetRows()) is left alone, so this can't
-            // scramble presets like '50-50-100' into something unparseable.
-            if (this.chooser.direction) newContainer.layout.direction = this.chooser.direction;
+            // Only override direction for single-row presets.
+            // Multi-row presets (children are sub-containers) must keep column direction.
+            const isMultiRow = newContainer.children.length > 0 && newContainer.children[0].children && newContainer.children[0].children.length > 0;
+            if (!isMultiRow && this.chooser.direction) newContainer.layout.direction = this.chooser.direction;
             if (!newContainer.layout.direction) newContainer.layout.direction = 'row';
             const ins = this.chooser.insertion;
             if (ins.kind === 'child') {
