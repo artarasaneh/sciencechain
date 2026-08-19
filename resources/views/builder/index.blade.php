@@ -3860,7 +3860,7 @@
                                                                    style="width:100%;text-align:center;padding:2px 4px;font-size:12px;height:28px">
                                                             <span style="font-size:10px;color:#9b9b9b">ردیف</span>
                                                         </div>
-                                                        <button style="padding:4px;border:1px solid #d5d8dc;border-radius:6px;cursor:pointer;font-size:12px;flex-shrink:0;align-self:flex-start;margin-top:1px;transition:all .15s;background:#f9f9f9;color:#555555"
+                                                        <button style="width:28px;height:28px;border:1px solid #d5d8dc;border-radius:6px;cursor:pointer;font-size:16px;flex-shrink:0;display:flex;align-items:center;justify-content:center;align-self:flex-start;margin-top:1px;transition:all .15s;background:#f9f9f9;color:#555555"
                                                                 :style="getResponsiveField(selected,'layout.gap').linked ? 'background:#555555;color:#fff;border-color:#555555' : ''"
                                                                 @click.stop="setResponsiveField(selected,'layout.gap',{...getResponsiveField(selected,'layout.gap'),linked:!getResponsiveField(selected,'layout.gap').linked})"
                                                                 title="اتصال/جدا کردن">
