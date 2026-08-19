@@ -1246,6 +1246,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             nodes.forEach(n => {
                 if (n.layout && n.layout.align === 'stretch') n.layout.align = null;
                 if (n.layout && n.layout.justify === 'flex-start') n.layout.justify = null;
+                if (n.layout && n.layout.wrap === true) n.layout.wrap = null;
                 if (n.children && n.children.length) this._normalizeContainerDefaults(n.children);
             });
         },
@@ -1691,7 +1692,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     direction: 'row',
                     justify: 'flex-start',
                     align: null,
-                    wrap: true,
+                    wrap: null,
                     gap: { row: 20, col: 20, unit: 'px', linked: true },
                     width: { value: 100, unit: '%' },
                     width_tablet: null,

@@ -3893,11 +3893,22 @@
                                                             </div>
                                                         </div>
                                                         <div class="pb-btn-group" style="width:auto">
-                                                            <button :class="{active: !getResponsiveField(selected,'layout.wrap')}" @click="setResponsiveField(selected,'layout.wrap',false)" title="No Wrap"><i class="mdi mdi-wrap-disabled"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.wrap')}" @click="setResponsiveField(selected,'layout.wrap',true)" title="Wrap"><i class="mdi mdi-wrap"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.wrap') === false}" @click="setResponsiveField(selected,'layout.wrap',false)" title="No Wrap"><i class="mdi mdi-wrap-disabled"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.wrap') !== false}" @click="setResponsiveField(selected,'layout.wrap',true)" title="Wrap"><i class="mdi mdi-wrap"></i></button>
                                                         </div>
                                                     </div>
                                                     <p style="font-size:11px;color:#9b9b9b;margin:0;line-height:1.5">با انتخاب No Wrap المان های داخل کانتینر در یک خط باقی می مانند و با انتخاب Wrap به چند خط تقسیم می شوند.</p>
+                                                    <template x-if="getResponsiveField(selected,'layout.wrap') !== false">
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <label class="pb-label">تراز محتوا</label>
+                                                            <div class="pb-btn-group">
+                                                                <button :class="{active: getResponsiveField(selected,'layout.alignContent')==='flex-start'}" @click="setResponsiveField(selected,'layout.alignContent', getResponsiveField(selected,'layout.alignContent')==='flex-start' ? null : 'flex-start')" title="از بالا"><i class="mdi mdi-arrow-expand-down"></i></button>
+                                                                <button :class="{active: getResponsiveField(selected,'layout.alignContent')==='center'}" @click="setResponsiveField(selected,'layout.alignContent', getResponsiveField(selected,'layout.alignContent')==='center' ? null : 'center')" title="وسط"><i class="mdi mdi-format-horizontal-align-center"></i></button>
+                                                                <button :class="{active: getResponsiveField(selected,'layout.alignContent')==='flex-end'}" @click="setResponsiveField(selected,'layout.alignContent', getResponsiveField(selected,'layout.alignContent')==='flex-end' ? null : 'flex-end')" title="از پایین"><i class="mdi mdi-arrow-expand-up"></i></button>
+                                                                <button :class="{active: getResponsiveField(selected,'layout.alignContent')==='space-between'}" @click="setResponsiveField(selected,'layout.alignContent', getResponsiveField(selected,'layout.alignContent')==='space-between' ? null : 'space-between')" title="فاصله یکسان"><i class="mdi mdi-arrow-expand-vertical"></i></button>
+                                                            </div>
+                                                        </div>
+                                                    </template>
                                                 </div>
 
                                             </div>
