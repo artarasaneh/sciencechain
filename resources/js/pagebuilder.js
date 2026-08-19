@@ -1977,9 +1977,17 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             const sizeProp = l.flexGrow ? 'flex-basis' : 'width';
             const extra = l.flexGrow ? 'flex-grow:1;flex-shrink:1;' : '';
             if (l.flexGrow && parent && parent.layout && (parent.layout.direction === 'row' || parent.layout.direction === 'row-reverse') && parent.layout.containerType !== 'grid') {
-                const allGrow = (parent.children || []).filter(c => c.type !== 'widget').every(c => c.layout && c.layout.flexGrow);
+                const siblings = (parent.children || []).filter(c => c.type !== 'widget');
+                const allGrow = siblings.every(c => c.layout && c.layout.flexGrow);
                 if (allGrow) {
-                    return 'flex-grow:1;flex-shrink:1;flex-basis:' + (hasTrailingHandle ? 8 : 0) + 'px;min-width:0;';
+                    const allEqual = siblings.every(c => {
+                        const w = c.layout.width;
+                        const firstW = siblings[0].layout.width;
+                        return w && firstW && w.value === firstW.value && w.unit === firstW.unit;
+                    });
+                    if (allEqual) {
+                        return 'flex-grow:1;flex-shrink:1;flex-basis:' + (hasTrailingHandle ? 8 : 0) + 'px;min-width:0;';
+                    }
                 }
             }
             if (parent && parent.layout && parent.layout.direction === 'row' && unit === '%') {
