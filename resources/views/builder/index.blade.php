@@ -3922,18 +3922,16 @@
                         <template x-if="activeTab === 'style'">
                             <div>
                                 <!-- Background -->
-                                <div class="pb-accordion-header" @click="toggleSection('background')" style="display:flex;align-items:center;justify-content:space-between">
+                                <div class="pb-accordion-header" @click="toggleSection('background')">
                                     <span>پس‌زمینه</span>
-                                    <div style="display:flex;align-items:center;gap:6px" @click.stop>
-                                        <div class="pb-state-tabs" style="margin:0">
-                                            <button :class="{active: stateTab.background==='normal'}" @click.stop="stateTab.background='normal'">عادی</button>
-                                            <button :class="{active: stateTab.background==='hover'}" @click.stop="stateTab.background='hover'">هاور</button>
-                                        </div>
-                                        <span x-text="activeSidebarSections.background ? '▲' : '▼'"></span>
-                                    </div>
+                                    <span x-text="activeSidebarSections.background ? '▲' : '▼'"></span>
                                 </div>
                                 <template x-if="activeSidebarSections.background">
                                     <div class="pb-accordion-body">
+                                        <div class="pb-state-tabs" style="width:100%;margin-bottom:8px">
+                                            <button :class="{active: stateTab.background==='normal'}" @click="stateTab.background='normal'">عادی</button>
+                                            <button :class="{active: stateTab.background==='hover'}" @click="stateTab.background='hover'">هاور</button>
+                                        </div>
 
                                         <!-- Background Type — 4 buttons -->
                                         <div class="pb-field">
