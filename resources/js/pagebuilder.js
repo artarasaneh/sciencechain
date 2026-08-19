@@ -1638,12 +1638,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         cpApplySwatch(hex) { this.cpParseColor(hex); this.cpCommit(); },
 
         cpReset() {
-            if (this.colorPicker._originalValue) {
-                this.cpParseColor(this.colorPicker._originalValue); this.cpCommit();
-            } else {
-                if (this.colorPicker._setter) this.colorPicker._setter('');
-                this.colorPicker.show = false;
-            }
+            if (this.colorPicker._setter) this.colorPicker._setter('');
+            this.colorPicker.show = false;
         },
 
         /** EyeDropper API (مرورگرهای مدرن) */
