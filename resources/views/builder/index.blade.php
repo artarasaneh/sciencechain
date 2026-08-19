@@ -3893,8 +3893,8 @@
                                                             </div>
                                                         </div>
                                                         <div class="pb-btn-group" style="width:auto">
-                                                            <button :class="{active: getResponsiveField(selected,'layout.wrap') === false}" @click="setResponsiveField(selected,'layout.wrap',false)" title="No Wrap"><i class="mdi mdi-wrap-disabled"></i></button>
-                                                            <button :class="{active: getResponsiveField(selected,'layout.wrap') === true}" @click="setResponsiveField(selected,'layout.wrap',true)" title="Wrap"><i class="mdi mdi-wrap"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.wrap') === false}" @click="setResponsiveField(selected,'layout.wrap', getResponsiveField(selected,'layout.wrap') === false ? null : false)" title="No Wrap"><i class="mdi mdi-wrap-disabled"></i></button>
+                                                            <button :class="{active: getResponsiveField(selected,'layout.wrap') === true}" @click="setResponsiveField(selected,'layout.wrap', getResponsiveField(selected,'layout.wrap') === true ? null : true)" title="Wrap"><i class="mdi mdi-wrap"></i></button>
                                                         </div>
                                                     </div>
                                                     <p style="font-size:11px;color:#9b9b9b;margin:0;line-height:1.5">با انتخاب No Wrap المان های داخل کانتینر در یک خط باقی می مانند و با انتخاب Wrap به چند خط تقسیم می شوند.</p>
