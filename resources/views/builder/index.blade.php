@@ -4053,33 +4053,6 @@
                                                     </div>
                                                 </div>
                                                 <div class="pb-field">
-                                                    <label class="pb-label">تصویر پس‌زمینه</label>
-                                                    <!-- دکمه انتخاب از رسانه -->
-                                                    <button type="button"
-                                                            @click="openMediaPickerWithCallback(url => { stateTab.background==='hover' ? selected.style.backgroundHover.image.src=url : selected.style.background.image.src=url })"
-                                                            style="width:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 12px;background:#6366f1;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:Vazirmatn,sans-serif;margin-bottom:6px">
-                                                        <i class="fa-solid fa-photo-film"></i> انتخاب از رسانه
-                                                    </button>
-                                                    <!-- پیش‌نمایش + حذف -->
-                                                    <template x-if="stateTab.background==='hover' ? selected.style.backgroundHover.image.src : selected.style.background.image.src">
-                                                        <div style="position:relative;margin-bottom:6px">
-                                                            <div :style="'width:100%;height:72px;border-radius:6px;border:1px solid #e5e7eb;background-size:cover;background-position:center;background-image:url(\'' + (stateTab.background===\'hover\' ? selected.style.backgroundHover.image.src : selected.style.background.image.src) + '\');'"></div>
-                                                            <button type="button"
-                                                                    @click="stateTab.background==='hover' ? selected.style.backgroundHover.image.src='' : selected.style.background.image.src=''"
-                                                                    style="position:absolute;top:4px;left:4px;width:22px;height:22px;background:rgba(239,68,68,0.85);color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center">✕</button>
-                                                        </div>
-                                                    </template>
-                                                    <!-- فیلد URL دستی -->
-                                                    <input type="text" class="pb-input"
-                                                           :value="stateTab.background==='hover' ? selected.style.backgroundHover.image.src : selected.style.background.image.src"
-                                                           @input="stateTab.background==='hover' ? selected.style.backgroundHover.image.src=$event.target.value : selected.style.background.image.src=$event.target.value"
-                                                           placeholder="https://...">
-                                                </div>
-                                                <!-- Live thumbnail preview -->
-                                                <template x-if="stateTab.background==='hover' ? selected.style.backgroundHover.image.src : selected.style.background.image.src">
-                                                    <div :style="'width:100%;height:80px;border-radius:6px;border:1px solid #e5e7eb;background-image:url(\'' + (stateTab.background===\'hover\' ? selected.style.backgroundHover.image.src : selected.style.background.image.src) + '\');background-size:cover;background-position:center;margin-bottom:8px'"></div>
-                                                </template>
-                                                <div class="pb-field">
                                                     <label class="pb-label">موقعیت</label>
                                                     <select class="pb-input pb-select"
                                                             :value="stateTab.background==='hover' ? selected.style.backgroundHover.image.position : selected.style.background.image.position"
