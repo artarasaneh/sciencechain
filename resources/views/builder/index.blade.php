@@ -3938,16 +3938,16 @@
                                             <label class="pb-label" style="margin:0;white-space:nowrap">نوع پس‌زمینه</label>
                                             <div class="pb-btn-group">
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='classic'}"
-                                                        @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='classic' : selected.style.background.type='classic'"
+                                                        @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='classic' ? null : 'classic'"
                                                         title="رنگ ساده"><i class="mdi mdi-format-color-fill"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='gradient'}"
-                                                        @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='gradient' : selected.style.background.type='gradient'"
+                                                        @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='gradient' ? null : 'gradient'"
                                                         title="گرادیان"><i class="mdi mdi-gradient-vertical"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='image'}"
-                                                        @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='image' : selected.style.background.type='image'"
+                                                        @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='image' ? null : 'image'"
                                                         title="تصویر"><i class="mdi mdi-image"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='video'}"
-                                                        @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='video' : selected.style.background.type='video'"
+                                                        @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='video' ? null : 'video'"
                                                         title="ویدیو"><i class="mdi mdi-video"></i></button>
                                             </div>
                                         </div>
@@ -3958,13 +3958,12 @@
                                                 <!-- Color field -->
                                                 <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                                                     <label class="pb-label" style="margin:0">رنگ</label>
-                                                    <div class="pb-color-row" style="gap:4px">
+                                                    <div class="pb-color-row" style="gap:4px;align-items:center">
                                                         <button type="button" class="pb-color-preview"
                                                                 :style="`background:${stateTab.background==='hover' ? selected.style.backgroundHover.color : selected.style.background.color}`"
                                                                 @click.stop="openColorPicker($event, ()=>stateTab.background==='hover'?selected.style.backgroundHover.color:selected.style.background.color, v=>{ stateTab.background==='hover'?selected.style.backgroundHover.color=v:selected.style.background.color=v })"></button>
-                                                        <button type="button" class="pb-color-preview" style="background:transparent;border:1px solid #d5d8dc;display:flex;align-items:center;justify-content:center;color:#555555" title="رنگ سراسری">
-                                                            <i class="mdi mdi-earth" style="font-size:14px"></i>
-                                                        </button>
+                                                        <button type="button" @click.stop="stateTab.background==='hover' ? (selected.style.backgroundHover.color='', selected.style.backgroundHover.type=null) : (selected.style.background.color='', selected.style.background.type=null)"
+                                                                style="width:20px;height:20px;border:1px solid #d5d8dc;border-radius:4px;background:#f9f9f9;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#9b9b9b;font-size:10px" title="بازنشانی">×</button>
                                                     </div>
                                                 </div>
                                                 <!-- Image field -->

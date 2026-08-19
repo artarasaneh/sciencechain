@@ -1721,7 +1721,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 },
                 style: {
                     background: {
-                        type: 'classic',
+                        type: null,
                         // Phase 6.2: transparent/unset by default — a real
                         // container background breaks dark themes (every new
                         // container was opaque white until the designer
@@ -1738,7 +1738,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                         video: { url: '', playOnMobile: false, fallbackImage: '' }
                     },
                     backgroundHover: {
-                        type: 'classic',
+                        type: null,
                         color: '',
                         gradient: {
                             type: 'linear',
