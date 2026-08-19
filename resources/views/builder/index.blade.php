@@ -3934,8 +3934,8 @@
                                         </div>
 
                                         <!-- Background Type — 4 buttons -->
-                                        <div class="pb-field">
-                                            <label class="pb-label">نوع پس‌زمینه</label>
+                                        <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                                            <label class="pb-label" style="margin:0;white-space:nowrap">نوع پس‌زمینه</label>
                                             <div class="pb-btn-group">
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='classic'}"
                                                         @click="stateTab.background==='hover' ? selected.style.backgroundHover.type='classic' : selected.style.background.type='classic'"
@@ -4127,33 +4127,6 @@
                                                 </div>
                                             </div>
                                         </template>
-
-                                        <!-- Global background layer (Phase 6.6) — moved here from "طرح کیت":
-                                             this color + toggle together ARE a background feature (an extra
-                                             reusable-color layer behind the container), so they belong in
-                                             Background, not Kit. Same underlying selected.style.globalColors.*
-                                             keys as before — no data migration, old saved pages still read
-                                             correctly. -->
-                                        <div style="border-top:1px solid #f1f5f9;margin-top:12px;padding-top:12px">
-                                            <div class="pb-field">
-                                                <label class="pb-label">رنگ پس‌زمینه سراسری (Global)</label>
-                                                <div class="pb-color-row">
-                                                    <button type="button" class="pb-color-preview" :style="`background:${selected.style.globalColors.containerBg||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.style.globalColors.containerBg, v=>selected.style.globalColors.containerBg=v)"></button>
-                                                    <input type="text" class="pb-input" x-model="selected.style.globalColors.containerBg" placeholder="#ffffff">
-                                                </div>
-                                                <div style="font-size:11px;color:#9ca3af;margin-top:4px">این رنگ به صورت global در کل سایت قابل استفاده است (پیاده‌سازی کامل global colors نیاز به جدول جدا در دیتابیس دارد — این فیلد فقط مقدار را در همین کانتینر ذخیره می‌کند).</div>
-                                            </div>
-                                            <div class="pb-field">
-                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                    <label class="pb-label" style="margin:0">لایه پس‌زمینه اضافه</label>
-                                                    <label class="pb-toggle" style="display:inline-block">
-                                                        <input type="checkbox" x-model="selected.style.globalColors.useBgLayer">
-                                                        <span class="pb-toggle-slider"></span>
-                                                    </label>
-                                                </div>
-                                                <div style="font-size:11px;color:#9ca3af;margin-top:4px">فعال‌سازی یک لایه پس‌زمینه اضافه پشت کانتینر (z-index:-1، همان ابعاد کانتینر، رنگ از رنگ پس‌زمینه سراسری بالا)</div>
-                                            </div>
-                                        </div>
 
                                     </div>
                                 </template>
