@@ -3864,7 +3864,7 @@
                                                                 :style="getResponsiveField(selected,'layout.gap').linked ? 'background:#555555;color:#fff;border-color:#555555' : ''"
                                                                 @click.stop="setResponsiveField(selected,'layout.gap',{...getResponsiveField(selected,'layout.gap'),linked:!getResponsiveField(selected,'layout.gap').linked})"
                                                                 title="اتصال/جدا کردن">
-                                                            <i class="fa-solid fa-link" aria-hidden="true"></i>
+                                                            <i class="mdi mdi-link-box-variant"></i>
                                                         </button>
                                                         <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px">
                                                             <input type="number" class="pb-input"
