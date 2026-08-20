@@ -1,95 +1,292 @@
+@php
+/**
+ * اگر صفحه __footer__ در builder ساخته شده، آن را رندر کن؛
+ * وگرنه فوتر استاتیک پیش‌فرض نمایش داده می‌شود.
+ */
+try {
+    $footerBuilderPage = \App\Models\Page::where('slug', '__footer__')->first();
+    $hasBuilderFooter  = !empty($footerBuilderPage?->config['containers']) && module_active('art-mentor');
+} catch (\Throwable $e) {
+    $hasBuilderFooter  = false;
+    $footerBuilderPage = null;
+}
+@endphp
+
+@if($hasBuilderFooter)
+{{-- ═══ فوتر داینامیک — ساخته‌شده با ArtMentor ═══ --}}
+@include('artmentor::partials._render_functions')
+@php
+$fbContainers = $footerBuilderPage->config['containers'];
+$fbRespCss    = pbBuildResponsiveCss($fbContainers);
+$fbCustomCss  = pbBuildCustomCss($fbContainers);
+@endphp
+<style>
+    {!! $fbRespCss !!}
+    {!! $fbCustomCss !!}
+</style>
+<footer class="site__footer">
+    @foreach($fbContainers as $container)
+        {!! renderContainer($container) !!}
+    @endforeach
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>
+<script>
+/* Builder animations runtime (footer) */
+document.querySelectorAll('[data-entrance]').forEach(function(el){
+    var obs=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){el.style.animationDuration=(el.dataset.entranceDuration||1000)+'ms';el.style.animationDelay=(el.dataset.entranceDelay||0)+'ms';el.classList.add('pb-anim-'+el.dataset.entrance);obs.disconnect();}});},{threshold:0.2});
+    obs.observe(el);
+});
+document.querySelectorAll('[data-particles]').forEach(function(el){
+    var cfg=JSON.parse(el.dataset.particles);
+    tsParticles.load(el.id,{particles:{number:{value:cfg.density},color:{value:cfg.color},move:{speed:cfg.speed},opacity:{value:cfg.opacity??1},shape:{type:cfg.shape||'circle'},size:{value:{min:cfg.sizeMin??2,max:cfg.sizeMax??5}}},background:{color:'transparent'}});
+});
+function pbSwitchTab(uid,idx,btn){var tc=btn.parentElement,cw=tc.nextElementSibling;if(!cw)return;tc.querySelectorAll('button[data-tab]').forEach(function(b){b.style.fontWeight=b.dataset.inactiveWeight||'500';b.style.background=b.dataset.inactiveBg||'#f1f5f9';b.style.color=b.dataset.inactiveColor||'#374151';});btn.style.fontWeight=btn.dataset.activeWeight||'700';btn.style.background=btn.dataset.activeBg||'#6366f1';btn.style.color=btn.dataset.activeColor||'#ffffff';cw.querySelectorAll('[id^="'+uid+'_content_"]').forEach(function(el){el.style.display='none';});var a=document.getElementById(uid+'_content_'+idx);if(a)a.style.display='block';}
+function pbToggleAcc(id,h){var c=document.getElementById(id);if(!c)return;var o=c.style.display!=='none';c.style.display=o?'none':'block';var i=h.querySelector('i[data-icon-open]');if(i)i.className=o?i.dataset.iconClose:i.dataset.iconOpen;}
+</script>
+@else
     <!-- site__footer -->
-        <footer class="site__footer">
-            <div class="site-footer">
-                <div class="decor site-footer__decor decor--type--bottom">
-                    <div class="decor__body">
-                        <div class="decor__start"></div>
-                        <div class="decor__end"></div>
-                        <div class="decor__center"></div>
-                    </div>
+    <style>
+        /* ===== فوتر اختصاصی آرتاوان ===== */
+        .arta-footer-features { background: #f9f5ff; border-top: 3px solid #ede9fe; padding: 28px 0; direction: rtl; }
+        .arta-footer-feature-item { display:flex; flex-direction:column; align-items:center; gap:8px; padding: 8px 0; text-align: center; }
+        .arta-footer-feature-icon { font-size: 2rem; color: #7c3aed; }
+        .arta-footer-feature-title { font-weight: 700; font-size: 0.9rem; color: #1e1b2e; }
+        .arta-footer-feature-sub { font-size: 0.78rem; color: #9ca3af; }
+
+        .arta-footer-main { background: #f3ebff; padding: 44px 0 30px; direction: rtl; }
+        .arta-footer-main h5.arta-footer-heading {
+            font-size: 1rem; font-weight: 700; color: #1e1b2e;
+            margin-bottom: 18px; padding-bottom: 10px;
+            border-bottom: 2px solid #7c3aed; display: inline-block;
+        }
+        .arta-footer-links { list-style: none; padding: 0; margin: 0; }
+        .arta-footer-links li { margin-bottom: 9px; }
+        .arta-footer-links a {
+            color: #4b5563; text-decoration: none; font-size: 0.875rem;
+            display: flex; align-items: center; gap: 6px; justify-content: flex-end;
+            transition: color 0.2s;
+        }
+        .arta-footer-links a:hover { color: #7c3aed; }
+        .arta-footer-links a i { color: #7c3aed; font-size: 0.65rem; flex-shrink: 0; }
+
+        .arta-footer-social { display: flex; gap: 8px; flex-wrap: wrap; }
+        .arta-footer-social a {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 38px; height: 38px; border-radius: 50%;
+            background: #7c3aed; color: #fff;
+            font-size: 1rem; text-decoration: none;
+            transition: background 0.2s, transform 0.2s;
+        }
+        .arta-footer-social a:hover { background: #6d28d9; transform: translateY(-2px); }
+
+        .arta-footer-bottom {
+            background: #1e1b2e; padding: 14px 0;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .arta-footer-bottom-row {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 8px; direction: rtl;
+        }
+        .arta-footer-copyright, .arta-footer-credits { color: #9ca3af; font-size: 0.82rem; }
+        .arta-footer-credits a { color: #a78bfa; text-decoration: none; }
+        .arta-footer-credits a:hover { color: #c4b5fd; }
+
+        @@media (max-width: 767px) {
+            .arta-footer-col { margin-bottom: 28px; }
+            .arta-footer-bottom-row { justify-content: center; text-align: center; }
+        }
+    </style>
+
+    <footer class="site__footer">
+        <div class="site-footer">
+
+            {{-- آرایش دکوری بالای فوتر --}}
+            <div class="decor site-footer__decor decor--type--bottom">
+                <div class="decor__body">
+                    <div class="decor__start"></div>
+                    <div class="decor__end"></div>
+                    <div class="decor__center"></div>
                 </div>
-                <div class="site-footer__widgets">
-                    <div class="container">
-                        <div class="row">
-                            <div class="col-12 col-md-6 col-xl-6">
-                                <div class="site-footer__widget footer-contacts">
-                                    {{-- لوگوی فوتر داینامیک — public/uploads/branding/ (نه storage/app/public)
-                                         چون هاست اشتراکی SSH ندارد و symlink می‌تواند از کار بیفتد --}}
-                                    @if(!empty($footerSettings['logo']))
-                                        <div class="footer-contacts__logo mb-3">
-                                            <img src="{{ asset('uploads/branding/' . $footerSettings['logo']) }}"
-                                                 alt="{{ config('app.name') }}"
-                                                 style="max-height:50px; object-fit:contain;">
-                                        </div>
-                                    @endif
+            </div>
 
-                                    <h5 class="footer-contacts__title">تماس با ما</h5>
-
-                                    {{-- متن معرفی داینامیک --}}
-                                    @if(!empty($footerSettings['description']))
-                                        <div class="footer-contacts__text">
-                                            {{ $footerSettings['description'] }}
-                                        </div>
-                                    @endif
-
-                                    <address class="footer-contacts__contacts">
-                                        @if(!empty($footerSettings['phone']))
-                                            <dl>
-                                                <dt>شماره تماس</dt>
-                                                <dd>{{ $footerSettings['phone'] }}</dd>
-                                            </dl>
-                                        @endif
-
-                                        @if(!empty($footerSettings['email']))
-                                            <dl>
-                                                <dt>آدرس ایمیل</dt>
-                                                <dd>
-                                                    <a href="mailto:{{ $footerSettings['email'] }}">
-                                                        {{ $footerSettings['email'] }}
-                                                    </a>
-                                                </dd>
-                                            </dl>
-                                        @endif
-
-                                        @if(!empty($footerSettings['address']))
-                                            <dl>
-                                                <dt>آدرس</dt>
-                                                <dd>{{ $footerSettings['address'] }}</dd>
-                                            </dl>
-                                        @endif
-
-                                        @if(!empty($footerSettings['working_hours']))
-                                            <dl>
-                                                <dt>ساعت کاری</dt>
-                                                <dd>{{ $footerSettings['working_hours'] }}</dd>
-                                            </dl>
-                                        @endif
-                                    </address>
-                                </div>
-                            </div>
-                            <div class="col-12 col-md-6 col-xl-6">
-                                @widget('footer-social')
+            {{-- ردیف ویژگی‌های فروشگاه --}}
+            <div class="arta-footer-features">
+                <div class="container">
+                    <div class="row text-center">
+                        <div class="col-6 col-md-3 arta-footer-col">
+                            <div class="arta-footer-feature-item">
+                                <i class="fa-solid fa-truck-fast arta-footer-feature-icon"></i>
+                                <span class="arta-footer-feature-title">ارسال رایگان</span>
+                                <span class="arta-footer-feature-sub">Free Shipping</span>
                             </div>
                         </div>
-                        @footerColumns
-                    </div>
-                </div>
-                <div class="site-footer__bottom">
-                    <div class="container">
-                        <div class="site-footer__bottom-row">
-                            <div class="site-footer__copyright">
-                                <!-- copyright -->
-                                © {{ date('Y') }} {{ config('app.name') }} — تمامی حقوق محفوظ است.
-                                <!-- copyright / end -->
+                        <div class="col-6 col-md-3 arta-footer-col">
+                            <div class="arta-footer-feature-item">
+                                <i class="fa-solid fa-box-open arta-footer-feature-icon"></i>
+                                <span class="arta-footer-feature-title">بسته بندی ویژه</span>
+                                <span class="arta-footer-feature-sub">Special Packing</span>
                             </div>
-                            <div class="site-footer__payments">
-                                <img src="{{ theme_asset('images/payments.png') }}" alt="">
+                        </div>
+                        <div class="col-6 col-md-3 arta-footer-col">
+                            <div class="arta-footer-feature-item">
+                                <i class="fa-solid fa-shield-halved arta-footer-feature-icon"></i>
+                                <span class="arta-footer-feature-title">ضمانت اصالت</span>
+                                <span class="arta-footer-feature-sub">Warranty</span>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3 arta-footer-col">
+                            <div class="arta-footer-feature-item">
+                                <i class="fa-solid fa-rotate-left arta-footer-feature-icon"></i>
+                                <span class="arta-footer-feature-title">بازگشت وجه</span>
+                                <span class="arta-footer-feature-sub">Money Back</span>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </footer>
+
+            {{-- ردیف اصلی فوتر — ۳ ستون --}}
+            <div class="arta-footer-main">
+                <div class="container">
+                    <div class="row">
+
+                        {{-- ستون اول: لوگو + توضیحات + شبکه‌های اجتماعی --}}
+                        <div class="col-12 col-md-4 arta-footer-col" style="text-align:right;">
+
+                            {{-- لوگو داینامیک --}}
+                            @if(!empty($footerSettings['logo']))
+                                <div class="mb-3">
+                                    <img src="{{ asset('uploads/branding/' . $footerSettings['logo']) }}"
+                                         alt="{{ config('app.name') }}"
+                                         style="max-height:65px; object-fit:contain;">
+                                </div>
+                            @else
+                                <div class="mb-3" style="font-size:1.5rem; font-weight:700; color:#7c3aed;">
+                                    {{ config('app.name') }}
+                                </div>
+                            @endif
+
+                            {{-- توضیحات --}}
+                            <p style="color:#4b5563; font-size:0.875rem; line-height:1.9; margin-bottom:18px;">
+                                {{ $footerSettings['description'] ?? 'هر رایحه داستانی برای گفتن دارد. ما با ارائه محصولات اصل، قیمت‌گذاری شفاف و ارسال مطمئن، تجربه‌ای متفاوت از خرید آنلاین برایتان فراهم می‌کنیم.' }}
+                            </p>
+
+                            {{-- آیکون‌های شبکه‌های اجتماعی --}}
+                            <div class="arta-footer-social">
+                                @if(!empty($footerSettings['telegram']))
+                                    <a href="{{ $footerSettings['telegram'] }}" target="_blank" rel="noopener" title="تلگرام">
+                                        <i class="fa-brands fa-telegram"></i>
+                                    </a>
+                                @endif
+                                @if(!empty($footerSettings['instagram']))
+                                    <a href="{{ $footerSettings['instagram'] }}" target="_blank" rel="noopener" title="اینستاگرام">
+                                        <i class="fa-brands fa-instagram"></i>
+                                    </a>
+                                @endif
+                                @if(!empty($footerSettings['linkedin']))
+                                    <a href="{{ $footerSettings['linkedin'] }}" target="_blank" rel="noopener" title="لینکدین">
+                                        <i class="fa-brands fa-linkedin-in"></i>
+                                    </a>
+                                @endif
+                                @if(!empty($footerSettings['aparat']))
+                                    <a href="{{ $footerSettings['aparat'] }}" target="_blank" rel="noopener" title="آپارات">
+                                        <i class="fa-solid fa-film"></i>
+                                    </a>
+                                @endif
+                                @if(!empty($footerSettings['youtube']))
+                                    <a href="{{ $footerSettings['youtube'] }}" target="_blank" rel="noopener" title="یوتیوب">
+                                        <i class="fa-brands fa-youtube"></i>
+                                    </a>
+                                @endif
+                                {{-- آیکون‌های پیش‌فرض اگر هیچ کدام تنظیم نشده --}}
+                                @if(empty($footerSettings['telegram']) && empty($footerSettings['instagram']) && empty($footerSettings['linkedin']) && empty($footerSettings['youtube']) && empty($footerSettings['aparat']))
+                                    <a href="#" title="تلگرام"><i class="fa-brands fa-telegram"></i></a>
+                                    <a href="#" title="اینستاگرام"><i class="fa-brands fa-instagram"></i></a>
+                                    <a href="#" title="لینکدین"><i class="fa-brands fa-linkedin-in"></i></a>
+                                    <a href="#" title="آپارات"><i class="fa-solid fa-film"></i></a>
+                                    <a href="#" title="یوتیوب"><i class="fa-brands fa-youtube"></i></a>
+                                @endif
+                            </div>
+                        </div>
+
+                        {{-- ستون دوم: دسته‌بندی‌ها --}}
+                        <div class="col-12 col-md-4 arta-footer-col" style="text-align:right;">
+                            <h5 class="arta-footer-heading">دسته بندی ها</h5>
+                            <ul class="arta-footer-links">
+                                @php
+                                    /**
+                                     * دسته‌بندی‌های محصولات برای فوتر
+                                     * order_column برای مرتب‌سازی — به جای order
+                                     */
+                                    try {
+                                        $footerProductCats = \App\Models\ProductCategory::whereNull('parent_id')
+                                            ->orderBy('name')
+                                            ->take(6)
+                                            ->get();
+                                    } catch (\Throwable $e) {
+                                        $footerProductCats = collect();
+                                    }
+                                @endphp
+                                @forelse($footerProductCats as $cat)
+                                    <li>
+                                        <a href="{{ route('shop.index', ['category' => $cat->slug]) }}">
+                                            {{ $cat->name }}
+                                            <i class="fa-solid fa-chevron-left"></i>
+                                        </a>
+                                    </li>
+                                @empty
+                                    <li><a href="{{ route('shop.index') }}">همه محصولات <i class="fa-solid fa-chevron-left"></i></a></li>
+                                @endforelse
+                            </ul>
+                        </div>
+
+                        {{-- ستون سوم: دسترسی آسان --}}
+                        <div class="col-12 col-md-4 arta-footer-col" style="text-align:right;">
+                            <h5 class="arta-footer-heading">دسترسی آسان</h5>
+                            <ul class="arta-footer-links">
+                                @php
+                                    /** لینک‌های ثابت دسترسی سریع */
+                                    $quickLinks = [
+                                        ['label' => 'مجله و بلاگ',        'url' => route('blog.index')],
+                                        ['label' => 'فروشگاه',            'url' => route('shop.index')],
+                                        ['label' => 'درباره ما',          'url' => url('/about')],
+                                        ['label' => 'تماس با ما',         'url' => url('/contact')],
+                                        ['label' => 'ضمانت محصول',       'url' => '#'],
+                                        ['label' => 'شرایط بازگشت کالا', 'url' => '#'],
+                                    ];
+                                @endphp
+                                @foreach($quickLinks as $ql)
+                                    <li>
+                                        <a href="{{ $ql['url'] }}">
+                                            {{ $ql['label'] }}
+                                            <i class="fa-solid fa-chevron-left"></i>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+
+                    </div>{{-- /.row --}}
+                </div>{{-- /.container --}}
+            </div>{{-- /.arta-footer-main --}}
+
+            {{-- نوار کپی رایت --}}
+            <div class="arta-footer-bottom">
+                <div class="container">
+                    <div class="arta-footer-bottom-row">
+                        <div class="arta-footer-credits">
+                            طراحی شده با 💜 توسط <a href="#">آرتا رسانه</a>
+                        </div>
+                        <div class="arta-footer-copyright">
+                            &copy; کپی رایت {{ date('Y') }} کلیه حقوق مادی و معنوی این سایت برای {{ config('app.name') }} محفوظ می باشد
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </footer>
+@endif
     <!-- site__footer / end -->
 </div>
 <!-- site / end -->
@@ -1325,7 +1522,6 @@
         });
     })();
     </script>
-    @stack('scripts')
 
     <!-- cart AJAX -->
     <script>

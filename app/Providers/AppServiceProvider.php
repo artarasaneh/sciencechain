@@ -91,6 +91,12 @@ class AppServiceProvider extends ServiceProvider
                 'phone'         => Setting::get('footer_phone'),
                 'address'       => Setting::get('footer_address'),
                 'working_hours' => Setting::get('footer_working_hours'),
+                // شبکه‌های اجتماعی — اضافه‌شده برای فوتر جدید
+                'telegram'      => Setting::get('footer_telegram'),
+                'instagram'     => Setting::get('footer_instagram'),
+                'linkedin'      => Setting::get('footer_linkedin'),
+                'aparat'        => Setting::get('footer_aparat'),
+                'youtube'       => Setting::get('footer_youtube'),
             ]);
         } else {
             View::share('footerSettings', [
@@ -100,6 +106,11 @@ class AppServiceProvider extends ServiceProvider
                 'phone'         => null,
                 'address'       => null,
                 'working_hours' => null,
+                'telegram'      => null,
+                'instagram'     => null,
+                'linkedin'      => null,
+                'aparat'        => null,
+                'youtube'       => null,
             ]);
         }
     }

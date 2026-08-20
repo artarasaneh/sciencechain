@@ -2,6 +2,7 @@
 
 namespace Modules\Slideshow\Providers;
 
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class SlideshowServiceProvider extends ServiceProvider
@@ -24,7 +25,14 @@ class SlideshowServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(module_path('slideshow', 'Database/Migrations'));
         $this->loadViewsFrom(module_path('slideshow', 'Resources/views'), 'slideshow');
-        $this->loadRoutesFrom(module_path('slideshow', 'Routes/web.php'));
+
+        // Routes/web.php برخلاف admin.php گروه middleware را خودش تعیین نمی‌کند؛
+        // loadRoutesFrom() فقط require خام است، پس بدون این wrap گروه «web»
+        // (session/cookie/CSRF) روی این route اعمال نمی‌شد
+        Route::middleware('web')->group(function () {
+            $this->loadRoutesFrom(module_path('slideshow', 'Routes/web.php'));
+        });
+
         $this->loadRoutesFrom(module_path('slideshow', 'Routes/admin.php'));
     }
 }

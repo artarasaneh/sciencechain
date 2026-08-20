@@ -18,16 +18,29 @@
         <span>/</span>
         <span class="text-gray-500">ویرایش</span>
     </div>
-    @if($page->status === 'published')
-        <a href="{{ route('page.show', $page->slug) }}" target="_blank"
-           class="text-sm text-gray-500 hover:text-blue-600 flex items-center gap-1">
+    <div class="flex items-center gap-3">
+        {{-- دکمه ویرایش با آرت‌منتور --}}
+        @if(module_active('art-mentor'))
+        <a href="{{ route('builder.edit', $page) }}" target="_blank"
+           class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition shadow-sm">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                      d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/>
             </svg>
-            مشاهده صفحه
+            ویرایش با آرت‌منتور
         </a>
-    @endif
+        @endif
+        @if($page->status === 'published')
+            <a href="{{ route('page.show', $page->slug) }}" target="_blank"
+               class="text-sm text-gray-500 hover:text-blue-600 flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                </svg>
+                مشاهده صفحه
+            </a>
+        @endif
+    </div>
 </div>
 
 <form method="POST" action="{{ route('admin.pages.update', $page) }}" id="pageForm">

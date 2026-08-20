@@ -20,42 +20,82 @@ class MediaController extends Controller
      */
     public function index(Request $request): View
     {
-        $disk   = Storage::disk('public');
-        $folder = $request->get('folder', '');
+        $disk     = Storage::disk('public');
+        $folder   = $request->get('folder', '');
+        $search   = trim($request->get('search', ''));
+        $type     = $request->get('type', '');
+        $date     = $request->get('date', '');
+        $viewMode = $request->get('view', 'grid');
 
-        // ساخت path پایه برای نمایش
-        $basePath = $folder ? "uploads/{$folder}" : 'uploads';
-
-        $allFiles = $disk->files($basePath);
+        // همه فایل‌ها از پوشه انتخابی یا همه پوشه‌ها
+        $rawFiles = $folder
+            ? $disk->files("uploads/{$folder}")
+            : $disk->allFiles('uploads');
 
         // ساخت آرایه اطلاعات فایل‌ها
-        $files = collect($allFiles)
+        $files = collect($rawFiles)
             ->map(function (string $path) use ($disk) {
+                $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+                $ts  = $disk->lastModified($path);
+
                 return [
-                    'path'         => $path,
-                    'url'          => $disk->url($path),
-                    'name'         => basename($path),
-                    'size'         => $disk->size($path),
-                    'size_human'   => $this->formatBytes($disk->size($path)),
-                    'last_modified' => $disk->lastModified($path),
-                    'extension'    => strtolower(pathinfo($path, PATHINFO_EXTENSION)),
+                    'path'          => $path,
+                    'url'           => $disk->url($path),
+                    'name'          => basename($path),
+                    'size'          => $disk->size($path),
+                    'size_human'    => $this->formatBytes($disk->size($path)),
+                    'last_modified' => $ts,
+                    'date_human'    => date('Y/m/d', $ts),
+                    'extension'     => $ext,
+                    'type'          => $this->getFileType($ext),
+                    'date_month'    => date('Y-m', $ts),
+                    'folder'        => basename(dirname($path)) !== 'uploads' ? basename(dirname($path)) : '',
                 ];
             })
+            // حذف نسخه‌های thumbnail و medium از نمایش
+            ->filter(fn ($f) => ! preg_match('/_(thumb|medium)\.[a-z]+$/i', $f['name']))
+            // فیلتر جستجو
+            ->when($search, fn ($c) => $c->filter(fn ($f) => mb_stripos($f['name'], $search) !== false))
+            // فیلتر نوع
+            ->when($type, fn ($c) => $c->filter(fn ($f) => $f['type'] === $type))
+            // فیلتر تاریخ
+            ->when($date, fn ($c) => $c->filter(fn ($f) => $f['date_month'] === $date))
             ->sortByDesc('last_modified')
             ->values();
 
-        // لیست folder ها برای فیلتر
+        // لیست پوشه‌ها برای فیلتر
         $folders = collect($disk->directories('uploads'))
             ->map(fn ($dir) => basename($dir))
             ->values();
 
-        // صفحه‌بندی دستی
-        $perPage      = 24;
-        $currentPage  = (int) $request->get('page', 1);
-        $paginated    = $files->forPage($currentPage, $perPage);
-        $total        = $files->count();
+        // ماه‌های موجود برای فیلتر تاریخ
+        $dates = $files->pluck('date_month')->unique()->sort()->reverse()->values();
 
-        return view('admin.media.index', compact('paginated', 'total', 'folders', 'folder', 'perPage', 'currentPage'));
+        // صفحه‌بندی دستی
+        $perPage     = $viewMode === 'list' ? 20 : 24;
+        $currentPage = (int) $request->get('page', 1);
+        $paginated   = $files->forPage($currentPage, $perPage);
+        $total       = $files->count();
+
+        return view('admin.media.index', compact(
+            'paginated', 'total', 'folders', 'folder',
+            'perPage', 'currentPage', 'search', 'type',
+            'date', 'dates', 'viewMode'
+        ));
+    }
+
+    /**
+     * تشخیص نوع فایل بر اساس پسوند
+     */
+    private function getFileType(string $ext): string
+    {
+        return match (true) {
+            in_array($ext, ['jpg','jpeg','png','gif','webp','svg','ico','bmp','tiff']) => 'image',
+            in_array($ext, ['mp4','mov','avi','wmv','mkv','webm','flv'])               => 'video',
+            in_array($ext, ['mp3','wav','ogg','aac','flac','m4a'])                     => 'audio',
+            in_array($ext, ['pdf','doc','docx','xls','xlsx','ppt','pptx','txt','csv']) => 'document',
+            default                                                                     => 'other',
+        };
     }
 
     /**
@@ -96,11 +136,29 @@ class MediaController extends Controller
     }
 
     /**
-     * حذف فایل و تمام نسخه‌هایش (thumbnail، medium)
-     * path به صورت query string ارسال می‌شود
+     * حذف فایل (تکی یا دسته‌جمعی) و تمام نسخه‌های آن (thumbnail، medium)
      */
     public function destroy(Request $request): RedirectResponse|JsonResponse
     {
+        // ===================== حذف دسته‌جمعی =====================
+        if ($request->boolean('bulk') && $request->has('paths')) {
+            $paths = array_filter((array) $request->input('paths', []), function (string $p) {
+                return ! str_contains($p, '..') && str_starts_with($p, 'uploads/');
+            });
+
+            $count = 0;
+            foreach ($paths as $path) {
+                if ($this->mediaService->deleteImage($path)) {
+                    $count++;
+                }
+            }
+
+            return redirect()
+                ->route('admin.media.index')
+                ->with('success', "{$count} فایل با موفقیت حذف شد.");
+        }
+
+        // ===================== حذف تکی =====================
         $request->validate([
             'path' => ['required', 'string'],
         ], [

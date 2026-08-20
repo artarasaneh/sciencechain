@@ -36,6 +36,7 @@ class Post extends Model
         'view_count',
         'published_at',
         'scheduled_at',
+        'builder_data',
     ];
 
     /**
@@ -49,6 +50,7 @@ class Post extends Model
             'published_at'   => 'datetime',
             'scheduled_at'   => 'datetime',
             'view_count'     => 'integer',
+            'builder_data'   => 'array',
         ];
     }
 

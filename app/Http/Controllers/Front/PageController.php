@@ -10,15 +10,19 @@ use Illuminate\View\View;
 class PageController extends Controller
 {
     /**
-     * نمایش صفحه — اگر config builder دارد builder.render را رندر می‌کند
+     * نمایش صفحه — اگر config builder دارد و ماژول ArtMentor فعال است
+     * artmentor::render را رندر می‌کند؛ وگرنه به رندر متنی معمولی fallback می‌شود
      */
     public function show(string $slug): View
     {
+        // صفحات سیستمی (شروع با __) در فرانت‌اند قابل دسترسی نیستند
+        abort_if(str_starts_with($slug, '__'), 404);
+
         $page = Page::where('slug', $slug)->firstOrFail();
 
         // صفحات page builder — نیازی به published ندارند (preview هم کار کند)
-        if (!empty($page->config['containers'])) {
-            return view('builder.render', compact('page'));
+        if (!empty($page->config['containers']) && module_active('art-mentor')) {
+            return view('artmentor::render', compact('page'));
         }
 
         // صفحات استاتیک — باید published باشند

@@ -1,0 +1,188 @@
+## Arta Builder — Empty Canvas Drop Zone & Container Creation Flow (Redesign)
+
+### Context
+- Laravel 11 + Blade + Alpine.js 3.x + Vite
+- NO React, Vue, Livewire, or Inertia
+- All JS changes go through Vite source files (resources/js/pagebuilder.js)
+- Do NOT touch public/js/builder.js — it's overwritten on every build
+- Font Awesome 6 Free only — check before using any icon
+
+### Strict Scope
+You are ONLY allowed to touch:
+- resources/views/builder/index.blade.php (empty canvas markup + popup markups)
+- resources/views/builder/container-node.blade.php (READ ONLY — do not modify)
+- resources/js/pagebuilder.js (drop zone logic + popup flow)
+- Relevant CSS inside index.blade.php or the builder's CSS section
+
+OUT OF SCOPE — DO NOT TOUCH:
+- The `+` button inside columns (widget panel switcher) — leave it completely alone
+- The old inline per-node picker (.pb-structure-picker in container-node.blade.php)
+- initElementPanelDrag() drag/drop system — only modify the empty-canvas branch
+- Any route, controller, or model file
+- Any other blade view outside builder/
+
+STOP if your diff touches more than 250 lines across all files combined.
+
+---
+
+### What Needs to Be Built
+
+#### 1. Empty Canvas Drop Zone (redesign existing)
+
+Location: index.blade.php:787-797 + CSS :292-300
+
+Current state: full-width, non-standard markup, two buttons wired to same handler.
+
+Target state:
+- Width: 60% of canvas, horizontally centered
+- Border: 2px dashed #d1d1d1, border-radius: 12px
+- Min-height: 200px
+- Vertically and horizontally centered content
+- Contents (top to bottom):
+  1. A circle button with `+` icon (FA6: fa-plus) — clickable, opens Popup 1
+  2. Helper text below: «آیتم مورد نظر خود را اینجا کشیده و رها کنید»
+     color: #4f4f4f, font-size: 14px, text-align: center
+- Remove the two existing labeled buttons entirely
+- x-show condition stays: config.containers.length === 0
+
+#### 2. Popup 1 — Layout Type Selector (create from scratch)
+
+Trigger: click on `+` button in drop zone
+
+UI:
+- Full-screen overlay with semi-transparent backdrop
+- Centered modal, white background, border-radius: 12px
+- Close button `×` top-right corner
+- Title: «از کدام چیدمان می‌خواهید استفاده کنید؟»
+- Two options side by side:
+  1. فلکس باکس — visual icon: two unequal rectangles side by side
+  2. شبکه‌ای — visual icon: 2x2 equal grid (dashed border cells)
+- Both icons built as inline SVG (no external images)
+- Clicking فلکس باکس → closes Popup 1, opens Popup 2 (Flex variant)
+- Clicking شبکه‌ای → closes Popup 1, opens Popup 2 (Grid variant)
+- Clicking `×` → closes everything, drop zone remains
+
+Alpine.js state (add to existing chooser reactive object or create new):
+layoutTypeChooser: {
+    open: false,
+    show() { this.open = true; },
+    hide() { this.open = false; }
+}
+
+#### 3. Popup 2A — Flexbox Structure Presets (modify existing)
+
+Current state: openContainerChooser() opens this directly — reuse it but wire it through Popup 1.
+
+Changes needed:
+- Add back button `>` (RTL: right arrow) top-left → goes back to Popup 1
+- Add `×` close button top-right → closes everything
+- Title: «ساختار خود را انتخاب کنید»
+- Add flex-direction toggle (two buttons, row by default):
+  - ← (FA6: fa-arrow-left) = flex-direction: row
+  - ↓ (FA6: fa-arrow-down) = flex-direction: column
+  - Toggle state stored in chooser.direction (default: 'row')
+  - Selecting direction does NOT close popup — only affects which direction is applied on preset selection
+- Existing FLEX_PRESETS + presetThumbnailSvg() stay unchanged
+- On preset click → buildPresetContainer() runs with chooser.direction applied → popup closes → container inserted
+
+#### 4. Popup 2B — Grid Structure Presets (create from scratch)
+
+Trigger: user selected «شبکه‌ای» in Popup 1
+
+UI:
+- Same overlay/modal style as Popup 2A
+- Back button `>` → Popup 1
+- `×` → closes everything
+- Title: «ساختار خود را انتخاب کنید»
+- One row of grid preset options (SVG thumbnails, dashed borders):
+  - 1 column
+  - 2 columns equal
+  - 3 columns equal
+  - 2 columns (1/3 + 2/3)
+  - 3 columns (1/4 + 1/2 + 1/4)
+  - 4 columns equal
+
+Create GRID_PRESETS array:
+const GRID_PRESETS = [
+    { id: 'grid-1', cols: 1, label: '۱ ستون' },
+    { id: 'grid-2', cols: 2, label: '۲ ستون' },
+    { id: 'grid-3', cols: 3, label: '۳ ستون' },
+    { id: 'grid-2u', cols: 2, label: '۱/۳ + ۲/۳', fractions: ['1fr','2fr'] },
+    { id: 'grid-3u', cols: 3, label: '۱/۴ + ۱/۲ + ۱/۴', fractions: ['1fr','2fr','1fr'] },
+    { id: 'grid-4', cols: 4, label: '۴ ستون' },
+];
+
+On preset click:
+- Call defaultGrid() with selected cols/fractions
+- Set containerType: 'grid'
+- Set gridCols: cols value
+- Insert container at root (same insertion context as flex path)
+- Close all popups
+
+#### 5. Drag & Drop → Auto Single-Column Container (fix existing)
+
+Location: pagebuilder.js initElementPanelDrag() — empty canvas branch only
+
+Current broken behavior: dropping any widget on empty canvas either does nothing
+(non-container widgets) or opens the old inline picker (container widget).
+
+Target behavior:
+- ANY widget type dropped on empty canvas (config.containers.length === 0):
+  1. Auto-create a single-column flex container (equivalent to choosing c100 preset)
+  2. Insert the dropped widget inside that container's single column
+  3. NO popup shown — fully automatic
+- Do not change dragover/dragleave logic for non-empty canvas
+
+---
+
+### Popup State Machine
+
+[Drop Zone]
+    ↓ click +
+[Popup 1: layout type]
+    ↓ فلکس باکس             ↓ شبکه‌ای
+[Popup 2A: flex]        [Popup 2B: grid]
+    ↓ preset click          ↓ preset click
+[Container created, all popups closed]
+
+> in Popup 2A or 2B → back to Popup 1
+× anywhere → close all popups, drop zone remains
+
+---
+
+### Implementation Order
+
+1. Drop zone markup + CSS (index.blade.php)
+2. Popup 1 markup + Alpine state (index.blade.php)
+3. Wire `+` button → Popup 1
+4. Popup 2A: add back button + direction toggle (modify existing)
+5. Wire Popup 1 فلکس باکس → Popup 2A
+6. Popup 2B markup + GRID_PRESETS + handler (index.blade.php + pagebuilder.js)
+7. Wire Popup 1 شبکه‌ای → Popup 2B
+8. Fix drag & drop empty canvas branch (pagebuilder.js)
+
+---
+
+### Verification (Playwright)
+
+Write tests for:
+1. Empty canvas shows drop zone at ~60% width with dashed border
+2. Click `+` → Popup 1 opens with two options
+3. Click `×` in Popup 1 → all popups close, drop zone visible
+4. Click فلکس باکس → Popup 2A opens with presets + direction toggle
+5. Click `>` in Popup 2A → back to Popup 1
+6. Click a flex preset → container created, popups closed, drop zone gone
+7. Click شبکه‌ای → Popup 2B opens with grid presets
+8. Click `>` in Popup 2B → back to Popup 1
+9. Click a grid preset → container created, popups closed, drop zone gone
+10. Drag any widget onto empty canvas → single-column container + widget inside, no popup
+
+---
+
+### Definition of Done
+- All 10 Playwright tests pass
+- No changes to container-node.blade.php
+- No changes to `+` button behavior inside columns
+- Old inline picker (.pb-structure-picker) still works inside existing containers
+- Commit with message: "feat: redesign empty canvas drop zone and container creation flow"
+- Report commit hash

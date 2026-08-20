@@ -18,8 +18,7 @@
     <link rel="stylesheet" href="{{ theme_asset('css/style.rtl.css') }}">
     <link rel="stylesheet" href="{{ theme_asset('css/style.header-classic-variant-one.rtl.css') }}" media="(min-width: 1200px)">
     <link rel="stylesheet" href="{{ theme_asset('css/style.mobile-header-variant-one.rtl.css') }}" media="(max-width: 1199px)">
-    <link rel="stylesheet" href="{{ theme_asset('vendor/fontawesome/css/all.min.css') }}">
-    @vite(['resources/css/frontend.css'])
+    @vite(['resources/css/frontend.css', 'resources/js/frontend.js'])
     <style>
         body { font-family: 'Vazirmatn', sans-serif; }
         @yield('extra-styles')

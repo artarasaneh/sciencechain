@@ -42,13 +42,19 @@
 
                                 <div class="form-group">
                                     <label for="signin-password">رمز عبور</label>
-                                    <input id="signin-password"
-                                           type="password"
-                                           name="password"
-                                           class="form-control @error('password') is-invalid @enderror"
-                                           placeholder="رمز عبور"
-                                           required
-                                           autocomplete="current-password">
+                                    <div class="password-field">
+                                        <input id="signin-password"
+                                               type="password"
+                                               name="password"
+                                               class="form-control @error('password') is-invalid @enderror"
+                                               placeholder="رمز عبور"
+                                               required
+                                               autocomplete="current-password">
+                                        <button type="button" class="password-field__toggle" data-password-toggle="signin-password" aria-label="نمایش/عدم نمایش رمز عبور">
+                                            <svg class="password-field__icon-show" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="password-field__icon-hide" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                        </button>
+                                    </div>
                                     @error('password')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
@@ -123,13 +129,19 @@
 
                                 <div class="form-group">
                                     <label for="signup-password">رمز عبور</label>
-                                    <input id="signup-password"
-                                           type="password"
-                                           name="password"
-                                           class="form-control @error('password', 'register') is-invalid @enderror"
-                                           placeholder="رمز عبور"
-                                           required
-                                           autocomplete="new-password">
+                                    <div class="password-field">
+                                        <input id="signup-password"
+                                               type="password"
+                                               name="password"
+                                               class="form-control @error('password', 'register') is-invalid @enderror"
+                                               placeholder="رمز عبور"
+                                               required
+                                               autocomplete="new-password">
+                                        <button type="button" class="password-field__toggle" data-password-toggle="signup-password" aria-label="نمایش/عدم نمایش رمز عبور">
+                                            <svg class="password-field__icon-show" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="password-field__icon-hide" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                        </button>
+                                    </div>
                                     @error('password', 'register')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
@@ -137,13 +149,19 @@
 
                                 <div class="form-group">
                                     <label for="signup-confirm">تکرار رمز عبور</label>
-                                    <input id="signup-confirm"
-                                           type="password"
-                                           name="password_confirmation"
-                                           class="form-control"
-                                           placeholder="تکرار رمز عبور"
-                                           required
-                                           autocomplete="new-password">
+                                    <div class="password-field">
+                                        <input id="signup-confirm"
+                                               type="password"
+                                               name="password_confirmation"
+                                               class="form-control"
+                                               placeholder="تکرار رمز عبور"
+                                               required
+                                               autocomplete="new-password">
+                                        <button type="button" class="password-field__toggle" data-password-toggle="signup-confirm" aria-label="نمایش/عدم نمایش رمز عبور">
+                                            <svg class="password-field__icon-show" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="password-field__icon-hide" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div class="form-group mb-0">
@@ -159,4 +177,44 @@
     </div>
 
     <div class="block-space block-space--layout--before-footer"></div>
+
+    @push('styles')
+        <style>
+            .password-field { position: relative; }
+            .password-field .form-control { padding-left: 42px; }
+            .password-field__toggle {
+                position: absolute;
+                top: 50%;
+                left: 12px;
+                transform: translateY(-50%);
+                background: none;
+                border: none;
+                padding: 4px;
+                line-height: 0;
+                color: #999;
+                cursor: pointer;
+            }
+            .password-field__toggle:hover { color: #333; }
+        </style>
+    @endpush
+
+    @push('scripts')
+        <script>
+            if (!window.__passwordToggleInit) {
+                window.__passwordToggleInit = true;
+                document.querySelectorAll('[data-password-toggle]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var input = document.getElementById(btn.getAttribute('data-password-toggle'));
+                        var showIcon = btn.querySelector('.password-field__icon-show');
+                        var hideIcon = btn.querySelector('.password-field__icon-hide');
+                        var isHidden = input.type === 'password';
+
+                        input.type = isHidden ? 'text' : 'password';
+                        showIcon.style.display = isHidden ? 'none' : '';
+                        hideIcon.style.display = isHidden ? '' : 'none';
+                    });
+                });
+            }
+        </script>
+    @endpush
 @endsection

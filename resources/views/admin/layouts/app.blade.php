@@ -116,6 +116,33 @@
             </a>
             @endhasanyrole
 
+            {{-- Header Builder / Footer Builder — فقط وقتی ماژول ArtMentor فعال است --}}
+            @if(module_active('art-mentor'))
+            {{-- Header Builder --}}
+            @hasanyrole(['admin', 'super-admin'])
+            <a href="{{ route('admin.header-builder') }}"
+               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.header-builder') ? 'active' : 'text-blue-100' }}">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1v-2z"/>
+                </svg>
+                Header Builder
+            </a>
+            @endhasanyrole
+
+            {{-- Footer Builder --}}
+            @hasanyrole(['admin', 'super-admin'])
+            <a href="{{ route('admin.footer-builder') }}"
+               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.footer-builder') ? 'active' : 'text-blue-100' }}">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/>
+                </svg>
+                Footer Builder
+            </a>
+            @endhasanyrole
+            @endif
+
             {{-- محصولات — لینک به ادمین Shop Module که منبع واقعی تصویر است --}}
             @hasanyrole(['admin', 'super-admin'])
             @if(Route::has('admin.shop.products.index'))

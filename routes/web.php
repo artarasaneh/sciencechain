@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Admin\CacheController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
-use App\Http\Controllers\PageBuilderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Admin\CommentController as AdminCommentController;
@@ -176,18 +175,6 @@ Route::prefix('admin')
         Route::get('cache', [CacheController::class, 'index'])->name('cache.index');
         Route::post('cache/clear', [CacheController::class, 'clear'])->name('cache.clear');
     });
-
-// -------------------------------------------------------------------------
-// ArtMentor — ویرایشگر JSON config
-// -------------------------------------------------------------------------
-Route::prefix('builder')->name('builder.')->group(function () {
-    Route::get('/{page}', [PageBuilderController::class, 'edit'])->name('edit');
-});
-
-// ArtMentor API — ذخیره و انتشار (بدون auth برای سادگی تست؛ در پروداکشن auth اضافه کن)
-Route::post('/api/builder/{page}/save', [PageBuilderController::class, 'save'])->name('builder.save');
-Route::post('/api/builder/{page}/publish', [PageBuilderController::class, 'publish'])->name('builder.publish');
-Route::post('/api/builder/upload', [PageBuilderController::class, 'upload'])->name('builder.upload');
 
 // -------------------------------------------------------------------------
 // ArtMentor API (session auth — same as admin panel)

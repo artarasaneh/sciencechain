@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -33,11 +34,11 @@ class ProductCategory extends Model
     // -------------------------------------------------------------------------
 
     /**
-     * محصولات این دسته‌بندی
+     * محصولات این دسته‌بندی — از طریق جدول pivot category_product
      */
-    public function products(): HasMany
+    public function products(): BelongsToMany
     {
-        return $this->hasMany(Product::class, 'category_id');
+        return $this->belongsToMany(Product::class, 'category_product', 'product_category_id', 'product_id');
     }
 
     /**
