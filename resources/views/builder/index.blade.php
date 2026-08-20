@@ -4187,13 +4187,13 @@
                                                     <button :class="{active: stateTab.overlay==='hover'}" @click="stateTab.overlay='hover'">هاور</button>
                                                 </div>
                                                 <!-- Overlay Type -->
-                                                <div class="pb-field">
-                                                    <label class="pb-label">نوع روکش</label>
-                                                    <div class="pb-btn-group">
+                                                <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                                                    <label class="pb-label" style="margin:0;white-space:nowrap">نوع روکش</label>
+                                                    <div class="pb-btn-group" style="width:auto">
                                                         <button :class="{active: (stateTab.overlay==='hover' ? selected.style.overlayHover.type : selected.style.overlay.type)==='color'}"
-                                                                @click="stateTab.overlay==='hover' ? selected.style.overlayHover.type='color' : selected.style.overlay.type='color'">رنگ</button>
+                                                                @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.type = cur.type==='color' ? null : 'color'">رنگ</button>
                                                         <button :class="{active: (stateTab.overlay==='hover' ? selected.style.overlayHover.type : selected.style.overlay.type)==='gradient'}"
-                                                                @click="stateTab.overlay==='hover' ? selected.style.overlayHover.type='gradient' : selected.style.overlay.type='gradient'">گرادیان</button>
+                                                                @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.type = cur.type==='gradient' ? null : 'gradient'">گرادیان</button>
                                                     </div>
                                                 </div>
                                                 <!-- Color -->

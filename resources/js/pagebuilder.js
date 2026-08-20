@@ -1248,6 +1248,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 if (n.layout && n.layout.wrap === true) n.layout.wrap = null;
                 if (n.style && n.style.background && n.style.background.type) n.style.background.type = null;
                 if (n.style && n.style.backgroundHover && n.style.backgroundHover.type) n.style.backgroundHover.type = null;
+                if (n.style && n.style.overlay && n.style.overlay.type === 'color') n.style.overlay.type = null;
+                if (n.style && n.style.overlayHover && n.style.overlayHover.type === 'color') n.style.overlayHover.type = null;
                 if (n.children && n.children.length) this._normalizeContainerDefaults(n.children);
             });
         },
