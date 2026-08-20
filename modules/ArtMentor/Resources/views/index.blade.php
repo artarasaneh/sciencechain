@@ -4878,38 +4878,144 @@
                                     </div>
                                 </template>
 
-                                <!-- ── انیمیشن ورود (جدا شد از «موشن افکت» و به‌عنوان دومین گزینه تب پیشرفته منتقل شد) ── -->
-                                <div class="pb-accordion-header" @click="toggleSection('entranceAnimation')">
-                                    <span>انیمیشن ورود</span>
-                                    <span x-text="activeSidebarSections.entranceAnimation ? '▲' : '▼'"></span>
+                                <!-- ── موشن افکت (file 05) — دومین گزینه‌ی تب پیشرفته، درست بعد از «طرح‌بندی
+                                     پیشرفته»، طبق درخواست کاربر ── -->
+                                <div class="pb-accordion-header" @click="toggleSection('motion')">
+                                    <span>موشن افکت</span>
+                                    <span x-text="activeSidebarSections.motion ? '▲' : '▼'"></span>
                                 </div>
-                                <template x-if="activeSidebarSections.entranceAnimation">
+                                <template x-if="activeSidebarSections.motion">
                                     <div class="pb-accordion-body">
+
+                                        <!-- 1. Scroll Parallax -->
                                         <div class="pb-field">
-                                            <label class="pb-label">نوع انیمیشن</label>
-                                            <select class="pb-input pb-select" x-model="selected.advanced.motionEffects.entrance.animation">
-                                                <option value="none">بدون انیمیشن</option>
-                                                <option value="fadeIn">ظاهر شدن</option>
-                                                <option value="fadeInUp">ظاهر شدن از پایین</option>
-                                                <option value="fadeInDown">ظاهر شدن از بالا</option>
-                                                <option value="fadeInLeft">ظاهر شدن از راست</option>
-                                                <option value="fadeInRight">ظاهر شدن از چپ</option>
-                                                <option value="zoomIn">بزرگ‌نمایی</option>
-                                                <option value="slideInUp">اسلاید از پایین</option>
-                                            </select>
-                                        </div>
-                                        <template x-if="selected.advanced.motionEffects.entrance.animation !== 'none'">
-                                            <div class="pb-row" style="gap:8px">
-                                                <div style="flex:1">
-                                                    <label class="pb-label">مدت زمان (ms)</label>
-                                                    <input type="number" class="pb-input" x-model.number="selected.advanced.motionEffects.entrance.duration" min="100" step="100">
-                                                </div>
-                                                <div style="flex:1">
-                                                    <label class="pb-label">تاخیر (ms)</label>
-                                                    <input type="number" class="pb-input" x-model.number="selected.advanced.motionEffects.entrance.delay" min="0" step="100">
-                                                </div>
+                                            <label class="pb-label" style="font-weight:600;color:#374151">افکت‌های اسکرول</label>
+                                            <div class="pb-field pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">فعال</label>
+                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.advanced.motionEffects.scroll.enabled"><span class="pb-toggle-slider"></span></label>
                                             </div>
-                                        </template>
+                                            <template x-if="selected.advanced.motionEffects.scroll.enabled">
+                                                <div>
+                                                    <div class="pb-field">
+                                                        <label class="pb-label">جهت</label>
+                                                        <div class="pb-btn-group">
+                                                            <button :class="{active: selected.advanced.motionEffects.scroll.direction==='vertical'}"   @click="selected.advanced.motionEffects.scroll.direction='vertical'">عمودی</button>
+                                                            <button :class="{active: selected.advanced.motionEffects.scroll.direction==='horizontal'}" @click="selected.advanced.motionEffects.scroll.direction='horizontal'">افقی</button>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <label class="pb-label">سرعت (<span x-text="selected.advanced.motionEffects.scroll.speed"></span>)</label>
+                                                        <input type="range" style="width:100%" x-model.number="selected.advanced.motionEffects.scroll.speed" min="1" max="10" step="1">
+                                                    </div>
+                                                    <div class="pb-row" style="gap:8px">
+                                                        <div style="flex:1">
+                                                            <label class="pb-label">شروع نما (%)</label>
+                                                            <input type="number" class="pb-input" x-model.number="selected.advanced.motionEffects.scroll.viewportStart" min="0" max="100">
+                                                        </div>
+                                                        <div style="flex:1">
+                                                            <label class="pb-label">پایان نما (%)</label>
+                                                            <input type="number" class="pb-input" x-model.number="selected.advanced.motionEffects.scroll.viewportEnd" min="0" max="100">
+                                                        </div>
+                                                    </div>
+                                                    <div style="font-size:11px;color:#9ca3af;margin-top:4px">درصدی از viewport که افکت در آن فعال است.</div>
+                                                </div>
+                                            </template>
+                                        </div>
+
+                                        <!-- 2. Mouse Track -->
+                                        <div class="pb-field" style="border-top:1px solid #f1f5f9;padding-top:8px">
+                                            <label class="pb-label" style="font-weight:600;color:#374151">افکت‌های ماوس</label>
+                                            <div class="pb-field pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">فعال</label>
+                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.advanced.motionEffects.mouse.enabled"><span class="pb-toggle-slider"></span></label>
+                                            </div>
+                                            <template x-if="selected.advanced.motionEffects.mouse.enabled">
+                                                <div>
+                                                    <div class="pb-field">
+                                                        <label class="pb-label">نوع افکت</label>
+                                                        <select class="pb-input pb-select" x-model="selected.advanced.motionEffects.mouse.effect">
+                                                            <option value="tilt">چرخش سه‌بعدی</option>
+                                                            <option value="move">حرکت</option>
+                                                            <option value="scale">مقیاس</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <label class="pb-label">سرعت (<span x-text="selected.advanced.motionEffects.mouse.speed"></span>)</label>
+                                                        <input type="range" style="width:100%" x-model.number="selected.advanced.motionEffects.mouse.speed" min="1" max="5" step="1">
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+
+                                        <!-- 3. Sticky shortcut -->
+                                        <div class="pb-field" style="border-top:1px solid #f1f5f9;padding-top:8px">
+                                            <label class="pb-label" style="font-weight:600;color:#374151">چسبان</label>
+                                            <div class="pb-btn-group">
+                                                <button :class="{active: selected.advanced.motionEffects.sticky==='none'}"   @click="selected.advanced.motionEffects.sticky='none'">هیچ‌کدام</button>
+                                                <button :class="{active: selected.advanced.motionEffects.sticky==='top'}"    @click="selected.advanced.motionEffects.sticky='top'">بالا</button>
+                                                <button :class="{active: selected.advanced.motionEffects.sticky==='bottom'}" @click="selected.advanced.motionEffects.sticky='bottom'">پایین</button>
+                                            </div>
+                                            <div style="font-size:11px;color:#9ca3af;margin-top:4px">از 'جایگاه: Sticky' در بخش طرح‌بندی پیشرفته (فایل ۰۴) برای موقعیت دقیق‌تر استفاده کنید — این گزینه یک میانبر سریع است.</div>
+                                        </div>
+
+                                        <!-- 4. Entrance Animation -->
+                                        <div class="pb-field" style="border-top:1px solid #f1f5f9;padding-top:8px">
+                                            <label class="pb-label" style="font-weight:600;color:#374151">انیمیشن ورود</label>
+                                            <div class="pb-field">
+                                                <label class="pb-label">نوع انیمیشن</label>
+                                                <select class="pb-input pb-select" x-model="selected.advanced.motionEffects.entrance.animation">
+                                                    <option value="none">بدون انیمیشن</option>
+                                                    <option value="fadeIn">ظاهر شدن</option>
+                                                    <option value="fadeInUp">ظاهر شدن از پایین</option>
+                                                    <option value="fadeInDown">ظاهر شدن از بالا</option>
+                                                    <option value="fadeInLeft">ظاهر شدن از راست</option>
+                                                    <option value="fadeInRight">ظاهر شدن از چپ</option>
+                                                    <option value="zoomIn">بزرگ‌نمایی</option>
+                                                    <option value="slideInUp">اسلاید از پایین</option>
+                                                </select>
+                                            </div>
+                                            <template x-if="selected.advanced.motionEffects.entrance.animation !== 'none'">
+                                                <div class="pb-row" style="gap:8px">
+                                                    <div style="flex:1">
+                                                        <label class="pb-label">مدت زمان (ms)</label>
+                                                        <input type="number" class="pb-input" x-model.number="selected.advanced.motionEffects.entrance.duration" min="100" step="100">
+                                                    </div>
+                                                    <div style="flex:1">
+                                                        <label class="pb-label">تاخیر (ms)</label>
+                                                        <input type="number" class="pb-input" x-model.number="selected.advanced.motionEffects.entrance.delay" min="0" step="100">
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+
+                                        <!-- 5. Block Reveal -->
+                                        <div class="pb-field" style="border-top:1px solid #f1f5f9;padding-top:8px">
+                                            <label class="pb-label" style="font-weight:600;color:#374151">افکت بلوک آشکار</label>
+                                            <div class="pb-field pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">فعال</label>
+                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.advanced.blockReveal.enabled"><span class="pb-toggle-slider"></span></label>
+                                            </div>
+                                            <template x-if="selected.advanced.blockReveal.enabled">
+                                                <div>
+                                                    <div class="pb-field">
+                                                        <label class="pb-label">نوع</label>
+                                                        <select class="pb-input pb-select" x-model="selected.advanced.blockReveal.type">
+                                                            <option value="reveal-left">از چپ</option>
+                                                            <option value="reveal-right">از راست</option>
+                                                            <option value="reveal-top">از بالا</option>
+                                                            <option value="reveal-bottom">از پایین</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <label class="pb-label">رنگ</label>
+                                                        <div class="pb-color-row">
+                                                            <button type="button" class="pb-color-preview" :style="`background:${selected.advanced.blockReveal.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.advanced.blockReveal.color, v=>selected.advanced.blockReveal.color=v)"></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+
                                     </div>
                                 </template>
 
@@ -5157,120 +5263,6 @@
                                             rows="6" placeholder="selector { property: value; }"
                                             style="resize:vertical;font-family:monospace;font-size:11px;min-height:120px"></textarea>
                                         <div style="font-size:11px;color:#9ca3af;margin-top:6px"><code style="background:#f3f4f6;padding:1px 4px;border-radius:3px">selector</code> هنگام رندر با <code style="background:#f3f4f6;padding:1px 4px;border-radius:3px" x-text="'[data-container-id=&quot;' + (selected ? selected.id : '') + '&quot;]'"></code> جایگزین می‌شود.</div>
-                                    </div>
-                                </template>
-
-                                <!-- ── موشن افکت (file 05) ── -->
-                                <div class="pb-accordion-header" @click="toggleSection('motion')">
-                                    <span>موشن افکت</span>
-                                    <span x-text="activeSidebarSections.motion ? '▲' : '▼'"></span>
-                                </div>
-                                <template x-if="activeSidebarSections.motion">
-                                    <div class="pb-accordion-body">
-
-                                        <!-- 1. Scroll Parallax -->
-                                        <div class="pb-field">
-                                            <label class="pb-label" style="font-weight:600;color:#374151">افکت‌های اسکرول</label>
-                                            <div class="pb-field pb-row" style="justify-content:space-between;align-items:center">
-                                                <label class="pb-label" style="margin:0">فعال</label>
-                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.advanced.motionEffects.scroll.enabled"><span class="pb-toggle-slider"></span></label>
-                                            </div>
-                                            <template x-if="selected.advanced.motionEffects.scroll.enabled">
-                                                <div>
-                                                    <div class="pb-field">
-                                                        <label class="pb-label">جهت</label>
-                                                        <div class="pb-btn-group">
-                                                            <button :class="{active: selected.advanced.motionEffects.scroll.direction==='vertical'}"   @click="selected.advanced.motionEffects.scroll.direction='vertical'">عمودی</button>
-                                                            <button :class="{active: selected.advanced.motionEffects.scroll.direction==='horizontal'}" @click="selected.advanced.motionEffects.scroll.direction='horizontal'">افقی</button>
-                                                        </div>
-                                                    </div>
-                                                    <div class="pb-field">
-                                                        <label class="pb-label">سرعت (<span x-text="selected.advanced.motionEffects.scroll.speed"></span>)</label>
-                                                        <input type="range" style="width:100%" x-model.number="selected.advanced.motionEffects.scroll.speed" min="1" max="10" step="1">
-                                                    </div>
-                                                    <div class="pb-row" style="gap:8px">
-                                                        <div style="flex:1">
-                                                            <label class="pb-label">شروع نما (%)</label>
-                                                            <input type="number" class="pb-input" x-model.number="selected.advanced.motionEffects.scroll.viewportStart" min="0" max="100">
-                                                        </div>
-                                                        <div style="flex:1">
-                                                            <label class="pb-label">پایان نما (%)</label>
-                                                            <input type="number" class="pb-input" x-model.number="selected.advanced.motionEffects.scroll.viewportEnd" min="0" max="100">
-                                                        </div>
-                                                    </div>
-                                                    <div style="font-size:11px;color:#9ca3af;margin-top:4px">درصدی از viewport که افکت در آن فعال است.</div>
-                                                </div>
-                                            </template>
-                                        </div>
-
-                                        <!-- 2. Mouse Track -->
-                                        <div class="pb-field" style="border-top:1px solid #f1f5f9;padding-top:8px">
-                                            <label class="pb-label" style="font-weight:600;color:#374151">افکت‌های ماوس</label>
-                                            <div class="pb-field pb-row" style="justify-content:space-between;align-items:center">
-                                                <label class="pb-label" style="margin:0">فعال</label>
-                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.advanced.motionEffects.mouse.enabled"><span class="pb-toggle-slider"></span></label>
-                                            </div>
-                                            <template x-if="selected.advanced.motionEffects.mouse.enabled">
-                                                <div>
-                                                    <div class="pb-field">
-                                                        <label class="pb-label">نوع افکت</label>
-                                                        <select class="pb-input pb-select" x-model="selected.advanced.motionEffects.mouse.effect">
-                                                            <option value="tilt">چرخش سه‌بعدی</option>
-                                                            <option value="move">حرکت</option>
-                                                            <option value="scale">مقیاس</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="pb-field">
-                                                        <label class="pb-label">سرعت (<span x-text="selected.advanced.motionEffects.mouse.speed"></span>)</label>
-                                                        <input type="range" style="width:100%" x-model.number="selected.advanced.motionEffects.mouse.speed" min="1" max="5" step="1">
-                                                    </div>
-                                                </div>
-                                            </template>
-                                        </div>
-
-                                        <!-- 3. Sticky shortcut -->
-                                        <div class="pb-field" style="border-top:1px solid #f1f5f9;padding-top:8px">
-                                            <label class="pb-label" style="font-weight:600;color:#374151">چسبان</label>
-                                            <div class="pb-btn-group">
-                                                <button :class="{active: selected.advanced.motionEffects.sticky==='none'}"   @click="selected.advanced.motionEffects.sticky='none'">هیچ‌کدام</button>
-                                                <button :class="{active: selected.advanced.motionEffects.sticky==='top'}"    @click="selected.advanced.motionEffects.sticky='top'">بالا</button>
-                                                <button :class="{active: selected.advanced.motionEffects.sticky==='bottom'}" @click="selected.advanced.motionEffects.sticky='bottom'">پایین</button>
-                                            </div>
-                                            <div style="font-size:11px;color:#9ca3af;margin-top:4px">از 'جایگاه: Sticky' در بخش طرح‌بندی پیشرفته (فایل ۰۴) برای موقعیت دقیق‌تر استفاده کنید — این گزینه یک میانبر سریع است.</div>
-                                        </div>
-
-                                        <!-- انیمیشن ورود از این‌جا خارج و به‌عنوان یک accordion مستقل (دومین گزینه‌ی
-                                             تب پیشرفته) منتقل شد — همون فیلدهای advanced.motionEffects.entrance رو
-                                             می‌خونه/می‌نویسه، فقط UI جدا شده تا تکراری نباشه. -->
-
-                                        <!-- 4. Block Reveal -->
-                                        <div class="pb-field" style="border-top:1px solid #f1f5f9;padding-top:8px">
-                                            <label class="pb-label" style="font-weight:600;color:#374151">افکت بلوک آشکار</label>
-                                            <div class="pb-field pb-row" style="justify-content:space-between;align-items:center">
-                                                <label class="pb-label" style="margin:0">فعال</label>
-                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.advanced.blockReveal.enabled"><span class="pb-toggle-slider"></span></label>
-                                            </div>
-                                            <template x-if="selected.advanced.blockReveal.enabled">
-                                                <div>
-                                                    <div class="pb-field">
-                                                        <label class="pb-label">نوع</label>
-                                                        <select class="pb-input pb-select" x-model="selected.advanced.blockReveal.type">
-                                                            <option value="reveal-left">از چپ</option>
-                                                            <option value="reveal-right">از راست</option>
-                                                            <option value="reveal-top">از بالا</option>
-                                                            <option value="reveal-bottom">از پایین</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="pb-field">
-                                                        <label class="pb-label">رنگ</label>
-                                                        <div class="pb-color-row">
-                                                            <button type="button" class="pb-color-preview" :style="`background:${selected.advanced.blockReveal.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.advanced.blockReveal.color, v=>selected.advanced.blockReveal.color=v)"></button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </template>
-                                        </div>
-
                                     </div>
                                 </template>
 
