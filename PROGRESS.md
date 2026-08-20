@@ -3610,3 +3610,78 @@ version already installed.
 layout unaffected) — every Playwright acceptance test written across all
 seven phases is green as of this commit, and `npm run build` succeeds.
 
+---
+
+### Before-canvas insert flow for root containers — Completed 2026-08-16
+
+**What was built:** an inline "insert before" canvas above each root-level
+container, opened via the existing + chip (previously
+`openContainerChooserBefore`, which opened a full popup/modal). Structurally
+and visually it mirrors the existing bottom `pb-between-containers` drop
+zone — same flex/grid preset flow, no modal, everything renders inline.
+Only root (depth-0) containers get this; nested containers are unaffected.
+
+**A real bug found and fixed, not present in the original plan:** the first
+implementation attempt added the new canvas as a second top-level sibling
+element inside the recursive `container-node.blade.php` partial, directly
+before `<div class="pb-container-wrapper...">`. Since that partial is
+rendered inside `<template x-for="container in config.containers">` in
+`index.blade.php`, and Alpine.js requires exactly one root element per
+`x-for` iteration, this silently discarded the entire container render —
+verified by reproducing the failure (`x-for templates require a single
+root element` console warning, zero `.pb-container-wrapper` elements in the
+DOM) and then reproducing clean rendering again with the change reverted.
+Fixed by moving the canvas markup into `index.blade.php`'s loop itself,
+wrapped in a `.pb-root-fragment` div (a plain block element, not
+`display:contents` — CLAUDE.md explicitly forbids that pattern for nested
+Alpine data). Since `syncOrderFromDOM()` reorders `config.containers` by
+reading `#pb-canvas`'s direct children and expects each one to either carry
+`data-container-id` or be a `display:contents` pass-through, the new
+`.pb-root-fragment` level would have silently broken drag-reorder (emptying
+`config.containers` on every drag) — fixed with one additional recognition
+branch so it recurses through the new wrapper the same way it already does
+for `display:contents`.
+
+**Follow-up fix (same day):** the before-canvas's initial state (before a
+layout type is chosen) had no way to dismiss it short of picking flex/grid.
+Added a close (×) button, positioned via `.pb-dropzone-state-initial {
+position: relative }` since neither it nor any ancestor up to
+`#pb-canvas-wrap` previously established a positioning context. Also
+widened spacing: `.pb-empty-canvas.pb-between-containers` margin
+`0 auto 12px` → `20px auto`, and added `.pb-root-fragment { margin-bottom:
+20px }` for visible breathing room between root containers and both canvas
+types.
+
+**Files touched:**
+- `resources/js/pagebuilder.js` — new `beforeCanvas` state;
+  `openBeforeCanvas()`/`closeBeforeCanvas()`/`beforeCanvasNext()`/
+  `beforeCanvasBack()`/`beforeCanvasChooseFlex()`/`beforeCanvasChooseGrid()`;
+  one new branch in `syncOrderFromDOM()`'s `collectNodes()` for
+  `.pb-root-fragment`.
+- `resources/views/builder/index.blade.php` — root containers loop now
+  wraps each container in `.pb-root-fragment`, containing the new inline
+  canvas (copied from the existing `pb-between-containers` markup) followed
+  by the original `@include`; close button + `position:relative`/`margin`
+  CSS additions.
+- `resources/views/builder/partials/container-node.blade.php` — the + chip's
+  `@click.stop` now calls `openBeforeCanvas({{ $n }}.id)` instead of the old
+  `openContainerChooserBefore(...)`.
+- `e2e/before-canvas-verification.spec.mjs` — new spec (5 tests): canvas
+  hidden by default and opens only above the clicked container; correct DOM
+  placement between the right siblings; flex/grid preset insertion lands at
+  the correct array index; close button works; depth>0 containers get
+  nothing; the pre-existing bottom drop zone is unaffected.
+
+**Testing:** `before-canvas-verification.spec.mjs` (5/5) — the Chrome
+extension wasn't available this session, so this spec substituted for
+interactive manual verification. `structure-picker.spec.mjs` run before and
+after the change (source reverted via `git stash` for the "before" run,
+then rebuilt): identical 9 pre-existing failures both times (stale
+selectors from an earlier UI redesign — e.g. `button:has-text("کانتینر")`
+no longer exists in the current sidebar), confirming no new regression.
+`npm run build` succeeds; `php artisan view:clear` plus a direct HTTP 200
+check confirm the Blade compiles cleanly.
+
+**Commits:** `545ee8e` (feat: before-canvas insert flow for root
+containers), `3ae4c74` (fix: close button + spacing for before-canvas).
+

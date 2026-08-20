@@ -1,0 +1,12 @@
+{
+    "name": "آرت‌منتور",
+    "slug": "art-mentor",
+    "version": "1.0.0",
+    "description": "پیج‌بیلدر بصری ArtMentor — ساخت و ویرایش صفحات، نوشته‌ها، هدر و فوتر با drag-and-drop، ویجت‌های آماده و ویرایشگر متن پیشرفته",
+    "author": "Arta Rasaneh",
+    "homepage": "https://artarasaneh.com",
+    "icon": "pencil-square",
+    "requires_laravel": "^11.0",
+    "requires_php": "^8.2",
+    "dependencies": []
+}

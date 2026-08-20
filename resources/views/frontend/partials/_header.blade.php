@@ -8,8 +8,41 @@
     } catch (\Throwable $e) {
         $cartCount = 0; $miniItems = collect(); $miniTotal = 0;
     }
+
+    /**
+     * اگر صفحه __header__ در builder ساخته شده، آن را رندر کن؛
+     * وگرنه هدر استاتیک پیش‌فرض نمایش داده می‌شود.
+     */
+    try {
+        $headerBuilderPage = \App\Models\Page::where('slug', '__header__')->first();
+        $hasBuilderHeader  = !empty($headerBuilderPage?->config['containers']) && module_active('art-mentor');
+    } catch (\Throwable $e) {
+        $hasBuilderHeader  = false;
+        $headerBuilderPage = null;
+    }
 @endphp
 <body>
+
+@if($hasBuilderHeader)
+{{-- ═══ هدر داینامیک — ساخته‌شده با ArtMentor ═══ --}}
+@include('artmentor::partials._render_functions')
+@php
+$hbContainers = $headerBuilderPage->config['containers'];
+$hbRespCss    = pbBuildResponsiveCss($hbContainers);
+$hbCustomCss  = pbBuildCustomCss($hbContainers);
+@endphp
+<style>
+    {!! $hbRespCss !!}
+    {!! $hbCustomCss !!}
+</style>
+<header class="site__header site__header--builder" style="position:relative;z-index:100">
+    @foreach($hbContainers as $container)
+        {!! renderContainer($container) !!}
+    @endforeach
+</header>
+
+@else
+{{-- ═══ هدر استاتیک پیش‌فرض ═══ --}}
 <div class="site">
     <!-- site__mobile-header -->
     <header class="site__mobile-header">
@@ -1714,3 +1747,5 @@
             </div>
         </header>
     </header>
+@endif
+{{-- ═══ پایان هدر ═══ --}}

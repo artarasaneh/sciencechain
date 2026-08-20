@@ -17,6 +17,17 @@
         <span class="text-gray-700 truncate max-w-xs">{{ $post->title }}</span>
     </div>
     <div class="flex items-center gap-2">
+        {{-- دکمه ویرایش با آرت‌منتور --}}
+        @if(module_active('art-mentor'))
+        <a href="{{ route('post-builder.edit', $post) }}" target="_blank"
+           class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/>
+            </svg>
+            ویرایش با آرت‌منتور
+        </a>
+        @endif
         @if($post->status === 'published')
             <a href="{{ route('blog.show', $post->slug) }}" target="_blank"
                class="text-sm text-gray-500 hover:text-blue-600 flex items-center gap-1">

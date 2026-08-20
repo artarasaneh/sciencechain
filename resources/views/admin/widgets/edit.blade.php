@@ -3,9 +3,7 @@
 @section('title', 'ویرایش ویجت')
 @section('page-title', 'ویرایش ویجت: ' . $widget->title)
 
-@push('styles')
-<link rel="stylesheet" href="{{ theme_asset('vendor/fontawesome/css/all.min.css') }}">
-@endpush
+{{-- Font Awesome از app.js (Vite) بارگذاری می‌شود --}}
 
 @section('content')
 
@@ -55,9 +53,9 @@
                         <template x-for="(row, index) in rows" :key="index">
                             <li data-social-row class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2">
                                 <span class="drag-handle cursor-move text-gray-400 flex-shrink-0" title="جابجایی">⠿</span>
-                                <i class="flex-shrink-0 w-5 text-center text-gray-600" :class="row.icon || 'fas fa-question-circle'"></i>
+                                <i class="flex-shrink-0 w-5 text-center text-gray-600" :class="row.icon || 'fa-regular fa-circle-question'"></i>
                                 <input type="text" :name="'social[' + index + '][icon]'" x-model="row.icon"
-                                       placeholder="کلاس آیکون — مثل fab fa-instagram"
+                                       placeholder="کلاس آیکون — مثل fa-brands fa-instagram"
                                        class="flex-1 min-w-0 rounded-lg border border-gray-200 px-2 py-1.5 text-xs">
                                 <input type="text" :name="'social[' + index + '][label]'" x-model="row.label"
                                        placeholder="برچسب (اختیاری)"

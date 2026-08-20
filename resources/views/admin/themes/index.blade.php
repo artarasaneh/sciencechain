@@ -28,7 +28,7 @@
                             <img src="{{ asset($theme->preview_image) }}" class="card-img-top" alt="{{ $theme->name }}" style="height:200px;object-fit:cover;">
                         @else
                             <div class="d-flex align-items-center justify-content-center bg-light text-secondary" style="height:200px;">
-                                <i class="fas fa-image fa-3x"></i>
+                                <i class="fa-regular fa-image fa-3x"></i>
                             </div>
                         @endif
                         <div class="card-body">
@@ -50,14 +50,14 @@
                         <div class="card-footer bg-transparent">
                             @if ($theme->is_active)
                                 <button class="btn btn-success w-100" disabled>
-                                    <i class="fas fa-check me-1"></i> قالب فعال
+                                    <i class="fa-solid fa-check me-1"></i> قالب فعال
                                 </button>
                             @else
                                 <form action="{{ route('admin.themes.activate', $theme) }}" method="POST">
                                     @csrf
                                     <button type="submit" class="btn btn-outline-primary w-100"
                                         onclick="return confirm('آیا از فعال‌سازی قالب «{{ $theme->name }}» مطمئن هستید؟')">
-                                        <i class="fas fa-magic me-1"></i> فعال‌سازی
+                                        <i class="fa-solid fa-wand-magic-sparkles me-1"></i> فعال‌سازی
                                     </button>
                                 </form>
                             @endif
