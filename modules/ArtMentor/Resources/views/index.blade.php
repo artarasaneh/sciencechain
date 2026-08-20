@@ -4878,6 +4878,41 @@
                                     </div>
                                 </template>
 
+                                <!-- ── انیمیشن ورود (جدا شد از «موشن افکت» و به‌عنوان دومین گزینه تب پیشرفته منتقل شد) ── -->
+                                <div class="pb-accordion-header" @click="toggleSection('entranceAnimation')">
+                                    <span>انیمیشن ورود</span>
+                                    <span x-text="activeSidebarSections.entranceAnimation ? '▲' : '▼'"></span>
+                                </div>
+                                <template x-if="activeSidebarSections.entranceAnimation">
+                                    <div class="pb-accordion-body">
+                                        <div class="pb-field">
+                                            <label class="pb-label">نوع انیمیشن</label>
+                                            <select class="pb-input pb-select" x-model="selected.advanced.motionEffects.entrance.animation">
+                                                <option value="none">بدون انیمیشن</option>
+                                                <option value="fadeIn">ظاهر شدن</option>
+                                                <option value="fadeInUp">ظاهر شدن از پایین</option>
+                                                <option value="fadeInDown">ظاهر شدن از بالا</option>
+                                                <option value="fadeInLeft">ظاهر شدن از راست</option>
+                                                <option value="fadeInRight">ظاهر شدن از چپ</option>
+                                                <option value="zoomIn">بزرگ‌نمایی</option>
+                                                <option value="slideInUp">اسلاید از پایین</option>
+                                            </select>
+                                        </div>
+                                        <template x-if="selected.advanced.motionEffects.entrance.animation !== 'none'">
+                                            <div class="pb-row" style="gap:8px">
+                                                <div style="flex:1">
+                                                    <label class="pb-label">مدت زمان (ms)</label>
+                                                    <input type="number" class="pb-input" x-model.number="selected.advanced.motionEffects.entrance.duration" min="100" step="100">
+                                                </div>
+                                                <div style="flex:1">
+                                                    <label class="pb-label">تاخیر (ms)</label>
+                                                    <input type="number" class="pb-input" x-model.number="selected.advanced.motionEffects.entrance.delay" min="0" step="100">
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+
                                 <template x-if="selected.type !== 'widget'">
                                 <div>
                                 <div class="pb-accordion-header" @click="toggleSection('transform')">
@@ -5204,37 +5239,11 @@
                                             <div style="font-size:11px;color:#9ca3af;margin-top:4px">از 'جایگاه: Sticky' در بخش طرح‌بندی پیشرفته (فایل ۰۴) برای موقعیت دقیق‌تر استفاده کنید — این گزینه یک میانبر سریع است.</div>
                                         </div>
 
-                                        <!-- 4. Entrance Animation -->
-                                        <div class="pb-field" style="border-top:1px solid #f1f5f9;padding-top:8px">
-                                            <label class="pb-label" style="font-weight:600;color:#374151">انیمیشن ورود</label>
-                                            <div class="pb-field">
-                                                <label class="pb-label">نوع انیمیشن</label>
-                                                <select class="pb-input pb-select" x-model="selected.advanced.motionEffects.entrance.animation">
-                                                    <option value="none">بدون انیمیشن</option>
-                                                    <option value="fadeIn">ظاهر شدن</option>
-                                                    <option value="fadeInUp">ظاهر شدن از پایین</option>
-                                                    <option value="fadeInDown">ظاهر شدن از بالا</option>
-                                                    <option value="fadeInLeft">ظاهر شدن از راست</option>
-                                                    <option value="fadeInRight">ظاهر شدن از چپ</option>
-                                                    <option value="zoomIn">بزرگ‌نمایی</option>
-                                                    <option value="slideInUp">اسلاید از پایین</option>
-                                                </select>
-                                            </div>
-                                            <template x-if="selected.advanced.motionEffects.entrance.animation !== 'none'">
-                                                <div class="pb-row" style="gap:8px">
-                                                    <div style="flex:1">
-                                                        <label class="pb-label">مدت زمان (ms)</label>
-                                                        <input type="number" class="pb-input" x-model.number="selected.advanced.motionEffects.entrance.duration" min="100" step="100">
-                                                    </div>
-                                                    <div style="flex:1">
-                                                        <label class="pb-label">تاخیر (ms)</label>
-                                                        <input type="number" class="pb-input" x-model.number="selected.advanced.motionEffects.entrance.delay" min="0" step="100">
-                                                    </div>
-                                                </div>
-                                            </template>
-                                        </div>
+                                        <!-- انیمیشن ورود از این‌جا خارج و به‌عنوان یک accordion مستقل (دومین گزینه‌ی
+                                             تب پیشرفته) منتقل شد — همون فیلدهای advanced.motionEffects.entrance رو
+                                             می‌خونه/می‌نویسه، فقط UI جدا شده تا تکراری نباشه. -->
 
-                                        <!-- 5. Block Reveal -->
+                                        <!-- 4. Block Reveal -->
                                         <div class="pb-field" style="border-top:1px solid #f1f5f9;padding-top:8px">
                                             <label class="pb-label" style="font-weight:600;color:#374151">افکت بلوک آشکار</label>
                                             <div class="pb-field pb-row" style="justify-content:space-between;align-items:center">

@@ -674,6 +674,41 @@ layouts.app  (master — full HTML, header, footer)
 2. Box Shadow — عمداً از این کار خارج ماند (کاربر گفت toggle فعلی دست‌نخورده بمونه)
 3. Advanced Tab (custom CSS/ID/class، responsive hide/show)
 4. Widget Style Tab
+5. **«انیمیشن ورود» به accordion مستقل تبدیل شد و دومین گزینه‌ی تب پیشرفته شد** —
+   کاربر تحلیل «Motion Effects» المنتور اصلی رو خواست (Entrance Animation +
+   Scrolling Effects + Mouse Track + Sticky)، بعد گفت فقط «انیمیشن ورود» رو
+   پیاده‌سازی کن و به‌عنوان دومین گزینه‌ی تب پیشرفته قرار بده. audit قبل از هر
+   تغییری نشون داد **این فیچر از قبل کاملاً پیاده‌سازی شده بود** (نه یک کار جدید):
+   - داده: `advanced.motionEffects.entrance.{animation,duration,delay}` در
+     `defaultContainer()` (`pagebuilder.js`)
+   - canvas (ویرایشگر): `initEntranceAnimations()` با `IntersectionObserver`
+     کلاس `pb-anim-{type}` رو موقع ورود به دید اضافه می‌کنه؛ `index.blade.php`
+     از قبل `public/css/builder-animations.css` (کیف‌فریم‌ها + کلاس‌های
+     `.pb-anim-*`) رو لود می‌کرد
+   - سایت منتشرشده: `_render_functions.blade.php` از قبل `data-entrance`/
+     `data-entrance-duration`/`data-entrance-delay` رو روی هر container خروجی
+     می‌داد؛ `render.blade.php` یک IntersectionObserver مشابه (نسخه سبک عمومی)
+     برای بازدیدکننده واقعی داشت
+   - تنها چیزی که واقعاً وجود نداشت: UI مستقلش — این ۴ فیلد قبلاً زیرمجموعه‌ی
+     آیتم ۴ از ۵ داخل accordion «موشن افکت» (که خودش ردیف ششم/هفتم تب پیشرفته
+     بود) دفن شده بودن
+   - کار انجام‌شده: همون UI (بدون تغییر در نام فیلد/منطق) از داخل «موشن افکت»
+     خارج شد و accordion مستقل «انیمیشن ورود» ساخته شد، بلافاصله بعد از
+     «طرح‌بندی پیشرفته» (بین آن و «تبدیل (Transform)»)؛ کلید `entranceAnimation`
+     به `activeSidebarSections` اضافه شد. بخش «موشن افکت» فقط ۴ آیتم باقی‌مونده
+     (اسکرول/موس/چسبان میان‌بر/بلوک آشکار) رو نگه داشت، با یک کامنت ارجاع‌دهنده
+     به‌جای آیتم حذف‌شده تا مشخص باشه عمداً منتقل شده نه پاک‌شده
+   - تست شد: هدر accordion دقیقاً دومین آیتم لیست تب پیشرفته‌ست؛ دقیقاً یک
+     `x-model` روی `motionEffects.entrance.animation` توی کل صفحه هست (بدون
+     تکرار)؛ تغییر مقدار از UI جدید مستقیم روی همون فیلد قدیمی می‌نویسه؛ ۴ آیتم
+     باقی‌مونده‌ی «موشن افکت» دست‌نخورده موندن
+   - **⚠️ محدودیت محیط تست (نه باگ)**: `IntersectionObserver` توی Browser pane
+     این محیط (sandbox) هیچ‌وقت callback رو صدا نمی‌زنه — حتی با `root:null`
+     (کل viewport) و صبر ۲ ثانیه‌ی واقعی داخل یک `await new Promise`. این یعنی
+     رفتار زنده‌ی «وارد دید شدن → پخش انیمیشن» از داخل این ابزار قابل تأیید
+     بصری/رویدادی نیست؛ فقط از طریق code review (منطق + CSS keyframes + خروجی
+     PHP) قابل تأیید بود. برای تست واقعی «آیا واقعاً روی اسکرول انیمیشن پخش
+     می‌شه»، کاربر باید در مرورگر واقعی خودش چک کنه.
 
 ---
 
