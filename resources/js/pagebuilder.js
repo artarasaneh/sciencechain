@@ -1579,7 +1579,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             const raw = getter();
             this.colorPicker._setter = setter;
             this.colorPicker._originalValue = raw;
-            this.cpParseColor(raw || '#6366f1');
+            this.cpParseColor(raw || '#1967d2');
             const rect = event.currentTarget.getBoundingClientRect();
             let x = rect.right + 10, y = rect.top - 10;
             if (x + 285 > window.innerWidth) x = rect.left - 293;
@@ -1815,8 +1815,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                         sticky:   'none',
                         entrance: { animation: 'none', duration: 1000, delay: 0 }
                     },
-                    blockReveal: { enabled: false, type: 'reveal-left', color: '#6366f1' },
-                    particles:   { enabled: false, density: 80, color: '#6366f1', speed: 1, opacity: 1, sizeMin: 2, sizeMax: 5, shape: 'circle' },
+                    blockReveal: { enabled: false, type: 'reveal-left', color: '#1967d2' },
+                    particles:   { enabled: false, density: 80, color: '#1967d2', speed: 1, opacity: 1, sizeMin: 2, sizeMax: 5, shape: 'circle' },
                     transform: {
                         rotate: 0, rotateX: 0, rotateY: 0,
                         skewX: 0, skewY: 0,
@@ -2313,10 +2313,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 return `<div style="padding:12px;text-align:center;background:#f8fafc;border:2px dashed #e2e8f0;border-radius:6px"><i class="fa-solid fa-pen-to-square" style="font-size:20px;color:#94a3b8;display:block;margin-bottom:6px"></i><span style="font-size:12px;color:#94a3b8">ویرایشگر متن پیشرفته</span></div>`;
             }
             if (widget.widget === 'button') {
-                return `<div style="text-align:${c.align||'center'};padding:8px"><span style="display:inline-block;background:${c.bgColor||'#6366f1'};color:${c.textColor||'#fff'};padding:${c.paddingY||12}px ${c.paddingX||24}px;border-radius:${c.borderRadius||8}px;font-size:${c.fontSize||14}px;font-weight:600">${c.text || 'دکمه'}</span></div>`;
+                return `<div style="text-align:${c.align||'center'};padding:8px"><span style="display:inline-block;background:${c.bgColor||'#1967d2'};color:${c.textColor||'#fff'};padding:${c.paddingY||12}px ${c.paddingX||24}px;border-radius:${c.borderRadius||8}px;font-size:${c.fontSize||14}px;font-weight:600">${c.text || 'دکمه'}</span></div>`;
             }
             if (widget.widget === 'icon') {
-                return `<div style="text-align:${c.align||'center'};padding:12px"><i class="${c.icon||'fa-solid fa-star'}" style="font-size:${c.size||48}px;color:${c.color||'#6366f1'}"></i></div>`;
+                return `<div style="text-align:${c.align||'center'};padding:12px"><i class="${c.icon||'fa-solid fa-star'}" style="font-size:${c.size||48}px;color:${c.color||'#1967d2'}"></i></div>`;
             }
             if (widget.widget === 'alert') {
                 const alertColors = {info:{bg:'#eff6ff',border:'#3b82f6',text:'#1d4ed8',icon:'fa-solid fa-circle-info'}, success:{bg:'#f0fdf4',border:'#22c55e',text:'#15803d',icon:'fa-solid fa-circle-check'}, warning:{bg:'#fffbeb',border:'#f59e0b',text:'#b45309',icon:'fa-solid fa-triangle-exclamation'}, danger:{bg:'#fef2f2',border:'#ef4444',text:'#b91c1c',icon:'fa-solid fa-circle-xmark'}};
@@ -2328,10 +2328,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 return `<div style="text-align:${c.align||'right'};padding:8px;display:flex;align-items:center;gap:8px;justify-content:${c.align==='left'?'flex-start':c.align==='right'?'flex-end':'center'}">${c.labelPos==='left'&&c.label?`<span style="font-size:13px">${c.label}</span>`:''}${stars}${c.labelPos!=='left'&&c.label?`<span style="font-size:13px">${c.label}</span>`:''}</div>`;
             }
             if (widget.widget === 'counter') {
-                return `<div style="text-align:${c.align||'center'};padding:12px"><div style="font-size:${c.fontSize||48}px;font-weight:700;color:${c.color||'#6366f1'}">${c.prefix||''}${c.number||0}${c.suffix||''}</div>${c.title?`<div style="font-size:${c.titleFontSize||16}px;color:${c.titleColor||'#374151'};margin-top:6px">${c.title}</div>`:''}</div>`;
+                return `<div style="text-align:${c.align||'center'};padding:12px"><div style="font-size:${c.fontSize||48}px;font-weight:700;color:${c.color||'#1967d2'}">${c.prefix||''}${c.number||0}${c.suffix||''}</div>${c.title?`<div style="font-size:${c.titleFontSize||16}px;color:${c.titleColor||'#374151'};margin-top:6px">${c.title}</div>`:''}</div>`;
             }
             if (widget.widget === 'audio') {
-                return `<div style="padding:8px;background:#f8fafc;border-radius:8px;border:1px dashed #e2e8f0;display:flex;align-items:center;gap:10px"><i class="fa-solid fa-music" style="font-size:24px;color:#6366f1"></i><span style="font-size:12px;color:#6b7280">${c.src ? 'فایل صوتی' : 'آدرس صدا وارد نشده'}</span></div>`;
+                return `<div style="padding:8px;background:#f8fafc;border-radius:8px;border:1px dashed #e2e8f0;display:flex;align-items:center;gap:10px"><i class="fa-solid fa-music" style="font-size:24px;color:#1967d2"></i><span style="font-size:12px;color:#6b7280">${c.src ? 'فایل صوتی' : 'آدرس صدا وارد نشده'}</span></div>`;
             }
             if (widget.widget === 'menu-anchor') {
                 return `<div style="padding:4px 8px;background:#fef3c7;border-radius:4px;border:1px dashed #f59e0b;font-size:11px;color:#92400e;display:inline-flex;align-items:center;gap:6px"><i class="fa-solid fa-anchor"></i> لنگر: ${c.anchorId||'(تنظیم نشده)'}</div>`;
@@ -2340,14 +2340,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 return `<div style="text-align:${c.align||'center'};padding:8px">${c.src?`<img src="${c.src}" style="max-width:${c.imgWidth||'100%'};border-radius:6px;margin-bottom:10px">`:'<div style="background:#f1f5f9;border:2px dashed #e2e8f0;border-radius:8px;height:80px;display:flex;align-items:center;justify-content:center;margin-bottom:10px"><i class="fa-regular fa-image" style="font-size:24px;color:#94a3b8"></i></div>'}<div style="font-size:${c.titleSize||20}px;font-weight:700;color:${c.titleColor||'#1e293b'}">${c.title||'عنوان'}</div><div style="font-size:${c.textSize||14}px;color:${c.textColor||'#6b7280'};margin-top:6px">${c.text||''}</div></div>`;
             }
             if (widget.widget === 'icon-box') {
-                return `<div style="text-align:${c.align||'center'};padding:12px"><div style="margin-bottom:12px"><i class="${c.icon||'fa-solid fa-rocket'}" style="font-size:${c.iconSize||40}px;color:${c.iconColor||'#6366f1'}${c.iconBg?`;background:${c.iconBg};padding:12px;border-radius:${c.iconBgRadius||50}%`:''};"></i></div><div style="font-size:${c.titleSize||20}px;font-weight:700;color:${c.titleColor||'#1e293b'}">${c.title||'عنوان'}</div><div style="font-size:${c.textSize||14}px;color:${c.textColor||'#6b7280'};margin-top:6px">${c.text||''}</div></div>`;
+                return `<div style="text-align:${c.align||'center'};padding:12px"><div style="margin-bottom:12px"><i class="${c.icon||'fa-solid fa-rocket'}" style="font-size:${c.iconSize||40}px;color:${c.iconColor||'#1967d2'}${c.iconBg?`;background:${c.iconBg};padding:12px;border-radius:${c.iconBgRadius||50}%`:''};"></i></div><div style="font-size:${c.titleSize||20}px;font-weight:700;color:${c.titleColor||'#1e293b'}">${c.title||'عنوان'}</div><div style="font-size:${c.textSize||14}px;color:${c.textColor||'#6b7280'};margin-top:6px">${c.text||''}</div></div>`;
             }
             if (widget.widget === 'icon-list') {
-                const items = (c.items||[]).map(it=>`<div style="display:flex;align-items:center;gap:8px;padding:${c.spacing||10}px 0${c.divider?`;border-bottom:1px solid ${c.dividerColor||'#e5e7eb'}`:''}"><i class="${it.icon||'fa-solid fa-check'}" style="color:${it.color||'#6366f1'};font-size:${c.iconSize||16}px;min-width:${c.iconSize||16}px"></i><span style="font-size:${c.textSize||14}px;color:${c.textColor||'#374151'}">${it.text||''}</span></div>`).join('');
+                const items = (c.items||[]).map(it=>`<div style="display:flex;align-items:center;gap:8px;padding:${c.spacing||10}px 0${c.divider?`;border-bottom:1px solid ${c.dividerColor||'#e5e7eb'}`:''}"><i class="${it.icon||'fa-solid fa-check'}" style="color:${it.color||'#1967d2'};font-size:${c.iconSize||16}px;min-width:${c.iconSize||16}px"></i><span style="font-size:${c.textSize||14}px;color:${c.textColor||'#374151'}">${it.text||''}</span></div>`).join('');
                 return `<div style="padding:8px">${items}</div>`;
             }
             if (widget.widget === 'progress-bar') {
-                const bars = (c.items||[]).map(it=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:${c.labelSize||13}px;color:${c.labelColor||'#374151'};font-weight:600">${it.label||''}</span>${c.showPercent?`<span style="font-size:${c.labelSize||13}px;color:${it.color||'#6366f1'};font-weight:600">${it.value||0}%</span>`:''}</div><div style="background:${c.bgColor||'#e5e7eb'};border-radius:${c.borderRadius||6}px;height:${c.height||12}px;overflow:hidden"><div style="width:${it.value||0}%;height:100%;background:${it.color||'#6366f1'};border-radius:${c.borderRadius||6}px"></div></div></div>`).join('');
+                const bars = (c.items||[]).map(it=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:${c.labelSize||13}px;color:${c.labelColor||'#374151'};font-weight:600">${it.label||''}</span>${c.showPercent?`<span style="font-size:${c.labelSize||13}px;color:${it.color||'#1967d2'};font-weight:600">${it.value||0}%</span>`:''}</div><div style="background:${c.bgColor||'#e5e7eb'};border-radius:${c.borderRadius||6}px;height:${c.height||12}px;overflow:hidden"><div style="width:${it.value||0}%;height:100%;background:${it.color||'#1967d2'};border-radius:${c.borderRadius||6}px"></div></div></div>`).join('');
                 return `<div style="padding:8px">${bars}</div>`;
             }
             if (widget.widget === 'testimonial') {
@@ -2356,7 +2356,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             }
             if (widget.widget === 'social-icons') {
                 const iconMap = {instagram:'fa-brands fa-instagram',telegram:'fa-brands fa-telegram',whatsapp:'fa-brands fa-whatsapp',twitter:'fa-brands fa-x-twitter',facebook:'fa-brands fa-facebook-f',linkedin:'fa-brands fa-linkedin-in',youtube:'fa-brands fa-youtube',github:'fa-brands fa-github'};
-                const icons = (c.items||[]).map(it=>`<a href="${it.url||'#'}" style="display:inline-flex;align-items:center;justify-content:center;width:${c.size||36}px;height:${c.size||36}px;background:${c.style==='filled'?(it.color||'#6366f1'):'transparent'};border:${c.style==='outline'?`2px solid ${it.color||'#6366f1'}`:'none'};border-radius:${c.borderRadius||8}px;color:${c.style==='filled'?'#fff':(it.color||'#6366f1')};text-decoration:none;transition:opacity .2s" title="${it.platform||''}"><i class="${iconMap[it.platform||'instagram']||'fa-brands fa-instagram'}" style="font-size:${Math.round((c.size||36)*.45)}px"></i></a>`).join('');
+                const icons = (c.items||[]).map(it=>`<a href="${it.url||'#'}" style="display:inline-flex;align-items:center;justify-content:center;width:${c.size||36}px;height:${c.size||36}px;background:${c.style==='filled'?(it.color||'#1967d2'):'transparent'};border:${c.style==='outline'?`2px solid ${it.color||'#1967d2'}`:'none'};border-radius:${c.borderRadius||8}px;color:${c.style==='filled'?'#fff':(it.color||'#1967d2')};text-decoration:none;transition:opacity .2s" title="${it.platform||''}"><i class="${iconMap[it.platform||'instagram']||'fa-brands fa-instagram'}" style="font-size:${Math.round((c.size||36)*.45)}px"></i></a>`).join('');
                 return `<div style="text-align:${c.align||'center'};padding:8px;display:flex;gap:${c.spacing||8}px;flex-wrap:wrap;justify-content:${c.align==='left'?'flex-start':c.align==='right'?'flex-end':'center'}">${icons}</div>`;
             }
             if (widget.widget === 'google-map') {
@@ -2364,16 +2364,16 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             }
             if (widget.widget === 'tabs') {
                 const items = c.items||[];
-                const tabBtns = items.map((it,i)=>`<div style="padding:8px 16px;cursor:pointer;background:${i===(c.activeTab||0)?(c.activeTabBg||'#6366f1'):(c.tabBg||'#f1f5f9')};color:${i===(c.activeTab||0)?(c.activeTabColor||'#fff'):(c.tabColor||'#374151')};border-radius:6px 6px 0 0;font-size:13px;font-weight:${i===(c.activeTab||0)?'700':'500'};white-space:nowrap">${it.label||`تب ${i+1}`}</div>`).join('');
+                const tabBtns = items.map((it,i)=>`<div style="padding:8px 16px;cursor:pointer;background:${i===(c.activeTab||0)?(c.activeTabBg||'#1967d2'):(c.tabBg||'#f1f5f9')};color:${i===(c.activeTab||0)?(c.activeTabColor||'#fff'):(c.tabColor||'#374151')};border-radius:6px 6px 0 0;font-size:13px;font-weight:${i===(c.activeTab||0)?'700':'500'};white-space:nowrap">${it.label||`تب ${i+1}`}</div>`).join('');
                 const activeItem = items[c.activeTab||0];
-                return `<div><div style="display:flex;gap:4px;flex-wrap:wrap">${tabBtns}</div><div style="background:${c.contentBg||'#fff'};border:1px solid ${c.activeTabBg||'#6366f1'};border-radius:0 6px 6px 6px;padding:14px;font-size:14px;color:#374151;min-height:60px">${activeItem?activeItem.content:'محتوا'}</div></div>`;
+                return `<div><div style="display:flex;gap:4px;flex-wrap:wrap">${tabBtns}</div><div style="background:${c.contentBg||'#fff'};border:1px solid ${c.activeTabBg||'#1967d2'};border-radius:0 6px 6px 6px;padding:14px;font-size:14px;color:#374151;min-height:60px">${activeItem?activeItem.content:'محتوا'}</div></div>`;
             }
             if (widget.widget === 'accordion') {
                 const items = c.items||[];
                 return `<div style="border:1px solid ${c.borderColor||'#e5e7eb'};border-radius:${c.borderRadius||8}px;overflow:hidden">${items.map((it,i)=>`<div style="border-bottom:${i<items.length-1?`1px solid ${c.borderColor||'#e5e7eb'}`:'none'}"><div style="background:${c.headerBg||'#f8fafc'};padding:12px 16px;font-size:14px;font-weight:600;color:${c.headerColor||'#1e293b'};display:flex;justify-content:space-between;align-items:center"><span>${it.title||''}</span><i class="${i===0&&(c.openFirst||true)?c.iconOpen||'fa-solid fa-minus':c.iconClosed||'fa-solid fa-plus'}" style="font-size:12px;color:#6b7280"></i></div>${i===0&&c.openFirst!==false?`<div style="background:${c.contentBg||'#fff'};padding:12px 16px;font-size:13px;color:${c.contentColor||'#374151'}">${it.content||''}</div>`:''}</div>`).join('')}</div>`;
             }
             if (widget.widget === 'countdown') {
-                return `<div style="display:flex;gap:${c.gap||12}px;justify-content:center;padding:8px;flex-wrap:wrap">${['روز','ساعت','دقیقه','ثانیه'].map((lbl,i)=>`<div style="background:${c.bgColor||'#6366f1'};color:${c.textColor||'#fff'};border-radius:${c.borderRadius||12}px;padding:12px 16px;text-align:center;min-width:70px"><div style="font-size:${c.digitSize||42}px;font-weight:700;line-height:1">00</div><div style="font-size:${c.labelSize||12}px;color:${c.labelColor||'rgba(255,255,255,0.8)'};margin-top:4px">${lbl}</div></div>`).join('')}</div>`;
+                return `<div style="display:flex;gap:${c.gap||12}px;justify-content:center;padding:8px;flex-wrap:wrap">${['روز','ساعت','دقیقه','ثانیه'].map((lbl,i)=>`<div style="background:${c.bgColor||'#1967d2'};color:${c.textColor||'#fff'};border-radius:${c.borderRadius||12}px;padding:12px 16px;text-align:center;min-width:70px"><div style="font-size:${c.digitSize||42}px;font-weight:700;line-height:1">00</div><div style="font-size:${c.labelSize||12}px;color:${c.labelColor||'rgba(255,255,255,0.8)'};margin-top:4px">${lbl}</div></div>`).join('')}</div>`;
             }
             if (widget.widget === 'image-gallery') {
                 const imgs = c.images||[];
@@ -2385,16 +2385,16 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             if (widget.widget === 'posts-grid') {
                 const cols = Math.max(1, Math.min(parseInt(c.columns)||3, 6));
                 const previewCount = Math.max(1, Math.min(parseInt(c.count)||6, 24));
-                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:8px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#6366f1;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
-                const card = () => `<div style="border:1px solid #e2e8f0;border-radius:${c.cardRadius||10}px;overflow:hidden;background:${c.cardBg||'#fff'}">${c.showImage!==false?'<div style="background:#f1f5f9;height:110px;display:flex;align-items:center;justify-content:center"><i class="fa-regular fa-image" style="font-size:24px;color:#94a3b8"></i></div>':''}  <div style="padding:10px">${c.showCategory!==false?'<div style="font-size:10px;color:#6366f1;margin-bottom:3px;font-weight:600">دسته‌بندی</div>':''}<div style="font-size:12px;font-weight:700;color:#1e293b;line-height:1.4">عنوان مطلب نمونه</div>${c.showDate!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:3px">۱۴۰۳/۰۱/۰۱</div>':''}${c.showExcerpt!==false?'<div style="font-size:10px;color:#6b7280;margin-top:4px;line-height:1.5">خلاصه کوتاه متن مطلب اینجا...</div>':''}</div></div>`;
+                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:8px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#1967d2;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
+                const card = () => `<div style="border:1px solid #e2e8f0;border-radius:${c.cardRadius||10}px;overflow:hidden;background:${c.cardBg||'#fff'}">${c.showImage!==false?'<div style="background:#f1f5f9;height:110px;display:flex;align-items:center;justify-content:center"><i class="fa-regular fa-image" style="font-size:24px;color:#94a3b8"></i></div>':''}  <div style="padding:10px">${c.showCategory!==false?'<div style="font-size:10px;color:#1967d2;margin-bottom:3px;font-weight:600">دسته‌بندی</div>':''}<div style="font-size:12px;font-weight:700;color:#1e293b;line-height:1.4">عنوان مطلب نمونه</div>${c.showDate!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:3px">۱۴۰۳/۰۱/۰۱</div>':''}${c.showExcerpt!==false?'<div style="font-size:10px;color:#6b7280;margin-top:4px;line-height:1.5">خلاصه کوتاه متن مطلب اینجا...</div>':''}</div></div>`;
                 const cards = Array.from({length:previewCount}, card).join('');
                 return `<div style="padding:6px">${c.title?`<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px">${c.title}</div>`:''}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:10px">${cards}</div>${dbBadge}</div>`;
             }
             if (widget.widget === 'posts-list') {
                 const previewCount = Math.max(1, Math.min(parseInt(c.count)||5, 20));
                 const imgW = c.imageWidth||120, imgH = c.imgHeight||90;
-                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:6px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#6366f1;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
-                const row = () => `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;${c.divider!==false?'border-bottom:1px solid #f1f5f9':''}">${c.showImage!==false?`<div style="background:#f1f5f9;width:${imgW}px;height:${imgH}px;flex-shrink:0;border-radius:6px;display:flex;align-items:center;justify-content:center"><i class="fa-regular fa-image" style="color:#94a3b8;font-size:16px"></i></div>`:''}<div style="flex:1;min-width:0">${c.showCategory!==false?'<div style="font-size:10px;color:#6366f1;font-weight:600;margin-bottom:2px">دسته‌بندی</div>':''}<div style="font-size:12px;font-weight:700;color:#1e293b">عنوان مطلب نمونه</div>${c.showExcerpt!==false?'<div style="font-size:10px;color:#6b7280;margin-top:3px;line-height:1.5">خلاصه کوتاه مطلب...</div>':''}${c.showDate!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:3px">۱۴۰۳/۰۱/۰۱</div>':''}</div></div>`;
+                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:6px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#1967d2;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
+                const row = () => `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;${c.divider!==false?'border-bottom:1px solid #f1f5f9':''}">${c.showImage!==false?`<div style="background:#f1f5f9;width:${imgW}px;height:${imgH}px;flex-shrink:0;border-radius:6px;display:flex;align-items:center;justify-content:center"><i class="fa-regular fa-image" style="color:#94a3b8;font-size:16px"></i></div>`:''}<div style="flex:1;min-width:0">${c.showCategory!==false?'<div style="font-size:10px;color:#1967d2;font-weight:600;margin-bottom:2px">دسته‌بندی</div>':''}<div style="font-size:12px;font-weight:700;color:#1e293b">عنوان مطلب نمونه</div>${c.showExcerpt!==false?'<div style="font-size:10px;color:#6b7280;margin-top:3px;line-height:1.5">خلاصه کوتاه مطلب...</div>':''}${c.showDate!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:3px">۱۴۰۳/۰۱/۰۱</div>':''}</div></div>`;
                 return `<div style="padding:6px">${Array.from({length:previewCount},row).join('')}${dbBadge}</div>`;
             }
 
@@ -2402,16 +2402,16 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             if (widget.widget === 'products-grid') {
                 const cols = Math.max(1, Math.min(parseInt(c.columns)||4, 6));
                 const previewCount = Math.max(1, Math.min(parseInt(c.count)||8, 24));
-                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:8px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#6366f1;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
-                const card = () => `<div style="border:1px solid #e2e8f0;border-radius:${c.cardRadius||10}px;overflow:hidden;background:${c.cardBg||'#fff'}">${c.showImage!==false?'<div style="background:#f1f5f9;height:100px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-box" style="font-size:22px;color:#94a3b8"></i></div>':''}<div style="padding:8px"><div style="font-size:11px;font-weight:700;color:#1e293b;margin-bottom:4px">نام محصول</div>${c.showPrice!==false?'<div style="font-size:11px;color:#6366f1;font-weight:700">۱۵۰,۰۰۰ تومان</div>':''}${c.showAddToCart!==false?'<div style="margin-top:6px;background:#6366f1;color:#fff;border-radius:5px;padding:4px;text-align:center;font-size:10px">افزودن به سبد</div>':''}</div></div>`;
+                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:8px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#1967d2;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
+                const card = () => `<div style="border:1px solid #e2e8f0;border-radius:${c.cardRadius||10}px;overflow:hidden;background:${c.cardBg||'#fff'}">${c.showImage!==false?'<div style="background:#f1f5f9;height:100px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-box" style="font-size:22px;color:#94a3b8"></i></div>':''}<div style="padding:8px"><div style="font-size:11px;font-weight:700;color:#1e293b;margin-bottom:4px">نام محصول</div>${c.showPrice!==false?'<div style="font-size:11px;color:#1967d2;font-weight:700">۱۵۰,۰۰۰ تومان</div>':''}${c.showAddToCart!==false?'<div style="margin-top:6px;background:#1967d2;color:#fff;border-radius:5px;padding:4px;text-align:center;font-size:10px">افزودن به سبد</div>':''}</div></div>`;
                 const cards = Array.from({length:previewCount}, card).join('');
                 return `<div style="padding:6px">${c.title?`<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px">${c.title}</div>`:''}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px">${cards}</div>${dbBadge}</div>`;
             }
             if (widget.widget === 'product-categories') {
                 const cols = Math.max(1, Math.min(parseInt(c.columns)||3, 6));
                 const previewCount = Math.max(1, Math.min(parseInt(c.count)||6, 24));
-                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:8px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#6366f1;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
-                const card = () => `<div style="border:1px solid #e2e8f0;border-radius:8px;text-align:center;padding:12px;background:#fff">${c.showIcon!==false?'<div style="background:#eef2ff;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 8px"><i class="fa-solid fa-tag" style="color:#6366f1;font-size:16px"></i></div>':''}<div style="font-size:11px;font-weight:700;color:#1e293b">نام دسته‌بندی</div>${c.showCount!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:2px">۱۲ محصول</div>':''}</div>`;
+                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:8px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#1967d2;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
+                const card = () => `<div style="border:1px solid #e2e8f0;border-radius:8px;text-align:center;padding:12px;background:#fff">${c.showIcon!==false?'<div style="background:#eef2ff;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 8px"><i class="fa-solid fa-tag" style="color:#1967d2;font-size:16px"></i></div>':''}<div style="font-size:11px;font-weight:700;color:#1e293b">نام دسته‌بندی</div>${c.showCount!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:2px">۱۲ محصول</div>':''}</div>`;
                 const cards = Array.from({length:previewCount}, card).join('');
                 return `<div style="padding:6px">${c.title?`<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px">${c.title}</div>`:''}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px">${cards}</div>${dbBadge}</div>`;
             }
@@ -2425,7 +2425,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     return `<div style="margin-bottom:9px"><label style="display:block;font-size:12px;font-weight:600;color:${c.labelColor||'#374151'};margin-bottom:4px;direction:rtl">${f.label||''}${f.required?'<span style="color:#ef4444;margin-right:2px">*</span>':''}</label>${inp}</div>`;
                 }).join('');
                 const bAlign = c.submitAlign==='center'?'center':c.submitAlign==='left'?'flex-start':'flex-end';
-                return `<div style="padding:12px">${fHTML}<div style="display:flex;justify-content:${bAlign};margin-top:4px"><div style="background:${c.submitBg||'#6366f1'};color:${c.submitColor||'#fff'};padding:8px 20px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer">${c.submitText||'ارسال پیام'}</div></div></div>`;
+                return `<div style="padding:12px">${fHTML}<div style="display:flex;justify-content:${bAlign};margin-top:4px"><div style="background:${c.submitBg||'#1967d2'};color:${c.submitColor||'#fff'};padding:8px 20px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer">${c.submitText||'ارسال پیام'}</div></div></div>`;
             }
             // ── CTA ───────────────────────────────────────────────────────────
             if (widget.widget === 'cta') {
@@ -2438,14 +2438,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     <div style="position:relative;z-index:1">
                         <div style="font-size:${Math.min(parseInt(c.titleSize)||30,22)}px;font-weight:700;color:${c.titleColor||'#fff'};margin-bottom:10px;line-height:1.4">${c.title||'عنوان CTA'}</div>
                         ${c.subtitle?`<div style="font-size:${Math.min(parseInt(c.subtitleSize)||16,13)}px;color:${c.subtitleColor||'#94a3b8'};margin-bottom:18px">${c.subtitle}</div>`:''}
-                        <div style="display:flex;justify-content:${bAlign}"><div style="background:${c.btnBg||'#6366f1'};color:${c.btnColor||'#fff'};padding:10px 24px;border-radius:8px;font-size:13px;font-weight:600">${c.btnText||'شروع کنید'}</div></div>
+                        <div style="display:flex;justify-content:${bAlign}"><div style="background:${c.btnBg||'#1967d2'};color:${c.btnColor||'#fff'};padding:10px 24px;border-radius:8px;font-size:13px;font-weight:600">${c.btnText||'شروع کنید'}</div></div>
                     </div>
                 </div>`;
             }
             // ── Price Table ───────────────────────────────────────────────────
             if (widget.widget === 'price-table') {
                 const plans = (c.plans||[]).slice(0,3);
-                const featBg = c.featuredBg||'#6366f1', featClr = c.featuredColor||'#fff';
+                const featBg = c.featuredBg||'#1967d2', featClr = c.featuredColor||'#fff';
                 const chk = c.checkColor||'#10b981', crs = c.crossColor||'#ef4444';
                 const pHTML = plans.map(p => {
                     const feat = p.featured;
@@ -2472,7 +2472,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 const item = items[0] || {name:'نام کاربر', role:'مشتری', text:'نظر کاربر', rating:5};
                 const stars = Array.from({length:5},(_,i) => `<i class="fa-${i<(item.rating||5)?'solid':'regular'} fa-star" style="color:${c.starColor||'#f59e0b'};font-size:12px"></i>`).join('');
                 const initials = ((item.name||'').split(' ').map(w=>w[0]||'').join('').substring(0,2)) || 'کا';
-                const dots = items.length>1&&c.showDots!==false ? `<div style="display:flex;justify-content:center;gap:5px;margin-top:12px">${items.map((_,i)=>`<div style="width:${i===0?'18px':'7px'};height:7px;border-radius:10px;background:${i===0?'#6366f1':'#cbd5e1'}"></div>`).join('')}</div>` : '';
+                const dots = items.length>1&&c.showDots!==false ? `<div style="display:flex;justify-content:center;gap:5px;margin-top:12px">${items.map((_,i)=>`<div style="width:${i===0?'18px':'7px'};height:7px;border-radius:10px;background:${i===0?'#1967d2':'#cbd5e1'}"></div>`).join('')}</div>` : '';
                 return `<div style="background:${c.bgColor||'#f8fafc'};padding:16px;border-radius:${c.borderRadius||12}px">
                     <div style="background:${c.cardBg||'#fff'};border-radius:${c.borderRadius||12}px;padding:16px;${c.cardShadow!==false?'box-shadow:0 2px 10px rgba(0,0,0,0.07)':''}">
                         ${c.showRating!==false?`<div style="margin-bottom:8px">${stars}</div>`:''}
@@ -2482,7 +2482,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                                 <div style="font-size:12px;font-weight:700;color:${c.nameColor||'#1e293b'};text-align:right">${item.name}</div>
                                 <div style="font-size:10px;color:${c.roleColor||'#6b7280'};text-align:right">${item.role||''}</div>
                             </div>
-                            ${c.showAvatar!==false?`<div style="width:36px;height:36px;border-radius:50%;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#6366f1;flex-shrink:0">${initials}</div>`:''}
+                            ${c.showAvatar!==false?`<div style="width:36px;height:36px;border-radius:50%;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#1967d2;flex-shrink:0">${initials}</div>`:''}
                         </div>
                     </div>
                     ${dots}
@@ -2503,7 +2503,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     const prefix = c.style==='numbers' ? `${i+1}. ` : c.style==='bullets' ? '• ' : '';
                     return `<div style="${indent}padding:4px 8px;font-size:12px;color:${c.linkColor||'#374151'};cursor:pointer">${prefix}${it.text}</div>`;
                 }).join('');
-                const borderStyle = c.borderLeft!==false ? `border-right:3px solid ${c.borderColor||'#6366f1'};` : '';
+                const borderStyle = c.borderLeft!==false ? `border-right:3px solid ${c.borderColor||'#1967d2'};` : '';
                 return `<div style="background:${c.bgColor||'#f8fafc'};border-radius:${c.borderRadius||8}px;padding:${Math.min(parseInt(c.padding)||16,12)}px;${borderStyle}">
                     ${c.showTitle!==false?`<div style="font-size:14px;font-weight:700;color:${c.titleColor||'#1e293b'};margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e5e7eb">${c.title||'فهرست مطالب'}</div>`:''}
                     ${itemsHtml}
@@ -2529,20 +2529,20 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 const fw = c.fontWeight || 500;
                 const flexDir = dir === 'vertical' ? 'column' : 'row';
                 const sampleLinks = ['خانه','درباره ما','خدمات','تماس با ما'];
-                const linksHtml = sampleLinks.map((t,i) => `<a href="#" style="color:${linkColor};font-size:${fs}px;font-weight:${fw};text-decoration:none;white-space:nowrap${i===0?';color:#6366f1':''}">${t}</a>`).join('');
+                const linksHtml = sampleLinks.map((t,i) => `<a href="#" style="color:${linkColor};font-size:${fs}px;font-weight:${fw};text-decoration:none;white-space:nowrap${i===0?';color:#1967d2':''}">${t}</a>`).join('');
                 return `<nav style="display:flex;flex-direction:${flexDir};gap:${gap}px;align-items:center;flex-wrap:wrap;padding:8px">${linksHtml}</nav>`;
             }
             if (widget.widget === 'search-bar') {
                 const w = c.width || '100%';
                 const radius = c.borderRadius || 8;
                 const bg = c.bgColor || '#f1f5f9';
-                const ic = c.iconColor || '#6366f1';
+                const ic = c.iconColor || '#1967d2';
                 const ph = c.placeholder || 'جستجو کنید...';
                 return `<div style="display:flex;align-items:center;background:${bg};border-radius:${radius}px;padding:8px 12px;width:${w};border:1px solid #e2e8f0"><i class="fa-solid fa-magnifying-glass" style="color:${ic};font-size:14px;margin-left:8px;flex-shrink:0"></i><span style="font-size:13px;color:#94a3b8;flex:1">${ph}</span></div>`;
             }
             if (widget.widget === 'header-cart') {
                 const ic = c.iconColor || '#1e293b';
-                const badge = c.badgeColor || '#6366f1';
+                const badge = c.badgeColor || '#1967d2';
                 const sz = c.iconSize || 22;
                 const label = c.showLabel ? '<span style="font-size:12px;margin-right:6px">سبد خرید</span>' : '';
                 return `<a href="${c.cartUrl||'/cart'}" style="display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:${ic};position:relative;padding:8px">
@@ -2551,7 +2551,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 </a>`;
             }
             if (widget.widget === 'header-button') {
-                const bg = c.bgColor || '#6366f1';
+                const bg = c.bgColor || '#1967d2';
                 const tc = c.textColor || '#ffffff';
                 const px = c.paddingX || 20;
                 const py = c.paddingY || 10;
@@ -2877,32 +2877,32 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 text:    { text:'متن نمونه خود را اینجا وارد کنید.', color:'#374151', align:'right', fontSize:16, lineHeight:1.8 },
                 html:    { html:'<p>محتوای HTML اینجا</p>' },
                 richtext: { html:'<p>محتوای خود را اینجا وارد کنید.</p>' },
-                button:  { text:'کلیک کنید', url:'#', target:'_self', align:'center', bgColor:'#6366f1', textColor:'#ffffff', paddingX:24, paddingY:12, borderRadius:8, fontSize:14 },
+                button:  { text:'کلیک کنید', url:'#', target:'_self', align:'center', bgColor:'#1967d2', textColor:'#ffffff', paddingX:24, paddingY:12, borderRadius:8, fontSize:14 },
                 image:   { src:'', alt:'', align:'center', width:'100%', link:'', linkTarget:'_self' },
                 video:   { src:'', type:'url', align:'center', autoplay:false, loop:false, muted:true, controls:true, width:'100%' },
                 divider: { color:'#e5e7eb', thickness:1, style:'solid', width:'100%', align:'center' },
                 spacer:  { height:40 },
                 // ── New Elementor-parity widgets ──────────────────
-                icon:          { icon:'fa-solid fa-star', color:'#6366f1', size:48, align:'center', link:'', linkTarget:'_self' },
+                icon:          { icon:'fa-solid fa-star', color:'#1967d2', size:48, align:'center', link:'', linkTarget:'_self' },
                 alert:         { type:'info', title:'توجه', text:'این یک پیام هشدار است.', dismissible:false },
                 'star-rating': { rating:4, maxStars:5, color:'#f59e0b', size:24, align:'right', label:'', labelPos:'right' },
-                counter:       { number:250, prefix:'', suffix:'+', title:'مشتری راضی', duration:2000, color:'#6366f1', titleColor:'#374151', fontSize:48, titleFontSize:16, align:'center' },
+                counter:       { number:250, prefix:'', suffix:'+', title:'مشتری راضی', duration:2000, color:'#1967d2', titleColor:'#374151', fontSize:48, titleFontSize:16, align:'center' },
                 audio:         { src:'', type:'url', controls:true, autoplay:false, loop:false, width:'100%' },
                 'menu-anchor': { anchorId:'' },
                 'image-box':   { src:'', alt:'', title:'عنوان جعبه', text:'توضیحات مختصر در مورد این آیتم را اینجا بنویسید.', titleTag:'h3', imgPos:'top', imgWidth:'100%', align:'center', titleColor:'#1e293b', textColor:'#6b7280', titleSize:20, textSize:14, link:'', linkTarget:'_self' },
-                'icon-box':    { icon:'fa-solid fa-rocket', iconColor:'#6366f1', iconSize:40, iconBg:'', iconBgRadius:50, title:'عنوان جعبه', text:'توضیحات کوتاه را اینجا بنویسید.', titleTag:'h3', titleColor:'#1e293b', textColor:'#6b7280', titleSize:20, textSize:14, align:'center', link:'', linkTarget:'_self' },
-                'icon-list':   { items:[{icon:'fa-solid fa-check', text:'آیتم اول', color:'#6366f1'},{icon:'fa-solid fa-check', text:'آیتم دوم', color:'#6366f1'},{icon:'fa-solid fa-check', text:'آیتم سوم', color:'#6366f1'}], iconSize:16, textColor:'#374151', textSize:14, spacing:10, divider:false, dividerColor:'#e5e7eb' },
-                'progress-bar':{ items:[{label:'طراحی', value:85, color:'#6366f1'},{label:'توسعه', value:70, color:'#8b5cf6'}], height:12, borderRadius:6, bgColor:'#e5e7eb', labelColor:'#374151', labelSize:13, showPercent:true, animated:true },
+                'icon-box':    { icon:'fa-solid fa-rocket', iconColor:'#1967d2', iconSize:40, iconBg:'', iconBgRadius:50, title:'عنوان جعبه', text:'توضیحات کوتاه را اینجا بنویسید.', titleTag:'h3', titleColor:'#1e293b', textColor:'#6b7280', titleSize:20, textSize:14, align:'center', link:'', linkTarget:'_self' },
+                'icon-list':   { items:[{icon:'fa-solid fa-check', text:'آیتم اول', color:'#1967d2'},{icon:'fa-solid fa-check', text:'آیتم دوم', color:'#1967d2'},{icon:'fa-solid fa-check', text:'آیتم سوم', color:'#1967d2'}], iconSize:16, textColor:'#374151', textSize:14, spacing:10, divider:false, dividerColor:'#e5e7eb' },
+                'progress-bar':{ items:[{label:'طراحی', value:85, color:'#1967d2'},{label:'توسعه', value:70, color:'#8b5cf6'}], height:12, borderRadius:6, bgColor:'#e5e7eb', labelColor:'#374151', labelSize:13, showPercent:true, animated:true },
                 testimonial:   { text:'این یک نظر کاربر نمونه است. محصول عالی بود و از خریدم راضی هستم.', name:'نام کاربر', role:'مشتری', avatar:'', rating:5, showRating:true, align:'center', bgColor:'#f8fafc', borderColor:'#e2e8f0', textColor:'#374151', nameColor:'#1e293b', roleColor:'#6b7280' },
                 'social-icons':{ items:[{platform:'instagram',url:'#',color:'#e1306c'},{platform:'telegram',url:'#',color:'#2CA5E0'},{platform:'whatsapp',url:'#',color:'#25D366'}], size:36, spacing:8, align:'center', style:'filled', borderRadius:8 },
                 'google-map':  { address:'', embedUrl:'', lat:35.6892, lng:51.3890, zoom:14, height:350 },
-                tabs:          { items:[{label:'تب اول', content:'محتوای تب اول را اینجا بنویسید.'},{label:'تب دوم', content:'محتوای تب دوم را اینجا بنویسید.'},{label:'تب سوم', content:'محتوای تب سوم را اینجا بنویسید.'}], activeTab:0, tabBg:'#f1f5f9', activeTabBg:'#6366f1', activeTabColor:'#ffffff', tabColor:'#374151', contentBg:'#ffffff', borderRadius:8 },
+                tabs:          { items:[{label:'تب اول', content:'محتوای تب اول را اینجا بنویسید.'},{label:'تب دوم', content:'محتوای تب دوم را اینجا بنویسید.'},{label:'تب سوم', content:'محتوای تب سوم را اینجا بنویسید.'}], activeTab:0, tabBg:'#f1f5f9', activeTabBg:'#1967d2', activeTabColor:'#ffffff', tabColor:'#374151', contentBg:'#ffffff', borderRadius:8 },
                 accordion:     { items:[{title:'سوال یا عنوان اول', content:'پاسخ یا محتوای مربوطه را اینجا بنویسید.', _open:true},{title:'سوال یا عنوان دوم', content:'پاسخ یا محتوای مربوطه را اینجا بنویسید.', _open:false}], openFirst:true, iconOpen:'fa-solid fa-minus', iconClosed:'fa-solid fa-plus', headerBg:'#f8fafc', headerColor:'#1e293b', contentBg:'#ffffff', contentColor:'#374151', borderColor:'#e5e7eb', borderRadius:8 },
-                countdown:     { targetDate:'', targetTime:'23:59', title:'تا رویداد مهم', showDays:true, showHours:true, showMinutes:true, showSeconds:true, bgColor:'#6366f1', textColor:'#ffffff', labelColor:'rgba(255,255,255,0.8)', digitSize:42, labelSize:12, gap:12, borderRadius:12 },
+                countdown:     { targetDate:'', targetTime:'23:59', title:'تا رویداد مهم', showDays:true, showHours:true, showMinutes:true, showSeconds:true, bgColor:'#1967d2', textColor:'#ffffff', labelColor:'rgba(255,255,255,0.8)', digitSize:42, labelSize:12, gap:12, borderRadius:12 },
                 'image-gallery':{ images:[], columns:3, gap:12, borderRadius:8, imgHeight:200, lightbox:true, hoverEffect:'zoom' },
                 'image-carousel':{ images:[], height:300, autoplay:true, interval:3000, showArrows:true, showDots:true, borderRadius:8, objectFit:'cover', _slide:0 },
                 toggle:        { items:[{title:'عنوان اول', content:'محتوای اول را اینجا بنویسید.', _open:false},{title:'عنوان دوم', content:'محتوای دوم را اینجا بنویسید.', _open:false}], iconOpen:'fa-solid fa-minus', iconClosed:'fa-solid fa-plus', headerBg:'#f8fafc', headerColor:'#1e293b', contentBg:'#ffffff', contentColor:'#374151', borderColor:'#e5e7eb', borderRadius:8 },
-                'read-more':   { previewText:'این متن کوتاه در ابتدا نمایش داده می‌شود. برای مشاهده محتوای کامل روی دکمه کلیک کنید.', fullText:'این محتوای کامل است که پس از کلیک روی دکمه بیشتر بخوانید نمایش داده می‌شود. می‌توانید متن طولانی‌تری را اینجا قرار دهید.', btnText:'بیشتر بخوانید', lessText:'کمتر', btnColor:'#6366f1', btnTextColor:'#ffffff', textColor:'#374151', fontSize:14, align:'right', btnAlign:'right' },
+                'read-more':   { previewText:'این متن کوتاه در ابتدا نمایش داده می‌شود. برای مشاهده محتوای کامل روی دکمه کلیک کنید.', fullText:'این محتوای کامل است که پس از کلیک روی دکمه بیشتر بخوانید نمایش داده می‌شود. می‌توانید متن طولانی‌تری را اینجا قرار دهید.', btnText:'بیشتر بخوانید', lessText:'کمتر', btnColor:'#1967d2', btnTextColor:'#ffffff', textColor:'#374151', fontSize:14, align:'right', btnAlign:'right' },
                 // ── المان‌های مطالب و محصولات ──────────────────────────────
                 'posts-grid':       { title:'', count:6, columns:3, category:'', orderBy:'latest', layout:'card', showImage:true, showExcerpt:true, showDate:true, showCategory:true, showAuthor:false, btnText:'بیشتر بخوانید', cardBg:'#ffffff', cardRadius:10 },
                 'posts-list':       { count:5, category:'', orderBy:'latest', showImage:true, showExcerpt:true, showDate:true, showCategory:true, showAuthor:false, imageWidth:120, imgHeight:90, divider:true },
@@ -2916,7 +2916,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                         {id:'f3',type:'tel',     label:'تلفن',   name:'phone',   placeholder:'شماره تماس',    required:false, width:'100'},
                         {id:'f4',type:'textarea',label:'پیام',   name:'message', placeholder:'پیام شما',      required:true,  rows:5, width:'100'},
                     ],
-                    submitText:'ارسال پیام', submitBg:'#6366f1', submitColor:'#ffffff', submitAlign:'right',
+                    submitText:'ارسال پیام', submitBg:'#1967d2', submitColor:'#ffffff', submitAlign:'right',
                     toEmail:'', subject:'پیام جدید از فرم تماس',
                     successMsg:'پیام شما با موفقیت ارسال شد.', errorMsg:'خطایی رخ داد. لطفاً دوباره تلاش کنید.',
                     labelColor:'#374151', inputBg:'#ffffff', inputBorderColor:'#e5e7eb',
@@ -2924,7 +2924,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 },
                 cta: {
                     title:'آماده شروع هستید؟', subtitle:'همین امروز با ما تماس بگیرید و از خدمات ما بهره‌مند شوید.',
-                    btnText:'شروع کنید', btnUrl:'#', btnBg:'#6366f1', btnColor:'#ffffff',
+                    btnText:'شروع کنید', btnUrl:'#', btnBg:'#1967d2', btnColor:'#ffffff',
                     btnStyle:'filled', btnSize:'lg', align:'center',
                     bgType:'color', bgColor:'#1e293b', bgImage:'',
                     overlay:0.4, overlayColor:'#000000',
@@ -2938,7 +2938,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                         {name:'سازمانی', price:'۴۹۹,۰۰۰', period:'ماهانه', desc:'برای سازمان‌های بزرگ',          features:[{text:'پروژه نامحدود',ok:true},{text:'فضای نامحدود',ok:true},{text:'پشتیبانی اختصاصی',ok:true},{text:'دسترسی API',ok:true},{text:'پشتیبانی ۲۴ ساعته',ok:true}], btnText:'تماس با ما', btnUrl:'#', featured:false},
                     ],
                     currency:'تومان', featuredLabel:'پرطرفدار',
-                    featuredBg:'#6366f1', featuredColor:'#ffffff',
+                    featuredBg:'#1967d2', featuredColor:'#ffffff',
                     checkColor:'#10b981', crossColor:'#ef4444',
                     cardBg:'#ffffff', cardBorderColor:'#e5e7eb', borderRadius:12, gap:20, columns:3,
                 },
@@ -2959,16 +2959,16 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     sticky:false, stickyTop:20,
                     bgColor:'#f8fafc', borderRadius:8, padding:16,
                     titleColor:'#1e293b', titleSize:16,
-                    linkColor:'#374151', activeColor:'#6366f1',
-                    borderLeft:true, borderColor:'#6366f1',
+                    linkColor:'#374151', activeColor:'#1967d2',
+                    borderLeft:true, borderColor:'#1967d2',
                     indentH3:true, indentH4:true,
                 },
                 // ── Header Widgets ────────────────────────────────────
                 'site-logo':    { logoUrl:'', alt:'لوگوی سایت', width:140, link:'/', showSiteName:true, siteNameColor:'#1e293b' },
-                'nav-menu':     { menuSlug:'main-menu', direction:'horizontal', linkColor:'#1e293b', hoverColor:'#6366f1', fontSize:14, fontWeight:500, gap:24 },
-                'search-bar':   { placeholder:'جستجو کنید...', action:'/search', paramName:'q', bgColor:'#f1f5f9', iconColor:'#6366f1', width:'100%', borderRadius:8 },
-                'header-cart':  { cartUrl:'/cart', iconColor:'#1e293b', badgeColor:'#6366f1', iconSize:22, showLabel:false },
-                'header-button':{ text:'تماس با ما', url:'#', target:'_self', bgColor:'#6366f1', textColor:'#ffffff', fontSize:14, borderRadius:8, paddingX:20, paddingY:10, icon:'' },
+                'nav-menu':     { menuSlug:'main-menu', direction:'horizontal', linkColor:'#1e293b', hoverColor:'#1967d2', fontSize:14, fontWeight:500, gap:24 },
+                'search-bar':   { placeholder:'جستجو کنید...', action:'/search', paramName:'q', bgColor:'#f1f5f9', iconColor:'#1967d2', width:'100%', borderRadius:8 },
+                'header-cart':  { cartUrl:'/cart', iconColor:'#1e293b', badgeColor:'#1967d2', iconSize:22, showLabel:false },
+                'header-button':{ text:'تماس با ما', url:'#', target:'_self', bgColor:'#1967d2', textColor:'#ffffff', fontSize:14, borderRadius:8, paddingX:20, paddingY:10, icon:'' },
             };
             return { ...base, content: contents[widgetType] || {} };
         },
@@ -3010,18 +3010,18 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 const fa = iconMap[it.platform||'instagram']||'fa-brands fa-instagram';
                 let bg, border, clr;
                 if (style === 'filled') {
-                    bg = `background:${it.color||'#6366f1'}`;
+                    bg = `background:${it.color||'#1967d2'}`;
                     border = ';border:none';
                     clr = '#fff';
                 } else if (style === 'outline') {
                     bg = 'background:transparent';
-                    border = `;border:2px solid ${it.color||'#6366f1'}`;
-                    clr = it.color||'#6366f1';
+                    border = `;border:2px solid ${it.color||'#1967d2'}`;
+                    clr = it.color||'#1967d2';
                 } else {
                     // minimal — icon only, no bg, no border
                     bg = 'background:transparent';
                     border = ';border:none';
-                    clr = it.color||'#6366f1';
+                    clr = it.color||'#1967d2';
                 }
                 return `<a href="${it.url||'#'}" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;${bg}${border};border-radius:${radius}px;color:${clr};text-decoration:none"><i class="${fa}" style="font-size:${Math.round(size*.45)}px"></i></a>`;
             }).join('');
@@ -3090,7 +3090,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     'img { max-width: 100%; height: auto; }',
                     'table { border-collapse: collapse; width: 100%; }',
                     'td, th { border: 1px solid #e5e7eb; padding: 6px 10px; }',
-                    'blockquote { border-right: 4px solid #6366f1; margin: 0; padding: 8px 16px; background: #f8fafc; }'
+                    'blockquote { border-right: 4px solid #1967d2; margin: 0; padding: 8px 16px; background: #f8fafc; }'
                 ].join(''),
                 skin: 'oxide',
                 content_css: false,
@@ -3654,7 +3654,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                         fullScreen: { enable: false },
                         particles: {
                             number:  { value: p.density || 80 },
-                            color:   { value: p.color   || '#6366f1' },
+                            color:   { value: p.color   || '#1967d2' },
                             move:    { enable: true, speed: p.speed || 1 },
                             opacity: { value: p.opacity ?? 1 },
                             shape:   { type: p.shape || 'circle' },
