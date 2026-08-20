@@ -737,6 +737,7 @@ Builder) به `modules/ArtMentor/` منتقل شدند و از `/admin/modules` 
 | BUG-02 | `141f43b` | clipboard فقط session-only (بدون restore از localStorage) |
 | BUG-03a | `d166a14` | Shape divider top orientation (`scaleY(-1)` برای موقعیت top) |
 | BUG-04 | `e834f0c` | `fullScreen:false` تا particles به کانتینر محدود بمانند |
+| BUG-05 | *(commit بعدی)* | `.pb-container-wrapper.pb-depth-n{margin:4px}` با `align-items:stretch` تداخل داشت و فاصله بالا/پایین کانتینرهای تودرتو با کانتینر مادر رو نامتقارن می‌کرد (۱۵px بالا / ۷px پایین به‌جای ۱۱px/۱۱px) — قانون حذف شد |
 
 ### باگ‌های باز (Arta Builder)
 - [ ] BUG-03b: Shape divider deselect — نیاز به live repro برای تأیید اینکه هنوز
