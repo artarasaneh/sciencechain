@@ -4608,10 +4608,10 @@
                                             <div style="display:flex;align-items:flex-start;gap:4px">
                                                 <div style="flex:1">
                                                     <div class="pb-4-grid">
-                                                        <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','top')" :value="dimDisplayValue(selected,'margin','top')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'top',$event.target.value)">
-                                                        <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','right')" :value="dimDisplayValue(selected,'margin','right')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'right',$event.target.value)">
-                                                        <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','bottom')" :value="dimDisplayValue(selected,'margin','bottom')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'bottom',$event.target.value)">
-                                                        <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','left')" :value="dimDisplayValue(selected,'margin','left')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'left',$event.target.value)">
+                                                        <input type="number" class="pb-input" :value="dimDisplayValue(selected,'margin','top')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'top',$event.target.value)">
+                                                        <input type="number" class="pb-input" :value="dimDisplayValue(selected,'margin','right')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'right',$event.target.value)">
+                                                        <input type="number" class="pb-input" :value="dimDisplayValue(selected,'margin','bottom')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'bottom',$event.target.value)">
+                                                        <input type="number" class="pb-input" :value="dimDisplayValue(selected,'margin','left')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'left',$event.target.value)">
                                                     </div>
                                                     <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
                                                 </div>
@@ -4652,10 +4652,10 @@
                                             <div style="display:flex;align-items:flex-start;gap:4px">
                                                 <div style="flex:1">
                                                     <div class="pb-4-grid">
-                                                        <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','top')" :value="dimDisplayValue(selected,'padding','top')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'top',$event.target.value)">
-                                                        <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','right')" :value="dimDisplayValue(selected,'padding','right')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'right',$event.target.value)">
-                                                        <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','bottom')" :value="dimDisplayValue(selected,'padding','bottom')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'bottom',$event.target.value)">
-                                                        <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','left')" :value="dimDisplayValue(selected,'padding','left')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'left',$event.target.value)">
+                                                        <input type="number" class="pb-input" min="0" :value="dimDisplayValue(selected,'padding','top')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'top',$event.target.value)">
+                                                        <input type="number" class="pb-input" min="0" :value="dimDisplayValue(selected,'padding','right')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'right',$event.target.value)">
+                                                        <input type="number" class="pb-input" min="0" :value="dimDisplayValue(selected,'padding','bottom')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'bottom',$event.target.value)">
+                                                        <input type="number" class="pb-input" min="0" :value="dimDisplayValue(selected,'padding','left')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'left',$event.target.value)">
                                                     </div>
                                                     <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
                                                 </div>
