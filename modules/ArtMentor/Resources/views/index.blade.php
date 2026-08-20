@@ -4818,7 +4818,7 @@
                                         <div class="pb-field">
                                             <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                 <label class="pb-label" style="margin:0">ایندکس Z (Z-Index)</label>
-                                                <input type="number" class="pb-input" style="width:64px" x-model.number="selected.advanced.zIndex">
+                                                <input type="number" class="pb-input" style="width:64px" :value="selected.advanced.zIndex === 0 ? '' : selected.advanced.zIndex" @input="selected.advanced.zIndex = $event.target.value === '' ? 0 : parseInt($event.target.value) || 0">
                                             </div>
                                         </div>
                                             </div>
@@ -4830,7 +4830,7 @@
                                                 <label class="pb-label" style="margin:0">شناسه CSS (CSS ID)</label>
                                                 <input type="text" class="pb-input" style="width:140px" x-model="selected.advanced.cssId" placeholder="my-section">
                                             </div>
-                                            <div style="font-size:11px;color:#9ca3af;margin-top:4px">فقط حروف انگلیسی، اعداد، خط تیره و زیرخط — بدون فاصله.</div>
+                                            <div style="font-size:11px;color:#9ca3af;margin-top:4px">فقط حروف لاتین، عدد، خط و زیرخط (بدون فاصله)</div>
                                         </div>
 
                                         <!-- 9. CSS Classes -->
