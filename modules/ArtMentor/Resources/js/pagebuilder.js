@@ -380,7 +380,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         activeSidebarSections: {
             container: true, items: true,
             background: true, overlay: false, border: false, shadow: false, divider: false, kit: false,
-            layoutAdvanced: true, motion: false, particles: false, transform: false, responsive: false, customAttrs: false, custom: false
+            layoutAdvanced: true, entranceAnimation: false, motion: false, particles: false, transform: false, responsive: false, customAttrs: false, custom: false
         },
         // ── LISTS FOR SETTINGS DROPDOWNS ─────────────────────────
         postCategories: [],   // [{id, name, slug}] — بارگذاری در init
