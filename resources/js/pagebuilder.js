@@ -1246,8 +1246,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 if (n.layout && n.layout.align === 'stretch') n.layout.align = null;
                 if (n.layout && n.layout.justify === 'flex-start') n.layout.justify = null;
                 if (n.layout && n.layout.wrap === true) n.layout.wrap = null;
-                if (n.style && n.style.background && n.style.background.type === 'classic') n.style.background.type = null;
-                if (n.style && n.style.backgroundHover && n.style.backgroundHover.type === 'classic') n.style.backgroundHover.type = null;
+                if (n.style && n.style.background && n.style.background.type) n.style.background.type = null;
+                if (n.style && n.style.backgroundHover && n.style.backgroundHover.type) n.style.backgroundHover.type = null;
                 if (n.children && n.children.length) this._normalizeContainerDefaults(n.children);
             });
         },
