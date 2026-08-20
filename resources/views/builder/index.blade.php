@@ -4191,9 +4191,9 @@
                                                     <label class="pb-label" style="margin:0;white-space:nowrap">نوع روکش</label>
                                                     <div class="pb-btn-group" style="width:auto">
                                                         <button :class="{active: (stateTab.overlay==='hover' ? selected.style.overlayHover.type : selected.style.overlay.type)==='color'}"
-                                                                @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.type = cur.type==='color' ? null : 'color'">رنگ</button>
+                                                                @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.type = cur.type==='color' ? null : 'color'"><i class="mdi mdi-format-color-fill"></i></button>
                                                         <button :class="{active: (stateTab.overlay==='hover' ? selected.style.overlayHover.type : selected.style.overlay.type)==='gradient'}"
-                                                                @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.type = cur.type==='gradient' ? null : 'gradient'">گرادیان</button>
+                                                                @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.type = cur.type==='gradient' ? null : 'gradient'"><i class="mdi mdi-gradient-vertical"></i></button>
                                                     </div>
                                                 </div>
                                                 <!-- Color -->
