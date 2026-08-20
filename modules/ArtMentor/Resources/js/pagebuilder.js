@@ -2324,6 +2324,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             const path = (selected.type === 'widget' ? 'style.' : 'advanced.') + group;
             const v = this.getResponsiveField(selected, path)[side];
             if (v === '' || v == null) return '';
+            // صفر همیشه معادل «تنظیم‌نشده» است (چه padding چه margin) — چون از نظر
+            // بصری margin/padding:0 دقیقاً همون چیزیه که وقتی اصلاً ست نشده رندر
+            // می‌شه؛ این جدا از چک زیر (پیش‌فرض تاریخیِ غیرصفر مثل ۴۰/۲۰/۸) هست تا
+            // هر دو دسته‌ی دیتای قدیمی (چه صفر، چه پیش‌فرض تاریخیِ غیرصفر) پوشش داده بشن
+            if (Number(v) === 0) return '';
             const legacy = selected.type === 'widget'
                 ? (group === 'padding' ? 8 : 0)
                 : this.dimPlaceholder(group, side);
