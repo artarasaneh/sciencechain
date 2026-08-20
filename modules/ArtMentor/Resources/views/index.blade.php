@@ -347,7 +347,7 @@
         .pb-field { margin-bottom: 12px; }
         .pb-label { display: block; font-size: 11px; color: #555555; margin-bottom: 4px; font-weight: 500; }
         .pb-input {
-            width: 100%; padding: 6px 10px; border: 1px solid #d5d8dc; border-radius: 6px;
+            width: 100%; height: 25px; padding: 0 10px; border: 1px solid #d5d8dc; border-radius: 6px;
             font-size: 12px; font-family: inherit; outline: none; transition: border-color 0.15s;
             background: #ffffff; color: #555555;
         }
@@ -375,11 +375,12 @@
         /* Phase 4.2: shared link/unlink toggle for every 4-side dimensions
            control (padding, margin, border-width, border-radius). */
         .pb-link-btn {
-            width: 26px; height: 26px; flex-shrink: 0; display: flex; align-items: center;
-            justify-content: center; padding: 0; border: 1px solid #d5d8dc; border-radius: 4px;
-            background: #f9f9f9; color: #555555; cursor: pointer; font-size: 12px; transition: all 0.15s;
+            width: 25px; height: 25px; flex-shrink: 0; display: flex; align-items: center;
+            justify-content: center; padding: 0; border: none; border-radius: 4px;
+            background: #9ca3af; color: #ffffff; cursor: pointer; font-size: 11px; transition: all 0.15s;
         }
-        .pb-link-btn.active { background: #9b9b9b; color: #555555; border-color: #9b9b9b; }
+        .pb-link-btn:hover { background: #6b7280; }
+        .pb-link-btn.active { background: #9ca3af; color: #ffffff; }
         .pb-btn-group { display: flex; border: 1px solid #d5d8dc; border-radius: 6px; overflow: hidden; }
         .pb-btn-group button {
             flex: 1; padding: 6px 4px; border: none; background: #f9f9f9; cursor: pointer;
@@ -387,7 +388,11 @@
             transition: all 0.15s; font-family: inherit;
         }
         .pb-btn-group button:last-child { border-right: none; }
-        .pb-btn-group button.active, .pb-btn-group button:hover { background: #d4d4d4; color: #555555; }
+        .pb-btn-group button:hover { background: #e5e7eb; color: #555555; }
+        .pb-btn-group button.active { background: #1967d2; color: #fff; }
+        /* دکمه‌های فقط‌آیکون (بدون متن) داخل pb-btn-group — سایز یکسان با
+           pb-link-btn (25px)؛ فقط سایز عوض می‌شه، بکگراند/بردر دست‌نخورده می‌مونه */
+        .pb-btn-group-icons button { flex: none; width: 25px; height: 25px; padding: 0; display: flex; align-items: center; justify-content: center; line-height: 1; }
         .pb-unit-input { display: flex; }
         .pb-unit-input input { border-radius: 6px 0 0 6px; border-right: none; }
         .pb-unit-input select { border-radius: 0 6px 6px 0; width: auto; min-width: 52px; padding: 6px 4px; font-size: 11px; }
@@ -652,10 +657,10 @@
         .pb-bp-switcher button { width:22px; height:22px; border:1px solid #d5d8dc; background:#f9f9f9; border-radius:4px; cursor:pointer; font-size:11px; padding:0; color:#555555; }
         .pb-bp-switcher button.active { background:#555555; border-color:#555555; color:#ffffff; }
         .pb-bp-dropdown { position:relative; display:inline-block; }
-        .pb-bp-dropdown-btn { width:22px; height:22px; border:1px solid #d5d8dc; background:#f9f9f9; border-radius:4px; cursor:pointer; font-size:11px; padding:0; color:#555555; display:flex; align-items:center; justify-content:center; }
+        .pb-bp-dropdown-btn { width:25px; height:25px; border:1px solid #d5d8dc; background:#f9f9f9; border-radius:4px; cursor:pointer; font-size:11px; padding:0; color:#555555; display:flex; align-items:center; justify-content:center; }
         .pb-bp-dropdown-btn:hover { background:#f9f9f9; color:#1967d2; border-color:#1967d2; }
-        .pb-bp-dropdown-menu { position:absolute; top:26px; left:0; background:#fff; border:1px solid #d5d8dc; border-radius:4px; box-shadow:0 2px 8px rgba(0,0,0,0.1); z-index:9999; display:flex; flex-direction:column; min-width:28px; }
-        .pb-bp-dropdown-menu button { width:28px; height:28px; border:none; background:transparent; cursor:pointer; font-size:11px; color:#555555; display:flex; align-items:center; justify-content:center; }
+        .pb-bp-dropdown-menu { position:absolute; top:26px; left:0; background:#fff; border:1px solid #d5d8dc; border-radius:4px; box-shadow:0 2px 8px rgba(0,0,0,0.1); z-index:9999; display:flex; flex-direction:column; min-width:20px; }
+        .pb-bp-dropdown-menu button { width:20px; height:20px; border:none; background:transparent; cursor:pointer; font-size:10px; color:#555555; display:flex; align-items:center; justify-content:center; }
         .pb-bp-dropdown-menu button:hover { background:#f5f5f5; color:#1967d2; }
         .pb-bp-dropdown-menu button.active { background:#555555; color:#fff; }
         .mdi { font-size: 14px; line-height: 1; }
@@ -1346,7 +1351,6 @@
                                             <label class="pb-label">رنگ متن</label>
                                             <div class="pb-color-row">
                                                 <button type="button" class="pb-color-preview" :style="`background:${selected.content.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.color, v=>selected.content.color=v)"></button>
-                                                <input type="text" class="pb-input" x-model="selected.content.color">
                                             </div>
                                         </div>
                                         <div class="pb-field">
@@ -1385,7 +1389,6 @@
                                             <label class="pb-label">رنگ متن</label>
                                             <div class="pb-color-row">
                                                 <button type="button" class="pb-color-preview" :style="`background:${selected.content.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.color, v=>selected.content.color=v)"></button>
-                                                <input type="text" class="pb-input" x-model="selected.content.color">
                                             </div>
                                         </div>
                                         <div class="pb-field">
@@ -1461,11 +1464,11 @@
                                         <div class="pb-row">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ پس‌زمینه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.bgColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ متن</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.textColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.textColor, v=>selected.content.textColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.textColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.textColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.textColor, v=>selected.content.textColor=v)"></button></div>
                                             </div>
                                         </div>
                                         <div class="pb-row" style="margin-top:8px">
@@ -1673,7 +1676,6 @@
                                             <label class="pb-label">رنگ خط</label>
                                             <div class="pb-color-row">
                                                 <button type="button" class="pb-color-preview" :style="`background:${selected.content.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.color, v=>selected.content.color=v)"></button>
-                                                <input type="text" class="pb-input" x-model="selected.content.color">
                                             </div>
                                         </div>
                                         <div class="pb-field">
@@ -1744,7 +1746,6 @@
                                                 <label class="pb-label">رنگ</label>
                                                 <div class="pb-color-row">
                                                     <button type="button" class="pb-color-preview" :style="`background:${selected.content.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.color, v=>selected.content.color=v)"></button>
-                                                    <input type="text" class="pb-input" x-model="selected.content.color">
                                                 </div>
                                             </div>
                                             <div style="flex:1">
@@ -1823,7 +1824,6 @@
                                                 <label class="pb-label">رنگ ستاره</label>
                                                 <div class="pb-color-row">
                                                     <button type="button" class="pb-color-preview" :style="`background:${selected.content.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.color, v=>selected.content.color=v)"></button>
-                                                    <input type="text" class="pb-input" x-model="selected.content.color">
                                                 </div>
                                             </div>
                                             <div style="flex:1">
@@ -1878,7 +1878,6 @@
                                                 <label class="pb-label">رنگ عدد</label>
                                                 <div class="pb-color-row">
                                                     <button type="button" class="pb-color-preview" :style="`background:${selected.content.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.color, v=>selected.content.color=v)"></button>
-                                                    <input type="text" class="pb-input" x-model="selected.content.color">
                                                 </div>
                                             </div>
                                             <div style="flex:1">
@@ -2050,7 +2049,6 @@
                                                 <label class="pb-label">رنگ آیکون</label>
                                                 <div class="pb-color-row">
                                                     <button type="button" class="pb-color-preview" :style="`background:${selected.content.iconColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.iconColor, v=>selected.content.iconColor=v)"></button>
-                                                    <input type="text" class="pb-input" x-model="selected.content.iconColor">
                                                 </div>
                                             </div>
                                             <div style="flex:1">
@@ -2063,7 +2061,6 @@
                                                 <label class="pb-label">پس‌زمینه آیکون</label>
                                                 <div class="pb-color-row">
                                                     <button type="button" class="pb-color-preview" :style="`background:${selected.content.iconBg||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.iconBg, v=>selected.content.iconBg=v)"></button>
-                                                    <input type="text" class="pb-input" x-model="selected.content.iconBg" placeholder="#f0f0f0">
                                                 </div>
                                             </div>
                                             <div style="flex:1">
@@ -2222,11 +2219,11 @@
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ پس‌زمینه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.bgColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ حاشیه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.borderColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.borderColor, v=>selected.content.borderColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.borderColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.borderColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.borderColor, v=>selected.content.borderColor=v)"></button></div>
                                             </div>
                                         </div>
                                     </div>
@@ -2323,11 +2320,11 @@
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ تب فعال</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.activeTabBg||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.activeTabBg, v=>selected.content.activeTabBg=v)"></button><input type="text" class="pb-input" x-model="selected.content.activeTabBg" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.activeTabBg||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.activeTabBg, v=>selected.content.activeTabBg=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ متن تب فعال</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.activeTabColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.activeTabColor, v=>selected.content.activeTabColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.activeTabColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.activeTabColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.activeTabColor, v=>selected.content.activeTabColor=v)"></button></div>
                                             </div>
                                         </div>
                                     </div>
@@ -2358,11 +2355,11 @@
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ هدر</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.headerBg||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.headerBg, v=>selected.content.headerBg=v)"></button><input type="text" class="pb-input" x-model="selected.content.headerBg" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.headerBg||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.headerBg, v=>selected.content.headerBg=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ حاشیه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.borderColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.borderColor, v=>selected.content.borderColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.borderColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.borderColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.borderColor, v=>selected.content.borderColor=v)"></button></div>
                                             </div>
                                         </div>
                                     </div>
@@ -2386,11 +2383,11 @@
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ پس‌زمینه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.bgColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ متن</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.textColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.textColor, v=>selected.content.textColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.textColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.textColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.textColor, v=>selected.content.textColor=v)"></button></div>
                                             </div>
                                         </div>
                                         <div class="pb-row" style="margin-top:8px">
@@ -2500,7 +2497,7 @@
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ پس‌زمینه کارت</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.cardBg||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.cardBg, v=>selected.content.cardBg=v)"></button><input type="text" class="pb-input" x-model="selected.content.cardBg" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.cardBg||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.cardBg, v=>selected.content.cardBg=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">انحنای کارت (px)</label>
@@ -2636,7 +2633,7 @@
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ پس‌زمینه کارت</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.cardBg||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.cardBg, v=>selected.content.cardBg=v)"></button><input type="text" class="pb-input" x-model="selected.content.cardBg" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.cardBg||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.cardBg, v=>selected.content.cardBg=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">انحنای کارت (px)</label>
@@ -2790,11 +2787,11 @@
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ هدر</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.headerBg||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.headerBg, v=>selected.content.headerBg=v)"></button><input type="text" class="pb-input" x-model="selected.content.headerBg" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.headerBg||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.headerBg, v=>selected.content.headerBg=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ حاشیه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.borderColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.borderColor, v=>selected.content.borderColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.borderColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.borderColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.borderColor, v=>selected.content.borderColor=v)"></button></div>
                                             </div>
                                         </div>
                                     </div>
@@ -2824,11 +2821,11 @@
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ دکمه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.btnColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.btnColor, v=>selected.content.btnColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.btnColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.btnColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.btnColor, v=>selected.content.btnColor=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ متن دکمه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.btnTextColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.btnTextColor, v=>selected.content.btnTextColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.btnTextColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.btnTextColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.btnTextColor, v=>selected.content.btnTextColor=v)"></button></div>
                                             </div>
                                         </div>
                                         <div class="pb-row" style="margin-top:8px">
@@ -2900,7 +2897,7 @@
                                         <div class="pb-row">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ دکمه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.submitBg||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.submitBg, v=>selected.content.submitBg=v)"></button><input type="text" class="pb-input" x-model="selected.content.submitBg" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.submitBg||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.submitBg, v=>selected.content.submitBg=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">تراز دکمه</label>
@@ -2950,7 +2947,7 @@
                                         <div class="pb-row">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ دکمه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.btnBg||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.btnBg, v=>selected.content.btnBg=v)"></button><input type="text" class="pb-input" x-model="selected.content.btnBg" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.btnBg||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.btnBg, v=>selected.content.btnBg=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">تراز محتوا</label>
@@ -2973,7 +2970,7 @@
                                             <div class="pb-row">
                                                 <div style="flex:1">
                                                     <label class="pb-label">رنگ پس‌زمینه</label>
-                                                    <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'#1e293b'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.bgColor" style="flex:1"></div>
+                                                    <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'#1e293b'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button></div>
                                                 </div>
                                             </div>
                                         </template>
@@ -2989,7 +2986,7 @@
                                                 <div class="pb-row">
                                                     <div style="flex:1">
                                                         <label class="pb-label">رنگ overlay</label>
-                                                        <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.overlayColor||'#000'}`" @click.stop="openColorPicker($event, ()=>selected.content.overlayColor, v=>selected.content.overlayColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.overlayColor" style="flex:1"></div>
+                                                        <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.overlayColor||'#000'}`" @click.stop="openColorPicker($event, ()=>selected.content.overlayColor, v=>selected.content.overlayColor=v)"></button></div>
                                                     </div>
                                                     <div style="flex:1">
                                                         <label class="pb-label">شفافیت overlay (<span x-text="selected.content.overlay||0.4"></span>)</label>
@@ -3001,11 +2998,11 @@
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ عنوان</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.titleColor||'#fff'}`" @click.stop="openColorPicker($event, ()=>selected.content.titleColor, v=>selected.content.titleColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.titleColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.titleColor||'#fff'}`" @click.stop="openColorPicker($event, ()=>selected.content.titleColor, v=>selected.content.titleColor=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ زیرعنوان</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.subtitleColor||'#94a3b8'}`" @click.stop="openColorPicker($event, ()=>selected.content.subtitleColor, v=>selected.content.subtitleColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.subtitleColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.subtitleColor||'#94a3b8'}`" @click.stop="openColorPicker($event, ()=>selected.content.subtitleColor, v=>selected.content.subtitleColor=v)"></button></div>
                                             </div>
                                         </div>
                                         <div class="pb-row" style="margin-top:8px">
@@ -3080,11 +3077,11 @@
                                         <div class="pb-row">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ پلن ویژه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.featuredBg||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.featuredBg, v=>selected.content.featuredBg=v)"></button><input type="text" class="pb-input" x-model="selected.content.featuredBg" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.featuredBg||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.featuredBg, v=>selected.content.featuredBg=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ تیک</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.checkColor||'#10b981'}`" @click.stop="openColorPicker($event, ()=>selected.content.checkColor, v=>selected.content.checkColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.checkColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.checkColor||'#10b981'}`" @click.stop="openColorPicker($event, ()=>selected.content.checkColor, v=>selected.content.checkColor=v)"></button></div>
                                             </div>
                                         </div>
                                     </div>
@@ -3156,11 +3153,11 @@
                                         <div class="pb-row">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ پس‌زمینه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'#f8fafc'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.bgColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'#f8fafc'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ ستاره</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.starColor||'#f59e0b'}`" @click.stop="openColorPicker($event, ()=>selected.content.starColor, v=>selected.content.starColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.starColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.starColor||'#f59e0b'}`" @click.stop="openColorPicker($event, ()=>selected.content.starColor, v=>selected.content.starColor=v)"></button></div>
                                             </div>
                                         </div>
                                     </div>
@@ -3236,24 +3233,24 @@
                                             <template x-if="selected.content.borderLeft">
                                                 <div style="flex:1">
                                                     <label class="pb-label">رنگ خط</label>
-                                                    <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="'background:'+(selected.content.borderColor||'#1967d2')" @click.stop="openColorPicker($event, ()=>selected.content.borderColor, v=>selected.content.borderColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.borderColor" style="flex:1"></div>
+                                                    <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="'background:'+(selected.content.borderColor||'#1967d2')" @click.stop="openColorPicker($event, ()=>selected.content.borderColor, v=>selected.content.borderColor=v)"></button></div>
                                                 </div>
                                             </template>
                                         </div>
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ لینک</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="'background:'+(selected.content.linkColor||'#374151')" @click.stop="openColorPicker($event, ()=>selected.content.linkColor, v=>selected.content.linkColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.linkColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="'background:'+(selected.content.linkColor||'#374151')" @click.stop="openColorPicker($event, ()=>selected.content.linkColor, v=>selected.content.linkColor=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ فعال</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="'background:'+(selected.content.activeColor||'#1967d2')" @click.stop="openColorPicker($event, ()=>selected.content.activeColor, v=>selected.content.activeColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.activeColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="'background:'+(selected.content.activeColor||'#1967d2')" @click.stop="openColorPicker($event, ()=>selected.content.activeColor, v=>selected.content.activeColor=v)"></button></div>
                                             </div>
                                         </div>
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ پس‌زمینه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="'background:'+(selected.content.bgColor||'#f8fafc')" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.bgColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="'background:'+(selected.content.bgColor||'#f8fafc')" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">padding (px)</label>
@@ -3296,7 +3293,6 @@
                                                 <label class="pb-label">رنگ نام سایت</label>
                                                 <div class="pb-color-row">
                                                     <button type="button" class="pb-color-preview" :style="`background:${selected.content.siteNameColor||'#1e293b'}`" @click.stop="openColorPicker($event, ()=>selected.content.siteNameColor, v=>selected.content.siteNameColor=v)"></button>
-                                                    <input type="text" class="pb-input" x-model="selected.content.siteNameColor">
                                                 </div>
                                             </div>
                                         </template>
@@ -3322,14 +3318,12 @@
                                             <label class="pb-label">رنگ لینک‌ها</label>
                                             <div class="pb-color-row">
                                                 <button type="button" class="pb-color-preview" :style="`background:${selected.content.linkColor||'#1e293b'}`" @click.stop="openColorPicker($event, ()=>selected.content.linkColor, v=>selected.content.linkColor=v)"></button>
-                                                <input type="text" class="pb-input" x-model="selected.content.linkColor">
                                             </div>
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">رنگ hover</label>
                                             <div class="pb-color-row">
                                                 <button type="button" class="pb-color-preview" :style="`background:${selected.content.hoverColor||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.hoverColor, v=>selected.content.hoverColor=v)"></button>
-                                                <input type="text" class="pb-input" x-model="selected.content.hoverColor">
                                             </div>
                                         </div>
                                         <div class="pb-field">
@@ -3370,11 +3364,11 @@
                                         <div class="pb-row">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ پس‌زمینه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'#f1f5f9'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.bgColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'#f1f5f9'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ آیکون</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.iconColor||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.iconColor, v=>selected.content.iconColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.iconColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.iconColor||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.iconColor, v=>selected.content.iconColor=v)"></button></div>
                                             </div>
                                         </div>
                                         <div class="pb-field" style="margin-top:8px">
@@ -3398,11 +3392,11 @@
                                         <div class="pb-row">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ آیکون</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.iconColor||'#1e293b'}`" @click.stop="openColorPicker($event, ()=>selected.content.iconColor, v=>selected.content.iconColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.iconColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.iconColor||'#1e293b'}`" @click.stop="openColorPicker($event, ()=>selected.content.iconColor, v=>selected.content.iconColor=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ badge</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.badgeColor||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.badgeColor, v=>selected.content.badgeColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.badgeColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.badgeColor||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.badgeColor, v=>selected.content.badgeColor=v)"></button></div>
                                             </div>
                                         </div>
                                         <div class="pb-field" style="margin-top:8px">
@@ -3440,11 +3434,11 @@
                                         <div class="pb-row">
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ پس‌زمینه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.bgColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.bgColor||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.bgColor, v=>selected.content.bgColor=v)"></button></div>
                                             </div>
                                             <div style="flex:1">
                                                 <label class="pb-label">رنگ متن</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.textColor||'#ffffff'}`" @click.stop="openColorPicker($event, ()=>selected.content.textColor, v=>selected.content.textColor=v)"></button><input type="text" class="pb-input" x-model="selected.content.textColor" style="flex:1"></div>
+                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.textColor||'#ffffff'}`" @click.stop="openColorPicker($event, ()=>selected.content.textColor, v=>selected.content.textColor=v)"></button></div>
                                             </div>
                                         </div>
                                         <div class="pb-row" style="margin-top:8px">
@@ -3717,7 +3711,7 @@
                                                 <!-- تراز کردن موارد (justify-items) -->
                                                 <div class="pb-field">
                                                     <label class="pb-label">تراز کردن موارد</label>
-                                                    <div class="pb-btn-group">
+                                                    <div class="pb-btn-group pb-btn-group-icons">
                                                         <button :class="{active: selected.layout.gridJustifyItems==='start'}"    @click="selected.layout.gridJustifyItems='start'"    title="شروع">&#9072;</button>
                                                         <button :class="{active: selected.layout.gridJustifyItems==='center'}"   @click="selected.layout.gridJustifyItems='center'"   title="مرکز">&#9108;</button>
                                                         <button :class="{active: selected.layout.gridJustifyItems==='stretch'}"  @click="selected.layout.gridJustifyItems='stretch'"  title="کشش">&#9168;</button>
@@ -3729,7 +3723,7 @@
                                                 <!-- تراز موارد (align-items) -->
                                                 <div class="pb-field">
                                                     <label class="pb-label">تراز موارد</label>
-                                                    <div class="pb-btn-group">
+                                                    <div class="pb-btn-group pb-btn-group-icons">
                                                         <button :class="{active: selected.layout.gridAlignItems==='start'}"    @click="selected.layout.gridAlignItems='start'"    title="بالا">&#8593;</button>
                                                         <button :class="{active: selected.layout.gridAlignItems==='center'}"   @click="selected.layout.gridAlignItems='center'"   title="مرکز">&#8597;</button>
                                                         <button :class="{active: selected.layout.gridAlignItems==='stretch'}"  @click="selected.layout.gridAlignItems='stretch'"  title="کشش">&#9168;</button>
@@ -3769,7 +3763,7 @@
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        <div class="pb-btn-group" style="width:auto">
+                                                        <div class="pb-btn-group pb-btn-group-icons" style="width:auto">
                                                             <button :class="{active: getResponsiveField(selected,'layout.direction')==='row'}" @click="setResponsiveField(selected,'layout.direction','row')" title="ردیف - افقی"><i class="fa-solid fa-arrow-left"></i></button>
                                                             <button :class="{active: getResponsiveField(selected,'layout.direction')==='column'}" @click="setResponsiveField(selected,'layout.direction','column')" title="ستون - عمودی"><i class="fa-solid fa-arrow-down"></i></button>
                                                             <button :class="{active: getResponsiveField(selected,'layout.direction')==='row-reverse'}" @click="setResponsiveField(selected,'layout.direction','row-reverse')" title="سطر - معکوس شده"><i class="fa-solid fa-arrow-right"></i></button>
@@ -3794,7 +3788,7 @@
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        <div class="pb-btn-group" style="width:auto">
+                                                        <div class="pb-btn-group pb-btn-group-icons" style="width:auto">
                                                             <button :class="{active: getResponsiveField(selected,'layout.justify')==='flex-start'}" @click="setResponsiveField(selected,'layout.justify', getResponsiveField(selected,'layout.justify')==='flex-start' ? null : 'flex-start')" title="شروع"><i class="mdi mdi-arrow-expand-down"></i></button>
                                                             <button :class="{active: getResponsiveField(selected,'layout.justify')==='center'}" @click="setResponsiveField(selected,'layout.justify', getResponsiveField(selected,'layout.justify')==='center' ? null : 'center')" title="مرکز"><i class="mdi mdi-format-horizontal-align-center"></i></button>
                                                             <button :class="{active: getResponsiveField(selected,'layout.justify')==='flex-end'}" @click="setResponsiveField(selected,'layout.justify', getResponsiveField(selected,'layout.justify')==='flex-end' ? null : 'flex-end')" title="پایان"><i class="mdi mdi-arrow-expand-up"></i></button>
@@ -3819,7 +3813,7 @@
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        <div class="pb-btn-group" style="width:auto">
+                                                        <div class="pb-btn-group pb-btn-group-icons" style="width:auto">
                                                             <button :class="{active: getResponsiveField(selected,'layout.align')==='flex-start'}" @click="setResponsiveField(selected,'layout.align', getResponsiveField(selected,'layout.align')==='flex-start' ? null : 'flex-start')" title="شروع"><i class="mdi mdi-arrow-expand-down"></i></button>
                                                             <button :class="{active: getResponsiveField(selected,'layout.align')==='center'}" @click="setResponsiveField(selected,'layout.align', getResponsiveField(selected,'layout.align')==='center' ? null : 'center')" title="مرکز"><i class="mdi mdi-format-vertical-align-center"></i></button>
                                                             <button :class="{active: getResponsiveField(selected,'layout.align')==='flex-end'}" @click="setResponsiveField(selected,'layout.align', getResponsiveField(selected,'layout.align')==='flex-end' ? null : 'flex-end')" title="پایان"><i class="mdi mdi-arrow-expand-up"></i></button>
@@ -3860,10 +3854,10 @@
                                                                    style="width:100%;text-align:center;padding:2px 4px;font-size:12px;height:28px">
                                                             <span style="font-size:10px;color:#9b9b9b">ردیف</span>
                                                         </div>
-                                                        <button :style="'width:28px;height:28px;border:1px solid #d5d8dc;border-radius:6px;cursor:pointer;font-size:16px;flex-shrink:0;display:flex;align-items:center;justify-content:center;align-self:flex-start;margin-top:1px;transition:all .15s;' + (getResponsiveField(selected,'layout.gap').linked ? 'background:#555555;color:#fff;border-color:#555555' : 'background:#f9f9f9;color:#555555')"
+                                                        <button class="pb-link-btn" :class="{ active: getResponsiveField(selected,'layout.gap').linked }" style="align-self:flex-start;margin-top:1px"
                                                                 @click.stop="setResponsiveField(selected,'layout.gap',{...getResponsiveField(selected,'layout.gap'),linked:!getResponsiveField(selected,'layout.gap').linked})"
-                                                                title="اتصال/جدا کردن">
-                                                            <i class="mdi mdi-vector-link"></i>
+                                                                :title="linkTooltip(getResponsiveField(selected,'layout.gap').linked)">
+                                                            <i class="mdi mdi-vector-link" aria-hidden="true"></i>
                                                         </button>
                                                         <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px">
                                                             <input type="number" class="pb-input"
@@ -3891,7 +3885,7 @@
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        <div class="pb-btn-group" style="width:auto">
+                                                        <div class="pb-btn-group pb-btn-group-icons" style="width:auto">
                                                             <button :class="{active: getResponsiveField(selected,'layout.wrap') === false}" @click="setResponsiveField(selected,'layout.wrap', getResponsiveField(selected,'layout.wrap') === false ? null : false)" title="No Wrap"><i class="mdi mdi-wrap-disabled"></i></button>
                                                             <button :class="{active: getResponsiveField(selected,'layout.wrap') === true}" @click="setResponsiveField(selected,'layout.wrap', getResponsiveField(selected,'layout.wrap') === true ? null : true)" title="Wrap"><i class="mdi mdi-wrap"></i></button>
                                                         </div>
@@ -3900,7 +3894,7 @@
                                                     <template x-if="getResponsiveField(selected,'layout.wrap') === true">
                                                         <div class="pb-field" style="margin-top:8px">
                                                             <label class="pb-label">تراز محتوا</label>
-                                                            <div class="pb-btn-group">
+                                                            <div class="pb-btn-group pb-btn-group-icons">
                                                                 <button :class="{active: getResponsiveField(selected,'layout.alignContent')==='flex-start'}" @click="setResponsiveField(selected,'layout.alignContent', getResponsiveField(selected,'layout.alignContent')==='flex-start' ? null : 'flex-start')" title="از بالا"><i class="mdi mdi-arrow-expand-down"></i></button>
                                                                 <button :class="{active: getResponsiveField(selected,'layout.alignContent')==='center'}" @click="setResponsiveField(selected,'layout.alignContent', getResponsiveField(selected,'layout.alignContent')==='center' ? null : 'center')" title="وسط"><i class="mdi mdi-format-horizontal-align-center"></i></button>
                                                                 <button :class="{active: getResponsiveField(selected,'layout.alignContent')==='flex-end'}" @click="setResponsiveField(selected,'layout.alignContent', getResponsiveField(selected,'layout.alignContent')==='flex-end' ? null : 'flex-end')" title="از پایین"><i class="mdi mdi-arrow-expand-up"></i></button>
@@ -3936,16 +3930,16 @@
                                         <!-- Background Type — 4 buttons -->
                                         <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                                             <label class="pb-label" style="margin:0;white-space:nowrap">نوع پس‌زمینه</label>
-                                            <div class="pb-btn-group">
+                                            <div class="pb-btn-group pb-btn-group-icons">
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='classic'}"
                                                         @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); if(cur.type==='classic'){cur.type=null;cur.color='';}else{cur.type='classic';}"
-                                                        title="رنگ ساده"><i class="mdi mdi-format-color-fill"></i></button>
+                                                        title="رنگ ساده"><i class="mdi mdi-palette"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='gradient'}"
                                                         @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='gradient' ? null : 'gradient'"
-                                                        title="گرادیان"><i class="mdi mdi-gradient-vertical"></i></button>
+                                                        title="گرادیان"><i class="mdi mdi-gradient-horizontal"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='image'}"
                                                         @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='image' ? null : 'image'"
-                                                        title="تصویر"><i class="mdi mdi-image"></i></button>
+                                                        title="تصویر"><i class="mdi mdi-panorama-variant"></i></button>
                                                 <button :class="{active: (stateTab.background==='hover' ? selected.style.backgroundHover.type : selected.style.background.type)==='video'}"
                                                         @click="const cur=(stateTab.background==='hover'?selected.style.backgroundHover:selected.style.background); cur.type = cur.type==='video' ? null : 'video'"
                                                         title="ویدیو"><i class="mdi mdi-video"></i></button>
@@ -4189,11 +4183,11 @@
                                                 <!-- Overlay Type -->
                                                 <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                                                     <label class="pb-label" style="margin:0;white-space:nowrap">نوع روکش</label>
-                                                    <div class="pb-btn-group" style="width:auto">
+                                                    <div class="pb-btn-group pb-btn-group-icons" style="width:auto">
                                                         <button :class="{active: (stateTab.overlay==='hover' ? selected.style.overlayHover.type : selected.style.overlay.type)==='color'}"
-                                                                @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.type = cur.type==='color' ? null : 'color'"><i class="mdi mdi-format-color-fill"></i></button>
+                                                                @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.type = cur.type==='color' ? null : 'color'"><i class="mdi mdi-palette"></i></button>
                                                         <button :class="{active: (stateTab.overlay==='hover' ? selected.style.overlayHover.type : selected.style.overlay.type)==='gradient'}"
-                                                                @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.type = cur.type==='gradient' ? null : 'gradient'"><i class="mdi mdi-gradient-vertical"></i></button>
+                                                                @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.type = cur.type==='gradient' ? null : 'gradient'"><i class="mdi mdi-gradient-horizontal"></i></button>
                                                     </div>
                                                 </div>
                                                 <!-- Color -->
@@ -4204,9 +4198,6 @@
                                                             <button type="button" class="pb-color-preview"
                                                                     :style="`background:${stateTab.overlay==='hover'?selected.style.overlayHover.color:selected.style.overlay.color}`"
                                                                     @click.stop="openColorPicker($event, ()=>stateTab.overlay==='hover'?selected.style.overlayHover.color:selected.style.overlay.color, v=>{ stateTab.overlay==='hover'?selected.style.overlayHover.color=v:selected.style.overlay.color=v })"></button>
-                                                            <input type="text" class="pb-input"
-                                                                   :value="stateTab.overlay==='hover' ? selected.style.overlayHover.color : selected.style.overlay.color"
-                                                                   @input="stateTab.overlay==='hover' ? selected.style.overlayHover.color=$event.target.value : selected.style.overlay.color=$event.target.value">
                                                         </div>
                                                     </div>
                                                 </template>
@@ -4270,18 +4261,20 @@
 
                                         <!-- Border Type -->
                                         <div class="pb-field">
-                                            <label class="pb-label">نوع حاشیه</label>
-                                            <select class="pb-input pb-select"
-                                                    :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type"
-                                                    @change="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type=$event.target.value">
-                                                <option value="none">بدون حاشیه</option>
-                                                <option value="solid">توپر</option>
-                                                <option value="dashed">خط‌چین</option>
-                                                <option value="dotted">نقطه‌چین</option>
-                                                <option value="double">دوخطی</option>
-                                                <option value="groove">شیاردار</option>
-                                                <option value="ridge">برجسته</option>
-                                            </select>
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">نوع حاشیه</label>
+                                                <select class="pb-input pb-select" style="width:auto;min-width:130px"
+                                                        :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type"
+                                                        @change="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type=$event.target.value">
+                                                    <option value="none">پیش‌فرض</option>
+                                                    <option value="solid">توپر</option>
+                                                    <option value="dashed">خط‌چین</option>
+                                                    <option value="dotted">نقطه‌چین</option>
+                                                    <option value="double">دوخطی</option>
+                                                    <option value="groove">شیاردار</option>
+                                                    <option value="ridge">برجسته</option>
+                                                </select>
+                                            </div>
                                         </div>
 
                                         <!-- Color + Width (when type !== none) -->
@@ -4293,9 +4286,6 @@
                                                         <button type="button" class="pb-color-preview"
                                                                 :style="`background:${(stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color||'transparent'}`"
                                                                 @click.stop="openColorPicker($event, ()=>(stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color, v=>(stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color=v)"></button>
-                                                        <input type="text" class="pb-input"
-                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).color"
-                                                               @input="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).color=$event.target.value">
                                                     </div>
                                                 </div>
                                                 <div class="pb-field">
@@ -4305,7 +4295,7 @@
                                                                 @click="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked = !(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked"
                                                                 :title="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked)"
                                                                 :aria-label="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked)">
-                                                            <i :class="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'" aria-hidden="true"></i>
+                                                            <i class="mdi mdi-vector-link" aria-hidden="true"></i>
                                                         </button>
                                                     </div>
                                                     <div class="pb-4-grid">
@@ -4329,38 +4319,57 @@
 
                                         <!-- Border Radius (always visible) -->
                                         <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
-                                                <label class="pb-label" style="margin:0">انحنای حاشیه</label>
-                                                <div class="pb-row" style="gap:4px">
-                                                    <select class="pb-input pb-select" style="width:56px;font-size:11px"
-                                                            :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.unit"
-                                                            @change="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.unit=$event.target.value">
-                                                        <option value="px">px</option>
-                                                        <option value="%">%</option>
-                                                    </select>
-                                                    <button class="pb-link-btn" :class="{ active: (stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked }"
-                                                            @click="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked = !(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked"
-                                                            :title="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked)"
-                                                            :aria-label="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked)">
-                                                        <i :class="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'" aria-hidden="true"></i>
-                                                    </button>
+                                            <!-- LINE 1: label + responsive icon + unit select -->
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">انحنای حاشیه</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                        </div>
+                                                    </div>
                                                 </div>
+                                                <select class="pb-input pb-select"
+                                                        :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.unit"
+                                                        @change="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.unit=$event.target.value"
+                                                        style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                    <option value="px">px</option>
+                                                    <option value="%">%</option>
+                                                    <option value="em">em</option>
+                                                    <option value="rem">rem</option>
+                                                </select>
                                             </div>
-                                            <div class="pb-4-grid">
-                                                <input type="number" class="pb-input" min="0"
-                                                       :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.tl"
-                                                       @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.tl=+$event.target.value; if(b.radius.linked){b.radius.tr=b.radius.tl;b.radius.br=b.radius.tl;b.radius.bl=b.radius.tl;}">
-                                                <input type="number" class="pb-input" min="0"
-                                                       :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.tr"
-                                                       @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.tr=+$event.target.value; if(b.radius.linked){b.radius.tl=b.radius.tr;b.radius.br=b.radius.tr;b.radius.bl=b.radius.tr;}">
-                                                <input type="number" class="pb-input" min="0"
-                                                       :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.br"
-                                                       @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.br=+$event.target.value; if(b.radius.linked){b.radius.tl=b.radius.br;b.radius.tr=b.radius.br;b.radius.bl=b.radius.br;}">
-                                                <input type="number" class="pb-input" min="0"
-                                                       :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.bl"
-                                                       @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.bl=+$event.target.value; if(b.radius.linked){b.radius.tl=b.radius.bl;b.radius.tr=b.radius.bl;b.radius.br=b.radius.bl;}">
+                                            <!-- LINE 2: 4 size boxes attached to the link button -->
+                                            <div style="display:flex;align-items:flex-start;gap:4px">
+                                                <div style="flex:1">
+                                                    <div class="pb-4-grid">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0"
+                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.tl"
+                                                               @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.tl=$event.target.value===''?'':+$event.target.value; if(b.radius.linked){b.radius.tr=b.radius.tl;b.radius.br=b.radius.tl;b.radius.bl=b.radius.tl;}">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0"
+                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.tr"
+                                                               @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.tr=$event.target.value===''?'':+$event.target.value; if(b.radius.linked){b.radius.tl=b.radius.tr;b.radius.br=b.radius.tr;b.radius.bl=b.radius.tr;}">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0"
+                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.br"
+                                                               @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.br=$event.target.value===''?'':+$event.target.value; if(b.radius.linked){b.radius.tl=b.radius.br;b.radius.tr=b.radius.br;b.radius.bl=b.radius.br;}">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0"
+                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.bl"
+                                                               @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.bl=$event.target.value===''?'':+$event.target.value; if(b.radius.linked){b.radius.tl=b.radius.bl;b.radius.tr=b.radius.bl;b.radius.br=b.radius.bl;}">
+                                                    </div>
+                                                    <div class="pb-4-grid-labels"><span>بالا‌چپ</span><span>بالا‌راست</span><span>پایین‌راست</span><span>پایین‌چپ</span></div>
+                                                </div>
+                                                <button class="pb-link-btn" :class="{ active: (stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked }"
+                                                        @click="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked = !(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked"
+                                                        :title="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked)"
+                                                        :aria-label="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked)">
+                                                    <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                </button>
                                             </div>
-                                            <div class="pb-4-grid-labels"><span>بالا‌چپ</span><span>بالا‌راست</span><span>پایین‌راست</span><span>پایین‌چپ</span></div>
                                         </div>
 
                                         <!-- Shadow (nested within Border) -->
@@ -4417,9 +4426,6 @@
                                                             <button type="button" class="pb-color-preview"
                                                                     :style="`background:${stateTab.shadow==='hover'?selected.style.shadowHover.color:selected.style.shadow.color}`"
                                                                     @click.stop="openColorPicker($event, ()=>stateTab.shadow==='hover'?selected.style.shadowHover.color:selected.style.shadow.color, v=>{ stateTab.shadow==='hover'?selected.style.shadowHover.color=v:selected.style.shadow.color=v })"></button>
-                                                            <input type="text" class="pb-input" placeholder="rgba(0,0,0,0.1)"
-                                                                   :value="stateTab.shadow==='hover' ? selected.style.shadowHover.color : selected.style.shadow.color"
-                                                                   @input="stateTab.shadow==='hover' ? selected.style.shadowHover.color=$event.target.value : selected.style.shadow.color=$event.target.value">
                                                         </div>
                                                     </div>
                                                     <!-- Inset -->
@@ -4456,20 +4462,19 @@
                                             </div>
                                         </div>
                                         <!-- Shape grid -->
-                                        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:10px">
+                                        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:10px">
                                             <template x-for="shapeKey in getShapeDividerKeys()" :key="shapeKey">
-                                                <button :style="selected.style.shapeDividers[dividerTab].type===shapeKey ? 'border-color:#1967d2;background:#f5f3ff' : 'border-color:#e5e7eb;background:#fff'"
-                                                        style="padding:6px;border:2px solid;border-radius:6px;cursor:pointer;text-align:center;font-family:inherit"
+                                                <button :style="`padding:7px;border:2px solid ${selected.style.shapeDividers[dividerTab].type===shapeKey ? '#1967d2' : '#cbd5e1'};background:${selected.style.shapeDividers[dividerTab].type===shapeKey ? '#f5f3ff' : '#fff'};border-radius:6px;cursor:pointer;text-align:center;font-family:inherit`"
+                                                        :title="getShapeDividerName(shapeKey)"
                                                         @click="selected.style.shapeDividers[dividerTab].type = (selected.style.shapeDividers[dividerTab].type===shapeKey ? 'none' : shapeKey)">
-                                                    <div x-text="shapeKey === 'none' ? 'هیچکدام' : shapeKey" style="font-size:9px;color:#6b7280;margin-bottom:4px;font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
                                                     <template x-if="shapeKey !== 'none'">
-                                                        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:100%;height:28px;display:block"
-                                                             :style="'fill:' + (selected.style.shapeDividers[dividerTab].type===shapeKey ? '#1967d2' : '#94a3b8')">
+                                                        <svg viewBox="0 0 1000 100" preserveAspectRatio="none"
+                                                             :style="`width:100%;height:28px;display:block;fill:${selected.style.shapeDividers[dividerTab].type===shapeKey ? '#1967d2' : '#64748b'}`">
                                                             <path :d="getShapePath(shapeKey)"></path>
                                                         </svg>
                                                     </template>
                                                     <template x-if="shapeKey === 'none'">
-                                                        <div style="width:100%;height:28px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#94a3b8">—</div>
+                                                        <div style="width:100%;height:28px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b">—</div>
                                                     </template>
                                                 </button>
                                             </template>
@@ -4478,33 +4483,32 @@
                                         <template x-if="selected.style.shapeDividers[dividerTab].type !== 'none'">
                                             <div>
                                                 <div class="pb-field">
-                                                    <label class="pb-label">رنگ</label>
-                                                    <div class="pb-color-row">
-                                                        <button type="button" class="pb-color-preview"
-                                                                :style="`background:${selected.style.shapeDividers[dividerTab].color||'transparent'}`"
-                                                                @click.stop="openColorPicker($event, ()=>selected.style.shapeDividers[dividerTab].color, v=>selected.style.shapeDividers[dividerTab].color=v)"></button>
-                                                        <input type="text" class="pb-input"
-                                                               :value="selected.style.shapeDividers[dividerTab].color"
-                                                               @input="selected.style.shapeDividers[dividerTab].color=$event.target.value">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">رنگ</label>
+                                                        <div class="pb-color-row" style="margin:0">
+                                                            <button type="button" class="pb-color-preview"
+                                                                    :style="`background:${selected.style.shapeDividers[dividerTab].color||'transparent'}`"
+                                                                    @click.stop="openColorPicker($event, ()=>selected.style.shapeDividers[dividerTab].color, v=>selected.style.shapeDividers[dividerTab].color=v)"></button>
+                                                        </div>
                                                     </div>
                                                 </div>
                                                 <div class="pb-row">
-                                                    <div style="flex:1">
-                                                        <label class="pb-label">عرض (%)</label>
-                                                        <input type="number" class="pb-input" min="100" max="300"
+                                                    <div style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px">
+                                                        <label class="pb-label" style="margin:0;white-space:nowrap">عرض (%)</label>
+                                                        <input type="number" class="pb-input" min="100" max="300" style="width:64px"
                                                                :value="selected.style.shapeDividers[dividerTab].width"
                                                                @input="selected.style.shapeDividers[dividerTab].width=+$event.target.value">
                                                     </div>
-                                                    <div style="flex:1">
-                                                        <label class="pb-label">ارتفاع (px)</label>
-                                                        <input type="number" class="pb-input" min="0"
+                                                    <div style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px">
+                                                        <label class="pb-label" style="margin:0;white-space:nowrap">ارتفاع (px)</label>
+                                                        <input type="number" class="pb-input" min="0" style="width:64px"
                                                                :value="selected.style.shapeDividers[dividerTab].height"
                                                                @input="selected.style.shapeDividers[dividerTab].height=+$event.target.value">
                                                     </div>
                                                 </div>
                                                 <div class="pb-field" style="margin-top:8px">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">وارون افقی</label>
+                                                        <label class="pb-label" style="margin:0">وارونگی افقی</label>
                                                         <label class="pb-toggle" style="display:inline-block">
                                                             <input type="checkbox"
                                                                    :checked="selected.style.shapeDividers[dividerTab].flip"
@@ -4541,10 +4545,11 @@
                                              ARE a background feature, not a "kit" one. Link color stays here:
                                              it's a genuine reusable/consistency color, not background-related. -->
                                         <div class="pb-field">
-                                            <label class="pb-label">رنگ</label>
-                                            <div class="pb-color-row">
-                                                <button type="button" class="pb-color-preview" :style="`background:${selected.style.globalColors.linkColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.style.globalColors.linkColor, v=>selected.style.globalColors.linkColor=v)"></button>
-                                                <input type="text" class="pb-input" x-model="selected.style.globalColors.linkColor" placeholder="#1967d2">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">رنگ</label>
+                                                <div class="pb-color-row" style="margin:0">
+                                                    <button type="button" class="pb-color-preview" :style="`background:${selected.style.globalColors.linkColor||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.style.globalColors.linkColor, v=>selected.style.globalColors.linkColor=v)"></button>
+                                                </div>
                                             </div>
                                             <div style="font-size:11px;color:#9ca3af;margin-top:4px">این رنگ روی تمام تگ‌های &lt;a&gt; داخل این کانتینر اعمال می‌شود.</div>
                                         </div>
@@ -4577,76 +4582,90 @@
                                              already use (Phase 4), instead of a per-input inline <label>.
                                              Zero change to the bound values/handlers below. -->
                                         <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-                                                <label class="pb-label" style="margin:0">حاشیه خارجی (Margin)</label>
-                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
-                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                        <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
-                                                    </button>
-                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                            <!-- LINE 1: label + responsive icon + unit select -->
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">حاشیه خارجی (Margin)</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-                                                <select class="pb-input pb-select" style="width:64px;font-size:11px"
+                                                <select class="pb-input pb-select"
                                                         :value="getResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin')).unit"
-                                                        @change="setResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin'), {...getResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin')), unit: $event.target.value})">
+                                                        @change="setResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin'), {...getResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin')), unit: $event.target.value})"
+                                                        style="width:auto;padding:2px 4px;font-size:11px;height:24px">
                                                     <option>px</option><option>em</option><option>rem</option><option>%</option>
                                                 </select>
+                                            </div>
+                                            <!-- LINE 2: 4 boxes attached to the link button -->
+                                            <div style="display:flex;align-items:flex-start;gap:4px">
+                                                <div style="flex:1">
+                                                    <div class="pb-4-grid">
+                                                        <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','top')" :value="dimDisplayValue(selected,'margin','top')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'top',$event.target.value)">
+                                                        <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','right')" :value="dimDisplayValue(selected,'margin','right')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'right',$event.target.value)">
+                                                        <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','bottom')" :value="dimDisplayValue(selected,'margin','bottom')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'bottom',$event.target.value)">
+                                                        <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','left')" :value="dimDisplayValue(selected,'margin','left')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'left',$event.target.value)">
+                                                    </div>
+                                                    <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
+                                                </div>
                                                 <button class="pb-link-btn" :class="{ active: getResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin')).linked }"
                                                         @click="setResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin'), {...getResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin')), linked: !getResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin')).linked})"
                                                         :title="linkTooltip(getResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin')).linked)"
                                                         :aria-label="linkTooltip(getResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin')).linked)">
-                                                    <i :class="getResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin')).linked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'" aria-hidden="true"></i>
+                                                    <i class="mdi mdi-vector-link" aria-hidden="true"></i>
                                                 </button>
                                             </div>
-                                            <div class="pb-4-grid">
-                                                <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','top')" :value="getResponsiveField(selected,(selected.type==='widget'?'style.margin':'advanced.margin')).top" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'top',$event.target.value)">
-                                                <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','right')" :value="getResponsiveField(selected,(selected.type==='widget'?'style.margin':'advanced.margin')).right" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'right',$event.target.value)">
-                                                <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','bottom')" :value="getResponsiveField(selected,(selected.type==='widget'?'style.margin':'advanced.margin')).bottom" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'bottom',$event.target.value)">
-                                                <input type="number" class="pb-input" :placeholder="dimPlaceholder('margin','left')" :value="getResponsiveField(selected,(selected.type==='widget'?'style.margin':'advanced.margin')).left" @input="updateSpacingField(selected,(selected.type==='widget'?'style.margin':'advanced.margin'),'left',$event.target.value)">
-                                            </div>
-                                            <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
                                         </div>
 
                                         <!-- 2. Padding with breakpoint switcher (same restructure as Margin above) -->
                                         <div class="pb-field">
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-                                                <label class="pb-label" style="margin:0">فاصله داخلی (Padding)</label>
-                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
-                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                        <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
-                                                    </button>
-                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                            <!-- LINE 1: label + responsive icon + unit select -->
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">فاصله داخلی (Padding)</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-                                                <select class="pb-input pb-select" style="width:64px;font-size:11px"
+                                                <select class="pb-input pb-select"
                                                         :value="getResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding')).unit"
-                                                        @change="setResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding'), {...getResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding')), unit: $event.target.value})">
+                                                        @change="setResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding'), {...getResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding')), unit: $event.target.value})"
+                                                        style="width:auto;padding:2px 4px;font-size:11px;height:24px">
                                                     <option>px</option><option>em</option><option>rem</option><option>%</option>
                                                 </select>
+                                            </div>
+                                            <!-- LINE 2: 4 boxes attached to the link button -->
+                                            <div style="display:flex;align-items:flex-start;gap:4px">
+                                                <div style="flex:1">
+                                                    <div class="pb-4-grid">
+                                                        <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','top')" :value="dimDisplayValue(selected,'padding','top')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'top',$event.target.value)">
+                                                        <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','right')" :value="dimDisplayValue(selected,'padding','right')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'right',$event.target.value)">
+                                                        <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','bottom')" :value="dimDisplayValue(selected,'padding','bottom')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'bottom',$event.target.value)">
+                                                        <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','left')" :value="dimDisplayValue(selected,'padding','left')" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'left',$event.target.value)">
+                                                    </div>
+                                                    <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
+                                                </div>
                                                 <button class="pb-link-btn" :class="{ active: getResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding')).linked }"
                                                         @click="setResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding'), {...getResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding')), linked: !getResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding')).linked})"
                                                         :title="linkTooltip(getResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding')).linked)"
                                                         :aria-label="linkTooltip(getResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding')).linked)">
-                                                    <i :class="getResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding')).linked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'" aria-hidden="true"></i>
+                                                    <i class="mdi mdi-vector-link" aria-hidden="true"></i>
                                                 </button>
                                             </div>
-                                            <div class="pb-4-grid">
-                                                <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','top')" :value="getResponsiveField(selected,(selected.type==='widget'?'style.padding':'advanced.padding')).top" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'top',$event.target.value)">
-                                                <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','right')" :value="getResponsiveField(selected,(selected.type==='widget'?'style.padding':'advanced.padding')).right" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'right',$event.target.value)">
-                                                <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','bottom')" :value="getResponsiveField(selected,(selected.type==='widget'?'style.padding':'advanced.padding')).bottom" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'bottom',$event.target.value)">
-                                                <input type="number" class="pb-input" min="0" :placeholder="dimPlaceholder('padding','left')" :value="getResponsiveField(selected,(selected.type==='widget'?'style.padding':'advanced.padding')).left" @input="updateSpacingField(selected,(selected.type==='widget'?'style.padding':'advanced.padding'),'left',$event.target.value)">
-                                            </div>
-                                            <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
                                         </div>
 
                                         <!-- 3-7. فیلدهای مخصوص کانتینر — فقط وقتی container انتخاب شده نشان داده می‌شوند -->
@@ -4654,52 +4673,139 @@
                                             <div>
                                         <!-- 3. Align Self -->
                                         <div class="pb-field">
-                                            <label class="pb-label">Align Self</label>
-                                            <select class="pb-input pb-select" x-model="selected.advanced.alignSelf">
-                                                <option value="auto">خودکار (auto)</option>
-                                                <option value="flex-start">شروع (flex-start)</option>
-                                                <option value="center">مرکز (center)</option>
-                                                <option value="flex-end">پایان (flex-end)</option>
-                                                <option value="stretch">کشش (stretch)</option>
-                                            </select>
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">موقعیت (Align self)</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-btn-group pb-btn-group-icons">
+                                                    <button :class="{active: getResponsiveField(selected,'advanced.alignSelf')==='flex-start'}" @click="setResponsiveField(selected,'advanced.alignSelf', getResponsiveField(selected,'advanced.alignSelf')==='flex-start' ? 'auto' : 'flex-start')" title="شروع"><i class="mdi mdi-arrow-expand-down"></i></button>
+                                                    <button :class="{active: getResponsiveField(selected,'advanced.alignSelf')==='center'}" @click="setResponsiveField(selected,'advanced.alignSelf', getResponsiveField(selected,'advanced.alignSelf')==='center' ? 'auto' : 'center')" title="مرکز"><i class="mdi mdi-format-vertical-align-center"></i></button>
+                                                    <button :class="{active: getResponsiveField(selected,'advanced.alignSelf')==='flex-end'}" @click="setResponsiveField(selected,'advanced.alignSelf', getResponsiveField(selected,'advanced.alignSelf')==='flex-end' ? 'auto' : 'flex-end')" title="پایان"><i class="mdi mdi-arrow-expand-up"></i></button>
+                                                    <button :class="{active: getResponsiveField(selected,'advanced.alignSelf')==='stretch'}" @click="setResponsiveField(selected,'advanced.alignSelf', getResponsiveField(selected,'advanced.alignSelf')==='stretch' ? 'auto' : 'stretch')" title="کشش"><i class="mdi mdi-arrow-expand-horizontal"></i></button>
+                                                </div>
+                                            </div>
                                             <div style="font-size:11px;color:#9ca3af;margin-top:4px">این کنترل فقط روی این المان تاثیر می‌گذارد.</div>
                                         </div>
 
                                         <!-- 4. Order -->
                                         <div class="pb-field">
-                                            <label class="pb-label">ترتیب (Order)</label>
-                                            <input type="number" class="pb-input" x-model.number="selected.advanced.order">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">ترتیب (Order)</label>
+                                                <div class="pb-btn-group pb-btn-group-icons">
+                                                    <button :class="{active: getResponsiveField(selected,'advanced.order')===-9999}" @click="setResponsiveField(selected,'advanced.order', getResponsiveField(selected,'advanced.order')===-9999 ? '' : -9999)" title="آغاز"><i class="mdi mdi-arrow-collapse-right"></i></button>
+                                                    <button :class="{active: getResponsiveField(selected,'advanced.order')===9999}" @click="setResponsiveField(selected,'advanced.order', getResponsiveField(selected,'advanced.order')===9999 ? '' : 9999)" title="پایان"><i class="mdi mdi-arrow-collapse-left"></i></button>
+                                                    <button :class="{active: isCustomOrder(selected)}" @click="setResponsiveField(selected,'advanced.order', isCustomOrder(selected) ? '' : 0)" title="سفارشی"><i class="mdi mdi-arrow-decision-outline"></i></button>
+                                                </div>
+                                            </div>
+                                            <template x-if="isCustomOrder(selected)">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center;margin-top:6px">
+                                                    <div style="display:flex;align-items:center;gap:4px">
+                                                        <label class="pb-label" style="margin:0">ترتیب سفارشی</label>
+                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                            </button>
+                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <input type="number" class="pb-input" style="width:64px"
+                                                           :value="getResponsiveField(selected,'advanced.order')"
+                                                           @input="setResponsiveField(selected,'advanced.order', +$event.target.value)">
+                                                </div>
+                                            </template>
                                             <div style="font-size:11px;color:#9ca3af;margin-top:4px">ترتیب نمایش این المان نسبت به سایر فرزندان (flex order).</div>
                                         </div>
 
                                         <!-- 5. Flex Size -->
                                         <div class="pb-field">
-                                            <label class="pb-label">اندازه (Flex Size)</label>
-                                            <div class="pb-btn-group">
-                                                <button :class="{active: selected.advanced.flexSize==='default'}" @click="selected.advanced.flexSize='default'">پیش‌فرض</button>
-                                                <button :class="{active: selected.advanced.flexSize==='grow'}" @click="selected.advanced.flexSize='grow'">رشد</button>
-                                                <button :class="{active: selected.advanced.flexSize==='shrink'}" @click="selected.advanced.flexSize='shrink'">کوچک</button>
-                                                <button :class="{active: selected.advanced.flexSize==='none'}" @click="selected.advanced.flexSize='none'">ممنوع</button>
-                                                <button :class="{active: selected.advanced.flexSize==='custom'}" @click="selected.advanced.flexSize='custom'">دلخواه</button>
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">اندازه (Flex Size)</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-btn-group pb-btn-group-icons">
+                                                    <button :class="{active: getResponsiveField(selected,'advanced.flexSize')==='none'}" @click="setResponsiveField(selected,'advanced.flexSize', getResponsiveField(selected,'advanced.flexSize')==='none' ? '' : 'none')" title="هیچ"><i class="mdi mdi-close-octagon-outline"></i></button>
+                                                    <button :class="{active: getResponsiveField(selected,'advanced.flexSize')==='grow'}" @click="setResponsiveField(selected,'advanced.flexSize', getResponsiveField(selected,'advanced.flexSize')==='grow' ? '' : 'grow')" title="بزرگ"><i class="mdi mdi-arrow-expand-all"></i></button>
+                                                    <button :class="{active: getResponsiveField(selected,'advanced.flexSize')==='shrink'}" @click="setResponsiveField(selected,'advanced.flexSize', getResponsiveField(selected,'advanced.flexSize')==='shrink' ? '' : 'shrink')" title="کوچک"><i class="mdi mdi-arrow-collapse-all"></i></button>
+                                                    <button :class="{active: getResponsiveField(selected,'advanced.flexSize')==='custom'}" @click="setResponsiveField(selected,'advanced.flexSize', getResponsiveField(selected,'advanced.flexSize')==='custom' ? '' : 'custom')" title="سفارشی"><i class="mdi mdi-arrow-all"></i></button>
+                                                </div>
                                             </div>
+                                            <template x-if="getResponsiveField(selected,'advanced.flexSize') === 'custom'">
+                                                <div style="margin-top:6px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <div style="display:flex;align-items:center;gap:4px">
+                                                            <label class="pb-label" style="margin:0">بزرگ کردن (Flex Grow)</label>
+                                                            <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                    <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                    <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <input type="number" class="pb-input" style="width:64px" min="0"
+                                                               :value="getResponsiveField(selected,'advanced.flexCustom.grow')"
+                                                               @input="setResponsiveField(selected,'advanced.flexCustom.grow', +$event.target.value)">
+                                                    </div>
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center;margin-top:6px">
+                                                        <div style="display:flex;align-items:center;gap:4px">
+                                                            <label class="pb-label" style="margin:0">کوچک کردن (Flex Shrink)</label>
+                                                            <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                    <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                    <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <input type="number" class="pb-input" style="width:64px" min="0"
+                                                               :value="getResponsiveField(selected,'advanced.flexCustom.shrink')"
+                                                               @input="setResponsiveField(selected,'advanced.flexCustom.shrink', +$event.target.value)">
+                                                    </div>
+                                                </div>
+                                            </template>
                                         </div>
-                                        <template x-if="selected.advanced.flexSize === 'custom'">
-                                            <div class="pb-row" style="margin-bottom:12px">
-                                                <div style="flex:1"><label class="pb-label">Grow</label><input type="number" class="pb-input" x-model.number="selected.advanced.flexCustom.grow" min="0"></div>
-                                                <div style="flex:1"><label class="pb-label">Shrink</label><input type="number" class="pb-input" x-model.number="selected.advanced.flexCustom.shrink" min="0"></div>
-                                                <div style="flex:1"><label class="pb-label">Basis</label><input type="text" class="pb-input" x-model="selected.advanced.flexCustom.basis" placeholder="auto"></div>
-                                            </div>
-                                        </template>
 
                                         <!-- 6. Position -->
                                         <div class="pb-field">
-                                            <label class="pb-label">جایگاه (Position)</label>
-                                            <select class="pb-input pb-select" x-model="selected.advanced.position">
-                                                <option value="default">پیش‌فرض</option>
-                                                <option value="absolute">Absolute</option>
-                                                <option value="fixed">Fixed</option>
-                                                <option value="sticky">Sticky</option>
-                                            </select>
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">جایگاه (Position)</label>
+                                                <select class="pb-input pb-select" style="width:auto;min-width:120px" x-model="selected.advanced.position">
+                                                    <option value="default">پیش‌فرض</option>
+                                                    <option value="absolute">مطلق</option>
+                                                    <option value="fixed">ثابت</option>
+                                                    <option value="sticky">چسبان</option>
+                                                </select>
+                                            </div>
                                         </div>
                                         <template x-if="selected.advanced.position === 'sticky'">
                                             <div class="pb-field">
@@ -4710,23 +4816,29 @@
 
                                         <!-- 7. Z-Index -->
                                         <div class="pb-field">
-                                            <label class="pb-label">ایندکس Z (Z-Index)</label>
-                                            <input type="number" class="pb-input" x-model.number="selected.advanced.zIndex">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">ایندکس Z (Z-Index)</label>
+                                                <input type="number" class="pb-input" style="width:64px" x-model.number="selected.advanced.zIndex">
+                                            </div>
                                         </div>
                                             </div>
                                         </template><!-- /container-only fields 3-7 -->
 
                                         <!-- 8. CSS ID -->
                                         <div class="pb-field">
-                                            <label class="pb-label">شناسه CSS (CSS ID)</label>
-                                            <input type="text" class="pb-input" x-model="selected.advanced.cssId" placeholder="my-section">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">شناسه CSS (CSS ID)</label>
+                                                <input type="text" class="pb-input" style="width:140px" x-model="selected.advanced.cssId" placeholder="my-section">
+                                            </div>
                                             <div style="font-size:11px;color:#9ca3af;margin-top:4px">فقط حروف انگلیسی، اعداد، خط تیره و زیرخط — بدون فاصله.</div>
                                         </div>
 
                                         <!-- 9. CSS Classes -->
                                         <div class="pb-field">
-                                            <label class="pb-label">کلاس‌های CSS</label>
-                                            <input type="text" class="pb-input" x-model="selected.advanced.cssClass" placeholder="class-one class-two">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">کلاس‌های CSS</label>
+                                                <input type="text" class="pb-input" style="width:140px" x-model="selected.advanced.cssClass" placeholder="class-one class-two">
+                                            </div>
                                         </div>
 
                                         <!-- 10-11. فیلدهای مخصوص کانتینر — Conditional Display و Overflow -->
@@ -5145,7 +5257,6 @@
                                                         <label class="pb-label">رنگ</label>
                                                         <div class="pb-color-row">
                                                             <button type="button" class="pb-color-preview" :style="`background:${selected.advanced.blockReveal.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.advanced.blockReveal.color, v=>selected.advanced.blockReveal.color=v)"></button>
-                                                            <input type="text" class="pb-input" x-model="selected.advanced.blockReveal.color">
                                                         </div>
                                                     </div>
                                                 </div>
@@ -5185,7 +5296,6 @@
                                                     <label class="pb-label">رنگ ذرات</label>
                                                     <div class="pb-color-row">
                                                         <button type="button" class="pb-color-preview" :style="`background:${selected.advanced.particles.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.advanced.particles.color, v=>selected.advanced.particles.color=v)"></button>
-                                                        <input type="text" class="pb-input" x-model="selected.advanced.particles.color">
                                                     </div>
                                                 </div>
                                                 <div class="pb-field">

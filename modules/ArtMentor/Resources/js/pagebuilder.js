@@ -324,7 +324,32 @@ const SHAPE_DIVIDERS = {
     tilt: 'M0,100 L1000,0 L1000,100 Z',
     arrow: 'M0,0 L500,100 L1000,0 Z',
     pyramids: 'M0,100 L125,0 L250,100 L375,0 L500,100 L625,0 L750,100 L875,0 L1000,100 Z',
-    'waves-pattern': 'M0,70 C200,100 400,40 600,70 C800,100 900,50 1000,70 L1000,100 L0,100 Z'
+    'waves-pattern': 'M0,70 C200,100 400,40 600,70 C800,100 900,50 1000,70 L1000,100 L0,100 Z',
+    zigzag: 'M0,100 L0,50 L50,80 L100,50 L150,80 L200,50 L250,80 L300,50 L350,80 L400,50 L450,80 L500,50 L550,80 L600,50 L650,80 L700,50 L750,80 L800,50 L850,80 L900,50 L950,80 L1000,50 L1000,100 Z',
+    arc: 'M0,0 Q500,80 1000,0 L1000,100 L0,100 Z',
+    book: 'M0,50 Q250,100 500,50 Q750,0 1000,50 L1000,100 L0,100 Z',
+    asymmetrical: 'M0,30 C300,90 600,10 1000,70 L1000,100 L0,100 Z',
+    dome: 'M0,100 L0,80 L250,80 Q500,-40 750,80 L1000,80 L1000,100 Z'
+};
+
+const SHAPE_DIVIDER_NAMES = {
+    none: 'هیچکدام',
+    wave: 'موج',
+    curve: 'منحنی',
+    drops: 'قطره',
+    triangles: 'مثلثی',
+    clouds: 'ابری',
+    mountains: 'کوهستانی',
+    split: 'شکاف',
+    tilt: 'کج',
+    arrow: 'پیکان',
+    pyramids: 'هرمی',
+    'waves-pattern': 'موج‌الگو',
+    zigzag: 'زیگزاگ',
+    arc: 'کمانی',
+    book: 'کتابی',
+    asymmetrical: 'نامتقارن',
+    dome: 'گنبدی'
 };
 
 function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
@@ -1769,13 +1794,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                         type: 'none',
                         width: { top: 1, right: 1, bottom: 1, left: 1, linked: true },
                         color: '#e5e7eb',
-                        radius: { tl: 0, tr: 0, br: 0, bl: 0, unit: 'px', linked: true }
+                        radius: { tl: '', tr: '', br: '', bl: '', unit: 'px', linked: true }
                     },
                     borderHover: {
                         type: 'none',
                         width: { top: 1, right: 1, bottom: 1, left: 1, linked: true },
                         color: '#e5e7eb',
-                        radius: { tl: 0, tr: 0, br: 0, bl: 0, unit: 'px', linked: true },
+                        radius: { tl: '', tr: '', br: '', bl: '', unit: 'px', linked: true },
                         transitionDuration: 300
                     },
                     shadow: { enabled: false, x: 0, y: 4, blur: 16, spread: 0, color: 'rgba(0,0,0,0.1)', inset: false },
@@ -1799,8 +1824,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     padding_tablet: null,
                     padding_mobile: null,
                     alignSelf: 'auto',
-                    order: 0,
-                    flexSize: 'default',
+                    order: '',
+                    flexSize: '',
                     flexCustom: { grow: 0, shrink: 1, basis: 'auto' },
                     position: 'default',
                     stickyOffset: 0,
@@ -2134,8 +2159,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 styles.borderLeftWidth = b.width.left + 'px';
             }
             if (b && b.radius) {
-                const u = b.radius.unit || 'px';
-                styles.borderRadius = `${b.radius.tl}${u} ${b.radius.tr}${u} ${b.radius.br}${u} ${b.radius.bl}${u}`;
+                const u = b.radius.unit || 'px', r = b.radius;
+                if (r.tl !== '' && r.tl != null) styles.borderTopLeftRadius = r.tl + u;
+                if (r.tr !== '' && r.tr != null) styles.borderTopRightRadius = r.tr + u;
+                if (r.br !== '' && r.br != null) styles.borderBottomRightRadius = r.br + u;
+                if (r.bl !== '' && r.bl != null) styles.borderBottomLeftRadius = r.bl + u;
             }
 
             // Shadow (state-aware)
@@ -2169,7 +2197,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
 
             // Advanced — align-self, order, flex-size
             if (adv.alignSelf && adv.alignSelf !== 'auto') styles.alignSelf = adv.alignSelf;
-            if (adv.order !== 0) styles.order = adv.order;
+            if (adv.order !== 0 && adv.order !== '' && adv.order != null) styles.order = adv.order;
             if (adv.flexSize === 'grow')        styles.flex = '1 1 auto';
             else if (adv.flexSize === 'shrink') styles.flex = '0 1 auto';
             else if (adv.flexSize === 'none')   styles.flex = '0 0 auto';
@@ -2238,6 +2266,16 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             }
         },
 
+        // Order field (Advanced tab): «سفارشی» یعنی مقداری غیر از خالی/۰/آغاز/پایان.
+        // 0 هم مثل خالی حساب می‌شه چون از نظر CSS با حالت پیش‌فرض (تنظیم‌نشده)
+        // هیچ فرقی نداره — این باعث می‌شه کانتینرهای قدیمی که از قبل تغییر این
+        // بخش، مقدار order=0 توی دیتاشون ذخیره شده بود (پیش‌فرض قبلی)، هم درست
+        // «هیچ‌کدوم فعال نیست» نشون بدن، نه «سفارشی» اشتباهی.
+        isCustomOrder(container) {
+            const v = this.getResponsiveField(container, 'advanced.order');
+            return v !== '' && v !== null && v !== undefined && v !== 0 && v !== -9999 && v !== 9999;
+        },
+
         // ── RESPONSIVE RESOLVE (Part B — file 04) ─────────────
         resolveResponsive(container, path, breakpoint) {
             const parts = path.split('.');
@@ -2276,6 +2314,20 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         dimPlaceholder(group, side) {
             const g = this.DIMENSION_PLACEHOLDERS[group];
             return (g && g[side] != null) ? g[side] : 0;
+        },
+        // نمایش-محور (نه رفتار-محور): مقادیر واقعیِ ذخیره‌شده که برابر با پیش‌فرض
+        // تاریخیِ همان نوع/گروه هستند (یعنی هرگز عمداً توسط کاربر تایپ نشده‌اند) را
+        // در باکس عدد خالی نشان می‌ده — دقیقاً مثل حالت isCustomOrder برای «ترتیب».
+        // این تابع فقط روی binding مقدار نمایشیِ input اثر می‌ذاره، نه روی داده‌ی
+        // ذخیره‌شده یا خروجی رندر (که همچنان مستقیماً از getResponsiveField می‌خونه).
+        dimDisplayValue(selected, group, side) {
+            const path = (selected.type === 'widget' ? 'style.' : 'advanced.') + group;
+            const v = this.getResponsiveField(selected, path)[side];
+            if (v === '' || v == null) return '';
+            const legacy = selected.type === 'widget'
+                ? (group === 'padding' ? 8 : 0)
+                : this.dimPlaceholder(group, side);
+            return (Number(v) === Number(legacy)) ? '' : v;
         },
 
         // ── CONDITIONAL DISPLAY HELPERS (Part A — file 04) ────
@@ -2865,7 +2917,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 widget: widgetType,
                 style: {
                     background: { type: 'color', color: '' },
-                    border: { type: 'none', width: { top:0, right:0, bottom:0, left:0 }, color: '#e5e7eb', radius: { tl:0, tr:0, br:0, bl:0, unit:'px' } },
+                    border: { type: 'none', width: { top:0, right:0, bottom:0, left:0 }, color: '#e5e7eb', radius: { tl:'', tr:'', br:'', bl:'', unit:'px' } },
                     shadow: { enabled: false, x:0, y:4, blur:16, spread:0, color:'rgba(0,0,0,0.1)' },
                     padding: { top:8, right:8, bottom:8, left:8, unit:'px', linked:true },
                     margin:  { top:0, right:0, bottom:0, left:0, unit:'px', linked:true }
@@ -3488,7 +3540,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 const flipY = isTop ? 'scaleY(-1)' : '';
                 const transform = [flipX, flipY].filter(Boolean).join(' ') || 'none';
                 const zIndex = cfg.front ? 2 : 0;
-                return `<div style="position:absolute;left:0;right:0;${posStyle};height:${cfg.height || 100}px;width:100%;overflow:hidden;z-index:${zIndex};transform:${transform};line-height:0"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:${cfg.width || 100}%;height:100%;fill:${cfg.color || '#ffffff'}"><path d="${path}"/></svg></div>`;
+                return `<div style="position:absolute;left:0;right:0;${posStyle};height:${cfg.height || 100}px;width:100%;overflow:hidden;z-index:${zIndex};transform:${transform};line-height:0"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="display:block;margin:0 auto;width:${cfg.width || 100}%;height:100%;fill:${cfg.color || '#ffffff'}"><path d="${path}"/></svg></div>`;
             };
             return render(dividers.top, 'top') + render(dividers.bottom, 'bottom');
         },
@@ -3499,6 +3551,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
 
         getShapePath(key) {
             return SHAPE_DIVIDERS[key] || '';
+        },
+
+        getShapeDividerName(key) {
+            return SHAPE_DIVIDER_NAMES[key] || key;
         },
 
         // ── MOTION EFFECTS (Part B — file 05) ────────────────
