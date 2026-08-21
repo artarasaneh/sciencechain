@@ -705,11 +705,14 @@
             align-items: center; justify-content: center; border-radius: 6px;
             background: transparent; border: 1px solid #e2e8f0; flex-shrink: 0;
         }
-        /* 2x-size, borderless variant — only for icons explicitly redone so
+        /* Enlarged, borderless variant — only for icons explicitly redone so
            far (container/grid/site-logo); the rest of the panel keeps the
-           original 40px/bordered look until they're redone too. */
+           original 40px/bordered look until they're redone too. Box scaled
+           down proportionally with the glyph (same ~0.55 font/box ratio as
+           the original 22px/40px) so it doesn't look like an oversized
+           empty ring around a smaller icon. */
         .pb-el-icon--2x {
-            font-size: 44px; width: 80px; height: 80px; border: none;
+            font-size: 38px; width: 70px; height: 70px; border: none;
         }
         /* @mdi/font's own .mdi selector sets its own font-size (14px) on the
            <i>, which beats plain inheritance from the parent .pb-el-icon
