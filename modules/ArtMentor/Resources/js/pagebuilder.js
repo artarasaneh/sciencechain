@@ -916,6 +916,23 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         // the literal grid-template-columns value instead of the equal-width
         // repeat(cols,1fr) childrenAreaStyle() otherwise emits for a grid
         // container — see chooseGridPreset() and childrenAreaStyle().
+        // Curated self-hosted font list for the widget Style-tab "انتخاب فونت"
+        // field (heading, and future widgets). Every entry here must have a
+        // matching @fontsource import in BOTH resources/js/app.js (builder
+        // canvas) AND resources/js/frontend.js (published site) — no Google
+        // Fonts CDN, per the project's absolute no-CDN-fonts rule. '' means
+        // "unset" — the widget just inherits the theme's default (Vazirmatn).
+        FONT_FAMILIES: [
+            { value: '', label: 'پیش‌فرض (وزیرمتن)' },
+            { value: 'Roboto', label: 'Roboto' },
+            { value: 'Open Sans', label: 'Open Sans' },
+            { value: 'Lato', label: 'Lato' },
+            { value: 'Montserrat', label: 'Montserrat' },
+            { value: 'Poppins', label: 'Poppins' },
+            { value: 'Inter', label: 'Inter' },
+            { value: 'Playfair Display', label: 'Playfair Display' },
+        ],
+
         GRID_PRESETS: [
             { id: 'grid-1', cols: 1, label: '۱ ستون' },
             { id: 'grid-2', cols: 2, label: '۲ ستون' },
@@ -2397,6 +2414,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 const blendMode      = this.getResponsiveField(widget, 'content.blendMode');
                 const ts = c.textShadow;
                 let style = `font-size:${fontSizeCss};font-weight:${fontWeight};color:${c.color||'#1e293b'};text-align:${c.align||'right'};padding:8px`;
+                if (c.fontFamily) style += `;font-family:'${c.fontFamily}',Vazirmatn,sans-serif`;
                 if (textTransform) style += `;text-transform:${textTransform}`;
                 if (fontStyle) style += `;font-style:${fontStyle}`;
                 if (textDecoration) style += `;text-decoration:${textDecoration}`;
@@ -3066,7 +3084,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 // no unit (never did) so it stays a plain number.
                 heading: {
                     text:'عنوان جدید', tag:'h2', color:'#1e293b', align:'right',
-                    fontSize:{value:32,unit:'px'}, fontWeight:700,
+                    fontFamily:'', fontSize:{value:32,unit:'px'}, fontWeight:700,
                     textTransform:'', fontStyle:'', textDecoration:'',
                     lineHeight:{value:'',unit:'px'}, letterSpacing:{value:'',unit:'px'}, wordSpacing:{value:'',unit:'px'},
                     textShadow: { enabled:false, color:'rgba(0,0,0,0.3)', blur:0, offsetX:0, offsetY:0 },

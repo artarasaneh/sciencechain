@@ -4028,6 +4028,29 @@
                                     </div>
                                     <template x-if="activeSidebarSections.headingTypography">
                                         <div class="pb-accordion-body">
+                                            <!-- Font Family: first field, plain single-line select (no
+                                                 responsive icon — matches real Elementor). Options come
+                                                 from FONT_FAMILIES (pagebuilder.js) — a short curated list
+                                                 of self-hosted (@fontsource, no CDN) Google fonts plus the
+                                                 site's own default (Vazirmatn). -->
+                                            <div class="pb-field">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">انتخاب فونت</label>
+                                                    <select class="pb-input pb-select" style="width:160px" x-model="selected.content.fontFamily">
+                                                        <!-- default option is a literal value="" — an Alpine
+                                                             :value binding on <option> never writes the value
+                                                             attribute when the bound expression is '', so the
+                                                             option's value silently falls back to its own text
+                                                             content instead of staying empty. Every other font
+                                                             has a real non-empty value, so only this one needs
+                                                             the workaround. -->
+                                                        <option value="" x-text="FONT_FAMILIES[0].label"></option>
+                                                        <template x-for="f in FONT_FAMILIES.filter(f => f.value !== '')" :key="f.value">
+                                                            <option :value="f.value" x-text="f.label"></option>
+                                                        </template>
+                                                    </select>
+                                                </div>
+                                            </div>
                                             <!-- Weight/Transform/Style/Decoration: plain single-line
                                                  dropdowns, no responsive icon — matches real Elementor's
                                                  Typography panel exactly (only the slider-based size
