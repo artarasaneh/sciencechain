@@ -699,20 +699,20 @@
            inside a 64px-min-height item just overflows/overlaps the row
            below it instead of growing the row. Items holding a --2x icon
            need their own explicit min-height so the row actually grows. */
-        .pb-element-item--tall { min-height: 112px; }
+        .pb-element-item--tall { min-height: 104px; }
         .pb-el-icon {
             font-size: 22px; width: 40px; height: 40px; display: flex;
             align-items: center; justify-content: center; border-radius: 6px;
             background: transparent; border: 1px solid #e2e8f0; flex-shrink: 0;
         }
         /* Enlarged, borderless variant — only for icons explicitly redone so
-           far (container/grid/site-logo); the rest of the panel keeps the
-           original 40px/bordered look until they're redone too. Box scaled
-           down proportionally with the glyph (same ~0.55 font/box ratio as
-           the original 22px/40px) so it doesn't look like an oversized
-           empty ring around a smaller icon. */
+           far (container/grid/site-logo/nav-menu/search-bar); the rest of
+           the panel keeps the original 40px/bordered look until they're
+           redone too. Box scaled proportionally with the glyph (same
+           ~0.55 font/box ratio as the original 22px/40px) so it doesn't
+           look like an oversized empty ring around a smaller icon. */
         .pb-el-icon--2x {
-            font-size: 38px; width: 70px; height: 70px; border: none;
+            font-size: 34px; width: 62px; height: 62px; border: none;
         }
         /* @mdi/font's own .mdi selector sets its own font-size (14px) on the
            <i>, which beats plain inheritance from the parent .pb-el-icon
@@ -1201,11 +1201,11 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="site-logo">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-food-apple" aria-hidden="true"></i></span><span>لوگو سایت</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="nav-menu">
-                    <span class="pb-el-icon"><i class="fa-solid fa-bars" aria-hidden="true"></i></span><span>منوی ناوبری</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="nav-menu">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-microsoft-xbox-controller-menu" aria-hidden="true"></i></span><span>منوی ناوبری</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="search-bar">
-                    <span class="pb-el-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span><span>نوار جستجو</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="search-bar">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-card-search" aria-hidden="true"></i></span><span>نوار جستجو</span>
                 </div>
                 <div class="pb-element-item" draggable="true" data-widget-type="header-cart">
                     <span class="pb-el-icon"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i></span><span>سبد خرید</span>
