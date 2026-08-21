@@ -5293,46 +5293,55 @@
                                                 selected.advanced.particles.shape ??= 'circle';
                                             ">
                                                 <div class="pb-field">
-                                                    <label class="pb-label">تراکم (<span x-text="selected.advanced.particles.density"></span>)</label>
-                                                    <input type="range" style="width:100%" x-model.number="selected.advanced.particles.density" min="20" max="200" step="1">
-                                                </div>
-                                                <div class="pb-field">
-                                                    <label class="pb-label">رنگ ذرات</label>
-                                                    <div class="pb-color-row">
-                                                        <button type="button" class="pb-color-preview" :style="`background:${selected.advanced.particles.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.advanced.particles.color, v=>selected.advanced.particles.color=v)"></button>
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <label class="pb-label">سرعت (<span x-text="selected.advanced.particles.speed"></span>)</label>
-                                                    <input type="range" style="width:100%" x-model.number="selected.advanced.particles.speed" min="0.5" max="5" step="0.5">
-                                                </div>
-                                                <div class="pb-field">
-                                                    <label class="pb-label">شفافیت (<span x-text="selected.advanced.particles.opacity"></span>)</label>
-                                                    <input type="range" style="width:100%" x-model.number="selected.advanced.particles.opacity" min="0.1" max="1" step="0.05">
-                                                </div>
-                                                <div class="pb-field">
-                                                    <label class="pb-label">اندازه ذرات (px)</label>
-                                                    <div class="pb-row" style="gap:6px">
-                                                        <div style="flex:1">
-                                                            <label class="pb-label" style="font-size:10px">حداقل</label>
-                                                            <input type="number" class="pb-input" min="1" max="50" step="1" x-model.number="selected.advanced.particles.sizeMin">
-                                                        </div>
-                                                        <div style="flex:1">
-                                                            <label class="pb-label" style="font-size:10px">حداکثر</label>
-                                                            <input type="number" class="pb-input" min="1" max="50" step="1" x-model.number="selected.advanced.particles.sizeMax">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">رنگ ذرات</label>
+                                                        <div class="pb-color-row">
+                                                            <button type="button" class="pb-color-preview" :style="`background:${selected.advanced.particles.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.advanced.particles.color, v=>selected.advanced.particles.color=v)"></button>
                                                         </div>
                                                     </div>
                                                 </div>
                                                 <div class="pb-field">
-                                                    <label class="pb-label">شکل ذرات</label>
-                                                    <select class="pb-input pb-select" x-model="selected.advanced.particles.shape">
-                                                        <option value="circle">دایره</option>
-                                                        <option value="square">مربع</option>
-                                                        <option value="triangle">مثلث</option>
-                                                        <option value="star">ستاره</option>
-                                                        <option value="polygon">چندضلعی</option>
-                                                        <option value="line">خط</option>
-                                                    </select>
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">شکل ذرات</label>
+                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.advanced.particles.shape">
+                                                            <option value="circle">دایره</option>
+                                                            <option value="square">مربع</option>
+                                                            <option value="triangle">مثلث</option>
+                                                            <option value="star">ستاره</option>
+                                                            <option value="polygon">چندضلعی</option>
+                                                            <option value="line">خط</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">اندازه ذرات (px)</label>
+                                                        <div class="pb-row" style="gap:6px;flex:0 0 140px">
+                                                            <input type="number" class="pb-input" min="1" max="50" step="1" placeholder="حداقل" x-model.number="selected.advanced.particles.sizeMin">
+                                                            <input type="number" class="pb-input" min="1" max="50" step="1" placeholder="حداکثر" x-model.number="selected.advanced.particles.sizeMax">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">تراکم</label>
+                                                        <input type="number" class="pb-input" style="width:64px" min="20" max="200" step="1" x-model.number="selected.advanced.particles.density">
+                                                    </div>
+                                                    <input type="range" style="width:100%;margin-top:6px" x-model.number="selected.advanced.particles.density" min="20" max="200" step="1">
+                                                </div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">سرعت</label>
+                                                        <input type="number" class="pb-input" style="width:64px" min="0.5" max="5" step="0.5" x-model.number="selected.advanced.particles.speed">
+                                                    </div>
+                                                    <input type="range" style="width:100%;margin-top:6px" x-model.number="selected.advanced.particles.speed" min="0.5" max="5" step="0.5">
+                                                </div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">شفافیت</label>
+                                                        <input type="number" class="pb-input" style="width:64px" min="0.1" max="1" step="0.05" x-model.number="selected.advanced.particles.opacity">
+                                                    </div>
+                                                    <input type="range" style="width:100%;margin-top:6px" x-model.number="selected.advanced.particles.opacity" min="0.1" max="1" step="0.05">
                                                 </div>
                                                 <div style="font-size:11px;color:#9ca3af;margin-top:4px;background:#fef3c7;padding:6px 8px;border-radius:4px">
                                                     این افکت از tsparticles استفاده می‌کند و ممکن است روی موبایل عملکرد را کاهش دهد.
