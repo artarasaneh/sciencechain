@@ -1150,7 +1150,7 @@
                 </div>
                 <div class="pb-el-section-label">طرح‌بندی</div>
                 <div class="pb-element-item" draggable="true" data-widget-type="container">
-                    <span class="pb-el-icon"><i class="fa-solid fa-border-all" aria-hidden="true"></i></span><span>کانتینر</span>
+                    <span class="pb-el-icon"><i class="mdi mdi-view-grid-plus-outline" aria-hidden="true"></i></span><span>کانتینر</span>
                 </div>
 
                 <div class="pb-el-section-label">هدر (Header Builder)</div>
