@@ -1431,11 +1431,14 @@
                                             </div>
                                         </div>
                                         <div class="pb-field">
-                                            <label class="pb-label">تراز</label>
-                                            <div class="pb-btn-group">
-                                                <button :class="{active: selected.content.align==='right'}"  @click="selected.content.align='right'">راست</button>
-                                                <button :class="{active: selected.content.align==='center'}" @click="selected.content.align='center'">مرکز</button>
-                                                <button :class="{active: selected.content.align==='left'}"   @click="selected.content.align='left'">چپ</button>
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">تراز</label>
+                                                <div class="pb-btn-group pb-btn-group-icons">
+                                                    <button :class="{active: selected.content.align==='right'}"   @click="selected.content.align='right'" title="راست‌چین"><i class="mdi mdi-format-align-right" aria-hidden="true"></i></button>
+                                                    <button :class="{active: selected.content.align==='center'}"  @click="selected.content.align='center'" title="وسط‌چین"><i class="mdi mdi-format-align-center" aria-hidden="true"></i></button>
+                                                    <button :class="{active: selected.content.align==='left'}"    @click="selected.content.align='left'" title="چپ‌چین"><i class="mdi mdi-format-align-left" aria-hidden="true"></i></button>
+                                                    <button :class="{active: selected.content.align==='justify'}" @click="selected.content.align='justify'" title="جاستیفای"><i class="mdi mdi-format-align-justify" aria-hidden="true"></i></button>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -3658,7 +3661,7 @@
                                                         :value="getResponsiveField(selected, 'layout.width').unit"
                                                         @change="setResponsiveField(selected, 'layout.width', {value: getResponsiveField(selected, 'layout.width').value, unit: $event.target.value})"
                                                         style="width:auto;padding:2px 4px;font-size:11px;height:24px">
-                                                    <option>px</option><option>%</option><option>em</option><option>vw</option><option>rem</option>
+                                                    <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
                                                 </select>
                                             </div>
                                             <!-- LINE 2: slider + number input -->
@@ -3697,7 +3700,7 @@
                                                             :value="getResponsiveField(selected, 'layout.minHeight').unit"
                                                             @change="setResponsiveField(selected, 'layout.minHeight', {value: getResponsiveField(selected, 'layout.minHeight').value, unit: $event.target.value})"
                                                             style="width:auto;padding:2px 4px;font-size:11px;height:24px">
-                                                        <option>px</option><option>em</option><option>rem</option><option>vh</option>
+                                                        <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
                                                     </select>
                                                 </div>
                                                 <!-- LINE 2: slider + number input -->
@@ -3942,7 +3945,7 @@
                                                                 :value="getResponsiveField(selected,'layout.gap').unit"
                                                                 @change="setResponsiveField(selected,'layout.gap',{...getResponsiveField(selected,'layout.gap'),unit:$event.target.value})"
                                                                 style="width:auto;padding:2px 4px;font-size:11px;height:24px">
-                                                            <option>px</option><option>em</option><option>rem</option><option>%</option>
+                                                            <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
                                                         </select>
                                                     </div>
                                                     <div style="display:flex;align-items:center;gap:6px">
@@ -4131,7 +4134,7 @@
                                                             :value="getResponsiveField(selected, 'content.fontSize').unit"
                                                             @change="setResponsiveField(selected, 'content.fontSize', {value: getResponsiveField(selected, 'content.fontSize').value, unit: $event.target.value})"
                                                             style="width:auto;padding:2px 4px;font-size:11px;height:24px">
-                                                        <option>px</option><option>em</option><option>rem</option><option>vw</option>
+                                                        <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
                                                     </select>
                                                 </div>
                                                 <div style="display:flex;align-items:center;gap:6px">
@@ -4164,7 +4167,7 @@
                                                             :value="getResponsiveField(selected, 'content.lineHeight').unit"
                                                             @change="setResponsiveField(selected, 'content.lineHeight', {value: getResponsiveField(selected, 'content.lineHeight').value, unit: $event.target.value})"
                                                             style="width:auto;padding:2px 4px;font-size:11px;height:24px">
-                                                        <option>px</option><option>em</option>
+                                                        <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
                                                     </select>
                                                 </div>
                                                 <div style="display:flex;align-items:center;gap:6px">
@@ -4198,7 +4201,7 @@
                                                             :value="getResponsiveField(selected, 'content.letterSpacing').unit"
                                                             @change="setResponsiveField(selected, 'content.letterSpacing', {value: getResponsiveField(selected, 'content.letterSpacing').value, unit: $event.target.value})"
                                                             style="width:auto;padding:2px 4px;font-size:11px;height:24px">
-                                                        <option>px</option><option>em</option>
+                                                        <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
                                                     </select>
                                                 </div>
                                                 <div style="display:flex;align-items:center;gap:6px">
@@ -4232,7 +4235,7 @@
                                                             :value="getResponsiveField(selected, 'content.wordSpacing').unit"
                                                             @change="setResponsiveField(selected, 'content.wordSpacing', {value: getResponsiveField(selected, 'content.wordSpacing').value, unit: $event.target.value})"
                                                             style="width:auto;padding:2px 4px;font-size:11px;height:24px">
-                                                        <option>px</option><option>em</option>
+                                                        <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
                                                     </select>
                                                 </div>
                                                 <div style="display:flex;align-items:center;gap:6px">
@@ -4861,6 +4864,8 @@
                                                     <option value="%">%</option>
                                                     <option value="em">em</option>
                                                     <option value="rem">rem</option>
+                                                    <option value="vw">vw</option>
+                                                    <option value="vh">vh</option>
                                                 </select>
                                             </div>
                                             <!-- LINE 2: 4 size boxes attached to the link button -->
@@ -5122,7 +5127,7 @@
                                                         :value="getResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin')).unit"
                                                         @change="setResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin'), {...getResponsiveField(selected, (selected.type==='widget'?'style.margin':'advanced.margin')), unit: $event.target.value})"
                                                         style="width:auto;padding:2px 4px;font-size:11px;height:24px">
-                                                    <option>px</option><option>em</option><option>rem</option><option>%</option>
+                                                    <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
                                                 </select>
                                             </div>
                                             <!-- LINE 2: 4 boxes attached to the link button -->
@@ -5166,7 +5171,7 @@
                                                         :value="getResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding')).unit"
                                                         @change="setResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding'), {...getResponsiveField(selected, (selected.type==='widget'?'style.padding':'advanced.padding')), unit: $event.target.value})"
                                                         style="width:auto;padding:2px 4px;font-size:11px;height:24px">
-                                                    <option>px</option><option>em</option><option>rem</option><option>%</option>
+                                                    <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
                                                 </select>
                                             </div>
                                             <!-- LINE 2: 4 boxes attached to the link button -->

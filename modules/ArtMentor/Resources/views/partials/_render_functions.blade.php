@@ -272,7 +272,9 @@ if (!function_exists('pbRenderWidget')) {
         switch ($wType) {
             case 'heading':
                 $tag    = in_array($content['tag'] ?? 'h2', ['h1','h2','h3','h4','h5','h6']) ? ($content['tag'] ?? 'h2') : 'h2';
-                $color  = htmlspecialchars($content['color']      ?? '#1e293b');
+                // empty color = no inline color at all, so the heading inherits
+                // the theme's own text color via normal CSS cascade.
+                $color  = $content['color'] ?? '';
                 $align  = htmlspecialchars($content['align']      ?? 'right');
                 $weight = (int)($content['fontWeight'] ?? 700);
                 $text   = htmlspecialchars($content['text'] ?? '');
@@ -293,7 +295,8 @@ if (!function_exists('pbRenderWidget')) {
                 $letterSpacingCss = $readSize('letterSpacing', 'px');
                 $wordSpacingCss   = $readSize('wordSpacing', 'px');
 
-                $hStyle = "color:{$color};text-align:{$align};font-size:{$size};font-weight:{$weight};margin:0";
+                $hStyle = "text-align:{$align};font-size:{$size};font-weight:{$weight};margin:0";
+                if ($color !== '') $hStyle = "color:" . htmlspecialchars($color) . ";" . $hStyle;
                 if (!empty($content['fontFamily']))      $hStyle .= ";font-family:'" . htmlspecialchars($content['fontFamily']) . "',Vazirmatn,sans-serif";
                 if (!empty($content['textTransform']))  $hStyle .= ';text-transform:' . htmlspecialchars($content['textTransform']);
                 if (!empty($content['fontStyle']))       $hStyle .= ';font-style:' . htmlspecialchars($content['fontStyle']);
