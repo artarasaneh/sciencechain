@@ -1369,7 +1369,7 @@
                     <!-- TABS -->
                     <div class="pb-sidebar-tabs">
                         <button class="pb-sidebar-tab" :class="{active: activeTab==='layout'}" @click="activeTab='layout'"
-                                x-text="selected.type === 'widget' ? 'محتوا' : 'طرح‌بندی'"></button>
+                                x-text="selected.type === 'widget' ? 'محتوای المان' : 'طرح‌بندی'"></button>
                         <button class="pb-sidebar-tab" :class="{active: activeTab==='style'}" @click="activeTab='style'">استایل</button>
                         <button class="pb-sidebar-tab" :class="{active: activeTab==='advanced'}" @click="activeTab='advanced'">پیشرفته</button>
                     </div>
@@ -1384,20 +1384,50 @@
                                     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
                                         <div class="pb-field">
                                             <label class="pb-label">متن عنوان</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.text">
+                                            <textarea class="pb-input" x-model="selected.content.text" rows="4" style="resize:none;min-height:100px"></textarea>
                                         </div>
                                         <div class="pb-field">
-                                            <label class="pb-label">تگ HTML</label>
-                                            <select class="pb-input pb-select" x-model="selected.content.tag">
-                                                <option value="h1">H1</option><option value="h2">H2</option>
-                                                <option value="h3">H3</option><option value="h4">H4</option>
-                                                <option value="h5">H5</option><option value="h6">H6</option>
-                                            </select>
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">تگ HTML</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <select class="pb-input pb-select" style="width:auto"
+                                                        :value="getResponsiveField(selected, 'content.tag')"
+                                                        @change="setResponsiveField(selected, 'content.tag', $event.target.value)">
+                                                    <option value="h1">H1</option><option value="h2">H2</option>
+                                                    <option value="h3">H3</option><option value="h4">H4</option>
+                                                    <option value="h5">H5</option><option value="h6">H6</option>
+                                                </select>
+                                            </div>
                                         </div>
                                         <div class="pb-field">
-                                            <label class="pb-label">رنگ متن</label>
-                                            <div class="pb-color-row">
-                                                <button type="button" class="pb-color-preview" :style="`background:${selected.content.color||'transparent'}`" @click.stop="openColorPicker($event, ()=>selected.content.color, v=>selected.content.color=v)"></button>
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">رنگ متن</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-color-row">
+                                                    <button type="button" class="pb-color-preview" :style="`background:${getResponsiveField(selected,'content.color')||'transparent'}`" @click.stop="openColorPicker($event, ()=>getResponsiveField(selected,'content.color'), v=>setResponsiveField(selected,'content.color',v))"></button>
+                                                </div>
                                             </div>
                                         </div>
                                         <div class="pb-field">
