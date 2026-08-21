@@ -695,11 +695,14 @@
         }
         .pb-element-item:active { cursor: grabbing; transform: translateY(0); }
         /* Grid rows auto-size off each item's *specified* min-height, not
-           off a flex-column child's rendered content height — an 80px icon
-           inside a 64px-min-height item just overflows/overlaps the row
-           below it instead of growing the row. Items holding a --2x icon
-           need their own explicit min-height so the row actually grows. */
-        .pb-element-item--tall { min-height: 104px; }
+           off a flex-column child's rendered content height — an oversized
+           icon inside a 64px-min-height item just overflows/overlaps the
+           row below it instead of growing the row. Items holding a --2x
+           icon need their own explicit min-height so the row actually
+           grows. Padding/gap also tightened here (vs. the 12/6/10 + 6px
+           gap base) so the box comes out square (~85px, matching the grid
+           column width) instead of a tall rectangle. */
+        .pb-element-item--tall { min-height: 85px; padding: 7px 6px; gap: 4px; }
         .pb-el-icon {
             font-size: 22px; width: 40px; height: 40px; display: flex;
             align-items: center; justify-content: center; border-radius: 6px;
@@ -712,7 +715,7 @@
            ~0.55 font/box ratio as the original 22px/40px) so it doesn't
            look like an oversized empty ring around a smaller icon. */
         .pb-el-icon--2x {
-            font-size: 34px; width: 62px; height: 62px; border: none;
+            font-size: 28px; width: 51px; height: 51px; border: none;
         }
         /* @mdi/font's own .mdi selector sets its own font-size (14px) on the
            <i>, which beats plain inheritance from the parent .pb-el-icon
