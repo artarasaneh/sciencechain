@@ -4028,46 +4028,18 @@
                                     </div>
                                     <template x-if="activeSidebarSections.headingTypography">
                                         <div class="pb-accordion-body">
+                                            <!-- Weight/Transform/Style/Decoration: plain single-line
+                                                 dropdowns, no responsive icon — matches real Elementor's
+                                                 Typography panel exactly (only the slider-based size
+                                                 fields below get a per-breakpoint icon there). Fixed
+                                                 140px width on all four so the column reads as aligned,
+                                                 not each box sized to its own option text. -->
                                             <div class="pb-field">
                                                 <div style="display:flex;align-items:center;justify-content:space-between">
-                                                    <div style="display:flex;align-items:center;gap:4px">
-                                                        <label class="pb-label" style="margin:0">اندازه فونت (px)</label>
-                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
-                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
-                                                            </button>
-                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <input type="number" class="pb-input" style="width:auto" min="8"
-                                                           :value="getResponsiveField(selected, 'content.fontSize')"
-                                                           @input="setResponsiveField(selected, 'content.fontSize', Number($event.target.value))">
-                                                </div>
-                                            </div>
-                                            <div class="pb-field">
-                                                <div style="display:flex;align-items:center;justify-content:space-between">
-                                                    <div style="display:flex;align-items:center;gap:4px">
-                                                        <label class="pb-label" style="margin:0">وزن</label>
-                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
-                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
-                                                                <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
-                                                            </button>
-                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
-                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
-                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <select class="pb-input pb-select" style="width:auto"
-                                                            :value="getResponsiveField(selected, 'content.fontWeight')"
-                                                            @change="setResponsiveField(selected, 'content.fontWeight', Number($event.target.value))">
-                                                        <option :value="100">نازک</option>
-                                                        <option :value="300">سبک</option>
+                                                    <label class="pb-label" style="margin:0">وزن فونت</label>
+                                                    <select class="pb-input pb-select" style="width:140px" x-model.number="selected.content.fontWeight">
+                                                        <option :value="100">نازک (Thin)</option>
+                                                        <option :value="300">سبک (Light)</option>
                                                         <option :value="400">معمولی</option>
                                                         <option :value="500">متوسط</option>
                                                         <option :value="600">نیمه‌ضخیم</option>
@@ -4079,8 +4051,48 @@
                                             </div>
                                             <div class="pb-field">
                                                 <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">تغییر شکل</label>
+                                                    <select class="pb-input pb-select" style="width:140px" x-model="selected.content.textTransform">
+                                                        <option value="">پیش‌فرض</option>
+                                                        <option value="uppercase">بزرگ (UPPERCASE)</option>
+                                                        <option value="lowercase">کوچک (lowercase)</option>
+                                                        <option value="capitalize">حرف اول بزرگ</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="pb-field">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">استایل</label>
+                                                    <select class="pb-input pb-select" style="width:140px" x-model="selected.content.fontStyle">
+                                                        <option value="">پیش‌فرض</option>
+                                                        <option value="italic">کج (Italic)</option>
+                                                        <option value="oblique">مورب (Oblique)</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="pb-field">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">دکوراسیون</label>
+                                                    <select class="pb-input pb-select" style="width:140px" x-model="selected.content.textDecoration">
+                                                        <option value="">پیش‌فرض</option>
+                                                        <option value="underline">زیرخط</option>
+                                                        <option value="overline">روخط</option>
+                                                        <option value="line-through">خط‌خورده</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <!-- Size / Line Height / Letter Spacing / Word Spacing: the
+                                                 exact 2-line unit+slider+number pattern already used for
+                                                 layout.width/layout.minHeight above (LINE 1: label + bp
+                                                 icon + unit select; LINE 2: range slider + number box) —
+                                                 real Elementor renders these four identically. Values are
+                                                 {value,unit} objects; empty value means unset (no CSS
+                                                 property emitted) — see readSizeField() in pagebuilder.js. -->
+                                            <div class="pb-field">
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                                                     <div style="display:flex;align-items:center;gap:4px">
-                                                        <label class="pb-label" style="margin:0">حالت متن</label>
+                                                        <label class="pb-label" style="margin:0">سایز</label>
                                                         <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                             <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
                                                                 <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
@@ -4092,39 +4104,26 @@
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <select class="pb-input pb-select" style="width:auto"
-                                                            :value="getResponsiveField(selected, 'content.textTransform') || ''"
-                                                            @change="setResponsiveField(selected, 'content.textTransform', $event.target.value)">
-                                                        <option value="">پیش‌فرض</option>
-                                                        <option value="uppercase">بزرگ (UPPERCASE)</option>
-                                                        <option value="lowercase">کوچک (lowercase)</option>
-                                                        <option value="capitalize">حرف اول بزرگ</option>
+                                                    <select class="pb-input pb-select"
+                                                            :value="getResponsiveField(selected, 'content.fontSize').unit"
+                                                            @change="setResponsiveField(selected, 'content.fontSize', {value: getResponsiveField(selected, 'content.fontSize').value, unit: $event.target.value})"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option>px</option><option>em</option><option>rem</option><option>vw</option>
                                                     </select>
+                                                </div>
+                                                <div style="display:flex;align-items:center;gap:6px">
+                                                    <input type="range" class="pb-slider" min="0" max="200"
+                                                           :value="getResponsiveField(selected, 'content.fontSize').value || 0"
+                                                           @input="setResponsiveField(selected, 'content.fontSize', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.fontSize').unit})"
+                                                           style="flex:1">
+                                                    <input type="number" class="pb-input"
+                                                           :value="getResponsiveField(selected, 'content.fontSize').value"
+                                                           @input="setResponsiveField(selected, 'content.fontSize', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.fontSize').unit})"
+                                                           min="0" style="width:56px;padding:2px 4px;font-size:11px;height:24px">
                                                 </div>
                                             </div>
                                             <div class="pb-field">
-                                                <div style="display:flex;align-items:center;justify-content:space-between">
-                                                    <label class="pb-label" style="margin:0">سبک فونت</label>
-                                                    <select class="pb-input pb-select" style="width:auto" x-model="selected.content.fontStyle">
-                                                        <option value="">پیش‌فرض</option>
-                                                        <option value="italic">کج (Italic)</option>
-                                                        <option value="oblique">مورب (Oblique)</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <div class="pb-field">
-                                                <div style="display:flex;align-items:center;justify-content:space-between">
-                                                    <label class="pb-label" style="margin:0">تزئین متن</label>
-                                                    <select class="pb-input pb-select" style="width:auto" x-model="selected.content.textDecoration">
-                                                        <option value="">پیش‌فرض</option>
-                                                        <option value="underline">زیرخط</option>
-                                                        <option value="overline">روخط</option>
-                                                        <option value="line-through">خط‌خورده</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <div class="pb-field">
-                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                                                     <div style="display:flex;align-items:center;gap:4px">
                                                         <label class="pb-label" style="margin:0">ارتفاع خط</label>
                                                         <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
@@ -4138,15 +4137,29 @@
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <input type="number" class="pb-input" style="width:auto" step="0.1" placeholder="پیش‌فرض"
-                                                           :value="getResponsiveField(selected, 'content.lineHeight')"
-                                                           @input="setResponsiveField(selected, 'content.lineHeight', $event.target.value === '' ? '' : Number($event.target.value))">
+                                                    <select class="pb-input pb-select"
+                                                            :value="getResponsiveField(selected, 'content.lineHeight').unit"
+                                                            @change="setResponsiveField(selected, 'content.lineHeight', {value: getResponsiveField(selected, 'content.lineHeight').value, unit: $event.target.value})"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option>px</option><option>em</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:center;gap:6px">
+                                                    <input type="range" class="pb-slider" min="0" :max="getResponsiveField(selected, 'content.lineHeight').unit === 'em' ? 5 : 100"
+                                                           :step="getResponsiveField(selected, 'content.lineHeight').unit === 'em' ? 0.1 : 1"
+                                                           :value="getResponsiveField(selected, 'content.lineHeight').value || 0"
+                                                           @input="setResponsiveField(selected, 'content.lineHeight', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.lineHeight').unit})"
+                                                           style="flex:1">
+                                                    <input type="number" class="pb-input" step="0.1"
+                                                           :value="getResponsiveField(selected, 'content.lineHeight').value"
+                                                           @input="setResponsiveField(selected, 'content.lineHeight', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.lineHeight').unit})"
+                                                           style="width:56px;padding:2px 4px;font-size:11px;height:24px">
                                                 </div>
                                             </div>
                                             <div class="pb-field">
-                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                                                     <div style="display:flex;align-items:center;gap:4px">
-                                                        <label class="pb-label" style="margin:0">فاصله حروف (px)</label>
+                                                        <label class="pb-label" style="margin:0">فاصله حروف</label>
                                                         <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                             <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
                                                                 <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
@@ -4158,15 +4171,29 @@
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <input type="number" class="pb-input" style="width:auto" step="0.1" placeholder="پیش‌فرض"
-                                                           :value="getResponsiveField(selected, 'content.letterSpacing')"
-                                                           @input="setResponsiveField(selected, 'content.letterSpacing', $event.target.value === '' ? '' : Number($event.target.value))">
+                                                    <select class="pb-input pb-select"
+                                                            :value="getResponsiveField(selected, 'content.letterSpacing').unit"
+                                                            @change="setResponsiveField(selected, 'content.letterSpacing', {value: getResponsiveField(selected, 'content.letterSpacing').value, unit: $event.target.value})"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option>px</option><option>em</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:center;gap:6px">
+                                                    <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.letterSpacing').unit === 'em' ? 5 : 50"
+                                                           :step="getResponsiveField(selected, 'content.letterSpacing').unit === 'em' ? 0.1 : 1"
+                                                           :value="getResponsiveField(selected, 'content.letterSpacing').value || 0"
+                                                           @input="setResponsiveField(selected, 'content.letterSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.letterSpacing').unit})"
+                                                           style="flex:1">
+                                                    <input type="number" class="pb-input" step="0.1"
+                                                           :value="getResponsiveField(selected, 'content.letterSpacing').value"
+                                                           @input="setResponsiveField(selected, 'content.letterSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.letterSpacing').unit})"
+                                                           style="width:56px;padding:2px 4px;font-size:11px;height:24px">
                                                 </div>
                                             </div>
                                             <div class="pb-field">
-                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                                                     <div style="display:flex;align-items:center;gap:4px">
-                                                        <label class="pb-label" style="margin:0">فاصله کلمات (px)</label>
+                                                        <label class="pb-label" style="margin:0">فاصله کلمات</label>
                                                         <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
                                                             <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
                                                                 <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
@@ -4178,9 +4205,23 @@
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <input type="number" class="pb-input" style="width:auto" step="0.1" placeholder="پیش‌فرض"
-                                                           :value="getResponsiveField(selected, 'content.wordSpacing')"
-                                                           @input="setResponsiveField(selected, 'content.wordSpacing', $event.target.value === '' ? '' : Number($event.target.value))">
+                                                    <select class="pb-input pb-select"
+                                                            :value="getResponsiveField(selected, 'content.wordSpacing').unit"
+                                                            @change="setResponsiveField(selected, 'content.wordSpacing', {value: getResponsiveField(selected, 'content.wordSpacing').value, unit: $event.target.value})"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option>px</option><option>em</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:center;gap:6px">
+                                                    <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.wordSpacing').unit === 'em' ? 5 : 50"
+                                                           :step="getResponsiveField(selected, 'content.wordSpacing').unit === 'em' ? 0.1 : 1"
+                                                           :value="getResponsiveField(selected, 'content.wordSpacing').value || 0"
+                                                           @input="setResponsiveField(selected, 'content.wordSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.wordSpacing').unit})"
+                                                           style="flex:1">
+                                                    <input type="number" class="pb-input" step="0.1"
+                                                           :value="getResponsiveField(selected, 'content.wordSpacing').value"
+                                                           @input="setResponsiveField(selected, 'content.wordSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.wordSpacing').unit})"
+                                                           style="width:56px;padding:2px 4px;font-size:11px;height:24px">
                                                 </div>
                                             </div>
                                         </div>
