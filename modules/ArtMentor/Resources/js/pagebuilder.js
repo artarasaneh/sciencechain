@@ -3855,7 +3855,19 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         // ── OVERLAY STYLE (Part D — file 02) ──────────────────
         generateOverlayStyle(container) {
             const ov = container.style.overlay;
-            if (!ov) return '';
+            // Visibility used to be a separate x-show="...overlay.enabled" on
+            // the element in container-node.blade.php, alongside this :style
+            // binding. After undo()/redo() replace this.config wholesale,
+            // that x-show could go stale and keep the layer visible even
+            // though .enabled had gone back to false in the real data — a
+            // container showing a dark rgba(0,0,0,0.5) tint that no longer
+            // matched its own stored overlay.enabled:false (confirmed live:
+            // config showed enabled:false on every container while the
+            // canvas still rendered the overlay). Returning 'display:none'
+            // from THIS single already-reactive binding, instead of relying
+            // on a second independently-tracked directive, removes the
+            // second reactive dependency that was going stale.
+            if (!ov || !ov.enabled) return 'display:none';
             // Positioning lives HERE now, not as a separate static style="" on
             // the element in container-node.blade.php — Alpine's :style (string
             // form) replaces the whole cssText, so a static style="" sitting
