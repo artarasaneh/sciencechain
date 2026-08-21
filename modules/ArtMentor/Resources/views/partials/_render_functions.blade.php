@@ -282,11 +282,20 @@ if (!function_exists('pbRenderWidget')) {
                 // fontSize/lineHeight/letterSpacing/wordSpacing are {value,unit}
                 // arrays (matching the editor's Style-tab sliders); fontSize
                 // also accepts a lone number for pre-{value,unit} legacy data.
+                // ⚠️ always ?? for possibly-missing array keys here, never ?: —
+                // this exact class of bug (Elvis operator on an undefined key,
+                // escalated to a fatal 500 by this app's error handler) already
+                // bit BUG-06's grid renderer once; repeated it here with
+                // $raw['unit'] on data missing that key entirely (e.g. the
+                // editor UI can produce {value:X} with no unit when starting
+                // from legacy non-array data) until this fix.
                 $readSize = function ($field, string $fallbackUnit) use ($content) {
                     $raw = $content[$field] ?? null;
                     if (is_array($raw)) {
-                        if (($raw['value'] ?? '') === '' || $raw['value'] === null) return null;
-                        return $raw['value'] . ($raw['unit'] ?: $fallbackUnit);
+                        $value = $raw['value'] ?? '';
+                        if ($value === '' || $value === null) return null;
+                        $unit = $raw['unit'] ?? '';
+                        return $value . ($unit !== '' ? $unit : $fallbackUnit);
                     }
                     return is_numeric($raw) ? $raw . $fallbackUnit : null;
                 };
