@@ -1144,6 +1144,10 @@
 
             <!-- Tab: Elements list -->
             <div id="pb-panel-elements" class="pb-panel-content">
+                <div style="grid-column:1 / -1;position:relative;margin-bottom:4px">
+                    <i class="fa-solid fa-magnifying-glass" style="position:absolute;top:50%;right:10px;transform:translateY(-50%);color:#9b9b9b;font-size:11px;pointer-events:none" aria-hidden="true"></i>
+                    <input type="text" id="pb-element-search" class="pb-input" placeholder="جستجوی المان..." style="padding-right:28px" oninput="pbFilterElements(this.value)">
+                </div>
                 <div class="pb-el-section-label">هدر (Header Builder)</div>
                 <div class="pb-element-item" draggable="true" data-widget-type="site-logo">
                     <span class="pb-el-icon"><i class="fa-solid fa-image" aria-hidden="true"></i></span><span>لوگو سایت</span>
@@ -5944,6 +5948,36 @@ function pbSwitchTab(tab) {
 }
 window.pbSwitchTab  = pbSwitchTab;
 window.pbOpenEditTab = function() { pbSwitchTab('edit'); };
+
+// Search-as-you-type over the static element list (Elementor-style). The
+// list is plain hand-written HTML (not an x-for loop) on purpose — the
+// project wants to keep adding/removing individual widgets a simple manual
+// edit, not a JS-array refactor — so this walks the existing DOM directly
+// instead of filtering a data source.
+function pbFilterElements(query) {
+    const q = query.trim().toLowerCase();
+    const panel = document.getElementById('pb-panel-elements');
+    if (!panel) return;
+    let currentLabel = null;
+    let labelHasMatch = false;
+    Array.from(panel.children).forEach(el => {
+        if (el.classList.contains('pb-el-section-label')) {
+            if (currentLabel) currentLabel.style.display = labelHasMatch ? '' : 'none';
+            currentLabel = el;
+            labelHasMatch = false;
+            return;
+        }
+        if (el.classList.contains('pb-element-item')) {
+            const nameSpan = el.querySelector('span:last-child');
+            const text = nameSpan ? nameSpan.textContent.toLowerCase() : '';
+            const match = !q || text.includes(q);
+            el.style.display = match ? '' : 'none';
+            if (match) labelHasMatch = true;
+        }
+    });
+    if (currentLabel) currentLabel.style.display = labelHasMatch ? '' : 'none';
+}
+window.pbFilterElements = pbFilterElements;
 </script>
 
 <script>
