@@ -602,6 +602,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                         this.saveHistory();
                         this.isDirty = true;
                         this.refreshSortable();
+                        // SortableJS normally clears ghostClass/chosenClass/
+                        // dragClass itself, but the native-DnD/SortableJS
+                        // disable-toggle handoff (initElementPanelDrag) can
+                        // leave one stuck in edge cases — cheap extra safety net.
+                        this.clearDragArtifacts();
                     }
                 });
                 window.__pbSortableInstances.push(el._sortable);
@@ -2681,7 +2686,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 this.historyIndex--;
                 this.config = JSON.parse(JSON.stringify(this.history[this.historyIndex]));
                 this.selected = null;
-                this.$nextTick(() => { this.refreshSortable(); this.refreshResize(); this.clearDropActive(); });
+                this.$nextTick(() => { this.refreshSortable(); this.refreshResize(); this.clearDragArtifacts(); });
             }
         },
 
@@ -2690,21 +2695,29 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 this.historyIndex++;
                 this.config = JSON.parse(JSON.stringify(this.history[this.historyIndex]));
                 this.selected = null;
-                this.$nextTick(() => { this.refreshSortable(); this.refreshResize(); this.clearDropActive(); });
+                this.$nextTick(() => { this.refreshSortable(); this.refreshResize(); this.clearDragArtifacts(); });
             }
         },
 
-        // Native HTML5 drag-and-drop's dragenter/dragleave firing order is
-        // notoriously unreliable across nested/overlapping drop targets — a
-        // fast or interrupted drag can leave .pb-drop-active (a purple
-        // background hint, see index.blade.php) stuck on a container that's
-        // no longer being dragged over. Alpine's x-for morphs/reuses DOM
-        // nodes on undo/redo rather than recreating them, so a stray class
-        // added by raw classList.add() survives the config swap and shows
-        // up as "the container turned purple for no reason." Called as a
-        // safety net after undo/redo, when no drag should be in progress.
-        clearDropActive() {
-            document.querySelectorAll('.pb-drop-active').forEach(el => el.classList.remove('pb-drop-active'));
+        // Native HTML5 drag-and-drop (element panel) and SortableJS
+        // (container reordering) both run on this page and toggle each
+        // other on/off via s.option('disabled', ...) — a fast or
+        // interrupted drag in that handoff can leave one of their transient
+        // state classes stuck on a container after the drag has actually
+        // ended: .pb-drop-active (native DnD hover hint, purple bg),
+        // .pb-ghost/.pb-chosen/.pb-dragging (SortableJS's ghostClass/
+        // chosenClass/dragClass — .pb-ghost's opacity:0.4 + light-lavender
+        // background is what reads as "the container turned gray", and
+        // compounds into a visibly darker tint on nested containers if it
+        // gets stuck on both a parent and its child at once). Alpine's
+        // x-for morphs/reuses DOM nodes on undo/redo rather than recreating
+        // them, so any of these raw classList-added classes survive the
+        // config swap. Called as a safety net after undo/redo and on every
+        // dragend, when no drag should be in progress.
+        clearDragArtifacts() {
+            document.querySelectorAll('.pb-drop-active, .pb-ghost, .pb-chosen, .pb-dragging').forEach(el => {
+                el.classList.remove('pb-drop-active', 'pb-ghost', 'pb-chosen', 'pb-dragging');
+            });
         },
 
         // ── SAVE / PUBLISH ────────────────────────────────────
@@ -2809,6 +2822,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
 
             document.querySelectorAll('#pb-panel-elements .pb-element-item').forEach(item => {
                 item.addEventListener('dragstart', (e) => {
+                    self.clearDragArtifacts();
                     draggedWidgetType = item.getAttribute('data-widget-type');
                     e.dataTransfer.effectAllowed = 'copy';
                     e.dataTransfer.setData('text/widget', draggedWidgetType);
@@ -2821,7 +2835,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     if (window.__pbSortableInstances) {
                         window.__pbSortableInstances.forEach(s => { try { s.option('disabled', false); } catch(ex){} });
                     }
-                    self.clearDropActive();
+                    self.clearDragArtifacts();
                 });
             });
 
@@ -2833,7 +2847,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             // normally on some other element. This document-level listener
             // guarantees cleanup regardless of which element the browser's
             // dragend actually lands on.
-            document.addEventListener('dragend', () => self.clearDropActive(), true);
+            document.addEventListener('dragend', () => self.clearDragArtifacts(), true);
 
             const canvas = document.getElementById('pb-canvas');
             if (!canvas) return;
