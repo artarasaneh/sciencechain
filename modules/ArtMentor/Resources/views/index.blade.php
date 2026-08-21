@@ -694,10 +694,22 @@
             transform: translateY(-1px); box-shadow: 0 2px 8px rgba(25,103,210,0.15);
         }
         .pb-element-item:active { cursor: grabbing; transform: translateY(0); }
+        /* Grid rows auto-size off each item's *specified* min-height, not
+           off a flex-column child's rendered content height — an 80px icon
+           inside a 64px-min-height item just overflows/overlaps the row
+           below it instead of growing the row. Items holding a --2x icon
+           need their own explicit min-height so the row actually grows. */
+        .pb-element-item--tall { min-height: 112px; }
         .pb-el-icon {
-            font-size: 44px; width: 80px; height: 80px; display: flex;
+            font-size: 22px; width: 40px; height: 40px; display: flex;
             align-items: center; justify-content: center; border-radius: 6px;
-            background: transparent; flex-shrink: 0;
+            background: transparent; border: 1px solid #e2e8f0; flex-shrink: 0;
+        }
+        /* 2x-size, borderless variant — only for icons explicitly redone so
+           far (container/grid/site-logo); the rest of the panel keeps the
+           original 40px/bordered look until they're redone too. */
+        .pb-el-icon--2x {
+            font-size: 44px; width: 80px; height: 80px; border: none;
         }
         .pb-drop-active {
             outline: 2px dashed #7c3aed !important;
@@ -1166,16 +1178,16 @@
                     <input type="text" id="pb-element-search" class="pb-input" placeholder="جستجوی المان..." style="padding-right:28px" oninput="pbFilterElements(this.value)">
                 </div>
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>طرح‌بندی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item" draggable="true" data-widget-type="container">
-                    <span class="pb-el-icon"><i class="mdi mdi-view-grid-plus" aria-hidden="true"></i></span><span>کانتینر</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="container">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-view-grid-plus" aria-hidden="true"></i></span><span>کانتینر</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="grid">
-                    <span class="pb-el-icon"><i class="mdi mdi-view-grid" aria-hidden="true"></i></span><span>شبکه‌ای</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="grid">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-view-grid" aria-hidden="true"></i></span><span>شبکه‌ای</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>هدر (Header Builder)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item" draggable="true" data-widget-type="site-logo">
-                    <span class="pb-el-icon"><i class="mdi mdi-food-apple" aria-hidden="true"></i></span><span>لوگو سایت</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="site-logo">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-food-apple" aria-hidden="true"></i></span><span>لوگو سایت</span>
                 </div>
                 <div class="pb-element-item" draggable="true" data-widget-type="nav-menu">
                     <span class="pb-el-icon"><i class="fa-solid fa-bars" aria-hidden="true"></i></span><span>منوی ناوبری</span>
