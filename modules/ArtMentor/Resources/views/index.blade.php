@@ -85,7 +85,7 @@
         /* Elements panel: 2-column grid like Elementor */
         #pb-panel-elements {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(3, 1fr);
             gap: 6px;
             padding: 8px;
             align-content: start;

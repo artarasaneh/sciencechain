@@ -1124,6 +1124,12 @@ grid-template-columns:1fr 1fr` هست، دقیقاً همون تکنیکی که 
 (۰ آیتم، ۰ لیبل) مخفی شد؛ پاک کردن جستجو → هر ۴۴ آیتم و ۹ لیبل برگشتن. ارتفاع باکس
 هم مستقیم چک شد: `25px`، دقیقاً مطابق استاندارد پروژه.
 
+**فالوآپ فوری**: کاربر گفت فضای خالی زیاده، خواست هر ردیف ۳ ستون باشه (بود ۲).
+`#pb-panel-elements { grid-template-columns: 1fr 1fr }` → `repeat(3, 1fr)`. تست شد
+حتی طولانی‌ترین لیبل‌ها («دسته‌بندی محصولات»، «شبکه‌های اجتماعی») بدون overflow به
+دو خط می‌شکنن (`scrollWidth <= clientWidth`)، `min-height:64px` موجود جواب داد،
+نیازی به کوچیک‌کردن آیکون/فونت نبود.
+
 ### نکات فنی Alpine.js (باگ‌های تکراری — همیشه حواست باشه)
 - **Context menu close**: از capture-phase document listener استفاده کن
   (`addEventListener('click', fn, true)`) — نه `@click.outside`. دلیل: `@click.stop`
