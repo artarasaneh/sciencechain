@@ -105,11 +105,16 @@
             <div :style="'position:absolute;inset:0;z-index:-1;background:' + {{ $n }}.style.globalColors.containerBg"></div>
         </template>
 
-        <!-- Overlay layer — positioning lives inside generateOverlayStyle()
-             itself now (see pagebuilder.js), not here as a separate static
-             style="", since Alpine's :style would wipe it. -->
-        <div x-show="{{ $n }}.style.overlay && {{ $n }}.style.overlay.enabled"
-             :style="generateOverlayStyle({{ $n }})"></div>
+        <!-- Overlay layer — positioning AND the enabled/disabled visibility
+             both live inside generateOverlayStyle() now (see pagebuilder.js).
+             This used to be a separate x-show alongside :style; after
+             undo()/redo() replace this.config wholesale, that x-show could
+             go stale (BUG-09/10 investigation) and keep the layer visible
+             even though .enabled had gone back to false in the actual data
+             — folding it into the single :style binding that was already
+             confirmed to re-evaluate correctly removes that second,
+             independently-tracked reactive dependency entirely. -->
+        <div :style="generateOverlayStyle({{ $n }})"></div>
 
         <!-- Shape dividers -->
         <div x-html="renderShapeDividers({{ $n }})"></div>
