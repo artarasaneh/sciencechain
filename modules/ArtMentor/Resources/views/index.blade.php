@@ -1207,17 +1207,17 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="text">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-text-box-edit" aria-hidden="true"></i></span><span>متن</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="richtext">
-                    <span class="pb-el-icon"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span><span>ویرایشگر متن</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="richtext">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span><span>ویرایشگر متن</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="html">
-                    <span class="pb-el-icon"><i class="fa-solid fa-code" aria-hidden="true"></i></span><span>HTML</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="html">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-code" aria-hidden="true"></i></span><span>HTML</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="button">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-button-cursor" aria-hidden="true"></i></span><span>دکمه</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="image">
-                    <span class="pb-el-icon"><i class="fa-regular fa-image" aria-hidden="true"></i></span><span>تصویر</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="image">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-regular fa-image" aria-hidden="true"></i></span><span>تصویر</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="video">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-video-box" aria-hidden="true"></i></span><span>ویدیو</span>
@@ -1239,113 +1239,110 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="search-bar">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-card-search" aria-hidden="true"></i></span><span>نوار جستجو</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="header-cart">
-                    <span class="pb-el-icon"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i></span><span>سبد خرید</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="header-cart">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i></span><span>سبد خرید</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="header-button">
-                    <span class="pb-el-icon"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i></span><span>دکمه هدر</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="header-button">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i></span><span>دکمه هدر</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>رسانه</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item" draggable="true" data-widget-type="audio">
-                    <span class="pb-el-icon"><i class="fa-solid fa-music" aria-hidden="true"></i></span><span>صدا</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="audio">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-music" aria-hidden="true"></i></span><span>صدا</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="image-gallery">
-                    <span class="pb-el-icon"><i class="fa-solid fa-images" aria-hidden="true"></i></span><span>گالری تصاویر</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="image-gallery">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-images" aria-hidden="true"></i></span><span>گالری تصاویر</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="google-map">
-                    <span class="pb-el-icon"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i></span><span>نقشه گوگل</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="google-map">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i></span><span>نقشه گوگل</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>محتوا</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="icon">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-emoticon-happy-outline" aria-hidden="true"></i></span><span>آیکون</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="icon-box">
-                    <span class="pb-el-icon"><i class="fa-solid fa-rocket" aria-hidden="true"></i></span><span>جعبه آیکون</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="icon-box">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-rocket" aria-hidden="true"></i></span><span>جعبه آیکون</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="image-box">
-                    <span class="pb-el-icon"><i class="fa-solid fa-image" aria-hidden="true"></i></span><span>جعبه تصویر</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="image-box">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-image" aria-hidden="true"></i></span><span>جعبه تصویر</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="icon-list">
-                    <span class="pb-el-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span><span>لیست آیکون</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="icon-list">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span><span>لیست آیکون</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="counter">
-                    <span class="pb-el-icon"><i class="fa-solid fa-hashtag" aria-hidden="true"></i></span><span>شمارنده</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="counter">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-hashtag" aria-hidden="true"></i></span><span>شمارنده</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="progress-bar">
-                    <span class="pb-el-icon"><i class="fa-solid fa-bars-progress" aria-hidden="true"></i></span><span>نوار پیشرفت</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="progress-bar">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-bars-progress" aria-hidden="true"></i></span><span>نوار پیشرفت</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="star-rating">
-                    <span class="pb-el-icon"><i class="fa-solid fa-star-half-stroke" aria-hidden="true"></i></span><span>ستاره‌بندی</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="star-rating">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-star-half-stroke" aria-hidden="true"></i></span><span>ستاره‌بندی</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="testimonial">
-                    <span class="pb-el-icon"><i class="fa-solid fa-quote-right" aria-hidden="true"></i></span><span>نظر کاربر</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="testimonial">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-quote-right" aria-hidden="true"></i></span><span>نظر کاربر</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="alert">
-                    <span class="pb-el-icon"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span><span>هشدار</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="alert">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span><span>هشدار</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="social-icons">
-                    <span class="pb-el-icon"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i></span><span>شبکه‌های اجتماعی</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="social-icons">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i></span><span>شبکه‌های اجتماعی</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="countdown">
-                    <span class="pb-el-icon"><i class="fa-solid fa-clock" aria-hidden="true"></i></span><span>شمارش معکوس</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="countdown">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-clock" aria-hidden="true"></i></span><span>شمارش معکوس</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>تعاملی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item" draggable="true" data-widget-type="tabs">
-                    <span class="pb-el-icon"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></span><span>تب‌بندی</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="tabs">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></span><span>تب‌بندی</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="image-carousel">
-                    <i class="fa-solid fa-film" style="font-size:20px;margin-bottom:4px"></i>
-                    <span>کاروسل تصویر</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="image-carousel">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-film" aria-hidden="true"></i></span><span>کاروسل تصویر</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="toggle">
-                    <i class="fa-solid fa-toggle-on" style="font-size:20px;margin-bottom:4px"></i>
-                    <span>تغییر وضعیت</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="toggle">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-toggle-on" aria-hidden="true"></i></span><span>تغییر وضعیت</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="read-more">
-                    <i class="fa-solid fa-ellipsis" style="font-size:20px;margin-bottom:4px"></i>
-                    <span>بیشتر بخوانید</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="read-more">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></span><span>بیشتر بخوانید</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="accordion">
-                    <span class="pb-el-icon"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span><span>آکاردئون</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="accordion">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span><span>آکاردئون</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>ابزار</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item" draggable="true" data-widget-type="menu-anchor">
-                    <span class="pb-el-icon"><i class="fa-solid fa-anchor" aria-hidden="true"></i></span><span>لنگر منو</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="menu-anchor">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-anchor" aria-hidden="true"></i></span><span>لنگر منو</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>تعاملی و بازاریابی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item" draggable="true" data-widget-type="form">
-                    <span class="pb-el-icon"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span><span>فرم تماس</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="form">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span><span>فرم تماس</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="cta">
-                    <span class="pb-el-icon"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></span><span>CTA</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="cta">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></span><span>CTA</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="price-table">
-                    <span class="pb-el-icon"><i class="fa-solid fa-table-columns" aria-hidden="true"></i></span><span>جدول قیمت</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="price-table">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-table-columns" aria-hidden="true"></i></span><span>جدول قیمت</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="testimonial-carousel">
-                    <span class="pb-el-icon"><i class="fa-solid fa-comments" aria-hidden="true"></i></span><span>کاروسل نظرات</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="testimonial-carousel">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-comments" aria-hidden="true"></i></span><span>کاروسل نظرات</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="toc">
-                    <span class="pb-el-icon"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></span><span>فهرست مطالب</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="toc">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></span><span>فهرست مطالب</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>مطالب و محصولات</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item" draggable="true" data-widget-type="posts-grid">
-                    <span class="pb-el-icon"><i class="fa-solid fa-newspaper" aria-hidden="true"></i></span><span>شبکه مطالب</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="posts-grid">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-newspaper" aria-hidden="true"></i></span><span>شبکه مطالب</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="posts-list">
-                    <span class="pb-el-icon"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></span><span>لیست مطالب</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="posts-list">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></span><span>لیست مطالب</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="products-grid">
-                    <span class="pb-el-icon"><i class="fa-solid fa-store" aria-hidden="true"></i></span><span>شبکه محصولات</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="products-grid">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-store" aria-hidden="true"></i></span><span>شبکه محصولات</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="product-categories">
-                    <span class="pb-el-icon"><i class="fa-solid fa-tags" aria-hidden="true"></i></span><span>دسته‌بندی محصولات</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="product-categories">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-tags" aria-hidden="true"></i></span><span>دسته‌بندی محصولات</span>
                 </div>
             </div>
 
