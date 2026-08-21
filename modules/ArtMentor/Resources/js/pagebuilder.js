@@ -1924,10 +1924,43 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         selectContainer(id) {
             this.selected = this.findContainer(id);
             this.activeTab = 'layout';
+            if (this.selected && this.selected.type === 'widget') {
+                this.backfillWidgetFields(this.selected);
+            }
             // خودکار تب ویرایش را باز کن وقتی المانی انتخاب می‌شه
             if (this.selected && typeof window.pbOpenEditTab === 'function') {
                 window.pbOpenEditTab();
             }
+        },
+
+        // Style-tab bindings for newer widget fields (heading's Typography/
+        // Text Shadow/Blend Mode, added well after `heading` itself existed)
+        // read `.value`/`.unit` straight off getResponsiveField(...)'s return
+        // — for a widget saved before those fields existed, that return is
+        // `undefined`, and `.unit` on `undefined` throws. Alpine swallows the
+        // throw (console-only), so the bound :max/:step/:value/@input/@change
+        // attributes on the field just never apply — from the user's side the
+        // slider/select looks inert ("غیرفعال"), not obviously broken. Backfill
+        // on selection so every heading, old or new, always has these keys
+        // before its Style tab renders. ??= is a no-op for widgets that
+        // already have the field (new ones from defaultWidget()).
+        backfillWidgetFields(widget) {
+            if (widget.widget !== 'heading') return;
+            const c = widget.content;
+            if (typeof c.fontSize !== 'object' || c.fontSize === null) {
+                c.fontSize = { value: (typeof c.fontSize === 'number' ? c.fontSize : 32), unit: 'px' };
+            }
+            if (typeof c.lineHeight !== 'object' || c.lineHeight === null) {
+                c.lineHeight = { value: (typeof c.lineHeight === 'number' ? c.lineHeight : ''), unit: 'px' };
+            }
+            if (typeof c.letterSpacing !== 'object' || c.letterSpacing === null) c.letterSpacing = { value: '', unit: 'px' };
+            if (typeof c.wordSpacing !== 'object' || c.wordSpacing === null) c.wordSpacing = { value: '', unit: 'px' };
+            c.fontFamily ??= '';
+            c.textTransform ??= '';
+            c.fontStyle ??= '';
+            c.textDecoration ??= '';
+            c.blendMode ??= '';
+            c.textShadow ??= { enabled: false, color: 'rgba(0,0,0,0.3)', blur: 0, offsetX: 0, offsetY: 0 };
         },
 
         // ── SETTINGS HANDLE (Phase 2.2/2.3) ────────────────────

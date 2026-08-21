@@ -88,6 +88,57 @@ Arta Rasaneh (تهران). هدف: فروش در ThemeForest.
 
 ---
 
+## وضعیت فعلی پروژه (آخرین سشن: 2026-08-21، ادامه ۱۸) — 🐛 باگ بحرانی سوم: ویجت‌های heading قدیمی روی فیلدهای جدید کرش می‌کردن
+
+کاربر بعد از رفع باگ ۵۰۰ باز هم گفت «فاصله حروف» و «فاصله کلمات» «غیرفعال»
+هستن — نه فقط «رفتار نادرست»، بلکه انگار اصلاً کار نمی‌کنن. این کلمه‌ی دقیق
+(«غیرفعال») سرنخ بود.
+
+**ریشه**: هر ویجت heading که **قبل از** این سشن (یا حتی قبل از کامیت‌های
+میانی همین سشن که این فیلدها رو اضافه کردن) ساخته و ذخیره شده، توی
+`content` خودش اصلاً کلید `letterSpacing`/`wordSpacing`/`lineHeight`/
+`fontFamily`/... نداره. باکس‌های Style tab این فیلدها رو با
+`getResponsiveField(selected, 'content.letterSpacing').unit` می‌خونن — وقتی
+خودِ `letterSpacing` کلاً غایبه، `getResponsiveField` مقدار `undefined`
+برمی‌گردونه (خودش کرش نمی‌کنه)، ولی خوندن `.unit` روی `undefined`
+**Exception واقعی جاوااسکریپت** پرتاب می‌کنه (`Cannot read properties of
+undefined`). Alpine.js این خطا رو می‌بلعه (فقط لاگ کنسول)، ولی binding
+مربوطه (`:max`, `:step`, `:value`, `@input`, `@change`) هرگز اعمال نمی‌شه —
+از دید کاربر، دقیقاً یعنی اسلایدر/باکس عدد **غیرفعال/بی‌اثر** به نظر
+می‌رسه، نه اینکه مقدار اشتباه بده.
+
+تأیید شد با شبیه‌سازی مستقیم یک ویجت heading با فقط فیلدهای قدیمی
+(`text/tag/color/align/fontSize/fontWeight`، بدون هیچ‌کدوم از فیلدهای
+جدید) و صدا زدن دقیقاً همون expression که توی Blade هست:
+`getResponsiveField(w,'content.letterSpacing').unit` → دقیقاً
+`"Cannot read properties of undefined (reading 'unit')"`.
+
+**رفع**: تابع جدید `backfillWidgetFields(widget)` در `pagebuilder.js` —
+وقتی یک ویجت heading انتخاب می‌شه (`selectContainer()`)، همه‌ی فیلدهای
+جدید (`fontSize`/`lineHeight`/`letterSpacing`/`wordSpacing` به شکل
+`{value,unit}`؛ `fontFamily`/`textTransform`/`fontStyle`/`textDecoration`/
+`blendMode` با `''`؛ `textShadow` با آبجکت کامل) با الگوی `??=`/type-check
+پر می‌شن — دقیقاً همون الگوی backfill-on-select که قبلاً برای فیلد تصویر
+روکش پس‌زمینه (BUG-07 قدیمی) استفاده شده بود. `selectContainer()` تنها
+نقطه‌ی ورودی واقعی برای ست‌کردن `this.selected` هست (تأیید شد با grep —
+۴ تا `this.selected = null` جای دیگه فقط برای deselect هستن)، پس این یک
+backfill کافیه برای همه‌ی مسیرهای انتخاب.
+
+#### تست:
+- شبیه‌سازی دقیق ویجت قدیمی → انتخاب → `backfillWidgetFields` صدا زده شد →
+  `content` کامل با همه‌ی فیلدهای جدید پر شد، خطای قبلی دیگه پرتاب نشد
+- تعامل واقعی UI (تایپ در باکس عدد «فاصله حروف») روی همین ویجت
+  «تازه-backfill-شده» → کانواس درست `letter-spacing:9px` نشون داد
+- **تست end-to-end واقعی**: save+publish+fetch روی صفحه‌ی ۱۱۴ با همین
+  سناریو (ویجت قدیمی + هر دو فیلد ست‌شده) → `status:200`،
+  `letter-spacing:9px;word-spacing:4px` در HTML واقعی؛ بعد بازگردانده شد
+- `laravel.log`: بدون خطای جدید
+
+#### فایل تغییریافته:
+- `modules/ArtMentor/Resources/js/pagebuilder.js`
+
+---
+
 ## وضعیت فعلی پروژه (آخرین سشن: 2026-08-21، ادامه ۱۷) — 🐛 باگ بحرانی دوم: صفحه‌ی منتشرشده با ۵۰۰ کرش می‌کرد
 
 کاربر گزارش داد «فاصله حروف» و «فاصله کلمات» هنوز کار نمی‌کنن. تست اولیه (دیتا،
