@@ -5248,8 +5248,8 @@
                                              (confirmed in BUILDER-AUDIT.md), so per the phase's own scoping
                                              rule that's future work, not built here. -->
                                         <div style="font-size:11px;color:#9ca3af;margin-bottom:8px">هر خط یک ویژگی — به فرمت <code style="background:#f3f4f6;padding:1px 4px;border-radius:3px">key|value</code>. کلید عیناً همان‌طور که تایپ می‌شود روی المان HTML اعمال می‌شود. مثال: <code style="background:#f3f4f6;padding:1px 4px;border-radius:3px">data-test|hello</code></div>
-                                        <textarea class="pb-input" rows="5"
-                                                  style="resize:vertical;font-family:monospace;font-size:11px"
+                                        <textarea class="pb-input" rows="6"
+                                                  style="resize:vertical;font-family:monospace;font-size:11px;min-height:100px"
                                                   :value="customAttributesText(selected)"
                                                   @input="setCustomAttributesText(selected, $event.target.value)"></textarea>
                                     </div>
