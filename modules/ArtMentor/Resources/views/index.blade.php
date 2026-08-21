@@ -92,12 +92,18 @@
         }
         .pb-el-section-label {
             grid-column: 1 / -1;
-            color: #9b9b9b; font-size: 10px; font-weight: 600;
+            display: flex; align-items: center; justify-content: space-between;
+            color: #475569; font-size: 11px; font-weight: 700;
             text-transform: uppercase; letter-spacing: 0.08em;
             padding: 10px 4px 4px; margin-top: 4px;
             border-top: 1px solid #e6e9ec;
+            cursor: pointer; user-select: none;
         }
         .pb-el-section-label:first-child { border-top: none; margin-top: 0; padding-top: 4px; }
+        .pb-el-section-label i {
+            font-size: 10px; color: #94a3b8; transition: transform 0.15s ease;
+        }
+        .pb-el-section-label.pb-collapsed i { transform: rotate(180deg); }
 
         /* CONTAINER WRAPPER — CSS outline (not border) → zero layout shift.
            Minimal: single #64748b outline color at every depth, same as
@@ -1148,7 +1154,7 @@
                     <i class="fa-solid fa-magnifying-glass" style="position:absolute;top:50%;right:10px;transform:translateY(-50%);color:#9b9b9b;font-size:11px;pointer-events:none" aria-hidden="true"></i>
                     <input type="text" id="pb-element-search" class="pb-input" placeholder="جستجوی المان..." style="padding-right:28px" oninput="pbFilterElements(this.value)">
                 </div>
-                <div class="pb-el-section-label">طرح‌بندی</div>
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>طرح‌بندی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item" draggable="true" data-widget-type="container">
                     <span class="pb-el-icon"><i class="mdi mdi-view-grid-plus-outline" aria-hidden="true"></i></span><span>کانتینر</span>
                 </div>
@@ -1156,7 +1162,7 @@
                     <span class="pb-el-icon"><i class="mdi mdi-view-grid-outline" aria-hidden="true"></i></span><span>شبکه‌ای</span>
                 </div>
 
-                <div class="pb-el-section-label">هدر (Header Builder)</div>
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>هدر (Header Builder)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item" draggable="true" data-widget-type="site-logo">
                     <span class="pb-el-icon"><i class="fa-solid fa-image" aria-hidden="true"></i></span><span>لوگو سایت</span>
                 </div>
@@ -1173,7 +1179,7 @@
                     <span class="pb-el-icon"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i></span><span>دکمه هدر</span>
                 </div>
 
-                <div class="pb-el-section-label">المان‌ها</div>
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>المان‌ها</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item" draggable="true" data-widget-type="heading">
                     <span class="pb-el-icon"><i class="fa-solid fa-heading" aria-hidden="true"></i></span><span>عنوان</span>
                 </div>
@@ -1202,7 +1208,7 @@
                     <span class="pb-el-icon"><i class="fa-solid fa-up-down" aria-hidden="true"></i></span><span>فاصله‌گذار</span>
                 </div>
 
-                <div class="pb-el-section-label">رسانه</div>
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>رسانه</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item" draggable="true" data-widget-type="audio">
                     <span class="pb-el-icon"><i class="fa-solid fa-music" aria-hidden="true"></i></span><span>صدا</span>
                 </div>
@@ -1213,7 +1219,7 @@
                     <span class="pb-el-icon"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i></span><span>نقشه گوگل</span>
                 </div>
 
-                <div class="pb-el-section-label">محتوا</div>
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>محتوا</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item" draggable="true" data-widget-type="icon">
                     <span class="pb-el-icon"><i class="fa-solid fa-star" aria-hidden="true"></i></span><span>آیکون</span>
                 </div>
@@ -1248,7 +1254,7 @@
                     <span class="pb-el-icon"><i class="fa-solid fa-clock" aria-hidden="true"></i></span><span>شمارش معکوس</span>
                 </div>
 
-                <div class="pb-el-section-label">تعاملی</div>
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>تعاملی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item" draggable="true" data-widget-type="tabs">
                     <span class="pb-el-icon"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></span><span>تب‌بندی</span>
                 </div>
@@ -1268,12 +1274,12 @@
                     <span class="pb-el-icon"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span><span>آکاردئون</span>
                 </div>
 
-                <div class="pb-el-section-label">ابزار</div>
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>ابزار</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item" draggable="true" data-widget-type="menu-anchor">
                     <span class="pb-el-icon"><i class="fa-solid fa-anchor" aria-hidden="true"></i></span><span>لنگر منو</span>
                 </div>
 
-                <div class="pb-el-section-label">تعاملی و بازاریابی</div>
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>تعاملی و بازاریابی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item" draggable="true" data-widget-type="form">
                     <span class="pb-el-icon"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span><span>فرم تماس</span>
                 </div>
@@ -1290,7 +1296,7 @@
                     <span class="pb-el-icon"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></span><span>فهرست مطالب</span>
                 </div>
 
-                <div class="pb-el-section-label">مطالب و محصولات</div>
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>مطالب و محصولات</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item" draggable="true" data-widget-type="posts-grid">
                     <span class="pb-el-icon"><i class="fa-solid fa-newspaper" aria-hidden="true"></i></span><span>شبکه مطالب</span>
                 </div>
@@ -5952,21 +5958,29 @@ function pbSwitchTab(tab) {
 window.pbSwitchTab  = pbSwitchTab;
 window.pbOpenEditTab = function() { pbSwitchTab('edit'); };
 
-// Search-as-you-type over the static element list (Elementor-style). The
-// list is plain hand-written HTML (not an x-for loop) on purpose — the
-// project wants to keep adding/removing individual widgets a simple manual
-// edit, not a JS-array refactor — so this walks the existing DOM directly
-// instead of filtering a data source.
-function pbFilterElements(query) {
-    const q = query.trim().toLowerCase();
+// Search-as-you-type + collapsible categories (Elementor-style) over the
+// static element list. The list is plain hand-written HTML (not an x-for
+// loop) on purpose — the project wants to keep adding/removing individual
+// widgets a simple manual edit, not a JS-array refactor — so this walks the
+// existing DOM directly instead of filtering/toggling a data source.
+//
+// While a search query is active, collapsed categories are ignored (matches
+// still show) — collapsing is a browsing convenience, not something that
+// should hide search results. Clearing the query restores each category's
+// own collapsed/expanded state.
+function pbApplyElementsPanel() {
     const panel = document.getElementById('pb-panel-elements');
     if (!panel) return;
+    const searchInput = document.getElementById('pb-element-search');
+    const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
     let currentLabel = null;
+    let currentCollapsed = false;
     let labelHasMatch = false;
     Array.from(panel.children).forEach(el => {
         if (el.classList.contains('pb-el-section-label')) {
-            if (currentLabel) currentLabel.style.display = labelHasMatch ? '' : 'none';
+            if (currentLabel) currentLabel.style.display = (!q || labelHasMatch) ? '' : 'none';
             currentLabel = el;
+            currentCollapsed = el.classList.contains('pb-collapsed');
             labelHasMatch = false;
             return;
         }
@@ -5974,13 +5988,21 @@ function pbFilterElements(query) {
             const nameSpan = el.querySelector('span:last-child');
             const text = nameSpan ? nameSpan.textContent.toLowerCase() : '';
             const match = !q || text.includes(q);
-            el.style.display = match ? '' : 'none';
+            el.style.display = match && (q || !currentCollapsed) ? '' : 'none';
             if (match) labelHasMatch = true;
         }
     });
-    if (currentLabel) currentLabel.style.display = labelHasMatch ? '' : 'none';
+    if (currentLabel) currentLabel.style.display = (!q || labelHasMatch) ? '' : 'none';
+}
+function pbFilterElements(query) {
+    pbApplyElementsPanel();
+}
+function pbToggleSection(labelEl) {
+    labelEl.classList.toggle('pb-collapsed');
+    pbApplyElementsPanel();
 }
 window.pbFilterElements = pbFilterElements;
+window.pbToggleSection = pbToggleSection;
 </script>
 
 <script>
