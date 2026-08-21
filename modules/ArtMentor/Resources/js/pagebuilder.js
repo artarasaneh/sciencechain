@@ -923,7 +923,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         // Fonts CDN, per the project's absolute no-CDN-fonts rule. '' means
         // "unset" — the widget just inherits the theme's default (Vazirmatn).
         FONT_FAMILIES: [
-            { value: '', label: 'پیش‌فرض (وزیرمتن)' },
+            { value: '', label: 'پیش‌فرض' },
             { value: 'Roboto', label: 'Roboto' },
             { value: 'Open Sans', label: 'Open Sans' },
             { value: 'Lato', label: 'Lato' },
@@ -2412,8 +2412,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 const fontStyle      = c.fontStyle;
                 const textDecoration = c.textDecoration;
                 const blendMode      = this.getResponsiveField(widget, 'content.blendMode');
+                const color          = this.getResponsiveField(widget, 'content.color');
                 const ts = c.textShadow;
-                let style = `font-size:${fontSizeCss};font-weight:${fontWeight};color:${c.color||'#1e293b'};text-align:${c.align||'right'};padding:8px`;
+                let style = `font-size:${fontSizeCss};font-weight:${fontWeight};text-align:${c.align||'right'};padding:8px`;
+                if (color) style += `;color:${color}`;
                 if (c.fontFamily) style += `;font-family:'${c.fontFamily}',Vazirmatn,sans-serif`;
                 if (textTransform) style += `;text-transform:${textTransform}`;
                 if (fontStyle) style += `;font-style:${fontStyle}`;
@@ -3082,8 +3084,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 // omitted), same empty-placeholder convention used for
                 // padding/margin/radius elsewhere in this file. fontWeight has
                 // no unit (never did) so it stays a plain number.
+                // color:'' — no inline color, so the heading inherits the theme's
+                // own text color via normal CSS cascade (see renderWidgetHTML()/
+                // _render_functions.blade.php: the `color:` declaration is only
+                // emitted when this is non-empty).
                 heading: {
-                    text:'عنوان جدید', tag:'h2', color:'#1e293b', align:'right',
+                    text:'عنوان جدید', tag:'h2', color:'', align:'right',
                     fontFamily:'', fontSize:{value:32,unit:'px'}, fontWeight:700,
                     textTransform:'', fontStyle:'', textDecoration:'',
                     lineHeight:{value:'',unit:'px'}, letterSpacing:{value:'',unit:'px'}, wordSpacing:{value:'',unit:'px'},

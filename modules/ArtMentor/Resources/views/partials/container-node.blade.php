@@ -226,9 +226,16 @@
                                     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                                 </div>
                                 <div class="pb-widget-preview" :style="generateWidgetStyle({{ $childVar }})">
+                                    {{-- heading used to have its own hardcoded :style string here,
+                                         completely duplicating (and drifting out of sync with)
+                                         renderWidgetHTML()'s heading branch in pagebuilder.js — the
+                                         Style tab's Typography/Text Shadow/Blend Mode fields had zero
+                                         effect on the canvas because this old branch never read any of
+                                         them. Routed through renderWidgetHTML() instead so there's a
+                                         single source of truth, matching the generic fallback pattern
+                                         a few widget types below already use. --}}
                                     <template x-if="{{ $childVar }}.widget === 'heading'">
-                                        <div :style="'font-size:'+({{ $childVar }}.content.fontSize||32)+'px;font-weight:'+({{ $childVar }}.content.fontWeight||700)+';color:'+({{ $childVar }}.content.color||'#1e293b')+';text-align:'+({{ $childVar }}.content.align||'right')+';padding:8px;margin:0'"
-                                             x-text="{{ $childVar }}.content.text || 'عنوان'"></div>
+                                        <div x-html="renderWidgetHTML({{ $childVar }})"></div>
                                     </template>
                                     <template x-if="{{ $childVar }}.widget === 'text'">
                                         <div :style="'font-size:'+({{ $childVar }}.content.fontSize||16)+'px;line-height:'+({{ $childVar }}.content.lineHeight||1.8)+';color:'+({{ $childVar }}.content.color||'#374151')+';text-align:'+({{ $childVar }}.content.align||'right')+';padding:8px;margin:0;white-space:pre-wrap'"
