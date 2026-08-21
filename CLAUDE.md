@@ -672,8 +672,13 @@ layouts.app  (master — full HTML, header, footer)
    هم داره یا نه — مرورگر placeholder رو حتی وقتی value خالیه نشون می‌ده و از
    دید کاربر با یک مقدار واقعی غیرقابل‌تشخیصه (فقط رنگش کمی روشن‌تره)
 2. Box Shadow — عمداً از این کار خارج ماند (کاربر گفت toggle فعلی دست‌نخورده بمونه)
-3. Advanced Tab (custom CSS/ID/class، responsive hide/show)
-4. Widget Style Tab
+3. ~~Advanced Tab (custom CSS/ID/class، responsive hide/show)~~ ✅ کامل شد —
+   با کارهای 5a-5g پایین‌تر، **کل تب «پیشرفته» یک‌خطی شد**: طرح‌بندی پیشرفته،
+   موشن افکت، تبدیل (الگوی pencil-icon خودش از قبل یک‌خطی بود)، واکنشگرا
+   (از قبل یک‌خطی بود، نیازی به تغییر نداشت)، ویژگی‌های دلخواه، CSS سفارشی،
+   ذرات پس‌زمینه — همه تأیید شدن
+4. Widget Style Tab — **این جدا از تب «پیشرفته» است؛ تب استایل مخصوص ویجت‌ها،
+   هنوز شروع نشده**
 5. **«انیمیشن ورود» به accordion مستقل تبدیل شد و دومین گزینه‌ی تب پیشرفته شد** —
    کاربر تحلیل «Motion Effects» المنتور اصلی رو خواست (Entrance Animation +
    Scrolling Effects + Mouse Track + Sticky)، بعد گفت فقط «انیمیشن ورود» رو
