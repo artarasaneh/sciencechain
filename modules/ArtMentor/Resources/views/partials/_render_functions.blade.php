@@ -294,6 +294,7 @@ if (!function_exists('pbRenderWidget')) {
                 $wordSpacingCss   = $readSize('wordSpacing', 'px');
 
                 $hStyle = "color:{$color};text-align:{$align};font-size:{$size};font-weight:{$weight};margin:0";
+                if (!empty($content['fontFamily']))      $hStyle .= ";font-family:'" . htmlspecialchars($content['fontFamily']) . "',Vazirmatn,sans-serif";
                 if (!empty($content['textTransform']))  $hStyle .= ';text-transform:' . htmlspecialchars($content['textTransform']);
                 if (!empty($content['fontStyle']))       $hStyle .= ';font-style:' . htmlspecialchars($content['fontStyle']);
                 if (!empty($content['textDecoration']))  $hStyle .= ';text-decoration:' . htmlspecialchars($content['textDecoration']);

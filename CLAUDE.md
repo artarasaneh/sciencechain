@@ -31,7 +31,13 @@ Arta Rasaneh (تهران). هدف: فروش در ThemeForest.
 - **Queue:** Redis
 - **Testing:** PHPUnit + Pest
 - Font Awesome 6 Free (self-hosted) + @mdi/font (Material Design Icons)
-- فونت Vazirmatn (از npm، نه CDN)
+- فونت Vazirmatn (از npm، نه CDN) — پیش‌فرض/فونت اصلی سایت
+- از ۲۰۲۶-۰۸-۲۱: فیلد «انتخاب فونت» ویجت‌ها (Arta Builder) هم از یک لیست
+  کوتاه فونت گوگل self-hosted پشتیبانی می‌کنه (Roboto, Open Sans, Lato,
+  Montserrat, Poppins, Inter, Playfair Display — همه `@fontsource/*`، بدون
+  CDN). فونت جدید اضافه‌کردن به این لیست یعنی: `npm install @fontsource/X`
+  + import در **هم** `resources/js/app.js` **هم** `resources/js/frontend.js`
+  + اضافه‌کردن به `FONT_FAMILIES` در `pagebuilder.js`
 - SortableJS، interact.js، tsParticles (drag-drop و افکت‌های builder)
 - **Dev:** `php artisan serve` روی `127.0.0.1:8000` (نه `localhost` — به‌خاطر CORS آپلود تصویر)
 - **Production:** DirectAdmin shared hosting بدون SSH — دیپلوی با File Manager + phpMyAdmin +
@@ -79,6 +85,82 @@ Arta Rasaneh (تهران). هدف: فروش در ThemeForest.
 وقتی آیکون ریسپانسیو همراهه، از `getResponsiveField`/`setResponsiveField`
 (دات-پث generic، رایگان روی هر فیلدی — نیازی به تغییر data model نیست)
 استفاده کن، نه `x-model` ساده.
+
+---
+
+## وضعیت فعلی پروژه (آخرین سشن: 2026-08-21، ادامه ۱۵) — ✅ فیلد «انتخاب فونت» + سیستم فونت self-hosted جدید
+
+### تصمیم معماری: فونت‌های self-hosted به‌جای Google Fonts CDN
+کاربر خواست اولین فیلد تب تایپوگرافی «انتخاب فونت» باشه که هم فونت‌های
+رایگان گوگل هم فونت‌های نصب‌شده‌ی سایت رو بخونه. Audit نشون داد پروژه **هیچ
+سیستم مدیریت فونتی نداره** (نه آپلود، نه دیتابیس فونت، نه Google Fonts API)
+و قانون خودِ CLAUDE.md می‌گه فونت باید کاملاً self-hosted باشه، نه CDN.
+با `AskUserQuestion` سه مسیر پیشنهاد شد؛ کاربر گزینه‌ی «لیست کوتاه فونت‌های
+self-hosted» رو انتخاب کرد (با تأیید صریح که فونت‌های گوگل رایگان/بدون مشکل
+حقوقی‌ان — درسته، اکثر قریب‌به‌اتفاق زیر لایسنس OFL/Apache منتشر می‌شن که
+دقیقاً self-hosting رو مجاز می‌کنه، برای همین اکوسیستم npm `@fontsource`
+اصلاً وجود داره)، با تأکید که پیش‌فرض فارسی باید همچنان وزیرمتن بمونه.
+
+**۷ فونت گوگل self-hosted جدید نصب شد** (`@fontsource/*`، فقط ۴۰۰/۷۰۰ هر
+کدوم، دقیقاً مثل الگوی موجود Vazirmatn): Roboto, Open Sans, Lato,
+Montserrat, Poppins, Inter, Playfair Display. Import در **دو جا** اضافه شد
+(هر دو لازمن، نه یکی): `resources/js/app.js` (کانواس ویرایشگر) و
+`resources/js/frontend.js` (سایت منتشرشده) — وگرنه فونت فقط توی ویرایشگر
+درست دیده می‌شد، نه روی سایت واقعی.
+
+**⚠️ کشف جانبی مهم (مستند شد، عمداً همین سشن رفع نشد — کار جداست):**
+`resources/js/frontend.js` اصلاً import ای برای Vazirmatn نداشت! سایت زنده
+(نه ویرایشگر) این فونت رو **فقط از یک لینک قدیمی Google Fonts CDN**
+(`fonts.googleapis.com`) توی `resources/views/layouts/app.blade.php` و ۳
+فایل دیگه می‌گرفت — یعنی ادعای «فونت Vazirmatn کاملاً self-hosted» توی
+CLAUDE.md برای سمت ویرایشگر درست بود ولی برای سایت واقعی از قبل نقض شده
+بود (باقی‌مانده از یک مهاجرت نصفه‌کاره). به‌عنوان یک fix ایمن/additive (نه
+حذف چیزی)، import اصلی Vazirmatn به `frontend.js` هم اضافه شد — ولی
+لینک‌های قدیمی CDN عمداً حذف نشدن (این یک کار پاک‌سازی جداست، ریسک بیشتری
+داره چون باید هر ۴ فایل چک بشه). به‌عنوان یک تسک جدا پیشنهاد داده شد.
+
+#### پیاده‌سازی UI:
+- `FONT_FAMILIES` (پagebuilder.js): آرایه‌ی `{value,label}` — اولی
+  `{value:'', label:'پیش‌فرض (وزیرمتن)'}` (یعنی بدون font-family صریح،
+  ارث‌بری از فونت پایه‌ی سایت)، بقیه نام واقعی فونت (`'Roboto'` و...).
+- فیلد «انتخاب فونت»: **اولین آیتم** آکاردئون تایپوگرافی، تک‌خطی، بدون
+  آیکون ریسپانسیو (چون Font Family هم توی اسکرین‌شات قبلی المنتور آیکون
+  ریسپانسیو نداشت)، عرض ۱۶۰px (کمی بیشتر از ۱۴۰px بقیه چون اسم فونت‌ها
+  بلندترن، مثل «Playfair Display»).
+- **باگ واقعی پیدا و رفع شد قبل از commit**: چون گزینه‌ی پیش‌فرض مقدار
+  `''` داره و از یک حلقه‌ی `x-for` با `:value="f.value"` رندر می‌شد،
+  Alpine اصلاً attribute واقعی `value=""` رو روی `<option>` نمی‌نوشت (رفتار
+  شناخته‌شده‌ی Alpine: binding با مقدار empty-string معادل عدم‌نوشتن
+  attribute حساب می‌شه) — و طبق اسپک HTML، وقتی `<option>` هیچ `value`
+  attribute ای نداره، خودِ IDL property `.value` بجاش از `textContent`
+  fallback می‌کنه. نتیجه: انتخاب «پیش‌فرض» عملاً مقدار رشته‌ی کامل لیبل
+  فارسی رو ذخیره می‌کرد، نه `''`. رفع شد با نوشتن گزینه‌ی پیش‌فرض به‌صورت
+  یک `<option value="">` **استاتیک** (نه از حلقه)، و فیلتر کردن حلقه‌ی
+  `x-for` برای رد کردن اون آیتم (بقیه‌ی فونت‌ها مقدار غیرخالی دارن، مشکلی
+  ندارن). **درس**: `<option :value="expr">` با Alpine هیچ‌وقت برای
+  `expr===''` قابل‌اعتماد نیست؛ همیشه گزینه‌ی empty-value رو استاتیک بنویس.
+- رندررها (JS canvas + PHP): `font-family:'{value}',Vazirmatn,sans-serif`
+  فقط وقتی `fontFamily` غیرخالیه.
+
+#### تست end-to-end:
+- گزینه‌ی پیش‌فرض بعد از رفع باگ: `value:''` تأیید شد (نه متن لیبل)
+- انتخاب «Poppins» → کانواس و صفحه‌ی منتشرشده‌ی واقعی (save+publish+fetch
+  روی صفحه‌ی ۱۱۴، بعد بازگردانده شد) هر دو دقیقاً
+  `font-family:'Poppins',Vazirmatn,sans-serif` داشتن
+- هر ۷ قانون `@font-face` (Roboto/Open Sans/Lato/Montserrat/Poppins/Inter/
+  Playfair Display) با گشتن روی `document.styleSheets` تأیید شد که واقعاً
+  توی باندل هستن
+- فایل واقعی فونت (`poppins-...-400-normal-*.woff2`) با `fetch` مستقیم
+  چک شد: `200`, `content-type: font/woff2`, از مسیر خودِ سایت
+  (`/build/assets/...`) — نه از هیچ CDN ای
+- `laravel.log`: بدون خطا
+
+#### فایل‌های تغییریافته:
+- `package.json` (۷ وابستگی جدید `@fontsource/*`)
+- `resources/js/app.js`, `resources/js/frontend.js`
+- `modules/ArtMentor/Resources/js/pagebuilder.js`
+- `modules/ArtMentor/Resources/views/index.blade.php`
+- `modules/ArtMentor/Resources/views/partials/_render_functions.blade.php`
 
 ---
 
