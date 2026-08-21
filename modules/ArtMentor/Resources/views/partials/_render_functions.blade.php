@@ -277,7 +277,22 @@ if (!function_exists('pbRenderWidget')) {
                 $size   = (int)($content['fontSize']   ?? 32);
                 $weight = (int)($content['fontWeight'] ?? 700);
                 $text   = htmlspecialchars($content['text'] ?? '');
-                $html  .= "<{$tag} style=\"color:{$color};text-align:{$align};font-size:{$size}px;font-weight:{$weight};margin:0\">{$text}</{$tag}>\n";
+
+                $hStyle = "color:{$color};text-align:{$align};font-size:{$size}px;font-weight:{$weight};margin:0";
+                if (!empty($content['textTransform']))  $hStyle .= ';text-transform:' . htmlspecialchars($content['textTransform']);
+                if (!empty($content['fontStyle']))       $hStyle .= ';font-style:' . htmlspecialchars($content['fontStyle']);
+                if (!empty($content['textDecoration']))  $hStyle .= ';text-decoration:' . htmlspecialchars($content['textDecoration']);
+                if (($content['lineHeight'] ?? '') !== '')    $hStyle .= ';line-height:' . htmlspecialchars((string)$content['lineHeight']);
+                if (($content['letterSpacing'] ?? '') !== '') $hStyle .= ';letter-spacing:' . htmlspecialchars((string)$content['letterSpacing']) . 'px';
+                if (($content['wordSpacing'] ?? '') !== '')   $hStyle .= ';word-spacing:' . htmlspecialchars((string)$content['wordSpacing']) . 'px';
+                if (!empty($content['blendMode']))       $hStyle .= ';mix-blend-mode:' . htmlspecialchars($content['blendMode']);
+                $hShadow = $content['textShadow'] ?? null;
+                if (!empty($hShadow['enabled'])) {
+                    $hStyle .= ';text-shadow:' . (int)($hShadow['offsetX'] ?? 0) . 'px ' . (int)($hShadow['offsetY'] ?? 0) . 'px '
+                             . (int)($hShadow['blur'] ?? 0) . 'px ' . htmlspecialchars($hShadow['color'] ?? 'rgba(0,0,0,0.3)');
+                }
+
+                $html  .= "<{$tag} style=\"{$hStyle}\">{$text}</{$tag}>\n";
                 break;
 
             case 'text':
