@@ -383,7 +383,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         activeSidebarSections: {
             container: true, items: true,
             background: true, overlay: false, border: false, shadow: false, divider: false, kit: false,
-            layoutAdvanced: true, motion: false, particles: false, transform: false, responsive: false, customAttrs: false, custom: false
+            layoutAdvanced: true, motion: false, particles: false, transform: false, responsive: false, customAttrs: false, custom: false,
+            headingTypography: true, headingTextShadow: false
         },
         // ── LISTS FOR SETTINGS DROPDOWNS ─────────────────────────
         postCategories: [],   // [{id, name, slug}] — بارگذاری در init
@@ -2374,7 +2375,26 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         renderWidgetHTML(widget) {
             const c = widget.content || {};
             if (widget.widget === 'heading') {
-                return `<div style="font-size:${c.fontSize||32}px;font-weight:${c.fontWeight||700};color:${c.color||'#1e293b'};text-align:${c.align||'right'};padding:8px">${c.text || 'عنوان'}</div>`;
+                const fontSize      = this.getResponsiveField(widget, 'content.fontSize') || 32;
+                const fontWeight    = this.getResponsiveField(widget, 'content.fontWeight') || 700;
+                const textTransform = this.getResponsiveField(widget, 'content.textTransform');
+                const fontStyle     = this.getResponsiveField(widget, 'content.fontStyle');
+                const textDecoration= this.getResponsiveField(widget, 'content.textDecoration');
+                const lineHeight    = this.getResponsiveField(widget, 'content.lineHeight');
+                const letterSpacing = this.getResponsiveField(widget, 'content.letterSpacing');
+                const wordSpacing   = this.getResponsiveField(widget, 'content.wordSpacing');
+                const blendMode     = this.getResponsiveField(widget, 'content.blendMode');
+                const ts = c.textShadow;
+                let style = `font-size:${fontSize}px;font-weight:${fontWeight};color:${c.color||'#1e293b'};text-align:${c.align||'right'};padding:8px`;
+                if (textTransform) style += `;text-transform:${textTransform}`;
+                if (fontStyle) style += `;font-style:${fontStyle}`;
+                if (textDecoration) style += `;text-decoration:${textDecoration}`;
+                if (lineHeight !== '' && lineHeight != null) style += `;line-height:${lineHeight}`;
+                if (letterSpacing !== '' && letterSpacing != null) style += `;letter-spacing:${letterSpacing}px`;
+                if (wordSpacing !== '' && wordSpacing != null) style += `;word-spacing:${wordSpacing}px`;
+                if (blendMode) style += `;mix-blend-mode:${blendMode}`;
+                if (ts && ts.enabled) style += `;text-shadow:${ts.offsetX||0}px ${ts.offsetY||0}px ${ts.blur||0}px ${ts.color||'rgba(0,0,0,0.3)'}`;
+                return `<div style="${style}">${c.text || 'عنوان'}</div>`;
             }
             if (widget.widget === 'text') {
                 return `<div style="font-size:${c.fontSize||16}px;line-height:${c.lineHeight||1.8};color:${c.color||'#374151'};text-align:${c.align||'right'};padding:8px;white-space:pre-wrap">${c.text || 'متن'}</div>`;
@@ -3018,7 +3038,19 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 advanced: { cssId:'', cssClass:'', customCss:'', hideDesktop:false, hideTablet:false, hideMobile:false }
             };
             const contents = {
-                heading: { text:'عنوان جدید', tag:'h2', color:'#1e293b', align:'right', fontSize:32, fontWeight:700 },
+                // Typography/shadow/blend fields mirror real Elementor's Heading
+                // Style tab (minus Color, which the user keeps in Content).
+                // '' for transform/style/decoration/lineHeight/letterSpacing/
+                // wordSpacing means "unset" (CSS property omitted entirely by
+                // the renderers) rather than a real forced value — same
+                // empty-string-as-placeholder convention used for padding/
+                // margin/radius elsewhere in this file.
+                heading: {
+                    text:'عنوان جدید', tag:'h2', color:'#1e293b', align:'right', fontSize:32, fontWeight:700,
+                    textTransform:'', fontStyle:'', textDecoration:'', lineHeight:'', letterSpacing:'', wordSpacing:'',
+                    textShadow: { enabled:false, color:'rgba(0,0,0,0.3)', blur:0, offsetX:0, offsetY:0 },
+                    blendMode:'',
+                },
                 text:    { text:'متن نمونه خود را اینجا وارد کنید.', color:'#374151', align:'right', fontSize:16, lineHeight:1.8 },
                 html:    { html:'<p>محتوای HTML اینجا</p>' },
                 richtext: { html:'<p>محتوای خود را اینجا وارد کنید.</p>' },
