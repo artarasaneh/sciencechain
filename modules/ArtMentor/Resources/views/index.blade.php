@@ -4271,6 +4271,13 @@
                                 </div>
                                 </template>
 
+                                <!-- Background / Overlay / Border+Shadow / Shape Divider / Global
+                                     Colors (Link Color) — container-only concepts, hidden for the
+                                     heading widget per the user's explicit request. Still shared/
+                                     visible for containers and any other widget that hasn't gotten
+                                     its own curated Style tab yet. -->
+                                <template x-if="!(selected.type === 'widget' && selected.widget === 'heading')">
+                                <div>
                                 <!-- Background -->
                                 <div class="pb-accordion-header" @click="toggleSection('background')">
                                     <span>پس‌زمینه</span>
@@ -5003,6 +5010,8 @@
                                         </div>
                                     </div>
                                 </template>
+                                </div>
+                                </template><!-- /container-only Style sections, hidden for heading -->
 
                                 <!-- Phase 6.7: the Style-tab "فضابندی" (padding/margin) editor that used
                                      to live here has been removed — it was a plain, non-responsive
