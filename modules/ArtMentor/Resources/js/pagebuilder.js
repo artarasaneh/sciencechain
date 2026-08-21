@@ -2681,7 +2681,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 this.historyIndex--;
                 this.config = JSON.parse(JSON.stringify(this.history[this.historyIndex]));
                 this.selected = null;
-                this.$nextTick(() => { this.refreshSortable(); this.refreshResize(); });
+                this.$nextTick(() => { this.refreshSortable(); this.refreshResize(); this.clearDropActive(); });
             }
         },
 
@@ -2690,8 +2690,21 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 this.historyIndex++;
                 this.config = JSON.parse(JSON.stringify(this.history[this.historyIndex]));
                 this.selected = null;
-                this.$nextTick(() => { this.refreshSortable(); this.refreshResize(); });
+                this.$nextTick(() => { this.refreshSortable(); this.refreshResize(); this.clearDropActive(); });
             }
+        },
+
+        // Native HTML5 drag-and-drop's dragenter/dragleave firing order is
+        // notoriously unreliable across nested/overlapping drop targets — a
+        // fast or interrupted drag can leave .pb-drop-active (a purple
+        // background hint, see index.blade.php) stuck on a container that's
+        // no longer being dragged over. Alpine's x-for morphs/reuses DOM
+        // nodes on undo/redo rather than recreating them, so a stray class
+        // added by raw classList.add() survives the config swap and shows
+        // up as "the container turned purple for no reason." Called as a
+        // safety net after undo/redo, when no drag should be in progress.
+        clearDropActive() {
+            document.querySelectorAll('.pb-drop-active').forEach(el => el.classList.remove('pb-drop-active'));
         },
 
         // ── SAVE / PUBLISH ────────────────────────────────────
@@ -2808,9 +2821,19 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     if (window.__pbSortableInstances) {
                         window.__pbSortableInstances.forEach(s => { try { s.option('disabled', false); } catch(ex){} });
                     }
-                    document.querySelectorAll('.pb-drop-active').forEach(el => el.classList.remove('pb-drop-active'));
+                    self.clearDropActive();
                 });
             });
+
+            // Safety net (capture phase, same pattern as BUG-01's context-menu
+            // fix): native dragenter/dragleave firing order is unreliable
+            // across nested/overlapping drop targets, so a fast or
+            // interrupted drag can leave .pb-drop-active stuck on a
+            // container even when the per-item 'dragend' above fires
+            // normally on some other element. This document-level listener
+            // guarantees cleanup regardless of which element the browser's
+            // dragend actually lands on.
+            document.addEventListener('dragend', () => self.clearDropActive(), true);
 
             const canvas = document.getElementById('pb-canvas');
             if (!canvas) return;
