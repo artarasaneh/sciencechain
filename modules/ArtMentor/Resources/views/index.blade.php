@@ -679,7 +679,7 @@
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             gap: 6px; padding: 12px 6px 10px; border-radius: 6px; cursor: grab;
             color: #64748b; font-size: 11px; font-family: inherit; text-align: center;
-            background: #f8fafc; border: 1px solid #e2e8f0;
+            background: transparent; border: 1px solid #e2e8f0;
             transition: all 0.15s; user-select: none; min-height: 64px;
             line-height: 1.3;
         }
@@ -691,7 +691,7 @@
         .pb-el-icon {
             font-size: 18px; width: 36px; height: 36px; display: flex;
             align-items: center; justify-content: center; border-radius: 6px;
-            background: #e2e8f0; flex-shrink: 0;
+            background: transparent; border: 1px solid #e2e8f0; flex-shrink: 0;
         }
         .pb-drop-active {
             outline: 2px dashed #7c3aed !important;
@@ -1144,10 +1144,15 @@
 
             <!-- Tab: Elements list -->
             <div id="pb-panel-elements" class="pb-panel-content">
-                <div style="grid-column:1 / -1;position:relative;margin-bottom:4px">
+                <div style="grid-column:1 / -1;position:relative;margin:12px 0 14px">
                     <i class="fa-solid fa-magnifying-glass" style="position:absolute;top:50%;right:10px;transform:translateY(-50%);color:#9b9b9b;font-size:11px;pointer-events:none" aria-hidden="true"></i>
                     <input type="text" id="pb-element-search" class="pb-input" placeholder="جستجوی المان..." style="padding-right:28px" oninput="pbFilterElements(this.value)">
                 </div>
+                <div class="pb-el-section-label">طرح‌بندی</div>
+                <div class="pb-element-item" draggable="true" data-widget-type="container">
+                    <span class="pb-el-icon"><i class="fa-solid fa-border-all" aria-hidden="true"></i></span><span>کانتینر</span>
+                </div>
+
                 <div class="pb-el-section-label">هدر (Header Builder)</div>
                 <div class="pb-element-item" draggable="true" data-widget-type="site-logo">
                     <span class="pb-el-icon"><i class="fa-solid fa-image" aria-hidden="true"></i></span><span>لوگو سایت</span>
@@ -1163,11 +1168,6 @@
                 </div>
                 <div class="pb-element-item" draggable="true" data-widget-type="header-button">
                     <span class="pb-el-icon"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i></span><span>دکمه هدر</span>
-                </div>
-
-                <div class="pb-el-section-label">طرح‌بندی</div>
-                <div class="pb-element-item" draggable="true" data-widget-type="container">
-                    <span class="pb-el-icon"><i class="fa-solid fa-border-all" aria-hidden="true"></i></span><span>کانتینر</span>
                 </div>
 
                 <div class="pb-el-section-label">المان‌ها</div>
