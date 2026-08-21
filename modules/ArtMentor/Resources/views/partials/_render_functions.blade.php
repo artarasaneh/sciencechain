@@ -274,17 +274,32 @@ if (!function_exists('pbRenderWidget')) {
                 $tag    = in_array($content['tag'] ?? 'h2', ['h1','h2','h3','h4','h5','h6']) ? ($content['tag'] ?? 'h2') : 'h2';
                 $color  = htmlspecialchars($content['color']      ?? '#1e293b');
                 $align  = htmlspecialchars($content['align']      ?? 'right');
-                $size   = (int)($content['fontSize']   ?? 32);
                 $weight = (int)($content['fontWeight'] ?? 700);
                 $text   = htmlspecialchars($content['text'] ?? '');
 
-                $hStyle = "color:{$color};text-align:{$align};font-size:{$size}px;font-weight:{$weight};margin:0";
+                // fontSize/lineHeight/letterSpacing/wordSpacing are {value,unit}
+                // arrays (matching the editor's Style-tab sliders); fontSize
+                // also accepts a lone number for pre-{value,unit} legacy data.
+                $readSize = function ($field, string $fallbackUnit) use ($content) {
+                    $raw = $content[$field] ?? null;
+                    if (is_array($raw)) {
+                        if (($raw['value'] ?? '') === '' || $raw['value'] === null) return null;
+                        return $raw['value'] . ($raw['unit'] ?: $fallbackUnit);
+                    }
+                    return is_numeric($raw) ? $raw . $fallbackUnit : null;
+                };
+                $size          = $readSize('fontSize', 'px') ?? '32px';
+                $lineHeightCss = $readSize('lineHeight', 'px');
+                $letterSpacingCss = $readSize('letterSpacing', 'px');
+                $wordSpacingCss   = $readSize('wordSpacing', 'px');
+
+                $hStyle = "color:{$color};text-align:{$align};font-size:{$size};font-weight:{$weight};margin:0";
                 if (!empty($content['textTransform']))  $hStyle .= ';text-transform:' . htmlspecialchars($content['textTransform']);
                 if (!empty($content['fontStyle']))       $hStyle .= ';font-style:' . htmlspecialchars($content['fontStyle']);
                 if (!empty($content['textDecoration']))  $hStyle .= ';text-decoration:' . htmlspecialchars($content['textDecoration']);
-                if (($content['lineHeight'] ?? '') !== '')    $hStyle .= ';line-height:' . htmlspecialchars((string)$content['lineHeight']);
-                if (($content['letterSpacing'] ?? '') !== '') $hStyle .= ';letter-spacing:' . htmlspecialchars((string)$content['letterSpacing']) . 'px';
-                if (($content['wordSpacing'] ?? '') !== '')   $hStyle .= ';word-spacing:' . htmlspecialchars((string)$content['wordSpacing']) . 'px';
+                if ($lineHeightCss !== null)    $hStyle .= ';line-height:' . htmlspecialchars($lineHeightCss);
+                if ($letterSpacingCss !== null) $hStyle .= ';letter-spacing:' . htmlspecialchars($letterSpacingCss);
+                if ($wordSpacingCss !== null)   $hStyle .= ';word-spacing:' . htmlspecialchars($wordSpacingCss);
                 if (!empty($content['blendMode']))       $hStyle .= ';mix-blend-mode:' . htmlspecialchars($content['blendMode']);
                 $hShadow = $content['textShadow'] ?? null;
                 if (!empty($hShadow['enabled'])) {

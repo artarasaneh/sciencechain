@@ -2375,23 +2375,34 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         renderWidgetHTML(widget) {
             const c = widget.content || {};
             if (widget.widget === 'heading') {
-                const fontSize      = this.getResponsiveField(widget, 'content.fontSize') || 32;
-                const fontWeight    = this.getResponsiveField(widget, 'content.fontWeight') || 700;
-                const textTransform = this.getResponsiveField(widget, 'content.textTransform');
-                const fontStyle     = this.getResponsiveField(widget, 'content.fontStyle');
-                const textDecoration= this.getResponsiveField(widget, 'content.textDecoration');
-                const lineHeight    = this.getResponsiveField(widget, 'content.lineHeight');
-                const letterSpacing = this.getResponsiveField(widget, 'content.letterSpacing');
-                const wordSpacing   = this.getResponsiveField(widget, 'content.wordSpacing');
-                const blendMode     = this.getResponsiveField(widget, 'content.blendMode');
+                // fontSize/lineHeight/letterSpacing/wordSpacing are {value,unit}
+                // objects; readSizeField() also accepts a lone number for
+                // fontSize (legacy pre-{value,unit} data) so old saved pages
+                // keep rendering unchanged.
+                const readSizeField = (path, fallbackUnit) => {
+                    const raw = this.getResponsiveField(widget, path);
+                    if (raw && typeof raw === 'object') {
+                        return (raw.value === '' || raw.value == null) ? null : `${raw.value}${raw.unit || fallbackUnit}`;
+                    }
+                    return (typeof raw === 'number') ? `${raw}${fallbackUnit}` : null;
+                };
+                const fontSizeCss    = readSizeField('content.fontSize', 'px') || '32px';
+                const lineHeightCss  = readSizeField('content.lineHeight', 'px');
+                const letterSpacingCss = readSizeField('content.letterSpacing', 'px');
+                const wordSpacingCss   = readSizeField('content.wordSpacing', 'px');
+                const fontWeight     = c.fontWeight || 700;
+                const textTransform  = c.textTransform;
+                const fontStyle      = c.fontStyle;
+                const textDecoration = c.textDecoration;
+                const blendMode      = this.getResponsiveField(widget, 'content.blendMode');
                 const ts = c.textShadow;
-                let style = `font-size:${fontSize}px;font-weight:${fontWeight};color:${c.color||'#1e293b'};text-align:${c.align||'right'};padding:8px`;
+                let style = `font-size:${fontSizeCss};font-weight:${fontWeight};color:${c.color||'#1e293b'};text-align:${c.align||'right'};padding:8px`;
                 if (textTransform) style += `;text-transform:${textTransform}`;
                 if (fontStyle) style += `;font-style:${fontStyle}`;
                 if (textDecoration) style += `;text-decoration:${textDecoration}`;
-                if (lineHeight !== '' && lineHeight != null) style += `;line-height:${lineHeight}`;
-                if (letterSpacing !== '' && letterSpacing != null) style += `;letter-spacing:${letterSpacing}px`;
-                if (wordSpacing !== '' && wordSpacing != null) style += `;word-spacing:${wordSpacing}px`;
+                if (lineHeightCss) style += `;line-height:${lineHeightCss}`;
+                if (letterSpacingCss) style += `;letter-spacing:${letterSpacingCss}`;
+                if (wordSpacingCss) style += `;word-spacing:${wordSpacingCss}`;
                 if (blendMode) style += `;mix-blend-mode:${blendMode}`;
                 if (ts && ts.enabled) style += `;text-shadow:${ts.offsetX||0}px ${ts.offsetY||0}px ${ts.blur||0}px ${ts.color||'rgba(0,0,0,0.3)'}`;
                 return `<div style="${style}">${c.text || 'عنوان'}</div>`;
@@ -3045,9 +3056,19 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 // the renderers) rather than a real forced value — same
                 // empty-string-as-placeholder convention used for padding/
                 // margin/radius elsewhere in this file.
+                // fontSize/lineHeight/letterSpacing/wordSpacing are {value,unit}
+                // objects (matching layout.width's shape) so each gets its own
+                // unit dropdown + slider, mirroring real Elementor's Typography
+                // panel exactly — see the Style tab markup and readSizeField()
+                // in renderWidgetHTML(). value:'' means unset (CSS property
+                // omitted), same empty-placeholder convention used for
+                // padding/margin/radius elsewhere in this file. fontWeight has
+                // no unit (never did) so it stays a plain number.
                 heading: {
-                    text:'عنوان جدید', tag:'h2', color:'#1e293b', align:'right', fontSize:32, fontWeight:700,
-                    textTransform:'', fontStyle:'', textDecoration:'', lineHeight:'', letterSpacing:'', wordSpacing:'',
+                    text:'عنوان جدید', tag:'h2', color:'#1e293b', align:'right',
+                    fontSize:{value:32,unit:'px'}, fontWeight:700,
+                    textTransform:'', fontStyle:'', textDecoration:'',
+                    lineHeight:{value:'',unit:'px'}, letterSpacing:{value:'',unit:'px'}, wordSpacing:{value:'',unit:'px'},
                     textShadow: { enabled:false, color:'rgba(0,0,0,0.3)', blur:0, offsetX:0, offsetY:0 },
                     blendMode:'',
                 },
