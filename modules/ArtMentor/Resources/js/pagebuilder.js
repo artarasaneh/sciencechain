@@ -1781,6 +1781,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                         type: 'color',
                         color: 'rgba(0,0,0,0.5)',
                         gradient: { type: 'linear', angle: 135, stops: [{ color: '#000000', position: 0 }, { color: '#000000', position: 100 }] },
+                        image: { src: '', position: 'center center', size: 'cover', repeat: 'no-repeat', attachment: 'scroll' },
                         opacity: 50
                     },
                     overlayHover: {
@@ -1788,6 +1789,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                         type: 'color',
                         color: 'rgba(0,0,0,0.5)',
                         gradient: { type: 'linear', angle: 135, stops: [{ color: '#000000', position: 0 }, { color: '#000000', position: 100 }] },
+                        image: { src: '', position: 'center center', size: 'cover', repeat: 'no-repeat', attachment: 'scroll' },
                         opacity: 50
                     },
                     border: {
@@ -3817,7 +3819,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
         generateOverlayStyle(container) {
             const ov = container.style.overlay;
             if (!ov) return '';
-            const styles = [];
+            // Positioning lives HERE now, not as a separate static style="" on
+            // the element in container-node.blade.php — Alpine's :style (string
+            // form) replaces the whole cssText, so a static style="" sitting
+            // next to it on the same element gets silently wiped (documented
+            // rule in CLAUDE.md, first found on the shape-divider grid).
+            const styles = ['position:absolute', 'inset:0', 'pointer-events:none', 'z-index:1'];
             if (ov.type === 'gradient' && ov.gradient) {
                 const g = ov.gradient;
                 const stops = g.stops.map(s => `${s.color} ${s.position}%`).join(', ');
@@ -3825,6 +3832,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     ? `linear-gradient(${g.angle || 135}deg, ${stops})`
                     : `radial-gradient(circle, ${stops})`;
                 styles.push(`background:${bg}`);
+            } else if (ov.type === 'image' && ov.image && ov.image.src) {
+                styles.push(`background-image:url('${ov.image.src}')`);
+                styles.push(`background-position:${ov.image.position || 'center center'}`);
+                styles.push(`background-size:${ov.image.size || 'cover'}`);
+                styles.push(`background-repeat:${ov.image.repeat || 'no-repeat'}`);
+                styles.push(`background-attachment:${ov.image.attachment || 'scroll'}`);
             } else {
                 styles.push(`background:${ov.color || 'rgba(0,0,0,0.5)'}`);
             }

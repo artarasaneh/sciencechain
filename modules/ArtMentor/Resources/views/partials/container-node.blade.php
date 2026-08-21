@@ -105,10 +105,11 @@
             <div :style="'position:absolute;inset:0;z-index:-1;background:' + {{ $n }}.style.globalColors.containerBg"></div>
         </template>
 
-        <!-- Overlay layer -->
+        <!-- Overlay layer — positioning lives inside generateOverlayStyle()
+             itself now (see pagebuilder.js), not here as a separate static
+             style="", since Alpine's :style would wipe it. -->
         <div x-show="{{ $n }}.style.overlay && {{ $n }}.style.overlay.enabled"
-             :style="generateOverlayStyle({{ $n }})"
-             style="position:absolute;inset:0;pointer-events:none;z-index:1"></div>
+             :style="generateOverlayStyle({{ $n }})"></div>
 
         <!-- Shape dividers -->
         <div x-html="renderShapeDividers({{ $n }})"></div>
