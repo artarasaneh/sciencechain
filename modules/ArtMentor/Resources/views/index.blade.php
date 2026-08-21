@@ -1382,7 +1382,7 @@
                                     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
                                         <div class="pb-field">
                                             <label class="pb-label">متن</label>
-                                            <textarea class="pb-input" x-model="selected.content.text" rows="5" style="resize:vertical"></textarea>
+                                            <textarea class="pb-input" x-model="selected.content.text" rows="5" style="resize:vertical;min-height:100px"></textarea>
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">رنگ متن</label>
@@ -1429,7 +1429,7 @@
                                         <div class="pb-field">
                                             <label class="pb-label">کد HTML</label>
                                             <textarea class="pb-input" x-model="selected.content.html" rows="10"
-                                                style="resize:vertical;font-family:monospace;font-size:11px"
+                                                style="resize:vertical;font-family:monospace;font-size:11px;min-height:200px"
                                                 placeholder="<p>محتوا</p>"></textarea>
                                         </div>
                                     </div>
@@ -1794,7 +1794,7 @@
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">متن</label>
-                                            <textarea class="pb-input" x-model="selected.content.text" rows="3" style="resize:vertical"></textarea>
+                                            <textarea class="pb-input" x-model="selected.content.text" rows="3" style="resize:vertical;min-height:60px"></textarea>
                                         </div>
                                         <div class="pb-field">
                                             <div class="pb-row" style="justify-content:space-between;align-items:center">
@@ -2004,7 +2004,7 @@
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">توضیحات</label>
-                                            <textarea class="pb-input" x-model="selected.content.text" rows="3" style="resize:vertical"></textarea>
+                                            <textarea class="pb-input" x-model="selected.content.text" rows="3" style="resize:vertical;min-height:60px"></textarea>
                                         </div>
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
@@ -2073,7 +2073,7 @@
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">توضیحات</label>
-                                            <textarea class="pb-input" x-model="selected.content.text" rows="3" style="resize:vertical"></textarea>
+                                            <textarea class="pb-input" x-model="selected.content.text" rows="3" style="resize:vertical;min-height:60px"></textarea>
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">تراز</label>
@@ -2170,7 +2170,7 @@
                                     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
                                         <div class="pb-field">
                                             <label class="pb-label">متن نظر</label>
-                                            <textarea class="pb-input" x-model="selected.content.text" rows="4" style="resize:vertical"></textarea>
+                                            <textarea class="pb-input" x-model="selected.content.text" rows="4" style="resize:vertical;min-height:80px"></textarea>
                                         </div>
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
@@ -2286,7 +2286,7 @@
                                     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
                                         <div class="pb-field">
                                             <label class="pb-label">آدرس Embed URL نقشه</label>
-                                            <textarea class="pb-input" x-model="selected.content.embedUrl" rows="3" style="resize:vertical;font-size:11px;font-family:monospace" placeholder="https://www.google.com/maps/embed?pb=..."></textarea>
+                                            <textarea class="pb-input" x-model="selected.content.embedUrl" rows="3" style="resize:vertical;font-size:11px;font-family:monospace;min-height:60px" placeholder="https://www.google.com/maps/embed?pb=..."></textarea>
                                             <div style="font-size:11px;color:#6b7280;margin-top:4px">از Google Maps گزینه Share → Embed a map را انتخاب کنید</div>
                                         </div>
                                         <div class="pb-field">
@@ -2311,7 +2311,7 @@
                                                         <input type="text" class="pb-input" x-model="item.label" placeholder="عنوان تب" style="flex:1">
                                                         <button @click="selected.content.items.splice(idx,1)" style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:4px 8px;color:#dc2626;cursor:pointer;font-size:12px">✕</button>
                                                     </div>
-                                                    <textarea class="pb-input" x-model="item.content" rows="3" style="resize:vertical;font-size:12px" placeholder="محتوای این تب..."></textarea>
+                                                    <textarea class="pb-input" x-model="item.content" rows="3" style="resize:vertical;font-size:12px;min-height:60px" placeholder="محتوای این تب..."></textarea>
                                                 </div>
                                             </template>
                                             <button @click="selected.content.items.push({label:'تب جدید',content:''})" style="width:100%;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px;cursor:pointer;margin-top:4px">+ افزودن تب</button>
@@ -2340,7 +2340,7 @@
                                                         <input type="text" class="pb-input" x-model="item.title" placeholder="عنوان آیتم" style="flex:1">
                                                         <button @click="selected.content.items.splice(idx,1)" style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:4px 8px;color:#dc2626;cursor:pointer;font-size:12px">✕</button>
                                                     </div>
-                                                    <textarea class="pb-input" x-model="item.content" rows="3" style="resize:vertical;font-size:12px" placeholder="محتوا..."></textarea>
+                                                    <textarea class="pb-input" x-model="item.content" rows="3" style="resize:vertical;font-size:12px;min-height:60px" placeholder="محتوا..."></textarea>
                                                 </div>
                                             </template>
                                             <button @click="selected.content.items.push({title:'عنوان جدید',content:''})" style="width:100%;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px;cursor:pointer;margin-top:4px">+ افزودن آیتم</button>
@@ -2778,7 +2778,7 @@
                                                         <input type="text" class="pb-input" x-model="item.title" placeholder="عنوان" style="flex:1">
                                                         <button @click="selected.content.items.splice(idx,1)" style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:4px 8px;color:#dc2626;cursor:pointer;font-size:12px">✕</button>
                                                     </div>
-                                                    <textarea class="pb-input" x-model="item.content" rows="3" style="resize:vertical;font-size:12px" placeholder="محتوا..."></textarea>
+                                                    <textarea class="pb-input" x-model="item.content" rows="3" style="resize:vertical;font-size:12px;min-height:60px" placeholder="محتوا..."></textarea>
                                                 </div>
                                             </template>
                                             <button @click="selected.content.items.push({title:'عنوان جدید',content:'',_open:false})" style="width:100%;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px;cursor:pointer;margin-top:4px">+ افزودن آیتم</button>
@@ -2801,11 +2801,11 @@
                                     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
                                         <div class="pb-field">
                                             <label class="pb-label">متن پیش‌نمایش</label>
-                                            <textarea class="pb-input" x-model="selected.content.previewText" rows="3" style="resize:vertical;font-size:12px" placeholder="متنی که ابتدا نمایش داده می‌شود..."></textarea>
+                                            <textarea class="pb-input" x-model="selected.content.previewText" rows="3" style="resize:vertical;font-size:12px;min-height:60px" placeholder="متنی که ابتدا نمایش داده می‌شود..."></textarea>
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">متن کامل</label>
-                                            <textarea class="pb-input" x-model="selected.content.fullText" rows="4" style="resize:vertical;font-size:12px" placeholder="متن کامل پس از کلیک..."></textarea>
+                                            <textarea class="pb-input" x-model="selected.content.fullText" rows="4" style="resize:vertical;font-size:12px;min-height:80px" placeholder="متن کامل پس از کلیک..."></textarea>
                                         </div>
                                         <div class="pb-row" style="margin-top:8px">
                                             <div style="flex:1">
@@ -2931,7 +2931,7 @@
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">زیرعنوان</label>
-                                            <textarea class="pb-input" x-model="selected.content.subtitle" rows="2" style="resize:vertical;font-size:12px"></textarea>
+                                            <textarea class="pb-input" x-model="selected.content.subtitle" rows="2" style="resize:vertical;font-size:12px;min-height:50px"></textarea>
                                         </div>
                                         <div class="pb-row">
                                             <div style="flex:1">
@@ -3109,7 +3109,7 @@
                                                     </div>
                                                     <div class="pb-field" style="margin-bottom:6px">
                                                         <label class="pb-label">متن نظر</label>
-                                                        <textarea class="pb-input" x-model="item.text" rows="3" style="resize:vertical;font-size:11px"></textarea>
+                                                        <textarea class="pb-input" x-model="item.text" rows="3" style="resize:vertical;font-size:11px;min-height:60px"></textarea>
                                                     </div>
                                                     <div class="pb-field">
                                                         <label class="pb-label">امتیاز (<span x-text="item.rating||5"></span> ستاره)</label>
@@ -4856,7 +4856,7 @@
                                         <template x-if="selected.advanced.conditionalDisplay.enabled">
                                             <div style="margin-bottom:12px">
                                                 <textarea class="pb-input" rows="4"
-                                                          style="resize:vertical;font-family:monospace;font-size:11px"
+                                                          style="resize:vertical;font-family:monospace;font-size:11px;min-height:80px"
                                                           :value="conditionalRulesText(selected)"
                                                           @input="setConditionalRulesText(selected, $event.target.value)"></textarea>
                                                 <div x-show="conditionalRulesError" x-text="conditionalRulesError" style="font-size:11px;color:#ef4444;margin-top:4px"></div>
