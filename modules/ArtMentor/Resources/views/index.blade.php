@@ -3490,22 +3490,33 @@
                                             </div>
                                         </div>
 
-                                        <!-- 1. Container Type -->
-                                        <template x-if="selected.layout.containerType !== 'grid' || selected.layout.gridCols == null">
-                                            <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                                                <label class="pb-label" style="margin:0;white-space:nowrap">چیدمان کانتینر</label>
-                                                <select class="pb-input pb-select" x-model="selected.layout.containerType" style="width:auto;min-width:110px;padding:2px 6px;font-size:12px;height:28px">
-                                                    <option value="flex">فلکس باکس</option>
-                                                    <option value="grid">شبکه‌ای</option>
-                                                </select>
-                                            </div>
-                                        </template>
-                                        <template x-if="selected.layout.containerType === 'grid' && selected.layout.gridCols != null">
-                                            <div class="pb-field">
-                                                <label class="pb-label">چیدمان کانتینر</label>
-                                                <div style="padding:6px 10px;background:#f1f5f9;border-radius:6px;font-size:12px;color:#1967d2;font-weight:500"><i class="fa-solid fa-border-all" aria-hidden="true"></i> CSS Grid</div>
-                                            </div>
-                                        </template>
+                                        <!-- 1. Container Type — always a real, switchable dropdown (never
+                                             replaced by a static badge), so the user can freely go back and
+                                             forth between Flex/Grid. Switching to grid backfills any missing
+                                             grid.* fields (via ??=, same idempotent-backfill convention used
+                                             for particles) so the "موارد" accordion below (which requires
+                                             gridCols != null to render its grid controls) never disappears. -->
+                                        <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                                            <label class="pb-label" style="margin:0;white-space:nowrap">چیدمان کانتینر</label>
+                                            <select class="pb-input pb-select" :value="selected.layout.containerType"
+                                                    @change="
+                                                        selected.layout.containerType = $event.target.value;
+                                                        if ($event.target.value === 'grid') {
+                                                            selected.layout.gridCols ??= 3;
+                                                            selected.layout.gridRowsCount ??= 2;
+                                                            selected.layout.gridRowGap ??= '';
+                                                            selected.layout.gridColGap ??= '';
+                                                            selected.layout.gridAutoFlow ??= 'row';
+                                                            selected.layout.gridJustifyItems ??= 'stretch';
+                                                            selected.layout.gridAlignItems ??= 'stretch';
+                                                            selected.layout.gridOverviewToggle ??= true;
+                                                        }
+                                                    "
+                                                    style="width:auto;min-width:110px;padding:2px 6px;font-size:12px;height:28px">
+                                                <option value="flex">فلکس باکس</option>
+                                                <option value="grid">شبکه‌ای</option>
+                                            </select>
+                                        </div>
 
                                         <!-- 0. HTML Tag (Elementor-parity) -->
                                         <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -4187,6 +4198,8 @@
                                                                 @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.type = cur.type==='color' ? null : 'color'"><i class="mdi mdi-palette"></i></button>
                                                         <button :class="{active: (stateTab.overlay==='hover' ? selected.style.overlayHover.type : selected.style.overlay.type)==='gradient'}"
                                                                 @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.type = cur.type==='gradient' ? null : 'gradient'"><i class="mdi mdi-gradient-horizontal"></i></button>
+                                                        <button :class="{active: (stateTab.overlay==='hover' ? selected.style.overlayHover.type : selected.style.overlay.type)==='image'}"
+                                                                @click="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.image ??= {src:'',position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'}; cur.type = cur.type==='image' ? null : 'image'"><i class="mdi mdi-panorama-variant"></i></button>
                                                     </div>
                                                 </div>
                                                 <!-- Color -->
@@ -4230,6 +4243,96 @@
                                                                 @click="(stateTab.overlay==='hover' ? selected.style.overlayHover.gradient.stops : selected.style.overlay.gradient.stops).push({color:'#000000',position:50})">
                                                             + افزودن رنگ
                                                         </button>
+                                                    </div>
+                                                </template>
+                                                <!-- Image -->
+                                                <template x-if="(stateTab.overlay==='hover' ? selected.style.overlayHover.type : selected.style.overlay.type) === 'image'">
+                                                    <div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                                <label class="pb-label" style="margin:0">تصویر</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div style="border:2px dashed #d5d8dc;border-radius:6px;min-height:80px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#f9f9f9;position:relative"
+                                                                 @click.stop="openMediaPickerWithCallback(v => { stateTab.overlay==='hover' ? selected.style.overlayHover.image={src:v,position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'} : selected.style.overlay.image={src:v,position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'} })">
+                                                                <template x-if="!(stateTab.overlay==='hover' ? selected.style.overlayHover.image?.src : selected.style.overlay.image?.src)">
+                                                                    <div style="text-align:center;color:#9b9b9b">
+                                                                        <i class="mdi mdi-image-plus" style="font-size:24px;display:block;margin-bottom:4px"></i>
+                                                                        <span style="font-size:11px">کلیک کنید تا تصویر انتخاب کنید</span>
+                                                                    </div>
+                                                                </template>
+                                                                <template x-if="stateTab.overlay==='hover' ? selected.style.overlayHover.image?.src : selected.style.overlay.image?.src">
+                                                                    <div style="width:100%;height:80px;background-size:cover;background-position:center;border-radius:4px;position:relative"
+                                                                         :style="`background-image:url('${stateTab.overlay==='hover' ? selected.style.overlayHover.image?.src : selected.style.overlay.image?.src}')`">
+                                                                        <button @click.stop="stateTab.overlay==='hover' ? selected.style.overlayHover.image={src:'',position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'} : selected.style.overlay.image={src:'',position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'}"
+                                                                                style="position:absolute;top:4px;left:4px;background:rgba(0,0,0,0.5);color:white;border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px">×</button>
+                                                                    </div>
+                                                                </template>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">موقعیت</label>
+                                                                <select class="pb-input pb-select" style="width:auto"
+                                                                        :value="(stateTab.overlay==='hover' ? selected.style.overlayHover.image?.position : selected.style.overlay.image?.position) || 'center center'"
+                                                                        @change="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.image ??= {src:'',position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'}; cur.image.position = $event.target.value">
+                                                                    <option value="center center">مرکز مرکز</option>
+                                                                    <option value="top left">بالا چپ</option>
+                                                                    <option value="top center">بالا مرکز</option>
+                                                                    <option value="top right">بالا راست</option>
+                                                                    <option value="center left">مرکز چپ</option>
+                                                                    <option value="center right">مرکز راست</option>
+                                                                    <option value="bottom left">پایین چپ</option>
+                                                                    <option value="bottom center">پایین مرکز</option>
+                                                                    <option value="bottom right">پایین راست</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">اندازه</label>
+                                                                <select class="pb-input pb-select" style="width:auto"
+                                                                        :value="(stateTab.overlay==='hover' ? selected.style.overlayHover.image?.size : selected.style.overlay.image?.size) || 'cover'"
+                                                                        @change="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.image ??= {src:'',position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'}; cur.image.size = $event.target.value">
+                                                                    <option value="cover">Cover</option>
+                                                                    <option value="contain">Contain</option>
+                                                                    <option value="auto">Auto</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">تکرار</label>
+                                                                <select class="pb-input pb-select" style="width:auto"
+                                                                        :value="(stateTab.overlay==='hover' ? selected.style.overlayHover.image?.repeat : selected.style.overlay.image?.repeat) || 'no-repeat'"
+                                                                        @change="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.image ??= {src:'',position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'}; cur.image.repeat = $event.target.value">
+                                                                    <option value="no-repeat">بدون تکرار</option>
+                                                                    <option value="repeat">تکرار</option>
+                                                                    <option value="repeat-x">تکرار افقی</option>
+                                                                    <option value="repeat-y">تکرار عمودی</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">پیوست</label>
+                                                                <select class="pb-input pb-select" style="width:auto"
+                                                                        :value="(stateTab.overlay==='hover' ? selected.style.overlayHover.image?.attachment : selected.style.overlay.image?.attachment) || 'scroll'"
+                                                                        @change="const cur = stateTab.overlay==='hover' ? selected.style.overlayHover : selected.style.overlay; cur.image ??= {src:'',position:'center center',size:'cover',repeat:'no-repeat',attachment:'scroll'}; cur.image.attachment = $event.target.value">
+                                                                    <option value="scroll">ثابت (scroll)</option>
+                                                                    <option value="fixed">چسبان (fixed)</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </template>
                                                 <!-- Opacity Slider -->

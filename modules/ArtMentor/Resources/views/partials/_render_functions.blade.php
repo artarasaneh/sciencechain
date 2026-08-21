@@ -31,7 +31,7 @@ if (!function_exists('pbShapeDividers')) {
             $result   .= "<div style=\"position:absolute;left:0;right:0;{$posStyle};height:{$height}px;"
                        . "width:100%;overflow:hidden;z-index:{$zIndex};transform:{$transform};line-height:0\">"
                        . "<svg viewBox=\"0 0 1000 100\" preserveAspectRatio=\"none\" "
-                       . "style=\"width:{$width}%;height:100%;fill:{$color}\">"
+                       . "style=\"display:block;margin:0 auto;width:{$width}%;height:100%;fill:{$color}\">"
                        . "<path d=\"{$path}\"/></svg></div>\n";
         }
         return $result;
@@ -164,9 +164,17 @@ if (!function_exists('pbContainerStyle')) {
             $css[] = 'border-left-width:'   . ($b['width']['left']   ?? 1) . 'px';
         }
         $r = $b['radius'] ?? [];
-        if (!empty($r) && (($r['tl'] ?? 0) + ($r['tr'] ?? 0) + ($r['br'] ?? 0) + ($r['bl'] ?? 0)) > 0) {
-            $ru    = $r['unit'] ?? 'px';
-            $css[] = "border-radius:{$r['tl']}{$ru} {$r['tr']}{$ru} {$r['br']}{$ru} {$r['bl']}{$ru}";
+        if (!empty($r)) {
+            // مقادیر خالی ('') روی گوشه‌های تنظیم‌نشده باید 0 حساب بشن — نه
+            // فقط null/missing، چون پیش‌فرض جدید فیلدهای radius خالی است نه 0
+            $rtl = ($r['tl'] ?? '') !== '' ? $r['tl'] : 0;
+            $rtr = ($r['tr'] ?? '') !== '' ? $r['tr'] : 0;
+            $rbr = ($r['br'] ?? '') !== '' ? $r['br'] : 0;
+            $rbl = ($r['bl'] ?? '') !== '' ? $r['bl'] : 0;
+            if (($rtl + $rtr + $rbr + $rbl) > 0) {
+                $ru    = $r['unit'] ?? 'px';
+                $css[] = "border-radius:{$rtl}{$ru} {$rtr}{$ru} {$rbr}{$ru} {$rbl}{$ru}";
+            }
         }
 
         // Shadow
@@ -1670,6 +1678,16 @@ if (!function_exists('renderContainer')) {
                     ? "linear-gradient(" . ($og['angle'] ?? 135) . "deg,{$stops})"
                     : "radial-gradient(circle,{$stops})";
                 $overlayStyle = "background:{$obg};opacity:{$oOpacity}";
+            } elseif ($oType === 'image' && !empty($overlay['image']['src'])) {
+                $oImg         = $overlay['image'];
+                $oImgSrc      = htmlspecialchars($oImg['src']);
+                $oImgPosition = htmlspecialchars($oImg['position']   ?? 'center center');
+                $oImgSize     = htmlspecialchars($oImg['size']       ?? 'cover');
+                $oImgRepeat   = htmlspecialchars($oImg['repeat']     ?? 'no-repeat');
+                $oImgAttach   = htmlspecialchars($oImg['attachment'] ?? 'scroll');
+                $overlayStyle = "background-image:url('{$oImgSrc}');background-position:{$oImgPosition};"
+                              . "background-size:{$oImgSize};background-repeat:{$oImgRepeat};"
+                              . "background-attachment:{$oImgAttach};opacity:{$oOpacity}";
             } else {
                 $oColor       = htmlspecialchars($overlay['color'] ?? 'rgba(0,0,0,0.5)');
                 $overlayStyle = "background:{$oColor};opacity:{$oOpacity}";
@@ -1702,7 +1720,22 @@ if (!function_exists('renderContainer')) {
         $isGrid     = ($l['containerType'] ?? 'flex') === 'grid';
         $innerStyle = 'position:relative;z-index:2;width:100%';
         if ($isGrid) {
-            $innerStyle .= ';display:contents';
+            // Mirrors childrenAreaStyle()'s grid branch in pagebuilder.js
+            // (canvas editor) — this was previously just 'display:contents'
+            // (no grid CSS at all), so any grid container looked right in
+            // the editor but rendered with zero grid layout on the live site.
+            $gCols        = $l['gridCols'] ?? 3;
+            $gRows        = $l['gridRowsCount'] ?? 2;
+            $gRowGap      = $l['gridRowGap'] ?? '' ?: '0px';
+            $gColGap      = $l['gridColGap'] ?? '' ?: '0px';
+            $gColTemplate = $l['gridColTemplate'] ?? '' ?: ('repeat(' . $gCols . ',1fr)');
+            $innerStyle .= ';display:grid';
+            $innerStyle .= ";grid-template-columns:{$gColTemplate}";
+            $innerStyle .= ";grid-template-rows:repeat({$gRows},1fr)";
+            $innerStyle .= ";gap:{$gRowGap} {$gColGap}";
+            if (!empty($l['gridAutoFlow']))     $innerStyle .= ";grid-auto-flow:{$l['gridAutoFlow']}";
+            if (!empty($l['gridJustifyItems'])) $innerStyle .= ";justify-items:{$l['gridJustifyItems']}";
+            if (!empty($l['gridAlignItems']))   $innerStyle .= ";align-items:{$l['gridAlignItems']}";
         } else {
             $innerStyle .= ';display:flex';
             $innerStyle .= ';flex-direction:'  . ($l['direction'] ?? 'row');
