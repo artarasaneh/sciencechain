@@ -1197,24 +1197,7 @@
                     <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-view-grid" aria-hidden="true"></i></span><span>شبکه‌ای</span>
                 </div>
 
-                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>هدر (Header Builder)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="site-logo">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-food-apple" aria-hidden="true"></i></span><span>لوگو سایت</span>
-                </div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="nav-menu">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-microsoft-xbox-controller-menu" aria-hidden="true"></i></span><span>منوی ناوبری</span>
-                </div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="search-bar">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-card-search" aria-hidden="true"></i></span><span>نوار جستجو</span>
-                </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="header-cart">
-                    <span class="pb-el-icon"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i></span><span>سبد خرید</span>
-                </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="header-button">
-                    <span class="pb-el-icon"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i></span><span>دکمه هدر</span>
-                </div>
-
-                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>المان‌ها</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>ابزارهای اصلی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item" draggable="true" data-widget-type="heading">
                     <span class="pb-el-icon"><i class="fa-solid fa-heading" aria-hidden="true"></i></span><span>عنوان</span>
                 </div>
@@ -1241,6 +1224,23 @@
                 </div>
                 <div class="pb-element-item" draggable="true" data-widget-type="spacer">
                     <span class="pb-el-icon"><i class="fa-solid fa-up-down" aria-hidden="true"></i></span><span>فاصله‌گذار</span>
+                </div>
+
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>هدر (Header Builder)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="site-logo">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-food-apple" aria-hidden="true"></i></span><span>لوگو سایت</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="nav-menu">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-microsoft-xbox-controller-menu" aria-hidden="true"></i></span><span>منوی ناوبری</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="search-bar">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-card-search" aria-hidden="true"></i></span><span>نوار جستجو</span>
+                </div>
+                <div class="pb-element-item" draggable="true" data-widget-type="header-cart">
+                    <span class="pb-el-icon"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i></span><span>سبد خرید</span>
+                </div>
+                <div class="pb-element-item" draggable="true" data-widget-type="header-button">
+                    <span class="pb-el-icon"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i></span><span>دکمه هدر</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>رسانه</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
