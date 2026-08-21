@@ -711,6 +711,15 @@
         .pb-el-icon--2x {
             font-size: 44px; width: 80px; height: 80px; border: none;
         }
+        /* @mdi/font's own .mdi selector sets its own font-size (14px) on the
+           <i>, which beats plain inheritance from the parent .pb-el-icon
+           span regardless of the span's font-size — so an mdi glyph never
+           actually grew with its box, unlike fa-solid/fa-regular icons
+           (which set no font-size of their own and do inherit normally).
+           `.pb-el-icon i` has higher specificity than `.mdi` alone, so this
+           forces every icon inside the box — mdi or fa — to size off the
+           box's own font-size instead. */
+        .pb-el-icon i { font-size: inherit; }
         .pb-drop-active {
             outline: 2px dashed #7c3aed !important;
             outline-offset: -2px;
