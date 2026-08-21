@@ -775,6 +775,16 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             this.chooser = { open: true, insertion: parentId ? { kind: 'child', parentId } : { kind: 'root' }, direction: 'row' };
         },
 
+        // Mirrors openContainerChooser() exactly, opening Popup 2B (grid
+        // presets) instead of 2A — this was the one missing piece wiring
+        // the "شبکه‌ای" element-panel item to the already-built
+        // gridChooser/GRID_PRESETS/chooseGridPreset() flow.
+        openGridChooser(parentId = null) {
+            this.activeStructurePickerId = null;
+            this.chooser.open = false;
+            this.gridChooser = { open: true, insertion: parentId ? { kind: 'child', parentId } : { kind: 'root' } };
+        },
+
         closeContainerChooser() {
             this.chooser.open = false;
         },
@@ -2860,7 +2870,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     e.dataTransfer.dropEffect = 'copy';
                     document.querySelectorAll('.pb-drop-active').forEach(el => el.classList.remove('pb-drop-active'));
                     dropZone.classList.add('pb-drop-active');
-                } else if (e.target.closest('#pb-canvas') && (draggedWidgetType === 'container' || self.config.containers.length === 0)) {
+                } else if (e.target.closest('#pb-canvas') && (draggedWidgetType === 'container' || draggedWidgetType === 'grid' || self.config.containers.length === 0)) {
                     // Fully empty canvas has no .pb-children-area yet for any
                     // widget type to land in — allow the drop directly on
                     // #pb-canvas (the drop-zone markup lives there) so the
@@ -2890,6 +2900,21 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                 // skips the structure picker entirely — single-column flex
                 // container (same shape as the 'c100' preset), dropped
                 // widget goes straight inside its one column, no popup.
+                // 'grid' gets its own branch here (not folded into the
+                // widget-push path below) since defaultWidget('grid') isn't
+                // a real widget content type — dropping Grid on an empty
+                // canvas creates a real grid container directly, same as
+                // dropping it with existing siblings does via addGrid().
+                if (self.config.containers.length === 0 && type === 'grid') {
+                    const newGrid = self.defaultGrid();
+                    self.config.containers.push(newGrid);
+                    self.saveHistory();
+                    self.isDirty = true;
+                    self.refreshSortable();
+                    self.$nextTick(() => self.selectContainer(newGrid.id));
+                    if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
+                    return;
+                }
                 if (self.config.containers.length === 0) {
                     const newContainer = self.buildPresetContainer('c100');
                     const column = newContainer.children[0];
@@ -2924,6 +2949,17 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                         self.openContainerChooser(parentId);
                     } else {
                         self.addContainer(null);
+                    }
+                    if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
+                    return;
+                }
+
+                if (type === 'grid') {
+                    const parentId = resolveParentId(e.target);
+                    if (parentId) {
+                        self.openGridChooser(parentId);
+                    } else {
+                        self.addGrid(null);
                     }
                     if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
                     return;

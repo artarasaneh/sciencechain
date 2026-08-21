@@ -684,12 +684,12 @@
             line-height: 1.3;
         }
         .pb-element-item:hover {
-            background: #ede9fe; color: #4f46e5; border-color: #1967d2;
-            transform: translateY(-1px); box-shadow: 0 2px 8px rgba(99,102,241,0.15);
+            background: #eaf2fc; color: #1967d2; border-color: #1967d2;
+            transform: translateY(-1px); box-shadow: 0 2px 8px rgba(25,103,210,0.15);
         }
         .pb-element-item:active { cursor: grabbing; transform: translateY(0); }
         .pb-el-icon {
-            font-size: 18px; width: 36px; height: 36px; display: flex;
+            font-size: 22px; width: 40px; height: 40px; display: flex;
             align-items: center; justify-content: center; border-radius: 6px;
             background: transparent; border: 1px solid #e2e8f0; flex-shrink: 0;
         }
@@ -1151,6 +1151,9 @@
                 <div class="pb-el-section-label">طرح‌بندی</div>
                 <div class="pb-element-item" draggable="true" data-widget-type="container">
                     <span class="pb-el-icon"><i class="mdi mdi-view-grid-plus-outline" aria-hidden="true"></i></span><span>کانتینر</span>
+                </div>
+                <div class="pb-element-item" draggable="true" data-widget-type="grid">
+                    <span class="pb-el-icon"><i class="mdi mdi-view-grid-outline" aria-hidden="true"></i></span><span>شبکه‌ای</span>
                 </div>
 
                 <div class="pb-el-section-label">هدر (Header Builder)</div>

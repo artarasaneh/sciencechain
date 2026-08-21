@@ -57,6 +57,66 @@ Arta Rasaneh (تهران). هدف: فروش در ThemeForest.
 
 ---
 
+## وضعیت فعلی پروژه (آخرین سشن: 2026-08-21) — ✅ ویجت Grid + پالیش پنل المان‌ها
+
+### وضعیت: پنل «لیست المان‌ها» (Elements panel) — آیکون‌های بزرگ‌تر، رنگ هاور آبی برند، ویجت جدید «شبکه‌ای» (Grid)
+
+#### تغییرات اعمال‌شده (این سشن — ۳ کار طبق درخواست کاربر):
+1. **بزرگ‌تر شدن آیکون‌های پنل المان‌ها** (`.pb-el-icon` در `index.blade.php`):
+   `font-size:18px→22px`, `width/height:36px→40px` — برای وضوح بیشتر
+2. **رنگ هاور آیتم‌های پنل به آبی برند** (`.pb-element-item:hover`):
+   از بنفش (`#ede9fe`/`#4f46e5`) به آبی برند پروژه — `background:#eaf2fc`,
+   `color:#1967d2`, `border-color:#1967d2`, `box-shadow:rgba(25,103,210,0.15)`
+   — دقیقاً همون accent اصلی مستند در بخش «UI / رنگ‌بندی» بالای همین فایل
+3. **ویجت جدید «شبکه‌ای» (Grid) در پنل المان‌ها**: کشف شد که کل backend این ویجت
+   (`defaultGrid()`, `addGrid()`, `gridChooser` state, `GRID_PRESETS` — ۶ پریست،
+   `chooseGridPreset()`, و کل UI پاپ‌آپ «POPUP 2B» در `index.blade.php`) از قبل
+   ساخته شده بود ولی **هیچ نقطه ورودی‌ای بهش وصل نبود** (`grep` روی
+   `gridChooser.open = true` هیچ match ای نداشت) — یعنی این کار صرفاً «سیم‌کشی
+   پایانی» بود، نه ساخت از صفر. ۳ تکه اضافه شد:
+   - `openGridChooser(parentId=null)` در `pagebuilder.js` — دقیقاً آینه
+     `openContainerChooser()`
+   - آیتم جدید `<div class="pb-element-item" data-widget-type="grid">` در
+     `index.blade.php` (بعد از «کانتینر»)، آیکون `mdi-view-grid-outline`
+     (طبق تصمیم قبلی کاربر، `view-grid-plus-outline` برای Container رزرو شده بود)
+   - ۳ شاخه جدید در drop handler کانواس (`pagebuilder.js`): `type==='grid'`
+     روی کانتینر موجود (باز کردن `openGridChooser`)، `type==='grid'` روی
+     کانواس کاملاً خالی (ساخت مستقیم `defaultGrid()` بدون پاپ‌آپ — مثل رفتار
+     `container` روی کانواس خالی)، و آپدیت شرط `dragover` تا `'grid'` هم مثل
+     `'container'` مستقیم روی `#pb-canvas` قابل drop باشه
+
+#### تست انجام‌شده (از طریق Console، چون Browser pane این محیط قابلیت
+   screenshot/click واقعی نداشت — تست‌ها روی دیتای واقعی صفحه ۱۱۴ بدون `save()`
+   انجام شدن، بعد با reload صفحه دور ریخته شدن):
+   - `openGridChooser(parentId)` → `gridChooser.open=true` با `insertion` درست
+   - **نکته تست مهم**: چک کردن `display` واقعی پاپ‌آپ با `getComputedStyle`
+     بلافاصله بعد از فراخوانی متد از کنسول، همیشه `none` نشون می‌داد — حتی برای
+     پاپ‌آپ Flex (`openContainerChooser`) که از قبل در production تأیید شده بود
+     کار می‌کنه. این ثابت کرد مشکل از `x-transition`/تایمینگ فراخوانی مستقیم از
+     کنسول (خارج از چرخه event/nextTick طبیعی Alpine) بود، نه یک باگ واقعی —
+     چون هر دو پاپ‌آپ (شناخته‌شده-سالم و جدید) دقیقاً همون رفتار رو نشون دادن
+   - `chooseGridPreset(GRID_PRESETS[1])` (پریست «۲ ستون»): کانتینر جدید با
+     `type:'container'`, `layout.containerType:'grid'`, `layout.gridCols:2`
+     ساخته شد؛ به `children` والد push شد؛ `gridChooser.open` درست `false` شد؛
+     `saveHistory`/`isDirty` اجرا شدن؛ بعد از یک تیک، `selected.id` واقعاً به
+     کانتینر جدید اشاره می‌کرد
+   - مسیر drop روی کانواس کاملاً خالی: تأیید شد در کد که شرط
+     `containers.length===0 && type==='grid'` **قبل از** fallback عمومی
+     `containers.length===0` (که همیشه پریست فلکس `c100` می‌سازه) چک می‌شه —
+     پس drop یک شبکه‌ای روی کانواس خالی درست مسیر اختصاصی خودش رو می‌گیره
+   - آیکون/لیبل پنل: `mdi mdi-view-grid-outline` + متن «شبکه‌ای» + `draggable=true`
+     تأیید شد
+   - سایز/رنگ: `getComputedStyle` روی `.pb-el-icon` → `22px`/`40px`/`40px`/
+     بکگراند شفاف/بوردر `#e2e8f0`؛ قانون CSS واقعی `.pb-element-item:hover` از
+     stylesheet خونده شد و مقادیر آبی برند تأیید شدن
+   - `npm run build` (هش جدید) + `php artisan view:clear` قبل از تست انجام شد
+
+#### فایل‌های تغییریافته:
+- `modules/ArtMentor/Resources/js/pagebuilder.js`
+- `modules/ArtMentor/Resources/views/index.blade.php`
+
+---
+
 ## وضعیت فعلی پروژه (آخرین سشن: 2026-08-20) — ✅ ArtMentor به ماژول مستقل تبدیل شد
 
 ### وضعیت: کل ArtMentor (ویرایشگر + رندرر + ویجت‌ها + Header/Footer Builder) داخل `modules/ArtMentor/` — قابل فعال/غیرفعال‌سازی از `/admin/modules`
