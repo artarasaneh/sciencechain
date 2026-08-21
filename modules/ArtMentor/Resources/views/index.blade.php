@@ -5053,7 +5053,7 @@
                                                 <button class="pb-link-btn" :class="{active: transformRowOpen==='rotate'}"
                                                         @click="transformRowOpen = (transformRowOpen==='rotate' ? null : 'rotate')"
                                                         title="ویرایش چرخش" aria-label="ویرایش چرخش">
-                                                    <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                                                    <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
                                                 </button>
                                             </div>
                                             <template x-if="transformRowOpen==='rotate'">
@@ -5087,7 +5087,7 @@
                                                 <button class="pb-link-btn" :class="{active: transformRowOpen==='skew'}"
                                                         @click="transformRowOpen = (transformRowOpen==='skew' ? null : 'skew')"
                                                         title="ویرایش انحراف" aria-label="ویرایش انحراف">
-                                                    <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                                                    <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
                                                 </button>
                                             </div>
                                             <template x-if="transformRowOpen==='skew'">
@@ -5115,7 +5115,7 @@
                                                 <button class="pb-link-btn" :class="{active: transformRowOpen==='scale'}"
                                                         @click="transformRowOpen = (transformRowOpen==='scale' ? null : 'scale')"
                                                         title="ویرایش مقیاس" aria-label="ویرایش مقیاس">
-                                                    <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                                                    <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
                                                 </button>
                                             </div>
                                             <template x-if="transformRowOpen==='scale'">
@@ -5143,7 +5143,7 @@
                                                 <button class="pb-link-btn" :class="{active: transformRowOpen==='offset'}"
                                                         @click="transformRowOpen = (transformRowOpen==='offset' ? null : 'offset')"
                                                         title="ویرایش افست" aria-label="ویرایش افست">
-                                                    <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                                                    <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
                                                 </button>
                                             </div>
                                             <template x-if="transformRowOpen==='offset'">
