@@ -695,9 +695,9 @@
         }
         .pb-element-item:active { cursor: grabbing; transform: translateY(0); }
         .pb-el-icon {
-            font-size: 22px; width: 40px; height: 40px; display: flex;
+            font-size: 44px; width: 80px; height: 80px; display: flex;
             align-items: center; justify-content: center; border-radius: 6px;
-            background: transparent; border: 1px solid #e2e8f0; flex-shrink: 0;
+            background: transparent; flex-shrink: 0;
         }
         .pb-drop-active {
             outline: 2px dashed #7c3aed !important;
@@ -759,8 +759,19 @@
     </style>
 </head>
 <body>
+@php
+    // site-logo widget auto-sync default (see pageBuilder()'s siteLogoUrl
+    // param / renderWidgetHTML()'s site-logo branch) — same source and same
+    // defensive try/catch as the frontend renderer's fallback in
+    // _render_functions.blade.php.
+    try {
+        $pbSiteLogoUrl = \App\Models\Setting::get('site_logo', '');
+    } catch (\Throwable $e) {
+        $pbSiteLogoUrl = '';
+    }
+@endphp
 <script id="pb-config-data" type="application/json">{!! json_encode($builderConfig ?? $page->config ?? ['version'=>'1.0','containers'=>[]]) !!}</script>
-<div x-data="pageBuilder(JSON.parse(document.getElementById('pb-config-data').textContent), '{{ $builderSaveUrl ?? route('builder.save', $page->id) }}', '{{ $builderPublishUrl ?? route('builder.publish', $page->id) }}', '{{ csrf_token() }}')"
+<div x-data="pageBuilder(JSON.parse(document.getElementById('pb-config-data').textContent), '{{ $builderSaveUrl ?? route('builder.save', $page->id) }}', '{{ $builderPublishUrl ?? route('builder.publish', $page->id) }}', '{{ csrf_token() }}', @js($pbSiteLogoUrl))"
      @change.window="autoSave()">
 
     <!-- TOOLBAR -->
@@ -1156,15 +1167,15 @@
                 </div>
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>طرح‌بندی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item" draggable="true" data-widget-type="container">
-                    <span class="pb-el-icon"><i class="mdi mdi-view-grid-plus-outline" aria-hidden="true"></i></span><span>کانتینر</span>
+                    <span class="pb-el-icon"><i class="mdi mdi-view-grid-plus" aria-hidden="true"></i></span><span>کانتینر</span>
                 </div>
                 <div class="pb-element-item" draggable="true" data-widget-type="grid">
-                    <span class="pb-el-icon"><i class="mdi mdi-view-grid-outline" aria-hidden="true"></i></span><span>شبکه‌ای</span>
+                    <span class="pb-el-icon"><i class="mdi mdi-view-grid" aria-hidden="true"></i></span><span>شبکه‌ای</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>هدر (Header Builder)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item" draggable="true" data-widget-type="site-logo">
-                    <span class="pb-el-icon"><i class="fa-solid fa-image" aria-hidden="true"></i></span><span>لوگو سایت</span>
+                    <span class="pb-el-icon"><i class="mdi mdi-food-apple" aria-hidden="true"></i></span><span>لوگو سایت</span>
                 </div>
                 <div class="pb-element-item" draggable="true" data-widget-type="nav-menu">
                     <span class="pb-el-icon"><i class="fa-solid fa-bars" aria-hidden="true"></i></span><span>منوی ناوبری</span>
@@ -3274,13 +3285,46 @@
 
                                 <!-- ═══ Header Widgets ═══ -->
 
-                                <!-- site-logo -->
+                                <!-- site-logo — Elementor parity: an explicit image picker (like
+                                     the image widget), auto-synced to the site's real configured
+                                     logo (siteLogoUrl) when nothing is explicitly chosen (real
+                                     Elementor's Site Logo control defaults to a dynamic "Site
+                                     Logo" tag pulling from Customizer/Site Identity), and a
+                                     Home/Custom/None link control instead of a free-text field.
+                                     No "show site name" text fallback — that's a separate
+                                     "Site Title" widget in real Elementor, not part of Site Logo. -->
                                 <template x-if="selected.widget === 'site-logo'">
                                     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
                                         <div class="pb-field">
-                                            <label class="pb-label">آدرس لوگو (URL)</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.logoUrl" placeholder="https://... یا خالی برای لوگوی پیش‌فرض">
+                                            <template x-if="selected.content.logoUrl || siteLogoUrl">
+                                                <div style="position:relative">
+                                                    <img :src="selected.content.logoUrl || siteLogoUrl" style="width:100%;max-height:100px;object-fit:contain;border-radius:8px;border:1px solid #e5e7eb;background:#f8fafc">
+                                                    <span x-show="!selected.content.logoUrl" style="position:absolute;bottom:4px;left:4px;background:#1967d2;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px">پیش‌فرض سایت</span>
+                                                </div>
+                                            </template>
+                                            <template x-if="!selected.content.logoUrl && !siteLogoUrl">
+                                                <div style="padding:16px;text-align:center;color:#94a3b8;font-size:11px;border:1px dashed #e2e8f0;border-radius:8px">لوگویی برای سایت تنظیم نشده</div>
+                                            </template>
                                         </div>
+                                        <div class="pb-field" style="display:flex;gap:6px">
+                                            <button @click="openMediaPicker(selected,'logoUrl')"
+                                                    style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px;background:#1967d2;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:Vazirmatn,sans-serif">
+                                                <i class="fa-solid fa-photo-film"></i> انتخاب تصویر
+                                            </button>
+                                            <label style="display:flex;align-items:center;justify-content:center;padding:8px 10px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:12px;color:#374151;gap:5px"
+                                                   title="آپلود مستقیم"
+                                                   @dragover.prevent @drop.prevent="pbUploadFile($event.dataTransfer.files[0],'site-logo',selected)">
+                                                <input type="file" accept="image/*" style="display:none"
+                                                       @change="pbUploadFile($event.target.files[0],'site-logo',selected);$event.target.value=''">
+                                                <i class="fa-solid fa-upload" style="font-size:13px"></i>
+                                            </label>
+                                        </div>
+                                        <template x-if="selected.content.logoUrl">
+                                            <div class="pb-field">
+                                                <button style="width:100%;padding:6px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;color:#dc2626;font-size:12px;cursor:pointer"
+                                                        @click="selected.content.logoUrl=''"><i class="fa-regular fa-trash-can" aria-hidden="true"></i> بازگشت به لوگوی پیش‌فرض سایت</button>
+                                            </div>
+                                        </template>
                                         <div class="pb-field">
                                             <label class="pb-label">متن جایگزین (alt)</label>
                                             <input type="text" class="pb-input" x-model="selected.content.alt">
@@ -3291,21 +3335,15 @@
                                         </div>
                                         <div class="pb-field">
                                             <label class="pb-label">لینک</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.link" placeholder="/">
-                                        </div>
-                                        <div class="pb-field">
-                                            <label class="pb-label">نمایش نام سایت (اگر لوگو نداشت)</label>
-                                            <div class="pb-row" style="align-items:center;gap:8px;margin:0">
-                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showSiteName"><span class="pb-toggle-slider"></span></label>
-                                                <span style="font-size:12px;color:#374151">نمایش نام سایت</span>
+                                            <div class="pb-btn-group">
+                                                <button :class="{active: (selected.content.linkType||'home')==='home'}" @click="selected.content.linkType='home'">خانه</button>
+                                                <button :class="{active: selected.content.linkType==='custom'}" @click="selected.content.linkType='custom'">سفارشی</button>
+                                                <button :class="{active: selected.content.linkType==='none'}" @click="selected.content.linkType='none'">بدون لینک</button>
                                             </div>
                                         </div>
-                                        <template x-if="selected.content.showSiteName">
+                                        <template x-if="selected.content.linkType==='custom'">
                                             <div class="pb-field">
-                                                <label class="pb-label">رنگ نام سایت</label>
-                                                <div class="pb-color-row">
-                                                    <button type="button" class="pb-color-preview" :style="`background:${selected.content.siteNameColor||'#1e293b'}`" @click.stop="openColorPicker($event, ()=>selected.content.siteNameColor, v=>selected.content.siteNameColor=v)"></button>
-                                                </div>
+                                                <input type="text" class="pb-input" x-model="selected.content.link" placeholder="/">
                                             </div>
                                         </template>
                                     </div>

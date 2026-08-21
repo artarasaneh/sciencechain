@@ -1440,7 +1440,6 @@ if (!function_exists('pbRenderWidget')) {
                 $logoUrl       = $content['logoUrl']       ?? '';
                 $logoAlt       = htmlspecialchars($content['alt']  ?? 'لوگوی سایت', ENT_QUOTES);
                 $logoWidth     = (int)($content['width']   ?? 140);
-                $logoLink      = htmlspecialchars($content['link'] ?? '/', ENT_QUOTES);
                 $showSiteName  = !empty($content['showSiteName']);
                 $siteNameColor = $content['siteNameColor'] ?? '#1e293b';
 
@@ -1453,14 +1452,27 @@ if (!function_exists('pbRenderWidget')) {
                     }
                 }
 
+                // Elementor-style Home/Custom/None link control. Old data
+                // (saved before this field existed) has no linkType — its
+                // old free-text $content['link'] default was always '/',
+                // which is what 'home' resolves to anyway, so treating
+                // missing linkType as 'home' is a safe, visually-identical
+                // upgrade path.
+                $linkType = $content['linkType'] ?? 'home';
+                $logoLink = match ($linkType) {
+                    'none'   => null,
+                    'custom' => htmlspecialchars($content['link'] ?? '/', ENT_QUOTES),
+                    default  => htmlspecialchars(url('/'), ENT_QUOTES),
+                };
+
                 if (!empty($logoUrl)) {
-                    $html .= "<a href=\"{$logoLink}\" style=\"display:inline-block\">"
-                           . "<img src=\"" . htmlspecialchars($logoUrl, ENT_QUOTES) . "\""
-                           . " alt=\"{$logoAlt}\" style=\"width:{$logoWidth}px;max-height:70px;object-fit:contain\">"
-                           . "</a>";
+                    $img = "<img src=\"" . htmlspecialchars($logoUrl, ENT_QUOTES) . "\""
+                         . " alt=\"{$logoAlt}\" style=\"width:{$logoWidth}px;max-height:70px;object-fit:contain\">";
+                    $html .= $logoLink !== null ? "<a href=\"{$logoLink}\" style=\"display:inline-block\">{$img}</a>" : $img;
                 } elseif ($showSiteName) {
                     $siteName = htmlspecialchars(config('app.name', 'سایت'), ENT_QUOTES);
-                    $html .= "<a href=\"{$logoLink}\" style=\"font-size:22px;font-weight:700;color:{$siteNameColor};text-decoration:none\">{$siteName}</a>";
+                    $nameEl = "<span style=\"font-size:22px;font-weight:700;color:{$siteNameColor}\">{$siteName}</span>";
+                    $html .= $logoLink !== null ? "<a href=\"{$logoLink}\" style=\"text-decoration:none\">{$nameEl}</a>" : $nameEl;
                 }
                 break;
 

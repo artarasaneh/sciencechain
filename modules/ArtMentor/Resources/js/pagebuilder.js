@@ -352,10 +352,13 @@ const SHAPE_DIVIDER_NAMES = {
     dome: 'گنبدی'
 };
 
-function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
+function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl) {
     return {
         config: initialConfig || { version: '1.0', containers: [] },
         csrf: csrfToken,
+        // Real site logo (Setting::get('site_logo')) for the site-logo
+        // widget's auto-sync default — see renderWidgetHTML()/site-logo.
+        siteLogoUrl: siteLogoUrl || '',
         selected: null,
         selectedPath: null,
         history: [],
@@ -2585,13 +2588,23 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
             }
             // ── Header Widgets ────────────────────────────────────────────────────
             if (widget.widget === 'site-logo') {
-                const logoSrc = c.logoUrl || '';
+                // Auto-sync precedence, mirroring the real Elementor Site
+                // Logo widget: an explicitly-chosen image wins; otherwise the
+                // widget silently follows the site's configured logo
+                // (this.siteLogoUrl, injected from Setting::get('site_logo')
+                // — same source the PHP renderer falls back to) so the
+                // canvas preview matches the published page without the
+                // user picking anything. `c.showSiteName` (old data only —
+                // removed from the editor UI and from new defaults) is kept
+                // as a last-resort fallback so pre-existing pages don't
+                // regress to the empty-state placeholder.
+                const logoSrc = c.logoUrl || this.siteLogoUrl || '';
                 const w = c.width || 120;
                 if (logoSrc) {
-                    return `<a href="${c.link||'/'}" style="display:inline-block"><img src="${logoSrc}" alt="${c.alt||'لوگو'}" style="width:${w}px;max-height:60px;object-fit:contain"></a>`;
+                    return `<img src="${logoSrc}" alt="${c.alt||'لوگو'}" style="width:${w}px;max-height:60px;object-fit:contain">`;
                 }
                 if (c.showSiteName) {
-                    return `<a href="${c.link||'/'}" style="font-size:20px;font-weight:700;color:${c.siteNameColor||'#1e293b'};text-decoration:none">نام سایت</a>`;
+                    return `<span style="font-size:20px;font-weight:700;color:${c.siteNameColor||'#1e293b'}">نام سایت</span>`;
                 }
                 return `<div style="width:${w}px;height:50px;background:#f1f5f9;border:2px dashed #e2e8f0;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-image" style="font-size:20px;color:#94a3b8;margin-left:6px"></i><span style="font-size:12px;color:#94a3b8">لوگو سایت</span></div>`;
             }
@@ -3096,7 +3109,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                     indentH3:true, indentH4:true,
                 },
                 // ── Header Widgets ────────────────────────────────────
-                'site-logo':    { logoUrl:'', alt:'لوگوی سایت', width:140, link:'/', showSiteName:true, siteNameColor:'#1e293b' },
+                // Elementor's real Site Logo widget has no "site name" text
+                // fallback (that's a separate "Site Title" widget) — an empty
+                // logoUrl here means "auto-sync with the site's configured
+                // logo" (see renderWidgetHTML()/site-logo and the PHP
+                // renderer's Setting::get('site_logo') fallback), not a
+                // request for placeholder text. linkType mirrors Elementor's
+                // Home/Custom/None link control.
+                'site-logo':    { logoUrl:'', alt:'لوگوی سایت', width:140, linkType:'home', link:'' },
                 'nav-menu':     { menuSlug:'main-menu', direction:'horizontal', linkColor:'#1e293b', hoverColor:'#1967d2', fontSize:14, fontWeight:500, gap:24 },
                 'search-bar':   { placeholder:'جستجو کنید...', action:'/search', paramName:'q', bgColor:'#f1f5f9', iconColor:'#1967d2', width:'100%', borderRadius:8 },
                 'header-cart':  { cartUrl:'/cart', iconColor:'#1e293b', badgeColor:'#1967d2', iconSize:22, showLabel:false },
@@ -3316,6 +3336,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken) {
                             widget.content.images.push({ src: res.url, alt: '' });
                         } else if (type === 'avatar') {
                             widget.content.avatar = res.url;
+                        } else if (type === 'site-logo') {
+                            widget.content.logoUrl = res.url;
                         } else {
                             widget.content.src = res.url;
                         }
