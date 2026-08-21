@@ -1201,11 +1201,11 @@
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>ابزارهای اصلی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item" draggable="true" data-widget-type="heading">
-                    <span class="pb-el-icon"><i class="fa-solid fa-heading" aria-hidden="true"></i></span><span>عنوان</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="heading">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-format-title" aria-hidden="true"></i></span><span>عنوان</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="text">
-                    <span class="pb-el-icon"><i class="fa-solid fa-paragraph" aria-hidden="true"></i></span><span>متن</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="text">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-text-box-edit" aria-hidden="true"></i></span><span>متن</span>
                 </div>
                 <div class="pb-element-item" draggable="true" data-widget-type="richtext">
                     <span class="pb-el-icon"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span><span>ویرایشگر متن</span>
@@ -1213,20 +1213,20 @@
                 <div class="pb-element-item" draggable="true" data-widget-type="html">
                     <span class="pb-el-icon"><i class="fa-solid fa-code" aria-hidden="true"></i></span><span>HTML</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="button">
-                    <span class="pb-el-icon"><i class="fa-regular fa-hand-pointer" aria-hidden="true"></i></span><span>دکمه</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="button">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-button-cursor" aria-hidden="true"></i></span><span>دکمه</span>
                 </div>
                 <div class="pb-element-item" draggable="true" data-widget-type="image">
                     <span class="pb-el-icon"><i class="fa-regular fa-image" aria-hidden="true"></i></span><span>تصویر</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="video">
-                    <span class="pb-el-icon"><i class="fa-solid fa-video" aria-hidden="true"></i></span><span>ویدیو</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="video">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-video-box" aria-hidden="true"></i></span><span>ویدیو</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="divider">
-                    <span class="pb-el-icon"><i class="fa-solid fa-minus" aria-hidden="true"></i></span><span>جداکننده</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="divider">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-arrow-split-horizontal" aria-hidden="true"></i></span><span>جداکننده</span>
                 </div>
-                <div class="pb-element-item" draggable="true" data-widget-type="spacer">
-                    <span class="pb-el-icon"><i class="fa-solid fa-up-down" aria-hidden="true"></i></span><span>فاصله‌گذار</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="spacer">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-format-paragraph-spacing" aria-hidden="true"></i></span><span>فاصله‌گذار</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>هدر (Header Builder)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
@@ -1258,8 +1258,8 @@
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>محتوا</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item" draggable="true" data-widget-type="icon">
-                    <span class="pb-el-icon"><i class="fa-solid fa-star" aria-hidden="true"></i></span><span>آیکون</span>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="icon">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-emoticon-happy-outline" aria-hidden="true"></i></span><span>آیکون</span>
                 </div>
                 <div class="pb-element-item" draggable="true" data-widget-type="icon-box">
                     <span class="pb-el-icon"><i class="fa-solid fa-rocket" aria-hidden="true"></i></span><span>جعبه آیکون</span>
