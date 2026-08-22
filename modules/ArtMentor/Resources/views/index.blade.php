@@ -128,9 +128,12 @@
         .pb-container-wrapper.pb-depth-0.pb-selected.pb-stretched { outline: none; }
         .pb-container-wrapper.pb-depth-0.pb-stretched.pb-hovered > .pb-container-inner { outline: 2px solid #3b82f6; }
         .pb-container-wrapper.pb-depth-0.pb-stretched.pb-selected > .pb-container-inner { outline: 2px solid #3b82f6; }
-        /* Nested container hover/selected — subtle dashed */
+        /* Nested container hover/selected — subtle dashed, same 1px weight
+           as the idle #B0B8C1 outline above; selected used to jump to 2px,
+           which read as noticeably thicker/heavier the moment you clicked
+           into edit mode instead of just changing color like hover does. */
         .pb-container-wrapper.pb-depth-n.pb-hovered { outline: 1px dashed #e0004f; }
-        .pb-container-wrapper.pb-depth-n.pb-selected { outline: 2px dashed #e0004f; }
+        .pb-container-wrapper.pb-depth-n.pb-selected { outline: 1px dashed #e0004f; }
 
         .pb-container-inner { position: relative; width: 100%; padding: 10px; }
         /* Fix 7 — visually separates a parent container from its children.
@@ -613,7 +616,7 @@
             transition: outline-color 0.12s, outline-width 0.12s; width: 100%;
         }
         .pb-widget-wrapper:hover { outline: 1px dashed #6e6e6e; }
-        .pb-widget-wrapper.pb-selected { outline: 2px dashed #6e6e6e; }
+        .pb-widget-wrapper.pb-selected { outline: 1px dashed #6e6e6e; }
         /* Minimal widget controls — no floating bar, just two small hover-only
            circles: pencil top-left (edit), × top-right (delete). */
         .pb-widget-edit-btn {
