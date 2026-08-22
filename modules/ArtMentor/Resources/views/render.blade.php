@@ -12,6 +12,37 @@ $customCss     = pbBuildCustomCss($allContainers);
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('css/builder-animations.css') }}">
+  <script>
+    // Stretch Rows' full-bleed breakout (below) needs the TRUE viewport
+    // width, but the 100vw CSS unit is defined relative to the initial
+    // containing block, which on most browsers INCLUDES the vertical
+    // scrollbar's own width — while document.documentElement.clientWidth
+    // (and every plain % value elsewhere on the page) EXCLUDES it. On any
+    // page with a vertical scrollbar this mismatch shifts a 100vw-based
+    // breakout a few px off the real edge on both sides — invisible on
+    // its own, but enough to push a small border-radius corner entirely
+    // off-screen. Measuring the real value in JS and feeding it back in
+    // as a CSS custom property (with 100vw as the no-JS fallback) is the
+    // standard fix.
+    // ⚠️ This block runs synchronously here in <head>, before <body> even
+    // exists — at that exact instant there's nothing on the page yet to
+    // force a scrollbar, so clientWidth measures the viewport as if it had
+    // no scrollbar (the same wrong, scrollbar-included number as 100vw).
+    // The real value only becomes knowable once <body> has actually laid
+    // out and the browser has decided whether it needs a scrollbar — hence
+    // the DOMContentLoaded re-measure below, which is what actually fixes
+    // it; the initial call just avoids an undefined variable in the
+    // instant before that fires. Also re-measures on resize/orientation
+    // change so it stays correct across breakpoints.
+    (function () {
+      function setPbViewportWidth() {
+        document.documentElement.style.setProperty('--pb-vw100', document.documentElement.clientWidth + 'px');
+      }
+      setPbViewportWidth();
+      document.addEventListener('DOMContentLoaded', setPbViewportWidth);
+      window.addEventListener('resize', setPbViewportWidth);
+    })();
+  </script>
   <style>
     .site__body { padding: 0 !important; }
     @@media (min-width: 1025px) { .pb-hide-desktop { display:none !important; } }
