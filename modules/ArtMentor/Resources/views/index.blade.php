@@ -195,7 +195,7 @@
             font-size: 0;
             align-items: center;
             justify-content: center;
-            cursor: pointer;
+            cursor: move;
             z-index: 25;
             border-radius: 0;
         }
