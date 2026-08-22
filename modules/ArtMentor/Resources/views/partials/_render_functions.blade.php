@@ -206,9 +206,20 @@ if (!function_exists('pbContainerStyle')) {
         // override, so running this block last (letting it always win) is
         // correct — top/bottom margin from the block above is untouched.
         if (!empty($l['stretchRows']) && $depth === 0) {
-            $css[] = 'width:100vw';
-            $css[] = 'margin-left:calc(-50vw + 50%)';
-            $css[] = 'margin-right:calc(-50vw + 50%)';
+            // var(--pb-vw100), not literal 100vw — 100vw is defined
+            // relative to the initial containing block, which on most
+            // browsers INCLUDES the vertical scrollbar's width, while
+            // document.documentElement.clientWidth (and every plain %
+            // value elsewhere on this page) excludes it. Using raw 100vw
+            // here left a several-px gap between this "full-bleed" row and
+            // the real edge of the page on both sides — invisible on its
+            // own, but enough to push a border-radius corner completely
+            // off-screen. render.blade.php sets --pb-vw100 in <head> (with
+            // 100vw as the graceful no-JS fallback) to the true, scrollbar-
+            // excluded width.
+            $css[] = 'width:var(--pb-vw100,100vw)';
+            $css[] = 'margin-left:calc((100% - var(--pb-vw100,100vw)) / 2)';
+            $css[] = 'margin-right:calc((100% - var(--pb-vw100,100vw)) / 2)';
             $css[] = 'max-width:none';
             $css[] = 'position:relative';
         }
