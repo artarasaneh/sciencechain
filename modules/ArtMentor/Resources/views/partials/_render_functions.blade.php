@@ -1873,6 +1873,32 @@ if (!function_exists('pbBuildResponsiveCss')) {
             $l   = $container['layout']   ?? [];
             $adv = $container['advanced'] ?? [];
 
+            // ⚠️ !important on every declaration below, same reason as the
+            // hover CSS generator (pbBuildCustomCss): the desktop value of
+            // width/min-height/padding/margin/flex-direction/justify-content/
+            // align-items/flex-wrap/gap/align-content is always written as an
+            // INLINE style="" attribute (pbContainerStyle() / the .pb-ci
+            // wrapper below), which unconditionally beats a non-!important
+            // external media-query rule regardless of viewport match — so
+            // without !important, these breakpoint overrides were syntactically
+            // correct but never visually applied at any screen size (confirmed
+            // live: at a matching viewport, getComputedStyle() still showed the
+            // desktop value).
+            // Each $decls entry may itself be a compound "a:1;b:2" string
+            // (pbSpacingLonghand returns 4 longhand sides joined by ';' as a
+            // single array element) — split before appending !important so
+            // every side gets it, not just the last one in the string.
+            $important = function (array $decls): string {
+                $all = [];
+                foreach ($decls as $d) {
+                    foreach (explode(';', $d) as $piece) {
+                        $piece = trim($piece);
+                        if ($piece !== '') $all[] = $piece . ' !important';
+                    }
+                }
+                return implode(';', $all);
+            };
+
             // Tablet overrides — outer container
             $tab = [];
             $wT  = $l['width_tablet'] ?? null;
@@ -1883,7 +1909,7 @@ if (!function_exists('pbBuildResponsiveCss')) {
             if ($pT !== '') $tab[] = $pT;
             $mT = pbSpacingLonghand($adv['margin_tablet'] ?? null, 'margin');
             if ($mT !== '') $tab[] = $mT;
-            if ($tab) $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){[data-container-id=\"{$id}\"]{" . implode(';', $tab) . "}}\n";
+            if ($tab) $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){[data-container-id=\"{$id}\"]{" . $important($tab) . "}}\n";
 
             // Tablet overrides — inner flex wrapper (.pb-ci) — Elementor-parity responsive flex
             $tabInner = [];
@@ -1902,7 +1928,7 @@ if (!function_exists('pbBuildResponsiveCss')) {
             }
             $acT = $l['alignContent_tablet'] ?? null;
             if ($acT !== null && $acT !== 'normal') $tabInner[] = "align-content:{$acT}";
-            if ($tabInner) $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){[data-container-id=\"{$id}\"] .pb-ci{" . implode(';', $tabInner) . "}}\n";
+            if ($tabInner) $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){[data-container-id=\"{$id}\"] .pb-ci{" . $important($tabInner) . "}}\n";
 
             // Mobile overrides — outer container
             $mob = [];
@@ -1914,7 +1940,7 @@ if (!function_exists('pbBuildResponsiveCss')) {
             if ($pM !== '') $mob[] = $pM;
             $mM = pbSpacingLonghand($adv['margin_mobile'] ?? null, 'margin');
             if ($mM !== '') $mob[] = $mM;
-            if ($mob) $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"]{" . implode(';', $mob) . "}}\n";
+            if ($mob) $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"]{" . $important($mob) . "}}\n";
 
             // Mobile overrides — inner flex wrapper (.pb-ci) — Elementor-parity responsive flex
             $mobInner = [];
@@ -1933,7 +1959,7 @@ if (!function_exists('pbBuildResponsiveCss')) {
             }
             $acM = $l['alignContent_mobile'] ?? null;
             if ($acM !== null && $acM !== 'normal') $mobInner[] = "align-content:{$acM}";
-            if ($mobInner) $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"] .pb-ci{" . implode(';', $mobInner) . "}}\n";
+            if ($mobInner) $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"] .pb-ci{" . $important($mobInner) . "}}\n";
 
             if (!empty($container['children'])) {
                 $css .= pbBuildResponsiveCss($container['children']);
@@ -1961,14 +1987,26 @@ if (!function_exists('pbBuildCustomCss')) {
             $s   = $container['style']    ?? [];
 
             // Background hover
+            // ⚠️ !important is required on every declaration below: the
+            // NORMAL state of these same properties (background-color,
+            // border-*, box-shadow, transform) is always written as an
+            // INLINE style="" attribute on this same element (pbContainerStyle()
+            // / pbRenderWidget()). Per CSS cascade rules, an inline style
+            // always wins over a non-!important external stylesheet rule —
+            // regardless of selector specificity or :hover matching — so
+            // without !important here, hover CSS was syntactically correct
+            // but visually inert (confirmed live: an external, non-!important
+            // rule targeting this exact element left getComputedStyle()
+            // completely unchanged; adding !important to the same rule made
+            // it apply immediately).
             $bgH = $s['backgroundHover'] ?? [];
             if (!empty($bgH['color'])) {
-                $css .= "[data-container-id=\"{$id}\"]:hover{background-color:{$bgH['color']};transition:background-color 0.3s ease}\n";
+                $css .= "[data-container-id=\"{$id}\"]:hover{background-color:{$bgH['color']} !important;transition:background-color 0.3s ease}\n";
             }
 
-            // Border hover — pre-existing gap fixed here: this rule only ever
-            // emitted border-style/border-color, never border-width, so a
-            // hover border configured with a different thickness than the
+            // Border hover — pre-existing gap fixed here too: this rule only
+            // ever emitted border-style/border-color, never border-width, so
+            // a hover border configured with a different thickness than the
             // normal state (e.g. 1px normal -> 2px hover) silently kept the
             // normal width on :hover. Longhand per-side, same as the normal
             // border block above.
@@ -1976,11 +2014,11 @@ if (!function_exists('pbBuildCustomCss')) {
             if (!empty($bH['type']) && $bH['type'] !== 'none') {
                 $dur  = (int)($bH['transitionDuration'] ?? 300);
                 $bhW  = $bH['width'] ?? [];
-                $bStyle = "border-style:{$bH['type']};border-color:" . ($bH['color'] ?? '#e5e7eb')
-                        . ";border-top-width:"    . ($bhW['top']    ?? 1) . 'px'
-                        . ";border-right-width:"  . ($bhW['right']  ?? 1) . 'px'
-                        . ";border-bottom-width:" . ($bhW['bottom'] ?? 1) . 'px'
-                        . ";border-left-width:"   . ($bhW['left']   ?? 1) . 'px'
+                $bStyle = "border-style:{$bH['type']} !important;border-color:" . ($bH['color'] ?? '#e5e7eb') . ' !important'
+                        . ";border-top-width:"    . ($bhW['top']    ?? 1) . 'px !important'
+                        . ";border-right-width:"  . ($bhW['right']  ?? 1) . 'px !important'
+                        . ";border-bottom-width:" . ($bhW['bottom'] ?? 1) . 'px !important'
+                        . ";border-left-width:"   . ($bhW['left']   ?? 1) . 'px !important'
                         . ";transition:border {$dur}ms ease";
                 $css .= "[data-container-id=\"{$id}\"]:hover{{$bStyle}}\n";
             }
@@ -1990,7 +2028,7 @@ if (!function_exists('pbBuildCustomCss')) {
             if (!empty($shH['enabled'])) {
                 $inset  = !empty($shH['inset']) ? 'inset ' : '';
                 $shadow = "{$inset}{$shH['x']}px {$shH['y']}px {$shH['blur']}px {$shH['spread']}px {$shH['color']}";
-                $css   .= "[data-container-id=\"{$id}\"]:hover{box-shadow:{$shadow};transition:box-shadow 0.3s ease}\n";
+                $css   .= "[data-container-id=\"{$id}\"]:hover{box-shadow:{$shadow} !important;transition:box-shadow 0.3s ease}\n";
             }
 
             // Global link color
@@ -2012,7 +2050,7 @@ if (!function_exists('pbBuildCustomCss')) {
             if (!empty($th['flipV'])) $ht[] = 'scaleY(-1)';
             if ($ht) {
                 $dur = (int)($th['transitionDuration'] ?? 300);
-                $css .= "[data-container-id=\"{$id}\"]:hover{transform:" . implode(' ', $ht) . ";transition:transform {$dur}ms ease}\n";
+                $css .= "[data-container-id=\"{$id}\"]:hover{transform:" . implode(' ', $ht) . " !important;transition:transform {$dur}ms ease}\n";
             }
 
             // Custom CSS (selector keyword → data-container-id selector)
