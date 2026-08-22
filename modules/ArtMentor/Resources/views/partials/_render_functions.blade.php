@@ -1948,7 +1948,14 @@ if (!function_exists('pbBuildCustomCss')) {
     function pbBuildCustomCss(array $containers): string {
         $css = '';
         foreach ($containers as $container) {
-            if (($container['type'] ?? 'container') === 'widget') continue;
+            // Widgets used to be skipped entirely here — real :hover CSS for
+            // any widget-level hover field (heading's border/shadow hover,
+            // Advanced tab item 3) was generated nowhere, so the data saved
+            // correctly but nothing ever happened when a visitor's mouse
+            // actually moved over the widget. Every field this loop reads is
+            // ??-guarded, so a widget (no backgroundHover/transformHover/
+            // children) just contributes nothing for whichever fields it
+            // doesn't have — safe to process both types the same way.
             $id  = $container['id'] ?? '';
             $adv = $container['advanced'] ?? [];
             $s   = $container['style']    ?? [];
@@ -1959,11 +1966,21 @@ if (!function_exists('pbBuildCustomCss')) {
                 $css .= "[data-container-id=\"{$id}\"]:hover{background-color:{$bgH['color']};transition:background-color 0.3s ease}\n";
             }
 
-            // Border hover
+            // Border hover — pre-existing gap fixed here: this rule only ever
+            // emitted border-style/border-color, never border-width, so a
+            // hover border configured with a different thickness than the
+            // normal state (e.g. 1px normal -> 2px hover) silently kept the
+            // normal width on :hover. Longhand per-side, same as the normal
+            // border block above.
             $bH = $s['borderHover'] ?? [];
             if (!empty($bH['type']) && $bH['type'] !== 'none') {
-                $dur    = (int)($bH['transitionDuration'] ?? 300);
+                $dur  = (int)($bH['transitionDuration'] ?? 300);
+                $bhW  = $bH['width'] ?? [];
                 $bStyle = "border-style:{$bH['type']};border-color:" . ($bH['color'] ?? '#e5e7eb')
+                        . ";border-top-width:"    . ($bhW['top']    ?? 1) . 'px'
+                        . ";border-right-width:"  . ($bhW['right']  ?? 1) . 'px'
+                        . ";border-bottom-width:" . ($bhW['bottom'] ?? 1) . 'px'
+                        . ";border-left-width:"   . ($bhW['left']   ?? 1) . 'px'
                         . ";transition:border {$dur}ms ease";
                 $css .= "[data-container-id=\"{$id}\"]:hover{{$bStyle}}\n";
             }
