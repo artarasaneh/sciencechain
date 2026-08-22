@@ -588,6 +588,25 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     ghostClass: 'pb-ghost',
                     chosenClass: 'pb-chosen',
                     dragClass: 'pb-dragging',
+                    // ⚠️ The previous two attempts (direction function,
+                    // swapThreshold/invertSwap tuning) did NOT fix it per
+                    // live user testing — both were tuning parameters of
+                    // native HTML5 drag-and-drop, which was still the actual
+                    // engine running underneath. Native DnD is a well-known
+                    // source of exactly these symptoms (dragover/dragenter/
+                    // dragleave firing repeatedly as the pointer crosses
+                    // CHILD elements of a drop zone, not just the zone
+                    // itself — especially with nested/grouped drop targets
+                    // like this project's shared 'pb-containers' group
+                    // spanning the root canvas and every nested children-
+                    // area) — the browser's own DnD state machine, not
+                    // anything tunable via SortableJS options. forceFallback
+                    // makes SortableJS handle the whole drag with its own
+                    // mouse/pointer event logic instead of native DnD —
+                    // fallbackOnBody was already set (pre-existing) but had
+                    // no effect without this, since fallback mode never
+                    // actually engaged while native DnD was available.
+                    forceFallback: true,
                     fallbackOnBody: true,
                     swapThreshold: 0.5,
                     invertSwap: true,
@@ -612,40 +631,42 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                         const dir = getComputedStyle(list).flexDirection;
                         return (dir === 'row' || dir === 'row-reverse') ? 'horizontal' : 'vertical';
                     },
+                    // DIAGNOSTIC — temporary, remove once reordering is
+                    // confirmed fixed. Two prior fix attempts (direction
+                    // function; swapThreshold/invertSwap; forceFallback)
+                    // could not be verified in this sandbox (no real mouse
+                    // available) and per live user testing did not actually
+                    // fix "always ends up last / nests into the wrong
+                    // container". Logging exactly what SortableJS computes
+                    // on each move, in the user's own real browser, replaces
+                    // guessing with real data.
                     onMove: (evt) => {
+                        console.log('[pb-sortable] onMove', {
+                            dragged: evt.dragged?.dataset?.containerId,
+                            related: evt.related?.dataset?.containerId,
+                            willInsertAfter: evt.willInsertAfter,
+                            from: evt.from?.dataset?.parentId || (evt.from?.id === 'pb-canvas' ? 'ROOT_CANVAS' : evt.from?.className),
+                            to: evt.to?.dataset?.parentId || (evt.to?.id === 'pb-canvas' ? 'ROOT_CANVAS' : evt.to?.className),
+                            toFlexDirection: evt.to ? getComputedStyle(evt.to).flexDirection : null
+                        });
                         if (evt.dragged && evt.to && evt.dragged.contains(evt.to)) {
                             return false;
                         }
-                        // Elementor-style drop-line: .pb-ghost is a full-size
-                        // placeholder by default, so as you drag over each
-                        // candidate slot it pops to that item's full width/
-                        // height, over and over — that's the flashing/
-                        // flickering the user reported, and the box gives no
-                        // clear read of "insert exactly here". Collapsing it
-                        // to a thin bar along the row/column's own axis is
-                        // what Elementor's own indicator actually is. Must be
-                        // set on every onMove (not just onStart) because
-                        // SortableJS recreates the ghost element internally
-                        // as it moves between candidate positions/containers,
-                        // and a row can hand off to a column mid-drag when
-                        // the pointer crosses into a nested container.
-                        requestAnimationFrame(() => {
-                            const ghost = document.querySelector('.pb-ghost');
-                            if (!ghost || !ghost.parentElement) return;
-                            const dir = getComputedStyle(ghost.parentElement).flexDirection;
-                            const isRow = dir === 'row' || dir === 'row-reverse';
-                            ghost.style.cssText = isRow
-                                ? 'flex:0 0 4px;min-width:4px;max-width:4px;min-height:0;padding:0;margin:0 2px;align-self:stretch;'
-                                : 'flex:0 0 4px;min-height:4px;max-height:4px;min-width:0;padding:0;margin:2px 0;';
-                        });
                     },
                     onStart: () => {
                         this._isDragging = true;
                         document.body.classList.add('pb-drag-active');
                     },
-                    onEnd: () => {
+                    onEnd: (evt) => {
                         this._isDragging = false;
                         document.body.classList.remove('pb-drag-active');
+                        console.log('[pb-sortable] onEnd', {
+                            dragged: evt.item?.dataset?.containerId,
+                            oldIndex: evt.oldIndex,
+                            newIndex: evt.newIndex,
+                            fromEqualsTo: evt.from === evt.to,
+                            to: evt.to?.dataset?.parentId || (evt.to?.id === 'pb-canvas' ? 'ROOT_CANVAS' : evt.to?.className)
+                        });
                         this.syncOrderFromDOM();
                         this.saveHistory();
                         this.isDirty = true;
