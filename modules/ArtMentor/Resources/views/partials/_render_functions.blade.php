@@ -106,15 +106,6 @@ if (!function_exists('pbContainerStyle')) {
             if ($mhVal > 0) $css[] = "min-height:{$mhVal}{$mhUnit}";
         }
 
-        // Content width boxed — 1140px matches real Elementor's own default
-        // boxed content width (Site Settings > Layout > Content Width).
-        if (($l['contentWidth'] ?? 'full') === 'boxed' && empty($l['stretchRows'])) {
-            $maxW  = $l['boxedMaxWidth'] ?? 1140;
-            $css[] = "max-width:{$maxW}px";
-            $css[] = 'margin-left:auto';
-            $css[] = 'margin-right:auto';
-        }
-
         // Background
         $bgType = $bg['type'] ?? 'classic';
         if (in_array($bgType, ['classic', 'color'], true) && !empty($bg['color'])) {
@@ -183,6 +174,24 @@ if (!function_exists('pbContainerStyle')) {
         if ($mCss !== '') $css[] = $mCss;
         $pCss = pbSpacingLonghand($adv['padding'] ?? null, 'padding');
         if ($pCss !== '') $css[] = $pCss;
+
+        // Content width boxed — MUST come after the margin block above, same
+        // reason as the stretch-row block below: margin-left/-right here
+        // (the "auto" that centers the box) used to run BEFORE the general
+        // margin block, so a container with any real (even zero)
+        // advanced.margin-left/-right value silently overwrote just one side
+        // of the centering — e.g. margin-left:auto got replaced by
+        // margin-left:0px while margin-right:auto survived, so the box never
+        // shifted left to center and all the leftover space piled up on the
+        // right instead, making the whole page look left-anchored with the
+        // right side empty. 1140px matches real Elementor's own default
+        // boxed content width (Site Settings > Layout > Content Width).
+        if (($l['contentWidth'] ?? 'full') === 'boxed' && empty($l['stretchRows'])) {
+            $maxW  = $l['boxedMaxWidth'] ?? 1140;
+            $css[] = "max-width:{$maxW}px";
+            $css[] = 'margin-left:auto';
+            $css[] = 'margin-right:auto';
+        }
 
         // Stretch row — MUST come after the margin block above, not before:
         // $css is joined into one style="" string, and when a property is
