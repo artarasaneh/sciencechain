@@ -78,9 +78,16 @@
     @endif
 
     @if($depth > 0)
-    <div class="pb-corner-settings"
+    {{-- pb-drag-handle: nested containers had zero drag-reorder affordance
+         before this — SortableJS is configured with handle:'.pb-drag-handle'
+         (see initSortable() in pagebuilder.js), and only the depth-0 chip's
+         ::: button ever carried that class. A plain click still opens
+         settings same as before (SortableJS only intercepts an actual
+         press-and-move, not a stationary click) — same coexistence already
+         proven by the depth-0 handle chip above. --}}
+    <div class="pb-corner-settings pb-drag-handle"
          @click.stop="openHandleSettings({{ $n }}.id)"
-         title="ویرایش کانتینر">
+         title="ویرایش / جابجایی کانتینر">
     </div>
     @endif
 

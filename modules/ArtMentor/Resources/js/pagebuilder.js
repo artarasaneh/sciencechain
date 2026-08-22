@@ -1763,7 +1763,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     justify: 'flex-start',
                     align: null,
                     wrap: null,
-                    gap: { row: 20, col: 20, unit: 'px', linked: true },
+                    // Real Elementor containers touch by default — flexbox's
+                    // native gap is 0 unless the designer explicitly sets
+                    // one; ArtMentor previously defaulted to 20px, which is
+                    // why freshly-built rows never matched Elementor's own
+                    // "no gap" starting point.
+                    gap: { row: 0, col: 0, unit: 'px', linked: true },
                     width: { value: 100, unit: '%' },
                     width_tablet: null,
                     width_mobile: null,
