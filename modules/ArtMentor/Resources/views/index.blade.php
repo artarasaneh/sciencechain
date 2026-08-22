@@ -217,7 +217,15 @@
         }
 
         /* DRAG STATES */
-        .pb-ghost { opacity: 0.4; background: #e0e7ff !important; border: 2px dashed #1967d2 !important; }
+        /* Elementor-style drop-line: base look for the ghost placeholder is
+           now a plain solid bar, not a full-size translucent box — the
+           actual thin sizing (width vs height collapsed, depending on the
+           row/column it's currently in) is applied dynamically in
+           initSortable()'s onMove handler in pagebuilder.js, since that
+           depends on which container the pointer is over at any moment.
+           This base rule is just the fallback color/shape for the brief
+           instant before that JS runs. */
+        .pb-ghost { opacity: 1; background: #1967d2 !important; border: none !important; border-radius: 2px; }
         .pb-chosen { outline: 2px solid #1967d2; }
         .pb-dragging { opacity: 0.9; box-shadow: 0 8px 32px rgba(99,102,241,0.3); }
 

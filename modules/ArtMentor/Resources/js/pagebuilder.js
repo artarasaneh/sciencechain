@@ -594,6 +594,28 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                         if (evt.dragged && evt.to && evt.dragged.contains(evt.to)) {
                             return false;
                         }
+                        // Elementor-style drop-line: .pb-ghost is a full-size
+                        // placeholder by default, so as you drag over each
+                        // candidate slot it pops to that item's full width/
+                        // height, over and over — that's the flashing/
+                        // flickering the user reported, and the box gives no
+                        // clear read of "insert exactly here". Collapsing it
+                        // to a thin bar along the row/column's own axis is
+                        // what Elementor's own indicator actually is. Must be
+                        // set on every onMove (not just onStart) because
+                        // SortableJS recreates the ghost element internally
+                        // as it moves between candidate positions/containers,
+                        // and a row can hand off to a column mid-drag when
+                        // the pointer crosses into a nested container.
+                        requestAnimationFrame(() => {
+                            const ghost = document.querySelector('.pb-ghost');
+                            if (!ghost || !ghost.parentElement) return;
+                            const dir = getComputedStyle(ghost.parentElement).flexDirection;
+                            const isRow = dir === 'row' || dir === 'row-reverse';
+                            ghost.style.cssText = isRow
+                                ? 'flex:0 0 4px;min-width:4px;max-width:4px;min-height:0;padding:0;margin:0 2px;align-self:stretch;'
+                                : 'flex:0 0 4px;min-height:4px;max-height:4px;min-width:0;padding:0;margin:2px 0;';
+                        });
                     },
                     onStart: () => {
                         this._isDragging = true;
