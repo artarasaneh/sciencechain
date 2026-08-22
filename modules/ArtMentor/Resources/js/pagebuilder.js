@@ -589,7 +589,29 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     chosenClass: 'pb-chosen',
                     dragClass: 'pb-dragging',
                     fallbackOnBody: true,
-                    swapThreshold: 0.65,
+                    swapThreshold: 0.5,
+                    invertSwap: true,
+                    invertedSwapThreshold: 0.5,
+                    // Without this, SortableJS auto-detects row vs. column
+                    // from the FIRST TWO existing children's bounding boxes
+                    // — a heuristic that gets it wrong for a flex-wrap:nowrap
+                    // row with 0 gap (both defaults changed earlier this
+                    // session), and once direction is wrong, its swap-zone
+                    // math is wrong on every subsequent move: dragging item 1
+                    // toward item 3 either never registers a valid mid-list
+                    // swap zone (so it snaps to whichever end it last found
+                    // valid — "always ends up last") or gets read as
+                    // "hovering over item 3 itself" rather than "between 2
+                    // and 3", which SortableJS's shared 'pb-containers' group
+                    // then treats as a request to nest inside item 3's own
+                    // children-area instead of reordering next to it. Reading
+                    // the real computed flex-direction removes the guesswork.
+                    direction: (evt, target) => {
+                        const list = (target && target.parentElement) || evt.to;
+                        if (!list) return 'horizontal';
+                        const dir = getComputedStyle(list).flexDirection;
+                        return (dir === 'row' || dir === 'row-reverse') ? 'horizontal' : 'vertical';
+                    },
                     onMove: (evt) => {
                         if (evt.dragged && evt.to && evt.dragged.contains(evt.to)) {
                             return false;
