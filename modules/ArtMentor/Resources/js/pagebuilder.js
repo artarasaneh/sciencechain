@@ -1314,8 +1314,24 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 // user made via the Wrap/No Wrap toggle — collapsing it to
                 // null here would silently flip that choice back to no-wrap
                 // every time the editor loads. Must not touch it anymore.
-                if (n.style && n.style.background && n.style.background.type) n.style.background.type = null;
-                if (n.style && n.style.backgroundHover && n.style.backgroundHover.type) n.style.backgroundHover.type = null;
+                //
+                // background.type / backgroundHover.type USED to be collapsed
+                // to null here on every truthy value, not just the 'classic'
+                // default — meaning a container with a deliberately-picked
+                // gradient/image/video background (or even plain 'classic')
+                // got its type silently erased on every single editor reload.
+                // The canvas renderer's background check was a strict
+                // === 'classic' / === 'color' comparison with no null
+                // fallback (unlike the PHP renderer's ?? 'classic'), so once
+                // nulled, the color/gradient/image the user picked stopped
+                // rendering in the canvas entirely — while still sitting
+                // correctly in the saved data the whole time (confirmed live:
+                // background-color was 100% intact in the JSON, just never
+                // reaching the DOM). Removed entirely rather than narrowed to
+                // 'classic' only: generateContainerStyle() and
+                // pbContainerStyle() are now both null-safe for this field
+                // (bg.type ?? 'classic' / $bg['type'] ?? 'classic'), so there
+                // is no longer any reason to mutate this value on load at all.
                 if (n.style && n.style.overlay && n.style.overlay.type === 'color') n.style.overlay.type = null;
                 if (n.style && n.style.overlayHover && n.style.overlayHover.type === 'color') n.style.overlayHover.type = null;
                 if (n.children && n.children.length) this._normalizeContainerDefaults(n.children);
@@ -2215,16 +2231,24 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 }
             }
 
-            // Background
-            if ((bg.type === 'classic' || bg.type === 'color') && bg.color) {
+            // Background — bgType falls back to 'classic' when null/undefined,
+            // mirroring pbContainerStyle()'s $bg['type'] ?? 'classic' in PHP.
+            // Without this, a container whose background.type had been
+            // normalized to null (see _normalizeContainerDefaults()) failed
+            // every one of these strict === checks and silently rendered no
+            // background at all in the canvas — even though bg.color was
+            // still there and the published PHP output rendered it fine
+            // (PHP's ?? already tolerated null; this JS check never did).
+            const bgType = bg.type ?? 'classic';
+            if ((bgType === 'classic' || bgType === 'color') && bg.color) {
                 styles.backgroundColor = bg.color;
-            } else if (bg.type === 'image' && bg.image && bg.image.src) {
+            } else if (bgType === 'image' && bg.image && bg.image.src) {
                 styles.backgroundImage = `url('${bg.image.src}')`;
                 styles.backgroundPosition = bg.image.position || 'center center';
                 styles.backgroundSize = bg.image.size || 'cover';
                 styles.backgroundRepeat = bg.image.repeat || 'no-repeat';
                 styles.backgroundAttachment = bg.image.attachment || 'scroll';
-            } else if (bg.type === 'gradient') {
+            } else if (bgType === 'gradient') {
                 const g = bg.gradient || {};
                 const stops = (g.stops || []).map(st => `${st.color} ${st.position}%`).join(', ');
                 if (g.type === 'linear') {
@@ -2232,14 +2256,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 } else {
                     styles.backgroundImage = `radial-gradient(circle, ${stops})`;
                 }
-            } else if (bg.type === 'video') {
+            } else if (bgType === 'video') {
                 styles.position = 'relative';
                 styles.overflow = 'hidden';
             }
 
             // Global colors — containerBg as fallback when no explicit bg color
             const gc = s.globalColors;
-            if (gc && gc.containerBg && (bg.type === 'classic' || bg.type === 'color') && !bg.color) {
+            if (gc && gc.containerBg && (bgType === 'classic' || bgType === 'color') && !bg.color) {
                 styles.backgroundColor = gc.containerBg;
             }
 

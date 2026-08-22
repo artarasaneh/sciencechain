@@ -96,6 +96,13 @@ if (!function_exists('pbContainerStyle')) {
             $css[] = "width:{$wVal}{$wUnit}";
         }
 
+        // Background — $bgType/$hasVisibleBg computed early so the height
+        // block below can use them.
+        $bgType = $bg['type'] ?? 'classic';
+        $hasVisibleBg = (in_array($bgType, ['classic', 'color'], true) && !empty($bg['color']))
+            || ($bgType === 'image' && !empty($bg['image']['src']))
+            || ($bgType === 'gradient' && !empty($bg['gradient']['stops']));
+
         // Height type / MinHeight
         $heightType = $l['heightType'] ?? 'default';
         if ($heightType === 'fit-to-screen') {
@@ -103,11 +110,25 @@ if (!function_exists('pbContainerStyle')) {
         } else {
             $mhVal  = $l['minHeight']['value'] ?? 0;
             $mhUnit = $l['minHeight']['unit']  ?? 'px';
-            if ($mhVal > 0) $css[] = "min-height:{$mhVal}{$mhUnit}";
+            if ($mhVal > 0) {
+                $css[] = "min-height:{$mhVal}{$mhUnit}";
+            } elseif (empty($container['children']) && $hasVisibleBg) {
+                // A container with a real background but no widgets and no
+                // explicit min-height would otherwise collapse to 0px on the
+                // published site — the background is applied correctly but
+                // has nothing to paint onto, so it's invisible even though
+                // it "worked". 60px matches the placeholder height the
+                // editor canvas already gives an empty container
+                // (.pb-children-area.empty / .empty-nested in index.blade.php)
+                // purely for editing convenience — reusing the same number
+                // here means a colored empty container actually looks the
+                // same on the live site as it did in the editor, instead of
+                // vanishing to a sliver. Containers with real content (any
+                // child) get their height from that content as normal; this
+                // fallback only fires for a background-only, truly empty one.
+                $css[] = 'min-height:60px';
+            }
         }
-
-        // Background
-        $bgType = $bg['type'] ?? 'classic';
         if (in_array($bgType, ['classic', 'color'], true) && !empty($bg['color'])) {
             $css[] = 'background-color:' . $bg['color'];
         } elseif ($bgType === 'image' && !empty($bg['image']['src'])) {
