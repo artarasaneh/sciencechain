@@ -2004,11 +2004,11 @@ if (!function_exists('pbBuildCustomCss')) {
                 $css .= "[data-container-id=\"{$id}\"]:hover{background-color:{$bgH['color']} !important;transition:background-color 0.3s ease}\n";
             }
 
-            // Border hover — pre-existing gap fixed here too: this rule only
-            // ever emitted border-style/border-color, never border-width, so
-            // a hover border configured with a different thickness than the
-            // normal state (e.g. 1px normal -> 2px hover) silently kept the
-            // normal width on :hover. Longhand per-side, same as the normal
+            // Border hover — two pre-existing gaps fixed here: this rule only
+            // ever emitted border-style/border-color, never border-width or
+            // border-radius, so a hover border configured with a different
+            // thickness OR curvature than the normal state silently kept the
+            // normal value on :hover. Longhand per-side, same as the normal
             // border block above.
             $bH = $s['borderHover'] ?? [];
             if (!empty($bH['type']) && $bH['type'] !== 'none') {
@@ -2018,8 +2018,17 @@ if (!function_exists('pbBuildCustomCss')) {
                         . ";border-top-width:"    . ($bhW['top']    ?? 1) . 'px !important'
                         . ";border-right-width:"  . ($bhW['right']  ?? 1) . 'px !important'
                         . ";border-bottom-width:" . ($bhW['bottom'] ?? 1) . 'px !important'
-                        . ";border-left-width:"   . ($bhW['left']   ?? 1) . 'px !important'
-                        . ";transition:border {$dur}ms ease";
+                        . ";border-left-width:"   . ($bhW['left']   ?? 1) . 'px !important';
+                $bhR = $bH['radius'] ?? [];
+                if (!empty($bhR)) {
+                    $bhRtl = ($bhR['tl'] ?? '') !== '' ? $bhR['tl'] : 0;
+                    $bhRtr = ($bhR['tr'] ?? '') !== '' ? $bhR['tr'] : 0;
+                    $bhRbr = ($bhR['br'] ?? '') !== '' ? $bhR['br'] : 0;
+                    $bhRbl = ($bhR['bl'] ?? '') !== '' ? $bhR['bl'] : 0;
+                    $bhRu  = $bhR['unit'] ?? 'px';
+                    $bStyle .= ";border-radius:{$bhRtl}{$bhRu} {$bhRtr}{$bhRu} {$bhRbr}{$bhRu} {$bhRbl}{$bhRu} !important";
+                }
+                $bStyle .= ";transition:border {$dur}ms ease";
                 $css .= "[data-container-id=\"{$id}\"]:hover{{$bStyle}}\n";
             }
 
