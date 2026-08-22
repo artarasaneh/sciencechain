@@ -1961,6 +1961,21 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             c.textDecoration ??= '';
             c.blendMode ??= '';
             c.textShadow ??= { enabled: false, color: 'rgba(0,0,0,0.3)', blur: 0, offsetX: 0, offsetY: 0 };
+
+            // Border+Shadow (Advanced tab, item 3) reuses the container Style
+            // tab's own selected.style.border/.borderHover/.shadow/.shadowHover
+            // bindings verbatim — border/shadow existed on widgets before, but
+            // borderHover/shadowHover and the width/radius .linked flags didn't,
+            // so any heading saved before this backfill would throw the exact
+            // same undefined-property error as the Typography fields did.
+            const s = widget.style;
+            s.border ??= { type:'none', width:{top:0,right:0,bottom:0,left:0,linked:true}, color:'#e5e7eb', radius:{tl:'',tr:'',br:'',bl:'',unit:'px',linked:true} };
+            s.border.width.linked ??= true;
+            s.border.radius.linked ??= true;
+            s.borderHover ??= { type:'none', width:{top:0,right:0,bottom:0,left:0,linked:true}, color:'#e5e7eb', radius:{tl:'',tr:'',br:'',bl:'',unit:'px',linked:true}, transitionDuration:300 };
+            s.shadow ??= { enabled:false, x:0, y:4, blur:16, spread:0, color:'rgba(0,0,0,0.1)', inset:false };
+            s.shadow.inset ??= false;
+            s.shadowHover ??= { enabled:false, x:0, y:4, blur:16, spread:0, color:'rgba(0,0,0,0.1)', inset:false };
         },
 
         // ── SETTINGS HANDLE (Phase 2.2/2.3) ────────────────────
@@ -3092,10 +3107,18 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 id: 'w_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
                 type: 'widget',
                 widget: widgetType,
+                // border/borderHover/shadow/shadowHover mirror defaultContainer()'s
+                // shape exactly (width.linked, radius.linked, transitionDuration on
+                // hover, inset on shadow) — the widget-side Border+Shadow section
+                // (heading's Advanced tab) reads/writes these paths generically via
+                // selected.style.*, same as the container Style-tab version it was
+                // copied from, so the shapes must match or those bindings throw.
                 style: {
                     background: { type: 'color', color: '' },
-                    border: { type: 'none', width: { top:0, right:0, bottom:0, left:0 }, color: '#e5e7eb', radius: { tl:'', tr:'', br:'', bl:'', unit:'px' } },
-                    shadow: { enabled: false, x:0, y:4, blur:16, spread:0, color:'rgba(0,0,0,0.1)' },
+                    border: { type: 'none', width: { top:0, right:0, bottom:0, left:0, linked:true }, color: '#e5e7eb', radius: { tl:'', tr:'', br:'', bl:'', unit:'px', linked:true } },
+                    borderHover: { type: 'none', width: { top:0, right:0, bottom:0, left:0, linked:true }, color: '#e5e7eb', radius: { tl:'', tr:'', br:'', bl:'', unit:'px', linked:true }, transitionDuration: 300 },
+                    shadow: { enabled: false, x:0, y:4, blur:16, spread:0, color:'rgba(0,0,0,0.1)', inset:false },
+                    shadowHover: { enabled: false, x:0, y:4, blur:16, spread:0, color:'rgba(0,0,0,0.1)', inset:false },
                     padding: { top:8, right:8, bottom:8, left:8, unit:'px', linked:true },
                     margin:  { top:0, right:0, bottom:0, left:0, unit:'px', linked:true }
                 },
@@ -3249,6 +3272,38 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 css.push(`margin:${m.top||0}${mu} ${m.right||0}${mu} ${m.bottom||0}${mu} ${m.left||0}${mu}`);
             }
             if (s.background && s.background.color) css.push(`background-color:${s.background.color}`);
+
+            // Border + Shadow (heading's Advanced tab, 3rd item) — mirrors
+            // the same block in _render_functions.blade.php's widget-wrapper
+            // renderer, just against the reactive widget object instead of
+            // the saved array. Reads generically off any widget's
+            // style.border/.shadow; harmless no-op for widgets that don't
+            // expose UI for them (type stays 'none'/enabled stays false).
+            const b = s.border || {};
+            if ((b.type || 'none') !== 'none') {
+                const bw = b.width || {};
+                css.push(`border-style:${b.type}`);
+                css.push(`border-color:${b.color || '#e5e7eb'}`);
+                css.push(`border-top-width:${bw.top||0}px`);
+                css.push(`border-right-width:${bw.right||0}px`);
+                css.push(`border-bottom-width:${bw.bottom||0}px`);
+                css.push(`border-left-width:${bw.left||0}px`);
+            }
+            const r = b.radius || {};
+            const rtl = r.tl !== '' && r.tl != null ? r.tl : 0;
+            const rtr = r.tr !== '' && r.tr != null ? r.tr : 0;
+            const rbr = r.br !== '' && r.br != null ? r.br : 0;
+            const rbl = r.bl !== '' && r.bl != null ? r.bl : 0;
+            if ((rtl + rtr + rbr + rbl) > 0) {
+                const ru = r.unit || 'px';
+                css.push(`border-radius:${rtl}${ru} ${rtr}${ru} ${rbr}${ru} ${rbl}${ru}`);
+            }
+            const sh = s.shadow || {};
+            if (sh.enabled) {
+                const inset = sh.inset ? 'inset ' : '';
+                css.push(`box-shadow:${inset}${sh.x||0}px ${sh.y||4}px ${sh.blur||16}px ${sh.spread||0}px ${sh.color||'rgba(0,0,0,0.1)'}`);
+            }
+
             return css.join(';');
         },
 

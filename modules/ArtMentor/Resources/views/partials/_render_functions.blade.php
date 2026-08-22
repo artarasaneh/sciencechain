@@ -264,7 +264,42 @@ if (!function_exists('pbRenderWidget')) {
         $wStyle    = $widget['style'] ?? [];
         $wPadCss   = pbSpacingLonghand($wStyle['padding'] ?? null, 'padding');
         $wMarCss   = pbSpacingLonghand($wStyle['margin']  ?? null, 'margin');
-        $wInline   = implode(';', array_filter([$wMarCss, $wPadCss]));
+
+        // Border + Shadow (heading's Advanced tab, 3rd item) — same field
+        // shapes/logic as renderContainer()'s own border+shadow block above,
+        // just applied to $wStyle (widget.style) instead of the container's
+        // $s. Only heading exposes UI for these right now, but reading them
+        // generically off any widget's style.border/.shadow costs nothing
+        // for widgets that don't (they're just absent/type:'none').
+        $wBorderCss = [];
+        $wb = $wStyle['border'] ?? [];
+        $wbType = $wb['type'] ?? 'none';
+        if ($wbType !== 'none') {
+            $wBorderCss[] = 'border-style:'        . $wbType;
+            $wBorderCss[] = 'border-color:'        . ($wb['color']           ?? '#e5e7eb');
+            $wBorderCss[] = 'border-top-width:'    . ($wb['width']['top']    ?? 0) . 'px';
+            $wBorderCss[] = 'border-right-width:'  . ($wb['width']['right']  ?? 0) . 'px';
+            $wBorderCss[] = 'border-bottom-width:' . ($wb['width']['bottom'] ?? 0) . 'px';
+            $wBorderCss[] = 'border-left-width:'   . ($wb['width']['left']   ?? 0) . 'px';
+        }
+        $wr = $wb['radius'] ?? [];
+        if (!empty($wr)) {
+            $wrtl = ($wr['tl'] ?? '') !== '' ? $wr['tl'] : 0;
+            $wrtr = ($wr['tr'] ?? '') !== '' ? $wr['tr'] : 0;
+            $wrbr = ($wr['br'] ?? '') !== '' ? $wr['br'] : 0;
+            $wrbl = ($wr['bl'] ?? '') !== '' ? $wr['bl'] : 0;
+            if (($wrtl + $wrtr + $wrbr + $wrbl) > 0) {
+                $wru = $wr['unit'] ?? 'px';
+                $wBorderCss[] = "border-radius:{$wrtl}{$wru} {$wrtr}{$wru} {$wrbr}{$wru} {$wrbl}{$wru}";
+            }
+        }
+        $wsh = $wStyle['shadow'] ?? [];
+        if (!empty($wsh['enabled'])) {
+            $wInset = !empty($wsh['inset']) ? 'inset ' : '';
+            $wBorderCss[] = "box-shadow:{$wInset}" . ($wsh['x'] ?? 0) . 'px ' . ($wsh['y'] ?? 4) . 'px ' . ($wsh['blur'] ?? 16) . 'px ' . ($wsh['spread'] ?? 0) . 'px ' . ($wsh['color'] ?? 'rgba(0,0,0,0.1)');
+        }
+
+        $wInline   = implode(';', array_filter([$wMarCss, $wPadCss, implode(';', $wBorderCss)]));
         $styleAttr = $wInline ? ' style="' . $wInline . '"' : '';
 
         $html     = "<div{$idAttr} class=\"{$allClass}\"{$styleAttr} data-container-id=\"" . htmlspecialchars($id) . "\">\n";

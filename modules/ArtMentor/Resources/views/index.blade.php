@@ -1366,7 +1366,7 @@
             <template x-if="selected">
                 <div style="height:100%;display:flex;flex-direction:column">
                     <div class="pb-sidebar-header">
-                        <span x-text="selected.type === 'widget' ? 'ویرایش ویجت' : (selected.layout && selected.layout.containerType === 'grid' ? 'ویرایش شبکه‌ای' : 'ویرایش کانتینر')"></span>
+                        <span x-text="selected.type === 'widget' ? 'ویرایش ' + widgetLabel(selected) : (selected.layout && selected.layout.containerType === 'grid' ? 'ویرایش شبکه‌ای' : 'ویرایش کانتینر')"></span>
                         <span style="float:left;font-size:10px;color:#94a3b8;font-weight:400" x-text="selected.id.substring(0,12)+'...'"></span>
                     </div>
 
@@ -5552,6 +5552,225 @@
                                         </div>
 
                                     </div>
+                                </template>
+
+                                <!-- Border + Shadow — 3rd item in the heading widget's Advanced
+                                     tab, right after Motion Effects, per the user's explicit
+                                     request. Same selected.style.border/.borderHover/.shadow/
+                                     .shadowHover bindings as the container Style tab's own
+                                     "حاشیه" section (copied verbatim, not reinvented) — those
+                                     paths already exist on every widget (see defaultWidget()'s
+                                     style object + backfillWidgetFields()), so no new data
+                                     namespace was needed. Reuses the same activeSidebarSections
+                                     .border / toggleSection('border') state as the container
+                                     version; the two are never visible at the same time (Style
+                                     tab hides "حاشیه" for heading), so sharing the open/closed
+                                     state is harmless and even follows naturally. -->
+                                <template x-if="selected.type === 'widget' && selected.widget === 'heading'">
+                                <div>
+                                <div class="pb-accordion-header" @click="toggleSection('border')">
+                                    <span>حاشیه</span>
+                                    <span x-text="activeSidebarSections.border ? '▲' : '▼'"></span>
+                                </div>
+                                <template x-if="activeSidebarSections.border">
+                                    <div class="pb-accordion-body">
+
+                                        <!-- State Switcher -->
+                                        <div class="pb-state-tabs">
+                                            <button :class="{active: stateTab.border==='normal'}" @click="stateTab.border='normal'">عادی</button>
+                                            <button :class="{active: stateTab.border==='hover'}" @click="stateTab.border='hover'">هاور</button>
+                                        </div>
+
+                                        <!-- Border Type -->
+                                        <div class="pb-field">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">نوع حاشیه</label>
+                                                <select class="pb-input pb-select" style="width:auto;min-width:130px"
+                                                        :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type"
+                                                        @change="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type=$event.target.value">
+                                                    <option value="none">پیش‌فرض</option>
+                                                    <option value="solid">توپر</option>
+                                                    <option value="dashed">خط‌چین</option>
+                                                    <option value="dotted">نقطه‌چین</option>
+                                                    <option value="double">دوخطی</option>
+                                                    <option value="groove">شیاردار</option>
+                                                    <option value="ridge">برجسته</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <!-- Color + Width (when type !== none) -->
+                                        <template x-if="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).type !== 'none'">
+                                            <div>
+                                                <div class="pb-field">
+                                                    <label class="pb-label">رنگ حاشیه</label>
+                                                    <div class="pb-color-row">
+                                                        <button type="button" class="pb-color-preview"
+                                                                :style="`background:${(stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color||'transparent'}`"
+                                                                @click.stop="openColorPicker($event, ()=>(stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color, v=>(stateTab.border==='hover'?selected.style.borderHover:selected.style.border).color=v)"></button>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
+                                                        <label class="pb-label" style="margin:0">ضخامت</label>
+                                                        <button class="pb-link-btn" :class="{ active: (stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked }"
+                                                                @click="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked = !(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked"
+                                                                :title="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked)"
+                                                                :aria-label="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.linked)">
+                                                            <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                        </button>
+                                                    </div>
+                                                    <div class="pb-4-grid">
+                                                        <input type="number" class="pb-input" min="0"
+                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.top"
+                                                               @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.width.top=+$event.target.value; if(b.width.linked){b.width.right=b.width.top;b.width.bottom=b.width.top;b.width.left=b.width.top;}">
+                                                        <input type="number" class="pb-input" min="0"
+                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.right"
+                                                               @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.width.right=+$event.target.value; if(b.width.linked){b.width.top=b.width.right;b.width.bottom=b.width.right;b.width.left=b.width.right;}">
+                                                        <input type="number" class="pb-input" min="0"
+                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.bottom"
+                                                               @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.width.bottom=+$event.target.value; if(b.width.linked){b.width.top=b.width.bottom;b.width.right=b.width.bottom;b.width.left=b.width.bottom;}">
+                                                        <input type="number" class="pb-input" min="0"
+                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).width.left"
+                                                               @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.width.left=+$event.target.value; if(b.width.linked){b.width.top=b.width.left;b.width.right=b.width.left;b.width.bottom=b.width.left;}">
+                                                    </div>
+                                                    <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <!-- Border Radius (always visible) -->
+                                        <div class="pb-field">
+                                            <!-- LINE 1: label + responsive icon + unit select -->
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">انحنای حاشیه</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'fa-solid fa-desktop' : activeBreakpoint === 'tablet' ? 'fa-solid fa-tablet-screen-button' : 'fa-solid fa-mobile-screen-button'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="fa-solid fa-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="fa-solid fa-tablet-screen-button"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="fa-solid fa-mobile-screen-button"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <select class="pb-input pb-select"
+                                                        :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.unit"
+                                                        @change="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.unit=$event.target.value"
+                                                        style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                    <option value="px">px</option>
+                                                    <option value="%">%</option>
+                                                    <option value="em">em</option>
+                                                    <option value="rem">rem</option>
+                                                    <option value="vw">vw</option>
+                                                    <option value="vh">vh</option>
+                                                </select>
+                                            </div>
+                                            <!-- LINE 2: 4 size boxes attached to the link button -->
+                                            <div style="display:flex;align-items:flex-start;gap:4px">
+                                                <div style="flex:1">
+                                                    <div class="pb-4-grid">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0"
+                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.tl"
+                                                               @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.tl=$event.target.value===''?'':+$event.target.value; if(b.radius.linked){b.radius.tr=b.radius.tl;b.radius.br=b.radius.tl;b.radius.bl=b.radius.tl;}">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0"
+                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.tr"
+                                                               @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.tr=$event.target.value===''?'':+$event.target.value; if(b.radius.linked){b.radius.tl=b.radius.tr;b.radius.br=b.radius.tr;b.radius.bl=b.radius.tr;}">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0"
+                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.br"
+                                                               @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.br=$event.target.value===''?'':+$event.target.value; if(b.radius.linked){b.radius.tl=b.radius.br;b.radius.tr=b.radius.br;b.radius.bl=b.radius.br;}">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0"
+                                                               :value="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.bl"
+                                                               @input="const b=stateTab.border==='hover'?selected.style.borderHover:selected.style.border; b.radius.bl=$event.target.value===''?'':+$event.target.value; if(b.radius.linked){b.radius.tl=b.radius.bl;b.radius.tr=b.radius.bl;b.radius.br=b.radius.bl;}">
+                                                    </div>
+                                                    <div class="pb-4-grid-labels"><span>بالا‌چپ</span><span>بالا‌راست</span><span>پایین‌راست</span><span>پایین‌چپ</span></div>
+                                                </div>
+                                                <button class="pb-link-btn" :class="{ active: (stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked }"
+                                                        @click="(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked = !(stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked"
+                                                        :title="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked)"
+                                                        :aria-label="linkTooltip((stateTab.border==='hover' ? selected.style.borderHover : selected.style.border).radius.linked)">
+                                                    <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Shadow (nested within Border) -->
+                                        <div style="border-top:1px solid #f1f5f9;margin-top:12px;padding-top:12px">
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0;font-weight:600">سایه جعبه</label>
+                                                    <label class="pb-toggle" style="display:inline-block">
+                                                        <input type="checkbox"
+                                                               :checked="stateTab.shadow==='hover' ? selected.style.shadowHover.enabled : selected.style.shadow.enabled"
+                                                               @change="stateTab.shadow==='hover' ? selected.style.shadowHover.enabled=$event.target.checked : selected.style.shadow.enabled=$event.target.checked">
+                                                        <span class="pb-toggle-slider"></span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <template x-if="stateTab.shadow==='hover' ? selected.style.shadowHover.enabled : selected.style.shadow.enabled">
+                                                <div>
+                                                    <!-- Shadow State Switcher -->
+                                                    <div class="pb-state-tabs">
+                                                        <button :class="{active: stateTab.shadow==='normal'}" @click="stateTab.shadow='normal'">عادی</button>
+                                                        <button :class="{active: stateTab.shadow==='hover'}" @click="stateTab.shadow='hover'">هاور</button>
+                                                    </div>
+                                                    <!-- X Y Blur Spread -->
+                                                    <div class="pb-row">
+                                                        <div style="flex:1">
+                                                            <label class="pb-label">X</label>
+                                                            <input type="number" class="pb-input"
+                                                                   :value="stateTab.shadow==='hover' ? selected.style.shadowHover.x : selected.style.shadow.x"
+                                                                   @input="stateTab.shadow==='hover' ? selected.style.shadowHover.x=+$event.target.value : selected.style.shadow.x=+$event.target.value">
+                                                        </div>
+                                                        <div style="flex:1">
+                                                            <label class="pb-label">Y</label>
+                                                            <input type="number" class="pb-input"
+                                                                   :value="stateTab.shadow==='hover' ? selected.style.shadowHover.y : selected.style.shadow.y"
+                                                                   @input="stateTab.shadow==='hover' ? selected.style.shadowHover.y=+$event.target.value : selected.style.shadow.y=+$event.target.value">
+                                                        </div>
+                                                        <div style="flex:1">
+                                                            <label class="pb-label">Blur</label>
+                                                            <input type="number" class="pb-input" min="0"
+                                                                   :value="stateTab.shadow==='hover' ? selected.style.shadowHover.blur : selected.style.shadow.blur"
+                                                                   @input="stateTab.shadow==='hover' ? selected.style.shadowHover.blur=+$event.target.value : selected.style.shadow.blur=+$event.target.value">
+                                                        </div>
+                                                        <div style="flex:1">
+                                                            <label class="pb-label">Spread</label>
+                                                            <input type="number" class="pb-input"
+                                                                   :value="stateTab.shadow==='hover' ? selected.style.shadowHover.spread : selected.style.shadow.spread"
+                                                                   @input="stateTab.shadow==='hover' ? selected.style.shadowHover.spread=+$event.target.value : selected.style.shadow.spread=+$event.target.value">
+                                                        </div>
+                                                    </div>
+                                                    <!-- Color (rgba text + swatch) -->
+                                                    <div class="pb-field" style="margin-top:8px">
+                                                        <label class="pb-label">رنگ سایه</label>
+                                                        <div class="pb-color-row">
+                                                            <button type="button" class="pb-color-preview"
+                                                                    :style="`background:${stateTab.shadow==='hover'?selected.style.shadowHover.color:selected.style.shadow.color}`"
+                                                                    @click.stop="openColorPicker($event, ()=>stateTab.shadow==='hover'?selected.style.shadowHover.color:selected.style.shadow.color, v=>{ stateTab.shadow==='hover'?selected.style.shadowHover.color=v:selected.style.shadow.color=v })"></button>
+                                                        </div>
+                                                    </div>
+                                                    <!-- Inset -->
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">Inset</label>
+                                                            <label class="pb-toggle" style="display:inline-block">
+                                                                <input type="checkbox"
+                                                                       :checked="stateTab.shadow==='hover' ? selected.style.shadowHover.inset : selected.style.shadow.inset"
+                                                                       @change="stateTab.shadow==='hover' ? selected.style.shadowHover.inset=$event.target.checked : selected.style.shadow.inset=$event.target.checked">
+                                                                <span class="pb-toggle-slider"></span>
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+
+                                    </div>
+                                </template>
+                                </div>
                                 </template>
 
                                 <template x-if="selected.type !== 'widget'">
