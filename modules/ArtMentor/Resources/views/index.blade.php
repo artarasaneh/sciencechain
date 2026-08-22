@@ -115,8 +115,12 @@
         .pb-container-wrapper.pb-depth-n > .pb-container-inner { height: 100%; }
         .pb-container-wrapper.pb-depth-0 { margin-bottom: 12px; }
 
-        /* Empty nested: faint dashed indicator (drop-target hint) */
-        .pb-container-wrapper.pb-depth-n.pb-empty-self { outline: 1px dashed #B0B8C1; }
+        /* Nested container: faint dashed boundary, always on (not just while
+           empty/hovered/selected) — otherwise a container disappears
+           visually the moment it gets a first child, and there's no way to
+           tell where it is except by hovering. Hover/selected below still
+           win (higher specificity: 3 classes vs 2) for a more visible cue. */
+        .pb-container-wrapper.pb-depth-n { outline: 1px dashed #B0B8C1; }
         /* Depth-0 section hover/selected — clearly visible solid blue */
         .pb-container-wrapper.pb-depth-0.pb-hovered { outline: 2px solid #3b82f6; }
         .pb-container-wrapper.pb-depth-0.pb-selected { outline: 2px solid #3b82f6; }
