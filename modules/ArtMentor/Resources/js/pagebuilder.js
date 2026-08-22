@@ -2210,16 +2210,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 }
             }
 
-            if (l.contentWidth === 'boxed' && !l.stretchRows) {
-                styles.maxWidth = (l.boxedMaxWidth || 1140) + 'px';
-                styles.marginLeft = 'auto';
-                styles.marginRight = 'auto';
-            }
-
-            if (l.stretchRows && depth === 0) {
-                styles.maxWidth = 'none';
-            }
-
             // Background
             if ((bg.type === 'classic' || bg.type === 'color') && bg.color) {
                 styles.backgroundColor = bg.color;
@@ -2293,6 +2283,29 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 if (p.right !== '' && p.right != null) styles.paddingRight = p.right + p.unit;
                 if (p.bottom !== '' && p.bottom != null) styles.paddingBottom = p.bottom + p.unit;
                 if (p.left !== '' && p.left != null) styles.paddingLeft = p.left + p.unit;
+            }
+
+            // Content width boxed / stretch row — MUST come after the margin
+            // block above, not before: styles is a plain object, so setting
+            // marginLeft/marginRight here and then again in the margin block
+            // just means whichever runs LAST wins the object property. This
+            // used to run first, so a container with any real (even zero)
+            // advanced.margin-left/-right value silently overwrote just one
+            // side of the boxed centering (e.g. marginLeft:'auto' replaced by
+            // marginLeft:'0px' while marginRight stayed 'auto') — the box
+            // never actually centered, and all the leftover space piled up
+            // on whichever side kept 'auto', making the canvas preview look
+            // left-anchored with empty space on the right instead of
+            // centered. Mirrors the equivalent reorder in pbContainerStyle()
+            // (PHP) — same bug, same fix, two separate implementations.
+            if (l.contentWidth === 'boxed' && !l.stretchRows) {
+                styles.maxWidth = (l.boxedMaxWidth || 1140) + 'px';
+                styles.marginLeft = 'auto';
+                styles.marginRight = 'auto';
+            }
+
+            if (l.stretchRows && depth === 0) {
+                styles.maxWidth = 'none';
             }
 
             // Advanced — align-self, order, flex-size
