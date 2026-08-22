@@ -3629,21 +3629,38 @@
                                             </select>
                                         </div>
 
-                                        <!-- 3. Content Width -->
+                                        <!-- 3. Content Width — Elementor-parity: this only constrains/centers
+                                             this container's OWN content via max-width, completely independent
+                                             of how much space the container itself occupies among its siblings
+                                             (that's «عرض» below, layout.width — a separate concern). It used to
+                                             wrongly overwrite layout.width itself (e.g. forcing a 25%-wide
+                                             column in a 4-column row to a fixed 1200px the instant "boxed" was
+                                             picked, wrecking the whole row) — that side effect is gone; boxed
+                                             now only ever touches layout.boxedMaxWidth, read by
+                                             generateContainerStyle()/childrenAreaStyle() (JS) and
+                                             pbContainerStyle()/the .pb-ci block (PHP) to apply max-width+auto
+                                             margins, exactly matching real Elementor's Boxed/Full Width. -->
                                         <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                                             <label class="pb-label" style="margin:0;white-space:nowrap">عرض محتوا</label>
-                                            <select class="pb-input pb-select" x-model="selected.layout.contentWidth" style="width:auto;min-width:110px;padding:2px 6px;font-size:12px;height:28px"
-                                                    @change="
-                                                        if (selected.layout.contentWidth === 'boxed') {
-                                                            setResponsiveField(selected, 'layout.width', {value: selected.layout.boxedMaxWidth || 1200, unit: 'px'});
-                                                        } else if (selected.layout.contentWidth === 'full') {
-                                                            setResponsiveField(selected, 'layout.width', {value: 100, unit: '%'});
-                                                        }
-                                                    ">
+                                            <select class="pb-input pb-select" x-model="selected.layout.contentWidth" style="width:auto;min-width:110px;padding:2px 6px;font-size:12px;height:28px">
                                                 <option value="full">تمام عرض</option>
                                                 <option value="boxed">جعبه‌ای</option>
                                             </select>
                                         </div>
+
+                                        <!-- 3b. Boxed max-width — only meaningful (and only shown) when Content
+                                             Width is boxed; the actual field every renderer already reads. -->
+                                        <template x-if="selected.layout.contentWidth === 'boxed'">
+                                            <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                                                <label class="pb-label" style="margin:0;white-space:nowrap">حداکثر عرض محتوا (px)</label>
+                                                <input type="number" class="pb-input"
+                                                       :value="selected.layout.boxedMaxWidth ?? 1200"
+                                                       @input="selected.layout.boxedMaxWidth = +$event.target.value"
+                                                       min="1"
+                                                       style="width:80px;padding:2px 6px;font-size:12px;height:28px">
+                                            </div>
+                                        </template>
+
                                         <!-- 4. Width WITH breakpoint switcher -->
                                         <div class="pb-field">
                                             <!-- LINE 1: label + bp-dropdown + unit-dropdown -->
