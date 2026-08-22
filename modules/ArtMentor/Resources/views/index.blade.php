@@ -3654,7 +3654,7 @@
                                             <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                                                 <label class="pb-label" style="margin:0;white-space:nowrap">حداکثر عرض محتوا (px)</label>
                                                 <input type="number" class="pb-input"
-                                                       :value="selected.layout.boxedMaxWidth ?? 1200"
+                                                       :value="selected.layout.boxedMaxWidth ?? 1140"
                                                        @input="selected.layout.boxedMaxWidth = +$event.target.value"
                                                        min="1"
                                                        style="width:80px;padding:2px 6px;font-size:12px;height:28px">

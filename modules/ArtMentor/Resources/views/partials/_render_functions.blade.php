@@ -106,20 +106,13 @@ if (!function_exists('pbContainerStyle')) {
             if ($mhVal > 0) $css[] = "min-height:{$mhVal}{$mhUnit}";
         }
 
-        // Content width boxed
+        // Content width boxed — 1140px matches real Elementor's own default
+        // boxed content width (Site Settings > Layout > Content Width).
         if (($l['contentWidth'] ?? 'full') === 'boxed' && empty($l['stretchRows'])) {
-            $maxW  = $l['boxedMaxWidth'] ?? 1200;
+            $maxW  = $l['boxedMaxWidth'] ?? 1140;
             $css[] = "max-width:{$maxW}px";
             $css[] = 'margin-left:auto';
             $css[] = 'margin-right:auto';
-        }
-
-        if (!empty($l['stretchRows']) && $depth === 0) {
-            $css[] = 'width:100vw';
-            $css[] = 'margin-left:calc(-50vw + 50%)';
-            $css[] = 'margin-right:calc(-50vw + 50%)';
-            $css[] = 'max-width:none';
-            $css[] = 'position:relative';
         }
 
         // Background
@@ -190,6 +183,26 @@ if (!function_exists('pbContainerStyle')) {
         if ($mCss !== '') $css[] = $mCss;
         $pCss = pbSpacingLonghand($adv['padding'] ?? null, 'padding');
         if ($pCss !== '') $css[] = $pCss;
+
+        // Stretch row — MUST come after the margin block above, not before:
+        // $css is joined into one style="" string, and when a property is
+        // declared twice in the same style attribute, CSS takes the LAST
+        // one. This used to run before the margin block, so a container
+        // with its own real (even zero) advanced.margin-left/-right value
+        // silently overwrote the viewport-breakout margin-left/-right below
+        // with e.g. "margin-left:0px" — canceling the stretch on whichever
+        // side(s) the margin happened to specify, producing an asymmetric,
+        // overflowing box instead of a clean full-bleed row. Horizontal
+        // margin is exactly what "stretch to viewport edge" means to
+        // override, so running this block last (letting it always win) is
+        // correct — top/bottom margin from the block above is untouched.
+        if (!empty($l['stretchRows']) && $depth === 0) {
+            $css[] = 'width:100vw';
+            $css[] = 'margin-left:calc(-50vw + 50%)';
+            $css[] = 'margin-right:calc(-50vw + 50%)';
+            $css[] = 'max-width:none';
+            $css[] = 'position:relative';
+        }
 
         // Align-self
         $alignSelf = $adv['alignSelf'] ?? 'auto';
@@ -1831,7 +1844,9 @@ if (!function_exists('renderContainer')) {
             $innerStyle .= ';flex-direction:'  . ($l['direction'] ?? 'row');
             $innerStyle .= ';justify-content:' . ($l['justify']   ?? 'flex-start');
             $innerStyle .= ';align-items:'     . ($l['align']     ?? 'stretch');
-            $innerStyle .= ';flex-wrap:'       . (($l['wrap'] ?? true) ? 'wrap' : 'nowrap');
+            // Real Elementor's default is No Wrap (mirrors childrenAreaStyle()
+            // in pagebuilder.js — see the note there).
+            $innerStyle .= ';flex-wrap:'       . (($l['wrap'] ?? false) ? 'wrap' : 'nowrap');
             $gUnit = $l['gap']['unit'] ?? 'px';
             $gR    = $l['gap']['row']  ?? 0;
             $gC    = $l['gap']['col']  ?? 0;
@@ -1841,7 +1856,7 @@ if (!function_exists('renderContainer')) {
             if ($ac && $ac !== 'normal') $innerStyle .= ";align-content:{$ac}";
         }
         if (!empty($l['stretchRows']) && ($l['contentWidth'] ?? 'full') === 'boxed') {
-            $maxW = $l['boxedMaxWidth'] ?? 1200;
+            $maxW = $l['boxedMaxWidth'] ?? 1140;
             $innerStyle .= ";max-width:{$maxW}px;margin-left:auto;margin-right:auto";
         }
         $html      .= "<div class=\"pb-ci\" style=\"{$innerStyle}\">\n";

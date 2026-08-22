@@ -1306,7 +1306,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             nodes.forEach(n => {
                 if (n.layout && n.layout.align === 'stretch') n.layout.align = null;
                 if (n.layout && n.layout.justify === 'flex-start') n.layout.justify = null;
-                if (n.layout && n.layout.wrap === true) n.layout.wrap = null;
+                // wrap===true used to be collapsed to null here because true
+                // WAS the (wrong, non-Elementor-parity) default at the time —
+                // erasing it was harmless since both rendered identically.
+                // Now that the real default is no-wrap (see childrenAreaStyle
+                // below), true is a deliberate, meaningful "Wrap" choice the
+                // user made via the Wrap/No Wrap toggle — collapsing it to
+                // null here would silently flip that choice back to no-wrap
+                // every time the editor loads. Must not touch it anymore.
                 if (n.style && n.style.background && n.style.background.type) n.style.background.type = null;
                 if (n.style && n.style.backgroundHover && n.style.backgroundHover.type) n.style.backgroundHover.type = null;
                 if (n.style && n.style.overlay && n.style.overlay.type === 'color') n.style.overlay.type = null;
@@ -1764,7 +1771,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     minHeight_tablet: null,
                     minHeight_mobile: null,
                     contentWidth: 'full',
-                    boxedMaxWidth: 1200,
+                    boxedMaxWidth: 1140,
                     stretchRows: false,
                     // Elementor-parity fields
                     htmlTag: 'div',
@@ -2057,7 +2064,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             const jus = this.resolveResponsive(container, 'layout.justify', bp) || 'flex-start';
             const ali = this.resolveResponsive(container, 'layout.align', bp) || 'stretch';
             const wrapRaw = this.resolveResponsive(container, 'layout.wrap', bp);
-            const wrap = (wrapRaw !== null && wrapRaw !== undefined) ? wrapRaw : true;
+            // Real Elementor's default flex-wrap for a Container is No Wrap
+            // (siblings shrink to fit one row instead of overflowing to a
+            // new line) — confirmed via Elementor's own documentation.
+            // ArtMentor previously defaulted to wrap here, which is why a
+            // 4-column 25% row would push its 4th column to a new line the
+            // moment any sibling grew past its share instead of everyone
+            // shrinking together to stay on one row.
+            const wrap = (wrapRaw !== null && wrapRaw !== undefined) ? wrapRaw : false;
             const gapObj = this.resolveResponsive(container, 'layout.gap', bp) || l.gap || { row: 0, col: 0, unit: 'px' };
             const gUnit = (gapObj && gapObj.unit) || 'px';
             base += 'flex-direction:' + dir + ';';
@@ -2068,7 +2082,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             const ac = this.resolveResponsive(container, 'layout.alignContent', bp) || 'normal';
             if (ac && ac !== 'normal') base += 'align-content:' + ac + ';';
             if (container.layout.stretchRows && container.layout.contentWidth === 'boxed') {
-                const maxW = container.layout.boxedMaxWidth || 1200;
+                const maxW = container.layout.boxedMaxWidth || 1140;
                 base += 'max-width:' + maxW + 'px;margin-left:auto;margin-right:auto;';
             }
             return base;
@@ -2197,7 +2211,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             }
 
             if (l.contentWidth === 'boxed' && !l.stretchRows) {
-                styles.maxWidth = (l.boxedMaxWidth || 1200) + 'px';
+                styles.maxWidth = (l.boxedMaxWidth || 1140) + 'px';
                 styles.marginLeft = 'auto';
                 styles.marginRight = 'auto';
             }
@@ -4009,7 +4023,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 container.structurePickerDismissed = true;
             } else {
                 if (!container.layout.direction) container.layout.direction = 'row';
-                container.layout.wrap = true;
+                // No Wrap, matching real Elementor's default — see the note
+                // in childrenAreaStyle().
+                container.layout.wrap = false;
                 presets[presetIndex].forEach(w => {
                     const child = this.defaultContainer();
                     child.layout.width = { value: w, unit: '%' };
