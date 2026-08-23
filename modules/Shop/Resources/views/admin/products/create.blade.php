@@ -72,39 +72,8 @@
                 <p class="text-xs text-gray-400 mt-1">اولین تصویر به‌عنوان تصویر اصلی انتخاب می‌شود.</p>
             </div>
 
-            {{-- تنوع‌ها --}}
-            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5" x-data="variations()">
-                <div class="flex items-center justify-between mb-3">
-                    <h3 class="text-sm font-semibold text-gray-700">تنوع‌های محصول</h3>
-                    <button type="button" @click="addRow()"
-                            class="text-xs text-blue-600 hover:text-blue-800">+ افزودن تنوع</button>
-                </div>
-
-                <template x-if="rows.length === 0">
-                    <p class="text-xs text-gray-400">اگر محصول تنوع ندارد، این بخش را خالی بگذارید.</p>
-                </template>
-
-                <div class="space-y-3">
-                    <template x-for="(row, index) in rows" :key="index">
-                        <div class="flex flex-wrap gap-2 items-center p-3 bg-gray-50 rounded-lg">
-                            <input type="text" :name="`variations[${index}][sku]`" x-model="row.sku"
-                                   placeholder="SKU" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-28 focus:outline-none">
-                            <input type="text" :name="`variations[${index}][attributes]`" x-model="row.attrs"
-                                   placeholder="مثلاً: رنگ:قرمز، سایز:L"
-                                   class="border border-gray-200 rounded px-2 py-1.5 text-xs flex-1 min-w-32 focus:outline-none">
-                            <input type="number" :name="`variations[${index}][price]`" x-model="row.price"
-                                   placeholder="قیمت" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-28 focus:outline-none">
-                            <input type="number" :name="`variations[${index}][stock]`" x-model="row.stock"
-                                   placeholder="موجودی" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-20 focus:outline-none">
-                            <button type="button" @click="removeRow(index)" class="text-red-400 hover:text-red-600 p-1">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </template>
-                </div>
-            </div>
+            {{-- ویژگی‌ها + متغیرها --}}
+            @include('shop::admin.products.partials.attributes-variations')
 
             {{-- SEO --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
@@ -272,13 +241,5 @@ function previewImages(input) {
     });
 }
 
-// Alpine component برای تنوع‌ها
-document.addEventListener('alpine:init', () => {
-    Alpine.data('variations', () => ({
-        rows: [],
-        addRow() { this.rows.push({ sku: '', attrs: '', price: '', stock: 0, is_default: false }); },
-        removeRow(i) { this.rows.splice(i, 1); }
-    }));
-});
 </script>
 @endpush

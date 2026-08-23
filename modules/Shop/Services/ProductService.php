@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Laravel\Facades\Image;
 use Modules\Shop\Models\Product;
+use Modules\Shop\Models\ProductAttributeValue;
 use Modules\Shop\Models\ProductTag;
 use Modules\Shop\Repositories\Contracts\ProductRepositoryInterface;
 
@@ -28,19 +29,24 @@ class ProductService
             $data['slug'] = $this->generateSlug($data['title'], $data['slug'] ?? null);
 
             // آپلود تصاویر جدا می‌شود
-            $images     = $data['images'] ?? [];
-            $categories = $data['category_ids'] ?? [];
-            $tags       = $data['tag_names'] ?? [];
-            $meta       = $data['meta'] ?? [];
-            $variations = $data['variations'] ?? [];
+            $images             = $data['images'] ?? [];
+            $categories         = $data['category_ids'] ?? [];
+            $tags               = $data['tag_names'] ?? [];
+            $meta               = $data['meta'] ?? [];
+            $variations         = $data['variations'] ?? [];
+            $productAttributes  = $data['product_attributes'] ?? [];
 
-            unset($data['images'], $data['category_ids'], $data['tag_names'], $data['meta'], $data['variations']);
+            unset(
+                $data['images'], $data['category_ids'], $data['tag_names'], $data['meta'],
+                $data['variations'], $data['product_attributes']
+            );
 
             $product = $this->productRepo->create($data);
 
             $this->syncCategories($product, $categories);
             $this->syncTags($product, $tags);
             $this->syncImages($product, $images);
+            $this->syncAttributes($product, $productAttributes);
             $this->syncVariations($product, $variations);
             $this->saveMeta($product, $meta);
 
@@ -60,13 +66,17 @@ class ProductService
                 $data['slug'] = $this->generateSlug($data['title'], $data['slug'], $product->id);
             }
 
-            $images     = $data['images'] ?? null;
-            $categories = $data['category_ids'] ?? null;
-            $tags       = $data['tag_names'] ?? null;
-            $meta       = $data['meta'] ?? null;
-            $variations = $data['variations'] ?? null;
+            $images            = $data['images'] ?? null;
+            $categories        = $data['category_ids'] ?? null;
+            $tags              = $data['tag_names'] ?? null;
+            $meta              = $data['meta'] ?? null;
+            $variations        = $data['variations'] ?? null;
+            $productAttributes = $data['product_attributes'] ?? null;
 
-            unset($data['images'], $data['category_ids'], $data['tag_names'], $data['meta'], $data['variations']);
+            unset(
+                $data['images'], $data['category_ids'], $data['tag_names'], $data['meta'],
+                $data['variations'], $data['product_attributes']
+            );
 
             $this->productRepo->update($product, $data);
 
@@ -78,6 +88,9 @@ class ProductService
             }
             if ($images !== null) {
                 $this->syncImages($product, $images);
+            }
+            if ($productAttributes !== null) {
+                $this->syncAttributes($product, $productAttributes);
             }
             if ($variations !== null) {
                 $this->syncVariations($product, $variations);
@@ -156,7 +169,35 @@ class ProductService
     }
 
     /**
-     * همگام‌سازی تنوع‌های محصول
+     * همگام‌سازی ویژگی‌های global انتخاب‌شده برای این محصول (تب «ویژگی‌ها»)
+     *
+     * @param  array<int|string, array<string, mixed>>  $productAttributes  attribute_id => ['enabled','value_ids','used_for_variations']
+     */
+    public function syncAttributes(Product $product, array $productAttributes): void
+    {
+        $product->attributeLinks()->delete();
+
+        foreach ($productAttributes as $attributeId => $row) {
+            $valueIds = array_values(array_filter(array_map('intval', $row['value_ids'] ?? [])));
+
+            if (empty($row['enabled']) || empty($valueIds)) {
+                continue;
+            }
+
+            $product->attributeLinks()->create([
+                'attribute_id'         => (int) $attributeId,
+                'value_ids'            => $valueIds,
+                'used_for_variations'  => (bool) ($row['used_for_variations'] ?? false),
+            ]);
+        }
+    }
+
+    /**
+     * همگام‌سازی تنوع‌های محصول (تب «متغیرها»). هر ردیف یا `value_ids`
+     * (attribute_id => value_id ساختاریافته، از UI جدید) یا `attributes`
+     * (name => value متنی، سازگاری با فرمت قدیمی) را می‌پذیرد و در هر دو
+     * حالت روی ستون `attributes` به‌صورت name => value ذخیره می‌شود — همان
+     * فرمتی که فرانت‌اند فروشگاه از قبل انتظار دارد.
      *
      * @param  array<int, array<string, mixed>>  $variations
      */
@@ -169,7 +210,22 @@ class ProductService
         // حذف تنوع‌های موجود و جایگزینی با لیست جدید
         $product->variations()->delete();
 
+        $valueMap = ProductAttributeValue::with('attribute')->get()->keyBy('id');
+
         foreach ($variations as $row) {
+            $attributesJson = [];
+
+            foreach ((array) ($row['value_ids'] ?? []) as $valueId) {
+                $value = $valueMap->get((int) $valueId);
+                if ($value) {
+                    $attributesJson[$value->attribute->name] = $value->value;
+                }
+            }
+
+            if (empty($attributesJson) && ! empty($row['attributes'])) {
+                $attributesJson = $row['attributes'];
+            }
+
             $product->variations()->create([
                 'sku'           => $row['sku'] ?? null,
                 'price'         => $row['price'],
@@ -177,7 +233,7 @@ class ProductService
                 'stock'         => $row['stock'] ?? 0,
                 'weight'        => $row['weight'] ?? null,
                 'is_default'    => (bool) ($row['is_default'] ?? false),
-                'attributes'    => $row['attributes'] ?? [],
+                'attributes'    => $attributesJson,
                 'is_active'     => true,
             ]);
         }

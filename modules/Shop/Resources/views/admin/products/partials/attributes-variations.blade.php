@@ -1,0 +1,238 @@
+{{--
+    تب «ویژگی‌ها» + تب «متغیرها» — دقیقاً همان تفکیک ووکامرس:
+    در «ویژگی‌ها» از بین ویژگی‌های global (تعریف‌شده در admin/shop/attributes) چند تا
+    برای این محصول انتخاب می‌شود + مقادیرشان + اینکه در متغیرها استفاده شود یا نه؛
+    در «متغیرها» از ترکیب مقادیرِ ویژگی‌های علامت‌خورده، تنوع‌های واقعی محصول
+    (SKU/قیمت/موجودی جدا) ساخته می‌شود.
+
+    ورودی‌ها: $attributes (Collection ProductAttribute با values)، $selectedAttributesData،
+    $variationsData — هر دو از ProductController آماده و پاس داده می‌شوند.
+--}}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100"
+     x-data="productAttributesVariations({
+        attributes: @js($attributes->map(fn ($a) => [
+            'id'    => $a->id,
+            'name'  => $a->name,
+            'type'  => $a->type,
+            'values'=> $a->values->map(fn ($v) => ['id' => $v->id, 'value' => $v->value, 'color_code' => $v->color_code])->values(),
+        ])->values()),
+        selected: @js($selectedAttributesData),
+        variations: @js($variationsData),
+     })">
+
+    <div class="flex border-b border-gray-100">
+        <button type="button" @click="tab = 'attributes'"
+                class="px-4 py-3 text-sm font-medium border-b-2 transition"
+                :class="tab === 'attributes' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500'">
+            ویژگی‌ها
+        </button>
+        <button type="button" @click="tab = 'variations'"
+                class="px-4 py-3 text-sm font-medium border-b-2 transition"
+                :class="tab === 'variations' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500'">
+            متغیرها
+            <span x-show="variations.length" x-text="'(' + variations.length + ')'" class="text-gray-400"></span>
+        </button>
+    </div>
+
+    {{-- تب ویژگی‌ها --}}
+    <div class="p-5" x-show="tab === 'attributes'">
+        @if($attributes->isEmpty())
+            <p class="text-xs text-gray-400">
+                هنوز هیچ ویژگی‌ای تعریف نشده. اول از
+                <a href="{{ route('admin.shop.attributes.index') }}" target="_blank" class="text-blue-600 hover:underline">صفحه‌ی مدیریت ویژگی‌ها</a>
+                چند ویژگی (مثل رنگ یا سایز) و مقادیرشان را تعریف کنید.
+            </p>
+        @else
+            <div class="space-y-2">
+                <template x-for="attr in attributes" :key="attr.id">
+                    <div class="border border-gray-100 rounded-lg p-3">
+                        <div class="flex items-center justify-between">
+                            <label class="flex items-center gap-2 cursor-pointer flex-1">
+                                <input type="checkbox" :checked="!!selected[attr.id]"
+                                       @change="toggleAttribute(attr.id, $event.target.checked)"
+                                       class="w-4 h-4 text-blue-600 rounded border-gray-300">
+                                <span class="text-sm font-medium text-gray-700" x-text="attr.name"></span>
+                            </label>
+                            <button type="button" x-show="!!selected[attr.id]" @click="selected[attr.id].open = !selected[attr.id].open"
+                                    class="text-xs text-gray-400 hover:text-gray-600">
+                                <span x-text="selected[attr.id] && selected[attr.id].open ? 'بستن' : 'مقادیر'"></span>
+                            </button>
+                        </div>
+
+                        <template x-if="selected[attr.id] && selected[attr.id].open">
+                            <div class="mt-3 pr-6 space-y-3">
+                                <div>
+                                    <p class="text-xs text-gray-500 mb-1.5">مقادیر:</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <template x-for="val in attr.values" :key="val.id">
+                                            <label class="flex items-center gap-1 border rounded px-2 py-1 cursor-pointer text-xs transition"
+                                                   :class="isValueSelected(attr.id, val.id) ? 'bg-blue-50 border-blue-300 text-blue-700' : 'border-gray-200 text-gray-600'">
+                                                <input type="checkbox" class="hidden"
+                                                       :checked="isValueSelected(attr.id, val.id)"
+                                                       @change="toggleValue(attr.id, val.id)">
+                                                <span x-show="val.color_code" class="w-3 h-3 rounded-full border border-gray-200 inline-block" :style="'background:' + val.color_code"></span>
+                                                <span x-text="val.value"></span>
+                                            </label>
+                                        </template>
+                                        <template x-if="attr.values.length === 0">
+                                            <span class="text-xs text-gray-300">این ویژگی هنوز مقداری ندارد.</span>
+                                        </template>
+                                    </div>
+                                </div>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" :checked="!!selected[attr.id].used_for_variations"
+                                           @change="selected[attr.id].used_for_variations = $event.target.checked"
+                                           class="w-4 h-4 text-blue-600 rounded border-gray-300">
+                                    <span class="text-xs text-gray-600">استفاده در متغیرها (Variations)</span>
+                                </label>
+                            </div>
+                        </template>
+
+                        {{-- فیلدهای مخفی برای ارسال ساختاریافته به سرور --}}
+                        <template x-if="!!selected[attr.id]">
+                            <div>
+                                <input type="hidden" :name="`product_attributes[${attr.id}][enabled]`" value="1">
+                                <input type="hidden" :name="`product_attributes[${attr.id}][used_for_variations]`"
+                                       :value="selected[attr.id].used_for_variations ? 1 : 0">
+                                <template x-for="vid in (selected[attr.id].value_ids || [])" :key="vid">
+                                    <input type="hidden" :name="`product_attributes[${attr.id}][value_ids][]`" :value="vid">
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+        @endif
+    </div>
+
+    {{-- تب متغیرها --}}
+    <div class="p-5" x-show="tab === 'variations'">
+        <template x-if="variableAttributes.length === 0">
+            <p class="text-xs text-gray-400">
+                برای ساخت متغیر، در تب «ویژگی‌ها» حداقل یک ویژگی را انتخاب، چند مقدار برایش
+                تیک بزنید و «استفاده در متغیرها» را فعال کنید.
+            </p>
+        </template>
+
+        <div x-show="variableAttributes.length > 0">
+            <div class="flex items-center justify-between mb-3">
+                <button type="button" @click="generateVariations()"
+                        class="text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-1.5 rounded-lg font-medium transition">
+                    تولید همه‌ی ترکیب‌ها
+                </button>
+                <button type="button" @click="addVariationRow()" class="text-xs text-blue-600 hover:text-blue-800">
+                    + افزودن دستی
+                </button>
+            </div>
+
+            <p x-show="variations.length === 0" class="text-xs text-gray-400 mb-3">هنوز هیچ متغیری ساخته نشده.</p>
+
+            <div class="space-y-2">
+                <template x-for="(row, index) in variations" :key="row._key">
+                    <div class="border border-gray-100 rounded-lg p-3 bg-gray-50 space-y-2">
+                        <div class="flex flex-wrap gap-2 items-center">
+                            <template x-for="attr in variableAttributes" :key="attr.id">
+                                <select :name="`variations[${index}][value_ids][${attr.id}]`"
+                                        x-model="row.attrValues[attr.id]"
+                                        class="border border-gray-200 rounded px-2 py-1.5 text-xs focus:outline-none">
+                                    <option value="" x-text="'— ' + attr.name + ' —'"></option>
+                                    <template x-for="val in attr.values" :key="val.id">
+                                        <option :value="val.id" x-text="val.value"></option>
+                                    </template>
+                                </select>
+                            </template>
+                            <button type="button" @click="removeVariationRow(index)" class="text-red-400 hover:text-red-600 p-1 mr-auto">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap gap-2 items-center">
+                            <input type="text" :name="`variations[${index}][sku]`" x-model="row.sku"
+                                   placeholder="SKU" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-28 focus:outline-none">
+                            <input type="number" :name="`variations[${index}][price]`" x-model="row.price"
+                                   placeholder="قیمت" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-24 focus:outline-none">
+                            <input type="number" :name="`variations[${index}][compare_price]`" x-model="row.compare_price"
+                                   placeholder="قیمت قبل تخفیف" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-28 focus:outline-none">
+                            <input type="number" :name="`variations[${index}][stock]`" x-model="row.stock"
+                                   placeholder="موجودی" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-20 focus:outline-none">
+                            <label class="flex items-center gap-1 text-xs text-gray-500">
+                                <input type="checkbox" :name="`variations[${index}][is_default]`" value="1" x-model="row.is_default" class="w-3.5 h-3.5">
+                                پیش‌فرض
+                            </label>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+</div>
+
+@once
+    @push('scripts')
+    <script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('productAttributesVariations', ({ attributes, selected, variations }) => ({
+            tab: 'attributes',
+            attributes,
+            selected,
+            variations,
+
+            get variableAttributes() {
+                return this.attributes
+                    .filter(a => this.selected[a.id] && this.selected[a.id].used_for_variations && (this.selected[a.id].value_ids || []).length > 0)
+                    .map(a => ({
+                        ...a,
+                        values: a.values.filter(v => (this.selected[a.id].value_ids || []).includes(v.id)),
+                    }));
+            },
+
+            toggleAttribute(id, checked) {
+                if (checked) {
+                    this.selected[id] = this.selected[id] || { value_ids: [], used_for_variations: false };
+                    this.selected[id].open = true;
+                } else {
+                    delete this.selected[id];
+                }
+            },
+            isValueSelected(attrId, valId) {
+                return !!(this.selected[attrId] && (this.selected[attrId].value_ids || []).includes(valId));
+            },
+            toggleValue(attrId, valId) {
+                if (!this.selected[attrId]) return;
+                const arr = this.selected[attrId].value_ids || [];
+                const idx = arr.indexOf(valId);
+                if (idx === -1) arr.push(valId); else arr.splice(idx, 1);
+                this.selected[attrId].value_ids = arr;
+            },
+            addVariationRow() {
+                this.variations.push({ _key: 'v' + Date.now() + Math.random(), sku: '', price: '', compare_price: '', stock: 0, is_default: false, attrValues: {} });
+            },
+            removeVariationRow(i) {
+                this.variations.splice(i, 1);
+            },
+            generateVariations() {
+                const attrs = this.variableAttributes;
+                if (!attrs.length) return;
+
+                let combos = [{}];
+                attrs.forEach(attr => {
+                    const next = [];
+                    combos.forEach(combo => {
+                        attr.values.forEach(v => next.push({ ...combo, [attr.id]: v.id }));
+                    });
+                    combos = next;
+                });
+
+                const signature = combo => attrs.map(a => combo[a.id] || '').join('|');
+                const existing = new Set(this.variations.map(row => signature(row.attrValues)));
+
+                combos.forEach(combo => {
+                    const sig = signature(combo);
+                    if (existing.has(sig)) return;
+                    this.variations.push({ _key: 'v' + Date.now() + Math.random() + sig, sku: '', price: '', compare_price: '', stock: 0, is_default: false, attrValues: combo });
+                });
+            },
+        }));
+    });
+    </script>
+    @endpush
+@endonce

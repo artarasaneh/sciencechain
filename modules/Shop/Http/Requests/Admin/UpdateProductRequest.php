@@ -42,9 +42,17 @@ class UpdateProductRequest extends FormRequest
             'images.*'          => ['image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'meta.meta_title'       => ['nullable', 'string', 'max:60'],
             'meta.meta_description' => ['nullable', 'string', 'max:160'],
-            'variations'            => ['nullable', 'array'],
-            'variations.*.price'    => ['required_with:variations', 'integer', 'min:0'],
-            'variations.*.stock'    => ['required_with:variations', 'integer', 'min:0'],
+            'variations'                 => ['nullable', 'array'],
+            'variations.*.price'         => ['required_with:variations', 'integer', 'min:0'],
+            'variations.*.compare_price' => ['nullable', 'integer', 'min:0'],
+            'variations.*.stock'         => ['required_with:variations', 'integer', 'min:0'],
+            'variations.*.value_ids.*'   => ['nullable', 'exists:product_attribute_values,id'],
+
+            'product_attributes'                     => ['nullable', 'array'],
+            'product_attributes.*.enabled'            => ['nullable', 'boolean'],
+            'product_attributes.*.used_for_variations' => ['nullable', 'boolean'],
+            'product_attributes.*.value_ids'          => ['nullable', 'array'],
+            'product_attributes.*.value_ids.*'        => ['exists:product_attribute_values,id'],
         ];
     }
 }
