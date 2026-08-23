@@ -69,7 +69,7 @@
                                                    :class="isValueSelected(attr.id, val.id) ? 'bg-blue-50 border-blue-300 text-blue-700' : 'border-gray-200 text-gray-600'">
                                                 <input type="checkbox" class="hidden"
                                                        :checked="isValueSelected(attr.id, val.id)"
-                                                       @change="toggleValue(attr.id, val.id)">
+                                                       @change="toggleValue(attr.id, val.id); $nextTick(() => generateVariations())">
                                                 <span x-show="val.color_code" class="w-3 h-3 rounded-full border border-gray-200 inline-block" :style="'background:' + val.color_code"></span>
                                                 <span x-text="val.value"></span>
                                             </label>
@@ -81,10 +81,14 @@
                                 </div>
                                 <label class="flex items-center gap-2 cursor-pointer">
                                     <input type="checkbox" :checked="!!selected[attr.id].used_for_variations"
-                                           @change="selected[attr.id].used_for_variations = $event.target.checked"
+                                           @change="selected[attr.id].used_for_variations = $event.target.checked; $nextTick(() => generateVariations())"
                                            class="w-4 h-4 text-blue-600 rounded border-gray-300">
                                     <span class="text-xs text-gray-600">استفاده در متغیرها (Variations)</span>
                                 </label>
+                                <p x-show="selected[attr.id].used_for_variations" class="text-[11px] text-gray-400">
+                                    با هر تغییر مقادیر، ترکیب‌های جدید خودکار در تب «متغیرها» اضافه می‌شوند —
+                                    فقط کافیست قیمت/موجودی هرکدام را پر کنید.
+                                </p>
                             </div>
                         </template>
 
@@ -145,7 +149,34 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                             </button>
                         </div>
-                        <div class="flex flex-wrap gap-2 items-center">
+                        <div class="flex flex-wrap gap-3 items-center">
+                            {{-- عکس اختصاصی این متغیر --}}
+                            <div class="flex items-center gap-2">
+                                <div class="w-12 h-12 rounded-lg border border-gray-200 overflow-hidden bg-white flex-shrink-0 flex items-center justify-center">
+                                    <img x-show="row.previewUrl || (row.existingImageUrl && !row.removeImage)"
+                                         :src="row.previewUrl || row.existingImageUrl" class="w-full h-full object-cover">
+                                    <svg x-show="!row.previewUrl && (!row.existingImageUrl || row.removeImage)"
+                                         class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M14 8h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                    </svg>
+                                </div>
+                                <div class="flex flex-col gap-0.5">
+                                    <label class="text-[11px] text-blue-600 hover:text-blue-800 cursor-pointer">
+                                        انتخاب عکس
+                                        <input type="file" x-ref="imageInput" accept="image/*" class="hidden"
+                                               :name="`variations[${index}][image]`"
+                                               @change="row.removeImage = false; const f = $event.target.files[0]; if (f) { const r = new FileReader(); r.onload = e => row.previewUrl = e.target.result; r.readAsDataURL(f); }">
+                                    </label>
+                                    <button type="button" x-show="row.previewUrl || (row.existingImageUrl && !row.removeImage)"
+                                            @click="row.previewUrl = null; row.removeImage = true; $refs.imageInput.value = ''"
+                                            class="text-[11px] text-red-500 hover:text-red-700 text-right">
+                                        حذف عکس
+                                    </button>
+                                </div>
+                                <input type="hidden" :name="`variations[${index}][existing_image]`" :value="row.existingImagePath || ''">
+                                <input type="hidden" :name="`variations[${index}][remove_image]`" :value="row.removeImage ? 1 : 0">
+                            </div>
+
                             <input type="text" :name="`variations[${index}][sku]`" x-model="row.sku"
                                    placeholder="SKU" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-28 focus:outline-none">
                             <input type="number" :name="`variations[${index}][price]`" x-model="row.price"
@@ -176,6 +207,15 @@
             selected,
             variations,
 
+            init() {
+                // اگر ویژگی‌ای از قبل «استفاده در متغیرها» دارد ولی هنوز هیچ
+                // متغیری برایش ساخته نشده (مثلاً از تب «ویژگی‌ها» ذخیره شده
+                // ولی کاربر وارد تب «متغیرها» نشده)، خودکار ترکیب‌ها را بساز.
+                if (this.variableAttributes.length > 0 && this.variations.length === 0) {
+                    this.generateVariations();
+                }
+            },
+
             get variableAttributes() {
                 return this.attributes
                     .filter(a => this.selected[a.id] && this.selected[a.id].used_for_variations && (this.selected[a.id].value_ids || []).length > 0)
@@ -203,8 +243,16 @@
                 if (idx === -1) arr.push(valId); else arr.splice(idx, 1);
                 this.selected[attrId].value_ids = arr;
             },
+            newRow(attrValues = {}) {
+                return {
+                    _key: 'v' + Date.now() + Math.random(),
+                    sku: '', price: '', compare_price: '', stock: 0, is_default: false,
+                    attrValues,
+                    existingImagePath: null, existingImageUrl: null, previewUrl: null, removeImage: false,
+                };
+            },
             addVariationRow() {
-                this.variations.push({ _key: 'v' + Date.now() + Math.random(), sku: '', price: '', compare_price: '', stock: 0, is_default: false, attrValues: {} });
+                this.variations.push(this.newRow());
             },
             removeVariationRow(i) {
                 this.variations.splice(i, 1);
@@ -228,7 +276,7 @@
                 combos.forEach(combo => {
                     const sig = signature(combo);
                     if (existing.has(sig)) return;
-                    this.variations.push({ _key: 'v' + Date.now() + Math.random() + sig, sku: '', price: '', compare_price: '', stock: 0, is_default: false, attrValues: combo });
+                    this.variations.push(this.newRow(combo));
                 });
             },
         }));

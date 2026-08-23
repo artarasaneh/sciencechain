@@ -234,9 +234,44 @@ class ProductService
                 'weight'        => $row['weight'] ?? null,
                 'is_default'    => (bool) ($row['is_default'] ?? false),
                 'attributes'    => $attributesJson,
+                'images'        => $this->resolveVariationImages($row),
                 'is_active'     => true,
             ]);
         }
+    }
+
+    /**
+     * عکس اختصاصی یک ردیف تنوع را برمی‌گرداند: اگر عکس تازه آپلود شده،
+     * ذخیره‌اش می‌کند (و عکس قبلی را از دیسک پاک می‌کند)؛ اگر «حذف عکس»
+     * زده شده، عکس قبلی را پاک و خالی برمی‌گرداند؛ وگرنه همان عکس قبلی
+     * (که کلاینت در یک فیلد مخفی برگردانده) را حفظ می‌کند — چون
+     * `syncVariations` هر بار همه‌ی ردیف‌ها را حذف و از نو می‌سازد.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<int, string>|null
+     */
+    private function resolveVariationImages(array $row): ?array
+    {
+        $existingPath = $row['existing_image'] ?? null;
+        $newImage     = $row['image'] ?? null;
+
+        if ($newImage instanceof UploadedFile) {
+            if ($existingPath) {
+                Storage::disk('public')->delete($existingPath);
+            }
+
+            return [$this->storeImage($newImage, 'products/variations')];
+        }
+
+        if (! empty($row['remove_image'])) {
+            if ($existingPath) {
+                Storage::disk('public')->delete($existingPath);
+            }
+
+            return null;
+        }
+
+        return $existingPath ? [$existingPath] : null;
     }
 
     /**
@@ -274,18 +309,17 @@ class ProductService
         $image->delete();
     }
 
-    /** آپلود و resize تصویر در پوشه products */
-    private function storeImage(UploadedFile $file): string
+    /** آپلود و resize تصویر در پوشه products (یا زیرپوشه‌ی دلخواه) */
+    private function storeImage(UploadedFile $file, string $folder = 'products'): string
     {
         $filename  = Str::uuid() . '.webp';
-        $directory = 'products/' . now()->format('Y/m');
-        $fullPath  = "public/{$directory}/{$filename}";
+        $directory = $folder . '/' . now()->format('Y/m');
 
         $image = Image::read($file->getRealPath())
             ->scaleDown(width: 1200, height: 1200)
             ->toWebp(quality: 85);
 
-        Storage::put($fullPath, $image);
+        Storage::disk('public')->put("{$directory}/{$filename}", $image);
 
         return "{$directory}/{$filename}";
     }

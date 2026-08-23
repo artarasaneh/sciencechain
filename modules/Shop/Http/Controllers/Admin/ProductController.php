@@ -60,7 +60,7 @@ class ProductController extends Controller
         $data['category_ids']       = $request->input('category_ids', []);
         $data['tag_names']          = array_filter(explode(',', $request->input('tags', '')));
         $data['meta']               = $request->input('meta', []);
-        $data['variations']         = $request->input('variations', []);
+        $data['variations']         = $this->mergeVariationImages($request, $request->input('variations', []));
         $data['product_attributes'] = $request->input('product_attributes', []);
 
         $product = $this->service->create($data);
@@ -105,7 +105,7 @@ class ProductController extends Controller
         $data['category_ids']       = $request->input('category_ids', []);
         $data['tag_names']          = array_filter(explode(',', $request->input('tags', '')));
         $data['meta']               = $request->input('meta', []);
-        $data['variations']         = $request->input('variations', []);
+        $data['variations']         = $this->mergeVariationImages($request, $request->input('variations', []));
         $data['product_attributes'] = $request->input('product_attributes', []);
 
         $this->service->update($product, $data);
@@ -139,6 +139,25 @@ class ProductController extends Controller
         $this->service->deleteImage($product, $imageId);
 
         return back()->with('success', 'تصویر حذف شد.');
+    }
+
+    /**
+     * فایل عکس آپلودشده‌ی هر ردیف تنوع را (که چون فایل است در
+     * `$request->input()` نیست) داخل همان ردیف قرار می‌دهد تا سرویس یک‌جا
+     * به آن دسترسی داشته باشد.
+     *
+     * @param  array<int, array<string, mixed>>  $variations
+     * @return array<int, array<string, mixed>>
+     */
+    private function mergeVariationImages(Request $request, array $variations): array
+    {
+        foreach ($request->file('variations', []) as $index => $files) {
+            if (! empty($files['image']) && isset($variations[$index])) {
+                $variations[$index]['image'] = $files['image'];
+            }
+        }
+
+        return $variations;
     }
 
     /**
@@ -184,14 +203,20 @@ class ProductController extends Controller
                 }
             }
 
+            $imagePath = $variation->images[0] ?? null;
+
             $variationsData[] = [
-                '_key'          => 'v' . $variation->id,
-                'sku'           => $variation->sku,
-                'price'         => $variation->price,
-                'compare_price' => $variation->compare_price,
-                'stock'         => $variation->stock,
-                'is_default'    => (bool) $variation->is_default,
-                'attrValues'    => $attrValues,
+                '_key'              => 'v' . $variation->id,
+                'sku'               => $variation->sku,
+                'price'             => $variation->price,
+                'compare_price'     => $variation->compare_price,
+                'stock'             => $variation->stock,
+                'is_default'        => (bool) $variation->is_default,
+                'attrValues'        => $attrValues,
+                'existingImagePath' => $imagePath,
+                'existingImageUrl'  => $imagePath ? asset('storage/' . $imagePath) : null,
+                'previewUrl'        => null,
+                'removeImage'       => false,
             ];
         }
 
