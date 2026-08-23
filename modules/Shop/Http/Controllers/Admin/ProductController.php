@@ -42,22 +42,26 @@ class ProductController extends Controller
     {
         $categories = ProductCategory::flatTree();
         $attributes = ProductAttribute::with('values')->orderBy('order_column')->get();
+        [$selectedAttributesData, $variationsData] = $this->buildAttributesVariationsData(null, $attributes);
 
-        return view('shop::admin.products.create', compact('categories', 'attributes'));
+        return view('shop::admin.products.create', compact(
+            'categories', 'attributes', 'selectedAttributesData', 'variationsData'
+        ));
     }
 
     /** @return RedirectResponse */
     public function store(StoreProductRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $data['manage_stock']    = $request->boolean('manage_stock', true);
-        $data['is_featured']     = $request->boolean('is_featured');
-        $data['is_downloadable'] = $request->boolean('is_downloadable');
-        $data['images']          = $request->file('images', []);
-        $data['category_ids']    = $request->input('category_ids', []);
-        $data['tag_names']       = array_filter(explode(',', $request->input('tags', '')));
-        $data['meta']            = $request->input('meta', []);
-        $data['variations']      = $request->input('variations', []);
+        $data['manage_stock']       = $request->boolean('manage_stock', true);
+        $data['is_featured']        = $request->boolean('is_featured');
+        $data['is_downloadable']    = $request->boolean('is_downloadable');
+        $data['images']             = $request->file('images', []);
+        $data['category_ids']       = $request->input('category_ids', []);
+        $data['tag_names']          = array_filter(explode(',', $request->input('tags', '')));
+        $data['meta']               = $request->input('meta', []);
+        $data['variations']         = $request->input('variations', []);
+        $data['product_attributes'] = $request->input('product_attributes', []);
 
         $product = $this->service->create($data);
 
@@ -76,15 +80,17 @@ class ProductController extends Controller
     /** @return View */
     public function edit(Product $product): View
     {
-        $product->load(['images', 'categories', 'tags', 'variations', 'meta']);
+        $product->load(['images', 'categories', 'tags', 'variations', 'meta', 'attributeLinks']);
 
         $categories     = ProductCategory::flatTree();
         $attributes     = ProductAttribute::with('values')->orderBy('order_column')->get();
         $selectedCatIds = $product->categories->pluck('id')->toArray();
         $tagNames       = $product->tags->pluck('name')->implode(', ');
+        [$selectedAttributesData, $variationsData] = $this->buildAttributesVariationsData($product, $attributes);
 
         return view('shop::admin.products.edit', compact(
-            'product', 'categories', 'attributes', 'selectedCatIds', 'tagNames'
+            'product', 'categories', 'attributes', 'selectedCatIds', 'tagNames',
+            'selectedAttributesData', 'variationsData'
         ));
     }
 
@@ -92,14 +98,15 @@ class ProductController extends Controller
     public function update(UpdateProductRequest $request, Product $product): RedirectResponse
     {
         $data = $request->validated();
-        $data['manage_stock']    = $request->boolean('manage_stock', true);
-        $data['is_featured']     = $request->boolean('is_featured');
-        $data['is_downloadable'] = $request->boolean('is_downloadable');
-        $data['images']          = $request->file('images', []);
-        $data['category_ids']    = $request->input('category_ids', []);
-        $data['tag_names']       = array_filter(explode(',', $request->input('tags', '')));
-        $data['meta']            = $request->input('meta', []);
-        $data['variations']      = $request->input('variations', []);
+        $data['manage_stock']       = $request->boolean('manage_stock', true);
+        $data['is_featured']        = $request->boolean('is_featured');
+        $data['is_downloadable']    = $request->boolean('is_downloadable');
+        $data['images']             = $request->file('images', []);
+        $data['category_ids']       = $request->input('category_ids', []);
+        $data['tag_names']          = array_filter(explode(',', $request->input('tags', '')));
+        $data['meta']               = $request->input('meta', []);
+        $data['variations']         = $request->input('variations', []);
+        $data['product_attributes'] = $request->input('product_attributes', []);
 
         $this->service->update($product, $data);
 
@@ -132,5 +139,62 @@ class ProductController extends Controller
         $this->service->deleteImage($product, $imageId);
 
         return back()->with('success', 'تصویر حذف شد.');
+    }
+
+    /**
+     * دیتای اولیه‌ی کامپوننت Alpine تب‌های «ویژگی‌ها»/«متغیرها» را می‌سازد:
+     * ویژگی‌های از قبل انتخاب‌شده‌ی این محصول (از pivot)، و تنوع‌های موجودش را
+     * به شکل attribute_id => value_id بازسازی می‌کند (چون خودِ تنوع فقط
+     * name=>value متنی ذخیره می‌کند، برای سازگاری با فرانت‌اند فروشگاه).
+     *
+     * @param  \Illuminate\Support\Collection<int, \Modules\Shop\Models\ProductAttribute>  $attributes
+     * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>}
+     */
+    private function buildAttributesVariationsData(?Product $product, $attributes): array
+    {
+        $selected       = [];
+        $variationsData = [];
+
+        if (! $product) {
+            return [$selected, $variationsData];
+        }
+
+        foreach ($product->attributeLinks as $link) {
+            $selected[$link->attribute_id] = [
+                'value_ids'           => array_values(array_map('intval', $link->value_ids ?? [])),
+                'used_for_variations' => (bool) $link->used_for_variations,
+                'open'                => true,
+            ];
+        }
+
+        // نگاشت «نام ویژگی» + «متن مقدار» ← شناسه‌ها، برای بازسازی attrValues هر تنوع
+        $valueLookup = [];
+        foreach ($attributes as $attr) {
+            foreach ($attr->values as $val) {
+                $valueLookup[$attr->name][$val->value] = ['attribute_id' => $attr->id, 'value_id' => $val->id];
+            }
+        }
+
+        foreach ($product->variations as $variation) {
+            $attrValues = [];
+            foreach ((array) ($variation->attributes ?? []) as $name => $text) {
+                if (isset($valueLookup[$name][$text])) {
+                    $match                             = $valueLookup[$name][$text];
+                    $attrValues[$match['attribute_id']] = $match['value_id'];
+                }
+            }
+
+            $variationsData[] = [
+                '_key'          => 'v' . $variation->id,
+                'sku'           => $variation->sku,
+                'price'         => $variation->price,
+                'compare_price' => $variation->compare_price,
+                'stock'         => $variation->stock,
+                'is_default'    => (bool) $variation->is_default,
+                'attrValues'    => $attrValues,
+            ];
+        }
+
+        return [$selected, $variationsData];
     }
 }
