@@ -207,6 +207,10 @@
                        class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.categories.*') ? 'active' : 'text-blue-200' }}">
                         دسته‌بندی‌ها
                     </a>
+                    <a href="{{ route('admin.shop.attributes.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.attributes.*') ? 'active' : 'text-blue-200' }}">
+                        ویژگی‌ها
+                    </a>
                     <a href="{{ route('admin.shop.coupons.index') }}"
                        class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.coupons.*') ? 'active' : 'text-blue-200' }}">
                         کدهای تخفیف

@@ -11,6 +11,7 @@ use Modules\Shop\Http\Controllers\Front\ReturnRequestController;
 use Modules\Shop\Http\Controllers\Front\ReviewController;
 use Modules\Shop\Http\Controllers\Front\WalletController;
 use Modules\Shop\Http\Controllers\Front\WishlistController;
+use Modules\Shop\Http\Controllers\Admin\AttributeController;
 use Modules\Shop\Http\Controllers\Admin\OrderController as AdminOrderController;
 use Modules\Shop\Http\Controllers\Admin\ProductCategoryController;
 use Modules\Shop\Http\Controllers\Admin\ProductController;
@@ -38,6 +39,19 @@ Route::prefix('admin/shop')
             ->name('products.delete-image');
 
         Route::resource('categories', ProductCategoryController::class);
+
+        // ─── ویژگی‌های محصول (Global Attributes، سبک ووکامرس) ─────────────────
+        Route::prefix('attributes')->name('attributes.')->group(function () {
+            Route::get('/', [AttributeController::class, 'index'])->name('index');
+            Route::post('/', [AttributeController::class, 'store'])->name('store');
+            Route::get('{attribute}/edit', [AttributeController::class, 'edit'])->name('edit');
+            Route::patch('{attribute}', [AttributeController::class, 'update'])->name('update');
+            Route::delete('{attribute}', [AttributeController::class, 'destroy'])->name('destroy');
+
+            Route::post('{attribute}/values', [AttributeController::class, 'storeValue'])->name('values.store');
+            Route::patch('{attribute}/values/{value}', [AttributeController::class, 'updateValue'])->name('values.update');
+            Route::delete('{attribute}/values/{value}', [AttributeController::class, 'destroyValue'])->name('values.destroy');
+        });
 
         Route::resource('coupons', CouponController::class);
 
