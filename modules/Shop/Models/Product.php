@@ -74,6 +74,12 @@ class Product extends Model
         return $this->hasMany(ProductVariation::class)->orderBy('id');
     }
 
+    /** @return HasMany<ProductAttributeProduct> */
+    public function attributeLinks(): HasMany
+    {
+        return $this->hasMany(ProductAttributeProduct::class)->orderBy('id');
+    }
+
     /** @return HasOne<ProductMeta> */
     public function meta(): HasOne
     {
