@@ -157,6 +157,7 @@
                                                     'stock'      => $v->stock,
                                                     'is_default' => $v->is_default,
                                                     'attributes' => (object)(is_array($v->attributes) ? $v->attributes : (json_decode($v->attributes ?? '[]', true) ?? [])),
+                                                    'image'      => ! empty($v->images[0]) ? asset('storage/' . $v->images[0]) : null,
                                                 ])->values()->toJson(JSON_UNESCAPED_UNICODE);
                                             @endphp
                                             <script>var productVariations = {!! $varsJson !!};</script>
@@ -344,10 +345,81 @@
                 if (el) el.textContent = new Intl.NumberFormat('fa-IR').format(v.price) + ' تومان';
             }
 
+            // عکس متغیر انتخاب‌شده را در گالری نشان می‌دهد — بدون حذف هیچ‌کدام از
+            // عکس‌های اصلی محصول؛ فقط یک اسلاید/thumbnail اختصاصیِ «عکس متغیر» را
+            // (یک‌بار) می‌سازد/به‌روزرسانی می‌کند و به‌جای بقیه فعالش می‌کند. وقتی
+            // متغیر انتخاب‌شده عکس مخصوص خودش را ندارد، به اولین عکس اصلی برمی‌گردد.
+            function showVariationImage(v) {
+                var gallery = document.getElementById('product-gallery-main');
+                var thumbs  = document.getElementById('product-thumbnails');
+                if (!gallery) return;
+
+                var originalSlides = Array.prototype.slice.call(
+                    gallery.querySelectorAll('.image:not([data-variation-slide])')
+                );
+
+                if (!v || !v.image) {
+                    // بدون عکس اختصاصی: برگشت به اولین عکس اصلی محصول
+                    gallery.querySelectorAll('.image').forEach(function(el) {
+                        el.style.display = (el === originalSlides[0]) ? '' : 'none';
+                    });
+                    if (thumbs) {
+                        var firstOriginalThumb = thumbs.querySelector('.product-gallery__thumbnails-item:not([data-variation-thumb])');
+                        thumbs.querySelectorAll('.product-gallery__thumbnails-item').forEach(function(t) {
+                            t.classList.toggle('active', t === firstOriginalThumb);
+                        });
+                    }
+                    return;
+                }
+
+                var slide = gallery.querySelector('.image[data-variation-slide]');
+                if (!slide) {
+                    slide = document.createElement('div');
+                    slide.className = 'image image--type--product';
+                    slide.setAttribute('data-variation-slide', '1');
+                    slide.innerHTML = '<div class="image__body"><img class="image__tag" alt=""></div>';
+                    gallery.insertBefore(slide, gallery.firstChild);
+                }
+                slide.querySelector('.image__tag').src = v.image;
+
+                gallery.querySelectorAll('.image').forEach(function(el) {
+                    el.style.display = (el === slide) ? '' : 'none';
+                });
+
+                if (thumbs) {
+                    var thumb = thumbs.querySelector('.product-gallery__thumbnails-item[data-variation-thumb]');
+                    if (!thumb) {
+                        thumb = document.createElement('div');
+                        thumb.className = 'product-gallery__thumbnails-item';
+                        thumb.setAttribute('data-variation-thumb', '1');
+                        thumb.innerHTML = '<img alt="">';
+                        thumbs.insertBefore(thumb, thumbs.firstChild);
+                        // این thumbnail بعد از اجرای حلقه‌ی click-binding اصلی ساخته شده،
+                        // پس باید جدا listener بگیرد؛ چون slide/thumb هر بار دوباره
+                        // ساخته نمی‌شوند (فقط src‌شان آپدیت می‌شود)، همین یک‌بار کافی است.
+                        thumb.addEventListener('click', function() {
+                            gallery.querySelectorAll('.image').forEach(function(el) {
+                                el.style.display = (el === slide) ? '' : 'none';
+                            });
+                            thumbs.querySelectorAll('.product-gallery__thumbnails-item').forEach(function(t) {
+                                t.classList.toggle('active', t === thumb);
+                            });
+                        });
+                    }
+                    thumb.querySelector('img').src = v.image;
+                    thumbs.querySelectorAll('.product-gallery__thumbnails-item').forEach(function(t) {
+                        t.classList.toggle('active', t === thumb);
+                    });
+                }
+            }
+
             document.querySelectorAll('.variation-attr').forEach(function(el) {
                 el.addEventListener('change', function() {
                     var match = findVariation(getSelectedAttrs());
-                    if (match) updatePrice(match);
+                    if (match) {
+                        updatePrice(match);
+                        showVariationImage(match);
+                    }
                 });
             });
 
