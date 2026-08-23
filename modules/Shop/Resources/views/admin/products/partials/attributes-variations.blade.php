@@ -137,11 +137,11 @@
                         <div class="flex flex-wrap gap-2 items-center">
                             <template x-for="attr in variableAttributes" :key="attr.id">
                                 <select :name="`variations[${index}][value_ids][${attr.id}]`"
-                                        x-model="row.attrValues[attr.id]"
+                                        @change="row.attrValues[attr.id] = $event.target.value"
                                         class="border border-gray-200 rounded px-2 py-1.5 text-xs focus:outline-none">
                                     <option value="" x-text="'— ' + attr.name + ' —'"></option>
                                     <template x-for="val in attr.values" :key="val.id">
-                                        <option :value="val.id" x-text="val.value"></option>
+                                        <option :value="val.id" :selected="String(row.attrValues[attr.id] ?? '') === String(val.id)" x-text="val.value"></option>
                                     </template>
                                 </select>
                             </template>
@@ -150,9 +150,16 @@
                             </button>
                         </div>
                         <div class="flex flex-wrap gap-3 items-center">
-                            {{-- عکس اختصاصی این متغیر --}}
-                            <div class="flex items-center gap-2">
-                                <div @click="$refs.imageInput.click()"
+                            {{--
+                                عکس اختصاصی این متغیر — عمداً از $refs استفاده نشده: چون این بلوک
+                                داخل x-for تکرار می‌شود، هر x-ref با یک اسم ثابت (مثلاً «imageInput»)
+                                در همه‌ی تکرارها روی یک کلید مشترک در $refs کامپوننت رجیستر می‌شود و
+                                فقط آخرین‌ش باقی می‌ماند — یعنی کلیک روی «انتخاب عکس» هر ردیف، عملاً
+                                اینپوت فایلِ ردیف دیگری (آخرین ردیف) را باز می‌کرد. به‌جایش با
+                                closest/querySelector مستقیم به اینپوت فایل همین ردیف می‌رسیم.
+                            --}}
+                            <div class="flex items-center gap-2 pb-variation-image-picker">
+                                <div @click="$el.closest('.pb-variation-image-picker').querySelector('input[type=file]').click()"
                                      class="w-12 h-12 rounded-lg border border-gray-200 hover:border-blue-400 overflow-hidden bg-white flex-shrink-0 flex items-center justify-center cursor-pointer transition">
                                     <img x-show="row.previewUrl || (row.existingImageUrl && !row.removeImage)"
                                          :src="row.previewUrl || row.existingImageUrl" class="w-full h-full object-cover">
@@ -162,17 +169,18 @@
                                     </svg>
                                 </div>
                                 <div class="flex flex-col gap-0.5">
-                                    <button type="button" @click="$refs.imageInput.click()"
+                                    <button type="button"
+                                            @click="$el.closest('.pb-variation-image-picker').querySelector('input[type=file]').click()"
                                             class="text-[11px] text-blue-600 hover:text-blue-800 text-right">
                                         انتخاب عکس
                                     </button>
                                     <button type="button" x-show="row.previewUrl || (row.existingImageUrl && !row.removeImage)"
-                                            @click="row.previewUrl = null; row.removeImage = true; $refs.imageInput.value = ''"
+                                            @click="row.previewUrl = null; row.removeImage = true; $el.closest('.pb-variation-image-picker').querySelector('input[type=file]').value = ''"
                                             class="text-[11px] text-red-500 hover:text-red-700 text-right">
                                         حذف عکس
                                     </button>
                                 </div>
-                                <input type="file" x-ref="imageInput" accept="image/*" class="hidden"
+                                <input type="file" accept="image/*" class="hidden"
                                        :name="`variations[${index}][image]`"
                                        @change="row.removeImage = false; const f = $event.target.files[0]; if (f) { const r = new FileReader(); r.onload = e => row.previewUrl = e.target.result; r.readAsDataURL(f); }">
                                 <input type="hidden" :name="`variations[${index}][existing_image]`" :value="row.existingImagePath || ''">
