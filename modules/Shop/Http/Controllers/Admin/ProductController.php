@@ -213,6 +213,7 @@ class ProductController extends Controller
                 'stock'             => $variation->stock,
                 'manage_stock'      => (bool) $variation->manage_stock,
                 'stock_status'      => $variation->stock_status,
+                'weight'            => $variation->weight,
                 'is_default'        => (bool) $variation->is_default,
                 'is_active'         => (bool) $variation->is_active,
                 'attrValues'        => $attrValues,

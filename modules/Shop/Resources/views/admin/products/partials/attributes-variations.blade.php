@@ -212,6 +212,8 @@
                                    placeholder="قیمت" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-24 focus:outline-none">
                             <input type="number" :name="`variations[${index}][compare_price]`" x-model="row.compare_price"
                                    placeholder="قیمت قبل تخفیف" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-28 focus:outline-none">
+                            <input type="number" step="0.001" :name="`variations[${index}][weight]`" x-model="row.weight"
+                                   placeholder="وزن (kg)" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-24 focus:outline-none">
                             <label class="flex items-center gap-1 text-xs text-gray-500">
                                 <input type="checkbox" :name="`variations[${index}][manage_stock]`" value="1" x-model="row.manage_stock" class="w-3.5 h-3.5">
                                 مدیریت موجودی
@@ -293,7 +295,7 @@
             newRow(attrValues = {}) {
                 return {
                     _key: 'v' + Date.now() + Math.random(),
-                    sku: '', price: '', compare_price: '', stock: 0, is_default: false, is_active: true,
+                    sku: '', price: '', compare_price: '', stock: 0, weight: '', is_default: false, is_active: true,
                     manage_stock: false, stock_status: 'in_stock',
                     attrValues,
                     existingImagePath: null, existingImageUrl: null, previewUrl: null, removeImage: false,
