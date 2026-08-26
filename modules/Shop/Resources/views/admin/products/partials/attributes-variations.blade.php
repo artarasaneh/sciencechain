@@ -129,6 +129,25 @@
                 </button>
             </div>
 
+            {{-- عملیات دسته‌جمعی — فقط روی state محلی (Alpine) اعمال می‌شود، تا
+                 «ذخیره تغییرات» زده نشود چیزی واقعاً در دیتابیس تغییر نمی‌کند --}}
+            <div x-show="variations.length > 0" class="flex items-center gap-2 mb-3 pb-3 border-b border-gray-100">
+                <select x-model="bulkAction" class="border border-gray-200 rounded px-2 py-1.5 text-xs focus:outline-none">
+                    <option value="">عملیات دسته‌جمعی روی همه‌ی متغیرها...</option>
+                    <option value="set_price">تعیین قیمت برای همه</option>
+                    <option value="set_compare_price">تعیین قیمت قبل از تخفیف برای همه</option>
+                    <option value="set_in_stock">علامت‌گذاری همه به‌عنوان موجود</option>
+                    <option value="set_out_of_stock">علامت‌گذاری همه به‌عنوان ناموجود</option>
+                    <option value="enable_all">فعال‌کردن همه</option>
+                    <option value="disable_all">غیرفعال‌کردن همه</option>
+                    <option value="delete_all">حذف همه‌ی متغیرها</option>
+                </select>
+                <button type="button" @click="applyBulkAction()"
+                        class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg font-medium transition">
+                    اعمال
+                </button>
+            </div>
+
             <p x-show="variations.length === 0" class="text-xs text-gray-400 mb-3">هنوز هیچ متغیری ساخته نشده.</p>
 
             <div class="space-y-2">
@@ -230,6 +249,7 @@
             attributes,
             selected,
             variations,
+            bulkAction: '',
 
             init() {
                 // اگر ویژگی‌ای «استفاده در متغیرها» دارد — چه هنوز هیچ متغیری
@@ -284,6 +304,43 @@
             },
             removeVariationRow(i) {
                 this.variations.splice(i, 1);
+            },
+            applyBulkAction() {
+                if (!this.bulkAction || this.variations.length === 0) return;
+
+                switch (this.bulkAction) {
+                    case 'set_price': {
+                        const val = prompt('قیمت جدید برای همه‌ی متغیرها (تومان):');
+                        if (val === null || val === '') break;
+                        this.variations.forEach(r => r.price = val);
+                        break;
+                    }
+                    case 'set_compare_price': {
+                        const val = prompt('قیمت قبل از تخفیف برای همه‌ی متغیرها (تومان، خالی بگذارید تا حذف شود):');
+                        if (val === null) break;
+                        this.variations.forEach(r => r.compare_price = val);
+                        break;
+                    }
+                    case 'set_in_stock':
+                        this.variations.forEach(r => { r.manage_stock = false; r.stock_status = 'in_stock'; });
+                        break;
+                    case 'set_out_of_stock':
+                        this.variations.forEach(r => { r.manage_stock = false; r.stock_status = 'out_of_stock'; });
+                        break;
+                    case 'enable_all':
+                        this.variations.forEach(r => r.is_active = true);
+                        break;
+                    case 'disable_all':
+                        this.variations.forEach(r => r.is_active = false);
+                        break;
+                    case 'delete_all':
+                        if (confirm('همه‌ی متغیرها حذف شوند؟ (این تغییر فقط با زدن «ذخیره تغییرات» نهایی می‌شود)')) {
+                            this.variations = [];
+                        }
+                        break;
+                }
+
+                this.bulkAction = '';
             },
             generateVariations() {
                 const attrs = this.variableAttributes;
