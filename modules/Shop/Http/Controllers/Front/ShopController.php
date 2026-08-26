@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Shop\Models\Product;
+use Modules\Shop\Models\ProductAttribute;
 use Modules\Shop\Models\ProductCategory;
 
 class ShopController extends Controller
@@ -39,6 +40,26 @@ class ShopController extends Controller
                                        ->orWhereHas('variations', fn ($v) => $v->where('stock', '>', 0)));
         }
 
+        // فیلتر ویژگی‌ها (Layered Navigation، مثل ووکامرس): ?attr[شناسه‌ویژگی][]=شناسه‌مقدار
+        // بین مقادیرِ یک ویژگی OR (مثلاً رنگ قرمز یا آبی)، بین ویژگی‌های مختلف AND
+        // (مثلاً رنگ قرمز و سایز L)، دقیقاً رفتار استاندارد Layered Navigation.
+        $attrFilters = array_filter((array) $request->query('attr', []));
+        foreach ($attrFilters as $attributeId => $valueIds) {
+            $valueIds = array_filter((array) $valueIds, fn ($v) => $v !== '' && $v !== null);
+            if (empty($valueIds)) {
+                continue;
+            }
+
+            $query->whereHas('attributeLinks', function ($q) use ($attributeId, $valueIds) {
+                $q->where('attribute_id', (int) $attributeId)
+                  ->where(function ($q2) use ($valueIds) {
+                      foreach ($valueIds as $valueId) {
+                          $q2->orWhereJsonContains('value_ids', (int) $valueId);
+                      }
+                  });
+            });
+        }
+
         // مرتب‌سازی
         match ($request->query('sort', 'newest')) {
             'price_asc'  => $query->orderBy('price'),
@@ -53,7 +74,15 @@ class ShopController extends Controller
                         ->orderBy('order_column')
                         ->get();
 
-        return view('shop::front.shop.index', compact('products', 'categories', 'category'));
+        // فقط ویژگی‌هایی که ادمین صراحتاً «قابل فیلتر» علامت زده در سایدبار نشان داده می‌شوند
+        $filterableAttributes = ProductAttribute::with('values')
+            ->where('is_filterable', true)
+            ->orderBy('order_column')
+            ->get();
+
+        return view('shop::front.shop.index', compact(
+            'products', 'categories', 'category', 'filterableAttributes', 'attrFilters'
+        ));
     }
 
     /** صفحه محصول */

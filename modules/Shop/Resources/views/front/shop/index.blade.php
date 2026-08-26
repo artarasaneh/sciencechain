@@ -78,18 +78,24 @@
                                                     </div>
                                                 </div>
                                             </div>
-                                            {{-- فیلتر موجودی --}}
-                                            <div class="widget-filters__item">
-                                                <div class="filter filter--opened" data-collapse-item>
-                                                    <button type="button" class="filter__title" data-collapse-trigger>
-                                                        موجودی
-                                                        <span class="filter__arrow"><svg width="12px" height="7px"><path d="M0.286,0.273 L0.286,0.273 C-0.070,0.629 -0.075,1.204 0.276,1.565 L5.516,6.993 L10.757,1.565 C11.108,1.204 11.103,0.629 10.747,0.273 L10.747,0.273 C10.385,-0.089 9.796,-0.086 9.437,0.279 L5.516,4.296 L1.596,0.279 C1.237,-0.086 0.648,-0.089 0.286,0.273 Z" /></svg></span>
-                                                    </button>
-                                                    <div class="filter__body" data-collapse-content>
-                                                        <div class="filter__container">
-                                                            <form method="GET" action="{{ route('shop.index') }}" id="filter-form">
-                                                                @if($category)<input type="hidden" name="category" value="{{ $category->slug }}">@endif
-                                                                @if(request('q'))<input type="hidden" name="q" value="{{ request('q') }}">@endif
+                                            {{-- از این‌جا به بعد یک فرم مشترک: تیک‌زدن هر چک‌باکس (موجودی یا هر
+                                                 مقدار ویژگی) خودکار submit می‌شود و چون همه‌ی چک‌باکس‌های دیگر هم
+                                                 داخل همین فرم‌اند، وضعیت فعلی‌شان هم خودکار همراه ارسال می‌شود —
+                                                 نیازی به input مخفی جداگانه برای هر ویژگی نیست. --}}
+                                            <form method="GET" action="{{ route('shop.index') }}" id="filter-form">
+                                                @if($category)<input type="hidden" name="category" value="{{ $category->slug }}">@endif
+                                                @if(request('q'))<input type="hidden" name="q" value="{{ request('q') }}">@endif
+                                                @if(request('sort'))<input type="hidden" name="sort" value="{{ request('sort') }}">@endif
+
+                                                {{-- فیلتر موجودی --}}
+                                                <div class="widget-filters__item">
+                                                    <div class="filter filter--opened" data-collapse-item>
+                                                        <button type="button" class="filter__title" data-collapse-trigger>
+                                                            موجودی
+                                                            <span class="filter__arrow"><svg width="12px" height="7px"><path d="M0.286,0.273 L0.286,0.273 C-0.070,0.629 -0.075,1.204 0.276,1.565 L5.516,6.993 L10.757,1.565 C11.108,1.204 11.103,0.629 10.747,0.273 L10.747,0.273 C10.385,-0.089 9.796,-0.086 9.437,0.279 L5.516,4.296 L1.596,0.279 C1.237,-0.086 0.648,-0.089 0.286,0.273 Z" /></svg></span>
+                                                        </button>
+                                                        <div class="filter__body" data-collapse-content>
+                                                            <div class="filter__container">
                                                                 <label class="filter__item">
                                                                     <span class="input-check filter__input">
                                                                         <span class="input-check__body">
@@ -102,13 +108,50 @@
                                                                     </span>
                                                                     <span class="filter__title">فقط موجود</span>
                                                                 </label>
-                                                            </form>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </div>
+
+                                                {{-- فیلتر ویژگی‌ها (Layered Navigation) — فقط ویژگی‌های «قابل فیلتر» --}}
+                                                @foreach($filterableAttributes as $attr)
+                                                    @continue($attr->values->isEmpty())
+                                                    <div class="widget-filters__item">
+                                                        <div class="filter filter--opened" data-collapse-item>
+                                                            <button type="button" class="filter__title" data-collapse-trigger>
+                                                                {{ $attr->name }}
+                                                                <span class="filter__arrow"><svg width="12px" height="7px"><path d="M0.286,0.273 L0.286,0.273 C-0.070,0.629 -0.075,1.204 0.276,1.565 L5.516,6.993 L10.757,1.565 C11.108,1.204 11.103,0.629 10.747,0.273 L10.747,0.273 C10.385,-0.089 9.796,-0.086 9.437,0.279 L5.516,4.296 L1.596,0.279 C1.237,-0.086 0.648,-0.089 0.286,0.273 Z" /></svg></span>
+                                                            </button>
+                                                            <div class="filter__body" data-collapse-content>
+                                                                <div class="filter__container">
+                                                                    @foreach($attr->values as $val)
+                                                                    <label class="filter__item">
+                                                                        <span class="input-check filter__input">
+                                                                            <span class="input-check__body">
+                                                                                <input class="input-check__input" type="checkbox"
+                                                                                    name="attr[{{ $attr->id }}][]" value="{{ $val->id }}"
+                                                                                    {{ in_array($val->id, $attrFilters[$attr->id] ?? []) ? 'checked' : '' }}
+                                                                                    onchange="document.getElementById('filter-form').submit()">
+                                                                                <span class="input-check__box"></span>
+                                                                                <span class="input-check__icon"><svg width="9px" height="7px"><path d="M9,1.395L3.46,7L0,3.5L1.383,2.095L3.46,4.2L7.617,0L9,1.395Z" /></svg></span>
+                                                                            </span>
+                                                                        </span>
+                                                                        <span class="filter__title">
+                                                                            @if($val->color_code)
+                                                                                <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ $val->color_code }};margin-inline-end:4px;vertical-align:middle;"></span>
+                                                                            @endif
+                                                                            {{ $val->value }}
+                                                                        </span>
+                                                                    </label>
+                                                                    @endforeach
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                @endforeach
+                                            </form>
                                         </div>
-                                        @if($category || request('q') || request('in_stock'))
+                                        @if($category || request('q') || request('in_stock') || !empty($attrFilters))
                                         <div class="widget-filters__actions d-flex mt-4 mx-4">
                                             <a href="{{ route('shop.index') }}" class="btn btn-secondary btn-sm">پاک کردن فیلترها</a>
                                         </div>
