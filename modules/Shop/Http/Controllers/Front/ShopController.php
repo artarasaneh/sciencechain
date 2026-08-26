@@ -64,6 +64,7 @@ class ShopController extends Controller
             'mainImage',
             'variations' => fn ($q) => $q->where('is_active', true),
             'categories',
+            'attributeLinks.attribute.values',
         ])
         ->where('slug', $slug)
         ->where('status', 'published')
