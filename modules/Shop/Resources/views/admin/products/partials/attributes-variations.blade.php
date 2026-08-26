@@ -193,8 +193,18 @@
                                    placeholder="قیمت" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-24 focus:outline-none">
                             <input type="number" :name="`variations[${index}][compare_price]`" x-model="row.compare_price"
                                    placeholder="قیمت قبل تخفیف" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-28 focus:outline-none">
-                            <input type="number" :name="`variations[${index}][stock]`" x-model="row.stock"
+                            <label class="flex items-center gap-1 text-xs text-gray-500">
+                                <input type="checkbox" :name="`variations[${index}][manage_stock]`" value="1" x-model="row.manage_stock" class="w-3.5 h-3.5">
+                                مدیریت موجودی
+                            </label>
+                            <input type="number" x-show="row.manage_stock" :name="`variations[${index}][stock]`" x-model="row.stock"
                                    placeholder="موجودی" class="border border-gray-200 rounded px-2 py-1.5 text-xs w-20 focus:outline-none">
+                            <select x-show="!row.manage_stock" :name="`variations[${index}][stock_status]`" x-model="row.stock_status"
+                                    class="border border-gray-200 rounded px-2 py-1.5 text-xs focus:outline-none">
+                                <option value="in_stock">موجود</option>
+                                <option value="out_of_stock">ناموجود</option>
+                                <option value="on_backorder">پیش‌سفارش</option>
+                            </select>
                             <label class="flex items-center gap-1 text-xs text-gray-500">
                                 <input type="checkbox" :name="`variations[${index}][is_default]`" value="1" x-model="row.is_default" class="w-3.5 h-3.5">
                                 پیش‌فرض
@@ -260,6 +270,7 @@
                 return {
                     _key: 'v' + Date.now() + Math.random(),
                     sku: '', price: '', compare_price: '', stock: 0, is_default: false,
+                    manage_stock: false, stock_status: 'in_stock',
                     attrValues,
                     existingImagePath: null, existingImageUrl: null, previewUrl: null, removeImage: false,
                 };

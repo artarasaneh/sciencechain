@@ -226,11 +226,21 @@ class ProductService
                 $attributesJson = $row['attributes'];
             }
 
+            $manageStock = (bool) ($row['manage_stock'] ?? false);
+
             $product->variations()->create([
                 'sku'           => $row['sku'] ?? null,
                 'price'         => $row['price'],
                 'compare_price' => $row['compare_price'] ?? null,
                 'stock'         => $row['stock'] ?? 0,
+                'manage_stock'  => $manageStock,
+                // وقتی مدیریت موجودی روشنه، وضعیت از خودِ عدد موجودی محاسبه
+                // می‌شه (دقیقاً همون منطق StockService برای محصول اصلی)، نه از
+                // چیزی که کاربر دستی از دراپ‌داون انتخاب کرده — چون وقتی تعداد
+                // مشخصه، «موجود/ناموجود» باید همیشه با آن عدد هماهنگ بماند.
+                'stock_status'  => $manageStock
+                    ? (($row['stock'] ?? 0) > 0 ? 'in_stock' : 'out_of_stock')
+                    : ($row['stock_status'] ?? 'in_stock'),
                 'weight'        => $row['weight'] ?? null,
                 'is_default'    => (bool) ($row['is_default'] ?? false),
                 'attributes'    => $attributesJson,
