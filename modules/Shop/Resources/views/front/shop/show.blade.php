@@ -102,6 +102,16 @@
                                         @endif
 
                                         {{-- قیمت --}}
+                                        @php
+                                            // وضعیت اولیه‌ی موجودی: تنوعِ پیش‌فرض (یا اولین تنوع) اگر محصول
+                                            // متغیر باشد، وگرنه خودِ محصول — دقیقاً همان منطقی که JS پایین
+                                            // (updateStockUI) با تغییر تنوع دوباره اجرا می‌کند.
+                                            $defaultVariation = $product->variations->firstWhere('is_default', true)
+                                                ?? $product->variations->first();
+                                            $initialInStock = $defaultVariation
+                                                ? $defaultVariation->isInStock()
+                                                : $product->isInStock();
+                                        @endphp
                                         <div class="product__prices-stock">
                                             <div class="product__prices">
                                                 @if($product->compare_price && $product->compare_price > $product->price)
@@ -113,10 +123,10 @@
                                                     {{ number_format($product->price) }} تومان
                                                 </div>
                                             </div>
-                                            <div class="status-badge status-badge--style--{{ $product->stock > 0 || $product->variations->where('stock','>',0)->count() > 0 ? 'success' : 'failure' }} product__stock status-badge--has-text">
+                                            <div class="status-badge status-badge--style--{{ $initialInStock ? 'success' : 'failure' }} product__stock status-badge--has-text" id="stock-badge">
                                                 <div class="status-badge__body">
-                                                    <div class="status-badge__text">
-                                                        {{ $product->stock > 0 || $product->variations->where('stock','>',0)->count() > 0 ? 'موجود' : 'ناموجود' }}
+                                                    <div class="status-badge__text" id="stock-badge-text">
+                                                        {{ $initialInStock ? 'موجود' : 'ناموجود' }}
                                                     </div>
                                                 </div>
                                             </div>
@@ -174,6 +184,7 @@
                                                     'is_default' => $v->is_default,
                                                     'attributes' => (object)(is_array($v->attributes) ? $v->attributes : (json_decode($v->attributes ?? '[]', true) ?? [])),
                                                     'image'      => ! empty($v->images[0]) ? asset('storage/' . $v->images[0]) : null,
+                                                    'in_stock'   => $v->isInStock(),
                                                 ])->values()->toJson(JSON_UNESCAPED_UNICODE);
                                             @endphp
                                             <script>var productVariations = {!! $varsJson !!};</script>
@@ -214,8 +225,8 @@
                                         </div>
                                         <div class="product__actions-item product__actions-item--addtocart">
                                             <button class="btn btn-primary btn-lg btn-block" id="add-to-cart-btn"
-                                                    data-product="{{ $product->id }}">
-                                                افزودن به سبد خرید
+                                                    data-product="{{ $product->id }}" {{ $initialInStock ? '' : 'disabled' }}>
+                                                {{ $initialInStock ? 'افزودن به سبد خرید' : 'ناموجود' }}
                                             </button>
                                         </div>
                                     </div>
@@ -361,6 +372,26 @@
                 if (el) el.textContent = new Intl.NumberFormat('fa-IR').format(v.price) + ' تومان';
             }
 
+            // بج «موجود/ناموجود» و دکمه‌ی افزودن به سبد را با موجودیِ خودِ
+            // متغیرِ انتخاب‌شده (v.in_stock — که سمت سرور از ProductVariation::isInStock()
+            // محاسبه شده) هماهنگ می‌کند؛ کاملاً مستقل از موجودی بقیه‌ی متغیرها.
+            function updateStockUI(v) {
+                if (!v) return;
+                var badge     = document.getElementById('stock-badge');
+                var badgeText = document.getElementById('stock-badge-text');
+                var btn       = document.getElementById('add-to-cart-btn');
+
+                if (badge) {
+                    badge.classList.toggle('status-badge--style--success', !!v.in_stock);
+                    badge.classList.toggle('status-badge--style--failure', !v.in_stock);
+                }
+                if (badgeText) badgeText.textContent = v.in_stock ? 'موجود' : 'ناموجود';
+                if (btn) {
+                    btn.disabled = !v.in_stock;
+                    btn.textContent = v.in_stock ? 'افزودن به سبد خرید' : 'ناموجود';
+                }
+            }
+
             // عکس متغیر انتخاب‌شده را در گالری نشان می‌دهد — بدون حذف هیچ‌کدام از
             // عکس‌های اصلی محصول؛ فقط یک اسلاید/thumbnail اختصاصیِ «عکس متغیر» را
             // (یک‌بار) می‌سازد/به‌روزرسانی می‌کند و به‌جای بقیه فعالش می‌کند. وقتی
@@ -440,6 +471,7 @@
                     if (match) {
                         updatePrice(match);
                         showVariationImage(match);
+                        updateStockUI(match);
                     }
                 });
             });
