@@ -209,17 +209,35 @@ class CartService
      */
     private function checkStock(Product $product, ?int $variationId, int $quantity): void
     {
+        // وقتی یک تنوع مشخص انتخاب شده، موجودی/وضعیتِ خودِ همان تنوع ملاک است
+        // — مستقل از manage_stock محصول اصلی (هر متغیر می‌تواند وضعیت خودش را
+        // داشته باشد، دقیقاً مثل ووکامرس).
+        if ($variationId) {
+            $variation = ProductVariation::find($variationId);
+            if (! $variation) {
+                return;
+            }
+
+            if (! $variation->isInStock()) {
+                throw new \RuntimeException('این ترکیب در حال حاضر ناموجود است.');
+            }
+
+            if ($variation->manage_stock && $variation->stock < $quantity) {
+                throw new \RuntimeException(
+                    "موجودی کافی نیست. حداکثر {$variation->stock} عدد در دسترس است."
+                );
+            }
+
+            return;
+        }
+
         if (! $product->manage_stock) {
             return;
         }
 
-        $available = $variationId
-            ? ProductVariation::find($variationId)?->stock ?? 0
-            : $product->stock;
-
-        if ($available < $quantity) {
+        if ($product->stock < $quantity) {
             throw new \RuntimeException(
-                "موجودی کافی نیست. حداکثر {$available} عدد در دسترس است."
+                "موجودی کافی نیست. حداکثر {$product->stock} عدد در دسترس است."
             );
         }
     }

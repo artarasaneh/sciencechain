@@ -36,7 +36,9 @@ class StockReservation implements ShouldQueue
 
         foreach ($items as $item) {
             if ($item->variation) {
-                $item->variation->decrement('stock', $item->quantity);
+                if ($item->variation->manage_stock) {
+                    $item->variation->decrement('stock', $item->quantity);
+                }
             } elseif ($item->product?->manage_stock) {
                 $item->product->decrement('stock', $item->quantity);
             }

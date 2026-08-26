@@ -159,7 +159,9 @@ class OrderService
         // بازگشت موجودی
         foreach ($order->items as $item) {
             if ($item->variation) {
-                $item->variation->increment('stock', $item->quantity);
+                if ($item->variation->manage_stock) {
+                    $item->variation->increment('stock', $item->quantity);
+                }
             } elseif ($item->product?->manage_stock) {
                 $item->product->increment('stock', $item->quantity);
             }

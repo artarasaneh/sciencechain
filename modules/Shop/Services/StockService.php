@@ -305,7 +305,8 @@ class StockService
 
         if ($variationId) {
             ProductVariation::where('id', $variationId)->update([
-                'stock' => max(0, $quantity),
+                'stock'        => max(0, $quantity),
+                'stock_status' => $quantity > 0 ? 'in_stock' : 'out_of_stock',
             ]);
         } else {
             Product::where('id', $productId)->update([
