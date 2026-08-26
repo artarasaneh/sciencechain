@@ -47,6 +47,7 @@ class UpdateProductRequest extends FormRequest
             'variations.*.compare_price' => ['nullable', 'integer', 'min:0'],
             'variations.*.stock'         => ['required_with:variations', 'integer', 'min:0'],
             'variations.*.manage_stock'  => ['nullable', 'boolean'],
+            'variations.*.weight'        => ['nullable', 'numeric', 'min:0'],
             'variations.*.is_active'     => ['nullable', 'boolean'],
             'variations.*.stock_status'  => ['nullable', 'in:in_stock,out_of_stock,on_backorder'],
             'variations.*.value_ids.*'   => ['nullable', 'exists:product_attribute_values,id'],
