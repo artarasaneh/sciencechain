@@ -218,10 +218,13 @@
             variations,
 
             init() {
-                // اگر ویژگی‌ای از قبل «استفاده در متغیرها» دارد ولی هنوز هیچ
-                // متغیری برایش ساخته نشده (مثلاً از تب «ویژگی‌ها» ذخیره شده
-                // ولی کاربر وارد تب «متغیرها» نشده)، خودکار ترکیب‌ها را بساز.
-                if (this.variableAttributes.length > 0 && this.variations.length === 0) {
+                // اگر ویژگی‌ای «استفاده در متغیرها» دارد — چه هنوز هیچ متغیری
+                // ساخته نشده باشد، چه ردیف‌های متغیر موجود باشند ولی مقدار
+                // ویژگی‌شان (مثلاً به‌خاطر یک ذخیره‌ی قدیمی‌تر/ناقص) خالی مانده
+                // باشد — خودکار ترکیب‌های گمشده را می‌سازد/به ردیف‌های ناقص
+                // اختصاص می‌دهد. generateVariations() خودش idempotent است:
+                // به ردیف‌هایی که مقدار درست دارند دست نمی‌زند.
+                if (this.variableAttributes.length > 0) {
                     this.generateVariations();
                 }
             },
@@ -280,12 +283,31 @@
                     combos = next;
                 });
 
-                const signature = combo => attrs.map(a => combo[a.id] || '').join('|');
-                const existing = new Set(this.variations.map(row => signature(row.attrValues)));
+                const signature = combo => attrs.map(a => String(combo[a.id] ?? '')).join('|');
+                const isComplete = row => attrs.every(a => {
+                    const v = row.attrValues[a.id];
+                    return v !== undefined && v !== null && v !== '';
+                });
 
-                combos.forEach(combo => {
-                    const sig = signature(combo);
-                    if (existing.has(sig)) return;
+                // ترکیب‌هایی که از قبل توسط یک ردیف کامل (با مقدار واقعی، نه
+                // خالی) اشغال شده‌اند را نادیده بگیر — تا این تابع بدون خطر
+                // چند بار (هر بار باز شدن صفحه، هر تغییر تیک) اجرا بشه.
+                const claimed = new Set(
+                    this.variations.filter(isComplete).map(row => signature(row.attrValues))
+                );
+                const unclaimedCombos = combos.filter(c => !claimed.has(signature(c)));
+
+                // اول: ردیف‌های ناقص موجود (مثلاً از یک ذخیره‌ی قدیمی‌تر که
+                // مقدار ویژگی‌شان درست ثبت نشده بود) را با یکی از ترکیب‌های
+                // باقی‌مانده پر کن — به‌جای ساختن یک ردیف تکراری جدید.
+                this.variations.filter(row => !isComplete(row)).forEach(row => {
+                    if (unclaimedCombos.length === 0) return;
+                    row.attrValues = unclaimedCombos.shift();
+                });
+
+                // هرچه ترکیب باقی مانده (چون ردیف ناقصی برای پرکردن نبود)،
+                // یک ردیف جدید برایش بساز.
+                unclaimedCombos.forEach(combo => {
                     this.variations.push(this.newRow(combo));
                 });
             },

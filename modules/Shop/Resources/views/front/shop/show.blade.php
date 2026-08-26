@@ -378,7 +378,12 @@
                     slide.className = 'image image--type--product';
                     slide.setAttribute('data-variation-slide', '1');
                     slide.innerHTML = '<div class="image__body"><img class="image__tag" alt=""></div>';
-                    gallery.insertBefore(slide, gallery.firstChild);
+                    // عمداً آخر لیست اضافه می‌شود، نه اول: thumbnailهای اصلی از
+                    // قبل با data-index ثابت (بر اساس ترتیب اولیه‌ی رندر PHP)
+                    // ساخته و click-listenerشان یک‌بار در بارگذاری صفحه بسته شده
+                    // — اضافه‌کردن به ابتدای لیست، ایندکس همه‌ی عکس‌های اصلی را
+                    // یکی جابه‌جا می‌کرد و کلیک روی thumbnailهای قبلی را خراب می‌کرد.
+                    gallery.appendChild(slide);
                 }
                 slide.querySelector('.image__tag').src = v.image;
 
@@ -393,7 +398,7 @@
                         thumb.className = 'product-gallery__thumbnails-item';
                         thumb.setAttribute('data-variation-thumb', '1');
                         thumb.innerHTML = '<img alt="">';
-                        thumbs.insertBefore(thumb, thumbs.firstChild);
+                        thumbs.appendChild(thumb);
                         // این thumbnail بعد از اجرای حلقه‌ی click-binding اصلی ساخته شده،
                         // پس باید جدا listener بگیرد؛ چون slide/thumb هر بار دوباره
                         // ساخته نمی‌شوند (فقط src‌شان آپدیت می‌شود)، همین یک‌بار کافی است.
