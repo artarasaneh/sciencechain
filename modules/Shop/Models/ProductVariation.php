@@ -9,13 +9,14 @@ class ProductVariation extends Model
 {
     protected $fillable = [
         'product_id', 'sku', 'price', 'compare_price',
-        'stock', 'weight', 'is_default', 'attributes', 'images', 'is_active',
+        'stock', 'manage_stock', 'stock_status', 'weight', 'is_default', 'attributes', 'images', 'is_active',
     ];
 
     protected $casts = [
         'price'         => 'integer',
         'compare_price' => 'integer',
         'stock'         => 'integer',
+        'manage_stock'  => 'boolean',
         'is_default'    => 'boolean',
         'is_active'     => 'boolean',
         'attributes'    => 'array',
@@ -31,5 +32,11 @@ class ProductVariation extends Model
     public function getFormattedPriceAttribute(): string
     {
         return number_format($this->price) . ' تومان';
+    }
+
+    /** دقیقاً همان منطق Product::isInStock() — مستقل از موجودیِ محصول اصلی */
+    public function isInStock(): bool
+    {
+        return $this->stock_status === 'in_stock' && (! $this->manage_stock || $this->stock > 0);
     }
 }
