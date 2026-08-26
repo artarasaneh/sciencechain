@@ -134,6 +134,22 @@
                                                 @if($product->weight)
                                                 <tr><th>وزن</th><td>{{ $product->weight }} گرم</td></tr>
                                                 @endif
+                                                {{-- مشخصات (ویژگی‌های انتخاب‌شده برای این محصول — چه در تنوع‌ها
+                                                     استفاده بشن چه نه، دقیقاً مثل تب «اطلاعات بیشتر» ووکامرس) --}}
+                                                @foreach($product->attributeLinks as $link)
+                                                    @continue(! $link->attribute || empty($link->value_ids))
+                                                    @php
+                                                        $valueTexts = $link->attribute->values
+                                                            ->whereIn('id', $link->value_ids)
+                                                            ->pluck('value');
+                                                    @endphp
+                                                    @if($valueTexts->isNotEmpty())
+                                                    <tr>
+                                                        <th>{{ $link->attribute->name }}</th>
+                                                        <td>{{ $valueTexts->implode('، ') }}</td>
+                                                    </tr>
+                                                    @endif
+                                                @endforeach
                                             </table>
                                         </div>
                                     </div>
