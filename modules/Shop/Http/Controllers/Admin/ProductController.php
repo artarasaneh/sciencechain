@@ -214,6 +214,7 @@ class ProductController extends Controller
                 'manage_stock'      => (bool) $variation->manage_stock,
                 'stock_status'      => $variation->stock_status,
                 'is_default'        => (bool) $variation->is_default,
+                'is_active'         => (bool) $variation->is_active,
                 'attrValues'        => $attrValues,
                 'existingImagePath' => $imagePath,
                 'existingImageUrl'  => $imagePath ? asset('storage/' . $imagePath) : null,
