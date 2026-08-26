@@ -209,6 +209,10 @@
                                 <input type="checkbox" :name="`variations[${index}][is_default]`" value="1" x-model="row.is_default" class="w-3.5 h-3.5">
                                 پیش‌فرض
                             </label>
+                            <label class="flex items-center gap-1 text-xs text-gray-500">
+                                <input type="checkbox" :name="`variations[${index}][is_active]`" value="1" x-model="row.is_active" class="w-3.5 h-3.5">
+                                فعال
+                            </label>
                         </div>
                     </div>
                 </template>
@@ -269,7 +273,7 @@
             newRow(attrValues = {}) {
                 return {
                     _key: 'v' + Date.now() + Math.random(),
-                    sku: '', price: '', compare_price: '', stock: 0, is_default: false,
+                    sku: '', price: '', compare_price: '', stock: 0, is_default: false, is_active: true,
                     manage_stock: false, stock_status: 'in_stock',
                     attrValues,
                     existingImagePath: null, existingImageUrl: null, previewUrl: null, removeImage: false,

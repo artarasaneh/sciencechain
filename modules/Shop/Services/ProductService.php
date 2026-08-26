@@ -245,7 +245,7 @@ class ProductService
                 'is_default'    => (bool) ($row['is_default'] ?? false),
                 'attributes'    => $attributesJson,
                 'images'        => $this->resolveVariationImages($row),
-                'is_active'     => true,
+                'is_active'     => (bool) ($row['is_active'] ?? false),
             ]);
         }
     }
