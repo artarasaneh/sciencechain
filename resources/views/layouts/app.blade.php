@@ -16,7 +16,16 @@
     <link rel="stylesheet" href="{{ theme_asset('vendor/photoswipe/default-skin/default-skin.css') }}">
     <link rel="stylesheet" href="{{ theme_asset('vendor/select2/css/select2.min.css') }}">
     <link rel="stylesheet" href="{{ theme_asset('css/style.rtl.css') }}">
-    <link rel="stylesheet" href="{{ theme_asset('css/style.header-classic-variant-one.rtl.css') }}" media="(min-width: 1200px)">
+    @php
+        // نگاشت کلید حالت هدر (classic-1..5، از پنل سفارشی‌سازی) به پسوند
+        // واقعی فایل CSS همان واریانت — همه‌ی این ۵ فایل از قبل در قالب
+        // موجودند (فقط تا امروز فقط variant-one هاردکد لود می‌شد).
+        $headerCssWord = [
+            'classic-1' => 'one', 'classic-2' => 'two', 'classic-3' => 'three',
+            'classic-4' => 'four', 'classic-5' => 'five',
+        ][\App\Models\Setting::get('theme_header_variant', 'classic-1')] ?? 'one';
+    @endphp
+    <link rel="stylesheet" href="{{ theme_asset('css/style.header-classic-variant-' . $headerCssWord . '.rtl.css') }}" media="(min-width: 1200px)">
     <link rel="stylesheet" href="{{ theme_asset('css/style.mobile-header-variant-one.rtl.css') }}" media="(max-width: 1199px)">
     @vite(['resources/css/frontend.css', 'resources/js/frontend.js'])
     <style>
