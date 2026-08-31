@@ -1,30 +1,35 @@
 @extends('frontend.layouts.app')
 
 @section('page-content')
-<div class="max-w-4xl mx-auto px-4 py-10">
-
-    {{-- Breadcrumb --}}
-    <nav class="text-xs text-gray-400 mb-6 flex items-center gap-1.5 flex-wrap">
-        <a href="{{ route('home') }}" class="hover:text-blue-600">خانه</a>
-        <span>/</span>
-        <span class="text-gray-600">{{ $page->title }}</span>
-    </nav>
-
-    {{-- Page content --}}
-    <article>
-        <header class="mb-8 pb-6 border-b border-gray-100">
-            <h1 class="text-2xl md:text-3xl font-bold text-gray-900 leading-relaxed">
-                {{ $page->title }}
-            </h1>
-            <p class="text-xs text-gray-400 mt-3">
-                آخرین به‌روزرسانی: {{ $page->updated_at->format('Y/m/d') }}
-            </p>
-        </header>
-
-        <div class="prose max-w-none text-gray-800">
-            {!! $page->content !!}
+<div class="block-header block-header--has-breadcrumb block-header--has-title">
+    <div class="container">
+        <div class="block-header__body">
+            <nav class="breadcrumb block-header__breadcrumb" aria-label="breadcrumb">
+                <ol class="breadcrumb__list">
+                    <li class="breadcrumb__item breadcrumb__item--parent">
+                        <a href="{{ route('home') }}" class="breadcrumb__item-link">خانه</a>
+                    </li>
+                    <li class="breadcrumb__item breadcrumb__item--active">
+                        <a href="{{ route('page.show', $page->slug) }}" class="breadcrumb__item-link">{{ $page->title }}</a>
+                    </li>
+                </ol>
+            </nav>
+            <h1 class="block-header__title">{{ $page->title }}</h1>
         </div>
-    </article>
-
+    </div>
 </div>
+
+<div class="block">
+    <div class="container container--max--lg">
+        <div class="card">
+            <div class="card-body card-body--padding--2">
+                {!! $page->content !!}
+                <p class="text-muted mt-4 mb-0" style="font-size:.8rem">
+                    آخرین به‌روزرسانی: {{ $page->updated_at->format('Y/m/d') }}
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="block-space block-space--layout--before-footer"></div>
 @endsection
