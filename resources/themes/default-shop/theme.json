@@ -1,7 +1,7 @@
 {
-    "name": "Default Shop (RTL)",
+    "name": "RedShop",
     "slug": "default-shop",
     "version": "1.0.0",
-    "author": "Kos (adapted for RTL)",
-    "description": "قالب فروشگاه پیش‌فرض با پشتیبانی RTL - تبدیل‌شده از Red Parts"
+    "author": "آرتا رسانه",
+    "description": "قالب فروشگاهی RedShop — طراحی و توسعه توسط تیم آرتا رسانه"
 }
