@@ -123,7 +123,7 @@ C17.9,5.2,17.7,5,17.5,5H9.4C9.2,5,9,4.8,9,4.6V3.4C9,3.2,9.2,3,9.4,3h9.2C19.4,3,2
         {{-- Topbar --}}
         <div class="header__topbar-classic">
             <div class="topbar topbar--classic">
-                <div class="topbar__item-text"><a class="topbar__link" href="/about">درباره ما</a></div>
+                <div class="topbar__item-text"><a class="topbar__link" href="/about-us-1">درباره ما</a></div>
                 <div class="topbar__item-text"><a class="topbar__link" href="/contact">تماس با ما</a></div>
                 <div class="topbar__item-text"><a class="topbar__link" href="/blog">وبلاگ</a></div>
                 <div class="topbar__item-spring"></div>

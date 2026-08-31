@@ -114,7 +114,7 @@
                                     </span>
                                     <label class="form-check-label" for="checkout-terms">
                                         قوانین و مقررات فروشگاه را مطالعه کرده و می‌پذیرم
-                                        <a href="{{ route('page.show', 'terms') }}" target="_blank">(مشاهده قوانین)</a>
+                                        <a href="{{ route('page.show', 'terms-of-service') }}" target="_blank">(مشاهده قوانین)</a>
                                     </label>
                                 </div>
                             </div>
