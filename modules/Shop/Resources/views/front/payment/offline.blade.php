@@ -3,95 +3,77 @@
 @section('title', 'پرداخت از طریق انتقال بانکی')
 
 @section('content')
-<div class="min-h-screen bg-gray-50 py-12 px-4">
-    <div class="max-w-lg mx-auto">
+<div class="block-space block-space--layout--spaceship-ledge-height"></div>
+<div class="block">
+    <div class="container container--max--sm">
 
-        <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+        <div class="card mb-4">
+            <div class="card-header"><h5 class="mb-0">پرداخت از طریق انتقال بانکی</h5></div>
+            <div class="card-divider"></div>
+            <div class="card-body card-body--padding--2">
 
-            {{-- Header --}}
-            <div class="bg-indigo-600 px-6 py-5 text-white text-right">
-                <h1 class="text-xl font-bold">پرداخت از طریق انتقال بانکی</h1>
-                <p class="text-indigo-200 text-sm mt-1">پس از واریز وجه، رسید خود را آپلود کنید</p>
-            </div>
-
-            <div class="p-6">
-
-                {{-- مبلغ --}}
-                <div class="bg-indigo-50 rounded-xl p-4 mb-6 text-center">
-                    <p class="text-sm text-indigo-600 mb-1">مبلغ قابل پرداخت</p>
-                    <p class="text-3xl font-bold text-indigo-800">{{ number_format($payment->amount) }}</p>
-                    <p class="text-sm text-indigo-600">ریال</p>
+                <div class="text-center mb-4" style="background:#f8f8f8;border-radius:8px;padding:1.25rem">
+                    <div class="text-muted mb-1" style="font-size:.85rem">مبلغ قابل پرداخت</div>
+                    <div class="h3 mb-0" style="color:#e52727">{{ number_format($payment->amount) }}</div>
+                    <div class="text-muted" style="font-size:.85rem">ریال</div>
                 </div>
 
-                {{-- اطلاعات حساب‌ها --}}
-                <div class="mb-6">
-                    <h3 class="text-sm font-semibold text-gray-700 mb-3 text-right">اطلاعات حساب</h3>
-                    @foreach($bankAccounts as $account)
-                    <div class="border border-gray-200 rounded-xl p-4 mb-3 text-right">
-                        <p class="font-semibold text-gray-800 mb-2">{{ $account['bank'] }}</p>
-                        <div class="space-y-1 text-sm">
-                            <div class="flex justify-between">
-                                <span class="font-mono ltr text-gray-700">{{ $account['card'] }}</span>
-                                <span class="text-gray-500">شماره کارت</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="font-mono ltr text-gray-700 text-xs">{{ $account['sheba'] }}</span>
-                                <span class="text-gray-500">شبا</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-gray-700">{{ $account['owner'] }}</span>
-                                <span class="text-gray-500">صاحب حساب</span>
-                            </div>
+                <h6 class="mb-3">اطلاعات حساب</h6>
+                @foreach($bankAccounts as $account)
+                    <div class="mb-3 pb-3" style="border:1px solid #eee;border-radius:8px;padding:1rem">
+                        <div class="fw-bold mb-2">{{ $account['bank'] }}</div>
+                        <div class="d-flex justify-content-between mb-1" style="font-size:.85rem">
+                            <span dir="ltr" style="font-family:monospace">{{ $account['card'] }}</span>
+                            <span class="text-muted">شماره کارت</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1" style="font-size:.8rem">
+                            <span dir="ltr" style="font-family:monospace">{{ $account['sheba'] }}</span>
+                            <span class="text-muted">شبا</span>
+                        </div>
+                        <div class="d-flex justify-content-between" style="font-size:.85rem">
+                            <span>{{ $account['owner'] }}</span>
+                            <span class="text-muted">صاحب حساب</span>
                         </div>
                     </div>
-                    @endforeach
-                </div>
+                @endforeach
 
-                {{-- فرم آپلود رسید --}}
                 <form method="POST"
                       action="{{ route('shop.payment.offline.store') }}?payment_ref={{ $payment->payment_ref }}"
-                      enctype="multipart/form-data"
-                      class="text-right">
+                      enctype="multipart/form-data" class="mt-4">
                     @csrf
 
                     @if($errors->any())
-                    <div class="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 mb-4 text-sm">
-                        {{ $errors->first() }}
-                    </div>
+                        <div class="alert alert-danger">{{ $errors->first() }}</div>
                     @endif
 
-                    <div class="mb-4">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">شماره پیگیری / شناسه تراکنش</label>
-                        <input type="text" name="account_number" placeholder="مثال: 123456789"
-                               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <div class="form-group">
+                        <label>شماره پیگیری / شناسه تراکنش</label>
+                        <input type="text" name="account_number" placeholder="مثال: 123456789" class="form-control">
                     </div>
 
-                    <div class="mb-4">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">تاریخ واریز</label>
-                        <input type="text" name="transfer_date" placeholder="مثال: ۱۴۰۳/۰۱/۰۱"
-                               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <div class="form-group">
+                        <label>تاریخ واریز</label>
+                        <input type="text" name="transfer_date" placeholder="مثال: ۱۴۰۳/۰۱/۰۱" class="form-control">
                     </div>
 
-                    <div class="mb-6">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">
-                            تصویر رسید <span class="text-red-500">*</span>
-                        </label>
-                        <input type="file" name="receipt" accept=".jpg,.jpeg,.png,.pdf" required
-                               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm file:ml-3 file:py-1 file:px-3 file:rounded file:border-0 file:bg-indigo-50 file:text-indigo-700">
-                        <p class="text-xs text-gray-400 mt-1">فرمت‌های مجاز: JPG، PNG، PDF — حداکثر ۵ مگابایت</p>
+                    <div class="form-group">
+                        <label>تصویر رسید <span class="text-danger">*</span></label>
+                        <input type="file" name="receipt" accept=".jpg,.jpeg,.png,.pdf" required class="form-control">
+                        <div class="text-muted mt-1" style="font-size:.75rem">فرمت‌های مجاز: JPG، PNG، PDF — حداکثر ۵ مگابایت</div>
                     </div>
 
-                    <button type="submit"
-                            class="w-full py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
+                    <button type="submit" class="btn btn-primary btn-block mt-2">
                         ثبت رسید و تکمیل سفارش
                     </button>
                 </form>
 
-                <p class="text-xs text-gray-400 text-center mt-4">
+                <p class="text-muted text-center mt-3" style="font-size:.75rem">
                     پس از بررسی رسید توسط ادمین، سفارش شما تأیید خواهد شد.
                 </p>
             </div>
         </div>
+
     </div>
 </div>
+<div class="block-space block-space--layout--before-footer"></div>
 @endsection

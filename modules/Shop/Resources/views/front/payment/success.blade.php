@@ -3,58 +3,55 @@
 @section('title', 'پرداخت موفق')
 
 @section('content')
-<div class="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4">
-    <div class="max-w-md w-full bg-white rounded-2xl shadow-lg p-8 text-center">
-
-        {{-- آیکون موفقیت --}}
-        <div class="mx-auto flex items-center justify-center h-20 w-20 rounded-full bg-green-100 mb-6">
-            <svg class="h-10 w-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-            </svg>
-        </div>
-
-        <h1 class="text-2xl font-bold text-gray-900 mb-2">پرداخت موفق!</h1>
-        <p class="text-gray-500 mb-8">پرداخت شما با موفقیت انجام شد و سفارش در حال پردازش است.</p>
-
-        {{-- جزئیات تراکنش --}}
-        <div class="bg-gray-50 rounded-xl p-4 mb-8 text-right space-y-3">
-            <div class="flex justify-between text-sm">
-                <span class="text-gray-500">شماره پیگیری</span>
-                <span class="font-mono font-semibold text-gray-900 ltr">{{ $payment->ref_id ?: $payment->transaction_id }}</span>
+<div class="block-space block-space--layout--spaceship-ledge-height"></div>
+<div class="block order-success">
+    <div class="container container--max--md">
+        <div class="order-success__body">
+            <div class="order-success__header">
+                <div class="order-success__icon">
+                    <svg width="100" height="100">
+                        <path d="M50,100C22.4,100,0,77.6,0,50S22.4,0,50,0s50,22.4,50,50S77.6,100,50,100z M50,2C23.5,2,2,23.5,2,50
+        s21.5,48,48,48s48-21.5,48-48S76.5,2,50,2z M44.2,71L22.3,49.1l1.4-1.4l21.2,21.2l34.4-34.4l1.4,1.4L45.6,71
+        C45.2,71.4,44.6,71.4,44.2,71z" />
+                    </svg>
+                </div>
+                <h1 class="order-success__title">پرداخت موفق</h1>
+                <div class="order-success__subtitle">سفارش شما با موفقیت ثبت و در حال پردازش است</div>
+                <div class="order-success__actions">
+                    <a href="{{ route('home') }}" class="btn btn-sm btn-secondary">بازگشت به صفحه اصلی</a>
+                    @auth
+                        <a href="{{ route('shop.orders.index') }}" class="btn btn-sm btn-primary">مشاهده سفارشات</a>
+                    @endauth
+                </div>
             </div>
-            <div class="flex justify-between text-sm">
-                <span class="text-gray-500">مبلغ پرداختی</span>
-                <span class="font-semibold text-gray-900">{{ number_format($payment->amount) }} ریال</span>
+            <div class="card order-success__meta">
+                <ul class="order-success__meta-list">
+                    <li class="order-success__meta-item">
+                        <span class="order-success__meta-title">شماره پیگیری:</span>
+                        <span class="order-success__meta-value" dir="ltr">{{ $payment->ref_id ?: $payment->transaction_id }}</span>
+                    </li>
+                    <li class="order-success__meta-item">
+                        <span class="order-success__meta-title">مبلغ پرداختی:</span>
+                        <span class="order-success__meta-value">{{ number_format($payment->amount) }} ریال</span>
+                    </li>
+                    <li class="order-success__meta-item">
+                        <span class="order-success__meta-title">درگاه پرداخت:</span>
+                        <span class="order-success__meta-value">{{ ucfirst($payment->gateway) }}</span>
+                    </li>
+                    @if($payment->card_number)
+                    <li class="order-success__meta-item">
+                        <span class="order-success__meta-title">شماره کارت:</span>
+                        <span class="order-success__meta-value" dir="ltr">{{ $payment->card_number }}</span>
+                    </li>
+                    @endif
+                    <li class="order-success__meta-item">
+                        <span class="order-success__meta-title">زمان پرداخت:</span>
+                        <span class="order-success__meta-value">{{ $payment->paid_at?->format('Y/m/d H:i') }}</span>
+                    </li>
+                </ul>
             </div>
-            <div class="flex justify-between text-sm">
-                <span class="text-gray-500">درگاه</span>
-                <span class="text-gray-700">{{ ucfirst($payment->gateway) }}</span>
-            </div>
-            @if($payment->card_number)
-            <div class="flex justify-between text-sm">
-                <span class="text-gray-500">شماره کارت</span>
-                <span class="font-mono text-gray-700 ltr">{{ $payment->card_number }}</span>
-            </div>
-            @endif
-            <div class="flex justify-between text-sm">
-                <span class="text-gray-500">زمان</span>
-                <span class="text-gray-700">{{ $payment->paid_at?->format('Y/m/d H:i') }}</span>
-            </div>
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-3">
-            <a href="{{ route('home') }}"
-               class="flex-1 py-3 px-4 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
-                بازگشت به صفحه اصلی
-            </a>
-            {{-- فاز ۷: لینک به سفارشات --}}
-            @auth
-            <a href="{{ url('/account/orders') }}"
-               class="flex-1 py-3 px-4 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition">
-                مشاهده سفارشات
-            </a>
-            @endauth
         </div>
     </div>
 </div>
+<div class="block-space block-space--layout--before-footer"></div>
 @endsection
