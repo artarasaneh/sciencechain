@@ -3,77 +3,107 @@
 @section('title', 'تسویه‌حساب — کد تخفیف')
 
 @section('content')
-<div class="max-w-3xl mx-auto px-4 py-8">
+<div class="block-header block-header--has-breadcrumb block-header--has-title">
+    <div class="container">
+        <div class="block-header__body">
+            <nav class="breadcrumb block-header__breadcrumb" aria-label="breadcrumb">
+                <ol class="breadcrumb__list">
+                    <li class="breadcrumb__item breadcrumb__item--parent">
+                        <a href="{{ route('home') }}" class="breadcrumb__item-link">خانه</a>
+                    </li>
+                    <li class="breadcrumb__item breadcrumb__item--parent">
+                        <a href="{{ route('shop.cart.index') }}" class="breadcrumb__item-link">سبد خرید</a>
+                    </li>
+                    <li class="breadcrumb__item breadcrumb__item--active">
+                        <a href="{{ route('shop.checkout.coupon') }}" class="breadcrumb__item-link">تسویه‌حساب</a>
+                    </li>
+                </ol>
+            </nav>
+            <h1 class="block-header__title">تسویه‌حساب</h1>
+        </div>
+    </div>
+</div>
 
-    @include('shop::front.checkout._progress', ['step' => 3])
+<div class="block">
+    <div class="container container--max--xl">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-8 col-xl-7">
 
-    <h1 class="text-xl font-bold text-gray-800 mb-6">کد تخفیف</h1>
+                @include('shop::front.checkout._progress', ['step' => 3])
 
-    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 mb-4">
+                @if(session('error'))
+                    <div class="alert alert-danger mb-4">{{ session('error') }}</div>
+                @endif
 
-        @if($cart->coupon)
-            <div class="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg mb-4">
-                <div>
-                    <span class="font-mono font-bold text-green-700">{{ $cart->coupon->code }}</span>
-                    <p class="text-xs text-green-600 mt-0.5">
-                        @if($cart->coupon->type === 'percent') {{ $cart->coupon->value }}٪ تخفیف
-                        @elseif($cart->coupon->type === 'fixed') {{ number_format($cart->coupon->value) }} تومان تخفیف
-                        @else ارسال رایگان @endif
-                    </p>
+                <div class="card mb-4">
+                    <div class="card-header"><h5>کد تخفیف</h5></div>
+                    <div class="card-divider"></div>
+                    <div class="card-body card-body--padding--2">
+
+                        @if($cart->coupon)
+                            <div class="d-flex align-items-center justify-content-between p-3 mb-3" style="background:#f0f9f1;border:1px solid #cdeccf;border-radius:6px">
+                                <div>
+                                    <span class="fw-bold text-success" style="font-family:monospace">{{ $cart->coupon->code }}</span>
+                                    <div class="text-success" style="font-size:.8rem">
+                                        @if($cart->coupon->type === 'percent') {{ $cart->coupon->value }}٪ تخفیف
+                                        @elseif($cart->coupon->type === 'fixed') {{ number_format($cart->coupon->value) }} تومان تخفیف
+                                        @else ارسال رایگان @endif
+                                    </div>
+                                </div>
+                                <form method="POST" action="{{ route('shop.cart.coupon.remove') }}">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">حذف</button>
+                                </form>
+                            </div>
+                        @endif
+
+                        <form method="POST" action="{{ route('shop.checkout.coupon.post') }}" class="mb-4">
+                            @csrf
+                            <label class="d-block mb-2">کد تخفیف دارید؟</label>
+                            <div class="d-flex" style="gap:.5rem">
+                                <input type="text" name="code" placeholder="کد تخفیف را وارد کنید"
+                                       value="{{ old('code') }}" class="form-control" style="text-transform:uppercase">
+                                <button type="submit" class="btn btn-secondary">اعمال</button>
+                            </div>
+                        </form>
+
+                        <table class="table table-sm mb-0">
+                            <tbody>
+                                <tr>
+                                    <th>جمع کالاها</th>
+                                    <td class="text-end">{{ number_format($summary['subtotal']) }} تومان</td>
+                                </tr>
+                                @if($summary['discount'] > 0)
+                                <tr class="text-success">
+                                    <th>تخفیف</th>
+                                    <td class="text-end">− {{ number_format($summary['discount']) }} تومان</td>
+                                </tr>
+                                @endif
+                                <tr>
+                                    <th>هزینه ارسال</th>
+                                    <td class="text-end">{{ number_format($summary['shipping']) }} تومان</td>
+                                </tr>
+                                <tr class="fw-bold border-top">
+                                    <th>جمع کل</th>
+                                    <td class="text-end">{{ number_format($summary['total']) }} تومان</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-                <form method="POST" action="{{ route('shop.cart.coupon.remove') }}">
-                    @csrf @method('DELETE')
-                    <button type="submit" class="text-xs text-red-500 hover:underline">حذف</button>
-                </form>
-            </div>
-        @endif
 
-        <form method="POST" action="{{ route('shop.checkout.coupon.post') }}">
-            @csrf
-            <label class="block text-sm font-medium text-gray-700 mb-2">کد تخفیف دارید؟</label>
-            <div class="flex gap-2">
-                <input type="text" name="code" placeholder="کد تخفیف را وارد کنید"
-                       value="{{ old('code') }}"
-                       class="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase font-mono">
-                <button type="submit" class="bg-gray-800 hover:bg-gray-700 text-white text-sm font-medium px-5 py-2.5 rounded-xl transition">
-                    اعمال
-                </button>
-            </div>
-        </form>
-
-        {{-- خلاصه مالی --}}
-        <div class="mt-5 pt-4 border-t border-gray-100 space-y-2 text-sm">
-            <div class="flex justify-between text-gray-600">
-                <span>جمع کالاها</span>
-                <span>{{ number_format($summary['subtotal']) }} تومان</span>
-            </div>
-            @if($summary['discount'] > 0)
-                <div class="flex justify-between text-green-600">
-                    <span>تخفیف</span>
-                    <span>− {{ number_format($summary['discount']) }} تومان</span>
+                <div class="d-flex" style="gap:.75rem">
+                    <a href="{{ route('shop.checkout.shipping') }}" class="btn btn-secondary btn-xl flex-grow-1 text-center">
+                        بازگشت
+                    </a>
+                    <a href="{{ route('shop.checkout.review') }}" class="btn btn-primary btn-xl flex-grow-1 text-center">
+                        ادامه — مرور سفارش
+                    </a>
                 </div>
-            @endif
-            <div class="flex justify-between text-gray-600">
-                <span>هزینه ارسال</span>
-                <span>{{ number_format($summary['shipping']) }} تومان</span>
-            </div>
-            <div class="flex justify-between font-bold text-gray-800 pt-2 border-t border-gray-100">
-                <span>جمع کل</span>
-                <span>{{ number_format($summary['total']) }} تومان</span>
+
             </div>
         </div>
     </div>
-
-    <div class="flex gap-3">
-        <a href="{{ route('shop.checkout.shipping') }}"
-           class="flex-1 border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium py-3 rounded-xl text-center transition text-sm">
-            بازگشت
-        </a>
-        <a href="{{ route('shop.checkout.review') }}"
-           class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-center transition">
-            ادامه — مرور سفارش
-        </a>
-    </div>
-
 </div>
+<div class="block-space block-space--layout--before-footer"></div>
 @endsection

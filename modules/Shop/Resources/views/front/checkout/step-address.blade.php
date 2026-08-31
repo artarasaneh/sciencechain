@@ -3,92 +3,131 @@
 @section('title', 'تسویه‌حساب — آدرس تحویل')
 
 @section('content')
-<div class="max-w-3xl mx-auto px-4 py-8">
+<div class="block-header block-header--has-breadcrumb block-header--has-title">
+    <div class="container">
+        <div class="block-header__body">
+            <nav class="breadcrumb block-header__breadcrumb" aria-label="breadcrumb">
+                <ol class="breadcrumb__list">
+                    <li class="breadcrumb__item breadcrumb__item--parent">
+                        <a href="{{ route('home') }}" class="breadcrumb__item-link">خانه</a>
+                    </li>
+                    <li class="breadcrumb__item breadcrumb__item--parent">
+                        <a href="{{ route('shop.cart.index') }}" class="breadcrumb__item-link">سبد خرید</a>
+                    </li>
+                    <li class="breadcrumb__item breadcrumb__item--active">
+                        <a href="{{ route('shop.checkout.address') }}" class="breadcrumb__item-link">تسویه‌حساب</a>
+                    </li>
+                </ol>
+            </nav>
+            <h1 class="block-header__title">تسویه‌حساب</h1>
+        </div>
+    </div>
+</div>
 
-    {{-- نوار پیشرفت --}}
-    @include('shop::front.checkout._progress', ['step' => 1])
+<div class="block">
+    <div class="container container--max--xl">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-8 col-xl-7">
 
-    <h1 class="text-xl font-bold text-gray-800 mb-6">آدرس تحویل</h1>
+                @include('shop::front.checkout._progress', ['step' => 1])
 
-    <form method="POST" action="{{ route('shop.checkout.address.post') }}" x-data="{ mode: '{{ $addresses->isEmpty() ? 'new' : 'existing' }}' }">
-        @csrf
+                <form method="POST" action="{{ route('shop.checkout.address.post') }}"
+                      x-data="{ mode: '{{ $addresses->isEmpty() ? 'new' : 'existing' }}' }">
+                    @csrf
 
-        @if($addresses->isNotEmpty())
-            {{-- آدرس‌های ذخیره‌شده --}}
-            <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 mb-4">
-                <h3 class="text-sm font-semibold text-gray-700 mb-4">آدرس‌های قبلی</h3>
-                <div class="space-y-3">
-                    @foreach($addresses as $address)
-                        <label class="flex items-start gap-3 cursor-pointer p-3 border rounded-lg hover:border-blue-400 transition has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50">
-                            <input type="radio" name="address_id" value="{{ $address->id }}"
-                                   @click="mode = 'existing'"
-                                   {{ $address->is_default ? 'checked' : '' }}
-                                   class="mt-0.5 text-blue-600">
-                            <div class="flex-1 text-sm">
-                                <div class="font-medium text-gray-800">{{ $address->title }} — {{ $address->receiver_name }}</div>
-                                <div class="text-gray-500 text-xs mt-0.5">{{ $address->short_address }}</div>
-                                <div class="text-gray-400 text-xs">{{ $address->phone }}</div>
+                    @if($addresses->isNotEmpty())
+                        <div class="card mb-4">
+                            <div class="card-header"><h5>آدرس‌های ذخیره‌شده</h5></div>
+                            <div class="card-divider"></div>
+                            <div class="card-body card-body--padding--2">
+                                @foreach($addresses as $address)
+                                    <label class="d-flex align-items-start mb-3 pb-3" style="gap:.75rem;cursor:pointer;{{ ! $loop->last ? 'border-bottom:1px solid #f0f0f0' : '' }}">
+                                        <span class="input-radio">
+                                            <span class="input-radio__body">
+                                                <input class="input-radio__input" type="radio" name="address_id"
+                                                       value="{{ $address->id }}"
+                                                       @click="mode = 'existing'"
+                                                       {{ $address->is_default ? 'checked' : '' }}>
+                                                <span class="input-radio__circle"></span>
+                                            </span>
+                                        </span>
+                                        <span class="flex-grow-1">
+                                            <span class="d-block fw-bold">{{ $address->title }} — {{ $address->receiver_name }}</span>
+                                            <span class="d-block text-muted" style="font-size:.85rem">{{ $address->short_address }}</span>
+                                            <span class="d-block text-muted" style="font-size:.8rem">{{ $address->phone }}</span>
+                                        </span>
+                                    </label>
+                                @endforeach
+
+                                <button type="button" @click="mode = 'new'" class="btn btn-secondary btn-sm">
+                                    + افزودن آدرس جدید
+                                </button>
                             </div>
-                        </label>
-                    @endforeach
-                </div>
+                        </div>
+                    @endif
 
-                <button type="button" @click="mode = 'new'"
-                        class="mt-3 text-sm text-blue-600 hover:underline">+ افزودن آدرس جدید</button>
-            </div>
-        @endif
+                    <div x-show="mode === 'new'" class="card mb-4">
+                        <div class="card-header"><h5>آدرس جدید</h5></div>
+                        <div class="card-divider"></div>
+                        <div class="card-body card-body--padding--2">
+                            <input type="hidden" name="address_action" value="new">
 
-        {{-- فرم آدرس جدید --}}
-        <div x-show="mode === 'new'" class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 mb-4">
-            <input type="hidden" name="address_action" value="new">
-            <h3 class="text-sm font-semibold text-gray-700 mb-4">آدرس جدید</h3>
+                            <div class="row no-gutters">
+                                <div class="col-12 col-md-6">
+                                    <div class="form-group">
+                                        <label>عنوان آدرس <span class="text-danger">*</span></label>
+                                        <input type="text" name="title" placeholder="مثلاً: خانه، محل کار" class="form-control">
+                                        @error('title') <div class="text-danger" style="font-size:.8rem">{{ $message }}</div> @enderror
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <div class="form-group">
+                                        <label>نام گیرنده <span class="text-danger">*</span></label>
+                                        <input type="text" name="receiver_name" value="{{ auth()->user()->name }}" class="form-control">
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <div class="form-group">
+                                        <label>شماره تلفن <span class="text-danger">*</span></label>
+                                        <input type="text" name="phone" placeholder="09xxxxxxxxx" class="form-control" dir="ltr">
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <div class="form-group">
+                                        <label>کد پستی</label>
+                                        <input type="text" name="postal_code" maxlength="10" class="form-control" dir="ltr">
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <div class="form-group">
+                                        <label>استان <span class="text-danger">*</span></label>
+                                        <input type="text" name="province" class="form-control">
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <div class="form-group">
+                                        <label>شهر <span class="text-danger">*</span></label>
+                                        <input type="text" name="city" class="form-control">
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-group mb-0">
+                                        <label>آدرس دقیق <span class="text-danger">*</span></label>
+                                        <textarea name="address" rows="2" class="form-control"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs text-gray-500 mb-1">عنوان آدرس <span class="text-red-500">*</span></label>
-                    <input type="text" name="title" placeholder="مثلاً: خانه، محل کار"
-                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    @error('title') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="block text-xs text-gray-500 mb-1">نام گیرنده <span class="text-red-500">*</span></label>
-                    <input type="text" name="receiver_name"
-                           value="{{ auth()->user()->name }}"
-                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-                <div>
-                    <label class="block text-xs text-gray-500 mb-1">شماره تلفن <span class="text-red-500">*</span></label>
-                    <input type="text" name="phone" placeholder="09xxxxxxxxx"
-                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ltr">
-                </div>
-                <div>
-                    <label class="block text-xs text-gray-500 mb-1">کد پستی</label>
-                    <input type="text" name="postal_code" maxlength="10"
-                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ltr">
-                </div>
-                <div>
-                    <label class="block text-xs text-gray-500 mb-1">استان <span class="text-red-500">*</span></label>
-                    <input type="text" name="province"
-                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-                <div>
-                    <label class="block text-xs text-gray-500 mb-1">شهر <span class="text-red-500">*</span></label>
-                    <input type="text" name="city"
-                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-xs text-gray-500 mb-1">آدرس دقیق <span class="text-red-500">*</span></label>
-                    <textarea name="address" rows="2"
-                              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
-                </div>
+                    <button type="submit" class="btn btn-primary btn-xl btn-block">
+                        ادامه — انتخاب روش ارسال
+                    </button>
+                </form>
+
             </div>
         </div>
-
-        <button type="submit"
-                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition">
-            ادامه — انتخاب روش ارسال
-        </button>
-    </form>
-
+    </div>
 </div>
+<div class="block-space block-space--layout--before-footer"></div>
 @endsection
