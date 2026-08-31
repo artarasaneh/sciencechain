@@ -15,6 +15,10 @@ return [
 
     'header_variants' => [
         'classic-1' => ['label' => 'کلاسیک ۱ (پیش‌فرض)'],
+        'classic-2' => ['label' => 'کلاسیک ۲'],
+        'classic-3' => ['label' => 'کلاسیک ۳'],
+        'classic-4' => ['label' => 'کلاسیک ۴'],
+        'classic-5' => ['label' => 'کلاسیک ۵'],
     ],
 
     'footer_variants' => [
