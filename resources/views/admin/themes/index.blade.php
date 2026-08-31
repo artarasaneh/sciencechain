@@ -47,13 +47,16 @@
                                 @endif
                             </ul>
                         </div>
-                        <div class="card-footer bg-transparent">
+                        <div class="card-footer bg-transparent d-flex gap-2">
                             @if ($theme->is_active)
-                                <button class="btn btn-success w-100" disabled>
+                                <button class="btn btn-success flex-fill" disabled>
                                     <i class="fa-solid fa-check me-1"></i> قالب فعال
                                 </button>
+                                <a href="{{ route('admin.themes.customize') }}" class="btn btn-outline-primary flex-fill">
+                                    <i class="fa-solid fa-sliders me-1"></i> سفارشی‌سازی
+                                </a>
                             @else
-                                <form action="{{ route('admin.themes.activate', $theme) }}" method="POST">
+                                <form action="{{ route('admin.themes.activate', $theme) }}" method="POST" class="flex-fill">
                                     @csrf
                                     <button type="submit" class="btn btn-outline-primary w-100"
                                         onclick="return confirm('آیا از فعال‌سازی قالب «{{ $theme->name }}» مطمئن هستید؟')">

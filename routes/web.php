@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CacheController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\ThemeController;
+use App\Http\Controllers\Admin\ThemeCustomizerController;
 use App\Http\Controllers\Admin\CommentController as AdminCommentController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MediaController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WidgetAssignmentController;
 use App\Http\Controllers\Admin\WidgetController;
 use App\Http\Controllers\Admin\WidgetZoneController;
+use App\Http\Controllers\Admin\NewsletterSubscriberController;
 use App\Http\Controllers\Api\Builder\ElementController as BuilderElementController;
 use App\Http\Controllers\Api\Builder\PageController as BuilderPageController;
 use App\Http\Controllers\Api\Builder\PageRenderController;
@@ -28,6 +30,7 @@ use App\Http\Controllers\Front\CommentController;
 use App\Http\Controllers\Front\ShopController;
 use App\Http\Controllers\Front\FeedController;
 use App\Http\Controllers\Front\HomepageResolver;
+use App\Http\Controllers\Front\NewsletterController;
 use App\Http\Controllers\Front\PageController;
 use App\Http\Controllers\Front\PostController;
 use App\Http\Controllers\Front\SearchController;
@@ -61,6 +64,10 @@ Route::get('/page/{slug}', [PageController::class, 'show'])->name('page.show');
 Route::post('/comments', [CommentController::class, 'store'])
     ->middleware('auth')
     ->name('comments.store');
+
+// عضویت در خبرنامه — فقط جمع‌آوری ایمیل
+Route::post('/newsletter/subscribe', [NewsletterController::class, 'subscribe'])
+    ->name('newsletter.subscribe');
 
 // فیدها
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
@@ -146,6 +153,8 @@ Route::prefix('admin')
         // قالب‌ها
         Route::get('themes', [ThemeController::class, 'index'])->name('themes.index');
         Route::post('themes/{theme}/activate', [ThemeController::class, 'activate'])->name('themes.activate');
+        Route::get('themes/customize', [ThemeCustomizerController::class, 'edit'])->name('themes.customize');
+        Route::post('themes/customize', [ThemeCustomizerController::class, 'update'])->name('themes.customize.update');
 
         // ماژول‌ها
         Route::get('modules', [ModuleController::class, 'index'])->name('modules.index');
@@ -166,6 +175,10 @@ Route::prefix('admin')
         Route::post('zones/{zone}/assign', [WidgetAssignmentController::class, 'assign'])->name('zones.assign');
         Route::delete('zones/{zone}/unassign/{widget}', [WidgetAssignmentController::class, 'unassign'])->name('zones.unassign');
         Route::post('widgets/{widget}/toggle-active', [WidgetAssignmentController::class, 'toggleActive'])->name('widgets.toggle-active');
+
+        // خبرنامه — لیست مشترکین
+        Route::get('newsletter', [NewsletterSubscriberController::class, 'index'])->name('newsletter.index');
+        Route::delete('newsletter/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])->name('newsletter.destroy');
 
         // منوها
         Route::resource('menus', MenuController::class)->except(['show']);
