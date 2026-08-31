@@ -60,6 +60,8 @@ Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
 
 Route::get('/page/{slug}', [PageController::class, 'show'])->name('page.show');
 
+Route::view('/faq', 'frontend.faq')->name('faq');
+
 // کامنت‌ها فقط برای کاربران لاگین‌شده
 Route::post('/comments', [CommentController::class, 'store'])
     ->middleware('auth')
