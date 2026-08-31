@@ -12,12 +12,12 @@ class ThemeSeeder extends Seeder
         Theme::firstOrCreate(
             ['slug' => 'default-shop'],
             [
-                'name'          => 'Default Shop (RTL)',
-                'description'   => 'قالب فروشگاه پیش‌فرض با پشتیبانی RTL — تبدیل‌شده از Red Parts',
+                'name'          => 'RedShop',
+                'description'   => 'قالب فروشگاهی RedShop — طراحی و توسعه توسط تیم آرتا رسانه',
                 'preview_image' => null,
                 'is_active'     => true,
                 'version'       => '1.0.0',
-                'author'        => 'Kos (adapted for RTL)',
+                'author'        => 'آرتا رسانه',
             ]
         );
     }
