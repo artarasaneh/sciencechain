@@ -20,5 +20,20 @@ class ThemeSeeder extends Seeder
                 'author'        => 'آرتا رسانه',
             ]
         );
+
+        // قالب دوم — صرفاً برای اثبات این‌که مکانیزم فعال/غیرفعال‌سازی کامل
+        // قالب (resources/themes/{slug}/views + assets) واقعاً کار می‌کند؛
+        // طراحی مستقلی نیست، غیرفعال باقی می‌ماند مگر کاربر صراحتاً فعالش کند.
+        Theme::firstOrCreate(
+            ['slug' => 'demo-theme'],
+            [
+                'name'          => 'قالب نمایشی (تست تعویض)',
+                'description'   => 'قالب دوم برای تست واقعی مکانیزم تعویض قالب — صفحه‌ی اول را با محتوای متفاوت override می‌کند.',
+                'preview_image' => null,
+                'is_active'     => false,
+                'version'       => '1.0.0',
+                'author'        => 'آرتا رسانه',
+            ]
+        );
     }
 }

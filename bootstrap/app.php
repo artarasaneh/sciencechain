@@ -3,6 +3,7 @@
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\CheckPermissionMiddleware;
 use App\Http\Middleware\CheckPostOwnership;
+use App\Http\Middleware\LoadActiveTheme;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,6 +20,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission'  => CheckPermissionMiddleware::class,
             'post.owner'  => CheckPostOwnership::class,
         ]);
+
+        // مکانیزم تعویض قالب (Theme::active → prependLocation روی view finder)
+        // قبلاً تعریف شده بود ولی هیچ‌جا در استک میدل‌ور ثبت نشده بود — یعنی
+        // هیچ‌وقت واقعاً اجرا نمی‌شد. باید روی هر درخواست وب (هم فرانت هم ادمین،
+        // چون theme_asset() و $activeTheme هردو جا لازم است) اجرا شود.
+        $middleware->web(append: [LoadActiveTheme::class]);
 
         // وبهوک‌های درگاه پرداخت از CSRF معاف هستند — امضا داخل WebhookController تایید می‌شود
         $middleware->validateCsrfTokens(except: [
