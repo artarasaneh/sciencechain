@@ -27,6 +27,7 @@ return [
 
     'home_variants' => [
         'home-1' => ['label' => 'صفحه اول ۱ (پیش‌فرض)'],
+        'home-2' => ['label' => 'صفحه اول ۲'],
     ],
 
 ];
