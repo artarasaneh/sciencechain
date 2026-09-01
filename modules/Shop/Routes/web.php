@@ -21,9 +21,11 @@ use Modules\Shop\Http\Controllers\Admin\TaxController;
 use Modules\Shop\Http\Controllers\Admin\WarehouseController;
 use Modules\Shop\Http\Controllers\Front\CartController;
 use Modules\Shop\Http\Controllers\Front\CheckoutController;
+use Modules\Shop\Http\Controllers\Front\CompareController;
 use Modules\Shop\Http\Controllers\Front\OrderController as FrontOrderController;
 use Modules\Shop\Http\Controllers\Front\PaymentController;
 use Modules\Shop\Http\Controllers\Front\ShopController;
+use Modules\Shop\Http\Controllers\Front\TrackOrderController;
 use Modules\Shop\Http\Controllers\Front\WebhookController;
 
 // ─── پنل ادمین ────────────────────────────────────────────────────────────────
@@ -165,6 +167,26 @@ Route::prefix('cart')
         Route::post('coupon/apply', [CartController::class, 'applyCoupon'])->name('coupon.apply');
         Route::delete('coupon/remove', [CartController::class, 'removeCoupon'])->name('coupon.remove');
         Route::get('mini', [CartController::class, 'mini'])->name('mini');
+    });
+
+// ─── فرانت‌اند: مقایسه محصولات (بدون نیاز به ورود، session-based) ───────────
+Route::prefix('compare')
+    ->middleware(['web'])
+    ->name('shop.compare.')
+    ->group(function () {
+        Route::get('/', [CompareController::class, 'index'])->name('index');
+        Route::post('{product}/toggle', [CompareController::class, 'toggle'])->name('toggle');
+        Route::delete('{product}/remove', [CompareController::class, 'remove'])->name('remove');
+        Route::delete('clear', [CompareController::class, 'clear'])->name('clear');
+    });
+
+// ─── فرانت‌اند: پیگیری سفارش (مهمان — بدون نیاز به ورود) ────────────────────
+Route::prefix('track-order')
+    ->middleware(['web'])
+    ->name('shop.track-order.')
+    ->group(function () {
+        Route::get('/', [TrackOrderController::class, 'show'])->name('show');
+        Route::post('/', [TrackOrderController::class, 'track'])->name('track');
     });
 
 // ─── فرانت‌اند: تسویه‌حساب (فقط کاربران لاگین) ───────────────────────────────

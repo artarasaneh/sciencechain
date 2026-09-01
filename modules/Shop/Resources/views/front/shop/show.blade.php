@@ -232,6 +232,15 @@
                                     </div>
                                     <div id="add-to-cart-msg"></div>
 
+                                    {{-- افزودن به مقایسه --}}
+                                    @php $inCompare = in_array($product->id, session('compare_products', []), true); @endphp
+                                    <form action="{{ route('shop.compare.toggle', $product) }}" method="POST" class="mt-2">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm {{ $inCompare ? 'btn-secondary' : 'btn-outline-secondary' }}">
+                                            {{ $inCompare ? 'حذف از مقایسه' : 'افزودن به مقایسه' }}
+                                        </button>
+                                    </form>
+
                                     {{-- امکانات فروشگاه --}}
                                     <div class="product__shop-features shop-features">
                                         <ul class="shop-features__list">
