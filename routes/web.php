@@ -130,6 +130,8 @@ Route::prefix('admin')
         // رسانه (فقط لیست، آپلود، حذف)
         Route::resource('media', MediaController::class)
             ->only(['index', 'store', 'destroy']);
+        // لیست JSON برای پیکر مشترک رسانه (مودال «انتخاب/آپلود تصویر» در هر فرمی)
+        Route::get('media-picker', [MediaController::class, 'picker'])->name('media.picker');
 
         // کاربران
         Route::resource('users', UserController::class);

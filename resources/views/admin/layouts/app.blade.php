@@ -742,6 +742,8 @@
 
 {{-- Alpine.js is bundled via Vite (resources/js/app.js) --}}
 
+@include('admin.partials._media-picker')
+
 {{-- Sidebar toggle --}}
 <script>
     document.getElementById('sidebarToggle')?.addEventListener('click', function () {
