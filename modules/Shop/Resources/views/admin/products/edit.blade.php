@@ -64,17 +64,11 @@
                                 @endif
                                 <div class="absolute inset-0 bg-black/50 rounded-lg opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1">
                                     @if(!$image->is_main)
-                                        <form method="POST" action="{{ route('admin.shop.products.set-main-image', $product) }}">
-                                            @csrf
-                                            <input type="hidden" name="image_id" value="{{ $image->id }}">
-                                            <button type="submit" title="تصویر اصلی" class="text-white text-xs bg-blue-500 rounded p-1">اصلی</button>
-                                        </form>
+                                        <button type="submit" form="set-main-image-form-{{ $image->id }}"
+                                                title="تصویر اصلی" class="text-white text-xs bg-blue-500 rounded p-1">اصلی</button>
                                     @endif
-                                    <form method="POST" action="{{ route('admin.shop.products.delete-image', [$product, $image->id]) }}"
-                                          onsubmit="return confirm('تصویر حذف شود؟')">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="text-white text-xs bg-red-500 rounded p-1">حذف</button>
-                                    </form>
+                                    <button type="submit" form="delete-image-form-{{ $image->id }}"
+                                            class="text-white text-xs bg-red-500 rounded p-1">حذف</button>
                                 </div>
                             </div>
                         @endforeach
@@ -237,6 +231,26 @@
       onsubmit="return confirm('محصول «{{ $product->title }}» حذف شود؟')">
     @csrf @method('DELETE')
 </form>
+
+{{-- فرم‌های مستقلِ هر تصویر — عمداً بیرون از product-form: تودرتو کردن
+     <form> داخل <form> باعث می‌شد مرورگر ورودی‌های این فرم‌ها (از جمله
+     _method=DELETE) رو هم داخل payload فرم اصلی بفرسته و کل محصول به‌جای
+     ذخیره، حذف بشه — چون بین دو مقدار تکراری _method (PUT از فرم اصلی و
+     DELETE از این فرم‌ها) لاراول آخری رو برنده می‌دونه. --}}
+@foreach($product->images as $image)
+    @if(!$image->is_main)
+        <form id="set-main-image-form-{{ $image->id }}" method="POST"
+              action="{{ route('admin.shop.products.set-main-image', $product) }}">
+            @csrf
+            <input type="hidden" name="image_id" value="{{ $image->id }}">
+        </form>
+    @endif
+    <form id="delete-image-form-{{ $image->id }}" method="POST"
+          action="{{ route('admin.shop.products.delete-image', [$product, $image->id]) }}"
+          onsubmit="return confirm('تصویر حذف شود؟')">
+        @csrf @method('DELETE')
+    </form>
+@endforeach
 
 @endsection
 
