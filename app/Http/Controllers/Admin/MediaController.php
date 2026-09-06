@@ -85,6 +85,33 @@ class MediaController extends Controller
     }
 
     /**
+     * لیست تصاویر برای پیکر مشترک رسانه (JSON) — نسخه‌ی سبک index() که فقط
+     * توسط مودال «انتخاب/آپلود تصویر» (resources/views/admin/partials/_media-picker.blade.php)
+     * از هر فرمی در کل ادمین صدا زده می‌شه.
+     */
+    public function picker(Request $request): JsonResponse
+    {
+        $disk   = Storage::disk('public');
+        $search = trim((string) $request->get('search', ''));
+
+        $files = collect($disk->allFiles('uploads'))
+            ->filter(fn ($p) => in_array(strtolower(pathinfo($p, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'], true))
+            ->filter(fn ($p) => ! preg_match('/_(thumb|medium)\.[a-z]+$/i', basename($p)))
+            ->when($search !== '', fn ($c) => $c->filter(fn ($p) => mb_stripos(basename($p), $search) !== false))
+            ->sortByDesc(fn ($p) => $disk->lastModified($p))
+            ->values()
+            ->take(120)
+            ->map(fn ($p) => [
+                'path' => $p,
+                'url'  => $disk->url($p),
+                'name' => basename($p),
+            ])
+            ->values();
+
+        return response()->json(['files' => $files]);
+    }
+
+    /**
      * تشخیص نوع فایل بر اساس پسوند
      */
     private function getFileType(string $ext): string
