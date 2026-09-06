@@ -178,7 +178,7 @@
                                 closest/querySelector مستقیم به اینپوت فایل همین ردیف می‌رسیم.
                             --}}
                             <div class="flex items-center gap-2 pb-variation-image-picker">
-                                <div @click="$el.closest('.pb-variation-image-picker').querySelector('input[type=file]').click()"
+                                <div @click="window.openMediaPicker({ folder: 'products', onSelect: (file) => { row.previewUrl = file.url; row.pickedPath = file.path; row.removeImage = false; } })"
                                      class="w-12 h-12 rounded-lg border border-gray-200 hover:border-blue-400 overflow-hidden bg-white flex-shrink-0 flex items-center justify-center cursor-pointer transition">
                                     <img x-show="row.previewUrl || (row.existingImageUrl && !row.removeImage)"
                                          :src="row.previewUrl || row.existingImageUrl" class="w-full h-full object-cover">
@@ -189,19 +189,17 @@
                                 </div>
                                 <div class="flex flex-col gap-0.5">
                                     <button type="button"
-                                            @click="$el.closest('.pb-variation-image-picker').querySelector('input[type=file]').click()"
+                                            @click="window.openMediaPicker({ folder: 'products', onSelect: (file) => { row.previewUrl = file.url; row.pickedPath = file.path; row.removeImage = false; } })"
                                             class="text-[11px] text-blue-600 hover:text-blue-800 text-right">
                                         انتخاب عکس
                                     </button>
                                     <button type="button" x-show="row.previewUrl || (row.existingImageUrl && !row.removeImage)"
-                                            @click="row.previewUrl = null; row.removeImage = true; $el.closest('.pb-variation-image-picker').querySelector('input[type=file]').value = ''"
+                                            @click="row.previewUrl = null; row.pickedPath = null; row.removeImage = true"
                                             class="text-[11px] text-red-500 hover:text-red-700 text-right">
                                         حذف عکس
                                     </button>
                                 </div>
-                                <input type="file" accept="image/*" class="hidden"
-                                       :name="`variations[${index}][image]`"
-                                       @change="row.removeImage = false; const f = $event.target.files[0]; if (f) { const r = new FileReader(); r.onload = e => row.previewUrl = e.target.result; r.readAsDataURL(f); }">
+                                <input type="hidden" :name="`variations[${index}][image_path]`" :value="row.pickedPath || ''">
                                 <input type="hidden" :name="`variations[${index}][existing_image]`" :value="row.existingImagePath || ''">
                                 <input type="hidden" :name="`variations[${index}][remove_image]`" :value="row.removeImage ? 1 : 0">
                             </div>
@@ -298,7 +296,7 @@
                     sku: '', price: '', compare_price: '', stock: 0, weight: '', is_default: false, is_active: true,
                     manage_stock: false, stock_status: 'in_stock',
                     attrValues,
-                    existingImagePath: null, existingImageUrl: null, previewUrl: null, removeImage: false,
+                    existingImagePath: null, existingImageUrl: null, previewUrl: null, pickedPath: null, removeImage: false,
                 };
             },
             addVariationRow() {

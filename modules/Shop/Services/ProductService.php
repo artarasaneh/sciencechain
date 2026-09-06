@@ -30,7 +30,8 @@ class ProductService
             $data         = $this->applyPublishedAt($data);
 
             // آپلود تصاویر جدا می‌شود
-            $images             = $data['images'] ?? [];
+            $images             = array_merge($data['images'] ?? [], $data['gallery_image_paths'] ?? []);
+            $featuredImagePath  = $data['featured_image_path'] ?? null;
             $categories         = $data['category_ids'] ?? [];
             $tags               = $data['tag_names'] ?? [];
             $meta               = $data['meta'] ?? [];
@@ -38,7 +39,8 @@ class ProductService
             $productAttributes  = $data['product_attributes'] ?? [];
 
             unset(
-                $data['images'], $data['category_ids'], $data['tag_names'], $data['meta'],
+                $data['images'], $data['gallery_image_paths'], $data['featured_image_path'],
+                $data['category_ids'], $data['tag_names'], $data['meta'],
                 $data['variations'], $data['product_attributes']
             );
 
@@ -46,6 +48,7 @@ class ProductService
 
             $this->syncCategories($product, $categories);
             $this->syncTags($product, $tags);
+            $this->applyFeaturedImage($product, $featuredImagePath);
             $this->syncImages($product, $images);
             $this->syncAttributes($product, $productAttributes);
             $this->syncVariations($product, $variations);
@@ -68,7 +71,10 @@ class ProductService
             }
             $data = $this->applyPublishedAt($data, $product);
 
-            $images            = $data['images'] ?? null;
+            $images            = isset($data['images']) || isset($data['gallery_image_paths'])
+                ? array_merge($data['images'] ?? [], $data['gallery_image_paths'] ?? [])
+                : null;
+            $featuredImagePath = $data['featured_image_path'] ?? null;
             $categories        = $data['category_ids'] ?? null;
             $tags              = $data['tag_names'] ?? null;
             $meta              = $data['meta'] ?? null;
@@ -76,7 +82,8 @@ class ProductService
             $productAttributes = $data['product_attributes'] ?? null;
 
             unset(
-                $data['images'], $data['category_ids'], $data['tag_names'], $data['meta'],
+                $data['images'], $data['gallery_image_paths'], $data['featured_image_path'],
+                $data['category_ids'], $data['tag_names'], $data['meta'],
                 $data['variations'], $data['product_attributes']
             );
 
@@ -87,6 +94,9 @@ class ProductService
             }
             if ($tags !== null) {
                 $this->syncTags($product, $tags);
+            }
+            if (! empty($featuredImagePath)) {
+                $this->applyFeaturedImage($product, $featuredImagePath);
             }
             if ($images !== null) {
                 $this->syncImages($product, $images);
@@ -112,7 +122,9 @@ class ProductService
     {
         DB::transaction(function () use ($product) {
             foreach ($product->images as $image) {
-                Storage::disk('public')->delete($image->image_path);
+                if (! $this->isSharedLibraryFile($image->image_path)) {
+                    Storage::disk('public')->delete($image->image_path);
+                }
             }
             $this->productRepo->delete($product);
 
@@ -127,16 +139,20 @@ class ProductService
     /**
      * آپلود و resize تصاویر محصول
      *
-     * @param  UploadedFile[]  $files
+     * @param  array<int, UploadedFile|string>  $files  فایل آپلودی مستقیم یا مسیر تصویر انتخاب‌شده از پیکر رسانه
      */
     public function syncImages(Product $product, array $files): void
     {
         foreach ($files as $index => $file) {
-            if (! $file instanceof UploadedFile) {
+            $path = match (true) {
+                $file instanceof UploadedFile => $this->storeImage($file),
+                is_string($file) && $file !== '' => $file,
+                default => null,
+            };
+
+            if ($path === null) {
                 continue;
             }
-
-            $path = $this->storeImage($file);
 
             $product->images()->create([
                 'image_path'   => $path,
@@ -145,6 +161,35 @@ class ProductService
                 'order_column' => $product->images()->count(),
             ]);
         }
+    }
+
+    /**
+     * ثبت/تغییر تصویر شاخص محصول از یک مسیر انتخاب‌شده در پیکر رسانه.
+     * چون «تصویر شاخص» یک ستون جدا نیست، همون سیستم گالری موجود
+     * (product_images.is_main) رو استفاده می‌کنه — فقط با یک UI صریح و
+     * مستقل به‌جای اینکه فقط از میان تصاویر گالری قابل‌انتخاب باشه.
+     */
+    public function applyFeaturedImage(Product $product, ?string $path): void
+    {
+        if (empty($path)) {
+            return;
+        }
+
+        $product->images()->update(['is_main' => false]);
+
+        $existing = $product->images()->where('image_path', $path)->first();
+        if ($existing) {
+            $existing->update(['is_main' => true]);
+
+            return;
+        }
+
+        $product->images()->create([
+            'image_path'   => $path,
+            'alt'          => $product->title,
+            'is_main'      => true,
+            'order_column' => $product->images()->count(),
+        ]);
     }
 
     /**
@@ -272,17 +317,33 @@ class ProductService
     {
         $existingPath = $row['existing_image'] ?? null;
         $newImage     = $row['image'] ?? null;
+        $pickedPath   = $row['image_path'] ?? null;
+
+        // فقط فایل‌های زیر products/variations/ به‌صورت اختصاصی برای همین
+        // متغیر آپلود شدن (نه از پیکر مشترک رسانه) — پس فقط همین‌ها امن‌اند
+        // برای حذف خودکار از دیسک وقتی جایگزین می‌شن. فایلی که از کتابخانه‌ی
+        // مشترک رسانه انتخاب شده ممکنه جای دیگه‌ای (گالری محصول، تصویر
+        // شاخص، محصول دیگر) هم استفاده شده باشه، پس هرگز خودکار پاک نمی‌شه.
+        $isDedicatedUpload = fn (?string $path): bool => (bool) $path && str_starts_with($path, 'products/variations/');
 
         if ($newImage instanceof UploadedFile) {
-            if ($existingPath) {
+            if ($isDedicatedUpload($existingPath)) {
                 Storage::disk('public')->delete($existingPath);
             }
 
             return [$this->storeImage($newImage, 'products/variations')];
         }
 
+        if (! empty($pickedPath)) {
+            if ($pickedPath !== $existingPath && $isDedicatedUpload($existingPath)) {
+                Storage::disk('public')->delete($existingPath);
+            }
+
+            return [$pickedPath];
+        }
+
         if (! empty($row['remove_image'])) {
-            if ($existingPath) {
+            if ($isDedicatedUpload($existingPath)) {
                 Storage::disk('public')->delete($existingPath);
             }
 
@@ -323,8 +384,25 @@ class ProductService
     public function deleteImage(Product $product, int $imageId): void
     {
         $image = $product->images()->findOrFail($imageId);
-        Storage::disk('public')->delete($image->image_path);
+
+        if (! $this->isSharedLibraryFile($image->image_path)) {
+            Storage::disk('public')->delete($image->image_path);
+        }
+
         $image->delete();
+    }
+
+    /**
+     * آیا این مسیر زیر کتابخانه‌ی مشترک رسانه (uploads/) است؟ — از وقتی
+     * پیکر رسانه اضافه شد، یک فایل می‌تونه هم‌زمان تصویر شاخص یک محصول،
+     * عکس یک متغیر، یا حتی تصویر یک پست دیگه باشه. پس حذف یک محصول یا
+     * یک تصویر از گالری نباید خودکار فایل مشترک رو از دیسک پاک کنه —
+     * فقط ارجاع (ردیف دیتابیس) پاک می‌شه؛ پاک‌سازی فیزیکی فایل‌های
+     * بلااستفاده کار خودِ صفحه‌ی «رسانه»ست، نه این سرویس.
+     */
+    private function isSharedLibraryFile(?string $path): bool
+    {
+        return (bool) $path && str_starts_with($path, 'uploads/');
     }
 
     /** آپلود و resize تصویر در پوشه products (یا زیرپوشه‌ی دلخواه) */
