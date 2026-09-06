@@ -152,7 +152,7 @@ class FlashSaleAdminController extends Controller
     {
         $file = $request->file('background_image');
         $name = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-        $dest = public_path('uploads/flash-sale');
+        $dest = real_public_path('uploads/flash-sale');
 
         if (! is_dir($dest)) {
             mkdir($dest, 0775, true);
@@ -167,7 +167,7 @@ class FlashSaleAdminController extends Controller
     private function deleteOldImage(?string $filename): void
     {
         if ($filename) {
-            $path = public_path('uploads/flash-sale/' . $filename);
+            $path = real_public_path('uploads/flash-sale/' . $filename);
             if (file_exists($path)) {
                 unlink($path);
             }

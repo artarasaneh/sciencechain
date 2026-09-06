@@ -74,7 +74,7 @@ class FooterSettingController extends Controller
 
         $file     = $request->file($key);
         $filename = $key . '_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-        $dest     = public_path(self::LOGO_DIR);
+        $dest     = real_public_path(self::LOGO_DIR);
 
         if (! is_dir($dest)) {
             mkdir($dest, 0775, true);
@@ -94,7 +94,7 @@ class FooterSettingController extends Controller
             return;
         }
 
-        $path = public_path(self::LOGO_DIR . '/' . $filename);
+        $path = real_public_path(self::LOGO_DIR . '/' . $filename);
 
         if (file_exists($path)) {
             unlink($path);

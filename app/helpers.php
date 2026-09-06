@@ -27,6 +27,29 @@ if (! function_exists('module_active')) {
     }
 }
 
+if (! function_exists('real_public_path')) {
+    /**
+     * مسیر واقعیِ ریشه‌ی وب سرور — نه public_path()/storage_path() خامِ لاراول.
+     *
+     * روی هاست اشتراکی این پروژه، ریشه‌ی وب (public_html) از پوشه‌ی کد
+     * لاراول (public_html/artacms) جداست، پس public_path() به یک پوشه‌ی
+     * داخلی و غیرقابل‌دسترس از اینترنت اشاره می‌کنه — و چون هاست SSH نداره،
+     * symlink پوشه‌ی storage هم قابل‌اعتماد نیست. $_SERVER['DOCUMENT_ROOT']
+     * همیشه (چه لوکال با php artisan serve، چه روی هر هاستی) دقیقاً همون
+     * ریشه‌ی واقعیِ وب رو می‌ده، بدون نیاز به دونستن مسیر مطلق سرور از قبل.
+     *
+     * فقط داخل یک درخواست واقعی HTTP معتبره؛ در کانتکست artisan/queue/seeder
+     * (که DOCUMENT_ROOT وجود نداره) به public_path() برمی‌گرده.
+     */
+    function real_public_path(string $path = ''): string
+    {
+        $docRoot = rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
+        $base    = ($docRoot !== '' && is_dir($docRoot)) ? $docRoot : public_path();
+
+        return $path !== '' ? $base . '/' . ltrim($path, '/') : $base;
+    }
+}
+
 if (! function_exists('module_path')) {
     /**
      * مسیر کامل پوشه یک ماژول را برمی‌گرداند.
