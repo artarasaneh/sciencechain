@@ -29,7 +29,7 @@
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                 <input type="text" name="title" value="{{ old('title') }}"
                        placeholder="عنوان محصول..."
-                       class="w-full text-xl font-semibold border-0 outline-none placeholder-gray-300 bg-transparent"
+                       class="w-full text-xl font-semibold border-0 border-b-2 border-gray-100 outline-none placeholder-gray-300 bg-transparent focus:border-blue-500 transition-colors"
                        required autofocus>
                 @error('title') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
 
