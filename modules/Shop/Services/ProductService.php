@@ -334,10 +334,14 @@ class ProductService
         return "{$directory}/{$filename}";
     }
 
-    /** ساخت slug یکتا */
+    /**
+     * ساخت slug یکتا — با language=null حروف فارسی/عربی حفظ می‌شن و به
+     * انگلیسی ترجمه‌نویسی (transliterate) نمی‌شن؛ فقط فاصله‌ها به خط تیره
+     * تبدیل و کاراکترهای غیرمجاز URL حذف می‌شن.
+     */
     private function generateSlug(string $title, ?string $slug = null, ?int $ignoreId = null): string
     {
-        $base  = $slug ? Str::slug($slug) : Str::slug($title);
+        $base  = Str::slug($slug ?: $title, '-', null);
         $final = $base;
         $i     = 1;
 
