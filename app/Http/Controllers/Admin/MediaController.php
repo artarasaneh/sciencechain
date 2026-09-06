@@ -88,19 +88,30 @@ class MediaController extends Controller
      * لیست تصاویر برای پیکر مشترک رسانه (JSON) — نسخه‌ی سبک index() که فقط
      * توسط مودال «انتخاب/آپلود تصویر» (resources/views/admin/partials/_media-picker.blade.php)
      * از هر فرمی در کل ادمین صدا زده می‌شه.
+     *
+     * صفحه‌بندی واقعی (نه یک سقف ثابت): قبلاً این متد فقط ۱۲۰ فایل آخر رو
+     * برمی‌گردوند و بقیه اصلاً در دسترس نبودن مگر با جستجوی دقیق اسم فایل —
+     * روی سایتی با تعداد واقعی زیاد آپلود، این یعنی همیشه یک بخش از رسانه
+     * (چه قدیمی چه حتی گاهی جدید، بسته به حجم) از پیکر پیش‌فرض غایب بود.
+     * الان مثل رسانه‌ی وردپرس، با اسکرول/دکمه‌ی «بارگذاری بیشتر» می‌شه به
+     * همه‌ی فایل‌ها رسید.
      */
     public function picker(Request $request): JsonResponse
     {
-        $disk   = Storage::disk('public');
-        $search = trim((string) $request->get('search', ''));
+        $disk    = Storage::disk('public');
+        $search  = trim((string) $request->get('search', ''));
+        $page    = max(1, (int) $request->get('page', 1));
+        $perPage = 60;
 
-        $files = collect($disk->allFiles('uploads'))
+        $all = collect($disk->allFiles('uploads'))
             ->filter(fn ($p) => in_array(strtolower(pathinfo($p, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'], true))
             ->filter(fn ($p) => ! preg_match('/_(thumb|medium)\.[a-z]+$/i', basename($p)))
             ->when($search !== '', fn ($c) => $c->filter(fn ($p) => mb_stripos(basename($p), $search) !== false))
             ->sortByDesc(fn ($p) => $disk->lastModified($p))
-            ->values()
-            ->take(120)
+            ->values();
+
+        $files = $all
+            ->forPage($page, $perPage)
             ->map(fn ($p) => [
                 'path' => $p,
                 'url'  => $disk->url($p),
@@ -108,7 +119,10 @@ class MediaController extends Controller
             ])
             ->values();
 
-        return response()->json(['files' => $files]);
+        return response()->json([
+            'files'    => $files,
+            'has_more' => $all->count() > $page * $perPage,
+        ]);
     }
 
     /**
