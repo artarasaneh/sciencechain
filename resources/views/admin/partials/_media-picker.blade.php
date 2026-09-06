@@ -75,6 +75,15 @@
                             </button>
                         </template>
                     </div>
+
+                    <template x-if="!loading && hasMore">
+                        <div class="text-center mt-4">
+                            <button type="button" @click="loadFiles(true)" :disabled="loadingMore"
+                                    class="text-sm text-blue-600 hover:text-blue-800 disabled:opacity-50 font-medium">
+                                <span x-text="loadingMore ? 'در حال بارگذاری...' : 'بارگذاری بیشتر'"></span>
+                            </button>
+                        </div>
+                    </template>
                 </div>
             </template>
 
@@ -129,6 +138,9 @@ function mediaPickerModal() {
         picked: [],
         search: '',
         loading: false,
+        loadingMore: false,
+        hasMore: false,
+        page: 1,
         uploading: false,
         uploadError: '',
         multiple: false,
@@ -151,17 +163,34 @@ function mediaPickerModal() {
             this.open = false;
         },
 
-        async loadFiles() {
-            this.loading = true;
-            try {
-                const url = '{{ route('admin.media.picker') }}' + (this.search ? ('?search=' + encodeURIComponent(this.search)) : '');
-                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-                const data = await res.json();
-                this.files = data.files || [];
-            } catch (e) {
-                this.files = [];
+        /**
+         * append=false: جستجو/باز شدن مودال — از صفحه‌ی ۱ شروع می‌کنه و
+         * لیست رو جایگزین می‌کنه. append=true: دکمه‌ی «بارگذاری بیشتر» —
+         * صفحه‌ی بعدی رو می‌گیره و به انتهای لیست فعلی اضافه می‌کنه.
+         */
+        async loadFiles(append = false) {
+            if (append) {
+                this.page += 1;
+                this.loadingMore = true;
+            } else {
+                this.page = 1;
+                this.loading = true;
             }
-            this.loading = false;
+
+            try {
+                const params = new URLSearchParams({ page: this.page });
+                if (this.search) params.set('search', this.search);
+
+                const res = await fetch('{{ route('admin.media.picker') }}?' + params.toString(), { headers: { 'Accept': 'application/json' } });
+                const data = await res.json();
+                this.files   = append ? this.files.concat(data.files || []) : (data.files || []);
+                this.hasMore = !!data.has_more;
+            } catch (e) {
+                if (!append) this.files = [];
+            }
+
+            this.loading     = false;
+            this.loadingMore = false;
         },
 
         isPicked(file) {
