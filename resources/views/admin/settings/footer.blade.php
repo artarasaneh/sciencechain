@@ -1,7 +1,7 @@
 @extends('admin.layouts.app')
 
-@section('title', 'تنظیمات فوتر')
-@section('page-title', 'تنظیمات فوتر')
+@section('title', 'لوگو و فوتر')
+@section('page-title', 'لوگو و فوتر')
 
 @section('content')
 

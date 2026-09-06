@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="format-detection" content="telephone=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', config('app.name'))</title>
+    <title>@yield('title', site_name())</title>
     @stack('head')
     <link rel="icon" type="image/png" href="{{ theme_asset('images/favicon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
