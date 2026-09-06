@@ -27,6 +27,7 @@ class ProductService
     {
         return DB::transaction(function () use ($data) {
             $data['slug'] = $this->generateSlug($data['title'], $data['slug'] ?? null);
+            $data         = $this->applyPublishedAt($data);
 
             // آپلود تصاویر جدا می‌شود
             $images             = $data['images'] ?? [];
@@ -65,6 +66,7 @@ class ProductService
             if (isset($data['slug']) && $data['slug'] !== $product->slug) {
                 $data['slug'] = $this->generateSlug($data['title'], $data['slug'], $product->id);
             }
+            $data = $this->applyPublishedAt($data, $product);
 
             $images            = $data['images'] ?? null;
             $categories        = $data['category_ids'] ?? null;
@@ -113,6 +115,12 @@ class ProductService
                 Storage::disk('public')->delete($image->image_path);
             }
             $this->productRepo->delete($product);
+
+            // اسلاگ محصول soft-delete‌شده رو آزاد کن: ستون slug یک unique
+            // index سطح-دیتابیسه (بدون شرط روی deleted_at)، پس بدون این
+            // تغییر نام، هیچ محصول جدیدی نمی‌تونه دوباره از همون اسلاگ
+            // استفاده کنه با اینکه محصول قبلی از دید کاربر حذف شده.
+            $product->update(['slug' => $product->slug . '-deleted-' . $product->id]);
         });
     }
 
@@ -332,6 +340,24 @@ class ProductService
         Storage::disk('public')->put("{$directory}/{$filename}", $image);
 
         return "{$directory}/{$filename}";
+    }
+
+    /**
+     * وقتی وضعیت «منتشرشده» است و هنوز published_at ثبت نشده (نه محصول
+     * جدید نه محصول موجود)، همین لحظه رو به‌عنوان تاریخ انتشار ثبت می‌کنه.
+     * صفحه‌ی فروشگاه فقط محصولاتی با published_at غیرخالی رو نشون می‌ده —
+     * بدون این، فرم افزودن/ویرایش که اصلاً فیلدی برای این تاریخ نداره،
+     * محصول منتشرشده رو برای همیشه از لیست فروشگاه مخفی نگه می‌داشت.
+     */
+    private function applyPublishedAt(array $data, ?Product $existing = null): array
+    {
+        $alreadySet = $existing?->published_at ?? ($data['published_at'] ?? null);
+
+        if (($data['status'] ?? null) === 'published' && empty($alreadySet)) {
+            $data['published_at'] = now();
+        }
+
+        return $data;
     }
 
     /**
