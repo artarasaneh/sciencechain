@@ -211,7 +211,7 @@ class PageBuilderController extends Controller
         $folder = 'uploads/builder/' . $type . 's';
 
         $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-        $file->move(public_path($folder), $filename);
+        $file->move(real_public_path($folder), $filename);
 
         return response()->json([
             'success' => true,

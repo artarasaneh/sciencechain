@@ -39,8 +39,12 @@ return [
         ],
 
         'public' => [
+            // root مستقیم روی ریشه‌ی واقعیِ وب (نه storage/app/public + symlink):
+            // هاست اشتراکی این پروژه SSH نداره و symlink «public/storage» قابل‌اعتماد
+            // نیست (تأیید شده — 403 روی سایت زنده). با این root، فایل‌های آپلودی
+            // مستقیم زیر پوشه‌ی «storage» داخل ریشه‌ی وب می‌شینن، بدون نیاز به لینک.
             'driver' => 'local',
-            'root' => storage_path('app/public'),
+            'root' => real_public_path('storage'),
             'url' => env('APP_URL').'/storage',
             'visibility' => 'public',
             'throw' => false,

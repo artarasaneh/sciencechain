@@ -101,7 +101,7 @@ class SlideshowAdminController extends Controller
         if ($request->hasFile('background_image')) {
             // حذف تصویر قدیمی
             if ($slide->background_image) {
-                $oldPath = $this->slideshowUploadsPath() . '/' . $slide->background_image;
+                $oldPath = real_public_path('uploads/slideshow/' . $slide->background_image);
                 if (file_exists($oldPath)) {
                     unlink($oldPath);
                 }
@@ -121,7 +121,7 @@ class SlideshowAdminController extends Controller
     public function destroy(Slide $slide): RedirectResponse
     {
         if ($slide->background_image) {
-            $path = $this->slideshowUploadsPath() . '/' . $slide->background_image;
+            $path = real_public_path('uploads/slideshow/' . $slide->background_image);
             if (file_exists($path)) {
                 unlink($path);
             }
@@ -138,7 +138,7 @@ class SlideshowAdminController extends Controller
     {
         $file      = $request->file('background_image');
         $imageName = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-        $dest      = $this->slideshowUploadsPath();
+        $dest      = real_public_path('uploads/slideshow');
 
         if (! is_dir($dest)) {
             mkdir($dest, 0775, true);
@@ -147,21 +147,5 @@ class SlideshowAdminController extends Controller
         $file->move($dest, $imageName);
 
         return $imageName;
-    }
-
-    /**
-     * مسیر واقعیِ پوشه‌ی uploads/slideshow روی ریشه‌ی وب سرور.
-     *
-     * هرگز از public_path() مستقیم استفاده نکن: روی هاست اشتراکی این پروژه،
-     * ریشه‌ی وب (public_html) از پوشه‌ی کد لاراول (public_html/artacms) جداست،
-     * پس public_path() به یک پوشه‌ی غیرقابل‌دسترس از اینترنت اشاره می‌کنه.
-     * DOCUMENT_ROOT همیشه (چه لوکال چه روی هر هاستی) ریشه‌ی واقعی وب رو می‌ده.
-     */
-    private function slideshowUploadsPath(): string
-    {
-        $docRoot = rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
-        $base    = ($docRoot !== '' && is_dir($docRoot)) ? $docRoot : public_path();
-
-        return $base . '/uploads/slideshow';
     }
 }
