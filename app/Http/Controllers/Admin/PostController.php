@@ -56,6 +56,13 @@ class PostController extends Controller
     {
         $data = $request->validated();
 
+        // تصویر شاخص حالا یک input مخفی (مسیر انتخاب‌شده از پیکر رسانه) است،
+        // نه فایل — همیشه در request حاضره، پس رشته‌ی خالی رو باید صریح
+        // null کنیم وگرنه به‌جای نبودِ تصویر، یک رشته‌ی خالی ذخیره می‌شه.
+        if (($data['featured_image'] ?? null) === '') {
+            $data['featured_image'] = null;
+        }
+
         // فایل آپلودی را به عنوان UploadedFile به service می‌دهیم
         if ($request->hasFile('featured_image')) {
             $data['featured_image'] = $request->file('featured_image');
@@ -105,6 +112,10 @@ class PostController extends Controller
     public function update(UpdatePostRequest $request, Post $post): RedirectResponse
     {
         $data = $request->validated();
+
+        if (($data['featured_image'] ?? null) === '') {
+            $data['featured_image'] = null;
+        }
 
         if ($request->hasFile('featured_image')) {
             $data['featured_image'] = $request->file('featured_image');

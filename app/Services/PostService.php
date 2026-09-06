@@ -91,7 +91,12 @@ class PostService
     {
         Gate::authorize('delete', $post);
 
-        if ($post->featured_image) {
+        // از وقتی پیکر مشترک رسانه اضافه شد، تصویر شاخص یک پست ممکنه از
+        // کتابخانه‌ی مشترک (uploads/) انتخاب شده و جای دیگه‌ای (محصول دیگر،
+        // پست دیگر) هم استفاده شده باشه — پس حذف این پست نباید خودکار اون
+        // فایل مشترک رو از دیسک پاک کنه. پاک‌سازی فایل‌های بلااستفاده کار
+        // خودِ صفحه‌ی «رسانه»ست.
+        if ($post->featured_image && ! str_starts_with($post->featured_image, 'uploads/')) {
             $this->mediaService->deleteImage($post->featured_image);
         }
 
