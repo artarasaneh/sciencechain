@@ -130,10 +130,6 @@
                    class="block w-full text-center border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium py-2 rounded-lg transition">
                     انصراف
                 </a>
-                <button type="submit" form="delete-product-form"
-                        class="w-full text-red-500 hover:bg-red-50 text-sm py-2 rounded-lg transition">
-                    حذف محصول
-                </button>
             </div>
 
             {{-- وضعیت --}}
@@ -219,6 +215,17 @@
                 <input type="text" name="tags" value="{{ old('tags', $tagNames) }}"
                        placeholder="با کاما جدا کنید"
                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            {{-- منطقه‌ی خطرناک — عمداً دور از دکمه‌ی «ذخیره تغییرات» و
+                 سلکت «وضعیت»، تا با یک کلیک اشتباه به‌جای تغییر وضعیت، محصول
+                 حذف نشه --}}
+            <div class="bg-white rounded-xl shadow-sm border border-red-100 p-4">
+                <h3 class="text-sm font-semibold text-red-600 mb-2">منطقه خطر</h3>
+                <button type="submit" form="delete-product-form"
+                        class="w-full border border-red-200 text-red-600 hover:bg-red-50 text-sm py-2 rounded-lg transition">
+                    حذف محصول
+                </button>
             </div>
 
         </div>
