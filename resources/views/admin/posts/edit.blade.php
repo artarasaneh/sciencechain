@@ -182,7 +182,7 @@
                 <h3 class="text-sm font-semibold text-gray-700 mb-3">تصویر شاخص</h3>
                 <div id="imagePreview"
                      class="w-full h-36 border-2 border-dashed border-gray-200 rounded-lg flex items-center justify-center mb-2 overflow-hidden cursor-pointer hover:border-blue-400 transition"
-                     onclick="document.getElementById('featured_image').click()">
+                     onclick="window.openMediaPicker({ folder: 'posts', onSelect: setFeaturedImage })">
                     @if($post->featured_image)
                         <img id="previewImg" src="{{ Storage::url($post->featured_image) }}"
                              alt="" class="w-full h-full object-cover">
@@ -192,13 +192,12 @@
                             <svg class="w-8 h-8 text-gray-300 mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                             </svg>
-                            <p class="text-xs text-gray-400">تصویر جدید انتخاب کنید</p>
+                            <p class="text-xs text-gray-400">برای انتخاب از رسانه کلیک کنید</p>
                         </div>
                         <img id="previewImg" src="" alt="" class="hidden w-full h-full object-cover">
                     @endif
                 </div>
-                <input type="file" name="featured_image" id="featured_image"
-                       accept="image/jpeg,image/png,image/gif,image/webp" class="hidden">
+                <input type="hidden" name="featured_image" id="featured_image" value="{{ old('featured_image', $post->featured_image) }}">
             </div>
 
             {{-- دسته‌بندی --}}
@@ -261,17 +260,13 @@ Jodit.make('#content', {
     style: { font: 'Vazirmatn, sans-serif', fontSize: '14px' },
 });
 
-document.getElementById('featured_image').addEventListener('change', function (e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (ev) {
-        document.getElementById('previewImg').src = ev.target.result;
-        document.getElementById('previewImg').classList.remove('hidden');
-        document.getElementById('imagePlaceholder').classList.add('hidden');
-    };
-    reader.readAsDataURL(file);
-});
+/** انتخاب تصویر شاخص از پیکر رسانه — فقط پیش‌نمایش و مسیر رو ست می‌کنه، ذخیره‌ی واقعی موقع submit فرمه */
+function setFeaturedImage(file) {
+    document.getElementById('featured_image').value = file.path;
+    document.getElementById('previewImg').src = file.url;
+    document.getElementById('previewImg').classList.remove('hidden');
+    document.getElementById('imagePlaceholder').classList.add('hidden');
+}
 
 document.getElementById('statusSelect').addEventListener('change', function () {
     document.getElementById('scheduledAtRow').classList.toggle('hidden', this.value !== 'scheduled');
