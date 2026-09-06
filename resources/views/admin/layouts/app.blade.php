@@ -518,14 +518,14 @@
                 تنظیمات
             </a>
 
-            {{-- تنظیمات فوتر --}}
+            {{-- لوگو و فوتر --}}
             <a href="{{ route('admin.settings.footer') }}"
                class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.settings.footer*') ? 'active' : 'text-blue-100' }}">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M4 6h16M4 12h16M4 18h7"/>
                 </svg>
-                تنظیمات فوتر
+                لوگو و فوتر
             </a>
 
             {{-- ویجت‌ها --}}
@@ -536,6 +536,16 @@
                           d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/>
                 </svg>
                 ویجت‌ها
+            </a>
+
+            {{-- خبرنامه --}}
+            <a href="{{ route('admin.newsletter.index') }}"
+               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.newsletter.*') ? 'active' : 'text-blue-100' }}">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                </svg>
+                خبرنامه
             </a>
 
             {{-- منوها --}}
@@ -668,7 +678,7 @@
                             <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/>
                             </svg>
-                            تنظیمات فوتر
+                            لوگو و فوتر
                         </a>
                         <div class="border-t border-gray-100"></div>
                         <form method="POST" action="{{ route('logout') }}">

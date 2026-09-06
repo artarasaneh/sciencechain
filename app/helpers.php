@@ -50,6 +50,20 @@ if (! function_exists('real_public_path')) {
     }
 }
 
+if (! function_exists('site_name')) {
+    /**
+     * نام سایت — از تنظیمات عمومی ادمین («تنظیمات» > نام سایت، Setting:
+     * site_name)، با fallback به APP_NAME (.env) وقتی هنوز چیزی توی
+     * ادمین تنظیم نشده. هیچ‌جای frontend نباید مستقیم config('app.name')
+     * رو برای نمایش عمومی بخونه — این تابع تنها منبعیه که ادمین می‌تونه
+     * از پنل تغییرش بده.
+     */
+    function site_name(): string
+    {
+        return \App\Models\Setting::get('site_name') ?: config('app.name');
+    }
+}
+
 if (! function_exists('module_path')) {
     /**
      * مسیر کامل پوشه یک ماژول را برمی‌گرداند.

@@ -13,7 +13,7 @@
 --}}
 @extends('frontend.layouts.theme')
 
-@section('title', config('app.name') . ' | صفحه اصلی')
+@section('title', site_name() . ' | صفحه اصلی')
 
 @push('styles')
 <style>
