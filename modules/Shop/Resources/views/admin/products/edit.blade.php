@@ -50,6 +50,25 @@
                 <textarea name="description" id="description">{{ old('description', $product->description) }}</textarea>
             </div>
 
+            {{-- تصویر شاخص --}}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                <h3 class="text-sm font-semibold text-gray-700 mb-3">تصویر شاخص</h3>
+                <div class="flex items-center gap-3">
+                    <div class="w-20 h-20 rounded-lg border-2 border-gray-100 overflow-hidden bg-gray-50 flex items-center justify-center shrink-0">
+                        <img id="featured-image-preview"
+                             src="{{ $product->mainImage?->url }}"
+                             class="w-full h-full object-cover {{ $product->mainImage ? '' : 'hidden' }}">
+                        <span id="featured-image-empty" class="text-xs text-gray-300 {{ $product->mainImage ? 'hidden' : '' }}">بدون تصویر</span>
+                    </div>
+                    <input type="hidden" name="featured_image_path" id="featured-image-path" value="">
+                    <button type="button"
+                            onclick="window.openMediaPicker({ folder: 'products', onSelect: setFeaturedImage })"
+                            class="text-sm border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium px-3 py-1.5 rounded-lg transition">
+                        {{ $product->mainImage ? 'تغییر تصویر شاخص' : 'انتخاب تصویر شاخص' }}
+                    </button>
+                </div>
+            </div>
+
             {{-- گالری تصاویر موجود --}}
             @if($product->images->isNotEmpty())
                 <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
@@ -79,11 +98,13 @@
             {{-- آپلود تصاویر جدید --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                 <label class="block text-sm font-medium text-gray-700 mb-2">افزودن تصاویر جدید</label>
-                <div class="flex flex-wrap gap-3 mb-3" id="image-previews"></div>
-                <label class="flex items-center justify-center w-full h-20 border-2 border-dashed border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition">
+                <div class="flex flex-wrap gap-3 mb-3" id="gallery-pending-previews"></div>
+                <div id="gallery-pending-inputs"></div>
+                <button type="button"
+                        onclick="window.openMediaPicker({ folder: 'products', multiple: true, onSelect: addGalleryImages })"
+                        class="flex items-center justify-center w-full h-20 border-2 border-dashed border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition">
                     <span class="text-xs text-gray-400">انتخاب تصاویر</span>
-                    <input type="file" name="images[]" multiple accept="image/*" class="hidden" onchange="previewImages(this)">
-                </label>
+                </button>
             </div>
 
             {{-- ویژگی‌ها + متغیرها --}}
@@ -264,17 +285,39 @@ Jodit.make('#description', {
     style: { font: 'Vazirmatn, sans-serif', fontSize: '14px' },
 });
 
-function previewImages(input) {
-    const container = document.getElementById('image-previews');
-    Array.from(input.files).forEach(file => {
-        const reader = new FileReader();
-        reader.onload = e => {
-            const div = document.createElement('div');
-            div.className = 'w-16 h-16 rounded-lg overflow-hidden border border-gray-200';
-            div.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover">`;
-            container.appendChild(div);
-        };
-        reader.readAsDataURL(file);
+/** انتخاب/تغییر تصویر شاخص از پیکر رسانه — فقط پیش‌نمایش و مسیر رو ست می‌کنه، ذخیره‌ی واقعی موقع submit فرمه */
+function setFeaturedImage(file) {
+    document.getElementById('featured-image-path').value = file.path;
+    const img = document.getElementById('featured-image-preview');
+    img.src = file.url;
+    img.classList.remove('hidden');
+    document.getElementById('featured-image-empty').classList.add('hidden');
+}
+
+/** افزودن یک یا چند تصویر از پیکر رسانه به گالری — هر کدوم یک input مخفی گالری تصاویر (image_paths[]) + پیش‌نمایش با دکمه‌ی حذف می‌گیره */
+function addGalleryImages(files) {
+    const list = Array.isArray(files) ? files : [files];
+    const previews = document.getElementById('gallery-pending-previews');
+    const inputs   = document.getElementById('gallery-pending-inputs');
+
+    list.forEach(file => {
+        const input = document.createElement('input');
+        input.type  = 'hidden';
+        input.name  = 'gallery_image_paths[]';
+        input.value = file.path;
+        inputs.appendChild(input);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'relative w-16 h-16 rounded-lg overflow-hidden border border-gray-200';
+        wrap.innerHTML = `
+            <img src="${file.url}" class="w-full h-full object-cover">
+            <button type="button" class="absolute top-0 left-0 bg-black/60 text-white text-xs w-4 h-4 flex items-center justify-center rounded-bl">×</button>
+        `;
+        wrap.querySelector('button').addEventListener('click', () => {
+            input.remove();
+            wrap.remove();
+        });
+        previews.appendChild(wrap);
     });
 }
 

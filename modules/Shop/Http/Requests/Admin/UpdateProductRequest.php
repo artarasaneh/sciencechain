@@ -40,6 +40,9 @@ class UpdateProductRequest extends FormRequest
             'tag_names.*'       => ['string', 'max:50'],
             'images'            => ['nullable', 'array'],
             'images.*'          => ['image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+            'featured_image_path'   => ['nullable', 'string', 'max:500'],
+            'gallery_image_paths'   => ['nullable', 'array'],
+            'gallery_image_paths.*' => ['nullable', 'string', 'max:500'],
             'meta.meta_title'       => ['nullable', 'string', 'max:60'],
             'meta.meta_description' => ['nullable', 'string', 'max:160'],
             'variations'                 => ['nullable', 'array'],
@@ -53,6 +56,7 @@ class UpdateProductRequest extends FormRequest
             'variations.*.value_ids.*'   => ['nullable', 'exists:product_attribute_values,id'],
             'variations.*.image'         => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'variations.*.existing_image' => ['nullable', 'string'],
+            'variations.*.image_path'     => ['nullable', 'string', 'max:500'],
             'variations.*.remove_image'   => ['nullable', 'boolean'],
 
             'product_attributes'                     => ['nullable', 'array'],

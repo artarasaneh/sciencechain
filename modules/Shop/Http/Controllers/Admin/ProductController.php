@@ -56,12 +56,14 @@ class ProductController extends Controller
         $data['manage_stock']       = $request->boolean('manage_stock', true);
         $data['is_featured']        = $request->boolean('is_featured');
         $data['is_downloadable']    = $request->boolean('is_downloadable');
-        $data['images']             = $request->file('images', []);
-        $data['category_ids']       = $request->input('category_ids', []);
-        $data['tag_names']          = array_filter(explode(',', $request->input('tags', '')));
-        $data['meta']               = $request->input('meta', []);
-        $data['variations']         = $this->mergeVariationImages($request, $request->input('variations', []));
-        $data['product_attributes'] = $request->input('product_attributes', []);
+        $data['images']              = $request->file('images', []);
+        $data['gallery_image_paths'] = array_filter($request->input('gallery_image_paths', []));
+        $data['featured_image_path'] = $request->input('featured_image_path');
+        $data['category_ids']        = $request->input('category_ids', []);
+        $data['tag_names']           = array_filter(explode(',', $request->input('tags', '')));
+        $data['meta']                = $request->input('meta', []);
+        $data['variations']          = $this->mergeVariationImages($request, $request->input('variations', []));
+        $data['product_attributes']  = $request->input('product_attributes', []);
 
         $product = $this->service->create($data);
 
@@ -101,12 +103,14 @@ class ProductController extends Controller
         $data['manage_stock']       = $request->boolean('manage_stock', true);
         $data['is_featured']        = $request->boolean('is_featured');
         $data['is_downloadable']    = $request->boolean('is_downloadable');
-        $data['images']             = $request->file('images', []);
-        $data['category_ids']       = $request->input('category_ids', []);
-        $data['tag_names']          = array_filter(explode(',', $request->input('tags', '')));
-        $data['meta']               = $request->input('meta', []);
-        $data['variations']         = $this->mergeVariationImages($request, $request->input('variations', []));
-        $data['product_attributes'] = $request->input('product_attributes', []);
+        $data['images']              = $request->file('images', []);
+        $data['gallery_image_paths'] = array_filter($request->input('gallery_image_paths', []));
+        $data['featured_image_path'] = $request->input('featured_image_path');
+        $data['category_ids']        = $request->input('category_ids', []);
+        $data['tag_names']           = array_filter(explode(',', $request->input('tags', '')));
+        $data['meta']                = $request->input('meta', []);
+        $data['variations']          = $this->mergeVariationImages($request, $request->input('variations', []));
+        $data['product_attributes']  = $request->input('product_attributes', []);
 
         $this->service->update($product, $data);
 
