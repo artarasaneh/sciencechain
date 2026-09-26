@@ -34,6 +34,34 @@ Route::post('/api/builder/upload', [PageBuilderController::class, 'upload'])->na
 Route::get('/api/builder/media-files', [PageBuilderController::class, 'mediaFiles'])->name('builder.media.files');
 Route::post('/api/builder/media-upload', [PageBuilderController::class, 'mediaUpload'])->name('builder.media.upload');
 Route::get('/api/builder/post-categories', [PageBuilderController::class, 'postCategories'])->name('builder.post.categories');
+Route::get('/api/builder/menus', [PageBuilderController::class, 'menus'])->name('builder.menus');
+// ادامه ۱۷۱ — الگوهای «شبکه حلقه» (Loop Item Templates)
+Route::get('/api/builder/loop-templates', [PageBuilderController::class, 'loopTemplates'])->name('builder.loop-templates.list');
+Route::post('/api/builder/loop-templates', [PageBuilderController::class, 'createLoopTemplate'])->name('builder.loop-templates.create');
+// ادامه ۱۷۳ — پیش‌نمایش زنده‌ی شبکه‌حلقه در کانواس (canvas-live-parity)
+Route::post('/api/builder/loop-grid-preview', [PageBuilderController::class, 'loopGridPreview'])->name('builder.loop-grid.preview');
+// ادامه ۱۷۸ — پیش‌نمایش زنده‌ی ویجت «محصولات» در کانواس (canvas-live-parity)
+Route::post('/api/builder/products-preview', [PageBuilderController::class, 'productsPreview'])->name('builder.products.preview');
+// ادامه ۱۸۰ — پیش‌نمایش زنده‌ی ویجت مستقل «محصولات حرفه‌ای» در کانواس (canvas-live-parity)
+Route::post('/api/builder/products-pro-preview', [PageBuilderController::class, 'productsProPreview'])->name('builder.products-pro.preview');
+// پیش‌نمایش زنده‌ی ویجت مستقل «دسته‌های محصولات» در کانواس (canvas-live-parity)
+Route::post('/api/builder/product-categories-preview', [PageBuilderController::class, 'productCategoriesPreview'])->name('builder.product-categories.preview');
+// پیش‌نمایش زنده‌ی ویجت مستقل «سبد خرید منو» در کانواس (canvas-live-parity)
+Route::post('/api/builder/cart-menu-preview', [PageBuilderController::class, 'cartMenuPreview'])->name('builder.cart-menu.preview');
+// رفرش AJAX واقعیِ «سبد خرید منو» روی سایت منتشرشده (عمومی، بدون نیاز به لاگین)
+Route::get('/api/builder/cart-menu-widget-page/{page}', [PageBuilderController::class, 'cartMenuWidgetPage'])->name('builder.cart-menu.widget-page');
+// ادامه ۱۷۹ — صفحه‌بندی AJAX واقعیِ ویجت «محصولات» روی سایت منتشرشده (عمومی، بدون نیاز به لاگین — مثل form-submit)
+Route::get('/api/builder/products-widget-page/{page}', [PageBuilderController::class, 'productsWidgetPage'])->name('builder.products.widget-page');
+// ویجت «محصولات» — کنترل Query واقعی روی ماژول Shop
+Route::get('/api/builder/product-terms', [PageBuilderController::class, 'productTerms'])->name('builder.product.terms');
+Route::get('/api/builder/product-sellers', [PageBuilderController::class, 'productSellers'])->name('builder.product.sellers');
+Route::get('/api/builder/product-search', [PageBuilderController::class, 'productSearch'])->name('builder.product.search');
+// Range-aware media streaming — see PageBuilderController::mediaStream()'s
+// docblock for why this route exists (php artisan serve doesn't support
+// HTTP Range requests for static files, breaking <video> playback).
+Route::get('/api/builder/media-stream/{path}', [PageBuilderController::class, 'mediaStream'])
+    ->where('path', '.*')
+    ->name('builder.media.stream');
 
 // -------------------------------------------------------------------------
 // ArtMentor — Header Builder / Footer Builder (پنل ادمین)

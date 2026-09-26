@@ -68,6 +68,1886 @@ if (!function_exists('pbSpacingLonghand')) {
     }
 }
 
+if (!function_exists('pbMediaStreamUrl')) {
+    // بازنویسی URL ویدیوهای خودِ همین سایت به مسیر Range-aware
+    // (PageBuilderController::mediaStream()) — رفع باگ واقعی «ویدیوی
+    // آپلودشده پخش نمی‌شه» (2026-08-25): `php artisan serve` به هدر
+    // Range پاسخ درست نمی‌ده، اکثر مرورگرها بدون اون اصلاً پخش رو شروع
+    // نمی‌کنن. فقط لینک‌هایی که واقعاً روی همین میزبان هستن (یا
+    // 127.0.0.1/localhost قدیمی، از قبل از رفع APP_URL در ادامه ۷۷)
+    // *و* مسیرشون زیر storage/ هست بازنویسی می‌شن — لینک‌های خارجی
+    // واقعی (یوتیوب، ویمیو، هر جای دیگه) کاملاً دست‌نخورده می‌مونن.
+    function pbMediaStreamUrl(string $url): string {
+        if ($url === '') return $url;
+        $host = parse_url($url, PHP_URL_HOST);
+        if ($host && !in_array($host, ['127.0.0.1', 'localhost', request()->getHost()], true)) {
+            return $url;
+        }
+        if (!preg_match('#/storage/(.+)$#', $url, $m)) {
+            return $url;
+        }
+        return url('/api/builder/media-stream/' . $m[1]);
+    }
+}
+
+if (!function_exists('pbVideoPlayIconHtml')) {
+    // آیکون پخش روی «پوشش روی تصویر» ویجت ویدیو — آینه‌ی دقیق
+    // videoPlayIconHtml() سمت کانواس (pagebuilder.js). سه حالت دقیقاً
+    // مطابق ICONS control واقعی Widget_Video المنتور: پیش‌فرض/کتابخانه/
+    // SVG آپلودی.
+    function pbVideoPlayIconHtml(array $content): string {
+        if (empty($content['showPlayIcon'])) return '';
+        $type = $content['playIconType'] ?? 'default';
+        // اندازه (تب استایل، «پوشش روی تصویر») — مقدار دسکتاپ؛ تبلت/موبایل
+        // در pbBuildResponsiveCss() جدا اعمال می‌شن. رنگ فقط روی آیکون‌فونت
+        // (پیش‌فرض/کتابخانه) معنی داره — تصویر SVG آپلودی با CSS color قابل
+        // تغییر نیست.
+        $sizeRaw = $content['playIconSize'] ?? null;
+        $size = (is_array($sizeRaw) && ($sizeRaw['value'] ?? '') !== '')
+            ? $sizeRaw['value'] . ($sizeRaw['unit'] ?: 'px')
+            : '64px';
+        $color = htmlspecialchars($content['playIconColor'] ?: '#fff');
+        if ($type === 'svg' && !empty($content['playIconSvg'])) {
+            return '<img src="' . htmlspecialchars($content['playIconSvg']) . '" style="width:' . $size . ';height:' . $size . ';display:block">';
+        }
+        if ($type === 'library' && !empty($content['playIconClass'])) {
+            return '<i class="' . htmlspecialchars($content['playIconClass']) . '" style="font-size:' . $size . ';color:' . $color . '"></i>';
+        }
+        return '<i class="mdi mdi-play-circle" style="font-size:' . $size . ';color:' . $color . '"></i>';
+    }
+}
+
+if (!function_exists('pbImageCaptionText')) {
+    // زیرنویس ویجت تصویر — آینه‌ی دقیق imageCaptionText() سمت کانواس
+    // (pagebuilder.js)؛ خروجی HTML آماده (نه فقط متن)، چون هم اینجا هم
+    // اونجا محل نمایش دقیقاً همینه: زیر خودِ عکس، داخل همون کانتینر عکس.
+    // «پیوست کپشن» = نام فایل (این پروژه، برخلاف وردپرس، کپشن جدای هر
+    // فایل رو ذخیره نمی‌کنه — طبق تأیید صریح کاربر 2026-08-25 منظورش
+    // دقیقاً نام فایله)، «کپشن دلخواه» = content['caption'].
+    function pbImageCaptionText(array $content): string {
+        $src = $content['src'] ?? '';
+        if ($src === '') return '';
+        $source = $content['captionSource'] ?? 'none';
+        $text = '';
+        if ($source === 'custom') {
+            $text = $content['caption'] ?? '';
+        } elseif ($source === 'attachment') {
+            $text = basename(parse_url($src, PHP_URL_PATH) ?: $src);
+        }
+        if ($text === '') return '';
+        return '<div style="font-size:13px;color:#6b7280;margin-top:6px">' . htmlspecialchars($text) . '</div>';
+    }
+}
+
+// ── NAV MENU — CSS انیمیشن Pointer، وابسته به نوع Pointer (ادامه ۱۵۴) ────
+// آینه‌ی دقیق buildPointerAnimationCss() در pagebuilder.js — همون «دستور
+// واحد» طبق نوع pointer/animation، این‌بار به PHP (نه اینکه کدی واقعاً بین
+// دو زبان به اشتراک گذاشته بشه، چون امکانش نیست).
+if (!function_exists('pbPointerAnimationCss')) {
+    function pbPointerAnimationCss(string $base, string $state, string $pointer, string $animation, string $padX, string $pointerColor): string {
+        // 🐛 پیشگیری از همون کلاس باگ مستندشده‌ی «ادامه ۱۴۹»: $state یک لیست
+        // چند-سلکتوره‌ست («A:hover,B.pb-nm-active») — چسبوندن ساده‌ی
+        // ::pseudo به انتهای کل رشته فقط سلکتور آخر رو هدف می‌گیره؛ باید
+        // جدا به *هر* سلکتور اضافه بشه.
+        $withPseudo = function (string $pseudoName) use ($state): string {
+            $parts = array_map(fn($s) => trim($s) . '::' . $pseudoName, explode(',', $state));
+            return implode(',', $parts);
+        };
+        if (in_array($pointer, ['underline', 'overline', 'double-line'], true)) {
+            $sides = $pointer === 'double-line' ? ['bottom', 'top'] : ($pointer === 'overline' ? ['top'] : ['bottom']);
+            $restByAnim = [
+                'fade'      => 'opacity:0;transform:none',
+                'slide'     => 'opacity:1;transform:translateX(100%)',
+                'grow'      => 'opacity:1;transform:scaleX(0)',
+                'drop-in'   => 'opacity:0;transform:translateY(-6px)',
+                'drop-out'  => 'opacity:0;transform:translateY(6px)',
+            ];
+            $hoverByAnim = [
+                'fade'      => 'opacity:1',
+                'slide'     => 'transform:translateX(0)',
+                'grow'      => 'transform:scaleX(1)',
+                'drop-in'   => 'opacity:1;transform:translateY(0)',
+                'drop-out'  => 'opacity:1;transform:translateY(0)',
+            ];
+            $rest  = $restByAnim[$animation]  ?? $restByAnim['grow'];
+            $hover = $hoverByAnim[$animation] ?? $hoverByAnim['grow'];
+            $out = '';
+            foreach ($sides as $side) {
+                $pseudoName = $side === 'bottom' ? 'after' : 'before';
+                $out .= "{$base}{position:relative}{$base}::{$pseudoName}{content:'';position:absolute;{$side}:2px;right:{$padX};left:{$padX};height:2px;background:{$pointerColor};transition:transform .25s,opacity .25s;{$rest}}" . $withPseudo($pseudoName) . "{{$hover}}";
+            }
+            return $out;
+        }
+        if ($pointer === 'framed') {
+            $byAnim = [
+                'fade'    => ['rest' => 'border:1px solid transparent;transition:border-color .25s', 'hover' => "border-color:{$pointerColor}"],
+                'grow'    => ['rest' => "border:1px solid {$pointerColor};transform:scale(.85);opacity:0;transition:transform .25s,opacity .25s", 'hover' => 'transform:scale(1);opacity:1'],
+                'shrink'  => ['rest' => "border:1px solid {$pointerColor};transform:scale(1.15);opacity:0;transition:transform .25s,opacity .25s", 'hover' => 'transform:scale(1);opacity:1'],
+                'draw'    => ['rest' => "border:1px solid {$pointerColor};clip-path:inset(0 100% 100% 0);transition:clip-path .3s", 'hover' => 'clip-path:inset(0 0 0 0)'],
+                'corners' => ['rest' => "border:1px solid {$pointerColor};border-radius:50%;opacity:0;transition:border-radius .25s,opacity .25s", 'hover' => 'border-radius:4px;opacity:1'],
+            ];
+            $a = $byAnim[$animation] ?? $byAnim['fade'];
+            return "{$base}{{$a['rest']}}{$state}{{$a['hover']}}"; // state خودش selector معمولیه (بدون pseudo) — ایمن
+        }
+        if ($pointer === 'background') {
+            $dirClip = [
+                'left'  => ['inset(0 100% 0 0)', 'inset(0 0 0 0)'],
+                'right' => ['inset(0 0 0 100%)', 'inset(0 0 0 0)'],
+                'up'    => ['inset(100% 0 0 0)', 'inset(0 0 0 0)'],
+                'down'  => ['inset(0 0 100% 0)', 'inset(0 0 0 0)'],
+            ];
+            $rest = "background-color:{$pointerColor};transition:background-color .25s";
+            $hover = '';
+            if ($animation === 'fade') {
+                $rest = 'background-color:transparent;transition:background-color .25s';
+                $hover = "background-color:{$pointerColor}";
+            } elseif ($animation === 'grow' || $animation === 'shrink') {
+                $from = $animation === 'grow' ? 'scale(0)' : 'scale(1.3)';
+                $rest = "background-color:{$pointerColor};opacity:0;transform:{$from};transition:transform .25s,opacity .25s";
+                $hover = 'opacity:1;transform:scale(1)';
+            } elseif (str_starts_with($animation, 'sweep-') || str_starts_with($animation, 'shutter-')) {
+                $dir = explode('-', $animation)[1] ?? 'left';
+                [$c0, $c1] = $dirClip[$dir] ?? $dirClip['left'];
+                $rest = "background-color:{$pointerColor};clip-path:{$c0};transition:clip-path .3s";
+                $hover = "clip-path:{$c1}";
+            }
+            return "{$base}{position:relative;z-index:0}{$base}::before{content:'';position:absolute;inset:0;z-index:-1;{$rest}}" . $withPseudo('before') . "{{$hover}}";
+        }
+        if ($pointer === 'text') {
+            $byAnim = [
+                'grow'   => 'transform:scale(1.08)',
+                'shrink' => 'transform:scale(.92)',
+                'sink'   => 'transform:translateY(3px)',
+                'float'  => 'transform:translateY(-3px)',
+                'skew'   => 'transform:skewX(-8deg)',
+                'rotate' => 'transform:rotate(-4deg)',
+            ];
+            $t = $byAnim[$animation] ?? $byAnim['grow'];
+            // ادامه ۱۶۱ — همون کلاس باگ !important که برای رنگ متن هاور
+            // رفع شد (ادامه ۱۶۰): این تنها شاخه‌ست که مستقیم روی `color`ی
+            // می‌نویسه که خودِ <a> همیشه inline داره.
+            return "{$base}{transition:transform .25s,color .25s}{$state}{{$t};color:{$pointerColor}!important}";
+        }
+        return '';
+    }
+}
+
+// ── LOOP GRID — کوئری واقعی + تگ‌های پویا ──────────────────────────────────
+
+if (!function_exists('pbLoopGridQuery')) {
+    // کوئری واقعی «شبکه حلقه» بر اساس source/category/author/include-exclude/
+    // orderBy/order/offset/postsPerPage — می‌گرداند [$items, $total]. فقط از
+    // مدل‌ها/رابطه‌ها/روت‌های واقعاً تأییدشده‌ی این پروژه استفاده می‌کنه —
+    // دقیقاً همون الگوی posts-grid/products-grid/product-categories بالاتر
+    // همین فایل، نه یک کوئری حدسی جدید.
+    function pbLoopGridQuery(array $loopGrid, int $page, int $perPage): array {
+        $source  = $loopGrid['source']  ?? 'posts';
+        $catSlug = trim($loopGrid['category'] ?? '');
+        $author  = trim($loopGrid['author']   ?? '');
+        $include = array_values(array_filter(array_map('intval', explode(',', (string) ($loopGrid['includeIds'] ?? '')))));
+        $exclude = array_values(array_filter(array_map('intval', explode(',', (string) ($loopGrid['excludeIds'] ?? '')))));
+        $orderBy = $loopGrid['orderBy'] ?? 'date';
+        $order   = (($loopGrid['order'] ?? 'desc') === 'asc') ? 'asc' : 'desc';
+        $offset  = max(0, (int) ($loopGrid['offset'] ?? 0));
+
+        if ($source === 'posts') {
+            $q = \App\Models\Post::published()->with(['category', 'user']);
+            if ($catSlug) {
+                $cat = \App\Models\Category::where('slug', $catSlug)->first();
+                $cat ? $q->where('category_id', $cat->id) : $q->whereRaw('1=0');
+            }
+            if ($author) {
+                $q->whereHas('user', fn ($u) => $u->where('name', 'like', '%' . $author . '%'));
+            }
+            if ($include) $q->whereIn('id', $include);
+            if ($exclude) $q->whereNotIn('id', $exclude);
+            if ($orderBy === 'random') $q->inRandomOrder();
+            elseif ($orderBy === 'title') $q->orderBy('title', $order);
+            elseif ($orderBy === 'popular') $q->orderBy('view_count', $order);
+            else $q->orderBy('published_at', $order);
+        } elseif ($source === 'products') {
+            $q = \Modules\Shop\Models\Product::with('mainImage')->published();
+            if ($catSlug) {
+                $cat = \App\Models\ProductCategory::where('slug', $catSlug)->first();
+                $cat ? $q->whereHas('categories', fn ($c) => $c->where('product_categories.id', $cat->id)) : $q->whereRaw('1=0');
+            }
+            if ($include) $q->whereIn('id', $include);
+            if ($exclude) $q->whereNotIn('id', $exclude);
+            if ($orderBy === 'random') $q->inRandomOrder();
+            elseif ($orderBy === 'title') $q->orderBy('title', $order);
+            elseif ($orderBy === 'popular') $q->orderBy('views_count', $order);
+            else $q->orderBy('created_at', $order);
+        } elseif ($source === 'post-categories') {
+            $q = \App\Models\Category::query();
+            if ($include) $q->whereIn('id', $include);
+            if ($exclude) $q->whereNotIn('id', $exclude);
+            if ($orderBy === 'random') $q->inRandomOrder();
+            elseif ($orderBy === 'popular') $q->withCount('posts')->orderBy('posts_count', $order);
+            else $q->orderBy('name', $order);
+        } elseif ($source === 'product-categories') {
+            $q = \App\Models\ProductCategory::query();
+            if ($include) $q->whereIn('id', $include);
+            if ($exclude) $q->whereNotIn('id', $exclude);
+            if ($orderBy === 'random') $q->inRandomOrder();
+            elseif ($orderBy === 'popular') $q->withCount('products')->orderBy('products_count', $order);
+            else $q->orderBy('name', $order);
+        } else {
+            return [collect(), 0];
+        }
+
+        $total = (clone $q)->count();
+        $items = $q->skip($offset + ($page - 1) * $perPage)->take($perPage)->get();
+        return [$items, $total];
+    }
+}
+
+if (!function_exists('pbProductsQuery')) {
+    // ویجت «محصولات» — کنترل Query واقعی روی ماژول Shop، طبق دستور کاربر
+    // بررسی‌شده روی خودِ مدل Modules\Shop\Models\Product (نه حدس):
+    // scopeOnSale/scopeFeatured/scopeBestSelling واقعاً وجود دارن؛
+    // categories()/tags() هر دو BelongsToMany واقعی‌ان؛ «نویسنده» معادل
+    // seller_id/seller() است (این پروژه فیلد جدای author ندارد).
+    // «کوئری فعلی» طبق تصمیم کاربر دقیقاً معادل «آخرین محصولات» رفتار
+    // می‌کنه (این پروژه صفحه‌ی آرشیو/دسته‌بندیِ قابل‌بیلد ندارد که معنای
+    // واقعی Current Query المنتور رو داشته باشه).
+    function pbProductsQuery(array $content, int $page, int $perPage): array
+    {
+        $source = $content['querySource'] ?? 'current_query';
+
+        if ($source === 'manual') {
+            $ids = array_values(array_filter(array_map(
+                'intval',
+                array_column((array) ($content['manualProductItems'] ?? []), 'id')
+            )));
+            if (empty($ids)) return [collect(), 0];
+
+            $q = \Modules\Shop\Models\Product::with('mainImage')
+                ->whereIn('id', $ids)
+                ->orderByRaw('FIELD(id,' . implode(',', $ids) . ')');
+            $total = (clone $q)->count();
+            $items = $q->skip(($page - 1) * $perPage)->take($perPage)->get();
+            return [$items, $total];
+        }
+
+        if ($source === 'related') {
+            $refId = (int) ($content['relatedRefProductId'] ?? 0);
+            $ref   = $refId ? \Modules\Shop\Models\Product::find($refId) : null;
+            if (!$ref) return [collect(), 0];
+            $catIds = $ref->categories()->pluck('product_categories.id')->all();
+            if (empty($catIds)) return [collect(), 0];
+
+            $q = \Modules\Shop\Models\Product::with('mainImage')->published()
+                ->where('id', '!=', $ref->id)
+                ->whereHas('categories', fn ($c) => $c->whereIn('product_categories.id', $catIds));
+            $total = (clone $q)->count();
+            $items = $q->skip(($page - 1) * $perPage)->take($perPage)->get();
+            return [$items, $total];
+        }
+
+        $q = \Modules\Shop\Models\Product::with('mainImage')->published();
+        if ($source === 'on_sale') {
+            $q->onSale();
+        } elseif ($source === 'featured') {
+            $q->featured();
+        } elseif ($source === 'best_selling') {
+            $q->bestSelling();
+        } else {
+            // 'current_query' و 'latest' — هر دو یکسان (توضیح بالا)
+            $q->orderByDesc('published_at');
+        }
+
+        $mode        = ($content['queryMode'] ?? 'include') === 'exclude' ? 'exclude' : 'include';
+        $termItems   = (array) ($content['termItems']   ?? []);
+        $authorItems = (array) ($content['authorItems'] ?? []);
+
+        if (!empty($termItems)) {
+            $catIds = array_column(array_filter($termItems, fn ($t) => ($t['type'] ?? '') === 'category'), 'id');
+            $tagIds = array_column(array_filter($termItems, fn ($t) => ($t['type'] ?? '') === 'tag'), 'id');
+            if ($mode === 'include') {
+                $q->where(function ($w) use ($catIds, $tagIds) {
+                    if ($catIds) $w->orWhereHas('categories', fn ($c) => $c->whereIn('product_categories.id', $catIds));
+                    if ($tagIds) $w->orWhereHas('tags', fn ($c) => $c->whereIn('product_tags.id', $tagIds));
+                });
+            } else {
+                if ($catIds) $q->whereDoesntHave('categories', fn ($c) => $c->whereIn('product_categories.id', $catIds));
+                if ($tagIds) $q->whereDoesntHave('tags', fn ($c) => $c->whereIn('product_tags.id', $tagIds));
+            }
+        }
+
+        if (!empty($authorItems)) {
+            $authorIds = array_values(array_filter(array_map('intval', array_column($authorItems, 'id'))));
+            if ($authorIds) {
+                $mode === 'include' ? $q->whereIn('seller_id', $authorIds) : $q->whereNotIn('seller_id', $authorIds);
+            }
+        }
+
+        $total = (clone $q)->count();
+        $items = $q->skip(($page - 1) * $perPage)->take($perPage)->get();
+        return [$items, $total];
+    }
+}
+
+if (!function_exists('pbProductsProQuery')) {
+    // ادامه ۱۸۰ — ویجت مستقل «محصولات حرفه‌ای». برخلاف pbProductsQuery()
+    // (شامل/محروم + شرط/نویسنده + بخش‌دستی/مرتبط)، اینجا فقط یک
+    // queryType واحد انتخاب می‌شه — شکل دیتای این دو ویجت کاملاً فرق
+    // داره، برای همین یک تابع کاملاً جداست، نه گسترش تابع قبلی. هر
+    // گزینه‌ی queryType مستقیم به یک scope/ستون واقعی روی
+    // Modules\Shop\Models\Product وصل می‌شه (تأییدشده با خوندن مستقیم
+    // مدل، نه حدس): featured()، onSale()، bestSelling()، topRated().
+    // «محصولات جدید» نیازی به scope جدا نداره — یعنی تازه‌ترین‌ها، که با
+    // مرتب‌سازی روی published_at به دست میاد. گزینه‌ی «محصولات خاص»
+    // (طبق تأیید کاربر) عمداً ساخته نشد — هیچ فلگ/ستون واقعی‌ای براش
+    // وجود نداره.
+    function pbProductsProQuery(array $content): \Illuminate\Support\Collection
+    {
+        $q = \Modules\Shop\Models\Product::with('mainImage')->published();
+
+        $queryType = $content['queryType'] ?? 'all';
+        // ⚠️ 'best_selling' و 'top' هرکدوم به یکی از دو scope
+        // bestSelling()/topRated() وابسته‌ن که خودشون یک ORDER BY
+        // اجباری دارن (این‌ها صرفاً فیلتر نیستن، اساساً «مرتب‌سازی»ان
+        // — bestSelling() حتی هیچ WHERE ای هم نداره). این ORDER اولویت
+        // داره و روی «مرتب با»/«ترتیب» زیر غالب می‌شه؛ برای بقیه‌ی
+        // queryType ها (که فقط فیلترن، نه مرتب‌ساز)، «مرتب با»/«ترتیب»
+        // به‌طور کامل و تمیز اعمال می‌شه.
+        $hasIntrinsicOrder = false;
+        if ($queryType === 'featured') {
+            $q->featured();
+        } elseif ($queryType === 'sale') {
+            $q->onSale();
+        } elseif ($queryType === 'best_selling') {
+            $q->bestSelling();
+            $hasIntrinsicOrder = true;
+        } elseif ($queryType === 'top') {
+            // «حراج» (topCriterion) تعیین می‌کنه منظور از «برتر» دقیقاً
+            // چیه — پرفروش‌ترین‌ها یا بالاترین‌امتیازها (تأییدشده مستقیم
+            // با کاربر: «وقتی حراج رو روی پرفروش می‌ذاریم، محصولات
+            // پرفروش رو نشون می‌ده؛ همین معادله برای امتیاز هم صادقه»).
+            $criterion = $content['topCriterion'] ?? 'best_selling';
+            if ($criterion === 'top_rated') {
+                $q->topRated();
+            } else {
+                $q->bestSelling();
+            }
+            $hasIntrinsicOrder = true;
+        }
+        // 'new' و 'all' → بدون scope خاص، فقط با مرتب‌سازی زیر مشخص می‌شن.
+
+        // فیلتر دسته‌بندی — فقط دسته (نه برچسب؛ طبق درخواست صریح کاربر:
+        // «بر اساس دسته‌بندی محصولات»).
+        $catIds = array_values(array_filter(array_map('intval', array_column((array) ($content['termItems'] ?? []), 'id'))));
+        if ($catIds) {
+            $q->whereHas('categories', fn ($c) => $c->whereIn('product_categories.id', $catIds));
+        }
+
+        if (!$hasIntrinsicOrder) {
+            $orderBy = $content['orderBy'] ?? 'date';
+            $order   = ($content['order'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+            if ($orderBy === 'random') {
+                $q->inRandomOrder();
+            } elseif ($orderBy === 'popularity') {
+                $q->orderBy('views_count', $order);
+            } elseif ($orderBy === 'title') {
+                $q->orderBy('title', $order);
+            } elseif ($orderBy === 'id') {
+                $q->orderBy('id', $order);
+            } elseif ($orderBy === 'rating') {
+                $q->withAvg(['reviews' => fn ($r) => $r->where('status', 'approved')], 'rating')
+                  ->orderBy('reviews_avg_rating', $order);
+            } else { // 'date'
+                $q->orderBy('published_at', $order);
+            }
+        }
+
+        $limit = max(1, min((int) ($content['limit'] ?? 8), 50));
+
+        return $q->take($limit)->get();
+    }
+}
+
+if (!function_exists('pbRenderProductsProCard')) {
+    // ادامه ۱۸۱ — کارت محصول به یک هلپر مستقل استخراج شد (قبلاً فقط داخل
+    // pbRenderProductsProGridInner() هاردکد بود) تا هم حالت گرید هم حالت
+    // کاروسل (pbRenderProductsProCarousel) از یک منبع واحد کارت بسازن —
+    // بدون این استخراج، دو رندرر جدا برای کارت داشتیم که می‌تونستن با هم
+    // واگرا بشن، دقیقاً همون کلاس باگ dual-render-path که این پروژه چندبار
+    // بهش برخورده.
+    // ادامه ۱۸۶ — 🐛 رفع باگ واقعی: «یافتن عرض به‌صورت اتوماتیک» اشتباه
+    // به‌عنوان یک تغییر اندازه‌ی خودِ اسلاید تعبیر شده بود. رفتار واقعی
+    // (طبق توضیح دقیق کاربر): وقتی خاموشه (پیش‌فرض)، عنوان محصول همیشه
+    // **یک خط** با «...» جایی که فضا تموم شد نشون داده می‌شه (ارتفاع
+    // ثابت)؛ وقتی روشنه، عنوان کامل (حتی چندخطی) نشون داده می‌شه و
+    // ارتفاع باکسِ همون محصولِ خاص، مستقل از بقیه، بیشتر می‌شه.
+    function pbRenderProductsProCard($prod, bool $truncateTitle = false): string
+    {
+        $url     = route('shop.show', $prod->slug);
+        $imgPath = $prod->mainImage->image_path ?? null;
+        // ادامه ۱۸۹ — data-pp-part روی نقاط موجود، برای پاپ‌آپ عمومیِ
+        // استایلِ اجزا در تب استایل (۱۹ بخش، PART_STYLE_KEYS در
+        // pagebuilder.js). فقط بخش‌هایی که واقعاً مارک‌آپ دارن attribute
+        // می‌گیرن — بقیه (ستاره‌ها/نشان‌حراجی/سبد/آیکون‌ها/نمایش‌سریع/
+        // علاقه‌مندی‌ها) طبق تأیید صریح کاربر فعلاً بدون hook می‌مونن.
+        // 🐛 باگ واقعی رفع شد (گزارش کاربر، هنوز باز مونده بود بعد از تلاش
+        // قبلی): «overflow:hidden» — چه مستقیم روی «کانتینر» چه یک wrapper
+        // داخلیِ دورِ کل محتوا — هر سایه‌ای رو که روی *هر* بخشِ داخلِ همون
+        // overflow باشه می‌بره (نه فقط سایه‌ی خودِ کانتینر؛ سایه‌ی تصویر/
+        // عنوان/قیمت هم اگه داخل یک overflow:hidden مشترک باشن، بریده
+        // می‌شن). رفع نهایی: هیچ‌جای این کارت دیگه overflow:hidden نداره.
+        // برای گردکردن گوشه‌ی بالای تصویر (تنها دلیل اصلیِ وجود اون
+        // overflow قبلی)، به‌جای clip با یک wrapper، مستقیم border-radius
+        // روی خودِ <img>/پلیس‌هولدر اعمال می‌شه — برای یک المان جایگزین‌شونده
+        // (replaced element) مثل <img>، border-radius خودش محتوای تصویر رو
+        // به شکل گرد clip می‌کنه، بدون نیاز به overflow:hidden؛ و برخلاف
+        // overflow:hidden، border-radius هیچ‌وقت سایه‌ی خودِ همون المان رو
+        // نمی‌بره — یعنی هم گوشه‌ی گرد هم سایه‌ی آزاد، هر دو با هم، روی
+        // همون یک المان.
+        $imgHtml = $imgPath
+            ? "<a href=\"{$url}\" style=\"display:block;height:180px\"><img data-pp-part=\"image\" src=\"" . asset('storage/' . $imgPath) . "\" alt=\"" . htmlspecialchars($prod->title) . "\" loading=\"lazy\" style=\"width:100%;height:100%;object-fit:cover;display:block;border-radius:10px 10px 0 0\"></a>"
+            : "<div data-pp-part=\"image\" style=\"background:#f1f5f9;height:180px;display:flex;align-items:center;justify-content:center;border-radius:10px 10px 0 0\"><i class=\"fa-solid fa-box\" style=\"font-size:28px;color:#94a3b8\"></i></div>";
+        $cmpHtml = '';
+        if ($prod->compare_price && $prod->compare_price > $prod->price) {
+            $cmpHtml = "<span data-pp-part=\"price-regular\" style=\"font-size:11px;color:#94a3b8;text-decoration:line-through;margin-right:6px\">" . number_format($prod->compare_price) . " تومان</span>";
+        }
+        $titleStyle = 'font-size:13px;font-weight:700;color:#1e293b;line-height:1.4';
+        if ($truncateTitle) {
+            $titleStyle .= ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        }
+        return "<div data-pp-part=\"container\" style=\"border:1px solid #e2e8f0;border-radius:10px;background:#fff;height:100%\">"
+             . $imgHtml
+             . "<div style=\"padding:12px\">"
+             . "<a href=\"{$url}\" style=\"text-decoration:none\"><div data-pp-part=\"title\" style=\"{$titleStyle}\">" . htmlspecialchars($prod->title) . "</div></a>"
+             . "<div style=\"margin-top:6px\">{$cmpHtml}<span data-pp-part=\"price-current\" style=\"font-size:13px;color:#1967d2;font-weight:700\">" . number_format($prod->price) . " تومان</span></div>"
+             . "</div></div>";
+    }
+}
+
+if (!function_exists('pbBuildProductsProArrowsHtml')) {
+    // ادامه ۱۸۲ — آکاردئون «فلش‌ها» (Capture176). دو خانواده‌ی چیدمان:
+    // «split» (قبلی/بعدی مستقل، هر کدوم یک طرف — دقیقاً همون رفتار
+    // قدیمی‌ترِ ثابت‌شده، فقط حالا با انکر بالا/وسط/پایین قابل‌انتخاب) و
+    // «both» (هر دو کنار هم، توی یک گوشه/لبه). $inside فقط علامت +/- روی
+    // همون افست تعیین می‌کنه — «داخل» یعنی روی خودِ ویوپورت overlay
+    // می‌شه (افست مثبت، رفتار قدیمی/پیش‌فرض)، «بیرون» یعنی از لبه‌ی
+    // wrapper به بیرون می‌زنه (افست منفی) — چون خودِ دکمه‌ها فرزند
+    // مستقیمِ ریشه‌ی #uid هستن (نه ویوپورتِ overflow:hidden)، این افست
+    // منفی هیچ‌جا clip نمی‌شه.
+    function pbBuildProductsProArrowsHtml(string $uid, array $c): string
+    {
+        $position = $c['arrowsPosition'] ?? 'middle-split';
+        if ($position === 'none') return '';
+
+        $inside   = ($c['arrowsInside'] ?? false) === true;
+        $off      = $inside ? '10px' : '-46px';
+        $iconPrev = htmlspecialchars($c['arrowIconPrev'] ?? 'fa-solid fa-chevron-left');
+        $iconNext = htmlspecialchars($c['arrowIconNext'] ?? 'fa-solid fa-chevron-right');
+
+        $prevBtn = fn (string $style) => '<button type="button" data-pp-part="arrow-prev" onclick="pbLoopCarPrev(\'' . $uid . '\')" class="pb-loop-carousel-arrow" style="' . $style . '" aria-label="قبلی"><i class="' . $iconPrev . '" aria-hidden="true"></i></button>';
+        $nextBtn = fn (string $style) => '<button type="button" data-pp-part="arrow-next" onclick="pbLoopCarNext(\'' . $uid . '\')" class="pb-loop-carousel-arrow" style="' . $style . '" aria-label="بعدی"><i class="' . $iconNext . '" aria-hidden="true"></i></button>';
+
+        // ⚠️ خودِ کلاس .pb-loop-carousel-arrow یک `top:50%;transform:
+        // translateY(-50%)` پیش‌فرض داره (برای حالت وسط‌چین قدیمی) — هر
+        // شاخه‌ای که این دو رو نمی‌خواد باید صریح `transform:none` ست
+        // کنه، وگرنه از کلاس leak می‌کنه (inline فقط property‌هایی که
+        // خودش می‌نویسه رو override می‌کنه، نه بقیه‌ی کلاس رو).
+        if (in_array($position, ['top-split', 'middle-split', 'bottom-split'], true)) {
+            $vAnchor = match ($position) {
+                'top-split'    => "top:{$off};bottom:auto;transform:none",
+                'bottom-split' => "bottom:{$off};top:auto;transform:none",
+                default        => 'top:50%;bottom:auto;transform:translateY(-50%)',
+            };
+            return $prevBtn("position:absolute;{$vAnchor};right:{$off};left:auto") . $nextBtn("position:absolute;{$vAnchor};left:{$off};right:auto");
+        }
+
+        // خانواده‌ی «both» — هر دو دکمه با هم، توی یک گوشه/لبه.
+        $groupPos = match ($position) {
+            'top-left-both'      => "top:{$off};left:{$off};transform:none",
+            'top-center-both'    => "top:{$off};left:50%;transform:translateX(-50%)",
+            'top-right-both'     => "top:{$off};right:{$off};transform:none",
+            'bottom-left-both'   => "bottom:{$off};left:{$off};transform:none",
+            'bottom-center-both' => "bottom:{$off};left:50%;transform:translateX(-50%)",
+            'bottom-right-both'  => "bottom:{$off};right:{$off};transform:none",
+            default              => "bottom:{$off};right:{$off};transform:none",
+        };
+        return '<div style="position:absolute;display:flex;gap:8px;' . $groupPos . '">'
+             . $prevBtn('position:static;transform:none') . $nextBtn('position:static;transform:none')
+             . '</div>';
+    }
+}
+
+if (!function_exists('pbBuildProductsProDotsHtml')) {
+    // ادامه ۱۸۳ — آکاردئون «نقطه‌ها» (Capture177). برخلاف فلش‌ها (که دو
+    // دکمه‌ی مستقل داره)، نقطه‌ها همیشه یک گروه واحدن — فرقشون فقط جهت
+    // چیدمان داخلی (ردیف افقی برای موقعیت‌های بالا/پایین، ستون عمودی برای
+    // موقعیت‌های «عمودی») و انکر (کدوم لبه/گوشه) هست. همون قرارداد
+    // inside/outside آفست‌دهی که برای فلش‌ها ساختیم، اینجا هم reuse شد —
+    // فقط با عدد کوچیک‌تر چون گروه نقطه‌ها خیلی نازک‌تر از دکمه‌های فلشه.
+    function pbBuildProductsProDotsHtml(string $uid, array $c, int $realCount, int $sts): string
+    {
+        $position = $c['dotsPosition'] ?? 'none';
+        if ($position === 'none') return '';
+
+        $inside  = ($c['dotsInside'] ?? false) === true;
+        $off     = $inside ? '14px' : '-26px';
+        $preset  = $c['dotsPreset'] ?? 'default';
+        $presetCls = 'pb-dots--' . preg_replace('/[^a-z0-9]/', '', strtolower($preset));
+
+        $dotCount = max(1, (int) ceil($realCount / max(1, $sts)));
+        $dotItems = '';
+        for ($di = 0; $di < $dotCount; $di++) {
+            $activeCls = $di === 0 ? ' active' : '';
+            $dotItems .= '<button type="button" onclick="pbLoopCarGoDot(\'' . $uid . '\',' . $di . ')" class="pb-loop-carousel-dot' . $activeCls . '" aria-label="اسلاید ' . ($di + 1) . '"></button>';
+        }
+
+        $isVertical = str_starts_with($position, 'v-');
+        $flexDir    = $isVertical ? 'column' : 'row';
+
+        $posCss = match ($position) {
+            'top-left'        => "top:{$off};left:{$off};transform:none",
+            'top-center'      => "top:{$off};left:50%;transform:translateX(-50%)",
+            'top-right'       => "top:{$off};right:{$off};transform:none",
+            'bottom-left'     => "bottom:{$off};left:{$off};transform:none",
+            'bottom-center'   => "bottom:{$off};left:50%;transform:translateX(-50%)",
+            'bottom-right'    => "bottom:{$off};right:{$off};transform:none",
+            'v-top-left'      => "top:{$off};left:{$off};transform:none",
+            'v-middle-left'   => "top:50%;left:{$off};transform:translateY(-50%)",
+            'v-bottom-left'   => "bottom:{$off};left:{$off};transform:none",
+            'v-top-right'     => "top:{$off};right:{$off};transform:none",
+            'v-middle-right'  => "top:50%;right:{$off};transform:translateY(-50%)",
+            'v-bottom-right'  => "bottom:{$off};right:{$off};transform:none",
+            default           => "bottom:{$off};left:50%;transform:translateX(-50%)",
+        };
+
+        // ⚠️ کلاس پایه‌ی .pb-loop-carousel-dots یک margin-top:14px برای
+        // چیدمان قدیمی/in-flow (چرخ‌وفلک حلقه) داره — چون این wrapper الان
+        // absolute-positioned، اون margin بدون override هنوز روی offset
+        // نهایی اضافه می‌شه (margin روی absolute هم اثر داره). margin:0
+        // صریح این رو خنثی می‌کنه.
+        return '<div class="pb-loop-carousel-dots ' . $presetCls . '" style="position:absolute;margin:0;display:flex;flex-direction:' . $flexDir . ';gap:6px;' . $posCss . '">'
+             . $dotItems . '</div>';
+    }
+}
+
+if (!function_exists('pbRenderProductsProCarousel')) {
+    // ادامه ۱۸۱ — آکاردئون «چرخ و فلک». عیناً همون معماری
+    // pbRenderLoopCarouselItems() (کلون‌پدینگ برای حلقه‌ی بی‌نهایت واقعی +
+    // موتور JS/CSS از‌قبل‌ساخته‌شده‌ی .pb-loop-carousel-*)، فقط به‌جای
+    // «رکورد قالب حلقه»، مستقیم کارت محصول واقعی (pbRenderProductsProCard)
+    // به‌عنوان اسلاید. موتور JS در render.blade.php کاملاً عمومیه (فقط با
+    // id/کلاس/data-* کار می‌کنه، هیچ فرضی درباره‌ی loop-grid نداره) — پس
+    // اینجا هیچ کد JS جدیدی لازم نیست، فقط باید همون ساختار HTML دقیق
+    // تولید بشه.
+    function pbRenderProductsProCarousel(array $content, string $widgetId = ''): string
+    {
+        $items = pbProductsProQuery($content);
+        if ($items->isEmpty()) {
+            return '<div style="text-align:center;padding:40px 20px;color:#94a3b8">موردی برای نمایش وجود ندارد</div>';
+        }
+
+        $c          = $content['carousel'] ?? [];
+        $spv        = max(1, (int) ($c['slidesPerView'] ?? 4));
+        $spvT       = $c['slidesPerView_tablet'] ?? null;
+        $spvM       = $c['slidesPerView_mobile'] ?? null;
+        $sts        = max(1, (int) ($c['slidesToScroll'] ?? 1));
+        $gap        = max(0, (int) ($c['gap'] ?? 36));
+        $autoplay   = ($c['autoplay'] ?? true) !== false;
+        $autoSpeed  = max(500, (int) ($c['autoplaySpeed'] ?? 6000));
+        $centerMode = ($c['centerMode'] ?? false) === true;
+        $panorama   = ($content['carouselType'] ?? 'default') === 'panorama3d';
+
+        // ادامه ۱۸۵ — «تنظیمات بیشتر» (Capture178).
+        $showOverflow      = ($c['showOverflow'] ?? false) === true;
+        $fadeEffect        = ($c['fadeEffect'] ?? false) === true;
+        $mouseWheel        = ($c['mouseWheel'] ?? false) === true;
+        $disableSlideLinks = ($c['disableSlideLinks'] ?? false) === true;
+        $autoWidth         = ($c['autoWidth'] ?? false) === true;
+        $vertical          = ($c['vertical'] ?? false) === true;
+        $rows              = max(1, min(4, (int) ($c['rows'] ?? 1)));
+        $parallax          = $c['parallax'] ?? 'none';
+
+        // «تعداد ردیف‌ها» — به‌جای یک محصول، هر اسلاید یک «گروه» از N
+        // محصول (چیده‌شده روی هم) می‌شه. با rows=1 (پیش‌فرض)، array_chunk
+        // دقیقاً همون گروه‌بندیِ «هر گروه=۱ آیتم» قبلی رو تولید می‌کنه —
+        // یعنی این تغییر ۱۰۰٪ سازگار با رفتار قبلیه، چیزی برای rows=1
+        // عوض نمی‌شه؛ فقط $realCount از این به بعد «تعداد گروه» است، نه
+        // «تعداد محصول خام» (کلون‌پدینگ/نقطه‌ها هم باید روی همین واحد
+        // حساب بشن، نه محصول تکی).
+        $itemsArr  = $items->all();
+        $groups    = array_chunk($itemsArr, $rows);
+        $realCount = count($groups);
+        $infinite  = ($c['infiniteLoop'] ?? true) !== false && $realCount > $spv;
+
+        $maxSpv     = max($spv, (int) ($spvT ?: $spv), (int) ($spvM ?: $spv), $sts);
+        $cloneCount = $infinite ? min($realCount, $maxSpv) : 0;
+
+        // ⚠️ رفع باگ ادامه ۱۸۶ — «یافتن عرض به‌صورت اتوماتیک» اشتباهاً
+        // روی اندازه‌ی خودِ اسلاید اعمال شده بود. رفتار واقعی (طبق توضیح
+        // دقیق کاربر) کاملاً درباره‌ی **عنوان محصول**ه: خاموش (پیش‌فرض)
+        // یعنی عنوان همیشه یک‌خط با «...» بریده می‌شه (ارتفاع ثابت)؛
+        // روشن یعنی عنوان کامل (حتی چندخطی) نشون داده می‌شه و فقط
+        // ارتفاع باکسِ همون محصولِ خاص بیشتر می‌شه — نه بقیه. اندازه‌ی
+        // خودِ اسلاید (basis) کاملاً مستقل از این فیلده.
+        //
+        // «عمودی؟» (طبق توضیح دقیق کاربر): ارتفاع باید متناسب با
+        // اندازه‌ی واقعی کارت (عکس+متن) باشه، نه یک عدد ثابت دلخواه —
+        // پس در این حالت اسلاید از فرمول درصدیِ spv خارج می‌شه و
+        // اندازه‌ی طبیعیِ محتوای خودش رو می‌گیره (flex:0 0 auto)؛ ارتفاع
+        // واقعیِ ویوپورت هم بعداً توسط pbLoopCarSyncVerticalHeight()
+        // (اندازه‌گیری زنده‌ی JS، هم روی سایت هم کانواس) ست می‌شه، نه
+        // اینجا.
+        $basis         = 'calc((100% - ' . (($spv - 1) * $gap) . 'px) / ' . $spv . ')';
+        $slideFlex     = $vertical ? '0 0 auto' : ('0 0 ' . $basis);
+        $crossAxisSafe = $vertical ? 'min-height:0' : 'min-width:0';
+        $truncateTitle = !$autoWidth;
+
+        $renderSlide = function (array $group, bool $isClone) use ($slideFlex, $crossAxisSafe, $rows, $gap, $vertical, $truncateTitle) {
+            $ariaHidden = $isClone ? ' aria-hidden="true"' : '';
+            if ($rows <= 1) {
+                $inner = pbRenderProductsProCard($group[0], $truncateTitle);
+            } else {
+                $cardsHtml = '';
+                foreach ($group as $p) {
+                    $cardsHtml .= '<div style="margin-bottom:' . $gap . 'px">' . pbRenderProductsProCard($p, $truncateTitle) . '</div>';
+                }
+                $cardsHtml = rtrim($cardsHtml, '');
+                $inner = '<div style="display:flex;flex-direction:column">' . $cardsHtml . '</div>';
+            }
+            $crossFill = $vertical ? ';width:100%' : '';
+            return '<div class="pb-loop-carousel-slide"' . $ariaHidden . ' style="flex:' . $slideFlex . ';' . $crossAxisSafe . $crossFill . '">'
+                . $inner
+                . '</div>';
+        };
+
+        $slidesHtml = '';
+        if ($cloneCount > 0) {
+            foreach (array_slice($groups, -$cloneCount) as $g) $slidesHtml .= $renderSlide($g, true);
+            foreach ($groups as $g) $slidesHtml .= $renderSlide($g, false);
+            foreach (array_slice($groups, 0, $cloneCount) as $g) $slidesHtml .= $renderSlide($g, true);
+        } else {
+            foreach ($groups as $g) $slidesHtml .= $renderSlide($g, false);
+        }
+
+        $uid = 'ppcar_' . substr($widgetId ?: uniqid(), 0, 12);
+
+        // «حالت وسط‌چین»/«نمایش سرریز» — بدون هیچ تغییری در موتور JS/
+        // محاسبه‌ی translateX (که کاملاً نسبت به عرض واقعی ترک کار می‌کنه،
+        // مستقل از padding ویوپورت): فقط با padding روی ویوپورت، گروه
+        // اسلایدهای در‌دید بصری پیک/برش می‌خورن — دقیقاً همون تکنیک
+        // متداول CSS-only، بدون بازنویسی منطق موقعیت‌دهی. «سرریز» یک
+        // پیک کوچیک‌تره (۱/۶ اسلاید) و یک لایه‌ی کم‌رنگ‌سازیِ JS-محور هم
+        // داره (pbLoopCarApplyOverflowDim در render.blade.php)؛ چون
+        // «عمودی» دیگه basis درصدی نداره (بالا)، پیک/سرریز فقط برای حالت
+        // افقی معنی داره.
+        // 🐛🔴 باگ واقعی رفع شد، این‌بار روی هر ۴ طرف (نه فقط محور عمود بر
+        // جهت کشویی) — طبق دستور صریح و نهایی کاربر: «سایه باید از هر ۴
+        // طرف بیرون از کانتینر باشه... حق انتخاب با خودِ کاربره که چقدر
+        // بزرگ باشه». رفع قبلی («ادامه‌ی قبل») فقط محور عمود بر جهت کشویی
+        // رو بافر می‌زد (چون محور کشویی، محل کلون‌های حلقه‌ی بی‌نهایته، باید
+        // تنگ بمونه) — ولی این یعنی سایه‌ای که از لبه‌ی چپ/راستِ خودِ کارت
+        // (برای کاروسل افقی) بیرون بزنه، دقیقاً روی اولین/آخرین کارتِ دیده‌شده
+        // هنوز کمی بریده می‌موند (چون این دو کارت تنها کارت‌هایی‌ان که ضلعِ
+        // بیرونیِ سایه‌شون دقیقاً به مرزِ clip می‌رسه — کارت‌های وسط سایه‌ی
+        // چپ/راستشون زیر کارت همسایه قایمه).
+        //
+        // ⚠️ ریسکِ آگاهانه‌ی پذیرفته‌شده (با تأیید صریح کاربر): این بافر ۱۲۰px
+        // روی محور کشویی هم اعمال می‌شه؛ اگه فاصله‌ی بین اسلایدها (gap) خیلی
+        // کوچیک/صفر باشه، این بافر می‌تونه یک اسلایدِ کلونِ همسایه رو هم کمی
+        // نمایان کنه. این پروژه از قبل یک الگوی مشابه («سرریز»/showOverflow،
+        // چند خط پایین‌تر) داره که عمداً بخشی از کارت همسایه رو پیک/نمایان
+        // می‌کنه — پس این «لو رفتن» یک کلون (که خودش کپیِ کاملاً یکسانِ یک
+        // کارت واقعیه) از نظر بصری چیزی شبیه یک peek طبیعیه، نه یک باگ گرافیکی.
+        $shadowBleedBuffer = 120;
+        $viewportStyle = 'overflow:hidden;position:relative;'
+            . 'padding-top:' . $shadowBleedBuffer . 'px;padding-bottom:' . $shadowBleedBuffer . 'px;'
+            . 'padding-left:' . $shadowBleedBuffer . 'px;padding-right:' . $shadowBleedBuffer . 'px;'
+            . 'margin-top:-' . $shadowBleedBuffer . 'px;margin-bottom:-' . $shadowBleedBuffer . 'px;'
+            . 'margin-left:-' . $shadowBleedBuffer . 'px;margin-right:-' . $shadowBleedBuffer . 'px';
+        if (!$vertical && ($centerMode || $showOverflow)) {
+            // پیکِ «سرریز»/«حالت وسط‌چین» یک padding **اضافی** و **بدون**
+            // margin منفیِ جبرانیه (عمداً — این padding واقعاً باید روی
+            // چیدمان بیرونی اثر بذاره، چون کارِ اصلیِ خودش دقیقاً همینه: کوچیک
+            // کردنِ ویوپورتِ دیداری تا لبه‌ی کارت‌های همسایه پیدا بشه). باید
+            // روی بافرِ بالا **اضافه** بشه (calc)، نه جایگزینش بشه — وگرنه
+            // بافرِ رفعِ کلیپ‌شدنِ سایه از بین می‌رفت.
+            $frac = $centerMode ? 3 : 6;
+            $sidePad = 'calc(' . $basis . ' / ' . $frac . ')';
+            $viewportStyle .= ';padding-left:calc(' . $shadowBleedBuffer . 'px + ' . $sidePad . ');padding-right:calc(' . $shadowBleedBuffer . 'px + ' . $sidePad . ')';
+        }
+
+        $arrowsHtml = pbBuildProductsProArrowsHtml($uid, $c);
+        $dotsHtml   = pbBuildProductsProDotsHtml($uid, $c, $realCount, $sts);
+
+        $trackDir = $vertical ? 'column' : 'row';
+        // align-items:flex-start — تا هر اسلاید ارتفاع/عرض طبیعیِ خودش رو
+        // بگیره، نه اینکه (رفتار پیش‌فرض stretch مرورگر) به‌اندازه‌ی
+        // بلندترین/عریض‌ترین همسایه‌ش کشیده بشه. این دقیقاً لازمه‌ی «یافتن
+        // عرض به‌صورت اتوماتیک» است: وقتی عنوان یک محصول طولانی‌تره و
+        // چندخطی می‌شه، فقط خودِ همون اسلاید باید بلندتر بشه، نه همه.
+        $trackTransition = 'transform 500ms ease' . ($fadeEffect ? ', opacity 300ms ease' : '');
+        $trackStyle = "display:flex;flex-direction:{$trackDir};align-items:flex-start;direction:ltr;gap:{$gap}px;transition:{$trackTransition};will-change:transform";
+
+        // «تعداد اسلایدها برای اسکرول» طبق UI جدید ریسپانسیوـه، ولی خودِ
+        // data-sts موتور JS مقدار «فعلیِ resolve‌شده» است (که pbLoopCarStep/
+        // GoDot مستقیم ازش می‌خونن) — نه یک مقدار ثابت. data-sts-tablet/
+        // -mobile فقط وقتی override واقعی داره emit می‌شن؛ یک sync عمومی
+        // در render.blade.php (روی هر .pb-loop-carousel، هم این‌جا هم
+        // چرخ‌وفلک حلقه) موقع لود/resize مقدار درست بازه رو داخل data-sts
+        // می‌نویسه — قبل از این، این فیلد اصلاً وجود نداشت، پس این sync
+        // برای چرخ‌وفلک حلقه هم صرفاً یک بهبود رایگان و بی‌اثره (چون
+        // data-sts-tablet/-mobile روش هیچ‌وقت emit نمی‌شه).
+        $stsT = $c['slidesToScroll_tablet'] ?? null;
+        $stsM = $c['slidesToScroll_mobile'] ?? null;
+        // ⚠️ باگ واقعی رفع‌شده حین تست: pbLoopCarSyncSts() فقط وقتی وارد
+        // بازه‌ی تبلت/موبایل می‌شد data-sts رو overwrite می‌کرد — یعنی
+        // مقدار اصلیِ دسکتاپ هیچ‌جا نگه داشته نمی‌شد و با resize دوباره به
+        // بالای ۱۰۲۴px، sts هیچ‌وقت به مقدار دسکتاپ برنمی‌گشت (تأیید شد با
+        // resize واقعی 800→1280px: مقدار «۲» تبلت برای همیشه می‌موند).
+        // رفع: data-sts-desktop مقدار پایه رو جدا نگه می‌داره، sync همیشه
+        // از این سه‌تا (desktop/tablet/mobile) تازه محاسبه می‌کنه، نه از
+        // خودِ data-sts که هر بار overwrite می‌شه.
+        $stsAttrs = ' data-sts-desktop="' . $sts . '"';
+        if ($stsT !== null && $stsT !== '') $stsAttrs .= ' data-sts-tablet="' . max(1, (int) $stsT) . '"';
+        if ($stsM !== null && $stsM !== '') $stsAttrs .= ' data-sts-mobile="' . max(1, (int) $stsM) . '"';
+
+        $arrowsHoverAttr = (($c['arrowsHoverOnly'] ?? true) === true && ($c['arrowsPosition'] ?? 'middle-split') !== 'none') ? ' data-arrows-hover="1"' : '';
+        $dotsHoverAttr   = (($c['dotsHoverOnly'] ?? false) === true && ($c['dotsPosition'] ?? 'none') !== 'none') ? ' data-dots-hover="1"' : '';
+
+        // ادامه ۱۸۵ — «تنظیمات بیشتر»: هر ۶ توگل جدید به‌جای یک شاخه‌ی
+        // جدا در JS، همگی از طریق data-attribute به همون یک موتور مشترک
+        // (render.blade.php) وصل می‌شن — دقیقاً همون قرارداد قبلی
+        // (panorama/arrows-hover/dots-hover)، نه یک مکانیزم جدید موازی.
+        $verticalAttr    = $vertical ? ' data-vertical="1"' : '';
+        $overflowAttr    = (!$autoWidth && $showOverflow) ? ' data-show-overflow="1"' : '';
+        $fadeAttr        = $fadeEffect ? ' data-fade-effect="1"' : '';
+        $wheelAttr       = $mouseWheel ? ' data-mouse-wheel="1"' : '';
+        $noLinksClass    = $disableSlideLinks ? ' pb-loop-carousel--no-links' : '';
+        // ادامه ۱۸۸ — «افکت پارالاکس». مقدار خام (vertical/vertical-mouse/
+        // horizontal/horizontal-mouse/mouse) مستقیم روی data-parallax
+        // می‌شینه؛ خودِ موتور JS (render.blade.php) از روی همین رشته هم
+        // جهت اسکرول‌محور هم فعال‌بودن مؤلفه‌ی ماوس رو تشخیص می‌ده.
+        $parallaxAttr    = ($parallax !== 'none') ? ' data-parallax="' . htmlspecialchars($parallax) . '"' : '';
+
+        return '<div id="' . $uid . '" class="pb-loop-carousel' . $noLinksClass . '"'
+             . ' data-real-count="' . $realCount . '" data-spv="' . $spv . '" data-sts="' . $sts . '"' . $stsAttrs . ' data-gap="' . $gap . '"'
+             . ' data-infinite="' . ($infinite ? '1' : '0') . '" data-leading-clones="' . $cloneCount . '"'
+             . ' data-autoplay="' . ($autoplay ? '1' : '0') . '" data-autoplay-speed="' . $autoSpeed . '" data-pause-hover="1"'
+             . ' data-current="' . $cloneCount . '"' . ($panorama ? ' data-panorama="1"' : '') . $arrowsHoverAttr . $dotsHoverAttr
+             . $verticalAttr . $overflowAttr . $fadeAttr . $wheelAttr . $parallaxAttr
+             // display:flow-root — بدون این، چون ریشه position:relative ساده‌ست
+             // (نه یک Block Formatting Context مستقل)، مارجین منفیِ بافرِ
+             // شادو (بالا) از داخل ریشه به بیرون «نشت» می‌کنه؛ یعنی ارتفاع
+             // خودِ ریشه به‌جای ارتفاع طبیعیِ محتوا (۲۹۰px، تأییدشده تجربی)،
+             // برابر ارتفاع کامل ویوپورتِ بافردار (۵۳۰px) محاسبه می‌شه —
+             // هر عنصر position:absolute که به لبه‌ی ریشه متکیه (نقطه‌ها با
+             // bottom:-26px) به همون اندازه (۱۲۰px) پایین‌تر از جای درستش
+             // می‌افته. flow-root دقیقاً همون تکنیک استاندارد CSS برای ساخت
+             // BFC بدون هیچ clip ای‌ست (بر خلاف overflow:hidden که این‌جا
+             // نقطه‌ها/فلش‌های position:absolute رو هم می‌بریید) — چون شادو
+             // اصلاً به لایه‌ی ریشه ربطی نداره (کاملاً داخل خودِ ویوپورت،
+             // با overflow:hidden خودِ ویوپورت کنترل می‌شه)، این تغییر هیچ
+             // اثری روی مکانیزم رفعِ کلیپ‌شدن شادو نداره — فقط ارتفاعِ
+             // محاسبه‌شده‌ی خودِ ریشه رو درست می‌کنه. تأیید تجربی مستقیم:
+             // با toggle این مقدار، ارتفاع ریشه از ۵۳۰ به ۲۹۰ برگشت و
+             // نقطه‌ها دقیقاً ۱۲۰px بالاتر (به جای اصلی‌شون) رفتن.
+             . ' style="position:relative;display:flow-root">'
+             . '<div class="pb-loop-carousel-viewport" style="' . $viewportStyle . '">'
+             . '<div class="pb-loop-carousel-track" style="' . $trackStyle . '">' . $slidesHtml . '</div>'
+             . '</div>'
+             . $arrowsHtml . $dotsHtml
+             . '</div>';
+    }
+}
+
+if (!function_exists('pbPartStyleSelectorSuffix')) {
+    // ادامه ۱۸۹ — نگاشت هر ۱۹ کلیدِ PART_STYLE_KEYS (pagebuilder.js) به
+    // سلکتور CSS واقعی‌اش (نسبت به ریشه‌ی ویجت). بخش‌هایی که هنوز
+    // مارک‌آپ ندارن (ستاره‌ها/نشان‌حراجی/سبد/آیکون‌ها/نمایش‌سریع/
+    // علاقه‌مندی‌ها) null برمی‌گردونن — یعنی دیتاشون CSS تولید نمی‌کنه،
+    // دقیقاً طبق تأیید کاربر (بدون اثر بصری تا وقتی خودِ مارک‌آپ ساخته بشه).
+    function pbPartStyleSelectorSuffix(string $key, bool $carouselMode): ?string
+    {
+        return match ($key) {
+            'container'     => '[data-pp-part="container"]',
+            'collection'    => $carouselMode ? '.pb-loop-carousel-track' : '.pb-products-pro-grid',
+            'image'         => '[data-pp-part="image"]',
+            'title'         => '[data-pp-part="title"]',
+            'priceRegular'  => '[data-pp-part="price-regular"]',
+            'priceCurrent'  => '[data-pp-part="price-current"]',
+            'slide'         => '.pb-loop-carousel-slide',
+            'slideCenter'   => '.pb-pp-slide-center',
+            'arrowPrev'     => '[data-pp-part="arrow-prev"]',
+            'arrowNext'     => '[data-pp-part="arrow-next"]',
+            'dotsContainer' => '.pb-loop-carousel-dots',
+            'dot'           => '.pb-loop-carousel-dot',
+            default         => null, // stars/saleBadge/addToCart/viewCart/icons/quickView/wishlist
+        };
+    }
+}
+
+if (!function_exists('pbPartStyleResolveBp')) {
+    // دقیقاً معادل PHP منطق getResponsiveField (pagebuilder.js) — مقدار
+    // بازه‌ی دلخواه رو می‌خونه، اگه ست نشده بود امن به مقدار دسکتاپ
+    // برمی‌گرده. $bp: null (دسکتاپ) | 'tablet' | 'mobile'.
+    function pbPartStyleResolveBp(array $obj, string $field, ?string $bp)
+    {
+        if ($bp === null) return $obj[$field] ?? null;
+        $bpVal = $obj[$field . '_' . $bp] ?? null;
+        return ($bpVal !== null && $bpVal !== '') ? $bpVal : ($obj[$field] ?? null);
+    }
+}
+
+if (!function_exists('pbPartStyleDeclarations')) {
+    // یک state واحد (عادی-دسکتاپ / عادی-تبلت / هاور-موبایل / ...) رو به
+    // آرایه‌ی "property:value !important" تبدیل می‌کنه. فقط فیلدهای
+    // واقعاً پرشده رو emit می‌کنه (خالی/null = بدون اثر، همون قرارداد
+    // سراسری پروژه). $important همیشه true — چون این قوانین باید روی
+    // inline styleِ از‌قبل‌موجودِ pbRenderProductsProCard() غالب بشن
+    // (دقیقاً همون دلیلِ !important در pbBuildCustomCss/pbBuildResponsiveCss).
+    function pbPartStyleDeclarations(array $side, ?string $bp): array
+    {
+        $out = [];
+        $typo = $side['typography'] ?? [];
+        $bg   = $side['background'] ?? [];
+        $sz   = $side['sizes'] ?? [];
+        $sp   = $side['spacing'] ?? [];
+        $bd   = $side['border'] ?? [];
+        $sh   = $side['shadow'] ?? [];
+        $disp = $side['display'] ?? [];
+
+        $fontFamily = pbPartStyleResolveBp($typo, 'fontFamily', $bp);
+        if (!empty($fontFamily)) $out[] = "font-family:'{$fontFamily}',Vazirmatn,sans-serif !important";
+        $fontWeight = pbPartStyleResolveBp($typo, 'fontWeight', $bp);
+        if ($fontWeight !== null && $fontWeight !== '') $out[] = "font-weight:{$fontWeight} !important";
+        $fontSize = pbPartStyleResolveBp($typo, 'fontSize', $bp);
+        if (!empty($fontSize) && ($fontSize['value'] ?? '') !== '') $out[] = 'font-size:' . $fontSize['value'] . ($fontSize['unit'] ?? 'px') . ' !important';
+        $color = pbPartStyleResolveBp($typo, 'color', $bp);
+        if (!empty($color)) $out[] = "color:{$color} !important";
+        // 🐛 باگ واقعی رفع شد — این ۵ فیلد از قبل توی UI پاپ‌آپ (ردیف ۶
+        // آیکونِ زیرمجموعه‌ی تایپوگرافی) کامل قابل‌تنظیم بودن و درست
+        // ذخیره می‌شدن، ولی هیچ‌وقت اینجا (تنها نقطه‌ای که واقعاً CSS
+        // تولید می‌کنه، هم برای کانواس هم سایت منتشرشده) خونده نمی‌شدن —
+        // یعنی هر ۵ تا (تراز، سبک فونت/ایتالیک، تبدیل حروف، ارتفاع خط،
+        // فاصله حروف) بی‌اثر بودن، فارغ از این‌که کاربر چی انتخاب می‌کرد.
+        $align = pbPartStyleResolveBp($typo, 'align', $bp);
+        if (!empty($align)) $out[] = "text-align:{$align} !important";
+        $fontStyle = pbPartStyleResolveBp($typo, 'fontStyle', $bp);
+        if (!empty($fontStyle)) $out[] = "font-style:{$fontStyle} !important";
+        $textTransform = pbPartStyleResolveBp($typo, 'textTransform', $bp);
+        if (!empty($textTransform)) $out[] = "text-transform:{$textTransform} !important";
+        $lineHeight = pbPartStyleResolveBp($typo, 'lineHeight', $bp);
+        if (!empty($lineHeight) && ($lineHeight['value'] ?? '') !== '') $out[] = 'line-height:' . $lineHeight['value'] . ($lineHeight['unit'] ?? 'px') . ' !important';
+        $letterSpacing = pbPartStyleResolveBp($typo, 'letterSpacing', $bp);
+        if (!empty($letterSpacing) && ($letterSpacing['value'] ?? '') !== '') $out[] = 'letter-spacing:' . $letterSpacing['value'] . ($letterSpacing['unit'] ?? 'px') . ' !important';
+
+        // پس‌زمینه — طبق تأیید دقیق کاربر: «رنگ» همون ۳ سواچِ گرادیانتِ
+        // همیشگیه (شکل UI عوض نشده)، ولی رندر با یک منطق درجه‌ای/اولویتی
+        // تصمیم می‌گیره: پیش‌فرض بی‌رنگ (transparent، هیچ background ای
+        // تولید نمی‌شه)؛ فقط سواچ اول رنگ گرفته → کل فضای مربوطه با همون
+        // یک رنگِ ساده (background-color، نه گرادیانت) پر می‌شه؛ سواچ دوم
+        // هم رنگ گرفته → با رنگ اول ادغام و گرادیانتِ دورنگه می‌شه؛ سومی
+        // هم رنگ گرفته → گرادیانتِ سه‌رنگه‌ی کامل. تصویر کاملاً جداست، هر
+        // دو هم‌زمان قابل‌تنظیمن؛ «priority» فقط بین لایه‌ی گرادیانت (وقتی
+        // ۲+ سواچ رنگ دارن) و لایه‌ی تصویر تصمیم می‌گیره کدوم بالاتر
+        // بشینه — حالت تک‌رنگ (فقط ۱ سواچ) از اول یک background-color
+        // پایه‌ست، همیشه زیرِ هر background-image ای می‌مونه.
+        //
+        // 🐛 محافظ واقعی — بخش‌هایی که هیچ‌وقت توی ویرایشگر باز نشدن هنوز
+        // شکل خیلی قدیمی (type/color/gradient.type، از قبل از این بازسازی)
+        // رو دارن؛ backfill سمت JS فقط lazy و به‌ازای همون بخشی که واقعاً
+        // باز می‌شه اجرا می‌شه، نه هر ۱۹ بخش یک‌جا. بدون این محافظ، دیتای
+        // قدیمی (که کلید `type` داره) با فرمول جدید به‌اشتباه تفسیر می‌شد و
+        // رنگ‌های پیش‌فرض قدیمی (#1967d2→#8b5cf6) روی سایت واقعی ظاهر
+        // می‌شدن — دقیقاً همون «اثر بصری ناخواسته»ای که قرار بود نباشه.
+        // کلید `type` هیچ‌وقت توی شکل جدید وجود نداره، پس نشونه‌ی مطمئنیه.
+        if (isset($bg['type'])) { $bg = []; }
+        $bgImage = pbPartStyleResolveBp($bg, 'image', $bp);
+        $grad    = pbPartStyleResolveBp($bg, 'gradient', $bp);
+        $gradCss = null;
+        $populatedStops = [];
+        if (!empty($grad['stops'])) {
+            foreach ($grad['stops'] as $s) {
+                if (!empty($s['color'] ?? '')) $populatedStops[] = $s;
+            }
+        }
+        if (count($populatedStops) === 1) {
+            $out[] = 'background-color:' . $populatedStops[0]['color'] . ' !important';
+        } elseif (count($populatedStops) >= 2) {
+            $stopsCss = implode(', ', array_map(fn ($s) => $s['color'] . ' ' . ($s['position'] ?? 0) . '%', $populatedStops));
+            $gradCss  = 'linear-gradient(' . ($grad['angle'] ?? 90) . "deg, {$stopsCss})";
+        }
+        $imgCss = !empty($bgImage) ? "url('" . addslashes($bgImage) . "')" : null;
+        $priority = pbPartStyleResolveBp($bg, 'priority', $bp);
+        $layers = [];
+        if ($imgCss && $gradCss) {
+            $layers = $priority === 'color' ? [$gradCss, $imgCss] : [$imgCss, $gradCss];
+        } elseif ($imgCss) {
+            $layers = [$imgCss];
+        } elseif ($gradCss) {
+            $layers = [$gradCss];
+        }
+        if (!empty($layers)) $out[] = 'background-image:' . implode(', ', $layers) . ' !important';
+
+        $bgSize = pbPartStyleResolveBp($bg, 'size', $bp);
+        if (!empty($bgSize)) $out[] = "background-size:{$bgSize} !important";
+        $bgMode = pbPartStyleResolveBp($bg, 'mode', $bp);
+        if (!empty($bgMode)) $out[] = "background-attachment:{$bgMode} !important";
+        $bgPosition = pbPartStyleResolveBp($bg, 'position', $bp);
+        if (!empty($bgPosition)) $out[] = "background-position:{$bgPosition} !important";
+        $bgRepeat = pbPartStyleResolveBp($bg, 'repeat', $bp);
+        if (!empty($bgRepeat)) $out[] = "background-repeat:{$bgRepeat} !important";
+
+        $width = pbPartStyleResolveBp($sz, 'width', $bp);
+        if (!empty($width) && ($width['value'] ?? '') !== '') $out[] = 'width:' . $width['value'] . ($width['unit'] ?? 'px') . ' !important';
+        $height = pbPartStyleResolveBp($sz, 'height', $bp);
+        if (!empty($height) && ($height['value'] ?? '') !== '') $out[] = 'height:' . $height['value'] . ($height['unit'] ?? 'px') . ' !important';
+
+        foreach (['padding' => 'padding', 'margin' => 'margin'] as $field => $cssProp) {
+            $box = pbPartStyleResolveBp($sp, $field, $bp);
+            if (empty($box)) continue;
+            $unit = $box['unit'] ?? 'px';
+            $sides = [];
+            foreach (['top', 'right', 'bottom', 'left'] as $side4) {
+                $v = $box[$side4] ?? '';
+                $sides[] = ($v !== '' && $v !== null) ? ($v . $unit) : '0' . $unit;
+            }
+            if (implode('', $sides) !== '0' . $unit . '0' . $unit . '0' . $unit . '0' . $unit) {
+                $out[] = "{$cssProp}:" . implode(' ', $sides) . ' !important';
+            }
+        }
+
+        // حاشیه (Capture187 + اصلاحات کاربر) — طرح (نوع خط) + رنگ + ضخامت +
+        // شعاع. «پیش‌فرض» (رشته‌ی خالی) یعنی دست‌نخورده، ولی «هیچکدام»
+        // (value=none) یک مقدار صریحه که باید واقعاً اعمال بشه.
+        $borderType = pbPartStyleResolveBp($bd, 'type', $bp);
+        if (!empty($borderType)) $out[] = "border-style:{$borderType} !important";
+        $borderColor = pbPartStyleResolveBp($bd, 'color', $bp);
+        if (!empty($borderColor)) $out[] = "border-color:{$borderColor} !important";
+        $borderWidth = pbPartStyleResolveBp($bd, 'width', $bp);
+        if (!empty($borderWidth) && ($borderWidth['value'] ?? '') !== '') $out[] = 'border-width:' . $borderWidth['value'] . ($borderWidth['unit'] ?? 'px') . ' !important';
+        $radius = pbPartStyleResolveBp($bd, 'radius', $bp);
+        if (!empty($radius) && ($radius['value'] ?? '') !== '') $out[] = 'border-radius:' . $radius['value'] . ($radius['unit'] ?? 'px') . ' !important';
+
+        // سایه جعبه (Capture188) — عیناً فرمول box-shadow موجودِ کانتینر
+        // (خط ۱۴۷۰/۱۷۰۳)، با یک تفاوت: چون این پاپ‌آپ toggle فعال/غیرفعال
+        // جدا نداره، فقط وقتی حداقل یک فیلد واقعاً پرشده (یا inset روشنه)
+        // چیزی emit می‌کنیم — وگرنه یک سایه‌ی پیش‌فرض ناخواسته (0 0 0 0،
+        // بدون هیچ اثر بصری واقعی ولی هنوز یک declaration اضافه) روی هر
+        // بخش backfill‌نشده‌ای ظاهر می‌شد.
+        $shX      = pbPartStyleResolveBp($sh, 'x', $bp);
+        $shY      = pbPartStyleResolveBp($sh, 'y', $bp);
+        $shBlur   = pbPartStyleResolveBp($sh, 'blur', $bp);
+        $shSpread = pbPartStyleResolveBp($sh, 'spread', $bp);
+        $shColor  = pbPartStyleResolveBp($sh, 'color', $bp);
+        $shInset  = pbPartStyleResolveBp($sh, 'inset', $bp);
+        $shHasValue = ($shX !== null && $shX !== '') || ($shY !== null && $shY !== '')
+            || ($shBlur !== null && $shBlur !== '') || ($shSpread !== null && $shSpread !== '')
+            || !empty($shColor) || !empty($shInset);
+        if ($shHasValue) {
+            $insetPrefix = !empty($shInset) ? 'inset ' : '';
+            $numOr0 = fn ($v) => ($v !== null && $v !== '') ? $v : 0;
+            $out[] = "box-shadow:{$insetPrefix}" . $numOr0($shX) . 'px ' . $numOr0($shY) . 'px ' . $numOr0($shBlur) . 'px ' . $numOr0($shSpread) . 'px ' . ($shColor ?: 'rgba(0,0,0,0.1)') . ' !important';
+        }
+
+        // نمایش و موقعیت — مکان(position)/نمایش(display)/شناور(float)/
+        // z-index/شفافیت(opacity)/چرخش(rotate). هر ۶ فیلد مقیاس سادهٔ
+        // بدون واحد جدان (z-index/opacity/rotate واحد ثابت خودشون رو
+        // دارن). ⚠️ عمداً `!== ''` استفاده شده، نه `empty()` — چون
+        // z-index=0، opacity=0، و rotate=0 هرکدوم مقدار صریح و معناداری
+        // هستن که کاربر واقعاً می‌تونه انتخاب/تایپ کنه؛ `empty('0')` توی
+        // PHP همیشه true برمی‌گرده و این سه مقدار رو به‌اشتباه «خالی/
+        // دست‌نخورده» حساب می‌کرد.
+        $dispPosition = pbPartStyleResolveBp($disp, 'position', $bp);
+        if ($dispPosition !== null && $dispPosition !== '') $out[] = "position:{$dispPosition} !important";
+        $dispDisplay = pbPartStyleResolveBp($disp, 'display', $bp);
+        if ($dispDisplay !== null && $dispDisplay !== '') $out[] = "display:{$dispDisplay} !important";
+        $dispFloat = pbPartStyleResolveBp($disp, 'float', $bp);
+        if ($dispFloat !== null && $dispFloat !== '') $out[] = "float:{$dispFloat} !important";
+        $dispZIndex = pbPartStyleResolveBp($disp, 'zIndex', $bp);
+        if ($dispZIndex !== null && $dispZIndex !== '') $out[] = "z-index:{$dispZIndex} !important";
+        $dispOpacity = pbPartStyleResolveBp($disp, 'opacity', $bp);
+        if ($dispOpacity !== null && $dispOpacity !== '') $out[] = "opacity:{$dispOpacity} !important";
+        $dispRotate = pbPartStyleResolveBp($disp, 'rotate', $bp);
+        if ($dispRotate !== null && $dispRotate !== '') $out[] = "rotate:{$dispRotate}deg !important";
+
+        return $out;
+    }
+}
+
+if (!function_exists('pbBuildProductsProPartStyleCss')) {
+    // ادامه ۱۸۹ — تب استایل «محصولات حرفه‌ای»، پاپ‌آپ عمومیِ استایلِ
+    // اجزا. یک <style> کامل (عادی + هاور واقعی + @media تبلت/موبایل)
+    // مستقیم داخل خروجی pbRenderProductsProGridInner() تزریق می‌شه —
+    // چون هم سایت منتشرشده هم endpoint پیش‌نمایش کانواس از همین یک تابع
+    // می‌خونن (productsProPreview()، معماری از‌قبل‌تأییدشده)، این CSS
+    // بدون هیچ مکانیزم JS جدا هم روی سایت هم کانواس اعمال می‌شه؛ و چون
+    // این HTML واقعیه (نه یک شبیه‌سازیِ JS-templated)، هاورِ واقعیِ موس
+    // در کانواس هم خودش‌به‌خود همین قانون :hover رو trigger می‌کنه —
+    // نیازی به مکانیزم hoverPreviewId مصنوعی نیست.
+    function pbBuildProductsProPartStyleCss(array $content, string $widgetId): string
+    {
+        $partStyles = $content['partStyles'] ?? [];
+        if (empty($partStyles) || $widgetId === '') return '';
+
+        $carouselMode = !empty($content['carouselEnabled']);
+        $scope        = '[data-container-id="' . $widgetId . '"] ';
+
+        $desktopCss = '';
+        $tabletCss  = '';
+        $mobileCss  = '';
+
+        // ⚠️ ریشه‌ی یک باگ واقعی که اینجا رفع شد: دیتای واقعی (طبق
+        // newPartStyleDefault() در pagebuilder.js) بخش/حالت رو *برعکسِ*
+        // فرض اولیه‌ی این تابع تودرتو می‌کنه — یعنی
+        // partStyles.{part}.typography.normal.color (بخش بیرون، حالت
+        // داخل)، نه partStyles.{part}.normal.typography.color (حالت
+        // بیرون، بخش داخل) که نسخه‌ی اول این تابع فرض کرده بود. تأیید شد
+        // مستقیم با خوندن دیتای واقعیِ ذخیره‌شده‌ی یک ویجت واقعی بعد از
+        // یک تست end-to-end کامل (باز‌کردن پاپ‌آپ واقعی در مرورگر، ست‌کردن
+        // مقدار واقعی، save() واقعی، بعد خوندن مستقیم از دیتابیس) — بدون
+        // این تست، فرض غلط اولیه هیچ‌وقت لو نمی‌رفت (چون فیکسچرهای تستی
+        // خودم هم با همون فرض غلط دستی ساخته شده بودن، پس با خودشون سازگار
+        // بودن ولی با دیتای واقعی نه). رفع: هر ۴ بخش رو جدا می‌خونیم و
+        // .normal/.hover رو از *داخل* هرکدوم بیرون می‌کشیم، بعد یک شیءِ
+        // مسطح (دقیقاً شکلی که pbPartStyleDeclarations() انتظار داره)
+        // می‌سازیم.
+        $extractState = function (array $part, string $state): array {
+            return [
+                'typography' => $part['typography'][$state] ?? [],
+                'background' => $part['background'][$state] ?? [],
+                'sizes'      => $part['sizes'][$state] ?? [],
+                'spacing'    => $part['spacing'][$state] ?? [],
+                'border'     => $part['border'][$state] ?? [],
+                'shadow'     => $part['shadow'][$state] ?? [],
+                'display'    => $part['display'][$state] ?? [],
+            ];
+        };
+
+        foreach ($partStyles as $key => $part) {
+            $suffix = pbPartStyleSelectorSuffix((string) $key, $carouselMode);
+            if ($suffix === null) continue; // بدون hook — طبق تأیید کاربر، فقط دیتا ذخیره می‌شه
+            $selector = $scope . $suffix;
+
+            $normal = $extractState($part, 'normal');
+            $hover  = $extractState($part, 'hover');
+
+            foreach ([null, 'tablet', 'mobile'] as $bp) {
+                $decls = pbPartStyleDeclarations($normal, $bp);
+                if (!empty($decls)) {
+                    $rule = "{$selector}{" . implode(';', $decls) . '}';
+                    if ($bp === null) $desktopCss .= $rule;
+                    elseif ($bp === 'tablet') $tabletCss .= $rule;
+                    else $mobileCss .= $rule;
+                }
+                if ($hover) {
+                    $hDecls = pbPartStyleDeclarations($hover, $bp);
+                    if (!empty($hDecls)) {
+                        $hRule = "{$selector}:hover{" . implode(';', $hDecls) . '}';
+                        if ($bp === null) $desktopCss .= $hRule;
+                        elseif ($bp === 'tablet') $tabletCss .= $hRule;
+                        else $mobileCss .= $hRule;
+                    }
+                }
+            }
+
+            // CSS دلخواه — عیناً همون مکانیزم selector-placeholder کانتینر
+            // (تب پیشرفته، خط ۵۵۶۴-۵۵۶۷) — نه normal/hover-split (خودِ
+            // کاربر می‌تونه هر pseudo-class ای، شامل :hover، رو صریح
+            // بنویسه)؛ همیشه توی بلوک دسکتاپ/پایه می‌ره، چون خودِ متن هم
+            // می‌تونه @media دلخواه داشته باشه.
+            $customCssField = trim((string) ($part['customCss'] ?? ''));
+            if ($customCssField !== '') {
+                $desktopCss .= str_replace('selector', $selector, $customCssField);
+            }
+        }
+
+        if ($desktopCss === '' && $tabletCss === '' && $mobileCss === '') return '';
+
+        $css = $desktopCss;
+        if ($tabletCss !== '') $css .= '@media(max-width:1024px){' . $tabletCss . '}';
+        if ($mobileCss !== '') $css .= '@media(max-width:767px){' . $mobileCss . '}';
+
+        return '<style data-pp-style="' . $widgetId . '">' . $css . '</style>';
+    }
+}
+
+if (!function_exists('pbRenderProductsProGridInner')) {
+    // ادامه ۱۸۰/۱۸۱ — رندر «محصولات حرفه‌ای». وقتی «چرخ فلک؟» فعاله،
+    // دیسپچ کامل به pbRenderProductsProCarousel() می‌شه (همون یک منبع
+    // مشترک که هم سایت منتشرشده هم پیش‌نمایش کانواس صدا می‌زنن —
+    // canvas-live-parity رایگان، بدون نیاز به یک مسیر جدا). ادامه ۱۸۹ —
+    // pbBuildProductsProPartStyleCss() همیشه اول صدا زده می‌شه (چه گرید
+    // چه کاروسل) تا CSS اجزا هم به هر دو حالت برسه.
+    function pbRenderProductsProGridInner(array $content, string $widgetId = ''): string
+    {
+        $partCss = pbBuildProductsProPartStyleCss($content, $widgetId);
+
+        if (!empty($content['carouselEnabled'])) {
+            return $partCss . pbRenderProductsProCarousel($content, $widgetId);
+        }
+
+        $items = pbProductsProQuery($content);
+
+        if ($items->isEmpty()) {
+            return '<div style="text-align:center;padding:40px 20px;color:#94a3b8">موردی برای نمایش وجود ندارد</div>';
+        }
+
+        $html = $partCss . '<div class="pb-products-pro-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px">' . "\n";
+        foreach ($items as $prod) {
+            $html .= pbRenderProductsProCard($prod) . "\n";
+        }
+        $html .= "</div>\n";
+
+        return $html;
+    }
+}
+
+if (!function_exists('pbRenderProductsGridInner')) {
+    // ادامه ۱۷۸ — قانون دائمی canvas-live-parity: این تابع خودِ محتوای
+    // گرید محصولات رو تولید می‌کنه (بدون هیچ wrapper سطح-ویجتی — نه
+    // <div class="pb-widget">، نه padding/margin/border عمومی ویجت که
+    // pbRenderWidget() جدا اضافه می‌کنه). هم pbRenderWidget()'s
+    // case 'products' (سایت منتشرشده) هم
+    // PageBuilderController::productsPreview() (endpoint پیش‌نمایش زنده‌ی
+    // کانواس) از همین یک تابع مشترک استفاده می‌کنن — یک reimplementation
+    // جدا در جای دیگه نیست، پس این دو مسیر هیچ‌وقت نمی‌تونن با هم واگرا
+    // بشن.
+    function pbRenderProductsGridInner(array $content, string $widgetId = ''): string
+    {
+        $pColumns    = max(1, min((int) ($content['columns'] ?? 4), 6));
+        $pRows       = max(1, min((int) ($content['rows']    ?? 4), 12));
+        $pPerPage    = $pColumns * $pRows;
+        $pPagination = !empty($content['paginationEnabled']);
+        $pPageParam  = 'products_page_' . $widgetId;
+        $pPage       = $pPagination ? max(1, (int) request()->query($pPageParam, 1)) : 1;
+
+        [$pItems, $pTotal] = pbProductsQuery($content, $pPage, $pPerPage);
+
+        if ($pItems->isEmpty()) {
+            return '<div style="text-align:center;padding:40px 20px;color:#94a3b8">موردی برای نمایش وجود ندارد</div>';
+        }
+
+        $html = "<div class=\"pb-products-grid\" style=\"display:grid;grid-template-columns:repeat({$pColumns},1fr);gap:16px\">\n";
+        foreach ($pItems as $pProd) {
+            $pUrl     = route('shop.show', $pProd->slug);
+            $pImgPath = $pProd->mainImage->image_path ?? null;
+            $pImgHtml = $pImgPath
+                ? "<a href=\"{$pUrl}\" style=\"display:block;overflow:hidden;height:200px\"><img src=\"" . asset('storage/' . $pImgPath) . "\" alt=\"" . htmlspecialchars($pProd->title) . "\" loading=\"lazy\" style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>"
+                : "<div style=\"background:#f1f5f9;height:200px;display:flex;align-items:center;justify-content:center\"><i class=\"fa-solid fa-box\" style=\"font-size:32px;color:#94a3b8\"></i></div>";
+            $pCmpHtml = '';
+            if ($pProd->compare_price && $pProd->compare_price > $pProd->price) {
+                $pCmpHtml = "<span style=\"font-size:11px;color:#94a3b8;text-decoration:line-through;margin-right:6px\">" . number_format($pProd->compare_price) . " تومان</span>";
+            }
+            $html .= "<div style=\"border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#fff\">"
+                   . $pImgHtml
+                   . "<div style=\"padding:12px\">"
+                   . "<a href=\"{$pUrl}\" style=\"text-decoration:none\"><div style=\"font-size:14px;font-weight:700;color:#1e293b;line-height:1.4\">" . htmlspecialchars($pProd->title) . "</div></a>"
+                   . "<div style=\"margin-top:6px\">{$pCmpHtml}<span style=\"font-size:14px;color:#1967d2;font-weight:700\">" . number_format($pProd->price) . " تومان</span></div>"
+                   . "</div></div>\n";
+        }
+        $html .= "</div>\n";
+
+        if ($pPagination && $pTotal > $pPerPage) {
+            $pTotalPages = (int) ceil($pTotal / $pPerPage);
+            $widgetIdJs  = htmlspecialchars($widgetId, ENT_QUOTES);
+            // ادامه ۱۷۹ — دیگه یک لینک صفحه‌کامل نیست. `href` فقط fallback
+            // (بدون JS) می‌مونه؛ کلیک واقعی رو `pbProductsGoPage()` می‌گیره
+            // — که خودش دو پیاده‌سازیِ کاملاً جدا داره (سایت منتشرشده در
+            // render.blade.php، کانواس در pagebuilder.js، عیناً الگوی
+            // window.pbToggleTocCollapse) — این تابع مشترک اینجا فقط
+            // markup رو تولید می‌کنه، نمی‌دونه (و نباید بدونه) کدوم محیط
+            // صداش می‌زنه؛ هر دو محیط این تابع رو بی‌قیدوشرط تعریف می‌کنن
+            // (نه فقط اگه یک شرطی برقرار باشه)، پس نیازی به چک‌کردن وجودش
+            // توی خودِ markup نیست.
+            $html .= '<div class="pb-loop-pagination" style="display:flex;justify-content:center;gap:6px;margin-top:20px">';
+            for ($p = 1; $p <= $pTotalPages; $p++) {
+                $qs     = array_merge(request()->query(), [$pPageParam => $p]);
+                $href   = htmlspecialchars(request()->url() . '?' . http_build_query($qs));
+                $active = $p === $pPage;
+                $style  = 'display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;'
+                        . 'border-radius:6px;text-decoration:none;font-size:13px;cursor:pointer;pointer-events:auto;' . ($active
+                            ? 'background:#1967d2;color:#fff'
+                            : 'background:#f1f5f9;color:#334155');
+                $html .= "<a href=\"{$href}\" data-pb-products-page=\"{$p}\" data-pb-products-widget=\"{$widgetIdJs}\""
+                       . " onclick=\"return pbProductsGoPage(this,'{$widgetIdJs}',{$p})\""
+                       . " style=\"{$style}\">{$p}</a>";
+            }
+            $html .= '</div>';
+        }
+
+        return $html;
+    }
+}
+
+if (!function_exists('pbRenderProductCategoriesGridInner')) {
+    // ویجت مستقل «دسته‌های محصولات». منبع واقعی:
+    // Modules\Shop\Models\ProductCategory (نه App\Models\ProductCategory
+    // که در نسخه‌ی قدیمی این ویجت استفاده می‌شد — اون مدل قدیمی/ناقصه،
+    // فاقد is_active/order_column/image/icon که واقعاً روی خودِ جدول
+    // product_categories وجود دارن، تأییدشده مستقیم از
+    // Schema::getColumnListing() نه فرض). بدون صفحه‌بندی — طبق دستور
+    // صریح کاربر فقط یک سقف تعداد ساده («تعداد دسته‌بندی‌ها»).
+    function pbRenderProductCategoriesGridInner(array $content): string
+    {
+        $pcColumns   = max(1, min((int) ($content['columns'] ?? 3), 6));
+        $pcCount     = max(1, min((int) ($content['categoryCount'] ?? 6), 100));
+        $pcSource    = $content['source'] ?? 'all';
+        $pcHideEmpty = !empty($content['hideEmpty']);
+        $pcOrderBy   = $content['orderBy'] ?? 'name';
+        $pcOrder     = ($content['order'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+
+        $q = \Modules\Shop\Models\ProductCategory::query()->active()->withCount('products');
+
+        if ($pcSource === 'manual') {
+            $ids = array_values(array_filter(array_map(
+                'intval',
+                array_column((array) ($content['manualCategoryItems'] ?? []), 'id')
+            )));
+            if (empty($ids)) {
+                return '<div style="text-align:center;padding:40px 20px;color:#94a3b8">موردی برای نمایش وجود ندارد</div>';
+            }
+            // مرتب‌سازی/ترتیبِ دراپ‌داون‌های عمومی عمداً نادیده گرفته
+            // می‌شن — ترتیب دستیِ خودِ کاربر (FIELD()) برنده‌ست، دقیقاً
+            // همون قرارداد «بخش دستی»ی pbProductsQuery() بالاتر همین فایل.
+            $q->whereIn('id', $ids)->orderByRaw('FIELD(id,' . implode(',', $ids) . ')');
+        } else {
+            if ($pcSource === 'root') {
+                $q->whereNull('parent_id');
+            } elseif ($pcSource === 'children') {
+                $q->whereNotNull('parent_id');
+            }
+            $pcColMap = ['slug' => 'slug', 'count' => 'products_count', 'description' => 'description', 'name' => 'name'];
+            $q->orderBy($pcColMap[$pcOrderBy] ?? 'name', $pcOrder);
+        }
+
+        if ($pcHideEmpty) {
+            $q->has('products');
+        }
+
+        $pcCats = $q->limit($pcCount)->get();
+        if ($pcCats->isEmpty()) {
+            return '<div style="text-align:center;padding:40px 20px;color:#94a3b8">موردی برای نمایش وجود ندارد</div>';
+        }
+
+        // تب استایل (Capture192) — چیدمان + تصویر + عنوان + تعداد. هر
+        // فیلد خالی/پیش‌فرض دقیقاً همون ظاهر قدیمی رو حفظ می‌کنه (fallback
+        // فقط توی رندر، نه دیتا — همون قرارداد همیشگی پروژه).
+        $pcColGap = (int) ($content['columnGap']['value'] ?? 16) . ($content['columnGap']['unit'] ?? 'px');
+        $pcRowGap = (int) ($content['rowGap']['value']    ?? 16) . ($content['rowGap']['unit']    ?? 'px');
+        $pcAlignRaw = $content['align'] ?? 'center';
+        $pcAlign  = in_array($pcAlignRaw, ['right', 'center', 'left'], true) ? $pcAlignRaw : 'center';
+
+        $pcImgBorder = (array) ($content['imageBorder'] ?? []);
+        $pcImgBorderCss = '';
+        if (($pcImgBorder['type'] ?? 'none') !== 'none') {
+            $pcImgBW = (array) ($pcImgBorder['width'] ?? []);
+            $pcImgBorderCss = 'border-style:' . htmlspecialchars($pcImgBorder['type']) . ';'
+                . 'border-color:' . htmlspecialchars($pcImgBorder['color'] ?: '#e2e8f0') . ';'
+                . 'border-top-width:' . (int) ($pcImgBW['top'] ?? 0) . 'px;'
+                . 'border-right-width:' . (int) ($pcImgBW['right'] ?? 0) . 'px;'
+                . 'border-bottom-width:' . (int) ($pcImgBW['bottom'] ?? 0) . 'px;'
+                . 'border-left-width:' . (int) ($pcImgBW['left'] ?? 0) . 'px;';
+        }
+        $pcImgRadius = (array) ($content['imageBorderRadius'] ?? []);
+        $pcRadiusUnit = $pcImgRadius['unit'] ?? 'px';
+        $pcHasCustomRadius = ($pcImgRadius['tl'] ?? '') !== '' || ($pcImgRadius['tr'] ?? '') !== ''
+            || ($pcImgRadius['br'] ?? '') !== '' || ($pcImgRadius['bl'] ?? '') !== '';
+        $pcImgRadiusCss = $pcHasCustomRadius
+            ? 'border-radius:' . (($pcImgRadius['tl'] ?? 0) ?: 0) . $pcRadiusUnit . ' ' . (($pcImgRadius['tr'] ?? 0) ?: 0) . $pcRadiusUnit . ' '
+                . (($pcImgRadius['br'] ?? 0) ?: 0) . $pcRadiusUnit . ' ' . (($pcImgRadius['bl'] ?? 0) ?: 0) . $pcRadiusUnit . ';'
+            : 'border-radius:50%;';
+        $pcImgSpacing = ($content['imageSpacing']['value'] ?? '') !== ''
+            ? (int) $content['imageSpacing']['value'] . ($content['imageSpacing']['unit'] ?? 'px')
+            : '10px';
+
+        $pcTitleCss = 'font-weight:' . (int) ($content['titleFontWeight'] ?? 700) . ';'
+            . 'color:' . htmlspecialchars(($content['titleColor'] ?? '') ?: '#1e293b') . ';';
+        if (!empty($content['titleFontFamily'])) $pcTitleCss .= "font-family:'" . htmlspecialchars($content['titleFontFamily']) . "',Vazirmatn,sans-serif;";
+        if (($content['titleFontSize']['value'] ?? '') !== '') $pcTitleCss .= 'font-size:' . (int) $content['titleFontSize']['value'] . ($content['titleFontSize']['unit'] ?? 'px') . ';';
+        else $pcTitleCss .= 'font-size:14px;';
+
+        $pcCountCss = 'font-weight:' . (int) ($content['countFontWeight'] ?? 400) . ';'
+            . 'color:' . htmlspecialchars(($content['countColor'] ?? '') ?: '#6b7280') . ';';
+        if (!empty($content['countFontFamily'])) $pcCountCss .= "font-family:'" . htmlspecialchars($content['countFontFamily']) . "',Vazirmatn,sans-serif;";
+        if (($content['countFontSize']['value'] ?? '') !== '') $pcCountCss .= 'font-size:' . (int) $content['countFontSize']['value'] . ($content['countFontSize']['unit'] ?? 'px') . ';';
+        else $pcCountCss .= 'font-size:12px;';
+
+        $html = "<div class=\"pb-product-categories-grid\" style=\"display:grid;grid-template-columns:repeat({$pcColumns},1fr);"
+              . "column-gap:{$pcColGap};row-gap:{$pcRowGap}\">\n";
+        foreach ($pcCats as $pcCat) {
+            $pcUrl = route('shop.index', ['category' => $pcCat->slug]);
+            if (!empty($pcCat->image)) {
+                $pcIconHtml = "<div style=\"width:52px;height:52px;overflow:hidden;margin:0 auto {$pcImgSpacing};{$pcImgRadiusCss}{$pcImgBorderCss}\">"
+                            . "<img src=\"" . asset('storage/' . $pcCat->image) . "\" alt=\"\" style=\"width:100%;height:100%;object-fit:cover;display:block\"></div>";
+            } else {
+                $pcIconCls  = htmlspecialchars($pcCat->icon ?: 'fa-solid fa-tag');
+                $pcIconHtml = "<div style=\"background:#eef2ff;width:52px;height:52px;"
+                            . "display:flex;align-items:center;justify-content:center;margin:0 auto {$pcImgSpacing};{$pcImgRadiusCss}{$pcImgBorderCss}\">"
+                            . "<i class=\"{$pcIconCls}\" style=\"color:#1967d2;font-size:20px\"></i></div>";
+            }
+            $html .= "<a href=\"{$pcUrl}\" style=\"display:block;border:1px solid #e2e8f0;border-radius:10px;"
+                   . "text-align:{$pcAlign};padding:16px;text-decoration:none;background:#fff;transition:box-shadow .2s\">"
+                   . $pcIconHtml
+                   . "<div class=\"pb-pc-title\" style=\"{$pcTitleCss}\">" . htmlspecialchars($pcCat->name) . "</div>"
+                   . "<div class=\"pb-pc-count\" style=\"margin-top:4px;{$pcCountCss}\">" . (int) $pcCat->products_count . " محصول</div>"
+                   . "</a>\n";
+        }
+        $html .= "</div>\n";
+        return $html;
+    }
+}
+
+if (!function_exists('pbRenderAddToCartInner')) {
+    // ویجت «افزودن به سبد خرید» — واقعاً روی endpoint واقعی سبد خرید
+    // (POST /cart/add، Modules\Shop\Http\Controllers\Front\CartController::add())
+    // و علاقه‌مندی‌ها (POST /account/wishlist/{id}/toggle — نیازمند لاگین)
+    // سوار می‌شه؛ منطق کلیک واقعی توی render.blade.php (سایت منتشرشده) —
+    // این تابع فقط HTML رو می‌سازه، هم برای همون‌جا هم برای پیش‌نمایش
+    // کانواس (که عمداً غیرقابل‌کلیکه، دقیقاً مثل باقی محتوای
+    // .pb-widget-preview — یک اکشن واقعیِ تغییردهنده‌ی سبد خرید نباید حین
+    // ویرایش صفحه اتفاق بیفته، بر خلاف مثلاً پخش ویدیو که بی‌ضرره).
+    //
+    // «تولید» (target): 'all' (پیش‌فرض، یعنی رکورد فعلیِ شبکه‌حلقه اگه
+    // این ویجت داخل اون context باشه) | 'product' (یک محصول ثابت) |
+    // 'category' (اولین محصولِ منتشرشده‌ی همون دسته — یک category خودش
+    // قابل‌افزودن به سبد نیست، پس محصول نماینده‌اش انتخاب می‌شه؛ این یک
+    // تفسیرِ من از یک نکته‌ی مبهم در درخواست کاربره، نه چیزی که صریح
+    // تأیید شده باشه — باید به کاربر گزارش بشه).
+    function pbRenderAddToCartInner(array $content, array $style = [], ?array $loopRecord = null, string $widgetId = ''): string
+    {
+        $target = (array) ($content['target'] ?? ['type' => 'all']);
+        $product = null;
+
+        if ($target['type'] === 'product' && !empty($target['id'])) {
+            $product = \Modules\Shop\Models\Product::find((int) $target['id']);
+        } elseif ($target['type'] === 'category' && !empty($target['id'])) {
+            $product = \Modules\Shop\Models\Product::published()
+                ->whereHas('categories', fn ($q) => $q->where('product_categories.id', (int) $target['id']))
+                ->first();
+        } elseif ($loopRecord !== null && ($loopRecord['source'] ?? '') === 'products') {
+            $product = $loopRecord['model'] ?? null;
+        }
+
+        $acType    = $content['buttonType'] ?? 'default';
+        $acTypeMap = [
+            'default' => '#1967d2',
+            'info'    => '#3b82f6',
+            'success' => '#22c55e',
+            'warning' => '#f59e0b',
+            'danger'  => '#ef4444',
+        ];
+        $acBg   = ($content['bgColor'] ?? '') ?: ($acTypeMap[$acType] ?? $acTypeMap['default']);
+        $acText = htmlspecialchars(($content['buttonText'] ?? '') ?: 'افزودن به سبد خرید');
+
+        // ── تب استایل «دکمه» (Capture193) — حالت عادی، مستقیم روی <button>.
+        // حالت هاور (رنگ/بردر/سایه) به pbBuildCustomCss() سپرده می‌شه —
+        // همون معماری «دکمه» widget: اینجا فقط normal-state رو inline
+        // می‌سازیم، :hover واقعی CSS جدا تولید می‌شه.
+        if (($content['bgType'] ?? 'color') === 'gradient' && !empty($content['bgGradient']['stops'])) {
+            $acStops = implode(', ', array_map(fn ($st) => htmlspecialchars($st['color'] ?? '#ccc') . ' ' . (float) ($st['position'] ?? 0) . '%', $content['bgGradient']['stops']));
+            $acBgCss = ($content['bgGradient']['type'] ?? 'linear') === 'radial'
+                ? "background:radial-gradient(circle, {$acStops})"
+                : 'background:linear-gradient(' . (float) ($content['bgGradient']['angle'] ?? 135) . "deg, {$acStops})";
+        } else {
+            $acBgCss = 'background-color:' . htmlspecialchars($acBg);
+        }
+        $acTextColor = htmlspecialchars(($content['textColor'] ?? '') ?: '#fff');
+
+        $acBorder = $style['border'] ?? [];
+        $acBorderCss = 'border:none';
+        if (($acBorder['type'] ?? 'none') !== 'none') {
+            $bw = $acBorder['width'] ?? [];
+            $acBorderCss = 'border-style:' . htmlspecialchars($acBorder['type'])
+                . ';border-color:' . htmlspecialchars($acBorder['color'] ?? '#e5e7eb')
+                . ';border-width:' . (int) ($bw['top'] ?? 0) . 'px ' . (int) ($bw['right'] ?? 0) . 'px ' . (int) ($bw['bottom'] ?? 0) . 'px ' . (int) ($bw['left'] ?? 0) . 'px';
+        }
+        $acR = $acBorder['radius'] ?? [];
+        $acRtl = ($acR['tl'] ?? '') !== '' ? $acR['tl'] : 8;
+        $acRtr = ($acR['tr'] ?? '') !== '' ? $acR['tr'] : 8;
+        $acRbr = ($acR['br'] ?? '') !== '' ? $acR['br'] : 8;
+        $acRbl = ($acR['bl'] ?? '') !== '' ? $acR['bl'] : 8;
+        $acRu  = $acR['unit'] ?? 'px';
+        $acRadiusCss = "border-radius:{$acRtl}{$acRu} {$acRtr}{$acRu} {$acRbr}{$acRu} {$acRbl}{$acRu}";
+
+        $acShadow = $style['shadow'] ?? [];
+        $acShadowCss = '';
+        if (!empty($acShadow['enabled'])) {
+            $acShadowCss = ';box-shadow:' . (!empty($acShadow['inset']) ? 'inset ' : '')
+                . ((($acShadow['x'] ?? '') ?: 0)) . 'px ' . ((($acShadow['y'] ?? '') ?: 4)) . 'px '
+                . ((($acShadow['blur'] ?? '') ?: 16)) . 'px ' . ((($acShadow['spread'] ?? '') ?: 0)) . 'px '
+                . htmlspecialchars((($acShadow['color'] ?? '') ?: 'rgba(0,0,0,0.1)'));
+        }
+
+        $acPad = $content['buttonPadding'] ?? [];
+        $acPu  = $acPad['unit'] ?? 'px';
+        $acPadHasValue = ($acPad['top'] ?? '') !== '' || ($acPad['right'] ?? '') !== '' || ($acPad['bottom'] ?? '') !== '' || ($acPad['left'] ?? '') !== '';
+        $acPadCss = $acPadHasValue
+            ? 'padding:' . (int) ($acPad['top'] ?? 0) . $acPu . ' ' . (int) ($acPad['right'] ?? 0) . $acPu . ' ' . (int) ($acPad['bottom'] ?? 0) . $acPu . ' ' . (int) ($acPad['left'] ?? 0) . $acPu
+            : 'padding:11px 22px';
+
+        $acReadSize = function ($field, string $fallbackUnit) use ($content) {
+            $raw = $content[$field] ?? null;
+            if (is_array($raw)) {
+                $value = $raw['value'] ?? '';
+                if ($value === '' || $value === null) return null;
+                $unit = $raw['unit'] ?? '';
+                return $value . ($unit !== '' ? $unit : $fallbackUnit);
+            }
+            return is_numeric($raw) ? $raw . $fallbackUnit : null;
+        };
+        $acFontSizeCss      = $acReadSize('fontSize', 'px');
+        $acLineHeightCss    = $acReadSize('lineHeight', 'em');
+        $acLetterSpacingCss = $acReadSize('letterSpacing', 'px');
+        $acWordSpacingCss   = $acReadSize('wordSpacing', 'px');
+        $acTypoCss = '';
+        if (!empty($content['fontFamily']))     $acTypoCss .= ";font-family:'" . htmlspecialchars($content['fontFamily']) . "',Vazirmatn,sans-serif";
+        if (!empty($content['fontWeight']))     $acTypoCss .= ';font-weight:' . (int) $content['fontWeight'];
+        if (!empty($content['textTransform']))  $acTypoCss .= ';text-transform:' . htmlspecialchars($content['textTransform']);
+        if (!empty($content['fontStyle']))      $acTypoCss .= ';font-style:' . htmlspecialchars($content['fontStyle']);
+        if (!empty($content['textDecoration'])) $acTypoCss .= ';text-decoration:' . htmlspecialchars($content['textDecoration']);
+        if ($acFontSizeCss !== null)      $acTypoCss .= ';font-size:' . htmlspecialchars($acFontSizeCss);
+        if ($acLineHeightCss !== null)    $acTypoCss .= ';line-height:' . htmlspecialchars($acLineHeightCss);
+        if ($acLetterSpacingCss !== null) $acTypoCss .= ';letter-spacing:' . htmlspecialchars($acLetterSpacingCss);
+        if ($acWordSpacingCss !== null)   $acTypoCss .= ';word-spacing:' . htmlspecialchars($acWordSpacingCss);
+        if ($acFontSizeCss === null) $acTypoCss = ';font-size:14px' . $acTypoCss;
+        if (empty($content['fontWeight'])) $acTypoCss = ';font-weight:600' . $acTypoCss;
+
+        $acTextShadow = $content['textShadow'] ?? null;
+        $acTextShadowCss = '';
+        if (!empty($acTextShadow['enabled'])) {
+            $acTextShadowCss = ';text-shadow:' . (int) ($acTextShadow['offsetX'] ?? 0) . 'px ' . (int) ($acTextShadow['offsetY'] ?? 0) . 'px '
+                . (int) ($acTextShadow['blur'] ?? 0) . 'px ' . htmlspecialchars($acTextShadow['color'] ?? 'rgba(0,0,0,0.3)');
+        }
+
+        $acAlign = $content['align'] ?? '';
+        $acJustifyMap = ['right' => 'flex-start', 'center' => 'center', 'left' => 'flex-end', 'justify' => 'space-between'];
+        $acWrapJustify = $acJustifyMap[$acAlign] ?? 'flex-start';
+        $acWrapWidthCss = $acAlign === 'justify' ? ';width:100%' : '';
+
+        $acIconType = $content['iconType'] ?? 'none';
+        $acIconHtml = '';
+        if ($acIconType === 'svg' && !empty($content['iconSvg'])) {
+            $acIconHtml = '<img src="' . htmlspecialchars($content['iconSvg']) . '" alt="" style="width:16px;height:16px;object-fit:contain;display:inline-block">';
+        } elseif ($acIconType === 'library' && !empty($content['iconClass'])) {
+            $acIconHtml = '<i class="' . htmlspecialchars($content['iconClass']) . '" aria-hidden="true"></i>';
+        }
+        $acIconGap = (int) ($content['iconGap']['value'] ?? 8) . ($content['iconGap']['unit'] ?? 'px');
+
+        $acLayout = $content['layout'] ?? 'inline';
+        $acFlexDir = $acLayout === 'stacked' ? 'column' : 'row';
+
+        $isInStock = $product ? $product->isInStock() : true;
+        $acDisabled = !$product || !$isInStock;
+        $acBtnText = !$product ? '[محصول]' : (!$isInStock ? 'ناموجود' : $acText);
+        // بدون رنگ سفارشی/محصول نامعتبر → همون خاکستریِ غیرفعال قدیمی؛
+        // وگرنه رنگ/گرادیانتِ واقعیِ تنظیم‌شده در تب استایل.
+        $acBtnBgCss = $acDisabled ? 'background-color:#94a3b8' : $acBgCss;
+
+        $acBtnInner = $acIconType !== 'none' && $acIconHtml
+            ? ($content['iconPosition'] === 'end'
+                ? "<span>{$acBtnText}</span><span style=\"margin-right:{$acIconGap};display:inline-flex\">{$acIconHtml}</span>"
+                : "<span style=\"margin-left:{$acIconGap};display:inline-flex\">{$acIconHtml}</span><span>{$acBtnText}</span>")
+            : "<span>{$acBtnText}</span>";
+
+        $productId = $product ? (int) $product->id : 0;
+        $btnIdAttr = '';
+        if (!empty($content['buttonId'])) {
+            $rawId = str_replace('%id%', (string) $productId, $content['buttonId']);
+            $btnIdAttr = ' id="' . htmlspecialchars($rawId) . '"';
+        }
+
+        $btnStyle = "display:inline-flex;align-items:center;justify-content:center;gap:4px;"
+            . "{$acBtnBgCss};color:{$acTextColor};{$acBorderCss};{$acRadiusCss};{$acPadCss};"
+            . 'cursor:' . ($acDisabled ? 'not-allowed' : 'pointer') . ';white-space:nowrap' . $acShadowCss . $acTypoCss . $acTextShadowCss . ';';
+
+        $acBtnHtml = "<button type=\"button\" class=\"pb-cart-add-btn\"{$btnIdAttr} data-product-id=\"{$productId}\""
+               . ($acDisabled ? ' disabled' : " onclick=\"pbCartAdd(this)\"")
+               . " style=\"{$btnStyle}\">{$acBtnInner}</button>\n";
+
+        // طبق دستور دقیق کاربر: باکس مقدار سمت راستِ دکمه می‌شینه (یعنی
+        // در RTL باید *قبل* از دکمه در HTML بیاد)، آیکون‌های علاقه‌مندی/
+        // مقایسه سمت چپِ دکمه می‌شینن (یعنی *بعد* از دکمه) — این دو تا
+        // عمداً از هم جدا نگه داشته شدن، نه یک بلوک واحد بعد از دکمه.
+        $acQtyHtml = '';
+        $acSideIconsHtml = '';
+        if (!empty($content['showQuantity'])) {
+            $qtyDefault = max(1, (int) ($content['quantityDefault'] ?? 1));
+            $acQtyHtml = "<div class=\"pb-cart-qty\" style=\"display:flex;align-items:center;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden\">"
+                   . "<button type=\"button\" onclick=\"pbCartQtyStep(this,1)\" style=\"width:30px;height:38px;border:none;background:#f8fafc;cursor:pointer;font-size:16px;color:#374151\">+</button>"
+                   . "<input type=\"number\" class=\"pb-cart-qty-input\" value=\"{$qtyDefault}\" min=\"1\" style=\"width:44px;height:38px;border:none;border-right:1px solid #e2e8f0;border-left:1px solid #e2e8f0;text-align:center;font-size:13px;color:#1e293b\">"
+                   . "<button type=\"button\" onclick=\"pbCartQtyStep(this,-1)\" style=\"width:30px;height:38px;border:none;background:#f8fafc;cursor:pointer;font-size:16px;color:#374151\">−</button>"
+                   . "</div>\n";
+            $acSideIconsHtml = "<button type=\"button\" class=\"pb-cart-wishlist-btn\" data-product-id=\"{$productId}\" onclick=\"pbWishlistToggle(this)\" title=\"افزودن به علاقه‌مندی‌ها\""
+                   . " style=\"width:38px;height:38px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#374151\">"
+                   . "<i class=\"mdi mdi-heart-outline\" aria-hidden=\"true\"></i></button>\n"
+                   . "<button type=\"button\" class=\"pb-cart-compare-btn\" onclick=\"pbCompareClick(this)\" title=\"افزودن برای مقایسه\""
+                   . " style=\"width:38px;height:38px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#374151\">"
+                   . "<i class=\"mdi mdi-compare-horizontal\" aria-hidden=\"true\"></i></button>\n";
+        }
+
+        $html = "<div class=\"pb-add-to-cart\" style=\"display:flex;flex-direction:{$acFlexDir};align-items:center;justify-content:{$acWrapJustify}{$acWrapWidthCss};gap:10px\" data-widget-id=\"" . htmlspecialchars($widgetId) . "\">\n";
+        $html .= $acQtyHtml . $acBtnHtml . $acSideIconsHtml;
+        $html .= "</div>\n";
+        return $html;
+    }
+}
+
+if (!function_exists('pbRenderCartMenuInner')) {
+    // ویجت «سبد خرید منو» (cart-menu) — Elementor «Menu Cart» واقعی، روی
+    // بک‌اند واقعی همین پروژه (Modules\Shop\Services\CartService،
+    // session-based، بدون نیاز به لاگین). برخلاف pbRenderAddToCartInner()
+    // (فقط یک دکمه، کل تعامل واقعی‌ش سمت کلاینته)، این تابع خودش سرورساید
+    // کل محتوای واقعی سبد (آیتم‌ها/جمع‌قیمت/تعداد) رو می‌خونه و رندر
+    // می‌کنه — چون هم روی سایت منتشرشده (بارگذاری اولیه) هم توی
+    // پیش‌نمایش زنده‌ی کانواس (فقط خواندنی/بدون mutation) هم توی رفرش
+    // AJAX بعد از افزودن/حذف صدا زده می‌شه. باز/بسته‌شدن پنل و حذف زنده‌ی
+    // یک آیتم، سمت کلاینت (render.blade.php's pbCartMenu*) پیاده می‌شه.
+    //
+    // تفسیرهای من از سه نکته‌ی کمی مبهم در متن دقیق درخواست کاربر (باید
+    // به کاربر گزارش بشه، نه صریح تأییدشده):
+    //   ۱) «زیرمجموعه» = نمایش متن جمع‌قیمت واقعی سبد کنار آیکون.
+    //   ۲) «موقعیت» قیمت‌ومقدار (بالا/پائین) = محل بلوک قیمت+تعداد نسبت
+    //      به عنوان محصول در هر ردیف آیتم (زیرش/ته ردیف).
+    //   ۳) «مشاهده سبد خرید»/«وارسی»: توگل واقعاً نمایش/عدم‌نمایش دکمه رو
+    //      کنترل می‌کنه (مثل بقیه‌ی توگل‌های این ویجت)؛ رفتار «وقتی خاموشه
+    //      آیکون‌های تراز دیده می‌شن» دقیقاً همون‌طور که کاربر گفته فقط
+    //      توی خودِ پنل تنظیمات (Content tab) پیاده شده — مقدار align
+    //      انتخاب‌شده (حتی وقتی toggle روشنه و دیگه توی پنل دیده نمی‌شه)
+    //      هروقت دکمه واقعاً نمایش داده بشه، همچنان اعمال می‌شه.
+    function pbRenderCartMenuInner(array $content, string $widgetId = ''): string
+    {
+        $cart  = app(\Modules\Shop\Services\CartService::class)->getCart();
+        $items = $cart->items;
+        $count = $cart->totalQuantity();
+
+        $hideIfEmpty = !empty($content['hideIfEmpty']);
+        if ($hideIfEmpty && $count === 0) {
+            return '<div class="pb-cart-menu" data-cart-menu-id="' . htmlspecialchars($widgetId) . '" style="display:none"></div>' . "\n";
+        }
+
+        // ── آیکون اصلی ──────────────────────────────────────────────
+        $iconType = $content['iconType'] ?? 'library';
+        $iconHtml = '';
+        if ($iconType === 'svg' && !empty($content['iconSvg'])) {
+            $iconHtml = '<img src="' . htmlspecialchars($content['iconSvg']) . '" alt="" style="width:22px;height:22px;object-fit:contain;display:inline-block">';
+        } elseif ($iconType === 'library' && !empty($content['iconClass'])) {
+            $iconHtml = '<i class="' . htmlspecialchars($content['iconClass']) . '" style="font-size:22px" aria-hidden="true"></i>';
+        }
+
+        // ── نمایش تعداد ─────────────────────────────────────────────
+        $showCount = $content['showCount'] ?? 'bubble';
+        $countHtml = '';
+        if ($showCount === 'bubble') {
+            $countHtml = '<span class="pb-cart-menu-count pb-cart-menu-count--bubble" style="position:absolute;top:-6px;left:-6px;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 4px">' . $count . '</span>';
+        } elseif ($showCount === 'simple') {
+            $countHtml = '<span class="pb-cart-menu-count pb-cart-menu-count--simple" style="font-size:13px;color:#374151;margin-right:4px">(' . $count . ')</span>';
+        }
+
+        // ── زیرمجموعه ────────────────────────────────────────────────
+        $subtotalHtml = '';
+        if (!empty($content['showSubtotal'])) {
+            $subtotalHtml = '<span class="pb-cart-menu-subtotal" style="font-size:13px;color:#374151;margin-right:6px">' . number_format($cart->subtotal()) . ' تومان</span>';
+        }
+
+        // ── ترازبندی ────────────────────────────────────────────────
+        $alignMap = ['right' => 'flex-start', 'center' => 'center', 'left' => 'flex-end'];
+        $justify  = $alignMap[$content['align'] ?? ''] ?? 'flex-start';
+
+        $cartType     = $content['cartType']    ?? 'side';
+        $cartPosition = $content['cartPosition'] ?? 'right';
+        $openTrigger  = $content['openTrigger'] ?? 'click';
+
+        // ── آیکون بستن (شرطی) ────────────────────────────────────────
+        $closeHtml = '';
+        if (!empty($content['closeIconEnabled'])) {
+            $closeIconType  = $content['closeIconType'] ?? 'library';
+            $closeIconInner = '<i class="mdi mdi-close" aria-hidden="true"></i>';
+            if ($closeIconType === 'svg' && !empty($content['closeIconSvg'])) {
+                $closeIconInner = '<img src="' . htmlspecialchars($content['closeIconSvg']) . '" alt="" style="width:16px;height:16px;object-fit:contain">';
+            } elseif ($closeIconType === 'library' && !empty($content['closeIconClass'])) {
+                $closeIconInner = '<i class="' . htmlspecialchars($content['closeIconClass']) . '" aria-hidden="true"></i>';
+            }
+            $closeOrder = ($content['closeIconPosition'] ?? 'left') === 'right' ? '2' : '0';
+            $closeHtml = '<button type="button" class="pb-cart-menu-close" onclick="pbCartMenuClose(this)" style="order:' . $closeOrder . ';width:28px;height:28px;border:none;background:transparent;cursor:pointer;color:#374151;display:flex;align-items:center;justify-content:center">' . $closeIconInner . '</button>';
+        }
+
+        // ── آیتم‌های واقعی سبد ───────────────────────────────────────
+        $removeIconEnabled    = !empty($content['removeItemIconEnabled']);
+        $removeAlignMap       = ['top' => 'flex-start', 'middle' => 'center', 'bottom' => 'flex-end'];
+        $removeItemPlacement  = $removeAlignMap[$content['removeItemIconPlacement'] ?? 'middle'] ?? 'center';
+        $priceQtyPosition     = $content['priceQtyPosition'] ?? 'top';
+        $cartDivider          = !empty($content['cartDivider']);
+
+        $itemsHtml = '';
+        foreach ($items as $item) {
+            $product = $item->product;
+            if (!$product) continue;
+
+            $img       = htmlspecialchars($product->main_image_url ?? '');
+            $title     = htmlspecialchars($product->title ?? '');
+            $lineTotal = number_format($item->lineTotal());
+            $qty       = (int) $item->quantity;
+
+            $removeHtml = '';
+            if ($removeIconEnabled) {
+                $removeHtml = '<button type="button" class="pb-cart-menu-remove" data-cart-item-id="' . (int) $item->id . '" onclick="pbCartMenuRemoveItem(this)" style="align-self:' . $removeItemPlacement . ';width:24px;height:24px;border:none;background:transparent;cursor:pointer;color:#94a3b8;display:flex;align-items:center;justify-content:center;flex:none"><i class="mdi mdi-close" aria-hidden="true"></i></button>';
+            }
+
+            $priceQtyStyle = 'font-size:12px;color:#64748b' . ($priceQtyPosition === 'bottom' ? ';margin-top:auto' : '');
+            $priceQtyHtml  = '<div class="pb-cart-menu-item-price" style="' . $priceQtyStyle . '">' . $qty . ' × ' . $lineTotal . ' تومان</div>';
+
+            $itemBorder = $cartDivider ? ';border-bottom:1px solid #e6e9ec' : '';
+            $itemsHtml .= '<div class="pb-cart-menu-item" style="display:flex;gap:8px;padding:10px 0' . $itemBorder . '">'
+                . '<img src="' . $img . '" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px;flex:none;background:#f1f5f9">'
+                . '<div style="flex:1;display:flex;flex-direction:column;min-width:0">'
+                . '<div style="font-size:13px;color:#1e293b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' . $title . '</div>'
+                . $priceQtyHtml
+                . '</div>'
+                . $removeHtml
+                . '</div>' . "\n";
+        }
+
+        $emptyHtml = $items->isEmpty()
+            ? '<div class="pb-cart-menu-empty" style="text-align:center;padding:24px 12px;color:#94a3b8;font-size:13px">سبد خرید شما خالی است</div>'
+            : '';
+
+        // ── دکمه‌های مشاهده/وارسی ────────────────────────────────────
+        $btnAlignMap = ['right' => 'flex-start', 'center' => 'center', 'left' => 'flex-end', 'justify' => 'stretch'];
+
+        $viewCartHtml = '';
+        if (!empty($content['viewCartEnabled'])) {
+            $vAlign = $btnAlignMap[$content['viewCartAlign'] ?? ''] ?? 'stretch';
+            $viewCartHtml = '<a href="' . route('shop.cart.index') . '" class="pb-cart-menu-btn pb-cart-menu-btn--view" style="align-self:' . $vAlign . ';display:inline-block;text-align:center;padding:9px 14px;border:1px solid #1967d2;color:#1967d2;border-radius:6px;font-size:13px;text-decoration:none">مشاهده سبد خرید</a>';
+        }
+        $checkoutHtml = '';
+        if (!empty($content['checkoutEnabled'])) {
+            $cAlign = $btnAlignMap[$content['checkoutAlign'] ?? ''] ?? 'stretch';
+            $checkoutHtml = '<a href="' . route('shop.checkout.address') . '" class="pb-cart-menu-btn pb-cart-menu-btn--checkout" style="align-self:' . $cAlign . ';display:inline-block;text-align:center;padding:9px 14px;background:#1967d2;color:#fff;border-radius:6px;font-size:13px;text-decoration:none">وارسی</a>';
+        }
+        $buttonsVerticalPosition = $content['buttonsVerticalPosition'] ?? 'top';
+        $buttonsHtml = '';
+        if ($viewCartHtml !== '' || $checkoutHtml !== '') {
+            $buttonsPush = $buttonsVerticalPosition === 'bottom' ? ';margin-top:auto' : '';
+            $buttonsHtml = '<div class="pb-cart-menu-buttons" style="display:flex;flex-direction:column;gap:8px;padding:12px;border-top:1px solid #e6e9ec' . $buttonsPush . '">' . $viewCartHtml . $checkoutHtml . '</div>';
+        }
+
+        // ── ساختار نهایی ─────────────────────────────────────────────
+        $panelSideCss = $cartType === 'side'
+            ? ($cartPosition === 'left'
+                ? 'position:fixed;top:0;bottom:0;left:0;width:340px;max-width:90vw;transform:translateX(-100%);transition:transform .25s ease'
+                : 'position:fixed;top:0;bottom:0;right:0;width:340px;max-width:90vw;transform:translateX(100%);transition:transform .25s ease')
+            : ($cartPosition === 'left'
+                ? 'position:absolute;top:calc(100% + 8px);left:0;width:320px;max-height:70vh;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s ease,transform .2s ease'
+                : 'position:absolute;top:calc(100% + 8px);right:0;width:320px;max-height:70vh;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s ease,transform .2s ease');
+
+        $html  = '<div class="pb-cart-menu" data-cart-menu-id="' . htmlspecialchars($widgetId) . '" data-open-trigger="' . htmlspecialchars($openTrigger) . '" data-cart-type="' . htmlspecialchars($cartType) . '" data-cart-position="' . htmlspecialchars($cartPosition) . '" data-auto-open="' . (!empty($content['autoOpenCart']) ? 1 : 0) . '" data-auto-update="' . (!empty($content['autoUpdateCart']) ? 1 : 0) . '" style="position:relative;display:inline-flex;align-items:center;justify-content:' . $justify . '">' . "\n";
+        $html .= '<button type="button" class="pb-cart-menu-trigger" onclick="pbCartMenuTriggerClick(this)" style="position:relative;background:none;border:none;cursor:pointer;display:inline-flex;align-items:center;color:#1e293b;padding:6px">' . $iconHtml . $countHtml . '</button>' . "\n";
+        $html .= $subtotalHtml;
+        $html .= '<div class="pb-cart-menu-panel" style="' . $panelSideCss . ';background:#fff;box-shadow:0 8px 30px rgba(0,0,0,0.12);border-radius:' . ($cartType === 'mini' ? '10px' : '0') . ';z-index:9999;display:flex;flex-direction:column;overflow:hidden">' . "\n";
+        $html .= '<div class="pb-cart-menu-header" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #e6e9ec;font-size:14px;font-weight:600;color:#1e293b"><span>سبد خرید</span>' . $closeHtml . '</div>' . "\n";
+        if ($buttonsVerticalPosition === 'bottom') {
+            $html .= '<div class="pb-cart-menu-items" style="flex:1;overflow-y:auto;padding:0 16px">' . $itemsHtml . $emptyHtml . '</div>' . "\n";
+            $html .= $buttonsHtml;
+        } else {
+            $html .= $buttonsHtml;
+            $html .= '<div class="pb-cart-menu-items" style="flex:1;overflow-y:auto;padding:0 16px">' . $itemsHtml . $emptyHtml . '</div>' . "\n";
+        }
+        $html .= '</div>' . "\n";
+        $html .= '</div>' . "\n";
+
+        return $html;
+    }
+}
+
+if (!function_exists('pbFindWidgetContent')) {
+    // ادامه ۱۷۹ — پیدا کردن `content` یک ویجت خاص، با گشتن بازگشتی توی کل
+    // درخت کانتینرها/فرزندان، فقط از روی id — برای endpoint صفحه‌بندی
+    // AJAX ویجت «محصولات» لازم شد: اون endpoint فقط شناسه‌ی صفحه + شناسه‌ی
+    // ویجت رو داره (نه کل مسیر تودرتوی واقعی)، پس باید بتونه ویجت رو از
+    // روی id، مستقل از عمق/محل واقعی‌ش توی درخت، پیدا کنه.
+    function pbFindWidgetContent(array $containers, string $widgetId): ?array
+    {
+        foreach ($containers as $node) {
+            if (($node['type'] ?? '') === 'widget' && ($node['id'] ?? '') === $widgetId) {
+                return (array) ($node['content'] ?? []);
+            }
+            if (!empty($node['children'])) {
+                $found = pbFindWidgetContent($node['children'], $widgetId);
+                if ($found !== null) return $found;
+            }
+        }
+        return null;
+    }
+}
+
+if (!function_exists('pbLoopRecordField')) {
+    // یک رکورد واقعی حلقه (پست/محصول/دسته‌بندی مطلب/دسته‌بندی محصول) رو به
+    // یکی از فیلدهای استاندارد تگ پویا (content.dynamicSource/dynamicLink)
+    // تبدیل می‌کنه — توسط pbRenderWidget() برای heading/button/image صدا
+    // زده می‌شه، وقتی داخل یک آیتم-قالب «شبکه حلقه» رندر می‌شن.
+    // $loopRecord = ['source'=>'posts'|'products'|'post-categories'|'product-categories', 'model'=>$eloquentModel]
+    function pbLoopRecordField(?array $loopRecord, string $field): ?string {
+        if ($loopRecord === null) return null;
+        $source = $loopRecord['source'] ?? '';
+        $m      = $loopRecord['model']  ?? null;
+        if (!$m) return null;
+
+        if ($source === 'posts') {
+            switch ($field) {
+                case 'title':    return $m->title ?? '';
+                case 'excerpt':  return $m->excerpt ?? '';
+                case 'date':     return $m->published_at ? $m->published_at->format('Y/m/d') : '';
+                case 'author':   return $m->user->name ?? '';
+                case 'category': return $m->category->name ?? '';
+                case 'price':    return '';
+                case 'image':    return $m->featured_image ? asset('storage/' . $m->featured_image) : '';
+                case 'link':     return route('blog.show', $m->slug);
+            }
+        } elseif ($source === 'products') {
+            switch ($field) {
+                case 'title':    return $m->title ?? '';
+                case 'excerpt':  return $m->short_description ?? '';
+                case 'date':     return $m->created_at ? $m->created_at->format('Y/m/d') : '';
+                case 'author':   return '';
+                case 'category': $c = $m->categories->first() ?? null; return $c->name ?? '';
+                case 'price':    return $m->price ? number_format((float) $m->price) . ' تومان' : '';
+                case 'image':    $p = $m->mainImage->image_path ?? null; return $p ? asset('storage/' . $p) : '';
+                case 'link':     return route('shop.show', $m->slug);
+            }
+        } elseif ($source === 'post-categories') {
+            switch ($field) {
+                case 'title':    return $m->name ?? '';
+                case 'excerpt':  return $m->description ?? '';
+                case 'date':     return '';
+                case 'author':   return '';
+                case 'category': return $m->name ?? '';
+                case 'price':    return '';
+                case 'image':    return '';
+                case 'link':     return route('category.show', $m->slug);
+            }
+        } elseif ($source === 'product-categories') {
+            switch ($field) {
+                case 'title':    return $m->name ?? '';
+                case 'excerpt':  return $m->description ?? '';
+                case 'date':     return '';
+                case 'author':   return '';
+                case 'category': return $m->name ?? '';
+                case 'price':    return '';
+                case 'image':    return '';
+                case 'link':     return route('shop.index', ['category' => $m->slug]);
+            }
+        }
+        return '';
+    }
+}
+
+// ── RICHTEXT (Text Editor) CONTENT STYLE — Elementor parity ──────────────
+// Mirrors generateRichTextContentStyle() in pagebuilder.js (canvas) field
+// for field, same defaults, same selectors — deliberately duplicated
+// rather than shared, since PHP and JS can't share one function across
+// languages; keep the two in sync by convention (same as the responsive
+// breakpoint constants above). Verified against the real
+// elementor/includes/widgets/text-editor.php source before implementing —
+// not built from general recollection of how Elementor "probably" looks.
+if (!function_exists('pbRichTextContentStyle')) {
+    function pbRichTextContentStyle(array $widget): array {
+        $c = $widget['content'] ?? [];
+
+        // Same ?? (never ?:) rule as everywhere else in this file — a field
+        // missing its 'unit'/'value' key entirely (legacy/partial data) must
+        // not throw and crash the whole page (BUG-06's exact class of bug).
+        $readSize = function ($field, string $fallbackUnit) use ($c) {
+            $raw = $c[$field] ?? null;
+            if (!is_array($raw)) return null;
+            $value = $raw['value'] ?? '';
+            if ($value === '' || $value === null) return null;
+            $unit = $raw['unit'] ?? '';
+            return $value . ($unit !== '' ? $unit : $fallbackUnit);
+        };
+
+        $css = [];
+        $align = $c['align'] ?? '';
+        if ($align !== '') $css[] = 'text-align:' . $align;
+        if (!empty($c['color'])) $css[] = 'color:' . $c['color'];
+        if (!empty($c['fontFamily'])) $css[] = "font-family:'" . htmlspecialchars($c['fontFamily']) . "',Vazirmatn,sans-serif";
+        if (($c['fontWeight'] ?? '') !== '') $css[] = 'font-weight:' . $c['fontWeight'];
+        if (!empty($c['textTransform'])) $css[] = 'text-transform:' . $c['textTransform'];
+        if (!empty($c['fontStyle'])) $css[] = 'font-style:' . $c['fontStyle'];
+        if (!empty($c['textDecoration'])) $css[] = 'text-decoration:' . $c['textDecoration'];
+        $fs = $readSize('fontSize', 'px'); if ($fs !== null) $css[] = 'font-size:' . $fs;
+        $lh = $readSize('lineHeight', 'px'); if ($lh !== null) $css[] = 'line-height:' . $lh;
+        $ls = $readSize('letterSpacing', 'px'); if ($ls !== null) $css[] = 'letter-spacing:' . $ls;
+        $ws = $readSize('wordSpacing', 'px'); if ($ws !== null) $css[] = 'word-spacing:' . $ws;
+        if (!empty($c['blendMode'])) $css[] = 'mix-blend-mode:' . $c['blendMode'];
+        $sh = $c['textShadow'] ?? null;
+        if (!empty($sh['enabled'])) {
+            $css[] = 'text-shadow:' . (int)($sh['offsetX'] ?? 0) . 'px ' . (int)($sh['offsetY'] ?? 0) . 'px '
+                   . (int)($sh['blur'] ?? 0) . 'px ' . ($sh['color'] ?? 'rgba(0,0,0,0.3)');
+        }
+        $cols = $c['columns'] ?? '';
+        if ($cols !== '') {
+            $css[] = 'column-count:' . (int)$cols;
+            $gap = $readSize('columnGap', 'px');
+            if ($gap !== null) $css[] = 'column-gap:' . $gap;
+        }
+
+        $extraCss = '';
+        $id  = htmlspecialchars($widget['id'] ?? '', ENT_QUOTES);
+        $sel = "[data-container-id=\"{$id}\"] .pb-richtext";
+        if (!empty($c['linkColor'])) $extraCss .= "{$sel} a{color:" . $c['linkColor'] . "}";
+        if (!empty($c['linkHoverColor'])) {
+            $dur = (int)($c['linkHoverTransitionDuration'] ?? 300);
+            $extraCss .= "{$sel} a:hover{color:" . $c['linkHoverColor'] . ";transition:color {$dur}ms}";
+        }
+        $psRaw = $c['paragraphSpacing'] ?? null;
+        $ps = ($psRaw && ($psRaw['value'] ?? '') !== '' && ($psRaw['value'] ?? null) !== null)
+            ? $psRaw['value'] . ($psRaw['unit'] ?? 'px') : null;
+        if ($ps !== null) $extraCss .= "{$sel} p:not(:last-child){margin-bottom:{$ps}}";
+
+        $dc = $c['dropCap'] ?? null;
+        if (!empty($dc['enabled'])) {
+            $dcCss = ['float:right', 'line-height:1', 'text-transform:none'];
+            $dSize = ($dc['size']['value'] ?? '') !== '' ? $dc['size']['value'] . ($dc['size']['unit'] ?? 'em') : '3.75em';
+            $dcCss[] = 'font-size:' . $dSize;
+            $dSpace = ($dc['space']['value'] ?? '') !== '' ? $dc['space']['value'] . ($dc['space']['unit'] ?? 'px') : '10px';
+            $dcCss[] = 'margin-left:' . $dSpace;
+            $dt = $dc['typography'] ?? [];
+            if (!empty($dt['fontFamily'])) $dcCss[] = "font-family:'" . htmlspecialchars($dt['fontFamily']) . "',Vazirmatn,sans-serif";
+            if (($dt['fontWeight'] ?? '') !== '') $dcCss[] = 'font-weight:' . $dt['fontWeight'];
+            if (!empty($dt['textTransform'])) $dcCss[] = 'text-transform:' . $dt['textTransform'];
+            if (!empty($dt['fontStyle'])) $dcCss[] = 'font-style:' . $dt['fontStyle'];
+            if (!empty($dt['textDecoration'])) $dcCss[] = 'text-decoration:' . $dt['textDecoration'];
+            $dtLh = ($dt['lineHeight']['value'] ?? '') !== '' ? $dt['lineHeight']['value'] . ($dt['lineHeight']['unit'] ?? 'px') : null;
+            if ($dtLh !== null) $dcCss[] = 'line-height:' . $dtLh;
+            $dSh = $dc['shadow'] ?? null;
+            if (!empty($dSh['enabled'])) {
+                $dcCss[] = 'text-shadow:' . (int)($dSh['offsetX'] ?? 0) . 'px ' . (int)($dSh['offsetY'] ?? 0) . 'px '
+                         . (int)($dSh['blur'] ?? 0) . 'px ' . ($dSh['color'] ?? 'rgba(0,0,0,0.3)');
+            }
+            $view = $dc['view'] ?? 'default';
+            if ($view === 'stacked' || $view === 'framed') {
+                $dcCss[] = 'display:inline-block'; $dcCss[] = 'padding:0.15em 0.2em'; $dcCss[] = 'text-align:center';
+                if (!empty($dc['primaryColor'])) $dcCss[] = ($view === 'framed' ? 'border-color:' : 'background-color:') . $dc['primaryColor'];
+                if (!empty($dc['secondaryColor'])) $dcCss[] = 'color:' . $dc['secondaryColor'];
+                $dr = ($dc['borderRadius']['value'] ?? '') !== '' ? $dc['borderRadius']['value'] . ($dc['borderRadius']['unit'] ?? 'px') : null;
+                if ($dr !== null) $dcCss[] = 'border-radius:' . $dr;
+                if ($view === 'framed') {
+                    $bw = $dc['borderWidth'] ?? [];
+                    $bu = $bw['unit'] ?? 'px';
+                    $bTop    = ($bw['top']    ?? '') !== '' ? $bw['top']    : 2;
+                    $bRight  = ($bw['right']  ?? '') !== '' ? $bw['right']  : 2;
+                    $bBottom = ($bw['bottom'] ?? '') !== '' ? $bw['bottom'] : 2;
+                    $bLeft   = ($bw['left']   ?? '') !== '' ? $bw['left']   : 2;
+                    $dcCss[] = 'border-style:solid';
+                    $dcCss[] = "border-width:{$bTop}{$bu} {$bRight}{$bu} {$bBottom}{$bu} {$bLeft}{$bu}";
+                }
+            }
+            $extraCss .= "{$sel} > *:first-child::first-letter{" . implode(';', $dcCss) . "}";
+        }
+
+        return ['wrapperStyle' => implode(';', $css), 'extraCss' => $extraCss];
+    }
+}
+
 // ── INLINE STYLE GENERATOR ────────────────────────────────────────────────
 if (!function_exists('pbContainerStyle')) {
     function pbContainerStyle(array $container, array $parentCtx = [], int $depth = 0): string {
@@ -94,6 +1974,20 @@ if (!function_exists('pbContainerStyle')) {
             }
         } else {
             $css[] = "width:{$wVal}{$wUnit}";
+            // Root (mother) container narrowed below 100%: mirrors the
+            // identical fix in containerWrapperStyle() (pagebuilder.js,
+            // canvas) — this element sits directly in the page's own block
+            // flow, not inside a flex row like every other (nested)
+            // container, so with no margin a narrower box just starts at
+            // the flow's start edge instead of centering — the right edge,
+            // in this RTL project, confirmed live as "width shrinks but the
+            // container slides to the right instead of staying centered."
+            // margin-inline:auto is the logical (direction-aware) way to
+            // center a block box, matching the inset-inline-end approach
+            // already used elsewhere in this codebase for RTL-correctness.
+            if (empty($parentCtx) && !($wUnit === '%' && $wVal >= 100)) {
+                $css[] = 'margin-inline:auto';
+            }
         }
 
         // Background — $bgType/$hasVisibleBg computed early so the height
@@ -182,18 +2076,50 @@ if (!function_exists('pbContainerStyle')) {
             }
         }
 
-        // Shadow
+        // Shadow — ادامه ۱۶۶: x/y/blur/spread می‌تونن رشته‌ی خالی باشن
+        // (قرارداد toggle-off جدید)؛ `?? ''` فقط کلید غایب/null رو
+        // می‌گیره نه رشته‌ی خالی، پس `?:` هم لازمه تا واقعاً fallback
+        // بصری (0/4/16/0) اعمال بشه.
         $sh = $s['shadow'] ?? [];
         if (!empty($sh['enabled'])) {
-            $inset = !empty($sh['inset']) ? 'inset ' : '';
-            $css[] = "box-shadow:{$inset}{$sh['x']}px {$sh['y']}px {$sh['blur']}px {$sh['spread']}px {$sh['color']}";
+            $inset  = !empty($sh['inset']) ? 'inset ' : '';
+            $shX    = (($sh['x'] ?? '') ?: 0);
+            $shY    = (($sh['y'] ?? '') ?: 4);
+            $shBlur = (($sh['blur'] ?? '') ?: 16);
+            $shSpread = (($sh['spread'] ?? '') ?: 0);
+            $shColor  = ($sh['color'] ?? '') ?: 'rgba(0,0,0,0.1)';
+            $css[] = "box-shadow:{$inset}{$shX}px {$shY}px {$shBlur}px {$shSpread}px {$shColor}";
         }
 
         // Spacing desktop — longhand per side, skipping empty ones (see
         // pbSpacingLonghand() above).
         $mCss = pbSpacingLonghand($adv['margin'] ?? null, 'margin');
         if ($mCss !== '') $css[] = $mCss;
-        $pCss = pbSpacingLonghand($adv['padding'] ?? null, 'padding');
+        // Padding default (10px every side) as a RENDER-TIME fallback, not a
+        // data mutation: a container saved before "ادامه ۳۵" (when the real
+        // default became 10px) still carries padding:null forever unless
+        // someone happens to re-save it — patching the database directly for
+        // one page doesn't help every other page/container in the same
+        // state, and even for the one page it was tried on, it silently got
+        // overwritten by the next autosave from an already-open editor tab
+        // (that tab's in-memory config still had the old null value). Faking
+        // the same 10px default here, purely for rendering, makes every
+        // container that has never explicitly set padding just look right —
+        // permanently, with no dependency on when/whether the editor gets
+        // reopened — while a container with any real value (including a
+        // deliberate 0) is untouched. Mirrors the identical backfill added
+        // to _normalizeContainerDefaults() in pagebuilder.js (canvas side).
+        $padVal   = $adv['padding'] ?? null;
+        $padUnset = !$padVal || (
+            ($padVal['top']    ?? null) === null &&
+            ($padVal['right']  ?? null) === null &&
+            ($padVal['bottom'] ?? null) === null &&
+            ($padVal['left']   ?? null) === null
+        );
+        if ($padUnset) {
+            $padVal = ['top' => 10, 'right' => 10, 'bottom' => 10, 'left' => 10, 'unit' => 'px'];
+        }
+        $pCss = pbSpacingLonghand($padVal, 'padding');
         if ($pCss !== '') $css[] = $pCss;
 
         // Content width boxed — MUST come after the margin block above, same
@@ -298,7 +2224,12 @@ if (!function_exists('pbContainerStyle')) {
 
 // ── WIDGET RENDERER ───────────────────────────────────────────────────────
 if (!function_exists('pbRenderWidget')) {
-    function pbRenderWidget(array $widget): string {
+    // ادامه ۱۴۵ — $loopRecord: وقتی این ویجت داخل قالبِ یک «شبکه حلقه»
+    // در حال تکرار به‌ازای یک رکورد واقعیه، این آرایه پر می‌شه (از
+    // renderContainer() به‌صورت recursive پاس داده می‌شه — همیشه null
+    // برای هر رندر عادیِ خارج از یک loop-grid). فقط heading/image/button
+    // (فیلدهای dynamicSource/dynamicLink) بهش نگاه می‌کنن.
+    function pbRenderWidget(array $widget, $parentAlign = null, ?array $loopRecord = null): string {
         $wType    = $widget['widget']   ?? 'html';
         $content  = $widget['content']  ?? [];
         $adv      = $widget['advanced'] ?? [];
@@ -319,14 +2250,42 @@ if (!function_exists('pbRenderWidget')) {
         $wPadCss   = pbSpacingLonghand($wStyle['padding'] ?? null, 'padding');
         $wMarCss   = pbSpacingLonghand($wStyle['margin']  ?? null, 'margin');
 
+        // Advanced-tab "پس‌زمینه" (2026-08-25) — universal for every widget
+        // type, applied to this wrapper div. Unlike border/shadow above,
+        // NOT skipped for button — a background panel behind the whole
+        // widget's row is a different concept from button's own fill
+        // color and doesn't have the "empty rectangle" problem (filling
+        // the full-width wrapper is exactly the point here). Hover state
+        // is a separate :hover rule in pbBuildCustomCss(), same as
+        // everywhere else — this is normal-state only.
+        $wBg = $wStyle['background'] ?? [];
+        $wBgCss = '';
+        if (($wBg['type'] ?? 'color') === 'gradient' && !empty($wBg['gradient']['stops'])) {
+            $wBgStops = implode(', ', array_map(fn($st) => htmlspecialchars($st['color'] ?? '#ccc') . ' ' . (float)($st['position'] ?? 0) . '%', $wBg['gradient']['stops']));
+            $wBgCss = ($wBg['gradient']['type'] ?? 'linear') === 'radial' ? "background:radial-gradient(circle, {$wBgStops})" : 'background:linear-gradient(' . (float)($wBg['gradient']['angle'] ?? 135) . "deg, {$wBgStops})";
+        } elseif (!empty($wBg['color'])) {
+            $wBgCss = 'background-color:' . htmlspecialchars($wBg['color']);
+        }
+        if ($wBgCss !== '') {
+            $wBgDur = (int)($wStyle['backgroundHoverTransitionDuration'] ?? 300);
+            $wBgCss .= ";transition:background-color {$wBgDur}ms ease, background {$wBgDur}ms ease";
+        }
+
         // Border + Shadow (heading's Advanced tab, 3rd item) — same field
         // shapes/logic as renderContainer()'s own border+shadow block above,
         // just applied to $wStyle (widget.style) instead of the container's
         // $s. Only heading exposes UI for these right now, but reading them
         // generically off any widget's style.border/.shadow costs nothing
         // for widgets that don't (they're just absent/type:'none').
+        // button is skipped here — it has its own "حاشیه" section in the
+        // Style tab now, but applies it to the actual <a> tag ($btnStyle
+        // inside case 'button': below), not this wrapper div. The wrapper
+        // is always the row's full width ($wWidthCss below), so a border
+        // on it would draw an empty rectangle instead of hugging the
+        // visible button; see pbBuildCustomCss() for the matching :hover
+        // redirect to the <a> tag.
         $wBorderCss = [];
-        $wb = $wStyle['border'] ?? [];
+        $wb = ($wType === 'button' || $wType === 'add-to-cart') ? [] : ($wStyle['border'] ?? []);
         $wbType = $wb['type'] ?? 'none';
         if ($wbType !== 'none') {
             $wBorderCss[] = 'border-style:'        . $wbType;
@@ -345,18 +2304,81 @@ if (!function_exists('pbRenderWidget')) {
             if (($wrtl + $wrtr + $wrbr + $wrbl) > 0) {
                 $wru = $wr['unit'] ?? 'px';
                 $wBorderCss[] = "border-radius:{$wrtl}{$wru} {$wrtr}{$wru} {$wrbr}{$wru} {$wrbl}{$wru}";
+                // فقط ویدیو: بدون overflow:hidden، خودِ <video> (که یک
+                // box مستطیلی جداست، دو سطح داخل‌تر از این wrapper) گوشه‌ی
+                // گردشده رو نادیده می‌گیره و از حاشیه‌ی گرد بیرون می‌زنه —
+                // گوشه‌های حاشیه گرد می‌شن ولی خودِ ویدیو مستطیلی می‌مونه.
+                // بقیه‌ی ویجت‌ها عمداً دست‌نخورده موندن (این یک تغییر
+                // مختص ویدیوئه، نه یک تغییر سراسری روی هر ویجت رادیوس‌دار).
+                if ($wType === 'video') {
+                    $wBorderCss[] = 'overflow:hidden';
+                }
             }
         }
-        $wsh = $wStyle['shadow'] ?? [];
+        $wsh = ($wType === 'button' || $wType === 'add-to-cart') ? [] : ($wStyle['shadow'] ?? []);
         if (!empty($wsh['enabled'])) {
             $wInset = !empty($wsh['inset']) ? 'inset ' : '';
-            $wBorderCss[] = "box-shadow:{$wInset}" . ($wsh['x'] ?? 0) . 'px ' . ($wsh['y'] ?? 4) . 'px ' . ($wsh['blur'] ?? 16) . 'px ' . ($wsh['spread'] ?? 0) . 'px ' . ($wsh['color'] ?? 'rgba(0,0,0,0.1)');
+            // ادامه ۱۶۶ — `?? 0` فقط کلید غایب/null رو می‌گیره؛ چون
+            // x/y/blur/spread الان می‌تونن رشته‌ی خالی هم باشن (قرارداد
+            // toggle-off)، `?:` هم لازمه تا fallback واقعاً اعمال بشه.
+            $wBorderCss[] = "box-shadow:{$wInset}" . (($wsh['x'] ?? '') ?: 0) . 'px ' . (($wsh['y'] ?? '') ?: 4) . 'px ' . (($wsh['blur'] ?? '') ?: 16) . 'px ' . (($wsh['spread'] ?? '') ?: 0) . 'px ' . (($wsh['color'] ?? '') ?: 'rgba(0,0,0,0.1)');
         }
 
-        $wInline   = implode(';', array_filter([$wMarCss, $wPadCss, implode(';', $wBorderCss)]));
+        // ⚠️ رفع «ادامه ۹۸» ناقص بود (۲۰۲۶-۰۸-۲۶) — با استثنا کردن مقدار
+        // صریح 'stretch' (همراه با null/پیش‌فرض)، دکمه‌ی چهارم «تراز
+        // المان‌ها» («کشش») عملاً هیچ‌وقت کار نمی‌کرد؛ کاربر با توضیح
+        // کامل ۴ حالت (بالا/وسط/پایین/کشش) این رو گزارش داد. رفع درست:
+        // فقط وقتی parentAlign واقعاً null/خالیه (یعنی کاربر اصلاً هیچ‌کدوم
+        // از ۴ دکمه رو نزده) پیش‌فرض flex-start می‌مونه — هر مقدار صریح
+        // دیگه (شامل خودِ 'stretch') دقیقاً همونی که کاربر انتخاب کرده رو
+        // می‌گیره. یعنی حالا هر ۴ دکمه واقعاً کار می‌کنن: اولی (بالا) ویجت
+        // رو با ارتفاع طبیعی از بالا می‌چسبونه، دومی (وسط) با ارتفاع
+        // طبیعی وسط می‌ذاره، سومی (پایین) با ارتفاع طبیعی از پایین
+        // می‌چسبونه، چهارمی (کشش) واقعاً از بالا تا پایین کانتینر کشیده
+        // می‌شه. width:100% دست‌نخورده (رفتار افقی طبق دستور قبلی کاربر
+        // فعلاً دست نمی‌خوره).
+        // ⚠️ ادامه ۱۱۸ — یک تلاش اول (پیش‌فرض به 'center') اینجا اشتباه
+        // بود و برگردانده شد. ریشه‌ی واقعیِ نامتقارنیِ گزارش‌شده اصلاً اینجا
+        // نبود — یک margin-bottom:16px سراسری روی CSS ویرایشگر بود (فقط
+        // canvas، این رندرر سایت منتشرشده اصلاً اون قانون رو نداشت)، رفع
+        // شده در index.blade.php.
+        $wAlignSelf = ($parentAlign !== null && $parentAlign !== '')
+            ? htmlspecialchars($parentAlign)
+            : 'flex-start';
+        $wWidthCss = "width:100%;align-self:{$wAlignSelf}";
+
+        // ⚠️ عمداً برگردانده شد (۲۰۲۶-۰۸-۲۳) — قانون قبلی «هر ویجتی جز
+        // متن، هم افقی هم عمودی وسط کانتینرش» طبق دستور صریح کاربر لغو
+        // شد؛ رفتار درست حالا پیش‌فرض معمولیه: بالا و سمت راست (بدون
+        // flex/center). این تغییر هم یک عارضه‌ی جانبی مهم رفع کرد: وقتی
+        // این باکس flex بود، فرزندش (مثلاً wrapper تراز دکمه) به‌اندازه‌ی
+        // محتواش جمع می‌شد و text-align راست/وسط/چپ خودِ دکمه هیچ فضایی
+        // برای جابه‌جایی نداشت — با برگشتن به block معمولی، فرزند دوباره
+        // طبیعتاً ۱۰۰٪ عرض می‌گیره و text-align واقعاً اثر می‌ذاره.
+        $wCenterCss = '';
+        // ادامه ۱۳۶ — position:relative لازم شد چون pbShapeDividers()
+        // (زیر همین‌جا) یک لایه‌ی position:absolute تولید می‌کنه که باید
+        // نسبت به خودِ این wrapper موقعیت بگیره، نه یک جدِ دورتر — دقیقاً
+        // همون چیزی که renderContainer() هم برای همین منظور از قبل داره.
+        // ادامه ۱۳۷ — چون جدا کننده position:absolute است، هیچ محدودیت
+        // طبیعی‌ای از ارتفاع واقعی ویجت (مثلاً یک فاصله‌گذار کوچیک) نداره؛
+        // اگه ارتفاعِ تنظیم‌شده‌ی جدا کننده بیشتر از خودِ ویجت باشه، بدون
+        // این clip می‌زنه بیرون. فقط وقتی واقعاً یک جدا کننده‌ی فعال هست
+        // اضافه می‌شه، نه همیشه.
+        $wDividers = $wStyle['shapeDividers'] ?? [];
+        $wHasActiveDivider = (($wDividers['top']['type'] ?? 'none') !== 'none') || (($wDividers['bottom']['type'] ?? 'none') !== 'none');
+        $wInline   = implode(';', array_filter([$wWidthCss, $wMarCss, $wPadCss, $wBgCss, implode(';', $wBorderCss), $wCenterCss, 'position:relative', $wHasActiveDivider ? 'overflow:hidden' : '']));
         $styleAttr = $wInline ? ' style="' . $wInline . '"' : '';
 
         $html     = "<div{$idAttr} class=\"{$allClass}\"{$styleAttr} data-container-id=\"" . htmlspecialchars($id) . "\">\n";
+        // ادامه ۱۳۶ — pbShapeDividers() (بخش «جدا کننده» تب استایل) قبلاً
+        // فقط برای کانتینرها (renderContainer()) صدا زده می‌شد — هیچ‌جای
+        // این تابع (رندرر واقعی ویجت‌ها روی سایت منتشرشده) صداش نمی‌زد.
+        // یعنی حتی با دیتای درست (defaultWidget()/backfill)، تنظیم یک
+        // جدا کننده روی یک ویجت (مثل فاصله‌گذار) هیچ اثری روی سایت واقعی
+        // نداشت. همون تابع کاملاً عمومی، فقط با آرایه‌ی $widget به‌جای
+        // $container صدا زده می‌شه.
+        $html .= pbShapeDividers($widget);
 
         switch ($wType) {
             case 'heading':
@@ -364,9 +2386,18 @@ if (!function_exists('pbRenderWidget')) {
                 // empty color = no inline color at all, so the heading inherits
                 // the theme's own text color via normal CSS cascade.
                 $color  = $content['color'] ?? '';
-                $align  = htmlspecialchars($content['align']      ?? 'right');
+                // پیش‌فرض '' (نه 'right') — «تراز دکمه»: بدون انتخاب صریح،
+                // هیچ text-align‌ای ست نمی‌شه، فقط با flow طبیعی RTL راست‌چین.
+                $align  = htmlspecialchars($content['align']      ?? '');
                 $weight = (int)($content['fontWeight'] ?? 700);
                 $text   = htmlspecialchars($content['text'] ?? '');
+                // ادامه ۱۴۵ — منبع پویا: فقط وقتی واقعاً داخل تکرار یک
+                // شبکه حلقه‌ست (loopRecord واقعی) جایگزین می‌شه؛ خارج از
+                // اون context، هیچ‌وقت اثری نداره (چون loopRecord همیشه
+                // null می‌مونه).
+                if ($loopRecord !== null && !empty($content['dynamicSource'])) {
+                    $text = htmlspecialchars(pbLoopRecordField($loopRecord, $content['dynamicSource']) ?? '');
+                }
 
                 // fontSize/lineHeight/letterSpacing/wordSpacing are {value,unit}
                 // arrays (matching the editor's Style-tab sliders); fontSize
@@ -393,7 +2424,8 @@ if (!function_exists('pbRenderWidget')) {
                 $letterSpacingCss = $readSize('letterSpacing', 'px');
                 $wordSpacingCss   = $readSize('wordSpacing', 'px');
 
-                $hStyle = "text-align:{$align};font-size:{$size};font-weight:{$weight};margin:0";
+                $hStyle = "font-size:{$size};font-weight:{$weight};margin:0";
+                if ($align !== '') $hStyle = "text-align:{$align};" . $hStyle;
                 if ($color !== '') $hStyle = "color:" . htmlspecialchars($color) . ";" . $hStyle;
                 if (!empty($content['fontFamily']))      $hStyle .= ";font-family:'" . htmlspecialchars($content['fontFamily']) . "',Vazirmatn,sans-serif";
                 if (!empty($content['textTransform']))  $hStyle .= ';text-transform:' . htmlspecialchars($content['textTransform']);
@@ -427,48 +2459,236 @@ if (!function_exists('pbRenderWidget')) {
 
             case 'richtext':
                 // محتوای HTML ذخیره‌شده توسط TinyMCE را مستقیماً رندر می‌کنیم
-                // توجه: محتوا قبلاً توسط TinyMCE sanitize شده است
+                // توجه: محتوا قبلاً توسط TinyMCE sanitize شده است.
+                // Base direction/text-align/line-height/font-family come
+                // BEFORE pbRichTextContentStyle()'s output in the same style
+                // attribute, so any real value the user set there (align,
+                // fontSize, lineHeight...) wins by simply appearing later in
+                // the same string — same defaults-then-overrides convention
+                // used everywhere else in this file.
                 $rtHtml = $content['html'] ?? '';
                 if ($rtHtml !== '') {
-                    $html .= "<div class=\"pb-richtext\" style=\"direction:rtl;text-align:right;line-height:1.8;font-family:Vazirmatn,Tahoma,sans-serif\">"
+                    $rtStyle = pbRichTextContentStyle($widget);
+                    $html .= "<div class=\"pb-richtext\" style=\"direction:rtl;text-align:right;line-height:1.8;font-family:Vazirmatn,Tahoma,sans-serif;" . $rtStyle['wrapperStyle'] . "\">"
                            . $rtHtml
                            . "</div>\n";
+                    if ($rtStyle['extraCss'] !== '') {
+                        $html .= '<style>' . $rtStyle['extraCss'] . '</style>' . "\n";
+                    }
                 }
                 break;
 
             case 'button':
                 $btnText = htmlspecialchars($content['text']         ?? 'کلیک کنید');
                 $url     = htmlspecialchars($content['url']          ?? '#');
+                // ادامه ۱۴۵ — منبع پویا (متن) و پیوند پویا (href)، مستقل
+                // از هم، هرکدوم فقط وقتی خودشون ست شده باشن.
+                if ($loopRecord !== null && !empty($content['dynamicSource'])) {
+                    $btnText = htmlspecialchars(pbLoopRecordField($loopRecord, $content['dynamicSource']) ?? '');
+                }
+                if ($loopRecord !== null && ($content['dynamicLink'] ?? '') === 'link') {
+                    $url = htmlspecialchars(pbLoopRecordField($loopRecord, 'link') ?? '#');
+                }
                 $target  = htmlspecialchars($content['target']       ?? '_self');
-                $align   = htmlspecialchars($content['align']        ?? 'center');
-                $bg      = htmlspecialchars($content['bgColor']      ?? '#6366f1');
-                $tc      = htmlspecialchars($content['textColor']    ?? '#ffffff');
+                // پیش‌فرض '' (نه 'center') — طبق دستور کاربر، بدون انتخاب
+                // صریح، دکمه باید با flow طبیعی RTL (بالا/راست) رندر بشه.
+                $align   = htmlspecialchars($content['align']        ?? '');
+                // bgColor/textColor now default to '' in the data (see
+                // defaultWidget()'s comment — the color swatch UI should
+                // look empty/unset even in the normal state, but the
+                // rendered button should still default to blue/white). '??'
+                // alone only falls back when the key is entirely MISSING,
+                // not when it's present-but-empty-string — so plain
+                // `?? '#fff'` would render an actually-invisible empty
+                // color instead of white the moment this default landed.
+                // `?? '' ?:` covers both: missing key AND empty string.
+                $tc      = htmlspecialchars(($content['textColor'] ?? '') ?: '#ffffff');
                 $px      = (int)($content['paddingX']     ?? 24);
-                $py      = (int)($content['paddingY']     ?? 12);
-                $radius  = (int)($content['borderRadius'] ?? 8);
+                $py      = (int)($content['paddingY']     ?? 10);
+                $radius  = (int)($content['borderRadius'] ?? 5);
                 $size    = (int)($content['fontSize']     ?? 14);
-                $html   .= "<div style=\"text-align:{$align}\">"
-                         . "<a href=\"{$url}\" target=\"{$target}\" "
-                         . "style=\"display:inline-block;background:{$bg};color:{$tc};"
-                         . "padding:{$py}px {$px}px;border-radius:{$radius}px;"
-                         . "font-size:{$size}px;text-decoration:none;font-weight:600\">{$btnText}</a></div>\n";
+
+                // پس‌زمینه — رنگ ساده یا گرادیانت (تب استایل، تب‌های
+                // «عادی/هاور» این‌بار برای رنگ‌ها — 2026-08-23). فرمول
+                // گرادیانت دقیقاً همون چیزیه که برای پس‌زمینه‌ی کانتینر
+                // استفاده می‌شه (type/angle/stops)، نه یک فرمول جدید.
+                $btnGradientCss = function (array $g): string {
+                    $stops = implode(', ', array_map(fn($st) => htmlspecialchars($st['color'] ?? '#ccc') . ' ' . (float)($st['position'] ?? 0) . '%', $g['stops'] ?? []));
+                    return ($g['type'] ?? 'linear') === 'radial' ? "radial-gradient(circle, {$stops})" : 'linear-gradient(' . (float)($g['angle'] ?? 135) . "deg, {$stops})";
+                };
+                // bgColor now defaults to '' — same '?? '' ?:' reasoning as
+                // $tc above (plain '??' wouldn't fall back on an empty-but-
+                // present string).
+                $bg = ($content['bgType'] ?? 'color') === 'gradient'
+                    ? $btnGradientCss($content['bgGradient'] ?? [])
+                    : htmlspecialchars(($content['bgColor'] ?? '') ?: '#1967d2');
+
+                // شناسه دکمه / نوفالو / خصوصیات سفارشی — attribute های
+                // اضافی روی خودِ تگ <a>. کلید هر خصوصیت سفارشی به یک
+                // الگوی امن (حرف/عدد/خط‌تیره/زیرخط) محدود می‌شه تا کاربر
+                // نتونه با یک کلید عجیب ساختار HTML رو بشکنه؛ مقدار هم
+                // مثل بقیه‌ی فیلدها با htmlspecialchars امن می‌شه.
+                $extraAttrs = '';
+                $btnId = trim($content['id'] ?? '');
+                if ($btnId !== '') {
+                    $extraAttrs .= ' id="' . htmlspecialchars($btnId) . '"';
+                }
+                if (!empty($content['nofollow'])) {
+                    $extraAttrs .= ' rel="nofollow"';
+                }
+                $customAttrsRaw = trim($content['customAttributes'] ?? '');
+                if ($customAttrsRaw !== '') {
+                    foreach (preg_split('/\r\n|\r|\n/', $customAttrsRaw) as $attrLine) {
+                        $attrLine = trim($attrLine);
+                        if ($attrLine === '' || !str_contains($attrLine, '|')) continue;
+                        [$attrKey, $attrVal] = array_map('trim', explode('|', $attrLine, 2));
+                        if ($attrKey === '' || !preg_match('/^[a-zA-Z][a-zA-Z0-9_-]*$/', $attrKey)) continue;
+                        $extraAttrs .= ' ' . htmlspecialchars($attrKey) . '="' . htmlspecialchars($attrVal) . '"';
+                    }
+                }
+
+                // «کشیده» (چهارمین حالت تراز، «تراز دکمه») یعنی خودِ دکمه
+                // تمام عرض کانتینرش رو پر کنه — یک text-align روی wrapper
+                // هیچ اثری روی یک <a> با display:inline-block نداره، پس
+                // این حالت باید display خودِ <a> رو عوض کنه، نه wrapper رو.
+                // wrapper هم صریح width:100% می‌گیره (اطمینان بیشتر، نه
+                // ضرورت مثل قبل — بعد از حذف flex/center از `.pb-widget`
+                // این wrapper خودش هم طبیعتاً ۱۰۰٪ عرضه). وقتی align خالیه
+                // (پیش‌فرض، هیچ انتخاب صریحی نشده)، هیچ text-align‌ای اصلاً
+                // ست نمی‌شه — فقط با flow طبیعی RTL به‌صورت پیش‌فرض راست‌چین
+                // می‌مونه.
+                $stretch = ($align === 'justify');
+                $wrapStyle = $stretch ? 'width:100%;box-sizing:border-box;' : ($align !== '' ? "text-align:{$align};" : '');
+                $btnDisplayStyle = $stretch
+                    ? 'display:block;width:100%;box-sizing:border-box;text-align:center;'
+                    : 'display:inline-block;';
+
+                // Typography + Text Shadow — copied from heading's, EXCEPT
+                // fontSize: the button already had its own plain (non-
+                // {value,unit}) "اندازه فونت" field ($size above) before
+                // this, kept as-is by explicit user decision (2026-08-23).
+                // fontWeight defaults to 600 (not heading's 700) — matching
+                // the hardcoded font-weight:600 this renderer always used
+                // before Typography existed on this widget, so existing
+                // buttons don't visually change.
+                $weight = (int)($content['fontWeight'] ?? 600);
+                $readBtnSize = function ($field) use ($content) {
+                    $raw = $content[$field] ?? null;
+                    if (is_array($raw)) {
+                        $value = $raw['value'] ?? '';
+                        if ($value === '' || $value === null) return null;
+                        $unit = $raw['unit'] ?? '';
+                        return $value . ($unit !== '' ? $unit : 'px');
+                    }
+                    return null;
+                };
+                $btnLineHeightCss    = $readBtnSize('lineHeight');
+                $btnLetterSpacingCss = $readBtnSize('letterSpacing');
+                $btnWordSpacingCss   = $readBtnSize('wordSpacing');
+
+                $btnStyle = "{$btnDisplayStyle}background:{$bg};color:{$tc};"
+                          . "padding:{$py}px {$px}px;border-radius:{$radius}px;"
+                          . "font-size:{$size}px;text-decoration:none;font-weight:{$weight}";
+                if (!empty($content['fontFamily']))     $btnStyle .= ";font-family:'" . htmlspecialchars($content['fontFamily']) . "',Vazirmatn,sans-serif";
+                if (!empty($content['textTransform']))  $btnStyle .= ';text-transform:' . htmlspecialchars($content['textTransform']);
+                if (!empty($content['fontStyle']))      $btnStyle .= ';font-style:' . htmlspecialchars($content['fontStyle']);
+                if (!empty($content['textDecoration'])) $btnStyle .= ';text-decoration:' . htmlspecialchars($content['textDecoration']);
+                if ($btnLineHeightCss !== null)    $btnStyle .= ';line-height:' . htmlspecialchars($btnLineHeightCss);
+                if ($btnLetterSpacingCss !== null) $btnStyle .= ';letter-spacing:' . htmlspecialchars($btnLetterSpacingCss);
+                if ($btnWordSpacingCss !== null)   $btnStyle .= ';word-spacing:' . htmlspecialchars($btnWordSpacingCss);
+                $btnShadow = $content['textShadow'] ?? null;
+                if (!empty($btnShadow['enabled'])) {
+                    $btnStyle .= ';text-shadow:' . (int)($btnShadow['offsetX'] ?? 0) . 'px ' . (int)($btnShadow['offsetY'] ?? 0) . 'px '
+                               . (int)($btnShadow['blur'] ?? 0) . 'px ' . htmlspecialchars($btnShadow['color'] ?? 'rgba(0,0,0,0.3)');
+                }
+
+                // Border + Box Shadow (Style tab, copied from heading's
+                // Advanced-tab "حاشیه" section) — applied directly to this
+                // <a> tag (the actual button box), not the wrapper div —
+                // see the skip in pbRenderWidget()'s $wBorderCss/$wsh above
+                // for why. Radius is deliberately excluded here (button
+                // already has its own $radius above, from content.borderRadius).
+                // Normal state only; hover is a separate :hover rule in
+                // pbBuildCustomCss() targeting this same <a> tag.
+                $btnBorder = $widget['style']['border'] ?? [];
+                $btnBorderType = $btnBorder['type'] ?? 'none';
+                if ($btnBorderType !== 'none') {
+                    $btnBw = $btnBorder['width'] ?? [];
+                    $btnStyle .= ';border-style:' . htmlspecialchars($btnBorderType) . ';border-color:' . htmlspecialchars($btnBorder['color'] ?? '#e5e7eb');
+                    $btnStyle .= ';border-top-width:' . (int)($btnBw['top'] ?? 0) . 'px'
+                               . ';border-right-width:' . (int)($btnBw['right'] ?? 0) . 'px'
+                               . ';border-bottom-width:' . (int)($btnBw['bottom'] ?? 0) . 'px'
+                               . ';border-left-width:' . (int)($btnBw['left'] ?? 0) . 'px';
+                }
+                $btnBoxShadow = $widget['style']['shadow'] ?? [];
+                if (!empty($btnBoxShadow['enabled'])) {
+                    $btnInset = !empty($btnBoxShadow['inset']) ? 'inset ' : '';
+                    // ادامه ۱۶۶ — `?:` نه فقط `??`، چون x/y/blur/spread
+                    // می‌تونن صریحاً رشته‌ی خالی باشن (قرارداد toggle-off).
+                    $btnStyle .= ';box-shadow:' . $btnInset . (int)(($btnBoxShadow['x'] ?? '') ?: 0) . 'px ' . (int)(($btnBoxShadow['y'] ?? '') ?: 4) . 'px '
+                               . (int)(($btnBoxShadow['blur'] ?? '') ?: 16) . 'px ' . (int)(($btnBoxShadow['spread'] ?? '') ?: 0) . 'px ' . htmlspecialchars(($btnBoxShadow['color'] ?? '') ?: 'rgba(0,0,0,0.1)');
+                }
+
+                $html   .= "<div style=\"{$wrapStyle}\">"
+                         . "<a href=\"{$url}\" target=\"{$target}\"{$extraAttrs} "
+                         . "style=\"{$btnStyle}\">{$btnText}</a></div>\n";
                 break;
 
             case 'image':
                 $src    = $content['src']        ?? '';
+                // ادامه ۱۴۵ — تصویر پویا (فقط یک گزینه واقعی: 'image').
+                if ($loopRecord !== null && ($content['dynamicSource'] ?? '') === 'image') {
+                    $src = pbLoopRecordField($loopRecord, 'image') ?? '';
+                }
                 $alt    = htmlspecialchars($content['alt']        ?? '');
                 $align  = htmlspecialchars($content['align']      ?? 'center');
                 $width  = htmlspecialchars($content['width']      ?? '100%');
-                $link   = $content['link']       ?? '';
-                $lTarget = htmlspecialchars($content['linkTarget'] ?? '_self');
                 if ($src) {
                     $imgTag = '<img src="' . htmlspecialchars($src) . "\" alt=\"{$alt}\""
                             . " style=\"max-width:{$width};height:auto;display:inline-block\">";
-                    if ($link) {
+                    // زیرنویس — آینه‌ی دقیق imageCaptionText() سمت کانواس
+                    // (pagebuilder.js)؛ «پیوست کپشن» = نام فایل عکس (این
+                    // پروژه کپشن جدای فایل نداره، طبق تأیید صریح کاربر
+                    // 2026-08-25)، «کپشن دلخواه» = content['caption'].
+                    $captionHtml = pbImageCaptionText($content);
+
+                    // پیوند — linkTo (none/file/custom) از این‌جا به بعد
+                    // مرجع اصلیه، نه صرفاً وجود content['link'] (که قبلاً
+                    // تنها شرط بود؛ الان فقط برای حالت 'custom' استفاده
+                    // می‌شه). 'file' = خودِ عکس در سایز اصلی به‌صورت
+                    // لایت‌باکس (data-pb-lightbox + اسکریپت render.blade.php)
+                    // باز می‌شه؛ 'custom' دقیقاً همون الگوی نوفالو/خصوصیات
+                    // سفارشی دکمه (2026-08-23) رو تکرار می‌کنه، نه یک
+                    // فرمول جدید.
+                    $linkTo = $content['linkTo'] ?? 'none';
+                    $anchorAttrs = '';
+                    $anchorHref  = '';
+                    if ($linkTo === 'file') {
+                        $anchorHref = htmlspecialchars($src);
+                        $anchorAttrs = ' data-pb-lightbox="1"';
+                    } elseif ($linkTo === 'custom' && !empty($content['link'])) {
+                        $anchorHref = htmlspecialchars($content['link']);
+                        $anchorAttrs = ' target="' . htmlspecialchars($content['linkTarget'] ?? '_self') . '"';
+                        if (!empty($content['nofollow'])) {
+                            $anchorAttrs .= ' rel="nofollow"';
+                        }
+                        $customAttrsRaw = trim($content['customAttributes'] ?? '');
+                        if ($customAttrsRaw !== '') {
+                            foreach (preg_split('/\r\n|\r|\n/', $customAttrsRaw) as $attrLine) {
+                                $attrLine = trim($attrLine);
+                                if ($attrLine === '' || !str_contains($attrLine, '|')) continue;
+                                [$attrKey, $attrVal] = array_map('trim', explode('|', $attrLine, 2));
+                                if ($attrKey === '' || !preg_match('/^[a-zA-Z][a-zA-Z0-9_-]*$/', $attrKey)) continue;
+                                $anchorAttrs .= ' ' . htmlspecialchars($attrKey) . '="' . htmlspecialchars($attrVal) . '"';
+                            }
+                        }
+                    }
+
+                    if ($anchorHref !== '') {
                         $html .= "<div style=\"text-align:{$align}\">"
-                               . '<a href="' . htmlspecialchars($link) . "\" target=\"{$lTarget}\">{$imgTag}</a></div>\n";
+                               . '<a href="' . $anchorHref . '"' . $anchorAttrs . ">{$imgTag}</a>{$captionHtml}</div>\n";
                     } else {
-                        $html .= "<div style=\"text-align:{$align}\">{$imgTag}</div>\n";
+                        $html .= "<div style=\"text-align:{$align}\">{$imgTag}{$captionHtml}</div>\n";
                     }
                 }
                 break;
@@ -477,13 +2697,35 @@ if (!function_exists('pbRenderWidget')) {
                 $src      = $content['src']      ?? '';
                 $vType    = $content['type']     ?? 'url';
                 $align    = htmlspecialchars($content['align']    ?? 'center');
-                $width    = htmlspecialchars($content['width']    ?? '100%');
+                // width عرض یک عدد ساده (درصد، ۱ تا ۱۰۰) شد — قبلاً رشته‌ی
+                // آزاد بود (پیش‌فرض '100%') که با یک باکس type="text" ساده
+                // ذخیره می‌شد؛ ویجت‌های قدیمی هنوز ممکنه همون رشته‌ی قدیمی
+                // (با واحدش، مثلاً "100%") رو داشته باشن — این‌جا هر دو حالت
+                // پشتیبانی می‌شه، بدون نیاز به migration.
+                $rawWidth = $content['width'] ?? 100;
+                $width    = is_numeric($rawWidth) ? ((int) $rawWidth) . '%' : htmlspecialchars((string) $rawWidth);
+                // نسبت ابعاد ویدئو (تب استایل، 2026-08-25) — اولویت با نسبت
+                // انتخاب‌شده است، نه نسبت واقعی فایل/YouTube (طبق درخواست
+                // صریح کاربر: «حتی اگه دفرمه بشه»)؛ برای همین object-fit روی
+                // خودِ <video> پایین‌تر fill است، نه cover.
+                $aspectRatio = htmlspecialchars(str_replace(':', '/', $content['aspectRatio'] ?? '16:9'));
                 $autoplay = !empty($content['autoplay']);
                 $loop     = !empty($content['loop']);
                 $muted    = !empty($content['muted']) || $autoplay;
                 $controls = ($content['controls'] ?? true) !== false;
                 if ($src) {
-                    $html .= "<div style=\"text-align:{$align}\">";
+                    // wrapper خودش هم به همون max-width محدود می‌شه (نه فقط
+                    // خودِ ویدیو) — قبلاً wrapper همیشه عرض کامل ردیف می‌موند
+                    // (فقط text-align روی خودِ ویدیوی داخلش اثر داشت)، یعنی
+                    // لایه‌ی پوشش (overlay، که با inset:0 دقیقاً اندازه‌ی
+                    // همین wrapper رو می‌گیره) وقتی «عرض» کم می‌شد فقط از
+                    // پایین (تبعیت از ارتفاعِ ویدیوی کوچک‌شده) جمع می‌شد، نه
+                    // از عرض — چون ارتفاعِ wrapper از محتوای عادی (ویدیو)
+                    // میاد ولی عرضش همیشه ۱۰۰٪ ردیف بود، فارغ از عرض واقعی
+                    // ویدیو. حالا با محدودکردن خودِ wrapper، عرض overlay هم
+                    // دقیقاً با عرض واقعی ویدیو/آیفریم یکی می‌مونه.
+                    $marginCss = $align === 'center' ? 'margin-inline:auto;' : ($align === 'left' ? 'margin-inline-start:auto;' : '');
+                    $html .= "<div style=\"position:relative;max-width:{$width};{$marginCss}\">";
                     if ($vType === 'youtube') {
                         preg_match(
                             '/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/',
@@ -498,7 +2740,7 @@ if (!function_exists('pbRenderWidget')) {
                             $qs       = $params ? '?' . implode('&', $params) : '';
                             $embedUrl = htmlspecialchars('https://www.youtube.com/embed/' . $m[1] . $qs);
                             $html .= "<iframe src=\"{$embedUrl}\""
-                                   . " style=\"width:{$width};height:315px;border:0;border-radius:6px\""
+                                   . " style=\"display:block;width:100%;aspect-ratio:{$aspectRatio};border:0;border-radius:6px\""
                                    . " allowfullscreen loading=\"lazy\"></iframe>";
                         }
                     } else {
@@ -507,9 +2749,50 @@ if (!function_exists('pbRenderWidget')) {
                         $attrs .= $muted    ? ' muted'     : '';
                         $attrs .= $controls ? ' controls'  : '';
                         $attrs .= ' playsinline';
-                        $html  .= "<video{$attrs} style=\"max-width:{$width};height:auto\">"
-                               .  '<source src="' . htmlspecialchars($src) . '">'
+                        $poster = trim($content['poster'] ?? '');
+                        if ($poster !== '') {
+                            $attrs .= ' poster="' . htmlspecialchars($poster) . '"';
+                        }
+                        // aspect-ratio از تب استایل (نه ثابت ۱۶:۹) + object-
+                        // fit:cover (نه fill — اصلاح‌شده، 2026-08-25): اولویت
+                        // با نسبت انتخاب‌شده است، ولی بدون دفرمه‌شدن؛ اگه
+                        // بخشی از ویدیو داخل کادر جا نشه، همون برش می‌خوره و
+                        // دیده نمی‌شه. width:100% (نه max-width) چون خودِ
+                        // wrapper بالا همین الان به «عرض» درست محدود شده.
+                        $vidSrc = pbMediaStreamUrl($src);
+                        // display:block — بدون این، <video> به‌عنوان یک
+                        // replaced element inline رفتار می‌کنه و طبق baseline
+                        // alignment استاندارد چند پیکسل فضای خالی زیرش
+                        // می‌مونه (همون کلاس باگ همیشگی <img> بدون
+                        // display:block) — که باعث می‌شد ارتفاع پوشش
+                        // (overlay، با inset:0 روی همین wrapper) چند پیکسل
+                        // از خودِ ویدیو بلندتر بمونه.
+                        $html  .= "<video{$attrs} style=\"display:block;width:100%;aspect-ratio:{$aspectRatio};object-fit:cover;background:#000\">"
+                               .  '<source src="' . htmlspecialchars($vidSrc) . '">'
                                .  "</video>";
+                    }
+                    // پوشش روی تصویر (Image Overlay) — طبق سورس واقعی
+                    // Widget_Video المنتور (includes/widgets/video.php،
+                    // 2026-08-25). کلیک روی خودِ پوشش (`data-pb-video-overlay`،
+                    // event delegation در render.blade.php، همون الگوی
+                    // pbOpenLightbox) پخش رو واقعاً شروع می‌کنه و خودِ پوشش رو
+                    // مخفی می‌کنه — بعدش نوار کنترل واقعی <video>/<iframe>
+                    // کاملاً در دسترسه.
+                    // آیکون پخش نباید به انتخاب «تصویر پوشش» وابسته باشه —
+                    // این دو مستقل از همدیگه‌ان (کاربر می‌تونه فقط آیکون رو
+                    // بخواد، بدون هیچ تصویر کاوری). لایه‌ی پوشش حالا با
+                    // وجود *هرکدوم* از این دو (عکس یا آیکون) رندر می‌شه؛
+                    // background-image فقط وقتی عکس واقعاً ست شده اضافه
+                    // می‌شه.
+                    $overlayImg = trim($content['overlayImage'] ?? '');
+                    $showPlayIcon = !empty($content['showPlayIcon']);
+                    if (!empty($content['overlayEnabled']) && ($overlayImg !== '' || $showPlayIcon)) {
+                        $overlayBgCss = $overlayImg !== ''
+                            ? "background-image:url('" . htmlspecialchars($overlayImg) . "');background-size:cover;background-position:center;"
+                            : '';
+                        $html .= '<div data-pb-video-overlay="1" style="position:absolute;inset:0;cursor:pointer;' . $overlayBgCss . 'display:flex;align-items:center;justify-content:center">'
+                               . pbVideoPlayIconHtml($content)
+                               . '</div>';
                     }
                     $html .= "</div>\n";
                 }
@@ -529,20 +2812,112 @@ if (!function_exists('pbRenderWidget')) {
                 break;
 
             case 'spacer':
-                $height = (int)($content['height'] ?? 40);
-                $html  .= "<div style=\"height:{$height}px\"></div>\n";
+                // ادامه ۱۶۸ — height به {value,unit} تبدیل شد («فرمول
+                // جدید»)؛ چون این رندرر مستقیم از DB می‌خونه (بدون عبور از
+                // backfillWidgetFields سمت JS)، باید هم شکل جدید هم دیتای
+                // خیلی قدیمی (عدد خام) رو امن پشتیبانی کنه.
+                $hRaw = $content['height'] ?? 40;
+                if (is_array($hRaw)) {
+                    $hVal  = ($hRaw['value'] ?? '') !== '' ? $hRaw['value'] : 40;
+                    $hUnit = $hRaw['unit'] ?? 'px';
+                } else {
+                    $hVal  = is_numeric($hRaw) ? $hRaw : 40;
+                    $hUnit = 'px';
+                }
+                $html  .= "<div style=\"height:{$hVal}{$hUnit}\"></div>\n";
                 break;
 
             case 'icon':
-                $iconClass = htmlspecialchars($content['icon']   ?? 'fa-solid fa-star');
-                $iconColor = htmlspecialchars($content['color']  ?? '#6366f1');
-                $iconSize  = (int)($content['size']  ?? 48);
-                $align     = htmlspecialchars($content['align']  ?? 'center');
-                $link      = $content['link'] ?? '';
-                $lTarget   = htmlspecialchars($content['linkTarget'] ?? '_self');
-                $iconTag   = "<i class=\"{$iconClass}\" style=\"font-size:{$iconSize}px;color:{$iconColor}\"></i>";
-                if ($link) $iconTag = '<a href="' . htmlspecialchars($link) . "\" target=\"{$lTarget}\">{$iconTag}</a>";
-                $html .= "<div style=\"text-align:{$align};padding:12px\">{$iconTag}</div>\n";
+                // بازسازی کامل Elementor-parity (۲۰۲۶-۰۸-۲۶) — آینه‌ی دقیق
+                // منطق renderWidgetHTML() در pagebuilder.js (همون کلاس‌ها،
+                // همون نام‌گذاری فیلد، همون قرارداد shape-baseline/custom-
+                // radius override). حالت هاور اینجا معنی نداره (این رندر
+                // فقط حالت عادیه)؛ هاور رنگ از طریق pbBuildCustomCss() و
+                // انیمیشن هاور از طریق کلاس CSS خالص (:hover واقعی مرورگر،
+                // بدون نیاز به JS) اعمال می‌شه.
+                $iconClass = htmlspecialchars($content['icon'] ?? 'fa-solid fa-star');
+                $iconView  = $content['view'] ?? 'default';
+                $iconShape = $content['shape'] ?? 'circle';
+                $iconAlign = htmlspecialchars($content['align'] ?? '');
+                $iconPrimary   = htmlspecialchars(($content['primaryColor'] ?? '') ?: '#1967d2');
+                $iconSecondary = $content['secondaryColor'] ?? '';
+                $iReadSize = function ($field, string $fallbackUnit) use ($content) {
+                    $raw = $content[$field] ?? null;
+                    if (is_array($raw)) {
+                        $value = $raw['value'] ?? '';
+                        if ($value === '' || $value === null) return null;
+                        $unit = $raw['unit'] ?? '';
+                        return $value . ($unit !== '' ? $unit : $fallbackUnit);
+                    }
+                    return null;
+                };
+                $iconSizeCss   = $iReadSize('size', 'px') ?? '48px';
+                $iconRotateCss = $iReadSize('rotate', 'deg');
+
+                $ibr = $content['borderRadius'] ?? [];
+                $iconHasCustomRadius = ($ibr['tl'] ?? '') !== '' || ($ibr['tr'] ?? '') !== '' || ($ibr['br'] ?? '') !== '' || ($ibr['bl'] ?? '') !== '';
+                if ($iconHasCustomRadius) {
+                    $ru = $ibr['unit'] ?? 'px';
+                    $iconRadiusCss = ($ibr['tl'] ?? 0) . $ru . ' ' . ($ibr['tr'] ?? 0) . $ru . ' ' . ($ibr['br'] ?? 0) . $ru . ' ' . ($ibr['bl'] ?? 0) . $ru;
+                } else {
+                    $iconRadiusCss = $iconShape === 'square' ? '0' : ($iconShape === 'circle' ? '50%' : '8px');
+                }
+
+                $iconBoxStyle = 'display:inline-flex;align-items:center;justify-content:center;transition:transform .3s,background-color .3s,border-color .3s';
+                if ($iconView === 'framed') {
+                    $ibw = $content['borderWidth'] ?? [];
+                    $iconBoxStyle .= ';border-style:solid;border-color:' . $iconPrimary
+                                   . ';border-width:' . (int)($ibw['top'] ?? 3) . 'px ' . (int)($ibw['right'] ?? 3) . 'px ' . (int)($ibw['bottom'] ?? 3) . 'px ' . (int)($ibw['left'] ?? 3) . 'px'
+                                   . ';border-radius:' . $iconRadiusCss;
+                    if ($iconSecondary !== '') $iconBoxStyle .= ';background-color:' . htmlspecialchars($iconSecondary);
+                } elseif ($iconView === 'stacked') {
+                    $iconBoxStyle .= ';background-color:' . $iconPrimary . ';border-radius:' . $iconRadiusCss;
+                }
+                if ($iconView !== 'default') {
+                    // 🐛 رفع باگ واقعی (۲۰۲۶-۰۸-۲۶) — آینه‌ی دقیق رفع کانواس:
+                    // عرض/ارتفاع صریح و برابر (اندازه + ۲×پدینگ) با
+                    // box-sizing:border-box، وگرنه گلیف‌های آیکون‌فونتِ
+                    // ذاتاً نامربع باعث می‌شدن دایره واقعاً بیضی رندر بشه.
+                    $ipd = $content['padding'] ?? [];
+                    $ipdVal = $ipd['value'] ?? '';
+                    $iconPadCss = ($ipdVal !== '' && $ipdVal !== null) ? ($ipdVal . ($ipd['unit'] ?? 'px')) : '0px';
+                    $iconBoxStyle .= ";padding:{$iconPadCss};box-sizing:border-box;width:calc({$iconSizeCss} + 2 * {$iconPadCss});height:calc({$iconSizeCss} + 2 * {$iconPadCss})";
+                }
+                if ($iconRotateCss !== null) $iconBoxStyle .= ';transform:rotate(' . $iconRotateCss . ')';
+
+                $iconGlyphColor = $iconView === 'stacked' ? (($iconSecondary !== '' ? htmlspecialchars($iconSecondary) : '#ffffff')) : $iconPrimary;
+                $iconGlyphStyle = "font-size:{$iconSizeCss};color:{$iconGlyphColor};line-height:1;display:block";
+                $iconHoverAnimClass = !empty($content['hoverAnimation']) ? ' pb-hover-anim-' . htmlspecialchars($content['hoverAnimation']) : '';
+
+                // لینک کامل (مثل دکمه/تصویر): url + پنجره جدید + نوفالو +
+                // خصوصیات سفارشی — فقط وقتی url واقعی ست شده، وگرنه یک
+                // <div> ساده (بدون تگ <a> اضافه‌ی بی‌معنی).
+                $iconLink = trim($content['link'] ?? '');
+                $iconExtraAttrs = '';
+                if (!empty($content['nofollow'])) $iconExtraAttrs .= ' rel="nofollow"';
+                $iconCustomAttrsRaw = trim($content['customAttributes'] ?? '');
+                if ($iconCustomAttrsRaw !== '') {
+                    foreach (preg_split('/\r\n|\r|\n/', $iconCustomAttrsRaw) as $attrLine) {
+                        $attrLine = trim($attrLine);
+                        if ($attrLine === '' || !str_contains($attrLine, '|')) continue;
+                        [$attrKey, $attrVal] = array_map('trim', explode('|', $attrLine, 2));
+                        if ($attrKey === '' || !preg_match('/^[a-zA-Z][a-zA-Z0-9_-]*$/', $attrKey)) continue;
+                        $iconExtraAttrs .= ' ' . htmlspecialchars($attrKey) . '="' . htmlspecialchars($attrVal) . '"';
+                    }
+                }
+                if ($iconLink !== '') {
+                    $iconTarget = htmlspecialchars($content['linkTarget'] ?? '_self');
+                    $iconBoxStyle .= ';text-decoration:none;cursor:pointer';
+                    $iconBoxTag = 'a href="' . htmlspecialchars($iconLink) . "\" target=\"{$iconTarget}\"{$iconExtraAttrs}";
+                    $iconBoxCloseTag = 'a';
+                } else {
+                    $iconBoxTag = 'div';
+                    $iconBoxCloseTag = 'div';
+                }
+
+                $iconWrapStyle = $iconAlign !== '' ? "text-align:{$iconAlign}" : '';
+                $html .= "<div style=\"{$iconWrapStyle}\"><{$iconBoxTag} class=\"pb-icon-box{$iconHoverAnimClass}\" style=\"{$iconBoxStyle}\">"
+                       . "<i class=\"{$iconClass}\" style=\"{$iconGlyphStyle}\"></i></{$iconBoxCloseTag}></div>\n";
                 break;
 
             case 'alert':
@@ -800,19 +3175,92 @@ if (!function_exists('pbRenderWidget')) {
                 break;
 
             case 'google-map':
-                $embedUrl = $content['embedUrl'] ?? '';
-                $height   = (int)($content['height'] ?? 350);
-                $address  = htmlspecialchars($content['address'] ?? '');
-                if ($embedUrl) {
-                    $html .= "<div style=\"overflow:hidden;border-radius:8px\">"
-                           . "<iframe src=\"" . htmlspecialchars($embedUrl) . "\" width=\"100%\" height=\"{$height}\" style=\"border:0\" allowfullscreen loading=\"lazy\" referrerpolicy=\"no-referrer-when-downgrade\"></iframe>"
-                           . "</div>\n";
-                } elseif ($address) {
-                    $qAddress = urlencode($address);
-                    $html .= "<div style=\"overflow:hidden;border-radius:8px\">"
-                           . "<iframe src=\"https://maps.google.com/maps?q={$qAddress}&output=embed\" width=\"100%\" height=\"{$height}\" style=\"border:0\" allowfullscreen loading=\"lazy\"></iframe>"
-                           . "</div>\n";
+                // ادامه ۱۴۱ — بازسازی کامل: بدون API key، فقط آدرس متنی + زوم،
+                // با همون تکنیک رایگان/بدون‌کلید maps.google.com/maps?q=...
+                // &z=...&output=embed. embedUrl/lat/lng قدیمی حذف شدن (هیچ‌جای
+                // UI ازشون استفاده نمی‌کرد، هیچ ویجت واقعی هم توی دیتابیس
+                // نداشت). ارتفاع الان {value,unit} ریسپانسیوـه، نه یک عدد ساده.
+                $address = $content['address'] ?? '';
+                $zoom    = (int)($content['zoom'] ?? 14);
+                $rawH    = $content['height'] ?? null;
+                if (is_array($rawH)) {
+                    $hVal = $rawH['value'] ?? '';
+                    $hUnit = $rawH['unit'] ?? '';
+                    $height = ($hVal === '' || $hVal === null) ? '400px' : $hVal . ($hUnit !== '' ? $hUnit : 'px');
+                } else {
+                    $height = is_numeric($rawH) ? $rawH . 'px' : '400px';
                 }
+                if ($address !== '') {
+                    // آدرس فقط برای query string واقعاً url-encode می‌شه — نه
+                    // htmlspecialchars، چون این‌جا وارد متن HTML نمی‌شه، وارد
+                    // یک attribute src می‌شه که خودِ htmlspecialchars روی کل
+                    // نتیجه‌ی نهایی (بعد از encode) دوباره اعمال می‌شه تا هم
+                    // امنیت HTML هم صحت URL حفظ بشه.
+                    $src = 'https://maps.google.com/maps?q=' . urlencode($address) . '&z=' . $zoom . '&output=embed';
+                    $html .= "<div style=\"overflow:hidden;border-radius:8px;height:{$height}\">"
+                           . "<iframe src=\"" . htmlspecialchars($src) . "\" width=\"100%\" height=\"100%\" style=\"border:0\" loading=\"lazy\"></iframe>"
+                           . "</div>\n";
+                } else {
+                    $html .= "<div style=\"background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;height:{$height};display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px\">مکان تنظیم نشده</div>\n";
+                }
+                break;
+
+            case 'gallery':
+                // ادامه ۱۴۴ — بر اساس ویجت واقعی Gallery خودِ المنتور (Pro):
+                // «مفرد» یک لیست تخت؛ «چندگانه» چند زیرگالریِ نام‌دار +
+                // نوار فیلتر واقعی (کلیک‌پذیر، pbGalleryFilter در
+                // render.blade.php) که تصاویر گروه انتخاب‌شده رو نشون
+                // می‌ده. لینک/لایت‌باکس/زیرنویس عیناً همون قرارداد ویجت
+                // «تصویر» (ادامه ۷۹/۸۰) — زیرنویس با pbImageCaptionText()ی
+                // موجود reuse شد (چون اینجا هم فقط سراسری «هیچ/پیوست»‌ه).
+                $galleryType = $content['galleryType'] ?? 'single';
+                $groups = [];
+                if ($galleryType === 'multiple') {
+                    foreach (($content['groups'] ?? []) as $gi => $g) {
+                        $groups[] = ['key' => 'g' . $gi, 'title' => $g['title'] ?? '', 'images' => $g['images'] ?? []];
+                    }
+                } else {
+                    $groups[] = ['key' => 'all', 'title' => '', 'images' => $content['images'] ?? []];
+                }
+                $cols = (int)($content['columns'] ?? 4);
+                $gGap = (int)($content['gap'] ?? 10);
+                $ratioMap = ['1:1'=>'1/1','4:3'=>'4/3','3:2'=>'3/2','16:9'=>'16/9','9:16'=>'9/16','3:4'=>'3/4','2:3'=>'2/3'];
+                $ratio = $ratioMap[$content['imageRatio'] ?? '1:1'] ?? '1/1';
+                $link = $content['link'] ?? 'none';
+                $lightboxOn = (bool)($content['lightbox'] ?? true);
+                $captionSource = $content['captionSource'] ?? 'none';
+
+                $totalImages = array_sum(array_map(fn($g) => count($g['images']), $groups));
+                if ($totalImages === 0) {
+                    $html .= "<div style=\"background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;padding:32px;text-align:center;color:#94a3b8;font-size:12px\">گالری خالی است</div>\n";
+                    break;
+                }
+
+                $filterBarHtml = '';
+                if ($galleryType === 'multiple' && count($groups) > 1) {
+                    $btns = '<button type="button" class="pb-gallery-filter-active" onclick="pbGalleryFilter(this,\'all\')" style="padding:4px 14px;border-radius:16px;border:0;background:#1967d2;color:#fff;font-size:12px;cursor:pointer">همه</button>';
+                    foreach ($groups as $g) {
+                        $btns .= '<button type="button" onclick="pbGalleryFilter(this,\'' . htmlspecialchars($g['key']) . '\')" style="padding:4px 14px;border-radius:16px;border:0;background:#f1f5f9;color:#374151;font-size:12px;cursor:pointer">' . htmlspecialchars($g['title']) . '</button>';
+                    }
+                    $filterBarHtml = "<div data-pb-gallery-filters style=\"display:flex;gap:8px;margin-bottom:{$gGap}px;flex-wrap:wrap\">{$btns}</div>";
+                }
+
+                $cells = '';
+                foreach ($groups as $g) {
+                    foreach ($g['images'] as $img) {
+                        $imgSrc = $img['src'] ?? '';
+                        if ($imgSrc === '') continue;
+                        $imgAlt = htmlspecialchars($img['alt'] ?? '');
+                        $inner = '<img src="' . htmlspecialchars($imgSrc) . "\" alt=\"{$imgAlt}\" style=\"width:100%;height:100%;object-fit:cover;display:block\">";
+                        if ($link === 'file') {
+                            $anchorAttrs = $lightboxOn ? ' data-pb-lightbox="1"' : '';
+                            $inner = '<a href="' . htmlspecialchars($imgSrc) . "\"{$anchorAttrs}>{$inner}</a>";
+                        }
+                        $caption = pbImageCaptionText(['src' => $imgSrc, 'captionSource' => $captionSource]);
+                        $cells .= "<div data-pb-gallery-item data-pb-gallery-group=\"" . htmlspecialchars($g['key']) . "\"><div style=\"aspect-ratio:{$ratio};overflow:hidden;border-radius:6px;background:#e5e7eb\">{$inner}</div>{$caption}</div>";
+                    }
+                }
+                $html .= $filterBarHtml . "<div style=\"display:grid;grid-template-columns:repeat({$cols},1fr);gap:{$gGap}px\">{$cells}</div>\n";
                 break;
 
             case 'tabs':
@@ -921,42 +3369,197 @@ if (!function_exists('pbRenderWidget')) {
                 break;
 
             case 'image-carousel':
-                $carImgs     = $content['images']       ?? [];
-                $carHeight   = (int)($content['height']       ?? 300);
+                // بازطراحی کامل ۲۰۲۶-۰۹-۱۹ — نسخه‌ی قبلی یک اسلایدشوی تک‌عکسیِ
+                // crossfade بود (نه کاروسل واقعی)؛ این نسخه یک ترک واقعیِ
+                // چندعکسی با جابجایی px محاسبه‌شده در JS (`pbImgCar*` در
+                // render.blade.php) و چرخش نامحدودِ بی‌درز با کلون‌های سرور-ساخته
+                // (دقیقاً همون تکنیک اثبات‌شده‌ی موتور «چرخ‌وفلک حلقه»، ساده‌شده
+                // و مستقل‌شده مخصوص این ویجت).
+                $carImgsRaw  = array_values(array_filter($content['images'] ?? [], fn ($ci) => trim($ci['src'] ?? (is_string($ci) ? $ci : '')) !== ''));
+                $carCount    = count($carImgsRaw);
+                if ($carCount === 0) break;
+                $carSpv      = max(1, min($carCount, (int)($content['slidesPerView'] ?? 3)));
+                $carGap      = max(0, (int)($content['gap'] ?? 16));
+                $carHeight   = (int)($content['height']       ?? 220);
                 $carRadius   = (int)($content['borderRadius'] ?? 8);
                 $carFit      = in_array($content['objectFit'] ?? 'cover', ['cover','contain','fill']) ? $content['objectFit'] : 'cover';
                 $carAutoplay = ($content['autoplay'] ?? true) !== false;
-                $carInterval = max(500, (int)($content['interval'] ?? 3000));
+                $carSpeed    = max(500, (int)($content['autoplaySpeed'] ?? 3000));
+                $carPauseHov = ($content['pauseOnHover'] ?? true) !== false;
+                $carInfinite = ($content['infinite'] ?? true) !== false && $carCount > $carSpv;
                 $carArrows   = ($content['showArrows'] ?? true) !== false;
                 $carDots     = ($content['showDots']   ?? true) !== false;
-                $carUid      = 'car_' . substr($id, 0, 12);
-                if (empty($carImgs)) break;
-                $slides = '';
-                foreach ($carImgs as $i => $ci) {
-                    $src = htmlspecialchars($ci['src'] ?? $ci ?? '');
-                    if (!$src) continue;
-                    $slides .= "<img src=\"{$src}\" alt=\"" . htmlspecialchars($ci['alt'] ?? '') . "\" loading=\"lazy\""
-                             . " style=\"position:absolute;inset:0;width:100%;height:100%;object-fit:{$carFit};transition:opacity .4s;opacity:" . ($i === 0 ? '1' : '0') . "\""
-                             . " data-slide=\"{$i}\">";
-                }
+                $carUid      = 'imgcar_' . substr($id, 0, 12);
+
+                $renderSlide = function ($ci) use ($carFit, $carRadius, $carHeight) {
+                    $src = htmlspecialchars($ci['src'] ?? (is_string($ci) ? $ci : ''));
+                    $alt = htmlspecialchars($ci['alt'] ?? '');
+                    // بدون loading="lazy" — چون کاروسل معمولاً یک المان
+                    // بصریِ اصلیه که کاربر عمداً بهش رسیده، نه محتوای
+                    // پایینِ صفحه‌ی قابل‌تأخیر؛ المنتور اصلی هم پیش‌فرض
+                    // تصاویر کاروسل رو eager لود می‌کنه.
+                    return "<div class=\"pb-image-carousel-slide\" style=\"flex-shrink:0\">"
+                         . "<img src=\"{$src}\" alt=\"{$alt}\""
+                         . " style=\"width:100%;height:{$carHeight}px;object-fit:{$carFit};display:block;border-radius:{$carRadius}px\">"
+                         . "</div>";
+                };
+
+                $leadingClones = $carInfinite ? $carSpv : 0;
+                $orderedImgs = $carInfinite
+                    ? array_merge(array_slice($carImgsRaw, -$carSpv), $carImgsRaw, array_slice($carImgsRaw, 0, $carSpv))
+                    : $carImgsRaw;
+                $slides = implode('', array_map($renderSlide, $orderedImgs));
+
+                $arrowBtnStyle = 'position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.45);color:#fff;border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;z-index:2';
                 $arrowsHtml = '';
                 if ($carArrows) {
-                    $arrowsHtml = "<button onclick=\"pbCarPrev('{$carUid}')\" style=\"position:absolute;right:10px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.45);color:#fff;border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;z-index:2\"><i class='fa-solid fa-chevron-right'></i></button>"
-                               . "<button onclick=\"pbCarNext('{$carUid}')\" style=\"position:absolute;left:10px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.45);color:#fff;border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;z-index:2\"><i class='fa-solid fa-chevron-left'></i></button>";
+                    $arrowsHtml = "<button type=\"button\" onclick=\"pbImgCarPrev('{$carUid}')\" style=\"{$arrowBtnStyle};right:10px\"><i class='fa-solid fa-chevron-right'></i></button>"
+                               . "<button type=\"button\" onclick=\"pbImgCarNext('{$carUid}')\" style=\"{$arrowBtnStyle};left:10px\"><i class='fa-solid fa-chevron-left'></i></button>";
                 }
                 $dotsHtml = '';
                 if ($carDots) {
                     $dotItems = '';
-                    foreach ($carImgs as $di => $dc) {
-                        $dotItems .= "<button onclick=\"pbCarGo('{$carUid}',{$di})\" id=\"{$carUid}_dot_{$di}\" style=\"width:9px;height:9px;border-radius:50%;border:none;cursor:pointer;transition:background .2s;background:" . ($di === 0 ? '#fff' : 'rgba(255,255,255,.5)') . "\"></button>";
+                    for ($di = 0; $di < $carCount; $di++) {
+                        $bg = $di === 0 ? '#fff' : 'rgba(255,255,255,.5)';
+                        $dotItems .= "<button type=\"button\" onclick=\"pbImgCarGoDot('{$carUid}',{$di})\" class=\"pb-image-carousel-dot\" style=\"width:9px;height:9px;border-radius:50%;border:none;cursor:pointer;transition:background .2s;background:{$bg}\"></button>";
                     }
-                    $dotsHtml = "<div style=\"position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2\">{$dotItems}</div>";
+                    $dotsHtml = "<div class=\"pb-image-carousel-dots\" style=\"position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2\">{$dotItems}</div>";
                 }
-                $carCount = count($carImgs);
-                $html .= "<div id=\"{$carUid}\" data-count=\"{$carCount}\" data-autoplay=\"" . ($carAutoplay?'1':'0') . "\" data-interval=\"{$carInterval}\" data-current=\"0\""
-                       . " style=\"position:relative;border-radius:{$carRadius}px;overflow:hidden;height:{$carHeight}px;background:#f1f5f9\">"
-                       . $slides . $arrowsHtml . $dotsHtml
+
+                $html .= "<div id=\"{$carUid}\" class=\"pb-image-carousel\""
+                       . " data-spv=\"{$carSpv}\" data-gap=\"{$carGap}\" data-real-count=\"{$carCount}\" data-leading-clones=\"{$leadingClones}\""
+                       . " data-infinite=\"" . ($carInfinite?'1':'0') . "\" data-current=\"{$leadingClones}\""
+                       . " data-autoplay=\"" . ($carAutoplay?'1':'0') . "\" data-autoplay-speed=\"{$carSpeed}\" data-pause-hover=\"" . ($carPauseHov?'1':'0') . "\""
+                       . " style=\"position:relative\">"
+                       . "<div class=\"pb-image-carousel-viewport\" style=\"overflow:hidden\">"
+                       . "<div class=\"pb-image-carousel-track\" style=\"display:flex;direction:ltr;gap:{$carGap}px\">{$slides}</div>"
+                       . "</div>"
+                       . $arrowsHtml . $dotsHtml
                        . "</div>\n";
+                break;
+
+            case 'slides':
+                // «اسلاید» — معادل ویجت Slides المنتور: اسلایدر تمام‌عرض/تمام‌صفحه
+                // با پس‌زمینه (عکس/ویدیو/رنگ) + روکش + محتوای متنی+دکمه به‌ازای
+                // هر اسلاید. حالت لغزشی عیناً همون تکنیک اثبات‌شده و رفع‌باگ‌شده‌ی
+                // «کاروسل تصویر» (ترک + direction:ltr + کلون‌سازی سرور برای چرخش
+                // بی‌درز) رو با spv=1 دوباره استفاده می‌کنه؛ حالت محو‌شونده چون
+                // فقط یک اسلاید در هر لحظه دیده می‌شه، به کلون‌سازی نیازی نداره.
+                $slItems = $content['slides'] ?? [];
+                $slCount = count($slItems);
+                if ($slCount === 0) break;
+                // ارتفاع حالا یک فیلد ریسپانسیوِ استاندارد {value,unit} است (مثل
+                // layout.width/minHeight کانتینر) — فقط مقدار دسکتاپ رو می‌خونیم؛
+                // نسخه‌های تبلت/موبایل (`height_tablet`/`height_mobile`) فقط توی
+                // ویرایشگر ذخیره/دیده می‌شن، هنوز به CSS سایت منتشرشده اعمال نمی‌شن
+                // (همون محدودیت مستندشده‌ی قبلی برای انیمیشن ورود همین ویجت).
+                $slHeightVal  = $content['height']['value'] ?? 100;
+                $slHeightUnit = $content['height']['unit']  ?? 'vh';
+                $slTransition   = in_array($content['transition'] ?? 'fade', ['slide','fade']) ? $content['transition'] : 'fade';
+                $slTransSpeed   = max(100, (int)($content['transitionSpeed'] ?? 500));
+                $slEntrance     = in_array($content['entranceAnimation'] ?? 'up', ['none','up','down','right','left','zoom']) ? $content['entranceAnimation'] : 'up';
+                $slAutoplay     = ($content['autoplay'] ?? true) !== false;
+                $slSpeed        = max(500, (int)($content['autoplaySpeed'] ?? 5000));
+                $slPauseHover   = ($content['pauseOnHover'] ?? true) !== false;
+                $slPauseInteract= ! empty($content['pauseOnInteraction']);
+                $slInfinite     = ($content['infinite'] ?? true) !== false && $slCount > 1;
+                $slNavigation   = in_array($content['navigation'] ?? 'arrows-dots', ['arrows-dots','arrows','dots','none']) ? $content['navigation'] : 'arrows-dots';
+                $slArrows       = in_array($slNavigation, ['arrows-dots','arrows']);
+                $slDots         = in_array($slNavigation, ['arrows-dots','dots']);
+                $slTitleTag       = in_array($content['titleTag']       ?? 'div', ['h1','h2','h3','h4','h5','h6','div','span','p']) ? $content['titleTag']       : 'div';
+                $slDescriptionTag = in_array($content['descriptionTag'] ?? 'div', ['h1','h2','h3','h4','h5','h6','div','span','p']) ? $content['descriptionTag'] : 'div';
+                $slUid = 'slides_' . substr($id, 0, 12);
+                $heightCss = $slHeightVal . $slHeightUnit;
+
+                // «دلخواه» فقط per-slide است (نه سراسری روی کل ویجت) — طبق تصریح
+                // کاربر، جایگاه‌افقی/موقعیت‌عمودی/چینش‌متن/رنگ‌محتوا/سایه‌متن هر
+                // کدوم می‌تونن برای هر اسلاید مستقل باشن؛ وقتی خاموشه، این ۵ مورد
+                // اصلاً اثری روی رندر نمی‌ذارن (پیش‌فرض‌های خنثی اعمال می‌شن).
+                $renderSlideInner = function ($s) use ($slEntrance, $slTitleTag, $slDescriptionTag) {
+                    $bgColor = htmlspecialchars($s['backgroundColor'] ?? '#1967d2');
+                    $bgImage = htmlspecialchars($s['backgroundImage'] ?? '');
+                    $title       = trim($s['title'] ?? '');
+                    $description = trim($s['description'] ?? '');
+                    $btnText     = trim($s['buttonText'] ?? '');
+                    $btnLink     = htmlspecialchars($s['buttonLink'] ?? '#');
+
+                    $custom = ! empty($s['customStyle']);
+                    $hAlign     = ($custom && in_array($s['hAlign'] ?? '', ['right','center','left'])) ? $s['hAlign'] : 'center';
+                    $vAlign     = ($custom && in_array($s['vAlign'] ?? '', ['top','middle','bottom'])) ? $s['vAlign'] : 'middle';
+                    $textAlign  = ($custom && in_array($s['textAlign'] ?? '', ['right','center','left'])) ? $s['textAlign'] : 'center';
+                    $contentColor = ($custom && ! empty($s['contentColor'])) ? htmlspecialchars($s['contentColor']) : '#ffffff';
+                    $alignItemsMap = ['right' => 'flex-end', 'center' => 'center', 'left' => 'flex-start'];
+                    $justifyMap    = ['top' => 'flex-start', 'middle' => 'center', 'bottom' => 'flex-end'];
+
+                    $shadowCss = '';
+                    if ($custom && ! empty($s['textShadow']['enabled'])) {
+                        $ts = $s['textShadow'];
+                        $shadowCss = ";text-shadow:" . (int)($ts['offsetX'] ?? 0) . "px " . (int)($ts['offsetY'] ?? 0) . "px " . max(0, (int)($ts['blur'] ?? 0)) . "px " . htmlspecialchars($ts['color'] ?? 'rgba(0,0,0,.3)');
+                    }
+
+                    // رنگ همیشه به‌عنوان پایه اعمال می‌شه؛ اگه تصویری هم ست شده باشه،
+                    // روی همون رنگ overlay می‌شه (نه جایگزینش) — دقیقاً مطابق
+                    // رفتار واقعی ویجت Slides المنتور (بدون سوییچ نوع پس‌زمینه).
+                    $bgCss = "background-color:{$bgColor}";
+                    if ($bgImage) {
+                        $bgCss .= ";background-image:url('{$bgImage}');background-size:cover;background-position:center";
+                    }
+
+                    $animAttr = $slEntrance !== 'none' ? " data-pb-slide-anim=\"{$slEntrance}\"" : '';
+                    $contentHtml = "<div class=\"pb-slides-content\"{$animAttr} style=\"position:relative;z-index:2;height:100%;display:flex;flex-direction:column;padding:48px;box-sizing:border-box;align-items:{$alignItemsMap[$hAlign]};justify-content:{$justifyMap[$vAlign]};text-align:{$textAlign};color:{$contentColor}\">";
+                    if ($title)       $contentHtml .= "<{$slTitleTag} style=\"font-size:clamp(24px,4vw,44px);font-weight:800;margin-bottom:14px;max-width:720px;line-height:1.3{$shadowCss}\">" . nl2br(htmlspecialchars($title)) . "</{$slTitleTag}>";
+                    if ($description) $contentHtml .= "<{$slDescriptionTag} style=\"font-size:16px;margin-bottom:20px;max-width:600px;line-height:1.7{$shadowCss}\">" . nl2br(htmlspecialchars($description)) . "</{$slDescriptionTag}>";
+                    if ($btnText) {
+                        $contentHtml .= "<a href=\"{$btnLink}\" style=\"display:inline-block;padding:13px 30px;border-radius:8px;font-size:15px;text-decoration:none;background:#1967d2;color:#ffffff{$shadowCss}\">" . htmlspecialchars($btnText) . "</a>";
+                    }
+                    $contentHtml .= "</div>";
+
+                    return "<div class=\"pb-slides-bg\" style=\"position:absolute;inset:0;overflow:hidden;{$bgCss}\">"
+                         . $contentHtml
+                         . "</div>";
+                };
+
+                if ($slTransition === 'fade') {
+                    $slidesHtml = '';
+                    foreach ($slItems as $i => $s) {
+                        $slidesHtml .= "<div class=\"pb-slides-fade-slide\" data-slide-index=\"{$i}\" style=\"position:absolute;inset:0;opacity:" . ($i === 0 ? '1' : '0') . ";transition:opacity {$slTransSpeed}ms ease\">" . $renderSlideInner($s) . "</div>";
+                    }
+                    $html .= "<div id=\"{$slUid}\" class=\"pb-slides pb-slides--fade\" data-mode=\"fade\" data-real-count=\"{$slCount}\" data-current=\"0\""
+                           . " data-infinite=\"" . ($slInfinite ? '1' : '0') . "\" data-autoplay=\"" . ($slAutoplay ? '1' : '0') . "\" data-autoplay-speed=\"{$slSpeed}\" data-pause-hover=\"" . ($slPauseHover ? '1' : '0') . "\" data-pause-interaction=\"" . ($slPauseInteract ? '1' : '0') . "\""
+                           . " style=\"position:relative;overflow:hidden;height:{$heightCss}\">"
+                           . $slidesHtml;
+                } else {
+                    $leadingClones = $slInfinite ? 1 : 0;
+                    $ordered = $slInfinite
+                        ? array_merge(array_slice($slItems, -1), $slItems, array_slice($slItems, 0, 1))
+                        : $slItems;
+                    $slidesHtml = '';
+                    foreach ($ordered as $s) {
+                        $slidesHtml .= "<div class=\"pb-slides-track-slide\" style=\"flex-shrink:0;width:100%;position:relative;height:100%\">" . $renderSlideInner($s) . "</div>";
+                    }
+                    $html .= "<div id=\"{$slUid}\" class=\"pb-slides pb-slides--slide\" data-mode=\"slide\" data-real-count=\"{$slCount}\" data-leading-clones=\"{$leadingClones}\""
+                           . " data-infinite=\"" . ($slInfinite ? '1' : '0') . "\" data-current=\"{$leadingClones}\""
+                           . " data-autoplay=\"" . ($slAutoplay ? '1' : '0') . "\" data-autoplay-speed=\"{$slSpeed}\" data-pause-hover=\"" . ($slPauseHover ? '1' : '0') . "\" data-pause-interaction=\"" . ($slPauseInteract ? '1' : '0') . "\""
+                           . " style=\"position:relative;overflow:hidden;height:{$heightCss}\">"
+                           . "<div class=\"pb-slides-viewport\" style=\"overflow:hidden;height:100%\">"
+                           . "<div class=\"pb-slides-track\" style=\"display:flex;direction:ltr;height:100%;transition:transform {$slTransSpeed}ms ease\">{$slidesHtml}</div>"
+                           . "</div>";
+                }
+
+                $slArrowStyle = 'position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.2);color:#fff;border:none;border-radius:50%;width:44px;height:44px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;z-index:4';
+                if ($slArrows && $slCount > 1) {
+                    $html .= "<button type=\"button\" onclick=\"pbSlidesPrev('{$slUid}')\" style=\"{$slArrowStyle};right:16px\"><i class='fa-solid fa-chevron-right'></i></button>"
+                           . "<button type=\"button\" onclick=\"pbSlidesNext('{$slUid}')\" style=\"{$slArrowStyle};left:16px\"><i class='fa-solid fa-chevron-left'></i></button>";
+                }
+                if ($slDots && $slCount > 1) {
+                    $dotItems = '';
+                    for ($di = 0; $di < $slCount; $di++) {
+                        $bg = $di === 0 ? '#fff' : 'rgba(255,255,255,.5)';
+                        $dotItems .= "<button type=\"button\" onclick=\"pbSlidesGoDot('{$slUid}',{$di})\" class=\"pb-slides-dot\" style=\"width:10px;height:10px;border-radius:50%;border:none;cursor:pointer;transition:background .2s;background:{$bg}\"></button>";
+                    }
+                    $html .= "<div class=\"pb-slides-dots\" style=\"position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:4\">{$dotItems}</div>";
+                }
+                $html .= "</div>\n";
                 break;
 
             case 'toggle':
@@ -1088,28 +3691,48 @@ if (!function_exists('pbRenderWidget')) {
                 break;
 
             case 'posts-list':
-                $plCount    = max(1, min((int)($content['count']     ?? 5), 20));
-                $plOrderBy  = $content['orderBy']   ?? 'latest';
-                $plCatSlug  = trim($content['category'] ?? '');
-                $plShowImg  = ($content['showImage']    ?? true) !== false;
-                $plShowExc  = ($content['showExcerpt']  ?? true) !== false;
-                $plShowDate = ($content['showDate']     ?? true) !== false;
-                $plShowCat  = ($content['showCategory'] ?? true) !== false;
-                $plShowAuth = !empty($content['showAuthor']);
-                $plDivider  = ($content['divider'] ?? true) !== false;
-                $plImgW     = (int)($content['imageWidth'] ?? 120);
-                $plImgH     = (int)($content['imgHeight']  ?? 90);
+                $plCount        = max(1, min((int)($content['count']     ?? 5), 20));
+                $plOrderBy      = $content['orderBy']   ?? 'latest';
+                $plCatSlug      = trim($content['category'] ?? '');
+                $plShowImg      = ($content['showImage']    ?? true) !== false;
+                $plShowExc      = ($content['showExcerpt']  ?? true) !== false;
+                $plShowDate     = ($content['showDate']     ?? true) !== false;
+                $plShowCat      = ($content['showCategory'] ?? true) !== false;
+                $plShowAuth     = !empty($content['showAuthor']);
+                $plDivider      = ($content['divider'] ?? true) !== false;
+                $plImgW         = (int)($content['imageWidth'] ?? 120);
+                $plImgH         = (int)($content['imgHeight']  ?? 90);
+                // ادامه ۱۴۶ — همسان‌سازی با ویجت واقعی Posts المنتور
+                // (Classic skin): طول خلاصه بر اساس تعداد کلمه (نه کاراکتر
+                // ثابت ۷۰تایی قبلی)، دکمه «بیشتر بخوانید»، پیام «موردی
+                // یافت نشد»، صفحه‌بندی شماره‌ای.
+                $plExcWords       = max(1, (int)($content['excerptWords'] ?? 20));
+                $plShowReadMore   = ($content['showReadMore'] ?? true) !== false;
+                $plBtnText        = htmlspecialchars($content['btnText'] ?? 'بیشتر بخوانید');
+                $plNoResultsMsg   = htmlspecialchars($content['noResultsMessage'] ?? 'موردی یافت نشد');
+                $plPaginationType = $content['paginationType'] ?? 'none';
 
                 $plQuery = \App\Models\Post::published()->with(['category', 'user']);
                 if ($plCatSlug) {
                     $plCatM = \App\Models\Category::where('slug', $plCatSlug)->first();
-                    if ($plCatM) $plQuery->where('category_id', $plCatM->id);
+                    if ($plCatM) $plQuery->where('category_id', $plCatM->id); else $plQuery->whereRaw('1=0');
                 }
                 if ($plOrderBy === 'popular')  $plQuery->orderByDesc('view_count');
                 elseif ($plOrderBy === 'featured') $plQuery->where('is_featured', true)->orderByDesc('published_at');
                 else $plQuery->orderByDesc('published_at');
-                $plPosts = $plQuery->limit($plCount)->get();
-                if ($plPosts->isEmpty()) break;
+
+                $plPageParam = 'posts_page_' . $id;
+                $plPage = 1;
+                if ($plPaginationType === 'numbers') {
+                    $plPage = max(1, (int) request()->query($plPageParam, 1));
+                }
+                $plTotal = (clone $plQuery)->count();
+                $plPosts = $plQuery->skip(($plPage - 1) * $plCount)->limit($plCount)->get();
+
+                if ($plPosts->isEmpty()) {
+                    $html .= '<div style="text-align:center;padding:30px 20px;color:#94a3b8;font-size:13px">' . $plNoResultsMsg . '</div>';
+                    break;
+                }
 
                 $html .= "<div>\n";
                 foreach ($plPosts as $idx => $plPost) {
@@ -1139,10 +3762,23 @@ if (!function_exists('pbRenderWidget')) {
                         $plDateHtml = "<div style=\"font-size:10px;color:#94a3b8;margin-top:3px\">"
                                     . $plPost->published_at->format('Y/m/d') . "</div>";
                     }
+                    // 🐛 رفع باگ واقعی — $plShowAuth از اول محاسبه می‌شد
+                    // (و رابطه‌ی user هم eager-load می‌شد) ولی هیچ‌جای این
+                    // بلوک واقعاً رندر نمی‌شد؛ تاگل «نویسنده» کاملاً بی‌اثر
+                    // بود (هم سایت منتشرشده هم کانواس همین باگ رو داشتن).
+                    $plAuthHtml = '';
+                    if ($plShowAuth && $plPost->user) {
+                        $plAuthHtml = "<div style=\"font-size:10px;color:#6b7280;margin-top:2px\">"
+                                    . htmlspecialchars($plPost->user->name) . "</div>";
+                    }
                     $plExcHtml   = '';
                     if ($plShowExc && $plPost->excerpt) {
                         $plExcHtml = "<div style=\"font-size:12px;color:#6b7280;line-height:1.6;margin-top:3px\">"
-                                   . htmlspecialchars(\Illuminate\Support\Str::limit($plPost->excerpt, 70)) . "</div>";
+                                   . htmlspecialchars(\Illuminate\Support\Str::words($plPost->excerpt, $plExcWords, '...')) . "</div>";
+                    }
+                    $plReadMoreHtml = '';
+                    if ($plShowReadMore) {
+                        $plReadMoreHtml = "<a href=\"{$plUrl}\" style=\"display:inline-block;margin-top:5px;font-size:12px;color:#6366f1;font-weight:600\">{$plBtnText} &larr;</a>";
                     }
                     $html .= "<div style=\"display:flex;gap:12px;align-items:flex-start;padding:12px 0;{$plBorder}\">"
                            . $plImgHtml
@@ -1151,10 +3787,26 @@ if (!function_exists('pbRenderWidget')) {
                            . "<a href=\"{$plUrl}\" style=\"text-decoration:none\">"
                            . "<div style=\"font-size:14px;font-weight:700;color:#1e293b;line-height:1.4\">" . htmlspecialchars($plPost->title) . "</div>"
                            . "</a>"
-                           . $plDateHtml . $plExcHtml
+                           . $plDateHtml . $plAuthHtml . $plExcHtml . $plReadMoreHtml
                            . "</div></div>\n";
                 }
                 $html .= "</div>\n";
+
+                if ($plPaginationType === 'numbers' && $plTotal > $plCount) {
+                    $plTotalPages = (int) ceil($plTotal / $plCount);
+                    $html .= '<div style="display:flex;justify-content:center;gap:6px;margin-top:16px">';
+                    for ($p = 1; $p <= $plTotalPages; $p++) {
+                        $plQs     = array_merge(request()->query(), [$plPageParam => $p]);
+                        $plHref   = htmlspecialchars(request()->url() . '?' . http_build_query($plQs));
+                        $plActive = $p === $plPage;
+                        $plStyle  = 'display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;'
+                                  . 'border-radius:6px;text-decoration:none;font-size:13px;' . ($plActive
+                                      ? 'background:#1967d2;color:#fff'
+                                      : 'background:#f1f5f9;color:#334155');
+                        $html .= "<a href=\"{$plHref}\" style=\"{$plStyle}\">{$p}</a>";
+                    }
+                    $html .= '</div>';
+                }
                 break;
 
             // ── المان‌های محصولات ─────────────────────────────────────────
@@ -1230,44 +3882,32 @@ if (!function_exists('pbRenderWidget')) {
                 $html .= "</div>\n";
                 break;
 
+            case 'products':
+                // ادامه ۱۷۸ — منطق واقعی به pbRenderProductsGridInner()
+                // منتقل شد (canvas-live-parity؛ همون تابع، بدون
+                // reimplementation جدا، توسط endpoint پیش‌نمایش زنده‌ی
+                // کانواس هم صدا زده می‌شه).
+                $html .= pbRenderProductsGridInner($content, $id);
+                break;
+
+            case 'products-pro':
+                // ادامه ۱۸۰ — همون الگو، برای ویجت مستقل «محصولات حرفه‌ای».
+                $html .= pbRenderProductsProGridInner($content, $id);
+                break;
+
             case 'product-categories':
-                $pcCount     = max(1, min((int)($content['count']   ?? 6), 24));
-                $pcColumns   = max(1, min((int)($content['columns'] ?? 3), 6));
-                $pcParentOnly = ($content['parentOnly'] ?? true) !== false;
-                $pcShowCount = ($content['showCount'] ?? true) !== false;
-                $pcShowIcon  = ($content['showIcon']  ?? true) !== false;
-                $pcTitle     = htmlspecialchars($content['title'] ?? '');
+                // بازسازی کامل، همون قانون canvas-live-parity: هم سایت
+                // منتشرشده هم endpoint پیش‌نمایش کانواس از همین یک تابع
+                // مشترک می‌خونن.
+                $html .= pbRenderProductCategoriesGridInner($content);
+                break;
 
-                $pcQuery = \App\Models\ProductCategory::withCount('products');
-                if ($pcParentOnly) $pcQuery->whereNull('parent_id');
-                $pcCats = $pcQuery->orderBy('name')->limit($pcCount)->get();
-                if ($pcCats->isEmpty()) break;
+            case 'add-to-cart':
+                $html .= pbRenderAddToCartInner($content, $wStyle, $loopRecord, $id);
+                break;
 
-                if ($pcTitle) {
-                    $html .= "<h2 style=\"font-size:22px;font-weight:700;color:#1e293b;margin:0 0 20px;text-align:right\">{$pcTitle}</h2>\n";
-                }
-                $html .= "<div style=\"display:grid;grid-template-columns:repeat({$pcColumns},1fr);gap:16px\">\n";
-                foreach ($pcCats as $pcCat) {
-                    $pcUrl = route('shop.index', ['category' => $pcCat->slug]);
-                    $pcIconHtml = '';
-                    if ($pcShowIcon) {
-                        $pcIconHtml = "<div style=\"background:#eef2ff;width:52px;height:52px;border-radius:50%;"
-                                    . "display:flex;align-items:center;justify-content:center;margin:0 auto 10px\">"
-                                    . "<i class=\"fa-solid fa-tag\" style=\"color:#6366f1;font-size:20px\"></i></div>";
-                    }
-                    $pcCountHtml = '';
-                    if ($pcShowCount) {
-                        $pcCountHtml = "<div style=\"font-size:12px;color:#6b7280;margin-top:4px\">"
-                                     . "{$pcCat->products_count} محصول</div>";
-                    }
-                    $html .= "<a href=\"{$pcUrl}\" style=\"display:block;border:1px solid #e2e8f0;border-radius:10px;"
-                           . "text-align:center;padding:16px;text-decoration:none;background:#fff;transition:box-shadow .2s\">"
-                           . $pcIconHtml
-                           . "<div style=\"font-size:14px;font-weight:700;color:#1e293b\">" . htmlspecialchars($pcCat->name) . "</div>"
-                           . $pcCountHtml
-                           . "</a>\n";
-                }
-                $html .= "</div>\n";
+            case 'cart-menu':
+                $html .= pbRenderCartMenuInner($content, $id);
                 break;
 
             case 'toc':
@@ -1277,35 +3917,77 @@ if (!function_exists('pbRenderWidget')) {
                 $tocStyle    = $content['style']       ?? 'bullets';
                 $tocSticky   = !empty($content['sticky']);
                 $tocStickyT  = (int)($content['stickyTop']  ?? 20);
-                $tocBg       = $content['bgColor']     ?? '#f8fafc';
+                // ⚠️ این ۴ رنگ (bgColor/linkColor/activeColor/borderColor)
+                // طبق درخواست کاربر توی UI خالی/ترنسپرنت پیش‌فرضن — یعنی
+                // کلید توی دیتا هست ولی مقدارش رشته‌ی خالیه، نه غایب. اینجا
+                // باید `?:` (Elvis) باشه نه `??` — `??` فقط کلید غایب/null
+                // رو می‌گیره، رشته‌ی خالیِ موجود رو نادیده می‌گیره و یک
+                // `color:;` نامعتبر تولید می‌کنه (همون کلاس باگ قدیمی
+                // مستندشده‌ی این پروژه برای padding/margin).
+                $tocBg       = ($content['bgColor']     ?? '') ?: '#f8fafc';
                 $tocRadius   = (int)($content['borderRadius'] ?? 8);
                 $tocPad      = (int)($content['padding']     ?? 16);
                 $tocTitleC   = $content['titleColor']  ?? '#1e293b';
                 $tocTitleSz  = (int)($content['titleSize']   ?? 16);
-                $tocLinkC    = $content['linkColor']   ?? '#374151';
-                $tocActiveC  = $content['activeColor'] ?? '#6366f1';
+                $tocLinkC    = ($content['linkColor']   ?? '') ?: '#374151';
+                $tocActiveC  = ($content['activeColor'] ?? '') ?: '#1967d2';
                 $tocBorderL  = !isset($content['borderLeft']) || !empty($content['borderLeft']);
-                $tocBorderC  = $content['borderColor'] ?? '#6366f1';
+                $tocBorderC  = ($content['borderColor'] ?? '') ?: '#1967d2';
                 $tocIndentH3 = !isset($content['indentH3'])  || !empty($content['indentH3']);
                 $tocIndentH4 = !isset($content['indentH4'])  || !empty($content['indentH4']);
+                // ادامه ۱۴۷ — «قابل جمع شدن» (Minimize Box، همسان‌سازی با
+                // Table of Contents واقعی المنتور): پیش‌فرض غیرفعال (تا
+                // رفتار ویجت‌های قدیمی بی‌اجازه عوض نشه)؛ وقتی فعاله، حالت
+                // پیش‌فرضِ جمع‌شده فقط با یک @media محدود به موبایل اعمال
+                // می‌شه — نه با JS، چون سرور از عرض واقعی صفحه‌ی بازدیدکننده
+                // خبر نداره؛ کلیک کاربر با inline style همیشه روی همون
+                // @media غالب می‌شه (بدون نیاز به !important).
+                $tocCollapsible     = !empty($content['collapsible']);
+                $tocCollapsedMobile = !isset($content['collapsedOnMobile']) || !empty($content['collapsedOnMobile']);
                 $tocUid      = 'toc_' . ($widget['id'] ?? uniqid());
                 $levelsJson  = json_encode(array_values(array_filter($tocLevels)));
 
                 $stickyStyle  = $tocSticky  ? "position:sticky;top:{$tocStickyT}px;" : '';
-                $borderStyle  = $tocBorderL ? "border-right:3px solid {$tocBorderC};" : '';
+                $borderStyle  = $tocBorderL ? 'border-right:3px solid ' . htmlspecialchars($tocBorderC) . ';' : '';
 
-                $html .= "<div class=\"pb-widget-toc\" id=\"{$tocUid}\" style=\"background:{$tocBg};border-radius:{$tocRadius}px;padding:{$tocPad}px;{$stickyStyle}{$borderStyle}font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl\">"
-                       . ($tocShowT ? "<div style=\"font-size:{$tocTitleSz}px;font-weight:700;color:{$tocTitleC};margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e5e7eb\">" . htmlspecialchars($tocTitle) . "</div>" : '')
+                // 🐛 رفع باگ واقعی — همه‌ی رنگ‌های زیر قبلاً بدون
+                // htmlspecialchars() مستقیم توی style="" می‌رفتن (برخلاف
+                // قرارداد همیشگی این فایل، مثل posts-grid's cardBg) — یک
+                // مقدار رنگ حاوی نویسه‌ی " می‌تونست از attribute بیرون
+                // بزنه.
+                $tocBgSafe    = htmlspecialchars($tocBg);
+                $tocTitleCSafe= htmlspecialchars($tocTitleC);
+
+                $headerParts = [];
+                if ($tocShowT) {
+                    $headerParts[] = '<div style="font-size:' . $tocTitleSz . 'px;font-weight:700;color:' . $tocTitleCSafe . '">' . htmlspecialchars($tocTitle) . '</div>';
+                }
+                if ($tocCollapsible) {
+                    $headerParts[] = "<button type=\"button\" id=\"{$tocUid}_toggle\" style=\"background:none;border:none;cursor:pointer;padding:2px 4px;color:{$tocTitleCSafe};display:flex;align-items:center;font-size:14px\" aria-label=\"جمع/باز کردن فهرست\"><i class=\"fa-solid fa-chevron-down\" id=\"{$tocUid}_chevron\" style=\"transition:transform .2s\"></i></button>";
+                }
+                $headerHtml = $headerParts
+                    ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e5e7eb">' . implode('', $headerParts) . '</div>'
+                    : '';
+
+                $mobileCollapseCss = '';
+                if ($tocCollapsible && $tocCollapsedMobile) {
+                    $mobileCollapseCss = "<style>@media(max-width:767px){#{$tocUid}_nav{display:none}}</style>";
+                }
+
+                $html .= "<div class=\"pb-widget-toc\" id=\"{$tocUid}\" style=\"background:{$tocBgSafe};border-radius:{$tocRadius}px;padding:{$tocPad}px;{$stickyStyle}{$borderStyle}font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl\">"
+                       . $headerHtml
+                       . $mobileCollapseCss
                        . "<nav id=\"{$tocUid}_nav\"></nav>"
                        . "<script>"
                        . "(function(){"
-                       . "var uid='" . $tocUid . "';"
+                       . "var uid=" . json_encode($tocUid) . ";"
                        . "var levels=" . $levelsJson . ";"
-                       . "var linkColor='" . $tocLinkC . "';"
-                       . "var activeColor='" . $tocActiveC . "';"
-                       . "var tocStyle='" . $tocStyle . "';"
+                       . "var linkColor=" . json_encode($tocLinkC) . ";"
+                       . "var activeColor=" . json_encode($tocActiveC) . ";"
+                       . "var tocStyle=" . json_encode($tocStyle) . ";"
                        . "var indentH3=" . ($tocIndentH3 ? 'true' : 'false') . ";"
                        . "var indentH4=" . ($tocIndentH4 ? 'true' : 'false') . ";"
+                       . "var collapsible=" . ($tocCollapsible ? 'true' : 'false') . ";"
                        . "var counter=0;"
                        . "function buildToc(){"
                        . "var nav=document.getElementById(uid+'_nav');"
@@ -1338,10 +4020,34 @@ if (!function_exists('pbRenderWidget')) {
                        . "links.forEach(function(a){var el=document.getElementById(a.dataset.tocH);if(el&&el.getBoundingClientRect().top<=100)active=a;});"
                        . "links.forEach(function(a){if(a===active){a.style.color=activeColor;a.style.background='rgba(99,102,241,0.07)';a.classList.add('toc-active');}else{a.style.color=linkColor;a.style.background='';a.classList.remove('toc-active');}});"
                        . "}"
+                       . "if(collapsible){"
+                       . "var toggleBtn=document.getElementById(uid+'_toggle');"
+                       . "var chevron=document.getElementById(uid+'_chevron');"
+                       . "if(toggleBtn){toggleBtn.addEventListener('click',function(){"
+                       . "var nav=document.getElementById(uid+'_nav');if(!nav)return;"
+                       . "var isHidden=getComputedStyle(nav).display==='none';"
+                       . "nav.style.display=isHidden?'block':'none';"
+                       . "if(chevron)chevron.style.transform=isHidden?'rotate(0deg)':'rotate(-90deg)';"
+                       . "});}"
+                       . "}"
                        . "if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',buildToc);}else{buildToc();}"
                        . "window.addEventListener('scroll',updateActive,{passive:true});"
                        . "})();"
-                       . "<\/script>"
+                       // 🐛 رفع باگ واقعی و جدی (قدیمی، از قبل از این سشن) —
+                       // "\/" هیچ‌وقت یک escape sequence شناخته‌شده‌ی PHP
+                       // نیست؛ توی رشته‌ی دابل-کوت، PHP خودِ بک‌اسلش رو هم
+                       // عیناً چاپ می‌کنه («<\/script>» با ۱۰ کاراکتر، شامل
+                       // بک‌اسلش واقعی). یعنی مرورگر هیچ‌وقت یک </script>
+                       // معتبر نمی‌دید — تگ اسکریپت این ویجت هیچ‌وقت واقعاً
+                       // بسته نمی‌شد؛ پارسر HTML مجبور می‌شد ادامه‌ی صفحه
+                       // (هر چقدر HTML بعدش بود) رو به‌عنوان متن خام همین
+                       // اسکریپت قورت بده، تا برسه به یک </script> واقعی
+                       // بعدی (مال یک ویجت/باندل کاملاً بی‌ربط) — که باعث
+                       // می‌شد هم فهرست مطالب خالی بمونه (buildToc() هیچ‌وقت
+                       // واقعاً اجرا نمی‌شد) هم یک SyntaxError واقعی
+                       // («Unexpected token '<'») توی کنسول بیفته. با یک
+                       // </script> واقعی (بدون بک‌اسلش) تأیید و رفع شد.
+                       . "</script>"
                        . "</div>";
                 break;
 
@@ -1563,7 +4269,9 @@ if (!function_exists('pbRenderWidget')) {
                        . "render();"
                        . ($tcAutoplay ? "timer=setInterval(function(){idx=(idx+1)%items.length;render();},{$tcInterval});" : '')
                        . "})();"
-                       . "<\/script>"
+                       // 🐛 همون باگ «</script> با بک‌اسلش» که در case 'toc'
+                       // پیدا و رفع شد — اینجا هم عیناً وجود داشت.
+                       . "</script>"
                        . "</div>";
                 break;
 
@@ -1609,42 +4317,608 @@ if (!function_exists('pbRenderWidget')) {
                 break;
 
             case 'nav-menu':
-                $menuSlug   = $content['menuSlug']   ?? '';
-                $direction  = $content['direction']  ?? 'horizontal';
-                $linkColor  = $content['linkColor']  ?? '#1e293b';
-                $hoverColor = $content['hoverColor'] ?? '#6366f1';
-                $fontSize   = (int)($content['fontSize'] ?? 14);
-                $fontWeight = (int)($content['fontWeight'] ?? 500);
-                $gap        = (int)($content['gap'] ?? 24);
+                // ادامه ۱۴۹ — بازسازی کامل با المنتور واقعی: هر ۳ چیدمان
+                // (افقی/عمودی/کشویی-آکاردئونی)، زیرمنوهای واقعاً تودرتو
+                // (از همون schema که resources/views/components/theme/
+                // header.blade.php هم استفاده می‌کنه — children بازگشتی)،
+                // Pointer با ۷ گزینه (انیمیشن ساده، طبق تأیید کاربر)،
+                // نشانگر زیرمنو، Breakpoint قابل‌انتخاب (موبایل/تبلت/
+                // هیچ‌کدام) مستقل از سیستم ریسپانسیو کلی پروژه، و همبرگر
+                // موبایل واقعاً کلیک‌پذیر.
+                $menuLocation = $content['menuLocation'] ?? ($content['menuSlug'] ?? 'main_menu');
+                $layout       = $content['layout'] ?? ($content['direction'] ?? 'horizontal');
+                if (!in_array($layout, ['horizontal', 'vertical', 'dropdown'], true)) {
+                    $layout = 'horizontal';
+                }
+                $align        = $content['align']        ?? 'right';
+                $pointer      = $content['pointer']       ?? 'underline';
+                // ادامه ۱۵۴ — انیمیشن Pointer (وابسته به نوع Pointer)
+                $pointerAnimation = $content['pointerAnimation'] ?? 'grow';
+                $breakpoint   = $content['breakpoint']    ?? 'mobile';
 
-                $flexDir   = $direction === 'vertical' ? 'column' : 'row';
-                $menuItems = collect();
-                if ($menuSlug) {
+                // ادامه ۱۶۷ — طبق درخواست صریح کاربر، آیتم‌های منو دیگه
+                // به‌صورت پیش‌فرض هاور/فعال آبی ندارن؛ فقط رنگ عادی
+                // (linkColor) پیش‌فرض واقعی داره. اگه کاربر خودش صریحاً
+                // یک رنگ هاور/فعال انتخاب کنه، همون اعمال می‌شه — وگرنه
+                // این دو خالی می‌مونن و هیچ‌جای پایین‌تر نباید بی‌صدا به
+                // آبی fallback کنه (هر جا این دو استفاده می‌شن، فالبک
+                // نهایی باید $linkColor باشه، نه یک رنگ هاردکد).
+                $linkColor       = $content['linkColor']       ?? '#1e293b';
+                $linkColorHover  = ($content['linkColorHover'] ?? '') ?: ($content['hoverColor'] ?? '');
+                $linkColorActive = $content['linkColorActive'] ?? '';
+                // ادامه ۱۵۰ — اندازه فونت/پدینگ افقی/عمودی از عدد ساده به
+                // {value,unit} تبدیل شدن؛ چون این رندرر مستقیم از DB
+                // می‌خونه (بدون عبور از backfillWidgetFields سمت JS)، باید
+                // هم شکل جدید (آرایه) هم دیتای خیلی قدیمی (عدد خام) رو
+                // امن پشتیبانی کنه.
+                $sizeWithUnit = static function ($raw, $fallbackValue): string {
+                    if (is_array($raw)) {
+                        $v = $raw['value'] ?? $fallbackValue;
+                        $u = $raw['unit'] ?? 'px';
+                        return $v . $u;
+                    }
+                    return (is_numeric($raw) ? $raw : $fallbackValue) . 'px';
+                };
+                $fontSize        = $sizeWithUnit($content['fontSize'] ?? null, 14);
+                $fontWeight      = (int)($content['fontWeight'] ?? 500);
+                $padX            = $sizeWithUnit($content['itemPaddingX'] ?? null, 16);
+                $padY            = $sizeWithUnit($content['itemPaddingY'] ?? null, 10);
+                // ادامه ۱۵۶ — itemGap از عدد ساده به {value,unit} ارتقا یافت
+                // (بازسازی «منوی اصلی»)؛ $sizeWithUnit از قبل هم شکل جدید
+                // (آرایه) هم دیتای خیلی قدیمی (عدد خام) رو امن پشتیبانی می‌کنه.
+                $itemGap         = $sizeWithUnit($content['itemGap'] ?? null, 8);
+                $pointerColor    = ($content['pointerColor'] ?? '') ?: '#1967d2';
+
+                // ادامه ۱۵۶ — تایپوگرافی سفارشیِ «منوی اصلی» (پنل pencil-toggle
+                // در تب استایل)؛ هر فیلد فقط وقتی واقعاً مقدار داره اعمال
+                // می‌شه، وگرنه از استایل پایه‌ی سایت ارث می‌بره (دقیقاً همون
+                // قرارداد heading).
+                $sizeWithUnitOptional = static function ($raw): string {
+                    if (is_array($raw) && isset($raw['value']) && $raw['value'] !== '' && $raw['value'] !== null) {
+                        return $raw['value'] . ($raw['unit'] ?? 'px');
+                    }
+                    return '';
+                };
+                $navFontFamily      = $content['fontFamily'] ?? '';
+                $navTextTransform   = $content['textTransform'] ?? '';
+                $navFontStyleCss    = $content['fontStyle'] ?? '';
+                $navTextDecoration  = $content['textDecoration'] ?? '';
+                $navLineHeight      = $sizeWithUnitOptional($content['lineHeight'] ?? null);
+                $navLetterSpacing   = $sizeWithUnitOptional($content['letterSpacing'] ?? null);
+                $navWordSpacing     = $sizeWithUnitOptional($content['wordSpacing'] ?? null);
+                $navTypoCss = ($navFontFamily ? "font-family:'{$navFontFamily}',Vazirmatn,sans-serif;" : '')
+                    . ($navTextTransform ? "text-transform:{$navTextTransform};" : '')
+                    . ($navFontStyleCss ? "font-style:{$navFontStyleCss};" : '')
+                    . ($navTextDecoration ? "text-decoration:{$navTextDecoration};" : '')
+                    . ($navLineHeight ? "line-height:{$navLineHeight};" : '')
+                    . ($navLetterSpacing ? "letter-spacing:{$navLetterSpacing};" : '')
+                    . ($navWordSpacing ? "word-spacing:{$navWordSpacing};" : '');
+                $indicatorSize   = $sizeWithUnit($content['indicatorSize'] ?? null, 10);
+                $itemDivider     = !empty($content['itemDivider']);
+
+                $dropdownBg        = ($content['dropdownBg'] ?? '') ?: '#ffffff';
+                $dropdownDistance  = (int)($content['dropdownDistance'] ?? 8);
+                $dropdownRadius    = (int)($content['dropdownRadius'] ?? 8);
+                $dropdownMinWidth  = (int)($content['dropdownMinWidth'] ?? 200);
+                $dropdownItemPad   = (int)($content['dropdownItemPadding'] ?? 10);
+                $dropdownShadow    = !isset($content['dropdownShadow']) || !empty($content['dropdownShadow']);
+                $dropdownIndColor  = ($content['dropdownIndicatorColor'] ?? '') ?: $linkColor;
+
+                // ادامه ۱۶۲ — استایل مستقلِ ردیف‌های زیرمنو/پنل موبایل («موبایل»،
+                // دومین آکاردئون تب استایل). آینه‌ی دقیق pagebuilder.js —
+                // فال‌بک هر فیلد خالی، همون مقدار top-level که این ردیف‌ها
+                // *قبل* از این فیچر استفاده می‌کردن (صفر رگرسیون بصری).
+                $ddPadX      = $sizeWithUnitOptional($content['dropdownPaddingX'] ?? null) ?: $padX;
+                $ddPadY      = $sizeWithUnitOptional($content['dropdownPaddingY'] ?? null) ?: ($dropdownItemPad . 'px');
+                $ddFontSize  = $sizeWithUnit($content['dropdownFontSize'] ?? null, 14);
+                $ddFontWeight = (int)($content['dropdownFontWeight'] ?? 400);
+                $ddFontFamily = $content['dropdownFontFamily'] ?? '';
+                $ddTextTransform = $content['dropdownTextTransform'] ?? '';
+                $ddFontStyleCss  = $content['dropdownFontStyle'] ?? '';
+                $ddTextDecoration = $content['dropdownTextDecoration'] ?? '';
+                $ddLineHeight    = $sizeWithUnitOptional($content['dropdownLineHeight'] ?? null);
+                $ddLetterSpacing = $sizeWithUnitOptional($content['dropdownLetterSpacing'] ?? null);
+                $ddWordSpacing   = $sizeWithUnitOptional($content['dropdownWordSpacing'] ?? null);
+                $ddTypoCss = ($ddFontFamily ? "font-family:'{$ddFontFamily}',Vazirmatn,sans-serif;" : '')
+                    . ($ddTextTransform ? "text-transform:{$ddTextTransform};" : '')
+                    . ($ddFontStyleCss ? "font-style:{$ddFontStyleCss};" : '')
+                    . ($ddTextDecoration ? "text-decoration:{$ddTextDecoration};" : '')
+                    . ($ddLineHeight ? "line-height:{$ddLineHeight};" : '')
+                    . ($ddLetterSpacing ? "letter-spacing:{$ddLetterSpacing};" : '')
+                    . ($ddWordSpacing ? "word-spacing:{$ddWordSpacing};" : '');
+                $ddBorder = $content['dropdownBorder'] ?? [];
+                $ddBorderCss = '';
+                if (!empty($ddBorder['type']) && $ddBorder['type'] !== 'none') {
+                    $w = $ddBorder['width'] ?? [];
+                    $ddBorderCss = "border-style:{$ddBorder['type']};border-color:" . ($ddBorder['color'] ?? '#e5e7eb') . ';'
+                        . 'border-top-width:' . ($w['top'] ?? 0) . 'px;'
+                        . 'border-right-width:' . ($w['right'] ?? 0) . 'px;'
+                        . 'border-bottom-width:' . ($w['bottom'] ?? 0) . 'px;'
+                        . 'border-left-width:' . ($w['left'] ?? 0) . 'px;';
+                }
+                $ddRadius = $content['dropdownBorderRadius'] ?? [];
+                $ddRadiusHasValue = false;
+                foreach (['tl', 'tr', 'br', 'bl'] as $k) {
+                    if (isset($ddRadius[$k]) && $ddRadius[$k] !== '') { $ddRadiusHasValue = true; break; }
+                }
+                $ddRadiusUnit = $ddRadius['unit'] ?? 'px';
+                $ddRadiusCss = $ddRadiusHasValue
+                    ? 'border-radius:' . ($ddRadius['tl'] ?? 0) . $ddRadiusUnit . ' ' . ($ddRadius['tr'] ?? 0) . $ddRadiusUnit . ' ' . ($ddRadius['br'] ?? 0) . $ddRadiusUnit . ' ' . ($ddRadius['bl'] ?? 0) . $ddRadiusUnit . ';'
+                    : '';
+                $ddShadow = $content['dropdownItemShadow'] ?? [];
+                // ادامه ۱۶۶ — `?:` نه فقط `??` (رشته‌ی خالی هم باید
+                // fallback بگیره)؛ Y/Blur هم‌راستا با defaultWidget() به
+                // 4/16 (نه 0) fallback می‌کنن.
+                $ddShadowCss = !empty($ddShadow['enabled'])
+                    ? 'box-shadow:' . (!empty($ddShadow['inset']) ? 'inset ' : '') . (($ddShadow['x'] ?? '') ?: 0) . 'px ' . (($ddShadow['y'] ?? '') ?: 4) . 'px ' . (($ddShadow['blur'] ?? '') ?: 16) . 'px ' . (($ddShadow['spread'] ?? '') ?: 0) . 'px ' . (($ddShadow['color'] ?? '') ?: 'rgba(0,0,0,0.1)') . ';'
+                    : '';
+                $ddRowExtraCss = $ddBorderCss . $ddRadiusCss . $ddShadowCss . $ddTypoCss;
+                // رنگ متن/پس‌زمینه‌ی هر ردیف — حالت عادی/فعال inline (همون
+                // درسِ ادامه ۱۶۰/۱۶۱: بدون !important، قانون هاور CSS
+                // هیچ‌وقت واقعاً روی رنگ inline غالب نمی‌شه، پایین‌تر جدا).
+                $ddItemColor = static function (bool $isActive) use ($content, $linkColor, $linkColorActive): string {
+                    if ($isActive) {
+                        // ادامه ۱۶۷ — $linkColorActive الان می‌تونه خالی
+                        // باشه (پیش‌فرض جدید)؛ فالبک نهایی باید $linkColor
+                        // باشه، نه یک رشته‌ی خالی (که color:; نامعتبر می‌سازه).
+                        return ($content['dropdownTextColorActive'] ?? '') ?: (($content['dropdownTextColor'] ?? '') ?: ($linkColorActive ?: $linkColor));
+                    }
+                    return ($content['dropdownTextColor'] ?? '') ?: $linkColor;
+                };
+                $ddItemBg = static function (bool $isActive) use ($content): string {
+                    if ($isActive) {
+                        return ($content['dropdownItemBgActive'] ?? '') ?: (($content['dropdownItemBg'] ?? '') ?: 'transparent');
+                    }
+                    return ($content['dropdownItemBg'] ?? '') ?: 'transparent';
+                };
+                $ddBorderHover = $content['dropdownBorderHover'] ?? [];
+                $ddBorderHoverCss = '';
+                if (!empty($ddBorderHover['type']) && $ddBorderHover['type'] !== 'none') {
+                    $wh = $ddBorderHover['width'] ?? [];
+                    $ddBorderHoverCss = "border-style:{$ddBorderHover['type']}!important;border-color:" . ($ddBorderHover['color'] ?? '#e5e7eb') . '!important;'
+                        . 'border-top-width:' . ($wh['top'] ?? 0) . 'px!important;'
+                        . 'border-right-width:' . ($wh['right'] ?? 0) . 'px!important;'
+                        . 'border-bottom-width:' . ($wh['bottom'] ?? 0) . 'px!important;'
+                        . 'border-left-width:' . ($wh['left'] ?? 0) . 'px!important;';
+                }
+                $ddShadowHover = $content['dropdownItemShadowHover'] ?? [];
+                $ddShadowHoverCss = !empty($ddShadowHover['enabled'])
+                    ? 'box-shadow:' . (!empty($ddShadowHover['inset']) ? 'inset ' : '') . (($ddShadowHover['x'] ?? '') ?: 0) . 'px ' . (($ddShadowHover['y'] ?? '') ?: 4) . 'px ' . (($ddShadowHover['blur'] ?? '') ?: 16) . 'px ' . (($ddShadowHover['spread'] ?? '') ?: 0) . 'px ' . (($ddShadowHover['color'] ?? '') ?: 'rgba(0,0,0,0.1)') . '!important;'
+                    : '';
+                // ادامه ۱۶۷ — $linkColorHover الان می‌تونه خالی باشه؛ فالبک
+                // نهایی $linkColor است (یعنی «بدون تغییر رنگ روی هاور»).
+                $ddHoverColor = ($content['dropdownTextColorHover'] ?? '') ?: (($content['dropdownTextColor'] ?? '') ?: ($linkColorHover ?: $linkColor));
+                $ddHoverBg    = ($content['dropdownItemBgHover'] ?? '') ?: (($content['dropdownItemBg'] ?? '') ?: 'transparent');
+
+                $toggleIcon        = $content['toggleIcon'] ?? 'fa-solid fa-bars';
+                // 🐛 رفع باگ واقعی + بازسازی «کشویی» — دقیقاً مطابق توضیح
+                // کاربر از رفتار واقعی المنتور: کل منو (نه فقط زیرمنوها) پشت
+                // یک همبرگر تکی جمع می‌شه، مستقل از breakpoint؛ کلیک روش
+                // پنل زیرش رو باز می‌کنه؛ خودِ آیکون با باز شدن پنل به
+                // ضربدر تبدیل می‌شه.
+                $toggleIconClose   = $content['toggleIconClose'] ?? 'fa-solid fa-xmark';
+                // ادامه ۱۵۴ — آیکون state-aware (رنگ هاور مستقل + آیکون
+                // مستقل هاور، طبق بازسازی کامل زیربخش «دکمه تغییر»)
+                $toggleIconHover   = $content['toggleIconHover'] ?? '';
+                $toggleColorHover  = $content['toggleColorHover'] ?? '';
+                // ادامه ۱۷۰ — «انیمیشن هاور» تب هاورِ «دکمه تغییر»؛ یک
+                // کلاس CSS خالص (pb-hover-anim-*، در builder-animations.css
+                // — همون فایلی که ویجت آیکون هم استفاده می‌کنه)، فعال با
+                // :hover/:focus/:active واقعی روی خودِ دکمه.
+                $toggleHoverAnimation = $content['toggleHoverAnimation'] ?? '';
+                $toggleHoverAnimClass = $toggleHoverAnimation ? ' pb-hover-anim-' . htmlspecialchars($toggleHoverAnimation, ENT_QUOTES) : '';
+                $toggleFullWidth   = !isset($content['toggleFullWidth']) || !empty($content['toggleFullWidth']);
+                $toggleColor       = ($content['toggleColor'] ?? '') ?: '#1e293b';
+                $toggleColorActive = ($content['toggleColorActive'] ?? '') ?: '#1967d2';
+                // ادامه ۱۶۳ — toggleSize از یک عدد ساده به {value,unit}
+                // ارتقا یافت (طبق عکس ۷۰: دراپ‌داون واحد واقعی داره)؛ چون
+                // این رندرر مستقیم از DB می‌خونه (بدون backfillWidgetFields
+                // سمت JS)، هم شکل جدید هم عدد خام قدیمی امن پشتیبانی می‌شه.
+                $toggleSizeRaw     = $content['toggleSize'] ?? 22;
+                if (is_array($toggleSizeRaw)) {
+                    $toggleSize     = (int)($toggleSizeRaw['value'] ?? 22);
+                    $toggleSizeUnit = $toggleSizeRaw['unit'] ?? 'px';
+                } else {
+                    $toggleSize     = (int)$toggleSizeRaw;
+                    $toggleSizeUnit = 'px';
+                }
+                $toggleSizeCss     = $toggleSize . $toggleSizeUnit;
+                $mobileBg          = ($content['mobileBg'] ?? '') ?: '#ffffff';
+
+                // ادامه ۱۶۳ — آکاردئون «دکمه همبرگر» تب استایل، طبق عکس
+                // ۷۰: پس‌زمینه/عرض‌کادر state-aware (نرمال/هاور)، اندازه/
+                // انحنای‌حاشیه ساده (بدون state). رنگ حاشیه ثابت (بدون
+                // فیلد جدا، عکس فقط «عرض کادر» رو نشون می‌داد).
+                $toggleBg          = ($content['toggleBg'] ?? '') ?: 'transparent';
+                $toggleBgHover     = $content['toggleBgHover'] ?? '';
+                $toggleBWRaw       = $content['toggleBorderWidth'] ?? [];
+                $toggleBWVal       = is_array($toggleBWRaw) ? (float)($toggleBWRaw['value'] ?? 0) : 0;
+                $toggleBWUnit      = is_array($toggleBWRaw) ? ($toggleBWRaw['unit'] ?? 'px') : 'px';
+                $toggleBWHoverRaw  = $content['toggleBorderWidthHover'] ?? [];
+                $toggleBWHoverVal  = is_array($toggleBWHoverRaw) && isset($toggleBWHoverRaw['value']) ? (float)$toggleBWHoverRaw['value'] : $toggleBWVal;
+                $toggleBWHoverUnit = is_array($toggleBWHoverRaw) ? ($toggleBWHoverRaw['unit'] ?? $toggleBWUnit) : $toggleBWUnit;
+                $toggleBorderCss      = $toggleBWVal > 0 ? "border:{$toggleBWVal}{$toggleBWUnit} solid #e5e7eb;" : 'border:none;';
+                $toggleBorderHoverCss = $toggleBWHoverVal > 0
+                    ? "border:{$toggleBWHoverVal}{$toggleBWHoverUnit} solid #e5e7eb!important;"
+                    : ($toggleBWVal > 0 ? 'border:none!important;' : '');
+                $toggleRadiusRaw   = $content['toggleBorderRadius'] ?? [];
+                $toggleRadiusVal   = is_array($toggleRadiusRaw) ? (float)($toggleRadiusRaw['value'] ?? 0) : 0;
+                $toggleRadiusUnit  = is_array($toggleRadiusRaw) ? ($toggleRadiusRaw['unit'] ?? 'px') : 'px';
+                $toggleRadiusCss   = "border-radius:{$toggleRadiusVal}{$toggleRadiusUnit};";
+                // ترازبندی مستقل خودِ دکمه‌ی همبرگر — جدا از $align که فقط
+                // چیدمان لینک‌های خودِ منوئه (دقیقاً مطابق اسکرین‌شات واقعی
+                // المنتور: «ترازبندی دکمه» یک فیلد کاملاً جداست).
+                $toggleAlign    = $content['toggleAlign'] ?? 'center';
+                $toggleJustify  = $toggleAlign === 'left' ? 'flex-end' : ($toggleAlign === 'right' ? 'flex-start' : 'center');
+
+                // ادامه ۱۵۴ — «نشانگر زیرمنو» دیگه یک enum نیست، خودِ کلاس
+                // آیکونه (آیکون‌پیکر واقعی). چون این رندرر مستقیم از DB
+                // می‌خونه (بدون عبور از backfillWidgetFields سمت JS)، باید
+                // هم مقدار جدید (کلاس خام) هم دیتای خیلی قدیمی (enum) رو
+                // امن پشتیبانی کنه — دقیقاً همون نگاشتی که قبلاً
+                // INDICATOR_ICONS تولید می‌کرد.
+                $legacySubIndicator = ['none' => '', 'classic' => 'fa-solid fa-caret-down', 'chevron' => 'fa-solid fa-chevron-down', 'angle' => 'fa-solid fa-angle-down', 'plus' => 'fa-solid fa-plus'];
+                $rawSubIndicator = $content['subIndicator'] ?? 'fa-solid fa-chevron-down';
+                $indicatorClass = array_key_exists($rawSubIndicator, $legacySubIndicator) ? $legacySubIndicator[$rawSubIndicator] : $rawSubIndicator;
+
+                $menuItems = [];
+                if ($menuLocation) {
                     try {
-                        // جستجو اول با location (فیلد اصلی)، سپس fallback به name
-                        $menuModel = \App\Models\Menu::where('location', $menuSlug)->first()
-                                  ?? \App\Models\Menu::where('name', $menuSlug)->first();
+                        $menuModel = \App\Models\Menu::where('location', $menuLocation)->first();
                         if ($menuModel) {
-                            $menuItems = collect($menuModel->items ?? []);
+                            $menuItems = $menuModel->items ?? [];
                         }
                     } catch (\Throwable $e) {
-                        $menuItems = collect();
+                        $menuItems = [];
                     }
                 }
 
-                $html .= "<nav style=\"display:flex;flex-direction:{$flexDir};gap:{$gap}px;align-items:center;flex-wrap:wrap;list-style:none;margin:0;padding:0\">";
-                if ($menuItems->isNotEmpty()) {
-                    foreach ($menuItems as $item) {
-                        $label = htmlspecialchars($item['label'] ?? $item['title'] ?? '', ENT_QUOTES);
-                        $url   = htmlspecialchars($item['url']   ?? $item['href']  ?? '#', ENT_QUOTES);
-                        $html .= "<a href=\"{$url}\" style=\"color:{$linkColor};font-size:{$fontSize}px;font-weight:{$fontWeight};text-decoration:none;white-space:nowrap;transition:color .2s\""
-                               . " onmouseover=\"this.style.color='{$hoverColor}'\" onmouseout=\"this.style.color='{$linkColor}'\">"
-                               . $label . "</a>";
+                $uid = 'nm_' . ($widget['id'] ?? uniqid());
+                $breakpointPx = $breakpoint === 'tablet' ? 1024 : ($breakpoint === 'mobile' ? 767 : 0);
+                $justify = $align === 'left' ? 'flex-end' : ($align === 'center' ? 'center' : ($align === 'justify' ? 'space-between' : 'flex-start'));
+                // 🐛 رفع باگ واقعی — پیدا شد حین تست end-to-end با URL='/'
+                // (خانه): `ltrim('/','/')` رشته‌ی خالی می‌ده، پس الگوی
+                // request()->is(''.'*') === request()->is('*') می‌شد که با
+                // *هر* آدرسی مچ می‌شه — یعنی لینک خانه همیشه، حتی توی
+                // صفحات دیگه، «فعال» نشون داده می‌شد.
+                $isActiveUrl = static function (string $url): bool {
+                    if ($url === '' || $url === '#') {
+                        return false;
                     }
-                } else {
-                    $html .= "<span style=\"font-size:{$fontSize}px;color:#94a3b8\">منو انتخاب نشده</span>";
+                    $path = ltrim($url, '/');
+                    return $path === '' ? request()->is('/') : request()->is($path . '*');
+                };
+
+                // زیرمنوی آکاردئونی — برای چیدمان «کشویی» و پنل موبایل، هر دو.
+                // ادامه ۱۶۲ — «موبایل» یعنی این منوی کامل (هر عمقی) رو
+                // تحت‌تأثیر می‌ذاره، پس همه‌ی ردیف‌های buildAccordion از
+                // فیلدهای dropdown استفاده می‌کنن (نه linkColor/... منوی
+                // اصلی)، دقیقاً آینه‌ی pagebuilder.js.
+                $buildAccordion = function (array $list, int $depth) use (&$buildAccordion, $uid, $indicatorClass, $dropdownIndColor, $indicatorSize, $ddFontSize, $ddFontWeight, $ddPadX, $ddPadY, $ddRowExtraCss, $ddItemColor, $ddItemBg, $isActiveUrl): string {
+                    if (empty($list)) {
+                        return '';
+                    }
+                    $out = '<ul style="list-style:none;margin:0;padding:0;' . ($depth > 0 ? 'padding-right:16px;' : '') . '">';
+                    foreach (array_values($list) as $i => $it) {
+                        $itemUid = "{$uid}_acc_{$depth}_{$i}";
+                        $kids    = $it['children'] ?? [];
+                        $hasKids = !empty($kids);
+                        $label   = htmlspecialchars($it['label'] ?? $it['title'] ?? '', ENT_QUOTES);
+                        $url     = htmlspecialchars($it['url'] ?? $it['href'] ?? '#', ENT_QUOTES);
+                        $active  = $isActiveUrl($url);
+                        $icon    = ($hasKids && $indicatorClass) ? "<i class=\"{$indicatorClass}\" data-nm-caret style=\"font-size:{$indicatorSize};color:{$dropdownIndColor};transition:transform .2s\"></i>" : '';
+                        $out .= "<li class=\"pb-nm-ddli\" style=\"border-bottom:1px solid rgba(0,0,0,.06);position:relative\">"
+                              . "<a href=\"{$url}\"" . ($hasKids ? " data-nm-toggle=\"{$itemUid}\"" : '') . " class=\"pb-nm-link pb-nm-dditem" . ($active ? ' pb-nm-active' : '') . "\" style=\"display:flex;align-items:center;justify-content:space-between;gap:6px;padding:{$ddPadY} {$ddPadX};color:" . $ddItemColor($active) . ";background-color:" . $ddItemBg($active) . ";font-size:{$ddFontSize};font-weight:{$ddFontWeight};text-decoration:none;{$ddRowExtraCss}\">"
+                              . "<span>{$label}</span>{$icon}</a>";
+                        if ($hasKids) {
+                            $out .= "<div data-nm-panel=\"{$itemUid}\" style=\"display:none;background:rgba(0,0,0,.02)\">" . $buildAccordion($kids, $depth + 1) . '</div>';
+                        }
+                        $out .= '</li>';
+                    }
+                    return $out . '</ul>';
+                };
+
+                // فهرست/فلای‌اوت hover-based (CSS خالص) — برای چیدمان افقی/عمودی
+                // 🐛 رفع باگ واقعی («نمی‌شه به ساب‌منو رسید») — دقیقاً همون
+                // رفع کانواس (pagebuilder.js): زیرمنو دیگه با margin از
+                // والدش فاصله نمی‌گیره (که یک ناحیه‌ی «مرده»/بدون-هاور بین
+                // `<li>` و زیرمنو می‌ساخت و باعث می‌شد قبل از رسیدن موس به
+                // زیرمنو، :hover قطع بشه) — یک لایه‌ی «پل» نامرئی
+                // (`pb-nm-fly-bridge`) بدون margin به `<li>` می‌چسبه و فاصله‌ی
+                // بصری رو با padding (قابل‌هاور) شبیه‌سازی می‌کنه.
+                $buildFlyoutItem = null;
+                $buildFlyout = function (array $list, int $depth) use (&$buildFlyout, &$buildFlyoutItem, $layout, $justify, $itemGap, $dropdownDistance, $dropdownMinWidth, $dropdownBg, $dropdownRadius, $dropdownShadow): string {
+                    if (empty($list)) {
+                        return '';
+                    }
+                    if ($depth === 0) {
+                        $rootStyle = 'display:flex;flex-direction:' . ($layout === 'vertical' ? 'column' : 'row') . ";justify-content:{$justify};gap:{$itemGap};";
+                        $out = "<ul class=\"pb-nm-fly\" style=\"list-style:none;margin:0;padding:0;{$rootStyle}\">";
+                        foreach (array_values($list) as $i => $it) {
+                            $out .= $buildFlyoutItem($it, $depth, $i);
+                        }
+                        return $out . '</ul>';
+                    }
+                    $isHorizontalSub = $depth === 1 && $layout === 'horizontal';
+                    $bridgeStyle = $isHorizontalSub
+                        ? "position:absolute;top:100%;right:0;padding-top:{$dropdownDistance}px;display:none;z-index:50;"
+                        : "position:absolute;top:0;right:100%;padding-right:{$dropdownDistance}px;display:none;z-index:50;";
+                    $panelStyle = "list-style:none;margin:0;min-width:{$dropdownMinWidth}px;background:{$dropdownBg};border-radius:{$dropdownRadius}px;" . ($dropdownShadow ? 'box-shadow:0 8px 24px rgba(0,0,0,.12);' : '') . 'padding:6px;';
+                    $out = "<div class=\"pb-nm-fly-bridge\" style=\"{$bridgeStyle}\"><ul class=\"pb-nm-fly\" style=\"{$panelStyle}\">";
+                    foreach (array_values($list) as $i => $it) {
+                        $out .= $buildFlyoutItem($it, $depth, $i);
+                    }
+                    return $out . '</ul></div>';
+                };
+                $buildFlyoutItem = function (array $it, int $depth, int $i = 0) use (&$buildFlyout, $indicatorClass, $dropdownIndColor, $indicatorSize, $linkColor, $linkColorActive, $fontSize, $fontWeight, $padX, $padY, $navTypoCss, $isActiveUrl, $ddPadX, $ddPadY, $ddFontSize, $ddFontWeight, $ddRowExtraCss, $ddItemColor, $ddItemBg): string {
+                    $kids    = $it['children'] ?? [];
+                    $hasKids = !empty($kids);
+                    $label   = htmlspecialchars($it['label'] ?? $it['title'] ?? '', ENT_QUOTES);
+                    $url     = htmlspecialchars($it['url'] ?? $it['href'] ?? '#', ENT_QUOTES);
+                    $active  = $isActiveUrl($url);
+                    // ادامه ۱۶۲ — روی دسکتاپ فقط ساب‌منوها (depth>0) از
+                    // فیلدهای «موبایل» استفاده می‌کنن؛ سطح‌بالا (depth===0)
+                    // دست‌نخورده از منوی اصلی می‌مونه.
+                    // ادامه ۱۶۷ — $linkColorActive ممکنه خالی باشه (پیش‌فرض
+                    // جدید)؛ فالبک نهایی $linkColor است.
+                    $color   = $depth === 0 ? ($active ? ($linkColorActive ?: $linkColor) : $linkColor) : $ddItemColor($active);
+                    $bgCss   = $depth === 0 ? '' : ('background-color:' . $ddItemBg($active) . ';');
+                    $extraCss = $depth === 0 ? '' : $ddRowExtraCss;
+                    $rowFontSize   = $depth === 0 ? $fontSize : $ddFontSize;
+                    $rowFontWeight = $depth === 0 ? $fontWeight : $ddFontWeight;
+                    $icon    = ($hasKids && $indicatorClass) ? "<i class=\"{$indicatorClass}\" style=\"font-size:{$indicatorSize};color:{$dropdownIndColor};" . ($depth > 0 ? 'transform:rotate(90deg);' : '') . "\"></i>" : '';
+                    $pad     = $depth === 0 ? "{$padY} {$padX}" : "{$ddPadY} {$ddPadX}";
+                    // ادامه ۱۵۷ — «تقسیم‌کننده» دیگه اینجا (inline روی <li>)
+                    // اعمال نمی‌شه؛ به یک قانون ::before مستقل توی <style>
+                    // منتقل شد (چون یک خط با طول/رنگ/سبک مستقل نیاز داشت،
+                    // نه فقط border ساده‌ی تمام‌ارتفاع) — رجوع کن به
+                    // $dividerRule بالای همین case.
+                    // ادامه ۱۵۸ — رفع نهایی «ساب‌منو بسته می‌شه/کلیک نمی‌شه»:
+                    // به‌جای `.pb-c:has(.pb-nm-fly-item:hover)` (ادامه ۱۵۷)
+                    // که هر حرکت موس رو مجبور به محاسبه‌ی مجدد یک سلکتور
+                    // `:has()` روی *هر* کانتینر ریشه‌ی صفحه می‌کرد (یک
+                    // عملیات سنگین که می‌تونه باعث تأخیر/جاماندن مرورگر از
+                    // رویدادهای hover واقعی بشه — دقیقاً همون «قطع شدن وسط
+                    // راه» که کاربر گزارش داد)، از mouseenter/mouseleave
+                    // خام روی خودِ <li> استفاده شد. ⚠️ نسخه‌ی اول این رفع
+                    // فقط نزدیک‌ترین `.pb-c` رو بالا می‌برد — با تست مستقیم
+                    // (document.elementFromPoint روی دیتای واقعی صفحه‌ی
+                    // کاربر) مشخص شد کافی نیست وقتی ویجت داخل یک کانتینر
+                    // تودرتوئه (دقیقاً سناریوی واقعی: دو لایه‌ی `.pb-ci`/
+                    // `.pb-c` قبل از `.site__body`). رفع نهایی: از خودِ
+                    // `<li>` تا ریشه، *هر* `.pb-ci`ای (نه `.pb-c` — چون
+                    // `.pb-ci`ست که z-index:2 واقعی داره) که رد می‌شه
+                    // z-index می‌گیره، نه فقط نزدیک‌ترین.
+                    $zEsc = "onmouseenter=\"for(var e=this;e;e=e.parentElement){if(e.classList&&e.classList.contains('pb-ci'))e.style.setProperty('z-index','99999','important')}\" onmouseleave=\"for(var e=this;e;e=e.parentElement){if(e.classList&&e.classList.contains('pb-ci'))e.style.removeProperty('z-index')}\"";
+                    $liClass = 'pb-nm-fly-item' . ($depth > 0 ? ' pb-nm-ddli' : '');
+                    $itemClass = 'pb-nm-link' . ($depth > 0 ? ' pb-nm-dditem' : '') . ($active ? ' pb-nm-active' : '');
+                    $out = "<li class=\"{$liClass}\" style=\"position:relative\" {$zEsc}>"
+                          . "<a href=\"{$url}\" class=\"{$itemClass}\" style=\"display:flex;align-items:center;justify-content:space-between;gap:6px;padding:{$pad};color:{$color};{$bgCss}font-size:{$rowFontSize};font-weight:{$rowFontWeight};text-decoration:none;white-space:nowrap;border-radius:6px;position:relative;" . ($depth === 0 ? $navTypoCss : $extraCss) . "\">"
+                          . "<span>{$label}</span>{$icon}</a>";
+                    if ($hasKids) {
+                        $out .= $buildFlyout($kids, $depth + 1);
+                    }
+                    return $out . '</li>';
+                };
+
+                if (empty($menuItems)) {
+                    $html .= "<span style=\"font-size:{$fontSize};color:#94a3b8;padding:{$padY} 0\">منو انتخاب نشده یا خالی است</span>";
+                    break;
                 }
-                $html .= "</nav>";
+
+                // «کشویی» یعنی همیشه جمع‌شده (مستقل از breakpoint)؛ افقی/
+                // عمودی هم وقتی از نقطه‌شکست خودشون رد بشن، همون یک
+                // مکانیزم toggle+پنل رو به ارث می‌برن (پایین‌تر، بخش
+                // $mediaCss) — یک منبع واحد markup برای هر دو سناریو.
+                $isDropdownLayout = $layout === 'dropdown';
+                $desktopHtml = $isDropdownLayout ? '' : $buildFlyout($menuItems, 0);
+                $mobileHtml  = $buildAccordion($menuItems, 0);
+
+                // Pointer effect CSS — فقط برای چیدمان hover-based (افقی/
+                // عمودی)؛ هم :hover هم .pb-nm-active (تعیین‌شده سمت سرور بر
+                // اساس URL جاری، دقیقاً همون request()->is(...) که theme
+                // header هم استفاده می‌کنه) با هم پوشش داده می‌شن.
+                // ادامه ۱۵۴ — از pbPointerAnimationCss() (data-driven، بر
+                // اساس pointerAnimation) استفاده می‌شه، نه ۴ شاخه‌ی هاردکد
+                // قدیمی (که فقط یک انیمیشن ثابت به ازای هر pointer داشت).
+                $pointerCss = '';
+                if (!$isDropdownLayout && $pointer !== 'none') {
+                    $base = ".pb-nm-{$uid} .pb-nm-fly>.pb-nm-fly-item>.pb-nm-link";
+                    $state = "{$base}:hover,{$base}.pb-nm-active";
+                    $pointerCss = pbPointerAnimationCss($base, $state, $pointer, $pointerAnimation, $padX, $pointerColor);
+                }
+
+                // ادامه ۱۵۷ — «تقسیم‌کننده» بازسازی کامل (Capture167، رفتار
+                // واقعی Elementor Pro: Style/Width(ضخامت)/Height(طول)/رنگ).
+                // ::before نه یک المان واقعیه، پس فقط از طریق <style> قابل
+                // استایل‌دهی‌ه (نه inline روی خودِ <li>) — دقیقاً آینه‌ی JS.
+                $dividerRule = '';
+                if (!empty($content['itemDivider'])) {
+                    $dividerStyleVal  = $content['itemDividerStyle'] ?? 'solid';
+                    $dividerWidthCss  = $sizeWithUnit($content['itemDividerWidth'] ?? null, 1);
+                    $dividerHeightCss = $sizeWithUnit($content['itemDividerHeight'] ?? null, 100);
+                    // ⚠️ توجه: $sizeWithUnit فقط وقتی راه‌کار fallback واحد
+                    // 'px' رو داره؛ itemDividerHeight پیش‌فرضش '%'ه، پس اگه
+                    // دیتای ذخیره‌شده unit نداشته باشه (خیلی‌بعید، چون
+                    // پیش‌فرض جدید همیشه unit داره)، به px برمی‌گرده نه %،
+                    // یک لبه‌ی نظری بی‌خطر (فقط ظاهر کمی فرق می‌کنه، کرش نمی‌کنه).
+                    $dividerColorCss  = ($content['itemDividerColor'] ?? '') ?: 'rgba(0,0,0,.15)';
+                    // ادامه ۱۵۹ — رفع باگ واقعی: سلکتور قبلی
+                    // (`.pb-nm-{uid} .pb-nm-fly>...`) با *هر* `<ul
+                    // class="pb-nm-fly">`ای مچ می‌شد — چه لیست سطح‌بالا چه
+                    // زیرمنوهای تودرتو (که داخل .pb-nm-fly-bridge هم همین
+                    // کلاس رو دارن) — یعنی تقسیم‌کننده اشتباهاً بین آیتم‌های
+                    // زیرمنو هم ظاهر می‌شد. `#{uid}_desktop` فقط یک بار،
+                    // مستقیم دورِ `<ul class="pb-nm-fly">` سطح‌بالا هست —
+                    // با `>` (فرزند مستقیم) این تمایز تضمین می‌شه.
+                    $dividerSel = "#{$uid}_desktop>.pb-nm-fly>.pb-nm-fly-item:not(:first-child)::before";
+                    $dividerRule = $layout === 'vertical'
+                        ? "{$dividerSel}{content:'';position:absolute;top:0;left:50%;transform:translateY(-50%) translateX(-50%);width:{$dividerHeightCss};border-top:{$dividerWidthCss} {$dividerStyleVal} {$dividerColorCss}}"
+                        : "{$dividerSel}{content:'';position:absolute;top:50%;right:0;transform:translateY(-50%) translateX(50%);height:{$dividerHeightCss};border-right:{$dividerWidthCss} {$dividerStyleVal} {$dividerColorCss}}";
+                }
+
+                // ادامه ۱۶۲ — تقسیم‌کننده‌ی ردیف‌های دراپ‌داون/موبایل، عیناً
+                // همون منطق $dividerRule بالا («منوی اصلی»)، این‌بار روی
+                // .pb-nm-ddli (کلاسی که فقط ردیف‌های داخل بریج/آکاردئون
+                // دارن) — نیازی به `>` مستقیم برای اسکوپ‌کردن نیست، خودِ
+                // کلاس همین کارو می‌کنه.
+                $ddDividerRule = '';
+                if (!empty($content['dropdownItemDivider'])) {
+                    $ddDividerStyleVal  = $content['dropdownItemDividerStyle'] ?? 'solid';
+                    $ddDividerWidthCss  = $sizeWithUnit($content['dropdownItemDividerWidth'] ?? null, 1);
+                    $ddDividerColorCss  = ($content['dropdownItemDividerColor'] ?? '') ?: 'rgba(0,0,0,.15)';
+                    $ddDividerRule = ".pb-nm-{$uid} .pb-nm-ddli:not(:first-child)::before{content:'';position:absolute;top:0;right:0;left:0;border-top:{$ddDividerWidthCss} {$ddDividerStyleVal} {$ddDividerColorCss}}";
+                }
+                // هاور ردیف‌های دراپ‌داون/موبایل — قانون CSS جدا با
+                // !important (همون درسِ ادامه ۱۶۰/۱۶۱)، چون <a> همیشه رنگ
+                // inline داره؛ حالت عادی/فعال بالا inline اعمال شدن.
+                $ddHoverCss = ".pb-nm-{$uid} .pb-nm-dditem:hover{color:{$ddHoverColor}!important;background-color:{$ddHoverBg}!important;{$ddBorderHoverCss}{$ddShadowHoverCss}}";
+
+                // فقط برای افقی/عمودی معنی داره — «کشویی» عمداً مستقل از هر
+                // breakpoint همیشه جمع‌شده می‌مونه (طبق توضیح دقیق کاربر:
+                // «فرقی هم نداره توی موبایل باشه یا دسکت یا تبلت»).
+                $mediaCss = '';
+                if (!$isDropdownLayout && $breakpointPx > 0) {
+                    $mediaCss = "@media(max-width:{$breakpointPx}px){"
+                              . "#{$uid}_desktop{display:none!important}"
+                              . "#{$uid}_toggle_wrap{display:flex!important}"
+                              . '}';
+                }
+
+                // «کشویی» — بدون هیچ @media ای، همیشه و بی‌قید‌وشرط toggle
+                // رو نشون بده و لیست/فلای‌اوت افقی رو مخفی کن.
+                $forceDropdownCss = $isDropdownLayout
+                    ? "#{$uid}_desktop{display:none!important}#{$uid}_toggle_wrap{display:flex!important}"
+                    : '';
+
+                $html .= "<nav class=\"pb-nm-{$uid}\" id=\"{$uid}\" style=\"direction:rtl;position:relative;display:block;font-family:Vazirmatn,Tahoma,sans-serif\">"
+                       . "<style>"
+                       // 🐛 رفع باگ واقعی — استایل inline `display:none` روی
+                       // خودِ <ul class="pb-nm-fly"> همیشه روی این قانون CSS
+                       // (بدون !important) غالب بود؛ inline style همیشه از
+                       // هر سلکتور کلاس/ترکیبی، فارغ از specificity، برنده‌ست
+                       // مگر !important داشته باشه — دقیقاً همون کلاس باگ
+                       // قدیمی مستندشده‌ی این پروژه (ادامه ۲۱/۲۲). یعنی
+                       // زیرمنوهای هاور-محور (چیدمان افقی/عمودی) هیچ‌وقت
+                       // واقعاً روی هاور واقعی موس باز نمی‌شدن.
+                       . ".pb-nm-{$uid} .pb-nm-fly-item:hover>.pb-nm-fly-bridge{display:block!important}"
+                       // 🐛 باگ واقعی پیدا شد حین تست زنده با document.elementFromPoint()
+                       // (نه فقط اندازه‌گیری هندسی): هر کانتینر ریشه، از خودِ
+                       // pbContainerStyle()، روی .pb-ci اش z-index:2 ثابت
+                       // داره (برای این‌که محتوای خودِ همون کانتینر بالای
+                       // لایه‌های پس‌زمینه/روکش خودش بمونه) — ولی چون این
+                       // z-index یک stacking context جدید می‌سازه، و همه‌ی
+                       // کانتینرهای ریشه دقیقاً همون z-index:2 رو دارن،
+                       // ترتیب چیدمان بین دو کانتینر ریشه‌ی متفاوت (مثلاً
+                       // منو در هدر در برابر فوتر) فقط با DOM order تعیین
+                       // می‌شه — یعنی هر کانتینری که دیرتر توی DOM بیاد
+                       // (فوتر همیشه بعد از محتوای صفحه‌ست) همیشه روی
+                       // زیرمنوی بازشده‌ی یک کانتینر قبلی‌تر می‌شینه، حتی با
+                       // z-index:50 داخلی خودِ زیرمنو (چون اون z-index فقط
+                       // داخل stacking context خودِ همون کانتینره، بیرون
+                       // ازش هیچ اثری نداره). تأیید شد: روی صفحه‌ی واقعی
+                       // (که منو نزدیک فوتر بود)، کلیک روی ۲ از ۳ آیتم
+                       // زیرمنو واقعاً به یک div از فوتر می‌خورد، نه به خودِ
+                       // لینک. ادامه ۱۵۸ — رفعِ اولیه با `:has()` جایگزین
+                       // شد با mouseenter/mouseleave خام (رجوع کن به
+                       // $zEsc داخل $buildFlyoutItem بالاتر همین case) چون
+                       // `:has(:hover)` احتمالاً باعث کندی/جاماندن مرورگر
+                       // از رویدادهای واقعی هاور می‌شد — دقیقاً همون «قطع
+                       // شدن وسط راه» که کاربر گزارش داد.
+                       // ادامه ۱۶۰ — 🐛🔴 ریشه‌ی واقعیِ «هاور اصلاً کار
+                       // نمی‌کنه» (روی خودِ سایت منتشرشده، نه فقط کانواس):
+                       // خودِ `<a class="pb-nm-link">` همیشه `color:...`
+                       // رو inline داره (چه عادی چه فعال — این پراپرتی
+                       // هیچ‌وقت از style attribute غایب نیست). طبق همون
+                       // کلاس باگ قدیمیِ مستندشده‌ی این پروژه (ادامه ۲۱/۲۲:
+                       // یک مقدار inline همیشه روی هر قانون CSS خارجی
+                       // غالبه، فارغ از specificity، مگر `!important`
+                       // داشته باشه)، این قانون بدون `!important` هیچ‌وقت
+                       // امکان غالب‌شدن روی رنگ inline نداشت — دقیقاً همون
+                       // چیزی که خطِ بالاش (`.pb-nm-fly-item:hover>
+                       // .pb-nm-fly-bridge`) از قبل درست با `!important`
+                       // رفع کرده بود، ولی این خط جا مونده بود.
+                       // ادامه ۱۶۷ — این قانون فقط وقتی کاربر واقعاً یک
+                       // رنگ هاور انتخاب کرده تولید می‌شه؛ وگرنه (پیش‌فرض
+                       // جدید، $linkColorHover خالی) هیچ قانونی تولید
+                       // نمی‌شه — یعنی هیچ تغییر رنگی روی هاور اتفاق
+                       // نمی‌افته (رنگ inline عادی دست‌نخورده می‌مونه).
+                       . ($linkColorHover ? ".pb-nm-{$uid} .pb-nm-link:hover{color:{$linkColorHover}!important}" : '')
+                       . $ddHoverCss
+                       . $dividerRule
+                       . $ddDividerRule
+                       . $pointerCss
+                       . "#{$uid}_toggle_wrap{display:none;align-items:center;justify-content:{$toggleJustify}}"
+                       // ادامه ۱۶۳ — هاور پس‌زمینه/حاشیه‌ی خودِ دکمه (نه فقط
+                       // رنگ آیکون `<i>`) — چون خودِ `<button>` الان
+                       // background-color/border رو inline داره، بدون
+                       // !important قانون هاور هیچ‌وقت واقعی نمی‌شه (همون
+                       // درسِ ادامه ۱۶۰/۱۶۱: مقدار inline همیشه روی هر
+                       // قانون خارجی بدون !important غالبه).
+                       . (($toggleBgHover || $toggleBorderHoverCss) ? "#{$uid}_toggle:hover{" . ($toggleBgHover ? "background-color:{$toggleBgHover}!important;" : '') . $toggleBorderHoverCss . "}" : '')
+                       . ($toggleColorHover ? "#{$uid}_toggle:hover i{color:{$toggleColorHover}}" : '')
+                       . $mediaCss
+                       . $forceDropdownCss
+                       . '</style>'
+                       . "<div id=\"{$uid}_desktop\">{$desktopHtml}</div>"
+                       . "<div id=\"{$uid}_toggle_wrap\">"
+                       . "<button type=\"button\" id=\"{$uid}_toggle\" class=\"{$toggleHoverAnimClass}\" style=\"display:flex;align-items:center;justify-content:center;width:" . ($toggleSize + 14) . 'px;height:' . ($toggleSize + 14) . "px;background-color:{$toggleBg};{$toggleBorderCss}{$toggleRadiusCss}cursor:pointer;color:{$toggleColor}\" aria-label=\"باز کردن منو\">"
+                       // 🐛 بازسازی «کشویی» — دو attribute جدید
+                       // (data-icon-open/data-icon-close) به خودِ آیکون
+                       // اضافه شد تا اسکریپت پایین بتونه با کلیک، بین آیکون
+                       // همبرگر و ضربدر واقعاً className رو عوض کنه، نه فقط
+                       // رنگش رو — دقیقاً همون رفتاری که کاربر توصیف کرد.
+                       // ادامه ۱۵۴ — data-icon-hover اختیاریه (فقط وقتی
+                       // toggleIconHover واقعاً ست شده)؛ روی mouseenter/
+                       // mouseleave واقعی (نه :hover خام CSS، چون این‌بار
+                       // «شکل» آیکون عوض می‌شه نه فقط رنگ) سوییچ می‌شه.
+                       . "<i class=\"{$toggleIcon}\" id=\"{$uid}_toggle_icon\" data-icon-open=\"" . htmlspecialchars($toggleIcon, ENT_QUOTES) . "\" data-icon-close=\"" . htmlspecialchars($toggleIconClose, ENT_QUOTES) . "\"" . ($toggleIconHover ? " data-icon-hover=\"" . htmlspecialchars($toggleIconHover, ENT_QUOTES) . "\"" : '') . " style=\"font-size:{$toggleSizeCss}\"></i>"
+                       . '</button>'
+                       . '</div>'
+                       . "<div id=\"{$uid}_mobile_panel\" style=\"display:none;position:absolute;top:100%;" . ($toggleFullWidth ? 'right:0;left:0;' : 'left:0;min-width:220px;') . "background:{$mobileBg};z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:0 0 8px 8px;max-height:60vh;overflow:auto\">{$mobileHtml}</div>"
+                       . '<script>'
+                       . '(function(){'
+                       . 'var root=document.getElementById(' . json_encode($uid) . ');if(!root)return;'
+                       . 'var toggleBtn=document.getElementById(' . json_encode("{$uid}_toggle") . ');'
+                       . 'var panel=document.getElementById(' . json_encode("{$uid}_mobile_panel") . ');'
+                       . 'var icon=document.getElementById(' . json_encode("{$uid}_toggle_icon") . ');'
+                       . "var activeColor=" . json_encode($toggleColorActive) . ';'
+                       . "var normalColor=" . json_encode($toggleColor) . ';'
+                       . 'if(toggleBtn&&panel){toggleBtn.addEventListener("click",function(){'
+                       . 'var open=panel.style.display==="block";'
+                       . 'panel.style.display=open?"none":"block";'
+                       . 'if(icon){icon.style.color=open?normalColor:activeColor;icon.className=open?icon.getAttribute("data-icon-open"):icon.getAttribute("data-icon-close");}'
+                       . '});'
+                       // ادامه ۱۵۴ — آیکون مستقل حالت هاور (data-icon-hover،
+                       // فقط وقتی صریح ست شده)؛ فقط وقتی پنل بسته‌ست swap
+                       // می‌شه (تا با آیکون «فعال/باز» تداخل نکنه)، و روی
+                       // mouseleave دقیقاً به همون چیزی برمی‌گرده که کلیک
+                       // فعلاً باید نشون بده (باز/بسته).
+                       . 'if(icon&&icon.getAttribute("data-icon-hover")){'
+                       . 'toggleBtn.addEventListener("mouseenter",function(){'
+                       . 'if(panel.style.display!=="block")icon.className=icon.getAttribute("data-icon-hover");'
+                       . '});'
+                       . 'toggleBtn.addEventListener("mouseleave",function(){'
+                       . 'icon.className=panel.style.display==="block"?icon.getAttribute("data-icon-close"):icon.getAttribute("data-icon-open");'
+                       . '});'
+                       . '}'
+                       . '}'
+                       . 'root.querySelectorAll("[data-nm-toggle]").forEach(function(a){'
+                       . 'a.addEventListener("click",function(e){'
+                       . 'e.preventDefault();'
+                       . 'var id=a.getAttribute("data-nm-toggle");'
+                       . 'var p=root.querySelectorAll(\'[data-nm-panel="\'+id+\'"]\');'
+                       . 'p.forEach(function(el){'
+                       . 'var open=el.style.display==="block";'
+                       . 'el.style.display=open?"none":"block";'
+                       . 'var caret=a.querySelector("[data-nm-caret]");'
+                       . 'if(caret)caret.style.transform=open?"rotate(0deg)":"rotate(180deg)";'
+                       . '});'
+                       . '});'
+                       . '});'
+                       . '})();'
+                       . '</script>'
+                       . '</nav>';
                 break;
 
             case 'search-bar':
@@ -1719,7 +4993,7 @@ if (!function_exists('pbRenderWidget')) {
 
 // ── MAIN RECURSIVE CONTAINER RENDERER ────────────────────────────────────
 if (!function_exists('renderContainer')) {
-    function renderContainer(array $container, int $depth = 0, array $parentCtx = []): string {
+    function renderContainer(array $container, int $depth = 0, array $parentCtx = [], $parentAlign = null, ?array $loopRecord = null): string {
         $maxDepth = config('builder.max_nesting_depth', 10);
         if ($depth > $maxDepth) {
             return '<!-- max nesting depth (' . $maxDepth . ') reached -->';
@@ -1738,7 +5012,7 @@ if (!function_exists('renderContainer')) {
 
         // Widget short-circuit
         if (($container['type'] ?? 'container') === 'widget') {
-            return pbRenderWidget($container);
+            return pbRenderWidget($container, $parentAlign, $loopRecord);
         }
 
         $id       = $container['id']       ?? '';
@@ -1861,8 +5135,27 @@ if (!function_exists('renderContainer')) {
         }
 
         // Inner children wrapper — carries the flex/grid layout
-        $isGrid     = ($l['containerType'] ?? 'flex') === 'grid';
+        $isGrid         = ($l['containerType'] ?? 'flex') === 'grid';
+        $isLoopGrid     = ($l['containerType'] ?? 'flex') === 'loop-grid';
+        $isLoopCarousel = ($l['containerType'] ?? 'flex') === 'loop-carousel';
         $innerStyle = 'position:relative;z-index:2;width:100%';
+        // .pb-c (the outer container div) gets stretched to match its row
+        // siblings just fine — it's a direct flex item of ITS OWN parent's
+        // .pb-ci, which has align-items:stretch. But .pb-c itself is
+        // display:block, so ITS child (.pb-ci here) never inherited that
+        // full height back — a block parent has no align-items concept, so
+        // .pb-ci just shrink-wrapped to its own content (e.g. a single
+        // shorter image widget) even though .pb-c had real leftover height
+        // whenever a taller sibling column stretched the row. That leftover
+        // space is exactly why a background color behind a shorter image
+        // only ever showed up as a strip below it, never split evenly
+        // top+bottom, no matter how the widget's own
+        // display:flex;align-items:center centered ITS content — there was
+        // nothing for it to center within. Mirrors the identical fix already
+        // applied to .pb-children-area in the canvas editor's CSS
+        // (index.blade.php) — scoped to depth>0 for the same reason: the
+        // root container is naturally content-sized, nothing stretches it.
+        if ($depth > 0) $innerStyle .= ';height:100%';
         if ($isGrid) {
             // Mirrors childrenAreaStyle()'s grid branch in pagebuilder.js
             // (canvas editor) — this was previously just 'display:contents'
@@ -1880,9 +5173,27 @@ if (!function_exists('renderContainer')) {
             if (!empty($l['gridAutoFlow']))     $innerStyle .= ";grid-auto-flow:{$l['gridAutoFlow']}";
             if (!empty($l['gridJustifyItems'])) $innerStyle .= ";justify-items:{$l['gridJustifyItems']}";
             if (!empty($l['gridAlignItems']))   $innerStyle .= ";align-items:{$l['gridAlignItems']}";
+        } elseif ($isLoopGrid) {
+            // Mirrors childrenAreaStyle()'s loop-grid branch in pagebuilder.js
+            // (canvas) — desktop value only here; tablet/mobile overrides come
+            // from pbBuildResponsiveCss()'s loop-grid branch as real @media
+            // rules, since a plain inline style can't be breakpoint-aware.
+            $lgCols   = (int) ($l['gridCols'] ?? 3);
+            $lgRowGap = (($l['gridRowGap'] ?? '') !== '') ? $l['gridRowGap'] : '0';
+            $lgColGap = (($l['gridColGap'] ?? '') !== '') ? $l['gridColGap'] : '0';
+            $innerStyle .= ';display:grid';
+            $innerStyle .= ';grid-template-columns:repeat(' . max(1, $lgCols) . ',1fr)';
+            $innerStyle .= ";gap:{$lgRowGap}px {$lgColGap}px";
+        } elseif ($isLoopCarousel) {
+            // برخلاف loop-grid، این wrapper هیچ چیدمانی از خودش تحمیل
+            // نمی‌کنه — کل HTML کاروسل (viewport>track>اسلایدها+فلش+نقاط)
+            // یک بلوک کاملاً خودمختاره که pbRenderLoopCarouselItems() پایین
+            // می‌سازه؛ فقط position:relative لازمه که فلش/نقاط (اگه به این
+            // سطح absolute می‌شدن) رفرنس درستی داشته باشن.
+            $innerStyle .= ';position:relative';
         } else {
             $innerStyle .= ';display:flex';
-            $innerStyle .= ';flex-direction:'  . ($l['direction'] ?? 'row');
+            $innerStyle .= ';flex-direction:'  . ((($l['direction'] ?? '') ?: 'row'));
             $innerStyle .= ';justify-content:' . ($l['justify']   ?? 'flex-start');
             $innerStyle .= ';align-items:'     . ($l['align']     ?? 'stretch');
             // Real Elementor's default is No Wrap (mirrors childrenAreaStyle()
@@ -1902,7 +5213,7 @@ if (!function_exists('renderContainer')) {
         }
         $html      .= "<div class=\"pb-ci\" style=\"{$innerStyle}\">\n";
         $childCtx = [];
-        if (!$isGrid && ($l['direction'] ?? 'row') === 'row') {
+        if (!$isGrid && !$isLoopGrid && !$isLoopCarousel && (($l['direction'] ?? '') ?: 'row') === 'row') {
             $gapCol   = (int)($l['gap']['col'] ?? 0);
             $gapUnit  = $l['gap']['unit'] ?? 'px';
             $siblings = count($container['children'] ?? []);
@@ -1910,12 +5221,288 @@ if (!function_exists('renderContainer')) {
                 $childCtx = ['gapCol' => $gapCol, 'siblings' => $siblings];
             }
         }
-        foreach ($container['children'] ?? [] as $child) {
-            $html .= renderContainer($child, $depth + 1, $childCtx);
+        // parentAlign: threaded as its own dedicated param (NOT folded into
+        // $childCtx) because $childCtx's emptiness is a load-bearing signal
+        // elsewhere (pbContainerStyle()'s empty($parentCtx) root-detection
+        // for margin-inline:auto) — always populating it here would have
+        // silently broken that unrelated check for every nested container.
+        $parentAlignForChildren = $l['align'] ?? null;
+        $loopPaginationHtml = '';
+        if ($isLoopGrid) {
+            [$loopItemsHtml, $loopPaginationHtml] = pbRenderLoopGridItems($container, $depth, $childCtx, $parentAlignForChildren, $id);
+            $html .= $loopItemsHtml;
+        } elseif ($isLoopCarousel) {
+            $html .= pbRenderLoopCarouselItems($container, $depth, $childCtx, $parentAlignForChildren, $id);
+        } else {
+            // $loopRecord threads straight through: a plain (non-loop-grid)
+            // container's children still need the ancestor loop-grid's
+            // current record — this is exactly how a nested container INSIDE
+            // a loop-grid's single item-template can hold widgets several
+            // levels deep and still resolve their dynamic tags correctly.
+            foreach ($container['children'] ?? [] as $child) {
+                $html .= renderContainer($child, $depth + 1, $childCtx, $parentAlignForChildren, $loopRecord);
+            }
         }
-        $html .= "</div>\n</{$htmlTag}>\n";
+        $html .= "</div>\n";
+        if ($loopPaginationHtml !== '') $html .= $loopPaginationHtml;
+        $html .= "</{$htmlTag}>\n";
 
         return $html;
+    }
+}
+
+if (!function_exists('pbCollectLoopTemplateContainers')) {
+    // ادامه ۱۷۱ — برای تولید صحیح CSS ریسپانسیو/هاور در render.blade.php:
+    // pbBuildResponsiveCss()/pbBuildCustomCss() فقط کانتینرهای خودِ صفحه‌ی
+    // اصلی رو می‌بینن — هیچ‌وقت داخل یک Page جدای دیگه (که یک loop-grid
+    // بهش اشاره می‌کنه) نگاه نمی‌کنن. بدون این تابع، هر override
+    // ریسپانسیو/رنگ‌هاور که *داخل* یک صفحه‌ی الگو تعریف بشه، بی‌صدا هیچ‌وقت
+    // تولید نمی‌شه. این تابع بازگشتی روی یک آرایه از کانتینرهای ریشه
+    // می‌گرده (هم روی فرزندان معمولی، هم داخل هر loop-grid که پیدا کنه)،
+    // و کانتینرهای ریشه‌ی هر صفحه‌ی الگوی مرتبط رو برمی‌گردونه — فقط برای
+    // مصرف در تولید CSS، نه رندر مستقیم HTML.
+    // $visitedTemplateIds جلوی حلقه‌ی بی‌نهایت رو می‌گیره (مثلاً یک الگو
+    // که به‌طور مستقیم/غیرمستقیم به خودش اشاره کنه).
+    function pbCollectLoopTemplateContainers(array $containers, array &$visitedTemplateIds = []): array {
+        $collected = [];
+        foreach ($containers as $container) {
+            $containerType = $container['layout']['containerType'] ?? 'flex';
+            if ($containerType === 'loop-grid' || $containerType === 'loop-carousel') {
+                $templatePageId = $container['loopGrid']['templatePageId'] ?? null;
+                if ($templatePageId && !in_array($templatePageId, $visitedTemplateIds, true)) {
+                    $visitedTemplateIds[] = $templatePageId;
+                    $templatePage = \App\Models\Page::find($templatePageId);
+                    if ($templatePage) {
+                        $templateContainers = $templatePage->config['containers'] ?? [];
+                        $collected = array_merge(
+                            $collected,
+                            $templateContainers,
+                            pbCollectLoopTemplateContainers($templateContainers, $visitedTemplateIds)
+                        );
+                    }
+                }
+            }
+            if (!empty($container['children'])) {
+                $collected = array_merge($collected, pbCollectLoopTemplateContainers($container['children'], $visitedTemplateIds));
+            }
+        }
+        return $collected;
+    }
+}
+
+if (!function_exists('pbRenderContainerList')) {
+    // ادامه ۱۷۱ — تا امروز هیچ هلپری برای «رندر یک آرایه از کانتینرهای
+    // ریشه» (دقیقاً شکل `Page::config['containers']`) وجود نداشت —
+    // render.blade.php این کارو با یک @foreach خام برای صفحه‌ی اصلی انجام
+    // می‌ده. این تابع همون یک خط رو به‌عنوان یک هلپر مشترک بیرون می‌کشه تا
+    // pbRenderLoopGridItems() هم بتونه محتوای یک صفحه‌ی الگو رو دقیقاً به
+    // همون شکل رندر کنه — بدون تغییری در منطق بازگشتیِ خودِ renderContainer().
+    function pbRenderContainerList(array $containers, int $depth = 0, array $parentCtx = [], $parentAlign = null, ?array $loopRecord = null): string {
+        $html = '';
+        foreach ($containers as $rootContainer) {
+            $html .= renderContainer($rootContainer, $depth, $parentCtx, $parentAlign, $loopRecord);
+        }
+        return $html;
+    }
+}
+
+if (!function_exists('pbRenderLoopGridItems')) {
+    // ادامه ۱۷۱ (بازسازی کامل معماری) — برخلاف نسخه‌ی قبلی (که قالب رو از
+    // `children[0]` همین کانتینر می‌خوند)، الان قالب یک `Page` کاملاً
+    // مستقله (`loopGrid.templatePageId`) — دقیقاً همون چیزی که کاربر با
+    // «یک الگو ایجاد کنید» در پنل تنظیمات ساخته و در یک نشست جداگانه‌ی
+    // builder طراحی کرده. محتوای واقعیِ اون صفحه (config['containers'])
+    // به‌ازای هر رکورد واقعی، داخل یک <div> (دقیقاً یک آیتم گرید) رندر
+    // می‌شه. حالت «بدون نتیجه»/«الگو انتخاب نشده» و صفحه‌بندی شماره‌ای هم
+    // همینجا مدیریت می‌شن. خروجی: [$itemsHtml, $paginationHtml] —
+    // pagination جدا برگردونده می‌شه چون باید بیرونِ خودِ `.pb-ci` (گرید)
+    // قرار بگیره، نه یک آیتم گرید دیگه باشه.
+    function pbRenderLoopGridItems(array $container, int $depth, array $childCtx, $parentAlign, string $id): array {
+        $loopGrid = $container['loopGrid'] ?? [];
+        $templatePageId = $loopGrid['templatePageId'] ?? null;
+        if (!$templatePageId) {
+            return ['<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#94a3b8">هنوز الگویی برای این شبکه حلقه انتخاب نشده است</div>', ''];
+        }
+
+        // ⚠️ چک null قبل از هر دسترسی به property (نه بعدش) — دقیقاً همون
+        // کلاس باگی که این پروژه چندبار (BUG-06 و مشابه) بهش برخورده: این
+        // پروژه warning های PHP رو exception حساب می‌کنه، پس خوندن
+        // `->config` روی یک نتیجه‌ی احتمالاً null باعث ۵۰۰ واقعی می‌شه.
+        $templatePage = \App\Models\Page::find($templatePageId);
+        if (!$templatePage) {
+            return ['<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#94a3b8">الگوی انتخاب‌شده دیگر موجود نیست</div>', ''];
+        }
+        $templateContainers = $templatePage->config['containers'] ?? [];
+        if (empty($templateContainers)) {
+            return ['<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#94a3b8">الگوی انتخاب‌شده هنوز خالی است — ابتدا آن را طراحی کنید</div>', ''];
+        }
+
+        $perPage = max(1, min(100, (int) ($loopGrid['postsPerPage'] ?? 6)));
+        $rows    = max(0, (int) ($loopGrid['rows'] ?? 0));
+        $cols    = max(1, (int) ($container['layout']['gridCols'] ?? 3));
+        if ($rows > 0) $perPage = min($perPage, $rows * $cols);
+
+        $paginationType = $loopGrid['paginationType'] ?? 'none';
+        $pageParam      = 'loop_page_' . $id;
+        $page = 1;
+        if ($paginationType === 'numbers') {
+            $page = max(1, (int) request()->query($pageParam, 1));
+        }
+
+        [$items, $total] = pbLoopGridQuery($loopGrid, $page, $perPage);
+
+        if ($items->isEmpty()) {
+            $msg = htmlspecialchars($loopGrid['noResultsMessage'] ?? 'موردی برای نمایش وجود ندارد');
+            return ['<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#94a3b8">' . $msg . '</div>', ''];
+        }
+
+        $source     = $loopGrid['source'] ?? 'posts';
+        $itemsHtml  = '';
+        foreach ($items as $record) {
+            $loopRecord = ['source' => $source, 'model' => $record];
+            // یک <div> واحد به‌ازای هر رکورد — حتی اگه صفحه‌ی الگو چند
+            // کانتینر ریشه‌ی جدا داشته باشه (حالت غیرمعمول)، همه‌شون با هم
+            // دقیقاً یک آیتم گرید حساب می‌شن، نه چند آیتم پراکنده.
+            $itemsHtml .= '<div style="min-width:0">'
+                . pbRenderContainerList($templateContainers, $depth + 1, $childCtx, $parentAlign, $loopRecord)
+                . '</div>';
+        }
+
+        $paginationHtml = '';
+        if ($paginationType === 'numbers' && $total > $perPage) {
+            $totalPages = (int) ceil($total / $perPage);
+            $paginationHtml = '<div class="pb-loop-pagination" style="display:flex;justify-content:center;gap:6px;margin-top:20px;position:relative;z-index:2">';
+            for ($p = 1; $p <= $totalPages; $p++) {
+                $qs     = array_merge(request()->query(), [$pageParam => $p]);
+                $href   = htmlspecialchars(request()->url() . '?' . http_build_query($qs));
+                $active = $p === $page;
+                $style  = 'display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;'
+                        . 'border-radius:6px;text-decoration:none;font-size:13px;' . ($active
+                            ? 'background:#1967d2;color:#fff'
+                            : 'background:#f1f5f9;color:#334155');
+                $paginationHtml .= "<a href=\"{$href}\" style=\"{$style}\">{$p}</a>";
+            }
+            $paginationHtml .= '</div>';
+        }
+
+        return [$itemsHtml, $paginationHtml];
+    }
+}
+
+if (!function_exists('pbRenderLoopCarouselItems')) {
+    // چرخ و فلک حلقه — دقیقاً همون مکانیزم الگو/کوئریِ pbRenderLoopGridItems()
+    // (reuse عمدی برای پلمبینگ داخلی، نه ادغام دو ویجت: پنل/آیکون/containerType
+    // هر کدوم کاملاً مستقل و جداگانه‌ان، طبق دستور صریح کاربر). خروجی یک نوار
+    // افقی لغزنده (viewport>track>اسلایدها) با کلون‌پدینگ برای حلقه‌ی
+    // بی‌نهایتِ واقعی (نه فقط wrap کردن ایندکس) — دقیقاً همون تکنیک
+    // استانداردِ carousel هایی مثل Swiper/Slick. عرض واقعیِ هر اسلاید در
+    // لحظه‌ی کلیک با getBoundingClientRect() سمت جاوااسکریپت اندازه‌گیری
+    // می‌شه (نه یک درصد ثابت محاسبه‌شده‌ی سرور) — یعنی همین یک markup، در هر
+    // breakpoint ای (با flex-basis‌ی که pbBuildResponsiveCss() برای
+    // tablet/mobile override می‌کنه) خودکار درست کار می‌کنه، بدون نیاز به
+    // بازسازی DOM یا محاسبه‌ی جدای کلون‌شمار به‌ازای هر breakpoint — فقط
+    // کلون‌شمار سمت سرور بر اساس بزرگ‌ترین spv بین هر ۳ بازه محاسبه می‌شه تا
+    // در هیچ breakpoint ای کم نیاره.
+    function pbRenderLoopCarouselItems(array $container, int $depth, array $childCtx, $parentAlign, string $id): string {
+        $loopGrid = $container['loopGrid'] ?? [];
+        $lc       = $container['loopCarousel'] ?? [];
+        $templatePageId = $loopGrid['templatePageId'] ?? null;
+        if (!$templatePageId) {
+            return '<div style="width:100%;text-align:center;padding:40px 20px;color:#94a3b8">هنوز الگویی برای این چرخ و فلک حلقه انتخاب نشده است</div>';
+        }
+
+        // ⚠️ چک null قبل از هر دسترسی به property — همون کلاس باگی که این
+        // پروژه چندبار (BUG-06 و مشابه) بهش برخورده.
+        $templatePage = \App\Models\Page::find($templatePageId);
+        if (!$templatePage) {
+            return '<div style="width:100%;text-align:center;padding:40px 20px;color:#94a3b8">الگوی انتخاب‌شده دیگر موجود نیست</div>';
+        }
+        $templateContainers = $templatePage->config['containers'] ?? [];
+        if (empty($templateContainers)) {
+            return '<div style="width:100%;text-align:center;padding:40px 20px;color:#94a3b8">الگوی انتخاب‌شده هنوز خالی است — ابتدا آن را طراحی کنید</div>';
+        }
+
+        // برخلاف شبکه‌حلقه، اینجا مفهوم «صفحه‌بندی» وجود نداره — کاروسل کل
+        // postsPerPage آیتم رو یک‌جا بارگذاری و بینشون اسکرول می‌کنه.
+        $perPage = max(1, min(50, (int) ($loopGrid['postsPerPage'] ?? 8)));
+        [$items] = pbLoopGridQuery($loopGrid, 1, $perPage);
+
+        if ($items->isEmpty()) {
+            $msg = htmlspecialchars($loopGrid['noResultsMessage'] ?? 'موردی برای نمایش وجود ندارد');
+            return '<div style="width:100%;text-align:center;padding:40px 20px;color:#94a3b8">' . $msg . '</div>';
+        }
+
+        $source    = $loopGrid['source'] ?? 'posts';
+        $realCount = $items->count();
+
+        $spv        = max(1, (int) ($lc['slidesPerView'] ?? 3));
+        $spvT       = $lc['slidesPerView_tablet'] ?? null;
+        $spvM       = $lc['slidesPerView_mobile'] ?? null;
+        $sts        = max(1, (int) ($lc['slidesToScroll'] ?? 1));
+        $gap        = max(0, (int) ($lc['gap'] ?? 16));
+        $autoplay   = ($lc['autoplay']      ?? true) !== false;
+        $autoSpeed  = max(500, (int) ($lc['autoplaySpeed'] ?? 4000));
+        $pauseHov   = ($lc['pauseOnHover']  ?? true) !== false;
+        $infinite   = ($lc['infiniteLoop']  ?? true) !== false && $realCount > $spv;
+        $showArrows = ($lc['showArrows']    ?? true) !== false;
+        $showDots   = ($lc['showDots']      ?? true) !== false;
+        $speed      = max(100, (int) ($lc['transitionSpeed'] ?? 500));
+
+        $maxSpv     = max($spv, (int) ($spvT ?: $spv), (int) ($spvM ?: $spv), $sts);
+        $cloneCount = $infinite ? min($realCount, $maxSpv) : 0;
+
+        $basis = 'calc((100% - ' . (($spv - 1) * $gap) . 'px) / ' . $spv . ')';
+
+        $renderSlide = function ($record, bool $isClone) use ($templateContainers, $depth, $childCtx, $parentAlign, $source, $basis) {
+            $loopRecord = ['source' => $source, 'model' => $record];
+            $ariaHidden = $isClone ? ' aria-hidden="true"' : '';
+            return '<div class="pb-loop-carousel-slide"' . $ariaHidden . ' style="flex:0 0 ' . $basis . ';min-width:0">'
+                . pbRenderContainerList($templateContainers, $depth + 1, $childCtx, $parentAlign, $loopRecord)
+                . '</div>';
+        };
+
+        $itemsArr   = $items->all();
+        $slidesHtml = '';
+        if ($cloneCount > 0) {
+            foreach (array_slice($itemsArr, -$cloneCount) as $r) $slidesHtml .= $renderSlide($r, true);
+            foreach ($itemsArr as $r) $slidesHtml .= $renderSlide($r, false);
+            foreach (array_slice($itemsArr, 0, $cloneCount) as $r) $slidesHtml .= $renderSlide($r, true);
+        } else {
+            foreach ($itemsArr as $r) $slidesHtml .= $renderSlide($r, false);
+        }
+
+        $uid = 'lcar_' . substr($id, 0, 12);
+
+        $arrowsHtml = '';
+        if ($showArrows) {
+            $arrowsHtml = '<button type="button" onclick="pbLoopCarPrev(\'' . $uid . '\')" class="pb-loop-carousel-arrow pb-loop-carousel-arrow--prev" aria-label="قبلی"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>'
+                        . '<button type="button" onclick="pbLoopCarNext(\'' . $uid . '\')" class="pb-loop-carousel-arrow pb-loop-carousel-arrow--next" aria-label="بعدی"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>';
+        }
+
+        $dotsHtml = '';
+        if ($showDots) {
+            $dotCount = (int) ceil($realCount / $sts);
+            $dotItems = '';
+            for ($di = 0; $di < $dotCount; $di++) {
+                $activeCls = $di === 0 ? ' active' : '';
+                $dotItems .= '<button type="button" onclick="pbLoopCarGoDot(\'' . $uid . '\',' . $di . ')" class="pb-loop-carousel-dot' . $activeCls . '" aria-label="اسلاید ' . ($di + 1) . '"></button>';
+            }
+            $dotsHtml = '<div class="pb-loop-carousel-dots">' . $dotItems . '</div>';
+        }
+
+        $trackStyle = "display:flex;direction:ltr;gap:{$gap}px;transition:transform {$speed}ms ease;will-change:transform";
+
+        return '<div id="' . $uid . '" class="pb-loop-carousel"'
+             . ' data-real-count="' . $realCount . '" data-spv="' . $spv . '" data-sts="' . $sts . '" data-gap="' . $gap . '"'
+             . ' data-infinite="' . ($infinite ? '1' : '0') . '" data-leading-clones="' . $cloneCount . '"'
+             . ' data-autoplay="' . ($autoplay ? '1' : '0') . '" data-autoplay-speed="' . $autoSpeed . '" data-pause-hover="' . ($pauseHov ? '1' : '0') . '"'
+             . ' data-current="' . $cloneCount . '"'
+             . ' style="position:relative">'
+             . '<div class="pb-loop-carousel-viewport" style="overflow:hidden;position:relative">'
+             . '<div class="pb-loop-carousel-track" style="' . $trackStyle . '">' . $slidesHtml . '</div>'
+             . '</div>'
+             . $arrowsHtml . $dotsHtml
+             . '</div>';
     }
 }
 
@@ -1923,37 +5510,522 @@ if (!function_exists('renderContainer')) {
 if (!function_exists('pbBuildResponsiveCss')) {
     function pbBuildResponsiveCss(array $containers): string {
         $css = '';
+        // ⚠️ !important on every declaration below, same reason as the
+        // hover CSS generator (pbBuildCustomCss): the desktop value of
+        // width/min-height/padding/margin/flex-direction/justify-content/
+        // align-items/flex-wrap/gap/align-content is always written as an
+        // INLINE style="" attribute (pbContainerStyle() / the .pb-ci
+        // wrapper below), which unconditionally beats a non-!important
+        // external media-query rule regardless of viewport match — so
+        // without !important, these breakpoint overrides were syntactically
+        // correct but never visually applied at any screen size (confirmed
+        // live: at a matching viewport, getComputedStyle() still showed the
+        // desktop value). Hoisted above the loop (was previously redefined
+        // on every container iteration) so the widget branch below can use
+        // the exact same helper.
+        // Each $decls entry may itself be a compound "a:1;b:2" string
+        // (pbSpacingLonghand returns 4 longhand sides joined by ';' as a
+        // single array element) — split before appending !important so
+        // every side gets it, not just the last one in the string.
+        $important = function (array $decls): string {
+            $all = [];
+            foreach ($decls as $d) {
+                foreach (explode(';', $d) as $piece) {
+                    $piece = trim($piece);
+                    if ($piece !== '') $all[] = $piece . ' !important';
+                }
+            }
+            return implode(';', $all);
+        };
         foreach ($containers as $container) {
-            if (($container['type'] ?? 'container') === 'widget') continue;
+            if (($container['type'] ?? 'container') === 'widget') {
+                // Widget-level responsive fields (currently: heading's
+                // Typography sliders — fontSize/lineHeight/letterSpacing/
+                // wordSpacing, the only widget fields wired to
+                // getResponsiveField()/setResponsiveField() with _tablet/
+                // _mobile siblings right now) were saved correctly and
+                // showed correctly in the canvas, but this function used to
+                // skip every widget outright — so tablet/mobile visitors on
+                // the real published site always saw the desktop value,
+                // no matter what was configured. The styled element itself
+                // (<h1>-<h6>) is a child of the .pb-widget div that actually
+                // carries data-container-id, not the id'd element itself
+                // (unlike a container, where the id'd element IS the styled
+                // one) — "> *" reaches it without needing to know which
+                // heading tag the user picked, since it's always the wrapper's
+                // one and only child.
+                $wType = $container['widget'] ?? '';
+                $wId   = $container['id'] ?? '';
+                if ($wType === 'heading' && $wId !== '') {
+                    $wContent = $container['content'] ?? [];
+                    $readSizeResp = function (string $field, string $suffix, string $fallbackUnit) use ($wContent) {
+                        $raw = $wContent[$field . $suffix] ?? null;
+                        if (!is_array($raw)) return null;
+                        $value = $raw['value'] ?? '';
+                        if ($value === '' || $value === null) return null;
+                        $unit = $raw['unit'] ?? '';
+                        return $value . ($unit !== '' ? $unit : $fallbackUnit);
+                    };
+                    $sizeProps = [
+                        'fontSize'      => 'font-size',
+                        'lineHeight'    => 'line-height',
+                        'letterSpacing' => 'letter-spacing',
+                        'wordSpacing'   => 'word-spacing',
+                    ];
+
+                    $tabDecls = [];
+                    foreach ($sizeProps as $field => $cssProp) {
+                        $v = $readSizeResp($field, '_tablet', 'px');
+                        if ($v !== null) $tabDecls[] = "{$cssProp}:{$v}";
+                    }
+                    // «تراز دکمه» ریسپانسیو — قبلاً اینجا نبود (فقط تایپوگرافی
+                    // پوشش داده می‌شد)، یعنی حتی وقتی UI فیلد تراز ریسپانسیو
+                    // شد، مقدار تبلت/موبایل هیچ‌وقت واقعاً به سایت منتشرشده
+                    // نمی‌رسید. الگوی دقیقاً همون richtext زیر همین تابع.
+                    $alignT = $wContent['align_tablet'] ?? null;
+                    if ($alignT !== null && $alignT !== '') $tabDecls[] = 'text-align:' . $alignT;
+                    if ($tabDecls) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){[data-container-id=\"{$wId}\"] > *{" . $important($tabDecls) . "}}\n";
+                    }
+
+                    $mobDecls = [];
+                    foreach ($sizeProps as $field => $cssProp) {
+                        $v = $readSizeResp($field, '_mobile', 'px');
+                        if ($v !== null) $mobDecls[] = "{$cssProp}:{$v}";
+                    }
+                    $alignM = $wContent['align_mobile'] ?? null;
+                    if ($alignM !== null && $alignM !== '') $mobDecls[] = 'text-align:' . $alignM;
+                    if ($mobDecls) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$wId}\"] > *{" . $important($mobDecls) . "}}\n";
+                    }
+                } elseif ($wType === 'richtext' && $wId !== '') {
+                    // Same Typography sizing fields as heading, same reasons
+                    // — but the selector targets .pb-richtext (a descendant,
+                    // same as pbRichTextContentStyle()'s desktop selector),
+                    // not "> *", since richtext's own wrapper div IS
+                    // .pb-richtext directly (no extra nested tag to reach).
+                    $wContent = $container['content'] ?? [];
+                    $readSizeResp = function (string $field, string $suffix, string $fallbackUnit) use ($wContent) {
+                        $raw = $wContent[$field . $suffix] ?? null;
+                        if (!is_array($raw)) return null;
+                        $value = $raw['value'] ?? '';
+                        if ($value === '' || $value === null) return null;
+                        $unit = $raw['unit'] ?? '';
+                        return $value . ($unit !== '' ? $unit : $fallbackUnit);
+                    };
+                    $sizeProps = [
+                        'fontSize'      => 'font-size',
+                        'lineHeight'    => 'line-height',
+                        'letterSpacing' => 'letter-spacing',
+                        'wordSpacing'   => 'word-spacing',
+                        'columnGap'     => 'column-gap',
+                    ];
+                    $rtSel = "[data-container-id=\"{$wId}\"] .pb-richtext";
+
+                    $tabDecls = [];
+                    foreach ($sizeProps as $field => $cssProp) {
+                        $v = $readSizeResp($field, '_tablet', 'px');
+                        if ($v !== null) $tabDecls[] = "{$cssProp}:{$v}";
+                    }
+                    $alignT = $wContent['align_tablet'] ?? null;
+                    if ($alignT !== null && $alignT !== '') $tabDecls[] = 'text-align:' . $alignT;
+                    $colsT = $wContent['columns_tablet'] ?? null;
+                    if ($colsT !== null && $colsT !== '') $tabDecls[] = 'column-count:' . (int)$colsT;
+                    if ($tabDecls) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$rtSel}{" . $important($tabDecls) . "}}\n";
+                    }
+
+                    $mobDecls = [];
+                    foreach ($sizeProps as $field => $cssProp) {
+                        $v = $readSizeResp($field, '_mobile', 'px');
+                        if ($v !== null) $mobDecls[] = "{$cssProp}:{$v}";
+                    }
+                    $alignM = $wContent['align_mobile'] ?? null;
+                    if ($alignM !== null && $alignM !== '') $mobDecls[] = 'text-align:' . $alignM;
+                    $colsM = $wContent['columns_mobile'] ?? null;
+                    if ($colsM !== null && $colsM !== '') $mobDecls[] = 'column-count:' . (int)$colsM;
+                    if ($mobDecls) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$rtSel}{" . $important($mobDecls) . "}}\n";
+                    }
+                } elseif ($wType === 'button' && $wId !== '') {
+                    // «تراز دکمه» ریسپانسیو — همون selector الگوی heading
+                    // («> *» چون تگ استایل‌خور یک فرزند تنهای wrapper هست)،
+                    // ولی چون حالت «کشیده» باید هم wrapper هم خودِ <a> رو
+                    // عوض کنه (نه فقط text-align)، یک selector دوم هم برای
+                    // "> * > a" لازمه. wrapper هم باید صریح width بگیره
+                    // (۱۰۰٪ برای کشیده، auto برای بقیه) چون `.pb-widget`
+                    // طبق قانون سراسری «هر ویجتی جز متن وسط‌چین بشه»
+                    // display:flex;justify-content:center داره — بدون
+                    // width صریح روی خودِ wrapper، به‌عنوان یک flex-item
+                    // فقط به‌اندازه‌ی محتواش جمع می‌شه و width:100% روی
+                    // <a> هم نسبت به همون wrapper جمع‌شده بی‌اثر می‌مونه
+                    // (تأیید شد با اندازه‌گیری مستقیم قبل از این رفع).
+                    $wContent = $container['content'] ?? [];
+                    $wrapSel = "[data-container-id=\"{$wId}\"] > *";
+                    $btnSel  = "[data-container-id=\"{$wId}\"] > * > a";
+
+                    $alignT = $wContent['align_tablet'] ?? null;
+                    if ($alignT !== null && $alignT !== '') {
+                        if ($alignT === 'justify') {
+                            $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$wrapSel}{" . $important(['width:100%', 'box-sizing:border-box']) . "}{$btnSel}{" . $important(['display:block', 'width:100%', 'box-sizing:border-box', 'text-align:center']) . "}}\n";
+                        } else {
+                            $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$wrapSel}{" . $important(["text-align:{$alignT}", 'width:auto']) . "}{$btnSel}{" . $important(['display:inline-block', 'width:auto']) . "}}\n";
+                        }
+                    }
+
+                    $alignM = $wContent['align_mobile'] ?? null;
+                    if ($alignM !== null && $alignM !== '') {
+                        if ($alignM === 'justify') {
+                            $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$wrapSel}{" . $important(['width:100%', 'box-sizing:border-box']) . "}{$btnSel}{" . $important(['display:block', 'width:100%', 'box-sizing:border-box', 'text-align:center']) . "}}\n";
+                        } else {
+                            $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$wrapSel}{" . $important(["text-align:{$alignM}", 'width:auto']) . "}{$btnSel}{" . $important(['display:inline-block', 'width:auto']) . "}}\n";
+                        }
+                    }
+
+                    // Typography (line-height/letter-spacing/word-spacing)
+                    // responsive overrides — same {value,unit}_tablet/_mobile
+                    // convention as heading/richtext, targeting the actual
+                    // <a> tag ($btnSel), not the wrapper, since that's what
+                    // carries font styling.
+                    $readSizeResp = function (string $field, string $suffix) use ($wContent) {
+                        $raw = $wContent[$field . $suffix] ?? null;
+                        if (!is_array($raw)) return null;
+                        $value = $raw['value'] ?? '';
+                        if ($value === '' || $value === null) return null;
+                        $unit = $raw['unit'] ?? '';
+                        return $value . ($unit !== '' ? $unit : 'px');
+                    };
+                    $btnSizeProps = ['lineHeight' => 'line-height', 'letterSpacing' => 'letter-spacing', 'wordSpacing' => 'word-spacing'];
+
+                    $btnTabDecls = [];
+                    foreach ($btnSizeProps as $field => $cssProp) {
+                        $v = $readSizeResp($field, '_tablet');
+                        if ($v !== null) $btnTabDecls[] = "{$cssProp}:{$v}";
+                    }
+                    if ($btnTabDecls) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$btnSel}{" . $important($btnTabDecls) . "}}\n";
+                    }
+
+                    $btnMobDecls = [];
+                    foreach ($btnSizeProps as $field => $cssProp) {
+                        $v = $readSizeResp($field, '_mobile');
+                        if ($v !== null) $btnMobDecls[] = "{$cssProp}:{$v}";
+                    }
+                    if ($btnMobDecls) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$btnSel}{" . $important($btnMobDecls) . "}}\n";
+                    }
+                } elseif ($wType === 'add-to-cart' && $wId !== '') {
+                    // «جایگاه» (align) ریسپانسیو — روی خودِ wrapper flex
+                    // (.pb-add-to-cart)، نه «> *» مثل heading — این ویجت
+                    // یک ردیف flex چندعضوی (باکس‌مقدار/دکمه/آیکون‌ها) داره،
+                    // نه یک تگ متنی تنها، پس justify-content درسته نه
+                    // text-align. تایپوگرافی/فاصله‌داخلی روی خودِ دکمه
+                    // (.pb-cart-add-btn)، جایی که این استایل‌ها واقعاً
+                    // اعمال می‌شن.
+                    $wContent = $container['content'] ?? [];
+                    $wrapSel = "[data-container-id=\"{$wId}\"] .pb-add-to-cart";
+                    $btnSel  = "[data-container-id=\"{$wId}\"] .pb-cart-add-btn";
+                    $justifyMap = ['right' => 'flex-start', 'center' => 'center', 'left' => 'flex-end', 'justify' => 'space-between'];
+
+                    $alignT = $wContent['align_tablet'] ?? null;
+                    if ($alignT !== null && $alignT !== '' && isset($justifyMap[$alignT])) {
+                        $decls = ['justify-content:' . $justifyMap[$alignT]];
+                        if ($alignT === 'justify') $decls[] = 'width:100%';
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$wrapSel}{" . $important($decls) . "}}\n";
+                    }
+                    $alignM = $wContent['align_mobile'] ?? null;
+                    if ($alignM !== null && $alignM !== '' && isset($justifyMap[$alignM])) {
+                        $decls = ['justify-content:' . $justifyMap[$alignM]];
+                        if ($alignM === 'justify') $decls[] = 'width:100%';
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$wrapSel}{" . $important($decls) . "}}\n";
+                    }
+
+                    $readSizeResp = function (string $field, string $suffix, string $fallbackUnit) use ($wContent) {
+                        $raw = $wContent[$field . $suffix] ?? null;
+                        if (!is_array($raw)) return null;
+                        $value = $raw['value'] ?? '';
+                        if ($value === '' || $value === null) return null;
+                        $unit = $raw['unit'] ?? '';
+                        return $value . ($unit !== '' ? $unit : $fallbackUnit);
+                    };
+                    $sizeProps = ['fontSize' => 'font-size', 'lineHeight' => 'line-height', 'letterSpacing' => 'letter-spacing', 'wordSpacing' => 'word-spacing'];
+
+                    $tabDecls = [];
+                    foreach ($sizeProps as $field => $cssProp) {
+                        $v = $readSizeResp($field, '_tablet', 'px');
+                        if ($v !== null) $tabDecls[] = "{$cssProp}:{$v}";
+                    }
+                    $padT = $wContent['buttonPadding_tablet'] ?? null;
+                    if (is_array($padT) && (($padT['top'] ?? '') !== '' || ($padT['right'] ?? '') !== '' || ($padT['bottom'] ?? '') !== '' || ($padT['left'] ?? '') !== '')) {
+                        $ptu = $padT['unit'] ?? 'px';
+                        $tabDecls[] = 'padding:' . (int) ($padT['top'] ?? 0) . $ptu . ' ' . (int) ($padT['right'] ?? 0) . $ptu . ' ' . (int) ($padT['bottom'] ?? 0) . $ptu . ' ' . (int) ($padT['left'] ?? 0) . $ptu;
+                    }
+                    if ($tabDecls) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$btnSel}{" . $important($tabDecls) . "}}\n";
+                    }
+
+                    $mobDecls = [];
+                    foreach ($sizeProps as $field => $cssProp) {
+                        $v = $readSizeResp($field, '_mobile', 'px');
+                        if ($v !== null) $mobDecls[] = "{$cssProp}:{$v}";
+                    }
+                    $padM = $wContent['buttonPadding_mobile'] ?? null;
+                    if (is_array($padM) && (($padM['top'] ?? '') !== '' || ($padM['right'] ?? '') !== '' || ($padM['bottom'] ?? '') !== '' || ($padM['left'] ?? '') !== '')) {
+                        $pmu = $padM['unit'] ?? 'px';
+                        $mobDecls[] = 'padding:' . (int) ($padM['top'] ?? 0) . $pmu . ' ' . (int) ($padM['right'] ?? 0) . $pmu . ' ' . (int) ($padM['bottom'] ?? 0) . $pmu . ' ' . (int) ($padM['left'] ?? 0) . $pmu;
+                    }
+                    if ($mobDecls) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$btnSel}{" . $important($mobDecls) . "}}\n";
+                    }
+                } elseif ($wType === 'video' && $wId !== '') {
+                    // اندازه‌ی آیکون پخش (تب استایل، «پوشش روی تصویر»،
+                    // 2026-08-25) — ریسپانسیو، همون الگوی heading/richtext/
+                    // button. سلکتور روی خودِ آیکون (i یا img) داخل لایه‌ی
+                    // پوشش، نه کل wrapper — چون فقط خودِ آیکون رو کنترل می‌کنه.
+                    $wContent = $container['content'] ?? [];
+                    $readSizeResp = function (string $field, string $suffix, string $fallbackUnit) use ($wContent) {
+                        $raw = $wContent[$field . $suffix] ?? null;
+                        if (!is_array($raw)) return null;
+                        $value = $raw['value'] ?? '';
+                        if ($value === '' || $value === null) return null;
+                        $unit = $raw['unit'] ?? '';
+                        return $value . ($unit !== '' ? $unit : $fallbackUnit);
+                    };
+                    $iconSel = "[data-container-id=\"{$wId}\"] [data-pb-video-overlay] i";
+                    $imgSel  = "[data-container-id=\"{$wId}\"] [data-pb-video-overlay] img";
+
+                    $sizeT = $readSizeResp('playIconSize', '_tablet', 'px');
+                    if ($sizeT !== null) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$iconSel}{" . $important(["font-size:{$sizeT}"]) . "}{$imgSel}{" . $important(["width:{$sizeT}", "height:{$sizeT}"]) . "}}\n";
+                    }
+
+                    $sizeM = $readSizeResp('playIconSize', '_mobile', 'px');
+                    if ($sizeM !== null) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$iconSel}{" . $important(["font-size:{$sizeM}"]) . "}{$imgSel}{" . $important(["width:{$sizeM}", "height:{$sizeM}"]) . "}}\n";
+                    }
+                } elseif ($wType === 'icon' && $wId !== '') {
+                    // تراز/اندازه/چرخش ریسپانسیو — همون الگوی هدینگ/دکمه/ویدیو.
+                    // انحنای حاشیه عمداً ریسپانسیو نشد (مطابق تصمیم padding
+                    // دکمه، ادامه ۶۰ — یک ساده‌سازی آگاهانه، نه فراموشی).
+                    $wContent = $container['content'] ?? [];
+                    $readSizeResp = function (string $field, string $suffix, string $fallbackUnit) use ($wContent) {
+                        $raw = $wContent[$field . $suffix] ?? null;
+                        if (!is_array($raw)) return null;
+                        $value = $raw['value'] ?? '';
+                        if ($value === '' || $value === null) return null;
+                        $unit = $raw['unit'] ?? '';
+                        return $value . ($unit !== '' ? $unit : $fallbackUnit);
+                    };
+                    $iconWrapSel = "[data-container-id=\"{$wId}\"] > *";
+                    $iconBoxSel  = "[data-container-id=\"{$wId}\"] .pb-icon-box";
+                    $iconGlyphSel = "[data-container-id=\"{$wId}\"] .pb-icon-box i";
+
+                    $alignT = $wContent['align_tablet'] ?? null;
+                    if ($alignT !== null && $alignT !== '') {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$iconWrapSel}{" . $important(["text-align:{$alignT}"]) . "}}\n";
+                    }
+                    $sizeT = $readSizeResp('size', '_tablet', 'px');
+                    if ($sizeT !== null) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$iconGlyphSel}{" . $important(["font-size:{$sizeT}"]) . "}}\n";
+                    }
+                    $rotT = $readSizeResp('rotate', '_tablet', 'deg');
+                    if ($rotT !== null) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$iconBoxSel}{" . $important(["transform:rotate({$rotT})"]) . "}}\n";
+                    }
+
+                    $alignM = $wContent['align_mobile'] ?? null;
+                    if ($alignM !== null && $alignM !== '') {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$iconWrapSel}{" . $important(["text-align:{$alignM}"]) . "}}\n";
+                    }
+                    $sizeM = $readSizeResp('size', '_mobile', 'px');
+                    if ($sizeM !== null) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$iconGlyphSel}{" . $important(["font-size:{$sizeM}"]) . "}}\n";
+                    }
+                    $rotM = $readSizeResp('rotate', '_mobile', 'deg');
+                    if ($rotM !== null) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$iconBoxSel}{" . $important(["transform:rotate({$rotM})"]) . "}}\n";
+                    }
+                } elseif ($wType === 'google-map' && $wId !== '') {
+                    // ادامه ۱۴۱ — ارتفاع ریسپانسیو نقشه. سلکتور "> *" چون
+                    // عنصر واقعاً اندازه‌داده‌شده (دیوِ height دار دور iframe)
+                    // تنها فرزند مستقیم .pb-widget است — دقیقاً همون الگوی
+                    // heading بالاتر همین تابع.
+                    $wContent = $container['content'] ?? [];
+                    $readSizeResp = function (string $field, string $suffix, string $fallbackUnit) use ($wContent) {
+                        $raw = $wContent[$field . $suffix] ?? null;
+                        if (!is_array($raw)) return null;
+                        $value = $raw['value'] ?? '';
+                        if ($value === '' || $value === null) return null;
+                        $unit = $raw['unit'] ?? '';
+                        return $value . ($unit !== '' ? $unit : $fallbackUnit);
+                    };
+                    $mapSel = "[data-container-id=\"{$wId}\"] > *";
+                    $hT = $readSizeResp('height', '_tablet', 'px');
+                    if ($hT !== null) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$mapSel}{" . $important(["height:{$hT}"]) . "}}\n";
+                    }
+                    $hM = $readSizeResp('height', '_mobile', 'px');
+                    if ($hM !== null) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$mapSel}{" . $important(["height:{$hM}"]) . "}}\n";
+                    }
+                } elseif ($wType === 'nav-menu' && $wId !== '') {
+                    // ادامه ۱۵۶ — «عرض اشاره‌گر»/«فاصله داخلی افقی/عمودی»/
+                    // «فاصله بینابینی» (بازسازی «منوی اصلی») حالا واقعاً
+                    // ریسپانسیوان. سلکتورها فقط سطح‌بالای حالت flyout رو
+                    // هدف می‌گیرن (`.pb-nm-fly>.pb-nm-fly-item>...`، عیناً
+                    // همون convention موجود برای Pointer CSS) — چیدمان
+                    // آکاردئون/موبایل مفهوم «gap ردیف» نداره. padding با
+                    // ۴ خاصیت فیزیکی جدا (left/right/top/bottom) override
+                    // می‌شه، نه شورت‌هند/منطقی — تا فقط یک جهت (افقی یا
+                    // عمودی) رو دست بزنه، بدون خراب‌کردن اون یکی که شاید
+                    // breakpoint دیگه‌ای override شده باشه (پایین‌تر توضیح
+                    // داده شده چرا padding-inline/-block رد شدن).
+                    $wContent = $container['content'] ?? [];
+                    $readSizeResp = function (string $field, string $suffix, string $fallbackUnit) use ($wContent) {
+                        $raw = $wContent[$field . $suffix] ?? null;
+                        if (!is_array($raw)) return null;
+                        $value = $raw['value'] ?? '';
+                        if ($value === '' || $value === null) return null;
+                        $unit = $raw['unit'] ?? '';
+                        return $value . ($unit !== '' ? $unit : $fallbackUnit);
+                    };
+                    // 🐛 باگ واقعی پیدا شد حین تست زنده (resize واقعی +
+                    // getComputedStyle): کلاس واقعی wrapper نه‌`.pb-nm-{$wId}`
+                    // بلکه `.pb-nm-nm_{$wId}` است — چون خودِ رندرر پایین‌تر
+                    // یک uid با پیشوند `nm_` می‌سازه (`$uid = 'nm_' .
+                    // $widget['id']`، دقیقاً همون‌جایی که hover CSS داخل
+                    // `<style>` ویجت هم ازش استفاده می‌کنه) و کلاس نهایی
+                    // `pb-nm-{$uid}` می‌شه، نه `pb-nm-{$wId}` خام. بدون این
+                    // پیشوند، سلکتور هیچ‌وقت match نمی‌شد — قانون CSS تولید
+                    // می‌شد ولی هیچ‌وقت واقعاً روی هیچ عنصری اثر نداشت.
+                    $navUid = 'nm_' . $wId;
+                    $navItemSel = ".pb-nm-{$navUid} .pb-nm-fly>.pb-nm-fly-item>.pb-nm-link";
+                    $navGapSel  = ".pb-nm-{$navUid} > ul.pb-nm-fly";
+                    $navIndSel  = ".pb-nm-{$navUid} .pb-nm-fly>.pb-nm-fly-item>.pb-nm-link i";
+
+                    $padXT = $readSizeResp('itemPaddingX', '_tablet', 'px');
+                    $padYT = $readSizeResp('itemPaddingY', '_tablet', 'px');
+                    $navTabDecls = [];
+                    // ⚠️ منطقی (padding-inline/-block) عمداً استفاده نشد — با
+                    // تست زنده مشخص شد حتی با !important، این خواص منطقی
+                    // نمی‌تونن padding فیزیکی inline (که از قبل هر ۴ سمت رو
+                    // ست کرده) رو در این مرورگر override کنن؛ خواص فیزیکی
+                    // مستقیم (left/right/top/bottom) بدون این مشکل کار می‌کنن.
+                    if ($padXT !== null) { $navTabDecls[] = "padding-left:{$padXT}"; $navTabDecls[] = "padding-right:{$padXT}"; }
+                    if ($padYT !== null) { $navTabDecls[] = "padding-top:{$padYT}"; $navTabDecls[] = "padding-bottom:{$padYT}"; }
+                    if ($navTabDecls) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$navItemSel}{" . $important($navTabDecls) . "}}\n";
+                    }
+                    $gapT = $readSizeResp('itemGap', '_tablet', 'px');
+                    if ($gapT !== null) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$navGapSel}{" . $important(["gap:{$gapT}"]) . "}}\n";
+                    }
+                    $indT = $readSizeResp('indicatorSize', '_tablet', 'px');
+                    if ($indT !== null) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$navIndSel}{" . $important(["font-size:{$indT}"]) . "}}\n";
+                    }
+
+                    $padXM = $readSizeResp('itemPaddingX', '_mobile', 'px');
+                    $padYM = $readSizeResp('itemPaddingY', '_mobile', 'px');
+                    $navMobDecls = [];
+                    if ($padXM !== null) { $navMobDecls[] = "padding-left:{$padXM}"; $navMobDecls[] = "padding-right:{$padXM}"; }
+                    if ($padYM !== null) { $navMobDecls[] = "padding-top:{$padYM}"; $navMobDecls[] = "padding-bottom:{$padYM}"; }
+                    if ($navMobDecls) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$navItemSel}{" . $important($navMobDecls) . "}}\n";
+                    }
+                    $gapM = $readSizeResp('itemGap', '_mobile', 'px');
+                    if ($gapM !== null) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$navGapSel}{" . $important(["gap:{$gapM}"]) . "}}\n";
+                    }
+                    $indM = $readSizeResp('indicatorSize', '_mobile', 'px');
+                    if ($indM !== null) {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$navIndSel}{" . $important(["font-size:{$indM}"]) . "}}\n";
+                    }
+                } elseif ($wType === 'products' && $wId !== '') {
+                    // «ستون‌ها»ی ویجت «محصولات» ریسپانسیوـه (طبق دستور صریح
+                    // کاربر) — همون تکنیک selector-با-کلاس‌اختصاصی که
+                    // pbRenderWidget()'s case 'products' برای همین منظور
+                    // کلاس .pb-products-grid رو به گرید واقعی اضافه کرد.
+                    $wContent = $container['content'] ?? [];
+                    $gridSel  = "[data-container-id=\"{$wId}\"] .pb-products-grid";
+                    $colsT = $wContent['columns_tablet'] ?? null;
+                    if ($colsT !== null && $colsT !== '') {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsT) . ',1fr)']) . "}}\n";
+                    }
+                    $colsM = $wContent['columns_mobile'] ?? null;
+                    if ($colsM !== null && $colsM !== '') {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsM) . ',1fr)']) . "}}\n";
+                    }
+                } elseif ($wType === 'product-categories' && $wId !== '') {
+                    // «ستون افقی»/«ترازبندی»/«فاصله» (تصویر)/«اندازه»
+                    // (عنوان/تعداد) هر ۵ تا ریسپانسیوـن — عیناً همون تکنیک
+                    // بالا برای widget «محصولات»، با سلکتورهای اختصاصی خودِ
+                    // این ویجت.
+                    $wContent = $container['content'] ?? [];
+                    $gridSel  = "[data-container-id=\"{$wId}\"] .pb-product-categories-grid";
+                    $cardSel  = "[data-container-id=\"{$wId}\"] .pb-product-categories-grid > a";
+                    $imgSel   = "[data-container-id=\"{$wId}\"] .pb-product-categories-grid > a > div:first-child";
+                    $titleSel = "[data-container-id=\"{$wId}\"] .pb-pc-title";
+                    $countSel = "[data-container-id=\"{$wId}\"] .pb-pc-count";
+                    foreach ([['_tablet', PB_BREAKPOINT_TABLET], ['_mobile', PB_BREAKPOINT_MOBILE]] as [$suffix, $bp]) {
+                        $colsBp = $wContent['columns' . $suffix] ?? null;
+                        if ($colsBp !== null && $colsBp !== '') {
+                            $css .= "@media (max-width:{$bp}px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsBp) . ',1fr)']) . "}}\n";
+                        }
+                        $alignBp = $wContent['align' . $suffix] ?? null;
+                        if ($alignBp !== null && $alignBp !== '') {
+                            $css .= "@media (max-width:{$bp}px){{$cardSel}{" . $important(['text-align:' . htmlspecialchars($alignBp)]) . "}}\n";
+                        }
+                        $imgSpBp = ($wContent['imageSpacing' . $suffix]['value'] ?? '');
+                        if ($imgSpBp !== '') {
+                            $unit = $wContent['imageSpacing' . $suffix]['unit'] ?? ($wContent['imageSpacing']['unit'] ?? 'px');
+                            $css .= "@media (max-width:{$bp}px){{$imgSel}{" . $important(['margin-bottom:' . (int) $imgSpBp . $unit]) . "}}\n";
+                        }
+                        $titleSzBp = ($wContent['titleFontSize' . $suffix]['value'] ?? '');
+                        if ($titleSzBp !== '') {
+                            $unit = $wContent['titleFontSize' . $suffix]['unit'] ?? ($wContent['titleFontSize']['unit'] ?? 'px');
+                            $css .= "@media (max-width:{$bp}px){{$titleSel}{" . $important(['font-size:' . (int) $titleSzBp . $unit]) . "}}\n";
+                        }
+                        $countSzBp = ($wContent['countFontSize' . $suffix]['value'] ?? '');
+                        if ($countSzBp !== '') {
+                            $unit = $wContent['countFontSize' . $suffix]['unit'] ?? ($wContent['countFontSize']['unit'] ?? 'px');
+                            $css .= "@media (max-width:{$bp}px){{$countSel}{" . $important(['font-size:' . (int) $countSzBp . $unit]) . "}}\n";
+                        }
+                    }
+                } elseif ($wType === 'products-pro' && $wId !== '') {
+                    // ادامه ۱۸۱ — «چرخ و فلک»ِ محصولات حرفه‌ای: عیناً همون
+                    // تکنیک flex-basis override که pbBuildResponsiveCss()
+                    // برای چرخ‌وفلک حلقه (container-level) داره — این‌بار
+                    // روی سلکتور widget، چون این کانتینر نیست، ویجته.
+                    $wContent = $container['content'] ?? [];
+                    // ادامه ۱۸۶ — «عمودی؟» دیگه basis درصدی نداره
+                    // (flex:0 0 auto، اندازه‌ی طبیعیِ کارت — رفع باگ
+                    // «ارتفاع ثابت دلخواه»). این override نباید برای
+                    // حالت عمودی اجرا بشه، وگرنه دوباره یک flex-basis
+                    // درصدی رو روی تبلت/موبایل تحمیل می‌کنه.
+                    if (!empty($wContent['carouselEnabled']) && empty(($wContent['carousel'] ?? [])['vertical'])) {
+                        $wc  = $wContent['carousel'] ?? [];
+                        $gap = max(0, (int) ($wc['gap'] ?? 36));
+                        $slideSel = "[data-container-id=\"{$wId}\"] .pb-loop-carousel-slide";
+                        $spvT = $wc['slidesPerView_tablet'] ?? null;
+                        if ($spvT !== null && $spvT !== '') {
+                            $n = max(1, (int) $spvT);
+                            $basisT = 'calc((100% - ' . (($n - 1) * $gap) . 'px) / ' . $n . ')';
+                            $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$slideSel}{" . $important(['flex-basis:' . $basisT]) . "}}\n";
+                        }
+                        $spvM = $wc['slidesPerView_mobile'] ?? null;
+                        if ($spvM !== null && $spvM !== '') {
+                            $n = max(1, (int) $spvM);
+                            $basisM = 'calc((100% - ' . (($n - 1) * $gap) . 'px) / ' . $n . ')';
+                            $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$slideSel}{" . $important(['flex-basis:' . $basisM]) . "}}\n";
+                        }
+                    }
+                }
+                continue;
+            }
             $id  = $container['id'] ?? '';
             $l   = $container['layout']   ?? [];
             $adv = $container['advanced'] ?? [];
-
-            // ⚠️ !important on every declaration below, same reason as the
-            // hover CSS generator (pbBuildCustomCss): the desktop value of
-            // width/min-height/padding/margin/flex-direction/justify-content/
-            // align-items/flex-wrap/gap/align-content is always written as an
-            // INLINE style="" attribute (pbContainerStyle() / the .pb-ci
-            // wrapper below), which unconditionally beats a non-!important
-            // external media-query rule regardless of viewport match — so
-            // without !important, these breakpoint overrides were syntactically
-            // correct but never visually applied at any screen size (confirmed
-            // live: at a matching viewport, getComputedStyle() still showed the
-            // desktop value).
-            // Each $decls entry may itself be a compound "a:1;b:2" string
-            // (pbSpacingLonghand returns 4 longhand sides joined by ';' as a
-            // single array element) — split before appending !important so
-            // every side gets it, not just the last one in the string.
-            $important = function (array $decls): string {
-                $all = [];
-                foreach ($decls as $d) {
-                    foreach (explode(';', $d) as $piece) {
-                        $piece = trim($piece);
-                        if ($piece !== '') $all[] = $piece . ' !important';
-                    }
-                }
-                return implode(';', $all);
-            };
 
             // Tablet overrides — outer container
             $tab = [];
@@ -2017,6 +6089,47 @@ if (!function_exists('pbBuildResponsiveCss')) {
             if ($acM !== null && $acM !== 'normal') $mobInner[] = "align-content:{$acM}";
             if ($mobInner) $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"] .pb-ci{" . $important($mobInner) . "}}\n";
 
+            // Loop Grid — responsive columns (Elementor-parity). Unlike the
+            // plain 'grid' containerType (which has no responsive columns UI
+            // at all, desktop-only), this one's UI field is genuinely wired
+            // through getResponsiveField()/setResponsiveField(), so it needs
+            // a real @media override here or tablet/mobile visitors would
+            // always see the desktop column count.
+            if (($l['containerType'] ?? 'flex') === 'loop-grid') {
+                $lgColsT = $l['gridCols_tablet'] ?? null;
+                if ($lgColsT !== null && $lgColsT !== '') {
+                    $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){[data-container-id=\"{$id}\"] .pb-ci{grid-template-columns:repeat(" . max(1, (int)$lgColsT) . ",1fr) !important}}\n";
+                }
+                $lgColsM = $l['gridCols_mobile'] ?? null;
+                if ($lgColsM !== null && $lgColsM !== '') {
+                    $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"] .pb-ci{grid-template-columns:repeat(" . max(1, (int)$lgColsM) . ",1fr) !important}}\n";
+                }
+            }
+
+            // چرخ و فلک حلقه — «اسلاید در دید» ریسپانسیو. برخلاف loop-grid
+            // (که فقط grid-template-columns رو عوض می‌کنه)، اینجا فقط
+            // flex-basis خودِ اسلایدها override می‌شه؛ کلون‌شمار/DOM ثابت
+            // می‌مونه (بر اساس بزرگ‌ترین spv بین بازه‌ها، سمت
+            // pbRenderLoopCarouselItems() محاسبه شده) — عرض واقعی هر بار با
+            // getBoundingClientRect() سمت JS دوباره اندازه‌گیری می‌شه، پس
+            // این override به‌تنهایی برای هر breakpoint کاملاً کافیه.
+            if (($l['containerType'] ?? 'flex') === 'loop-carousel') {
+                $lc  = $container['loopCarousel'] ?? [];
+                $gap = max(0, (int) ($lc['gap'] ?? 16));
+                $spvT = $lc['slidesPerView_tablet'] ?? null;
+                if ($spvT !== null && $spvT !== '') {
+                    $n = max(1, (int) $spvT);
+                    $basisT = 'calc((100% - ' . (($n - 1) * $gap) . 'px) / ' . $n . ')';
+                    $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){[data-container-id=\"{$id}\"] .pb-loop-carousel-slide{flex-basis:{$basisT} !important}}\n";
+                }
+                $spvM = $lc['slidesPerView_mobile'] ?? null;
+                if ($spvM !== null && $spvM !== '') {
+                    $n = max(1, (int) $spvM);
+                    $basisM = 'calc((100% - ' . (($n - 1) * $gap) . 'px) / ' . $n . ')';
+                    $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"] .pb-loop-carousel-slide{flex-basis:{$basisM} !important}}\n";
+                }
+            }
+
             if (!empty($container['children'])) {
                 $css .= pbBuildResponsiveCss($container['children']);
             }
@@ -2041,6 +6154,143 @@ if (!function_exists('pbBuildCustomCss')) {
             $id  = $container['id'] ?? '';
             $adv = $container['advanced'] ?? [];
             $s   = $container['style']    ?? [];
+            // button's border/shadow hover target the actual <a> tag, not
+            // this wrapper — normal-state border/shadow for button already
+            // apply to <a> ($btnStyle in pbRenderWidget()'s case 'button':),
+            // not the wrapper (see the skip there), so :hover needs to match
+            // where the real border/shadow actually live or it'd just draw
+            // a brand-new one on an element that never had one to begin with.
+            $isBtn = (($container['type'] ?? 'container') === 'widget') && (($container['widget'] ?? '') === 'button');
+            $hoverSel = $isBtn ? "[data-container-id=\"{$id}\"] > * > a" : "[data-container-id=\"{$id}\"]";
+
+            // Button background/text color hover (Style tab, "عادی/هاور"
+            // tabs copied a second time for colors — 2026-08-23). No
+            // fallback color here (unlike border/shadow hover's #e5e7eb
+            // etc.) — bgColorHover/textColorHover default to '' with no
+            // hover override at all, per explicit user decision ("رنگ هاور
+            // پیش‌فرض ندارند"), so this only emits anything once the user
+            // actually picks a hover color. transitionDuration defaults to
+            // 100ms (button-specific — see defaultWidget()'s comment), not
+            // the 300ms used elsewhere, per explicit "سریع‌تر، مکث نداشته
+            // باشه" request.
+            if ($isBtn) {
+                $btnContent = $container['content'] ?? [];
+                $btnColorDur = (int)($btnContent['colorHoverTransitionDuration'] ?? 100);
+                $btnColorDecls = [];
+                if (($btnContent['bgTypeHover'] ?? 'color') === 'gradient') {
+                    $bgH2 = $btnContent['bgGradientHover'] ?? [];
+                    if (!empty($bgH2['stops'])) {
+                        $stopsH = implode(', ', array_map(fn($st) => htmlspecialchars($st['color'] ?? '#ccc') . ' ' . (float)($st['position'] ?? 0) . '%', $bgH2['stops']));
+                        $gradH  = ($bgH2['type'] ?? 'linear') === 'radial' ? "radial-gradient(circle, {$stopsH})" : 'linear-gradient(' . (float)($bgH2['angle'] ?? 135) . "deg, {$stopsH})";
+                        $btnColorDecls[] = "background:{$gradH} !important";
+                    }
+                } elseif (!empty($btnContent['bgColorHover'])) {
+                    $btnColorDecls[] = 'background-color:' . htmlspecialchars($btnContent['bgColorHover']) . ' !important';
+                }
+                if (!empty($btnContent['textColorHover'])) {
+                    $btnColorDecls[] = 'color:' . htmlspecialchars($btnContent['textColorHover']) . ' !important';
+                }
+                if ($btnColorDecls) {
+                    $btnColorDecls[] = "transition:background-color {$btnColorDur}ms ease, background {$btnColorDur}ms ease, color {$btnColorDur}ms ease";
+                    $css .= "{$hoverSel}:hover{" . implode(';', $btnColorDecls) . "}\n";
+                }
+            }
+
+            // add-to-cart hover (Style tab «دکمه»، Capture193 — عیناً همون
+            // معماری button بالا، فقط سلکتور کلاس‌محوره چون این ویجت از
+            // قبل `.pb-cart-add-btn` روی خودِ <button> داره — نیازی به
+            // `> * > a` positional نیست). رنگ متن/پس‌زمینه/بردر/سایه، همه
+            // «بدون پیش‌فرض هاور» (فقط وقتی کاربر صریح مقدار هاور بذاره).
+            $isCart = (($container['type'] ?? 'container') === 'widget') && (($container['widget'] ?? '') === 'add-to-cart');
+            if ($isCart) {
+                $cartContent = $container['content'] ?? [];
+                $cartSel = "[data-container-id=\"{$id}\"] .pb-cart-add-btn";
+                $cartDecls = [];
+                if (($cartContent['bgTypeHover'] ?? 'color') === 'gradient') {
+                    $cbgH = $cartContent['bgGradientHover'] ?? [];
+                    if (!empty($cbgH['stops'])) {
+                        $cStopsH = implode(', ', array_map(fn ($st) => htmlspecialchars($st['color'] ?? '#ccc') . ' ' . (float) ($st['position'] ?? 0) . '%', $cbgH['stops']));
+                        $cGradH  = ($cbgH['type'] ?? 'linear') === 'radial' ? "radial-gradient(circle, {$cStopsH})" : 'linear-gradient(' . (float) ($cbgH['angle'] ?? 135) . "deg, {$cStopsH})";
+                        $cartDecls[] = "background:{$cGradH} !important";
+                    }
+                } elseif (!empty($cartContent['bgColorHover'])) {
+                    $cartDecls[] = 'background-color:' . htmlspecialchars($cartContent['bgColorHover']) . ' !important';
+                }
+                if (!empty($cartContent['textColorHover'])) {
+                    $cartDecls[] = 'color:' . htmlspecialchars($cartContent['textColorHover']) . ' !important';
+                }
+                $cartBorderH = $s['borderHover'] ?? [];
+                if (($cartBorderH['type'] ?? 'none') !== 'none') {
+                    $cbw = $cartBorderH['width'] ?? [];
+                    $cartDecls[] = 'border-style:' . htmlspecialchars($cartBorderH['type']) . ' !important';
+                    $cartDecls[] = 'border-color:' . htmlspecialchars($cartBorderH['color'] ?? '#e5e7eb') . ' !important';
+                    $cartDecls[] = 'border-width:' . (int) ($cbw['top'] ?? 0) . 'px ' . (int) ($cbw['right'] ?? 0) . 'px ' . (int) ($cbw['bottom'] ?? 0) . 'px ' . (int) ($cbw['left'] ?? 0) . 'px !important';
+                }
+                $cartShadowH = $s['shadowHover'] ?? [];
+                if (!empty($cartShadowH['enabled'])) {
+                    $cartDecls[] = 'box-shadow:' . (!empty($cartShadowH['inset']) ? 'inset ' : '')
+                        . ((($cartShadowH['x'] ?? '') ?: 0)) . 'px ' . ((($cartShadowH['y'] ?? '') ?: 4)) . 'px '
+                        . ((($cartShadowH['blur'] ?? '') ?: 16)) . 'px ' . ((($cartShadowH['spread'] ?? '') ?: 0)) . 'px '
+                        . htmlspecialchars((($cartShadowH['color'] ?? '') ?: 'rgba(0,0,0,0.1)')) . ' !important';
+                }
+                if ($cartDecls) {
+                    $cartDur = (int) ($cartBorderH['transitionDuration'] ?? 300);
+                    $cartDecls[] = "transition:background-color {$cartDur}ms ease, background {$cartDur}ms ease, color {$cartDur}ms ease, border {$cartDur}ms ease";
+                    $css .= "{$cartSel}:hover{" . implode(';', $cartDecls) . "}\n";
+                }
+            }
+
+            // Heading text color hover (Style tab, "عادی/هاور" tabs — same
+            // pattern as button's colors, 2026-08-25). Same "no default
+            // hover" rule: colorHover defaults to '', so this only emits
+            // anything once a hover color is actually picked. Selector is
+            // "> *" (the heading tag itself, direct child of the wrapper —
+            // same convention already used for heading's responsive align/
+            // typography CSS), not the button's "> * > a" — heading has no
+            // extra <a> wrapper.
+            $isHeading = (($container['type'] ?? 'container') === 'widget') && (($container['widget'] ?? '') === 'heading');
+            if ($isHeading) {
+                $hContent = $container['content'] ?? [];
+                if (!empty($hContent['colorHover'])) {
+                    $hColorDur = (int)($hContent['colorHoverTransitionDuration'] ?? 300);
+                    $css .= "[data-container-id=\"{$id}\"] > *:hover{color:" . htmlspecialchars($hContent['colorHover']) . " !important;transition:color {$hColorDur}ms ease}\n";
+                }
+            }
+
+            // Icon primary/secondary color hover (Style tab, "عادی/هاور"
+            // tabs — 2026-08-26). View-aware: framed maps primary→border-
+            // color/secondary→background-color, stacked maps primary→
+            // background-color/secondary→glyph color, default maps
+            // primary→glyph color only (no secondary). Same "no default
+            // hover" rule as button/heading — *Hover fields default to ''
+            // and only emit CSS once the user actually picks a value.
+            $isIcon = (($container['type'] ?? 'container') === 'widget') && (($container['widget'] ?? '') === 'icon');
+            if ($isIcon) {
+                $iContent = $container['content'] ?? [];
+                $iView       = $iContent['view'] ?? 'default';
+                $iPrimaryH   = $iContent['primaryColorHover'] ?? '';
+                $iSecondaryH = $iContent['secondaryColorHover'] ?? '';
+                $iBoxSel   = "[data-container-id=\"{$id}\"] .pb-icon-box";
+                $iBoxDecls = [];
+                $iGlyphDecls = [];
+                if ($iPrimaryH !== '') {
+                    if ($iView === 'stacked') {
+                        $iBoxDecls[] = 'background-color:' . htmlspecialchars($iPrimaryH) . ' !important';
+                    } else {
+                        // default و framed هر دو: رنگ گلیف همیشه از primary میاد
+                        // (دقیقاً مثل حالت عادی — iconGlyphColor در JS/PHP)؛
+                        // framed علاوه‌براین border-color هم می‌گیره.
+                        if ($iView === 'framed') $iBoxDecls[] = 'border-color:' . htmlspecialchars($iPrimaryH) . ' !important';
+                        $iGlyphDecls[] = 'color:' . htmlspecialchars($iPrimaryH) . ' !important';
+                    }
+                }
+                if ($iSecondaryH !== '' && $iView !== 'default') {
+                    if ($iView === 'framed') $iBoxDecls[] = 'background-color:' . htmlspecialchars($iSecondaryH) . ' !important';
+                    elseif ($iView === 'stacked') $iGlyphDecls[] = 'color:' . htmlspecialchars($iSecondaryH) . ' !important';
+                }
+                if ($iBoxDecls) $css .= "{$iBoxSel}:hover{" . implode(';', $iBoxDecls) . "}\n";
+                if ($iGlyphDecls) $css .= "{$iBoxSel}:hover i{" . implode(';', $iGlyphDecls) . "}\n";
+            }
 
             // Background hover
             // ⚠️ !important is required on every declaration below: the
@@ -2055,9 +6305,29 @@ if (!function_exists('pbBuildCustomCss')) {
             // rule targeting this exact element left getComputedStyle()
             // completely unchanged; adding !important to the same rule made
             // it apply immediately).
+            // Widget background hover (Advanced tab "پس‌زمینه", universal,
+            // 2026-08-25) reuses this exact same generic block — $s is read
+            // off $container['style'] regardless of whether $container is
+            // actually a container or a widget, and widget.style.backgroundHover
+            // has the identical shape, so no separate branch was needed
+            // here — just gradient support (containers already had this
+            // via their own Style-tab background gradient editor, but this
+            // hover-CSS generator never read it) and a configurable
+            // duration for widgets specifically (backgroundHoverTransitionDuration
+            // only exists on widget.style, so containers keep their
+            // original hardcoded 0.3s unchanged).
             $bgH = $s['backgroundHover'] ?? [];
-            if (!empty($bgH['color'])) {
-                $css .= "[data-container-id=\"{$id}\"]:hover{background-color:{$bgH['color']} !important;transition:background-color 0.3s ease}\n";
+            $bgHType = $bgH['type'] ?? ($bgH['color'] ?? null ? 'color' : null);
+            $isWidget = ($container['type'] ?? 'container') === 'widget';
+            $bgHDurMs = $isWidget ? (int)(($container['style']['backgroundHoverTransitionDuration'] ?? 300)) : 300;
+            if ($bgHType === 'gradient' && !empty($bgH['gradient']['stops'])) {
+                $bgHStops = implode(', ', array_map(fn($st) => htmlspecialchars($st['color'] ?? '#ccc') . ' ' . (float)($st['position'] ?? 0) . '%', $bgH['gradient']['stops']));
+                $bgHGrad = ($bgH['gradient']['type'] ?? 'linear') === 'radial' ? "radial-gradient(circle, {$bgHStops})" : 'linear-gradient(' . (float)($bgH['gradient']['angle'] ?? 135) . "deg, {$bgHStops})";
+                $bgHDurCss = $isWidget ? "{$bgHDurMs}ms" : '0.3s';
+                $css .= "[data-container-id=\"{$id}\"]:hover{background:{$bgHGrad} !important;transition:background {$bgHDurCss} ease}\n";
+            } elseif (!empty($bgH['color'])) {
+                $bgHDurCss = $isWidget ? "{$bgHDurMs}ms" : '0.3s';
+                $css .= "[data-container-id=\"{$id}\"]:hover{background-color:{$bgH['color']} !important;transition:background-color {$bgHDurCss} ease}\n";
             }
 
             // Border hover — two pre-existing gaps fixed here: this rule only
@@ -2075,7 +6345,15 @@ if (!function_exists('pbBuildCustomCss')) {
                         . ";border-right-width:"  . ($bhW['right']  ?? 1) . 'px !important'
                         . ";border-bottom-width:" . ($bhW['bottom'] ?? 1) . 'px !important'
                         . ";border-left-width:"   . ($bhW['left']   ?? 1) . 'px !important';
-                $bhR = $bH['radius'] ?? [];
+                // Radius skipped entirely for button — its "حاشیه" section
+                // deliberately has no radius UI (see the exclusion note at
+                // that section's markup), so borderHover.radius is always
+                // the untouched {tl:'',tr:'',...} default here; without this
+                // guard it would emit a hardcoded border-radius:0px
+                // !important on :hover, flattening the button's actual
+                // rounded corners (content.borderRadius, always applied
+                // inline) every time the mouse moves over it.
+                $bhR = $isBtn ? [] : ($bH['radius'] ?? []);
                 if (!empty($bhR)) {
                     $bhRtl = ($bhR['tl'] ?? '') !== '' ? $bhR['tl'] : 0;
                     $bhRtr = ($bhR['tr'] ?? '') !== '' ? $bhR['tr'] : 0;
@@ -2085,15 +6363,25 @@ if (!function_exists('pbBuildCustomCss')) {
                     $bStyle .= ";border-radius:{$bhRtl}{$bhRu} {$bhRtr}{$bhRu} {$bhRbr}{$bhRu} {$bhRbl}{$bhRu} !important";
                 }
                 $bStyle .= ";transition:border {$dur}ms ease";
-                $css .= "[data-container-id=\"{$id}\"]:hover{{$bStyle}}\n";
+                $css .= "{$hoverSel}:hover{{$bStyle}}\n";
             }
 
-            // Shadow hover
+            // Shadow hover — button gets the same faster 100ms transition as
+            // its border/color hover (consistency; a 300ms shadow next to
+            // instant-feeling border/color would look mismatched).
             $shH = $s['shadowHover'] ?? [];
             if (!empty($shH['enabled'])) {
                 $inset  = !empty($shH['inset']) ? 'inset ' : '';
-                $shadow = "{$inset}{$shH['x']}px {$shH['y']}px {$shH['blur']}px {$shH['spread']}px {$shH['color']}";
-                $css   .= "[data-container-id=\"{$id}\"]:hover{box-shadow:{$shadow} !important;transition:box-shadow 0.3s ease}\n";
+                // ادامه ۱۶۶ — x/y/blur/spread می‌تونن خالی باشن؛ بدون
+                // fallback، box-shadow با px خام (بدون عدد) نامعتبر می‌شد.
+                $shX      = (($shH['x'] ?? '') ?: 0);
+                $shY      = (($shH['y'] ?? '') ?: 4);
+                $shBlur   = (($shH['blur'] ?? '') ?: 16);
+                $shSpread = (($shH['spread'] ?? '') ?: 0);
+                $shColor  = ($shH['color'] ?? '') ?: 'rgba(0,0,0,0.1)';
+                $shadow = "{$inset}{$shX}px {$shY}px {$shBlur}px {$shSpread}px {$shColor}";
+                $shDur  = $isBtn ? '100ms' : '0.3s';
+                $css   .= "{$hoverSel}:hover{box-shadow:{$shadow} !important;transition:box-shadow {$shDur} ease}\n";
             }
 
             // Global link color

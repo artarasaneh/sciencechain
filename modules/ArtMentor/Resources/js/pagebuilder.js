@@ -1,8 +1,55 @@
 import Sortable from 'sortablejs';
 import '@mdi/font/css/materialdesignicons.min.css';
+// نمونه‌ی تستی — Tabler Icons (لایسنس MIT، کاملاً رایگان، خودمیزبان) وزن
+// ۲۰۰ (نازک‌ترین وزن موجود، برخلاف MDI که فقط یک وزن ثابت داره). فعلاً
+// فقط برای یک آیکون نمونه (جداکننده) استفاده می‌شه، منتظر تأیید نهایی
+// کاربر برای گسترش به بقیه‌ی پنل.
+// ادامه ۱۶۵ — وزن ۳۰۰ (کمی ضخیم‌تر از ۲۰۰) هم import شد، فقط برای فونت
+// (نه CSS کامل .ti-* که پیش‌فرض رو global عوض می‌کنه) — قبل از وزن ۲۰۰
+// import شد تا وزن ۲۰۰ همچنان روی قانون سراسری `.ti` غالب بمونه (آخرین
+// import برنده‌ی cascade هست)؛ استفاده‌ی واقعی این وزن فقط از طریق یک
+// override اسکوپ‌شده با specificity بالاتر در index.blade.php (روی آیکون
+// ریسپانسیو دسکتاپ/تبلت/موبایل) اتفاق می‌افته، نه به‌صورت سراسری.
+import '@tabler/icons-webfont/dist/tabler-icons-300.css';
+import '@tabler/icons-webfont/dist/tabler-icons-200.css';
+// وزن پیش‌فرض/معمولیِ Tabler («tabler-icons»، بدون پسوند) — کمی ضخیم‌تر و
+// دیداری‌تر از ۲۰۰/۳۰۰ که بالا import شدن. فقط برای دکمه‌های ریسپانسیو
+// افقیِ هدر پاپ‌آپ عمومیِ استایل اجزای products-pro استفاده می‌شه (کلاس
+// اسکوپ‌شده‌ی `.pb-part-bp-btn` در index.blade.php)، طبق درخواست صریح
+// کاربر برای آیکون‌های «کمی ضخیم‌تر و بزرگ‌تر» فقط همون‌جا — نه global،
+// بقیه‌ی پروژه دست‌نخورده می‌مونه.
+import '@tabler/icons-webfont/dist/tabler-icons.css';
+// Raw SVG path data for the same MDI icon set, used to reskin TinyMCE's
+// toolbar buttons (see _pbInitTinyMCE()) — TinyMCE's own default oxide-skin
+// icons are noticeably heavier/thicker than MDI's, which is what the rest
+// of ArtMentor uses everywhere else. @mdi/js exports exact, official path
+// data per icon (verified against the installed package directly, not
+// recalled from memory) so these render as pixel-accurate MDI glyphs, not
+// an approximation.
+import {
+    mdiFormatBold, mdiFormatItalic, mdiFormatUnderline, mdiFormatListBulleted,
+    mdiFormatListNumbered, mdiLink, mdiLinkOff, mdiFormatIndentIncrease,
+    mdiFormatIndentDecrease, mdiOmega, mdiMinus, mdiFormatColorText,
+    mdiFormatColorHighlight, mdiFormatQuoteClose, mdiEraser,
+    mdiClipboardTextOutline, mdiFormatAlignJustify, mdiFormatAlignLeft,
+    mdiFormatAlignCenter, mdiFormatAlignRight, mdiRedo, mdiUndo,
+    mdiHelpCircleOutline, mdiMenuDown
+} from '@mdi/js';
 import interact from 'interactjs';
 import { tsParticles } from 'tsparticles-engine';
 import { loadFull } from 'tsparticles';
+// ادامه ۱۶۹ — ویجت «HTML»: باکس کد با شماره‌خط/مکان‌نمای واقعی، دقیقاً
+// مثل ویجت HTML خودِ المنتور (که خودش هم زیرِ پوسته از CodeMirror ۵
+// استفاده می‌کنه — نسخه‌ی ۵، نه ۶، برای هم‌راستایی دقیق با API
+// ساده‌ی textarea-replace که المنتور هم داره، نه پکیج‌بندی چندماژولی
+// نسخه‌ی جدیدتر). لایسنس MIT، خودمیزبان از npm (بدون CDN) — تأییدشده
+// مستقیم از node_modules/codemirror/package.json + LICENSE، نه از حافظه.
+import CodeMirror from 'codemirror';
+import 'codemirror/lib/codemirror.css';
+import 'codemirror/mode/xml/xml.js';
+import 'codemirror/mode/javascript/javascript.js';
+import 'codemirror/mode/css/css.js';
+import 'codemirror/mode/htmlmixed/htmlmixed.js';
 
 // Font Awesome 7 Free — solid + regular + brands.
 // fontawesome.css: shared glyph table & utility classes
@@ -13,6 +60,46 @@ import '@fortawesome/fontawesome-free/css/regular.css';
 import '@fortawesome/fontawesome-free/css/brands.css';
 
 (async () => { await loadFull(tsParticles); })();
+
+// ── RECURSIVE CANVAS RENDERING — clone a shared node-template, not
+// Blade @include duplication ──────────────────────────────────────
+// container-node.blade.php used to @include itself once per nested
+// container/widget-with-children — Blade's @include textually
+// duplicates the compiled view at every call site, so a real page
+// with 27 such nodes produced an 80MB+ live DOM and stalled Alpine's
+// own initialization (trailing <script> tags in the page never even
+// parsed, despite document.readyState reporting "complete" — this is
+// what broke the widget-edit pencil click entirely). Fixed: the
+// partial's markup now renders exactly ONCE, as the content of
+// #pb-node-tpl (index.blade.php). Real recursion happens here, at
+// runtime — clone that one template's content, hand the clone its own
+// {node, depth, parentNode} via Alpine.data('pbNodeScope', ...)
+// (registered in resources/js/app.js, before Alpine.start()), and
+// activate Alpine reactivity on it with Alpine.initTree(). This is the
+// standard Alpine.js community pattern for recursive-tree UI — Alpine,
+// unlike Vue, has no native self-referencing-component primitive, so
+// clone+initTree is the accepted way to do this, not a workaround.
+window._pbPendingNodeData = window._pbPendingNodeData || {};
+window._pbMountSeq = window._pbMountSeq || 0;
+window.pbMountNode = function (mountEl, node, depth, parentNode) {
+    if (!mountEl || !node) return;
+    const tpl = document.getElementById('pb-node-tpl');
+    if (!tpl) { console.error('[pbMountNode] #pb-node-tpl not found'); return; }
+    const clone = document.importNode(tpl.content, true);
+    const rootEl = clone.firstElementChild;
+    if (!rootEl) { console.error('[pbMountNode] shared template has no root element'); return; }
+
+    const key = 'k' + (++window._pbMountSeq);
+    window._pbPendingNodeData[key] = { node, depth, parentNode };
+    rootEl.setAttribute('x-data', "pbNodeScope('" + key + "')");
+
+    mountEl.appendChild(clone);
+    // Recursively mounts this node's own children (via the shared
+    // template's own x-init="window.pbMountNode(...)" mount-points)
+    // synchronously, as part of walking rootEl's directive tree — by
+    // the time this call returns, the ENTIRE subtree is mounted.
+    window.Alpine.initTree(rootEl);
+};
 
 // ── FONT AWESOME ICON PICKER — icon library ───────────────────
 // لیست آیکون‌های Font Awesome 6 Free برای Icon Picker
@@ -352,13 +439,472 @@ const SHAPE_DIVIDER_NAMES = {
     dome: 'گنبدی'
 };
 
-function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl) {
+// ── NAV MENU — گزینه‌های «انیمیشن» Pointer، وابسته به نوع Pointer ──
+// (ادامه ۱۵۴ — طبق تحقیق مستقیم روی رفتار واقعی المنتور؛ هر پوینتر
+// مجموعه‌ی گزینه‌ی انیمیشن مستقل خودش رو داره، نه یک لیست مشترک)
+const POINTER_ANIMATION_OPTIONS = {
+    underline: [
+        { value: 'fade', label: 'محو شدن' }, { value: 'slide', label: 'لغزش' },
+        { value: 'grow', label: 'رشد' }, { value: 'drop-in', label: 'افتادن به داخل' },
+        { value: 'drop-out', label: 'افتادن به بیرون' },
+    ],
+    overline: [
+        { value: 'fade', label: 'محو شدن' }, { value: 'slide', label: 'لغزش' },
+        { value: 'grow', label: 'رشد' }, { value: 'drop-in', label: 'افتادن به داخل' },
+        { value: 'drop-out', label: 'افتادن به بیرون' },
+    ],
+    'double-line': [
+        { value: 'fade', label: 'محو شدن' }, { value: 'slide', label: 'لغزش' },
+        { value: 'grow', label: 'رشد' }, { value: 'drop-in', label: 'افتادن به داخل' },
+        { value: 'drop-out', label: 'افتادن به بیرون' },
+    ],
+    framed: [
+        { value: 'fade', label: 'محو شدن' }, { value: 'grow', label: 'رشد' },
+        { value: 'shrink', label: 'کوچک شدن' }, { value: 'draw', label: 'ترسیم' },
+        { value: 'corners', label: 'گوشه‌ها' },
+    ],
+    background: [
+        { value: 'fade', label: 'محو شدن' }, { value: 'grow', label: 'رشد' },
+        { value: 'shrink', label: 'کوچک شدن' },
+        { value: 'sweep-left', label: 'جاروب از چپ' }, { value: 'sweep-right', label: 'جاروب از راست' },
+        { value: 'sweep-up', label: 'جاروب از پایین' }, { value: 'sweep-down', label: 'جاروب از بالا' },
+        { value: 'shutter-left', label: 'کرکره از چپ' }, { value: 'shutter-right', label: 'کرکره از راست' },
+        { value: 'shutter-up', label: 'کرکره از پایین' }, { value: 'shutter-down', label: 'کرکره از بالا' },
+    ],
+    text: [
+        { value: 'grow', label: 'رشد' }, { value: 'shrink', label: 'کوچک شدن' },
+        { value: 'sink', label: 'فرورفتن' }, { value: 'float', label: 'شناور شدن' },
+        { value: 'skew', label: 'کج شدن' }, { value: 'rotate', label: 'چرخش' },
+    ],
+};
+
+/**
+ * تولید CSS انیمیشن Pointer — کاملاً data-driven، تا هم کانواس (این تابع)
+ * هم رندرر PHP (نسخه‌ی مستقل و آینه‌ای در _render_functions.blade.php) از
+ * یک «دستور واحد» پیروی کنن، بدون این‌که کد واقعاً بین دو زبان به اشتراک
+ * گذاشته بشه. `base` = سلکتور خودِ لینک (بدون :hover)؛ `state` = سلکتور
+ * فعال/هاور مشترک (از قبل ساخته‌شده).
+ */
+function buildPointerAnimationCss(base, state, pointer, animation, opts) {
+    const { padX, pointerColor } = opts;
+    // 🐛 رفع پیشگیرانه‌ی همون کلاس باگ مستندشده‌ی «ادامه ۱۴۹» (پروژه): وقتی
+    // `state` خودش یک لیست چند-سلکتوره‌ست (مثل «A:hover,B.pb-nm-active»)،
+    // چسبوندن ساده‌ی `::pseudo` به انتهای کل رشته فقط سلکتور آخر رو هدف
+    // می‌گیره. اینجا `::pseudo` صریح به *هر* سلکتور جدا اضافه می‌شه.
+    const withPseudo = (pseudoName) => state.split(',').map((s) => `${s.trim()}::${pseudoName}`).join(',');
+    if (pointer === 'underline' || pointer === 'overline' || pointer === 'double-line') {
+        const sides = pointer === 'double-line' ? ['bottom', 'top'] : (pointer === 'overline' ? ['top'] : ['bottom']);
+        return sides.map((side) => {
+            const pseudoName = side === 'bottom' ? 'after' : 'before';
+            const restByAnim = {
+                fade: 'opacity:0;transform:none',
+                slide: 'opacity:1;transform:translateX(100%)',
+                grow: 'opacity:1;transform:scaleX(0)',
+                'drop-in': 'opacity:0;transform:translateY(-6px)',
+                'drop-out': 'opacity:0;transform:translateY(6px)',
+            };
+            const hoverByAnim = {
+                fade: 'opacity:1',
+                slide: 'transform:translateX(0)',
+                grow: 'transform:scaleX(1)',
+                'drop-in': 'opacity:1;transform:translateY(0)',
+                'drop-out': 'opacity:1;transform:translateY(0)',
+            };
+            const rest = restByAnim[animation] || restByAnim.grow;
+            const hoverProp = hoverByAnim[animation] || hoverByAnim.grow;
+            return `${base}{position:relative}${base}::${pseudoName}{content:'';position:absolute;${side}:2px;right:${padX};left:${padX};height:2px;background:${pointerColor};transition:transform .25s,opacity .25s;${rest}}${withPseudo(pseudoName)}{${hoverProp}}`;
+        }).join('');
+    }
+    if (pointer === 'framed') {
+        const byAnim = {
+            fade: { rest: 'border:1px solid transparent;transition:border-color .25s', hover: `border-color:${pointerColor}` },
+            grow: { rest: `border:1px solid ${pointerColor};transform:scale(.85);opacity:0;transition:transform .25s,opacity .25s`, hover: 'transform:scale(1);opacity:1' },
+            shrink: { rest: `border:1px solid ${pointerColor};transform:scale(1.15);opacity:0;transition:transform .25s,opacity .25s`, hover: 'transform:scale(1);opacity:1' },
+            draw: { rest: `border:1px solid ${pointerColor};clip-path:inset(0 100% 100% 0);transition:clip-path .3s`, hover: 'clip-path:inset(0 0 0 0)' },
+            corners: { rest: `border:1px solid ${pointerColor};border-radius:50%;opacity:0;transition:border-radius .25s,opacity .25s`, hover: 'border-radius:4px;opacity:1' },
+        };
+        const a = byAnim[animation] || byAnim.fade;
+        return `${base}{${a.rest}}${state}{${a.hover}}`; // state خودش selector معمولیه (no pseudo) — ایمن
+    }
+    if (pointer === 'background') {
+        // یک لایه‌ی pseudo پشتِ متن (نه روی خودِ background-color لینک)
+        // تا انیمیشن‌های scale/clip-path متن رو دفرمه نکنن.
+        const dirClip = {
+            left: ['inset(0 100% 0 0)', 'inset(0 0 0 0)'],
+            right: ['inset(0 0 0 100%)', 'inset(0 0 0 0)'],
+            up: ['inset(100% 0 0 0)', 'inset(0 0 0 0)'],
+            down: ['inset(0 0 100% 0)', 'inset(0 0 0 0)'],
+        };
+        let rest = `background-color:${pointerColor};transition:background-color .25s`;
+        let hover = '';
+        if (animation === 'fade') {
+            rest = 'background-color:transparent;transition:background-color .25s';
+            hover = `background-color:${pointerColor}`;
+        } else if (animation === 'grow' || animation === 'shrink') {
+            const from = animation === 'grow' ? 'scale(0)' : 'scale(1.3)';
+            rest = `background-color:${pointerColor};opacity:0;transform:${from};transition:transform .25s,opacity .25s`;
+            hover = 'opacity:1;transform:scale(1)';
+        } else if (animation.startsWith('sweep-') || animation.startsWith('shutter-')) {
+            const dir = animation.split('-')[1];
+            const [c0, c1] = dirClip[dir] || dirClip.left;
+            rest = `background-color:${pointerColor};clip-path:${c0};transition:clip-path .3s`;
+            hover = `clip-path:${c1}`;
+        }
+        return `${base}{position:relative;z-index:0}${base}::before{content:'';position:absolute;inset:0;z-index:-1;${rest}}${withPseudo('before')}{${hover}}`;
+    }
+    if (pointer === 'text') {
+        const byAnim = {
+            grow: 'transform:scale(1.08)',
+            shrink: 'transform:scale(.92)',
+            sink: 'transform:translateY(3px)',
+            float: 'transform:translateY(-3px)',
+            skew: 'transform:skewX(-8deg)',
+            rotate: 'transform:rotate(-4deg)',
+        };
+        const t = byAnim[animation] || byAnim.grow;
+        // ادامه ۱۶۱ — همون کلاس باگ !important که برای رنگ متن هاور رفع
+        // شد (ادامه ۱۶۰): این تنها شاخه‌ی pointerCss هست که مستقیم روی
+        // `color`ی می‌نویسه که خودِ <a> همیشه inline داره — بدون
+        // !important هیچ‌وقت واقعی نمی‌شد اعمال بشه (پیشگیرانه رفع شد،
+        // pointer فعلی این ویجت 'underline'ه نه 'text'، ولی هر ویجتی که
+        // pointer='متن' انتخاب کنه همین باگ رو داشت).
+        return `${base}{transition:transform .25s,color .25s}${state}{${t};color:${pointerColor}!important}`;
+    }
+    return '';
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// ادامه ۱۸۶ — 🐛🔴 رفع باگ بحرانی و سراسری canvas-live-parity: کانواس
+// (index.blade.php) هیچ‌وقت هیچ‌کدوم از توابع pbLoopCar* (که کل موتور
+// چرخ‌وفلک حلقه + محصولات حرفه‌ای رو اداره می‌کنن — فلش، نقطه، خودکار،
+// چرخش موس، هاور، پانوراما، محوشدگی، سرریز) رو نداشت. HTML سرور از طریق
+// x-html تزریق می‌شد (canvas-live-parity ظاهری واقعی بود)، ولی چون خودِ
+// این توابع اصلاً در scope کانواس تعریف نشده بودن، هیچ کلیک/هاور/چرخش
+// موسی هیچ اثری نداشت — دقیقاً همون «صفحه ادیت با صفحه اصلی متفاوته»ی
+// که کاربر گزارش داد. این بلوک، عیناً همون موتور render.blade.php رو
+// (با هر ۳ رفع همین دور — vertical/overflow-dim/fade) این‌بار به‌عنوان
+// window.pbLoopCar* پورت می‌کنه (چون HTML تزریق‌شده onclick="pbLoopCarNext(...)"
+// خام داره که فقط در scope سراسری resolve می‌شه، نه scope ماژول Vite) —
+// هم چرخ‌وفلک حلقه هم محصولات حرفه‌ای رایگان از همین یک پورت بهره‌مند
+// می‌شن، چون هر دو دقیقاً همون یک موتور مشترک رو استفاده می‌کنن.
+window.pbLoopCarSlideWidth = function (car) {
+    var track = car.querySelector('.pb-loop-carousel-track');
+    var slide = track ? track.querySelector('.pb-loop-carousel-slide') : null;
+    if (!slide) return 0;
+    var gap = parseFloat(car.dataset.gap) || 0;
+    var rect = slide.getBoundingClientRect();
+    return (car.dataset.vertical === '1' ? rect.height : rect.width) + gap;
+};
+window.pbLoopCarSyncVerticalHeight = function (car) {
+    if (car.dataset.vertical !== '1') return;
+    var viewport = car.querySelector('.pb-loop-carousel-viewport');
+    var track = car.querySelector('.pb-loop-carousel-track');
+    var slide = track ? track.querySelector('.pb-loop-carousel-slide') : null;
+    if (!viewport || !slide) return;
+    var gap = parseFloat(car.dataset.gap) || 0;
+    var spv = parseInt(car.dataset.spv) || 1;
+    var slideH = slide.getBoundingClientRect().height;
+    if (slideH <= 0) return;
+    viewport.style.height = (spv * slideH + (spv - 1) * gap) + 'px';
+};
+window.pbLoopCarUpdateDots = function (car, realIndex) {
+    var sts = parseInt(car.dataset.sts) || 1;
+    var dots = car.querySelectorAll('.pb-loop-carousel-dot');
+    if (!dots.length) return;
+    var activeDot = Math.round(realIndex / sts) % dots.length;
+    if (activeDot < 0) activeDot += dots.length;
+    dots.forEach(function (d, i) { d.classList.toggle('active', i === activeDot); });
+};
+window.pbLoopCarSyncSts = function (car) {
+    var desktop = car.dataset.stsDesktop || car.dataset.sts;
+    var stsT = car.dataset.stsTablet, stsM = car.dataset.stsMobile;
+    var w = window.innerWidth;
+    if (w <= 767 && stsM) car.dataset.sts = stsM;
+    else if (w <= 1024 && stsT) car.dataset.sts = stsT;
+    else car.dataset.sts = desktop;
+};
+window.pbLoopCarApplyPanorama = function (car, index) {
+    if (car.dataset.panorama !== '1') return;
+    var track = car.querySelector('.pb-loop-carousel-track');
+    if (!track) return;
+    var slides = track.querySelectorAll('.pb-loop-carousel-slide');
+    slides.forEach(function (slide, i) {
+        var offset = i - index;
+        var abs = Math.abs(offset);
+        if (abs > 3) { slide.style.opacity = '0'; slide.style.transform = ''; return; }
+        var rotate = offset * -22;
+        var tz = -abs * 60;
+        var scale = 1 - abs * 0.12;
+        slide.style.transformOrigin = offset < 0 ? 'right center' : 'left center';
+        slide.style.transform = 'rotateY(' + rotate + 'deg) translateZ(' + tz + 'px) scale(' + scale + ')';
+        slide.style.opacity = String(Math.max(0.35, 1 - abs * 0.25));
+        slide.style.zIndex = String(100 - abs);
+    });
+};
+window.pbLoopCarApplyOverflowDim = function (car, index) {
+    if (car.dataset.showOverflow !== '1') return;
+    var track = car.querySelector('.pb-loop-carousel-track');
+    if (!track) return;
+    var slides = track.querySelectorAll('.pb-loop-carousel-slide');
+    var spv = parseInt(car.dataset.spv) || 1;
+    slides.forEach(function (slide, i) {
+        var inView = (i >= index && i < index + spv);
+        slide.style.opacity = inView ? '1' : '0.35';
+    });
+};
+window.pbLoopCarApplyFade = function (car) {
+    if (car.dataset.fadeEffect !== '1') return;
+    var track = car.querySelector('.pb-loop-carousel-track');
+    if (!track) return;
+    track.style.opacity = '0.35';
+    setTimeout(function () { track.style.opacity = '1'; }, 260);
+};
+window.pbLoopCarSetPosition = function (car, index, animate) {
+    var track = car.querySelector('.pb-loop-carousel-track');
+    if (!track) return;
+    window.pbLoopCarSyncSts(car);
+    if (animate) window.pbLoopCarApplyFade(car);
+    var vertical = car.dataset.vertical === '1';
+    var w = window.pbLoopCarSlideWidth(car);
+    if (!animate) track.classList.add('pb-no-transition');
+    track.style.transform = vertical
+        ? ('translateY(' + (-index * w) + 'px)')
+        : ('translateX(' + (-index * w) + 'px)');
+    car.dataset.current = index;
+    if (!animate) {
+        void track.offsetWidth;
+        track.classList.remove('pb-no-transition');
+    }
+    var clones = parseInt(car.dataset.leadingClones) || 0;
+    var realCount = parseInt(car.dataset.realCount) || 1;
+    var realIndex = ((index - clones) % realCount + realCount) % realCount;
+    window.pbLoopCarUpdateDots(car, realIndex);
+    window.pbLoopCarApplyPanorama(car, index);
+    window.pbLoopCarApplyOverflowDim(car, index);
+    // ادامه ۱۸۹ — آینه‌ی دقیق همون خط در render.blade.php، برای کلاس
+    // «اسلاید وسط» تب استایل محصولات حرفه‌ای؛ کانواس هم باید همین رفتار
+    // رو زنده نشون بده (canvas-live-parity).
+    track.querySelectorAll('.pb-loop-carousel-slide').forEach(function (s, i) {
+        s.classList.toggle('pb-pp-slide-center', i === index);
+    });
+};
+window.pbLoopCarStep = function (car, dir) {
+    var sts = parseInt(car.dataset.sts) || 1;
+    var current = parseInt(car.dataset.current) || 0;
+    var target = current + dir * sts;
+    if (car.dataset.infinite !== '1') {
+        var realCount = parseInt(car.dataset.realCount) || 0;
+        var spv = parseInt(car.dataset.spv) || 1;
+        var maxIndex = Math.max(0, realCount - spv);
+        target = Math.max(0, Math.min(maxIndex, target));
+    }
+    window.pbLoopCarSetPosition(car, target, true);
+};
+window.pbLoopCarNext = function (uid) {
+    var car = document.getElementById(uid);
+    if (car) window.pbLoopCarStep(car, 1);
+};
+window.pbLoopCarPrev = function (uid) {
+    var car = document.getElementById(uid);
+    if (car) window.pbLoopCarStep(car, -1);
+};
+window.pbLoopCarGoDot = function (uid, dotIdx) {
+    var car = document.getElementById(uid);
+    if (!car) return;
+    var sts = parseInt(car.dataset.sts) || 1;
+    var clones = parseInt(car.dataset.leadingClones) || 0;
+    window.pbLoopCarSetPosition(car, clones + dotIdx * sts, true);
+};
+window.pbLoopCarAutoTick = function (uid) {
+    var car = document.getElementById(uid);
+    if (!car) return;
+    if (car.dataset.infinite === '1') { window.pbLoopCarNext(uid); return; }
+    var realCount = parseInt(car.dataset.realCount) || 0;
+    var spv = parseInt(car.dataset.spv) || 1;
+    var current = parseInt(car.dataset.current) || 0;
+    var maxIndex = Math.max(0, realCount - spv);
+    if (current >= maxIndex) { window.pbLoopCarSetPosition(car, 0, true); }
+    else { window.pbLoopCarNext(uid); }
+};
+// ادامه ۱۸۸ — «افکت پارالاکس» (mirror دقیق از render.blade.php؛ فرمول‌ها
+// و منطق باید عیناً یکی باشن، فقط منبع رویداد scroll فرق می‌کنه — سایت
+// واقعی window اسکرول می‌شه، کانواس #pb-canvas-wrap).
+window.pbLoopCarUpdateParallaxTransform = function (car) {
+    var parts = [];
+    if (car._pbParallaxScroll) parts.push(car._pbParallaxScroll);
+    if (car._pbParallaxMouse) parts.push(car._pbParallaxMouse);
+    car.style.transform = parts.join(' ');
+};
+window.pbLoopCarApplyScrollParallax = function () {
+    document.querySelectorAll('.pb-loop-carousel[data-parallax]').forEach(function (car) {
+        var mode = car.dataset.parallax;
+        var isVertical = mode.indexOf('vertical') === 0;
+        var isHorizontal = mode.indexOf('horizontal') === 0;
+        if (!isVertical && !isHorizontal) return;
+        var rect = car.getBoundingClientRect();
+        var vh = window.innerHeight || document.documentElement.clientHeight;
+        var progress = 1 - (rect.top + rect.height) / (vh + rect.height);
+        var clamped = Math.max(0, Math.min(1, progress));
+        var offset = (clamped - 0.5) * 200;
+        car._pbParallaxScroll = isHorizontal
+            ? ('translateX(' + offset.toFixed(2) + 'px)')
+            : ('translateY(' + offset.toFixed(2) + 'px)');
+        window.pbLoopCarUpdateParallaxTransform(car);
+    });
+};
+window.pbLoopCarBindMouseParallax = function (car) {
+    var mode = car.dataset.parallax || '';
+    if (mode.indexOf('mouse') === -1) return;
+    car.addEventListener('mousemove', function (e) {
+        var rect = car.getBoundingClientRect();
+        var x = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+        var y = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+        car._pbParallaxMouse = 'perspective(1000px) rotateX(' + (-y * 4).toFixed(2) + 'deg) rotateY(' + (x * 4).toFixed(2) + 'deg)';
+        window.pbLoopCarUpdateParallaxTransform(car);
+    });
+    car.addEventListener('mouseleave', function () {
+        car._pbParallaxMouse = '';
+        window.pbLoopCarUpdateParallaxTransform(car);
+    });
+};
+// یک‌بار (وقتی #pb-canvas-wrap واقعاً توی DOM هست) روی scroll خودِ
+// ناحیه‌ی کانواس bind می‌شه — نه window، چون توی ویرایشگر این ناحیه‌ست
+// که اسکرول می‌شه نه کل صفحه.
+window._pbCanvasParallaxScrollBound = false;
+window.pbBindCanvasParallaxScroll = function () {
+    if (window._pbCanvasParallaxScrollBound) return;
+    var wrap = document.getElementById('pb-canvas-wrap');
+    if (!wrap) return;
+    wrap.addEventListener('scroll', window.pbLoopCarApplyScrollParallax, { passive: true });
+    window._pbCanvasParallaxScrollBound = true;
+};
+// (re)init هر .pb-loop-carousel ای که هنوز data-pb-canvas-live نداره —
+// چون هر بار fetchLoopGridPreview()/fetchProductsProPreview() یک HTML
+// کاملاً تازه رو با x-html تزریق می‌کنه (نه patch، جایگزینی کامل DOM)،
+// این تابع بعد از هر رفرش صدا زده می‌شه؛ فلگ data-pb-canvas-live تضمین
+// می‌کنه کاروسل‌های دیگه‌ای که تغییر نکردن (و همون DOM node رو دارن)
+// دوباره init نشن (تایمر autoplay‌شون ریست/دو-برابر نشه).
+window.pbInitLoopCarousels = function (scope) {
+    var root = scope || document;
+    var cars = root.querySelectorAll('.pb-loop-carousel:not([data-pb-canvas-live="1"])');
+    cars.forEach(function (car) {
+        car.dataset.pbCanvasLive = '1';
+        if (car.dataset.panorama === '1') {
+            var vp = car.querySelector('.pb-loop-carousel-viewport');
+            var tr = car.querySelector('.pb-loop-carousel-track');
+            if (vp) vp.style.perspective = '1200px';
+            if (tr) tr.style.transformStyle = 'preserve-3d';
+        }
+        window.pbLoopCarSyncVerticalHeight(car);
+        window.pbLoopCarSetPosition(car, parseInt(car.dataset.current) || 0, false);
+        if (car.dataset.autoplay === '1') {
+            // ⚠️ باگ واقعی پیدا و رفع شد (گزارش کاربر: «سرعت حرکتشون
+            // کاملاً به‌هم ریخته»): چون هر تغییر تنظیمات یک HTML کاملاً
+            // تازه با x-html جایگزین می‌کنه (نه patch)، DOM قدیمی حذف
+            // می‌شه ولی خودِ setInterval قبلی (که روی car._pbAutoTimer
+            // نگه‌داری می‌شد — یعنی روی همون نودِ حذف‌شده) هیچ‌وقت
+            // clearInterval نمی‌شد؛ چون timer با DOM node یکی نیست
+            // (مرورگر مستقل نگهش می‌داره)، هر تایمر یتیم هنوز
+            // pbLoopCarAutoTick(car.id) رو صدا می‌زد — و چون id همیشه
+            // ثابته، getElementById همیشه به نودِ زنده‌ی فعلی می‌رسید. با
+            // هر تغییر تنظیمات، یک تایمر یتیمِ دیگه اضافه می‌شد؛ تأیید
+            // شد با تست مستقیم: بعد از ۴ بار re-init، سرعت واقعی حرکت
+            // دقیقاً ۴ برابر شده بود. رفع: یک رجیستری سراسری و پایدار
+            // (window._pbCarTimers، keyed by car.id — نه روی خودِ نودِ
+            // DOM که هر بار عوض می‌شه) قبل از ساخت هر تایمر جدید، تایمر
+            // قبلیِ همون id رو صریح clear می‌کنه.
+            window._pbCarTimers = window._pbCarTimers || {};
+            var carId = car.id;
+            var speed = parseInt(car.dataset.autoplaySpeed) || 4000;
+            var tick = function () { window.pbLoopCarAutoTick(carId); };
+            if (window._pbCarTimers[carId]) clearInterval(window._pbCarTimers[carId]);
+            window._pbCarTimers[carId] = setInterval(tick, speed);
+            if (car.dataset.pauseHover === '1') {
+                car.addEventListener('mouseenter', function () { clearInterval(window._pbCarTimers[carId]); });
+                car.addEventListener('mouseleave', function () { window._pbCarTimers[carId] = setInterval(tick, speed); });
+            }
+        }
+        if (car.dataset.arrowsHover === '1' || car.dataset.dotsHover === '1') {
+            var hideTimer = null;
+            car.addEventListener('mouseenter', function () {
+                if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+                car.classList.add('pb-hover-active');
+            });
+            car.addEventListener('mouseleave', function () {
+                hideTimer = setTimeout(function () { car.classList.remove('pb-hover-active'); }, 300);
+            });
+        }
+        if (car.dataset.mouseWheel === '1') {
+            var wheelLock = false;
+            car.addEventListener('wheel', function (e) {
+                e.preventDefault();
+                if (wheelLock) return;
+                wheelLock = true;
+                window.pbLoopCarStep(car, e.deltaY > 0 ? 1 : -1);
+                setTimeout(function () { wheelLock = false; }, 700);
+            }, { passive: false });
+        }
+        var track = car.querySelector('.pb-loop-carousel-track');
+        if (track) {
+            track.addEventListener('transitionend', function (e) {
+                if (e.target !== track) return;
+                if (car.dataset.infinite !== '1') return;
+                var realCount = parseInt(car.dataset.realCount) || 0;
+                var clones = parseInt(car.dataset.leadingClones) || 0;
+                var current = parseInt(car.dataset.current) || 0;
+                if (current >= clones + realCount) {
+                    window.pbLoopCarSetPosition(car, current - realCount, false);
+                } else if (current < clones) {
+                    window.pbLoopCarSetPosition(car, current + realCount, false);
+                }
+            });
+        }
+        window.pbLoopCarBindMouseParallax(car);
+    });
+    window.pbBindCanvasParallaxScroll();
+    window.pbLoopCarApplyScrollParallax();
+};
+// resync سبک (بدون re-init کامل) برای هر کاروسلِ از‌قبل-زنده — فقط
+// موقع resize واقعی صفحه‌ی ویرایشگر لازمه.
+window.pbResyncLoopCarousels = function () {
+    document.querySelectorAll('.pb-loop-carousel[data-pb-canvas-live="1"]').forEach(function (car) {
+        window.pbLoopCarSyncVerticalHeight(car);
+        window.pbLoopCarSetPosition(car, parseInt(car.dataset.current) || 0, false);
+    });
+    window.pbLoopCarApplyScrollParallax();
+};
+window.addEventListener('resize', window.pbResyncLoopCarousels);
+// ═══════════════════════════════════════════════════════════════════════
+
+function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl, initialUpdatedAt, currentPagePath, returnUrl, isLoopItemTemplate) {
     return {
         config: initialConfig || { version: '1.0', containers: [] },
         csrf: csrfToken,
+        // ادامه ۱۷۲ — فقط وقتی این نشست از طریق «ایجاد الگو»/«ویرایش این
+        // الگو»ی یک شبکه‌حلقه باز شده (نه یک صفحه‌ی معمولی). حاضربودنش
+        // publishAndReturn() رو فعال می‌کنه.
+        returnUrl: returnUrl || null,
+        // ادامه ۱۷۵ — این صفحه خودش یک الگوی «شبکه حلقه»‌ست (نه صفحه‌ی
+        // معمولی) — برای نمایش بنر راهنمای «منبع پویا» بالای کانواس.
+        isLoopItemTemplate: !!isLoopItemTemplate,
         // Real site logo (Setting::get('site_logo')) for the site-logo
         // widget's auto-sync default — see renderWidgetHTML()/site-logo.
         siteLogoUrl: siteLogoUrl || '',
+        // ادامه ۱۵۹ — مسیر واقعی صفحه‌ای که همین الان ویرایش می‌شه (از
+        // builderPreviewUrl، مقدار relative). فقط برای تشخیص «فعال» بودن
+        // آیتم‌های منو در کانواس (isActiveUrl())، دقیقاً آینه‌ی $isActiveUrl
+        // سمت PHP — برای canvas-live-parity، نه چیز دیگه‌ای.
+        currentPagePath: currentPagePath || '',
+        // Optimistic-concurrency token — see PageBuilderController::save()'s
+        // matching comment for the full incident this fixes (2026-08-25:
+        // a stale sendBeacon flush from an idle tab silently overwrote a
+        // page's real current content with an older in-memory snapshot).
+        // Tracks the page's updated_at AS OF the last time this tab's
+        // config was known to match the server (initial load, or its own
+        // last successful save) — sent with every save/beacon so the
+        // server can detect and refuse a write based on stale data,
+        // instead of blindly trusting whichever full snapshot arrives last.
+        knownUpdatedAt: initialUpdatedAt || null,
         selected: null,
         selectedPath: null,
         history: [],
@@ -366,28 +912,220 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         isDirty: false,
         isSaving: false,
         isPublishing: false,
+        // یک ذخیره‌ی دیگه (معمولاً از saveHistory()'s immediate-save، بعد
+        // از یک اکشن ساختاری دومی که درست وسط یک fetch در‌حال‌اجرا اتفاق
+        // افتاده) وقتی یک save() از قبل در حال اجراست، به‌جای بی‌صدا نادیده
+        // گرفته شدن، اینجا صف می‌شه — save() خودش بعد از پایان موفق، این
+        // پرچم رو چک می‌کنه و بلافاصله (نه با ۲ ثانیه صبر) یک دور دیگه با
+        // آخرین config واقعی اجرا می‌کنه. بدون این، یک burst سریع از چند
+        // اکشن پشت‌سرهم (مثلاً افزودن دو ویجت خیلی نزدیک به هم) فقط اولی
+        // رو فوری ذخیره می‌کرد؛ دومی تا رسیدن fallback debounce دو ثانیه‌ای
+        // بی‌محافظ می‌موند — دقیقاً همون کلاس ریسکی که این مکانیزم قراره
+        // حذفش کنه.
+        _saveQueued: false,
         saveStatus: 'idle',   // 'idle' | 'saving' | 'saved' | 'publishing' | 'published'
         _saveStatusTimer: null,
         saveTimer: null,
         toast: { show: false, message: '', type: 'success' },
         activeTab: 'layout',
         activeBreakpoint: 'desktop',
+        // richtext (Text Editor) Visual/Text tab, matching real Elementor's
+        // classic-editor toggle — transient UI state, not saved per-widget
+        // (resets to 'visual' on every fresh selection, same as
+        // activeTab/activeBreakpoint).
+        richtextViewMode: 'visual',
         // Phase 5.1: single named source for the editor canvas's preview
         // width per device — mirrored (by value/convention, not literally
         // shared) by PB_BREAKPOINT_TABLET/PB_BREAKPOINT_MOBILE in
         // resources/views/builder/render.blade.php, which needs the same
         // numbers for its @media query boundaries.
         CANVAS_BREAKPOINTS: { tablet: 1024, mobile: 767 },
-        stateTab: { background: 'normal', border: 'normal', shadow: 'normal', transform: 'normal', overlay: 'normal' },
+        stateTab: { background: 'normal', border: 'normal', shadow: 'normal', transform: 'normal', overlay: 'normal', buttonColor: 'normal', headingColor: 'normal', widgetBg: 'normal', iconColor: 'normal', navMenuToggle: 'normal', navMenuMain: 'normal', navMenuDropdownItem: 'normal', navMenuDropdownBorder: 'normal', navMenuDropdownShadow: 'normal', partStyle: 'normal', cartStyle: 'normal', slideButtonColor: 'normal' },
         widgetPickerFor: null,
+        // Live hover-preview in the canvas (button widget's Style tab
+        // hover colors/border/shadow) — id of whichever widget the mouse
+        // is currently over, or null. Deliberately root-level, outside
+        // config, so hovering never marks the page dirty/autosaves — see
+        // renderWidgetHTML()'s button case for why.
+        hoverPreviewId: null,
+        // Video widget's «پوشش روی تصویر» — which overlays have been
+        // clicked-to-play in THIS canvas session. Root-level, outside
+        // config, same reasoning as hoverPreviewId: this must never mark
+        // the page dirty/autosave, and must never persist to the database
+        // — it's purely an ephemeral preview of the real published-site
+        // click-to-play behavior (render.blade.php's own vanilla-JS
+        // version), reset on every page load.
+        videoOverlayDismissed: {},
+        // ادامه ۱۷۱ — لیست الگوهای شبکه‌حلقه‌ی fetch‌شده برای منبع فعلی
+        // (fetchLoopTemplates). ephemeral، بیرون از config — فقط برای پر
+        // کردن دراپ‌داون «انتخاب الگو»، هیچ‌وقت ذخیره نمی‌شه.
+        loopTemplateOptions: [],
+        // ادامه ۱۷۳ — canvas-live-parity: HTML واقعیِ رندرشده‌ی سرور (همون
+        // renderContainer()/pbRenderLoopGridItems() که سایت منتشرشده
+        // استفاده می‌کنه) برای هر کانتینر loop-grid، به‌ازای containerId —
+        // ephemeral، بیرون از config، هیچ‌وقت ذخیره نمی‌شه؛ فقط پیش‌نمایش
+        // زنده‌ی کانواس.
+        loopGridPreviewHtml: {},
+        // ادامه ۱۷۸ — همون canvas-live-parity، این‌بار برای ویجت «محصولات»
+        // (یک widget معمولی، نه یک containerType جدا مثل loop-grid) —
+        // به‌ازای widgetId، ephemeral، هیچ‌وقت ذخیره نمی‌شه.
+        productsPreviewHtml: {},
+        // ادامه ۱۸۰ — همون canvas-live-parity، این‌بار برای ویجت مجزای
+        // «محصولات حرفه‌ای» — به‌ازای widgetId، ephemeral.
+        productsProPreviewHtml: {},
+        cartMenuPreviewHtml: {},
+        // همون canvas-live-parity، این‌بار برای ویجت «دسته‌های محصولات» —
+        // به‌ازای widgetId، ephemeral.
+        productCategoriesPreviewHtml: {},
+        // ادامه ۱۴۷ (فالوآپ) — «قابل جمع شدن» toc باید توی خودِ کانواس هم
+        // واقعاً کلیک‌پذیر باشه، طبق قانون دائمی canvas-live-parity (نه
+        // فقط سایت منتشرشده). عیناً همون الگوی videoOverlayDismissed —
+        // ephemeral، بیرون از config، هیچ‌وقت dirty/autosave نمی‌کنه،
+        // پیش‌فرض هر toc باز است تا کاربر بتونه محتوا رو ببینه.
+        tocCollapsedPreview: {},
+        // ادامه ۱۴۹ — همون الگوی ephemeral بالا، این‌بار برای ویجت «منوی
+        // ناوبری»: کدوم آیتم‌های آکاردئونی (چیدمان Dropdown یا پنل
+        // موبایل) توی همین سشن ویرایش باز شدن، و آیا پنل موبایل کانواس
+        // (وقتی activeBreakpoint معادل/زیر breakpoint خودِ ویجت باشه) باز
+        // است یا نه.
+        navMenuOpenItems: {},
+        navMenuMobileOpen: {},
         activeSidebarSections: {
-            container: true, items: true,
+            // «items» هم عضو همون گروهِ «container» است (هر دو در تب
+            // طرح‌بندی کانتینر، سیبلینگ)؛ قبلاً هر دو true بودن (هر دو
+            // پیش‌فرض باز) — طبق قانون «همیشه فقط اولین عضو گروه پیش‌فرض
+            // بازه»، به false تصحیح شد.
+            container: true, items: false,
             background: true, overlay: false, border: false, shadow: false, divider: false, kit: false,
-            layoutAdvanced: true, motion: false, particles: false, transform: false, responsive: false, customAttrs: false, custom: false,
-            headingTypography: true, headingTextShadow: false
+            // widgetBg («پس‌زمینه»، فقط ویجت‌ها) و headingAdvancedBorder («حاشیه»،
+            // فقط heading) هم واقعاً بین این ردیف سیبلینگ‌ان (تب پیشرفته) — قبلاً
+            // اصلاً توی این آبجکت دیکلر نشده بودن (رفع، 2026-09-09، طبق قانون
+            // «فقط یک آکاردئون هم‌گروه باز»؛ headingAdvancedBorder همون کلید
+            // toggleSection قبلی‌ش «border» بود که با border عمومیِ بالا collision
+            // داشت، به یک کلید مستقل تغییر نام گرفت — stateTab.border عمداً
+            // دست‌نخورده موند، اون یک نگرانی جدا (حالت عادی/هاور) است).
+            layoutAdvanced: true, widgetBg: false, motion: false, headingAdvancedBorder: false, particles: false, transform: false, responsive: false, customAttrs: false, custom: false,
+            headingTypography: true, headingTextShadow: false,
+            // buttonBorder («حاشیه» دکمه) هم قبلاً کلید toggleSection مشترک
+            // «border» رو با آکاردئون عمومی بالا داشت — به کلید مستقل تغییر نام
+            // گرفت (همون رفع 2026-09-09).
+            buttonTypography: true, buttonTextShadow: false, buttonBorder: false,
+            // سه آکاردئونِ تب استایلِ ویجت «متن» (richtext) — قبلاً اصلاً دیکلر
+            // نشده بودن (رفع 2026-09-09).
+            richtextTypography: true, richtextTextShadow: false, richtextLinkColor: false,
+            // تنها آکاردئون تب استایلِ ویجت «آیکون» — یک disclosure تک/بدون
+            // سیبلینگ، نیازی به ACCORDION_GROUPS نداره؛ فقط دیکلرِ پیش‌فرضش جا
+            // مونده بود (رفع 2026-09-09).
+            iconStyle: true,
+            // دو آکاردئونِ تب محتوای ویجت «محصولات» (رفع 2026-09-09).
+            productsContent: true, productsQuery: false,
+            // دو آکاردئونِ تب محتوای ویجت «دسته‌های محصولات».
+            productCategoriesLayout: true, productCategoriesQuery: false,
+            // آکاردئونِ تب استایل «دسته‌های محصولات» — عضو همون گروهِ
+            // background/overlay/border/shadow/divider/kit (چون overlay/kit
+            // فقط برای همین ویجت مخفی‌ان، بقیه هنوز دیده می‌شن، پس باید همه
+            // با هم زیر قانون «فقط یکی باز» باشن).
+            productCategoriesStyle: false,
+            // سه آکاردئونِ تب محتوای ویجت «افزودن به سبد خرید».
+            cartCreate: true, cartButton: false, cartLayout: false, cartButtonStyle: true,
+            // آکاردئونِ تب استایل همون ویجت — عضو همون گروهِ مشترک
+            // background/overlay/border/shadow/divider/kit.
+            cartStyle: false,
+            // سه آکاردئونِ تب محتوای ویجت «سبد خرید منو» (cart-menu).
+            cartMenuIcon: true, cartMenuCart: false, cartMenuExtra: false,
+            // شش آکاردئونِ تب محتوای ویجت «محصولات حرفه‌ای» (رفع 2026-09-09).
+            productsProSettings: true, productsProCarousel: false, productsProArrows: false, productsProDots: false, productsProMore: false, productsProParallax: false,
+            // سه آکاردئونِ تب محتوای «شبکه حلقه» (رفع 2026-09-09).
+            loopQuery: true, loopLayout: false, loopPagination: false,
+            // دو آکاردئونِ تب محتوای «چرخ و فلک حلقه» (رفع 2026-09-09).
+            loopCarouselQuery: true, loopCarouselSettings: false,
+            // «پوشش روی تصویر» تب محتوا (videoOverlay) یک آکاردئون تک/مستقل
+            // است (هیچ سیبلینگی توی همون تب نداره) — ولی «ویدئو»+«پوشش روی
+            // تصویر» تب استایل (videoStyle/videoOverlayStyle) واقعاً دو
+            // آکاردئون سیبلینگ‌ان؛ videoStyle طبق قانون «همیشه اولین
+            // آکاردئون پیش‌فرض بازه» به true تصحیح شد (قبلاً هر دو false
+            // بودن — تنها گروهی که این قانون رو از قبل نقض کرده بود).
+            videoOverlay: false, videoStyle: true, videoOverlayStyle: false,
+            navMenuMain: true, navMenuMobileStyle: false, navMenuDropdown: false, navMenuToggle: false,
+            // تب استایل products-pro — دو آکاردئونِ «طرح»/«چرخ و فلک»
+            // (نامش productsProCarouselStyle چون productsProCarousel از
+            // قبل توسط آکاردئون تب محتوا گرفته شده).
+            productsProLayout: true, productsProCarouselStyle: false,
+            // پاپ‌آپ عمومیِ استایلِ اجزا (products-pro) — هر ۸ بخش داخلی
+            partStyleTypography: true, partStyleBg: false, partStyleSizes: false, partStyleSpacing: false, partStyleBorder: false, partStyleShadow: false, partStyleDisplay: false, partStyleCustomCss: false,
+            // ردیف ۶ آیکونِ زیرمجموعه‌ی «تایپوگرافی»ِ پاپ‌آپ اجزا (Capture183/184) — پیش‌فرض بسته
+            partStyleTypoAdvanced: false,
+            // ردیف Angle/Size/Mode/Position/Repeat/Priority زیرمجموعه‌ی «پس‌زمینه»ِ پاپ‌آپ اجزا (Capture185/186) — پیش‌فرض بسته
+            partStyleBgAdvanced: false,
+            // دو آکاردئون سطح‌بالای ویجت «اسلاید» (اسلایدها / تنظیمات بیشتر) —
+            // طبق قانون همیشگی فقط اولی پیش‌فرض بازه.
+            slidesMain: true, slidesMore: false,
+            // ۵ آکاردئونِ تب استایلِ ویجت «اسلاید» (۲۰۲۶-۰۹-۲۰) — فعلاً هرکدوم
+            // خالیه، منتظر دستور بعدی کاربر برای محتوای هرکدوم؛ طبق قانون
+            // همیشگی فقط اولی پیش‌فرض بازه.
+            slidesStyleSlides: true, slidesStyleTitle: false, slidesStyleDescription: false, slidesStyleButton: false, slidesStyleNavigation: false
         },
+        // ⚠️ قانون دائمی پروژه (کاربر، 2026-09-08): هر گروه آکاردئونِ
+        // هم‌ردیف/هم‌تب، همیشه فقط یک عضو باز داره — باز‌کردن یکی، بقیه‌ی
+        // هم‌گروهی‌هاش رو خودکار می‌بنده؛ پیش‌فرض همیشه اولین عضو گروه باز
+        // است. این آرایه هر ۹ گروه واقعی موجود توی activeSidebarSections
+        // رو فهرست می‌کنه — هر کلیدی که این‌جا نیست (مثل partStyleTypoAdvanced/
+        // partStyleBgAdvanced/videoOverlay که هرکدوم یک disclosure تک و
+        // بدون سیبلینگ‌ان، نه یک آکاردئون-گروه واقعی) همون toggle ساده‌ی
+        // قدیمی رو می‌گیره. toggleSection() این آرایه رو می‌خونه —
+        // **هر آکاردئون-گروه جدیدی که از این به بعد ساخته بشه، باید
+        // کلیدهاش این‌جا هم اضافه بشه تا از این قانون تبعیت کنه.**
+        ACCORDION_GROUPS: [
+            ['container', 'items'],
+            ['background', 'overlay', 'border', 'shadow', 'divider', 'kit', 'productCategoriesStyle', 'cartStyle'],
+            // widgetBg/headingAdvancedBorder اضافه شدن (2026-09-09) — این دو،
+            // با ترتیبِ واقعیِ DOM (طرح‌بندی‌پیشرفته→پس‌زمینه→موشن→حاشیه[فقط
+            // heading]→تبدیل→...)، سیبلینگِ همین ردیف‌ان توی تب پیشرفته‌ی
+            // هر ویجت؛ قبلاً هیچ‌کدوم دیکلر نشده بودن، پس این قانون اصلاً
+            // روشون اعمال نمی‌شد.
+            ['layoutAdvanced', 'widgetBg', 'motion', 'headingAdvancedBorder', 'transform', 'responsive', 'customAttrs', 'custom', 'particles'],
+            ['headingTypography', 'headingTextShadow'],
+            // buttonBorder اضافه شد (2026-09-09) — دقیقاً همین ردیف، سیبلینگِ
+            // «تایپوگرافی»/«سایه متن» تب استایل دکمه.
+            ['buttonTypography', 'buttonTextShadow', 'buttonBorder'],
+            ['videoStyle', 'videoOverlayStyle'],
+            ['navMenuMain', 'navMenuMobileStyle', 'navMenuDropdown', 'navMenuToggle'],
+            ['productsProLayout', 'productsProCarouselStyle'],
+            ['partStyleTypography', 'partStyleBg', 'partStyleSizes', 'partStyleSpacing', 'partStyleBorder', 'partStyleShadow', 'partStyleDisplay', 'partStyleCustomCss'],
+            // ۵ گروهِ جدید (2026-09-09) — همه قبلاً یا اصلاً دیکلر نشده بودن یا
+            // دیکلر بودن ولی هیچ‌جا به این آرایه اضافه نشده بودن، پس قانون
+            // «فقط یک آکاردئون هم‌گروه باز» روشون اعمال نمی‌شد.
+            ['productsContent', 'productsQuery'],
+            ['productCategoriesLayout', 'productCategoriesQuery'],
+            ['cartCreate', 'cartButton', 'cartLayout'],
+            ['cartMenuIcon', 'cartMenuCart', 'cartMenuExtra'],
+            ['productsProSettings', 'productsProCarousel', 'productsProArrows', 'productsProDots', 'productsProMore', 'productsProParallax'],
+            ['loopQuery', 'loopLayout', 'loopPagination'],
+            ['loopCarouselQuery', 'loopCarouselSettings'],
+            ['richtextTypography', 'richtextTextShadow', 'richtextLinkColor'],
+            ['slidesStyleSlides', 'slidesStyleTitle', 'slidesStyleDescription', 'slidesStyleButton', 'slidesStyleNavigation'],
+        ],
+        // ادامه ۱۶۲ — پنل تایپوگرافی سفارشیِ آکاردئون «موبایل» (pencil-toggle،
+        // عیناً الگوی navMenuTypographyOpen خودِ «منوی اصلی»).
+        navMenuDropdownTypographyOpen: false,
+        // پنسیل‌های تایپوگرافیِ «عنوان»/«تعداد» در تب استایل «دسته‌های
+        // محصولات» — عیناً الگوی navMenuTypographyOpen (یک boolean مشترک
+        // سطح-ریشه، نه per-widget).
+        productCategoriesTitleTypoOpen: false,
+        productCategoriesCountTypoOpen: false,
+        // pencil-toggle «سایه متن»ِ آکاردئون «اسلایدها»ی تب استایل ویجت
+        // اسلاید — سطح‌ریشه، عیناً الگوی navMenuTypographyOpen (نه
+        // per-widget، چون سراسری/UI-state است، نه دیتای ذخیره‌شده).
+        slideStyleTextShadowOpen: false,
+        // pencil-toggle «تایپوگرافی»ِ آکاردئون «عنوان»ِ تب استایل همون ویجت.
+        titleStyleTypographyOpen: false,
+        // pencil-toggle «تایپوگرافی»ِ آکاردئون «توضیحات» — کپی دقیق «عنوان».
+        descriptionStyleTypographyOpen: false,
+        // pencil-toggle «تایپوگرافی»ِ آکاردئون «دکمه».
+        buttonStyleTypographyOpen: false,
         // ── LISTS FOR SETTINGS DROPDOWNS ─────────────────────────
         postCategories: [],   // [{id, name, slug}] — بارگذاری در init
+        menus: [],             // [{id, name, location, items}] — بارگذاری در init
 
         // ── MEDIA PICKER ─────────────────────────────────────────
         mediaPicker: {
@@ -411,12 +1149,30 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             category: 'all',
         },
 
+        // ── PART STYLE EDITOR (products-pro Style tab) ────────────────
+        // پاپ‌آپ عمومی و قابل‌استفادهٔ مجدد برای هر ۱۹ بخش (PART_STYLE_KEYS)
+        // — دقیقاً همون shell مودالِ mediaPicker/iconPicker بالا، فقط
+        // نیازی به فایل/آیکون نداره، فقط بدونه کدوم ویجت + کدوم بخش.
+        partStyleEditor: {
+            open:   false,
+            widget: null,   // خودِ ویجت products-pro انتخاب‌شده
+            part:   null,   // یکی از کلیدهای PART_STYLE_KEYS.layout/.carousel
+        },
+
         dividerTab: 'top',
         // Phase 7.2a: which single Transform row (rotate/skew/scale/offset)
         // is expanded — UI-only, never persisted, mirrors the pencil-click
         // "one at a time" pattern (opening a new row's pencil closes any
         // other already-open row, since this is a single value not a set).
         transformRowOpen: null,
+        // ادامه ۱۵۶ — toggle باز/بسته‌ی پنل سفارشیِ تایپوگرافی «منوی اصلی»
+        // (پشت آیکون pencil)، عیناً الگوی transformRowOpen بالا.
+        navMenuTypographyOpen: false,
+        // ویجت «افزودن به سبد خرید» — تب استایل، سه پنل pencil-toggle
+        // (تایپوگرافی/سایه متن/سایه جعبه)، عیناً الگوی navMenuTypographyOpen.
+        cartTypographyOpen: false,
+        cartTextShadowOpen: false,
+        cartBoxShadowOpen: false,
         conditionalRulesError: '',
         contextMenu: { show: false, x: 0, y: 0, containerId: null },
         widgetContextMenu: { show: false, x: 0, y: 0, widgetId: null },
@@ -470,14 +1226,118 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             this._clipboard = null;
             this._dedupeIds(this.config.containers);
             this._normalizeContainerDefaults(this.config.containers);
+            // ادامه ۱۷۳ — canvas-live-parity: هر شبکه‌حلقه‌ای که از قبل
+            // الگو داره، همون لحظه‌ی بارگذاری صفحه (نه فقط بعد از انتخاب/
+            // ویرایش) باید پیش‌نمایش واقعیش رو نشون بده.
+            this._scanAndFetchLoopGridPreviews(this.config.containers);
+            // ادامه ۱۷۸ — همون قانون، این‌بار برای هر ویجت «محصولات» که از
+            // قبل روی صفحه هست.
+            this._scanAndFetchProductsPreviews(this.config.containers);
+            // ادامه ۱۸۰ — همون قانون، این‌بار برای هر ویجت «محصولات
+            // حرفه‌ای» که از قبل روی صفحه هست.
+            this._scanAndFetchProductsProPreviews(this.config.containers);
+            // همون قانون، این‌بار برای هر ویجت «دسته‌های محصولات» که از
+            // قبل روی صفحه هست.
+            this._scanAndFetchProductCategoriesPreviews(this.config.containers);
+            // همون قانون، این‌بار برای هر ویجت «سبد خرید منو» که از قبل
+            // روی صفحه هست.
+            this._scanAndFetchCartMenuPreviews(this.config.containers);
             this.$nextTick(() => {
+                // ── حفظ موقعیت اسکرول کانواس (Elementor-parity) ──────────
+                // گزارش کاربر (2026-09-09): «وقتی صفحه رو رفرش می‌کنم، از
+                // ابتدای صفحه خونده می‌شه؛ توی المنتور مستقیم سر همون
+                // ویجت می‌مونم». ریشه: هیچ مکانیزمی برای حفظ اسکرول وجود
+                // نداشت — #pb-canvas-wrap (نه window/body؛ #pb-app با
+                // height:100vh قفل شده، فقط همین یک عنصر واقعاً
+                // overflow-y:auto داره) با هر بارگذاری از صفر شروع می‌شد.
+                // رفع: با هر اسکرول (throttled با requestAnimationFrame تا
+                // sessionStorage.setItem مکرر/هر فریم صدا زده نشه)
+                // scrollTop توی sessionStorage ذخیره می‌شه — session-only
+                // (نه localStorage)، دقیقاً همون قرارداد پروژه برای
+                // state موقتیِ «همین جلسه‌ی ویرایش» (مثل کلیپ‌بورد
+                // کانتینر، BUG-02). کلید بر اساس saveUrl اسکوپ می‌شه (خودش
+                // شامل شناسه‌ی صفحه/نوشته/هدر/فوترـه)، پس سندهای مختلف به
+                // هم تداخل نمی‌کنن. بازیابی با یک تأخیر کوتاه (نه فوری)
+                // انجام می‌شه چون چند preview endpoint async (بالاتر همین
+                // init(), قبل از این $nextTick صدا زده شدن — شبکه‌حلقه/
+                // محصولات/محصولات‌حرفه‌ای) می‌تونن بعد از اولین رندر
+                // synchronous، ارتفاع کانواس رو عوض کنن؛ بدون این تأخیر،
+                // scrollTop روی یک ارتفاع هنوز-ناقص محاسبه می‌شد.
+                const _scrollStorageKey = 'pb_scroll_' + saveUrl;
+                const _canvasWrapEl = document.getElementById('pb-canvas-wrap');
+                if (_canvasWrapEl) {
+                    const _savedScroll = sessionStorage.getItem(_scrollStorageKey);
+                    if (_savedScroll !== null) {
+                        // 🐛 تست تجربی نشون داد یک تک‌بار reapply کافی نبود — با
+                        // چند widget داده‌محور (شبکه‌حلقه/محصولات/محصولات‌حرفه‌ای)
+                        // روی صفحه، preview های async هرکدوم می‌تونن *بعد* از
+                        // این delay هم برسن و ارتفاع بالای viewport رو عوض کنن؛
+                        // مرورگر با CSS scroll-anchoring (رفتار استاندارد، برای
+                        // جلوگیری از «پرش دیداری» هنگام تغییر محتوای بالادست)
+                        // خودش scrollTop رو جابه‌جا می‌کنه — مستقل از کد ما.
+                        // رفع: به‌جای یک reapply، سه‌بار روی یک پنجره‌ی کوتاه
+                        // (که بیشتر preview fetch های معمولی توش برمی‌گردن)
+                        // دوباره‌اعمال می‌شه؛ آخرین‌باری که واقعاً اجرا می‌شه
+                        // برنده‌ست.
+                        const _targetScroll = parseInt(_savedScroll, 10) || 0;
+                        [200, 500, 1000].forEach(delay => {
+                            setTimeout(() => { _canvasWrapEl.scrollTop = _targetScroll; }, delay);
+                        });
+                    }
+                    // setTimeout-debounce (نه requestAnimationFrame) — همون
+                    // الگوی _mutationDebounce چند خط پایین‌تر همین init()؛
+                    // چون هدف صرفاً «بعد از توقف اسکرول ذخیره کن»ه (نه
+                    // sync شدن با فریم رندر)، دیبانس زمانی هم کافیه هم
+                    // ساده‌تر/یکدست‌تر با بقیه‌ی فایل.
+                    let _scrollSaveDebounce = null;
+                    _canvasWrapEl.addEventListener('scroll', () => {
+                        clearTimeout(_scrollSaveDebounce);
+                        _scrollSaveDebounce = setTimeout(() => {
+                            sessionStorage.setItem(_scrollStorageKey, String(_canvasWrapEl.scrollTop));
+                        }, 150);
+                    }, { passive: true });
+                }
+
                 this.initSortable();
                 window.pbAddChild = (id) => this.addChildContainer(id);
                 window.pbDuplicate = (id) => this.duplicateContainer(id);
                 window.pbDelete = (id) => this.deleteContainer(id);
+                window.pbToggleTocCollapse = (id) => { this.tocCollapsedPreview[id] = !this.tocCollapsedPreview[id]; };
+                window.pbToggleNavItem = (uid) => { this.navMenuOpenItems[uid] = !this.navMenuOpenItems[uid]; };
+                window.pbToggleNavMobile = (id) => { this.navMenuMobileOpen[id] = !this.navMenuMobileOpen[id]; };
+                // ادامه ۱۷۹ — bridge کانواس برای صفحه‌بندی ویجت «محصولات».
+                // همون تابع pbProductsGoPage که pbRenderProductsGridInner()
+                // (سمت PHP) توی markup تولیدشده صدا می‌زنه — در سایت
+                // منتشرشده render.blade.php این نام رو با یک fetch عمومی
+                // (بدون نیاز به تنظیمات ذخیره‌نشده) پیاده می‌کنه؛ اینجا
+                // (کانواس) با تنظیمات زنده و حتی ذخیره‌نشده‌ی خودِ ویجت
+                // (از طریق همون endpoint پیش‌نمایش) پیاده می‌شه — چون کاربر
+                // ممکنه وسط ویرایش (قبل از save) باشه.
+                window.pbProductsGoPage = (el, widgetId, page) => {
+                    const widget = this.findContainer(widgetId);
+                    if (!widget) return false;
+                    this.fetchProductsPreview(widget, page);
+                    return false;
+                };
                 let _mutationDebounce;
                 const observer = new MutationObserver(() => {
-                    if (this._isDragging) return;
+                    // 🐛🔴 ادامه ۱۱۷ — این گارد فقط `_isDragging` (که فقط
+                    // SortableJS's onStart/onEnd ست می‌کنه) رو چک می‌کرد؛
+                    // درگ resize-handle (interact.js، initResize() پایین‌تر)
+                    // هیچ‌وقت این پرچم رو لمس نمی‌کرد. یعنی اگه هر تغییر
+                    // DOM دیگه‌ای (حتی کاملاً بی‌ربط — هر re-render آلپاین که
+                    // نود اضافه/حذف کنه) دقیقاً وسط یک resize واقعی اتفاق
+                    // می‌افتاد، ۱۰۰ میلی‌ثانیه بعد `refreshResize()` صدا زده
+                    // می‌شد که `interact('.pb-resize-handle').unset()` رو
+                    // اجرا می‌کنه — یعنی کل binding درگ resize، **درست وسط
+                    // یک gesture فعال** (موس هنوز پایینه)، نابود و از نو
+                    // ساخته می‌شد. این دقیقاً کلاس باگی‌ست که با یک تعویض
+                    // کتابخونه‌ی درگ وسط یک ژست فعال، رفتار کاملاً
+                    // غیرقابل‌پیش‌بینی تولید می‌کنه — می‌تونه دقیقاً همون «فقط
+                    // کلیک کردم، کل چیدمان به‌هم ریخت» باشه. رفع: `_isResizing`
+                    // (که initResize() پایین‌تر الان ست/پاک می‌کنه) هم به
+                    // همین گارد اضافه شد.
+                    if (this._isDragging || this._isResizing) return;
                     clearTimeout(_mutationDebounce);
                     _mutationDebounce = setTimeout(() => { this.refreshSortable(); this.refreshResize(); }, 100);
                 });
@@ -486,6 +1346,24 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 this.initResize();
                 this.initElementPanelDrag();
                 this.saveHistory();
+                // ⚠️ تشخیصی موقت و بنیادی‌ترین سطح ممکن (۲۰۲۶-۰۸-۲۶، ادامه
+                // ۱۱۲) — بعد از این‌که toast «درگ شروع شد» با هیچ‌کدوم از
+                // دو تست قبلی کاربر ظاهر نشد (یعنی onStart خودِ SortableJS
+                // هیچ‌وقت فایر نمی‌شه)، این یک لایه‌ی حتی پایین‌تره: مستقیم
+                // روی خودِ رویداد خام mousedown مرورگر (نه SortableJS، نه
+                // Alpine) — دقیقاً نشون می‌ده مرورگر چه عنصری رو واقعاً
+                // هدف گرفته و آیا اون عنصر با .pb-drag-handle مچ می‌شه یا
+                // نه. اگه این‌بار هم چیزی که انتظار می‌ره نشون نده، یعنی
+                // ریشه‌ی مشکل حتی قبل از SortableJS، توی خودِ hit-testing
+                // مرورگره (یک عنصر دیگه روی دستگیره افتاده).
+                document.getElementById('pb-canvas')?.addEventListener('mousedown', (e) => {
+                    const handleEl = e.target.closest('.pb-drag-handle');
+                    this.showToast(
+                        '🖱️ mousedown روی: ' + (e.target.className || e.target.tagName) +
+                        ' | .pb-drag-handle پیدا شد: ' + (handleEl ? 'بله' : 'نه'),
+                        'success'
+                    );
+                }, true);
                 this.initEntranceAnimations();
                 this.initScrollParallax();
                 this.initMouseTrack();
@@ -493,11 +1371,22 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             });
             // بارگذاری دسته‌بندی‌های مطالب برای dropdown تنظیمات المان‌های posts
             this.fetchPostCategories();
+            // بارگذاری لیست منوهای واقعی برای فیلد «منو» ویجت نوار ناوبری
+            this.fetchMenus();
 
             document.addEventListener('keydown', (e) => {
-                if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); this.undo(); }
-                if ((e.ctrlKey || e.metaKey) && e.key === 'y') { e.preventDefault(); this.redo(); }
-                if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); this.save(); }
+                // e.key reflects the CHARACTER the active keyboard layout
+                // produces, not the physical key — with a Persian/Farsi
+                // layout active (routine on an RTL site like this one),
+                // Ctrl+Z's e.key is very likely not the literal string 'z'
+                // at all, so this shortcut silently never matched. e.code
+                // ('KeyZ'/'KeyY'/'KeyS') reflects the PHYSICAL key position
+                // and is layout-independent — checking it too (kept e.key as
+                // a fallback for browsers/edge cases without e.code support)
+                // makes the shortcut work regardless of active layout.
+                if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.code === 'KeyZ')) { e.preventDefault(); this.undo(); }
+                if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.code === 'KeyY')) { e.preventDefault(); this.redo(); }
+                if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.code === 'KeyS')) { e.preventDefault(); this.save(); }
 
                 // Container clipboard shortcuts (Phase 3.2/3.3/3.8), mirroring
                 // the context menu's Ctrl+D/C/V/Shift+V hints. Guarded by
@@ -514,6 +1403,56 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     else if (e.shiftKey && key === 'v') { e.preventDefault(); this.contextMenu.containerId = this.selected.id; this.ctxPasteStyle(); }
                 }
             });
+
+            // beforeunload: shows the browser's native "leave site? changes
+            // may not be saved" prompt — a courtesy warning, not a real fix
+            // on its own. autoSave()'s debounce timer resets on EVERY config
+            // mutation (clearTimeout+setTimeout in autoSave()), so a normal
+            // burst of edits (add a widget, type its text, pick a color,
+            // click an align button — all within a couple seconds, exactly
+            // how people actually use this editor) never lets 2s of silence
+            // pass; hitting F5 right after finishing an edit — a completely
+            // ordinary "let me check how it looks" reflex — reloads before
+            // the debounce ever fires, discarding the whole burst, not just
+            // the last field. The prompt above doesn't stop that; a user who
+            // clicks through it (or whose browser doesn't show it at all —
+            // some don't for same-origin reloads) still loses the work.
+            //
+            // The actual fix: flush synchronously, bypassing the debounce
+            // entirely, at the moment the page is really being left.
+            // navigator.sendBeacon() is built exactly for this — a fire-
+            // and-forget POST guaranteed to be dispatched even as the page
+            // unloads, unlike a fetch() started in beforeunload (routinely
+            // aborted mid-flight by the browser). CSRF still verifies: no
+            // custom headers are possible with sendBeacon, so the token
+            // travels as a `_token` key in the JSON body itself — Laravel's
+            // VerifyCsrfToken checks $request->input('_token') before it
+            // ever looks at the X-CSRF-TOKEN header, and Laravel parses
+            // application/json bodies into input() automatically.
+            // visibilitychange→hidden fires more reliably than pagehide on
+            // some mobile browsers (per MDN); both are wired for safety —
+            // sendBeacon has no meaningful cost to call twice, and flushSave
+            // itself is a no-op once isDirty is false.
+            const flushSaveBeacon = () => {
+                if (!this.isDirty) return;
+                // known_updated_at — see PageBuilderController::save()'s
+                // concurrency check. sendBeacon is fire-and-forget (no
+                // response readable), so this tab's knownUpdatedAt can't be
+                // advanced after a successful beacon — harmless, since the
+                // page is unloading anyway and a fresh load re-syncs it.
+                const blob = new Blob([JSON.stringify({ config: this.config, _token: csrfToken, known_updated_at: this.knownUpdatedAt })], { type: 'application/json' });
+                if (navigator.sendBeacon(saveUrl, blob)) this.isDirty = false;
+            };
+            window.addEventListener('beforeunload', (e) => {
+                if (!this.isDirty) return;
+                e.preventDefault();
+                e.returnValue = '';
+            });
+            window.addEventListener('pagehide', flushSaveBeacon);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') flushSaveBeacon();
+            });
+
             let _motionDebounce;
             this.$watch('config', () => {
                 // Mark unsaved whenever any part of config changes (covers
@@ -521,6 +1460,28 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 // settings panel, AND structural changes like add/delete/
                 // reorder — all of which mutate config.containers in-place).
                 this.isDirty = true;
+
+                // ⚠️ CRITICAL: this is now the ONLY reliable autosave trigger.
+                // The root element also has `@change.window="autoSave()"`,
+                // but native `change` events only fire for <input>/<select>/
+                // <textarea> — never for a plain <button> click. Nearly every
+                // toggle-group in this builder (align, order, flex-size,
+                // position type, the "click-to-activate/click-again-to-
+                // deactivate" pattern used module-wide) is a <button>, and
+                // drag-reorder (syncOrderFromDOM) is pure JS with no DOM
+                // change event at all — none of those ever reached
+                // @change.window, so they silently never autosaved: the edit
+                // was only ever persisted if the user explicitly hit Ctrl+S
+                // or the Save button, and a plain reload (F5/Ctrl+F5) lost it
+                // with zero warning. $watch('config', ...) is deep-reactive
+                // and fires on every mutation regardless of what caused it
+                // (button click, drag, text input, programmatic), so calling
+                // autoSave() here — not just from @change.window — makes
+                // every edit, of every kind, actually reach the debounced
+                // save. autoSave() itself is a plain clearTimeout+setTimeout,
+                // safe to call redundantly from both places.
+                this.autoSave();
+
                 clearTimeout(_motionDebounce);
                 _motionDebounce = setTimeout(() => {
                     this.$nextTick(() => {
@@ -528,6 +1489,77 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                         this.initParticles();
                     });
                 }, 300);
+
+                // ادامه ۱۷۳ — canvas-live-parity برای «شبکه حلقه»/«چرخ و
+                // فلک حلقه»: وقتی کانتینر انتخاب‌شده‌ی فعلی یکی از این دو
+                // نوعه، هر تغییری در config (تنظیم الگو/کوئری/چیدمان، از
+                // طریق همین watcher که deep-reactive‌ه) پیش‌نمایش زنده‌ش رو
+                // دوباره fetch می‌کنه — debounce شده تا هر keystroke/pixel
+                // یک round-trip جدا به سرور نسازه.
+                if (this.selected && this.selected.type === 'container' && this.selected.layout && (this.selected.layout.containerType === 'loop-grid' || this.selected.layout.containerType === 'loop-carousel')) {
+                    clearTimeout(this._loopGridPreviewTimer);
+                    this._loopGridPreviewTimer = setTimeout(() => this.fetchLoopGridPreview(this.selected), 500);
+                }
+
+                // ادامه ۱۷۸ — همون canvas-live-parity، این‌بار برای ویجت
+                // «محصولات» (widget معمولی، نه containerType جدا).
+                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'products') {
+                    clearTimeout(this._productsPreviewTimer);
+                    this._productsPreviewTimer = setTimeout(() => this.fetchProductsPreview(this.selected), 500);
+                }
+
+                // ادامه ۱۸۰ — همون canvas-live-parity، این‌بار برای ویجت
+                // مستقل «محصولات حرفه‌ای».
+                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'products-pro') {
+                    clearTimeout(this._productsProPreviewTimer);
+                    this._productsProPreviewTimer = setTimeout(() => this.fetchProductsProPreview(this.selected), 500);
+                }
+
+                // همون canvas-live-parity، این‌بار برای ویجت «دسته‌های
+                // محصولات» — عیناً الگوی محصولات/محصولات‌حرفه‌ای بالا.
+                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'product-categories') {
+                    clearTimeout(this._productCategoriesPreviewTimer);
+                    this._productCategoriesPreviewTimer = setTimeout(() => this.fetchProductCategoriesPreview(this.selected), 500);
+                }
+
+                // همون canvas-live-parity، این‌بار برای ویجت «سبد خرید
+                // منو» — عیناً الگوی محصولات/محصولات‌حرفه‌ای/دسته‌های
+                // محصولات بالا؛ چون دیتای واقعیِ سبد (session-based) فقط
+                // سمت PHP در دسترسه، کانواس هم مثل بقیه‌ی این خانواده
+                // مجبور به fetch واقعیه، نه یک placeholder ساختگی.
+                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'cart-menu') {
+                    clearTimeout(this._cartMenuPreviewTimer);
+                    this._cartMenuPreviewTimer = setTimeout(() => this.fetchCartMenuPreview(this.selected), 500);
+                }
+
+                // Undo/redo history checkpoint. saveHistory() itself is only
+                // called explicitly from ~20 structural actions (add/delete/
+                // duplicate/reorder a container or widget) — every generic
+                // field edit (color pickers, padding/margin sliders, every
+                // x-model-bound setting in the whole Style/Advanced tabs, all
+                // routed through setResponsiveField()/updateSpacingField())
+                // never created a checkpoint at all. In a normal editing
+                // session that's mostly styling existing elements rather than
+                // adding/removing them, historyIndex could sit unchanged for
+                // dozens of real edits — so the first Ctrl+Z/Undo click
+                // didn't step back one field, it jumped all the way back to
+                // whatever structural action (or the initial page load) last
+                // recorded a checkpoint, wiping out everything typed/adjusted
+                // since — exactly the "one undo deleted my whole work"
+                // report. This watcher already fires on every config mutation
+                // regardless of which code path caused it (deep-reactive), so
+                // it's the one place that can catch ALL of them uniformly
+                // without auditing every setter individually. Debounced
+                // (900ms of no further changes) so continuous input — typing
+                // in a text field, dragging a slider or color picker — lands
+                // as ONE undo step per pause, not one per keystroke/pixel.
+                // _isTimeTraveling guards against undo()/redo() themselves
+                // (which replace `config` wholesale) re-triggering this and
+                // immediately clobbering the redo branch right after an undo.
+                if (this._isTimeTraveling) return;
+                this._historyDirty = true;
+                clearTimeout(this._historyDebounceTimer);
+                this._historyDebounceTimer = setTimeout(() => { this._historyDirty = false; this.saveHistory(); }, 900);
             });
             // خودکار سوئیچ پنل: وقتی المان انتخاب می‌شه → تب ویرایش، وقتی دی‌سلکت می‌شه → تب المان‌ها
             this.$watch('selected', (val, oldVal) => {
@@ -543,9 +1575,53 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                         this._pbDestroyTinyMCE(oldVal);
                     }
                     if (val && val.widget === 'richtext') {
+                        this.richtextViewMode = 'visual';
                         // کمی صبر می‌کنیم تا Alpine درخت DOM را بروزرسانی کند (x-if)
                         setTimeout(() => this._pbInitTinyMCE(), 80);
                     }
+                    // ادامه ۱۶۹ — چرخه‌حیات موازی برای CodeMirror ویجت
+                    // HTML، عیناً همون منطق richtext بالا (کد جداست تا
+                    // خط‌های richtext طبق قانون frozen دست‌نخورده بمونن).
+                    if (oldVal && oldVal.widget === 'html') {
+                        this._pbDestroyCodeMirror(oldVal);
+                    }
+                    if (val && val.widget === 'html') {
+                        setTimeout(() => this._pbInitCodeMirror(), 80);
+                    }
+                }
+            });
+            // The Content-tab section (index.blade.php, "activeTab === 'layout'
+            // && selected.type === 'widget'") is wrapped in an x-if, not
+            // x-show — switching to the Style tab and back doesn't just hide
+            // that DOM subtree, Alpine tears it down and rebuilds it from
+            // scratch, which means a brand-new <textarea id="pb-richtext-
+            // editor"> element every time. The $watch('selected', ...) above
+            // only re-inits TinyMCE when the SELECTED WIDGET changes — going
+            // Content→Style→Content never changes `selected` at all (same
+            // widget, same id), so it never fired, and the just-rebuilt
+            // textarea sat there with no TinyMCE instance ever attached to
+            // it — from the user's side, going back to the Content tab
+            // simply had no editor box anymore, no way to type. Watching
+            // activeTab itself and re-initing whenever it settles back on
+            // 'layout' with a richtext widget still selected is what
+            // actually catches this — deliberately NOT touching
+            // richtextViewMode here (unlike the widget-changed branch above,
+            // which resets it to 'visual' on purpose), so being mid-edit in
+            // the "کد" (Text) view and briefly checking Style doesn't kick
+            // the user back to Visual against their will.
+            this.$watch('activeTab', (val) => {
+                if (val === 'layout' && this.selected && this.selected.widget === 'richtext') {
+                    setTimeout(() => this._pbInitTinyMCE(), 80);
+                }
+            });
+            // ادامه ۱۶۹ — دقیقاً همون باگ/رفعِ بالا (تب محتوا هم پشت
+            // x-if است، با رفتن به تب استایل و برگشت، تکستریای زیربنایی
+            // CodeMirror از نو ساخته می‌شه بدون اینکه selected عوض شده
+            // باشه) — یک watcher کاملاً جدا و مستقل، تا خطوط richtext
+            // بالا دست‌نخورده بمونن.
+            this.$watch('activeTab', (val) => {
+                if (val === 'layout' && this.selected && this.selected.widget === 'html') {
+                    setTimeout(() => this._pbInitCodeMirror(), 80);
                 }
             });
             // BUG-01: @click.outside on the context menu never fired because
@@ -580,8 +1656,76 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             window.__pbSortableInstances = [];
             const setup = (el) => {
                 el._sortable = new Sortable(el, {
-                    group: 'pb-containers',
+                    // 🐛🔴 رفع تصمیم معماری (۲۰۲۶-۰۸-۲۶، ادامه ۱۰۵) — قبلاً
+                    // یک رشته‌ی ساده (`'pb-containers'`) بود، یعنی هر لیست
+                    // (کانواس ریشه + هر children-area) هم می‌تونست از خودش
+                    // خارج بده هم از هر لیست دیگه‌ای بگیره — دقیقاً همون
+                    // چیزی که «کشیدن کانتینر داخل یک کانتینر همسایه» رو
+                    // ممکن می‌کرد. مشکل: چون هر کانتینر خودش یک
+                    // .pb-children-area تقریباً هم‌اندازه‌ی کل بدنه‌ش داره،
+                    // در عمل تقریباً **هر** حرکت ماوس روی/نزدیک یک همسایه
+                    // (نه فقط قصد آگاهانه‌ی «بذار داخلش») باعث می‌شد
+                    // evt.to مدام بین لیست اصلی و children-area همسایه
+                    // نوسان کنه — دقیقاً همون چیزی که دیتای واقعی کنسول
+                    // کاربر (ادامه ۱۰۳) نشون داد (newIndex خارج از بازه).
+                    // رفع «حاشیه‌ی امن ۲۵٪» ادامه ۱۰۳ این نوسان رو کم نکرد؛
+                    // با تست زنده‌ی کاربر بدتر شد: خط راهنما اصلاً برای
+                    // کانتینرها نشون داده نمی‌شد (چون تقریباً هر onMove رد
+                    // می‌شد)، درگ وسط راه رها می‌شد، و فقط یک جهت جواب
+                    // می‌داد — یعنی خودِ نوسان مداوم evt.to (نه فقط محاسبه‌ی
+                    // نادرست موقعیت) داشت state داخلی SortableJS رو ناپایدار
+                    // می‌کرد. طبق تأیید قبلی کاربر («اولویت هر دو، ولی اگر
+                    // واقعاً نشد، فقط جابجایی کنار هم») تصمیم گرفته شد:
+                    // «کشیدن به داخل یک لیست دیگه» کاملاً غیرفعال بشه —
+                    // put:false یعنی هیچ لیستی دیگه نمی‌تونه از لیست دیگه‌ای
+                    // چیزی بپذیره، پس evt.to همیشه دقیقاً همون evt.from
+                    // می‌مونه، بدون نیاز به هیچ چک هندسی دستی توی onMove.
+                    // جابجایی کنار هم (همون لیست) کاملاً دست‌نخورده می‌مونه —
+                    // put/pull فقط انتقال **بین** دو نمونه‌ی جدای Sortable
+                    // رو کنترل می‌کنن، نه ری‌اردر داخل یک لیست.
+                    group: { name: 'pb-containers', put: false },
                     handle: '.pb-drag-handle',
+                    // 🐛🔴 ریشه‌ی واقعی «همیشه آخر می‌ره» پیدا شد (۲۰۲۶-۰۸-۲۶،
+                    // ادامه ۱۰۷ — این‌بار با دیتای واقعیِ کنسول کاربر، نه
+                    // حدس). بدون `draggable`، SortableJS پیش‌فرض هر فرزند
+                    // مستقیم لیست رو (حتی اگه با `filter` غیرقابل‌درگ باشه)
+                    // جزو شمارش ایندکس داخلیش حساب می‌کنه. با خوندن مستقیم
+                    // DOM واقعی یک ردیف ۴کانتینری تأیید شد: هر
+                    // .pb-children-area بین هر کانتینر یک `<template>` خالی
+                    // (لنگر x-for خودِ Alpine) داره + یک `.pb-col-empty-add`
+                    // (دکمه‌ی «افزودن ستون») همیشه به‌عنوان اولین فرزند —
+                    // یعنی برای یک ردیف با فقط ۴ کانتینر واقعی، لیست واقعیِ
+                    // فرزندان مستقیم ۱۲ عضوه، نه ۴. SortableJS این
+                    // `.pb-col-empty-add` رو (چون فیلتر نشده) به‌عنوان
+                    // «ایندکس ۰» حساب می‌کرد — یعنی هر کانتینر واقعی همیشه
+                    // یک واحد جابه‌جا از ایندکس واقعی خودش (توی دیتای ما)
+                    // فاصله داشت، و در انتهای درگ، `newIndex` می‌تونست
+                    // مستقیماً از بازه‌ی مجاز خارج بشه (دقیقاً دیتای واقعی:
+                    // newIndex:4 روی یک لیست ۴تایی) — یعنی همیشه بعد از
+                    // آخرین آیتم واقعی می‌نشست. رفع: `draggable` صریح فقط
+                    // خودِ عناصر واقعی (کانتینر/ویجت، یا برای کانواس ریشه
+                    // — که خودِ data-container-id یک سطح پایین‌تر از
+                    // .pb-root-fragmentه — خودِ wrapper) رو به SortableJS
+                    // معرفی می‌کنه؛ هر template/دکمه/عنصر تزئینی دیگه‌ای
+                    // کاملاً از شمارش و از هدف‌گیریِ درگ خارج می‌مونه.
+                    //
+                    // 🐛🔴 رفع بعدی (۲۰۲۶-۰۸-۲۶، ادامه ۱۱۳) — این انتخاب
+                    // (`[data-container-id]`) هنوز مبهم بود: کانتینرهای
+                    // تودرتو، خودِ .pb-container-wrapper داخلیشون هم دوباره
+                    // همون data-container-id رو تکرار می‌کنه (برای querySelector
+                    // راحت‌تر جاهای دیگه‌ی کد) — تأیید مستقیم شد که
+                    // handle.closest('[data-container-id]') به همین
+                    // .pb-container-wrapper داخلی گیر می‌کرد، نه به خودِ آیتم
+                    // واقعیِ لیست (فرزند مستقیم .pb-children-area) — و چون
+                    // اون یکی فرزند مستقیم لیست نیست، SortableJS هیچ‌وقت
+                    // onStart رو فایر نمی‌کرد (تأیید شد با toast تشخیصی
+                    // خودِ کاربر: mousedown درست به دستگیره می‌خورد، ولی
+                    // درگ SortableJS هیچ‌وقت واقعاً شروع نمی‌شد). رفع قطعی:
+                    // خودِ فرزند مستقیم x-for (در container-node.blade.php)
+                    // یک کلاس اختصاصی و بدون‌ابهام گرفت (pb-sort-item) که
+                    // هیچ عنصر دیگه‌ای (نه .pb-container-wrapper، نه
+                    // .pb-widget-wrapper) نداره.
+                    draggable: '.pb-sort-item, .pb-root-fragment',
                     filter: '.pb-resize-handle, .pb-element-item',
                     preventOnFilter: true,
                     animation: 150,
@@ -607,29 +1751,85 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     // no effect without this, since fallback mode never
                     // actually engaged while native DnD was available.
                     forceFallback: true,
+                    // 🐛🔴🔴 ادامه ۱۱۵ — رفع «ادامه ۱۱۴» (`fallbackOnBody:false`)
+                    // غلط بود و دقیقاً همون باگ عددی قدیمی (newIndex:4 روی یک
+                    // ردیف ۴تایی، «همیشه آخر می‌ره») رو دوباره برگردوند —
+                    // با دیتای واقعی کاربر (که هنوز پر از همون exceptionها هم
+                    // بود، یعنی fallbackOnBody:false اصلاً خطاها رو هم رفع
+                    // نکرده بود) پیدا شد، نه حدس: کلون شبح (`.sortable-fallback`)
+                    // دقیقاً همون کلاس `pb-sort-item` رو (از خودِ آیتم اصلی)
+                    // به ارث می‌بره؛ با `fallbackOnBody:false`، این کلون به‌جای
+                    // اینکه بیرون از لیست بره، به‌عنوان یک عضو پنجم واقعی
+                    // *داخل همون* `.pb-children-area` می‌شینه — یعنی حین درگ،
+                    // selector `draggable:'.pb-sort-item, ...'` بالا یک آیتم
+                    // اضافه (شبح) رو هم می‌شمرد، دقیقاً همون کلاس باگ ادامه
+                    // ۱۰۷ (`.pb-col-empty-add`/`<template>` که ایندکس رو یک
+                    // واحد جابجا می‌کرد) با یک منبع جدید. علاوه بر این، محل
+                    // فیزیکی کلون هیچ‌وقت علت واقعی خطاهای Alpine نبود —
+                    // چون کلون با `cloneNode` مستقیم و بیرون از ردیابی داخلی
+                    // x-for ساخته می‌شه، صرف‌نظر از این‌که کجای DOM بشینه
+                    // (حتی داخل خودِ لیست x-for شده)، هیچ‌وقت به scope واقعی
+                    // n0/n0Idx دسترسی نداره — برای همین با fallbackOnBody:false
+                    // هم دقیقاً همون‌قدر خطا می‌اومد. رفع نهایی: fallbackOnBody
+                    // به true (پیش‌فرض قبلی) برگشت تا کلون از داخل لیست خارج
+                    // بشه و ایندکس واقعی خراب نکنه؛ مشکل Alpine هم با
+                    // `onClone` زیر (نه با جابجایی محل کلون) مستقیماً حل شد —
+                    // خودِ کلون قبل از درج به DOM با `x-ignore` علامت‌گذاری
+                    // می‌شه تا Alpine اصلاً سعی نکنه پردازشش کنه.
                     fallbackOnBody: true,
-                    swapThreshold: 0.5,
-                    invertSwap: true,
-                    invertedSwapThreshold: 0.5,
+                    onClone: (evt) => {
+                        // Alpine's mutation observer will otherwise try to
+                        // bind this raw clone's untouched x-directives
+                        // (:data-container-id="n0.id", :style="...", etc.)
+                        // — x-ignore tells it to skip this element and its
+                        // whole subtree entirely, no matter where it ends up.
+                        evt.clone.setAttribute('x-ignore', '');
+                    },
+                    // 🐛🔴 ادامه ۱۱۶ — این سه‌تا (swapThreshold:0.5 +
+                    // invertSwap:true + invertedSwapThreshold:0.5) از ادامه
+                    // ۳۲ (خیلی قبل‌تر از کشف باگ‌های واقعی axis/put/draggable/
+                    // clone) به‌صورت حدسی تنظیم شده بودن و بعدش هیچ‌وقت
+                    // دوباره بررسی نشدن. خودِ دیتای واقعی onMove که کاربر
+                    // فرستاد این رو مستقیم ثابت می‌کنه: برای یک related واحد،
+                    // willInsertAfter مدام بین true/false در حال نوسان بود
+                    // (ده‌ها بار پشت‌سرهم) — این دقیقاً امضای شناخته‌شده‌ی
+                    // ناپایداری invertSwap با threshold پایین روی یک لیست
+                    // بدون gap (لبه‌به‌لبه)؛ swap zone معکوس با آستانه‌ی ۰.۵
+                    // روی این چیدمان عملاً یک ناحیه‌ی نامعین/نوسانی می‌سازه.
+                    // این نوسان مداوم دقیقاً همون «چشمک زدن» گزارش‌شده است —
+                    // مستقل از باگ کلون Alpine که در ادامه ۱۱۵ رفع شد (کاربر
+                    // تأیید کرد بعد از اون رفع هم چشمک زدن بدتر شده، نه بهتر
+                    // — یعنی ریشه‌ی چشمک زدن از اول جای دیگه‌ای بوده، نه
+                    // خطاهای Alpine). رفع: برگشت به پیش‌فرض واقعی خودِ
+                    // SortableJS (swapThreshold:1, invertSwap:false) — همون
+                    // پیکربندی استاندارد و پرکاربردترین حالتی که برای لیست‌های
+                    // RTL/بدون‌gap در جامعه‌ی SortableJS تست‌شده و پایداره.
+                    // هیچ خط سفارشی‌ای اینجا نمی‌ذاریم؛ نبودشون یعنی دقیقاً
+                    // مقادیر پیش‌فرض داخلی خودِ کتابخونه اعمال می‌شه.
                     // Without this, SortableJS auto-detects row vs. column
                     // from the FIRST TWO existing children's bounding boxes
                     // — a heuristic that gets it wrong for a flex-wrap:nowrap
-                    // row with 0 gap (both defaults changed earlier this
-                    // session), and once direction is wrong, its swap-zone
-                    // math is wrong on every subsequent move: dragging item 1
-                    // toward item 3 either never registers a valid mid-list
-                    // swap zone (so it snaps to whichever end it last found
-                    // valid — "always ends up last") or gets read as
-                    // "hovering over item 3 itself" rather than "between 2
-                    // and 3", which SortableJS's shared 'pb-containers' group
-                    // then treats as a request to nest inside item 3's own
-                    // children-area instead of reordering next to it. Reading
-                    // the real computed flex-direction removes the guesswork.
+                    // row with 0 gap, and once direction is wrong, its
+                    // swap-zone math is wrong on every subsequent move.
+                    // getListAxis() (defined below, shared with the drop-
+                    // indicator line) reads the real computed axis — but
+                    // ONLY trusts flex-direction when the list is actually
+                    // display:flex. #pb-canvas (the root container list) is
+                    // display:block, not flex — its children (.pb-root-
+                    // fragment wrappers) just stack top-to-bottom in normal
+                    // block flow, yet getComputedStyle still reports the
+                    // CSS-spec DEFAULT flex-direction value ('row') even on
+                    // a non-flex element. The old version here read that
+                    // default row value blindly and told SortableJS the
+                    // root list was HORIZONTAL when it's actually vertical
+                    // — a real, verified bug (found 2026-08-26, before any
+                    // live-drag test) likely responsible for the reported
+                    // "drag exits mid-way" / "only moves left, not right"
+                    // symptoms, since every swap-zone calculation for
+                    // root-level reordering was running on the wrong axis.
                     direction: (evt, target) => {
                         const list = (target && target.parentElement) || evt.to;
-                        if (!list) return 'horizontal';
-                        const dir = getComputedStyle(list).flexDirection;
-                        return (dir === 'row' || dir === 'row-reverse') ? 'horizontal' : 'vertical';
+                        return this.getListAxis(list);
                     },
                     // DIAGNOSTIC — temporary, remove once reordering is
                     // confirmed fixed. Two prior fix attempts (direction
@@ -641,33 +1841,167 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     // on each move, in the user's own real browser, replaces
                     // guessing with real data.
                     onMove: (evt) => {
-                        console.log('[pb-sortable] onMove', {
-                            dragged: evt.dragged?.dataset?.containerId,
-                            related: evt.related?.dataset?.containerId,
-                            willInsertAfter: evt.willInsertAfter,
-                            from: evt.from?.dataset?.parentId || (evt.from?.id === 'pb-canvas' ? 'ROOT_CANVAS' : evt.from?.className),
-                            to: evt.to?.dataset?.parentId || (evt.to?.id === 'pb-canvas' ? 'ROOT_CANVAS' : evt.to?.className),
-                            toFlexDirection: evt.to ? getComputedStyle(evt.to).flexDirection : null
-                        });
                         if (evt.dragged && evt.to && evt.dragged.contains(evt.to)) {
+                            this.hideDropIndicatorBox();
                             return false;
                         }
+                        // 🐛🔴 چک هندسی «حاشیه‌ی امن ۲۵٪» که این‌جا بود (ادامه
+                        // ۱۰۳) حذف شد — طبق تست زنده‌ی کاربر (ادامه ۱۰۵) نه
+                        // فقط رفع نمی‌کرد، بلکه بدتر می‌کرد: خط راهنما اصلاً
+                        // برای کانتینرها نشون داده نمی‌شد و درگ وسط راه رها
+                        // می‌شد — چون evt.to همچنان مدام بین لیست اصلی و
+                        // children-area یک همسایه نوسان می‌کرد (خودِ نوسان،
+                        // نه فقط محاسبه‌ی موقعیت غلط، ناپایدار می‌کرد)؛ فقط
+                        // این‌بار onMove هم مدام false برمی‌گردوند. ریشه‌ی
+                        // این نوسان در سطح `group` رفع شد (پایین‌تر همین
+                        // فایل، `put:false`) — دیگه اصلاً امکان نداره evt.to
+                        // چیزی جز evt.from بشه، پس این چک اینجا لازم نیست.
+                        // ادامه ۱۲۴ — خط راهنما دیگه از computeSortableDropLine
+                        // (که evt.related/willInsertAfter خودِ SortableJS رو
+                        // می‌خوند — دقیقاً همون سیگنال نوسانی‌ای که باعث
+                        // پرش خط می‌شد) نمیاد. الان هم راهنما هم ایندکس نهایی
+                        // از یک محاسبه‌ی واحد و پایدار (فقط مختصات واقعی موس)
+                        // میان — هر دو همیشه دقیقاً با هم هماهنگن.
+                        // ادامه ۱۲۵ — طبق درخواست صریح کاربر، خط نازک با یک
+                        // باکس تمام‌رنگ (نیمه‌شفاف، دقیقاً هم‌اندازه‌ی خودِ
+                        // کانتینر در حال کشیدن) جایگزین شد — پرش‌های ریز خط
+                        // باریک وقتی به یک ناحیه‌ی بزرگ‌تر تبدیل بشه دیگه
+                        // اصلاً قابل‌حس نیست، و محل دقیق نشستن هم خیلی
+                        // واضح‌تر دیده می‌شه.
+                        const oe = evt.originalEvent;
+                        if (evt.to && oe && typeof oe.clientX === 'number') {
+                            const draggedId = evt.dragged?.dataset?.containerId;
+                            if (draggedId) {
+                                const result = this.computeManualDropIndex(evt.to, draggedId, oe.clientX, oe.clientY);
+                                this.showDropIndicatorBox(result.box);
+                                this._lastManualDrop = { listEl: evt.to, draggedId, index: result.index };
+                            } else {
+                                this.hideDropIndicatorBox();
+                            }
+                        } else {
+                            this.hideDropIndicatorBox();
+                        }
+                        // 🐛🔴 ادامه ۱۲۶ — ریشه‌ی واقعیِ سه نشونه‌ی تازه‌ی
+                        // کاربر («هنوز کمی پرش هست»، «فقط چپ کار می‌کنه نه
+                        // راست»، «باکس دقیق نیست»): تا همین‌جا onMove فقط
+                        // برای حالت تودرتوی خودش صریحاً false برمی‌گردوند —
+                        // در بقیه‌ی موارد (undefined) موتور swap داخلی خودِ
+                        // SortableJS هنوز اجازه داشت خودِ کانتینر واقعی
+                        // (evt.item، با opacity:0.9 نه display:none — تعریف
+                        // .pb-dragging بالای همین فایل) رو زنده و پشت‌سرهم
+                        // توی DOM جابه‌جا کنه؛ ما فقط نتیجه‌ی نهایی‌ش رو
+                        // (توی onEnd) نادیده می‌گرفتیم، نه خودِ این جابه‌جایی
+                        // زنده رو. یعنی `kids` که computeManualDropIndex
+                        // ازش می‌خونه، هر لحظه زیر پامون عوض می‌شد —
+                        // دقیقاً همون «هدف متحرک» که هم باعث پرش (چیدمان
+                        // کل ردیف با هر swap داخلی دوباره reflow می‌شد)، هم
+                        // عدم‌دقت باکس (روی یک DOM قدیمی‌تر از لحظه‌ی
+                        // واقعی محاسبه می‌شد) می‌شد؛ نامتقارنی چپ/راست هم
+                        // احتمالاً از همون منطق swap/threshold داخلی خودِ
+                        // SortableJS میومد (که دیگه اصلاً نباید روش حساب
+                        // کنیم). رفع: onMove از این به بعد **همیشه** false
+                        // برمی‌گردونه — یعنی SortableJS دیگه هیچ‌وقت خودش
+                        // چیزی رو توی DOM جابه‌جا نمی‌کنه؛ evt.item دقیقاً
+                        // توی همون جای اولش (فقط با opacity کمتر) بی‌حرکت
+                        // می‌مونه تا لحظه‌ی رها کردن. false برگردوندن فقط
+                        // یعنی «این swap خاص رو انجام نده» — نه لغو خودِ
+                        // درگ؛ onMove هنوز با هر حرکت موس صدا زده می‌شه،
+                        // ghost هنوز دنبال موس میاد، و onEnd هم مثل قبل
+                        // فقط از `this._lastManualDrop` (نه از جای واقعی
+                        // evt.item توی DOM) استفاده می‌کنه — پس بی‌حرکت
+                        // موندن evt.item هیچ اثری روی نتیجه‌ی نهایی نداره،
+                        // فقط باعث می‌شه هندسه‌ی همسایه‌ها (که باکس روش
+                        // حساب می‌شه) کاملاً پایدار بمونه.
+                        return false;
                     },
-                    onStart: () => {
+                    onStart: (evt) => {
+                        // 🐛🔴 ادامه ۱۲۲ — ریشه‌ی واقعیِ سیل خطاهای Alpine
+                        // («n0 is not defined»، ده‌ها بار پشت‌سرهم، دقیقاً از
+                        // لحظه‌ی onStart به بعد) پیدا شد — با خوندن مستقیم
+                        // سورس خودِ SortableJS، نه حدس. رفع «ادامه ۱۱۵»
+                        // (`onClone`) روی `cloneEl` (کلون جدای «جاماندن سرِ
+                        // جای اصلی»، فقط وقتی removeCloneOnHide=false فعاله
+                        // — پیش‌فرض false، پس عملاً هیچ‌وقت دیده نمی‌شد) کار
+                        // می‌کرد؛ ولی چیزی که موس واقعاً دنبالش می‌کنه
+                        // (`ghostEl`، همون کلاس `.sortable-fallback` توی
+                        // خطاهای واقعی کاربر) از یک `dragEl.cloneNode(true)`
+                        // کاملاً جدا و بدون هیچ callback/event عمومی ساخته
+                        // می‌شه (`_appendGhost()` در سورس SortableJS) — یعنی
+                        // `onClone` اصلاً روش صدا زده نمی‌شه، هیچ‌وقت.
+                        // تأیید مستقیم از خودِ سورس: `_dragStarted()` اول
+                        // `_appendGhost()` رو صدا می‌زنه (که `Sortable.ghost`
+                        // رو ست می‌کنه)، *بعدش* رویداد 'start' (همین onStart)
+                        // رو dispatch می‌کنه — یعنی دقیقاً همین لحظه،
+                        // `Sortable.ghost` از قبل وجود داره. چون این همه‌ش
+                        // synchronous‌ه (نه یک تایمر/promise)، اینجا x-ignore
+                        // گذاشتن حتماً *قبل* از اینکه MutationObserver خودِ
+                        // آلپاین (که همیشه async/microtask‌ه) فرصت پردازش
+                        // این نود تازه‌ساخته‌شده رو پیدا کنه اجرا می‌شه —
+                        // یعنی آلپاین اصلاً هیچ‌وقت این کلون رو نمی‌بینه.
+                        if (Sortable.ghost) Sortable.ghost.setAttribute('x-ignore', '');
+                        // ادامه ۱۲۸ — کاربر تأیید کرد جابجایی کانتینر (بعد از
+                        // ادامه‌های ۱۲۳ تا ۱۲۷) بالاخره واقعاً درست کار می‌کنه؛
+                        // با اجازه‌ی صریح («اگر باگ خطرناکی تو کل کانتینر
+                        // دیدی رفعش کن») این audit دو چیز رو پیدا کرد.
+                        //
+                        // ۱. باگ واقعی و خطرناک: `_lastManualDrop` هیچ‌وقت
+                        // اینجا (شروع یک درگ تازه) پاک نمی‌شد. اگه یک درگ
+                        // بدون هیچ حرکت واقعی موس کامل بشه (مثلاً یک کلیک
+                        // ساده روی همون دستگیره‌ای که هم درگ هم باز کردن
+                        // تنظیمات رو مدیریت می‌کنه — onMove هیچ‌وقت فایر
+                        // نمی‌شه)، onEnd بدون این پاک‌سازی از یک
+                        // `_lastManualDrop` باقی‌مونده از **آخرین درگ واقعی
+                        // قبلی** (روی یک آیتم کاملاً متفاوت) استفاده می‌کرد —
+                        // یعنی یک کلیک ساده‌ی بی‌ضرر می‌تونست بی‌صدا یک
+                        // کانتینر نامرتبط رو به یک موقعیت قدیمی جابجا کنه،
+                        // بلافاصله هم autosave بشه. رفع شد در دو لایه: اینجا
+                        // پاک می‌شه (شروع تمیز هر درگ)، و در onEnd هم چک
+                        // می‌شه که draggedId واقعاً با drop.draggedId یکی
+                        // باشه (لایه‌ی دوم محافظت).
+                        this._lastManualDrop = null;
+                        // ۲. لاگ‌های تشخیصی onStart/onMove/onEnd (توست‌های
+                        // 🟢/🔵 + console.log هر move) که برای پیدا کردن این
+                        // مسیر لازم بودن، حالا که مشکل تأیید-شده رفع شده،
+                        // حذف شدن — طبق همون کامنت اصلی‌شون («temporary,
+                        // remove once reordering is confirmed fixed»).
+                        if (evt.item) {
+                            this._draggedSize = { width: evt.item.offsetWidth, height: evt.item.offsetHeight };
+                        }
                         this._isDragging = true;
                         document.body.classList.add('pb-drag-active');
                     },
                     onEnd: (evt) => {
                         this._isDragging = false;
                         document.body.classList.remove('pb-drag-active');
-                        console.log('[pb-sortable] onEnd', {
-                            dragged: evt.item?.dataset?.containerId,
-                            oldIndex: evt.oldIndex,
-                            newIndex: evt.newIndex,
-                            fromEqualsTo: evt.from === evt.to,
-                            to: evt.to?.dataset?.parentId || (evt.to?.id === 'pb-canvas' ? 'ROOT_CANVAS' : evt.to?.className)
-                        });
-                        this.syncOrderFromDOM();
+                        this.hideDropIndicatorBox();
+                        // ادامه ۱۲۳ — دیگه به DOM نهایی‌ای که خودِ SortableJS
+                        // ساخته (syncOrderFromDOM) اعتماد نمی‌کنیم، چون تأیید
+                        // شد گاهی خودش هم غلطه، نه فقط عددهای گزارشیش. آخرین
+                        // موقعیت محاسبه‌شده‌ی خودمون (از روی مختصات واقعی
+                        // موس، در هر onMove آپدیت شده) رو مستقیم روی خودِ
+                        // آرایه‌ی دیتا اعمال می‌کنیم — بدون خوندن DOM.
+                        const drop = this._lastManualDrop;
+                        this._lastManualDrop = null;
+                        const draggedId = evt.item?.dataset?.containerId;
+                        // ادامه ۱۲۸ — چک صریح drop.draggedId === draggedId:
+                        // لایه‌ی دوم محافظت در برابر اعمال یک موقعیت
+                        // محاسبه‌شده‌ی باقی‌مونده از یک آیتم/درگ متفاوت.
+                        const dropMatchesDragged = !!(drop && draggedId && drop.draggedId === draggedId);
+                        const arr = dropMatchesDragged ? this.getArrayForListEl(drop.listEl) : null;
+                        if (dropMatchesDragged && arr) {
+                            const curIdx = arr.findIndex(c => c.id === draggedId);
+                            if (curIdx !== -1) {
+                                const [node] = arr.splice(curIdx, 1);
+                                const insertAt = Math.max(0, Math.min(drop.index, arr.length));
+                                arr.splice(insertAt, 0, node);
+                            } else {
+                                console.error('[pb-sortable] manual reorder: dragged item not found in target array, no change applied');
+                            }
+                        }
+                        // نبود drop معتبر (مثلاً یک کلیک ساده بدون هیچ حرکت
+                        // واقعی موس، پس onMove هیچ‌وقت فایر نشد) کاملاً
+                        // طبیعیه — نباید خطا لاگ بشه، فقط بی‌صدا هیچ تغییری
+                        // اعمال نمی‌شه.
                         this.saveHistory();
                         this.isDirty = true;
                         this.refreshSortable();
@@ -689,7 +2023,32 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             this.$nextTick(() => this.initSortable());
         },
 
+        // ⚠️ CRITICAL SAFETY NET — added after a confirmed real data-loss
+        // incident: this function reads the CURRENT DOM after a drag and
+        // wholesale REPLACES this.config.containers with whatever it found.
+        // Its job is to capture reordering, not to redefine which
+        // containers exist — but it had zero protection against a DOM read
+        // that comes back incomplete (a drag ending mid-animation, a race
+        // with Alpine's own re-render, or literally any transient DOM
+        // inconsistency at the exact moment onEnd fires — all realistic
+        // given container drag-reordering is separately known to still be
+        // unreliable). Confirmed live: page 114 went from 3 root containers
+        // to 1 with no explicit delete action from either the user or any
+        // of this session's own test code — the only mechanism in the
+        // entire codebase that can shrink config.containers wholesale,
+        // outside of deleteContainer()'s explicit single-node splice, is
+        // this unconditional assignment, immediately followed by autoSave()
+        // persisting the impoverished result to the database with no
+        // undo. Now compares total node counts (recursive, both containers
+        // and widgets) before trusting a DOM-read result — a result with
+        // FEWER nodes than the data already has is refused rather than
+        // applied, since that pattern only ever indicates a bad read, never
+        // a legitimate user action (real deletion goes through
+        // deleteContainer(), never through this function).
         syncOrderFromDOM() {
+            const countNodes = (list) => (list || []).reduce(
+                (sum, n) => sum + 1 + countNodes(n.children), 0
+            );
             const readList = (el) => {
                 const items = [];
                 const collectNodes = (parent) => {
@@ -716,7 +2075,26 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     return found;
                 }).filter(Boolean);
             };
-            this.config.containers = readList(document.getElementById('pb-canvas'));
+            const newContainers = readList(document.getElementById('pb-canvas'));
+            const oldCount = countNodes(this.config.containers);
+            const newCount = countNodes(newContainers);
+            if (newCount < oldCount) {
+                console.error(
+                    `[pb] syncOrderFromDOM refused to apply: DOM read found ${newCount} node(s) but the data model has ${oldCount}. ` +
+                    'This means a drag left the DOM in an inconsistent state — applying it would have silently deleted content. ' +
+                    'The data model was left untouched; please check the drag result and undo/redo/reload if the canvas looks wrong.'
+                );
+                this.showToast('جابجایی ناقص انجام شد — برای جلوگیری از حذف داده، تغییری اعمال نشد. لطفاً دوباره امتحان کنید.', 'error');
+                return;
+            }
+            // ⚠️ تشخیصی موقت (۲۰۲۶-۰۸-۲۶، ادامه ۱۰۶) — همون دلیل onStart
+            // بالا: نشون می‌ده syncOrderFromDOM() واقعاً چه ترتیبی رو از
+            // DOM خونده و قراره در دیتای واقعی ذخیره بشه، فارغ از هر
+            // مشکلی که ممکنه توی خودِ SortableJS اتفاق بیفته.
+            console.log('[pb-sortable] syncOrderFromDOM result ' + JSON.stringify(
+                newContainers.map(c => c.id)
+            ));
+            this.config.containers = newContainers;
         },
 
         // ── RESIZE ────────────────────────────────────────────
@@ -736,19 +2114,69 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                         h._leftStartW = h._leftEl.offsetWidth;
                         h._rightStartW = h._rightEl.offsetWidth;
                         h._totalStartW = h._leftStartW + h._rightStartW;
+                        // 🐛🔴 ادامه ۱۱۷ — گارد `_isResizing` مسدود می‌کرد که
+                        // MutationObserver وسط یک resize فعال، interact.js رو
+                        // rebind کنه (بالاتر، init()). این‌جا خودِ پرچم ست
+                        // می‌شه — تنها نقطه‌ای که resize واقعاً شروع می‌شه.
+                        this._isResizing = true;
+                        console.log('[pb-resize] start ' + JSON.stringify({
+                            left: h.dataset.leftId, right: h.dataset.rightId,
+                            parentWidth: h._parentWidth, leftStartW: h._leftStartW, rightStartW: h._rightStartW,
+                            clientX: event.clientX, clientY: event.clientY, page0X: event.page0?.x, page0Y: event.page0?.y
+                        }));
                     },
                     move: (event) => {
                         const h = event.target;
                         if (!h._leftEl || !h._rightEl) return;
-                        const dx = event.dx;
+                        // 🐛🔴 ادامه ۱۲۱ — «این اصلاً رفتار دستگیره نیست،
+                        // فقط کلیک کردن سایز رو عوض می‌کنه». چون
+                        // interact.js هیچ آستانه‌ی پیش‌فرضی برای «چقدر
+                        // حرکت = واقعاً درگ» نداره، حتی یک pointerdown+
+                        // pointerup با ۱px (یا حتی ۰px، فقط لرزش طبیعی
+                        // دست) جابجایی، یک `move` واقعی صدا می‌زد و
+                        // بلافاصله یک تغییر عرض واقعی (هرچند خیلی کوچیک)
+                        // اعمال می‌کرد — یعنی از دید کاربر، «کلیک» به‌تنهایی
+                        // کافی بود عرض عوض بشه. رفع: تا وقتی جابجایی کل
+                        // (از لحظه‌ی start) کمتر از یک آستانه‌ی کوچیک
+                        // (۴px) نشده، اصلاً هیچ تغییری (نه style، نه لاگ)
+                        // اعمال نمی‌شه — دقیقاً مثل یک دستگیره‌ی واقعی که
+                        // باید واقعاً بکشیش تا کاری بکنه، نه فقط لمسش کنی.
+                        const totalDx = event.clientX - event.clientX0;
+                        if (Math.abs(totalDx) < 4) return;
                         const parentWidth = h._parentWidth;
-                        let newLeftPx = h._leftEl.offsetWidth + dx;
-                        let newRightPx = h._rightEl.offsetWidth - dx;
+                        // 🐛🔴 ادامه ۱۱۷ — قبلاً هر move از `offsetWidth`ی
+                        // *زنده*ی همون لحظه (که خودِ move قبلی نوشته بود) +
+                        // فقط `dx` افزایشی (نسبت به move قبلی) شروع می‌کرد —
+                        // یعنی هر move به نتیجه‌ی move قبل از خودش وابسته
+                        // بود، نه به یک نقطه‌ی مرجع ثابت. اگه هر چیز دیگه‌ای
+                        // (یک re-render آلپاین، یک رویداد گم‌شده، هر
+                        // تداخلی) بین دو move این `offsetWidth` رو از چیزی که
+                        // خودمون فکر می‌کردیم نوشتیمش جابه‌جا می‌کرد، خطا
+                        // برای همیشه توی محاسبات بعدی می‌موند و رشد می‌کرد.
+                        // رفع: هر move مستقیم از baseline ثابتِ لحظه‌ی start
+                        // (`_leftStartW`/`_rightStartW`) + کل جابه‌جایی
+                        // *مطلق* موس نسبت به همون لحظه (نه نسبت به move قبلی)
+                        // محاسبه می‌شه — یعنی هر move کاملاً مستقل و
+                        // self-correcting‌ه، بدون هیچ وابستگی زنجیره‌ای به
+                        // move های قبل از خودش.
+                        let newLeftPx = h._leftStartW + totalDx;
+                        let newRightPx = h._rightStartW - totalDx;
                         const minPx = parentWidth * 0.10;
                         if (newLeftPx < minPx) { newLeftPx = minPx; newRightPx = h._totalStartW - minPx; }
                         if (newRightPx < minPx) { newRightPx = minPx; newLeftPx = h._totalStartW - minPx; }
                         const leftPct = Math.round((newLeftPx / parentWidth) * 100);
-                        const rightPct = 100 - leftPct;
+                        // 🐛🔴 باگ واقعی پیدا شد (۲۰۲۶-۰۸-۲۶، ادامه ۱۰۹ — مستقیم
+                        // از دیتای واقعی کنسول کاربر، نه حدس). `100 - leftPct`
+                        // فقط وقتی درسته که این دو ستون **کل** عرض ردیف رو با هم
+                        // پر کرده باشن (یعنی مجموع دو ستون = ۱۰۰٪). توی یک ردیف
+                        // ۴ستونه (هر کدوم ۲۵٪)، این دو ستونِ کنار دستگیره فقط
+                        // مجموعاً ۵۰٪ از عرض ردیف رو دارن، نه ۱۰۰٪. رفع: rightPct
+                        // هم دقیقاً مثل leftPct، مستقل و از روی عرض واقعی خودش
+                        // محاسبه می‌شه، نه از تفریق از ۱۰۰.
+                        const rightPct = Math.round((newRightPx / parentWidth) * 100);
+                        console.log('[pb-resize] move ' + JSON.stringify({
+                            totalDx, parentWidth, newLeftPx, newRightPx, leftPct, rightPct
+                        }));
                         // Set both width and flex-basis for live visual feedback:
                         // flexGrow-flagged children (Phase 1 preset children) are
                         // sized via flex-basis, which wins over width on a flex
@@ -765,6 +2193,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     end: (event) => {
                         const h = event.target;
                         h.classList.remove('active');
+                        this._isResizing = false;
+                        console.log('[pb-resize] end ' + JSON.stringify({
+                            pendingLeft: h._pendingLeft, pendingRight: h._pendingRight
+                        }));
                         if (h._pendingLeft == null) return;
                         const leftC = this.findContainer(h.dataset.leftId);
                         const rightC = this.findContainer(h.dataset.rightId);
@@ -827,6 +2259,43 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newGrid.id));
+        },
+
+        // ادامه ۱۴۵ — «شبکه حلقه» هیچ preset/chooser popup نداره (برخلاف
+        // container/grid) چون چیزی برای انتخاب نیست — همیشه مستقیم با یک
+        // قالب پیش‌فرض ساخته می‌شه، بعد کاربر از پنل تنظیماتش کوئری/چیدمان
+        // رو تنظیم می‌کنه. عمداً به سیستم preset قفل‌شده (FLEX_PRESETS/
+        // buildPresetContainer/...) دست نمی‌زنه.
+        addLoopGrid(parentId = null) {
+            const newLoopGrid = this.defaultLoopGridContainer();
+            if (parentId) {
+                const parent = this.findContainer(parentId);
+                if (parent) parent.children.push(newLoopGrid);
+                else this.config.containers.push(newLoopGrid);
+            } else {
+                this.config.containers.push(newLoopGrid);
+            }
+            this.saveHistory();
+            this.isDirty = true;
+            this.refreshSortable();
+            this.$nextTick(() => this.selectContainer(newLoopGrid.id));
+        },
+
+        // چرخ و فلک حلقه — دقیقاً همون منطق addLoopGrid()، ویجت کاملاً
+        // مجزا (نه یک toggle روی loop-grid؛ containerType خودش جداست).
+        addLoopCarousel(parentId = null) {
+            const newLoopCarousel = this.defaultLoopCarouselContainer();
+            if (parentId) {
+                const parent = this.findContainer(parentId);
+                if (parent) parent.children.push(newLoopCarousel);
+                else this.config.containers.push(newLoopCarousel);
+            } else {
+                this.config.containers.push(newLoopCarousel);
+            }
+            this.saveHistory();
+            this.isDirty = true;
+            this.refreshSortable();
+            this.$nextTick(() => this.selectContainer(newLoopCarousel.id));
         },
 
         // ── SINGLE-INSTANCE STRUCTURE CHOOSER — new creation flow ──
@@ -922,7 +2391,21 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         },
         beforeCanvasChooseFlex(presetId) {
             const newContainer = this.buildPresetContainer(presetId);
-            newContainer.layout.direction = this.beforeCanvas.direction || 'row';
+            // 🐛🔴 ادامه ۱۲۰ — ریشه‌ی واقعی «کنار هم می‌شینه، نه روی هم».
+            // این خط، برخلاف chooseStructurePreset() (نسخه‌ی تأییدشده‌ی
+            // همین منطق، دکمه‌ی + بالای تولبار)، بدون هیچ چک isMultiRow ای
+            // مستقیم direction رو 'row' می‌ذاشت — حتی وقتی buildPresetContainer
+            // برای یک preset چندلایه (مثل c33-33-33-c66-33) قبلاً درست
+            // 'column' ساخته بود. نتیجه: دو ردیف ۱۰۰٪-عرضی که قرار بود
+            // روی هم بشینن، داخل یک والدِ 'row' (نه 'column') می‌افتادن —
+            // چون هر دو flex-shrink پیش‌فرض دارن، به‌طور مساوی جمع می‌شن و
+            // تقریباً ۵۰٪/۵۰٪ کنار هم می‌شینن (بعد از ذخیره، normalizeWidths
+            // سمت سرور همین ۵۰/۵۰ رو دقیق می‌کنه) — دقیقاً همون چیزی که
+            // توی عکس دیده شد. رفع: همون گارد isMultiRow که در
+            // chooseStructurePreset() هست، اینجا هم اضافه شد.
+            const isMultiRow = newContainer.children.length > 0 && newContainer.children[0].children && newContainer.children[0].children.length > 0;
+            if (!isMultiRow) newContainer.layout.direction = this.beforeCanvas.direction || 'row';
+            if (!newContainer.layout.direction) newContainer.layout.direction = 'row';
             const found = this.findContainerParentArrayAndIndex(this.beforeCanvas.targetId);
             if (found) found.arr.splice(found.idx, 0, newContainer);
             else this.config.containers.unshift(newContainer);
@@ -952,7 +2435,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         // comment above).
         dropZoneChooseFlexPreset(presetId) {
             const newContainer = this.buildPresetContainer(presetId);
-            newContainer.layout.direction = this.dropZoneDirection || 'row';
+            // 🐛🔴 ادامه ۱۲۰ — همون باگِ دقیقاً بالا (beforeCanvasChooseFlex)،
+            // اینجا هم بود؛ همون گارد isMultiRow اضافه شد.
+            const isMultiRow = newContainer.children.length > 0 && newContainer.children[0].children && newContainer.children[0].children.length > 0;
+            if (!isMultiRow) newContainer.layout.direction = this.dropZoneDirection || 'row';
+            if (!newContainer.layout.direction) newContainer.layout.direction = 'row';
             this.config.containers.push(newContainer);
             this.saveHistory();
             this.isDirty = true;
@@ -997,6 +2484,124 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             { value: 'Inter', label: 'Inter' },
             { value: 'Playfair Display', label: 'Playfair Display' },
         ],
+
+        // کاتالوگ ۱۹ «بخش»ِ قابل‌استایل ویجت products-pro (تب استایل، دو
+        // آکاردئون «طرح»+«چرخ و فلک») — هر ردیف یک پاپ‌آپ عمومی
+        // (openPartStyleEditor) باز می‌کنه. `hook` مقدار واقعیِ
+        // data-pp-part/کلاسیه که pbBuildProductsProPartStyleCss() (PHP) روش
+        // CSS تولید می‌کنه؛ `hook:null` یعنی هنوز مارک‌آپی برای این بخش
+        // وجود نداره (طبق تأیید صریح کاربر، دیتاش ذخیره می‌شه ولی فعلاً
+        // بدون اثر بصری — تا خودِ فیچر جدا ساخته بشه).
+        PART_STYLE_KEYS: {
+            layout: [
+                { key: 'container', label: 'کانتینر', hook: 'container' },
+                { key: 'collection', label: 'محصولات', hook: 'collection' },
+                { key: 'image', label: 'تصویر', hook: 'image' },
+                { key: 'title', label: 'عنوان', hook: 'title' },
+                { key: 'stars', label: 'ستاره‌ها', hook: null },
+                { key: 'saleBadge', label: 'نشان حراجی', hook: null },
+                { key: 'priceRegular', label: 'قیمت', hook: 'price-regular' },
+                { key: 'priceCurrent', label: 'قیمت حراج', hook: 'price-current' },
+                { key: 'addToCart', label: 'افزودن به سبد', hook: null },
+                { key: 'viewCart', label: 'نمایش سبد', hook: null },
+                { key: 'icons', label: 'آیکون‌ها', hook: null },
+                { key: 'quickView', label: 'نمایش سریع', hook: null },
+                { key: 'wishlist', label: 'علاقه‌مندی‌ها', hook: null },
+            ],
+            carousel: [
+                { key: 'slide', label: 'اسلایدها', hook: 'slide' },
+                { key: 'slideCenter', label: 'اسلاید وسط', hook: 'slide-center' },
+                { key: 'arrowPrev', label: 'آیکون قبلی', hook: 'arrow-prev' },
+                { key: 'arrowNext', label: 'آیکون بعدی', hook: 'arrow-next' },
+                { key: 'dotsContainer', label: 'کانتینر منو نقطه‌ای', hook: 'dots-container' },
+                { key: 'dot', label: 'نقطه‌ها', hook: 'dot' },
+            ],
+        },
+
+        // شکل پیش‌فرض دیتای هر بخش — هر ۴ زیربخش (تایپوگرافی/پس‌زمینه/
+        // اندازه‌ها/فضای فاصله) یک جفت normal/hover مستقل دارن (چون تب
+        // عادی/شناورِ پاپ‌آپ روی کل پاپ‌آپ یکجا اثر می‌ذاره، نه فقط رنگ) —
+        // پس‌زمینه دقیقاً همون شکل base.style.background ویجت‌ها
+        // (type:'color'|'gradient'، بدون تصویر/ویدیو، طبق تصمیم صریح قبلی
+        // پروژه برای پس‌زمینه‌ی سطح‌ویجت) تا از همون کامپوننت آماده
+        // (defaultWidget()) و منطق رندر مشترک استفاده بشه.
+        newPartStyleDefault() {
+            const typoSide = () => ({
+                align: '', fontFamily: '', fontWeight: '', fontStyle: '', textTransform: '',
+                fontSize: { value: '', unit: 'px' },
+                lineHeight: { value: '', unit: 'px' },
+                letterSpacing: { value: '', unit: 'px' },
+                color: '',
+            });
+            // 🐛 رفع اشتباه سشن قبلی — کاربر صریح گفت اجازه نداده بودم شکل
+            // ۳-سواچ گرادیانت رو تغییر بدم. «همون شکل قبلی» (۳ سواچ در ردیف
+            // اصلی، بدون فیلد جدا) برگردونده شد. آنچه واقعاً درخواست شده
+            // بود، منطق *رندر* هوشمنده — پیش‌فرض بی‌رنگ (transparent)، اگه
+            // فقط سواچ اول رنگ گرفت کل فضا با همون یک رنگ ساده پر بشه، اگه
+            // سواچ دوم هم رنگ گرفت با اولی ادغام و گرادیانت دورنگه بشه، اگه
+            // سومی هم رنگ گرفت گرادیانت سه‌رنگه بشه — این منطق سمت PHP
+            // (`pbPartStyleDeclarations()`) پیاده‌سازی شده، نه اینجا؛ دیتا
+            // مدل همیشه همون ۳ استاپ گرادیانته، فقط رندرر بر اساس تعداد
+            // استاپ‌های واقعاً رنگ‌دار تصمیم می‌گیره solid/۲تایی/۳تایی باشه.
+            const bgSide = () => ({
+                image: '',
+                gradient: { angle: 90, stops: [
+                    { color: '', position: 0 },
+                    { color: '', position: 50 },
+                    { color: '', position: 100 },
+                ]},
+                size: '', mode: '', position: '', repeat: '', priority: '',
+            });
+            const sizeSide = () => ({ width: { value: '', unit: 'px' }, height: { value: '', unit: 'px' } });
+            const spaceSide = () => ({
+                padding: { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true },
+                margin: { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true },
+            });
+            // طبق مرجع واقعی (Capture187) + اصلاحات کاربر — «طرح» (نوع خط
+            // حاشیه)، «رنگ» (که در اسکرین‌شات اول جا افتاده بود — خودِ کاربر
+            // تأیید کرد اشتباه بوده)، «ضخامت» (width، یک عدد واحد — درخواست
+            // بعدیِ کاربر، ضخامت خط حاشیه رو کنترل می‌کنه)، و «شعاع» (یک عدد
+            // واحد هم، نه ۴ گوشه‌ی جدا مثل Padding/Margin).
+            const borderSide = () => ({ type: '', color: '', width: { value: '', unit: 'px' }, radius: { value: '', unit: 'px' } });
+            // طبق مرجع واقعی (Capture188) — عیناً شکل selected.style.shadow/
+            // shadowHover موجودِ کانتینر (x/y/blur/spread/color/inset)، بدون
+            // toggle فعال/غیرفعال جدا (برخلاف نسخه‌ی کانتینر) — چون این پاپ‌آپ
+            // از اول همه‌جا قرارداد «خالی=بدون اثر» داره، نه یک سوییچ مستقل؛
+            // مرجع هم چیزی شبیه سوییچ فعال/غیرفعال نشون نمی‌داد.
+            const shadowSide = () => ({ x: '', y: '', blur: '', spread: '', color: '', inset: false });
+            // «نمایش و موقعیت» — مکان(position)/نمایش(display)/شناور(float)/
+            // z-index/شفافیت(opacity)/چرخش(rotate)، هر ۶ تا مقیاس ساده (نه
+            // آبجکت value/unit) — چون z-index/opacity/rotate واحد ثابت خودشون
+            // رو دارن (بدون px/%/em) و position/display/float هم رشته‌ی
+            // ساده‌ی گزینه‌ان. خالی یعنی دست‌نخورده؛ ولی صفر (z-index=0،
+            // opacity=0، rotate=0) یک مقدار صریح و معناداره، نباید مثل خالی
+            // رفتار کنه — رندرر PHP این تمایز رو با `!== ''` (نه `empty()`)
+            // رعایت می‌کنه.
+            const displaySide = () => ({ position: '', display: '', float: '', zIndex: '', opacity: '', rotate: '' });
+            return {
+                typography: { normal: typoSide(), hover: typoSide() },
+                background: { normal: bgSide(), hover: bgSide() },
+                sizes: { normal: sizeSide(), hover: sizeSide() },
+                spacing: { normal: spaceSide(), hover: spaceSide() },
+                border: { normal: borderSide(), hover: borderSide() },
+                shadow: { normal: shadowSide(), hover: shadowSide() },
+                display: { normal: displaySide(), hover: displaySide() },
+                // CSS دلخواه — برخلاف ۷ بخش بالا، عادی/هاور نداره؛ یک متن
+                // خام تکیه، عیناً همون مکانیزم selector-placeholder موجودِ
+                // «CSS سفارشی» کانتینر (تب پیشرفته) — خودِ کاربر می‌تونه هر
+                // pseudo-class ای (شامل :hover) رو صریح توی متن بنویسه، پس
+                // نیازی به state-split جدا نیست.
+                customCss: '',
+            };
+        },
+
+        // شیء کامل content.partStyles یک ویجت products-pro تازه‌ساز — یک
+        // کلید به‌ازای هر ۱۹ بخش بالا (layout+carousel با هم).
+        buildDefaultPartStyles() {
+            const out = {};
+            [...this.PART_STYLE_KEYS.layout, ...this.PART_STYLE_KEYS.carousel].forEach(p => { out[p.key] = this.newPartStyleDefault(); });
+            return out;
+        },
 
         GRID_PRESETS: [
             { id: 'grid-1', cols: 1, label: '۱ ستون' },
@@ -1129,6 +2734,17 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 parent.layout.direction = 'column';
                 parent.children = rows.map(makeRow);
             }
+            // 🐛 ادامه ۱۱۹ — makeLeaf()/makeRow() هر دو
+            // structurePickerDismissed رو روی فرزندهاشون ست می‌کنن، ولی
+            // خودِ گره‌ی بالایی (parent، همونی که چوزر واقعاً insert
+            // می‌کنه) هیچ‌وقت این پرچم رو نداشت — تنها گره‌ی کل این درخت
+            // که این‌جوری بود. اگه activeStructurePickerId هر جای دیگه‌ای
+            // (مثلاً یک undo/redo، یا یک مسیر کد دیگه) به آیدی همین گره
+            // اشاره کنه، پیکر قدیمیِ inline («.pb-structure-picker»، همون
+            // متن دقیقاً یکسانِ «ساختار خود را انتخاب کنید» ولی فقط با ۶
+            // گزینه) روی همین کانتینرِ از‌قبل‌ساخته‌شده دوباره ظاهر می‌شه —
+            // دقیقاً همون سردرگمیِ بین دو پیکر شبیه‌به‌هم.
+            parent.structurePickerDismissed = true;
             return parent;
         },
 
@@ -1238,7 +2854,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             const idx = list.findIndex(c => c.id === id);
             list.splice(idx + 1, 0, clone);
             const parent = this.findParentContainerOf(id);
-            if (parent && parent.layout.direction === 'row' && parent.layout.containerType !== 'grid') {
+            if (parent && (parent.layout.direction || 'row') === 'row' && parent.layout.containerType !== 'grid') {
                 const siblings = list.filter(c => c.type !== 'widget');
                 const N = siblings.length;
                 siblings.forEach((c, i) => {
@@ -1369,6 +2985,24 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
 
         _normalizeContainerDefaults(nodes) {
             nodes.forEach(n => {
+                // Legacy/auto-converted containers (e.g. resolveBuilderConfig()'s
+                // plain-text→HTML-widget fallback for pages saved before a
+                // builder config existed) can carry only a partial shape —
+                // missing `advanced` (confirmed: a real production page's
+                // auto-content-N container had `style`/`layout` but no
+                // `advanced` at all). Every renderer/helper in this file
+                // assumes all three top-level sections always exist, so a
+                // container missing one crashes its very first render pass —
+                // and since the `<style>` tag's CSS regeneration walks ALL
+                // root containers together (config.containers.map(...)), one
+                // broken container poisons hover/custom-CSS output for the
+                // ENTIRE page, not just itself. Backfill the whole missing
+                // section from a fresh defaultContainer() — never merge
+                // field-by-field here, since a section that IS present may
+                // be a deliberate (if partial) real shape already in use.
+                if (!n.advanced) n.advanced = this.defaultContainer().advanced;
+                if (!n.style) n.style = this.defaultContainer().style;
+                if (!n.layout) n.layout = this.defaultContainer().layout;
                 if (n.layout && n.layout.align === 'stretch') n.layout.align = null;
                 if (n.layout && n.layout.justify === 'flex-start') n.layout.justify = null;
                 // wrap===true used to be collapsed to null here because true
@@ -1399,6 +3033,19 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 // is no longer any reason to mutate this value on load at all.
                 if (n.style && n.style.overlay && n.style.overlay.type === 'color') n.style.overlay.type = null;
                 if (n.style && n.style.overlayHover && n.style.overlayHover.type === 'color') n.style.overlayHover.type = null;
+                // Padding's 10px default used to be backfilled directly into
+                // advanced.padding here (containers created before "ادامه
+                // ۳۵" carry padding:null forever, since a default only ever
+                // applies to brand-new containers). That worked for
+                // rendering, but made the applied 10 indistinguishable from
+                // something the user actually typed — the padding/margin
+                // boxes in the Advanced tab started showing "10" for every
+                // untouched container, when the user explicitly wants those
+                // boxes empty until they set a real value. Moved to a
+                // render-only fallback in generateContainerStyle() instead
+                // (mirroring pbContainerStyle() in PHP) — the data itself,
+                // and therefore the display, stays untouched; only the CSS
+                // output gets the 10px.
                 if (n.children && n.children.length) this._normalizeContainerDefaults(n.children);
             });
         },
@@ -1544,19 +3191,47 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             if (!this._styleClipboard) return;
             const target = this.findContainer(id);
             if (!target) return;
-            target.style = JSON.parse(JSON.stringify(this._styleClipboard));
+            const clip = this._styleClipboard;
+            target.style = JSON.parse(JSON.stringify(clip.style || clip || {}));
+            // ادامه ۱۳۴ — کاربر گزارش داد بعد از کپی/چسباندن استایل، پدینگ
+            // و مارجین چسبانده نمی‌شدن با اینکه رنگ/گرد کردن گوشه‌ها درست
+            // چسبانده می‌شدن. ریشه: برخلاف ویجت‌ها (که padding/margin رو
+            // داخل خودِ style نگه می‌دارن)، کانتینرها این دو رو توی یک
+            // آبجکت کاملاً جدا (advanced.padding/advanced.margin) نگه
+            // می‌دارن که این تابع قبلاً اصلاً بهش دست نمی‌زد — کپی/چسباندن
+            // فقط style رو پوشش می‌داد. الان spacing هم (شامل breakpoint
+            // های tablet/mobile، برای تطابق کامل با «هر چیزی که برداشتیم»)
+            // جدا کپی/چسبانده می‌شه.
+            if (clip.spacing) {
+                const sp = JSON.parse(JSON.stringify(clip.spacing));
+                if (sp.padding !== undefined) target.advanced.padding = sp.padding;
+                if (sp.padding_tablet !== undefined) target.advanced.padding_tablet = sp.padding_tablet;
+                if (sp.padding_mobile !== undefined) target.advanced.padding_mobile = sp.padding_mobile;
+                if (sp.margin !== undefined) target.advanced.margin = sp.margin;
+                if (sp.margin_tablet !== undefined) target.advanced.margin_tablet = sp.margin_tablet;
+                if (sp.margin_mobile !== undefined) target.advanced.margin_mobile = sp.margin_mobile;
+            }
             this.saveHistory();
             this.isDirty = true;
             this.showToast('استایل چسبانده شد', 'success');
         },
 
-        /** کپی استایل کانتینر انتخاب‌شده به کلیپ‌بورد استایل */
+        /** کپی استایل کانتینر انتخاب‌شده به کلیپ‌بورد استایل — شامل
+         *  فاصله‌ی داخلی/خارجی (advanced.padding/margin) هم می‌شه، چون
+         *  برخلاف ویجت‌ها این دو برای کانتینر جزو style نیستن. */
         ctxCopyStyle() {
             const id = this.contextMenu.containerId;
             this.contextMenu.show = false;
             const container = this.findContainer(id);
             if (!container) return;
-            this._styleClipboard = JSON.parse(JSON.stringify(container.style || {}));
+            const adv = container.advanced || {};
+            this._styleClipboard = {
+                style: JSON.parse(JSON.stringify(container.style || {})),
+                spacing: JSON.parse(JSON.stringify({
+                    padding: adv.padding, padding_tablet: adv.padding_tablet, padding_mobile: adv.padding_mobile,
+                    margin: adv.margin, margin_tablet: adv.margin_tablet, margin_mobile: adv.margin_mobile
+                }))
+            };
             this.showToast('استایل کپی شد', 'success');
         },
 
@@ -1615,7 +3290,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             this.widgetContextMenu.show = false;
             const widget = this.findContainer(id);
             if (!widget) return;
-            this._styleClipboard = JSON.parse(JSON.stringify(widget.style || {}));
+            // ادامه ۱۳۴ — همون شکل clipboard که ctxCopyStyle (کانتینر)
+            // استفاده می‌کنه (تا اگه کاربر بین کانتینر/ویجت کپی‌پیست کرد،
+            // چیزی خراب نشه) — برای ویجت‌ها padding/margin از قبل داخل
+            // خودِ style هستن، پس spacing جدا لازم نیست.
+            this._styleClipboard = { style: JSON.parse(JSON.stringify(widget.style || {})), spacing: null };
             this.showToast('استایل المان کپی شد', 'success');
         },
 
@@ -1625,7 +3304,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             if (!this._styleClipboard) return;
             const widget = this.findContainer(id);
             if (!widget) return;
-            widget.style = JSON.parse(JSON.stringify(this._styleClipboard));
+            const clip = this._styleClipboard;
+            widget.style = JSON.parse(JSON.stringify(clip.style || clip || {}));
             this.saveHistory();
             this.isDirty = true;
             this.showToast('استایل المان چسبانده شد', 'success');
@@ -1840,7 +3520,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 type: 'container',
                 layout: {
                     containerType: 'flex',
-                    direction: 'row',
+                    // ادامه ۱۶۶ — پیش‌فرض دیگه رشته‌ی واقعی 'row' نیست
+                    // (که باعث می‌شد دکمه‌ی «ردیف - افقی» همیشه از اول
+                    // آبی/فعال نشون داده بشه)، بلکه خالیه — دقیقاً همون
+                    // قرارداد toggle-off سراسری این پروژه (مثل advanced.
+                    // order/alignSelf). رفتار بصری واقعی (ردیف) دست‌نخورده
+                    // می‌مونه چون هر جای رندر که این فیلد رو می‌خونه با
+                    // `|| 'row'` امن شده.
+                    direction: '',
                     justify: 'flex-start',
                     align: null,
                     wrap: null,
@@ -1934,8 +3621,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                         radius: { tl: '', tr: '', br: '', bl: '', unit: 'px', linked: true },
                         transitionDuration: 300
                     },
-                    shadow: { enabled: false, x: 0, y: 4, blur: 16, spread: 0, color: 'rgba(0,0,0,0.1)', inset: false },
-                    shadowHover: { enabled: false, x: 0, y: 4, blur: 16, spread: 0, color: 'rgba(0,0,0,0.1)', inset: false },
+                    // ادامه ۱۶۶ — x/y/blur/spread از عددهای واقعی به رشته‌ی
+                    // خالی تغییر کردن (قرارداد toggle-off سراسری، مثل
+                    // layout.direction بالاتر) تا باکس‌های عددی بلافاصله
+                    // بعد از فعال‌کردن «سایه جعبه» خالی نمایش داده بشن؛
+                    // مقدار بصری واقعی (0/4/16/0) از رندرر با fallback
+                    // تأمین می‌شه، نه از اینجا.
+                    shadow: { enabled: false, x: '', y: '', blur: '', spread: '', color: 'rgba(0,0,0,0.1)', inset: false },
+                    shadowHover: { enabled: false, x: '', y: '', blur: '', spread: '', color: 'rgba(0,0,0,0.1)', inset: false },
                     shapeDividers: {
                         top:    { type: 'none', color: '#ffffff', width: 100, height: 100, flip: false, front: false },
                         bottom: { type: 'none', color: '#ffffff', width: 100, height: 100, flip: false, front: false }
@@ -1943,15 +3636,33 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     globalColors: { containerBg: '', linkColor: '', useBgLayer: false }
                 },
                 advanced: {
-                    // Phase 4.1: stored value starts EMPTY (never a real
-                    // number) — 40/20/0 now live only as input placeholders
-                    // (DIMENSION_PLACEHOLDERS) and CSS never renders a
-                    // padding/margin the user didn't actually type
-                    // (generateContainerStyle() skips empty sides entirely).
+                    // Phase 4.1: margin stays EMPTY (never a real number) —
+                    // real Elementor has no default margin on a fresh
+                    // container either, and CSS never renders a margin the
+                    // user didn't actually type (generateContainerStyle()
+                    // skips empty sides entirely).
                     margin:        { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true },
                     margin_tablet: null,
                     margin_mobile: null,
-                    padding:        { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true },
+                    // Padding DOES get a real default, matching confirmed
+                    // real Elementor behavior (10px on all sides for a
+                    // fresh Container). This used to be empty here too, with
+                    // 10px only existing as a canvas-only CSS convenience
+                    // rule (.pb-container-inner{padding:10px} in
+                    // index.blade.php) that made a padding-less container
+                    // LOOK padded while editing — but the published site
+                    // never had that rule, so a container with a background
+                    // color and no widgets showed its background flush
+                    // against its children in the editor but with zero
+                    // breathing room on the real site: canvas and site
+                    // disagreed about what the container actually looked
+                    // like. Making it real, saved data means both agree,
+                    // and matches Elementor's own default instead of an
+                    // arbitrary ArtMentor number. That CSS rule stays as a
+                    // harmless fallback for existing containers whose
+                    // padding is still '' (this real value simply wins via
+                    // higher inline-style specificity once present).
+                    padding:        { top: 10, right: 10, bottom: 10, left: 10, unit: 'px', linked: true },
                     padding_tablet: null,
                     padding_mobile: null,
                     alignSelf: 'auto',
@@ -2013,6 +3724,372 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             return base;
         },
 
+        // ادامه ۱۴۵ (اولیه) + ادامه ۱۷۱ (بازسازی کامل معماری). «شبکه حلقه»
+        // (Elementor Pro's Loop Grid). برخلاف نسخه‌ی اولیه (که «قالب آیتم»
+        // رو مستقیم داخل `children[0]` همین کانتینر نگه می‌داشت — کاربر این
+        // معماری رو صریحاً «از پایه اشتباه» اعلام کرد، چون در المنتور واقعی
+        // قالب یک سند کاملاً مستقل و قابل‌استفاده‌ی مجددِ)، الان قالب هرگز
+        // فرزند این کانتینر نیست — `children` همیشه خالیه. به‌جاش
+        // `loopGrid.templatePageId` به یک `Page` مستقل (با
+        // `template_type='loop-item'`، دقیقاً همون الگوی صفحه‌ی مخفیِ
+        // Header/Footer Builder) اشاره می‌کنه؛ رندر واقعی (PHP) اون صفحه رو
+        // لود و به‌ازای هر رکورد واقعی تکرار می‌کنه. کانواس هرگز محتوای الگو
+        // رو رندر نمی‌کنه (بدون دسترسی به دیتابیس) — فقط یک بج/empty-state.
+        defaultLoopGridContainer() {
+            const base = this.defaultContainer();
+            base.layout.containerType = 'loop-grid';
+            base.layout.gridCols = 3;
+            base.layout.gridCols_tablet = null;
+            base.layout.gridCols_mobile = null;
+            base.layout.gridRowGap = '20';
+            base.layout.gridColGap = '20';
+            base.loopGrid = {
+                source: 'posts',          // 'posts' | 'products' | 'post-categories' | 'product-categories'
+                templatePageId: null,     // id واقعی صفحه‌ی «Page» که نقش قالب آیتم رو داره
+                templateName: '',         // فقط برای نمایش نام الگو در بج کانواس، بدون دسترسی به DB
+                category: '',
+                author: '',
+                includeIds: '',
+                excludeIds: '',
+                orderBy: 'date',          // 'date' | 'title' | 'random' | 'popular'
+                order: 'desc',            // 'asc' | 'desc'
+                offset: 0,
+                postsPerPage: 6,
+                rows: 0,                  // 0 = بدون سقف نمایشی (فقط postsPerPage حساب می‌شه)
+                paginationType: 'none',   // 'none' | 'numbers'
+                noResultsMessage: 'موردی برای نمایش وجود ندارد',
+            };
+            base.children = [];
+            return base;
+        },
+
+        // چرخ و فلک حلقه (Loop Carousel) — ویجت کاملاً مجزا از «شبکه حلقه»
+        // (containerType خودش، آیتم پنل خودش، تب تنظیمات خودش)، طبق دستور
+        // صریح کاربر: «نمی‌خوام با هیچ ویجت دیگه‌ای ادغام بشه». تحقیق روی
+        // رفتار واقعی Elementor Loop Carousel (چند منبع مستقل) تأیید کرد:
+        // مکانیزم «الگو»/«کوئری» بین این دو ویجت ۱۰۰٪ مشترکه (همون Loop Item
+        // Template + همون Query controls) — فقط «نحوه‌ی نمایش» فرق می‌کنه
+        // (چیدمان+صفحه‌بندی → تنظیمات کاروسل: اسلاید‌در‌دید/اسلاید‌در‌اسکرول/
+        // اتوپلی/توقف‌با‌هاور/حلقه‌بی‌نهایت/فلش/نقاط/سرعت/فاصله). برای همین
+        // `loopGrid` (کوئری/الگو) عیناً همون شکل loop-grid رو داره — نه برای
+        // ادغام دو ویجت، بلکه چون این بخش واقعاً از نظر معنایی «داده»ی
+        // یکسانیه؛ کد مشترک fetchLoopTemplates()/createLoopTemplate()/
+        // openLoopTemplateEditor() و endpoint‌های سرور بدون تغییر reuse
+        // می‌شن. `loopCarousel` یک آبجکت کاملاً جدا و مستقله برای تنظیمات
+        // نمایشیِ کاروسل — هیچ‌جای دیگه‌ای این کلید رو نمی‌خونه.
+        defaultLoopCarouselContainer() {
+            const base = this.defaultContainer();
+            base.layout.containerType = 'loop-carousel';
+            base.loopGrid = {
+                source: 'posts',
+                templatePageId: null,
+                templateName: '',
+                category: '',
+                author: '',
+                includeIds: '',
+                excludeIds: '',
+                orderBy: 'date',
+                order: 'desc',
+                offset: 0,
+                postsPerPage: 8,           // تعداد کل آیتم‌های بارگذاری‌شده در کاروسل (نه «در هر صفحه»)
+            };
+            base.loopCarousel = {
+                slidesPerView: 3,          // ریسپانسیو — _tablet/_mobile
+                slidesPerView_tablet: 2,
+                slidesPerView_mobile: 1,
+                slidesToScroll: 1,
+                gap: 16,                   // px
+                autoplay: true,
+                autoplaySpeed: 4000,       // ms
+                pauseOnHover: true,
+                infiniteLoop: true,
+                showArrows: true,
+                showDots: true,
+                transitionSpeed: 500,      // ms
+            };
+            base.children = [];
+            return base;
+        },
+
+        // ادامه ۱۷۱ — لیست الگوهای شبکه‌حلقه (Page هایی با
+        // template_type='loop-item') برای منبع فعلی؛ نتیجه مستقیم روی
+        // `this.loopTemplateOptions` می‌شینه (state گذرا، بیرون از config —
+        // هیچ‌وقت ذخیره/autosave نمی‌شه).
+        async fetchLoopTemplates(source, container = null) {
+            try {
+                const res = await fetch(`/api/builder/loop-templates?source=${encodeURIComponent(source)}`);
+                if (!res.ok) throw new Error('fetch failed');
+                this.loopTemplateOptions = await res.json();
+                // اگه کانتینر از قبل یک templatePageId ذخیره‌شده داره، اسمش رو
+                // از لیست تازه sync کن (برای وقتی templateName قدیمی/خالیه)
+                if (container && container.loopGrid && container.loopGrid.templatePageId) {
+                    const match = this.loopTemplateOptions.find(t => String(t.id) === String(container.loopGrid.templatePageId));
+                    if (match) container.loopGrid.templateName = match.title;
+                }
+            } catch (e) {
+                console.error('[loop-templates] fetch failed', e);
+                this.loopTemplateOptions = [];
+            }
+        },
+
+        // ادامه ۱۷۱ — ساخت یک الگوی کاملاً جدید (یک `Page` مستقل) و ناوبری
+        // کامل (نه in-place) به ویرایشگر همون صفحه — دقیقاً مسیر Header/
+        // Footer Builder. قبل از رفتن، هشدار می‌ده اگه تغییرات ذخیره‌نشده‌ی
+        // همین صفحه وجود داره (چون این یک ناوبری کامل خارج از SPA هست).
+        async createLoopTemplate(container) {
+            const title = window.prompt('نام الگو را وارد کنید:', '');
+            if (!title || !title.trim()) return;
+            const source = container.loopGrid.source;
+            try {
+                const res = await fetch('/api/builder/loop-templates', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        // ⚠️ این صفحه هیچ‌وقت <meta name="csrf-token"> نداره —
+                        // توکن از طریق پارامتر factory function pageBuilder()
+                        // به this.csrf می‌رسه (همون الگویی که save()/publish()
+                        // در همین فایل استفاده می‌کنن)، نه یک متا-تگ.
+                        'X-CSRF-TOKEN': this.csrf,
+                    },
+                    body: JSON.stringify({ title: title.trim(), source }),
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.message || 'create failed');
+                if (this.isDirty) {
+                    await this.save();
+                }
+                // ادامه ۱۷۲ — بدون این، بعد از طراحی الگو هیچ راهی برای
+                // برگشت به همین صفحه (که ویجت شبکه‌حلقه روشه) وجود نداشت؛
+                // pathname (نه href کامل) چون PageBuilderController::edit()
+                // فقط دقیقاً الگوی `/builder/{id}` رو به‌عنوان return_to
+                // معتبر می‌پذیره.
+                window.location.href = data.editUrl + '?return_to=' + encodeURIComponent(window.location.pathname);
+            } catch (e) {
+                console.error('[loop-templates] create failed', e);
+                this.showToast('ساخت الگو با خطا مواجه شد', 'error');
+            }
+        },
+
+        // ادامه ۱۷۴ — «ویرایش این الگو» (هم پنل تنظیمات هم بج کانواس) قبلاً
+        // با target="_blank" یک تب کاملاً جدا باز می‌کرد، بدون return_to —
+        // چون window.close() برای تبی که با یک <a> معمولی (نه window.open()
+        // اسکریپتی) باز شده به‌خاطر محدودیت امنیتی مرورگرها اصلاً کار
+        // نمی‌کنه، تنها راه واقعیِ «بعد از انتشار برگرد به جایی که بودم»
+        // ناوبری کامل در همون تب با return_to است — دقیقاً همون مسیر
+        // createLoopTemplate() برای الگوی تازه‌ساز، این‌بار برای ویرایش یک
+        // الگوی موجود هم به‌طور یکسان اعمال شد (قبل از رفتن، اگه تغییر
+        // ذخیره‌نشده‌ای روی همین صفحه هست ذخیره می‌شه — دقیقاً همون گارد).
+        async openLoopTemplateEditor(templatePageId) {
+            if (!templatePageId) return;
+            if (this.isDirty) {
+                await this.save();
+            }
+            window.location.href = '/builder/' + templatePageId + '?return_to=' + encodeURIComponent(window.location.pathname);
+        },
+
+        // ادامه ۱۷۳ — قانون دائمی canvas-live-parity: کانواس هیچ‌وقت به
+        // دیتابیس دسترسی نداره، پس برای «شبکه حلقه» (که ذاتاً دیتا-محوره،
+        // بر خلاف هر ویجت دیگه) تنها راه واقعیِ نشون‌دادن دقیقاً همون
+        // چیزی که سایت منتشرشده نشون می‌ده، صدا زدن سرور و گرفتن HTML
+        // واقعیِ رندرشده‌ست — با همون تابع PHP که سایت واقعی استفاده
+        // می‌کنه (`pbRenderLoopGridItems()`، از طریق endpoint
+        // loop-grid-preview)، نه یک reimplementation جدا توی JS که
+        // می‌تونست با گذشت زمان از رندرر واقعی واگرا بشه.
+        // چرخ و فلک حلقه هم از همین یک endpoint/state مشترک استفاده می‌کنه
+        // (فقط برای صرفه‌جویی در پلمبینگ داخلی تکراری — fetch/CSRF/debounce
+        // watcher؛ خروجی HTML کاملاً جداست چون سرور بر اساس containerType
+        // به یک تابع رندر کاملاً متفاوت — grid در برابر carousel — می‌ره).
+        // این هیچ ربطی به «ادغام دو ویجت» نداره: پنل/تنظیمات/آیکون/containerType
+        // هر کدوم کاملاً مستقل و جداگانه‌ان.
+        async fetchLoopGridPreview(container) {
+            if (!container || !container.loopGrid || !container.loopGrid.templatePageId) {
+                if (container) delete this.loopGridPreviewHtml[container.id];
+                return;
+            }
+            const containerType = container.layout.containerType;
+            try {
+                const payload = { loopGrid: container.loopGrid, containerType };
+                if (containerType === 'loop-carousel') {
+                    payload.loopCarousel = container.loopCarousel;
+                } else {
+                    payload.gridCols = this.getResponsiveField(container, 'layout.gridCols') || 3;
+                }
+                const res = await fetch('/api/builder/loop-grid-preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                this.loopGridPreviewHtml[container.id] = data.html || '';
+                // ادامه ۱۸۶ — بعد از این‌که Alpine واقعاً x-html جدید رو
+                // patch کرد (نه زودتر)، موتور تعاملیِ کاروسل رو دوباره
+                // init کن — وگرنه HTML تازه‌رسیده بی‌اثر/inert می‌مونه.
+                this.$nextTick(() => window.pbInitLoopCarousels());
+            } catch (e) {
+                console.error('[loop-grid-preview] fetch failed', e);
+            }
+        },
+
+        // پیمایش بازگشتی کل درخت، موقع بارگذاری اولیه‌ی صفحه — هر
+        // loop-grid/loop-carousel ای که از قبل الگو داره، بدون نیاز به
+        // انتخاب/ویرایش، همون لحظه پیش‌نمایش واقعیش رو fetch می‌کنه.
+        _scanAndFetchLoopGridPreviews(containers) {
+            for (const c of containers || []) {
+                if (c.layout && (c.layout.containerType === 'loop-grid' || c.layout.containerType === 'loop-carousel') && c.loopGrid && c.loopGrid.templatePageId) {
+                    this.fetchLoopGridPreview(c);
+                }
+                if (c.children && c.children.length) this._scanAndFetchLoopGridPreviews(c.children);
+            }
+        },
+
+        // ادامه ۱۷۸ — همون قانون canvas-live-parity، این‌بار برای ویجت
+        // «محصولات». دقیقاً همون تابع سمت سرور که سایت منتشرشده استفاده
+        // می‌کنه (pbRenderProductsGridInner()، از طریق endpoint
+        // products-preview) رو با تنظیمات فعلیِ (ذخیره‌نشده‌ی) کاربر صدا
+        // می‌زنه — نه یک reimplementation جدا توی JS.
+        async fetchProductsPreview(widget, page = 1) {
+            if (!widget) return;
+            // ادامه ۱۷۹ — رفع یک race واقعی که حین تست همین کار پیدا شد:
+            // فراخوانی فوری addWidget() (ادامه ۱۷۸) و یک دبانس بعدی از
+            // تغییر تنظیمات می‌تونن هر دو هم‌زمان در پرواز باشن؛ چون هیچ
+            // تضمینی نیست کدوم زودتر resolve می‌شه، بدون این محافظت، یک
+            // پاسخ قدیمی‌تر (با دیتای هنوز-mutate-نشده) می‌تونست بعد از یک
+            // پاسخ جدیدتر برسه و بی‌صدا جایگزینش کنه. یک شماره‌ی نسل
+            // per-widget — فقط جدیدترین fetchِ صادرشده برای همون widget
+            // اجازه داره نتیجه‌ش رو واقعاً اعمال کنه.
+            this._productsFetchSeq ??= {};
+            const mySeq = (this._productsFetchSeq[widget.id] = (this._productsFetchSeq[widget.id] || 0) + 1);
+            try {
+                // شماره‌ی صفحه از طریق همون کانوانسیون query-string که
+                // pbRenderProductsGridInner() سمت PHP می‌خونه
+                // (`products_page_{widgetId}`) پاس داده می‌شه — متد POST
+                // است ولی request()->query() مستقل از متد از URL می‌خونه،
+                // پس این کاملاً کار می‌کنه.
+                const pageParam = 'products_page_' + widget.id;
+                const url = '/api/builder/products-preview?' + pageParam + '=' + encodeURIComponent(page);
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body: JSON.stringify({ content: widget.content, widgetId: widget.id }),
+                });
+                const data = await res.json();
+                if (this._productsFetchSeq[widget.id] === mySeq) {
+                    this.productsPreviewHtml[widget.id] = data.html || '';
+                }
+            } catch (e) {
+                console.error('[products-preview] fetch failed', e);
+            }
+        },
+
+        // پیمایش بازگشتی کل درخت، موقع بارگذاری اولیه‌ی صفحه — هر ویجت
+        // «محصولات» ای که از قبل روی صفحه هست، بدون نیاز به انتخاب/ویرایش،
+        // همون لحظه پیش‌نمایش واقعیش رو fetch می‌کنه.
+        _scanAndFetchProductsPreviews(containers) {
+            for (const c of containers || []) {
+                if (c.type === 'widget' && c.widget === 'products') {
+                    this.fetchProductsPreview(c);
+                }
+                if (c.children && c.children.length) this._scanAndFetchProductsPreviews(c.children);
+            }
+        },
+
+        // ادامه ۱۸۰ — canvas-live-parity برای ویجت مستقل «محصولات
+        // حرفه‌ای» — عیناً الگوی fetchProductsPreview، فقط بدون صفحه‌بندی
+        // (این ویجت فعلاً pagination نداره؛ اگه در آکاردئون‌های بعدی اضافه
+        // شد، همین تابع گسترش پیدا می‌کنه، نه یک تابع جدا).
+        _productsProFetchSeq: {},
+        async fetchProductsProPreview(widget) {
+            if (!widget) return;
+            this._productsProFetchSeq[widget.id] = (this._productsProFetchSeq[widget.id] || 0) + 1;
+            const mySeq = this._productsProFetchSeq[widget.id];
+            try {
+                const res = await fetch('/api/builder/products-pro-preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body: JSON.stringify({ content: widget.content, widgetId: widget.id }),
+                });
+                const data = await res.json();
+                if (this._productsProFetchSeq[widget.id] === mySeq) {
+                    this.productsProPreviewHtml[widget.id] = data.html || '';
+                    // ادامه ۱۸۶ — همون نکته‌ی fetchLoopGridPreview بالا.
+                    this.$nextTick(() => window.pbInitLoopCarousels());
+                }
+            } catch (e) {
+                console.error('[products-pro-preview] fetch failed', e);
+            }
+        },
+        _scanAndFetchProductsProPreviews(containers) {
+            for (const c of containers || []) {
+                if (c.type === 'widget' && c.widget === 'products-pro') {
+                    this.fetchProductsProPreview(c);
+                }
+                if (c.children && c.children.length) this._scanAndFetchProductsProPreviews(c.children);
+            }
+        },
+
+        // canvas-live-parity برای ویجت «سبد خرید منو» — عیناً الگوی
+        // fetchProductsProPreview؛ endpoint خودش سمت PHP از
+        // CartService::getCart() دیتای واقعیِ سشن جاری (همون کاربر
+        // ادمینِ لاگین‌شده توی ویرایشگر) رو می‌خونه.
+        _cartMenuFetchSeq: {},
+        async fetchCartMenuPreview(widget) {
+            if (!widget) return;
+            this._cartMenuFetchSeq[widget.id] = (this._cartMenuFetchSeq[widget.id] || 0) + 1;
+            const mySeq = this._cartMenuFetchSeq[widget.id];
+            try {
+                const res = await fetch('/api/builder/cart-menu-preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body: JSON.stringify({ content: widget.content, widgetId: widget.id }),
+                });
+                const data = await res.json();
+                if (this._cartMenuFetchSeq[widget.id] === mySeq) {
+                    this.cartMenuPreviewHtml[widget.id] = data.html || '';
+                }
+            } catch (e) {
+                console.error('[cart-menu-preview] fetch failed', e);
+            }
+        },
+        _scanAndFetchCartMenuPreviews(containers) {
+            for (const c of containers || []) {
+                if (c.type === 'widget' && c.widget === 'cart-menu') {
+                    this.fetchCartMenuPreview(c);
+                }
+                if (c.children && c.children.length) this._scanAndFetchCartMenuPreviews(c.children);
+            }
+        },
+
+        // همون canvas-live-parity — این‌بار برای ویجت مستقل «دسته‌های
+        // محصولات». عیناً الگوی fetchProductsProPreview (بدون صفحه‌بندی،
+        // بدون نیاز به carousel init).
+        _productCategoriesFetchSeq: {},
+        async fetchProductCategoriesPreview(widget) {
+            if (!widget) return;
+            this._productCategoriesFetchSeq[widget.id] = (this._productCategoriesFetchSeq[widget.id] || 0) + 1;
+            const mySeq = this._productCategoriesFetchSeq[widget.id];
+            try {
+                const res = await fetch('/api/builder/product-categories-preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body: JSON.stringify({ content: widget.content, widgetId: widget.id }),
+                });
+                const data = await res.json();
+                if (this._productCategoriesFetchSeq[widget.id] === mySeq) {
+                    this.productCategoriesPreviewHtml[widget.id] = data.html || '';
+                }
+            } catch (e) {
+                console.error('[product-categories-preview] fetch failed', e);
+            }
+        },
+        _scanAndFetchProductCategoriesPreviews(containers) {
+            for (const c of containers || []) {
+                if (c.type === 'widget' && c.widget === 'product-categories') {
+                    this.fetchProductCategoriesPreview(c);
+                }
+                if (c.children && c.children.length) this._scanAndFetchProductCategoriesPreviews(c.children);
+            }
+        },
+
         // ── SELECTION ─────────────────────────────────────────
         selectContainer(id) {
             this.selected = this.findContainer(id);
@@ -2038,10 +4115,384 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         // before its Style tab renders. ??= is a no-op for widgets that
         // already have the field (new ones from defaultWidget()).
         backfillWidgetFields(widget) {
-            if (widget.widget !== 'heading') return;
+            // Universal Advanced-tab "پس‌زمینه" (2026-08-25) — runs for
+            // EVERY widget type, before any type-specific branch/early-
+            // return below, since this feature applies to all of them
+            // uniformly. A widget saved before this existed has none of
+            // these on widget.style, same undefined-property risk as every
+            // other backfill in this function.
+            const wbs = widget.style;
+            wbs.background ??= { type:'color', color:'' };
+            wbs.background.gradient ??= { type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}] };
+            wbs.backgroundHover ??= { type:'color', color:'', gradient:{ type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}] } };
+            wbs.backgroundHover.gradient ??= { type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}] };
+            wbs.backgroundHoverTransitionDuration ??= 300;
+            // ادامه ۱۳۶ — shapeDividers (بخش «جدا کننده») هیچ‌وقت روی
+            // ویجت‌های قدیمی وجود نداشت؛ همون شکل defaultWidget() تازه‌ساز،
+            // به‌صورت جهانی (نه فقط spacer، چون این فیلد زیر همون base.style
+            // مشترکه) برای هر ویجت ذخیره‌شده‌ی قبل از این تغییر پر می‌شه.
+            wbs.shapeDividers ??= { top:{type:'none',color:'#ffffff',width:100,height:100,flip:false,front:false}, bottom:{type:'none',color:'#ffffff',width:100,height:100,flip:false,front:false} };
+            wbs.shapeDividers.top ??= { type:'none', color:'#ffffff', width:100, height:100, flip:false, front:false };
+            wbs.shapeDividers.bottom ??= { type:'none', color:'#ffffff', width:100, height:100, flip:false, front:false };
+
+            if (widget.widget === 'products') {
+                // ⚠️ باگ واقعی: activeFilterRows از همون اول ساخت
+                // defaultWidget()'s 'products' جا مونده بود — کلیک روی
+                // «شرط»/«نویسنده» توی منوی + چیپ رو توی «شامل:» اضافه
+                // می‌کرد (چون همون قسمت مستقیم از activeFilterRows می‌خونه
+                // و undefined هم falsy-array-check رو رد می‌کنه) ولی خودِ
+                // ردیف شرط/نویسنده هیچ‌وقت ظاهر نمی‌شد چون push() روی
+                // undefined خطای بی‌صدا می‌داد. اینجا هم رفع دیفالت (بالا)
+                // هم backfill این ویجت‌های از‌قبل‌ساخته‌شده (اگه از قبل از
+                // این رفع، حین همین تست، وجود داشته باشن).
+                widget.content.activeFilterRows ??= [];
+            }
+            if (widget.widget === 'product-categories') {
+                // فیلدهای تب استایل (Capture192) بعد از commit اولیه‌ی این
+                // ویجت اضافه شدن — هر ویجت از قبل ساخته‌شده این‌ها رو نداره.
+                const c = widget.content;
+                c.columnGap ??= { value:16, unit:'px' };
+                c.rowGap ??= { value:16, unit:'px' };
+                c.align ??= 'center';
+                c.imageBorder ??= { type:'none', color:'', width:{top:0,right:0,bottom:0,left:0,linked:true} };
+                c.imageBorder.width ??= { top:0,right:0,bottom:0,left:0,linked:true };
+                c.imageBorderRadius ??= { tl:'',tr:'',br:'',bl:'',linked:true,unit:'px' };
+                c.imageSpacing ??= { value:'', unit:'px' };
+                c.titleColor ??= '';
+                c.titleFontFamily ??= '';
+                c.titleFontSize ??= { value:'', unit:'px' };
+                c.titleFontWeight ??= 700;
+                c.countColor ??= '';
+                c.countFontFamily ??= '';
+                c.countFontSize ??= { value:'', unit:'px' };
+                c.countFontWeight ??= 400;
+            }
+            if (widget.widget === 'add-to-cart') {
+                const c = widget.content;
+                c.target ??= { type: 'all', id: null, label: '' };
+                c.showQuantity ??= false;
+                c.quantityDefault ??= 1;
+                c.buttonType ??= 'default';
+                c.buttonText ??= 'افزودن به سبد خرید';
+                c.iconType ??= 'none';
+                c.iconSvg ??= '';
+                c.iconClass ??= '';
+                c.iconPosition ??= 'start';
+                if (typeof c.iconGap !== 'object' || c.iconGap === null) c.iconGap = { value: (typeof c.iconGap === 'number' ? c.iconGap : 8), unit: 'px' };
+                c.buttonId ??= '';
+                c.layout ??= 'inline';
+                // تب استایل (Capture193) — بعد از commit اولیه‌ی محتوا اضافه شد.
+                c.align ??= '';
+                c.fontFamily ??= ''; c.fontWeight ??= ''; c.textTransform ??= ''; c.fontStyle ??= ''; c.textDecoration ??= '';
+                c.fontSize ??= { value: '', unit: 'px' };
+                c.lineHeight ??= { value: '', unit: 'em' };
+                c.letterSpacing ??= { value: '', unit: 'px' };
+                c.wordSpacing ??= { value: '', unit: 'px' };
+                c.textShadow ??= { enabled: false, color: 'rgba(0,0,0,0.3)', blur: 0, offsetX: 0, offsetY: 0 };
+                c.textColor ??= ''; c.textColorHover ??= '';
+                c.bgType ??= 'color'; c.bgTypeHover ??= 'color';
+                c.bgGradient ??= { type: 'linear', angle: 135, stops: [{ color: '#1967d2', position: 0 }, { color: '#8b5cf6', position: 100 }] };
+                c.bgGradientHover ??= { type: 'linear', angle: 135, stops: [{ color: '#1967d2', position: 0 }, { color: '#8b5cf6', position: 100 }] };
+                c.bgColor ??= ''; c.bgColorHover ??= '';
+                c.buttonPadding ??= { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true };
+            }
+            if (widget.widget === 'products-pro') {
+                // ادامه ۱۸۱ — «چرخ و فلک» اضافه شد بعد از اولین commit این
+                // ویجت (ادامه ۱۸۰) — هر ویجت products-pro که در فاصله‌ی این
+                // دو commit ساخته شده، این فیلدها رو نداره.
+                const c = widget.content;
+                // تب استایل — پاپ‌آپ عمومیِ استایلِ اجزا: هر ویجت products-pro
+                // ساخته‌شده قبل از این فیچر این فیلد رو نداره.
+                c.partStyles ??= this.buildDefaultPartStyles();
+                c.carouselEnabled ??= false;
+                c.carouselType ??= 'default';
+                c.carousel ??= { slidesPerView:4, slidesToScroll:1, infiniteLoop:true, autoplay:true, autoplaySpeed:6000, gap:36, centerMode:false };
+                // ادامه ۱۸۲ — «فلش‌ها» بعد از ادامه ۱۸۱ اضافه شد.
+                c.carousel.arrowsPosition ??= 'middle-split';
+                c.carousel.arrowsInside ??= false;
+                c.carousel.arrowsHoverOnly ??= true;
+                c.carousel.arrowIconPrev ??= 'fa-solid fa-chevron-left';
+                c.carousel.arrowIconNext ??= 'fa-solid fa-chevron-right';
+                // ادامه ۱۸۳ — «نقطه‌ها» بعد از ادامه ۱۸۲ اضافه شد.
+                c.carousel.dotsPosition ??= 'none';
+                c.carousel.dotsPreset ??= 'default';
+                c.carousel.dotsInside ??= false;
+                c.carousel.dotsHoverOnly ??= false;
+                // ادامه ۱۸۵ — «تنظیمات بیشتر» بعد از ادامه ۱۸۳ اضافه شد.
+                c.carousel.showOverflow ??= false;
+                c.carousel.fadeEffect ??= false;
+                c.carousel.mouseWheel ??= false;
+                c.carousel.disableSlideLinks ??= false;
+                c.carousel.autoWidth ??= false;
+                c.carousel.vertical ??= false;
+                c.carousel.rows ??= 1;
+                c.carousel.parallax ??= 'none';
+            }
+            if (widget.widget === 'button') {
+                const c = widget.content;
+                c.nofollow ??= false;
+                c.customAttributes ??= '';
+                c.id ??= '';
+                // Typography + Text Shadow (Style tab) — copied from
+                // richtext's fields verbatim, EXCEPT fontSize: the button
+                // already had its own plain (non-responsive) "اندازه فونت"
+                // field before this, so that one stays as-is rather than
+                // being replaced by Typography's separate responsive
+                // {value,unit} fontSize (explicit user decision, 2026-08-23
+                // — avoids a breaking data-shape change on an existing
+                // field). fontWeight defaults to 600, not '' like richtext's
+                // does, because the button renderer has always hardcoded
+                // font-weight:600 unconditionally — defaulting to '' here
+                // would visually un-bold every existing button the instant
+                // this backfill runs. paragraphSpacing is intentionally not
+                // copied — a button label is always a single line, so it's
+                // never meaningful (explicit user decision).
+                c.fontFamily ??= '';
+                c.fontWeight ??= 600;
+                c.textTransform ??= '';
+                c.fontStyle ??= '';
+                c.textDecoration ??= '';
+                if (typeof c.lineHeight !== 'object' || c.lineHeight === null) c.lineHeight = { value: '', unit: 'px' };
+                if (typeof c.letterSpacing !== 'object' || c.letterSpacing === null) c.letterSpacing = { value: '', unit: 'px' };
+                if (typeof c.wordSpacing !== 'object' || c.wordSpacing === null) c.wordSpacing = { value: '', unit: 'px' };
+                c.textShadow ??= { enabled: false, color: 'rgba(0,0,0,0.3)', blur: 0, offsetX: 0, offsetY: 0 };
+
+                // Border + Box Shadow (Style tab, copied from heading's
+                // Advanced-tab "حاشیه" section) — same defaultWidget()
+                // base.style.border/.shadow paths every widget already has,
+                // just backfilled here for buttons saved before this base
+                // shape existed (mirrors the shared block below verbatim).
+                // Border Radius is deliberately NOT part of this section for
+                // button — it already has its own plain "انحنا (px)" field
+                // (content.borderRadius), so the section's own radius
+                // control was skipped, same fontSize-collision precedent.
+                const bs = widget.style;
+                bs.border ??= { type:'none', width:{top:0,right:0,bottom:0,left:0,linked:true}, color:'#e5e7eb', radius:{tl:'',tr:'',br:'',bl:'',unit:'px',linked:true} };
+                bs.border.width.linked ??= true;
+                // 100ms, not the usual 300ms default — see defaultWidget()'s
+                // matching comment (explicit user decision, 2026-08-23).
+                bs.borderHover ??= { type:'none', width:{top:0,right:0,bottom:0,left:0,linked:true}, color:'#e5e7eb', radius:{tl:'',tr:'',br:'',bl:'',unit:'px',linked:true}, transitionDuration:100 };
+                bs.shadow ??= { enabled:false, x:0, y:4, blur:16, spread:0, color:'rgba(0,0,0,0.1)', inset:false };
+                bs.shadow.inset ??= false;
+                bs.shadowHover ??= { enabled:false, x:0, y:4, blur:16, spread:0, color:'rgba(0,0,0,0.1)', inset:false };
+
+                // Background color/gradient — normal + hover (Style tab,
+                // "عادی/هاور" tabs copied a second time, this time governing
+                // colors instead of border — 2026-08-23).
+                c.bgType ??= 'color';
+                c.bgTypeHover ??= 'color';
+                c.bgGradient ??= { type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}] };
+                c.bgGradientHover ??= { type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}] };
+                c.bgColorHover ??= '';
+                c.textColorHover ??= '';
+                c.colorHoverTransitionDuration ??= 100;
+                c.dynamicSource ??= '';
+                c.dynamicLink ??= '';
+                return;
+            }
+
+            // ادامه ۱۴۶ — همسان‌سازی «لیست مطالب» با ویجت واقعی Posts
+            // المنتور (Classic skin): طول خلاصه قابل‌تنظیم (قبلاً همیشه
+            // ۷۰ کاراکتر هاردکد بود)، دکمه «بیشتر بخوانید» (posts-grid
+            // این رو داشت، posts-list نداشت)، پیام «موردی یافت نشد»،
+            // صفحه‌بندی شماره‌ای.
+            if (widget.widget === 'posts-list') {
+                const c = widget.content;
+                c.excerptWords ??= 20;
+                c.showReadMore ??= true;
+                c.btnText ??= 'بیشتر بخوانید';
+                c.noResultsMessage ??= 'موردی یافت نشد';
+                c.paginationType ??= 'none';
+                return;
+            }
+
+            // ادامه ۱۴۷ — «قابل جمع شدن» (Minimize Box، همسان‌سازی با
+            // Table of Contents واقعی المنتور). collapsible پیش‌فرض false
+            // برای ویجت‌های قدیمی — یک فیچر تازه نباید رفتار چیزی که از
+            // قبل روی صفحات واقعی نشسته رو بی‌اجازه عوض کنه.
+            if (widget.widget === 'toc') {
+                const c = widget.content;
+                c.collapsible ??= false;
+                c.collapsedOnMobile ??= true;
+                return;
+            }
+
+            // ادامه ۱۴۹ — بازسازی کامل «منوی ناوبری» (Elementor-parity).
+            // فیلدهای قدیمی (menuSlug/direction/hoverColor/gap) به معادل
+            // جدیدشون نگاشت می‌شن تا هیچ ویجت واقعی موجود روی صفحات
+            // بی‌اجازه تنظیماتش رو از دست نده؛ menuSlug قدیمی
+            // ('main-menu'، با خط تیره) هیچ‌وقت با location واقعی هیچ
+            // منویی ('main_menu'، با زیرخط) یکی نبود — پس این نگاشت فقط
+            // مقدار سفارشیِ واقعی کاربر (اگه دستی درستش کرده بود) رو حفظ
+            // می‌کنه، وگرنه به پیش‌فرض درست برمی‌گرده.
+            if (widget.widget === 'nav-menu') {
+                const c = widget.content;
+                c.menuLocation ??= c.menuSlug || 'main_menu';
+                c.layout ??= c.direction || 'horizontal';
+                c.align ??= 'right';
+                c.pointer ??= 'underline';
+                // ادامه ۱۵۴ — انیمیشن Pointer (وابسته به نوع Pointer)
+                c.pointerAnimation ??= 'grow';
+                // ادامه ۱۵۴ — «نشانگر زیرمنو» از یک enum ساده (chevron/
+                // classic/angle/plus/none) به آیکون‌پیکر واقعی (خودِ کلاس
+                // آیکون) تبدیل شد. اگه دیتای قدیمی هنوز یکی از این ۵ کلید
+                // خام رو داره، دقیقاً به همون آیکونی نگاشت می‌شه که قبلاً
+                // INDICATOR_ICONS در رندرر تولید می‌کرد — تا هیچ ویجت
+                // قدیمی‌ای ظاهرش عوض نشه.
+                const LEGACY_SUBINDICATOR = { none:'', classic:'fa-solid fa-caret-down', chevron:'fa-solid fa-chevron-down', angle:'fa-solid fa-angle-down', plus:'fa-solid fa-plus' };
+                if (c.subIndicator === undefined) {
+                    c.subIndicator = 'fa-solid fa-chevron-down';
+                } else if (Object.prototype.hasOwnProperty.call(LEGACY_SUBINDICATOR, c.subIndicator)) {
+                    c.subIndicator = LEGACY_SUBINDICATOR[c.subIndicator];
+                }
+                c.breakpoint ??= 'mobile';
+                c.toggleIcon ??= 'fa-solid fa-bars';
+                // بازسازی «کشویی» — آیکون بستن (وقتی پنل باز باشه، همبرگر
+                // خودکار جاش رو به این می‌ده)
+                c.toggleIconClose ??= 'fa-solid fa-xmark';
+                // ادامه ۱۵۴ — آیکون‌پیکر ۳حالته (دیفالت/آپلود SVG/کتابخانه)
+                // برای «آیکون همبرگر» + حالت هاور مستقل (رنگ، نه شکل).
+                c.toggleIconType ??= 'library';
+                c.toggleIconSvg ??= '';
+                c.toggleIconHover ??= '';
+                c.toggleColorHover ??= '';
+                // ادامه ۱۷۰ — «انیمیشن هاور» جدید برای دکمه تغییر
+                c.toggleHoverAnimation ??= '';
+                // ترازبندی مستقل دکمه‌ی همبرگر — جدا از align
+                c.toggleAlign ??= 'center';
+                if (c.toggleFullWidth === undefined) c.toggleFullWidth = true;
+                c.mobileItemAlign ??= 'right';
+                c.linkColor ??= '#1e293b';
+                // ادامه ۱۶۷ — طبق درخواست کاربر، دیگه پیش‌فرض آبی ندارن؛
+                // فقط اگه واقعاً یک `hoverColor` قدیمی ذخیره شده باشه
+                // (دیتای واقعی کاربر از قبل)، همون حفظ می‌شه.
+                c.linkColorHover ??= c.hoverColor || '';
+                c.linkColorActive ??= '';
+                c.itemBg ??= '';
+                c.itemBgHover ??= '';
+                c.itemBgActive ??= '';
+                // ادامه ۱۵۰ — تبدیل عدد ساده‌ی قدیمی به {value,unit} جدید،
+                // بدون گم‌کردن مقدار واقعی کاربر (اگه قبلاً دستی عوض کرده بود).
+                if (typeof c.fontSize !== 'object' || c.fontSize === null) {
+                    c.fontSize = { value: (typeof c.fontSize === 'number' ? c.fontSize : 14), unit: 'px' };
+                }
+                c.fontWeight ??= 500;
+                if (typeof c.itemPaddingX !== 'object' || c.itemPaddingX === null) {
+                    c.itemPaddingX = { value: (typeof c.itemPaddingX === 'number' ? c.itemPaddingX : 16), unit: 'px' };
+                }
+                if (typeof c.itemPaddingY !== 'object' || c.itemPaddingY === null) {
+                    c.itemPaddingY = { value: (typeof c.itemPaddingY === 'number' ? c.itemPaddingY : 10), unit: 'px' };
+                }
+                // ادامه ۱۵۶ — itemGap از عدد ساده به {value,unit} ارتقا یافت
+                // (بازسازی «منوی اصلی»)؛ عدد قدیمی/gap خام بدون گم‌شدن مقدار
+                // واقعی کاربر مهاجرت می‌کنه.
+                if (typeof c.itemGap !== 'object' || c.itemGap === null) {
+                    c.itemGap = { value: (typeof c.itemGap === 'number' ? c.itemGap : (typeof c.gap === 'number' ? c.gap : 8)), unit: 'px' };
+                }
+                c.fontFamily ??= '';
+                c.textTransform ??= '';
+                c.fontStyle ??= '';
+                c.textDecoration ??= '';
+                if (typeof c.lineHeight !== 'object' || c.lineHeight === null) c.lineHeight = { value: '', unit: 'em' };
+                if (typeof c.letterSpacing !== 'object' || c.letterSpacing === null) c.letterSpacing = { value: '', unit: 'px' };
+                if (typeof c.wordSpacing !== 'object' || c.wordSpacing === null) c.wordSpacing = { value: '', unit: 'px' };
+                c.itemDivider ??= false;
+                c.itemDividerStyle ??= 'solid';
+                if (typeof c.itemDividerWidth !== 'object' || c.itemDividerWidth === null) c.itemDividerWidth = { value: 1, unit: 'px' };
+                if (typeof c.itemDividerHeight !== 'object' || c.itemDividerHeight === null) c.itemDividerHeight = { value: 100, unit: '%' };
+                c.itemDividerColor ??= '';
+                if (typeof c.indicatorSize !== 'object' || c.indicatorSize === null) {
+                    c.indicatorSize = { value: (typeof c.indicatorSize === 'number' ? c.indicatorSize : 10), unit: 'px' };
+                }
+                c.pointerColor ??= '';
+                c.dropdownBg ??= '#ffffff';
+                c.dropdownDistance ??= 8;
+                c.dropdownIndicatorColor ??= '';
+                c.dropdownItemPadding ??= 10;
+                c.dropdownRadius ??= 8;
+                if (c.dropdownShadow === undefined) c.dropdownShadow = true;
+                c.dropdownMinWidth ??= 200;
+                c.toggleColor ??= '#1e293b';
+                c.toggleColorActive ??= '#1967d2';
+                // ادامه ۱۶۳ — toggleSize از عدد ساده به {value,unit}؛ عدد
+                // قدیمی/واقعیِ کاربر بدون گم‌شدن مهاجرت می‌کنه.
+                if (typeof c.toggleSize !== 'object' || c.toggleSize === null) {
+                    c.toggleSize = { value: (typeof c.toggleSize === 'number' ? c.toggleSize : 22), unit: 'px' };
+                }
+                c.mobileBg ??= '#ffffff';
+                // ادامه ۱۶۲ — بک‌فیل آکاردئون «موبایل» (استایل ردیف‌های
+                // دراپ‌داون/پنل موبایل)، برای ویجت‌های ذخیره‌شده‌ی قبل از
+                // این فیلدها.
+                c.dropdownTextColor ??= '';
+                c.dropdownTextColorHover ??= '';
+                c.dropdownTextColorActive ??= '';
+                c.dropdownItemBg ??= '';
+                c.dropdownItemBgHover ??= '';
+                c.dropdownItemBgActive ??= '';
+                c.dropdownFontFamily ??= '';
+                c.dropdownFontWeight ??= 400;
+                if (typeof c.dropdownFontSize !== 'object' || c.dropdownFontSize === null) {
+                    c.dropdownFontSize = { value: (typeof c.dropdownFontSize === 'number' ? c.dropdownFontSize : 14), unit: 'px' };
+                }
+                c.dropdownTextTransform ??= '';
+                c.dropdownFontStyle ??= '';
+                c.dropdownTextDecoration ??= '';
+                if (typeof c.dropdownLineHeight !== 'object' || c.dropdownLineHeight === null) c.dropdownLineHeight = { value: '', unit: 'em' };
+                if (typeof c.dropdownLetterSpacing !== 'object' || c.dropdownLetterSpacing === null) c.dropdownLetterSpacing = { value: '', unit: 'px' };
+                if (typeof c.dropdownWordSpacing !== 'object' || c.dropdownWordSpacing === null) c.dropdownWordSpacing = { value: '', unit: 'px' };
+                if (typeof c.dropdownBorder !== 'object' || c.dropdownBorder === null) {
+                    c.dropdownBorder = { type: 'none', color: '#e5e7eb', width: { top: 0, right: 0, bottom: 0, left: 0, linked: true } };
+                }
+                c.dropdownBorder.width ??= { top: 0, right: 0, bottom: 0, left: 0, linked: true };
+                if (typeof c.dropdownBorderHover !== 'object' || c.dropdownBorderHover === null) {
+                    c.dropdownBorderHover = { type: 'none', color: '#e5e7eb', width: { top: 0, right: 0, bottom: 0, left: 0, linked: true } };
+                }
+                c.dropdownBorderHover.width ??= { top: 0, right: 0, bottom: 0, left: 0, linked: true };
+                if (typeof c.dropdownBorderRadius !== 'object' || c.dropdownBorderRadius === null) {
+                    c.dropdownBorderRadius = { tl: '', tr: '', br: '', bl: '', unit: 'px', linked: true };
+                }
+                if (typeof c.dropdownItemShadow !== 'object' || c.dropdownItemShadow === null) {
+                    c.dropdownItemShadow = { enabled: false, x: 0, y: 4, blur: 16, spread: 0, color: 'rgba(0,0,0,0.1)', inset: false };
+                }
+                if (typeof c.dropdownItemShadowHover !== 'object' || c.dropdownItemShadowHover === null) {
+                    c.dropdownItemShadowHover = { enabled: false, x: 0, y: 4, blur: 16, spread: 0, color: 'rgba(0,0,0,0.1)', inset: false };
+                }
+                if (typeof c.dropdownPaddingX !== 'object' || c.dropdownPaddingX === null) c.dropdownPaddingX = { value: '', unit: 'px' };
+                if (typeof c.dropdownPaddingY !== 'object' || c.dropdownPaddingY === null) c.dropdownPaddingY = { value: '', unit: 'px' };
+                c.dropdownItemDivider ??= false;
+                c.dropdownItemDividerStyle ??= 'solid';
+                if (typeof c.dropdownItemDividerWidth !== 'object' || c.dropdownItemDividerWidth === null) c.dropdownItemDividerWidth = { value: 1, unit: 'px' };
+                if (typeof c.dropdownItemDividerHeight !== 'object' || c.dropdownItemDividerHeight === null) c.dropdownItemDividerHeight = { value: 100, unit: '%' };
+                c.dropdownItemDividerColor ??= '';
+                // ادامه ۱۶۳ — بک‌فیل آکاردئون «دکمه همبرگر» (استایل).
+                c.toggleBg ??= '';
+                c.toggleBgHover ??= '';
+                if (typeof c.toggleBorderWidth !== 'object' || c.toggleBorderWidth === null) c.toggleBorderWidth = { value: 0, unit: 'px' };
+                if (typeof c.toggleBorderWidthHover !== 'object' || c.toggleBorderWidthHover === null) c.toggleBorderWidthHover = { value: 0, unit: 'px' };
+                if (typeof c.toggleBorderRadius !== 'object' || c.toggleBorderRadius === null) c.toggleBorderRadius = { value: 0, unit: 'px' };
+                return;
+            }
+
+            // 🐛 رفع باگ واقعی (پیدا شد 2026-08-25 حین تست «پوشش روی تصویر»):
+            // این تابع قبلاً یک `return` زودهنگام اینجا داشت («اگه heading/
+            // richtext نیست، برگرد») که یعنی بلوک‌های اختصاصی image-only/
+            // video-only پایین‌تر (که هردو از قبل وجود داشتن — caption/link
+            // ادامه۷۶، poster ادامه۸۳) هیچ‌وقت واقعاً اجرا نمی‌شدن — کاملاً
+            // dead code بودن برای هر ویجت image/video قدیمی. تست مستقیم روی
+            // ویجت‌های واقعی صفحه ۱۱۴ این رو تأیید کرد (`captionSource`/
+            // `linkTo`/`overlayImage` همه undefined می‌موندن حتی بعد از
+            // انتخاب). فقط ویجت‌های تازه‌ساز (از `defaultWidget()`) این
+            // فیلدها رو داشتن، چون تست‌های قبلی همیشه با ویجت تازه‌ساز
+            // انجام می‌شدن، نه با انتخاب یک ویجت قدیمی واقعی — برای همین این
+            // باگ تا الان دیده نشده بود. رفع: به‌جای یک return سراسری، فقط
+            // بلوک تایپوگرافی/border-shadow/richtext (که واقعاً مخصوص
+            // heading/richtext هستن) داخل یک if مستقل قرار گرفتن؛ بلوک‌های
+            // image-only/video-only حالا بیرون از این if، در سطح تابع، برای
+            // نوع خودشون مستقل اجرا می‌شن.
+            if (widget.widget === 'heading' || widget.widget === 'richtext') {
             const c = widget.content;
             if (typeof c.fontSize !== 'object' || c.fontSize === null) {
-                c.fontSize = { value: (typeof c.fontSize === 'number' ? c.fontSize : 32), unit: 'px' };
+                c.fontSize = { value: (typeof c.fontSize === 'number' ? c.fontSize : (widget.widget === 'heading' ? 32 : '')), unit: 'px' };
             }
             if (typeof c.lineHeight !== 'object' || c.lineHeight === null) {
                 c.lineHeight = { value: (typeof c.lineHeight === 'number' ? c.lineHeight : ''), unit: 'px' };
@@ -2054,6 +4505,17 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             c.textDecoration ??= '';
             c.blendMode ??= '';
             c.textShadow ??= { enabled: false, color: 'rgba(0,0,0,0.3)', blur: 0, offsetX: 0, offsetY: 0 };
+
+            // heading-only: hover text color (Style tab, "عادی/هاور" tabs
+            // — same pattern as button's colors, 2026-08-23/25). Not added
+            // to richtext — richtext is frozen, explicit user instruction,
+            // never touch without a direct request. '' default = no hover
+            // override at all, same "no default hover" convention as
+            // everywhere else.
+            if (widget.widget === 'heading') {
+                c.colorHover ??= '';
+                c.colorHoverTransitionDuration ??= 300;
+            }
 
             // Border+Shadow (Advanced tab, item 3) reuses the container Style
             // tab's own selected.style.border/.borderHover/.shadow/.shadowHover
@@ -2069,6 +4531,221 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             s.shadow ??= { enabled:false, x:0, y:4, blur:16, spread:0, color:'rgba(0,0,0,0.1)', inset:false };
             s.shadow.inset ??= false;
             s.shadowHover ??= { enabled:false, x:0, y:4, blur:16, spread:0, color:'rgba(0,0,0,0.1)', inset:false };
+
+            // richtext-only fields (Elementor Text-Editor parity: alignment,
+            // paragraph spacing, text/link colors, drop cap, columns) — a
+            // richtext widget saved before this feature existed has none of
+            // these, so every one needs its own ??= the same way the shared
+            // fields above do.
+            if (widget.widget === 'richtext') {
+                c.align ??= '';
+                c.paragraphSpacing ??= { value: '', unit: 'px' };
+                c.color ??= '';
+                c.linkColor ??= '';
+                c.linkHoverColor ??= '';
+                c.linkHoverTransitionDuration ??= 300;
+                c.columns ??= '';
+                c.columnGap ??= { value: '', unit: 'px' };
+                c.dropCap ??= {};
+                c.dropCap.enabled ??= false;
+                c.dropCap.view ??= 'default';
+                c.dropCap.primaryColor ??= '';
+                c.dropCap.secondaryColor ??= '';
+                c.dropCap.shadow ??= { enabled: false, color: 'rgba(0,0,0,0.3)', blur: 0, offsetX: 0, offsetY: 0 };
+                c.dropCap.size ??= { value: '', unit: 'em' };
+                c.dropCap.space ??= { value: '', unit: 'px' };
+                c.dropCap.borderRadius ??= { value: '', unit: 'px' };
+                c.dropCap.borderWidth ??= { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true };
+                c.dropCap.typography ??= { fontFamily: '', fontSize: { value: '', unit: 'px' }, fontWeight: '', textTransform: '', fontStyle: '', textDecoration: '', lineHeight: { value: '', unit: 'px' } };
+                if (typeof c.dropCap.typography.fontSize !== 'object' || c.dropCap.typography.fontSize === null) {
+                    c.dropCap.typography.fontSize = { value: '', unit: 'px' };
+                }
+                if (typeof c.dropCap.typography.lineHeight !== 'object' || c.dropCap.typography.lineHeight === null) {
+                    c.dropCap.typography.lineHeight = { value: '', unit: 'px' };
+                }
+            }
+            // ادامه ۱۴۵ — منبع پویا، فقط heading (richtext منجمده، طبق
+            // قانون همیشگی این پروژه — «هرگز بدون درخواست مستقیم دست
+            // نزن» — عمداً دست نخورد؛ heading خودش هر تگ متنی لازم برای
+            // شبکه حلقه رو پوشش می‌ده، نیازی به richtext نبود).
+            if (widget.widget === 'heading') c.dynamicSource ??= '';
+            }
+
+            // اسلاید ‹ تب استایل ‹ آکاردئون «اسلایدها» (۲۰۲۶-۰۹-۲۰) — 🐛
+            // اولین تلاش این بک‌فیل رو اشتباهاً *داخل* بلوک
+            // `if (heading || richtext)` بالا نوشته بودم — چون slides نه
+            // heading است نه richtext، اون بلوک اصلاً برای این ویجت اجرا
+            // نمی‌شد، پس بک‌فیل کاملاً dead code بود (دقیقاً همون کلاس
+            // باگی که کامنت زیر، برای «image»، از قبل مستند کرده بود).
+            // رفع شد با انتقال به یک `if` مستقل top-level، درست مثل image.
+            if (widget.widget === 'slides') {
+                const c = widget.content;
+                c.slideStyleWidth ??= { value: 66, unit: '%' };
+                c.slideStylePadding ??= { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true };
+                c.slideStyleHAlign ??= 'center';
+                c.slideStyleVAlign ??= 'middle';
+                c.slideStyleTextAlign ??= 'center';
+                c.slideStyleTextShadow ??= { enabled: false, color: 'rgba(0,0,0,.3)', blur: 4, offsetX: 0, offsetY: 2 };
+                // تب استایل ‹ آکاردئون «عنوان» (۲۰۲۶-۰۹-۲۰) — فقط روی
+                // خودِ عنصر عنوان اثر می‌ذاره، مستقل از سایر بخش‌های
+                // اسلاید (توضیحات/دکمه/کل بلوک محتوا).
+                c.titleStyleSpacing ??= { value: '', unit: 'px' };
+                c.titleStyleColor ??= '';
+                c.titleStyleTypography ??= {
+                    fontFamily: '', fontWeight: '', textTransform: '', fontStyle: '', textDecoration: '',
+                    fontSize: { value: '', unit: 'px' }, lineHeight: { value: '', unit: 'px' },
+                    letterSpacing: { value: '', unit: 'px' }, wordSpacing: { value: '', unit: 'px' },
+                };
+                // تب استایل ‹ آکاردئون «توضیحات» — کپی دقیق «عنوان»
+                c.descriptionStyleSpacing ??= { value: '', unit: 'px' };
+                c.descriptionStyleColor ??= '';
+                c.descriptionStyleTypography ??= {
+                    fontFamily: '', fontWeight: '', textTransform: '', fontStyle: '', textDecoration: '',
+                    fontSize: { value: '', unit: 'px' }, lineHeight: { value: '', unit: 'px' },
+                    letterSpacing: { value: '', unit: 'px' }, wordSpacing: { value: '', unit: 'px' },
+                };
+                // تب استایل ‹ آکاردئون «دکمه»
+                c.buttonStyleSize ??= 'sm';
+                c.buttonStyleTypography ??= {
+                    fontFamily: '', fontWeight: '', textTransform: '', fontStyle: '', textDecoration: '',
+                    fontSize: { value: '', unit: 'px' }, lineHeight: { value: '', unit: 'px' },
+                    letterSpacing: { value: '', unit: 'px' }, wordSpacing: { value: '', unit: 'px' },
+                };
+                c.buttonStyleBorderWidth ??= { value: '', unit: 'px' };
+                c.buttonStyleBorderRadius ??= { value: '', unit: 'px' };
+                c.buttonStyleColor ??= '';
+                c.buttonStyleColorHover ??= '';
+                c.buttonStyleBgType ??= 'color';
+                c.buttonStyleBgTypeHover ??= 'color';
+                c.buttonStyleBgColor ??= '';
+                c.buttonStyleBgColorHover ??= '';
+                c.buttonStyleBgGradient ??= { type: 'linear', angle: 135, stops: [{ color: '#1967d2', position: 0 }, { color: '#8b5cf6', position: 100 }] };
+                c.buttonStyleBgGradientHover ??= { type: 'linear', angle: 135, stops: [{ color: '#1967d2', position: 0 }, { color: '#8b5cf6', position: 100 }] };
+                c.buttonStyleBorderColor ??= '';
+                c.buttonStyleBorderColorHover ??= '';
+                // تب استایل ‹ آکاردئون «ناوبری»
+                c.navStyleArrowsPosition ??= 'inside';
+                c.navStyleDotsPosition ??= 'inside';
+                c.navStyleDotsSpacing ??= { value: '', unit: 'px' };
+            }
+
+            // image-only: caption/link dropdowns (shape built 2026-08-25,
+            // names/values verbatim from real Elementor Widget_Image source
+            // — real behavior for each option deferred, see defaultWidget()
+            // comment). A pre-existing image widget has neither field. Kept
+            // as its own top-level `if` (not nested inside the heading/
+            // richtext block above) so it actually runs for image widgets —
+            // see the bug note above `if (widget.widget === 'heading' ...)`.
+            if (widget.widget === 'image') {
+                const c = widget.content;
+                c.captionSource ??= 'none';
+                c.linkTo ??= 'none';
+                c.caption ??= '';
+                c.nofollow ??= false;
+                c.customAttributes ??= '';
+                c.dynamicSource ??= '';
+            }
+
+            // video-only: poster (2026-08-25) + overlay/play-icon
+            // (2026-08-25، همین کار) — poster: تصویری که قبل از پخش/حین لود
+            // نشون داده می‌شه (attribute واقعی <video poster>)؛ overlayImage/
+            // showPlayIcon/playIconType/playIconClass/playIconSvg: کاور روی
+            // ویدیو + کنترل آیکون پخش، طبق سورس واقعی Widget_Video المنتور.
+            // همون دلیل بالا — top-level، نه nested داخل بلوک heading/richtext.
+            if (widget.widget === 'video') {
+                const c = widget.content;
+                c.poster ??= '';
+                // نسبت ابعاد ویدئو (تب استایل) — پیش‌فرض 16:9، دقیقاً همون
+                // مقداری که قبلاً همیشه هاردکد بود (aspect-ratio:16/9)، پس
+                // ویجت‌های قدیمی ظاهرشون با این backfill عوض نمی‌شه.
+                c.aspectRatio ??= '16:9';
+                // overlayEnabled فیلد جدیدیه (بعد از خودِ فیچر overlay) —
+                // ویجت‌های قدیمی‌ای که از قبل عکس پوشش واقعی تنظیم کرده
+                // بودن (پیش از اینکه این توگل اضافه بشه) باید همچنان فعال
+                // بمونن، نه اینکه با این backfill بی‌صدا خاموش بشن؛ پیش‌فرض
+                // false فقط برای ویجت‌هایی که هیچ‌وقت overlay تنظیم نکردن.
+                c.overlayEnabled ??= !!c.overlayImage;
+                c.overlayImage ??= '';
+                c.showPlayIcon ??= true;
+                c.playIconType ??= 'default';
+                c.playIconClass ??= '';
+                c.playIconSvg ??= '';
+                // رنگ/اندازه‌ی آیکون پخش (تب استایل، «پوشش روی تصویر»،
+                // 2026-08-25) — رنگ خالی/ترنسپرنت پیش‌فرض (fallback سفید
+                // فقط در لحظه‌ی رندر، همون قرارداد «no default hover»ی که
+                // همه‌جای این پروژه هست)؛ اندازه ریسپانسیوه، پیش‌فرض ۶۴px —
+                // دقیقاً همون مقداری که قبلاً همیشه هاردکد بود، پس این
+                // backfill ظاهر هیچ ویجت قدیمی‌ای رو عوض نمی‌کنه.
+                c.playIconColor ??= '';
+                if (typeof c.playIconSize !== 'object' || c.playIconSize === null) {
+                    c.playIconSize = { value: (typeof c.playIconSize === 'number' ? c.playIconSize : 64), unit: 'px' };
+                }
+                // width used to be a free-text string (default '100%') —
+                // the settings box next to "عرض" was plain type="text", so
+                // it never got native number spinners and typing a bare
+                // number without "%" silently produced invalid CSS (no
+                // visible effect at all). Now a real number (percent,
+                // 1-100). Any old widget's string value is parsed here so
+                // existing widths keep working (bare "100%"/"80px" → the
+                // leading number; anything unparseable → 100).
+                if (typeof c.width !== 'number') {
+                    const parsed = parseInt(c.width, 10);
+                    c.width = Number.isFinite(parsed) ? Math.min(100, Math.max(1, parsed)) : 100;
+                }
+            }
+
+            // icon-only backfill (2026-08-26) — بازسازی کامل Elementor-parity.
+            // ویجت‌های قدیمی فقط {icon,color,size,align,link,linkTarget}
+            // داشتن؛ color→primaryColor مپ می‌شه (نه پاک‌سازی، برای
+            // سازگاری با دیتای قدیمی)، size از عدد ساده به {value,unit}
+            // تبدیل می‌شه.
+            if (widget.widget === 'icon') {
+                const c = widget.content;
+                c.view ??= 'default';
+                c.shape ??= 'circle';
+                c.primaryColor ??= c.color || '#1967d2';
+                c.secondaryColor ??= '';
+                c.primaryColorHover ??= '';
+                c.secondaryColorHover ??= '';
+                c.hoverAnimation ??= '';
+                if (typeof c.size !== 'object' || c.size === null) {
+                    c.size = { value: (typeof c.size === 'number' ? c.size : 48), unit: 'px' };
+                }
+                if (typeof c.padding !== 'object' || c.padding === null) c.padding = { value: '', unit: 'px' };
+                if (typeof c.rotate !== 'object' || c.rotate === null) c.rotate = { value: 0, unit: 'deg' };
+                c.borderWidth ??= { top: 3, right: 3, bottom: 3, left: 3, linked: true };
+                if (typeof c.borderRadius !== 'object' || c.borderRadius === null || c.borderRadius.tl === undefined) {
+                    c.borderRadius = { tl: '', tr: '', br: '', bl: '', unit: 'px', linked: true };
+                }
+                c.nofollow ??= false;
+                c.customAttributes ??= '';
+            }
+            if (widget.widget === 'google-map') {
+                const c = widget.content;
+                c.address ??= '';
+                c.zoom ??= 14;
+                if (typeof c.height !== 'object' || c.height === null) {
+                    c.height = { value: (typeof c.height === 'number' ? c.height : 400), unit: 'px' };
+                }
+            }
+            if (widget.widget === 'gallery') {
+                const c = widget.content;
+                c.galleryType ??= 'single';
+                c.images ??= [];
+                c.groups ??= [];
+                c.columns ??= 4;
+                c.gap ??= 10;
+                c.imageRatio ??= '1:1';
+                c.link ??= 'none';
+                if (typeof c.lightbox !== 'boolean') c.lightbox = true;
+                c.captionSource ??= 'none';
+            }
+            if (widget.widget === 'spacer') {
+                const c = widget.content;
+                if (typeof c.height !== 'object' || c.height === null) {
+                    c.height = { value: (typeof c.height === 'number' ? c.height : 40), unit: 'px' };
+                }
+            }
         },
 
         // ── SETTINGS HANDLE (Phase 2.2/2.3) ────────────────────
@@ -2076,7 +4753,21 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         // only) and used to build its "ویرایش {type}" tooltip/aria-label.
         // `depth` is passed in from the Blade recursion since it isn't part
         // of the node's own data.
+        // ادامه ۱۴۵ — نمایش placeholder برای منبع پویا در کانواس؛ چون
+        // کانواس هیچ‌وقت به دیتای واقعی دیتابیس دسترسی نداره (فقط سمت
+        // PHP/سایت منتشرشده رکورد واقعی داره)، فقط برچسب داخل کروشه نشون
+        // می‌ده — دقیقاً رفتار خودِ کانواس المنتور هم برای دیتاهای پویا.
+        dynamicTagPlaceholder(key) {
+            const labels = { title:'عنوان', excerpt:'خلاصه', date:'تاریخ', author:'نویسنده', category:'دسته‌بندی', price:'قیمت', image:'تصویر آیتم', link:'لینک آیتم' };
+            return '[' + (labels[key] || key) + ']';
+        },
+
         handleLabel(node, depth) {
+            // ادامه ۱۴۵ — loop-grid هم gridCols داره (برای CSS grid مشترک با
+            // 'grid')، پس باید قبل از چک عمومی gridCols جدا بررسی بشه، وگرنه
+            // همیشه به اشتباه «شبکه‌ای» نشون داده می‌شد.
+            if (node.layout && node.layout.containerType === 'loop-grid') return 'شبکه حلقه';
+            if (node.layout && node.layout.containerType === 'loop-carousel') return 'چرخ و فلک حلقه';
             if (node.layout && node.layout.gridCols != null) return 'شبکه‌ای';
             return depth === 0 ? 'کانتینر' : 'ستون';
         },
@@ -2144,6 +4835,32 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 if (l.gridAlignItems) gridCss += 'align-items:' + l.gridAlignItems + ';';
                 return base + gridCss;
             }
+            // ادامه ۱۷۳ (رفع نهایی) — توضیح قدیمی («کانواس همیشه دقیقاً یک
+            // فرزند داره، پس گرید چندستونه بی‌معنیه») مال معماری قدیمی
+            // (children[0]=قالب) بود که در ادامه ۱۷۱ کامل کنار گذاشته شد؛
+            // الان کانواس با fetchLoopGridPreview() محتوای واقعیِ رندرشده‌ی
+            // سرور (چند آیتم واقعی) رو تزریق می‌کنه، پس این wrapper واقعاً
+            // باید CSS Grid چندستونه باشه — دقیقاً همون فرمول
+            // pbContainerStyle()'s isLoopGrid branch سمت PHP (_render_
+            // functions.blade.php)، وگرنه کانواس و سایت منتشرشده دو چیدمان
+            // متفاوت (block در مقابل grid) نشون می‌دن.
+            if (l.containerType === 'loop-grid') {
+                // ⚠️ `bp` هنوز اینجا تعریف نشده (پایین‌تر با const اعلام
+                // می‌شه، فقط برای شاخه‌ی flex) — مستقیم از this.activeBreakpoint
+                const lgCols = this.resolveResponsive(container, 'layout.gridCols', this.activeBreakpoint) || 3;
+                const lgRowGap = (l.gridRowGap !== '' && l.gridRowGap != null) ? l.gridRowGap : '0';
+                const lgColGap = (l.gridColGap !== '' && l.gridColGap != null) ? l.gridColGap : '0';
+                return base + 'display:grid;grid-template-columns:repeat(' + Math.max(1, lgCols) + ',1fr);gap:' + lgRowGap + 'px ' + lgColGap + 'px;';
+            }
+            // چرخ و فلک حلقه — برخلاف loop-grid، این ناحیه یک «CSS grid که
+            // آیتم‌های تزریق‌شده جایگزینش می‌شن» نیست؛ HTMLِ کاملاً
+            // خودمختارِ کاروسل (viewport>track>اسلایدها+فلش+نقاط، دقیقاً
+            // همون چیزی که pbRenderLoopCarouselItems() سمت سایت واقعی
+            // می‌سازه) مستقیم اینجا تزریق می‌شه — پس این wrapper فقط یک
+            // بلوک ساده‌ست، بدون هیچ چیدمان خاصی.
+            if (l.containerType === 'loop-carousel') {
+                return base + 'display:block;';
+            }
             // Breakpoint-aware flex layout (Elementor-parity)
             const bp = this.activeBreakpoint;
             const dir = this.resolveResponsive(container, 'layout.direction', bp) || 'row';
@@ -2189,7 +4906,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             // freed space instead of leaving a gap.
             const sizeProp = l.flexGrow ? 'flex-basis' : 'width';
             const extra = l.flexGrow ? 'flex-grow:1;flex-shrink:1;' : '';
-            if (l.flexGrow && parent && parent.layout && (parent.layout.direction === 'row' || parent.layout.direction === 'row-reverse') && parent.layout.containerType !== 'grid') {
+            if (l.flexGrow && parent && parent.layout && ((parent.layout.direction || 'row') === 'row' || parent.layout.direction === 'row-reverse') && parent.layout.containerType !== 'grid') {
                 const siblings = (parent.children || []).filter(c => c.type !== 'widget');
                 const allGrow = siblings.every(c => c.layout && c.layout.flexGrow);
                 if (allGrow) {
@@ -2199,36 +4916,60 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                         return w && firstW && w.value === firstW.value && w.unit === firstW.unit;
                     });
                     if (allEqual) {
-                        return 'flex-grow:1;flex-shrink:1;flex-basis:' + (hasTrailingHandle ? 8 : 0) + 'px;min-width:0;';
+                        // No more handle-width compensation here (see note
+                        // below) — .pb-resize-handle no longer consumes real
+                        // flex space, it's position:absolute now.
+                        return 'flex-grow:1;flex-shrink:1;flex-basis:0px;min-width:0;';
                     }
                 }
             }
-            if (parent && parent.layout && parent.layout.direction === 'row' && unit === '%') {
+            if (parent && parent.layout && (parent.layout.direction || 'row') === 'row' && unit === '%') {
                 const cols = (parent.children || []).filter(c => c.type !== 'widget');
                 const N = cols.length;
-                const handleCount = Math.max(0, N - 1);
-                if (handleCount > 0) {
+                if (N > 1) {
                     const pGap = parent.layout.gap;
                     const gapCol = pGap ? pGap.col : 0;
                     const gapUnit = (pGap && pGap.unit) || 'px';
-                    // Resize-handles now render nested inside the wrapper of the
-                    // column immediately before them (childWrapperStyle) instead
-                    // of as an independent flex sibling, so .pb-children-area only
-                    // has (N-1) real gaps between the N column wrappers, not
-                    // (2N-2) as when each handle sat between two gaps of its own.
+                    // .pb-resize-handle used to be an in-flow flex sibling
+                    // reserving a real 8px of layout width between every
+                    // pair of adjacent columns — meaning even with gap:0
+                    // (real Elementor's own default, and what
+                    // containers should look like touching), columns could
+                    // never actually touch: 8px was always reserved for the
+                    // handle whether you were dragging it or not. Real
+                    // Elementor doesn't reserve any layout space for this at
+                    // all — the resize affordance is a hover-only overlay
+                    // with zero footprint. .pb-resize-handle is now
+                    // position:absolute (see its CSS + childWrapperStyle
+                    // below), so only the user's own configured gap is
+                    // deducted here, matching real Elementor's math exactly.
                     const gapPx = gapUnit === 'px' ? (N - 1) * gapCol : 0;
-                    const deduction = (handleCount * 8 + gapPx) / N;
-                    // A column hosting its own trailing handle needs its wrapper
-                    // 8px wider than its visual content width, so the handle can
-                    // sit inside without shrinking the column itself — the inner
-                    // container fills 100% of the wrapper and the nested handle's
-                    // fixed 8px comes out of the inner container via ordinary
-                    // flexbox shrink (default flex-shrink:1 on the inner div vs.
-                    // flex-shrink:0 on .pb-resize-handle).
-                    const compensation = hasTrailingHandle ? 8 : 0;
-                    return extra + sizeProp + ':calc(' + val + '% - ' + (deduction - compensation).toFixed(1) + 'px)';
+                    if (gapPx > 0) {
+                        const deduction = gapPx / N;
+                        return extra + sizeProp + ':calc(' + val + '% - ' + deduction.toFixed(1) + 'px)';
+                    }
                 }
                 return extra + sizeProp + ':' + val + '%';
+            }
+            // Root (mother) container, narrowed below 100%: this element sits
+            // directly in the page's own block flow (.pb-root-fragment isn't
+            // a flex row, unlike every other container which gets positioned
+            // by ITS parent's flex layout) — with no margin, a block box
+            // narrower than its container just starts at the flow's start
+            // edge and never centers itself. In this RTL project that start
+            // edge is the right, which is exactly the "shrinks but slides to
+            // the right instead of staying centered" behavior reported live:
+            // confirmed via direct measurement (reducing width to 70% left
+            // the right inset unchanged at 24px while the entire freed-up
+            // space piled up on the left). margin-inline:auto is the logical
+            // (direction-aware) equivalent of margin:0 auto — centers
+            // correctly regardless of RTL/LTR, matching the same
+            // inset-inline-end approach already used for the resize handle.
+            // Scoped to the true root (!parent) only — nested containers are
+            // already positioned by their own parent's flex layout, not by
+            // margin, so this would be a meaningless no-op there anyway.
+            if (!parent && !(unit === '%' && val >= 100)) {
+                return sizeProp + ':' + val + unit + ';margin-inline:auto';
             }
             return sizeProp + ':' + val + unit;
         },
@@ -2248,17 +4989,32 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         // the depth-gated :style in container-node.blade.php).
         childWrapperStyle(parent, child, idx) {
             if (child.type === 'widget') {
-                return 'width:100%;display:block';
+                // ⚠️ رفع «ادامه ۹۸» ناقص بود — با استثنا کردن مقدار صریح
+                // 'stretch' (همراه با null/پیش‌فرض)، دکمه‌ی چهارم «تراز
+                // المان‌ها» («کشش») عملاً هیچ‌وقت کار نمی‌کرد. رفع درست:
+                // فقط وقتی parentAlign واقعاً null/خالیه (کاربر هیچ‌کدوم
+                // از ۴ دکمه رو نزده) پیش‌فرض flex-start می‌مونه — هر مقدار
+                // صریح دیگه (شامل خودِ 'stretch') دقیقاً همونی که کاربر
+                // انتخاب کرده رو می‌گیره؛ یعنی هر ۴ دکمه (بالا/وسط/پایین/
+                // کشش) واقعاً کار می‌کنن. آینه‌ی دقیق در `pbRenderWidget()`'s
+                // `$wWidthCss` (PHP).
+                //
+                // ⚠️ ادامه ۱۱۸ — یک تلاش اول (align-self پیش‌فرض به 'center')
+                // اینجا اشتباه بود و برگردانده شد؛ کاربر صریح گفت «بالا رو
+                // دست نزن، فقط پایین رو کم کن». ریشه‌ی واقعی جای دیگه‌ای
+                // بود (margin-bottom:16px یک قانون CSS سراسری روی خودِ
+                // .pb-container-wrapper که برای ردیف‌های افقی اصلاً معنی
+                // نداشت — رفع واقعی در index.blade.php، پایین‌تر). این
+                // پیش‌فرض دوباره flex-start شد، دست‌نخورده.
+                const pAlign = parent && parent.layout ? parent.layout.align : null;
+                const alignSelf = (pAlign !== null && pAlign !== undefined && pAlign !== '') ? pAlign : 'flex-start';
+                return `width:100%;display:block;align-self:${alignSelf}`;
             }
-            // Must mirror the resize-handle <template x-if> condition in
-            // container-node.blade.php EXACTLY (same array index, same
-            // "immediate next sibling" check) — this decides whether a
-            // handle actually gets nested inside this wrapper, and the
-            // width compensation in containerWrapperStyle only makes sense
-            // if it agrees with that render condition.
-            const next = parent.children[idx + 1];
-            const hasTrailingHandle = parent.layout.direction === 'row' && idx < parent.children.length - 1 && !!next && next.type !== 'widget';
-            return 'display:flex;align-items:stretch;min-width:0;' + this.containerWrapperStyle(child, parent, hasTrailingHandle, 1);
+            // position:relative so the nested .pb-resize-handle (now
+            // position:absolute, zero layout footprint — see the CSS and
+            // the note in containerWrapperStyle above) anchors to this
+            // column's own box instead of some further-out ancestor.
+            return 'display:flex;align-items:stretch;min-width:0;position:relative;' + this.containerWrapperStyle(child, parent, false, 1);
         },
 
         gridEmptyCells(container) {
@@ -2353,7 +5109,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             // Shadow (state-aware)
             const sh = state === 'hover' ? (s.shadowHover || {}) : (s.shadow || {});
             if (sh && sh.enabled) {
-                styles.boxShadow = `${sh.inset ? 'inset ' : ''}${sh.x}px ${sh.y}px ${sh.blur}px ${sh.spread}px ${sh.color}`;
+                // ادامه ۱۶۶ — x/y/blur/spread می‌تونن خالی باشن (قرارداد
+                // جدید toggle-off)؛ بدون این fallback، box-shadow با مقدار
+                // px خام (بدون عدد) کاملاً نامعتبر می‌شد و اصلاً رندر
+                // نمی‌شد. پیش‌فرض بصری واقعی: 0/4/16/0 (هم‌راستا با شکل
+                // defaultContainer()).
+                styles.boxShadow = `${sh.inset ? 'inset ' : ''}${sh.x||0}px ${sh.y||4}px ${sh.blur||16}px ${sh.spread||0}px ${sh.color||'rgba(0,0,0,0.1)'}`;
             }
 
             // Spacing — breakpoint-aware. Phase 4.1: padding/margin sides
@@ -2370,14 +5131,69 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 if (m.right !== '' && m.right != null) styles.marginRight = m.right + m.unit;
                 if (m.bottom !== '' && m.bottom != null) styles.marginBottom = m.bottom + m.unit;
                 if (m.left !== '' && m.left != null) styles.marginLeft = m.left + m.unit;
+                // width stays hardcoded '100%' above (line ~2286) regardless
+                // of margin — for a plain block box that's not itself the
+                // flex item (see below), left/right margin only ever ADDS
+                // outside that fixed width, it never shrinks it. On the
+                // published site this is harmless: pbContainerStyle() (PHP)
+                // puts width and margin on the SAME element, which IS the
+                // actual flex sibling in the row, so the browser's flex
+                // algorithm accounts for the item's margin as part of its
+                // own layout automatically. The canvas splits sizing across
+                // two elements — .pb-container-wrapper (the real flex
+                // sibling, sized by containerWrapperStyle()) containing
+                // .pb-container-inner (this function's target, plain
+                // width:100% block, not itself a flex item) — so its margin
+                // never gets that automatic accounting and just overflows
+                // the wrapper instead of shrinking within it. Confirmed
+                // live: with 10px on all sides, top/right showed correct
+                // inward gaps but bottom/left were -10px (outside the
+                // wrapper's own box entirely) — reads as "the container
+                // slides toward the bottom-left" exactly as reported.
+                // Explicitly subtracting the horizontal margins from width
+                // reproduces what flexbox would have done for free if this
+                // were the actual flex item.
+                const mLeft  = (m.left  !== '' && m.left  != null) ? m.left  : 0;
+                const mRight = (m.right !== '' && m.right != null) ? m.right : 0;
+                if (mLeft || mRight) {
+                    styles.width = `calc(100% - ${mLeft}${m.unit} - ${mRight}${m.unit})`;
+                }
+                // Same overflow, vertical axis: nested (depth>0) containers
+                // get height:100% from a CSS class rule (.pb-depth-n >
+                // .pb-container-inner), not from this styles object — an
+                // inline height here (higher specificity) is needed to
+                // shrink it the same way width was just shrunk above. Root
+                // (depth===0) containers have no such fixed-height rule
+                // (natural/auto height already grows to fit added margin
+                // without overflowing anything), so this only applies nested.
+                if (depth > 0) {
+                    const mTop    = (m.top    !== '' && m.top    != null) ? m.top    : 0;
+                    const mBottom = (m.bottom !== '' && m.bottom != null) ? m.bottom : 0;
+                    if (mTop || mBottom) {
+                        styles.height = `calc(100% - ${mTop}${m.unit} - ${mBottom}${m.unit})`;
+                    }
+                }
             }
-            const p = this.resolveResponsive(container, 'advanced.padding', breakpoint);
-            if (p) {
-                if (p.top !== '' && p.top != null) styles.paddingTop = p.top + p.unit;
-                if (p.right !== '' && p.right != null) styles.paddingRight = p.right + p.unit;
-                if (p.bottom !== '' && p.bottom != null) styles.paddingBottom = p.bottom + p.unit;
-                if (p.left !== '' && p.left != null) styles.paddingLeft = p.left + p.unit;
-            }
+            // Padding default (10px every side) as a render-only fallback —
+            // deliberately NOT written into the container's actual data.
+            // An earlier version of this fix backfilled advanced.padding
+            // in-place (_normalizeContainerDefaults()) so it would render
+            // correctly; that made the number genuinely indistinguishable
+            // from something the user actually typed, so the padding/margin
+            // boxes in the Advanced tab started showing "10" for every
+            // container that had never been touched — the user explicitly
+            // wants those boxes to stay visually empty until they type a
+            // real value themselves, even though the 10px still needs to
+            // apply. Mirrors pbContainerStyle()'s identical fallback in PHP
+            // — same unset check, same 10px, purely at render time.
+            const p = this.resolveResponsive(container, 'advanced.padding', breakpoint) || {};
+            const pUnset = (p.top ?? null) === null && (p.right ?? null) === null
+                && (p.bottom ?? null) === null && (p.left ?? null) === null;
+            const pVal = pUnset ? { top: 10, right: 10, bottom: 10, left: 10, unit: 'px' } : p;
+            if (pVal.top !== '' && pVal.top != null) styles.paddingTop = pVal.top + pVal.unit;
+            if (pVal.right !== '' && pVal.right != null) styles.paddingRight = pVal.right + pVal.unit;
+            if (pVal.bottom !== '' && pVal.bottom != null) styles.paddingBottom = pVal.bottom + pVal.unit;
+            if (pVal.left !== '' && pVal.left != null) styles.paddingLeft = pVal.left + pVal.unit;
 
             // Content width boxed / stretch row — MUST come after the margin
             // block above, not before: styles is a plain object, so setting
@@ -2488,7 +5304,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             const parts = path.split('.');
             const fieldName = parts[parts.length - 1];
             let parent = container;
-            for (let i = 0; i < parts.length - 1; i++) { parent = parent[parts[i]]; }
+            for (let i = 0; i < parts.length - 1; i++) { parent = parent ? parent[parts[i]] : undefined; }
+            // Defensive: _normalizeContainerDefaults() backfills the known
+            // top-level sections (advanced/style/layout) on init, but this
+            // helper is also called for arbitrary dot-paths from many call
+            // sites — a missing intermediate object here shouldn't throw,
+            // it should just resolve to "no responsive override", same as
+            // an empty/never-set field.
+            if (!parent) return undefined;
             if (breakpoint === 'desktop') return parent[fieldName];
             const bpVal = parent[fieldName + '_' + breakpoint];
             return (bpVal !== null && bpVal !== undefined) ? bpVal : parent[fieldName];
@@ -2522,24 +5345,55 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             const g = this.DIMENSION_PLACEHOLDERS[group];
             return (g && g[side] != null) ? g[side] : 0;
         },
-        // نمایش-محور (نه رفتار-محور): مقادیر واقعیِ ذخیره‌شده که برابر با پیش‌فرض
-        // تاریخیِ همان نوع/گروه هستند (یعنی هرگز عمداً توسط کاربر تایپ نشده‌اند) را
-        // در باکس عدد خالی نشان می‌ده — دقیقاً مثل حالت isCustomOrder برای «ترتیب».
-        // این تابع فقط روی binding مقدار نمایشیِ input اثر می‌ذاره، نه روی داده‌ی
-        // ذخیره‌شده یا خروجی رندر (که همچنان مستقیماً از getResponsiveField می‌خونه).
+        // ویجت فاصله‌گذار — چون پیش‌نمایش کانواس (container-node.blade.php)
+        // برای *هر* ویجت روی صفحه رندر می‌شه (نه فقط ویجت انتخاب‌شده)،
+        // نمی‌تونه مطمئن باشه backfillWidgetFields() از قبل روی این ویجت
+        // اجرا شده (اون فقط موقع انتخاب صدا زده می‌شه) — پس این تابع هم
+        // شکل جدید ({value,unit}) هم دیتای خیلی قدیمی (عدد خام) رو امن
+        // می‌خونه، عیناً همون قرارداد $sizeWithUnit سمت PHP.
+        spacerHeightCss(widget) {
+            const h = widget && widget.content && widget.content.height;
+            if (h && typeof h === 'object') {
+                return (h.value !== '' && h.value != null ? h.value : 40) + (h.unit || 'px');
+            }
+            return (typeof h === 'number' ? h : 40) + 'px';
+        },
+        // نمایش-محور (نه رفتار-محور): مقدار واقعیِ ذخیره‌شده رو نشون می‌ده، فقط
+        // صفر رو خالی نمایش می‌ده (چون بصری معادل «تنظیم‌نشده»ست). این تابع فقط
+        // روی binding مقدار نمایشیِ input اثر می‌ذاره، نه روی داده‌ی ذخیره‌شده یا
+        // خروجی رندر (که همیشه مستقیماً از getResponsiveField می‌خونه).
+        //
+        // ⚠️ نسخه‌ی قبلی این تابع علاوه بر صفر، هر مقداری که *عددش* با پیش‌فرض
+        // تاریخیِ همون سمت (padding: 40 بالا/پایین، 20 راست/چپ) یکی می‌شد رو هم
+        // خالی نشون می‌داد — تا کانتینرهای خیلی قدیمی که این فیلد رو اصلاً نداشتن
+        // یک عدد گمراه‌کننده نشون ندن. ولی این تابع نمی‌تونه «هیچ‌وقت ست نشده،
+        // پس پیش‌فرض داره» رو از «کاربر خودش دقیقاً همین عدد رو تایپ کرده» تشخیص
+        // بده — یعنی تایپ کردن دقیقاً 20 توی پدینگ راست/چپ (یک عدد کاملاً معقول و
+        // رایج) باعث می‌شد باکس همون لحظه خالی بشه، با اینکه دیتای واقعی درست 20
+        // بود. کاربر با دیدن باکس خالی فکر می‌کرد مقدارش پاک شده و دوباره تایپ
+        // می‌کرد — که چون باکس واقعاً خالی نشون داده می‌شد (نه صفر)، تایپ بعدی به
+        // مقدار واقعی append نمی‌شد، مستقیم جایگزینش می‌شد (مثلاً تایپ «1» روی یک
+        // باکس که واقعا 20 بود ولی خالی نشون داده می‌شد → مقدار واقعی می‌شد 1) —
+        // دقیقاً همون «فقط تا 19 می‌تونم برم، بعدش می‌پره رو 1 و صفر می‌شه» که
+        // کاربر گزارش داد. حذف شد؛ فقط صفر خالی نشون داده می‌شه، هر عدد واقعی
+        // دیگه‌ای (حتی اگه تصادفاً با پیش‌فرض تاریخی یکی باشه) عیناً نمایش داده می‌شه.
         dimDisplayValue(selected, group, side) {
             const path = (selected.type === 'widget' ? 'style.' : 'advanced.') + group;
             const v = this.getResponsiveField(selected, path)[side];
             if (v === '' || v == null) return '';
-            // صفر همیشه معادل «تنظیم‌نشده» است (چه padding چه margin) — چون از نظر
-            // بصری margin/padding:0 دقیقاً همون چیزیه که وقتی اصلاً ست نشده رندر
-            // می‌شه؛ این جدا از چک زیر (پیش‌فرض تاریخیِ غیرصفر مثل ۴۰/۲۰/۸) هست تا
-            // هر دو دسته‌ی دیتای قدیمی (چه صفر، چه پیش‌فرض تاریخیِ غیرصفر) پوشش داده بشن
             if (Number(v) === 0) return '';
-            const legacy = selected.type === 'widget'
-                ? (group === 'padding' ? 8 : 0)
-                : this.dimPlaceholder(group, side);
-            return (Number(v) === Number(legacy)) ? '' : v;
+            return v;
+        },
+
+        // dimDisplayValue() بالا مسیر رو خودش می‌سازه (style./advanced. +
+        // group) — برای فیلدهای سفارشیِ ویجت که مسیرشون یک نام ساده نیست
+        // (مثلاً content.buttonPadding)، این نسخه‌ی عمومی مستقیم یک dot-path
+        // کامل می‌گیره؛ همون منطق نمایشی (صفر/خالی → باکس خالی).
+        dimDisplayValueAt(selected, path, side) {
+            const v = this.getResponsiveField(selected, path)[side];
+            if (v === '' || v == null) return '';
+            if (Number(v) === 0) return '';
+            return v;
         },
 
         // ── CONDITIONAL DISPLAY HELPERS (Part A — file 04) ────
@@ -2581,10 +5435,22 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 const fontStyle      = c.fontStyle;
                 const textDecoration = c.textDecoration;
                 const blendMode      = this.getResponsiveField(widget, 'content.blendMode');
-                const color          = this.getResponsiveField(widget, 'content.color');
+                // رنگ متن — عادی/هاور (Style tab, تب‌های عادی/هاور، عیناً
+                // الگوی دکمه — 2026-08-25). هاور فقط وقتی موس واقعاً روی
+                // همین ویجت باشه (hoverPreviewId) و colorHover ست شده باشه
+                // اثر داره — همون «بدون رنگ هاور پیش‌فرض» که برای دکمه هم
+                // رعایت شده.
+                const headingHoverPreview = this.hoverPreviewId === widget.id;
+                const color = (headingHoverPreview && c.colorHover) ? c.colorHover : this.getResponsiveField(widget, 'content.color');
+                const colorDur = c.colorHoverTransitionDuration ?? 300;
                 const ts = c.textShadow;
-                let style = `font-size:${fontSizeCss};font-weight:${fontWeight};text-align:${c.align||'right'};padding:8px`;
-                if (color) style += `;color:${color}`;
+                // تراز عنوان («تراز دکمه») حالا ریسپانسیوـه و پیش‌فرضش خالیه؛
+                // وقتی خالیه هیچ text-align صریحی ست نمی‌شه، فقط با flow
+                // طبیعی RTL راست‌چین می‌مونه.
+                const headingAlign = this.getResponsiveField(widget, 'content.align') || '';
+                let style = `font-size:${fontSizeCss};font-weight:${fontWeight};padding:8px`;
+                if (headingAlign) style += `;text-align:${headingAlign}`;
+                if (color) style += `;color:${color};transition:color ${colorDur}ms ease`;
                 if (c.fontFamily) style += `;font-family:'${c.fontFamily}',Vazirmatn,sans-serif`;
                 if (textTransform) style += `;text-transform:${textTransform}`;
                 if (fontStyle) style += `;font-style:${fontStyle}`;
@@ -2594,7 +5460,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 if (wordSpacingCss) style += `;word-spacing:${wordSpacingCss}`;
                 if (blendMode) style += `;mix-blend-mode:${blendMode}`;
                 if (ts && ts.enabled) style += `;text-shadow:${ts.offsetX||0}px ${ts.offsetY||0}px ${ts.blur||0}px ${ts.color||'rgba(0,0,0,0.3)'}`;
-                return `<div style="${style}">${c.text || 'عنوان'}</div>`;
+                const headingTextOut = c.dynamicSource ? this.dynamicTagPlaceholder(c.dynamicSource) : (c.text || 'عنوان');
+                return `<div style="${style}">${headingTextOut}</div>`;
             }
             if (widget.widget === 'text') {
                 return `<div style="font-size:${c.fontSize||16}px;line-height:${c.lineHeight||1.8};color:${c.color||'#374151'};text-align:${c.align||'right'};padding:8px;white-space:pre-wrap">${c.text || 'متن'}</div>`;
@@ -2610,10 +5477,171 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 return `<div style="padding:12px;text-align:center;background:#f8fafc;border:2px dashed #e2e8f0;border-radius:6px"><i class="fa-solid fa-pen-to-square" style="font-size:20px;color:#94a3b8;display:block;margin-bottom:6px"></i><span style="font-size:12px;color:#94a3b8">ویرایشگر متن پیشرفته</span></div>`;
             }
             if (widget.widget === 'button') {
-                return `<div style="text-align:${c.align||'center'};padding:8px"><span style="display:inline-block;background:${c.bgColor||'#1967d2'};color:${c.textColor||'#fff'};padding:${c.paddingY||12}px ${c.paddingX||24}px;border-radius:${c.borderRadius||8}px;font-size:${c.fontSize||14}px;font-weight:600">${c.text || 'دکمه'}</span></div>`;
+                // «تراز دکمه» ریسپانسیوـه؛ مقدار breakpoint فعلی رو می‌خونیم
+                // (همون الگوی resolveResponsive که richtext هم استفاده
+                // می‌کنه) نه فقط c.align خام. حالت «کشیده» به‌جای
+                // text-align روی wrapper، خودِ باکس دکمه رو تمام‌عرض می‌کنه
+                // — یک span با display:inline-block اصلاً از text-align
+                // اثر نمی‌گیره.
+                // align پیش‌فرض '' هست (نه 'center') — یعنی هیچ text-align
+                // صریحی ست نمی‌شه، فقط با flow طبیعی RTL همون «بالا/راست»
+                // پیش‌فرضی که کاربر خواست به دست میاد؛ wrapper هم توی
+                // حالت کشیده صریح width:100% می‌گیره (چون این wrapper یک
+                // div معمولی داخل .pb-widget-preview هست که خودش دیگه
+                // flex/center نداره، پس به‌طور طبیعی هم ۱۰۰٪ عرضه — این
+                // width اضافه فقط برای اطمینانه، نه یک ضرورت مثل قبل).
+                const btnAlign = this.resolveResponsive(widget, 'content.align', this.activeBreakpoint) || '';
+                const btnStretch = btnAlign === 'justify';
+                const btnWrapStyle = btnStretch ? 'width:100%;box-sizing:border-box;' : (btnAlign ? `text-align:${btnAlign};` : '');
+                const btnBoxStyle = btnStretch ? 'display:block;width:100%;box-sizing:border-box;text-align:center;' : 'display:inline-block;';
+                // Typography + Text Shadow (Style tab, copied from richtext's
+                // — see backfillWidgetFields()'s button branch for why
+                // fontSize itself is excluded here: it stays the button's
+                // pre-existing plain non-responsive field below).
+                const readBtnSize = (path) => {
+                    const raw = this.getResponsiveField(widget, path);
+                    return (raw && typeof raw === 'object' && raw.value !== '' && raw.value != null) ? `${raw.value}${raw.unit || 'px'}` : null;
+                };
+                const btnLineHeightCss = readBtnSize('content.lineHeight');
+                const btnLetterSpacingCss = readBtnSize('content.letterSpacing');
+                const btnWordSpacingCss = readBtnSize('content.wordSpacing');
+                const bts = c.textShadow;
+                // Background — color or gradient (Style tab, "عادی/هاور" tabs
+                // copied a second time for colors — 2026-08-23). Gradient
+                // shape/formula matches the container's own background
+                // gradient exactly (type/angle/stops), not a new one.
+                const btnGradientCss = (g) => {
+                    const stops = (g.stops || []).map(st => `${st.color} ${st.position}%`).join(', ');
+                    return g.type === 'radial' ? `radial-gradient(circle, ${stops})` : `linear-gradient(${g.angle || 135}deg, ${stops})`;
+                };
+                // Live hover preview in the canvas — this.hoverPreviewId
+                // (a root-level Alpine property, deliberately NOT inside
+                // this.config/widget) is set by @mouseenter/@mouseleave on
+                // .pb-widget-preview (container-node.blade.php). Kept
+                // outside the config tree on purpose: config is what
+                // $watch('config',...) treats as dirty-and-autosaved (see
+                // the "ادامه ۶۷" sendBeacon fix) — a property living ON the
+                // widget itself would mean every mouse hover marks the page
+                // dirty and risks a transient "_hoverPreview:true" actually
+                // getting persisted to the database. Explicit user request
+                // (2026-08-23): hovering the button inside the editor
+                // itself should show the real hover state live, not just
+                // on the published site. Falls back to the normal-state
+                // value whenever the hover field is unset (same "no
+                // default hover" rule as pbBuildCustomCss()'s published-
+                // site CSS).
+                const hoverPreview = this.hoverPreviewId === widget.id;
+                const btnBgType = hoverPreview ? (c.bgTypeHover || 'color') : (c.bgType || 'color');
+                const btnBg = btnBgType === 'gradient'
+                    ? btnGradientCss((hoverPreview ? c.bgGradientHover : c.bgGradient) || {})
+                    : ((hoverPreview ? c.bgColorHover : c.bgColor) || (hoverPreview ? (c.bgColor || '#1967d2') : '#1967d2'));
+                const btnTextColor = (hoverPreview ? c.textColorHover : c.textColor) || (hoverPreview ? (c.textColor || '#fff') : '#fff');
+                const btnColorDur = c.colorHoverTransitionDuration ?? 100;
+                let btnBoxStyleFull = `${btnBoxStyle}background:${btnBg};color:${btnTextColor};padding:${c.paddingY||10}px ${c.paddingX||24}px;border-radius:${c.borderRadius||5}px;font-size:${c.fontSize||14}px;font-weight:${c.fontWeight||600};transition:background-color ${btnColorDur}ms ease, background ${btnColorDur}ms ease, color ${btnColorDur}ms ease`;
+                if (c.fontFamily) btnBoxStyleFull += `;font-family:'${c.fontFamily}',Vazirmatn,sans-serif`;
+                if (c.textTransform) btnBoxStyleFull += `;text-transform:${c.textTransform}`;
+                if (c.fontStyle) btnBoxStyleFull += `;font-style:${c.fontStyle}`;
+                if (c.textDecoration) btnBoxStyleFull += `;text-decoration:${c.textDecoration}`;
+                if (btnLineHeightCss) btnBoxStyleFull += `;line-height:${btnLineHeightCss}`;
+                if (btnLetterSpacingCss) btnBoxStyleFull += `;letter-spacing:${btnLetterSpacingCss}`;
+                if (btnWordSpacingCss) btnBoxStyleFull += `;word-spacing:${btnWordSpacingCss}`;
+                if (bts && bts.enabled) btnBoxStyleFull += `;text-shadow:${bts.offsetX||0}px ${bts.offsetY||0}px ${bts.blur||0}px ${bts.color||'rgba(0,0,0,0.3)'}`;
+                // Border + Box Shadow (Style tab, copied from heading's
+                // Advanced-tab "حاشیه" section) — applied to this <span>
+                // (the actual button box), not the outer .pb-widget-preview
+                // wrapper (see generateWidgetStyle()'s early-return for
+                // button — that wrapper is always the row's full width, so
+                // a border on it would draw an empty rectangle instead of
+                // hugging the visible button). Also live hover-preview-aware
+                // now, same as background/text color above.
+                const bb = (widget.style && (hoverPreview ? widget.style.borderHover : widget.style.border)) || {};
+                if ((bb.type || 'none') !== 'none') {
+                    const bbw = bb.width || {};
+                    const bbDur = hoverPreview ? (bb.transitionDuration ?? 100) : 0;
+                    btnBoxStyleFull += `;border-style:${bb.type};border-color:${bb.color||'#e5e7eb'};transition:border ${bbDur}ms ease`;
+                    btnBoxStyleFull += `;border-top-width:${bbw.top||0}px;border-right-width:${bbw.right||0}px;border-bottom-width:${bbw.bottom||0}px;border-left-width:${bbw.left||0}px`;
+                }
+                const bsh = (widget.style && (hoverPreview ? widget.style.shadowHover : widget.style.shadow)) || {};
+                if (bsh.enabled) {
+                    const bInset = bsh.inset ? 'inset ' : '';
+                    btnBoxStyleFull += `;box-shadow:${bInset}${bsh.x||0}px ${bsh.y||4}px ${bsh.blur||16}px ${bsh.spread||0}px ${bsh.color||'rgba(0,0,0,0.1)'}`;
+                }
+                // No wrapper padding — a hardcoded 8px used to sit here,
+                // separate from anything user-configurable, leaving a gap
+                // between the button and its own widget selection outline
+                // (same "double padding" bug class already fixed for
+                // heading/richtext/html/video; button was the one left
+                // over). Removed so the button touches its own dotted
+                // outline directly, per explicit user request (2026-08-23).
+                const btnTextOut = c.dynamicSource ? this.dynamicTagPlaceholder(c.dynamicSource) : (c.text || 'دکمه');
+                return `<div style="${btnWrapStyle}"><span style="${btnBoxStyleFull}">${btnTextOut}</span></div>`;
             }
             if (widget.widget === 'icon') {
-                return `<div style="text-align:${c.align||'center'};padding:12px"><i class="${c.icon||'fa-solid fa-star'}" style="font-size:${c.size||48}px;color:${c.color||'#1967d2'}"></i></div>`;
+                // بازسازی کامل Elementor-parity (۲۰۲۶-۰۸-۲۶) — سه حالت نمایش
+                // (پیش‌فرض/انباشته/قاب‌دار)، شکل، رنگ اصلی/ثانویه با پشتیبانی
+                // هاور زنده (hoverPreviewId، همون الگوی «no default hover» +
+                // رفع باگ اخیر پس‌زمینه)، اندازه/چرخش ریسپانسیو، پدینگ/حاشیه/
+                // انحنا (فقط غیر-پیش‌فرض)، ۲۶ انیمیشن هاور واقعی (CSS :hover
+                // خالص، نه JS — برای همین pointer-events:auto مستقیم روی خودِ
+                // باکس آیکون لازمه، دقیقاً همون استثنایی که برای ویدیو هم زده
+                // شده بود، وگرنه pointer-events:none والد (.pb-widget-preview)
+                // جلوی :hover واقعی رو می‌گیره).
+                const iconHoverPreview = this.hoverPreviewId === widget.id;
+                const iconView = c.view || 'default';
+                const iconShape = c.shape || 'circle';
+                const readIconField = (path, fallbackUnit) => {
+                    const raw = this.getResponsiveField(widget, path);
+                    if (raw && typeof raw === 'object') return (raw.value === '' || raw.value == null) ? null : `${raw.value}${raw.unit || fallbackUnit}`;
+                    return null;
+                };
+                const iconSizeCss = readIconField('content.size', 'px') || '48px';
+                const iconRotateCss = readIconField('content.rotate', 'deg');
+                const iconAlign = this.getResponsiveField(widget, 'content.align') || '';
+                const iconPrimary = (iconHoverPreview && c.primaryColorHover) ? c.primaryColorHover : (c.primaryColor || '#1967d2');
+                const iconSecondary = (iconHoverPreview && c.secondaryColorHover) ? c.secondaryColorHover : c.secondaryColor;
+                const ibr = c.borderRadius || {};
+                const iconHasCustomRadius = [ibr.tl, ibr.tr, ibr.br, ibr.bl].some(v => v !== '' && v != null);
+                let iconRadiusCss;
+                if (iconHasCustomRadius) {
+                    const ru = ibr.unit || 'px';
+                    iconRadiusCss = `${ibr.tl || 0}${ru} ${ibr.tr || 0}${ru} ${ibr.br || 0}${ru} ${ibr.bl || 0}${ru}`;
+                } else {
+                    iconRadiusCss = iconShape === 'square' ? '0' : (iconShape === 'circle' ? '50%' : '8px');
+                }
+                let iconBoxStyle = `display:inline-flex;align-items:center;justify-content:center;pointer-events:auto;transition:transform .3s,background-color .3s,border-color .3s`;
+                if (iconView === 'framed') {
+                    const ibw = c.borderWidth || {};
+                    iconBoxStyle += `;border-style:solid;border-color:${iconPrimary};border-width:${ibw.top ?? 3}px ${ibw.right ?? 3}px ${ibw.bottom ?? 3}px ${ibw.left ?? 3}px;border-radius:${iconRadiusCss}`;
+                    if (iconSecondary) iconBoxStyle += `;background-color:${iconSecondary}`;
+                } else if (iconView === 'stacked') {
+                    iconBoxStyle += `;background-color:${iconPrimary};border-radius:${iconRadiusCss}`;
+                }
+                if (iconView !== 'default') {
+                    // 🐛 رفع باگ واقعی (۲۰۲۶-۰۸-۲۶، گزارش کاربر: «دایره‌اش
+                    // بیضی شده») — باکس هیچ عرض/ارتفاع صریحی نداشت، فقط از
+                    // محتوا (گلیف آیکون + پدینگ) شکل می‌گرفت؛ چون خیلی از
+                    // گلیف‌های آیکون‌فونت ذاتاً عرض/ارتفاع نامساوی دارن
+                    // (advance width متفاوت از line-height)، باکسِ حاصل هم
+                    // نامربع می‌شد و border-radius:50% یک بیضی می‌ساخت، نه
+                    // دایره. رفع: عرض و ارتفاع صریح و برابر (اندازه + ۲×پدینگ)
+                    // با box-sizing:border-box (تا حاشیه داخل همون اندازه
+                    // جا بشه، نه اضافه بشه) — دقیقاً مطابق سورس واقعی
+                    // المنتور که اندازه‌ی باکس آیکون از کنترل size/padding
+                    // میاد، نه از ابعاد طبیعی گلیف.
+                    const ipd = c.padding || {};
+                    const iconPadCss = (ipd.value !== '' && ipd.value != null) ? `${ipd.value}${ipd.unit || 'px'}` : '0px';
+                    iconBoxStyle += `;padding:${iconPadCss};box-sizing:border-box;width:calc(${iconSizeCss} + 2 * ${iconPadCss});height:calc(${iconSizeCss} + 2 * ${iconPadCss})`;
+                }
+                if (iconRotateCss) iconBoxStyle += `;transform:rotate(${iconRotateCss})`;
+                if (c.link) iconBoxStyle += `;cursor:pointer`;
+                const iconGlyphColor = iconView === 'stacked' ? (iconSecondary || '#ffffff') : iconPrimary;
+                const iconGlyphStyle = `font-size:${iconSizeCss};color:${iconGlyphColor};line-height:1;display:block`;
+                const iconHoverAnimClass = c.hoverAnimation ? ` pb-hover-anim-${c.hoverAnimation}` : '';
+                const iconWrapStyle = iconAlign ? `text-align:${iconAlign}` : '';
+                // کانواس همیشه <span> است، هیچ‌وقت <a> — دقیقاً همون قرارداد
+                // دکمه (پیش‌نمایش کانواس غیرقابل‌کلیک‌کردنه، id/rel/لینک فقط
+                // روی سایت منتشرشده معنا دارن).
+                return `<div style="${iconWrapStyle}"><span class="pb-icon-box${iconHoverAnimClass}" style="${iconBoxStyle}"><i class="${c.icon || 'fa-solid fa-star'}" style="${iconGlyphStyle}"></i></span></div>`;
             }
             if (widget.widget === 'alert') {
                 const alertColors = {info:{bg:'#eff6ff',border:'#3b82f6',text:'#1d4ed8',icon:'fa-solid fa-circle-info'}, success:{bg:'#f0fdf4',border:'#22c55e',text:'#15803d',icon:'fa-solid fa-circle-check'}, warning:{bg:'#fffbeb',border:'#f59e0b',text:'#b45309',icon:'fa-solid fa-triangle-exclamation'}, danger:{bg:'#fef2f2',border:'#ef4444',text:'#b91c1c',icon:'fa-solid fa-circle-xmark'}};
@@ -2657,7 +5685,51 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 return `<div style="text-align:${c.align||'center'};padding:8px;display:flex;gap:${c.spacing||8}px;flex-wrap:wrap;justify-content:${c.align==='left'?'flex-start':c.align==='right'?'flex-end':'center'}">${icons}</div>`;
             }
             if (widget.widget === 'google-map') {
-                return `<div style="background:#e5e7eb;border-radius:8px;height:${c.height||200}px;display:flex;align-items:center;justify-content:center;overflow:hidden"><i class="fa-solid fa-map-location-dot" style="font-size:36px;color:#6b7280;margin-left:10px"></i><span style="color:#6b7280;font-size:14px">${c.address||'نقشه گوگل'}</span></div>`;
+                // ادامه ۱۴۱ — بدون API key: iframe رایگان maps.google.com/maps
+                // با q=آدرس + z=زوم + output=embed، عیناً همون تکنیکی که
+                // pbRenderWidget() (سایت منتشرشده) از قبل به‌عنوان fallback
+                // داشت — الان کانواس هم دقیقاً همین رو زنده نشون می‌ده.
+                const h = this.getResponsiveField(widget, 'content.height');
+                const heightCss = (h && h.value !== '' && h.value != null ? h.value : 400) + (h && h.unit ? h.unit : 'px');
+                if (!c.address) {
+                    return `<div style="background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;height:${heightCss};display:flex;align-items:center;justify-content:center;color:#94a3b8"><div style="text-align:center"><i class="ti ti-map-pin" style="font-size:32px;display:block;margin-bottom:8px"></i><div style="font-size:12px">مکان را وارد کنید</div></div></div>`;
+                }
+                const zoom = c.zoom || 14;
+                const src = `https://maps.google.com/maps?q=${encodeURIComponent(c.address)}&z=${zoom}&output=embed`;
+                return `<div style="overflow:hidden;border-radius:8px;height:${heightCss}"><iframe src="${src}" width="100%" height="100%" style="border:0" loading="lazy"></iframe></div>`;
+            }
+            if (widget.widget === 'gallery') {
+                // ادامه ۱۴۴ — پیش‌نمایش کانواس: فقط تب تصویری/محتوا (Style
+                // هنوز ساخته نشده). حالت «چندگانه» نوار فیلتر رو فقط بصری
+                // نشون می‌ده (کلیک واقعی فیلتر فقط روی سایت منتشرشده فعاله،
+                // چون ویرایش واقعی از پنل انجام می‌شه، نه از خودِ کانواس).
+                const ratioMap = {'1:1':'1/1','4:3':'4/3','3:2':'3/2','16:9':'16/9','9:16':'9/16','3:4':'3/4','2:3':'2/3'};
+                const ratio = ratioMap[c.imageRatio] || '1/1';
+                const cols = c.columns || 4;
+                const gap = c.gap ?? 10;
+                const allImages = c.galleryType === 'multiple'
+                    ? (c.groups || []).flatMap(g => g.images || [])
+                    : (c.images || []);
+                if (!allImages.length) {
+                    return `<div style="background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;padding:32px;text-align:center;color:#94a3b8"><i class="ti ti-library-photo" style="font-size:32px;display:block;margin-bottom:8px"></i><div style="font-size:12px">گالری خالی است</div></div>`;
+                }
+                const tabsHtml = (c.galleryType === 'multiple' && c.groups.length > 1)
+                    ? `<div style="display:flex;gap:8px;margin-bottom:${gap}px;flex-wrap:wrap">` +
+                      `<span style="padding:4px 12px;border-radius:16px;background:#1967d2;color:#fff;font-size:12px">همه</span>` +
+                      c.groups.map(g => `<span style="padding:4px 12px;border-radius:16px;background:#f1f5f9;color:#374151;font-size:12px">${g.title || ''}</span>`).join('') +
+                      `</div>`
+                    : '';
+                const captionOf = (img) => {
+                    if (c.captionSource !== 'attachment' || !img.src) return '';
+                    const name = img.src.split('/').pop().split('?')[0];
+                    return `<div style="font-size:12px;color:#6b7280;margin-top:4px">${name}</div>`;
+                };
+                const cells = allImages.map(img =>
+                    `<div><div style="aspect-ratio:${ratio};overflow:hidden;border-radius:6px;background:#e5e7eb">` +
+                    `<img src="${img.src||''}" alt="${img.alt||''}" style="width:100%;height:100%;object-fit:cover;display:block">` +
+                    `</div>${captionOf(img)}</div>`
+                ).join('');
+                return `<div>${tabsHtml}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:${gap}px">${cells}</div></div>`;
             }
             if (widget.widget === 'tabs') {
                 const items = c.items||[];
@@ -2691,8 +5763,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 const previewCount = Math.max(1, Math.min(parseInt(c.count)||5, 20));
                 const imgW = c.imageWidth||120, imgH = c.imgHeight||90;
                 const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:6px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#1967d2;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
-                const row = () => `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;${c.divider!==false?'border-bottom:1px solid #f1f5f9':''}">${c.showImage!==false?`<div style="background:#f1f5f9;width:${imgW}px;height:${imgH}px;flex-shrink:0;border-radius:6px;display:flex;align-items:center;justify-content:center"><i class="fa-regular fa-image" style="color:#94a3b8;font-size:16px"></i></div>`:''}<div style="flex:1;min-width:0">${c.showCategory!==false?'<div style="font-size:10px;color:#1967d2;font-weight:600;margin-bottom:2px">دسته‌بندی</div>':''}<div style="font-size:12px;font-weight:700;color:#1e293b">عنوان مطلب نمونه</div>${c.showExcerpt!==false?'<div style="font-size:10px;color:#6b7280;margin-top:3px;line-height:1.5">خلاصه کوتاه مطلب...</div>':''}${c.showDate!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:3px">۱۴۰۳/۰۱/۰۱</div>':''}</div></div>`;
-                return `<div style="padding:6px">${Array.from({length:previewCount},row).join('')}${dbBadge}</div>`;
+                // ادامه ۱۴۶ — نویسنده (که قبلاً محاسبه می‌شد ولی هیچ‌جا
+                // رندر نمی‌شد — همون باگ سایت منتشرشده، اینجا هم بود) و
+                // دکمه «بیشتر بخوانید» (posts-grid داشت، اینجا نه) اضافه شدن.
+                const row = () => `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;${c.divider!==false?'border-bottom:1px solid #f1f5f9':''}">${c.showImage!==false?`<div style="background:#f1f5f9;width:${imgW}px;height:${imgH}px;flex-shrink:0;border-radius:6px;display:flex;align-items:center;justify-content:center"><i class="fa-regular fa-image" style="color:#94a3b8;font-size:16px"></i></div>`:''}<div style="flex:1;min-width:0">${c.showCategory!==false?'<div style="font-size:10px;color:#1967d2;font-weight:600;margin-bottom:2px">دسته‌بندی</div>':''}<div style="font-size:12px;font-weight:700;color:#1e293b">عنوان مطلب نمونه</div>${c.showDate!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:3px">۱۴۰۳/۰۱/۰۱</div>':''}${c.showAuthor?'<div style="font-size:10px;color:#6b7280;margin-top:2px">نویسنده نمونه</div>':''}${c.showExcerpt!==false?'<div style="font-size:10px;color:#6b7280;margin-top:3px;line-height:1.5">خلاصه کوتاه مطلب...</div>':''}${c.showReadMore!==false?`<div style="display:inline-block;margin-top:5px;font-size:10px;color:#1967d2;font-weight:600">${c.btnText||'بیشتر بخوانید'} &larr;</div>`:''}</div></div>`;
+                const pagination = c.paginationType === 'numbers' ? `<div style="display:flex;justify-content:center;gap:4px;margin-top:8px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:4px;background:#1967d2;color:#fff;font-size:10px">1</span><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:4px;background:#f1f5f9;color:#334155;font-size:10px">2</span></div>` : '';
+                return `<div style="padding:6px">${Array.from({length:previewCount},row).join('')}${pagination}${dbBadge}</div>`;
             }
 
             // ── المان‌های محصولات ─────────────────────────────────────────
@@ -2704,14 +5780,121 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 const cards = Array.from({length:previewCount}, card).join('');
                 return `<div style="padding:6px">${c.title?`<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px">${c.title}</div>`:''}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px">${cards}</div>${dbBadge}</div>`;
             }
-            if (widget.widget === 'product-categories') {
-                const cols = Math.max(1, Math.min(parseInt(c.columns)||3, 6));
-                const previewCount = Math.max(1, Math.min(parseInt(c.count)||6, 24));
-                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:8px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#1967d2;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
-                const card = () => `<div style="border:1px solid #e2e8f0;border-radius:8px;text-align:center;padding:12px;background:#fff">${c.showIcon!==false?'<div style="background:#eef2ff;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 8px"><i class="fa-solid fa-tag" style="color:#1967d2;font-size:16px"></i></div>':''}<div style="font-size:11px;font-weight:700;color:#1e293b">نام دسته‌بندی</div>${c.showCount!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:2px">۱۲ محصول</div>':''}</div>`;
-                const cards = Array.from({length:previewCount}, card).join('');
-                return `<div style="padding:6px">${c.title?`<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px">${c.title}</div>`:''}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px">${cards}</div>${dbBadge}</div>`;
+            // «دسته‌های محصولات» دیگه اینجا رندر نمی‌شه — طبق قانون
+            // canvas-live-parity، مثل محصولات/محصولات‌حرفه‌ای، از
+            // productCategoriesPreviewHtml (پیش‌نمایش واقعی سرور) توی
+            // container-node.blade.php استفاده می‌شه.
+            if (widget.widget === 'add-to-cart') {
+                // ⚠️ ساده‌سازیِ آگاهانه: بر خلاف محصولات/دسته‌بندی‌ها،
+                // اینجا کوئری واقعی محصول انجام نمی‌شه — چون این ویجت یک
+                // اکشن واقعیِ تغییردهنده‌ی سبد خریده (نه فقط نمایش داده)،
+                // عمداً هیچ‌وقت قابل‌کلیک واقعی توی کانواس نیست (بر خلاف
+                // مثلاً پخش ویدیو که بی‌ضرره) — پس فقط پیش‌نمایش بصری
+                // ساده (بدون دیتای واقعی محصول) کافیه؛ رندر واقعی+تعامل
+                // واقعی فقط توی سایت منتشرشده (render.blade.php) اتفاق
+                // می‌افته.
+                const acTypeMap = { default:'#1967d2', info:'#3b82f6', success:'#22c55e', warning:'#f59e0b', danger:'#ef4444' };
+                const acText = c.buttonText || 'افزودن به سبد خرید';
+                let acIconHtml = '';
+                if (c.iconType === 'svg' && c.iconSvg) acIconHtml = `<img src="${c.iconSvg}" style="width:16px;height:16px;object-fit:contain;display:inline-block">`;
+                else if (c.iconType === 'library' && c.iconClass) acIconHtml = `<i class="${c.iconClass}" aria-hidden="true"></i>`;
+                const acGap = (c.iconGap && c.iconGap.value !== undefined ? c.iconGap.value : 8) + (c.iconGap && c.iconGap.unit || 'px');
+                const acInner = (c.iconType !== 'none' && acIconHtml)
+                    ? (c.iconPosition === 'end'
+                        ? `<span>${acText}</span><span style="margin-right:${acGap};display:inline-flex">${acIconHtml}</span>`
+                        : `<span style="margin-left:${acGap};display:inline-flex">${acIconHtml}</span><span>${acText}</span>`)
+                    : `<span>${acText}</span>`;
+                const acFlexDir = c.layout === 'stacked' ? 'column' : 'row';
+
+                // ── تب استایل «دکمه» (Capture193) — همه‌ی این‌ها مستقیم روی
+                // خودِ <button> اعمال می‌شن، نه wrapper. هاور فقط پیش‌نمایشِ
+                // بصریِ کانواسه (hoverPreviewId، همون الگوی heading/دکمه) —
+                // اکشن واقعی سبد/علاقه‌مندی هیچ‌وقت از کانواس صدا زده نمی‌شه.
+                const acHoverPreview = this.hoverPreviewId === widget.id;
+                const acTextColor = (acHoverPreview && c.textColorHover) ? c.textColorHover : c.textColor;
+                const acBgType = acHoverPreview ? (c.bgTypeHover || 'color') : (c.bgType || 'color');
+                const acBgGrad = acHoverPreview ? c.bgGradientHover : c.bgGradient;
+                const acCustomBg = acHoverPreview ? c.bgColorHover : c.bgColor;
+                let acBgCss;
+                if (acBgType === 'gradient' && acBgGrad && acBgGrad.stops && acBgGrad.stops.length) {
+                    const stops = acBgGrad.stops.map(st => `${st.color} ${st.position}%`).join(', ');
+                    acBgCss = 'background:' + (acBgGrad.type === 'radial' ? `radial-gradient(circle, ${stops})` : `linear-gradient(${acBgGrad.angle||135}deg, ${stops})`);
+                } else {
+                    // بدون رنگ سفارشی → fallback به همون رنگ ثابتِ «نوع» (Content tab)
+                    acBgCss = 'background-color:' + (acCustomBg || acTypeMap[c.buttonType] || acTypeMap.default);
+                }
+                const acBorderState = acHoverPreview ? (widget.style.borderHover || {}) : (widget.style.border || {});
+                let acBorderCss = '';
+                if ((acBorderState.type || 'none') !== 'none') {
+                    const bw = acBorderState.width || {};
+                    acBorderCss = `border-style:${acBorderState.type};border-color:${acBorderState.color||'#e5e7eb'};border-width:${bw.top||0}px ${bw.right||0}px ${bw.bottom||0}px ${bw.left||0}px;`;
+                } else {
+                    acBorderCss = 'border:none;';
+                }
+                const acR = acBorderState.radius || {};
+                const acRtl = acR.tl !== '' && acR.tl != null ? acR.tl : 8;
+                const acRtr = acR.tr !== '' && acR.tr != null ? acR.tr : 8;
+                const acRbr = acR.br !== '' && acR.br != null ? acR.br : 8;
+                const acRbl = acR.bl !== '' && acR.bl != null ? acR.bl : 8;
+                const acRu = acR.unit || 'px';
+                const acRadiusCss = `border-radius:${acRtl}${acRu} ${acRtr}${acRu} ${acRbr}${acRu} ${acRbl}${acRu};`;
+                const acShadowState = acHoverPreview ? (widget.style.shadowHover || {}) : (widget.style.shadow || {});
+                const acShadowCss = acShadowState.enabled
+                    ? `box-shadow:${acShadowState.inset?'inset ':''}${acShadowState.x||0}px ${acShadowState.y||4}px ${acShadowState.blur||16}px ${acShadowState.spread||0}px ${acShadowState.color||'rgba(0,0,0,0.1)'};`
+                    : '';
+                const acPad = this.getResponsiveField(widget, 'content.buttonPadding') || {};
+                const acPu = acPad.unit || 'px';
+                const acPadCss = (acPad.top === '' && acPad.right === '' && acPad.bottom === '' && acPad.left === '')
+                    ? 'padding:11px 22px;'
+                    : `padding:${acPad.top||0}${acPu} ${acPad.right||0}${acPu} ${acPad.bottom||0}${acPu} ${acPad.left||0}${acPu};`;
+                const acFont = this.getResponsiveField(widget, 'content.fontSize') || {};
+                const acLine = this.getResponsiveField(widget, 'content.lineHeight') || {};
+                const acLetter = this.getResponsiveField(widget, 'content.letterSpacing') || {};
+                const acWord = this.getResponsiveField(widget, 'content.wordSpacing') || {};
+                const acTypoCss = [
+                    c.fontFamily ? `font-family:'${c.fontFamily}',Vazirmatn,sans-serif` : '',
+                    c.fontWeight ? `font-weight:${c.fontWeight}` : '',
+                    c.textTransform ? `text-transform:${c.textTransform}` : '',
+                    c.fontStyle ? `font-style:${c.fontStyle}` : '',
+                    c.textDecoration ? `text-decoration:${c.textDecoration}` : '',
+                    (acFont.value !== '' && acFont.value != null) ? `font-size:${acFont.value}${acFont.unit||'px'}` : '',
+                    (acLine.value !== '' && acLine.value != null) ? `line-height:${acLine.value}${acLine.unit||'em'}` : '',
+                    (acLetter.value !== '' && acLetter.value != null) ? `letter-spacing:${acLetter.value}${acLetter.unit||'px'}` : '',
+                    (acWord.value !== '' && acWord.value != null) ? `word-spacing:${acWord.value}${acWord.unit||'px'}` : '',
+                ].filter(Boolean).join(';');
+                const acTextShadowCss = c.textShadow && c.textShadow.enabled
+                    ? `text-shadow:${c.textShadow.offsetX||0}px ${c.textShadow.offsetY||0}px ${c.textShadow.blur||0}px ${c.textShadow.color||'rgba(0,0,0,0.3)'};`
+                    : '';
+                const acAlign = this.getResponsiveField(widget, 'content.align') || '';
+                const acJustifyMap = { right:'flex-start', center:'center', left:'flex-end', justify:'space-between' };
+                const acWrapJustify = acJustifyMap[acAlign] || 'flex-start';
+                const acWrapWidth = acAlign === 'justify' ? 'width:100%;' : '';
+
+                const acBtn = `<button type="button" disabled style="display:inline-flex;align-items:center;justify-content:center;gap:4px;${acBgCss};color:${acTextColor||'#fff'};${acBorderCss}${acRadiusCss}${acShadowCss}${acPadCss}${acTypoCss?acTypoCss+';':''}${acTextShadowCss}cursor:not-allowed;white-space:nowrap">${acInner}</button>`;
+                // طبق دستور دقیق کاربر: باکس مقدار سمت راستِ دکمه می‌شینه
+                // (یعنی در RTL باید *قبل* از دکمه در DOM بیاد)، آیکون‌های
+                // علاقه‌مندی/مقایسه سمت چپِ دکمه می‌شینن (یعنی *بعد* از
+                // دکمه در DOM) — این دو تا عمداً از هم جدا نگه داشته شدن.
+                let acQtyBox = '';
+                let acSideIcons = '';
+                if (c.showQuantity) {
+                    acQtyBox = `<div style="display:flex;align-items:center;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">`
+                        + `<button type="button" disabled style="width:30px;height:38px;border:none;background:#f8fafc;font-size:16px;color:#374151">+</button>`
+                        + `<input type="number" disabled value="${c.quantityDefault||1}" style="width:44px;height:38px;border:none;border-right:1px solid #e2e8f0;border-left:1px solid #e2e8f0;text-align:center;font-size:13px;color:#1e293b">`
+                        + `<button type="button" disabled style="width:30px;height:38px;border:none;background:#f8fafc;font-size:16px;color:#374151">−</button>`
+                        + `</div>`;
+                    acSideIcons = `<button type="button" disabled title="افزودن به علاقه‌مندی‌ها" style="width:38px;height:38px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;color:#374151"><i class="mdi mdi-heart-outline"></i></button>`
+                        + `<button type="button" disabled title="افزودن برای مقایسه" style="width:38px;height:38px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;color:#374151"><i class="mdi mdi-compare-horizontal"></i></button>`;
+                }
+                return `<div style="display:flex;flex-direction:${acFlexDir};align-items:center;justify-content:${acWrapJustify};${acWrapWidth}gap:10px;padding:4px">${acQtyBox}${acBtn}${acSideIcons}</div>`;
             }
+            // ادامه ۱۷۸ — ویجت «محصولات» دیگه اینجا رندر نمی‌شه؛ طبق قانون
+            // ادامه ۱۷۸ — ویجت «محصولات» دیگه اینجا رندر نمی‌شه؛ طبق قانون
+            // canvas-live-parity، کانواس دیگه به placeholder بسنده نمی‌کنه
+            // و مستقیم HTMLِ واقعیِ رندرشده‌ی سرور رو (از طریق
+            // fetchProductsPreview()/productsPreviewHtml، در
+            // container-node.blade.php) تزریق می‌کنه — نام/عکس/قیمت واقعی
+            // محصولات، نه یک گرید placeholder.
             // ── Form ──────────────────────────────────────────────────────────
             if (widget.widget === 'form') {
                 const fields = (c.fields || []).slice(0, 4);
@@ -2801,9 +5984,26 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     return `<div style="${indent}padding:4px 8px;font-size:12px;color:${c.linkColor||'#374151'};cursor:pointer">${prefix}${it.text}</div>`;
                 }).join('');
                 const borderStyle = c.borderLeft!==false ? `border-right:3px solid ${c.borderColor||'#1967d2'};` : '';
-                return `<div style="background:${c.bgColor||'#f8fafc'};border-radius:${c.borderRadius||8}px;padding:${Math.min(parseInt(c.padding)||16,12)}px;${borderStyle}">
-                    ${c.showTitle!==false?`<div style="font-size:14px;font-weight:700;color:${c.titleColor||'#1e293b'};margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e5e7eb">${c.title||'فهرست مطالب'}</div>`:''}
-                    ${itemsHtml}
+                // ادامه ۱۴۷ (فالوآپ) — «قابل جمع شدن» الان واقعاً کلیک‌پذیره
+                // توی خودِ کانواس، نه فقط سایت منتشرشده (طبق قانون دائمی
+                // canvas-live-parity). چون این HTML با x-html تزریق می‌شه
+                // (نه یک template واقعی Alpine)، دستور Alpine مثل @click
+                // اینجا کار نمی‌کنه — عیناً همون الگوی window.pbAddChild/
+                // pbDuplicate/pbDelete (خط ~538) از یک bridge سراسری
+                // (window.pbToggleTocCollapse) استفاده شده. pointer-events
+                // صریح لازمه چون .pb-widget-preview پیش‌فرض pointer-events:
+                // none داره (تا کلیک روی خودِ ویجت برای انتخابش کار کنه).
+                const collapsed = !!this.tocCollapsedPreview[widget.id];
+                const headerParts = [];
+                if (c.showTitle !== false) headerParts.push(`<div style="font-size:14px;font-weight:700;color:${c.titleColor||'#1e293b'}">${c.title||'فهرست مطالب'}</div>`);
+                if (c.collapsible) headerParts.push(`<i class="fa-solid fa-chevron-down" onclick="window.pbToggleTocCollapse('${widget.id}');event.stopPropagation()" style="font-size:12px;color:${c.titleColor||'#1e293b'};cursor:pointer;pointer-events:auto;transition:transform .2s;transform:rotate(${collapsed?'-90':'0'}deg)"></i>`);
+                const headerHtml = headerParts.length
+                    ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e5e7eb">${headerParts.join('')}</div>`
+                    : '';
+                const navDisplay = (c.collapsible && collapsed) ? 'display:none;' : '';
+                return `<div style="background:${c.bgColor||'#f8fafc'};border-radius:${c.borderRadius||8}px;padding:${parseInt(c.padding)||16}px;${borderStyle}">
+                    ${headerHtml}
+                    <div style="${navDisplay}">${itemsHtml}</div>
                 </div>`;
             }
             // ── Header Widgets ────────────────────────────────────────────────────
@@ -2828,16 +6028,499 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 }
                 return `<div style="width:${w}px;height:50px;background:#f1f5f9;border:2px dashed #e2e8f0;border-radius:8px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-image" style="font-size:20px;color:#94a3b8;margin-left:6px"></i><span style="font-size:12px;color:#94a3b8">لوگو سایت</span></div>`;
             }
+            // ادامه ۱۴۹ — بازسازی کامل «منوی ناوبری» با دیتای واقعیِ منو
+            // (نه لینک‌های نمونه‌ی قدیمی)، هر ۳ چیدمان واقعی المنتور
+            // (افقی/عمودی/کشویی-آکاردئونی)، زیرمنوهای واقعاً تودرتو، و
+            // شبیه‌سازی زنده‌ی همبرگر موبایل توی خودِ کانواس (طبق قانون
+            // canvas-live-parity — وقتی activeBreakpoint دستگاه پیش‌نمایش
+            // بالای صفحه با breakpoint خودِ ویجت مچ بشه). دراپ‌داون‌های
+            // hover-based (چیدمان افقی/عمودی) با CSS خالص (:hover) کار
+            // می‌کنن، نه JS — فقط آکاردئون (چیدمان کشویی + پنل موبایل)
+            // نیاز به کلیک واقعی داره (bridge سراسری window.pbToggleNavItem/
+            // pbToggleNavMobile، عیناً الگوی toc).
             if (widget.widget === 'nav-menu') {
-                const gap = c.gap || 24;
-                const dir = c.direction || 'horizontal';
+                const uid = 'nm_' + widget.id;
+                const items = this.navMenuItems(c.menuLocation);
+                const layout = c.layout || 'horizontal';
+                const align = c.align || 'right';
+                const pointer = c.pointer || 'underline';
+                const pointerAnimation = c.pointerAnimation || 'grow';
+                // ادامه ۱۵۴ — «نشانگر زیرمنو» دیگه یک enum ثابت نیست؛ خودِ
+                // مقدار مستقیماً کلاس آیکونه (آیکون‌پیکر واقعی، مثل toggleIcon)
+                // — خالی یعنی کاملاً غیرفعال. backfillWidgetFields مقادیر
+                // enum قدیمی رو یک‌بار به کلاس آیکون معادل تبدیل می‌کنه.
+                const indicatorClass = c.subIndicator || '';
+
                 const linkColor = c.linkColor || '#1e293b';
-                const fs = c.fontSize || 14;
-                const fw = c.fontWeight || 500;
-                const flexDir = dir === 'vertical' ? 'column' : 'row';
-                const sampleLinks = ['خانه','درباره ما','خدمات','تماس با ما'];
-                const linksHtml = sampleLinks.map((t,i) => `<a href="#" style="color:${linkColor};font-size:${fs}px;font-weight:${fw};text-decoration:none;white-space:nowrap${i===0?';color:#1967d2':''}">${t}</a>`).join('');
-                return `<nav style="display:flex;flex-direction:${flexDir};gap:${gap}px;align-items:center;flex-wrap:wrap;padding:8px">${linksHtml}</nav>`;
+                // ادامه ۱۶۷ — دیگه بی‌صدا به آبی fallback نمی‌کنن؛ اگه
+                // کاربر خودش رنگی انتخاب نکرده، این دو خالی می‌مونن و هر
+                // مصرف‌کننده‌ی این دو متغیر پایین‌تر باید فالبک نهایی‌ش
+                // linkColor باشه (یعنی «بدون تغییر رنگ»)، نه یک رنگ هاردکد.
+                const linkColorHover = c.linkColorHover || '';
+                const linkColorActive = c.linkColorActive || '';
+                // ادامه ۱۵۹ — رفع ریشه‌ای «هاور/فعال کل متن رو با هم عوض
+                // می‌کنه»: مکانیزم قبلی («ادامه ۱۵۷») با کلیک روی تب هاور/
+                // فعال، رنگ *همه‌ی* آیتم‌ها (یا فقط اولین) رو یک‌جا جعل
+                // می‌کرد — چیزی که هیچ‌وقت روی سایت منتشرشده وجود نداشت و
+                // مستقیماً قانون «صفحه ادیت === صفحه اصلی» رو نقض می‌کرد.
+                // حذف شد؛ رنگ هاور الان از همون CSS واقعی
+                // `.pb-nm-link:hover{color:...}` میاد (پایین‌تر، styleTag) —
+                // دقیقاً همون مکانیزم سایت واقعی، فقط با هاور واقعی موس
+                // (رجوع کن به pointer-events:auto روی خودِ <nav> پایین‌تر)؛
+                // رنگ فعال هم از this.isActiveUrl() (آینه‌ی دقیق $isActiveUrl
+                // سمت PHP، روی this.currentPagePath) میاد، نه از یک شبیه‌سازی
+                // جعلیِ «همیشه آیتم اول».
+                // ادامه ۱۵۰ — اندازه فونت/پدینگ افقی/عمودی از عدد ساده به
+                // {value,unit} تبدیل شدن (۶ واحد، مثل بقیه‌ی فیلدهای اندازه‌ی
+                // پروژه) — طبق درخواست کاربر، غیرریسپانسیو (بدون آیکون
+                // breakpoint، چون توصیف نکرده بودن).
+                const fontSize = (c.fontSize?.value ?? 14) + (c.fontSize?.unit || 'px');
+                const fontWeight = c.fontWeight || 500;
+                // ادامه ۱۵۶ — این ۴ فیلد الان واقعاً ریسپانسیوان (آیکون
+                // breakpoint در UI طبق اسکرین‌شات واقعی)؛ برای این‌که کانواس
+                // با سوییچ activeBreakpoint واقعاً همون مقدار رو پیش‌نمایش
+                // بده (canvas-live-parity)، مستقیم از getResponsiveField
+                // خونده می‌شن، نه فقط c.itemPaddingX خام.
+                const rPadX = this.getResponsiveField(widget, 'content.itemPaddingX');
+                const rPadY = this.getResponsiveField(widget, 'content.itemPaddingY');
+                const rGap = this.getResponsiveField(widget, 'content.itemGap');
+                const rIndSize = this.getResponsiveField(widget, 'content.indicatorSize');
+                const padX = (rPadX?.value ?? 16) + (rPadX?.unit || 'px');
+                const padY = (rPadY?.value ?? 10) + (rPadY?.unit || 'px');
+                const itemGap = (rGap?.value ?? 8) + (rGap?.unit || 'px');
+                const pointerColor = c.pointerColor || '#1967d2';
+                // ادامه ۱۵۶ — تایپوگرافی سفارشیِ «منوی اصلی» (پنل
+                // pencil-toggle در تب استایل)؛ هر فیلد فقط وقتی واقعاً مقدار
+                // داره اعمال می‌شه، وگرنه از استایل پایه‌ی سایت ارث می‌بره
+                // (دقیقاً همون قرارداد heading). چون آخرِ همون یک
+                // style="" رشته‌ای می‌شینه، روی مقادیر پیش‌فرض (مثل
+                // text-decoration:none) هم درست override می‌کنه.
+                const optSize = (f) => (f && f.value !== '' && f.value != null) ? `${f.value}${f.unit || 'px'}` : '';
+                const navTypoCss = [
+                    c.fontFamily ? `font-family:'${c.fontFamily}',Vazirmatn,sans-serif;` : '',
+                    c.textTransform ? `text-transform:${c.textTransform};` : '',
+                    c.fontStyle ? `font-style:${c.fontStyle};` : '',
+                    c.textDecoration ? `text-decoration:${c.textDecoration};` : '',
+                    optSize(c.lineHeight) ? `line-height:${optSize(c.lineHeight)};` : '',
+                    optSize(c.letterSpacing) ? `letter-spacing:${optSize(c.letterSpacing)};` : '',
+                    optSize(c.wordSpacing) ? `word-spacing:${optSize(c.wordSpacing)};` : '',
+                ].join('');
+                const indicatorSize = (rIndSize?.value ?? 10) + (rIndSize?.unit || 'px');
+                const itemDivider = !!c.itemDivider;
+                // ادامه ۱۵۷ — «تقسیم‌کننده» بازسازی کامل (Capture167، رفتار
+                // واقعی Elementor Pro): style/width(ضخامت)/height(طول)/رنگ.
+                // به‌جای border ساده‌ی تمام‌ارتفاع، یک خط با طول مستقل، وسط‌چین
+                // (top:50%+translateY برای افقی، left:50%+translateX برای
+                // عمودی) — با ::before چون یک المان واقعی نیست، از طریق
+                // <style> تزریق می‌شه، نه inline style روی خودِ <li>.
+                const dividerStyleVal = c.itemDividerStyle || 'solid';
+                const dw = c.itemDividerWidth || { value: 1, unit: 'px' };
+                const dh = c.itemDividerHeight || { value: 100, unit: '%' };
+                const dividerWidthCss = (dw.value ?? 1) + (dw.unit || 'px');
+                const dividerHeightCss = (dh.value ?? 100) + (dh.unit || '%');
+                const dividerColorCss = c.itemDividerColor || 'rgba(0,0,0,.15)';
+                // ادامه ۱۵۹ — رفع باگ واقعی: سلکتور قبلی (`.pb-nm-{id}
+                // .pb-nm-fly>...`، بدون `>` بین nav و اولین fly) با *هر*
+                // `<ul class="pb-nm-fly">`ای مچ می‌شد — چه لیست سطح‌بالا چه
+                // زیرمنوهای تودرتو (که هرکدوم هم همین کلاس رو دارن) — یعنی
+                // تقسیم‌کننده اشتباهاً بین آیتم‌های زیرمنو هم ظاهر می‌شد.
+                // `<ul class="pb-nm-fly">` سطح‌بالا تنها fly-ای هست که
+                // مستقیماً فرزند خودِ <nav>ه (زیرمنوها داخل
+                // .pb-nm-fly-bridge نشستن) — `>` این تمایز رو تضمین می‌کنه.
+                const dividerRule = itemDivider ? (layout === 'vertical'
+                    ? `.pb-nm-${widget.id}>.pb-nm-fly>.pb-nm-fly-item:not(:first-child)::before{content:'';position:absolute;top:0;left:50%;transform:translateY(-50%) translateX(-50%);width:${dividerHeightCss};border-top:${dividerWidthCss} ${dividerStyleVal} ${dividerColorCss}}`
+                    : `.pb-nm-${widget.id}>.pb-nm-fly>.pb-nm-fly-item:not(:first-child)::before{content:'';position:absolute;top:50%;right:0;transform:translateY(-50%) translateX(50%);height:${dividerHeightCss};border-right:${dividerWidthCss} ${dividerStyleVal} ${dividerColorCss}}`
+                ) : '';
+
+                const dropdownBg = c.dropdownBg || '#ffffff';
+                const dropdownDistance = c.dropdownDistance ?? 8;
+                const dropdownRadius = c.dropdownRadius ?? 8;
+                const dropdownMinWidth = c.dropdownMinWidth ?? 200;
+                const dropdownItemPad = c.dropdownItemPadding ?? 10;
+                const dropdownShadow = c.dropdownShadow !== false;
+                const dropdownIndColor = c.dropdownIndicatorColor || linkColor;
+
+                const toggleIcon = c.toggleIcon || 'fa-solid fa-bars';
+                // 🐛 رفع باگ واقعی + بازسازی کامل «کشویی» — طبق توصیف دقیق
+                // کاربر از رفتار واقعی المنتور: «کشویی» یعنی کل منو (نه فقط
+                // زیرمنوها) پشت یک همبرگر تکی جمع می‌شه، مستقل از breakpoint
+                // (دسکتاپ/تبلت/موبایل فرقی نداره)؛ با کلیک، پنل زیرش باز
+                // می‌شه؛ خودِ آیکون همبرگر با باز شدن پنل به ضربدر تبدیل
+                // می‌شه. پیاده‌سازی قبلی («ادامه ۱۴۹») اشتباه بود — فقط یک
+                // آکاردئون ساده‌ی همیشه-باز بدون هیچ toggle اصلی رندر می‌کرد.
+                const toggleIconClose = c.toggleIconClose || 'fa-solid fa-xmark';
+                const toggleIconHover = c.toggleIconHover || '';
+                const toggleColor = c.toggleColor || '#1e293b';
+                const toggleColorHover = c.toggleColorHover || '';
+                const toggleSizeObj = (c.toggleSize && typeof c.toggleSize === 'object') ? c.toggleSize : { value: 22, unit: 'px' };
+                const toggleSize = toggleSizeObj.value ?? 22;
+                const toggleSizeCss = toggleSize + (toggleSizeObj.unit || 'px');
+                const mobileBg = c.mobileBg || '#ffffff';
+                // ادامه ۱۶۳ — «دکمه همبرگر» (سومین آکاردئون تب استایل، طبق
+                // عکس ۷۰): پس‌زمینه/ضخامت‌حاشیه state-aware (نرمال/هاور)،
+                // اندازه/انحنای حاشیه ساده (بدون آیکون ریسپانسیو — فقط یک
+                // دراپ‌داون واحد اندازه‌گیری، مثل dropdownRadius/
+                // dropdownMinWidth). رنگ حاشیه ثابت (بدون فیلد جدا، طبق
+                // تصمیم آگاهانه — عکس فقط «عرض کادر» رو نشون می‌داد، نه
+                // رنگ/نوع جدا).
+                const toggleBg = c.toggleBg || 'transparent';
+                const toggleBgHover = c.toggleBgHover || '';
+                const toggleBWObj = (c.toggleBorderWidth && typeof c.toggleBorderWidth === 'object') ? c.toggleBorderWidth : { value: 0, unit: 'px' };
+                const toggleBW = toggleBWObj.value || 0;
+                const toggleBWUnit = toggleBWObj.unit || 'px';
+                const toggleBWHoverObj = (c.toggleBorderWidthHover && typeof c.toggleBorderWidthHover === 'object') ? c.toggleBorderWidthHover : { value: 0, unit: 'px' };
+                const toggleBWHover = toggleBWHoverObj.value ?? toggleBW;
+                const toggleBWHoverUnit = toggleBWHoverObj.unit || toggleBWUnit;
+                const toggleBorderCss = toggleBW > 0 ? `border:${toggleBW}${toggleBWUnit} solid #e5e7eb;` : 'border:none;';
+                const toggleBRObj = (c.toggleBorderRadius && typeof c.toggleBorderRadius === 'object') ? c.toggleBorderRadius : { value: 0, unit: 'px' };
+                const toggleRadiusCss = `border-radius:${toggleBRObj.value ?? 0}${toggleBRObj.unit || 'px'};`;
+                // ادامه ۱۵۴ — ترازبندی مستقل خودِ دکمه‌ی همبرگر (جدا از
+                // align که فقط چیدمان لینک‌های خودِ منوئه — دقیقاً طبق
+                // اسکرین‌شات واقعی المنتور، «ترازبندی دکمه» یک فیلد جداست).
+                const toggleAlign = c.toggleAlign || 'center';
+                const toggleJustify = toggleAlign === 'left' ? 'flex-end' : toggleAlign === 'right' ? 'flex-start' : 'center';
+
+                const justify = align === 'left' ? 'flex-end' : align === 'center' ? 'center' : align === 'justify' ? 'space-between' : 'flex-start';
+
+                const breakpointPx = c.breakpoint === 'tablet' ? this.CANVAS_BREAKPOINTS.tablet : (c.breakpoint === 'mobile' ? this.CANVAS_BREAKPOINTS.mobile : 0);
+                const previewW = this.activeBreakpoint === 'mobile' ? 375 : (this.activeBreakpoint === 'tablet' ? 800 : 1280);
+                const isMobilePreview = breakpointPx > 0 && previewW <= breakpointPx;
+                const mobileOpen = !!this.navMenuMobileOpen[widget.id];
+
+                // ادامه ۱۶۲ — استایل مستقلِ ردیف‌های زیرمنو/پنل موبایل («موبایل»،
+                // دومین آکاردئونِ تب استایل) — typography/border/radius/shadow/
+                // padding محاسبه‌شده یک‌بار برای کل ویجت (این‌ها بین ردیف‌ها فرق
+                // نمی‌کنن، فقط رنگ متن/پس‌زمینه‌ی هر ردیف بر اساس isActive عوض
+                // می‌شه). فال‌بک هر فیلد خالی، دقیقاً همون مقدار top-level که این
+                // ردیف‌ها *قبل* از این فیچر استفاده می‌کردن — یعنی صفر رگرسیون
+                // بصری برای ویجت‌های موجود تا وقتی صریحاً یک مقدار جدید ست بشه.
+                const rDdPadX = this.getResponsiveField(widget, 'content.dropdownPaddingX');
+                const rDdPadY = this.getResponsiveField(widget, 'content.dropdownPaddingY');
+                const ddPadX = optSize(rDdPadX) || padX;
+                const ddPadY = optSize(rDdPadY) || `${dropdownItemPad}px`;
+                const rDdFontSize = this.getResponsiveField(widget, 'content.dropdownFontSize');
+                const ddFontSize = (rDdFontSize?.value ?? 14) + (rDdFontSize?.unit || 'px');
+                const ddFontWeight = c.dropdownFontWeight || 400;
+                const ddTypoCss = [
+                    c.dropdownFontFamily ? `font-family:'${c.dropdownFontFamily}',Vazirmatn,sans-serif;` : '',
+                    c.dropdownTextTransform ? `text-transform:${c.dropdownTextTransform};` : '',
+                    c.dropdownFontStyle ? `font-style:${c.dropdownFontStyle};` : '',
+                    c.dropdownTextDecoration ? `text-decoration:${c.dropdownTextDecoration};` : '',
+                    optSize(c.dropdownLineHeight) ? `line-height:${optSize(c.dropdownLineHeight)};` : '',
+                    optSize(c.dropdownLetterSpacing) ? `letter-spacing:${optSize(c.dropdownLetterSpacing)};` : '',
+                    optSize(c.dropdownWordSpacing) ? `word-spacing:${optSize(c.dropdownWordSpacing)};` : '',
+                ].join('');
+                const ddBorder = c.dropdownBorder || {};
+                const ddBorderCss = (ddBorder.type && ddBorder.type !== 'none') ? (() => {
+                    const w = ddBorder.width || {};
+                    return `border-style:${ddBorder.type};border-color:${ddBorder.color || '#e5e7eb'};border-top-width:${w.top || 0}px;border-right-width:${w.right || 0}px;border-bottom-width:${w.bottom || 0}px;border-left-width:${w.left || 0}px;`;
+                })() : '';
+                const ddRadius = c.dropdownBorderRadius || {};
+                const ddRadiusHasValue = ['tl', 'tr', 'br', 'bl'].some((k) => ddRadius[k] !== '' && ddRadius[k] != null);
+                const ddRadiusCss = ddRadiusHasValue
+                    ? `border-radius:${ddRadius.tl || 0}${ddRadius.unit || 'px'} ${ddRadius.tr || 0}${ddRadius.unit || 'px'} ${ddRadius.br || 0}${ddRadius.unit || 'px'} ${ddRadius.bl || 0}${ddRadius.unit || 'px'};`
+                    : '';
+                const ddShadow = c.dropdownItemShadow || {};
+                const ddShadowCss = ddShadow.enabled
+                    // ادامه ۱۶۶ — پیش‌فرض بصری واقعی سایه (0/4/16/0)، هم‌راستا
+                    // با defaultWidget()'s dropdownItemShadow shape.
+                    ? `box-shadow:${ddShadow.inset ? 'inset ' : ''}${ddShadow.x || 0}px ${ddShadow.y || 4}px ${ddShadow.blur || 16}px ${ddShadow.spread || 0}px ${ddShadow.color || 'rgba(0,0,0,0.1)'};`
+                    : '';
+                const ddRowExtraCss = `${ddBorderCss}${ddRadiusCss}${ddShadowCss}${ddTypoCss}`;
+                // رنگ متن/پس‌زمینه‌ی هر ردیف — حالت عادی/فعال مستقیم inline
+                // (isActive سمت خودمون محاسبه می‌شه)؛ حالت هاور با یک قانون
+                // CSS جدا با !important پایین‌تر (styleTag) — همون درسِ
+                // ادامه ۱۶۰/۱۶۱: <a> همیشه رنگ inline داره، بدون !important
+                // قانون هاور هیچ‌وقت واقعی نمی‌شه.
+                const ddItemColor = (isActive) => isActive ? (c.dropdownTextColorActive || c.dropdownTextColor || linkColorActive || linkColor) : (c.dropdownTextColor || linkColor);
+                const ddItemBg = (isActive) => isActive ? (c.dropdownItemBgActive || c.dropdownItemBg || 'transparent') : (c.dropdownItemBg || 'transparent');
+                // هاور — قانون CSS جدا با !important (نه inline)، چون فقط
+                // موقع هاور واقعی فعال می‌شه؛ حالت عادی/فعال بالا inline
+                // اعمال شدن.
+                const ddBorderHover = c.dropdownBorderHover || {};
+                const ddBorderHoverCss = (ddBorderHover.type && ddBorderHover.type !== 'none') ? (() => {
+                    const w = ddBorderHover.width || {};
+                    return `border-style:${ddBorderHover.type}!important;border-color:${ddBorderHover.color || '#e5e7eb'}!important;border-top-width:${w.top || 0}px!important;border-right-width:${w.right || 0}px!important;border-bottom-width:${w.bottom || 0}px!important;border-left-width:${w.left || 0}px!important;`;
+                })() : '';
+                const ddShadowHover = c.dropdownItemShadowHover || {};
+                const ddShadowHoverCss = ddShadowHover.enabled
+                    ? `box-shadow:${ddShadowHover.inset ? 'inset ' : ''}${ddShadowHover.x || 0}px ${ddShadowHover.y || 4}px ${ddShadowHover.blur || 16}px ${ddShadowHover.spread || 0}px ${ddShadowHover.color || 'rgba(0,0,0,0.1)'}!important;`
+                    : '';
+                const ddHoverColor = c.dropdownTextColorHover || c.dropdownTextColor || linkColorHover || linkColor;
+                const ddHoverBg = c.dropdownItemBgHover || c.dropdownItemBg || 'transparent';
+                const ddHoverCss = `.pb-nm-${widget.id} .pb-nm-dditem:hover{color:${ddHoverColor}!important;background-color:${ddHoverBg}!important;${ddBorderHoverCss}${ddShadowHoverCss}}`;
+                // تقسیم‌کننده‌ی ردیف‌های دراپ‌داون/موبایل — عیناً همون منطق
+                // dividerRule بالا («منوی اصلی»)، این‌بار روی .pb-nm-ddli
+                // (کلاسی که فقط ردیف‌های داخل بریج/آکاردئون دارن، نه
+                // آیتم‌های سطح‌بالای افقی/عمودی) — پس نیازی به `>` مستقیم
+                // برای اسکوپ‌کردن نیست، خودِ کلاس همین کارو می‌کنه.
+                const ddDivider = !!c.dropdownItemDivider;
+                const ddDividerStyleVal = c.dropdownItemDividerStyle || 'solid';
+                const ddw = c.dropdownItemDividerWidth || { value: 1, unit: 'px' };
+                const ddh = c.dropdownItemDividerHeight || { value: 100, unit: '%' };
+                const ddDividerWidthCss = (ddw.value ?? 1) + (ddw.unit || 'px');
+                const ddDividerHeightCss = (ddh.value ?? 100) + (ddh.unit || '%');
+                const ddDividerColorCss = c.dropdownItemDividerColor || 'rgba(0,0,0,.15)';
+                const ddDividerRule = ddDivider
+                    ? `.pb-nm-${widget.id} .pb-nm-ddli:not(:first-child)::before{content:'';position:absolute;top:0;right:0;left:0;border-top:${ddDividerWidthCss} ${ddDividerStyleVal} ${ddDividerColorCss}}`
+                    : '';
+
+                // زیرمنوهای آکاردئونی — برای چیدمان «کشویی» و پنل موبایل، هر دو
+                const buildAccordion = (list, depth) => {
+                    if (!list || !list.length) return '';
+                    return `<ul style="list-style:none;margin:0;padding:0;${depth>0?'padding-right:16px;':''}">` +
+                        list.map((it, i) => {
+                            const itemUid = uid + '_acc_' + depth + '_' + i;
+                            const kids = it.children || [];
+                            const hasKids = kids.length > 0;
+                            const isOpen = !!this.navMenuOpenItems[itemUid];
+                            const icon = hasKids && indicatorClass ? `<i class="${indicatorClass}" style="font-size:${indicatorSize};color:${dropdownIndColor};transition:transform .2s;transform:rotate(${isOpen?180:0}deg)"></i>` : '';
+                            // ادامه ۱۵۹ — رنگ فعال از URL واقعی (نه شبیه‌سازی
+                            // جعلی)، عیناً آینه‌ی $buildAccordion سمت PHP —
+                            // بدون قید depth===0، دقیقاً مثل PHP.
+                            // ادامه ۱۶۲ — «موبایل» یعنی این منوی کامل (هر
+                            // عمقی) رو تحت‌تأثیر می‌ذاره، پس همه‌ی ردیف‌های
+                            // buildAccordion از فیلدهای dropdown استفاده
+                            // می‌کنن، نه فقط عمق‌های بزرگ‌تر از صفر.
+                            const accIsActive = this.isActiveUrl(it.url || '#');
+                            return `<li class="pb-nm-ddli" style="border-bottom:1px solid rgba(0,0,0,.06);position:relative">
+                                <a href="${it.url||'#'}" onclick="${hasKids?`window.pbToggleNavItem('${itemUid}');`:''}event.preventDefault()" class="pb-nm-link pb-nm-dditem${accIsActive?' pb-nm-active':''}" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:${ddPadY} ${ddPadX};color:${ddItemColor(accIsActive)};background-color:${ddItemBg(accIsActive)};font-size:${ddFontSize};font-weight:${ddFontWeight};text-decoration:none;cursor:pointer;pointer-events:auto;${ddRowExtraCss}">
+                                    <span>${it.label||it.title||''}</span>${icon}
+                                </a>
+                                ${hasKids ? `<div style="display:${isOpen?'block':'none'};background:rgba(0,0,0,.02)">${buildAccordion(kids, depth+1)}</div>` : ''}
+                            </li>`;
+                        }).join('') + '</ul>';
+                };
+
+                // فهرست/فلای‌اوت hover-based — برای چیدمان افقی/عمودی
+                // 🐛 رفع باگ واقعی («نمی‌شه به ساب‌منو رسید») — قبلاً زیرمنو
+                // مستقیم با `margin-top`/`margin-right:{dropdownDistance}px`
+                // از والدش فاصله می‌گرفت؛ چون این فاصله بین کادر واقعی
+                // `<li>` (که فقط تا پایین خودِ لینک ادامه داره) و زیرمنو
+                // یک ناحیه‌ی «مرده» (بدون هیچ عنصری) می‌ساخت، به‌محض اینکه
+                // موس از روی لینک خارج می‌شد تا به زیرمنو برسه، `:hover`
+                // خودِ `<li>` قطع می‌شد و زیرمنو بسته می‌شد — قبل از اینکه
+                // موس اصلاً بهش برسه. رفع استاندارد این کلاس مشکل (شناخته‌شده
+                // در هر منوی کشویی CSS-محض): یک لایه‌ی «پل» نامرئی اضافه شد
+                // که خودش بدون فاصله (`top:100%`/`right:100%`، بدون margin)
+                // به `<li>` می‌چسبه و فاصله‌ی بصری رو با `padding` (نه
+                // `margin`) شبیه‌سازی می‌کنه — چون padding بخشی از کادر
+                // قابل‌هاور خودِ پل حساب می‌شه، دیگه هیچ ناحیه‌ی مرده‌ای بین
+                // `<li>` و زیرمنو نمی‌مونه؛ ظاهر بصری (فاصله‌ی شناور) دقیقاً
+                // همون قبلی می‌مونه، فقط دیگه قابل‌هاور هم هست.
+                const buildFlyout = (list, depth) => {
+                    if (!list || !list.length) return '';
+                    if (depth === 0) {
+                        // 🐛 باگ واقعی پیدا شد حین تست زنده: itemGap از
+                        // ادامه ۱۵۶ خودش شامل واحده (مثلاً "8px")، ولی این
+                        // خط یک `px` دیگه هم اضافه می‌کرد → `gap:8pxpx`
+                        // (یک مقدار CSS نامعتبر که مرورگر کاملاً نادیده
+                        // می‌گیره) — یعنی فیلد «فاصله بینابینی» توی کانواس
+                        // هیچ‌وقت واقعاً اثر نداشت.
+                        const rootStyle = `display:flex;flex-direction:${layout==='vertical'?'column':'row'};justify-content:${justify};gap:${itemGap};`;
+                        return `<ul class="pb-nm-fly" style="list-style:none;margin:0;padding:0;${rootStyle}">` +
+                            list.map((it, i) => buildFlyoutItem(it, depth, i)).join('') + '</ul>';
+                    }
+                    const isHorizontalSub = depth === 1 && layout === 'horizontal';
+                    const bridgeStyle = isHorizontalSub
+                        ? `position:absolute;top:100%;right:0;padding-top:${dropdownDistance}px;display:none;z-index:50;`
+                        : `position:absolute;top:0;right:100%;padding-right:${dropdownDistance}px;display:none;z-index:50;`;
+                    const panelStyle = `list-style:none;margin:0;min-width:${dropdownMinWidth}px;background:${dropdownBg};border-radius:${dropdownRadius}px;${dropdownShadow?'box-shadow:0 8px 24px rgba(0,0,0,.12);':''}padding:6px;`;
+                    return `<div class="pb-nm-fly-bridge" style="${bridgeStyle}"><ul class="pb-nm-fly" style="${panelStyle}">` +
+                        list.map((it) => buildFlyoutItem(it, depth)).join('') + '</ul></div>';
+                };
+                const buildFlyoutItem = (it, depth, i = 0) => {
+                    const kids = it.children || [];
+                    const hasKids = kids.length > 0;
+                    const icon = hasKids && indicatorClass ? `<i class="${indicatorClass}" style="font-size:${indicatorSize};color:${dropdownIndColor};${depth>0?'transform:rotate(90deg);':''}"></i>` : '';
+                    // ادامه ۱۵۹ — رنگ فعال از URL واقعی (نه شبیه‌سازی جعلی)،
+                    // عیناً آینه‌ی $buildFlyoutItem سمت PHP — بدون قید
+                    // depth===0، دقیقاً مثل PHP.
+                    const isActive = this.isActiveUrl(it.url || '#');
+                    // ادامه ۱۶۲ — روی دسکتاپ فقط ساب‌منوها (depth>0) از
+                    // فیلدهای «موبایل» استفاده می‌کنن؛ سطح‌بالا (depth===0)
+                    // دست‌نخورده از منوی اصلی می‌مونه.
+                    const itemColor = depth === 0 ? (isActive ? (linkColorActive || linkColor) : linkColor) : ddItemColor(isActive);
+                    const itemBgCss = depth === 0 ? '' : `background-color:${ddItemBg(isActive)};`;
+                    const itemExtraCss = depth === 0 ? '' : ddRowExtraCss;
+                    const itemFontSize = depth === 0 ? fontSize : ddFontSize;
+                    const itemFontWeight = depth === 0 ? fontWeight : ddFontWeight;
+                    // ادامه ۱۵۸ — رفع نهایی «ساب‌منو بسته می‌شه/کلیک نمی‌شه»:
+                    // به‌جای `.pb-c:has(.pb-nm-fly-item:hover)` (ادامه ۱۵۷)،
+                    // که هر حرکت موس رو مجبور به محاسبه‌ی مجدد یک سلکتور
+                    // `:has()` روی *هر* کانتینر ریشه‌ی صفحه می‌کرد (یک
+                    // عملیات واقعاً سنگین که می‌تونه باعث تأخیر/جاماندن
+                    // مرورگر از رویدادهای hover واقعی بشه — دقیقاً همون
+                    // «قطع شدن وسط راه» که کاربر گزارش داد)، از
+                    // mouseenter/mouseleave خام (سبک، بدون نیاز به تطبیق
+                    // مجدد سلکتور در هر فریم) روی خودِ `<li>` استفاده شد —
+                    // با mouseleave، چون بریج (زیرمنو) از نظر DOM فرزند
+                    // همین `<li>`ست، عبور موس از لینک به داخل بریج هرگز
+                    // mouseleave رو فایر نمی‌کنه (رفتار استاندارد
+                    // mouseenter/leave، برخلاف mouseover/out).
+                    // ادامه ۱۵۸ (تصحیح): `closest('.pb-c')` فقط نزدیک‌ترین
+                    // سطح رو بالا می‌بره — کافی نیست وقتی ویجت داخل یک
+                    // کانتینر تودرتوئه (کانتینر داخل کانتینر، دقیقاً سناریوی
+                    // واقعی صفحه‌ی کاربر: دو لایه‌ی `.pb-ci`/`.pb-c` قبل از
+                    // رسیدن به `.site__body`). تأیید مستقیم با
+                    // document.elementFromPoint(): بالا بردن فقط `.pb-ci`
+                    // نزدیک، کافی نبود؛ فوتر (سیبلینگ در سطح خیلی بالاتر)
+                    // همچنان برنده می‌شد. رفع واقعی: از خودِ `<li>` تا ریشه،
+                    // *هر* `.pb-ci`ای که رد می‌شه z-index می‌گیره — نه فقط
+                    // نزدیک‌ترین. `.pb-ci` (نه `.pb-c`) هدف درسته چون این
+                    // عنصره که z-index:2 واقعی (نه auto) داره و stacking
+                    // context واقعی رو می‌سازه.
+                    const zEsc = `onmouseenter="for(var e=this;e;e=e.parentElement){if(e.classList&&e.classList.contains('pb-ci'))e.style.setProperty('z-index','99999','important')}" onmouseleave="for(var e=this;e;e=e.parentElement){if(e.classList&&e.classList.contains('pb-ci'))e.style.removeProperty('z-index')}"`;
+                    const itemPad = depth === 0 ? `${padY} ${padX}` : `${ddPadY} ${ddPadX}`;
+                    const itemClass = `pb-nm-link${depth>0?' pb-nm-dditem':''}${isActive?' pb-nm-active':''}`;
+                    const liClass = `pb-nm-fly-item${depth>0?' pb-nm-ddli':''}`;
+                    return `<li class="${liClass}" style="position:relative" ${zEsc}>
+                        <a href="${it.url||'#'}" onclick="event.preventDefault()" class="${itemClass}" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:${itemPad};color:${itemColor};${itemBgCss}font-size:${itemFontSize};font-weight:${itemFontWeight};text-decoration:none;white-space:nowrap;cursor:pointer;pointer-events:auto;border-radius:6px;position:relative;${depth===0?navTypoCss:itemExtraCss}">
+                            <span>${it.label||it.title||''}</span>${icon}
+                        </a>
+                        ${hasKids ? buildFlyout(kids, depth+1) : ''}
+                    </li>`;
+                };
+
+                // «کشویی» یعنی همیشه جمع‌شده (مستقل از breakpoint)؛ افقی/
+                // عمودی هم وقتی از breakpoint خودشون رد بشن (isMobilePreview)
+                // دقیقاً همون یک مکانیزم toggle+پنل رو به ارث می‌برن — یک
+                // منبع واحد state (`mobileOpen`) و یک markup مشترک، برای هر
+                // دو سناریو.
+                const isCollapsedMode = layout === 'dropdown' || isMobilePreview;
+
+                let bodyHtml;
+                if (!items.length) {
+                    bodyHtml = `<span style="font-size:${fontSize};color:#94a3b8;padding:${padY} 0">منو انتخاب نشده یا خالی است</span>`;
+                } else if (isCollapsedMode) {
+                    // «هاور» زنده‌ی toggle در کانواس — همون الگوی عمومی
+                    // hoverPreviewId (canvas-live-parity) که برای heading/دکمه
+                    // هم استفاده شده. طبق «قانون تک‌خطی» ۲۰۲۶-۰۹-۰۴ (canvas-
+                    // live-parity ابسولوت)، این‌جا باید دقیقاً همون رفتار
+                    // hover واقعی سایت منتشرشده رو پیش‌نمایش بده: فقط وقتی
+                    // پنل بسته‌ست شکل آیکون هم عوض می‌شه (تا با آیکون فعال/
+                    // باز تداخل نکنه) — مطابق اسکریپت mouseenter/mouseleave
+                    // واقعی که سمت PHP نوشته شد.
+                    const isTogglePreviewHover = this.hoverPreviewId === widget.id;
+                    let activeIcon = mobileOpen ? toggleIconClose : toggleIcon;
+                    if (isTogglePreviewHover && !mobileOpen && toggleIconHover) activeIcon = toggleIconHover;
+                    let activeColor = mobileOpen ? (c.toggleColorActive||linkColorActive) : toggleColor;
+                    if (isTogglePreviewHover && toggleColorHover) activeColor = toggleColorHover;
+                    // ادامه ۱۶۳ — پیش‌نمایش زنده‌ی پس‌زمینه/ضخامت‌حاشیه دکمه‌ی
+                    // همبرگر توی کانواس هم (canvas-live-parity)، دقیقاً
+                    // همون hoverPreviewId بالا.
+                    let activeBg = toggleBg;
+                    let activeBorderCss = toggleBorderCss;
+                    if (isTogglePreviewHover) {
+                        if (toggleBgHover) activeBg = toggleBgHover;
+                        if (toggleBWHover !== toggleBW) activeBorderCss = toggleBWHover > 0 ? `border:${toggleBWHover}${toggleBWHoverUnit} solid #e5e7eb;` : 'border:none;';
+                    }
+                    // ادامه ۱۷۰ — «انیمیشن هاور» یک کلاس CSS خالص است
+                    // (`pb-hover-anim-*` در builder-animations.css، فعال با
+                    // `:hover`/`:focus`/`:active` واقعی — نه یک state جدا)،
+                    // پس نیازی به شبیه‌سازی hoverPreviewId نداره: چون خودِ
+                    // دکمه از قبل pointer-events:auto داره، یک هاور فیزیکی
+                    // واقعی توی کانواس دقیقاً همون افکتی رو نشون می‌ده که
+                    // سایت منتشرشده نشون می‌ده (canvas-live-parity رایگان).
+                    const toggleHoverAnimClass = c.toggleHoverAnimation ? ` pb-hover-anim-${c.toggleHoverAnimation}` : '';
+                    bodyHtml = `<div style="display:flex;justify-content:${toggleJustify}">
+                        <button data-nm-toggle-btn class="${toggleHoverAnimClass}" onclick="window.pbToggleNavMobile('${widget.id}');event.preventDefault()" style="display:flex;align-items:center;justify-content:center;width:${toggleSize+14}px;height:${toggleSize+14}px;background-color:${activeBg};${activeBorderCss}${toggleRadiusCss}cursor:pointer;pointer-events:auto;color:${activeColor}">
+                            <i class="${activeIcon}" style="font-size:${toggleSizeCss}"></i>
+                        </button>
+                    </div>
+                    <div style="display:${mobileOpen?'block':'none'};position:absolute;top:100%;right:0;left:0;background:${mobileBg};z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:0 0 8px 8px;max-height:60vh;overflow:auto">${buildAccordion(items, 0)}</div>`;
+                } else {
+                    bodyHtml = buildFlyout(items, 0);
+                }
+
+                // Pointer effect CSS — فقط برای حالت flyout (افقی/عمودی) که
+                // خودِ لینک بالاسطحی pointer می‌گیره؛ آکاردئون/موبایل عمداً
+                // ساده می‌مونه (خودِ کلیک/باز‌شدن به‌جای pointer کافیه).
+                // ادامه ۱۵۴ — از buildPointerAnimationCss (data-driven، بر
+                // اساس pointerAnimation) استفاده می‌شه، نه ۴ شاخه‌ی هاردکد
+                // قدیمی (که فقط یک انیمیشن ثابت به ازای هر pointer داشت).
+                let pointerCss = '';
+                if (!isCollapsedMode && pointer !== 'none') {
+                    const base = `.pb-nm-${widget.id} .pb-nm-fly>.pb-nm-fly-item>.pb-nm-link`;
+                    // ادامه ۱۵۹ — `.pb-nm-active` هم به state اضافه شد
+                    // (canvas-live-parity با pbPointerAnimationCss سمت PHP،
+                    // که همیشه هر دو سلکتور رو با هم می‌ده) — تا افکت Pointer
+                    // روی لینک فعال هم دقیقاً مثل سایت منتشرشده اعمال بشه.
+                    const state = `${base}:hover,${base}.pb-nm-active`;
+                    pointerCss = buildPointerAnimationCss(base, state, pointer, pointerAnimation, { padX, pointerColor });
+                }
+
+                // ادامه ۱۶۳ — هاور پس‌زمینه/حاشیه‌ی خودِ دکمه (نه فقط رنگ
+                // آیکون `<i>`) — چون خودِ `<button>` الان `background-color`/
+                // `border` رو inline داره، بدون !important قانون هاور
+                // هیچ‌وقت واقعی نمی‌شه (همون درسِ ادامه ۱۶۰/۱۶۱).
+                const toggleBorderHoverCss = toggleBWHover > 0
+                    ? `border:${toggleBWHover}${toggleBWHoverUnit} solid #e5e7eb!important;`
+                    : (toggleBW > 0 ? 'border:none!important;' : '');
+                const toggleHoverCss = (toggleColorHover ? `.pb-nm-${widget.id} [data-nm-toggle-btn]:hover i{color:${toggleColorHover}}` : '')
+                    + ((toggleBgHover || toggleBorderHoverCss) ? `.pb-nm-${widget.id} [data-nm-toggle-btn]:hover{${toggleBgHover ? `background-color:${toggleBgHover}!important;` : ''}${toggleBorderHoverCss}}` : '');
+
+                // 🐛 باگ واقعی (مستقیم با document.elementFromPoint تأیید شد
+                // روی سایت منتشرشده، نه فقط هندسه): هر کانتینر ریشه یک
+                // stacking context جدا با z-index:2 روی .pb-ci خودشه؛ چون
+                // همه‌ی کانتینرهای ریشه همین مقدار رو دارن، ترتیب چیدمان
+                // بین دو کانتینر متفاوت فقط با DOM order تعیین می‌شه — یعنی
+                // یک کانتینر دیرتر (مثل فوتر) همیشه روی زیرمنوی یک کانتینر
+                // زودتر می‌شینه، حتی با z-index:50 داخلی خودِ زیرمنو. ادامه
+                // ۱۵۸ — رفعِ قبلی (`:has()`) با mouseenter/mouseleave خام
+                // جایگزین شد (رجوع کن به کامنت داخل buildFlyoutItem) چون
+                // `:has()` احتمالاً دلیل واقعی «قطع‌شدن وسط راه» بود.
+                // ادامه ۱۶۰ — 🐛🔴 ریشه‌ی واقعیِ «هاور رنگ متن اصلاً کار
+                // نمی‌کنه» (نه فقط توی کانواس، روی سایت منتشرشده هم):
+                // هر `<a class="pb-nm-link">` همیشه `color:...` رو inline
+                // داره (چه عادی چه فعال — هیچ‌وقت این پراپرتی از style
+                // attribute غایب نیست). طبق همون کلاس باگ قدیمیِ مستندشده‌ی
+                // این پروژه (ادامه ۲۱/۲۲: یک مقدار inline همیشه روی هر
+                // قانون CSS خارجی غالبه، فارغ از specificity، مگر
+                // `!important` داشته باشه)، این قانون بدون `!important`
+                // هیچ‌وقت — نه یک‌بار — امکان غالب‌شدن روی رنگ inline رو
+                // نداشت؛ دقیقاً همون چیزی که خطِ بالاش
+                // (`.pb-nm-fly-item:hover>.pb-nm-fly-bridge`) از قبل درست
+                // با `!important` رفع کرده بود، ولی این خط جا مونده بود.
+                // ادامه ۱۶۷ — این قانون فقط وقتی کاربر واقعاً رنگ هاور
+                // انتخاب کرده تولید می‌شه؛ وگرنه (پیش‌فرض جدید، خالی) هیچ
+                // قانونی ساخته نمی‌شه — یعنی هیچ تغییر رنگی روی هاور
+                // اتفاق نمی‌افته (رنگ inline عادی دست‌نخورده می‌مونه).
+                const linkHoverRule = linkColorHover ? `.pb-nm-${widget.id} .pb-nm-link:hover{color:${linkColorHover}!important}` : '';
+                const styleTag = `<style>
+                    .pb-nm-${widget.id} .pb-nm-fly-item:hover>.pb-nm-fly-bridge{display:block!important}
+                    ${linkHoverRule}
+                    ${ddHoverCss}
+                    ${dividerRule}
+                    ${ddDividerRule}
+                    ${pointerCss}
+                    ${toggleHoverCss}
+                </style>`;
+
+                // ادامه ۱۵۹ — رفع ریشه‌ای «ساب‌منو توی کانواس با یک تکون
+                // کوچیک موس بسته می‌شه» (کاربر: «توی صفحه اصلی درسته، توی
+                // صفحه ادیت مشکل داره» — قانون canvas-live-parity، اکیداً
+                // اولویت‌دار). ریشه: `.pb-widget-preview` (لایه‌ی مادر هر
+                // پیش‌نمایش ویجت در کانواس) عمداً `pointer-events:none`
+                // داره تا کلیک از روش رد بشه به انتخاب ویجت — این کلاس فقط
+                // مخصوص کانواسه، روی سایت منتشرشده اصلاً وجود نداره. تا
+                // امروز فقط تک‌تک <a>/دکمه‌های داخل منو `pointer-events:auto`
+                // صریح داشتن، ولی خودِ لایه‌ی «پل» (.pb-nm-fly-bridge — دقیقاً
+                // همون فاصله‌ی نامرئی بین لینک و زیرمنو) این override رو
+                // نداشت؛ یعنی به‌محض این‌که موس از روی <a> به سمت زیرمنو حرکت
+                // می‌کرد، لحظه‌ای که مختصات موس وارد ناحیه‌ی pointer-events:none
+                // پل می‌شد، hit-testing از کل زیردرخت <a>/<li> عبور می‌کرد و
+                // مستقیم می‌رفت پشت صحنه — یعنی :hover همون لحظه قطع می‌شد و
+                // زیرمنو ناپدید می‌شد، دقیقاً همون «ناحیه‌ی مرده»ای که
+                // مکانیزم bridge (ادامه ۱۵۵) قرار بود از اول حذفش کنه، فقط
+                // این‌بار به‌خاطر یک لایه‌ی دیگه (pointer-events، نه margin).
+                // رفع: pointer-events:auto مستقیم روی خودِ <nav> — چون
+                // pointer-events ارثی‌ست، این باعث می‌شه *هر* فرزند عادیِ
+                // <nav> (پل، زیرمنو، هر <a>ای) از همین‌جا auto رو ارث ببره،
+                // نه none رو از .pb-widget-preview؛ دقیقاً همون چیزی که
+                // سایت منتشرشده هم داره (اونجا اصلاً هیچ pointer-events:none
+                // ای در کل زنجیره نیست).
+                return `${styleTag}<nav class="pb-nm-${widget.id}" style="direction:rtl;position:relative;display:block;pointer-events:auto">${bodyHtml}</nav>`;
             }
             if (widget.widget === 'search-bar') {
                 const w = c.width || '100%';
@@ -2873,7 +6556,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
 
         renderChildrenHTML(container, depth = 0) {
             if (!container.children || container.children.length === 0) return '';
-            const isRow = container.layout && container.layout.direction === 'row' && container.type !== 'grid';
+            const isRow = container.layout && (container.layout.direction || 'row') === 'row' && container.type !== 'grid';
             let html = '';
             container.children.forEach((child, index) => {
                 const selClass = this.selected && this.selected.id === child.id ? 'pb-selected' : '';
@@ -2912,7 +6595,22 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
 
         // ── HISTORY ───────────────────────────────────────────
         saveHistory() {
-            const clone = JSON.parse(JSON.stringify(this.config));
+            const json = JSON.stringify(this.config);
+            // Structural actions (add/delete/duplicate/reorder) call this
+            // directly AND immediately, while the debounced config $watch
+            // (900ms after the same mutation) also flags the identical state
+            // as pending — without this check, both fire and push two
+            // back-to-back entries for what is really one single edit,
+            // wasting a slot in the 50-entry cap and making one undo click
+            // land back on an unchanged no-op state instead of visibly
+            // stepping back. Comparing against the current top of the stack
+            // (not just "did something dispatch a call") is what actually
+            // catches this, regardless of which of the two call sites fires
+            // second.
+            if (this.history.length && json === JSON.stringify(this.history[this.historyIndex])) {
+                return;
+            }
+            const clone = JSON.parse(json);
             this.history = this.history.slice(0, this.historyIndex + 1);
             this.history.push(clone);
             if (this.history.length > 50) this.history.shift();
@@ -2922,23 +6620,89 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 this.saveStatus = 'idle';
                 clearTimeout(this._saveStatusTimer);
             }
+
+            // ⚠️ 2026-08-25 — ریشه‌ی واقعی «F5 دکمه‌ی تازه‌ساز رو پاک می‌کنه»:
+            // navigator.sendBeacon() (flushSaveBeacon()، بالای فایل) یک سقف
+            // سخت ~64KB داره — اگه payload بیشتر باشه sendBeacon() بی‌صدا
+            // false برمی‌گردونه و هیچی ارسال نمی‌شه. اندازه‌گیری مستقیم روی
+            // صفحه‌ی واقعی ۱۱۴ (فقط ۹ ویجت معمولی، بدون هیچ ویجت اضافه‌ای)
+            // نشون داد config پایه از قبل ۷۳KB بود — یعنی fallback بیکن
+            // تقریباً همیشه بی‌اثر بود، نه فقط در حالت‌های خاص. fetch با
+            // keepalive:true هم همین محدودیت ۶۴KB رو داره (سهمیه‌ی مشترک
+            // Chromium)، پس جایگزین کردن beacon با keepalive fetch مشکل رو
+            // حل نمی‌کرد. تنها راه واقعاً قابل‌اعتماد: به‌جای تکیه بر
+            // flush در لحظه‌ی خروج از صفحه (که همیشه محدود به همون سقفه)،
+            // یک ذخیره‌ی واقعی (fetch معمولی، بدون محدودیت اندازه) بلافاصله
+            // بعد از هر checkpoint تاریخچه (یعنی هر اکشن ساختاری —
+            // افزودن/حذف/تکرار/جابجایی — + هر ویرایش عمومی که ۹۰۰ms بعد
+            // ثابت مونده) شلیک بشه؛ دیگه لازم نیست منتظر debounce دو
+            // ثانیه‌ای یا لحظه‌ی unload بمونیم. isSaving/isPublishing چک
+            // می‌شن تا با یک fetch ذخیره‌ی دیگه (یا publish) که همین الان
+            // در حال اجراست تصادم نکنه — اون یکی به‌زودی، با آخرین config،
+            // خودش انجام می‌شه.
+            if (!this.isSaving && !this.isPublishing) {
+                clearTimeout(this.saveTimer);
+                this.save();
+            }
+        },
+
+        // If the user is mid-way through the 900ms history debounce (see the
+        // `config` $watch above) when they press undo/redo, that last edit
+        // hasn't been committed to `history[]` yet — without this, pressing
+        // undo right after a change would silently discard it instead of
+        // stepping back through it (the checkpoint it should've landed on
+        // never existed). Flushing it as a real checkpoint first makes "one
+        // click" always mean "one step back from whatever I actually just
+        // did," matching normal editor undo behavior.
+        _flushPendingHistory() {
+            if (this._historyDirty) {
+                clearTimeout(this._historyDebounceTimer);
+                this._historyDirty = false;
+                this.saveHistory();
+            }
         },
 
         undo() {
+            // ⚠️ تشخیصی موقت (۲۰۲۶-۰۸-۲۶، ادامه ۱۰۶) — کاربر گزارش داد
+            // حتی Ctrl+Z هم جابجایی کانتینر رو برنمی‌گردونه؛ این لاگ نشون
+            // می‌ده قبل/بعد از undo، ترتیب واقعی کانتینرهای ریشه توی
+            // history[] چیه — تا مشخص بشه undo واقعاً چیزی رو بازنمی‌گردونه،
+            // یا چیزی رو برمی‌گردونه که خودش از قبل خراب بوده (یعنی چند
+            // checkpoint خراب پشت‌سرهم توی history ثبت شده).
+            const beforeIndex = this.historyIndex;
+            const beforeOrder = this.history[this.historyIndex] ? this.history[this.historyIndex].containers.map(c => c.id) : null;
+            this._flushPendingHistory();
             if (this.historyIndex > 0) {
                 this.historyIndex--;
+                this._isTimeTraveling = true;
                 this.config = JSON.parse(JSON.stringify(this.history[this.historyIndex]));
                 this.selected = null;
-                this.$nextTick(() => { this.refreshSortable(); this.refreshResize(); this.clearDragArtifacts(); });
+                console.log('[pb-sortable] undo ' + JSON.stringify({
+                    beforeIndex, afterIndex: this.historyIndex, historyLength: this.history.length,
+                    beforeOrder, afterOrder: this.config.containers.map(c => c.id)
+                }));
+                this.$nextTick(() => { this._isTimeTraveling = false; this.refreshSortable(); this.refreshResize(); this.clearDragArtifacts(); });
+            } else {
+                console.log('[pb-sortable] undo — already at historyIndex 0, nothing to undo (historyLength=' + this.history.length + ')');
             }
         },
 
         redo() {
+            // Deliberately NOT flushing a pending edit here the way undo()
+            // does — redo() only makes sense against a branch that already
+            // exists ahead of historyIndex; committing a pending edit first
+            // would immediately truncate that exact branch (saveHistory()
+            // always cuts anything past the current index), defeating the
+            // redo the user just asked for. Just cancel the pending timer so
+            // it can't fire later and clobber wherever redo lands instead.
+            clearTimeout(this._historyDebounceTimer);
+            this._historyDirty = false;
             if (this.historyIndex < this.history.length - 1) {
                 this.historyIndex++;
+                this._isTimeTraveling = true;
                 this.config = JSON.parse(JSON.stringify(this.history[this.historyIndex]));
                 this.selected = null;
-                this.$nextTick(() => { this.refreshSortable(); this.refreshResize(); this.clearDragArtifacts(); });
+                this.$nextTick(() => { this._isTimeTraveling = false; this.refreshSortable(); this.refreshResize(); this.clearDragArtifacts(); });
             }
         },
 
@@ -2961,6 +6725,15 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             document.querySelectorAll('.pb-drop-active, .pb-ghost, .pb-chosen, .pb-dragging').forEach(el => {
                 el.classList.remove('pb-drop-active', 'pb-ghost', 'pb-chosen', 'pb-dragging');
             });
+            // خط نشانگر محل قرارگیری (پنل المان‌ها → کانواس، ۲۰۲۶-۰۸-۲۶) —
+            // یک نقطه‌ی پاک‌سازی مشترک، دقیقاً مثل بقیه‌ی کلاس‌های بالا.
+            const indicator = document.getElementById('pb-drop-indicator');
+            if (indicator) indicator.style.display = 'none';
+            // ادامه ۱۲۵ — باکس راهنمای جابجایی کانتینر (initSortable) هم
+            // همین‌جا پاک می‌شه، تا اگه یک درگ وسط راه (مثلاً با undo/redo)
+            // قطع بشه، باکس یتیم روی صفحه جا نمونه.
+            const box = document.getElementById('pb-drop-box-indicator');
+            if (box) box.style.display = 'none';
         },
 
         // ── SAVE / PUBLISH ────────────────────────────────────
@@ -2978,24 +6751,49 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         },
 
         async save() {
-            if (this.isSaving) return;
+            if (this.isSaving) { this._saveQueued = true; return; }
             this.isSaving = true;
             this._setSaveStatus('saving', 0);
+            let ok = false;
             try {
                 const res = await fetch(saveUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                    body: JSON.stringify({ config: this.config })
+                    body: JSON.stringify({ config: this.config, known_updated_at: this.knownUpdatedAt })
                 });
                 const data = await res.json();
+                // 409 = PageBuilderController::save()'s optimistic-
+                // concurrency check rejected this write — this tab's
+                // config is based on an older server state than what's
+                // actually there now (another tab/session saved more
+                // recently). isDirty deliberately stays true: this tab's
+                // in-memory edits are still real and unsaved, just refused
+                // FOR NOW rather than silently overwriting whatever the
+                // newer save contains. See the 2026-08-25 incident this
+                // whole mechanism exists to prevent.
+                if (!res.ok || data.conflict) {
+                    this._setSaveStatus('idle', 0);
+                    this.showToast(data.message || 'این صفحه توسط نشست دیگری تغییر کرده — صفحه را از نو باز کنید', 'error');
+                    return;
+                }
+                if (data.updated_at) this.knownUpdatedAt = data.updated_at;
                 this.isDirty = false;
                 this._setSaveStatus('saved', 3000);
                 this.showToast(data.message || 'ذخیره شد', 'success');
+                ok = true;
             } catch (e) {
                 this._setSaveStatus('idle', 0);
                 this.showToast('خطا در ذخیره‌سازی', 'error');
             } finally {
                 this.isSaving = false;
+                // فقط بعد از یک موفقیت واقعی دوباره اجرا کن — روی conflict/
+                // error، retry فوری فقط toast رو تکراری نشون می‌ده بدون
+                // فایده (چون knownUpdatedAt عوض نشده)؛ ویرایش بعدی کاربر یا
+                // fallback debounce دو ثانیه‌ای خودش دوباره تلاش می‌کنه.
+                if (this._saveQueued) {
+                    this._saveQueued = false;
+                    if (ok) this.save();
+                }
             }
         },
 
@@ -3009,13 +6807,24 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             this.isPublishing = true;
             this._setSaveStatus('publishing', 0);
             try {
-                // اول ذخیره کن بدون تغییر status
+                // اول ذخیره کن بدون تغییر status — same known_updated_at
+                // concurrency check as save() itself (this used to be a
+                // separate, un-guarded fetch that unconditionally cleared
+                // isDirty regardless of whether the save actually
+                // succeeded — same class of risk as the 2026-08-25
+                // incident this whole mechanism exists to prevent).
                 const saveRes = await fetch(saveUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                    body: JSON.stringify({ config: this.config })
+                    body: JSON.stringify({ config: this.config, known_updated_at: this.knownUpdatedAt })
                 });
-                await saveRes.json();
+                const saveData = await saveRes.json();
+                if (!saveRes.ok || saveData.conflict) {
+                    this._setSaveStatus('idle', 0);
+                    this.showToast(saveData.message || 'این صفحه توسط نشست دیگری تغییر کرده — صفحه را از نو باز کنید', 'error');
+                    return;
+                }
+                if (saveData.updated_at) this.knownUpdatedAt = saveData.updated_at;
                 this.isDirty = false;
 
                 const res = await fetch(publishUrl, {
@@ -3023,6 +6832,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken }
                 });
                 const data = await res.json();
+                // ادامه ۱۷۱ — همون sync ای که برای save() انجام می‌شه، این‌جا
+                // هم لازمه: publish() سمت سرور خودش updated_at رو بمب می‌زنه
+                // (وضعیت status عوض می‌شه)، پس اگه اینجا sync نشه، هر save
+                // بعدی (حتی خیلی زود) با یک ۴۰۹ conflict کاذب رد می‌شد.
+                if (data.updated_at) this.knownUpdatedAt = data.updated_at;
                 this._setSaveStatus('published', 4000);
                 this.showToast(data.message || 'منتشر شد', 'success');
             } catch (e) {
@@ -3033,14 +6847,40 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             }
         },
 
+        // ادامه ۱۷۲ — wrapper دکمه‌ی «انتشار» توی تولبار (نه خودِ publish()،
+        // که هیچ‌وقت نباید مستقیم باعث ناوبری بشه — این تابع تنها از کلیک
+        // صریح کاربر روی دکمه صدا زده می‌شه، نه از هیچ مسیر خودکار دیگه‌ای).
+        // طبق تأیید صریح کاربر: فقط «انتشار» (نه «ذخیره») باید خودکار به
+        // صفحه‌ای که ویجت شبکه‌حلقه روشه برگرده — چون «ذخیره» معمولاً یک
+        // checkpoint میانیه، نه پایان کار روی الگو.
+        async publishAndReturn() {
+            await this.publish();
+            if (this.returnUrl && this.saveStatus === 'published') {
+                window.location.href = this.returnUrl;
+            }
+        },
+
         showToast(message, type = 'success') {
             this.toast = { show: true, message, type };
             setTimeout(() => this.toast.show = false, 3000);
         },
 
         // ── HELPERS ───────────────────────────────────────────
+        // طبق قانون دائمی «فقط یک آکاردئون هم‌گروه باز» (بالای همین
+        // فایل، کنار ACCORDION_GROUPS): وقتی داریم یک آکاردئون رو *باز*
+        // می‌کنیم و اون کلید عضو یکی از گروه‌های واقعی است، بقیه‌ی
+        // اعضای همون گروه رو صریح می‌بندیم. کلیدهای بدون گروه (disclosure
+        // های تکی مثل partStyleTypoAdvanced) دقیقاً همون toggle ساده‌ی
+        // قدیمی رو می‌گیرن — رفتارشون کاملاً دست‌نخورده می‌مونه.
         toggleSection(key) {
-            this.activeSidebarSections[key] = !this.activeSidebarSections[key];
+            const willOpen = !this.activeSidebarSections[key];
+            if (willOpen) {
+                const group = this.ACCORDION_GROUPS.find(g => g.includes(key));
+                if (group) {
+                    group.forEach(k => { if (k !== key) this.activeSidebarSections[k] = false; });
+                }
+            }
+            this.activeSidebarSections[key] = willOpen;
         },
 
         setPaddingLinked(value, unit) {
@@ -3055,6 +6895,234 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             }
         },
 
+        // 🐛 باگ واقعی پیدا شد حین آماده‌سازی خط راهنما (۲۰۲۶-۰۸-۲۶، قبل از
+        // هر تست زنده‌ی درگ) — کانواس ریشه (#pb-canvas) اصلاً display:flex
+        // نداره (خودِ `getComputedStyle` تأیید کرد: display:'block',
+        // flexDirection:'row' — یعنی مقدار row فقط پیش‌فرض مشخصات CSSه،
+        // نه یک flex-direction واقعی، چون این المان اصلاً flex container
+        // نیست). چیدمان واقعی کانتینرهای ریشه (هر کدوم داخل یک
+        // .pb-root-fragment، پشت‌سرهم به‌صورت بلوک عمودی چیده می‌شن) کاملاً
+        // عمودیه. تابع `direction` قدیمی initSortable() (که فقط
+        // flexDirection رو می‌خوند، بدون چک display) دقیقاً همین‌جا اشتباه
+        // می‌کرد: برای کل لیست کانتینرهای ریشه 'horizontal' برمی‌گردوند،
+        // در حالی که واقعاً 'vertical' بود — این به‌احتمال زیاد ریشه‌ی
+        // واقعی دو نشونه‌ی تازه‌ی کاربره («وسط درگ رها می‌شه»، «فقط چپ
+        // میره نه راست»)، چون کل ریاضیات swap-zone سورتبل روی محور اشتباه
+        // اجرا می‌شد. رفع: هر تشخیص جهت (هم config خودِ Sortable هم خط
+        // راهنما) اول display رو چک می‌کنه؛ فقط وقتی واقعاً flex/inline-flex
+        // باشه به flexDirection اعتماد می‌کنه، وگرنه (هر بلوک معمولی —
+        // مثل خودِ #pb-canvas) قطعی 'vertical' برمی‌گردونه.
+        getListAxis(list) {
+            if (!list) return 'vertical';
+            const cs = getComputedStyle(list);
+            if (cs.display !== 'flex' && cs.display !== 'inline-flex') return 'vertical';
+            return (cs.flexDirection === 'row' || cs.flexDirection === 'row-reverse') ? 'horizontal' : 'vertical';
+        },
+
+        // خط نشانگر محل قرارگیری (۲۰۲۶-۰۸-۲۶) — یک <div> ثابت
+        // (position:fixed) که روی هر حرکت درگ دوباره موقعیت‌دهی می‌شه؛
+        // هیچ‌وقت عضو واقعی DOM کانواس نیست، هیچ اثری روی چیدمان واقعی
+        // نداره. اولش فقط برای درگ از پنل المان‌ها بود (initElementPanelDrag)؛
+        // به متدهای مشترک تبدیل شد تا initSortable() (جابجایی کانتینر/ویجت
+        // موجود) هم همون خط رو نشون بده — درخواست صریح کاربر که «هر دو
+        // حالت درگ» یک راهنمای بصری یکسان داشته باشن.
+        ensureDropIndicator() {
+            if (!this._dropIndicatorEl || !document.body.contains(this._dropIndicatorEl)) {
+                this._dropIndicatorEl = document.createElement('div');
+                this._dropIndicatorEl.id = 'pb-drop-indicator';
+                // ادامه ۱۲۴ — کاربر خواست ضخیم‌تر/واضح‌تر بشه. رنگ از
+                // آبی عمومی #60a5fa به accent اصلی خودِ پروژه (#1967d2،
+                // طبق «UI / رنگ‌بندی» بالای همین فایل CLAUDE.md) تغییر
+                // کرد؛ opacity کامل (نه ۰.۸۵) و سایه‌ی قوی‌تر برای وضوح
+                // بیشتر. ضخامت واقعی (۴px) توی showDropIndicatorLine
+                // پایین‌تر تنظیم می‌شه، نه اینجا.
+                this._dropIndicatorEl.style.cssText = 'position:fixed;background:#1967d2;opacity:1;border-radius:4px;pointer-events:none;z-index:99999;display:none;box-shadow:0 0 10px rgba(25,103,210,0.8);';
+                document.body.appendChild(this._dropIndicatorEl);
+            }
+            return this._dropIndicatorEl;
+        },
+        showDropIndicatorLine(line) {
+            // ادامه ۱۲۴ — ضخامت از ۴px به ۸px (دو برابر) طبق درخواست
+            // صریح کاربر برای وضوح بیشتر به‌عنوان راهنمای بصری.
+            const THICK = 8;
+            const el = this.ensureDropIndicator();
+            if (line.vertical) {
+                el.style.left = (line.x - THICK / 2) + 'px';
+                el.style.top = line.top + 'px';
+                el.style.width = THICK + 'px';
+                el.style.height = Math.max(0, line.bottom - line.top) + 'px';
+            } else {
+                el.style.left = line.left + 'px';
+                el.style.top = (line.y - THICK / 2) + 'px';
+                el.style.width = Math.max(0, line.right - line.left) + 'px';
+                el.style.height = THICK + 'px';
+            }
+            el.style.display = 'block';
+        },
+        hideDropIndicatorLine() {
+            if (this._dropIndicatorEl) this._dropIndicatorEl.style.display = 'none';
+        },
+        // باکس راهنمای جابجایی کانتینر (ادامه ۱۲۵) — یک المان جدا از
+        // خط نازک بالا (که هنوز فقط برای افت از پنل المان‌ها استفاده
+        // می‌شه؛ دست‌نخورده موند تا اون مسیر تست‌شده خراب نشه). طبق
+        // درخواست صریح کاربر («همون اندازه‌ای که کانتینر هست، با رنگ
+        // آبی که کمی ترنسپرنسی داره، جای بعد از رها شدن خودش رو نشون
+        // بده»): یک مستطیل توپر و نیمه‌شفاف، دقیقاً هم‌اندازه‌ی خودِ
+        // کانتینری که در حال کشیدنه (از onStart، `this._draggedSize`).
+        ensureDropBoxIndicator() {
+            if (!this._dropBoxEl || !document.body.contains(this._dropBoxEl)) {
+                this._dropBoxEl = document.createElement('div');
+                this._dropBoxEl.id = 'pb-drop-box-indicator';
+                this._dropBoxEl.style.cssText = 'position:fixed;background:rgba(25,103,210,0.28);border:2px solid #1967d2;border-radius:6px;pointer-events:none;z-index:99999;display:none;box-shadow:0 0 14px rgba(25,103,210,0.45);';
+                document.body.appendChild(this._dropBoxEl);
+            }
+            return this._dropBoxEl;
+        },
+        showDropIndicatorBox(box) {
+            const el = this.ensureDropBoxIndicator();
+            el.style.left = box.left + 'px';
+            el.style.top = box.top + 'px';
+            el.style.width = Math.max(0, box.width) + 'px';
+            el.style.height = Math.max(0, box.height) + 'px';
+            el.style.display = 'block';
+        },
+        hideDropIndicatorBox() {
+            if (this._dropBoxEl) this._dropBoxEl.style.display = 'none';
+        },
+        // نسخه‌ی SortableJS همون خط راهنما — بر خلاف computeDropPosition
+        // (که مختصات خام ماوس رو می‌گیره)، اینجا از evt.related/willInsertAfter
+        // خودِ SortableJS استفاده می‌کنیم (چیزی که موتور fallback داخلی‌ش
+        // موقع onMove از قبل محاسبه کرده). چون willInsertAfter یک مفهوم
+        // «ترتیب DOM» است (نه یک جهت بصری)، برای ردیف‌های افقی باید دقیقاً
+        // مثل computeDropPosition جهت واقعی راست‌به‌چپ/چپ‌به‌راست رو تجربی
+        // (با مقایسه‌ی اولین/آخرین فرزند) تشخیص بدیم، نه فرض کنیم.
+        // 🐛🔴 ادامه ۱۲۳ — رفع نهایی «همیشه ته لیست می‌شینه». تأیید شد
+        // (با ابزار داخلی خودِ SortableJS، `Sortable.utils.index`) که
+        // شمارش لیست کاملاً درسته و هیچ عضو اضافه‌ای نیست — یعنی مشکل
+        // اصلاً در شمارش نبود. با جست‌وجوی گزارش‌های خودِ کتابخونه‌ی
+        // SortableJS (چند issue واقعی روی گیت‌هابش) تأیید شد این یک
+        // محدودیت شناخته‌شده‌ی خودِ کتابخونه‌ست: `evt.oldIndex`/`newIndex`
+        // کل بچه‌های خام DOM (شامل `<template>`های خودِ Alpine) رو
+        // می‌شمرن، نه فقط عناصر واقعاً قابل‌جابجایی — یعنی این دو عدد از
+        // اول بی‌معنی بودن؛ ولی چون `syncOrderFromDOM()` اصلاً از این دو
+        // عدد استفاده نمی‌کرد (مستقیم از DOM واقعی می‌خوند)، این خودش
+        // توضیح‌دهنده‌ی «همیشه ته لیست» نبود — فقط یک ردِ گمراه‌کننده بود.
+        // ریشه‌ی واقعی: موتور داخلی swap-preview خودِ SortableJS (حتی با
+        // مقادیر پیش‌فرض، بعد از حذف تنظیمات حدسی ادامه ۱۱۶)، توی این
+        // چیدمان خاص (RTL، بدون gap، `forceFallback`)، تصمیم نهایی‌ش رو
+        // (جایی که واقعاً DOM رو دستکاری می‌کنه) گاهی با آخرین راهنمای
+        // onMove که ما می‌بینیم یکی نیست — یعنی حتی خودِ DOM نهایی (نه
+        // فقط عدد گزارش‌شده) می‌تونه غلط باشه، و `syncOrderFromDOM()`
+        // فقط این DOM غلط رو با وفاداری کامل می‌خوند و ذخیره می‌کرد.
+        //
+        // رفع: به‌جای اعتماد به تصمیم نهایی SortableJS، موقعیت رهاسازی
+        // مستقیماً از روی مختصات واقعی موس محاسبه می‌شه — دقیقاً همون
+        // الگوریتم هندسی‌ای که برای خط راهنمای آبی (بالا) و برای افت از
+        // پنل المان‌ها (`computeDropPosition`، پایین‌تر) قبلاً تأیید و
+        // تست شده — و مستقیماً خودمون آرایه‌ی دیتا رو جابجا می‌کنیم.
+        // SortableJS از این به بعد فقط مسئول جلوه‌ی بصری کشیدن (ghost،
+        // نشون‌دادن اینکه درگ در جریانه) می‌مونه، نه تصمیم نهایی.
+        // ادامه ۱۲۴ — کاربر تأیید کرد رفع ادامه ۱۲۳ جای نشستن نهایی رو
+        // درست کرده، ولی خودِ خط راهنما هنوز حین کشیدن می‌پرید. دلیلش:
+        // خط راهنما هنوز از `computeSortableDropLine` می‌اومد که به
+        // `evt.related`/`evt.willInsertAfter` خودِ SortableJS وابسته‌ست —
+        // دقیقاً همون سیگنال ناپایدار/نوسانی که ادامه ۱۲۳ برای *نتیجه‌ی
+        // نهایی* دیگه بهش اعتماد نکرد، ولی خطِ *بصری* همچنان داشت. الان
+        // این تابع هم ایندکس هم مختصات خط راهنما رو با هم، از یک منبع
+        // واحد و پایدار (فقط مختصات واقعی موس) برمی‌گردونه — دیگه هیچ‌جای
+        // این مسیر (نه نتیجه‌ی نهایی، نه خودِ خط) به evt.related/willInsertAfter
+        // وابسته نیست، پس هر دو دقیقاً هم‌زمان و بدون تناقض حرکت می‌کنن.
+        computeManualDropIndex(listEl, draggedId, clientX, clientY) {
+            const kids = Array.from(listEl.children).filter(
+                el => el.hasAttribute && el.hasAttribute('data-container-id') && el.getAttribute('data-container-id') !== draggedId
+            );
+            // ادامه ۱۲۵ — اندازه‌ی خودِ باکس راهنما همیشه از روی خودِ
+            // کانتینری که در حال کشیدنشیم میاد (ثبت‌شده در onStart)، نه
+            // از روی همسایه‌ها — این دقیقاً همون چیزیه که کاربر خواسته:
+            // «همون اندازه‌ای که کانتینر هست». اگه به هر دلیلی هنوز ثبت
+            // نشده باشه (حالت لبه‌ای/دفاعی)، یک مقدار fallback کوچیک.
+            const size = this._draggedSize || { width: 60, height: 60 };
+            const boxAt = (centerX, centerY) => ({
+                left: centerX - size.width / 2,
+                top: centerY - size.height / 2,
+                width: size.width,
+                height: size.height
+            });
+            // ادامه ۱۲۶ — فیلد debug (فقط برای لاگ تشخیصی، هیچ‌جای منطق
+            // واقعی ازش استفاده نمی‌کنه) اضافه شد تا اگه نامتقارنی
+            // چپ/راست بعد از رفع «onMove همیشه false» هم باقی موند،
+            // دیتای واقعی کافی برای پیدا کردن ریشه‌ی بعدی در دسترس باشه —
+            // بدون نیاز به یک دور دیگه اضافه‌کردن لاگ و صبر برای build/تست.
+            if (kids.length === 0) {
+                const r = listEl.getBoundingClientRect();
+                return { index: 0, box: boxAt((r.left + r.right) / 2, (r.top + r.bottom) / 2), debug: { isRow: null, kidsCount: 0, rowGoesRightToLeft: null } };
+            }
+            const isRow = this.getListAxis(listEl) === 'horizontal';
+            if (isRow) {
+                let rowGoesRightToLeft = true;
+                if (kids.length > 1) {
+                    const firstR = kids[0].getBoundingClientRect();
+                    const lastR = kids[kids.length - 1].getBoundingClientRect();
+                    rowGoesRightToLeft = ((firstR.left + firstR.right) / 2) > ((lastR.left + lastR.right) / 2);
+                }
+                for (let i = 0; i < kids.length; i++) {
+                    const r = kids[i].getBoundingClientRect();
+                    const mid = (r.left + r.right) / 2;
+                    const before = rowGoesRightToLeft ? (clientX > mid) : (clientX < mid);
+                    if (before) {
+                        const lineX = rowGoesRightToLeft ? r.right : r.left;
+                        return { index: i, box: boxAt(lineX, (r.top + r.bottom) / 2), debug: { isRow: true, kidsCount: kids.length, rowGoesRightToLeft, matchedAt: i } };
+                    }
+                }
+                const lastR = kids[kids.length - 1].getBoundingClientRect();
+                const lineX = rowGoesRightToLeft ? lastR.left : lastR.right;
+                return { index: kids.length, box: boxAt(lineX, (lastR.top + lastR.bottom) / 2), debug: { isRow: true, kidsCount: kids.length, rowGoesRightToLeft, matchedAt: 'after-last' } };
+            }
+            for (let i = 0; i < kids.length; i++) {
+                const r = kids[i].getBoundingClientRect();
+                const mid = (r.top + r.bottom) / 2;
+                if (clientY < mid) {
+                    return { index: i, box: boxAt((r.left + r.right) / 2, r.top), debug: { isRow: false, kidsCount: kids.length, matchedAt: i } };
+                }
+            }
+            const lastR = kids[kids.length - 1].getBoundingClientRect();
+            return { index: kids.length, box: boxAt((lastR.left + lastR.right) / 2, lastR.bottom), debug: { isRow: false, kidsCount: kids.length, matchedAt: 'after-last' } };
+        },
+
+        // نگاشت یک عنصر لیست (`.pb-children-area` یا خودِ `#pb-canvas`)
+        // به آرایه‌ی واقعی دیتا که فرزندهاش رو نگه می‌داره — برای هر دو
+        // مسیر (ریشه/تودرتو) که computeManualDropIndex/onEnd لازم دارن.
+        getArrayForListEl(listEl) {
+            if (!listEl) return null;
+            if (listEl.id === 'pb-canvas') return this.config.containers;
+            const parentId = listEl.dataset && listEl.dataset.parentId;
+            if (!parentId) return null;
+            const parent = this.findContainer(parentId);
+            return parent ? parent.children : null;
+        },
+
+        computeSortableDropLine(evt) {
+            if (!evt.related || !evt.to) return null;
+            const list = evt.to;
+            const isRow = this.getListAxis(list) === 'horizontal';
+            const r = evt.related.getBoundingClientRect();
+            if (isRow) {
+                const kids = Array.from(list.children).filter(el => el.hasAttribute('data-container-id') && el !== evt.dragged);
+                let rowGoesRightToLeft = true;
+                if (kids.length > 1) {
+                    const firstR = kids[0].getBoundingClientRect();
+                    const lastR = kids[kids.length - 1].getBoundingClientRect();
+                    rowGoesRightToLeft = ((firstR.left + firstR.right) / 2) > ((lastR.left + lastR.right) / 2);
+                }
+                const lineX = evt.willInsertAfter
+                    ? (rowGoesRightToLeft ? r.left : r.right)
+                    : (rowGoesRightToLeft ? r.right : r.left);
+                return { vertical: true, x: lineX, top: r.top, bottom: r.bottom };
+            }
+            const lineY = evt.willInsertAfter ? r.bottom : r.top;
+            return { vertical: false, y: lineY, left: r.left, right: r.right };
+        },
+
         // ── ELEMENT PANEL DRAG ────────────────────────────────
         initElementPanelDrag() {
             if (this._panelDragInitialized) return;
@@ -3062,6 +7130,51 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
 
             const self = this;
             let draggedWidgetType = null;
+
+            // منبع واحد محاسبه‌ی محل افت — هم برای نشون‌دادن خط زنده‌ی
+            // dragover هم برای تصمیم واقعی insert در drop استفاده می‌شه
+            // (قبلاً resolveDropIndex نامیده می‌شد، این‌بار علاوه‌بر ایندکس
+            // خط تصویری هم برمی‌گردونه). همون منطق RTL-aware که برای رفع
+            // «افزودن ویجت همیشه آخر لیست می‌رفت» ساخته شد — تشخیص جهت
+            // واقعی رندرشده از موقعیت خودِ اولین/آخرین فرزند، نه حدس از
+            // روی CSS.
+            const computeDropPosition = (childrenArea, clientX, clientY) => {
+                const kids = Array.from(childrenArea.children).filter(el => el.hasAttribute('data-container-id'));
+                if (kids.length === 0) {
+                    const r = childrenArea.getBoundingClientRect();
+                    return { index: 0, line: { vertical: false, y: r.top, left: r.left, right: r.right } };
+                }
+                const dir = getComputedStyle(childrenArea).flexDirection;
+                const isRow = dir === 'row' || dir === 'row-reverse';
+                let rowGoesRightToLeft = true;
+                if (isRow && kids.length > 1) {
+                    const firstR = kids[0].getBoundingClientRect();
+                    const lastR = kids[kids.length - 1].getBoundingClientRect();
+                    rowGoesRightToLeft = ((firstR.left + firstR.right) / 2) > ((lastR.left + lastR.right) / 2);
+                }
+                for (let i = 0; i < kids.length; i++) {
+                    const r = kids[i].getBoundingClientRect();
+                    if (isRow) {
+                        const mid = (r.left + r.right) / 2;
+                        const before = rowGoesRightToLeft ? (clientX > mid) : (clientX < mid);
+                        if (before) {
+                            const lineX = rowGoesRightToLeft ? r.right : r.left;
+                            return { index: i, line: { vertical: true, x: lineX, top: r.top, bottom: r.bottom } };
+                        }
+                    } else {
+                        const mid = (r.top + r.bottom) / 2;
+                        if (clientY < mid) {
+                            return { index: i, line: { vertical: false, y: r.top, left: r.left, right: r.right } };
+                        }
+                    }
+                }
+                const lastR = kids[kids.length - 1].getBoundingClientRect();
+                if (isRow) {
+                    const lineX = rowGoesRightToLeft ? lastR.left : lastR.right;
+                    return { index: kids.length, line: { vertical: true, x: lineX, top: lastR.top, bottom: lastR.bottom } };
+                }
+                return { index: kids.length, line: { vertical: false, y: lastR.bottom, left: lastR.left, right: lastR.right } };
+            };
 
             document.querySelectorAll('#pb-panel-elements .pb-element-item').forEach(item => {
                 item.addEventListener('dragstart', (e) => {
@@ -3103,13 +7216,29 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     e.dataTransfer.dropEffect = 'copy';
                     document.querySelectorAll('.pb-drop-active').forEach(el => el.classList.remove('pb-drop-active'));
                     dropZone.classList.add('pb-drop-active');
-                } else if (e.target.closest('#pb-canvas') && (draggedWidgetType === 'container' || draggedWidgetType === 'grid' || self.config.containers.length === 0)) {
+                    // خط نشانگر زنده — فقط برای ویجت‌های واقعی (نه container/
+                    // grid، که popup باز می‌کنن، موقعیت دقیق معنی نداره).
+                    if (draggedWidgetType !== 'container' && draggedWidgetType !== 'grid') {
+                        const childrenArea = dropZone.classList.contains('pb-children-area') ? dropZone : dropZone.querySelector('.pb-children-area');
+                        if (childrenArea) {
+                            const pos = computeDropPosition(childrenArea, e.clientX, e.clientY);
+                            self.showDropIndicatorLine(pos.line);
+                        } else {
+                            self.hideDropIndicatorLine();
+                        }
+                    } else {
+                        self.hideDropIndicatorLine();
+                    }
+                } else if (e.target.closest('#pb-canvas') && (draggedWidgetType === 'container' || draggedWidgetType === 'grid' || draggedWidgetType === 'loop-grid' || draggedWidgetType === 'loop-carousel' || self.config.containers.length === 0)) {
                     // Fully empty canvas has no .pb-children-area yet for any
                     // widget type to land in — allow the drop directly on
                     // #pb-canvas (the drop-zone markup lives there) so the
                     // 'drop' handler's empty-canvas branch below can run.
                     e.preventDefault();
                     e.dataTransfer.dropEffect = 'copy';
+                    self.hideDropIndicatorLine();
+                } else {
+                    self.hideDropIndicatorLine();
                 }
             });
 
@@ -3117,6 +7246,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 const dropZone = e.target.closest('.pb-children-area, .pb-container-inner');
                 if (dropZone && !dropZone.contains(e.relatedTarget)) {
                     dropZone.classList.remove('pb-drop-active');
+                    self.hideDropIndicatorLine();
                 }
             });
 
@@ -3127,6 +7257,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 e.preventDefault();
                 e.stopPropagation();
                 document.querySelectorAll('.pb-drop-active').forEach(el => el.classList.remove('pb-drop-active'));
+                self.hideDropIndicatorLine();
 
                 // Empty-canvas auto-container: ANY widget (or the 'container'
                 // element itself) dropped directly on a fully empty canvas
@@ -3146,6 +7277,18 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     self.refreshSortable();
                     self.$nextTick(() => self.selectContainer(newGrid.id));
                     if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
+                    return;
+                }
+                // ادامه ۱۴۵ — «شبکه حلقه» عیناً همون رفتار «شبکه‌ای» رو
+                // روی کانواس کاملاً خالی می‌گیره (بدون preset، مستقیم).
+                if (self.config.containers.length === 0 && type === 'loop-grid') {
+                    self.addLoopGrid(null);
+                    self.$nextTick(() => { if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab(); });
+                    return;
+                }
+                if (self.config.containers.length === 0 && type === 'loop-carousel') {
+                    self.addLoopCarousel(null);
+                    self.$nextTick(() => { if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab(); });
                     return;
                 }
                 if (self.config.containers.length === 0) {
@@ -3198,9 +7341,24 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     return;
                 }
 
+                if (type === 'loop-grid') {
+                    const parentId = resolveParentId(e.target);
+                    self.addLoopGrid(parentId);
+                    if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
+                    return;
+                }
+                if (type === 'loop-carousel') {
+                    const parentId = resolveParentId(e.target);
+                    self.addLoopCarousel(parentId);
+                    if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
+                    return;
+                }
+
                 const parentId = resolveParentId(e.target);
                 if (parentId) {
-                    self.addWidget(parentId, type);
+                    const childrenArea = e.target.closest('.pb-children-area');
+                    const insertIndex = childrenArea ? computeDropPosition(childrenArea, e.clientX, e.clientY).index : null;
+                    self.addWidget(parentId, type, insertIndex);
                     if (typeof window.pbOpenEditTab === 'function') window.pbOpenEditTab();
                 }
             });
@@ -3211,15 +7369,42 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             this.widgetPickerFor = this.widgetPickerFor === containerId ? null : containerId;
         },
 
-        addWidget(parentId, widgetType) {
+        addWidget(parentId, widgetType, insertIndex = null) {
             const parent = this.findContainer(parentId);
             if (!parent) return null;
             const widget = this.defaultWidget(widgetType);
-            parent.children.push(widget);
+            // insertIndex (اختیاری، از drop-handler پنل المان‌ها) — وقتی
+            // یک موقعیت واقعی محاسبه شده، به‌جای همیشه push (آخر لیست)،
+            // دقیقاً همون‌جا splice می‌شه. فراخوانی‌های قدیمی/دیگه (دکمه‌ی
+            // + عادی، بدون drag) این پارامتر رو نمی‌فرستن، پس رفتارشون
+            // (همیشه آخر) دقیقاً دست‌نخورده می‌مونه.
+            if (insertIndex !== null && insertIndex !== undefined && insertIndex >= 0 && insertIndex <= parent.children.length) {
+                parent.children.splice(insertIndex, 0, widget);
+            } else {
+                parent.children.push(widget);
+            }
             this.widgetPickerFor = null;
             this.saveHistory();
             this.isDirty = true;
             this.$nextTick(() => this.selectContainer(widget.id));
+            // ادامه ۱۷۸ — canvas-live-parity: برخلاف loop-grid (که تا وقتی
+            // الگو انتخاب نشده چیزی برای پیش‌نمایش نداره)، ویجت «محصولات»
+            // از همون لحظه‌ی ساخت با تنظیمات پیش‌فرضش (querySource:
+            // 'current_query') واقعاً قابل‌کوئری‌ست — پس نباید منتظر اولین
+            // تغییر تنظیمات (که watcher's debounced fetch رو trigger
+            // می‌کنه) بمونه؛ همون لحظه‌ی ساخت هم باید پیش‌نمایش واقعی بگیره.
+            if (widgetType === 'products') {
+                this.fetchProductsPreview(widget);
+            }
+            if (widgetType === 'products-pro') {
+                this.fetchProductsProPreview(widget);
+            }
+            if (widgetType === 'product-categories') {
+                this.fetchProductCategoriesPreview(widget);
+            }
+            if (widgetType === 'cart-menu') {
+                this.fetchCartMenuPreview(widget);
+            }
             return widget.id;
         },
 
@@ -3235,12 +7420,50 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 // selected.style.*, same as the container Style-tab version it was
                 // copied from, so the shapes must match or those bindings throw.
                 style: {
-                    background: { type: 'color', color: '' },
+                    // Advanced-tab "پس‌زمینه" (2026-08-25) — universal for
+                    // every widget type, normal + hover, color or gradient
+                    // only (no image/video, unlike the container's own
+                    // Style-tab background — explicit user decision, kept
+                    // to just the two types actually requested). gradient
+                    // shape matches the container's own background.gradient
+                    // exactly (type/angle/stops) for renderer/UI reuse.
+                    background: { type: 'color', color: '', gradient: { type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}] } },
+                    backgroundHover: { type: 'color', color: '', gradient: { type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}] } },
+                    backgroundHoverTransitionDuration: 300,
                     border: { type: 'none', width: { top:0, right:0, bottom:0, left:0, linked:true }, color: '#e5e7eb', radius: { tl:'', tr:'', br:'', bl:'', unit:'px', linked:true } },
                     borderHover: { type: 'none', width: { top:0, right:0, bottom:0, left:0, linked:true }, color: '#e5e7eb', radius: { tl:'', tr:'', br:'', bl:'', unit:'px', linked:true }, transitionDuration: 300 },
-                    shadow: { enabled: false, x:0, y:4, blur:16, spread:0, color:'rgba(0,0,0,0.1)', inset:false },
-                    shadowHover: { enabled: false, x:0, y:4, blur:16, spread:0, color:'rgba(0,0,0,0.1)', inset:false },
-                    padding: { top:8, right:8, bottom:8, left:8, unit:'px', linked:true },
+                    // ادامه ۱۶۶ — x/y/blur/spread خالی (نه عدد واقعی)، مثل
+                    // نسخه‌ی defaultContainer() بالاتر.
+                    shadow: { enabled: false, x:'', y:'', blur:'', spread:'', color:'rgba(0,0,0,0.1)', inset:false },
+                    shadowHover: { enabled: false, x:'', y:'', blur:'', spread:'', color:'rgba(0,0,0,0.1)', inset:false },
+                    // ادامه ۱۳۶ — بخش «جدا کننده» تب استایل (طراحی‌شده برای
+                    // کانتینر) روی selected.style.shapeDividers می‌خونه/می‌نویسه؛
+                    // این فیلد هیچ‌وقت روی ویجت‌ها وجود نداشت (فقط
+                    // defaultContainer() داشتش) — یعنی وقتی این بخش برای
+                    // spacer نمایان شد (ادامه ۱۳۵)، ظاهرش درست بود ولی هر
+                    // کنترلی داخلش روی undefined می‌خوند/می‌نوشت، پس کاملاً
+                    // بی‌اثر بود («غیرفعال»). دقیقاً همون شکل
+                    // defaultContainer().style.shapeDividers، برای هم‌خوانی
+                    // کامل با کدِ به‌اشتراک‌رفته.
+                    shapeDividers: {
+                        top:    { type: 'none', color: '#ffffff', width: 100, height: 100, flip: false, front: false },
+                        bottom: { type: 'none', color: '#ffffff', width: 100, height: 100, flip: false, front: false }
+                    },
+                    // Padding used to default to a forced 8px on every side for
+                    // every widget type — but real Elementor's Advanced-tab
+                    // padding defaults to unset/empty (verified via elementor.com
+                    // docs), letting a fresh widget's content sit flush against
+                    // its own selection outline until the user explicitly adds
+                    // spacing. '' (not 0) matches the exact placeholder-vs-real-
+                    // value convention containers already use for this same
+                    // field (DIMENSION_PLACEHOLDERS/dimDisplayValue above) —
+                    // both renderers (pbSpacingLonghand() in PHP, the `p.top||0`
+                    // reads in generateWidgetStyle() below) already treat ''/null
+                    // per-side as "no declaration" = 0px, so this is display-and-
+                    // behavior consistent, not just a display tweak. Existing
+                    // saved widgets keep whatever padding they already have —
+                    // this only changes the default for widgets created from now on.
+                    padding: { top:'', right:'', bottom:'', left:'', unit:'px', linked:true },
                     margin:  { top:0, right:0, bottom:0, left:0, unit:'px', linked:true }
                 },
                 advanced: { cssId:'', cssClass:'', customCss:'', hideDesktop:false, hideTablet:false, hideMobile:false }
@@ -3266,23 +7489,155 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 // _render_functions.blade.php: the `color:` declaration is only
                 // emitted when this is non-empty).
                 heading: {
-                    text:'عنوان جدید', tag:'h2', color:'', align:'right',
+                    // align:'' (نه 'right') — همون قانون «تراز دکمه»: پیش‌فرض
+                    // هیچ دکمه‌ای فعال نیست، فقط با flow طبیعی RTL راست‌چین
+                    // می‌مونه.
+                    text:'عنوان جدید', tag:'h2', color:'', colorHover:'', colorHoverTransitionDuration:300, align:'',
                     fontFamily:'', fontSize:{value:32,unit:'px'}, fontWeight:700,
                     textTransform:'', fontStyle:'', textDecoration:'',
                     lineHeight:{value:'',unit:'px'}, letterSpacing:{value:'',unit:'px'}, wordSpacing:{value:'',unit:'px'},
                     textShadow: { enabled:false, color:'rgba(0,0,0,0.3)', blur:0, offsetX:0, offsetY:0 },
                     blendMode:'',
+                    // ادامه ۱۴۵ — منبع پویا (برای استفاده‌ی این ویجت به‌عنوان
+                    // آیتم قالب داخل «شبکه حلقه»). '' یعنی همون متن ثابت
+                    // بالا (رفتار عادی، بدون تغییر) — فقط وقتی این ویجت
+                    // فرزند مستقیمِ قالبِ یک loop-grid باشه معنا پیدا می‌کنه.
+                    dynamicSource: '',
                 },
                 text:    { text:'متن نمونه خود را اینجا وارد کنید.', color:'#374151', align:'right', fontSize:16, lineHeight:1.8 },
-                html:    { html:'<p>محتوای HTML اینجا</p>' },
-                richtext: { html:'<p>محتوای خود را اینجا وارد کنید.</p>' },
-                button:  { text:'کلیک کنید', url:'#', target:'_self', align:'center', bgColor:'#1967d2', textColor:'#ffffff', paddingX:24, paddingY:12, borderRadius:8, fontSize:14 },
-                image:   { src:'', alt:'', align:'center', width:'100%', link:'', linkTarget:'_self' },
-                video:   { src:'', type:'url', align:'center', autoplay:false, loop:false, muted:true, controls:true, width:'100%' },
+                // ادامه ۱۶۹ — طبق درخواست صریح کاربر، هیچ متن پیش‌فرضی
+                // (نه value، نه placeholder) نباید داخل باکس باشه.
+                html:    { html:'' },
+                // Full Elementor Text-Editor parity (verified against the real
+                // elementor/includes/widgets/text-editor.php source, not just
+                // general recollection). Shape mirrors heading's own
+                // convention exactly — every content-level style field lives
+                // under `content`, not a separate `style` namespace, and
+                // uses the same {value,unit} pattern for size fields so
+                // getResponsiveField()/setResponsiveField() work for free.
+                richtext: {
+                    html: '<p>محتوای خود را اینجا وارد کنید.</p>',
+                    // Style tab — Alignment (responsive, real Elementor has
+                    // start/center/end/justify, RTL-aware — 'start' resolves
+                    // to right in this RTL project via CSS text-align:start)
+                    align: '', align_tablet: null, align_mobile: null,
+                    // Style tab — Typography (identical shape/fields to
+                    // heading's, minus fontWeight default since Elementor's
+                    // Text Editor typography group has no forced default
+                    // weight either)
+                    fontFamily: '', fontSize: { value:'', unit:'px' }, fontWeight: '',
+                    textTransform: '', fontStyle: '', textDecoration: '',
+                    lineHeight: { value:'', unit:'px' }, letterSpacing: { value:'', unit:'px' }, wordSpacing: { value:'', unit:'px' },
+                    // Style tab — Text Shadow (identical shape to heading's)
+                    textShadow: { enabled:false, color:'rgba(0,0,0,0.3)', blur:0, offsetX:0, offsetY:0 },
+                    // Style tab — Paragraph Spacing (space between <p> tags)
+                    paragraphSpacing: { value:'', unit:'px' },
+                    // Style tab — Text Color / Link Color / Link Hover Color
+                    color: '', linkColor: '', linkHoverColor: '', linkHoverTransitionDuration: 300,
+                    // Style tab — Blend Mode
+                    blendMode: '',
+                    // Content tab — Drop Cap (full Elementor-parity: 3 view
+                    // modes, each with its own color/shadow/size/spacing/
+                    // radius/border/typography sub-fields). typography here
+                    // deliberately has no letterSpacing — real Elementor's
+                    // drop_cap_typography group control explicitly excludes it.
+                    dropCap: {
+                        enabled: false,
+                        view: 'default', // default | stacked | framed
+                        primaryColor: '', secondaryColor: '',
+                        shadow: { enabled:false, color:'rgba(0,0,0,0.3)', blur:0, offsetX:0, offsetY:0 },
+                        size: { value:'', unit:'em' },
+                        space: { value:'', unit:'px' },
+                        borderRadius: { value:'', unit:'px' },
+                        borderWidth: { top:'', right:'', bottom:'', left:'', unit:'px', linked:true },
+                        typography: { fontFamily:'', fontSize:{value:'',unit:'px'}, fontWeight:'', textTransform:'', fontStyle:'', textDecoration:'', lineHeight:{value:'',unit:'px'} },
+                    },
+                    // Content tab — Columns (CSS multi-column text layout)
+                    columns: '', columns_tablet: null, columns_mobile: null,
+                    columnGap: { value:'', unit:'px' }, columnGap_tablet: null, columnGap_mobile: null,
+                },
+                // align:'' (نه 'center') — طبق دستور صریح کاربر (۲۰۲۶-۰۸-۲۳):
+                // پیش‌فرض هر ویجتی بالا/راسته و هیچ‌کدوم از ۴ دکمه‌ی
+                // تراز نباید بدون کلیک صریح کاربر فعال/آبی نشون داده بشه.
+                // bgColor/textColor:'' (نه مقدار صریح) — طبق دستور کاربر
+                // (2026-08-23): باکس‌های رنگ باید در حالت عادی هم خالی/
+                // ترنسپرنت نشون داده بشن، ولی خودِ دکمه همچنان پیش‌فرض
+                // آبی/سفید دیده بشه — این از طریق fallback در رندررها
+                // (`c.bgColor||'#1967d2'` در JS، `bgColor ?: '#1967d2'`
+                // در PHP) به دست میاد، نه یک مقدار ذخیره‌شده؛ همون قرارداد
+                // «خالی پیش‌فرض، fallback در رندر» که برای padding/margin/
+                // radius کانتینر هم استفاده شده.
+                button:  { text:'کلیک کنید', url:'#', target:'_self', nofollow:false, customAttributes:'', id:'', align:'', bgColor:'', textColor:'', paddingX:24, paddingY:10, borderRadius:5, fontSize:14,
+                    // Typography + Text Shadow — see backfillWidgetFields()'s
+                    // button branch for why fontSize/paragraphSpacing are
+                    // excluded and fontWeight defaults to 600, not ''.
+                    fontFamily:'', fontWeight:600, textTransform:'', fontStyle:'', textDecoration:'',
+                    lineHeight:{value:'',unit:'px'}, letterSpacing:{value:'',unit:'px'}, wordSpacing:{value:'',unit:'px'},
+                    textShadow:{enabled:false,color:'rgba(0,0,0,0.3)',blur:0,offsetX:0,offsetY:0},
+                    // Background color/gradient — normal + hover, each with
+                    // its own type toggle (2026-08-23). bgColorHover/
+                    // textColorHover deliberately default to '' (no hover
+                    // override at all) — explicit user decision: "رنگ هاور
+                    // پیش‌فرض ندارند". bgGradient/bgGradientHover mirror the
+                    // container's own background.gradient shape exactly
+                    // (type/angle/stops) for renderer/UI reuse, not a new
+                    // invented shape.
+                    bgType:'color', bgTypeHover:'color',
+                    bgGradient:{type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}]},
+                    bgGradientHover:{type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}]},
+                    bgColorHover:'', textColorHover:'',
+                    // 100ms, not the container/heading default of 300ms —
+                    // explicit user decision (2026-08-23): hover should feel
+                    // near-instant, not sluggish, specifically for buttons.
+                    colorHoverTransitionDuration:100,
+                    // ادامه ۱۴۵ — منبع پویا برای متن دکمه (همون قرارداد
+                    // heading) + پیوند پویا مستقل برای href (چون متن و لینک
+                    // دکمه دو نیاز جدان — مثلاً متن می‌تونه ثابت «بیشتر
+                    // بخوانید» بمونه ولی لینک به صفحه‌ی همون آیتم بره).
+                    dynamicSource:'', dynamicLink:'' },
+                // captionSource/linkTo: نام و مقادیر دقیقاً از سورس واقعی
+                // Widget_Image المنتور (includes/widgets/image.php،
+                // 2026-08-25) — caption_source: none/attachment/custom،
+                // link_to: none/file/custom. فقط شکل (دراپ‌داون‌ها) این
+                // قدم ساخته می‌شه؛ رفتار واقعی هر گزینه (کپشن ضمیمه از
+                // کجا میاد، لینک فایل رسانه چیکار می‌کنه) طبق درخواست
+                // صریح کاربر به قدم بعد موکول شده — اینجا فقط دیتا و
+                // UI دراپ‌داون، بدون منطق رندر اضافه.
+                image:   { src:'', alt:'', align:'center', width:'100%', link:'', linkTarget:'_self', captionSource:'none', linkTo:'none', caption:'', nofollow:false, customAttributes:'', dynamicSource:'' },
+                // پوشش روی تصویر (Image Overlay) — طبق سورس واقعی Widget_Video
+                // المنتور (includes/widgets/video.php، خونده‌شده از GitHub،
+                // 2026-08-25): overlayImage (=image_overlay)، showPlayIcon
+                // (=show_play_icon، پیش‌فرض true مثل المنتور)، play_icon
+                // واقعی المنتور یک ICONS control با ۳ حالته (هیچ/کتابخانه/
+                // SVG آپلودی) — این‌جا playIconType('default'/'library'/
+                // 'svg') + playIconClass + playIconSvg همون سه حالت رو
+                // جدا نگه می‌دارن.
+                video:   { src:'', type:'url', align:'center', autoplay:false, loop:false, muted:true, controls:true, width:100, aspectRatio:'16:9', poster:'', overlayEnabled:false, overlayImage:'', showPlayIcon:true, playIconType:'default', playIconClass:'', playIconSvg:'', playIconColor:'', playIconSize:{value:64,unit:'px'} },
                 divider: { color:'#e5e7eb', thickness:1, style:'solid', width:'100%', align:'center' },
-                spacer:  { height:40 },
+                // فاصله‌گذار — طبق «فرمول جدید» (همون قرارداد اندازه‌ی
+                // واحددار که google-map/nav-menu هم دارن)، height به
+                // {value,unit} تبدیل شد؛ backfillWidgetFields() دیتای
+                // خیلی قدیمی (عدد خام) رو بدون گم‌کردن مقدار مهاجرت می‌ده.
+                spacer:  { height: { value: 40, unit: 'px' } },
                 // ── New Elementor-parity widgets ──────────────────
-                icon:          { icon:'fa-solid fa-star', color:'#1967d2', size:48, align:'center', link:'', linkTarget:'_self' },
+                // بازسازی کامل Elementor-parity (۲۰۲۶-۰۸-۲۶) — سورس واقعی
+                // Widget_Icon المنتور (includes/widgets/icon.php): سه حالت
+                // نمایش (پیش‌فرض/انباشته/قاب‌دار)، شکل (فقط غیر-پیش‌فرض)،
+                // رنگ اصلی/ثانویه با حالت عادی/هاور، انیمیشن هاور (۲۶ نوع)،
+                // اندازه/چرخش ریسپانسیو، پدینگ/ضخامت‌حاشیه/انحنای‌حاشیه
+                // (فقط غیر-پیش‌فرض/قاب‌دار)، لینک کامل (مثل دکمه/تصویر).
+                icon: {
+                    icon:'fa-solid fa-star', view:'default', shape:'circle',
+                    align:'', link:'', linkTarget:'_self', nofollow:false, customAttributes:'',
+                    primaryColor:'#1967d2', secondaryColor:'',
+                    primaryColorHover:'', secondaryColorHover:'',
+                    hoverAnimation:'',
+                    size:{value:48, unit:'px'},
+                    padding:{value:'', unit:'px'},
+                    rotate:{value:0, unit:'deg'},
+                    borderWidth:{top:3, right:3, bottom:3, left:3, linked:true},
+                    borderRadius:{tl:'', tr:'', br:'', bl:'', unit:'px', linked:true},
+                },
                 alert:         { type:'info', title:'توجه', text:'این یک پیام هشدار است.', dismissible:false },
                 'star-rating': { rating:4, maxStars:5, color:'#f59e0b', size:24, align:'right', label:'', labelPos:'right' },
                 counter:       { number:250, prefix:'', suffix:'+', title:'مشتری راضی', duration:2000, color:'#1967d2', titleColor:'#374151', fontSize:48, titleFontSize:16, align:'center' },
@@ -3294,19 +7649,334 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 'progress-bar':{ items:[{label:'طراحی', value:85, color:'#1967d2'},{label:'توسعه', value:70, color:'#8b5cf6'}], height:12, borderRadius:6, bgColor:'#e5e7eb', labelColor:'#374151', labelSize:13, showPercent:true, animated:true },
                 testimonial:   { text:'این یک نظر کاربر نمونه است. محصول عالی بود و از خریدم راضی هستم.', name:'نام کاربر', role:'مشتری', avatar:'', rating:5, showRating:true, align:'center', bgColor:'#f8fafc', borderColor:'#e2e8f0', textColor:'#374151', nameColor:'#1e293b', roleColor:'#6b7280' },
                 'social-icons':{ items:[{platform:'instagram',url:'#',color:'#e1306c'},{platform:'telegram',url:'#',color:'#2CA5E0'},{platform:'whatsapp',url:'#',color:'#25D366'}], size:36, spacing:8, align:'center', style:'filled', borderRadius:8 },
-                'google-map':  { address:'', embedUrl:'', lat:35.6892, lng:51.3890, zoom:14, height:350 },
+                // ادامه ۱۴۱ — بازسازی کامل: بدون API key، فقط با آدرس متنی
+                // (از طریق embed رایگان و بدون کلید maps.google.com/maps?q=...
+                // &output=embed، همون چیزی که pbRenderWidget() از قبل به‌عنوان
+                // fallback داشت). fieldهای قدیمی embedUrl/lat/lng حذف شدن —
+                // هیچ‌جای UI ازشون استفاده نمی‌کرد و هیچ ویجت واقعی هم توی
+                // دیتابیس از این نوع وجود نداشت (چک شد قبل از حذف).
+                'google-map':  { address:'', zoom:14, height:{value:400,unit:'px'} },
+                // ادامه ۱۴۴ — بر اساس بررسی واقعی ویجت Gallery خودِ المنتور
+                // (نسخه‌ی Pro؛ کد سورس بسته‌ست، پس مستقیم از مستندات/توضیح
+                // رسمی خودِ Elementor Academy — نه حدس): «نوع گالری» دو حالت
+                // داره — Single (یک گالری تخت) و Multiple (چند زیرگالری
+                // نام‌دار، هرکدوم مجموعه‌ی تصاویر خودشون، با یک نوار فیلتر
+                // که بازدیدکننده می‌تونه بینشون سوییچ کنه). فیلدهای مشترک
+                // (لینک/لایت‌باکس/زیرنویس) عیناً همون قرارداد ویجت «تصویر»
+                // این پروژه (ادامه ۷۹/۸۰) — caption فقط سراسری «هیچ/پیوست»
+                // است، نه per-image، دقیقاً مطابق رفتار واقعی Basic Gallery.
+                gallery: {
+                    galleryType: 'single',
+                    images: [],
+                    groups: [],
+                    columns: 4,
+                    gap: 10,
+                    imageRatio: '1:1',
+                    link: 'none',
+                    lightbox: true,
+                    captionSource: 'none',
+                },
                 tabs:          { items:[{label:'تب اول', content:'محتوای تب اول را اینجا بنویسید.'},{label:'تب دوم', content:'محتوای تب دوم را اینجا بنویسید.'},{label:'تب سوم', content:'محتوای تب سوم را اینجا بنویسید.'}], activeTab:0, tabBg:'#f1f5f9', activeTabBg:'#1967d2', activeTabColor:'#ffffff', tabColor:'#374151', contentBg:'#ffffff', borderRadius:8 },
                 accordion:     { items:[{title:'سوال یا عنوان اول', content:'پاسخ یا محتوای مربوطه را اینجا بنویسید.', _open:true},{title:'سوال یا عنوان دوم', content:'پاسخ یا محتوای مربوطه را اینجا بنویسید.', _open:false}], openFirst:true, iconOpen:'fa-solid fa-minus', iconClosed:'fa-solid fa-plus', headerBg:'#f8fafc', headerColor:'#1e293b', contentBg:'#ffffff', contentColor:'#374151', borderColor:'#e5e7eb', borderRadius:8 },
                 countdown:     { targetDate:'', targetTime:'23:59', title:'تا رویداد مهم', showDays:true, showHours:true, showMinutes:true, showSeconds:true, bgColor:'#1967d2', textColor:'#ffffff', labelColor:'rgba(255,255,255,0.8)', digitSize:42, labelSize:12, gap:12, borderRadius:12 },
                 'image-gallery':{ images:[], columns:3, gap:12, borderRadius:8, imgHeight:200, lightbox:true, hoverEffect:'zoom' },
-                'image-carousel':{ images:[], height:300, autoplay:true, interval:3000, showArrows:true, showDots:true, borderRadius:8, objectFit:'cover', _slide:0 },
+                'image-carousel':{ images:[], slidesPerView:3, gap:16, height:220, autoplay:true, autoplaySpeed:3000, pauseOnHover:true, infinite:true, showArrows:true, showDots:true, borderRadius:8, objectFit:'cover' },
+                'slides':{
+                    slides:[
+                        { id:'s1', _open:true, _tab:'bg', backgroundColor:'#1967d2', backgroundImage:'',
+                          title:'عنوان اسلاید یک', description:'توضیح کوتاهی درباره‌ی این اسلاید در همین‌جا نوشته می‌شود.', buttonText:'اطلاعات بیشتر', buttonLink:'',
+                          customStyle:false, hAlign:'center', vAlign:'middle', textAlign:'center', contentColor:'',
+                          textShadow:{enabled:false, color:'rgba(0,0,0,.3)', blur:4, offsetX:0, offsetY:2} },
+                        { id:'s2', _open:false, _tab:'bg', backgroundColor:'#6e6e6e', backgroundImage:'',
+                          title:'عنوان اسلاید دو', description:'توضیح کوتاهی درباره‌ی این اسلاید در همین‌جا نوشته می‌شود.', buttonText:'اطلاعات بیشتر', buttonLink:'',
+                          customStyle:false, hAlign:'center', vAlign:'middle', textAlign:'center', contentColor:'',
+                          textShadow:{enabled:false, color:'rgba(0,0,0,.3)', blur:4, offsetX:0, offsetY:2} },
+                    ],
+                    height:{value:100, unit:'vh'},
+                    titleTag:'div', descriptionTag:'div',
+                    transition:'fade', transitionSpeed:500, entranceAnimation:'up',
+                    navigation:'arrows-dots',
+                    autoplay:true, autoplaySpeed:5000, pauseOnHover:true, pauseOnInteraction:false, infinite:true,
+                    // تب استایل ‹ آکاردئون «اسلایدها» (۲۰۲۶-۰۹-۲۰) — تنظیمات
+                    // سراسریِ ظاهر بلوک محتوا، مستقل از فیلدهای per-slide
+                    // (sl.hAlign/vAlign/textAlign/textShadow) که فقط زیر
+                    // toggle «دلخواه» هر اسلاید فعالن.
+                    slideStyleWidth: {value:66, unit:'%'},
+                    slideStylePadding: {top:'', right:'', bottom:'', left:'', unit:'px', linked:true},
+                    slideStyleHAlign:'center', slideStyleVAlign:'middle', slideStyleTextAlign:'center',
+                    slideStyleTextShadow: {enabled:false, color:'rgba(0,0,0,.3)', blur:4, offsetX:0, offsetY:2},
+                    // تب استایل ‹ «عنوان» — فقط روی خودِ عنصر عنوان اثر می‌ذاره
+                    titleStyleSpacing: {value:'', unit:'px'},
+                    titleStyleColor: '',
+                    titleStyleTypography: {
+                        fontFamily:'', fontWeight:'', textTransform:'', fontStyle:'', textDecoration:'',
+                        fontSize:{value:'',unit:'px'}, lineHeight:{value:'',unit:'px'},
+                        letterSpacing:{value:'',unit:'px'}, wordSpacing:{value:'',unit:'px'},
+                    },
+                    // تب استایل ‹ «توضیحات» — کپی دقیق «عنوان»، فقط روی خودِ
+                    // عنصر توضیحات اثر می‌ذاره
+                    descriptionStyleSpacing: {value:'', unit:'px'},
+                    descriptionStyleColor: '',
+                    descriptionStyleTypography: {
+                        fontFamily:'', fontWeight:'', textTransform:'', fontStyle:'', textDecoration:'',
+                        fontSize:{value:'',unit:'px'}, lineHeight:{value:'',unit:'px'},
+                        letterSpacing:{value:'',unit:'px'}, wordSpacing:{value:'',unit:'px'},
+                    },
+                    // تب استایل ‹ «دکمه» — طبق عکس ۰۰۲۶۷؛ اندازه/تایپوگرافی/
+                    // عرض‌کادر/حاشیه‌گرد غیر state-aware؛ رنگ‌متن/نوع‌پس‌زمینه/
+                    // رنگ/رنگ‌کادر state-aware (عادی/هاور)، عیناً الگوی
+                    // اثبات‌شده‌ی ویجت واقعی «دکمه».
+                    buttonStyleSize: 'sm',
+                    buttonStyleTypography: {
+                        fontFamily:'', fontWeight:'', textTransform:'', fontStyle:'', textDecoration:'',
+                        fontSize:{value:'',unit:'px'}, lineHeight:{value:'',unit:'px'},
+                        letterSpacing:{value:'',unit:'px'}, wordSpacing:{value:'',unit:'px'},
+                    },
+                    buttonStyleBorderWidth: {value:'', unit:'px'},
+                    buttonStyleBorderRadius: {value:'', unit:'px'},
+                    buttonStyleColor: '', buttonStyleColorHover: '',
+                    buttonStyleBgType: 'color', buttonStyleBgTypeHover: 'color',
+                    buttonStyleBgColor: '', buttonStyleBgColorHover: '',
+                    buttonStyleBgGradient: {type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}]},
+                    buttonStyleBgGradientHover: {type:'linear', angle:135, stops:[{color:'#1967d2',position:0},{color:'#8b5cf6',position:100}]},
+                    buttonStyleBorderColor: '', buttonStyleBorderColorHover: '',
+                    // تب استایل ‹ «ناوبری» — طبق عکس ۰۰۲۶۸ + تأیید کاربر:
+                    // «موقعیت» فقط روی پیکان‌ها، «صفحه‌گذاری» فقط روی
+                    // نقطه‌ها اثر می‌ذاره؛ «فاصله بین نقاط» هم فقط نقطه‌ها.
+                    navStyleArrowsPosition: 'inside',
+                    navStyleDotsPosition: 'inside',
+                    navStyleDotsSpacing: {value:'', unit:'px'},
+                },
                 toggle:        { items:[{title:'عنوان اول', content:'محتوای اول را اینجا بنویسید.', _open:false},{title:'عنوان دوم', content:'محتوای دوم را اینجا بنویسید.', _open:false}], iconOpen:'fa-solid fa-minus', iconClosed:'fa-solid fa-plus', headerBg:'#f8fafc', headerColor:'#1e293b', contentBg:'#ffffff', contentColor:'#374151', borderColor:'#e5e7eb', borderRadius:8 },
                 'read-more':   { previewText:'این متن کوتاه در ابتدا نمایش داده می‌شود. برای مشاهده محتوای کامل روی دکمه کلیک کنید.', fullText:'این محتوای کامل است که پس از کلیک روی دکمه بیشتر بخوانید نمایش داده می‌شود. می‌توانید متن طولانی‌تری را اینجا قرار دهید.', btnText:'بیشتر بخوانید', lessText:'کمتر', btnColor:'#1967d2', btnTextColor:'#ffffff', textColor:'#374151', fontSize:14, align:'right', btnAlign:'right' },
+                // ادامه ۱۴۷ (فالوآپ) — 🐛 یک نسخه‌ی دومِ همین کلید («toc:»)
+                // از قبل توی همین آبجکت وجود داشت (پایین‌تر) — یک باگ
+                // duplicate-key واقعی: در JS کلید دوم بی‌صدا کلید اول رو
+                // override می‌کنه، پس collapsible/collapsedOnMobile که
+                // این‌جا اضافه کرده بودم عملاً هیچ‌وقت توی defaultWidget()
+                // اثری نداشت (فقط با backfill حین انتخاب اضافه می‌شد، نه
+                // از همون لحظه‌ی ساخت). نسخه‌ی تکراری حذف شد، همه‌چیز اینجا
+                // یکپارچه شد. رنگ‌ها (borderColor/linkColor/activeColor/
+                // bgColor) طبق درخواست کاربر خالی/ترنسپرنت پیش‌فرضن —
+                // fallback واقعی فقط توی رندرر (کانواس+PHP)، نه دیتا؛
+                // levels هم خالی پیش‌فرضه (هیچ سطحی از قبل فعال نباشه).
+                toc: { title:'فهرست مطالب', showTitle:true, levels:[], style:'bullets', indentH3:true, indentH4:true, sticky:false, stickyTop:20, borderLeft:true, borderColor:'', linkColor:'', activeColor:'', bgColor:'', titleColor:'#1e293b', titleSize:16, borderRadius:8, padding:16, collapsible:false, collapsedOnMobile:true },
                 // ── المان‌های مطالب و محصولات ──────────────────────────────
                 'posts-grid':       { title:'', count:6, columns:3, category:'', orderBy:'latest', layout:'card', showImage:true, showExcerpt:true, showDate:true, showCategory:true, showAuthor:false, btnText:'بیشتر بخوانید', cardBg:'#ffffff', cardRadius:10 },
-                'posts-list':       { count:5, category:'', orderBy:'latest', showImage:true, showExcerpt:true, showDate:true, showCategory:true, showAuthor:false, imageWidth:120, imgHeight:90, divider:true },
+                'posts-list':       { count:5, category:'', orderBy:'latest', showImage:true, showExcerpt:true, showDate:true, showCategory:true, showAuthor:false, imageWidth:120, imgHeight:90, divider:true, excerptWords:20, showReadMore:true, btnText:'بیشتر بخوانید', noResultsMessage:'موردی یافت نشد', paginationType:'none' },
                 'products-grid':    { title:'', count:8, columns:4, category:'', orderBy:'latest', featured:false, showImage:true, showPrice:true, showComparePrice:true, showAddToCart:true, cardBg:'#ffffff', cardRadius:10 },
-                'product-categories':{ title:'دسته‌بندی‌ها', count:6, columns:3, parentOnly:true, showCount:true, showIcon:true },
+                // ویجت «دسته‌های محصولات» — بازسازی کامل (نسخه‌ی قبلی فقط
+                // یک placeholder ساده بود). columns دقیقاً همون الگوی
+                // ریسپانسیوِ محصولات (عدد ساده + _tablet/_mobile خودکار،
+                // نه {value,unit}). منبع واقعی: Modules\Shop\Models\
+                // ProductCategory (نه App\Models\ProductCategory — دومی
+                // قدیمی/ناقصه، فاقد is_active/order_column که واقعاً روی
+                // جدول product_categories وجود دارن، تأییدشده مستقیم از
+                // Schema).
+                'product-categories':{
+                    columns:3, categoryCount:6, source:'all', hideEmpty:false, orderBy:'name', order:'asc', manualCategoryItems:[],
+                    // تب استایل — طبق Capture192. رنگ‌ها عمداً بدون دکمه‌ی
+                    // ریست/گلوب (قانون دائمی پروژه: باکس رنگ پیش‌فرض خالی/
+                    // ترنسپرنته، خودش معادل ریسته).
+                    columnGap:{value:16,unit:'px'}, rowGap:{value:16,unit:'px'}, align:'center',
+                    imageBorder:{type:'none', color:'', width:{top:0,right:0,bottom:0,left:0,linked:true}},
+                    imageBorderRadius:{tl:'',tr:'',br:'',bl:'',linked:true,unit:'px'},
+                    imageSpacing:{value:'',unit:'px'},
+                    titleColor:'', titleFontFamily:'', titleFontSize:{value:'',unit:'px'}, titleFontWeight:700,
+                    countColor:'', countFontFamily:'', countFontSize:{value:'',unit:'px'}, countFontWeight:400,
+                },
+                // ویجت «افزودن به سبد خرید» — واقعاً روی
+                // Modules\Shop\Services\CartService (POST /cart/add) و
+                // Modules\Shop\Http\Controllers\Front\WishlistController
+                // (POST /account/wishlist/{id}/toggle — نیازمند لاگین) سوار
+                // می‌شه، نه یک شبیه‌سازی. «مقایسه» چون هیچ backend واقعی‌ای
+                // توی این پروژه نداره (تأییدشده با جست‌وجوی کامل کدبیس)،
+                // فقط آیکونش ساخته می‌شه؛ کلیکش پیام واقعی می‌ده، ادعای
+                // دروغ نمی‌کنه.
+                'add-to-cart': {
+                    // «تولید» — target: 'all' (پیش‌فرض، یعنی رکورد فعلیِ
+                    // شبکه‌حلقه اگه داخل اون context باشه) | 'product' |
+                    // 'category' (هرکدوم با id/label مشخص از پیکر).
+                    target: { type: 'all', id: null, label: '' },
+                    showQuantity: false, quantityDefault: 1,
+                    buttonType: 'default', buttonText: 'افزودن به سبد خرید',
+                    iconType: 'none', iconSvg: '', iconClass: '',
+                    iconPosition: 'start', iconGap: { value: 8, unit: 'px' },
+                    buttonId: '',
+                    layout: 'inline',
+                    // ── تب استایل (Capture193) — همه‌ی فیلدهای زیر مستقیم
+                    // روی خودِ <button> اعمال می‌شن (نه wrapper بیرونی)، عیناً
+                    // همون معماری «دکمه» widget (ادامه ۶۸/۶۹): border/shadow
+                    // مشترک (style.border/.borderHover/.shadow/.shadowHover
+                    // که هر ویجتی از قبل داره) روی wrapper skip می‌شه
+                    // (generateWidgetStyle/pbRenderWidget) و به‌جاش اینجا،
+                    // مستقیم روی <button>، اعمال می‌شه. «جایگاه» = تراز خودِ
+                    // دکمه داخل کانتینرش (دقیقاً الگوی «تراز دکمه» ویجت
+                    // دکمه، فقط این‌بار لیبلش «جایگاه»ه — تأییدشده با کاربر).
+                    align: '',
+                    fontFamily: '', fontWeight: '', textTransform: '', fontStyle: '', textDecoration: '',
+                    fontSize: { value: '', unit: 'px' },
+                    lineHeight: { value: '', unit: 'em' },
+                    letterSpacing: { value: '', unit: 'px' },
+                    wordSpacing: { value: '', unit: 'px' },
+                    textShadow: { enabled: false, color: 'rgba(0,0,0,0.3)', blur: 0, offsetX: 0, offsetY: 0 },
+                    // رنگ متن/پس‌زمینه — state-aware، عیناً الگوی content.bgColor/
+                    // textColor ویجت دکمه (نه style.background مشترک، چون این
+                    // فیلدها مستقیم روی <button> اعمال می‌شن، نه wrapper).
+                    textColor: '', textColorHover: '',
+                    bgType: 'color', bgTypeHover: 'color',
+                    bgGradient: { type: 'linear', angle: 135, stops: [{ color: '#1967d2', position: 0 }, { color: '#8b5cf6', position: 100 }] },
+                    bgGradientHover: { type: 'linear', angle: 135, stops: [{ color: '#1967d2', position: 0 }, { color: '#8b5cf6', position: 100 }] },
+                    bgColor: '', bgColorHover: '',
+                    // «فاصله داخلی» — پدینگ خودِ <button> (نه style.padding
+                    // مشترک که پدینگ wrapper بیرونیه، یک مفهوم کاملاً جدا) —
+                    // همون شکل style.padding، ریسپانسیو با getResponsiveField.
+                    buttonPadding: { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true },
+                },
+                // ویجت «سبد خرید منو» (cart-menu) — Elementor «Menu Cart»
+                // واقعی، پیاده‌سازی روی بک‌اند واقعی CartService/CartController
+                // همین پروژه. جدول محتوا (تب المان‌ها) طبق درخواست دقیق کاربر:
+                //   آکاردئون ۱ «آیکون منو»: icon fields (خانواده iconType/
+                //     iconSvg/iconClass، عیناً الگوی add-to-cart بالا)،
+                //     showCount، hideIfEmpty، showSubtotal («زیرمجموعه»)،
+                //     align (ریسپانسیو).
+                //   آکاردئون ۲ «سبد خرید»: نوع/تریگر بازشدن/موقعیت پنل،
+                //     آیکون بستن (شرطی)، آیکون حذف مورد (شرطی)، موقعیت
+                //     قیمت‌ومقدار، تقسیم‌کننده، دکمه‌های مشاهده/وارسی (هرکدوم
+                //     toggle+align معکوس، طبق متن دقیق کاربر)، موقعیت عمودی
+                //     دکمه‌ها.
+                //   آکاردئون ۳ «گزینه‌های اضافی»: باز/بروزرسانی خودکار.
+                // تب استایل هنوز طراحی نشده — طبق دستور کاربر، سؤالاتش موقع
+                // شروع اون تب پرسیده می‌شه.
+                'cart-menu': {
+                    // ── آکاردئون ۱: آیکون منو ──────────────────────────
+                    iconType: 'library', iconSvg: '', iconClass: 'ti ti-shopping-cart',
+                    showCount: 'bubble',      // 'none' | 'bubble' | 'simple'
+                    hideIfEmpty: false,
+                    showSubtotal: true,       // «زیرمجموعه»
+                    align: '',                // ریسپانسیو: '' | 'right' | 'center' | 'left'
+
+                    // ── آکاردئون ۲: سبد خرید ───────────────────────────
+                    cartType: 'side',         // 'side' (جانبی) | 'mini' (کوچک)
+                    openTrigger: 'click',     // 'click' | 'hover'
+                    cartPosition: 'right',    // 'left' | 'right'
+
+                    closeIconEnabled: false,
+                    closeIconType: 'library', closeIconSvg: '', closeIconClass: 'mdi mdi-close',
+                    closeIconPosition: 'left',   // 'left' | 'right'
+
+                    removeItemIconEnabled: false,
+                    removeItemIconPlacement: 'middle',   // 'top' | 'middle' | 'bottom'
+
+                    priceQtyPosition: 'top',  // 'top' | 'bottom'
+
+                    cartDivider: false,
+
+                    // «مشاهده سبد خرید»/«وارسی» — طبق متن دقیق کاربر: وقتی
+                    // toggle خاموشه، ردیف ترازِ ۴تایی (راست/وسط/چپ/کشیده)
+                    // نمایش داده می‌شه؛ وقتی روشنه، هیچی نشون داده نمی‌شه.
+                    viewCartEnabled: true, viewCartAlign: '',
+                    checkoutEnabled: true, checkoutAlign: '',
+                    buttonsVerticalPosition: 'top',   // 'top' | 'bottom'
+
+                    // ── آکاردئون ۳: گزینه‌های اضافی ────────────────────
+                    autoOpenCart: false,
+                    autoUpdateCart: true,
+                },
+                // ویجت «محصولات» — کنترل Query واقعی المنتور (منبع + مشمول/
+                // محروم + شرط/نویسنده)، طبق دستور کاربر روی ماژول Shop واقعی
+                // این پروژه (دسته‌بندی+برچسب+seller_id — تأییدشده از خودِ
+                // Modules\Shop\Models\Product، نه حدس). columns ریسپانسیوـه
+                // (طبق دستور صریح کاربر، عیناً الگوی gridCols شبکه حلقه)؛
+                // rows عمداً غیرریسپانسیوـه (کاربر آیکون ریسپانسیو رو فقط
+                // برای ستون‌ها خواسته بود).
+                products: {
+                    columns: 4, columns_tablet: null, columns_mobile: null,
+                    rows: 4,
+                    paginationEnabled: false,
+                    // «کوئری فعلی» طبق تصمیم کاربر فعلاً دقیقاً معادل
+                    // «آخرین محصولات» رفتار می‌کنه (این پروژه صفحه‌ی
+                    // آرشیو/دسته‌بندیِ قابل‌بیلد نداره تا معنای واقعی
+                    // Current Query المنتور رو داشته باشه).
+                    querySource: 'current_query',
+                    queryMode: 'include',            // 'include' | 'exclude'
+                    activeFilterRows: [],            // subset of ['term','author'] — کدوم ردیف با + اضافه شده
+                    termItems: [],                   // [{type:'category'|'tag', id, label}]
+                    authorItems: [],                 // [{id, label}] — seller_id
+                    manualProductItems: [],          // فقط querySource==='manual'
+                    relatedRefProductId: null,       // فقط querySource==='related'
+                    relatedRefProductLabel: '',
+                },
+                // ادامه ۱۸۰ — ویجت کاملاً مجزای «محصولات حرفه‌ای»: برخلاف
+                // «محصولات» (شامل/محروم + شرط/نویسنده + بخش‌دستی/مرتبط)،
+                // فقط یک نوع کوئری واحد انتخاب می‌شه. موتور کوئری واقعی
+                // (pbProductsProQuery در PHP) مستقل از pbProductsQuery
+                // ساخته شد چون شکل دیتای این دو ویجت کاملاً فرق داره —
+                // ولی هر دو روی همون مدل واقعی Modules\Shop\Models\Product
+                // کار می‌کنن.
+                'products-pro': {
+                    // تب استایل — پاپ‌آپ عمومیِ استایلِ اجزا (۱۹ بخش، دو
+                    // آکاردئون «طرح»/«چرخ و فلک»). این خط باید یک متد باشه
+                    // (this.buildDefaultPartStyles())، نه یک مقدار ثابت،
+                    // چون contents{} یک‌بار تعریف می‌شه ولی هر ویجت جدید
+                    // باید کپی مستقل خودش رو بگیره؛ backfillWidgetFields()
+                    // هم برای ویجت‌های قدیمی‌تر این فیلد رو پر می‌کنه.
+                    partStyles: this.buildDefaultPartStyles(),
+                    queryType: 'all',              // all|featured|sale|best_selling|new|top
+                    topCriterion: 'best_selling',  // فقط وقتی queryType==='top' معنی داره: best_selling|top_rated
+                    termItems: [],                 // [{id,label}] — فقط دسته‌بندی محصول (نه برچسب)
+                    limit: 8,
+                    orderBy: 'date',                // date|id|popularity|random|rating|title
+                    order: 'desc',                  // asc|desc
+                    // ادامه ۱۸۱ — آکاردئون «چرخ و فلک» (Capture175). موتور
+                    // رندر/JS همون چرخ‌وفلک حلقه‌ی از‌قبل‌ساخته‌شده رو کامل
+                    // reuse می‌کنه (همون کلاس‌های .pb-loop-carousel-*، همون
+                    // pbLoopCarNext/Prev/GoDot/AutoTick در render.blade.php)
+                    // — فقط اسلایدها به‌جای «قالب حلقه»، کارت محصول واقعی‌ان.
+                    carouselEnabled: false,
+                    carouselType: 'default',       // default|panorama3d
+                    carousel: {
+                        slidesPerView: 4,
+                        slidesToScroll: 1,
+                        infiniteLoop: true,
+                        autoplay: true,
+                        autoplaySpeed: 6000,
+                        gap: 36,
+                        centerMode: false,
+                        // ادامه ۱۸۲ — آکاردئون «فلش‌ها» (Capture176). دیفالت
+                        // آیکون‌ها عیناً همون گلیفی که خودِ عکس نشون می‌داد
+                        // (قبلی="chevron-left"، بعدی="chevron-right") —
+                        // نه چیزی که قبلاً خودم حدس زده بودم؛ جهت واقعی
+                        // (کدوم سمت صفحه می‌شینه) کاملاً از arrowsPosition
+                        // جداست، نه از خودِ گلیف.
+                        arrowsPosition: 'middle-split', // none|top-left-both|top-center-both|top-right-both|top-split|middle-split|bottom-split|bottom-left-both|bottom-center-both|bottom-right-both
+                        arrowsInside: false,
+                        arrowsHoverOnly: true,
+                        arrowIconPrev: 'fa-solid fa-chevron-left',
+                        arrowIconNext: 'fa-solid fa-chevron-right',
+                        // ادامه ۱۸۳ — آکاردئون «نقطه‌ها» (Capture177). طبق
+                        // خودِ عکس، پیش‌فرض واقعی این‌بار «هیچکدام»‌ه (نقطه‌ها
+                        // اصلاً خاموش)، برخلاف فلش‌ها که پیش‌فرضش «وسط
+                        // چپ/راست» بود.
+                        dotsPosition: 'none', // none|top-left|top-center|top-right|bottom-left|bottom-center|bottom-right|v-top-left|v-middle-left|v-bottom-left|v-top-right|v-middle-right|v-bottom-right
+                        dotsPreset: 'default', // default|circle|circle2|ring|square|diamond|line
+                        dotsInside: false,
+                        dotsHoverOnly: false,
+                        // ادامه ۱۸۵ — آکاردئون «تنظیمات بیشتر» (Capture178).
+                        // «موقعیت دلخواه» طبق تأیید صریح کاربر کلاً حذف شد
+                        // (زوج/فرد افست عمودی — یک فیچر جدا که فعلاً لازم
+                        // نبود). «طلق موس؟» در واقع «غلطک موس؟» (Mouse
+                        // Wheel) بود، نه Mouse Drag.
+                        showOverflow: false,      // «نمایش سرریز» — پیک+کم‌رنگ‌شدن اسلایدهای قبل‌از‌اول/بعد‌از‌آخر
+                        fadeEffect: false,        // «حالت محوشدگی»
+                        mouseWheel: false,        // «غلطک موس»
+                        disableSlideLinks: false, // «غیرفعال‌سازی لینک‌های اسلاید»
+                        autoWidth: false,         // «یافتن عرض به‌صورت اتوماتیک»
+                        vertical: false,          // «عمودی»
+                        rows: 1,                  // «تعداد ردیف‌ها»
+                        parallax: 'none',         // ادامه ۱۸۸ — «افکت پارالاکس»: none/vertical/vertical-mouse/horizontal/horizontal-mouse/mouse
+                    },
+                },
                 // ── المان‌های جدید: Form / CTA / Price Table / Testimonial Carousel ──
                 form: {
                     fields:[
@@ -3352,16 +8022,6 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                     textColor:'#374151', nameColor:'#1e293b', roleColor:'#6b7280', starColor:'#f59e0b',
                     borderRadius:12, cardShadow:true, _slide:0,
                 },
-                toc: {
-                    title:'فهرست مطالب', showTitle:true,
-                    levels:['h2','h3'], style:'bullets',
-                    sticky:false, stickyTop:20,
-                    bgColor:'#f8fafc', borderRadius:8, padding:16,
-                    titleColor:'#1e293b', titleSize:16,
-                    linkColor:'#374151', activeColor:'#1967d2',
-                    borderLeft:true, borderColor:'#1967d2',
-                    indentH3:true, indentH4:true,
-                },
                 // ── Header Widgets ────────────────────────────────────
                 // Elementor's real Site Logo widget has no "site name" text
                 // fallback (that's a separate "Site Title" widget) — an empty
@@ -3371,12 +8031,142 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 // request for placeholder text. linkType mirrors Elementor's
                 // Home/Custom/None link control.
                 'site-logo':    { logoUrl:'', alt:'لوگوی سایت', width:140, linkType:'home', link:'' },
-                'nav-menu':     { menuSlug:'main-menu', direction:'horizontal', linkColor:'#1e293b', hoverColor:'#1967d2', fontSize:14, fontWeight:500, gap:24 },
+                // بازسازی کامل بر اساس رفتار واقعی «Nav Menu» المنتور.
+                //
+                // ادامه ۱۵۴ — بازسازی دوم و کامل‌تر: بعد از دیدن اسکرین‌شات
+                // واقعی تب محتوای المنتور، مشخص شد تصمیم قبلی («انیمیشن
+                // Pointer ساده، بدون گزینه‌ی جدا») اشتباه بود — المنتور واقعی
+                // یک فیلد «انیمیشن» جدا داره که گزینه‌هاش به نوع Pointer
+                // بستگی داره (زیرخط/روخط/دوخط: fade/slide/grow/drop-in/
+                // drop-out؛ قاب‌دار: fade/grow/shrink/draw/corners؛
+                // پس‌زمینه: fade/grow/shrink/sweep-{4جهت}/shutter-{4جهت}؛
+                // متن: grow/shrink/sink/float/skew/rotate) — این‌بار کامل
+                // پیاده‌سازی شد (`POINTER_ANIMATIONS`، پایین همین فایل).
+                // همچنین «نشانگر زیرمنو» از یک enum ساده به آیکون‌پیکر واقعی
+                // تبدیل شد (subIndicator حالا خودِ کلاس آیکونه، نه یک کلید)،
+                // و «آیکون همبرگر» به یک زیربخش state-aware (عادی/هاور/فعال)
+                // با «ترازبندی دکمه» مستقل (toggleAlign، جدا از align که
+                // فقط برای چیدمان خودِ آیتم‌های منوئه) تبدیل شد.
+                'nav-menu': {
+                    menuLocation: 'main_menu',
+                    layout: 'horizontal', align: 'right',
+                    pointer: 'underline', pointerAnimation: 'grow',
+                    // نشانگر زیرمنو: خودِ کلاس آیکون (نه یک enum) — خالی یعنی
+                    // غیرفعال. مقدار پیش‌فرض دقیقاً معادل enum قدیمی 'chevron'.
+                    subIndicator: 'fa-solid fa-chevron-down',
+                    breakpoint: 'mobile',
+                    toggleIcon: 'fa-solid fa-bars',
+                    toggleIconHover: '', // خالی = همون toggleIcon (بدون تغییر آیکون در هاور)
+                    toggleIconClose: 'fa-solid fa-xmark',
+                    toggleIconType: 'library', toggleIconSvg: '',
+                    // ادامه ۱۷۰ — طبق رفتار واقعی المنتور، تب «هاور»ِ «دکمه
+                    // تغییر» دیگه آیکون-پیکر نداره؛ فقط یک دراپ‌داون
+                    // «انیمیشن هاور» (همون ۲۶ گزینه‌ی تأییدشده‌ی ویجت آیکون —
+                    // reuse مستقیم همون کلاس‌های CSS پس‌زمینه، نه فرمول جدید).
+                    toggleHoverAnimation: '',
+                    toggleAlign: 'center', // ترازبندی مستقل خودِ دکمه همبرگر — جدا از align
+                    toggleFullWidth: true, mobileItemAlign: 'right',
+                    // ادامه ۱۶۷ — پیش‌فرض هاور/فعال دیگه آبی نیست؛ فقط رنگ
+                    // عادی (linkColor) پیش‌فرض واقعی داره.
+                    linkColor: '#1e293b', linkColorHover: '', linkColorActive: '',
+                    itemBg: '', itemBgHover: '', itemBgActive: '',
+                    // ادامه ۱۵۰ — fontSize/itemPaddingX/itemPaddingY به
+                    // {value,unit} تبدیل شدن (۶ واحد، غیرریسپانسیو).
+                    fontSize: { value: 14, unit: 'px' }, fontWeight: 500,
+                    itemPaddingX: { value: 16, unit: 'px' }, itemPaddingY: { value: 10, unit: 'px' },
+                    // ادامه ۱۵۶ — بازسازی کامل آکاردئون «منوی اصلی» طبق
+                    // اسکرین‌شات واقعی تب استایل المنتور: «تایپوگرافی» (پنل
+                    // سفارشیِ ۹فیلدی، عیناً همون ست heading — فقط پشت یک
+                    // pencil-toggle)، رنگ متن state-aware (روی همون
+                    // linkColor/Hover/Active که از قبل وجود داشت، فقط UI
+                    // برگشت)، «تقسیم‌کننده»، «عرض اشاره‌گر» (اندازه‌ی خودِ
+                    // آیکون ساب‌ایندیکیتور)، و itemGap که از یک عدد ساده به
+                    // {value,unit} ریسپانسیو-پذیر ارتقا یافت.
+                    fontFamily: '', textTransform: '', fontStyle: '', textDecoration: '',
+                    lineHeight: { value: '', unit: 'em' },
+                    letterSpacing: { value: '', unit: 'px' },
+                    wordSpacing: { value: '', unit: 'px' },
+                    itemDivider: false,
+                    // ادامه ۱۵۷ — بازسازی کامل «تقسیم‌کننده» طبق Capture167
+                    // (رفتار واقعی المنتور Pro: Style/Width/Height/Color —
+                    // تأییدشده با WebSearch، نه حدس). به‌جای border ساده‌ی
+                    // تمام‌ارتفاع/تمام‌عرض قبلی، یک خط با طول/ضخامت/رنگ/سبک
+                    // مستقل و وسط‌چین.
+                    itemDividerStyle: 'solid',
+                    itemDividerWidth: { value: 1, unit: 'px' },
+                    itemDividerHeight: { value: 100, unit: '%' },
+                    itemDividerColor: '',
+                    indicatorSize: { value: 10, unit: 'px' },
+                    itemGap: { value: 8, unit: 'px' },
+                    // ادامه ۱۶۱ — طبق قرارداد سراسری پروژه (باکس رنگ
+                    // پیش‌فرض ترنسپرنت)، مثل itemDividerColor/
+                    // dropdownIndicatorColor کنارش خالی شد؛ رندرر همچنان
+                    // با `|| '#1967d2'` روی مقدار واقعی fallback می‌کنه.
+                    pointerColor: '',
+                    dropdownBg: '#ffffff', dropdownDistance: 8, dropdownIndicatorColor: '',
+                    dropdownItemPadding: 10, dropdownRadius: 8, dropdownShadow: true, dropdownMinWidth: 200,
+                    toggleColor: '#1e293b', toggleColorActive: '#1967d2',
+                    // ادامه ۱۶۳ — toggleSize از عدد ساده به {value,unit}
+                    // ارتقا یافت (طبق عکس ۷۰، دراپ‌داون واحد واقعی داره).
+                    toggleSize: { value: 22, unit: 'px' },
+                    mobileBg: '#ffffff',
+                    // ادامه ۱۶۲ — آکاردئون «موبایل» (دومین آکاردئون تب استایل):
+                    // استایل هر ردیفِ زیرمنو/پنل موبایل — روی دسکتاپ فقط
+                    // ساب‌منوها (depth>0) رو تحت‌تأثیر می‌ذاره، توی موبایل
+                    // (چیدمان کشویی/زیر breakpoint) کل منو رو (چون همه‌چیز
+                    // اونجا داخل همون یک پنل «ردیف»ه). عمداً از linkColor/
+                    // itemDividerColor/... موجودِ «منوی اصلی» جدا نگه داشته
+                    // شد — این‌ها مستقل، مخصوص همین ردیف‌هان.
+                    dropdownTextColor: '', dropdownTextColorHover: '', dropdownTextColorActive: '',
+                    dropdownItemBg: '', dropdownItemBgHover: '', dropdownItemBgActive: '',
+                    dropdownFontFamily: '', dropdownFontWeight: 400,
+                    dropdownFontSize: { value: 14, unit: 'px' },
+                    dropdownTextTransform: '', dropdownFontStyle: '', dropdownTextDecoration: '',
+                    dropdownLineHeight: { value: '', unit: 'em' },
+                    dropdownLetterSpacing: { value: '', unit: 'px' },
+                    dropdownWordSpacing: { value: '', unit: 'px' },
+                    // نوع/رنگ/ضخامت حاشیه — عیناً همون شکلِ selected.style.border
+                    // که در تب پیشرفته برای هر ویجتی استفاده می‌شه (نوع/رنگ/
+                    // ضخامتِ عادی+هاور)، این‌بار مخصوص ردیف‌های دراپ‌داون.
+                    dropdownBorder: { type: 'none', color: '#e5e7eb', width: { top: 0, right: 0, bottom: 0, left: 0, linked: true } },
+                    dropdownBorderHover: { type: 'none', color: '#e5e7eb', width: { top: 0, right: 0, bottom: 0, left: 0, linked: true } },
+                    dropdownBorderRadius: { tl: '', tr: '', br: '', bl: '', unit: 'px', linked: true },
+                    // ادامه ۱۶۶ — همون قرارداد خالی‌بودن x/y/blur/spread.
+                    dropdownItemShadow: { enabled: false, x: '', y: '', blur: '', spread: '', color: 'rgba(0,0,0,0.1)', inset: false },
+                    dropdownItemShadowHover: { enabled: false, x: '', y: '', blur: '', spread: '', color: 'rgba(0,0,0,0.1)', inset: false },
+                    dropdownPaddingX: { value: '', unit: 'px' },
+                    dropdownPaddingY: { value: '', unit: 'px' },
+                    // تقسیم‌کننده — دقیقاً همون itemDivider بالا، اما مستقل
+                    // برای ردیف‌های دراپ‌داون/موبایل (طبق دستور صریح کاربر:
+                    // «دقیقا همون تقسیم‌کننده‌ای که توی منوی اصلی ساختیم»).
+                    dropdownItemDivider: false,
+                    dropdownItemDividerStyle: 'solid',
+                    dropdownItemDividerWidth: { value: 1, unit: 'px' },
+                    dropdownItemDividerHeight: { value: 100, unit: '%' },
+                    dropdownItemDividerColor: '',
+                    // ادامه ۱۶۳ — آکاردئون «دکمه همبرگر» (سومین آکاردئون
+                    // تب استایل)، طبق عکس ۷۰: رنگ/رنگ‌پس‌زمینه/عرض‌کادر
+                    // state-aware (نرمال/هاور)، اندازه/حاشیه‌گرد ساده
+                    // (بدون state، مثل بقیه‌ی فیلدهای اندازه‌ی این ویجت).
+                    toggleBg: '', toggleBgHover: '',
+                    toggleBorderWidth: { value: 0, unit: 'px' },
+                    toggleBorderWidthHover: { value: 0, unit: 'px' },
+                    toggleBorderRadius: { value: 0, unit: 'px' },
+                },
                 'search-bar':   { placeholder:'جستجو کنید...', action:'/search', paramName:'q', bgColor:'#f1f5f9', iconColor:'#1967d2', width:'100%', borderRadius:8 },
                 'header-cart':  { cartUrl:'/cart', iconColor:'#1e293b', badgeColor:'#1967d2', iconSize:22, showLabel:false },
                 'header-button':{ text:'تماس با ما', url:'#', target:'_self', bgColor:'#1967d2', textColor:'#ffffff', fontSize:14, borderRadius:8, paddingX:20, paddingY:10, icon:'' },
             };
-            return { ...base, content: contents[widgetType] || {} };
+            const built = { ...base, content: contents[widgetType] || {} };
+            // base.style.borderHover.transitionDuration is 300ms for every
+            // widget type (the shared base object) — button needs its own
+            // faster 100ms default instead (explicit user decision,
+            // 2026-08-23: "سریع‌تر، مکث نداشته باشه"), so it's overridden
+            // here after the merge rather than changing the shared base
+            // (which would also speed up heading/container hover transitions
+            // no one asked to change).
+            if (widgetType === 'button') built.style.borderHover.transitionDuration = 100;
+            return built;
         },
 
         generateWidgetStyle(widget) {
@@ -3392,7 +8182,36 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 const mu = m.unit || 'px';
                 css.push(`margin:${m.top||0}${mu} ${m.right||0}${mu} ${m.bottom||0}${mu} ${m.left||0}${mu}`);
             }
-            if (s.background && s.background.color) css.push(`background-color:${s.background.color}`);
+            // Advanced-tab "پس‌زمینه" (2026-08-25) — universal for every
+            // widget type (unlike border/shadow above, this does NOT skip
+            // for button; a background panel behind the whole widget area
+            // is a different concept from button's own fill color, and
+            // doesn't have the "empty rectangle" problem border/shadow had,
+            // since a background filling the wrapper's full-width row is
+            // exactly what this feature is for). Hover-preview-aware, same
+            // hoverPreviewId mechanism as button/heading's colors.
+            // 🐛 رفع باگ واقعی (۲۰۲۶-۰۸-۲۶): قبلاً وقتی هاور فعال بود، منبع
+            // کاملاً عوض می‌شد به backgroundHover — حتی اگه backgroundHover
+            // هیچ مقداری نداشت (نه رنگ نه گرادیانت)، یعنی هاور بی‌رنگ باعث
+            // می‌شد پس‌زمینه‌ی *عادی* هم موقع هاور ناپدید بشه (بدون هیچ
+            // fallback ای)، در حالی که سایت منتشرشده (پایین‌تر همین فایل،
+            // pbBuildCustomCss) وقتی backgroundHover.color خالیه اصلاً هیچ
+            // قانون :hover ای تولید نمی‌کنه — یعنی پس‌زمینه‌ی عادی همیشه سرِ
+            // جاش می‌مونه. الان کانواس هم دقیقاً همون رفتار رو داره: فقط
+            // وقتی backgroundHover واقعاً مقدار داره (رنگ یا گرادیانت)
+            // جایگزین می‌شه، وگرنه fallback به پس‌زمینه‌ی عادی.
+            const wbgHoverPreview = this.hoverPreviewId === widget.id;
+            const wbgHoverRaw = s.backgroundHover || {};
+            const wbgHoverHasValue = wbgHoverRaw.type === 'gradient' || !!wbgHoverRaw.color;
+            const wbg = (wbgHoverPreview && wbgHoverHasValue) ? wbgHoverRaw : (s.background || {});
+            if (wbg.type === 'gradient' && wbg.gradient && wbg.gradient.stops) {
+                const wbgStops = wbg.gradient.stops.map(st => `${st.color} ${st.position}%`).join(', ');
+                const wbgCss = wbg.gradient.type === 'radial' ? `radial-gradient(circle, ${wbgStops})` : `linear-gradient(${wbg.gradient.angle || 135}deg, ${wbgStops})`;
+                css.push(`background:${wbgCss}`);
+            } else if (wbg.color) {
+                css.push(`background-color:${wbg.color}`);
+            }
+            if (wbg.color || wbg.type === 'gradient') css.push(`transition:background-color ${s.backgroundHoverTransitionDuration ?? 300}ms ease, background ${s.backgroundHoverTransitionDuration ?? 300}ms ease`);
 
             // Border + Shadow (heading's Advanced tab, 3rd item) — mirrors
             // the same block in _render_functions.blade.php's widget-wrapper
@@ -3400,6 +8219,19 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             // the saved array. Reads generically off any widget's
             // style.border/.shadow; harmless no-op for widgets that don't
             // expose UI for them (type stays 'none'/enabled stays false).
+            // button is explicitly excluded here (return before this block
+            // ever runs, see the .pb-widget-preview wrapper skip below) —
+            // its own Style tab now has a "حاشیه" section too, but applies
+            // it to the actual <span> box inside renderWidgetHTML(), not
+            // this outer wrapper. The wrapper is always the row's full
+            // width (see the width:100% note further down), so a border
+            // drawn on IT would render as an empty rectangle spanning the
+            // whole row instead of hugging the visible button.
+            // add-to-cart هم عیناً همون استثنای button رو داره — تب استایل
+            // «دکمه»‌اش border/radius/shadow/padding رو مستقیم روی خودِ
+            // <button> اعمال می‌کنه (داخل renderWidgetHTML)، نه این wrapper
+            // بیرونی که همیشه تمام‌عرض ردیفه.
+            if (widget.widget === 'button' || widget.widget === 'add-to-cart') return css.join(';');
             const b = s.border || {};
             if ((b.type || 'none') !== 'none') {
                 const bw = b.width || {};
@@ -3418,6 +8250,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             if ((rtl + rtr + rbr + rbl) > 0) {
                 const ru = r.unit || 'px';
                 css.push(`border-radius:${rtl}${ru} ${rtr}${ru} ${rbr}${ru} ${rbl}${ru}`);
+                // فقط ویدیو (آینه‌ی دقیق _render_functions.blade.php): بدون
+                // overflow:hidden، خودِ <video> (دو سطح داخل‌تر از این
+                // wrapper) گوشه‌ی گردشده رو نادیده می‌گیره و مستطیلی می‌مونه.
+                if (widget.widget === 'video') css.push('overflow:hidden');
             }
             const sh = s.shadow || {};
             if (sh.enabled) {
@@ -3425,10 +8261,103 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 css.push(`box-shadow:${inset}${sh.x||0}px ${sh.y||4}px ${sh.blur||16}px ${sh.spread||0}px ${sh.color||'rgba(0,0,0,0.1)'}`);
             }
 
+            // ⚠️ عمداً برگردانده شد (۲۰۲۶-۰۸-۲۳) — قانون قبلی «هر ویجتی
+            // جز متن، هم افقی هم عمودی وسط کانتینرش» طبق دستور صریح
+            // کاربر لغو شد؛ رفتار درست حالا پیش‌فرض معمولیه: بالا و
+            // سمت راست (بدون flex/center، دقیقاً حالت قبل از آن قانون).
+            // این تغییر هم یک عارضه‌ی جانبی مهم رفع کرد: وقتی این باکس
+            // flex بود، فرزندش (مثلاً wrapper تراز دکمه) به‌اندازه‌ی
+            // محتواش جمع می‌شد و text-align راست/وسط/چپ خودِ دکمه هیچ
+            // فضایی برای جابه‌جایی نداشت — با برگشتن به block معمولی،
+            // فرزند دوباره طبیعتاً ۱۰۰٪ عرض می‌گیره و text-align واقعاً
+            // اثر می‌ذاره.
+
             return css.join(';');
         },
 
         // ── Canvas preview helpers (used by container-node.blade.php via x-html) ──
+        // richtext widget (Elementor Text-Editor parity) — content-level
+        // style, mirroring pbRenderRichTextCss()'s identical logic in PHP
+        // (_render_functions.blade.php). Returns the inline style for the
+        // wrapper div plus a scoped <style> block for the handful of things
+        // that genuinely can't be expressed inline (link color/hover,
+        // paragraph spacing, drop cap's ::first-letter, since a pseudo-
+        // element and a descendant selector both require a real stylesheet
+        // rule, not a style="" attribute).
+        generateRichTextContentStyle(widget) {
+            const c = widget.content;
+            const bp = this.activeBreakpoint;
+            const css = [];
+            const align = this.resolveResponsive(widget, 'content.align', bp);
+            if (align) css.push('text-align:' + align);
+            if (c.color) css.push('color:' + c.color);
+            if (c.fontFamily) css.push(`font-family:'${c.fontFamily}',Vazirmatn,sans-serif`);
+            if (c.fontWeight !== '' && c.fontWeight != null) css.push('font-weight:' + c.fontWeight);
+            if (c.textTransform) css.push('text-transform:' + c.textTransform);
+            if (c.fontStyle) css.push('font-style:' + c.fontStyle);
+            if (c.textDecoration) css.push('text-decoration:' + c.textDecoration);
+            const fs = c.fontSize; if (fs && fs.value !== '' && fs.value != null) css.push('font-size:' + fs.value + fs.unit);
+            const lh = c.lineHeight; if (lh && lh.value !== '' && lh.value != null) css.push('line-height:' + lh.value + lh.unit);
+            const ls = c.letterSpacing; if (ls && ls.value !== '' && ls.value != null) css.push('letter-spacing:' + ls.value + ls.unit);
+            const ws = c.wordSpacing; if (ws && ws.value !== '' && ws.value != null) css.push('word-spacing:' + ws.value + ws.unit);
+            if (c.blendMode) css.push('mix-blend-mode:' + c.blendMode);
+            if (c.textShadow && c.textShadow.enabled) {
+                const sh = c.textShadow;
+                css.push(`text-shadow:${sh.offsetX||0}px ${sh.offsetY||0}px ${sh.blur||0}px ${sh.color||'rgba(0,0,0,0.3)'}`);
+            }
+            const cols = this.resolveResponsive(widget, 'content.columns', bp);
+            if (cols) {
+                css.push('column-count:' + cols);
+                const gap = this.resolveResponsive(widget, 'content.columnGap', bp);
+                if (gap && gap.value !== '' && gap.value != null) css.push('column-gap:' + gap.value + gap.unit);
+            }
+
+            let extraCss = '';
+            const sel = `[data-container-id="${widget.id}"] .pb-richtext`;
+            if (c.linkColor) extraCss += `${sel} a{color:${c.linkColor}}`;
+            if (c.linkHoverColor) extraCss += `${sel} a:hover{color:${c.linkHoverColor};transition:color ${c.linkHoverTransitionDuration||300}ms}`;
+            const ps = c.paragraphSpacing;
+            if (ps && ps.value !== '' && ps.value != null) extraCss += `${sel} p:not(:last-child){margin-bottom:${ps.value}${ps.unit}}`;
+            if (c.dropCap && c.dropCap.enabled) {
+                const dc = c.dropCap;
+                const dcCss = [];
+                dcCss.push('float:right', 'line-height:1', 'text-transform:none');
+                const dSize = dc.size; if (dSize && dSize.value !== '' && dSize.value != null) dcCss.push('font-size:' + dSize.value + dSize.unit);
+                else dcCss.push('font-size:3.75em'); // real Elementor's own default
+                const dSpace = dc.space; if (dSpace && dSpace.value !== '' && dSpace.value != null) dcCss.push('margin-left:' + dSpace.value + dSpace.unit);
+                else dcCss.push('margin-left:10px');
+                const dt = dc.typography || {};
+                if (dt.fontFamily) dcCss.push(`font-family:'${dt.fontFamily}',Vazirmatn,sans-serif`);
+                if (dt.fontWeight !== '' && dt.fontWeight != null) dcCss.push('font-weight:' + dt.fontWeight);
+                if (dt.textTransform) dcCss.push('text-transform:' + dt.textTransform);
+                if (dt.fontStyle) dcCss.push('font-style:' + dt.fontStyle);
+                if (dt.textDecoration) dcCss.push('text-decoration:' + dt.textDecoration);
+                const dtLh = dt.lineHeight; if (dtLh && dtLh.value !== '' && dtLh.value != null) dcCss.push('line-height:' + dtLh.value + dtLh.unit);
+                if (dc.shadow && dc.shadow.enabled) {
+                    const sh = dc.shadow;
+                    dcCss.push(`text-shadow:${sh.offsetX||0}px ${sh.offsetY||0}px ${sh.blur||0}px ${sh.color||'rgba(0,0,0,0.3)'}`);
+                }
+                if (dc.view === 'stacked' || dc.view === 'framed') {
+                    dcCss.push('display:inline-block', 'padding:0.15em 0.2em', 'text-align:center');
+                    if (dc.primaryColor) dcCss.push(dc.view === 'framed' ? 'border-color:' + dc.primaryColor : 'background-color:' + dc.primaryColor);
+                    if (dc.secondaryColor) dcCss.push('color:' + dc.secondaryColor);
+                    const dr = dc.borderRadius; if (dr && dr.value !== '' && dr.value != null) dcCss.push('border-radius:' + dr.value + dr.unit);
+                    if (dc.view === 'framed') {
+                        const bw = dc.borderWidth || {};
+                        const bu = bw.unit || 'px';
+                        const bTop = bw.top !== '' && bw.top != null ? bw.top : 2;
+                        const bRight = bw.right !== '' && bw.right != null ? bw.right : 2;
+                        const bBottom = bw.bottom !== '' && bw.bottom != null ? bw.bottom : 2;
+                        const bLeft = bw.left !== '' && bw.left != null ? bw.left : 2;
+                        dcCss.push(`border-style:solid`, `border-width:${bTop}${bu} ${bRight}${bu} ${bBottom}${bu} ${bLeft}${bu}`);
+                    }
+                }
+                extraCss += `${sel} > *:first-child::first-letter{${dcCss.join(';')}}`;
+            }
+
+            return { wrapperStyle: css.join(';'), extraCss };
+        },
+
         renderAlertHTML(c) {
             const cfgs = {
                 info:    {bg:'#eff6ff',border:'#3b82f6',text:'#1d4ed8',icon:'fa-solid fa-circle-info'},
@@ -3468,18 +8397,20 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
 
         widgetLabel(w) {
             return {
-                heading:'عنوان', text:'متن', html:'HTML', richtext:'ویرایشگر متن', button:'دکمه', image:'تصویر',
+                heading:'عنوان', text:'متن (قدیمی)', html:'HTML', richtext:'متن', button:'دکمه', image:'تصویر',
                 video:'ویدیو', divider:'جداکننده', spacer:'فاصله‌گذار',
                 icon:'آیکون', alert:'هشدار', 'star-rating':'ستاره‌بندی',
                 counter:'شمارنده', audio:'صدا', 'menu-anchor':'لنگر',
                 'image-box':'جعبه تصویر', 'icon-box':'جعبه آیکون',
                 'icon-list':'لیست آیکون', 'progress-bar':'نوار پیشرفت',
                 testimonial:'نظر کاربر', 'social-icons':'شبکه‌های اجتماعی',
-                'google-map':'نقشه', tabs:'تب‌بندی', accordion:'آکاردئون',
+                'google-map':'نقشه', gallery:'گالری', tabs:'تب‌بندی', accordion:'آکاردئون',
                 countdown:'شمارش معکوس', 'image-gallery':'گالری تصاویر',
-                'image-carousel':'کاروسل تصویر', toggle:'تغییر وضعیت', 'read-more':'بیشتر بخوانید',
+                'image-carousel':'کاروسل تصویر', slides:'اسلاید', toggle:'تغییر وضعیت', 'read-more':'بیشتر بخوانید',
                 'posts-grid':'شبکه مطالب', 'posts-list':'لیست مطالب',
-                'products-grid':'شبکه محصولات', 'product-categories':'دسته‌بندی محصولات',
+                'products-grid':'شبکه محصولات', 'product-categories':'دسته‌های محصولات', 'add-to-cart':'افزودن به سبد خرید',
+                'cart-menu':'سبد خرید منو',
+                products:'محصولات', 'products-pro':'محصولات حرفه‌ای',
                 form:'فرم تماس', cta:'CTA', 'price-table':'جدول قیمت', 'testimonial-carousel':'کاروسل نظرات',
                 toc:'فهرست مطالب',
                 'site-logo':'لوگو سایت', 'nav-menu':'منوی ناوبری',
@@ -3512,15 +8443,149 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 base_url: '/tinymce',
                 suffix: '.min',
                 height: 450,
-                resize: false,
+                // کاربر خواست بتونه با کشیدن دستگیره‌ی گوشه‌ی کادر، اندازه‌ش
+                // رو دستی تغییر بده — 'both' هم عرض هم ارتفاع رو با یک
+                // دستگیره‌ی گوشه فعال می‌کنه (نه فقط ارتفاع). قبلاً
+                // (سشن‌های اولیه‌ی همین پروژه) resize:false شده بود چون
+                // CSS خودِ .tox-tinymce بدون display:flex بود و کل تولبار
+                // فضای ادیتور رو می‌خورد؛ اون مشکل جدا با override های CSS
+                // موجود همین فایل رفع شده، پس فعال‌کردن دوباره‌ی resize
+                // ایمنه.
+                resize: 'both',
                 menubar: false,
                 plugins: [
                     'lists', 'link', 'image', 'table', 'code', 'fullscreen',
-                    'searchreplace', 'wordcount'
+                    'searchreplace', 'wordcount', 'charmap', 'help', 'directionality'
                 ],
-                toolbar: 'undo redo | styles | bold italic underline | forecolor backcolor | alignright aligncenter alignleft | bullist numlist | link | removeformat | code fullscreen',
-                toolbar_mode: 'sliding',
+                // Rebuilding this toolbar row by row against the user's own
+                // real WordPress-classic-editor screenshot, confirmed one
+                // line at a time rather than guessed all at once. Row 1
+                // spec: [Format dropdown] rightmost, then left of it Bold,
+                // then Italic, then Underline, then Bullet list (leftmost).
+                //
+                // ⚠️ Corrected a wrong assumption from the previous pass:
+                // directionality:'rtl' only flips the EDITOR CONTENT's own
+                // text direction — it does NOT mirror the toolbar chrome's
+                // own button order. Confirmed by direct pixel measurement
+                // (getBoundingClientRect on every button): with 'styles'
+                // listed FIRST in the string, it rendered as the LEFTMOST
+                // control and bold/italic/underline ran off to its right —
+                // the exact opposite of what was asked for. The toolbar
+                // simply renders left-to-right in plain string order
+                // regardless of directionality, so getting "rightmost" means
+                // listing it LAST, not first.
+                // Row 2 spec (confirmed by the user against their own
+                // reference image): numlist(rightmost), link, unlink, ltr,
+                // rtl, indent(right-pointing arrow), outdent(left-pointing
+                // arrow), charmap/Ω(leftmost). Verified via
+                // getBoundingClientRect() on a live widget that the first
+                // attempt ('charmap outdent indent rtl ltr unlink link
+                // numlist') actually rendered EXACTLY that — numlist
+                // rightmost, charmap leftmost — but the user reported the
+                // real on-screen result as backwards and asked for a full
+                // mirror regardless of which direction it currently was.
+                // So this string is the first attempt's tokens in reverse
+                // order (numlist now first/leftmost, charmap now last/
+                // rightmost) — a direct, literal flip, not a re-guess.
+                //
+                // The keyboard-icon "kitchen-sink toggle" button from the
+                // reference image is intentionally NOT included — its only
+                // job (per the user) is to show/hide a second toolbar row,
+                // which is unnecessary here since every row is already
+                // always visible via this fixed multi-row `toolbar` array.
+                // In its place, an `ltr` button was added next to `rtl` (as
+                // the user asked), landing in the same slot the toggle
+                // vacated.
+                // Row 3 spec (confirmed by the user against their own
+                // reference image, and since the image itself directly
+                // shows left-to-right pixel order — no right-to-left
+                // description to translate this time — the string below is
+                // a direct 1:1 copy of that order): Font Family dropdown,
+                // then Font Size dropdown, then a custom "ساختارها"
+                // (Structures) dropdown.
+                // Row 4 spec (confirmed by the user, item-by-item, against
+                // their reference image — left-to-right exactly as listed):
+                // Horizontal Rule, Background Color, Text Color, Blockquote,
+                // Clear Formatting, Paste as Text, Help. No separators (`|`)
+                // between them — user confirmed explicitly.
+                //
+                // ⚠️ "Help" was dropped entirely (not deferred to another
+                // row) per the user's own explicit call, after a real math
+                // constraint was found and reported rather than silently
+                // resolved: forecolor/backcolor each render as TWO buttons
+                // (a swatch + a separate chevron, TinyMCE's own default
+                // split-button behavior) — with Help that was 9 buttons at
+                // the project's fixed 26px each (234px), but the row's real
+                // measured usable width is only ~216px. Asked whether to
+                // shrink below 26px, wrap to 2 lines, or drop Help — user
+                // picked dropping Help, which alone closes the gap (8×26 =
+                // 208px, fits). 'removeformat'/'pastetext' were removed
+                // from the old row-4 placeholder below (now row 5) since
+                // this row owns them; 'help' is gone from there too since
+                // it's not used anywhere anymore.
+                // Row 5 spec (confirmed by the user, item-by-item, against
+                // their reference image — left-to-right exactly as given):
+                // Justify, Align Left, Align Center, Align Right, Redo,
+                // Undo, Help. No separators (`|`) — user confirmed
+                // explicitly. Help (item 7) was initially left out because
+                // the user's first confirmation reply only covered items
+                // 1-6 — they've now explicitly confirmed it belongs here.
+                toolbar: [
+                    'bullist underline italic bold styles',
+                    'numlist link unlink ltr rtl indent outdent charmap',
+                    'fontfamily fontsize structures',
+                    'hr backcolor forecolor blockquote removeformat pastetext',
+                    'alignjustify alignleft aligncenter alignright redo undo help'
+                ],
+                toolbar_mode: 'wrap',
                 toolbar_sticky: false,
+                // Row 1's Format dropdown — real Elementor's Text Editor
+                // (via WordPress's classic editor) shows exactly these 8
+                // entries in exactly this order, not TinyMCE's much longer
+                // stock list (which also includes inline styles like Bold/
+                // Italic/Code that don't belong in a block-format menu at
+                // all). "بند" (Paragraph) is deliberately listed first so it
+                // renders as the default/first item.
+                style_formats: [
+                    { title: 'بند', format: 'p' },
+                    { title: 'تیتر 1', format: 'h1' },
+                    { title: 'تیتر 2', format: 'h2' },
+                    { title: 'تیتر 3', format: 'h3' },
+                    { title: 'تیتر 4', format: 'h4' },
+                    { title: 'تیتر 5', format: 'h5' },
+                    { title: 'تیتر 6', format: 'h6' },
+                    { title: 'پیش‌ساختار', format: 'pre' },
+                ],
+                style_formats_autohide: false,
+                // Row 3's Font Family dropdown — mirrors the exact same
+                // approved, self-hosted font list already used for the
+                // heading widget's "انتخاب فونت" field (FONT_FAMILIES,
+                // above), not a new invented list. "Vazirmatn" (not
+                // "Tahoma") is listed first/default since that's the site's
+                // actual real default font (confirmed in CLAUDE.md) and
+                // matches the exact stack already set in content_style
+                // below, so the dropdown shows it as the real current value
+                // rather than the placeholder "Tahoma" from the reference
+                // screenshot.
+                font_family_formats: [
+                    'Vazirmatn=Vazirmatn,Tahoma,Arial,sans-serif',
+                    'Roboto=Roboto,sans-serif',
+                    'Open Sans=\'Open Sans\',sans-serif',
+                    'Lato=Lato,sans-serif',
+                    'Montserrat=Montserrat,sans-serif',
+                    'Poppins=Poppins,sans-serif',
+                    'Inter=Inter,sans-serif',
+                    'Playfair Display=\'Playfair Display\',serif'
+                ].join(';'),
+                // Row 3's Font Size dropdown — every integer from 5px to
+                // 200px (not skipping by 2), then every integer em from 1em
+                // to 20em, exactly as specified. Built programmatically
+                // (not a hand-typed 216-item string) so there's no
+                // transcription risk.
+                font_size_formats: [
+                    ...Array.from({ length: 196 }, (_, i) => (i + 5) + 'px'),
+                    ...Array.from({ length: 20 }, (_, i) => (i + 1) + 'em')
+                ].join(' '),
                 content_style: [
                     'body { font-family: Vazirmatn, Tahoma, Arial, sans-serif;',
                     '       font-size: 15px; line-height: 1.8; direction: rtl;',
@@ -3535,7 +8600,198 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 promotion: false,
                 branding: false,
                 setup(editor) {
+                    // Swap TinyMCE's own default (thicker) toolbar icons for
+                    // the exact MDI glyphs used everywhere else in ArtMentor
+                    // — must run before the toolbar itself renders, so this
+                    // is the first thing setup() does. Icon names ('bold',
+                    // 'italic', 'underline', 'unordered-list') are TinyMCE 6's
+                    // own internal identifiers for these built-in toolbar
+                    // buttons — addIcon() overrides only the glyph, the
+                    // button's actual behavior/command is untouched.
+                    const mdiIcon = (pathData) => `<svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="${pathData}"/></svg>`;
+                    editor.ui.registry.addIcon('bold', mdiIcon(mdiFormatBold));
+                    editor.ui.registry.addIcon('italic', mdiIcon(mdiFormatItalic));
+                    editor.ui.registry.addIcon('underline', mdiIcon(mdiFormatUnderline));
+                    editor.ui.registry.addIcon('unordered-list', mdiIcon(mdiFormatListBulleted));
+                    // Row 2 icons — same MDI-swap treatment, same reasoning.
+                    // 'ordered-list'/'link'/'unlink'/'indent'/'outdent'/
+                    // 'insert-character' are TinyMCE 6's own internal icon
+                    // keys for the numlist/link/unlink/indent/outdent/
+                    // charmap buttons (verified directly against
+                    // public/tinymce/icons/default/icons.js, not assumed).
+                    editor.ui.registry.addIcon('ordered-list', mdiIcon(mdiFormatListNumbered));
+                    editor.ui.registry.addIcon('link', mdiIcon(mdiLink));
+                    editor.ui.registry.addIcon('unlink', mdiIcon(mdiLinkOff));
+                    editor.ui.registry.addIcon('indent', mdiIcon(mdiFormatIndentIncrease));
+                    editor.ui.registry.addIcon('outdent', mdiIcon(mdiFormatIndentDecrease));
+                    editor.ui.registry.addIcon('insert-character', mdiIcon(mdiOmega));
+                    // ⚠️ 'ltr'/'rtl' (icon keys, confirmed via the same
+                    // icons.js file) are deliberately left as TinyMCE's own
+                    // native icons — the installed @mdi/js (v7.4.47) has no
+                    // format-textdirection-l-to-r/r-to-l icon at all
+                    // (confirmed by listing every exported constant, not by
+                    // memory), and drawing one by hand would be exactly the
+                    // kind of guessed SVG path this project's absolute rule
+                    // forbids. Flagged to the user rather than guessed.
+
+                    // Row 4 icons — same MDI-swap treatment. Keys
+                    // ('horizontal-rule', 'quote', 'remove-formatting',
+                    // 'paste-text', 'text-color', 'highlight-bg-color')
+                    // verified directly against icons.js, not assumed. No
+                    // 'help' override — that button was dropped from the
+                    // toolbar entirely (see the toolbar array comment).
+                    editor.ui.registry.addIcon('horizontal-rule', mdiIcon(mdiMinus));
+                    editor.ui.registry.addIcon('quote', mdiIcon(mdiFormatQuoteClose));
+                    editor.ui.registry.addIcon('remove-formatting', mdiIcon(mdiEraser));
+                    editor.ui.registry.addIcon('paste-text', mdiIcon(mdiClipboardTextOutline));
+                    // 'text-color'/'highlight-bg-color' are compound icons
+                    // — TinyMCE's own JS reads the actual current color off
+                    // a specific child <path class="tox-icon-*__color">
+                    // (confirmed by inspecting a live button's real
+                    // outerHTML: `<path class="tox-icon-text-color__color"
+                    // ... fill="#000000">`) and rewrites its `fill`
+                    // attribute whenever a color is picked. A plain
+                    // single-path MDI swap would silently break that
+                    // live-color indicator, so the required bar path (with
+                    // its exact class, reusing the same real geometry
+                    // TinyMCE already uses for it — not an invented shape)
+                    // is kept, with only the glyph path replaced by MDI.
+                    const mdiColorIcon = (glyphPath, colorClass) =>
+                        `<svg width="24" height="24" viewBox="0 0 24 24"><g fill-rule="evenodd"><path class="${colorClass}" d="M3 18h18v3H3z" fill="#000000"/><path fill="currentColor" d="${glyphPath}"/></g></svg>`;
+                    editor.ui.registry.addIcon('text-color', mdiColorIcon(mdiFormatColorText, 'tox-icon-text-color__color'));
+                    editor.ui.registry.addIcon('highlight-bg-color', mdiColorIcon(mdiFormatColorHighlight, 'tox-icon-highlight-bg-color__color'));
+
+                    // Row 5 icons — same MDI-swap treatment. Keys
+                    // ('align-justify', 'align-left', 'align-center',
+                    // 'align-right', 'redo', 'undo') verified directly
+                    // against icons.js, not assumed.
+                    editor.ui.registry.addIcon('align-justify', mdiIcon(mdiFormatAlignJustify));
+                    editor.ui.registry.addIcon('align-left', mdiIcon(mdiFormatAlignLeft));
+                    editor.ui.registry.addIcon('align-center', mdiIcon(mdiFormatAlignCenter));
+                    editor.ui.registry.addIcon('align-right', mdiIcon(mdiFormatAlignRight));
+                    editor.ui.registry.addIcon('redo', mdiIcon(mdiRedo));
+                    editor.ui.registry.addIcon('undo', mdiIcon(mdiUndo));
+                    // «راهنما» — که در «ادامه ۵۶» به‌خاطر یک تناقض ریاضی
+                    // واقعی (۹ دکمه در ~۲۱۶px) از ردیف ۴ حذف شده بود، حالا
+                    // که کاربر صریح تأیید کرد جاش همینجا (انتهای ردیف ۵)
+                    // هست، دوباره برگشت.
+                    editor.ui.registry.addIcon('help', mdiIcon(mdiHelpCircleOutline));
+                    // «chevron-down» کلید مشترک TinyMCE برای فلش کوچیک
+                    // کنار **هر** دراپ‌داونیه (فرمت بند ردیف ۱، فونت‌فمیلی/
+                    // فونت‌سایز ردیف ۳، فلش رنگ متن/پس‌زمینه ردیف ۴) —
+                    // تأیید شد با مقایسه‌ی مستقیم مسیر SVG هر کدوم که همه
+                    // دقیقاً یک مسیرن. یک override اینجا خودکار روی همه‌شون
+                    // اثر می‌ذاره، نیازی به override جدا برای هرکدوم نیست.
+                    editor.ui.registry.addIcon('chevron-down', mdiIcon(mdiMenuDown));
+
+                    // ── «ساختارها» (Row 3's 3rd dropdown) ──────────────
+                    // TinyMCE only has ONE native style_formats-driven
+                    // dropdown (the "بند/تیتر..." one on row 1) — a second,
+                    // independent dropdown with different content needs
+                    // TinyMCE's own documented addMenuButton() + a custom
+                    // formatter.register()/toggle() per item (the standard,
+                    // supported way to do this, not a workaround).
+                    //
+                    // Only the fully-unambiguous items from the user's list
+                    // are included here — every numeric value below (font-
+                    // weight, line-height, letter-spacing, margin-bottom)
+                    // was given explicitly by the user, nothing invented.
+                    // The remaining items from their list (plain "حاشیه"
+                    // without a stated direction, "هایلایت", "نیمه برجسته",
+                    // the 3 border variants, "دراپ کپ"/"حاشیه دراپ کپ")
+                    // need a color/width/direction the user didn't specify
+                    // — deliberately left out of this menu for now rather
+                    // than guessed, per the project's absolute rule.
+                    const STRUCTURE_FORMATS = [];
+                    [['100', 'نازک'], ['200', 'خیلی سبک'], ['300', 'سبک'], ['400', 'عادی'],
+                     ['600', 'نیمه ضخیم'], ['700', 'ضخیم'], ['800', 'خیلی ضخیم'], ['900', 'شدیداً ضخیم']]
+                        .forEach(([w, label]) => STRUCTURE_FORMATS.push({
+                            name: 'fw' + w, title: w + ' | ' + label,
+                            def: { inline: 'span', styles: { 'font-weight': w } }
+                        }));
+                    [0.6, 0.8, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2].forEach(v => STRUCTURE_FORMATS.push({
+                        name: 'lh' + v, title: 'ارتفاع خط ' + v,
+                        def: { selector: 'p,h1,h2,h3,h4,h5,h6,li,blockquote,div', styles: { 'line-height': String(v) } }
+                    }));
+                    for (let v = -2; v <= 10; v++) {
+                        STRUCTURE_FORMATS.push({
+                            name: 'ls' + v, title: 'فاصله بین حروف ' + v + 'px',
+                            def: { inline: 'span', styles: { 'letter-spacing': v + 'px' } }
+                        });
+                    }
+                    // "حاشیه پائین" — direction explicitly stated by the
+                    // user ("bottom"), so unlike the plain "حاشیه" items
+                    // this one is unambiguous.
+                    [10, 20, 30].forEach(v => STRUCTURE_FORMATS.push({
+                        name: 'mb' + v, title: 'حاشیه پائین ' + v + 'px',
+                        def: { selector: 'p,h1,h2,h3,h4,h5,h6,li,blockquote,div', styles: { 'margin-bottom': v + 'px' } }
+                    }));
+                    // «هایلایت» — تینت آبی برند (طبق تأیید کاربر)، همون
+                    // #eaf2fc که برای هاور آیتم‌های پنل المان‌ها هم استفاده
+                    // می‌شه (ادامه ۹) — رنگ جدید اختراع نشد.
+                    STRUCTURE_FORMATS.push({ name: 'highlight', title: 'هایلایت', def: { inline: 'span', styles: { 'background-color': '#eaf2fc' } } });
+                    // «نیمه برجسته» — طبق تأیید کاربر دقیقاً همون فرمت
+                    // fw600 رو دوباره لینک می‌کنه (فقط یک ورودی منو با اسم
+                    // دیگه، بدون register جدا).
+                    STRUCTURE_FORMATS.push({ name: 'fw600', title: 'نیمه برجسته', builtin: true });
+                    // سه نوع حاشیه‌ی دور متن — طبق تأیید کاربر: رنگ آبی
+                    // برند سایت (#1967d2) + ضخامت ۱px.
+                    STRUCTURE_FORMATS.push({ name: 'border_solid', title: 'حاشیه ممتد', def: { inline: 'span', styles: { border: '1px solid #1967d2' } } });
+                    STRUCTURE_FORMATS.push({ name: 'border_dotted', title: 'حاشیه نقطه چین', def: { inline: 'span', styles: { border: '1px dotted #1967d2' } } });
+                    STRUCTURE_FORMATS.push({ name: 'border_dashed', title: 'حاشیه خط چین', def: { inline: 'span', styles: { border: '1px dashed #1967d2' } } });
+                    // "خط زیر" reuses TinyMCE's own pre-registered
+                    // 'underline' format (same one Bold/Italic/Underline in
+                    // row 1 already use) rather than re-registering it.
+                    STRUCTURE_FORMATS.push({ name: 'underline', title: 'خط زیر', builtin: true });
+                    STRUCTURE_FORMATS.push({ name: 'underline_dashed', title: 'خط‌چین زیر', def: { inline: 'span', styles: { 'text-decoration-line': 'underline', 'text-decoration-style': 'dashed' } } });
+                    STRUCTURE_FORMATS.push({ name: 'overline', title: 'خط بالا', def: { inline: 'span', styles: { 'text-decoration-line': 'overline' } } });
+                    STRUCTURE_FORMATS.push({ name: 'overline_dashed', title: 'خط‌چین بالا', def: { inline: 'span', styles: { 'text-decoration-line': 'overline', 'text-decoration-style': 'dashed' } } });
+                    STRUCTURE_FORMATS.push({ name: 'bq_center', title: 'نقل قول وسط چین', def: { block: 'blockquote', styles: { 'text-align': 'center' } } });
+                    STRUCTURE_FORMATS.push({ name: 'bq_left', title: 'نقل قول چپ', def: { block: 'blockquote', styles: { 'text-align': 'left' } } });
+                    STRUCTURE_FORMATS.push({ name: 'bq_right', title: 'نقل قول راست', def: { block: 'blockquote', styles: { 'text-align': 'right' } } });
+                    STRUCTURE_FORMATS.push({ name: 'float_right', title: 'شناور راست', def: { inline: 'span', styles: { float: 'right' } } });
+                    // «دراپ کپ»/«حاشیه دراپ کپ» — طبق تأیید کاربر، همون
+                    // مقادیر واقعی المنتور که قبلاً برای Drop Cap ویجت متن
+                    // (حالت «پیش‌فرض»، نه framed/stacked) تأیید و مستند شده
+                    // بودن (generateRichTextContentStyle، بالاتر همین فایل:
+                    // فونت‌سایز پیش‌فرض 3.75em، فاصله پیش‌فرض 10px) — نه
+                    // عدد جدید. «حاشیه دراپ کپ» همون رنگ/ضخامت آبی
+                    // برند+۱px بالاست، چون کاربر همون‌جا با «بله برای دراپ
+                    // کپ» تأییدش کرد.
+                    STRUCTURE_FORMATS.push({ name: 'dropcap', title: 'دراپ کپ', def: { inline: 'span', styles: { float: 'right', 'font-size': '3.75em', 'line-height': '1', 'margin-left': '10px' } } });
+                    STRUCTURE_FORMATS.push({ name: 'dropcap_border', title: 'حاشیه دراپ کپ', def: { inline: 'span', styles: { border: '1px solid #1967d2' } } });
+                    // "بالانویس"/"زیرنویس" reuse TinyMCE's pre-registered
+                    // 'superscript'/'subscript' formats, same reasoning as
+                    // 'underline' above.
+                    STRUCTURE_FORMATS.push({ name: 'superscript', title: 'بالانویس', builtin: true });
+                    STRUCTURE_FORMATS.push({ name: 'subscript', title: 'زیرنویس', builtin: true });
+                    STRUCTURE_FORMATS.push({ name: 'small', title: 'کوچک', def: { inline: 'small' } });
+                    // ⚠️ ۴ آیتم «حاشیه 0px/10px/20px/30px» (بدون جهت مشخص)
+                    // عمداً هنوز اضافه نشدن — کاربر صریح گفت فعلاً نسازم و
+                    // برای آخر نگه دارم، نه این‌که حدس بزنم بالاست یا هر ۴
+                    // طرف.
+
+                    // ⚠️ editor.formatter doesn't exist yet this early in
+                    // setup() (confirmed by an actual crash: "Cannot read
+                    // properties of undefined (reading 'register')") — the
+                    // Formatter API is only ready once the editor fires
+                    // 'init'. addMenuButton() itself IS safe to call here
+                    // (same as addIcon above), only the formatter.register
+                    // calls needed to move into the 'init' handler below.
+                    editor.ui.registry.addMenuButton('structures', {
+                        text: 'ساختارها',
+                        fetch: (callback) => {
+                            callback(STRUCTURE_FORMATS.map(f => ({
+                                type: 'togglemenuitem',
+                                text: f.title,
+                                active: editor.formatter.match(f.name),
+                                onAction: () => { editor.formatter.toggle(f.name); editor.nodeChanged(); }
+                            })));
+                        }
+                    });
+
                     editor.on('init', () => {
+                        STRUCTURE_FORMATS.forEach(f => { if (!f.builtin) editor.formatter.register(f.name, f.def); });
                         // محتوای فعلی را در ادیتور بارگذاری می‌کنیم
                         if (self.selected && self.selected.widget === 'richtext') {
                             editor.setContent(self.selected.content.html || '');
@@ -3547,6 +8803,18 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                             self.selected.content.html = editor.getContent();
                             self.isDirty = true;
                         }
+                    });
+                    // Real WordPress classic-editor block-format shortcuts —
+                    // Alt+Shift+1..6 for Heading 1-6, Alt+Shift+7 for
+                    // Paragraph. TinyMCE has no built-in equivalent for
+                    // these (that binding is WordPress's own addition on
+                    // top of vanilla TinyMCE), so they're registered by
+                    // hand here to match exactly.
+                    const formatShortcuts = { '1':'h1', '2':'h2', '3':'h3', '4':'h4', '5':'h5', '6':'h6', '7':'p' };
+                    Object.entries(formatShortcuts).forEach(([digit, blockFormat]) => {
+                        editor.addShortcut('alt+shift+' + digit, blockFormat === 'p' ? 'بند' : 'تیتر ' + digit, () => {
+                            editor.execCommand('FormatBlock', false, blockFormat);
+                        });
                     });
                 }
             });
@@ -3564,6 +8832,73 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 }
                 ed.remove();
             }
+        },
+
+        // ── CODEMIRROR HTML EDITOR (ویجت HTML) ─────────────────
+        // ادامه ۱۶۹ — عیناً همون چرخه‌حیات TinyMCE بالا (init/destroy روی
+        // انتخاب‌شدن ویجت + برگشت به تب محتوا)، این‌بار برای CodeMirror.
+        /**
+         * مقداردهی اولیه CodeMirror برای ویجت HTML — شماره‌خط واقعی
+         * (نه یک overlay دستی)، دقیقاً همون کتابخونه‌ای که ویجت HTML
+         * خودِ المنتور هم زیرِ پوسته استفاده می‌کنه.
+         */
+        _pbInitCodeMirror() {
+            const el = document.getElementById('pb-html-editor');
+            const wrap = document.getElementById('pb-html-editor-wrap');
+            if (!el || !wrap) return;
+            const widget = this.selected;
+            if (!widget || widget.widget !== 'html') return;
+
+            // اگر نمونه‌ی قبلی هنوز destroy نشده (احتیاط، مثل _pbInitTinyMCE)
+            if (this._codeMirrorInstance) {
+                try { this._codeMirrorInstance.toTextArea(); } catch (e) {}
+                this._codeMirrorInstance = null;
+            }
+            if (this._codeMirrorResizeObserver) {
+                this._codeMirrorResizeObserver.disconnect();
+                this._codeMirrorResizeObserver = null;
+            }
+
+            const cm = CodeMirror.fromTextArea(el, {
+                mode: 'htmlmixed',
+                lineNumbers: true,
+                lineWrapping: true,
+                theme: 'default',
+            });
+            cm.setValue(widget.content.html || '');
+            cm.on('change', () => {
+                widget.content.html = cm.getValue();
+                this.isDirty = true;
+            });
+
+            // خودِ wrapper با CSS resize:vertical قابل کشیدن‌اندازه‌ست
+            // (طبق درخواست کاربر)؛ CodeMirror خودکار با تغییر اندازه‌ی
+            // parent هماهنگ نمی‌شه، پس با ResizeObserver هر بار اندازه‌ی
+            // واقعی wrapper عوض شد، صریح cm.setSize صدا زده می‌شه.
+            const applySize = () => { cm.setSize('100%', wrap.clientHeight); cm.refresh(); };
+            applySize();
+            const ro = new ResizeObserver(applySize);
+            ro.observe(wrap);
+            this._codeMirrorResizeObserver = ro;
+            this._codeMirrorInstance = cm;
+
+            // یک تیک صبر برای اطمینان از layout نهایی، بعد یک refresh
+            // دیگه (دقیقاً همون احتیاط رایج CodeMirror برای المان‌هایی که
+            // تازه از یک حالت مخفی/در-حال-ساخت وارد DOM دیده شدن).
+            setTimeout(() => cm.refresh(), 50);
+        },
+        _pbDestroyCodeMirror(widgetToSave) {
+            const cm = this._codeMirrorInstance;
+            if (!cm) return;
+            if (widgetToSave && widgetToSave.widget === 'html') {
+                widgetToSave.content.html = cm.getValue();
+            }
+            if (this._codeMirrorResizeObserver) {
+                this._codeMirrorResizeObserver.disconnect();
+                this._codeMirrorResizeObserver = null;
+            }
+            try { cm.toTextArea(); } catch (e) {}
+            this._codeMirrorInstance = null;
         },
 
         // ── UPLOAD ────────────────────────────────────────────
@@ -3624,6 +8959,21 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                             widget.content.avatar = res.url;
                         } else if (type === 'site-logo') {
                             widget.content.logoUrl = res.url;
+                        } else if (type === 'play-icon-svg') {
+                            widget.content.playIconSvg = res.url;
+                            widget.content.playIconType = 'svg';
+                        } else if (type === 'toggle-icon-svg') {
+                            widget.content.toggleIconSvg = res.url;
+                            widget.content.toggleIconType = 'svg';
+                        } else if (type === 'cart-btn-icon-svg') {
+                            widget.content.iconSvg = res.url;
+                            widget.content.iconType = 'svg';
+                        } else if (type === 'cart-menu-icon-svg') {
+                            widget.content.iconSvg = res.url;
+                            widget.content.iconType = 'svg';
+                        } else if (type === 'cart-menu-close-icon-svg') {
+                            widget.content.closeIconSvg = res.url;
+                            widget.content.closeIconType = 'svg';
                         } else {
                             widget.content.src = res.url;
                         }
@@ -3651,17 +9001,70 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
 
         /** باز کردن media picker برای یک المان */
         openMediaPicker(widget, field = 'src', fileType = 'image') {
-            this.mediaPicker._widget  = widget;
-            this.mediaPicker._field   = field;
-            this.mediaPicker.fileType = fileType;
+            this.mediaPicker._widget   = widget;
+            this.mediaPicker._field    = field;
+            this.mediaPicker._callback = null;
+            this.mediaPicker.fileType  = fileType;
+            this.mediaPicker.open      = true;
+            this.mediaPicker.tab       = 'library';
+            this.mediaPicker.search    = '';
+            this.fetchMediaFiles();
+        },
+
+        /**
+         * دکمه‌ی «افزودن پرونده چندرسانه‌ای» بالای ویجت متن (Elementor
+         * Text-Editor parity — دقیقاً همون دکمه‌ای که کاربر توی اسکرین‌شات
+         * ویرایشگر کلاسیک وردپرس نشون داد). برخلاف openMediaPicker() که یک
+         * فیلد ثابت روی یک widget می‌نویسه، اینجا نتیجه باید مستقیم توی
+         * محتوای TinyMCE، سرِ همون جایی که مکان‌نما هست درج بشه — همون
+         * الگوی callback که selectMediaFile() از قبل پشتیبانی می‌کرد
+         * (_callback)، فقط تا حالا هیچ‌جا واقعاً ست نمی‌شد.
+         */
+        openMediaPickerForRichtext() {
+            if (!this.selected || this.selected.widget !== 'richtext') return;
+            const widget = this.selected;
+            this.mediaPicker._widget = null;
+            this.mediaPicker._field  = null;
+            this.mediaPicker._callback = (url) => {
+                const isVideo = /\.(mp4|webm|ogv|mov)$/i.test(url);
+                const html = isVideo
+                    ? `<video src="${url}" controls style="max-width:100%"></video>`
+                    : `<img src="${url}" alt="" style="max-width:100%;height:auto">`;
+                const ed = (typeof tinymce !== 'undefined') ? tinymce.get('pb-richtext-editor') : null;
+                if (ed && this.richtextViewMode === 'visual') {
+                    ed.insertContent(html);
+                    widget.content.html = ed.getContent();
+                } else {
+                    widget.content.html = (widget.content.html || '') + html;
+                }
+                this.isDirty = true;
+            };
+            this.mediaPicker.fileType = 'all';
             this.mediaPicker.open     = true;
             this.mediaPicker.tab      = 'library';
             this.mediaPicker.search   = '';
             this.fetchMediaFiles();
         },
 
+        // «دیداری»/«کد» — Visual/Text، همون دو تبی که خودِ WordPress Classic
+        // Editor داره (که Elementor Text Editor هم ازش استفاده می‌کنه).
+        // سوییچ به «دیداری» باید HTML خام (که ممکنه توی حالت «کد» دستی
+        // ویرایش شده باشه) رو مستقیم توی TinyMCE بریزه — برعکسش لازم نیست،
+        // چون content.html همیشه با هر تایپ توی TinyMCE زنده sync می‌شه
+        // (رویداد change/keyup/input در _pbInitTinyMCE())، پس textarea حالت
+        // «کد» (که مستقیم x-model روی همون content.html هست) از قبل به‌روزه.
+        switchRichtextView(mode) {
+            if (mode === this.richtextViewMode || !this.selected) return;
+            if (mode === 'visual') {
+                const ed = (typeof tinymce !== 'undefined') ? tinymce.get('pb-richtext-editor') : null;
+                if (ed) ed.setContent(this.selected.content.html || '');
+            }
+            this.richtextViewMode = mode;
+        },
+
         closeMediaPicker() {
-            this.mediaPicker.open = false;
+            this.mediaPicker.open      = false;
+            this.mediaPicker._callback = null;
         },
 
         // ── ICON PICKER METHODS ──────────────────────────────────
@@ -3690,6 +9093,143 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
         closeIconPicker() {
             this.iconPicker.open     = false;
             this.iconPicker.callback = null;
+        },
+
+        /** باز کردن پاپ‌آپ عمومی استایل یکی از ۱۹ بخش products-pro */
+        openPartStyleEditor(widget, partKey) {
+            widget.content.partStyles ??= this.buildDefaultPartStyles();
+            widget.content.partStyles[partKey] ??= this.newPartStyleDefault();
+            // 🐛 backfill — این بخش شاید از قبل (قبل از اضافه‌شدن align/
+            // fontStyle/textTransform/lineHeight/letterSpacing به
+            // typoSide()) ساخته شده باشه؛ چون بالا فقط ??= روی کل شیءِ
+            // بخشه، نه تک‌تک فیلدهای typography، فیلدهای تازه رو هیچ‌وقت
+            // اضافه نمی‌کنه. اینجا هر فیلد غایب رو با مقدار پیش‌فرض واقعی
+            // پر می‌کنیم (هم normal هم hover)، دقیقاً همون الگوی
+            // backfillWidgetFields() سراسری پروژه.
+            const part = widget.content.partStyles[partKey];
+            const freshTypo = this.newPartStyleDefault().typography.normal;
+            ['normal', 'hover'].forEach(state => {
+                part.typography[state] ??= {};
+                Object.keys(freshTypo).forEach(k => {
+                    if (part.typography[state][k] === undefined) {
+                        part.typography[state][k] = typeof freshTypo[k] === 'object' && freshTypo[k] !== null
+                            ? JSON.parse(JSON.stringify(freshTypo[k]))
+                            : freshTypo[k];
+                    }
+                });
+            });
+            // پس‌زمینه از قدیم شکل کاملاً متفاوتی داشت (type/color/gradient.type
+            // با ۲ استاپ) — چون فیلدهای جدید (priority/image/size/mode/position/
+            // repeat + گرادیانت ۳استاپه) مفهوماً جایگزین کامل اون شکلن، نه فقط
+            // فیلد اضافه، اینجا به‌جای backfill سطح-فیلد، اگه هنوز کلید priority
+            // رو نداره (یعنی شکل قدیمیه)، کل بخش رو با پیش‌فرض تازه جایگزین می‌کنیم.
+            const freshBg = this.newPartStyleDefault().background.normal;
+            ['normal', 'hover'].forEach(state => {
+                if (part.background[state] === undefined || part.background[state].priority === undefined) {
+                    part.background[state] = JSON.parse(JSON.stringify(freshBg));
+                }
+            });
+            // «حاشیه» (border) کاملاً جدیده (Capture187) — روی هر بخشی که قبل از
+            // این تغییر ساخته/باز شده، part.border اصلاً وجود نداره. سطح-فیلد
+            // backfill می‌کنیم (نه فقط سطح-بخش) چون خودِ فیلد «رنگ» یک قدم بعدتر
+            // اضافه شد — یک part.border که قبلاً یک‌بار ذخیره شده (فقط type/
+            // radius) رو باید بدون گم‌کردن مقادیرِ از‌قبل‌تنظیم‌شده تکمیل کنیم،
+            // دقیقاً همون الگوی typography بالا.
+            const freshBorder = this.newPartStyleDefault().border.normal;
+            part.border ??= { normal: {}, hover: {} };
+            ['normal', 'hover'].forEach(state => {
+                part.border[state] ??= {};
+                Object.keys(freshBorder).forEach(k => {
+                    if (part.border[state][k] === undefined) {
+                        part.border[state][k] = typeof freshBorder[k] === 'object' && freshBorder[k] !== null
+                            ? JSON.parse(JSON.stringify(freshBorder[k]))
+                            : freshBorder[k];
+                    }
+                });
+            });
+            // «سایه جعبه» (Capture188) — همون الگوی backfill سطح-فیلدِ بالا.
+            const freshShadow = this.newPartStyleDefault().shadow.normal;
+            part.shadow ??= { normal: {}, hover: {} };
+            ['normal', 'hover'].forEach(state => {
+                part.shadow[state] ??= {};
+                Object.keys(freshShadow).forEach(k => {
+                    if (part.shadow[state][k] === undefined) {
+                        part.shadow[state][k] = freshShadow[k];
+                    }
+                });
+            });
+            // «نمایش و موقعیت» — همون الگوی backfill سطح-فیلدِ بالا.
+            const freshDisplay = this.newPartStyleDefault().display.normal;
+            part.display ??= { normal: {}, hover: {} };
+            ['normal', 'hover'].forEach(state => {
+                part.display[state] ??= {};
+                Object.keys(freshDisplay).forEach(k => {
+                    if (part.display[state][k] === undefined) {
+                        part.display[state][k] = freshDisplay[k];
+                    }
+                });
+            });
+            // «CSS دلخواه» — یک فیلد تخت (نه normal/hover)، پس backfill‌ش
+            // فقط یک ??= ساده‌ست.
+            part.customCss ??= '';
+            this.partStyleEditor.widget = widget;
+            this.partStyleEditor.part   = partKey;
+            this.stateTab.partStyle     = 'normal';
+            this.partStyleEditor.open   = true;
+        },
+
+        /** بستن پاپ‌آپ استایل بخش */
+        closePartStyleEditor() {
+            this.partStyleEditor.open   = false;
+            this.partStyleEditor.widget = null;
+            this.partStyleEditor.part   = null;
+        },
+
+        /** اسم فارسیِ بخش جاریِ باز‌شده در پاپ‌آپ (برای عنوان هدر) */
+        partStyleEditorLabel() {
+            const p = this.partStyleEditor.part;
+            const all = [...this.PART_STYLE_KEYS.layout, ...this.PART_STYLE_KEYS.carousel];
+            const found = all.find(x => x.key === p);
+            return found ? found.label : '';
+        },
+
+        // نسخهٔ generic از dimDisplayValue (که hard-code به style./advanced.
+        // هست، pagebuilder.js دیگه‌جا) برای هر شیءِ ۴طرفهٔ دلخواه —
+        // همون قرارداد «صفر/خالی → نمایش خالی» برای padding/margin بخش‌ها.
+        partDimDisplayValue(fourSideObj, side) {
+            if (!fourSideObj) return '';
+            const v = fourSideObj[side];
+            if (v === '' || v === null || v === undefined) return '';
+            if (Number(v) === 0) return '';
+            return v;
+        },
+        /**
+         * مسیر dot-path واقعیِ یک فیلد داخل پاپ‌آپ استایل بخش —
+         * content.partStyles.{part}.{section}.{عادی|هاور}.{field} — برای
+         * پاس‌دادن مستقیم به getResponsiveField/setResponsiveField/
+         * updateSpacingField (که همه‌شون کاملاً generic روی هر مسیرن،
+         * نیازی به تغییر خودشون نبود).
+         */
+        partStylePath(section, field) {
+            const p = this.partStyleEditor.part;
+            const state = this.stateTab.partStyle === 'hover' ? 'hover' : 'normal';
+            return `content.partStyles.${p}.${section}.${state}.${field}`;
+        },
+        /**
+         * یک کپیِ عمیقِ امن از گرادیانتِ ریسپانسیوِ فعلیِ پاپ‌آپ می‌گیره،
+         * mutatorFn رو روی همون کپی اجرا می‌کنه، بعد نتیجه رو با
+         * setResponsiveField می‌نویسه — تا push/splice/ویرایشِ یک stop
+         * هیچ‌وقت مستقیم روی شیءِ fallback دسکتاپ (وقتی بازه‌ی جاری هنوز
+         * override واقعی نداره و getResponsiveField همون شیء دسکتاپ رو
+         * برمی‌گردونه) اعمال نشه — بدون این، mutation مستقیم روی reference
+         * برگشتی می‌تونست به‌جای بازه‌ی جاری، خودِ دیتای دسکتاپ رو خراب کنه.
+         */
+        partStyleMutateGradient(mutatorFn) {
+            const path  = this.partStylePath('background', 'gradient');
+            const cur   = this.getResponsiveField(this.partStyleEditor.widget, path);
+            const clone = JSON.parse(JSON.stringify(cur));
+            mutatorFn(clone);
+            this.setResponsiveField(this.partStyleEditor.widget, path, clone);
         },
 
         /** لیست آیکون‌های فیلترشده بر اساس جستجو و دسته */
@@ -3747,6 +9287,44 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             }
         },
 
+        /** بارگذاری لیست منوهای واقعی (location/name/items) برای ویجت نوار
+         *  ناوبری — دقیقاً معادل «WordPress menu picker» خودِ المنتور. */
+        async fetchMenus() {
+            try {
+                const res = await fetch('/api/builder/menus');
+                this.menus = await res.json();
+            } catch (e) {
+                this.menus = [];
+            }
+        },
+
+        /** آیتم‌های واقعیِ منوی انتخاب‌شده (بر اساس location) — برای هم
+         *  کانواس (پیش‌نمایش زنده) هم منطق مشترکی که تب محتوا لازم داره. */
+        navMenuItems(location) {
+            const m = (this.menus || []).find(x => x.location === location);
+            return (m && Array.isArray(m.items)) ? m.items : [];
+        },
+
+        // ادامه ۱۵۹ — canvas-live-parity برای رنگ «فعال» منو: آینه‌ی دقیق
+        // $isActiveUrl سمت PHP (_render_functions.blade.php)، این‌بار روی
+        // this.currentPagePath (مسیر واقعی صفحه‌ای که همین الان ویرایش
+        // می‌شه — pageBuilder() از builderPreviewUrl پر می‌شه). قبلاً کانواس
+        // یک شبیه‌سازی جعلی داشت (کلیک روی تب «فعال» → همیشه فقط اولین
+        // آیتم رنگ می‌گرفت، فارغ از URL واقعی) که دقیقاً همون چیزی بود که
+        // باعث می‌شد «با کلیک روی تب هاور/فعال، همه‌ی متن منو با هم رنگ
+        // عوض بشه» — یک رفتار که هیچ‌وقت روی سایت منتشرشده وجود نداشت.
+        isActiveUrl(url) {
+            if (!url || url === '#') return false;
+            const path = String(url).replace(/^\/+/, '');
+            const current = String(this.currentPagePath || '').replace(/^\/+/, '');
+            return path === '' ? current === '' : current.startsWith(path);
+        },
+
+        /** گزینه‌های فیلد «انیمیشن» — وابسته به نوع Pointer فعلی */
+        pointerAnimationOptions(pointer) {
+            return POINTER_ANIMATION_OPTIONS[pointer] || [];
+        },
+
         async fetchMediaFiles() {
             this.mediaPicker.loading = true;
             try {
@@ -3798,6 +9376,78 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
             if (!url) return '';
             const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/);
             return match ? 'https://www.youtube.com/embed/' + match[1] : url;
+        },
+
+        /**
+         * متن زیرنویس ویجت تصویر — مطابق درخواست کاربر (2026-08-25):
+         * «پیوست کپشن» = نام فایل عکس (این پروژه، برخلاف وردپرس، کپشن
+         * جدای هر فایل رو ذخیره نمی‌کنه؛ خودِ کاربر تأیید کرد منظورش
+         * دقیقاً نام فایله)، «کپشن دلخواه» = متن آزاد `content.caption`.
+         * مستقیم توسط هم رندرر کانواس (این تابع) هم رندرر PHP
+         * (`pbImageCaptionText()` در _render_functions.blade.php،
+         * منطق آینه) استفاده می‌شه — طبق قانون دائمی canvas/site parity.
+         */
+        imageCaptionText(widget) {
+            const c = widget.content || {};
+            if (!c.src) return '';
+            if (c.captionSource === 'custom') return c.caption || '';
+            if (c.captionSource === 'attachment') {
+                try {
+                    return decodeURIComponent(new URL(c.src, window.location.origin).pathname.split('/').pop() || '');
+                } catch (e) {
+                    return (c.src.split('/').pop() || '').split('?')[0];
+                }
+            }
+            return '';
+        },
+
+        /**
+         * آیکون پخش روی «پوشش روی تصویر» ویجت ویدیو — آینه‌ی دقیق
+         * pbVideoPlayIconHtml() سمت PHP. سه حالت دقیقاً مطابق ICONS
+         * control واقعی Widget_Video المنتور: پیش‌فرض/کتابخانه/SVG آپلودی.
+         */
+        videoPlayIconHtml(widget) {
+            const c = widget.content || {};
+            if (!c.showPlayIcon) return '';
+            // اندازه ریسپانسیوه (تب استایل، «پوشش روی تصویر»)؛ رنگ فقط روی
+            // حالت‌های آیکون‌فونت (پیش‌فرض/کتابخانه) معنی داره — تصویر SVG
+            // آپلودی از قبل رنگ‌آمیزی‌شده، با CSS color قابل تغییر نیست.
+            const rawSize = this.getResponsiveField(widget, 'content.playIconSize');
+            const sizeCss = (rawSize && typeof rawSize === 'object' && rawSize.value !== '' && rawSize.value != null)
+                ? `${rawSize.value}${rawSize.unit || 'px'}`
+                : '64px';
+            const color = c.playIconColor || '#fff';
+            if (c.playIconType === 'svg' && c.playIconSvg) {
+                return `<img src="${c.playIconSvg}" style="width:${sizeCss};height:${sizeCss};display:block">`;
+            }
+            if (c.playIconType === 'library' && c.playIconClass) {
+                return `<i class="${c.playIconClass}" style="font-size:${sizeCss};color:${color}"></i>`;
+            }
+            return `<i class="mdi mdi-play-circle" style="font-size:${sizeCss};color:${color}"></i>`;
+        },
+
+        /**
+         * کلیک روی «پوشش روی تصویر» ویجت ویدیو (کانواس) — آینه‌ی دقیق
+         * click handler واقعی سایت منتشرشده (render.blade.php's
+         * data-pb-video-overlay). ویدیو/آیفریم کناری رو واقعاً پخش می‌کنه
+         * و پوشش رو (فقط برای همین session ویرایشگر، بدون ذخیره در دیتا —
+         * videoOverlayDismissed خارج از config است) مخفی می‌کنه تا نوار
+         * کنترل واقعی زیرش کاملاً در دسترس بشه.
+         */
+        pbPlayVideoOverlay(event, widget) {
+            const wrap  = event.currentTarget.parentElement;
+            const media = wrap ? wrap.querySelector('video, iframe') : null;
+            this.videoOverlayDismissed[widget.id] = true;
+            if (!media) return;
+            if (media.tagName === 'VIDEO') {
+                media.play().catch(() => {});
+            } else if (media.tagName === 'IFRAME') {
+                try {
+                    const url = new URL(media.src);
+                    url.searchParams.set('autoplay', '1');
+                    media.src = url.toString();
+                } catch (e) { /* noop */ }
+            }
         },
 
         // ── HOVER CSS INJECTION (Part A — file 02, extended file 03/06) ─
@@ -3931,6 +9581,20 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl)
                 return `<div style="position:absolute;left:0;right:0;${posStyle};height:${cfg.height || 100}px;width:100%;overflow:hidden;z-index:${zIndex};transform:${transform};line-height:0"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="display:block;margin:0 auto;width:${cfg.width || 100}%;height:100%;fill:${cfg.color || '#ffffff'}"><path d="${path}"/></svg></div>`;
             };
             return render(dividers.top, 'top') + render(dividers.bottom, 'bottom');
+        },
+
+        // ادامه ۱۳۷ — کاربر گزارش داد جدا کننده‌ی ویجت فاصله‌گذار می‌تونه
+        // از خودِ کادر ویجت بزرگ‌تر باشه و بیرون بزنه (مثلاً فاصله‌گذار
+        // ۴۰px با یک جدا کننده‌ی ۱۰۰px ارتفاع — که چون position:absolute
+        // است، هیچ محدودیت طبیعی‌ای از ارتفاع واقعی wrapper نداره). این
+        // متد فقط تشخیص می‌ده آیا وضعیت کلیپ (overflow:hidden) لازمه یا نه
+        // — نه فقط برای spacer، برای هر گره‌ای (کانتینر یا ویجت) که واقعاً
+        // یک جدا کننده‌ی فعال داره، تا اگه در آینده ویجت دیگه‌ای هم این
+        // فیچر رو گرفت همین رفتار درست رو داشته باشه.
+        hasActiveShapeDivider(node) {
+            const d = node && node.style && node.style.shapeDividers;
+            if (!d) return false;
+            return (d.top && d.top.type && d.top.type !== 'none') || (d.bottom && d.bottom.type && d.bottom.type !== 'none');
         },
 
         getShapeDividerKeys() {

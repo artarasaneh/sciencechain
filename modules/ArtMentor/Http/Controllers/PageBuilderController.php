@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PageBuilderController extends Controller
 {
@@ -72,13 +73,43 @@ class PageBuilderController extends Controller
     /**
      * نمایش ویرایشگر page builder برای صفحه داده‌شده
      */
-    public function edit(Page $page): View
+    public function edit(Request $request, Page $page): View
     {
         $builderConfig     = $this->resolveBuilderConfig($page);
         $builderTitle      = $page->title;
         $builderSaveUrl    = route('builder.save', $page);
         $builderPublishUrl = route('builder.publish', $page);
         $builderPreviewUrl = '/page/' . $page->slug;
+        // ادامه ۱۷۲ — «بازگشت به صفحه‌ای که این الگو رو ازش ساختیم/باز
+        // کردیم». چون createLoopTemplate()/لینک «ویرایش این الگو» این
+        // نشست رو با یک ناوبری کامل (نه SPA) باز می‌کنن، بدون این، کاربر
+        // بعد از طراحی الگو هیچ راهی برای برگشت به صفحه‌ی اصلی نداشت —
+        // فقط یک لینک ساده به همون URL، هیچ دیتایی ذخیره نمی‌شه. فقط
+        // مسیرهای داخلیِ خودِ builder (`/builder/{id}`) پذیرفته می‌شن، نه
+        // هر URL دلخواهی — جلوگیری از استفاده‌ی این پارامتر به‌عنوان یک
+        // open-redirect عمومی.
+        $returnTo = $request->query('return_to');
+        $builderReturnUrl = (is_string($returnTo) && preg_match('#^/builder/\d+$#', $returnTo))
+            ? $returnTo
+            : null;
+        // Optimistic-concurrency token — see save()'s matching check. Sent
+        // to the client on load, echoed back on every save/beacon so the
+        // server can detect "this write is based on stale data" (a tab
+        // that's been idle while a newer save happened elsewhere) instead
+        // of blindly overwriting. Root-caused a real data-loss incident
+        // (2026-08-25): a stale sendBeacon flush from an idle tab silently
+        // replaced a page's real, current content with an older in-memory
+        // snapshot that predated it — full config overwrite by design
+        // (autoSave/save() always send the whole tree, not a diff), no
+        // revision history to recover from.
+        $builderUpdatedAt = optional($page->updated_at)->toISOString();
+        // ادامه ۱۷۵ — کاربر با «منبع پویا» گیر کرد («جایی نداره که») حتی
+        // بعد از توضیح مستقیم — چون این فیلد دقیقاً همون شکل معمولیِ بقیه‌ی
+        // فیلدها رو داره و هیچ نشونه‌ی بصریِ خاصی نداره که «همینه که دنبالشی».
+        // این پرچم به کانواس اجازه می‌ده وقتی کاربر داخل خودِ یک صفحه‌ی
+        // الگوی loop-item‌ه (نه هر صفحه‌ی معمولی)، یک بنر همیشه-نمایان و
+        // غیرقابل‌چشم‌پوشی بالای کانواس نشون بده.
+        $isLoopItemTemplate = $page->template_type === 'loop-item';
 
         return view('artmentor::index', compact(
             'page',
@@ -86,7 +117,10 @@ class PageBuilderController extends Controller
             'builderTitle',
             'builderSaveUrl',
             'builderPublishUrl',
-            'builderPreviewUrl'
+            'builderPreviewUrl',
+            'builderUpdatedAt',
+            'builderReturnUrl',
+            'isLoopItemTemplate'
         ));
     }
 
@@ -113,12 +147,45 @@ class PageBuilderController extends Controller
     {
         $request->validate(['config' => 'required|array']);
 
+        // Optimistic-concurrency guard — see edit()'s $builderUpdatedAt
+        // comment for the full incident this fixes. known_updated_at is
+        // the page's updated_at timestamp AS OF the moment this client's
+        // in-memory config was last synced with the server (initial load,
+        // or its own last successful save). If a DIFFERENT write has
+        // happened since (another tab, or this same tab's own newer save
+        // racing an older debounced/beacon one), $page's real current
+        // updated_at will have moved past what this client still thinks
+        // it is — proceeding would silently replace whatever that newer
+        // write contains with this client's older, more-stale full
+        // snapshot. Refetch (not the route-model-bound $page, which is a
+        // snapshot from request start) so a write that happened moments
+        // ago within this same request cycle is still caught. Absent
+        // entirely = old client/JS bundle that predates this field —
+        // still allowed through rather than breaking existing behavior,
+        // since only cases that SEND the field can be verified.
+        $knownUpdatedAt = $request->input('known_updated_at');
+        if ($knownUpdatedAt !== null) {
+            $current = $page->fresh();
+            $currentIso = optional($current->updated_at)->toISOString();
+            if ($currentIso !== null && $currentIso !== $knownUpdatedAt) {
+                return response()->json([
+                    'success' => false,
+                    'conflict' => true,
+                    'message' => 'این صفحه توسط یک نشست دیگر تغییر کرده — برای جلوگیری از از بین رفتن داده، این ذخیره رد شد. صفحه را از نو باز کنید.',
+                ], 409);
+            }
+        }
+
         $config = $request->input('config');
         $config['containers'] = $this->normalizeWidths($config['containers'] ?? []);
 
         $page->update(['config' => $config]);
 
-        return response()->json(['success' => true, 'message' => 'ذخیره شد']);
+        return response()->json([
+            'success' => true,
+            'message' => 'ذخیره شد',
+            'updated_at' => optional($page->fresh()->updated_at)->toISOString(),
+        ]);
     }
 
     /**
@@ -128,7 +195,18 @@ class PageBuilderController extends Controller
     {
         $page->update(['status' => 'published']);
 
-        return response()->json(['success' => true, 'message' => 'منتشر شد']);
+        // ادامه ۱۷۱ — باگ واقعیِ از‌قبل‌موجود، پیدا‌شده حین تست: `update()`
+        // بالا خودش `updated_at` رو بمب می‌زنه، ولی چون این مقدار جدید
+        // هیچ‌وقت به کلاینت برنمی‌گشت، `this.knownUpdatedAt` سمت JS
+        // (که publish() خودش درست *قبل* از همین فراخوانی، از پاسخ save()
+        // سینک کرده بود) بلافاصله stale می‌شد — هر save بعدی (حتی چند
+        // میلی‌ثانیه بعد) با ۴۰۹ conflict رد می‌شد، با اینکه هیچ نویسنده‌ی
+        // دیگه‌ای واقعاً وجود نداشت.
+        return response()->json([
+            'success'    => true,
+            'message'    => 'منتشر شد',
+            'updated_at' => optional($page->fresh()->updated_at)->toISOString(),
+        ]);
     }
 
     /**
@@ -140,6 +218,334 @@ class PageBuilderController extends Controller
             ->get(['id', 'name', 'slug']);
 
         return response()->json($categories);
+    }
+
+    /**
+     * لیست منوهای واقعی (location/name/items کامل) برای فیلد «منو» ویجت
+     * نوار ناوبری — دقیقاً معادل «WordPress menu picker» خودِ المنتور.
+     * items کامل هم برمی‌گرده (نه فقط اسم) چون کانواس برای پیش‌نمایش
+     * زنده به دیتای واقعی زیرمنو/فرزندان نیاز داره، نه فقط عنوان منو.
+     */
+    public function menus(): JsonResponse
+    {
+        $menus = \App\Models\Menu::orderBy('name')
+            ->get(['id', 'name', 'location', 'items']);
+
+        return response()->json($menus);
+    }
+
+    /**
+     * لیست ترکیبیِ دسته‌بندی+برچسبِ محصولات (ماژول Shop) — برای فیلد
+     * «شرط» ویجت «محصولات». هر آیتم {type,id,label}؛ مستقیم از
+     * Modules\Shop\Models\ProductCategory/ProductTag (همون مدل‌هایی که
+     * واقعاً به Product::categories()/tags() وصل‌ان — نه App\Models\
+     * ProductCategory که جای دیگه‌ای از این پروژه استفاده می‌شه ولی به
+     * رابطه‌ی واقعی محصول متصل نیست).
+     */
+    public function productTerms(): JsonResponse
+    {
+        $categories = \Modules\Shop\Models\ProductCategory::orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($c) => ['type' => 'category', 'id' => $c->id, 'label' => $c->name]);
+
+        $tags = \Modules\Shop\Models\ProductTag::orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($t) => ['type' => 'tag', 'id' => $t->id, 'label' => $t->name]);
+
+        return response()->json($categories->concat($tags)->values());
+    }
+
+    /**
+     * فروشندگانی که حداقل یک محصول دارن — برای فیلد «نویسنده» ویجت
+     * «محصولات» (این پروژه فیلد جدای «author» ندارد؛ seller_id/seller()
+     * روی Product دقیقاً همون نقش رو داره). عمداً distinct روی
+     * seller_id مستقیم از Product گرفته می‌شه، نه یک رابطه‌ی معکوس
+     * User::products() که وجودش تأیید نشده.
+     */
+    public function productSellers(): JsonResponse
+    {
+        $sellerIds = \Modules\Shop\Models\Product::query()
+            ->whereNotNull('seller_id')
+            ->distinct()
+            ->pluck('seller_id');
+
+        $sellers = \App\Models\User::whereIn('id', $sellerIds)
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($u) => ['id' => $u->id, 'label' => $u->name]);
+
+        return response()->json($sellers);
+    }
+
+    /**
+     * جستجوی محصولات با متن — برای «انتخاب دستی محصولات» (منبع=بخش
+     * دستی) و «محصول مرجع» (منبع=مرتبط) ویجت «محصولات».
+     */
+    public function productSearch(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $query = \Modules\Shop\Models\Product::query();
+        if ($q !== '') {
+            $query->where('title', 'like', '%' . $q . '%');
+        }
+        $products = $query->orderByDesc('created_at')
+            ->limit(30)
+            ->get(['id', 'title'])
+            ->map(fn ($p) => ['id' => $p->id, 'label' => $p->title]);
+
+        return response()->json($products);
+    }
+
+    /**
+     * ادامه ۱۷۱ — لیست الگوهای «شبکه حلقه» (Loop Item، دقیقاً معادل
+     * Loop Item Template های واقعی المنتور) برای دراپ‌داون «انتخاب الگو».
+     * فقط الگوهایی که loop_source شون با source درخواستی یکی است برگردونده
+     * می‌شن — تا انتخاب یک الگوی «محصولات» روی یک حلقه‌ی «مطالب» ممکن نباشه
+     * (چون فیلدهای پویای اون الگو، مثل قیمت، برای Post معنی ندارن و بی‌صدا
+     * چیزی رندر نمی‌کنن).
+     */
+    public function loopTemplates(Request $request): JsonResponse
+    {
+        $source = $request->get('source', 'posts');
+
+        $templates = Page::query()
+            ->where('template_type', 'loop-item')
+            ->where('loop_source', $source)
+            ->orderByDesc('updated_at')
+            ->get(['id', 'title']);
+
+        return response()->json($templates);
+    }
+
+    /**
+     * ادامه ۱۷۱ — ساخت یک الگوی جدید و کاملاً مستقل «شبکه حلقه» — دقیقاً
+     * همون الگوی از‌قبل‌تأییدشده‌ی Header/Footer Builder (یک Page مخفیِ
+     * فقط-برای-بیلدر، با slug شروع‌شونده با `__` تا از گارد امنیتیِ
+     * از‌قبل‌موجود Front\PageController::show() به‌صورت رایگان بهره ببره)،
+     * با این تفاوت که اینجا می‌تونه چندین الگوی مجزا وجود داشته باشه (نه
+     * singleton مثل هدر/فوتر)، پس هر بار یک slug یکتا (Str::uuid) می‌سازیم.
+     */
+    public function createLoopTemplate(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'title'  => 'required|string|max:200',
+            'source' => 'required|in:posts,products,post-categories,product-categories',
+        ]);
+
+        $page = Page::create([
+            'title'         => $data['title'],
+            'slug'          => '__loop-item-' . Str::uuid() . '__',
+            'template_type' => 'loop-item',
+            'loop_source'   => $data['source'],
+            'status'        => 'draft',
+            'content'       => '',
+            'config'        => ['version' => '1.0', 'containers' => []],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'id'      => $page->id,
+            'title'   => $page->title,
+            'editUrl' => route('builder.edit', $page),
+        ]);
+    }
+
+    /**
+     * ادامه ۱۷۳ — قانون دائمی «canvas-live-parity»: هر چیزی که سایت
+     * منتشرشده نشون می‌ده باید همون لحظه توی کانواس ویرایشگر هم دیده بشه،
+     * نه فقط بعد از publish. چون کانواس (JS محض) هیچ‌وقت به دیتابیس
+     * دسترسی نداره، این endpoint دقیقاً همون تابع سمت سرور که سایت واقعی
+     * استفاده می‌کنه (`pbRenderLoopGridItems()`) رو با تنظیمات فعلیِ
+     * (ذخیره‌نشده‌ی) کاربر صدا می‌زنه و HTML واقعیِ رکوردهای واقعی رو
+     * برمی‌گردونه — یک reimplementation جدا توی JS نیست، دقیقاً همون
+     * PHP renderer، پس هیچ‌وقت با سایت منتشرشده واگرا نمی‌شه.
+     */
+    public function loopGridPreview(Request $request): JsonResponse
+    {
+        // ⚠️ فقط برای اعتبارسنجی صدا زده می‌شه — خروجیِ validate() استفاده
+        // نمی‌شه، چون Laravel فقط کلیدهای صریحاً rule-دار (اینجا فقط
+        // loopGrid.source) رو توی آرایه‌ی nested برمی‌گردونه؛ بقیه‌ی
+        // فیلدهای loopGrid (از جمله templatePageId، دقیقاً همونی که این
+        // endpoint براش ساخته شده) بی‌صدا حذف می‌شدن — پیدا شد با تست
+        // مستقیم، نه فرض. دیتای واقعی از $request->input() خام می‌آد.
+        $request->validate([
+            'loopGrid'          => 'required|array',
+            'loopGrid.source'   => 'required|in:posts,products,post-categories,product-categories',
+            'containerType'     => 'nullable|in:loop-grid,loop-carousel',
+            'gridCols'          => 'nullable|integer|min:1|max:12',
+            'loopCarousel'      => 'nullable|array',
+        ]);
+
+        // توابع pbRenderLoopGridItems/pbRenderLoopCarouselItems/pbLoopGridQuery/
+        // pbRenderContainerList فقط داخل این partial تعریف شدن (guard شده با
+        // function_exists) — رندر یک‌بارش (بدون خروجی قابل‌مشاهده‌ای، فقط
+        // تعریف تابع‌ها) دقیقاً همون کاری‌ه که render.blade.php با @include
+        // انجام می‌ده.
+        view('artmentor::partials._render_functions')->render();
+
+        $containerType = $request->input('containerType', 'loop-grid');
+        // ⚠️ همون درسِ loopGrid: خروجیِ validate() برای فیلدهای nested
+        // بدون rule صریح (اینجا هر فیلد loopCarousel به‌جز خودِ کلید
+        // بیرونی) استفاده نمی‌شه — دیتای واقعی از $request->input() خام.
+        $container = [
+            'id'           => 'preview',
+            'layout'       => ['gridCols' => (int) $request->input('gridCols', 3)],
+            'loopGrid'     => (array) $request->input('loopGrid', []),
+            'loopCarousel' => (array) $request->input('loopCarousel', []),
+        ];
+
+        if ($containerType === 'loop-carousel') {
+            $html = pbRenderLoopCarouselItems($container, 0, [], null, 'preview');
+        } else {
+            [$html] = pbRenderLoopGridItems($container, 0, [], null, 'preview');
+        }
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
+     * ادامه ۱۷۸ — همون قانون canvas-live-parity، این‌بار برای ویجت
+     * «محصولات» (که یک ویجت معمولیه، نه یک containerType جدا مثل
+     * loop-grid). دقیقاً همون تابعی که سایت منتشرشده استفاده می‌کنه
+     * (`pbRenderProductsGridInner()`) رو با تنظیمات فعلیِ (ذخیره‌نشده‌ی)
+     * ویجت صدا می‌زنه و فقط محتوای داخلی گرید رو برمی‌گردونه — بدون هیچ
+     * wrapper سطح-ویجتی (پدینگ/مارجین/بردر عمومی که pbRenderWidget() جدا
+     * اضافه می‌کنه)، چون کانواس خودش این wrapper رو با
+     * generateWidgetStyle() می‌سازه؛ اگه اینجا هم wrapper اضافه می‌شد،
+     * دقیقاً همون کلاس باگ «پدینگ دوبل» تکرار می‌شد.
+     */
+    public function productsPreview(Request $request): JsonResponse
+    {
+        $request->validate([
+            'content'   => 'required|array',
+            'widgetId'  => 'nullable|string',
+        ]);
+
+        view('artmentor::partials._render_functions')->render();
+
+        $html = pbRenderProductsGridInner(
+            (array) $request->input('content', []),
+            (string) $request->input('widgetId', 'preview')
+        );
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
+     * ادامه ۱۸۰ — همون canvas-live-parity، برای ویجت مستقل «محصولات
+     * حرفه‌ای». عیناً الگوی productsPreview() بالا.
+     */
+    public function productsProPreview(Request $request): JsonResponse
+    {
+        $request->validate([
+            'content'  => 'required|array',
+            'widgetId' => 'nullable|string',
+        ]);
+
+        view('artmentor::partials._render_functions')->render();
+
+        $html = pbRenderProductsProGridInner(
+            (array) $request->input('content', []),
+            (string) $request->input('widgetId', 'preview')
+        );
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
+     * همون canvas-live-parity، برای ویجت مستقل «دسته‌های محصولات».
+     * عیناً الگوی productsPreview()/productsProPreview() بالا؛ بدون
+     * صفحه‌بندی (این ویجت pagination نداره).
+     */
+    public function productCategoriesPreview(Request $request): JsonResponse
+    {
+        $request->validate([
+            'content'  => 'required|array',
+            'widgetId' => 'nullable|string',
+        ]);
+
+        view('artmentor::partials._render_functions')->render();
+
+        $html = pbRenderProductCategoriesGridInner((array) $request->input('content', []));
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
+     * canvas-live-parity برای ویجت «سبد خرید منو» — عیناً الگوی
+     * productsProPreview() بالا. دیتای واقعی سبد (session-based) از
+     * CartService خونده می‌شه، یعنی سبد خودِ ادمینِ لاگین‌شده توی
+     * ویرایشگر نمایش داده می‌شه، نه یک placeholder.
+     */
+    public function cartMenuPreview(Request $request): JsonResponse
+    {
+        $request->validate([
+            'content'  => 'required|array',
+            'widgetId' => 'nullable|string',
+        ]);
+
+        view('artmentor::partials._render_functions')->render();
+
+        $html = pbRenderCartMenuInner(
+            (array) $request->input('content', []),
+            (string) $request->input('widgetId', 'preview')
+        );
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
+     * endpoint عمومی (بدون نیاز به لاگین ادمین، دقیقاً مثل productsWidgetPage()
+     * بالا) برای رفرش AJAX واقعیِ «سبد خرید منو» روی سایت منتشرشده — بعد
+     * از افزودن/حذف یک آیتم، بدون رفرش کل صفحه.
+     */
+    public function cartMenuWidgetPage(Page $page, Request $request): JsonResponse
+    {
+        $widgetId = (string) $request->query('widget_id', '');
+        if ($widgetId === '') {
+            return response()->json(['html' => ''], 404);
+        }
+
+        view('artmentor::partials._render_functions')->render();
+
+        $content = pbFindWidgetContent($page->config['containers'] ?? [], $widgetId);
+        if ($content === null) {
+            return response()->json(['html' => '<div style="text-align:center;padding:40px 20px;color:#94a3b8">این ویجت پیدا نشد</div>'], 404);
+        }
+
+        $html = pbRenderCartMenuInner($content, $widgetId);
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
+     * ادامه ۱۷۹ — endpoint عمومی (بدون نیاز به لاگین ادمین، دقیقاً مثل
+     * `/form-submit`) که صفحه‌بندیِ AJAX واقعیِ ویجت «محصولات» رو روی
+     * سایت منتشرشده ممکن می‌کنه — بدون این endpoint، هر کلیک روی شماره‌ی
+     * صفحه مجبور بود کل صفحه رو رفرش کنه. برخلاف productsPreview() (که
+     * تنظیمات ویجت رو مستقیم از request می‌گیره، برای پیش‌نمایش زنده‌ی
+     * ذخیره‌نشده‌ی کانواس)، این یکی تنظیماتِ واقعاً ذخیره‌شده‌ی همون ویجت رو
+     * از خودِ صفحه‌ی منتشرشده (با pbFindWidgetContent()) می‌خونه — چون
+     * بازدیدکننده‌ی واقعی سایت هیچ‌وقت دیتای ویجت رو در اختیار نداره، فقط
+     * می‌دونه کدوم صفحه و کدوم widgetId.
+     */
+    public function productsWidgetPage(Page $page, Request $request): JsonResponse
+    {
+        $widgetId = (string) $request->query('widget_id', '');
+        if ($widgetId === '') {
+            return response()->json(['html' => ''], 404);
+        }
+
+        view('artmentor::partials._render_functions')->render();
+
+        $content = pbFindWidgetContent($page->config['containers'] ?? [], $widgetId);
+        if ($content === null) {
+            return response()->json(['html' => '<div style="text-align:center;padding:40px 20px;color:#94a3b8">این ویجت پیدا نشد</div>'], 404);
+        }
+
+        $html = pbRenderProductsGridInner($content, $widgetId);
+
+        return response()->json(['html' => $html]);
     }
 
     /**
@@ -198,6 +604,44 @@ class PageBuilderController extends Controller
     }
 
     /**
+     * سرو فایل رسانه با پشتیبانی واقعی از HTTP Range requests.
+     *
+     * ریشه‌ی نیاز: `php artisan serve` (دقیقاً همون سروری که این پروژه
+     * برای dev استفاده می‌کنه) برای فایل‌های استاتیک (از جمله همون‌هایی
+     * که از طریق symlink `public/storage` سرو می‌شن) اصلاً به هدر
+     * `Range` پاسخ نمی‌ده — همیشه کل فایل رو با ۲۰۰ برمی‌گردونه، حتی
+     * وقتی مرورگر صریحاً یک بازه‌ی مشخص خواسته (تأیید شده مستقیم با
+     * `curl -H "Range: bytes=0-1023"`: پاسخ همچنان ۲۰۰ با کل حجم فایل
+     * بود، نه ۲۰۶ با یک تکه). اکثر مرورگرها (خصوصاً Chrome) برای پخش
+     * `<video>` — حتی بدون seek — یک درخواست Range اولیه می‌فرستن و
+     * بدون پاسخ درست بهش، پخش اصلاً شروع نمی‌شه؛ این یک محدودیت خودِ
+     * `php -S` است (زیرساخت واقعی `php artisan serve`)، نه یک باگ
+     * اپلیکیشن — در production (Apache/LiteSpeed واقعی طبق مستندات
+     * پروژه) این محدودیت اصلاً وجود نداره. راه‌حل: به‌جای تکیه به سرو
+     * استاتیک خودِ سرور dev، از `response()->file()` (که در واقع یک
+     * Symfony `BinaryFileResponse` است و خودش، مستقل از سروِ زیرینش،
+     * طبق RFC 7233 به هدر Range پاسخ صحیح ۲۰۶ می‌ده) استفاده می‌کنیم —
+     * فقط برای ویجت ویدیو (رندرر PHP، از طریق `pbMediaStreamUrl()` در
+     * _render_functions.blade.php) به این مسیر جدید هدایت می‌شه؛ تصاویر
+     * (که نیازی به Range ندارن) همچنان از همون مسیر مستقیم symlink سرو
+     * می‌شن — تغییری در جای دیگه لازم نبود.
+     */
+    public function mediaStream(string $path): BinaryFileResponse
+    {
+        // امنیت: جلوگیری از path traversal — مسیر نهایی باید واقعاً زیر
+        // storage/app/public بمونه، نه بیرونش (مثلاً از طریق ../../).
+        $safePath = ltrim(str_replace(["\0"], '', $path), '/');
+        $fullPath = storage_path('app/public/' . $safePath);
+        $realFull = realpath($fullPath);
+        $realRoot = realpath(storage_path('app/public'));
+
+        abort_unless($realFull && $realRoot && str_starts_with($realFull, $realRoot), 404);
+        abort_unless(is_file($realFull), 404);
+
+        return response()->file($realFull);
+    }
+
+    /**
      * آپلود فایل (تصویر یا ویدیو) برای page builder
      */
     public function upload(Request $request): JsonResponse
@@ -211,7 +655,7 @@ class PageBuilderController extends Controller
         $folder = 'uploads/builder/' . $type . 's';
 
         $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-        $file->move(real_public_path($folder), $filename);
+        $file->move(public_path($folder), $filename);
 
         return response()->json([
             'success' => true,
@@ -226,15 +670,37 @@ class PageBuilderController extends Controller
     {
         foreach ($containers as &$container) {
             if (!empty($container['children']) && ($container['layout']['direction'] ?? '') === 'row') {
-                $children    = &$container['children'];
-                $rowChildren = array_filter($children, fn ($c) => ($c['layout']['width']['unit'] ?? '%') === '%');
-                $total       = array_sum(array_map(fn ($c) => $c['layout']['width']['value'] ?? 0, $rowChildren));
+                $children = &$container['children'];
+                // Widgets have no 'layout' key at all (they use content/style
+                // instead — a completely different shape than containers).
+                // The old filter here checked
+                // ($c['layout']['width']['unit'] ?? '%') === '%' — for a
+                // widget, that missing-key chain safely evaluates to the
+                // '%' fallback, which then WRONGLY matched, pulling the
+                // widget into $rowChildren as if it were a percentage-width
+                // sibling column. The loop below hit the exact same missing
+                // key again but WITHOUT a ?? fallback that time
+                // ($child['layout']['width']['value'] / $total), throwing
+                // "Undefined array key" — escalated to a fatal 500 by this
+                // app's error handler — on save, for any row that has a
+                // widget as a direct child (a completely normal, common
+                // page structure). Explicitly excluding widgets up front
+                // fixes the real bug (widgets were never supposed to be
+                // width-normalized here); the ?? added below is defense in
+                // depth, not the actual fix.
+                $rowChildren = array_filter(
+                    $children,
+                    fn ($c) => ($c['type'] ?? 'container') !== 'widget'
+                        && ($c['layout']['width']['unit'] ?? '%') === '%'
+                );
+                $total = array_sum(array_map(fn ($c) => $c['layout']['width']['value'] ?? 0, $rowChildren));
 
                 if ($total > 0 && abs($total - 100) > 0.5) {
                     foreach ($children as &$child) {
-                        if (($child['layout']['width']['unit'] ?? '%') === '%') {
+                        if (($child['type'] ?? 'container') !== 'widget'
+                            && ($child['layout']['width']['unit'] ?? '%') === '%') {
                             $child['layout']['width']['value'] = round(
-                                ($child['layout']['width']['value'] / $total) * 100,
+                                (($child['layout']['width']['value'] ?? 0) / $total) * 100,
                                 2
                             );
                         }
