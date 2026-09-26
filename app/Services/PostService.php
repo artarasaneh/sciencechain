@@ -142,6 +142,7 @@ class PostService
     {
         $rules = [
             'title'            => ($isUpdate ? 'sometimes|' : 'required|') . 'string|max:255',
+            'slug'             => ($isUpdate ? 'sometimes|required|' : 'nullable|') . 'string|max:200|regex:/^[\p{L}\p{N}]+(-[\p{L}\p{N}]+)*$/u',
             'content'          => ($isUpdate ? 'sometimes|' : 'required|') . 'string',
             'status'           => 'sometimes|in:draft,published,archived,scheduled',
             'category_id'      => 'nullable|integer|exists:categories,id',
@@ -175,6 +176,9 @@ class PostService
         return [
             'title.required'       => 'عنوان پست الزامی است.',
             'title.max'            => 'عنوان نباید بیش از ۲۵۵ کاراکتر باشد.',
+            'slug.required'        => 'اسلاگ نباید خالی باشد.',
+            'slug.max'             => 'اسلاگ نباید بیش از ۲۰۰ کاراکتر باشد.',
+            'slug.regex'           => 'اسلاگ فقط می‌تواند شامل حروف فارسی یا انگلیسی، عدد و خط تیره باشد.',
             'content.required'     => 'محتوای پست الزامی است.',
             'status.in'            => 'وضعیت انتخاب‌شده معتبر نیست.',
             'category_id.exists'   => 'دسته‌بندی انتخاب‌شده وجود ندارد.',
