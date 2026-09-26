@@ -1,6 +1,15 @@
-<div class="site-footer__widget">
-    <h5 class="footer-contacts__title">{{ $widget->title }}</h5>
+@php
+    $pbcClasses = ['site-footer__widget'];
+    if ($pbcRemoveContainer ?? false) $pbcClasses[] = 'pbc-widget-bare';
+    if ($pbcCenterMobile ?? false) $pbcClasses[] = 'pbc-widget-center-mobile';
+    if ($pbcHideMobile ?? false) $pbcClasses[] = 'pbc-widget-hide-mobile';
+@endphp
+<div class="{{ implode(' ', $pbcClasses) }}" data-widget-id="{{ $widget->id }}">
+    <h5 class="footer-contacts__title pbc-widget-title" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</h5>
     @if($widget->content)
-        {!! $widget->content !!}
+        <div data-widget-content>{!! $widget->content !!}</div>
     @endif
 </div>
+@if(! empty($pbcContainerCss))
+    <style>{!! $pbcContainerCss !!}</style>
+@endif
