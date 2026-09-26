@@ -5,6 +5,8 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Admin\ThemeCustomizerController;
+use App\Http\Controllers\Admin\BootstrapThemeCustomizerController;
+use App\Http\Controllers\Admin\BootstrapCustomizerController;
 use App\Http\Controllers\Admin\CommentController as AdminCommentController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MediaController;
@@ -159,6 +161,10 @@ Route::prefix('admin')
         Route::post('themes/{theme}/activate', [ThemeController::class, 'activate'])->name('themes.activate');
         Route::get('themes/customize', [ThemeCustomizerController::class, 'edit'])->name('themes.customize');
         Route::post('themes/customize', [ThemeCustomizerController::class, 'update'])->name('themes.customize.update');
+        Route::get('themes/customize-bootstrap', [BootstrapThemeCustomizerController::class, 'edit'])->name('themes.customize.bootstrap');
+        Route::post('themes/customize-bootstrap', [BootstrapThemeCustomizerController::class, 'update'])->name('themes.customize.bootstrap.update');
+        Route::get('themes/bootstrap-classic/customizer', [BootstrapCustomizerController::class, 'edit'])->name('themes.bootstrap.customizer');
+        Route::post('themes/bootstrap-classic/customizer', [BootstrapCustomizerController::class, 'update'])->name('themes.bootstrap.customizer.update');
 
         // ماژول‌ها
         Route::get('modules', [ModuleController::class, 'index'])->name('modules.index');
@@ -176,9 +182,11 @@ Route::prefix('admin')
         Route::put('widgets/{widget}/items/{item}', [WidgetController::class, 'updateItem'])->name('widgets.items.update');
         Route::delete('widgets/{widget}/items/{item}', [WidgetController::class, 'destroyItem'])->name('widgets.items.destroy');
         Route::get('widget-assignments', [WidgetAssignmentController::class, 'index'])->name('widget-assignments.index');
+        Route::get('widgets-panel/zones', [WidgetAssignmentController::class, 'panelZones'])->name('widgets.panel.zones');
         Route::post('zones/{zone}/assign', [WidgetAssignmentController::class, 'assign'])->name('zones.assign');
         Route::delete('zones/{zone}/unassign/{widget}', [WidgetAssignmentController::class, 'unassign'])->name('zones.unassign');
         Route::post('widgets/{widget}/toggle-active', [WidgetAssignmentController::class, 'toggleActive'])->name('widgets.toggle-active');
+        Route::post('zones/{zone}/widgets/{widget}/duplicate', [WidgetAssignmentController::class, 'duplicate'])->name('zones.widgets.duplicate');
 
         // خبرنامه — لیست مشترکین
         Route::get('newsletter', [NewsletterSubscriberController::class, 'index'])->name('newsletter.index');
@@ -187,6 +195,15 @@ Route::prefix('admin')
         // منوها
         Route::resource('menus', MenuController::class)->except(['show']);
         Route::put('menus/{menu}/items', [MenuController::class, 'updateItems'])->name('menus.items.update');
+        // پنل «فهرست‌ها»ی سفارشی‌سازی بوت‌استرپ — endpointهای فقط-خواندنیِ
+        // AJAX که روی همون Menu/MenuService واقعی کار می‌کنن، بدون رفرش
+        // کامل صفحه (خودِ CRUD اصلی همچنان از route های بالا استفاده می‌کنه).
+        Route::get('menus-panel/data', [MenuController::class, 'panelData'])->name('menus.panel.data');
+        Route::get('menus-panel/pages-search', [MenuController::class, 'pagesSearch'])->name('menus.panel.pages-search');
+        Route::get('menus-panel/posts-search', [MenuController::class, 'postsSearch'])->name('menus.panel.posts-search');
+        Route::get('menus-panel/products-search', [MenuController::class, 'productsSearch'])->name('menus.panel.products-search');
+        Route::get('menus-panel/{menu}', [MenuController::class, 'panelShow'])->name('menus.panel.show');
+        Route::patch('menus-panel/{menu}/auto-add', [MenuController::class, 'updateAutoAdd'])->name('menus.panel.auto-add');
 
         // کش
         Route::get('cache', [CacheController::class, 'index'])->name('cache.index');
