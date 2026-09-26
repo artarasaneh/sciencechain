@@ -16,6 +16,7 @@ class Menu extends Model
         'name',
         'location',
         'items',
+        'auto_add_new_pages',
     ];
 
     /**
@@ -25,6 +26,7 @@ class Menu extends Model
     {
         return [
             'items' => 'array',
+            'auto_add_new_pages' => 'boolean',
         ];
     }
 }
