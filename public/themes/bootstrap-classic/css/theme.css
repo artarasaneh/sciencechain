@@ -1,0 +1,51 @@
+/* قالب بوت‌استرپ کلاسیک — فاز ۱ (هدر/فوتر/صفحه‌ی اول)
+   استایل تکمیلی روی کلاس‌های عمومی سیستم Widget Manager (footer-links،
+   social-links، site-footer__widget) که خودشان کلاس Bootstrap ندارند. */
+
+.site-footer { background-color: var(--bs-footer-bg, #212529); }
+
+.site-footer .footer-contacts__title,
+.site-footer .footer-links__title,
+.site-footer h5 {
+    color: #fff;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.site-footer .footer-links__list,
+.site-footer .social-links__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.site-footer .footer-links__item { margin-bottom: .5rem; }
+
+.site-footer .footer-links__link {
+    color: rgba(255, 255, 255, .7);
+    text-decoration: none;
+}
+.site-footer .footer-links__link:hover { color: #fff; }
+
+.site-footer .site-footer__widget { color: rgba(255, 255, 255, .7); }
+.site-footer .site-footer__widget a { color: rgba(255, 255, 255, .85); }
+
+.site-footer .social-links__list {
+    display: flex;
+    gap: .5rem;
+}
+.site-footer .social-links__item a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+}
+.site-footer .social-links__item a:hover { background: var(--bs-primary, #0d6efd); }
+
+/* هدر */
+.navbar .nav-link { font-weight: 500; }
+.navbar .dropdown-menu { border: none; box-shadow: 0 .5rem 1rem rgba(0,0,0,.1); }

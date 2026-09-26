@@ -28,3 +28,50 @@ import '@fontsource/inter/400.css';
 import '@fontsource/inter/700.css';
 import '@fontsource/playfair-display/400.css';
 import '@fontsource/playfair-display/700.css';
+
+// فرم عضویت خبرنامه فوتر (ویجت "خبرنامه" در /admin/widgets) — CSRF token
+// همیشه لحظه‌ی ارسال از تگ <meta name="csrf-token"> صفحه خونده می‌شه، نه از
+// مقداری که داخل content ذخیره‌شده‌ی ویجت hardcode بشه؛ چون اون مقدار یک
+// رشته‌ی ثابت توی دیتابیسه و به‌محض تغییر session کاربر منقضی می‌شه.
+window.newsletterSubscribe = function (event) {
+    event.preventDefault();
+    const form = event.target;
+    const emailInput = form.querySelector('input[type="email"]');
+    const button = form.querySelector('button[type="submit"]');
+    const messageBox = form.parentElement.querySelector('.footer-newsletter__message');
+    const token = document.querySelector('meta[name="csrf-token"]')?.content;
+    const originalButtonText = button ? button.textContent : '';
+
+    if (button) { button.disabled = true; button.textContent = '...'; }
+
+    fetch('/newsletter/subscribe', {
+        method: 'POST',
+        headers: {
+            'X-CSRF-TOKEN': token,
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email: emailInput ? emailInput.value : '' }),
+    })
+        .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
+        .then(({ ok, data }) => {
+            if (messageBox) {
+                messageBox.style.display = 'block';
+                messageBox.style.color = ok ? '#22c55e' : '#ef4444';
+                messageBox.textContent = ok
+                    ? data.message
+                    : (data.errors?.email?.[0] || data.message || 'خطایی رخ داد. لطفاً دوباره تلاش کنید.');
+            }
+            if (ok) form.reset();
+        })
+        .catch(() => {
+            if (messageBox) {
+                messageBox.style.display = 'block';
+                messageBox.style.color = '#ef4444';
+                messageBox.textContent = 'خطا در ارتباط با سرور. لطفاً دوباره تلاش کنید.';
+            }
+        })
+        .finally(() => {
+            if (button) { button.disabled = false; button.textContent = originalButtonText; }
+        });
+};

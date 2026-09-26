@@ -1,0 +1,154 @@
+@extends('frontend.layouts.theme')
+
+@section('title', ($category?->name ?? 'فروشگاه') . ' | ' . site_name())
+
+@section('content')
+<div class="container py-4">
+
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-decoration-none">خانه</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('shop.index') }}" class="text-decoration-none">فروشگاه</a></li>
+            @if($category)
+                <li class="breadcrumb-item active">{{ $category->name }}</li>
+            @endif
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        {{-- ═══ سایدبار فیلترها ═══ --}}
+        <div class="col-lg-3">
+            <form method="GET" action="{{ route('shop.index') }}">
+                @if(request('q'))
+                    <input type="hidden" name="q" value="{{ request('q') }}">
+                @endif
+
+                <div class="card mb-3">
+                    <div class="card-header fw-bold">دسته‌بندی‌ها</div>
+                    <div class="list-group list-group-flush">
+                        <a href="{{ route('shop.index') }}"
+                           class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {{ !$category ? 'active' : '' }}">
+                            همه محصولات
+                        </a>
+                        @foreach($categories as $cat)
+                            <a href="{{ route('shop.index', ['category' => $cat->slug]) }}"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {{ $category?->id === $cat->id ? 'active' : '' }}">
+                                {{ $cat->name }}
+                                <span class="badge bg-secondary rounded-pill">{{ $cat->products_count }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+
+                @if($category)
+                    <input type="hidden" name="category" value="{{ $category->slug }}">
+                @endif
+
+                @if($filterableAttributes->isNotEmpty())
+                    <div class="card mb-3">
+                        <div class="card-header fw-bold">ویژگی‌ها</div>
+                        <div class="card-body">
+                            @foreach($filterableAttributes as $attribute)
+                                <div class="mb-3">
+                                    <div class="small fw-semibold mb-2">{{ $attribute->name }}</div>
+                                    @foreach($attribute->values as $value)
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox"
+                                                   name="attr[{{ $attribute->id }}][]" value="{{ $value->id }}"
+                                                   id="attr-{{ $value->id }}"
+                                                   {{ in_array($value->id, (array) ($attrFilters[$attribute->id] ?? [])) ? 'checked' : '' }}>
+                                            <label class="form-check-label small" for="attr-{{ $value->id }}">
+                                                {{ $value->value }}
+                                            </label>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="in_stock" value="1" id="inStock"
+                                   {{ request()->boolean('in_stock') ? 'checked' : '' }}>
+                            <label class="form-check-label small" for="inStock">فقط کالاهای موجود</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">اعمال فیلتر</button>
+            </form>
+        </div>
+
+        {{-- ═══ لیست محصولات ═══ --}}
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h1 class="h5 mb-0">{{ $category?->name ?? 'همه محصولات' }} <span class="text-muted small">({{ $products->total() }} محصول)</span></h1>
+
+                <form method="GET" action="{{ route('shop.index') }}" class="d-flex align-items-center gap-2">
+                    @foreach(request()->except('sort', 'page') as $key => $value)
+                        @if(is_array($value))
+                            @foreach($value as $subKey => $subValue)
+                                @if(is_array($subValue))
+                                    @foreach($subValue as $v)
+                                        <input type="hidden" name="{{ $key }}[{{ $subKey }}][]" value="{{ $v }}">
+                                    @endforeach
+                                @else
+                                    <input type="hidden" name="{{ $key }}[{{ $subKey }}]" value="{{ $subValue }}">
+                                @endif
+                            @endforeach
+                        @else
+                            <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                        @endif
+                    @endforeach
+                    <label class="small text-muted mb-0">مرتب‌سازی:</label>
+                    <select name="sort" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+                        <option value="newest" {{ request('sort', 'newest') === 'newest' ? 'selected' : '' }}>جدیدترین</option>
+                        <option value="popular" {{ request('sort') === 'popular' ? 'selected' : '' }}>محبوب‌ترین</option>
+                        <option value="price_asc" {{ request('sort') === 'price_asc' ? 'selected' : '' }}>ارزان‌ترین</option>
+                        <option value="price_desc" {{ request('sort') === 'price_desc' ? 'selected' : '' }}>گران‌ترین</option>
+                    </select>
+                </form>
+            </div>
+
+            @if($products->isEmpty())
+                <div class="alert alert-light border text-center py-5">محصولی با این فیلتر پیدا نشد.</div>
+            @else
+                <div class="row g-4">
+                    @foreach($products as $product)
+                        <div class="col-6 col-md-4">
+                            <div class="card h-100 border-0 shadow-sm">
+                                <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none">
+                                    <div class="position-relative">
+                                        <img src="{{ $product->main_image_url }}" class="card-img-top" alt="{{ $product->title }}" style="aspect-ratio:1/1;object-fit:cover;">
+                                        @if($product->discount_percent > 0)
+                                            <span class="badge bg-danger position-absolute top-0 end-0 m-2">{{ $product->discount_percent }}%-</span>
+                                        @endif
+                                    </div>
+                                </a>
+                                <div class="card-body">
+                                    <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none text-dark">
+                                        <h2 class="h6 mb-2 text-truncate">{{ $product->title }}</h2>
+                                    </a>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="fw-bold text-primary">{{ $product->formatted_price }}</span>
+                                        @if($product->compare_price > $product->price)
+                                            <span class="text-decoration-line-through text-muted small">{{ number_format($product->compare_price) }}</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="mt-4">
+                    {{ $products->links('pagination::bootstrap-5') }}
+                </div>
+            @endif
+        </div>
+    </div>
+</div>
+@endsection

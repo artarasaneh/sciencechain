@@ -9,6 +9,17 @@ import '@fortawesome/fontawesome-free/css/solid.css';
 import '@fortawesome/fontawesome-free/css/regular.css';
 import '@fortawesome/fontawesome-free/css/brands.css';
 
+// Tabler Icons — self-hosted (فقط وزن پایه؛ وزن‌های ۲۰۰/۳۰۰ فقط توی
+// pagebuilder.js لازمن). برای آیکون‌هایی مثل ti-app-window/ti-shopping-cart
+// که در صفحات ادمین (نه فقط خودِ ویرایشگر) استفاده می‌شن.
+import '@tabler/icons-webfont/dist/tabler-icons.css';
+
+// Material Design Icons — self-hosted، برای پاپ‌آپ «استایل کلی سایت»ی
+// bootstrap-customizer.blade.php (پورت از پاپ‌آپ عمومی partStyleEditor
+// در ArtMentor، که از همین آیکون‌ست استفاده می‌کنه: chevron/vector-link/
+// image-outline/format-*/arrow-expand-*).
+import '@mdi/font/css/materialdesignicons.min.css';
+
 // Vazirmatn — self-hosted (builder صفحه از این entry بارگذاری می‌کند)
 import '@fontsource/vazirmatn/400.css';
 import '@fontsource/vazirmatn/700.css';
@@ -34,5 +45,21 @@ import '@fontsource/playfair-display/700.css';
 
 window.Alpine = Alpine;
 window.Sortable = Sortable;
+
+// Arta Builder (ArtMentor) — recursive canvas node scope. window.pbMountNode()
+// (modules/ArtMentor/Resources/js/pagebuilder.js) clones the shared #pb-node-tpl
+// template per container/widget node and hands the clone its own {node, depth,
+// parentNode} via x-data="pbNodeScope('kN')"; the actual payload is stashed on
+// window._pbPendingNodeData[key] right before the clone is mounted, since Alpine
+// data() factories only receive the string passed in the x-data expression.
+Alpine.data('pbNodeScope', (key) => {
+    const pending = (window._pbPendingNodeData && window._pbPendingNodeData[key]) || {};
+    if (window._pbPendingNodeData) delete window._pbPendingNodeData[key];
+    return {
+        node: pending.node ?? null,
+        depth: pending.depth ?? 0,
+        parentNode: pending.parentNode ?? null,
+    };
+});
 
 Alpine.start();

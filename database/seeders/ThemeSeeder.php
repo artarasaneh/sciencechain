@@ -12,7 +12,7 @@ class ThemeSeeder extends Seeder
         Theme::firstOrCreate(
             ['slug' => 'default-shop'],
             [
-                'name'          => 'RedShop',
+                'name'          => 'Red Shop',
                 'description'   => 'قالب فروشگاهی RedShop — طراحی و توسعه توسط تیم آرتا رسانه',
                 'preview_image' => null,
                 'is_active'     => true,

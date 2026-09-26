@@ -1,0 +1,821 @@
+@php
+    // حالت تیره‌ی سراسری قالب (از پنل پیش‌نمایش زنده) — همیشه از Setting
+    // خونده می‌شه، ولی روی iframe پیش‌نمایش با postMessage می‌تونه موقتاً
+    // (بدون ذخیره) override بشه، پایین‌تر در اسکریپت pbCustomizerPreview.
+    $bsDarkMode = filter_var(\App\Models\Setting::get('bootstrap_theme_dark_mode', false), FILTER_VALIDATE_BOOLEAN);
+    // «طرح‌بندی» (عمومی ‹ طرح‌بندی در پنل پیش‌نمایش زنده) — یکی از چهار
+    // حالت: grid (پیش‌فرض بوت‌استرپ، بدون override)، full-width (صفر
+    // فاصله از طرفین)، boxed (قابِ عرض‌محدودِ وسط‌چین، دقیقاً همون رفتار
+    // «عرض محتوا: جعبه‌ای»ی کانتینر ArtMentor)، boxed-bordered (فعلاً
+    // عیناً boxed — تمایز واقعی‌اش به فضای ویجتِ حاشیه‌ای که هنوز ساخته
+    // نشده وابسته است، طبق توضیح صریح کاربر).
+    $bsLayoutMode = \App\Models\Setting::get('bootstrap_theme_layout_mode', 'full-width');
+    // همون لوگوی واقعی هدر (override قالب یا fallback سراسری) — برای
+    // پیش‌نمایش زنده‌ی «نوار بالا ‹ لوگو» لازمه، دقیقاً همون منطق
+    // components/theme/header.blade.php.
+    try {
+        $bsLiveLogoOverride = \App\Models\Setting::get('bootstrap_theme_header_logo_override', '');
+        if ($bsLiveLogoOverride !== '') {
+            $bsLiveLogoUrl = $bsLiveLogoOverride;
+        } else {
+            $bsLiveLogoFile = \App\Models\Setting::get('header_logo');
+            $bsLiveLogoUrl = $bsLiveLogoFile ? asset('uploads/branding/' . $bsLiveLogoFile) : null;
+        }
+    } catch (\Throwable $e) {
+        $bsLiveLogoUrl = null;
+    }
+    // لوگوی جایگزین (المان «لوگوی جایگزین»ی نوار بالا) — از همون Setting
+    // صفحه‌ی «سربرگ ‹ لوگو» می‌خونه، دقیقاً مثل header.blade.php.
+    try {
+        $bsLiveLogoAltUrl = \App\Models\Setting::get('bootstrap_theme_header_logo_alt_image', '') ?: null;
+    } catch (\Throwable $e) {
+        $bsLiveLogoAltUrl = null;
+    }
+@endphp
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-bs-theme="{{ $bsDarkMode ? 'dark' : 'light' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', site_name())</title>
+    @stack('head')
+
+    @php
+        // لوگوی هدر (از /admin/settings، سراسری — مستقل از قالب فعال) به‌عنوان
+        // favicon هم استفاده می‌شود تا نیازی به یک asset جدید نباشد.
+        $bsHeaderLogoFile = \App\Models\Setting::get('header_logo');
+        $bsFaviconUrl     = $bsHeaderLogoFile ? asset('uploads/branding/' . $bsHeaderLogoFile) : null;
+    @endphp
+    @if($bsFaviconUrl)
+        <link rel="icon" type="image/png" href="{{ $bsFaviconUrl }}">
+    @endif
+
+    {{-- Bootstrap 5 (self-hosted، بدون CDN) --}}
+    <link rel="stylesheet" href="{{ theme_asset('vendor/bootstrap/css/bootstrap.rtl.min.css') }}">
+    <link rel="stylesheet" href="{{ theme_asset('css/theme.css') }}">
+
+    {{-- فونت Vazirmatn + Font Awesome — self-hosted از npm (@fontsource / @fortawesome)،
+         همان باندل frontend که قالب RedShop هم استفاده می‌کند --}}
+    @vite(['resources/css/frontend.css', 'resources/js/frontend.js'])
+
+    @php
+        // رنگ‌ها و فوتر قابل‌تنظیم از پنل پیش‌نمایش زنده‌ی قالب بوت‌استرپ
+        $bsPrimary   = \App\Models\Setting::get('bootstrap_theme_primary_color', '#0d6efd');
+        $bsSecondary = \App\Models\Setting::get('bootstrap_theme_secondary_color', '#6c757d');
+        $bsFooterBg  = \App\Models\Setting::get('bootstrap_theme_footer_bg_color', '#212529');
+        // «CSS اضافی» — مقدار خام (بدون escape؛ کنترلر قبل از ذخیره هر
+        // «</style» رو حذف می‌کنه، پس چاپ مستقیمش این‌جا امنه) از پنل
+        // Customizer. با یک <style> جدا (نه داخل بلوک بالا) چاپ می‌شه تا
+        // همیشه آخرین قانون CSS صفحه باشه و روی هر قانون دیگه‌ای (از جمله
+        // قوانین رنگ پایه/دوم بالا) غالب بشه — دقیقاً همون اولویتی که
+        // «CSS سفارشی» در المنتور/ArtMentor هم داره.
+        $bsCustomCss = \App\Models\Setting::get('bootstrap_theme_custom_css', '');
+        // پاپ‌آپ عمومی استایل («GSE») — هر هدف یک <style> جدا، قبل از
+        // bsCustomCss چاپ می‌شن تا اون همیشه آخرین/بالاترین اولویت رو
+        // حفظ کنه (طبق کامنت بالا). فقط هدف‌هایی که واقعاً یک سلکتور CSS
+        // مشخص/بی‌ابهام دارن این‌جا لیست شدن؛ «نوار کناری»/«ابزارک‌ها»/
+        // «شکل عنوان ۱»/«شکل عنوان ۲» عمداً نیستن — این قالب هنوز مارک‌آپ
+        // DOM واقعی‌ای (کلاس .sidebar/.widget یا مشابه) براشون نداره، پس
+        // فقط سمت پنل ذخیره می‌شن (دیتا گم نمی‌شه)، بدون <style> واقعی
+        // روی سایت — دقیقاً همون روش «فقط UI+ذخیره، اعمال واقعی قدم
+        // بعدی» که این پروژه بارها برای فیلدهای مشابه استفاده کرده.
+        $bsGseSelectors = [
+            'global_style'      => 'body',
+            'buttons_style'     => '.btn',
+            'images_style'      => 'img',
+            'hint_text_style'   => '::placeholder',
+            'input_text_style'  => 'input, textarea, select',
+            'headings_style'    => 'h1, h2, h3, h4, h5, h6',
+            'links_style'       => 'a',
+            // «تایپوگرافی» — منوها/H1..H6/پاراگراف‌ها، هرکدوم یک سلکتور
+            // واقعی و بی‌ابهام (بدون هیچ ابهامی، برخلاف «نوار کناری»/
+            // «ابزارک‌ها» که هنوز مارک‌آپ واقعی ندارن).
+            'menus_style'       => '.navbar-nav .nav-link',
+            'h1_style'          => 'h1',
+            'h2_style'          => 'h2',
+            'h3_style'          => 'h3',
+            'h4_style'          => 'h4',
+            'h5_style'          => 'h5',
+            'h6_style'          => 'h6',
+            'paragraphs_style'  => 'p',
+            'logo_style'          => '.navbar-brand img',
+            'logo_alt_text_style' => '.navbar-brand',
+            'topbar_el_logo_slogan_style' => '.bsc-topbar-logo-slogan',
+            'topbar_el_logo_alt_slogan_style' => '.bsc-topbar-logo-alt-slogan',
+        ];
+        $bsGseStyles = [];
+        foreach ($bsGseSelectors as $bsGseSuffix => $bsGseSelector) {
+            $bsGseRaw = \App\Models\Setting::get('bootstrap_theme_' . $bsGseSuffix, '');
+            $bsGseStyles[$bsGseSuffix] = $bsGseRaw !== '' ? bs_global_style_css(json_decode($bsGseRaw, true) ?: [], $bsGseSelector) : '';
+        }
+        // «کدهای دلخواه» (صفحه‌ی جدا از «CSS اضافی» — طبق تأیید صریح
+        // کاربر، هر دو مستقل روی سایت اعمال می‌شن، نه جایگزین هم). ترتیب
+        // چاپ: این‌جا قبل از bsCustomCss، تا «CSS اضافی» طبق قرارداد
+        // مستندشده‌ی بالا همیشه آخرین/بالاترین اولویت بمونه.
+        $bsCustomCodesCss = \App\Models\Setting::get('bootstrap_theme_custom_codes_css', '');
+        $bsCustomCodesJs = \App\Models\Setting::get('bootstrap_theme_custom_codes_js', '');
+        $bsCustomCodesBeforeHead = \App\Models\Setting::get('bootstrap_theme_custom_codes_before_head', '');
+        $bsCustomCodesBeforeBody = \App\Models\Setting::get('bootstrap_theme_custom_codes_before_body', '');
+    @endphp
+    <style>
+        /*
+         * نکته‌ی مهم برای پیش‌نمایش زنده: هر قانونی که رنگ اصلی/دوم رو
+         * می‌خواد، باید از var(--bs-primary)/var(--bs-secondary) استفاده کنه
+         * نه مقدار خام PHP — وگرنه وقتی پنل Customizer با postMessage خودِ
+         * متغیر رو زنده عوض می‌کنه، این قانون‌ها (چون مقدار رو هاردکد
+         * گرفتن، نه reference) اصلاً عوض نمی‌شن. این باگ واقعی توی تست
+         * زنده‌ی همین فاز پیدا و رفع شد.
+         */
+        :root {
+            --bs-primary: {{ $bsPrimary }};
+            --bs-primary-rgb: {{ implode(',', sscanf($bsPrimary, "#%02x%02x%02x")) }};
+            --bs-secondary: {{ $bsSecondary }};
+            --bs-secondary-rgb: {{ implode(',', sscanf($bsSecondary, "#%02x%02x%02x")) }};
+            --bs-link-color: var(--bs-primary);
+            --bs-link-hover-color: var(--bs-primary);
+            --bs-footer-bg: {{ $bsFooterBg }};
+        }
+        .btn-primary { --bs-btn-bg: var(--bs-primary); --bs-btn-border-color: var(--bs-primary); --bs-btn-hover-bg: var(--bs-primary); --bs-btn-hover-border-color: var(--bs-primary); }
+        .btn-secondary { --bs-btn-bg: var(--bs-secondary); --bs-btn-border-color: var(--bs-secondary); --bs-btn-hover-bg: var(--bs-secondary); --bs-btn-hover-border-color: var(--bs-secondary); }
+        .text-primary { color: var(--bs-primary) !important; }
+        .bg-primary { background-color: var(--bs-primary) !important; }
+        .site-footer { background-color: var(--bs-footer-bg); }
+        body { font-family: 'Vazirmatn', sans-serif; }
+
+        /* «طرح‌بندی» (Capture #82) — رفتار واقعی هر ۴ حالت، طبق توضیح
+           دقیق کاربر (نه حدسی):
+           - شبکه: پیش‌فرض خودِ بوت‌استرپ (.container با max-width های
+             استاندارد) — بدون هیچ override ای، همون چیزی که «قالب رو
+             پیش‌فرض بر همون اساس ساختیم».
+           - تمام عرض: صفر فاصله از طرفین در همه‌جای سایت — !important
+             چون این یک انتخاب سراسری/ساختاریه، نه یک لایه‌ی پیش‌فرضِ
+             قابل‌بازنویسی مثل «استایل کلی سایت».
+           - جعبه‌ای: عیناً رفتار «عرض محتوا: جعبه‌ای»ی کانتینر ArtMentor
+             (max-width + margin:auto وسط‌چین)، همون ۱۱۴۰px پیش‌فرض واقعی
+             که آن‌جا هم استفاده شده — این‌بار روی کل صفحه (هدر+محتوا+
+             فوتر با هم، در #bsc-layout-wrap)، نه فقط یک کانتینر تنها.
+           - جعبه‌ای با حاشیه: فعلاً عیناً جعبه‌ای — طبق توضیح صریح کاربر،
+             تمایز واقعی‌اش (فضای حاشیه برای ویجت‌های معین) به یک قابلیت
+             هنوز-نساخته وابسته است؛ عمداً حدسی چیزی اضافه نشد. */
+        body.layout-full-width .container {
+            max-width: 100% !important;
+            padding-right: 0 !important;
+            padding-left: 0 !important;
+        }
+        body.layout-boxed #bsc-layout-wrap,
+        body.layout-boxed-bordered #bsc-layout-wrap {
+            max-width: 1140px;
+            margin: 0 auto;
+            box-shadow: 0 0 32px rgba(0,0,0,.08);
+        }
+        body.layout-boxed,
+        body.layout-boxed-bordered {
+            background: #e9ecef;
+        }
+
+        /* «سربرگ ‹ نوار بالا» — سه ناحیه‌ی چپ/وسط/راست، مستقل از جهت
+           RTL کلی سایت (طبق تصمیم کاربر: «چپ»/«راست» یعنی سمت فیزیکی
+           صفحه، نه منطقی). خودِ container با direction:ltr «مسطح» می‌شه
+           تا ستون ۱=چپ/۲=وسط/۳=راست همیشه درست جا بگیرن؛ هر ناحیه دوباره
+           direction:rtl می‌گیره تا متن فارسی داخلش درست چیده بشه. */
+        .bsc-topbar {
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+            direction: ltr; padding: 6px 16px; font-size: 13px;
+        }
+        .bsc-topbar-zone { direction: rtl; display: flex; align-items: center; gap: 12px; }
+        .bsc-topbar-left { grid-column: 1; justify-self: start; }
+        .bsc-topbar-center { grid-column: 2; justify-self: center; }
+        .bsc-topbar-right { grid-column: 3; justify-self: end; }
+        .bsc-topbar-el { display: flex; align-items: center; gap: 8px; }
+        .bsc-topbar-el-logo img { display: block; }
+        .bsc-topbar-logo-slogan { font-size: 12px; color: var(--bs-secondary); }
+
+        /* «ابزارک‌ها» ‹ تنظیمات مشترک هر نمونه‌ی ویجت (پنل «ابزارک‌ها»ی
+           سفارشی‌سازی بوت‌استرپ) — هر ۴ سوییچ (پنهان‌کردن عنوان/حذف
+           کانتینر/وسط‌چین موبایل/مخفی موبایل) رو یک کلاس مشترک و
+           سراسری پوشش می‌ده تا هم رندر واقعی (PHP) هم پیش‌نمایش زنده
+           (JS، همین پایین) با هم یکی باشن. «حذف کانتینر» فقط چیدمان
+           بصریِ خودِ باکس ویجت رو خنثی می‌کنه، ساختار HTML/عنوان/محتوا
+           دست‌نخورده می‌مونه.
+           پنهان‌کردن عنوان با toggle مستقیم style="display:none" روی
+           .pbc-widget-title انجام می‌شه (هم سمت PHP هم پیش‌نمایش زنده)،
+           نه یک کلاس CSS جدا. */
+        .pbc-widget-bare {
+            background: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        @media (max-width: 767px) {
+            .pbc-widget-center-mobile { text-align: center; }
+            .pbc-widget-hide-mobile { display: none !important; }
+        }
+
+        /* ویجت «ساعات کاری» — چیدمان پایه‌ی حداقلی (چون بر خلاف
+           «درباره ما» هیچ کلاس آماده‌ی خودِ تم‌ای برای این ساختار وجود
+           نداشت)؛ هر هدف GSE (کانتینر/خط/چپ/راست/نشان/زیرنویس/آیکون)
+           بعداً می‌تونه هر بخشی از این پیش‌فرض رو override کنه. */
+        .pbc-hours-list { list-style: none; margin: 0; padding: 0; }
+        .pbc-hours-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+        .pbc-hours-divider-item { list-style: none; }
+        .pbc-hours-line { display: block; height: 1px; background: rgba(0, 0, 0, 0.1); margin: 4px 0; }
+        .pbc-hours-right { margin-inline-start: auto; }
+
+        .pbc-fancy-list { list-style: none; margin: 0; padding: 0; }
+        .pbc-fancy-list-item { padding: 6px 0; }
+        .pbc-fancy-list-link { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+        .pbc-fancy-list-text { display: flex; flex-direction: column; }
+        .pbc-fancy-list-subtitle { font-size: .85em; opacity: .75; }
+
+        .pbc-cml-list { list-style: none; margin: 0; padding: 0; }
+        .pbc-cml-list.pbc-cml-cols-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 12px; }
+        .pbc-cml-list.pbc-cml-cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 12px; }
+        .pbc-cml-item { padding: 6px 0; }
+        .pbc-cml-link { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+        @media (max-width: 767px) {
+            .pbc-cml-mobile-2col-products .pbc-cml-list { grid-template-columns: repeat(2, 1fr); display: grid; }
+        }
+
+        .pbc-posts-list { list-style: none; margin: 0 0 8px; padding: 0; }
+        .pbc-posts-list-item { padding: 5px 0; }
+        .pbc-posts-list-link { color: inherit; text-decoration: none; }
+        .pbc-posts-list-readmore { display: inline-block; font-size: .9em; }
+
+        .pbc-cm-list { list-style: none; margin: 0; padding: 0; }
+        .pbc-cm-item { padding: 4px 0; }
+        .pbc-cm-link { color: inherit; text-decoration: none; }
+        .pbc-cm-horizontal .pbc-cm-list { display: flex; flex-wrap: wrap; gap: 16px; }
+        .pbc-cm-horizontal .pbc-cm-item { padding: 0; }
+        .pbc-cm-submenu { list-style: none; margin: 4px 0 0 0; padding-inline-start: 14px; }
+        .pbc-cm-plain .pbc-cm-list,
+        .pbc-cm-plain .pbc-cm-item,
+        .pbc-cm-plain .pbc-cm-submenu { list-style: revert; margin: revert; padding: revert; display: revert; gap: revert; }
+
+        .pbc-portfolio-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+        .pbc-portfolio-list.pbc-portfolio-cols-2 { grid-template-columns: repeat(2, 1fr); }
+        .pbc-portfolio-list.pbc-portfolio-cols-3 { grid-template-columns: repeat(3, 1fr); }
+        .pbc-portfolio-thumb { display: block; }
+        .pbc-portfolio-thumb img { width: 100%; height: auto; display: block; }
+        .pbc-portfolio-title { display: block; margin-top: 6px; color: inherit; text-decoration: none; font-size: .9em; }
+
+        .pbc-auth-box { display: flex; flex-direction: column; gap: 10px; }
+        .pbc-auth-tabs { display: flex; gap: 8px; margin-bottom: 4px; }
+        .pbc-auth-tabs .pbc-auth-tab { background: none; border: none; padding: 4px 0; cursor: pointer; opacity: .6; }
+        .pbc-auth-tabs .pbc-auth-tab.is-active { opacity: 1; font-weight: 700; border-bottom: 2px solid currentColor; }
+        .pbc-auth-panel { display: none; flex-direction: column; gap: 10px; }
+        .pbc-auth-panel.is-active { display: flex; }
+        .pbc-auth-input { width: 100%; padding: 8px 10px; box-sizing: border-box; }
+        .pbc-auth-gdpr { display: flex; align-items: flex-start; gap: 6px; font-size: .85em; cursor: pointer; }
+        .pbc-auth-btn { cursor: pointer; }
+        .pbc-auth-link { background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; font-size: .85em; }
+        .pbc-auth-sublinks { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .pbc-auth-error { color: #dc3545; font-size: .85em; }
+        .pbc-auth-status { color: #198754; font-size: .85em; }
+        .pbc-auth-logout-form { display: inline; }
+
+        .pbc-pc-list-wrap { display: flex; flex-direction: column; }
+        .pbc-pc-grid .pbc-pc-list-wrap { display: grid; grid-template-columns: repeat(2, 1fr); }
+        .pbc-pc-list-2col .pbc-pc-list-wrap { display: grid; grid-template-columns: repeat(2, 1fr); }
+        .pbc-pc-list .pbc-pc-item { display: flex; align-items: center; gap: 10px; }
+        .pbc-pc-list .pbc-pc-media { flex: 0 0 60px; }
+        .pbc-pc-media { position: relative; display: block; }
+        .pbc-pc-media img { width: 100%; height: auto; display: block; }
+        .pbc-pc-icon { position: absolute; top: 6px; left: 6px; }
+        .pbc-pc-overlay { position: absolute; inset: auto 0 0 0; padding: 8px; background: rgba(0,0,0,.5); color: #fff; }
+        .pbc-pc-title { display: block; margin-top: 6px; color: inherit; text-decoration: none; }
+        .pbc-pc-title-1line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pbc-pc-excerpt { margin: 4px 0 0; font-size: .85em; opacity: .8; }
+        .pbc-pc-hover-hide-on-hover .pbc-pc-overlay { opacity: 0; transition: opacity .2s; }
+        .pbc-pc-hover-hide-on-hover .pbc-pc-media:hover .pbc-pc-overlay { opacity: 1; }
+        .pbc-pc-hover-show-on-hover .pbc-pc-overlay { opacity: 0; transition: opacity .2s; }
+        .pbc-pc-hover-show-on-hover .pbc-pc-media:hover .pbc-pc-overlay { opacity: 1; }
+        .pbc-pc-carousel-wrap { position: relative; display: flex; align-items: center; gap: 8px; }
+        .pbc-pc-viewport { overflow: hidden; flex: 1; }
+        .pbc-pc-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+        .pbc-pc-track::-webkit-scrollbar { display: none; }
+        .pbc-pc-track > .pbc-pc-item { scroll-snap-align: start; }
+        .pbc-pc-prev, .pbc-pc-next { background: none; border: none; cursor: pointer; flex: none; }
+        .pbc-pc-dots { position: absolute; bottom: -20px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
+        .pbc-pc-dot { width: 8px; height: 8px; border-radius: 50%; border: none; background: #ccc; cursor: pointer; padding: 0; }
+        .pbc-pc-dot.is-active { background: #1967d2; }
+
+        .pbc-gallery-item { position: relative; display: block; }
+        .pbc-gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .pbc-gallery-overlay {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            background: rgba(0,0,0,.35); opacity: 0; transition: opacity .2s;
+        }
+        .pbc-gallery-item:hover .pbc-gallery-overlay { opacity: 1; }
+        .pbc-gallery-icon { color: #fff; font-size: 22px; }
+        .pbc-gallery-grid-wrap { display: grid; }
+        .pbc-gallery-grid .pbc-gallery-grid-wrap { grid-template-columns: repeat(3, 1fr); }
+        .pbc-gallery-justified .pbc-gallery-grid-wrap { display: flex; flex-wrap: wrap; }
+        .pbc-gallery-justified .pbc-gallery-grid-wrap .pbc-gallery-item { flex: 1 1 150px; }
+        .pbc-gallery-masonry .pbc-gallery-grid-wrap { display: block; column-count: 3; column-gap: 10px; }
+        .pbc-gallery-masonry .pbc-gallery-grid-wrap .pbc-gallery-item { break-inside: avoid; margin-bottom: 10px; }
+        .pbc-gallery-mosaic .pbc-gallery-grid-wrap,
+        .pbc-gallery-mosaic-alt .pbc-gallery-grid-wrap {
+            grid-template-columns: repeat(4, 1fr); grid-auto-rows: 90px; grid-auto-flow: dense;
+        }
+        .pbc-gallery-mosaic .pbc-gallery-grid-wrap .pbc-gallery-item:nth-child(5n+1),
+        .pbc-gallery-mosaic-alt .pbc-gallery-grid-wrap .pbc-gallery-item:nth-child(5n+3) {
+            grid-column: span 2; grid-row: span 2;
+        }
+        .pbc-gallery-grid .pbc-gallery-item, .pbc-gallery-mosaic .pbc-gallery-item,
+        .pbc-gallery-mosaic-alt .pbc-gallery-item { aspect-ratio: 1; overflow: hidden; }
+        {{-- طبق تصریح کاربر («۲ ستونه شدن محصولات در موبایل؟»): پیش‌فرض
+             موبایل تک‌ستونه (پشته‌ای) است؛ فقط با فعال‌کردن این توگل به
+             ۲ ستون تبدیل می‌شه. --}}
+        @media (max-width: 767px) {
+            .pbc-gallery-grid .pbc-gallery-grid-wrap,
+            .pbc-gallery-mosaic .pbc-gallery-grid-wrap,
+            .pbc-gallery-mosaic-alt .pbc-gallery-grid-wrap { grid-template-columns: 1fr; }
+            .pbc-gallery-masonry .pbc-gallery-grid-wrap { column-count: 1; }
+            .pbc-gallery-mobile-2col.pbc-gallery-grid .pbc-gallery-grid-wrap,
+            .pbc-gallery-mobile-2col.pbc-gallery-mosaic .pbc-gallery-grid-wrap,
+            .pbc-gallery-mobile-2col.pbc-gallery-mosaic-alt .pbc-gallery-grid-wrap { grid-template-columns: repeat(2, 1fr); }
+            .pbc-gallery-mobile-2col.pbc-gallery-masonry .pbc-gallery-grid-wrap { column-count: 2; }
+        }
+        .pbc-gallery-carousel-wrap { position: relative; display: flex; align-items: center; gap: 8px; }
+        .pbc-gallery-viewport { overflow: hidden; flex: 1; }
+        .pbc-gallery-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+        .pbc-gallery-track::-webkit-scrollbar { display: none; }
+        .pbc-gallery-track > div { scroll-snap-align: start; }
+        .pbc-gallery-prev, .pbc-gallery-next { background: none; border: none; cursor: pointer; flex: none; }
+        .pbc-gallery-dots { position: absolute; bottom: -20px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
+        .pbc-gallery-dot { width: 8px; height: 8px; border-radius: 50%; border: none; background: #ccc; cursor: pointer; padding: 0; }
+        .pbc-gallery-dot.is-active { background: #1967d2; }
+
+        @yield('extra-styles')
+    </style>
+    @foreach ($bsGseStyles as $bsGseSuffix => $bsGseCss)
+        @if($bsGseCss !== '')
+            <style id="bsc-{{ str_replace('_', '-', $bsGseSuffix) }}">{!! $bsGseCss !!}</style>
+        @endif
+    @endforeach
+    @if($bsCustomCodesCss !== '')
+        <style id="bsc-custom-codes-css">{!! $bsCustomCodesCss !!}</style>
+    @endif
+    @if($bsCustomCss !== '')
+        <style id="bsc-custom-css">{!! $bsCustomCss !!}</style>
+    @endif
+    @stack('styles')
+    {!! $bsCustomCodesBeforeHead !!}
+</head>
+<body class="bs-theme layout-{{ $bsLayoutMode }}">
+
+<div id="bsc-layout-wrap">
+    <x-theme.header />
+
+    <main>
+        @yield('content')
+    </main>
+
+    @include('frontend.partials._footer')
+</div>
+
+<script src="{{ theme_asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<script>
+var BSC_AUTHED = @json(auth()->check());
+var BSC_LOGO_URL = @json($bsLiveLogoUrl);
+var BSC_LOGO_ALT_URL = @json($bsLiveLogoAltUrl);
+var BSC_SITE_NAME = @json(site_name());
+
+/* پورت وانیلای bs_global_style_css()/bs_normalize_style_data() از
+   app/helpers.php — عیناً همون منطق، برای اینکه پیش‌نمایش زنده‌ی GSE
+   بتونه دقیقاً همون CSS ای رو که سمت سرور روی انتشار واقعی تولید
+   می‌شه، این‌جا هم سمت کلاینت (بدون round-trip به سرور) بسازه. هر
+   تغییری در آینده روی منطق PHP باید این پورت رو هم هم‌زمان به‌روز کنه. */
+function bsReadSize(raw, fallbackUnit) {
+    if (!raw || typeof raw !== 'object') return null;
+    var value = raw.value;
+    if (value === '' || value === null || value === undefined) return null;
+    var unit = raw.unit || '';
+    return value + (unit !== '' ? unit : (fallbackUnit || 'px'));
+}
+function bsNormalizeStyleData(data) {
+    data = data || {};
+    ['typography', 'background', 'sizes', 'spacing', 'border', 'shadow', 'display'].forEach(function (section) {
+        var sec = data[section];
+        if (!sec || typeof sec !== 'object') { data[section] = { normal: {}, hover: {} }; return; }
+        if ('normal' in sec || 'hover' in sec) {
+            sec.normal = sec.normal || {};
+            sec.hover = sec.hover || {};
+        } else {
+            data[section] = { normal: sec, hover: {} };
+        }
+    });
+    return data;
+}
+function bsBp(section, field, suffix) {
+    if (!section) return null;
+    if (suffix === '') return section[field] !== undefined ? section[field] : null;
+    var key = field + '_' + suffix;
+    if (section[key] !== undefined && section[key] !== null && section[key] !== '') return section[key];
+    return section[field] !== undefined ? section[field] : null;
+}
+function bsBuildDeclsForState(data, state, suffix) {
+    var decls = [];
+    var typo = (data.typography && data.typography[state]) || {};
+    if (typo && Object.keys(typo).length) {
+        var color = bsBp(typo, 'color', suffix); if (color) decls.push('color:' + color);
+        var fontFamily = bsBp(typo, 'fontFamily', suffix); if (fontFamily) decls.push("font-family:'" + fontFamily + "',Vazirmatn,sans-serif");
+        var fontWeight = bsBp(typo, 'fontWeight', suffix); if (fontWeight !== null && fontWeight !== '') decls.push('font-weight:' + fontWeight);
+        var fontStyle = bsBp(typo, 'fontStyle', suffix); if (fontStyle) decls.push('font-style:' + fontStyle);
+        var textTransform = bsBp(typo, 'textTransform', suffix); if (textTransform) decls.push('text-transform:' + textTransform);
+        var align = bsBp(typo, 'align', suffix); if (align) decls.push('text-align:' + align);
+        var fontSize = bsReadSize(bsBp(typo, 'fontSize', suffix)); if (fontSize !== null) decls.push('font-size:' + fontSize);
+        var lineHeight = bsReadSize(bsBp(typo, 'lineHeight', suffix)); if (lineHeight !== null) decls.push('line-height:' + lineHeight);
+        var letterSpacing = bsReadSize(bsBp(typo, 'letterSpacing', suffix)); if (letterSpacing !== null) decls.push('letter-spacing:' + letterSpacing);
+    }
+    var bg = (data.background && data.background[state]) || {};
+    if (bg && Object.keys(bg).length) {
+        var image = bsBp(bg, 'image', suffix);
+        var gradient = bsBp(bg, 'gradient', suffix);
+        var stops = (gradient && Array.isArray(gradient.stops)) ? gradient.stops.filter(function (s) { return s && s.color; }) : [];
+        var layers = [];
+        if (stops.length === 1) {
+            decls.push('background-color:' + stops[0].color);
+        } else if (stops.length >= 2) {
+            var angle = (gradient && gradient.angle) || 90;
+            var stopsCss = stops.map(function (s) { return s.color + ' ' + (s.position || 0) + '%'; }).join(', ');
+            layers.push('linear-gradient(' + angle + 'deg, ' + stopsCss + ')');
+        }
+        if (image) layers.push("url('" + image + "')");
+        if (layers.length) decls.push('background-image:' + layers.join(', '));
+        var size = bsBp(bg, 'size', suffix); if (size) decls.push('background-size:' + size);
+        var mode = bsBp(bg, 'mode', suffix); if (mode) decls.push('background-attachment:' + mode);
+        var position = bsBp(bg, 'position', suffix); if (position) decls.push('background-position:' + position);
+        var repeat = bsBp(bg, 'repeat', suffix); if (repeat) decls.push('background-repeat:' + repeat);
+    }
+    var sizes = (data.sizes && data.sizes[state]) || {};
+    if (sizes && Object.keys(sizes).length) {
+        var width = bsReadSize(bsBp(sizes, 'width', suffix)); if (width !== null) decls.push('width:' + width);
+        var height = bsReadSize(bsBp(sizes, 'height', suffix)); if (height !== null) decls.push('height:' + height);
+    }
+    var spacing = (data.spacing && data.spacing[state]) || {};
+    ['padding', 'margin'].forEach(function (spKey) {
+        var box = bsBp(spacing, spKey, suffix);
+        if (!box || typeof box !== 'object') return;
+        var unit = box.unit || 'px';
+        ['top', 'right', 'bottom', 'left'].forEach(function (side) {
+            var v = box[side];
+            if (v !== undefined && v !== null && v !== '') decls.push(spKey + '-' + side + ':' + v + unit);
+        });
+    });
+    var border = (data.border && data.border[state]) || {};
+    if (border && Object.keys(border).length) {
+        var type = bsBp(border, 'type', suffix);
+        if (type && type !== 'none') {
+            decls.push('border-style:' + type);
+            var color2 = bsBp(border, 'color', suffix);
+            decls.push('border-color:' + (color2 || '#e5e7eb'));
+            var width2 = bsReadSize(bsBp(border, 'width', suffix));
+            decls.push('border-width:' + (width2 !== null ? width2 : '1px'));
+        } else if (type === 'none') {
+            decls.push('border-style:none');
+        }
+        var radius = bsReadSize(bsBp(border, 'radius', suffix)); if (radius !== null) decls.push('border-radius:' + radius);
+    }
+    var shadow = (data.shadow && data.shadow[state]) || {};
+    if (shadow && Object.keys(shadow).length) {
+        var color3 = bsBp(shadow, 'color', suffix);
+        var xv = bsBp(shadow, 'x', suffix), yv = bsBp(shadow, 'y', suffix), blurv = bsBp(shadow, 'blur', suffix), spreadv = bsBp(shadow, 'spread', suffix);
+        var hasAny = color3 || (xv !== '' && xv !== null) || (yv !== '' && yv !== null) || (blurv !== '' && blurv !== null) || (spreadv !== '' && spreadv !== null);
+        if (hasAny) {
+            var inset = bsBp(shadow, 'inset', suffix) ? 'inset ' : '';
+            var x = (xv === '' || xv === null || xv === undefined) ? 0 : xv;
+            var y = (yv === '' || yv === null || yv === undefined) ? 0 : yv;
+            var blur = (blurv === '' || blurv === null || blurv === undefined) ? 0 : blurv;
+            var spread = (spreadv === '' || spreadv === null || spreadv === undefined) ? 0 : spreadv;
+            decls.push('box-shadow:' + inset + x + 'px ' + y + 'px ' + blur + 'px ' + spread + 'px ' + (color3 || 'rgba(0,0,0,0.1)'));
+        }
+    }
+    var display = (data.display && data.display[state]) || {};
+    if (display && Object.keys(display).length) {
+        var pos = bsBp(display, 'position', suffix); if (pos) decls.push('position:' + pos);
+        var displayVal = bsBp(display, 'display', suffix); if (displayVal) decls.push('display:' + displayVal);
+        var floatVal = bsBp(display, 'float', suffix); if (floatVal) decls.push('float:' + floatVal);
+        var zIndex = bsBp(display, 'zIndex', suffix); if (zIndex !== null && zIndex !== '') decls.push('z-index:' + zIndex);
+        var opacity = bsBp(display, 'opacity', suffix); if (opacity !== null && opacity !== '') decls.push('opacity:' + opacity);
+        var rotate = bsBp(display, 'rotate', suffix); if (rotate !== null && rotate !== '') decls.push('transform:rotate(' + rotate + 'deg)');
+    }
+    return decls;
+}
+function bsGlobalStyleCssJs(rawData, selector) {
+    var data = bsNormalizeStyleData(JSON.parse(JSON.stringify(rawData || {})));
+    function renderState(state, pseudo, important) {
+        function wrap(decls) {
+            return (important ? decls.map(function (d) { return d + ' !important'; }) : decls).join(';');
+        }
+        var targetSelector = pseudo === '' ? selector : selector.split(',').map(function (s) { return s.trim() + pseudo; }).join(', ');
+        var css = '';
+        var desktopDecls = bsBuildDeclsForState(data, state, '');
+        if (desktopDecls.length) css += targetSelector + '{' + wrap(desktopDecls) + '}\n';
+        var tabletDecls = bsBuildDeclsForState(data, state, 'tablet');
+        if (tabletDecls.length) css += '@media (max-width:1024px){' + targetSelector + '{' + wrap(tabletDecls) + '}}\n';
+        var mobileDecls = bsBuildDeclsForState(data, state, 'mobile');
+        if (mobileDecls.length) css += '@media (max-width:767px){' + targetSelector + '{' + wrap(mobileDecls) + '}}\n';
+        return css;
+    }
+    var css = '';
+    css += renderState('normal', '', false);
+    css += renderState('hover', ':hover', true);
+    var customCss = (data.customCss || '').trim();
+    if (customCss !== '') css += customCss + '\n';
+    return css;
+}
+// آینه‌ی JS همون $bsGseSelectors بالا — کلید دقیقاً همون draftKey/پسوند
+// Setting که پنل Customizer با پیام gse_style می‌فرسته.
+var BSC_GSE_SELECTORS = {
+    global_style: 'body', buttons_style: '.btn', images_style: 'img',
+    hint_text_style: '::placeholder', input_text_style: 'input, textarea, select',
+    headings_style: 'h1, h2, h3, h4, h5, h6', links_style: 'a',
+    menus_style: '.navbar-nav .nav-link',
+    h1_style: 'h1', h2_style: 'h2', h3_style: 'h3', h4_style: 'h4', h5_style: 'h5', h6_style: 'h6',
+    paragraphs_style: 'p', logo_style: '.navbar-brand img', logo_alt_text_style: '.navbar-brand',
+    topbar_el_logo_slogan_style: '.bsc-topbar-logo-slogan',
+    topbar_el_logo_alt_slogan_style: '.bsc-topbar-logo-alt-slogan',
+};
+/* پورت وانیلای bs_render_topbar_element() از app/helpers.php — فقط
+   المان «لوگو» رندر واقعی داره؛ بقیه‌ی انواع فعلاً چیزی برنمی‌گردونن
+   (دقیقاً مثل نسخه‌ی PHP). هر تغییری در آینده روی منطق PHP باید این
+   پورت رو هم هم‌زمان به‌روز کنه. */
+function bscEscapeHtml(str) {
+    var d = document.createElement('div');
+    d.textContent = str == null ? '' : String(str);
+    return d.innerHTML;
+}
+function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
+    if (!item || (item.type !== 'logo' && item.type !== 'logo-alt')) return '';
+    var visibility = item.visibility || 'default';
+    if (visibility === 'logged-in' && !BSC_AUTHED) return '';
+    if (visibility === 'logged-out' && BSC_AUTHED) return '';
+    var sizeValue = (item.size && item.size.value !== undefined) ? item.size.value : '';
+    var sizeStyle = sizeValue !== '' ? ('height:' + sizeValue + 'px;') : '';
+    var gap = item.gap || {};
+    var gapUnit = gap.unit || 'px';
+    var gapStyle = '';
+    ['top', 'right', 'bottom', 'left'].forEach(function (side) {
+        if (gap[side] !== undefined && gap[side] !== '') gapStyle += 'margin-' + side + ':' + gap[side] + gapUnit + ';';
+    });
+    var slogan = (item.slogan || '').toString().trim();
+    // «لوگو» از logoUrl، «لوگوی جایگزین» از logoAltUrl — عیناً همون
+    // منطق bs_render_topbar_element() سمت PHP.
+    var isAlt = item.type === 'logo-alt';
+    var imageUrl = isAlt ? logoAltUrl : logoUrl;
+    var wrapClass = isAlt ? 'bsc-topbar-el-logo-alt' : 'bsc-topbar-el-logo';
+    var textClass = isAlt ? 'bsc-topbar-el-logo-alt-text' : 'bsc-topbar-el-logo-text';
+    var sloganClass = isAlt ? 'bsc-topbar-logo-alt-slogan' : 'bsc-topbar-logo-slogan';
+    var html = '<div class="bsc-topbar-el ' + wrapClass + '" style="' + bscEscapeHtml(gapStyle) + '">';
+    if (imageUrl) {
+        html += '<img src="' + bscEscapeHtml(imageUrl) + '" style="' + bscEscapeHtml(sizeStyle) + '" alt="' + bscEscapeHtml(siteName) + '">';
+    } else {
+        html += '<span class="' + textClass + '">' + bscEscapeHtml(siteName) + '</span>';
+    }
+    if (slogan !== '') html += '<span class="' + sloganClass + '">' + bscEscapeHtml(slogan) + '</span>';
+    html += '</div>';
+    return html;
+}
+function bscRenderTopbarZone(zoneEl, items, logoUrl, logoAltUrl, siteName) {
+    if (!zoneEl) return;
+    var html = '';
+    (items || []).forEach(function (item) {
+        html += bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName);
+    });
+    zoneEl.innerHTML = html;
+}
+/* آخرین دیتای زنده‌ی هر ناحیه — چون تغییر لوگو باید بلافاصله توی هر ۳
+   ناحیه (نه فقط navbar-brand) هم منعکس بشه، بدون نیاز به یک پیام جدا
+   از پنل برای هر ناحیه. */
+var bscTopbarZoneData = { topbar_left: [], topbar_center: [], topbar_right: [] };
+function bscRerenderTopbarZones() {
+    bscRenderTopbarZone(document.querySelector('.bsc-topbar-left'), bscTopbarZoneData.topbar_left, BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
+    bscRenderTopbarZone(document.querySelector('.bsc-topbar-center'), bscTopbarZoneData.topbar_center, BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
+    bscRenderTopbarZone(document.querySelector('.bsc-topbar-right'), bscTopbarZoneData.topbar_right, BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
+}
+function bscEnsureLiveStyleTag(id, insertBeforeId) {
+    var el = document.getElementById(id);
+    if (el) return el;
+    el = document.createElement('style');
+    el.id = id;
+    var before = insertBeforeId ? document.getElementById(insertBeforeId) : null;
+    if (before) document.head.insertBefore(el, before); else document.head.appendChild(el);
+    return el;
+}
+
+/* گوش‌دادن به پیام‌های پیش‌نمایش زنده‌ی پنل Customizer (postMessage) —
+   بی‌خطر و بی‌اثر وقتی این صفحه داخل iframe پنل نیست (هیچ پیامی نمی‌رسه).
+   فقط استایل زنده رو روی همین بارگذاری صفحه عوض می‌کنه — ذخیره‌ی واقعی
+   جدا و فقط با دکمه‌ی «انتشار» پنل انجام می‌شه. ⚠️ کدهای JS دلخواه/
+   قبل از بسته‌شدن head و body عمداً پیش‌نمایش زنده نمی‌گیرن — اجرای
+   مکرر اسکریپت/تزریق HTML خام روی هر keystroke می‌تونه اثرات جانبی
+   جمع‌شونده/غیرقابل‌برگشت داشته باشه (بر خلاف CSS که هر بار کامل
+   جایگزین می‌شه، بی‌خطر). */
+window.addEventListener('message', function (event) {
+    if (event.origin !== window.location.origin) return;
+    var msg = event.data;
+    if (!msg || msg.source !== 'pb-customizer') return;
+
+    var root = document.documentElement;
+
+    if (msg.field === 'primary_color') {
+        root.style.setProperty('--bs-primary', msg.value);
+        var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(msg.value);
+        if (m) root.style.setProperty('--bs-primary-rgb', parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16));
+    } else if (msg.field === 'secondary_color') {
+        root.style.setProperty('--bs-secondary', msg.value);
+        var m2 = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(msg.value);
+        if (m2) root.style.setProperty('--bs-secondary-rgb', parseInt(m2[1],16)+','+parseInt(m2[2],16)+','+parseInt(m2[3],16));
+    } else if (msg.field === 'dark_mode') {
+        root.setAttribute('data-bs-theme', msg.value ? 'dark' : 'light');
+    } else if (msg.field === 'custom_css') {
+        // یک <style> جدا و مستقل از #bsc-custom-css (که مقدار واقعاً
+        // ذخیره‌شده رو داره) — تا پیش‌نمایش زنده هیچ‌وقت اون تگ اصلی رو
+        // دستکاری نکنه؛ چون این تگ همیشه بعدش توی <head> میاد، همیشه
+        // اولویت بالاتری داره و پیش‌نمایش واقعاً «آخرین حرف» رو می‌زنه.
+        bscEnsureLiveStyleTag('pbc-custom-css-live', null).textContent = msg.value || '';
+    } else if (msg.field === 'custom_codes_css') {
+        // باید قبل از liveCss (پیش‌نمایش CSS اضافی) بیاد، طبق همون
+        // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
+        // منتشرشده.
+        bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'layout_mode') {
+        document.body.className = document.body.className.replace(/\blayout-\S+/g, '').trim();
+        document.body.classList.add('layout-' + msg.value);
+    } else if (msg.field === 'header_logo_override') {
+        var brand = document.querySelector('.navbar-brand');
+        if (brand) {
+            if (msg.value) {
+                var img = document.createElement('img');
+                img.src = msg.value;
+                img.style.maxHeight = '44px';
+                brand.innerHTML = '';
+                brand.appendChild(img);
+                BSC_LOGO_URL = msg.value;
+                bscRerenderTopbarZones();
+            } else {
+                // بدون دونستن مقدار واقعیِ لوگوی سراسری/نام سایت سمت
+                // کلاینت، ساده‌ترین و درست‌ترین راه برای برگشت به همون
+                // fallback واقعی، یک رفرش کامل صفحه‌ست.
+                window.location.reload();
+            }
+        }
+    } else if (msg.field === 'header_logo_alt_image') {
+        BSC_LOGO_ALT_URL = msg.value || null;
+        bscRerenderTopbarZones();
+    } else if (msg.field === 'topbar_left' || msg.field === 'topbar_center' || msg.field === 'topbar_right') {
+        var zoneCls = msg.field === 'topbar_left' ? '.bsc-topbar-left' : (msg.field === 'topbar_center' ? '.bsc-topbar-center' : '.bsc-topbar-right');
+        bscTopbarZoneData[msg.field] = msg.value || [];
+        bscRenderTopbarZone(document.querySelector(zoneCls), bscTopbarZoneData[msg.field], BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
+    } else if (msg.field === 'page_404_description') {
+        var descEl = document.getElementById('bs404Description');
+        if (descEl) descEl.textContent = msg.value || '';
+    } else if (msg.field === 'page_404_button_text') {
+        var btnEl = document.getElementById('bs404ButtonText');
+        if (btnEl) btnEl.textContent = msg.value || '';
+    } else if (msg.field === 'gse_style') {
+        // کلید معمولی → همون BSC_GSE_SELECTORS ثابت؛ کلید «widget-{id}-
+        // {subKey}» (ساخته‌شده توسط پنل «ابزارک‌ها» برای استایل یک بخش
+        // خاص — کانتینر/لوگو/محتوا/دکمه/... — از یک نمونه‌ی ویجت واقعی)
+        // → سلکتور از data-widget-id همون نمونه + پسوند مخصوص subKey.
+        // subKeyهایی که توی این نگاشت نیستن (هنوز ساختار DOM دقیقشون
+        // قطعی نشده، مثل «آیکون‌های داخلی») عمداً بی‌اثر می‌مونن — دقیقاً
+        // همون «selector:null» ی هدف‌های سراسری مشابه.
+        //
+        // ⚠️ نگاشت per-type (نه یک نگاشت تخت مشترک): «درباره ما» و
+        // «شبکه‌های اجتماعی» هر دو subKey مشترک `icons`/`innerIcons`
+        // دارن (چون لیبل/رفتارشون توی WIDGET_GSE_SUBTARGETS سمت JS
+        // یکسانه)، ولی سلکتور واقعیِ CSS‌شون کاملاً فرق داره
+        // (`.pbc-about-icon-item i` در برابر `.pbc-social-icon`) — یک
+        // نگاشت تخت مشترک باعث می‌شد ذخیره‌ی یکی، سلکتور اون یکی رو
+        // بی‌صدا override کنه. برای رفع این تداخل، سلکتور بر اساس
+        // `data-widget-type` (که هر رندرر واقعی روی ریشه‌ی خودش می‌ذاره)
+        // از یک نگاشت دوسطحی خونده می‌شه.
+        var isWidget = msg.value.key.indexOf('widget-') === 0;
+        var sel;
+        if (isWidget) {
+            var rest = msg.value.key.slice(7);
+            var dashIdx = rest.indexOf('-');
+            var wId = dashIdx === -1 ? rest : rest.slice(0, dashIdx);
+            var subKey = dashIdx === -1 ? 'container' : rest.slice(dashIdx + 1);
+            if (subKey === 'container') {
+                // «کانتینر»ِ سراسری (دکمه‌ی مشترک انتهای هر ویجتی) —
+                // مستقل از نوع ویجت، همیشه مستقیم روی خودِ
+                // [data-widget-id] اثر می‌ذاره؛ بدون suffix.
+                sel = '[data-widget-id="' + wId + '"]';
+            } else {
+                var WIDGET_SUB_SELECTOR_SUFFIX = {
+                    about: {
+                        logo: ' .pbc-about-logo img', content: ' .pbc-about-content', button: ' .pbc-about-button',
+                        icons: ' .pbc-about-icon-item i', socialTitle: ' .pbc-about-icon-title',
+                    },
+                    hours: {
+                        itemBox: ' .pbc-hours-item', line: ' .pbc-hours-line', left: ' .pbc-hours-left', right: ' .pbc-hours-right',
+                        badge: ' .pbc-hours-badge', subtitle: ' .pbc-hours-subtitle', icon: ' .pbc-hours-icon',
+                    },
+                    social: {
+                        innerContainer: ' .pbc-social-inner', icons: ' .pbc-social-icon', inlineTitle: ' .pbc-social-icon-title',
+                    },
+                    'fancy-list': {
+                        itemBox: ' .pbc-fancy-list-item', itemTitle: ' .pbc-fancy-list-title',
+                        itemSubtitle: ' .pbc-fancy-list-subtitle', icons: ' .pbc-fancy-list-icon i',
+                    },
+                    'custom-menu-list': {
+                        icons: ' .pbc-cml-icon i',
+                    },
+                    'custom-menu': {
+                        menuLinks: ' .pbc-cm-link',
+                    },
+                    'login-register': {
+                        authContainer: ' .pbc-auth-box', authInputs: ' .pbc-auth-input',
+                        authButtons: ' .pbc-auth-btn', authLinks: ' .pbc-auth-link',
+                    },
+                    'post-carousel': {
+                        pcOverlay: ' .pbc-pc-overlay', pcIcons: ' .pbc-pc-icon', pcContent: ' .pbc-pc-content',
+                        pcTitle: ' .pbc-pc-title', pcDot: ' .pbc-pc-dot', pcPrevIcon: ' .pbc-pc-prev', pcNextIcon: ' .pbc-pc-next',
+                    },
+                    gallery: {
+                        galleryImages: ' .pbc-gallery-item', galleryOverlay: ' .pbc-gallery-overlay', galleryIcon: ' .pbc-gallery-icon',
+                    },
+                };
+                var wEl = document.querySelector('[data-widget-id="' + wId + '"]');
+                var wType = wEl ? wEl.getAttribute('data-widget-type') : null;
+                var typeMap = wType ? WIDGET_SUB_SELECTOR_SUFFIX[wType] : null;
+                sel = (typeMap && subKey in typeMap) ? ('[data-widget-id="' + wId + '"]' + typeMap[subKey]) : null;
+            }
+        } else {
+            sel = BSC_GSE_SELECTORS[msg.value.key];
+        }
+        if (sel) bscEnsureLiveStyleTag('pbc-live-gse-' + msg.value.key, null).textContent = bsGlobalStyleCssJs(msg.value.data, sel);
+    } else if (msg.field === 'widget_title') {
+        var wt = document.querySelector('[data-widget-id="' + msg.value.id + '"] .pbc-widget-title');
+        if (wt) wt.textContent = msg.value.text || '';
+    } else if (msg.field === 'widget_hide_title') {
+        var wht = document.querySelector('[data-widget-id="' + msg.value.id + '"] .pbc-widget-title');
+        if (wht) wht.style.display = msg.value.hidden ? 'none' : '';
+    } else if (msg.field === 'widget_content') {
+        var wc = document.querySelector('[data-widget-id="' + msg.value.id + '"] [data-widget-content]');
+        if (wc) wc.innerHTML = msg.value.html || '';
+    } else if (msg.field === 'widget_remove_container') {
+        var wrap = document.querySelector('[data-widget-id="' + msg.value.id + '"]');
+        if (wrap) wrap.classList.toggle('pbc-widget-bare', !!msg.value.value);
+    } else if (msg.field === 'widget_center_mobile') {
+        var wcm = document.querySelector('[data-widget-id="' + msg.value.id + '"]');
+        if (wcm) wcm.classList.toggle('pbc-widget-center-mobile', !!msg.value.value);
+    } else if (msg.field === 'widget_hide_mobile') {
+        var whm = document.querySelector('[data-widget-id="' + msg.value.id + '"]');
+        if (whm) whm.classList.toggle('pbc-widget-hide-mobile', !!msg.value.value);
+    } else if (msg.field === 'widget_ads_link') {
+        var wal = document.querySelector('[data-widget-id="' + msg.value.id + '"] [data-widget-ads-link]');
+        if (wal) {
+            wal.setAttribute('href', msg.value.link || '#');
+            wal.style.pointerEvents = msg.value.link ? '' : 'none';
+            wal.style.cursor = msg.value.link ? '' : 'default';
+        }
+    } else if (msg.field === 'widget_ads_logo') {
+        var wago = document.querySelector('[data-widget-id="' + msg.value.id + '"] [data-widget-ads-logo]');
+        if (wago) {
+            wago.src = msg.value.logo || '';
+            wago.style.display = msg.value.logo ? '' : 'none';
+        }
+    } else if (msg.field === 'widget_ads_content') {
+        var wac = document.querySelector('[data-widget-id="' + msg.value.id + '"] [data-widget-ads-content]');
+        if (wac) {
+            wac.innerHTML = msg.value.html || '';
+            wac.style.display = msg.value.html ? '' : 'none';
+        }
+    } else if (msg.field === 'widget_hours_body') {
+        // «ساعات کاری» توضیحات+لیست آیتم‌ها رو با هم، یک‌جا به‌عنوان یک
+        // بلوک HTML کامل می‌فرسته (نه فیلد به فیلد) — چون تعداد/ترتیب
+        // آیتم‌ها هم می‌تونه عوض بشه، جایگزینیِ کامل innerHTML ساده‌تر و
+        // قابل‌اعتمادتر از patch کردن تک‌تک المان‌هاست؛ کلاس‌ها دقیقاً با
+        // hours.blade.php یکی‌ان تا سلکتورهای GSE هر دو طرف یکسان اثر کنن.
+        var whb = document.querySelector('[data-widget-id="' + msg.value.id + '"] [data-widget-content]');
+        if (whb) whb.innerHTML = msg.value.html || '';
+    } else if (msg.field === 'widget_social_body') {
+        // «شبکه‌های اجتماعی» — عیناً همون الگوی widget_hours_body (کل
+        // لیست آیکون‌ها یک‌جا، چون تعداد/ترتیبش هم می‌تونه عوض بشه).
+        var wsb = document.querySelector('[data-widget-id="' + msg.value.id + '"] [data-widget-content]');
+        if (wsb) wsb.innerHTML = msg.value.html || '';
+    } else if (msg.field === 'widget_fancy_list_body') {
+        // «لیست شیک» — عیناً همون الگوی widget_hours_body.
+        var wflb = document.querySelector('[data-widget-id="' + msg.value.id + '"] [data-widget-content]');
+        if (wflb) wflb.innerHTML = msg.value.html || '';
+    } else if (msg.field === 'widget_custom_menu_list_body') {
+        // «لیست منوی دلخواه» — عیناً همون الگوی widget_hours_body.
+        var wcmlb = document.querySelector('[data-widget-id="' + msg.value.id + '"] [data-widget-content]');
+        if (wcmlb) wcmlb.innerHTML = msg.value.html || '';
+    }
+}, false);
+</script>
+@stack('scripts')
+@if($bsCustomCodesJs !== '')
+    <script id="bsc-custom-codes-js">{!! $bsCustomCodesJs !!}</script>
+@endif
+{!! $bsCustomCodesBeforeBody !!}
+</body>
+</html>

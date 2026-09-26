@@ -1,0 +1,42 @@
+@extends('frontend.layouts.app')
+
+@section('title', ($keyword ? 'نتایج جستجو برای: ' . $keyword : 'جستجو') . ' | ' . site_name())
+
+@section('page-content')
+<div class="container py-4" style="max-width:800px;">
+    <h1 class="h5 mb-4">
+        @if($keyword)
+            نتایج جستجو برای: «{{ $keyword }}»
+        @else
+            جستجو در مطالب
+        @endif
+    </h1>
+
+    <form action="{{ route('search') }}" method="GET" class="d-flex gap-2 mb-4">
+        <input type="search" name="q" class="form-control" placeholder="عبارت جستجو..." value="{{ $keyword }}" minlength="2">
+        <button type="submit" class="btn btn-primary">جستجو</button>
+    </form>
+
+    @if($posts === null)
+        <div class="alert alert-light border text-center py-4">حداقل ۲ حرف برای جستجو وارد کنید.</div>
+    @elseif($posts->isEmpty())
+        <div class="alert alert-light border text-center py-4">نتیجه‌ای برای «{{ $keyword }}» یافت نشد.</div>
+    @else
+        <p class="text-muted small mb-3">{{ $posts->total() }} نتیجه یافت شد</p>
+        <div class="list-group">
+            @foreach($posts as $post)
+                <a href="{{ route('blog.show', $post->slug) }}" class="list-group-item list-group-item-action">
+                    <h2 class="h6 mb-1">{!! \App\Http\Controllers\Front\SearchController::highlight($post->title, $keyword) !!}</h2>
+                    @if($post->excerpt)
+                        <p class="small text-muted mb-1">{!! \App\Http\Controllers\Front\SearchController::highlight(\Illuminate\Support\Str::limit($post->excerpt, 140), $keyword) !!}</p>
+                    @endif
+                    <span class="small text-muted">{{ $post->published_at?->format('Y/m/d') }}</span>
+                </a>
+            @endforeach
+        </div>
+        <div class="mt-4">
+            {{ $posts->links('pagination::bootstrap-5') }}
+        </div>
+    @endif
+</div>
+@endsection
