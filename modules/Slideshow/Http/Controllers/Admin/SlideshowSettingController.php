@@ -48,13 +48,19 @@ class SlideshowSettingController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $request->validate([
-            'interval' => 'required|integer|min:1000|max:30000',
+            'interval'        => 'required|integer|min:1000|max:30000',
+            'overlay_color'   => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'overlay_opacity' => 'required|integer|min:0|max:100',
+        ], [
+            'overlay_color.regex' => 'رنگ لایه معتبر نیست.',
         ]);
 
         $this->setSetting('autoplay',    $request->boolean('autoplay') ? '1' : '0');
         $this->setSetting('interval',    (string) $request->integer('interval', 5000));
         $this->setSetting('show_arrows', $request->boolean('show_arrows') ? '1' : '0');
         $this->setSetting('show_dots',   $request->boolean('show_dots') ? '1' : '0');
+        $this->setSetting('overlay_color',   strtolower($request->string('overlay_color')));
+        $this->setSetting('overlay_opacity', (string) $request->integer('overlay_opacity', 52));
 
         return redirect()->route('admin.slideshow.settings')
             ->with('success', 'تنظیمات با موفقیت ذخیره شد.');
