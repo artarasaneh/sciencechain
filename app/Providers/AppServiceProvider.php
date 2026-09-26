@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Page;
 use App\Models\Post;
 use App\Models\Setting;
+use App\Observers\PageObserver;
 use App\Policies\PostPolicy;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
 use App\Repositories\Contracts\PostRepositoryInterface;
@@ -65,6 +67,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Post::class, PostPolicy::class);
 
         View::composer('admin.layouts.app', AdminComposer::class);
+
+        // «افزودن خودکار برگه‌های رده‌بالا به این فهرست» — پنل فهرست‌های
+        // سفارشی‌سازی بوت‌استرپ
+        Page::observe(PageObserver::class);
 
         // نرخ‌گذار پیش‌فرض گروه میدل‌ور api (routes/api.php)
         RateLimiter::for('api', function (Request $request) {
