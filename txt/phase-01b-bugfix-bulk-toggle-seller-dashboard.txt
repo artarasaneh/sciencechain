@@ -1,0 +1,199 @@
+PHASE 01b — Bugfix: Bulk Visibility Toggle + Seller Dashboard Navigation
+(TouchVitrine Aggregator module — modules/Aggregator)
+
+============================================================
+0. MANDATORY AUDIT STEP — DO THIS FIRST, BEFORE WRITING ANY CODE
+============================================================
+This is a read-only investigation. Do not create, edit, or delete any file
+in this step.
+
+1. Read the current state of these files (all built/modified in the
+   previous session) and report what you find, in your own words, before
+   touching anything:
+   - modules/Aggregator/Http/Controllers/SiteProductController.php
+   - modules/Aggregator/Http/Controllers/Admin/ApprovalController.php
+   - modules/Aggregator/Resources/views/seller/sites/products.blade.php
+   - modules/Aggregator/Resources/views/admin/approvals/show.blade.php
+   - modules/Aggregator/Routes/web.php
+   - modules/Aggregator/Models/AggRawProduct.php (confirm the exact name
+     and type of the visibility column — is_visible boolean, per the
+     previous session's migration)
+2. Reproduce BOTH reported bugs locally before attempting any fix, and
+   report the exact reproduction steps and observed result:
+   a) Seller dashboard navigation: log in as a seller, and click through
+      EVERY link in the seller-facing panel menu (not just
+      /seller/aggregator/sites/{id}/products directly by URL). Report
+      which specific routes return 404, and what the menu/sidebar
+      currently contains vs. what's missing. Do not assume — read the
+      actual seller layout/menu Blade file(s) and routes file to find
+      whether menu items exist that point to routes not registered, or
+      whether routes exist but no menu entry links to them, or both.
+   b) Bulk toggle: reproduce the exact failure. Is there currently a bulk
+      checkbox UI element at all (the previous session's report did not
+      mention building one), or does "تایید درست کار نمیکرد" refer to the
+      EXISTING single-row toggle button breaking under some condition?
+      Test the existing single-row toggle button in both the seller view
+      and the admin view and report whether IT works correctly first,
+      since the bulk feature does not exist yet per the previous
+      PROGRESS.md and must be built from scratch, not "fixed."
+3. Confirm whether `agg_raw_products.is_visible` is the only visibility-
+   related field, or whether there is a separate site-level `status` field
+   (e.g. `active`/`connected_pending_review`) that could be interacting
+   with per-product visibility in a way that causes confusing UI states
+   (e.g. a product could show `is_visible = true` but still not appear on
+   /products because its parent site isn't `active`). Report this
+   interaction clearly, since the seller-facing text in the current UI
+   ("فقط محصولاتی که هم سایتشون فعال باشد، هم خودشان...") suggests this
+   dependency already exists and may be a source of the "تایید درست کار
+   نمیکرد" confusion — a seller might toggle a product to visible and see
+   no visible change because the SITE itself isn't active, which would not
+   be a bug but a UI clarity problem.
+
+Report all of the above in writing before implementing any fix.
+
+============================================================
+1. CONTEXT
+============================================================
+This is a direct follow-up to the previous session that built the public
+/products listing and per-product visibility toggle (modules/Aggregator).
+That work is already deployed. Two problems have been found in real usage
+by the actual site owner (not synthetic test data):
+
+1. There is no way to select multiple products and approve/reject
+   (toggle visibility) in bulk — only one row at a time. This is a new
+   feature request, not strictly a "bug", but is being reported alongside
+   a real bug so treat it as part of this same fix session.
+2. The seller-facing dashboard returns 404 errors and lacks a working
+   menu/layout that lets a seller navigate to all sections of their
+   panel. This is a real regression/incompleteness that blocks normal use
+   and must be fixed properly, not patched around.
+
+============================================================
+2. SCOPE — IN SCOPE FOR THIS SESSION
+============================================================
+A) Bulk visibility toggle (seller + admin)
+   - Add a checkbox column to both:
+     - modules/Aggregator/Resources/views/seller/sites/products.blade.php
+     - modules/Aggregator/Resources/views/admin/approvals/show.blade.php
+   - A "select all" checkbox in the table header.
+   - Two bulk action buttons: "نمایش گروهی" (bulk show) and "پنهان‌سازی
+     گروهی" (bulk hide), enabled only when at least one row is checked.
+   - Both seller and admin actions must:
+     - Only affect products belonging to sites the acting user is
+       authorized for (seller: only their own site's products; admin: any
+       site, but still validate the site exists and the products belong
+       to the site being viewed — do not allow a crafted request to toggle
+       products belonging to a different site).
+     - Update `is_visible` for all selected `agg_raw_products` rows in a
+       single database transaction (not one query per row in a loop
+       without a transaction).
+     - Return the user to the same page with a clear success message
+       showing how many products were updated.
+   - If the audit in step 0.3 reveals that visibility is also gated by
+     site-level `status`, add a visible note in the UI near the bulk
+     action buttons clarifying that products only appear publicly once
+     BOTH the product is visible AND the site is active — do not silently
+     let the seller believe bulk-enabling guarantees public visibility if
+     the site itself isn't active yet.
+
+B) Seller dashboard navigation fix
+   - Based on the audit's findings in step 0.2a, fix the actual root
+     cause — do not just add a redirect or a single missing route without
+     understanding why it was missing.
+   - Build (or fix) a proper seller dashboard layout with a sidebar/menu
+     that lists every section the seller has access to, at minimum:
+     - سایت‌های من (list of connected sites — already exists, confirm)
+     - محصولات هر سایت (the products page with bulk toggle from part A)
+     - تنظیمات اتصال / کلید امنیتی (site_id + secret key display and
+       regenerate — already exists, confirm)
+     - Any other seller-facing page already built in prior sessions that
+       currently has no menu entry pointing to it — find these via the
+       audit and wire them in, don't invent new pages that weren't asked
+       for.
+   - Every link in this menu must be tested to return 200 (or a proper
+     redirect, e.g. to a relevant sub-page), not 404, for an authenticated
+     seller who owns at least one connected site.
+   - If the audit finds the 404s are caused by routes being registered
+     under the wrong middleware group, a naming mismatch between route
+     names used in Blade `route()` helpers and actually registered route
+     names, or missing route model binding for the seller's own site vs.
+     someone else's site_id, report the specific root cause found before
+     fixing it.
+
+============================================================
+3. OUT OF SCOPE — DO NOT BUILD THIS IN THIS SESSION
+============================================================
+- Do not touch anything in the admin's own main navigation/sidebar
+  (ArtaCMS core admin menu) — only the Aggregator module's own admin
+  sub-pages if they are affected by the same routing issue.
+- Do not add any new visibility states beyond the existing boolean
+  `is_visible` and existing site `status` enum. No new approval workflow
+  states.
+- Do not touch routes/web.php's catch-all CMS exception again unless the
+  audit specifically finds it's the root cause of the seller dashboard
+  404s — if so, report this finding and the exact proposed one-line change
+  before making it, the same way the previous session's catch-all
+  exception was handled.
+- Do not modify anything in the page builder module.
+- Do not build product matching, price history, or any Phase 2 item
+  listed in the previous PROGRESS.md.
+
+============================================================
+4. TESTING REQUIREMENTS
+============================================================
+Use Playwright with real, literal assertions — not verbal claims.
+
+1. Bulk toggle — seller view: select 3 products via checkboxes, click
+   "پنهان‌سازی گروهی", reload the page, and assert all 3 rows show
+   `is_visible = false` (check both the UI state and query the DB
+   directly to confirm the actual column value, not just the rendered
+   label).
+2. Bulk toggle — admin view: same test, from the admin approval screen,
+   for a different site's products.
+3. Authorization test: log in as Seller A, attempt to POST a bulk-toggle
+   request containing a product ID that belongs to Seller B's site
+   (crafted request, not via the UI). Assert the request is rejected
+   (403 or a validation error) and Seller B's product's `is_visible`
+   value is unchanged in the DB.
+4. Seller dashboard navigation: as an authenticated seller with at least
+   one connected site, programmatically visit every link present in the
+   seller sidebar/menu and assert each returns HTTP 200 (list the actual
+   URLs tested and their actual status codes in the test output).
+5. Regression check: re-run the full existing Playwright suite from
+   Phase 1 (e2e/aggregator-sync.spec.mjs) and confirm it still shows
+   10/10 passing — paste the real output, not a summary.
+6. Public /products page regression: after bulk-hiding products in test
+   3 above (or a fresh set), assert those specific products no longer
+   appear in the public /products listing, and directly visiting their
+   product URL returns 404, consistent with the single-toggle behavior
+   already verified in the previous session.
+
+============================================================
+5. DELIVERABLES
+============================================================
+- [ ] Written audit findings (section 0) reported before any code change.
+- [ ] Root cause of the seller dashboard 404s clearly stated, not just
+      "fixed it."
+- [ ] Bulk toggle UI + backend for both seller and admin views.
+- [ ] Authorization check preventing cross-site product manipulation.
+- [ ] Fixed/completed seller dashboard layout with working menu covering
+      all seller-accessible sections.
+- [ ] All 6 test scenarios in section 4 passing with real output pasted,
+      including the full regression re-run of the original 10 Phase-1
+      tests.
+- [ ] PROGRESS.md updated: what was actually wrong (root cause, not just
+      symptom), what was built, and confirmation that no page-builder or
+      core-admin-menu files were touched unless explicitly justified.
+- [ ] List of every file changed or created, for upload.
+
+============================================================
+6. FINAL NOTE
+============================================================
+The previous session reported "10/10 tests passing" and "fully tested"
+while a basic dashboard navigation path was actually broken. This means
+route-level or endpoint-level testing alone is not sufficient evidence of
+a working feature. For this session, after implementation, do a full
+manual click-through simulation (Playwright navigating via UI clicks,
+not direct URL visits) of the seller panel as if a real seller were using
+it for the first time, and report anything else broken even if it wasn't
+explicitly asked about in this prompt.

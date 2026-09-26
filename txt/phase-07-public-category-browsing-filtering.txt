@@ -1,0 +1,177 @@
+PHASE 07 — Public Category Display, Browsing & Filtering
+(TouchVitrine Aggregator module — modules/Aggregator)
+
+============================================================
+0. MANDATORY AUDIT STEP — DO THIS FIRST, BEFORE WRITING ANY CODE
+============================================================
+Read-only. Do not create, edit, or delete any file in this step.
+
+1. CRITICAL — determine current /products listing behavior:
+   Read PublicCatalogController (index) and report EXACTLY what it
+   queries: does it list `agg_raw_products` rows directly (meaning a
+   canonical product with 2+ linked sellers could appear more than once
+   in the grid), or does it already group by `agg_canonical_product_id`
+   / show one row per canonical product with a seller count? Report
+   with the actual query/code, not a guess. This determines whether the
+   new category page in this phase must dedupe by canonical product or
+   can safely list raw rows like the existing page apparently does
+   (per the screenshot showing 2106 raw results).
+2. Read PublicProductController (show) to confirm how category
+   relationships are currently loaded (or not loaded at all — Phase 06
+   built the data model but may not have wired it into the public detail
+   view yet). Report what `agg_category_product` / `agg_categories`
+   queries, if any, already exist on this page.
+3. Confirm the existing product-card Blade partial/component used in
+   /products' grid (from the theme-consistency work in an earlier
+   phase) so this phase REUSES it for the new category page instead of
+   duplicating markup.
+4. Confirm the agg_categories tree-traversal helpers already built in
+   Phase 06 (e.g. childrenRecursive(), tree(), flatTree() mentioned in
+   that phase's audit) so descendant-category lookups reuse them rather
+   than reimplementing tree traversal.
+5. Confirm current route naming conventions under the `aggregator.`
+   prefix so new routes follow the same pattern.
+
+Report all findings in writing before implementing anything.
+
+============================================================
+1. CONTEXT
+============================================================
+The Aggregator module has a real category taxonomy (Phase 06) but no
+public-facing way to browse by category yet — categories are only used
+internally (admin assignment, CSV import, legacy backfill). The site
+owner wants:
+- The product detail page to display its assigned category/categories
+  (as clickable tags/breadcrumb).
+- A new public category browsing page, similar in spirit to Torob's
+  category page (reference screenshot provided): a sidebar with the
+  category tree and a price-range filter, and a product grid for that
+  category (including products in its descendant categories).
+
+This is entirely additive to the Aggregator module's public front-end
+(modules/Aggregator/Resources/views/front/) — it must not touch core
+Shop, MultiVendor, or any core site theme/menu files beyond what was
+already established as shared-layout reuse in the earlier theme-
+consistency phase (extending the same layout, not forking it).
+
+============================================================
+2. SCOPE — IN SCOPE FOR THIS PHASE
+============================================================
+
+A) Category display on product detail page
+   - Load the product's assigned categories (via `agg_category_product`)
+     and display them as clickable tags/breadcrumb near the title,
+     matching the site's existing theme conventions (from audit step 3).
+   - Each tag links to the new category browse page (part B).
+   - If a product has no assigned category, show nothing extra — don't
+     display an empty/placeholder category section.
+
+B) Public category browse page
+   - New route, e.g. `GET /products/category/{slug}` (confirm this
+     doesn't collide with the existing `/products/{slug}` product-detail
+     route — Laravel route-matching order matters here; if there's any
+     ambiguity, report it before implementing rather than guessing which
+     takes precedence).
+   - Lists products belonging to that category OR any of its descendant
+     categories (use the tree-traversal helper from audit step 4 to get
+     the full descendant ID list, then filter `agg_category_product` by
+     that ID set).
+   - Follows whatever de-duplication rule audit step 1 determined for
+     the main /products page — do not introduce a different, inconsistent
+     display rule between the two pages.
+   - Reuses the existing product-card partial (audit step 3) — the
+     visual result should look like a filtered version of /products, not
+     a differently-designed page.
+   - Respects existing visibility rules: only `is_visible = true` raw
+     products, from sites that are `active` (or the primary store),
+     exactly like the main listing already enforces.
+
+C) Filtering (sidebar)
+   - Category tree navigation: shows the current category highlighted,
+     its parent (breadcrumb up), and its direct children as links —
+     reuse the recursive tree structure from Phase 06, don't rebuild a
+     parallel tree query.
+   - Price range filter: min/max number inputs, applied as a query
+     string (e.g. `?price_min=X&price_max=Y`), server-side filtered
+     (not client-side JS filtering of an already-loaded list).
+   - Sort control: price ascending/descending, and default (existing
+     sort rule from the main listing — is_primary_store first, etc. per
+     earlier phases) — don't lose that existing priority ordering when
+     "default" sort is selected; only override it when the user
+     explicitly picks a price sort.
+   - Pagination consistent with the existing /products page (same
+     per-page count, same pagination component).
+
+============================================================
+3. OUT OF SCOPE — DO NOT BUILD THIS
+============================================================
+- Faceted filters beyond price (no brand filter, no attribute filter —
+  the data isn't structured for that yet).
+- Any changes to admin category management (Phase 06 already built
+  this).
+- Any changes to core Shop/MultiVendor category or listing pages.
+- Client-side/JS-only filtering that doesn't reflect in the URL
+  (filters must be shareable/bookmarkable links, server-rendered).
+- Search-within-category text search — this phase is category + price
+  only.
+- Changing the main /products page's own de-duplication logic — if
+  audit step 1 finds it currently shows raw duplicates and that's
+  considered a bug, flag it as a separate issue, don't silently fix it
+  as a side effect of this phase (that would blur what changed and why).
+
+============================================================
+4. PERMISSIONS
+============================================================
+Full read/write access within modules/Aggregator (routes, controllers,
+views only under Resources/views/front/ and admin category views if a
+minor tweak is needed for consistency). No core file changes expected;
+if the audit finds one is unavoidable, stop and report why before
+proceeding.
+
+============================================================
+5. TESTING REQUIREMENTS
+============================================================
+Playwright / feature tests, real assertions.
+
+1. Product detail page: assert a product with 2 assigned categories
+   shows exactly 2 category tags, each linking to the correct category
+   URL.
+2. Category page — direct match: assert a category page shows all
+   products directly assigned to it.
+3. Category page — descendant inclusion: assert a parent category's
+   page also shows products assigned only to a child category (not just
+   direct assignments).
+4. De-duplication consistency: assert the category page's handling of a
+   canonical product with multiple sellers matches exactly what the
+   main /products page does (same count, same grouping) — whatever
+   audit step 1 determined that behavior to be.
+5. Price filter: assert applying `price_min`/`price_max` returns only
+   products within that range, and the filter persists across
+   pagination (page 2 of a filtered result keeps the same filter).
+6. Sort: assert price-ascending sort returns products in correct order;
+   assert default sort (no explicit sort param) preserves the existing
+   primary-store-first priority from earlier phases.
+7. Visibility rules: assert an `is_visible = false` product or a product
+   from a non-active site does NOT appear on the category page.
+8. Route collision check: assert `/products/category/{slug}` and
+   `/products/{slug}` both resolve correctly without one shadowing the
+   other — test both a real category slug and a real product slug back
+   to back.
+9. Regression: re-run the full flat Aggregator test suite and paste
+   real output confirming nothing regressed.
+
+============================================================
+6. DELIVERABLES
+============================================================
+- [ ] Written audit findings (section 0), especially the de-duplication
+      behavior finding from step 1.
+- [ ] Category tags on the product detail page.
+- [ ] New category browse route/controller/view, reusing existing
+      layout and product-card partial.
+- [ ] Category tree sidebar navigation (reusing Phase 06 tree helpers).
+- [ ] Server-side price range filter + sort, URL-based (shareable).
+- [ ] All 9 test scenarios passing with real output, including full
+      regression of the flat Aggregator test suite.
+- [ ] PROGRESS.md updated: the de-duplication behavior found/preserved,
+      route collision resolution (if any), and file list.
+- [ ] List of every file changed/created, for upload.

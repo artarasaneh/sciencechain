@@ -1,0 +1,221 @@
+PHASE 06 — Real Category Taxonomy for Aggregator Module
+(TouchVitrine Aggregator module — modules/Aggregator)
+
+============================================================
+0. MANDATORY AUDIT STEP — DO THIS FIRST, BEFORE WRITING ANY CODE
+============================================================
+Read-only. Do not create, edit, or delete any file in this step.
+
+1. Confirm current usage of `agg_raw_products.category_raw` across the
+   codebase (public product page, admin views, CSV import mapping) —
+   report every place it's read or written, since this phase adds a
+   structured alternative alongside it, not a replacement.
+2. Confirm the exact primary store `agg_site_id` (previously confirmed
+   as 2) and confirm the ~2106 legacy-imported rows' `external_product_id`
+   values are still intact and queryable (spot-check a few against known
+   examples, e.g. slug `liquid-lipstick-golden-rose-code-lgcr-08` should
+   have external_product_id = 1).
+3. Review existing migration/model conventions from Phases 1-5 for
+   self-referencing tree structures (if any already exist elsewhere in
+   ArtaCMS, e.g. in Modules\Shop's own category system, to keep the same
+   pattern — nested set, adjacency list via parent_id, etc.) — report
+   what convention is used elsewhere so this new table doesn't invent an
+   inconsistent pattern.
+4. Report the existing single-product admin form (Phase 03) and CSV
+   bulk import (Phase 04) structure, since both need a category-
+   assignment UI/column added in this phase.
+
+Report all findings in writing before implementing anything.
+
+============================================================
+1. CONTEXT
+============================================================
+The Aggregator module currently only stores category information as a
+free-text breadcrumb string (`category_raw`), with no real taxonomy —
+this was an explicit Phase 1 decision ("no category mapping to our own
+categories in this phase"). The site owner now wants a REAL, structured,
+hierarchical category system, matching EXACTLY the 143-category tree
+from the legacy Botble data (same source used in Phase 5's product
+import), so that:
+- Any raw product in the Aggregator module (from any site, API-connected
+  or manual) can be assigned one or more real categories via an admin
+  UI, instead of only a free-text string.
+- The ~2106 already-imported legacy primary-store products (Phase 05)
+  get backfilled with their EXACT original category assignments, using
+  the same Botble product-category pivot table already used in Phase 05
+  — this is a precise, ID-based backfill, not fuzzy text matching,
+  because these products' `external_product_id` values already
+  correspond exactly to the Botble `ec_products.id` values referenced in
+  the pivot table.
+
+Category IDs from the Botble source (1-143) are preserved AS-IS in the
+new `agg_categories` table — no ID renumbering — so the existing pivot
+data can be reused directly for the backfill without a translation
+table.
+
+`category_raw` is NOT being removed or replaced. It remains as-is for
+API-connected sellers who don't provide structured category data. This
+phase adds a parallel, structured system that can be populated manually
+or via this specific legacy backfill — the two coexist.
+
+============================================================
+2. SCOPE — IN SCOPE FOR THIS PHASE
+============================================================
+
+A) Schema
+   - `agg_categories`: id (matches Botble's original category id,
+     NOT auto-generated — insert with explicit IDs), name, parent_id
+     (nullable, self-referencing FK, 0/NULL = root), slug (generate via
+     Str::slug($name) — Persian slugs are fine here since these
+     categories don't need the same SEO-preservation requirement as
+     product URLs; confirm no uniqueness conflicts), image (nullable,
+     store the relative path as-is per the same self-hosted image
+     approach from Phase 05, base URL `https://touchvitrin.com/storage/`
+     if the site owner is copying these category images too — CONFIRM
+     with the site owner whether category images are being migrated in
+     this phase or left null for now; do not assume), `order`,
+     is_featured, created_at, updated_at. Reuse timestamps from source
+     data where sensible.
+   - `agg_category_product` (pivot): `category_id` (FK to
+     agg_categories), `agg_raw_product_id` (FK to agg_raw_products.id —
+     the internal surrogate ID, NOT external_product_id), timestamps
+     optional. A raw product can have multiple categories (matches the
+     source data's many-to-many reality).
+
+B) Import: category tree
+   - Site owner imports `ec_product_categories` into a local staging
+     table (same phpMyAdmin-into-local-dev workflow as Phase 05).
+   - Build an artisan command (e.g. `aggregator:import-category-tree`)
+     that reads the staging table and creates `agg_categories` rows
+     preserving the exact source IDs, names, parent_id relationships,
+     and images (if in scope per the confirmation above).
+   - Idempotent: safe to re-run without creating duplicates (match on
+     the preserved ID).
+
+C) Backfill: link already-imported legacy products to real categories
+   - Site owner imports `ec_product_category_product` into a local
+     staging table (same as Phase 05's approach).
+   - Build a SEPARATE artisan command (e.g.
+     `aggregator:backfill-legacy-product-categories`) that:
+     - Joins the staging pivot table's `product_id` against
+       `agg_raw_products.external_product_id` WHERE `agg_site_id` =
+       the primary store's ID (confirmed in audit step 0.2) — this
+       scoping is critical, since external_product_id is only unique
+       PER SITE, and this pivot data only makes sense for the specific
+       products imported from this specific Botble source in Phase 05.
+     - Creates the corresponding `agg_category_product` rows.
+     - Reports: how many pivot rows matched an existing raw product
+       (successful backfill), and how many referenced a product_id with
+       no corresponding raw product (e.g. because it was one of the 21
+       skipped-during-import products from Phase 05, or a variation that
+       was intentionally excluded) — log these clearly, don't silently
+       drop them.
+   - This command follows the same local-generation-then-SQL-export
+     workflow as Phase 05 (the site owner runs Claude Code locally, then
+     manually imports the resulting SQL into production via phpMyAdmin)
+     — do not assume direct production database access.
+
+D) Admin UI: category assignment
+   - Add a category picker (tree-aware, multi-select — e.g. a nested
+     checkbox list or a searchable multi-select reflecting the parent/
+     child structure) to the existing single-product admin form (Phase
+     03's manual product CRUD).
+   - Add a category-tree management screen (list/create/edit/reorder
+     categories) for admins — since the site owner may want to add
+     categories beyond the original 143 later, this shouldn't be a
+     read-only import-only structure.
+   - Update the CSV bulk import (Phase 04) to accept an optional
+     category column: allow matching by exact category NAME (case-
+     sensitive Persian match) or by numeric ID if provided; if a CSV row
+     references a category name that doesn't exist, treat it like any
+     other validation error in the existing preview-then-commit flow —
+     report it, don't silently create a new category from CSV input
+     without an explicit admin decision.
+
+============================================================
+3. OUT OF SCOPE — DO NOT BUILD THIS
+============================================================
+- Any public-facing category browsing/filtering pages (e.g. a
+  "/products?category=X" listing) — this phase only builds the data
+  structure and admin assignment capability, not customer-facing
+  navigation. Note as a Phase 7 candidate.
+- Automatic fuzzy-matching of existing `category_raw` strings (for
+  products OTHER than the specific legacy backfill in part C) to the
+  new taxonomy — this only applies to non-legacy products if/when the
+  site owner manually assigns them later.
+- Migrating category IMAGES unless explicitly confirmed in audit/scope
+  question above — do not assume yes.
+- Any change to Modules\Shop's own category system.
+- Deleting or altering `category_raw` on any row — it stays untouched.
+
+============================================================
+4. PERMISSIONS
+============================================================
+Full read/write access within modules/Aggregator and its migrations.
+Local-database staging workflow, same constraints as Phase 05 (no direct
+production DB access; final changes ship as reviewed SQL for the site
+owner to import via phpMyAdmin, plus the actual PHP files for upload).
+
+Stop and ask only if:
+- The self-referencing tree convention found in audit step 0.3
+  conflicts significantly with a plain adjacency-list (parent_id)
+  approach — report and recommend before switching to something more
+  complex (e.g. nested sets) without confirmation.
+- Category images are referenced but the site owner hasn't confirmed
+  whether they're being migrated in this phase.
+
+============================================================
+5. TESTING REQUIREMENTS
+============================================================
+Playwright / feature tests, real assertions.
+
+1. Category tree import: assert exactly 143 agg_categories rows exist,
+   with the exact same parent_id relationships as source data (spot-
+   check at least 3 known parent/child pairs, e.g. "آرایش لب" is a
+   child of "لوازم آرایش").
+2. Backfill accuracy: assert the known example product (slug
+   `liquid-lipstick-golden-rose-code-lgcr-08`) is linked via
+   agg_category_product to its correct real category ID(s) matching the
+   source pivot data exactly — not just "has some category."
+3. Backfill scoping: assert no category links were created for any
+   OTHER site's raw products (only the primary store's site_id was
+   affected).
+4. Backfill reporting: assert the command's output correctly reports
+   the count of unmatched pivot rows (products that don't exist in
+   agg_raw_products) rather than silently ignoring them.
+5. Admin category picker: assign a category to a manually-created
+   product via the admin form; assert the agg_category_product row
+   persists correctly.
+6. CSV category column: import a CSV row with a valid category name,
+   assert correct linkage; import a row with an invalid/nonexistent
+   category name, assert it's reported as a validation error in the
+   preview stage (consistent with Phase 04's existing error-reporting
+   pattern), not silently skipped or auto-created.
+7. Idempotency: re-run both the category-tree import and the backfill
+   command; assert no duplicate agg_categories or agg_category_product
+   rows are created.
+8. Regression: re-run the full flat Aggregator test suite and paste real
+   output confirming nothing regressed.
+
+============================================================
+6. DELIVERABLES
+============================================================
+- [ ] Written audit findings (section 0).
+- [ ] agg_categories and agg_category_product migrations/models.
+- [ ] Category tree import command (ID-preserving, idempotent).
+- [ ] Legacy backfill command (scoped to primary store, reports
+      unmatched rows), following the local-generate/export-SQL workflow.
+- [ ] Admin category picker on the single-product form.
+- [ ] Admin category tree management screen (list/create/edit/reorder).
+- [ ] CSV bulk import updated with an optional category column.
+- [ ] All 8 test scenarios passing with real output, including full
+      regression of the flat Aggregator test suite.
+- [ ] PROGRESS.md updated: backfill match/unmatched counts, category
+      image decision (migrated or deferred), and confirmation
+      category_raw was left untouched everywhere.
+- [ ] List of every file changed/created, for upload.
+- [ ] The exported, production-ready SQL for both the category tree and
+      the backfill pivot data, ready for phpMyAdmin import — same format
+      as Phase 05's safeguards (no leaking local auto-increment IDs
+      where they'd collide, explicit scoping, no premature matching-
+      pipeline side effects).

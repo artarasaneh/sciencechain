@@ -1,0 +1,205 @@
+PHASE 04 — Primary Store Admin UX: Menu Links, Settings, CSV Bulk Import
+(TouchVitrine Aggregator module — modules/Aggregator)
+
+============================================================
+0. MANDATORY AUDIT STEP — DO THIS FIRST, BEFORE WRITING ANY CODE
+============================================================
+Read-only. Do not create, edit, or delete any file in this step.
+
+1. Read PROGRESS.md's "Phase 03" section in full and report:
+   - The exact route name(s) and URL(s) for the existing manual/admin
+     product CRUD UI built in Phase 03 (create/edit/delete a single
+     product for the primary store).
+   - Whether case (a) or case (b) applied for the primary store's
+     initial product source (per Phase 03's own audit finding), and how
+     many products currently exist in agg_raw_products for the primary
+     store's agg_site_id.
+   - The exact site_name/settings currently stored on the primary
+     store's agg_sites row, and whether any UI already exists to edit
+     it (separate from the seller-facing site settings page, since the
+     primary store has no seller user — confirm who can currently edit
+     it, if anyone).
+2. Inspect the current Aggregator admin sidebar/menu (wherever the
+   admin panel's navigation is defined — likely a shared admin layout
+   partial) and report exactly what Aggregator-related links currently
+   exist there, and where a "فروشگاه اصلی" (primary store) section
+   would logically fit alongside them.
+3. Confirm the exact fields available on agg_raw_products (per the
+   original Phase 01 migration plus any changes from Phase 02/03) so
+   the CSV column mapping in this phase matches real columns, not
+   assumed ones.
+4. Confirm which existing service class handles product upsert
+   (ProductSyncService from Phase 01) so CSV import reuses it rather
+   than duplicating upsert logic.
+
+Report all findings in writing before implementing anything.
+
+============================================================
+1. CONTEXT
+============================================================
+The primary store (built in Phase 03) currently only supports adding
+products one at a time through whatever UI Phase 03 built, plus a one-
+time import command. The site owner wants to add many products
+regularly (mentioned elsewhere: roughly 100/day going forward) and
+needs a bulk CSV upload path from the admin panel, plus clear, easy-to-
+find admin menu entries for both single and bulk product entry, and a
+way to edit the primary store's own name/settings.
+
+============================================================
+2. SCOPE — IN SCOPE FOR THIS PHASE
+============================================================
+
+A) Admin menu additions
+   Add a "فروشگاه اصلی" (Primary Store) section to the Aggregator area
+   of the admin sidebar (wherever audit step 0.2 found the right place),
+   with links to:
+   - تنظیمات فروشگاه (store settings — see part B)
+   - افزودن محصول تکی (link to the EXISTING single-product create form
+     from Phase 03 — do not rebuild it, just link to it if a menu entry
+     is missing)
+   - افزودن محصول گروهی (CSV) (new — see part C)
+   - لیست محصولات فروشگاه اصلی (link to the existing product list/CRUD
+     index for the primary store, if separate from the seller-facing
+     one — confirm via audit whether admins already view this through
+     the same table sellers use or need their own view)
+
+B) Store settings edit page
+   A simple form (admin-only) to edit the primary store's agg_sites row:
+   site_name and any other editable metadata that makes sense for a
+   store record (do not add fields that don't exist on the schema —
+   confirm via audit what's actually editable/relevant). This is
+   separate from the seller-facing "my sites" settings page since the
+   primary store has no external seller user.
+
+C) CSV bulk import (new admin-only UI, not just an artisan command)
+   - Upload form accepting a .csv file.
+   - Expected columns (document these clearly in the UI itself, e.g. a
+     "download sample CSV" link): title, description, price,
+     stock_quantity, stock_status, image_url, product_url,
+     external_product_id (or sku — whichever the audit found is used as
+     the idempotency key for the primary store's existing rows; if none
+     was established in Phase 03, use sku as the key and note this
+     clearly in PROGRESS.md).
+   - Before committing anything, show a PREVIEW: parse the CSV, validate
+     each row (required fields present, price is numeric, etc.), and
+     display a summary: how many rows will be created, how many will
+     update existing products (matched by the idempotency key), and a
+     list of any rows with validation errors (with the specific error
+     per row — e.g. "row 14: price is not numeric") that will be
+     skipped, not silently ignored.
+   - Only after admin confirms the preview does the actual import run,
+     reusing the SAME ProductSyncService upsert method used by the API
+     sync path and the Phase 03 single-product form — do not write a
+     third parallel product-writing code path.
+   - Handle large files sensibly: if the CSV has more than a reasonable
+     threshold (e.g. 500 rows), process the import as a queued job with
+     a progress indicator, rather than blocking the HTTP request — reuse
+     the same queueing pattern established in Phase 01's bulk import job
+     if applicable.
+   - After import, show a result summary: X created, Y updated, Z
+     skipped with reasons, and log the event to agg_sync_logs (reuse the
+     existing table/event_type pattern from Phase 01, add a new
+     event_type value like `csv_bulk_import` rather than inventing a new
+     logging mechanism).
+   - Imported/updated products go through the existing matching pipeline
+     (Phase 02) exactly like any other raw product — no special casing.
+
+D) Usage documentation (deliverable, not code)
+   After implementation, write a short, plain usage guide as
+   modules/Aggregator/docs/PRIMARY_STORE_GUIDE.md (in Persian, since
+   this is for the site owner, not another developer) covering:
+   - Where primary store products are stored (agg_raw_products, scoped
+     by the primary store's agg_site_id) and how that relates to the
+     matching/canonical system from Phase 02, in plain terms.
+   - Exact admin URLs for: store settings, single product add, CSV bulk
+     import, and the product list — as they actually exist after this
+     phase, not placeholders.
+   - Exact CSV column format expected, with a small example table.
+   - What happens on errors during bulk import (skipped rows, not a
+     failed whole-file import).
+
+============================================================
+3. OUT OF SCOPE — DO NOT BUILD THIS
+============================================================
+- Any change to the matching/canonicalization logic itself.
+- Any change to the API-connected seller flow (handshake, sync,
+  TouchVers) — this phase is entirely about the primary store's own
+  admin UX.
+- CSV export (only import is requested).
+- Scheduling/automating recurring CSV imports (e.g. watching a folder,
+  cron-based auto-import) — this phase is a manual admin-triggered
+  upload only, unless the site owner explicitly asks for automation
+  later.
+- Any change to core Shop module files.
+- Image file uploads within the CSV flow — image_url must be an
+  existing hosted URL (consistent with the hotlinking approach used
+  everywhere else in the Aggregator module); do not build image
+  upload/hosting in this phase.
+
+============================================================
+4. PERMISSIONS
+============================================================
+Full read/write access within modules/Aggregator (controllers, views,
+routes, a new queued job if needed for large CSVs). Proceed without
+pausing for routine implementation choices.
+
+Stop and ask only if:
+- Audit step 0.1 reveals Phase 03's single-product CRUD UI doesn't
+  actually exist or doesn't work — report this rather than building
+  menu links to something broken.
+- No reliable idempotency key (external_product_id or sku) exists on
+  current primary-store rows to safely support CSV re-imports/updates —
+  report this before deciding to use a potentially unreliable key.
+
+============================================================
+5. TESTING REQUIREMENTS
+============================================================
+Playwright / feature tests, real assertions.
+
+1. Admin menu: assert the new "فروشگاه اصلی" section and its 3-4 links
+   are present and each resolves to a 200 response for an authenticated
+   admin.
+2. CSV preview: upload a CSV with 5 valid rows and 2 intentionally
+   invalid rows (e.g. missing title, non-numeric price) — assert the
+   preview screen reports exactly 5 valid and 2 invalid with their
+   specific error messages, and that NOTHING is written to
+   agg_raw_products yet at the preview stage.
+3. CSV commit: confirm the import from test 2 — assert exactly 5 new
+   rows exist in agg_raw_products afterward, with field values matching
+   the CSV content exactly.
+4. CSV idempotency: re-upload the same 5 valid rows with one price
+   changed — assert no duplicate rows are created (still 5 total for
+   that batch) and the changed price is reflected on the matching row.
+5. Large file queueing (if implemented): upload a CSV exceeding the
+   configured threshold, assert it's processed via a queued job and a
+   progress/status indicator is shown rather than the request hanging.
+6. Authorization: assert a non-admin (seller or anonymous) cannot access
+   any of the new CSV import or store settings routes (403 or redirect
+   to login, as consistent with the rest of the admin area).
+7. Matching pipeline integration: assert at least one imported CSV
+   product goes through the same first-mover/matching logic as
+   Phase 02 (either auto-canonicalized if no match, or surfaced as a
+   suggestion if a match exists).
+8. Store settings: edit the primary store's site_name via the new
+   settings form, assert the change persists in agg_sites.
+9. Regression: re-run all previous Aggregator test suites (Phases 1,
+   01b, 02, 03) and paste real output confirming nothing regressed.
+
+============================================================
+6. DELIVERABLES
+============================================================
+- [ ] Written audit findings (section 0).
+- [ ] Admin menu additions (4 links under "فروشگاه اصلی").
+- [ ] Store settings edit page.
+- [ ] CSV bulk import UI with preview-then-commit flow, reusing the
+      existing upsert service.
+- [ ] Queued processing for large CSVs (or explicit note if threshold
+      logic wasn't needed based on realistic file sizes — justify either
+      way in PROGRESS.md).
+- [ ] modules/Aggregator/docs/PRIMARY_STORE_GUIDE.md written in Persian
+      with real, current URLs and CSV format documentation.
+- [ ] All 9 test scenarios passing with real output, including full
+      regression of prior phases.
+- [ ] PROGRESS.md updated with what was built and the idempotency key
+      decision made.
+- [ ] List of every file changed/created, for upload.
