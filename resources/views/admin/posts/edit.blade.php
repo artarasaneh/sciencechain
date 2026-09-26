@@ -49,6 +49,14 @@
     </div>
 </div>
 
+{{-- فرم مستقل حذف پست — عمداً بیرون از postForm است چون HTML اجازه‌ی
+     تودرتو کردن <form> را نمی‌دهد؛ دکمه‌ی «حذف پست» پایین‌تر این فرم را با
+     document.getElementById('deletePostForm').submit() صدا می‌زند. --}}
+<form id="deletePostForm" method="POST" action="{{ route('admin.posts.destroy', $post) }}" class="hidden">
+    @csrf
+    @method('DELETE')
+</form>
+
 <form method="POST" action="{{ route('admin.posts.update', $post) }}" enctype="multipart/form-data" id="postForm">
     @csrf @method('PUT')
 
@@ -66,7 +74,19 @@
                 @error('title')
                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                 @enderror
-                <p class="text-xs text-gray-400 mt-2">slug: <span class="font-mono">{{ $post->slug }}</span></p>
+            </div>
+
+            {{-- اسلاگ --}}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                <label class="block text-sm font-medium text-gray-700 mb-2">اسلاگ (آدرس)</label>
+                <input type="text" name="slug" value="{{ old('slug', $post->slug) }}" dir="ltr"
+                       oninput="this.value = this.value.replace(/\s+/g, '-')"
+                       class="w-full text-sm font-mono border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
+                       required>
+                <p class="text-xs text-gray-400 mt-1">می‌تواند فارسی یا انگلیسی باشد؛ فاصله‌ها خودکار به خط تیره تبدیل می‌شوند. تغییر آن آدرس صفحه‌ی منتشرشده را هم عوض می‌کند.</p>
+                @error('slug')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             {{-- خلاصه --}}

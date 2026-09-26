@@ -37,6 +37,11 @@ class UpdatePostRequest extends FormRequest
     {
         return [
             'title'            => ['sometimes', 'required', 'string', 'min:3', 'max:255'],
+            'slug'             => [
+                'sometimes', 'required', 'string', 'max:200',
+                'regex:/^[\p{L}\p{N}]+(-[\p{L}\p{N}]+)*$/u',
+                Rule::unique('posts', 'slug')->ignore($this->route('post')),
+            ],
             'content'          => ['sometimes', 'required', 'string'],
             'excerpt'          => ['nullable', 'string', 'max:500'],
             'category_id'      => ['nullable', 'integer', 'exists:categories,id'],
@@ -62,6 +67,10 @@ class UpdatePostRequest extends FormRequest
             'title.required'           => 'عنوان پست الزامی است.',
             'title.min'                => 'عنوان پست باید حداقل ۳ کاراکتر باشد.',
             'title.max'                => 'عنوان پست نباید بیشتر از ۲۵۵ کاراکتر باشد.',
+            'slug.required'            => 'اسلاگ نباید خالی باشد.',
+            'slug.max'                 => 'اسلاگ نباید بیشتر از ۲۰۰ کاراکتر باشد.',
+            'slug.regex'               => 'اسلاگ فقط می‌تواند شامل حروف فارسی یا انگلیسی، عدد و خط تیره باشد (بدون فاصله).',
+            'slug.unique'              => 'این اسلاگ قبلاً برای پست دیگری استفاده شده است.',
             'content.required'         => 'محتوای پست الزامی است.',
             'excerpt.max'              => 'چکیده نباید بیشتر از ۵۰۰ کاراکتر باشد.',
             'category_id.exists'       => 'دسته‌بندی انتخاب‌شده در سیستم وجود ندارد.',
@@ -78,7 +87,9 @@ class UpdatePostRequest extends FormRequest
     }
 
     /**
-     * آماده‌سازی داده‌ها قبل از validation
+     * آماده‌سازی داده‌ها قبل از validation — فاصله‌های اسلاگ (چه فارسی چه
+     * انگلیسی) را خودکار به خط‌تیره تبدیل می‌کند وگرنه کاربر باید خودش
+     * دستی خط‌تیره بین کلمات می‌گذاشت
      */
     protected function prepareForValidation(): void
     {
@@ -86,8 +97,24 @@ class UpdatePostRequest extends FormRequest
             $this->merge(['is_featured' => $this->boolean('is_featured')]);
         }
 
+        if ($this->filled('slug')) {
+            $this->merge(['slug' => $this->normalizeSlug($this->input('slug'))]);
+        }
+
         if ($this->has('is_commentable')) {
             $this->merge(['is_commentable' => $this->boolean('is_commentable')]);
         }
+    }
+
+    /**
+     * فاصله‌ها (یک یا چند تایی) را به یک خط‌تیره تبدیل می‌کند، خط‌تیره‌های
+     * پشت‌سرهم را یکی می‌کند و خط‌تیره‌ی ابتدا/انتها را حذف می‌کند
+     */
+    private function normalizeSlug(string $slug): string
+    {
+        $slug = preg_replace('/\s+/u', '-', trim($slug));
+        $slug = preg_replace('/-+/', '-', $slug);
+
+        return trim($slug, '-');
     }
 }

@@ -63,6 +63,14 @@ class PostController extends Controller
             $data['featured_image'] = null;
         }
 
+        // اگر کاربر اسلاگ را خالی بگذارد، اصلاً نباید در $data باشد — وگرنه
+        // Post::create() یک رشته‌ی خالی را به‌عنوان اسلاگ ذخیره می‌کند و
+        // Spatie\Sluggable (چون هر مقداری غیر از مقدار اصلی/null را «اسلاگ
+        // دستی کاربر» حساب می‌کند) دیگر از عنوان پست، اسلاگ خودکار نمی‌سازد.
+        if (($data['slug'] ?? null) === '') {
+            unset($data['slug']);
+        }
+
         // فایل آپلودی را به عنوان UploadedFile به service می‌دهیم
         if ($request->hasFile('featured_image')) {
             $data['featured_image'] = $request->file('featured_image');
