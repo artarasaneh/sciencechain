@@ -23,3 +23,12 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# دامپ‌ها/آرتیفکت‌های محلی — هیچ‌کدوم کد پروژه نیستن، نباید وارد گیت بشن
+/handoff_database.sql
+/HANDOFF_README.md
+/composer.phar
+/graphify-out
+/public/uploads
+/modules/ArtMentor-slider.zip
+/deploy
