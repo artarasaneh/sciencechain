@@ -1,0 +1,2163 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Menu;
+use App\Models\Page;
+use App\Models\Setting;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * پیش‌نمایش زنده‌ی قالب بوت‌استرپ (مشابه Customizer وردپرس) — فاز ۱:
+ * فقط بخش «عمومی ‹ رنگ‌ها و طرح‌ها» واقعاً پیاده‌سازی شده؛ بقیه‌ی منو
+ * (طبق اسکرین‌شات‌های کاربر از قالب Xtra) به‌صورت شِل ناوبری placeholder
+ * حاضره تا فازهای بعدی روش تکمیل بشه.
+ */
+class BootstrapCustomizerController extends Controller
+{
+    private const DEFAULT_PRIMARY_COLOR   = '#0d6efd';
+    private const DEFAULT_SECONDARY_COLOR = '#6c757d';
+
+    /**
+     * هر هدف پاپ‌آپ عمومی استایل («GSE») یک draftKey مستقل داره — دقیقاً
+     * همون کلیدهایی که GSE_TARGETS سمت JS (bootstrap-customizer.js) با
+     * خودشون تعریف کرده. یک لیست مرکزی، به‌جای تکرار Setting::get/set
+     * برای هرکدوم جدا — همون درسی که از باگ‌های تکرار سه‌گانه‌ی قبلی این
+     * پروژه گرفته شد.
+     */
+    public const GSE_STYLE_KEYS = [
+        'global_style', 'buttons_style', 'images_style',
+        'hint_text_style', 'input_text_style', 'sidebar_style',
+        'widgets_style', 'headings_style', 'links_style',
+        'heading_shape_1_style', 'heading_shape_2_style',
+        'page_loading_loader_style', 'page_loading_bg_style',
+        'share_title_style', 'share_container_style', 'share_icons_style', 'share_inline_title_style',
+        // «تایپوگرافی» — «کل سایت»/«عنوان‌ها»/«لینک‌ها» بالا reuse می‌شن،
+        // این ۸ تا هدف تازه‌ان (منوها + H1..H6 + پاراگراف‌ها).
+        'menus_style', 'h1_style', 'h2_style', 'h3_style', 'h4_style', 'h5_style', 'h6_style', 'paragraphs_style',
+        // «سربرگ ‹ لوگو» — بخش «طرح».
+        'logo_style', 'logo_alt_text_style',
+        // «سربرگ ‹ شبکه‌های اجتماعی» — بخش «طرح».
+        'social_icons_style', 'social_container_style',
+        // «سربرگ ‹ نوار بالا» — بخش «طرح‌های سطر».
+        'topbar_row_container_style', 'topbar_row_inner_row_style',
+        'topbar_row_left_style', 'topbar_row_right_style', 'topbar_row_center_style',
+        // «سربرگ ‹ نوار بالا» — بخش «طرح منو».
+        'topbar_menu_container_style', 'topbar_menu_list_style', 'topbar_menu_items_style',
+        'topbar_menu_shape_style', 'topbar_menu_subtitle_style', 'topbar_menu_icons_style',
+        'topbar_menu_dropdown_style', 'topbar_menu_inner_items_style', 'topbar_menu_indicator_style',
+        'topbar_menu_divider_style', 'topbar_menu_inner_indicator_style', 'topbar_menu_level3_style',
+        'topbar_menu_megamenu_style', 'topbar_menu_title_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «لوگو» ‹ «طرح شعار».
+        'topbar_el_logo_slogan_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «لوگوی جایگزین» ‹ «طرح شعار».
+        'topbar_el_logo_alt_slogan_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «تصویر» ‹ «طرح تصویر».
+        'topbar_el_image_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «جستجو» (Capture95) ‹ هر ۸ کاشی GSE.
+        'topbar_el_search_icon_style',
+        'topbar_el_search_box_style',
+        'topbar_el_search_input_icon_style',
+        'topbar_el_search_input_style',
+        'topbar_el_search_category_select_style',
+        'topbar_el_search_category_list_style',
+        'topbar_el_search_container_style',
+        'topbar_el_search_post_icon_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «دکمه» (Capture229).
+        'topbar_el_button_icon_style',
+        'topbar_el_button_box_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «خط آزاد» (Capture230).
+        'topbar_el_divider_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «پاپ‌آپ ورود» (Capture96).
+        'topbar_el_login_button_style',
+        'topbar_el_login_icon_style',
+        'topbar_el_login_container_style',
+        'topbar_el_login_inner_content_style',
+        'topbar_el_login_forms_style',
+        'topbar_el_login_input_style',
+        'topbar_el_login_form_title_style',
+        'topbar_el_login_buttons_style',
+        'topbar_el_login_post_buttons_style',
+        'topbar_el_login_links_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «آیکون و متن» (Capture235).
+        'topbar_el_icon_text_icon_style',
+        'topbar_el_icon_text_title_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «آیکون، متن و زیرنویس» (Capture97).
+        'topbar_el_icon_subtitle_container_style',
+        'topbar_el_icon_subtitle_title_style',
+        'topbar_el_icon_subtitle_subtitle_style',
+        'topbar_el_icon_subtitle_icon_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «فروشگاه (سبد خرید)» (Capture238).
+        'topbar_el_shop_cart_container_style',
+        'topbar_el_shop_cart_icon_style',
+        'topbar_el_shop_cart_title_style',
+        'topbar_el_shop_cart_count_style',
+        'topbar_el_shop_cart_dropdown_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «فروشگاه (علاقمندی‌ها)».
+        'topbar_el_shop_wishlist_container_style',
+        'topbar_el_shop_wishlist_icon_style',
+        'topbar_el_shop_wishlist_title_style',
+        'topbar_el_shop_wishlist_count_style',
+        'topbar_el_shop_wishlist_dropdown_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «فروشگاه (مقایسه)».
+        'topbar_el_shop_compare_container_style',
+        'topbar_el_shop_compare_icon_style',
+        'topbar_el_shop_compare_title_style',
+        'topbar_el_shop_compare_count_style',
+        'topbar_el_shop_compare_dropdown_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «محتوای کشویی» (Capture239).
+        'topbar_el_dropdown_content_cascade_style',
+        'topbar_el_dropdown_content_icon_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «نوار کناری بوم خاموش».
+        'topbar_el_offcanvas_sidebar_hidden_style',
+        'topbar_el_offcanvas_sidebar_icon_style',
+        // «سربرگ ‹ نوار بالا» ‹ المان «آواتار کاربر وارد شده» (Capture243).
+        'topbar_el_avatar_style',
+        // خودکار — همون 'topbar_*' با پیشوند main
+        'main_row_container_style',
+        'main_row_inner_row_style',
+        'main_row_left_style',
+        'main_row_right_style',
+        'main_row_center_style',
+        'main_menu_container_style',
+        'main_menu_list_style',
+        'main_menu_items_style',
+        'main_menu_shape_style',
+        'main_menu_subtitle_style',
+        'main_menu_icons_style',
+        'main_menu_dropdown_style',
+        'main_menu_inner_items_style',
+        'main_menu_indicator_style',
+        'main_menu_divider_style',
+        'main_menu_inner_indicator_style',
+        'main_menu_level3_style',
+        'main_menu_megamenu_style',
+        'main_menu_title_style',
+        'main_el_logo_slogan_style',
+        'main_el_logo_alt_slogan_style',
+        'main_el_image_style',
+        'main_el_search_icon_style',
+        'main_el_search_box_style',
+        'main_el_search_input_icon_style',
+        'main_el_search_input_style',
+        'main_el_search_category_select_style',
+        'main_el_search_category_list_style',
+        'main_el_search_container_style',
+        'main_el_search_post_icon_style',
+        'main_el_button_icon_style',
+        'main_el_button_box_style',
+        'main_el_divider_style',
+        'main_el_login_button_style',
+        'main_el_login_icon_style',
+        'main_el_login_container_style',
+        'main_el_login_inner_content_style',
+        'main_el_login_forms_style',
+        'main_el_login_input_style',
+        'main_el_login_form_title_style',
+        'main_el_login_buttons_style',
+        'main_el_login_post_buttons_style',
+        'main_el_login_links_style',
+        'main_el_icon_text_icon_style',
+        'main_el_icon_text_title_style',
+        'main_el_icon_subtitle_container_style',
+        'main_el_icon_subtitle_title_style',
+        'main_el_icon_subtitle_subtitle_style',
+        'main_el_icon_subtitle_icon_style',
+        'main_el_shop_cart_container_style',
+        'main_el_shop_cart_icon_style',
+        'main_el_shop_cart_title_style',
+        'main_el_shop_cart_count_style',
+        'main_el_shop_cart_dropdown_style',
+        'main_el_shop_wishlist_container_style',
+        'main_el_shop_wishlist_icon_style',
+        'main_el_shop_wishlist_title_style',
+        'main_el_shop_wishlist_count_style',
+        'main_el_shop_wishlist_dropdown_style',
+        'main_el_shop_compare_container_style',
+        'main_el_shop_compare_icon_style',
+        'main_el_shop_compare_title_style',
+        'main_el_shop_compare_count_style',
+        'main_el_shop_compare_dropdown_style',
+        'main_el_dropdown_content_cascade_style',
+        'main_el_dropdown_content_icon_style',
+        'main_el_offcanvas_sidebar_hidden_style',
+        'main_el_offcanvas_sidebar_icon_style',
+        'main_el_avatar_style',
+        // خودکار — همون 'topbar_*' با پیشوند bottombar
+        'bottombar_row_container_style',
+        'bottombar_row_inner_row_style',
+        'bottombar_row_left_style',
+        'bottombar_row_right_style',
+        'bottombar_row_center_style',
+        'bottombar_menu_container_style',
+        'bottombar_menu_list_style',
+        'bottombar_menu_items_style',
+        'bottombar_menu_shape_style',
+        'bottombar_menu_subtitle_style',
+        'bottombar_menu_icons_style',
+        'bottombar_menu_dropdown_style',
+        'bottombar_menu_inner_items_style',
+        'bottombar_menu_indicator_style',
+        'bottombar_menu_divider_style',
+        'bottombar_menu_inner_indicator_style',
+        'bottombar_menu_level3_style',
+        'bottombar_menu_megamenu_style',
+        'bottombar_menu_title_style',
+        'bottombar_el_logo_slogan_style',
+        'bottombar_el_logo_alt_slogan_style',
+        'bottombar_el_image_style',
+        'bottombar_el_search_icon_style',
+        'bottombar_el_search_box_style',
+        'bottombar_el_search_input_icon_style',
+        'bottombar_el_search_input_style',
+        'bottombar_el_search_category_select_style',
+        'bottombar_el_search_category_list_style',
+        'bottombar_el_search_container_style',
+        'bottombar_el_search_post_icon_style',
+        'bottombar_el_button_icon_style',
+        'bottombar_el_button_box_style',
+        'bottombar_el_divider_style',
+        'bottombar_el_login_button_style',
+        'bottombar_el_login_icon_style',
+        'bottombar_el_login_container_style',
+        'bottombar_el_login_inner_content_style',
+        'bottombar_el_login_forms_style',
+        'bottombar_el_login_input_style',
+        'bottombar_el_login_form_title_style',
+        'bottombar_el_login_buttons_style',
+        'bottombar_el_login_post_buttons_style',
+        'bottombar_el_login_links_style',
+        'bottombar_el_icon_text_icon_style',
+        'bottombar_el_icon_text_title_style',
+        'bottombar_el_icon_subtitle_container_style',
+        'bottombar_el_icon_subtitle_title_style',
+        'bottombar_el_icon_subtitle_subtitle_style',
+        'bottombar_el_icon_subtitle_icon_style',
+        'bottombar_el_shop_cart_container_style',
+        'bottombar_el_shop_cart_icon_style',
+        'bottombar_el_shop_cart_title_style',
+        'bottombar_el_shop_cart_count_style',
+        'bottombar_el_shop_cart_dropdown_style',
+        'bottombar_el_shop_wishlist_container_style',
+        'bottombar_el_shop_wishlist_icon_style',
+        'bottombar_el_shop_wishlist_title_style',
+        'bottombar_el_shop_wishlist_count_style',
+        'bottombar_el_shop_wishlist_dropdown_style',
+        'bottombar_el_shop_compare_container_style',
+        'bottombar_el_shop_compare_icon_style',
+        'bottombar_el_shop_compare_title_style',
+        'bottombar_el_shop_compare_count_style',
+        'bottombar_el_shop_compare_dropdown_style',
+        'bottombar_el_dropdown_content_cascade_style',
+        'bottombar_el_dropdown_content_icon_style',
+        'bottombar_el_offcanvas_sidebar_hidden_style',
+        'bottombar_el_offcanvas_sidebar_icon_style',
+        'bottombar_el_avatar_style',
+        // «سربرگ ‹ سربرگ (چسبان)» (Capture245).
+        'sticky_container_style',
+        'sticky_inner_row_style',
+        'sticky_mobile_container_style',
+        'sticky_mobile_inner_row_style',
+        'sticky_menus_style',
+        // خودکار — همون 'topbar_*' با پیشوند mobilehdr (سربرگ موبایل)
+        'mobilehdr_row_container_style',
+        'mobilehdr_row_inner_row_style',
+        'mobilehdr_row_left_style',
+        'mobilehdr_row_right_style',
+        'mobilehdr_row_center_style',
+        'mobilehdr_menu_container_style',
+        'mobilehdr_menu_list_style',
+        'mobilehdr_menu_items_style',
+        'mobilehdr_menu_shape_style',
+        'mobilehdr_menu_subtitle_style',
+        'mobilehdr_menu_icons_style',
+        'mobilehdr_menu_dropdown_style',
+        'mobilehdr_menu_inner_items_style',
+        'mobilehdr_menu_indicator_style',
+        'mobilehdr_menu_divider_style',
+        'mobilehdr_menu_inner_indicator_style',
+        'mobilehdr_menu_level3_style',
+        'mobilehdr_menu_megamenu_style',
+        'mobilehdr_menu_title_style',
+        'mobilehdr_el_logo_slogan_style',
+        'mobilehdr_el_logo_alt_slogan_style',
+        'mobilehdr_el_image_style',
+        'mobilehdr_el_search_icon_style',
+        'mobilehdr_el_search_box_style',
+        'mobilehdr_el_search_input_icon_style',
+        'mobilehdr_el_search_input_style',
+        'mobilehdr_el_search_category_select_style',
+        'mobilehdr_el_search_category_list_style',
+        'mobilehdr_el_search_container_style',
+        'mobilehdr_el_search_post_icon_style',
+        'mobilehdr_el_button_icon_style',
+        'mobilehdr_el_button_box_style',
+        'mobilehdr_el_divider_style',
+        'mobilehdr_el_login_button_style',
+        'mobilehdr_el_login_icon_style',
+        'mobilehdr_el_login_container_style',
+        'mobilehdr_el_login_inner_content_style',
+        'mobilehdr_el_login_forms_style',
+        'mobilehdr_el_login_input_style',
+        'mobilehdr_el_login_form_title_style',
+        'mobilehdr_el_login_buttons_style',
+        'mobilehdr_el_login_post_buttons_style',
+        'mobilehdr_el_login_links_style',
+        'mobilehdr_el_icon_text_icon_style',
+        'mobilehdr_el_icon_text_title_style',
+        'mobilehdr_el_icon_subtitle_container_style',
+        'mobilehdr_el_icon_subtitle_title_style',
+        'mobilehdr_el_icon_subtitle_subtitle_style',
+        'mobilehdr_el_icon_subtitle_icon_style',
+        'mobilehdr_el_shop_cart_container_style',
+        'mobilehdr_el_shop_cart_icon_style',
+        'mobilehdr_el_shop_cart_title_style',
+        'mobilehdr_el_shop_cart_count_style',
+        'mobilehdr_el_shop_cart_dropdown_style',
+        'mobilehdr_el_shop_wishlist_container_style',
+        'mobilehdr_el_shop_wishlist_icon_style',
+        'mobilehdr_el_shop_wishlist_title_style',
+        'mobilehdr_el_shop_wishlist_count_style',
+        'mobilehdr_el_shop_wishlist_dropdown_style',
+        'mobilehdr_el_shop_compare_container_style',
+        'mobilehdr_el_shop_compare_icon_style',
+        'mobilehdr_el_shop_compare_title_style',
+        'mobilehdr_el_shop_compare_count_style',
+        'mobilehdr_el_shop_compare_dropdown_style',
+        'mobilehdr_el_dropdown_content_cascade_style',
+        'mobilehdr_el_dropdown_content_icon_style',
+        'mobilehdr_el_offcanvas_sidebar_hidden_style',
+        'mobilehdr_el_offcanvas_sidebar_icon_style',
+        'mobilehdr_el_avatar_style',
+        // «سربرگ (موبایل)» ‹ «منوی کشویی Offcanvas بالایی».
+        'mobile_above_container_style',
+        'mobile_above_account_icon_style',
+        'mobile_above_search_input_style',
+        'mobile_above_search_icon_style',
+        // «سربرگ (موبایل)» ‹ «منوی کشویی Offcanvas زیرین».
+        'mobile_below_container_style',
+        'mobile_below_text_style',
+        'mobile_below_social_style',
+        'mobile_below_icons_style',
+        // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» (Capture99).
+        'header_extra_container_style',
+        'header_extra_banner_icon_style',
+        'header_extra_banner_top_style',
+        // «سربرگ ‹ ثابت (ناوبری موبایل)» (Capture100/101/102).
+        'mobile_nav_container_style',
+        'mobile_nav_links_style',
+        'mobile_nav_icons_style',
+        'mobile_nav_title_style',
+        'mobile_nav_inner_icon_style',
+        'mobile_nav_inner_menu_style',
+        'mobile_nav_inner_items_style',
+        // «سربرگ ‹ عنوان و راهنمای مسیر» (Capture103).
+        'title_breadcrumb_container_style',
+        'title_breadcrumb_inner_row_style',
+        'title_breadcrumb_title_style',
+        'title_breadcrumb_container_br_style',
+        'title_breadcrumb_inner_row_br_style',
+        'title_breadcrumb_path_style',
+        // «عنوان و راهنمای مسیر (جداکننده)» ‹ دکمه‌ی «جداکننده» (Capture104).
+        'title_breadcrumb_divider_style',
+        // «پاورقی ‹ جداکننده» — ۱۰۰٪ منطبق با بالا.
+        'footer_divider_style',
+        // «پاورقی (نوار بالا)»/«پاورقی (نوار پائین)» — ۱۰۰٪ منطبق با «سربرگ (نوار بالا)».
+        'foottop_row_container_style',
+        'foottop_row_inner_row_style',
+        'foottop_row_left_style',
+        'foottop_row_right_style',
+        'foottop_row_center_style',
+        'foottop_menu_container_style',
+        'foottop_menu_list_style',
+        'foottop_menu_items_style',
+        'foottop_menu_shape_style',
+        'foottop_menu_subtitle_style',
+        'foottop_menu_icons_style',
+        'foottop_menu_dropdown_style',
+        'foottop_menu_inner_items_style',
+        'foottop_menu_indicator_style',
+        'foottop_menu_divider_style',
+        'foottop_menu_inner_indicator_style',
+        'foottop_menu_level3_style',
+        'foottop_menu_megamenu_style',
+        'foottop_menu_title_style',
+        'foottop_el_logo_slogan_style',
+        'foottop_el_logo_alt_slogan_style',
+        'foottop_el_image_style',
+        'foottop_el_search_icon_style',
+        'foottop_el_search_box_style',
+        'foottop_el_search_input_icon_style',
+        'foottop_el_search_input_style',
+        'foottop_el_search_category_select_style',
+        'foottop_el_search_category_list_style',
+        'foottop_el_search_container_style',
+        'foottop_el_search_post_icon_style',
+        'foottop_el_button_icon_style',
+        'foottop_el_button_box_style',
+        'foottop_el_divider_style',
+        'foottop_el_login_button_style',
+        'foottop_el_login_icon_style',
+        'foottop_el_login_container_style',
+        'foottop_el_login_inner_content_style',
+        'foottop_el_login_forms_style',
+        'foottop_el_login_input_style',
+        'foottop_el_login_form_title_style',
+        'foottop_el_login_buttons_style',
+        'foottop_el_login_post_buttons_style',
+        'foottop_el_login_links_style',
+        'foottop_el_icon_text_icon_style',
+        'foottop_el_icon_text_title_style',
+        'foottop_el_icon_subtitle_container_style',
+        'foottop_el_icon_subtitle_title_style',
+        'foottop_el_icon_subtitle_subtitle_style',
+        'foottop_el_icon_subtitle_icon_style',
+        'foottop_el_shop_cart_container_style',
+        'foottop_el_shop_cart_icon_style',
+        'foottop_el_shop_cart_title_style',
+        'foottop_el_shop_cart_count_style',
+        'foottop_el_shop_cart_dropdown_style',
+        'foottop_el_shop_wishlist_container_style',
+        'foottop_el_shop_wishlist_icon_style',
+        'foottop_el_shop_wishlist_title_style',
+        'foottop_el_shop_wishlist_count_style',
+        'foottop_el_shop_wishlist_dropdown_style',
+        'foottop_el_shop_compare_container_style',
+        'foottop_el_shop_compare_icon_style',
+        'foottop_el_shop_compare_title_style',
+        'foottop_el_shop_compare_count_style',
+        'foottop_el_shop_compare_dropdown_style',
+        'foottop_el_dropdown_content_cascade_style',
+        'foottop_el_dropdown_content_icon_style',
+        'foottop_el_offcanvas_sidebar_hidden_style',
+        'foottop_el_offcanvas_sidebar_icon_style',
+        'foottop_el_avatar_style',
+        'footbtm_row_container_style',
+        'footbtm_row_inner_row_style',
+        'footbtm_row_left_style',
+        'footbtm_row_right_style',
+        'footbtm_row_center_style',
+        'footbtm_menu_container_style',
+        'footbtm_menu_list_style',
+        'footbtm_menu_items_style',
+        'footbtm_menu_shape_style',
+        'footbtm_menu_subtitle_style',
+        'footbtm_menu_icons_style',
+        'footbtm_menu_dropdown_style',
+        'footbtm_menu_inner_items_style',
+        'footbtm_menu_indicator_style',
+        'footbtm_menu_divider_style',
+        'footbtm_menu_inner_indicator_style',
+        'footbtm_menu_level3_style',
+        'footbtm_menu_megamenu_style',
+        'footbtm_menu_title_style',
+        'footbtm_el_logo_slogan_style',
+        'footbtm_el_logo_alt_slogan_style',
+        'footbtm_el_image_style',
+        'footbtm_el_search_icon_style',
+        'footbtm_el_search_box_style',
+        'footbtm_el_search_input_icon_style',
+        'footbtm_el_search_input_style',
+        'footbtm_el_search_category_select_style',
+        'footbtm_el_search_category_list_style',
+        'footbtm_el_search_container_style',
+        'footbtm_el_search_post_icon_style',
+        'footbtm_el_button_icon_style',
+        'footbtm_el_button_box_style',
+        'footbtm_el_divider_style',
+        'footbtm_el_login_button_style',
+        'footbtm_el_login_icon_style',
+        'footbtm_el_login_container_style',
+        'footbtm_el_login_inner_content_style',
+        'footbtm_el_login_forms_style',
+        'footbtm_el_login_input_style',
+        'footbtm_el_login_form_title_style',
+        'footbtm_el_login_buttons_style',
+        'footbtm_el_login_post_buttons_style',
+        'footbtm_el_login_links_style',
+        'footbtm_el_icon_text_icon_style',
+        'footbtm_el_icon_text_title_style',
+        'footbtm_el_icon_subtitle_container_style',
+        'footbtm_el_icon_subtitle_title_style',
+        'footbtm_el_icon_subtitle_subtitle_style',
+        'footbtm_el_icon_subtitle_icon_style',
+        'footbtm_el_shop_cart_container_style',
+        'footbtm_el_shop_cart_icon_style',
+        'footbtm_el_shop_cart_title_style',
+        'footbtm_el_shop_cart_count_style',
+        'footbtm_el_shop_cart_dropdown_style',
+        'footbtm_el_shop_wishlist_container_style',
+        'footbtm_el_shop_wishlist_icon_style',
+        'footbtm_el_shop_wishlist_title_style',
+        'footbtm_el_shop_wishlist_count_style',
+        'footbtm_el_shop_wishlist_dropdown_style',
+        'footbtm_el_shop_compare_container_style',
+        'footbtm_el_shop_compare_icon_style',
+        'footbtm_el_shop_compare_title_style',
+        'footbtm_el_shop_compare_count_style',
+        'footbtm_el_shop_compare_dropdown_style',
+        'footbtm_el_dropdown_content_cascade_style',
+        'footbtm_el_dropdown_content_icon_style',
+        'footbtm_el_offcanvas_sidebar_hidden_style',
+        'footbtm_el_offcanvas_sidebar_icon_style',
+        'footbtm_el_avatar_style',
+        // «پاورقی ‹ ابزارک‌ها» (Capture264).
+        'footer_widgets_container_style',
+        'footer_widgets_inner_row_style',
+        'footer_widgets_widgets_style',
+        'footer_widgets_titles_style',
+        'footer_widgets_heading_shape_1_style',
+        'footer_widgets_heading_shape_2_style',
+        'footer_widgets_links_style',
+        // «پاورقی ‹ تنظیمات بیشتر» (Capture265).
+        'footer_extra_back_to_top_style',
+        'footer_extra_container_style',
+        'footer_extra_contact_icon_style',
+        'footer_extra_contact_style',
+        // «وبلاگ ‹ استایل دهی به آرشیو».
+        'blog_archive_container_style',
+        'blog_archive_posts_style',
+        'blog_archive_image_style',
+        'blog_archive_hover_icon_style',
+        'blog_archive_package_style',
+        'blog_archive_title_style',
+        'blog_archive_pagination_style',
+        'blog_archive_readmore_style',
+        'blog_archive_readmore_icon_style',
+        'blog_archive_excerpt_style',
+        'blog_archive_meta_container_style',
+        'blog_archive_meta_avatar_style',
+        'blog_archive_meta_title_style',
+        'blog_archive_meta_date_style',
+        // «وبلاگ ‹ طرح‌ها برای هر نوشته» — گروه اصلی (بدون هدر).
+        'blog_single_container_style',
+        'blog_single_title_style',
+        'blog_single_title_meta_style',
+        'blog_single_image_style',
+        'blog_single_meta_style',
+        'blog_single_meta_icon_style',
+        // «مطالب قبلی و بعدی».
+        'blog_single_nav_container_style',
+        'blog_single_nav_icons_style',
+        'blog_single_nav_titles_style',
+        'blog_single_nav_subtitle_style',
+        // «نوشته‌های مرتبط و دیدگاه‌ها».
+        'blog_single_related_container_style',
+        'blog_single_related_title_style',
+        'blog_single_related_heading_shape_1_style',
+        'blog_single_related_heading_shape_2_style',
+        'blog_single_related_posts_style',
+        'blog_single_related_images_style',
+        'blog_single_related_titles_style',
+        'blog_single_related_meta_style',
+        'blog_single_related_meta_links_style',
+        'blog_single_comments_style',
+        // «پروژه‌ها ‹ استایل دهی آرشیو».
+        'project_archive_container_style',
+        'project_archive_posts_style',
+        'project_archive_icon_style',
+        'project_archive_image_style',
+        'project_archive_title_style',
+        'project_archive_meta_style',
+        'project_archive_readmore_style',
+        'project_archive_readmore_icon_style',
+        'project_archive_meta_avatar_style',
+        'project_archive_meta_author_style',
+        'project_archive_meta_date_style',
+        'project_archive_excerpt_style',
+        // «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — گروه اصلی (بدون هدر).
+        'project_single_container_style',
+        'project_single_title_style',
+        'project_single_date_style',
+        'project_single_image_style',
+        'project_single_meta_style',
+        'project_single_meta_icon_style',
+        // «مطالب قبلی و بعدی».
+        'project_single_nav_container_style',
+        'project_single_nav_icons_style',
+        'project_single_nav_titles_style',
+        'project_single_nav_subtitle_style',
+        // «نوشته‌های مرتبط و دیدگاه‌ها».
+        'project_single_related_container_style',
+        'project_single_related_title_style',
+        'project_single_related_heading_shape_1_style',
+        'project_single_related_heading_shape_2_style',
+        'project_single_related_posts_style',
+        'project_single_related_images_style',
+        'project_single_related_titles_style',
+        'project_single_related_meta_style',
+        'project_single_related_meta_links_style',
+        'project_single_comments_style',
+    ];
+
+    private const HEADER_LOGO_RESIZE_OPTIONS = ['disabled', '0.9', '1', '1.1'];
+    private const HEADER_LOGO_TAYESH_OPTIONS = ['disabled', '0.8', '0.9', '1', '1.1', '1.2'];
+
+    private const HEADER_SOCIAL_HOVER_EFFECTS = [
+        'disabled', 'zoom-in', 'zoom-out', 'bottom-to-top', 'top-to-bottom',
+        'right-to-left', 'left-to-right', 'rotate', 'shake-infinite', 'blink-infinite',
+        'fast-hit', 'rotate-horizontal', 'rotate-vertical',
+    ];
+    private const HEADER_SOCIAL_COLOR_MODES = ['default', 'primary', 'primary-hover', 'primary-bg', 'primary-bg-hover'];
+
+    // «وبلاگ ‹ تنظیمات بایگانی».
+    private const BLOG_ARCHIVE_TITLE_TYPE_OPTIONS = [
+        'default', 'disabled', 'title-breadcrumb', 'custom-image', 'custom-shortcode', 'custom-page-content',
+    ];
+    private const BLOG_ARCHIVE_SIDEBAR_OPTIONS = [
+        'default', 'none', 'full-width', 'centered', 'right', 'left',
+        'right-narrow', 'left-narrow', 'both', 'both-narrow',
+    ];
+    private const BLOG_ARCHIVE_PATTERN_OPTIONS = [
+        'pattern-1', 'pattern-2', 'pattern-3', 'pattern-4', 'pattern-5',
+        'pattern-6', 'pattern-7', 'pattern-8', 'pattern-9', 'pattern-10',
+        'pattern-11', 'pattern-12', 'pattern-13', 'pattern-14', 'pattern-15',
+    ];
+    private const BLOG_ARCHIVE_IMAGE_SIZE_OPTIONS = [
+        'default', 'thumbnail', 'medium', 'medium_large', 'large', '1536x1536', '2048x2048',
+        'codevz_360_320', 'codevz_600_600', 'codevz_1200_200', 'codevz_1200_500',
+        'codevz_600_1000', 'codevz_600_9999',
+        'woocommerce_thumbnail', 'woocommerce_single', 'woocommerce_gallery_thumbnail',
+    ];
+    private const BLOG_ARCHIVE_EXCERPT_BY_OPTIONS = ['words', 'chars'];
+
+    // «وبلاگ ‹ تنظیمات برای هر نوشته».
+    private const BLOG_SINGLE_FEATURES_OPTIONS = [
+        'featured-image', 'source', 'author', 'date', 'categories', 'tags', 'prev-next', 'views',
+    ];
+    private const BLOG_SINGLE_RELATED_COLUMNS_OPTIONS = ['none', '2', '3', '4'];
+
+    // «وبلاگ ‹ صفحه جستجو».
+    private const BLOG_SEARCH_SORT_ORDER_OPTIONS = ['default', 'asc', 'desc'];
+    private const BLOG_SEARCH_SORT_BY_OPTIONS = ['default', 'date', 'id', 'title', 'random', 'menu_order', 'comments'];
+    private const HEADER_SOCIAL_HINT_POSITIONS = ['default', 'top', 'bottom', 'right', 'left'];
+    private const STICKY_PAGE_TYPE_OPTIONS = [
+        'disabled', 'topbar-sticky', 'bottombar-sticky', 'all-headers',
+        'topbar-plus-main', 'bottombar-plus-main', 'topbar-plus-bottombar', 'custom',
+    ];
+    private const STICKY_PAGE_MOBILE_TYPE_OPTIONS = ['', 'sticky', 'smart-sticky'];
+    // «سربرگ (موبایل)» ‹ «منوی کشویی Offcanvas زیرین» ‹ «حالت رنگ» — ۶
+    // گزینه، عمداً یک ثابت جدا از `HEADER_SOCIAL_COLOR_MODES` (که ۵
+    // گزینه و بدون «غیرفعال» است) چون این یکی گزینه‌ی «غیرفعال» هم داره.
+    private const MOBILE_BELOW_COLOR_MODE_OPTIONS = ['default', 'disabled', 'primary', 'primary-bg', 'primary-hover', 'primary-bg-hover'];
+
+    // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» (Capture99) — سه دراپ‌داون افکت.
+    private const MENU_HOVER_EFFECT_OPTIONS = [
+        'default', 'rotate-up-1', 'rotate-up-2', 'rotate-down', 'rotate-right',
+        'rotate-left', 'clock-rotate', 'zoom-in', 'zoom-out', 'glitch', 'neon',
+    ];
+    private const MENU_DROPDOWN_EFFECT_OPTIONS = [
+        'default', 'fade-bottom', 'fade-top', 'fade-right', 'fade-left',
+        'zoom-in', 'zoom-out', 'diagonal-left', 'diagonal-right',
+        'open-bottom', 'open-left', 'open-right', 'fade', 'collapse',
+    ];
+    private const MENU_INNER_EFFECT_OPTIONS = [
+        'default', 'fade-bottom', 'fade-top', 'fade-right', 'fade-left',
+        'zoom-in', 'zoom-out', 'rotate-in', 'rotate-in-fade',
+    ];
+    // «ثابت (ناوبری موبایل)» (Capture100).
+    private const MOBILE_NAV_ITEMS_TITLE_MODE_OPTIONS = ['disabled', 'block', 'inline'];
+    private const MOBILE_NAV_EXPAND_ICON_POSITION_OPTIONS = ['1', '2', '3', '4', '5'];
+    // «عنوان و راهنمای مسیر» (Capture103).
+    private const TITLE_HEADER_POSITION_OPTIONS = [
+        'default', 'before-title', 'after-title',
+        'overlay-desktop', 'overlay-desktop-tablet', 'overlay-all',
+    ];
+    private const TITLE_TYPE_OPTIONS = [
+        'default', 'disabled', 'title-breadcrumb',
+        'custom-image', 'custom-shortcode', 'custom-page-content',
+    ];
+    private const TITLE_LOCATION_OPTIONS = [
+        'default', 'title-only', 'title-above-content', 'breadcrumb-and-title',
+        'title-right-breadcrumb-left', 'breadcrumb-only', 'breadcrumb-left',
+        'breadcrumb-title-above-content', 'breadcrumb-plus-title-above',
+    ];
+    private const TITLE_HOME_TYPE_OPTIONS = ['icon', 'title'];
+    private const TITLE_PARTICLES_SHAPE_OPTIONS = ['circle', 'square', 'triangle', 'star', 'polygon', 'line'];
+    // «پاورقی ‹ ابزارک‌ها» (Capture264/105) — ۲۰ الگوی چیدمان کسری.
+    private const FOOTER_WIDGETS_COLUMNS_OPTIONS = [
+        '', 'full', 'half-half', 'two-third-third', 'third-two-third',
+        'three-quarter-quarter', 'quarter-three-quarter', 'third-third-third',
+        'quarter-half-quarter', 'half-quarter-quarter', 'quarter-quarter-half',
+        'four6-one6-one6', 'one6-four6-one6', 'one6-one6-four6', 'quarter-x4',
+        'fifth-x5', 'one6-one6-one6-three6', 'three6-one6-one6-one6',
+        'two6-one6-one6-one6-one6', 'one6-one6-one6-one6-two6', 'sixth-x6',
+    ];
+    // «عنوان و راهنمای مسیر (جداکننده)» (Capture259) — ۶۵ کلید واقعی +
+    // «disabled»؛ همین لیست، تک‌جا، هم این‌جا برای validation هم توی
+    // `resources/js/bootstrap-customizer.js` (شیء `TITLE_DIVIDER_SHAPES`)
+    // برای رسم واقعی وجود داره — عمداً دوبار نوشته شده (نه import مشترک)
+    // چون این دو فایل runtime کاملاً جدا (PHP در برابر مرورگر) دارن.
+    private const TITLE_DIVIDER_OPTIONS = [
+        'disabled',
+        'small-bump', 'sharp-bump', 'diagonal-rise', 'wave-basin', 'gentle-wave-1', 'gentle-wave-2',
+        'flat-curve-1', 'flat-1', 'diagonal-fall', 'flat-2', 'flat-curve-2', 'zigzag-round',
+        'zigzag-sharp', 'zigzag-wide', 'flat-3', 'arc-asymmetric', 'fine-teeth', 'flat-4',
+        'flat-curve-3', 'tent-peak', 'double-peak', 'rolling-hills', 'jagged-small', 'flat-step-1',
+        'layered-hills', 'mountain-range', 'jagged-scallop', 'noise-texture-1', 'wide-arc', 'comb-spikes',
+        'flat-step-2', 'three-peaks', 'smooth-arc', 'single-peak', 'smooth-peak', 'smooth-hill',
+        'flat-layered', 'skyline-texture', 'flat-wave-1', 'gentle-wave-3', 'camel-1', 'camel-2',
+        'mountain-layered', 'flat-5', 'flat-wave-2', 'noise-fine', 'flat-6', 'diagonal-dip-left',
+        'torn-step', 'flag-tear', 'flat-7', 'flat-8', 'dashed-edge', 'flat-9', 'diagonal-steep',
+        'flat-10', 'flat-11', 'jagged-fine', 'diagonal-fall-2', 'flat-12', 'flat-tiny-wave',
+        'flat-13', 'noise-texture-2', 'arc-dip', 'flat-tiny-peak',
+    ];
+    // «عنوان و راهنمای مسیر (جداکننده)» ‹ تنظیمات همون یک جداکننده‌ی
+    // انتخاب‌شده (Capture104).
+    private const TITLE_DIVIDER_TRANSFORM_OPTIONS = ['default', 'top', 'top-flip', 'bottom', 'bottom-flip'];
+
+    private const TYPOGRAPHY_FONT_FORMATS = ['otf', 'ttf', 'woff', 'woff2', 'svg'];
+
+    private const PAGE_LOADING_EFFECTS = [
+        'fade', 'bottom', 'top', 'left', 'right', 'circle',
+        'center-h', 'center-v', 'polygon-1', 'polygon-2', 'polygon-3', 'polygon-4', 'polygon-5',
+    ];
+    private const PAGE_LOADING_TYPES = ['image', 'percentage', 'custom'];
+
+    private const SHARE_POST_TYPES = ['post', 'product', 'portfolio', 'page', 'download'];
+    private const SHARE_ICONS = [
+        'facebook', 'pinterest', 'delicious', 'whatsapp', 'telegram', 'instagram',
+        'tiktok', 'twitter', 'reddit', 'linkedin', 'aparat', 'youtube', 'email', 'print', 'shortlink',
+    ];
+    private const SHARE_COLOR_MODES = ['disabled', 'primary', 'color', 'primary-hover', 'primary-bg', 'primary-bg-hover'];
+
+    private const MAGIC_MOUSE_TYPES = ['disabled', 'type-1', 'type-2', 'type-3', 'type-4', 'type-5', 'type-6', 'type-7'];
+
+    /**
+     * نوع‌های «ساده»‌ی ماوس جادویی (همه به‌جز نوع ۱ که فیلدهای مخصوص به
+     * خودش رو داره) — هرکدوم همیشه یک سوییچ «مخفی کردن نشانگر پیش‌فرض»
+     * دارن + یک تعداد متغیر باکس رنگ اختیاری (کلید => تعداد رنگ، طبق
+     * عکس‌های ۸۷/۸۸/۸۹ کاربر): نوع۲=۲، نوع۳=۲، نوع۴=۰، نوع۵=۲، نوع۶=۲،
+     * نوع۷=۱. `public` چون از Blade هم خونده می‌شه.
+     */
+    public const MAGIC_MOUSE_SIMPLE_TYPES = [2 => 2, 3 => 2, 4 => 0, 5 => 2, 6 => 2, 7 => 1];
+
+    private const COOKIE_NOTICE_POSITIONS = ['disabled', 'bottom-left', 'bottom-center', 'bottom-right', 'top-left', 'top-right'];
+
+    /**
+     * «تنظیمات صفحه خانه» — دو حالت نمایش صفحه‌ی اول سایت.
+     */
+    private const HOME_DISPLAY_OPTIONS = ['latest-posts', 'static-page'];
+
+    private const SEO_TAG_OPTIONS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div'];
+
+    /**
+     * «سرعت و عملکرد» ‹ «اجزای تأخیر رندر» — همون الگوی `WHITE_LABEL_TOGGLES`
+     * (کلید => لیبل فارسی)، برای همون دلیل: یک لیست مرکزی به‌جای تکرار.
+     */
+    public const SPEED_DELAY_TOGGLES = [
+        'mega_menu' => 'مگامنو',
+        'logo_guide_text' => 'متن راهنمای لوگو',
+        'offcanvas_widgets' => 'ابزارک‌های بوم خاموش',
+        'header_search_form' => 'فرم جستجوی سربرگ',
+        'header_hidden_panel' => 'پنل مخفی سربرگ',
+        'footer_widgets' => 'ابزارک های پاورقی',
+        'footer_bars' => 'نوارهای بالا و پایین پاورقی',
+        'quick_contact_box' => 'جعبه تماس سریع',
+        'mobile_sticky_nav' => 'ناوبری ثابت موبایل',
+        'post_comments' => 'بخش نظرات پست‌ها',
+        'related_posts' => 'بخش پست‌های مرتبط',
+        'hidden_product_tabs' => 'تب های مخفی محصولات',
+        'page_builder_elements_no_seo' => 'عناصر سازنده صفحه بدون سئو',
+    ];
+
+    /** «ماوس جادویی ‹ نوع ۱» — چک‌باکس‌های «کدام المان‌ها اثر بگیرن». */
+    private const MM1_ELEMENTS = [
+        'logo', 'buttons', 'header-buttons', 'menu-icon', 'cart-icon', 'compare-icon',
+        'back-to-top-icon', 'carousel-arrow', 'all-links', 'social-networks', 'menu-items',
+        'search-icon', 'wishlist-icon', 'quick-contact', 'custom-class',
+    ];
+
+    /**
+     * «برچسب سفید» ‹ «غیرفعال کردن ویژگی‌ها» (Capture #83 ادامه) — یک
+     * لیست مرکزی (کلید => لیبل فارسی)، هم برای ساخت ردیف‌های Blade هم
+     * برای Setting::get/set در edit()/update() — به‌جای تکرار ۱۲ بار.
+     */
+    public const WHITE_LABEL_TOGGLES = [
+        'hide_extra_menu' => 'مخفی کردن منو اکسترا',
+        'hide_activation_menu' => 'مخفی کردن منو فعال‌سازی',
+        'hide_element_tutorial_videos' => 'مخفی کردن ویدئوهای آموزشی المان‌ها',
+        'hide_demo_importer' => 'مخفی کردن درون‌ریز دمو',
+        'hide_theme_settings_menu' => 'مخفی کردن منوی تنظیمات قالب',
+        'hide_documentation' => 'مخفی کردن مستندات',
+        'hide_tutorial_video' => 'مخفی کردن ویدئو آموزشی',
+        'hide_changelog' => 'مخفی کردن تغییرات',
+        'hide_support' => 'مخفی کردن پشتیبانی',
+        'hide_faq' => 'مخفی کردن سوالات متداول',
+        'hide_envato_logo' => 'مخفی کردن لوگو انوتو',
+        'hide_page_builder_templates' => 'مخفی کردن الگوهای آماده صفحه‌ساز',
+    ];
+
+    /** فیلدهای متنی ساده‌ی «برچسب سفید» (غیر از toggle ها و آپلودها). */
+    private const WHITE_LABEL_TEXT_FIELDS = [
+        'wl_theme_name', 'wl_theme_description',
+        'wl_plugin_name', 'wl_plugin_description',
+        'wl_author_name', 'wl_author_link',
+    ];
+    /** فیلدهای آپلود (data-URI محلی) «برچسب سفید». */
+    private const WHITE_LABEL_IMAGE_FIELDS = ['wl_menu_icon', 'wl_welcome_logo', 'wl_theme_image'];
+
+    public function edit(): View
+    {
+        $settings = [
+            'primary_color'   => Setting::get('bootstrap_theme_primary_color', self::DEFAULT_PRIMARY_COLOR),
+            'secondary_color' => Setting::get('bootstrap_theme_secondary_color', self::DEFAULT_SECONDARY_COLOR),
+            // Setting::set() هیچ‌وقت ستون type رو نمی‌نویسه، پس مقدار boolean
+            // همیشه به‌صورت رشته‌ی خام ('1'/'0'/'true'/...) برمی‌گرده — باید
+            // صریح با filter_var تبدیل بشه، نه اعتماد به cast خودکار مدل.
+            'dark_mode'       => filter_var(Setting::get('bootstrap_theme_dark_mode', false), FILTER_VALIDATE_BOOLEAN),
+            'custom_css'      => Setting::get('bootstrap_theme_custom_css', ''),
+            // «طرح‌بندی» (Capture #82) — فقط انتخاب/ذخیره‌ی حالت؛ اعمال
+            // واقعی‌اش روی HTML/CSS سایت هنوز پیاده‌سازی نشده (قدم بعدی).
+            'layout_mode'     => Setting::get('bootstrap_theme_layout_mode', 'full-width'),
+            // «نوار کناری» (Capture #83) — همون‌طور، فقط انتخاب/ذخیره؛
+            // کشیدن واقعی نوار کناری (از ماژول ابزارک‌ها) قدم بعدی است.
+            'sidebar_layout'  => Setting::get('bootstrap_theme_sidebar_layout', 'none'),
+            // «سربرگ ‹ ثابت (سمت چسبان)» (Capture256) — فقط انتخاب/ذخیره.
+            'header_sticky_side' => Setting::get('bootstrap_theme_header_sticky_side', 'disabled'),
+            // خط سوم «طرح‌بندی» (Capture #83 ادامه) — عرض سایت/موبایل/
+            // تبلت + دو سوییچ. فقط ذخیره؛ اعمال واقعی روی breakpoint های
+            // CSS سایت قدم بعدی است.
+            'site_width'          => (int) Setting::get('bootstrap_theme_site_width', 1140),
+            'mobile_width'        => (int) Setting::get('bootstrap_theme_mobile_width', 767),
+            'tablet_width'        => (int) Setting::get('bootstrap_theme_tablet_width', 1024),
+            'disable_responsive'  => filter_var(Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN),
+            'sticky_sidebar'      => filter_var(Setting::get('bootstrap_theme_sticky_sidebar', false), FILTER_VALIDATE_BOOLEAN),
+            // «عمومی ‹ بارگذاری صفحه» (Capture #196/#197) — پیش‌فرض خاموش؛
+            // فقط انتخاب/ذخیره، اعمال واقعی صفحه‌ی لودینگ روی سایت هنوز
+            // پیاده‌سازی نشده (قدم بعدی، مثل بقیه‌ی فیلدهای مشابه این پنل).
+            'page_loading_enabled' => filter_var(Setting::get('bootstrap_theme_page_loading_enabled', false), FILTER_VALIDATE_BOOLEAN),
+            'page_loading_effect'  => Setting::get('bootstrap_theme_page_loading_effect', 'fade'),
+            'page_loading_type'    => Setting::get('bootstrap_theme_page_loading_type', 'image'),
+            'page_loading_image'   => Setting::get('bootstrap_theme_page_loading_image', ''),
+            // «صفحه خطا ۴۰۴» (Capture #198) — برخلاف بقیه‌ی این پنل، این
+            // دو فیلد واقعاً به resources/themes/bootstrap-classic/views/
+            // errors/404.blade.php وصل شدن (پیش‌فرض‌ها دقیقاً همون متن
+            // هاردکدِ قبلی همون فایل، تا فعال‌سازی این تنظیم چیزی رو عوض
+            // نکنه مگر کاربر واقعاً چیزی تایپ کنه).
+            'page_404_description' => Setting::get('bootstrap_theme_page_404_description', 'ممکن است آدرس اشتباه باشد یا این صفحه حذف شده باشد.'),
+            'page_404_button_text' => Setting::get('bootstrap_theme_page_404_button_text', 'بازگشت به صفحه اصلی'),
+            // «آیکون‌های اشتراک‌گذاری» (Capture #83) — فقط UI+ذخیره؛ اعمال
+            // واقعی روی سایت (رندر واقعی آیکون‌های اشتراک‌گذاری) هنوز
+            // پیاده‌سازی نشده، چون این پروژه اصلاً چنین ویجت/بلاکی نداره.
+            'share_post_types'         => self::decodeArraySetting('bootstrap_theme_share_post_types', ['post', 'product', 'portfolio']),
+            'share_icons_enabled'      => self::decodeArraySetting('bootstrap_theme_share_icons_enabled', ['facebook', 'pinterest', 'delicious', 'whatsapp', 'email']),
+            'share_title'              => Setting::get('bootstrap_theme_share_title', ''),
+            'share_color_mode'         => Setting::get('bootstrap_theme_share_color_mode', 'primary-bg'),
+            'share_inline_title_enabled' => filter_var(Setting::get('bootstrap_theme_share_inline_title_enabled', false), FILTER_VALIDATE_BOOLEAN),
+            // «برچسب سفید» (Capture #83 ادامه) — فقط UI+ذخیره؛ اعمال واقعی
+            // (مخفی‌کردن واقعی منوها/ویدیوها در پنل ادمین) هنوز پیاده نشده،
+            // چون نیازمند تغییر ده‌ها کامپوننت مستقل دیگه‌ی پنل ادمینه —
+            // کاملاً خارج از scope همین کار.
+            'wl_admin_confirmation_enabled' => filter_var(Setting::get('bootstrap_theme_wl_admin_confirmation_enabled', false), FILTER_VALIDATE_BOOLEAN),
+        ];
+        foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
+            $settings['wl_' . $wlKey] = filter_var(Setting::get('bootstrap_theme_wl_' . $wlKey, false), FILTER_VALIDATE_BOOLEAN);
+        }
+        foreach (self::WHITE_LABEL_TEXT_FIELDS as $wlKey) {
+            $settings[$wlKey] = Setting::get('bootstrap_theme_' . $wlKey, '');
+        }
+        foreach (self::WHITE_LABEL_IMAGE_FIELDS as $wlKey) {
+            $settings[$wlKey] = Setting::get('bootstrap_theme_' . $wlKey, '');
+        }
+        // «ماوس جادویی» — طبق تصریح کاربر فقط «شکل اولیه»: انتخاب/ذخیره‌ی
+        // نوع؛ محتوای اختصاصی هر ۷ نوع هنوز مشخص نشده (قدم بعدی).
+        $settings['magic_mouse_type'] = Setting::get('bootstrap_theme_magic_mouse_type', 'disabled');
+        // «ماوس جادویی ‹ نوع ۱» — اولین نوعی که کاربر واقعاً محتواش رو
+        // نشون داد؛ فقط UI+ذخیره (اعمال واقعی رفتار نشانگر روی سایت
+        // هنوز پیاده نشده).
+        $settings['mm1_hide_default_cursor'] = filter_var(Setting::get('bootstrap_theme_mm1_hide_default_cursor', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['mm1_inverse_color'] = filter_var(Setting::get('bootstrap_theme_mm1_inverse_color', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['mm1_elements'] = self::decodeArraySetting('bootstrap_theme_mm1_elements', ['logo', 'menu-icon']);
+        $settings['mm1_inner_ring_color'] = Setting::get('bootstrap_theme_mm1_inner_ring_color', '');
+        $settings['mm1_outer_circle_color'] = Setting::get('bootstrap_theme_mm1_outer_circle_color', '');
+        $settings['mm1_hover_color'] = Setting::get('bootstrap_theme_mm1_hover_color', '');
+        $settings['mm1_outer_circle_enabled'] = filter_var(Setting::get('bootstrap_theme_mm1_outer_circle_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['mm1_inner_ring_enabled'] = filter_var(Setting::get('bootstrap_theme_mm1_inner_ring_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['mm1_hover_enabled'] = filter_var(Setting::get('bootstrap_theme_mm1_hover_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        // «ماوس جادویی ‹ نوع‌های ساده» (۲،۳،۴،۵،۶،۷) — همیشه یک سوییچ +
+        // color_1/color_2 خونده می‌شن (حتی برای نوع‌هایی که UI شون رنگ
+        // کمتر/بیشتری نشون می‌ده) — بی‌ضرره، چون فیلد بدون UI هیچ‌وقت
+        // مقداردهی نمی‌شه، فقط پیش‌فرض خالی می‌مونه.
+        foreach (array_keys(self::MAGIC_MOUSE_SIMPLE_TYPES) as $mmN) {
+            $settings['mm' . $mmN . '_hide_default_cursor'] = filter_var(Setting::get('bootstrap_theme_mm' . $mmN . '_hide_default_cursor', false), FILTER_VALIDATE_BOOLEAN);
+            $settings['mm' . $mmN . '_color_1'] = Setting::get('bootstrap_theme_mm' . $mmN . '_color_1', '');
+            $settings['mm' . $mmN . '_color_2'] = Setting::get('bootstrap_theme_mm' . $mmN . '_color_2', '');
+        }
+        // «پیغام کوکی» — فقط انتخاب/ذخیره‌ی موقعیت؛ متن/دکمه‌ی واقعی
+        // پیغام هنوز مشخص نشده (قدم بعدی).
+        $settings['cookie_notice_position'] = Setting::get('bootstrap_theme_cookie_notice_position', 'disabled');
+        // «کدهای دلخواه» — طبق تأیید صریح کاربر، ۴ Setting کاملاً جدا و
+        // مستقل از bootstrap_theme_custom_css («CSS اضافی»)؛ هر دو مستقل
+        // روی سایت واقعی اعمال می‌شن.
+        $settings['custom_codes_css'] = Setting::get('bootstrap_theme_custom_codes_css', '');
+        $settings['custom_codes_js'] = Setting::get('bootstrap_theme_custom_codes_js', '');
+        $settings['custom_codes_before_head'] = Setting::get('bootstrap_theme_custom_codes_before_head', '');
+        $settings['custom_codes_before_body'] = Setting::get('bootstrap_theme_custom_codes_before_body', '');
+        // «برچسب‌های سئو و عنوان» — طبق عکس کاربر، پیش‌فرض تگ‌ها H1/H4/H6
+        // است و سوییچ «متا تگ‌های سئو» برخلاف اکثر سوییچ‌های این پنل
+        // پیش‌فرضش فعاله.
+        $settings['seo_page_title_tag'] = Setting::get('bootstrap_theme_seo_page_title_tag', 'h1');
+        $settings['seo_widgets_title_tag'] = Setting::get('bootstrap_theme_seo_widgets_title_tag', 'h4');
+        $settings['seo_footer_widgets_title_tag'] = Setting::get('bootstrap_theme_seo_footer_widgets_title_tag', 'h6');
+        $settings['seo_meta_tags_enabled'] = filter_var(Setting::get('bootstrap_theme_seo_meta_tags_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['seo_short_description'] = Setting::get('bootstrap_theme_seo_short_description', '');
+        $settings['seo_keywords'] = Setting::get('bootstrap_theme_seo_keywords', '');
+        // «سرعت و عملکرد» — هر ۱۳ سوییچ «اجزای تأخیر رندر» پیش‌فرض
+        // خاموش (طبق عکس)، + سوییچ «Cache Widgets» جدا.
+        foreach (self::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel) {
+            $settings['speed_delay_' . $sdKey] = filter_var(Setting::get('bootstrap_theme_speed_delay_' . $sdKey, false), FILTER_VALIDATE_BOOLEAN);
+        }
+        $settings['speed_cache_widgets_enabled'] = filter_var(Setting::get('bootstrap_theme_speed_cache_widgets_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        // «تایپوگرافی»
+        $settings['typo_custom_font_name'] = Setting::get('bootstrap_theme_typo_custom_font_name', '');
+        foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
+            $settings['typo_custom_font_' . $tfFormat] = Setting::get('bootstrap_theme_typo_custom_font_' . $tfFormat, '');
+        }
+        $settings['typo_wp_editor_font_family'] = Setting::get('bootstrap_theme_typo_wp_editor_font_family', '');
+        $settings['typo_disable_google_fonts'] = filter_var(Setting::get('bootstrap_theme_typo_disable_google_fonts', false), FILTER_VALIDATE_BOOLEAN);
+        // «سربرگ ‹ لوگو»
+        $settings['header_logo_override'] = Setting::get('bootstrap_theme_header_logo_override', '');
+        $settings['header_logo_alt_image'] = Setting::get('bootstrap_theme_header_logo_alt_image', '');
+        $settings['header_logo_shape_effect_enabled'] = filter_var(Setting::get('bootstrap_theme_header_logo_shape_effect_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['header_logo_shape_resize'] = Setting::get('bootstrap_theme_header_logo_shape_resize', 'disabled');
+        $settings['header_logo_shape_tayesh'] = Setting::get('bootstrap_theme_header_logo_shape_tayesh', 'disabled');
+        // «سربرگ ‹ سربرگ (الگوی دلخواه)»
+        $settings['header_pattern_select'] = Setting::get('bootstrap_theme_header_pattern_select', 'default');
+        $settings['header_pattern_tablet_mobile'] = Setting::get('bootstrap_theme_header_pattern_tablet_mobile', 'default');
+        // «پاورقی ‹ الگوی دلخواه» (Capture263).
+        $settings['footer_pattern_select'] = Setting::get('bootstrap_theme_footer_pattern_select', 'default');
+        $settings['footer_pattern_tablet_mobile'] = Setting::get('bootstrap_theme_footer_pattern_tablet_mobile', 'default');
+        $settings['header_sticky_enabled'] = filter_var(Setting::get('bootstrap_theme_header_sticky_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['header_sticky_smart'] = filter_var(Setting::get('bootstrap_theme_header_sticky_smart', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['header_sticky_custom_select'] = Setting::get('bootstrap_theme_header_sticky_custom_select', 'default');
+        // «سربرگ ‹ سربرگ (چسبان)» (Capture245) — یک صفحه‌ی کاملاً مستقل و
+        // جدا از توگل «سربرگ چسبان»ی بالا (که قبلاً داخل «الگوی دلخواه»
+        // ساخته شده بود)؛ عمداً کلید متفاوت (`sticky_page_*` نه
+        // `header_sticky_*`) تا با اون سه Setting قدیمی تداخل نکنه.
+        $settings['sticky_page_type'] = Setting::get('bootstrap_theme_sticky_page_type', 'disabled');
+        $settings['sticky_page_smart_enabled'] = filter_var(Setting::get('bootstrap_theme_sticky_page_smart_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['sticky_page_mobile_type'] = Setting::get('bootstrap_theme_sticky_page_mobile_type', '');
+        // «سربرگ ‹ نوار بالا» — سه ناحیه‌ی کاملاً مستقل (چپ/وسط/راست)،
+        // هرکدوم یک repeater آزاد از آیتم‌های `{id, type}`.
+        $settings['header_topbar_left'] = self::decodeArraySetting('bootstrap_theme_header_topbar_left', []);
+        $settings['header_topbar_center'] = self::decodeArraySetting('bootstrap_theme_header_topbar_center', []);
+        $settings['header_topbar_right'] = self::decodeArraySetting('bootstrap_theme_header_topbar_right', []);
+        // «سربرگ ‹ سربرگ (اصلی)»/«سربرگ ‹ سربرگ (نوار پائین)» — طبق
+        // درخواست صریح کاربر، عیناً همون سه ناحیه‌ی «نوار بالا»، با
+        // Setting کاملاً مستقل.
+        $settings['header_main_left'] = self::decodeArraySetting('bootstrap_theme_header_main_left', []);
+        $settings['header_main_center'] = self::decodeArraySetting('bootstrap_theme_header_main_center', []);
+        $settings['header_main_right'] = self::decodeArraySetting('bootstrap_theme_header_main_right', []);
+        $settings['header_bottom_left'] = self::decodeArraySetting('bootstrap_theme_header_bottom_left', []);
+        $settings['header_bottom_center'] = self::decodeArraySetting('bootstrap_theme_header_bottom_center', []);
+        $settings['header_bottom_right'] = self::decodeArraySetting('bootstrap_theme_header_bottom_right', []);
+        // «پاورقی (نوار بالا)»/«پاورقی (نوار پائین)» — ۱۰۰٪ منطبق با
+        // «سربرگ (نوار بالا)»، Setting کاملاً مستقل.
+        $settings['footer_top_left'] = self::decodeArraySetting('bootstrap_theme_footer_top_left', []);
+        $settings['footer_top_center'] = self::decodeArraySetting('bootstrap_theme_footer_top_center', []);
+        $settings['footer_top_right'] = self::decodeArraySetting('bootstrap_theme_footer_top_right', []);
+        $settings['footer_bottom_left'] = self::decodeArraySetting('bootstrap_theme_footer_bottom_left', []);
+        $settings['footer_bottom_center'] = self::decodeArraySetting('bootstrap_theme_footer_bottom_center', []);
+        $settings['footer_bottom_right'] = self::decodeArraySetting('bootstrap_theme_footer_bottom_right', []);
+        // «سربرگ ‹ سربرگ (موبایل)» (Capture98) — دو دراپ‌داون «قبل/بعد
+        // از سربرگ» عیناً همون `$renderPatternOptions` صفحه‌ی «الگوی
+        // دلخواه» رو reuse می‌کنن؛ سه ناحیه‌ی repeater («اجزای سربرگ
+        // موبایل») عیناً کپی «نوار بالا» با zonePrefix مستقل `mobilehdr`.
+        $settings['mobile_header_before'] = Setting::get('bootstrap_theme_mobile_header_before', 'default');
+        $settings['mobile_header_after'] = Setting::get('bootstrap_theme_mobile_header_after', 'default');
+        $settings['mobile_header_left'] = self::decodeArraySetting('bootstrap_theme_mobile_header_left', []);
+        $settings['mobile_header_center'] = self::decodeArraySetting('bootstrap_theme_mobile_header_center', []);
+        $settings['mobile_header_right'] = self::decodeArraySetting('bootstrap_theme_mobile_header_right', []);
+        // «سربرگ (موبایل)» ‹ «منوی کشویی Offcanvas بالایی» — طبق عکس، هر
+        // دو پیل پیش‌فرض فعال.
+        $settings['mobile_above_search_form_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_above_search_form_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['mobile_above_account_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_above_account_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        // «سربرگ (موبایل)» ‹ «منوی کشویی Offcanvas زیرین».
+        $settings['mobile_below_social_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_below_social_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['mobile_below_color_mode'] = Setting::get('bootstrap_theme_mobile_below_color_mode', 'default');
+        $settings['mobile_below_custom_text'] = Setting::get('bootstrap_theme_mobile_below_custom_text', '© ' . date('Y'));
+        // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» (Capture99).
+        $settings['menu_hover_bg_overlay_enabled'] = filter_var(Setting::get('bootstrap_theme_menu_hover_bg_overlay_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['menu_hover_opacity_enabled'] = filter_var(Setting::get('bootstrap_theme_menu_hover_opacity_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['menu_hover_effect'] = Setting::get('bootstrap_theme_menu_hover_effect', 'default');
+        $settings['menu_dropdown_effect'] = Setting::get('bootstrap_theme_menu_dropdown_effect', 'default');
+        $settings['menu_inner_effect'] = Setting::get('bootstrap_theme_menu_inner_effect', 'default');
+        $settings['header_extra_dashboard_select'] = Setting::get('bootstrap_theme_header_extra_dashboard_select', 'default');
+        $settings['header_banner_select'] = Setting::get('bootstrap_theme_header_banner_select', 'default');
+        $settings['header_banner_content'] = Setting::get('bootstrap_theme_header_banner_content', '');
+        $settings['header_banner_always_show'] = filter_var(Setting::get('bootstrap_theme_header_banner_always_show', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['header_banner_icon'] = Setting::get('bootstrap_theme_header_banner_icon', '');
+        // «سربرگ ‹ ثابت (ناوبری موبایل)» (Capture100/101/102).
+        $settings['mobile_nav_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_nav_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['mobile_nav_items'] = self::decodeArraySetting('bootstrap_theme_mobile_nav_items', []);
+        $settings['mobile_nav_items_title_mode'] = Setting::get('bootstrap_theme_mobile_nav_items_title_mode', 'disabled');
+        $settings['mobile_nav_active_style_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_nav_active_style_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['mobile_nav_expand_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_nav_expand_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['mobile_nav_expand_icon'] = Setting::get('bootstrap_theme_mobile_nav_expand_icon', '');
+        $settings['mobile_nav_expand_icon_position'] = Setting::get('bootstrap_theme_mobile_nav_expand_icon_position', '1');
+        $settings['mobile_nav_expand_icon_size'] = (int) Setting::get('bootstrap_theme_mobile_nav_expand_icon_size', 28);
+        $settings['mobile_nav_inner_menus'] = self::decodeArraySetting('bootstrap_theme_mobile_nav_inner_menus', []);
+        // «سربرگ ‹ عنوان و راهنمای مسیر» (Capture103).
+        $settings['title_breadcrumb_header_position'] = Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default');
+        $settings['title_breadcrumb_type'] = Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
+        $settings['title_breadcrumb_location'] = Setting::get('bootstrap_theme_title_breadcrumb_location', 'default');
+        $settings['title_breadcrumb_hide'] = filter_var(Setting::get('bootstrap_theme_title_breadcrumb_hide', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['title_breadcrumb_home_type'] = Setting::get('bootstrap_theme_title_breadcrumb_home_type', 'icon');
+        $settings['title_breadcrumb_home_icon'] = Setting::get('bootstrap_theme_title_breadcrumb_home_icon', '');
+        $settings['title_breadcrumb_separator_icon'] = Setting::get('bootstrap_theme_title_breadcrumb_separator_icon', '');
+        $settings['title_breadcrumb_particles_enabled'] = filter_var(Setting::get('bootstrap_theme_title_breadcrumb_particles_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['title_breadcrumb_particles_color'] = Setting::get('bootstrap_theme_title_breadcrumb_particles_color', '');
+        $settings['title_breadcrumb_particles_shape'] = Setting::get('bootstrap_theme_title_breadcrumb_particles_shape', 'circle');
+        $settings['title_breadcrumb_particles_size_min'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_particles_size_min', 2);
+        $settings['title_breadcrumb_particles_size_max'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_particles_size_max', 5);
+        $settings['title_breadcrumb_particles_density'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_particles_density', 80);
+        $settings['title_breadcrumb_particles_speed'] = (float) Setting::get('bootstrap_theme_title_breadcrumb_particles_speed', 1);
+        $settings['title_breadcrumb_particles_opacity'] = (float) Setting::get('bootstrap_theme_title_breadcrumb_particles_opacity', 1);
+        // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» (Capture259).
+        $settings['title_breadcrumb_divider'] = Setting::get('bootstrap_theme_title_breadcrumb_divider', 'disabled');
+        $settings['title_breadcrumb_divider_transform'] = Setting::get('bootstrap_theme_title_breadcrumb_divider_transform', 'default');
+        $settings['title_breadcrumb_divider_width'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_divider_width', 100);
+        $settings['title_breadcrumb_divider_height'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_divider_height', 100);
+        $settings['title_breadcrumb_divider_height_tablet'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_divider_height_tablet', 100);
+        $settings['title_breadcrumb_divider_height_mobile'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_divider_height_mobile', 100);
+        $settings['title_breadcrumb_divider_color_1'] = Setting::get('bootstrap_theme_title_breadcrumb_divider_color_1', '');
+        $settings['title_breadcrumb_divider_color_2'] = Setting::get('bootstrap_theme_title_breadcrumb_divider_color_2', '');
+        $settings['title_breadcrumb_divider_color_3'] = Setting::get('bootstrap_theme_title_breadcrumb_divider_color_3', '');
+        $settings['title_breadcrumb_divider_gap_enabled'] = filter_var(Setting::get('bootstrap_theme_title_breadcrumb_divider_gap_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['title_breadcrumb_divider_priority_top'] = filter_var(Setting::get('bootstrap_theme_title_breadcrumb_divider_priority_top', false), FILTER_VALIDATE_BOOLEAN);
+        // «پاورقی ‹ جداکننده» — ۱۰۰٪ منطبق با «عنوان و راهنمای مسیر
+        // (جداکننده)»، فقط Setting namespace مستقل.
+        $settings['footer_divider'] = Setting::get('bootstrap_theme_footer_divider', 'disabled');
+        $settings['footer_divider_transform'] = Setting::get('bootstrap_theme_footer_divider_transform', 'default');
+        $settings['footer_divider_width'] = (int) Setting::get('bootstrap_theme_footer_divider_width', 100);
+        $settings['footer_divider_height'] = (int) Setting::get('bootstrap_theme_footer_divider_height', 100);
+        $settings['footer_divider_height_tablet'] = (int) Setting::get('bootstrap_theme_footer_divider_height_tablet', 100);
+        $settings['footer_divider_height_mobile'] = (int) Setting::get('bootstrap_theme_footer_divider_height_mobile', 100);
+        $settings['footer_divider_color_1'] = Setting::get('bootstrap_theme_footer_divider_color_1', '');
+        $settings['footer_divider_color_2'] = Setting::get('bootstrap_theme_footer_divider_color_2', '');
+        $settings['footer_divider_color_3'] = Setting::get('bootstrap_theme_footer_divider_color_3', '');
+        $settings['footer_divider_gap_enabled'] = filter_var(Setting::get('bootstrap_theme_footer_divider_gap_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['footer_divider_priority_top'] = filter_var(Setting::get('bootstrap_theme_footer_divider_priority_top', false), FILTER_VALIDATE_BOOLEAN);
+        // «پاورقی ‹ ابزارک‌ها» (Capture264/105).
+        $settings['footer_widgets_columns'] = Setting::get('bootstrap_theme_footer_widgets_columns', '');
+        $settings['footer_widgets_particles_enabled'] = filter_var(Setting::get('bootstrap_theme_footer_widgets_particles_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['footer_widgets_particles_color'] = Setting::get('bootstrap_theme_footer_widgets_particles_color', '');
+        $settings['footer_widgets_particles_shape'] = Setting::get('bootstrap_theme_footer_widgets_particles_shape', 'circle');
+        $settings['footer_widgets_particles_size_min'] = (int) Setting::get('bootstrap_theme_footer_widgets_particles_size_min', 2);
+        $settings['footer_widgets_particles_size_max'] = (int) Setting::get('bootstrap_theme_footer_widgets_particles_size_max', 5);
+        $settings['footer_widgets_particles_density'] = (int) Setting::get('bootstrap_theme_footer_widgets_particles_density', 80);
+        $settings['footer_widgets_particles_speed'] = (float) Setting::get('bootstrap_theme_footer_widgets_particles_speed', 1);
+        $settings['footer_widgets_particles_opacity'] = (float) Setting::get('bootstrap_theme_footer_widgets_particles_opacity', 1);
+        // «پاورقی ‹ تنظیمات بیشتر» (Capture265).
+        $settings['footer_extra_enabled'] = filter_var(Setting::get('bootstrap_theme_footer_extra_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['footer_extra_back_to_top_icon'] = Setting::get('bootstrap_theme_footer_extra_back_to_top_icon', '');
+        $settings['footer_extra_quick_contact_select'] = Setting::get('bootstrap_theme_footer_extra_quick_contact_select', 'default');
+        $settings['footer_extra_direct_link'] = Setting::get('bootstrap_theme_footer_extra_direct_link', '');
+        $settings['footer_extra_contact_icon'] = Setting::get('bootstrap_theme_footer_extra_contact_icon', '');
+        // «وبلاگ ‹ تنظیمات بایگانی».
+        $settings['blog_archive_title_type'] = Setting::get('bootstrap_theme_blog_archive_title_type', 'default');
+        $settings['blog_archive_sidebar'] = Setting::get('bootstrap_theme_blog_archive_sidebar', 'default');
+        $settings['blog_archive_pattern'] = Setting::get('bootstrap_theme_blog_archive_pattern', '');
+        $settings['blog_archive_description_after'] = filter_var(Setting::get('bootstrap_theme_blog_archive_description_after', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['blog_archive_placeholder_enabled'] = filter_var(Setting::get('bootstrap_theme_blog_archive_placeholder_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['blog_archive_dual_image_height'] = filter_var(Setting::get('bootstrap_theme_blog_archive_dual_image_height', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['blog_archive_image_size'] = Setting::get('bootstrap_theme_blog_archive_image_size', 'default');
+        $settings['blog_archive_posts_per_page'] = (int) Setting::get('bootstrap_theme_blog_archive_posts_per_page', 4);
+        $settings['blog_archive_excerpt_by'] = Setting::get('bootstrap_theme_blog_archive_excerpt_by', 'words');
+        $settings['blog_archive_excerpt_length'] = (int) Setting::get('bootstrap_theme_blog_archive_excerpt_length', 20);
+        $settings['blog_archive_readmore_text'] = Setting::get('bootstrap_theme_blog_archive_readmore_text', 'ادامه مطلب');
+        $settings['blog_archive_readmore_icon'] = Setting::get('bootstrap_theme_blog_archive_readmore_icon', '');
+        $settings['blog_archive_hover_icon'] = Setting::get('bootstrap_theme_blog_archive_hover_icon', '');
+        // «وبلاگ ‹ تنظیمات برای هر نوشته».
+        $settings['blog_single_sidebar'] = Setting::get('bootstrap_theme_blog_single_sidebar', 'default');
+        $settings['blog_single_features'] = self::decodeArraySetting('bootstrap_theme_blog_single_features', ['featured-image', 'author', 'date', 'categories', 'tags', 'prev-next']);
+        $settings['blog_single_title_meta_enabled'] = filter_var(Setting::get('bootstrap_theme_blog_single_title_meta_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['blog_single_meta_block_enabled'] = filter_var(Setting::get('bootstrap_theme_blog_single_meta_block_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['blog_single_related_columns'] = Setting::get('bootstrap_theme_blog_single_related_columns', '3');
+        $settings['blog_single_related_image_size'] = Setting::get('bootstrap_theme_blog_single_related_image_size', 'default');
+        $settings['blog_single_related_title'] = Setting::get('bootstrap_theme_blog_single_related_title', 'نوشته های مرتبط');
+        // «وبلاگ ‹ صفحه جستجو».
+        $settings['blog_search_sidebar'] = Setting::get('bootstrap_theme_blog_search_sidebar', 'default');
+        $settings['blog_search_title_prefix'] = Setting::get('bootstrap_theme_blog_search_title_prefix', 'نتایج جستجو برای');
+        $settings['blog_search_post_types'] = Setting::get('bootstrap_theme_blog_search_post_types', '');
+        $settings['blog_search_posts_per_page'] = (int) Setting::get('bootstrap_theme_blog_search_posts_per_page', 4);
+        $settings['blog_search_sort_order'] = Setting::get('bootstrap_theme_blog_search_sort_order', 'default');
+        $settings['blog_search_sort_by'] = Setting::get('bootstrap_theme_blog_search_sort_by', 'default');
+        // «پروژه‌ها» (Archive Settings) — بخش بالایی (slug/title) + بخش
+        // پایینی که سنگین از فیلدهای «وبلاگ ‹ تنظیمات بایگانی»/«صفحه
+        // جستجو» reuse می‌کنه (همون آپشن‌ها، Setting مستقل).
+        $settings['project_module_disabled'] = filter_var(Setting::get('bootstrap_theme_project_module_disabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['project_slug'] = Setting::get('bootstrap_theme_project_slug', 'projects');
+        $settings['project_archive_title'] = Setting::get('bootstrap_theme_project_archive_title', 'پروژه ها');
+        $settings['project_category_slug'] = Setting::get('bootstrap_theme_project_category_slug', 'projects/cat');
+        $settings['project_category_title'] = Setting::get('bootstrap_theme_project_category_title', 'دسته بندی ها');
+        $settings['project_tag_slug'] = Setting::get('bootstrap_theme_project_tag_slug', 'projects/tags');
+        $settings['project_tag_title'] = Setting::get('bootstrap_theme_project_tag_title', 'برچسب ها');
+        $settings['project_title_type'] = Setting::get('bootstrap_theme_project_title_type', 'default');
+        $settings['project_sidebar'] = Setting::get('bootstrap_theme_project_sidebar', 'default');
+        $settings['project_pattern'] = Setting::get('bootstrap_theme_project_pattern', '');
+        $settings['project_archive_description'] = Setting::get('bootstrap_theme_project_archive_description', '');
+        $settings['project_placeholder_enabled'] = filter_var(Setting::get('bootstrap_theme_project_placeholder_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['project_dual_image_height'] = filter_var(Setting::get('bootstrap_theme_project_dual_image_height', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['project_posts_per_page'] = (int) Setting::get('bootstrap_theme_project_posts_per_page', 6);
+        $settings['project_order'] = Setting::get('bootstrap_theme_project_order', 'default');
+        $settings['project_orderby'] = Setting::get('bootstrap_theme_project_orderby', 'default');
+        $settings['project_excerpt_length'] = (int) Setting::get('bootstrap_theme_project_excerpt_length', 20);
+        $settings['project_excerpt_by'] = Setting::get('bootstrap_theme_project_excerpt_by', 'words');
+        $settings['project_readmore_text'] = Setting::get('bootstrap_theme_project_readmore_text', 'اطلاعات بیشتر');
+        $settings['project_readmore_icon'] = Setting::get('bootstrap_theme_project_readmore_icon', '');
+        $settings['project_hover_icon'] = Setting::get('bootstrap_theme_project_hover_icon', '');
+        // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — عیناً معماری «وبلاگ ‹
+        // تنظیمات برای هر نوشته»، با ۲ تفاوت طبق عکس مرجع: «منبع» از
+        // لیست ویژگی‌ها حذفه (۷ نه ۸ آیتم)، و بخش «نوشته‌های مرتبط»
+        // فیلد «اندازه تصاویر» نداره.
+        $settings['project_single_sidebar'] = Setting::get('bootstrap_theme_project_single_sidebar', 'default');
+        $settings['project_single_features'] = self::decodeArraySetting('bootstrap_theme_project_single_features', ['date', 'categories', 'tags']);
+        $settings['project_single_title_meta_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_title_meta_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['project_single_meta_block_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_meta_block_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['project_single_related_columns'] = Setting::get('bootstrap_theme_project_single_related_columns', '3');
+        $settings['project_single_related_title'] = Setting::get('bootstrap_theme_project_single_related_title', 'پروژه های مرتبط');
+        $settings['project_single_style_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_style_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        // «هویت سایت» — طبق تصریح صریح کاربر («هر قالب مجزا است»)، این
+        // یک Setting کاملاً مستقل و مخصوص همین قالبه، **نه** همون
+        // site_name/site_description/site_favicon سراسری سایت.
+        $settings['site_identity_title'] = Setting::get('bootstrap_theme_site_identity_title', 'آرتا وان');
+        $settings['site_identity_tagline'] = Setting::get('bootstrap_theme_site_identity_tagline', 'رایحه‌ای برای ماندگاری');
+        $settings['site_identity_icon'] = Setting::get('bootstrap_theme_site_identity_icon', '');
+        // «سربرگ ‹ شبکه‌های اجتماعی»
+        $settings['header_social_networks'] = self::decodeArraySetting('bootstrap_theme_header_social_networks', []);
+        $settings['header_social_hover_effect'] = Setting::get('bootstrap_theme_header_social_hover_effect', 'disabled');
+        $settings['header_social_color_mode'] = Setting::get('bootstrap_theme_header_social_color_mode', 'default');
+        $settings['header_social_hint_position'] = Setting::get('bootstrap_theme_header_social_hint_position', 'default');
+
+        // «تنظیمات صفحه خانه» (Capture163) — دقیقاً معادل «Reading Settings»ی
+        // وردپرس: نمایش صفحه‌ی اول یا آخرین‌نوشته‌ها یا یک برگه‌ی ایستا.
+        // طبق عکس مرجع پیش‌فرض «برگه ایستا»ست؛ چون این پروژه (برخلاف
+        // وردپرس) هیچ برگه‌ی seed‌شده‌ای با نام «خانه»/«وبلاگ» نداره،
+        // مقدار پیش‌فرض دو دراپ‌داون خالی (`''` = «~ انتخاب ~») می‌مونه —
+        // نه یک برگه‌ی جعلی؛ کاربر باید طبق متن راهنمای بالای همین صفحه
+        // اول دو برگه‌ی واقعی بسازه، بعد از همین‌جا انتخابشون کنه.
+        $settings['home_display'] = Setting::get('bootstrap_theme_home_display', 'static-page');
+        $settings['home_front_page'] = Setting::get('bootstrap_theme_home_front_page', '');
+        $settings['home_posts_page'] = Setting::get('bootstrap_theme_home_posts_page', '');
+        // لیست واقعی برگه‌ها برای هر دو دراپ‌داون — یک لیست تخت و مشترک
+        // (نه دو گروهِ «کتابخانه المنتور/برگه‌ها» مثل «سربرگ ‹ الگوی
+        // دلخواه»، چون اینجا فرقی نمی‌کنه صفحه چطور ساخته شده)؛ صفحات
+        // داخلیِ Header/Footer Builder و آیتم‌های لوپ (که برای انتخاب
+        // دستیِ کاربر معنی ندارن) از لیست کنار گذاشته می‌شن.
+        $settings['home_pages'] = Page::whereNotIn('slug', ['__header__', '__footer__'])
+            ->where('slug', 'not like', '\_\_loop-item-%')
+            ->orderBy('title')
+            ->get(['id', 'title']);
+
+        // «ابزارک‌ها ‹ منوی دلخواه» — دراپ‌داون «منو» طبق پاسخ صریح کاربر
+        // یک لیست پویا از فهرست‌های واقعیِ جدول `menus` است (نه یک لیست
+        // ثابت جای‌گیرنده).
+        $settings['custom_menus'] = Menu::orderBy('name')->get(['id', 'name']);
+
+        // پاپ‌آپ عمومی استایل («GSE») — هر هدف رشته‌ی JSON خام (یا '{}'
+        // وقتی هنوز چیزی ذخیره نشده)، مستقیم به JS پاس داده می‌شه تا
+        // خودش parse کنه.
+        foreach (self::GSE_STYLE_KEYS as $key) {
+            $settings[$key] = Setting::get('bootstrap_theme_' . $key, '{}');
+        }
+
+        // «سربرگ ‹ سربرگ (الگوی دلخواه)» — هر ۳ دراپ‌داون (انتخاب سربرگ/
+        // تبلت‌وموبایل/چسبان دلخواه) از همون دو گروه واقعی صفحات پر
+        // می‌شن: «کتابخانه المنتور» = صفحاتی که واقعاً با آرت‌منتور
+        // ساخته شدن (`config` غیرخالی)، منهای دو صفحه‌ی داخلیِ
+        // Header/Footer Builder (`__header__`/`__footer__` که برای
+        // انتخاب دستی معنی ندارن)؛ «برگه‌ها» = بقیه‌ی صفحات (بدون
+        // `config`، یعنی محتوای متنی ساده).
+        $settings['header_pattern_pages'] = Page::whereNotNull('config')
+            ->whereNotIn('slug', ['__header__', '__footer__'])
+            ->orderBy('title')
+            ->get(['id', 'title']);
+        $settings['header_pattern_plain_pages'] = Page::whereNull('config')
+            ->orderBy('title')
+            ->get(['id', 'title']);
+
+        return view('admin.themes.bootstrap-customizer', compact('settings'));
+    }
+
+    public function update(Request $request): JsonResponse
+    {
+        $rules = [
+            'primary_color'   => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'secondary_color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'dark_mode'       => ['required', 'boolean'],
+            'custom_css'      => ['nullable', 'string', 'max:100000'],
+            'layout_mode'     => ['nullable', 'string', 'in:grid,full-width,boxed,boxed-bordered'],
+            'sidebar_layout'  => ['nullable', 'string', 'in:none,full-width,centered,right,left,both'],
+            'header_sticky_side' => ['nullable', 'string', 'in:disabled,left,right'],
+            'site_width'          => ['nullable', 'integer', 'min:0'],
+            'mobile_width'        => ['nullable', 'integer', 'min:0'],
+            'tablet_width'        => ['nullable', 'integer', 'min:0'],
+            'disable_responsive'  => ['nullable', 'boolean'],
+            'sticky_sidebar'      => ['nullable', 'boolean'],
+            'page_loading_enabled' => ['nullable', 'boolean'],
+            'page_loading_effect'  => ['nullable', 'string', 'in:' . implode(',', self::PAGE_LOADING_EFFECTS)],
+            'page_loading_type'    => ['nullable', 'string', 'in:' . implode(',', self::PAGE_LOADING_TYPES)],
+            // data-URI محلی (بدون endpoint آپلود جدا، طبق تصمیم مستندشده) —
+            // ستون `settings.value` از نوع TEXT است (سقف واقعی ~۶۵٬۵۳۵ بایت
+            // در MySQL)؛ ۶۰۰۰۰ کاراکتر با حاشیه‌ی امن زیر همون سقف نگه
+            // داشته می‌شه تا هیچ‌وقت خاموش truncate/fail نشه. برای گرافیک‌های
+            // کوچیک بارگذاری (اسپینر/آیکون، نه تصویر بزرگ) کافیه.
+            'page_loading_image'   => ['nullable', 'string', 'max:60000'],
+            'page_404_description' => ['nullable', 'string', 'max:1000'],
+            'page_404_button_text' => ['nullable', 'string', 'max:100'],
+            'share_post_types'      => ['nullable', 'array'],
+            'share_post_types.*'    => ['string', 'in:' . implode(',', self::SHARE_POST_TYPES)],
+            'share_icons_enabled'   => ['nullable', 'array'],
+            'share_icons_enabled.*' => ['string', 'in:' . implode(',', self::SHARE_ICONS)],
+            'share_title'           => ['nullable', 'string', 'max:255'],
+            'share_color_mode'      => ['nullable', 'string', 'in:' . implode(',', self::SHARE_COLOR_MODES)],
+            'share_inline_title_enabled' => ['nullable', 'boolean'],
+            'wl_admin_confirmation_enabled' => ['nullable', 'boolean'],
+        ];
+        foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
+            $rules['wl_' . $wlKey] = ['nullable', 'boolean'];
+        }
+        foreach (self::WHITE_LABEL_TEXT_FIELDS as $wlKey) {
+            $rules[$wlKey] = ['nullable', 'string', 'max:255'];
+        }
+        foreach (self::WHITE_LABEL_IMAGE_FIELDS as $wlKey) {
+            $rules[$wlKey] = ['nullable', 'string', 'max:60000'];
+        }
+        $rules['magic_mouse_type'] = ['nullable', 'string', 'in:' . implode(',', self::MAGIC_MOUSE_TYPES)];
+        $rules['mm1_hide_default_cursor'] = ['nullable', 'boolean'];
+        $rules['mm1_inverse_color'] = ['nullable', 'boolean'];
+        $rules['mm1_elements'] = ['nullable', 'array'];
+        $rules['mm1_elements.*'] = ['string', 'in:' . implode(',', self::MM1_ELEMENTS)];
+        $rules['mm1_inner_ring_color'] = ['nullable', 'string', 'max:50'];
+        $rules['mm1_outer_circle_color'] = ['nullable', 'string', 'max:50'];
+        $rules['mm1_hover_color'] = ['nullable', 'string', 'max:50'];
+        $rules['mm1_outer_circle_enabled'] = ['nullable', 'boolean'];
+        $rules['mm1_inner_ring_enabled'] = ['nullable', 'boolean'];
+        $rules['mm1_hover_enabled'] = ['nullable', 'boolean'];
+        foreach (array_keys(self::MAGIC_MOUSE_SIMPLE_TYPES) as $mmN) {
+            $rules['mm' . $mmN . '_hide_default_cursor'] = ['nullable', 'boolean'];
+            $rules['mm' . $mmN . '_color_1'] = ['nullable', 'string', 'max:50'];
+            $rules['mm' . $mmN . '_color_2'] = ['nullable', 'string', 'max:50'];
+        }
+        $rules['cookie_notice_position'] = ['nullable', 'string', 'in:' . implode(',', self::COOKIE_NOTICE_POSITIONS)];
+        $rules['custom_codes_css'] = ['nullable', 'string', 'max:100000'];
+        $rules['custom_codes_js'] = ['nullable', 'string', 'max:100000'];
+        $rules['custom_codes_before_head'] = ['nullable', 'string', 'max:100000'];
+        $rules['custom_codes_before_body'] = ['nullable', 'string', 'max:100000'];
+        $rules['seo_page_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
+        $rules['seo_widgets_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
+        $rules['seo_footer_widgets_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
+        $rules['seo_meta_tags_enabled'] = ['nullable', 'boolean'];
+        $rules['seo_short_description'] = ['nullable', 'string', 'max:2000'];
+        $rules['seo_keywords'] = ['nullable', 'string', 'max:2000'];
+        foreach (self::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel) {
+            $rules['speed_delay_' . $sdKey] = ['nullable', 'boolean'];
+        }
+        $rules['speed_cache_widgets_enabled'] = ['nullable', 'boolean'];
+        // «تایپوگرافی» — کارت «بارگذاری فونت‌های دلخواه» یک آیتم تکی
+        // (نه repeater). فایل‌ها همون data-URI محلیِ بدون endpoint
+        // (طبق تصمیم مستندشده‌ی بالا)، با همون سقف ۶۰۰۰۰ کاراکتری —
+        // ⚠️ برخلاف آیکون/لوگوی کوچیک، فونت واقعی (به‌خصوص otf/ttf) اغلب
+        // بزرگ‌تر از این سقفه؛ فقط برای فونت‌های سبک/محدود (مثل فونت‌های
+        // آیکون) واقعاً کار می‌کنه، نه یک فونت کامل چندوزنه.
+        $rules['typo_custom_font_name'] = ['nullable', 'string', 'max:255'];
+        foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
+            $rules['typo_custom_font_' . $tfFormat] = ['nullable', 'string', 'max:60000'];
+        }
+        $rules['typo_wp_editor_font_family'] = ['nullable', 'string', 'max:255'];
+        $rules['typo_disable_google_fonts'] = ['nullable', 'boolean'];
+        // «سربرگ ‹ لوگو» — override واقعی (data-URI محلی، همون سقف
+        // ۶۰۰۰۰ کاراکتری قبلی؛ لوگوهای بزرگ ممکنه رد بشن).
+        $rules['header_logo_override'] = ['nullable', 'string', 'max:60000'];
+        $rules['header_logo_alt_image'] = ['nullable', 'string', 'max:60000'];
+        $rules['header_logo_shape_effect_enabled'] = ['nullable', 'boolean'];
+        $rules['header_logo_shape_resize'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_LOGO_RESIZE_OPTIONS)];
+        $rules['header_logo_shape_tayesh'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_LOGO_TAYESH_OPTIONS)];
+        // «سربرگ ‹ سربرگ (الگوی دلخواه)» — مقدار یا 'default' یا
+        // 'page:{id}' (شناسه‌ی واقعی یک صفحه، از هر دو گروه «کتابخانه
+        // المنتور»/«برگه‌ها» — چون هر دو در واقع همون جدول `pages`ان،
+        // فقط برای نمایش گروه‌بندی شدن، نیازی به پیشوند جدا نیست).
+        $rules['header_pattern_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['header_pattern_tablet_mobile'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['footer_pattern_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['footer_pattern_tablet_mobile'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['header_sticky_enabled'] = ['nullable', 'boolean'];
+        $rules['header_sticky_smart'] = ['nullable', 'boolean'];
+        $rules['header_sticky_custom_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['sticky_page_type'] = ['nullable', 'string', 'in:' . implode(',', self::STICKY_PAGE_TYPE_OPTIONS)];
+        $rules['sticky_page_smart_enabled'] = ['nullable', 'boolean'];
+        $rules['sticky_page_mobile_type'] = ['nullable', 'string', 'in:' . implode(',', self::STICKY_PAGE_MOBILE_TYPE_OPTIONS)];
+        // «سربرگ ‹ نوار بالا» — هر سه ناحیه یک آرایه‌ی آزاد از آیتم‌های
+        // `{id, type}`؛ اعتبارسنجی فیلد‌به‌فیلد لازم نیست (مثل GSE_STYLE_KEYS).
+        $rules['header_topbar_left'] = ['nullable', 'array'];
+        $rules['header_topbar_center'] = ['nullable', 'array'];
+        $rules['header_topbar_right'] = ['nullable', 'array'];
+        $rules['header_main_left'] = ['nullable', 'array'];
+        $rules['header_main_center'] = ['nullable', 'array'];
+        $rules['header_main_right'] = ['nullable', 'array'];
+        $rules['header_bottom_left'] = ['nullable', 'array'];
+        $rules['header_bottom_center'] = ['nullable', 'array'];
+        $rules['header_bottom_right'] = ['nullable', 'array'];
+        $rules['footer_top_left'] = ['nullable', 'array'];
+        $rules['footer_top_center'] = ['nullable', 'array'];
+        $rules['footer_top_right'] = ['nullable', 'array'];
+        $rules['footer_bottom_left'] = ['nullable', 'array'];
+        $rules['footer_bottom_center'] = ['nullable', 'array'];
+        $rules['footer_bottom_right'] = ['nullable', 'array'];
+        $rules['mobile_header_before'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['mobile_header_after'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['mobile_header_left'] = ['nullable', 'array'];
+        $rules['mobile_header_center'] = ['nullable', 'array'];
+        $rules['mobile_header_right'] = ['nullable', 'array'];
+        $rules['mobile_above_search_form_enabled'] = ['nullable', 'boolean'];
+        $rules['mobile_above_account_enabled'] = ['nullable', 'boolean'];
+        $rules['mobile_below_social_enabled'] = ['nullable', 'boolean'];
+        $rules['mobile_below_color_mode'] = ['nullable', 'string', 'in:' . implode(',', self::MOBILE_BELOW_COLOR_MODE_OPTIONS)];
+        $rules['mobile_below_custom_text'] = ['nullable', 'string', 'max:500'];
+        // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» (Capture99).
+        $rules['menu_hover_bg_overlay_enabled'] = ['nullable', 'boolean'];
+        $rules['menu_hover_opacity_enabled'] = ['nullable', 'boolean'];
+        $rules['menu_hover_effect'] = ['nullable', 'string', 'in:' . implode(',', self::MENU_HOVER_EFFECT_OPTIONS)];
+        $rules['menu_dropdown_effect'] = ['nullable', 'string', 'in:' . implode(',', self::MENU_DROPDOWN_EFFECT_OPTIONS)];
+        $rules['menu_inner_effect'] = ['nullable', 'string', 'in:' . implode(',', self::MENU_INNER_EFFECT_OPTIONS)];
+        $rules['header_extra_dashboard_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['header_banner_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['header_banner_content'] = ['nullable', 'string', 'max:5000'];
+        $rules['header_banner_always_show'] = ['nullable', 'boolean'];
+        $rules['header_banner_icon'] = ['nullable', 'string', 'max:100'];
+        // «سربرگ ‹ ثابت (ناوبری موبایل)» (Capture100/101/102) — «موارد»/
+        // «منوهای داخلی» هر دو آرایه‌ی آزاد از آبجکت‌هان (repeater واقعی).
+        $rules['mobile_nav_enabled'] = ['nullable', 'boolean'];
+        $rules['mobile_nav_items'] = ['nullable', 'array'];
+        $rules['mobile_nav_items_title_mode'] = ['nullable', 'string', 'in:' . implode(',', self::MOBILE_NAV_ITEMS_TITLE_MODE_OPTIONS)];
+        $rules['mobile_nav_active_style_enabled'] = ['nullable', 'boolean'];
+        $rules['mobile_nav_expand_enabled'] = ['nullable', 'boolean'];
+        $rules['mobile_nav_expand_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['mobile_nav_expand_icon_position'] = ['nullable', 'string', 'in:' . implode(',', self::MOBILE_NAV_EXPAND_ICON_POSITION_OPTIONS)];
+        $rules['mobile_nav_expand_icon_size'] = ['nullable', 'integer', 'min:8', 'max:200'];
+        $rules['mobile_nav_inner_menus'] = ['nullable', 'array'];
+        // «سربرگ ‹ عنوان و راهنمای مسیر» (Capture103).
+        $rules['title_breadcrumb_header_position'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_HEADER_POSITION_OPTIONS)];
+        $rules['title_breadcrumb_type'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_TYPE_OPTIONS)];
+        $rules['title_breadcrumb_location'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_LOCATION_OPTIONS)];
+        $rules['title_breadcrumb_hide'] = ['nullable', 'boolean'];
+        $rules['title_breadcrumb_home_type'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_HOME_TYPE_OPTIONS)];
+        $rules['title_breadcrumb_home_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['title_breadcrumb_separator_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['title_breadcrumb_particles_enabled'] = ['nullable', 'boolean'];
+        $rules['title_breadcrumb_particles_color'] = ['nullable', 'string', 'max:50'];
+        $rules['title_breadcrumb_particles_shape'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_PARTICLES_SHAPE_OPTIONS)];
+        $rules['title_breadcrumb_particles_size_min'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['title_breadcrumb_particles_size_max'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['title_breadcrumb_particles_density'] = ['nullable', 'integer', 'min:20', 'max:200'];
+        $rules['title_breadcrumb_particles_speed'] = ['nullable', 'numeric', 'min:0.5', 'max:5'];
+        $rules['title_breadcrumb_particles_opacity'] = ['nullable', 'numeric', 'min:0.1', 'max:1'];
+        $rules['title_breadcrumb_divider'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_DIVIDER_OPTIONS)];
+        $rules['title_breadcrumb_divider_transform'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_DIVIDER_TRANSFORM_OPTIONS)];
+        $rules['title_breadcrumb_divider_width'] = ['nullable', 'integer', 'min:10', 'max:200'];
+        $rules['title_breadcrumb_divider_height'] = ['nullable', 'integer', 'min:10', 'max:500'];
+        $rules['title_breadcrumb_divider_height_tablet'] = ['nullable', 'integer', 'min:10', 'max:500'];
+        $rules['title_breadcrumb_divider_height_mobile'] = ['nullable', 'integer', 'min:10', 'max:500'];
+        $rules['title_breadcrumb_divider_color_1'] = ['nullable', 'string', 'max:50'];
+        $rules['title_breadcrumb_divider_color_2'] = ['nullable', 'string', 'max:50'];
+        $rules['title_breadcrumb_divider_color_3'] = ['nullable', 'string', 'max:50'];
+        $rules['title_breadcrumb_divider_gap_enabled'] = ['nullable', 'boolean'];
+        $rules['title_breadcrumb_divider_priority_top'] = ['nullable', 'boolean'];
+        $rules['footer_divider'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_DIVIDER_OPTIONS)];
+        $rules['footer_divider_transform'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_DIVIDER_TRANSFORM_OPTIONS)];
+        $rules['footer_divider_width'] = ['nullable', 'integer', 'min:10', 'max:200'];
+        $rules['footer_divider_height'] = ['nullable', 'integer', 'min:10', 'max:500'];
+        $rules['footer_divider_height_tablet'] = ['nullable', 'integer', 'min:10', 'max:500'];
+        $rules['footer_divider_height_mobile'] = ['nullable', 'integer', 'min:10', 'max:500'];
+        $rules['footer_divider_color_1'] = ['nullable', 'string', 'max:50'];
+        $rules['footer_divider_color_2'] = ['nullable', 'string', 'max:50'];
+        $rules['footer_divider_color_3'] = ['nullable', 'string', 'max:50'];
+        $rules['footer_divider_gap_enabled'] = ['nullable', 'boolean'];
+        $rules['footer_divider_priority_top'] = ['nullable', 'boolean'];
+        $rules['footer_widgets_columns'] = ['nullable', 'string', 'in:' . implode(',', self::FOOTER_WIDGETS_COLUMNS_OPTIONS)];
+        $rules['footer_widgets_particles_enabled'] = ['nullable', 'boolean'];
+        $rules['footer_widgets_particles_color'] = ['nullable', 'string', 'max:50'];
+        $rules['footer_widgets_particles_shape'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_PARTICLES_SHAPE_OPTIONS)];
+        $rules['footer_widgets_particles_size_min'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['footer_widgets_particles_size_max'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['footer_widgets_particles_density'] = ['nullable', 'integer', 'min:20', 'max:200'];
+        $rules['footer_widgets_particles_speed'] = ['nullable', 'numeric', 'min:0.5', 'max:5'];
+        $rules['footer_widgets_particles_opacity'] = ['nullable', 'numeric', 'min:0.1', 'max:1'];
+        $rules['footer_extra_enabled'] = ['nullable', 'boolean'];
+        $rules['footer_extra_back_to_top_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['footer_extra_quick_contact_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['footer_extra_direct_link'] = ['nullable', 'string', 'max:500'];
+        $rules['footer_extra_contact_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['blog_archive_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
+        $rules['blog_archive_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
+        $rules['blog_archive_pattern'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_PATTERN_OPTIONS)];
+        $rules['blog_archive_description_after'] = ['nullable', 'boolean'];
+        $rules['blog_archive_placeholder_enabled'] = ['nullable', 'boolean'];
+        $rules['blog_archive_dual_image_height'] = ['nullable', 'boolean'];
+        $rules['blog_archive_image_size'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_IMAGE_SIZE_OPTIONS)];
+        $rules['blog_archive_posts_per_page'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['blog_archive_excerpt_by'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_EXCERPT_BY_OPTIONS)];
+        $rules['blog_archive_excerpt_length'] = ['nullable', 'integer', 'min:0', 'max:200'];
+        $rules['blog_archive_readmore_text'] = ['nullable', 'string', 'max:100'];
+        $rules['blog_archive_readmore_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['blog_archive_hover_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['blog_single_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
+        $rules['blog_single_features'] = ['nullable', 'array'];
+        $rules['blog_single_title_meta_enabled'] = ['nullable', 'boolean'];
+        $rules['blog_single_meta_block_enabled'] = ['nullable', 'boolean'];
+        $rules['blog_single_related_columns'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SINGLE_RELATED_COLUMNS_OPTIONS)];
+        $rules['blog_single_related_image_size'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_IMAGE_SIZE_OPTIONS)];
+        $rules['blog_single_related_title'] = ['nullable', 'string', 'max:200'];
+        $rules['blog_search_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
+        $rules['blog_search_title_prefix'] = ['nullable', 'string', 'max:200'];
+        $rules['blog_search_post_types'] = ['nullable', 'string', 'max:500'];
+        $rules['blog_search_posts_per_page'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['blog_search_sort_order'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_ORDER_OPTIONS)];
+        $rules['blog_search_sort_by'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_BY_OPTIONS)];
+        $rules['project_module_disabled'] = ['nullable', 'boolean'];
+        $rules['project_slug'] = ['nullable', 'string', 'max:200'];
+        $rules['project_archive_title'] = ['nullable', 'string', 'max:200'];
+        $rules['project_category_slug'] = ['nullable', 'string', 'max:200'];
+        $rules['project_category_title'] = ['nullable', 'string', 'max:200'];
+        $rules['project_tag_slug'] = ['nullable', 'string', 'max:200'];
+        $rules['project_tag_title'] = ['nullable', 'string', 'max:200'];
+        $rules['project_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
+        $rules['project_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
+        $rules['project_pattern'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_PATTERN_OPTIONS)];
+        $rules['project_archive_description'] = ['nullable', 'string', 'max:2000'];
+        $rules['project_placeholder_enabled'] = ['nullable', 'boolean'];
+        $rules['project_dual_image_height'] = ['nullable', 'boolean'];
+        $rules['project_posts_per_page'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['project_order'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_ORDER_OPTIONS)];
+        $rules['project_orderby'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_BY_OPTIONS)];
+        $rules['project_excerpt_length'] = ['nullable', 'integer', 'min:0', 'max:200'];
+        $rules['project_excerpt_by'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_EXCERPT_BY_OPTIONS)];
+        $rules['project_readmore_text'] = ['nullable', 'string', 'max:100'];
+        $rules['project_readmore_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['project_hover_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['project_single_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
+        $rules['project_single_features'] = ['nullable', 'array'];
+        $rules['project_single_title_meta_enabled'] = ['nullable', 'boolean'];
+        $rules['project_single_meta_block_enabled'] = ['nullable', 'boolean'];
+        $rules['project_single_related_columns'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SINGLE_RELATED_COLUMNS_OPTIONS)];
+        $rules['project_single_related_title'] = ['nullable', 'string', 'max:200'];
+        $rules['project_single_style_enabled'] = ['nullable', 'boolean'];
+        $rules['site_identity_title'] = ['nullable', 'string', 'max:200'];
+        $rules['site_identity_tagline'] = ['nullable', 'string', 'max:300'];
+        $rules['site_identity_icon'] = ['nullable', 'string', 'max:60000'];
+        // «سربرگ ‹ شبکه‌های اجتماعی» — لیست آیتم‌ها یک آرایه‌ی آزاد از
+        // آبجکت‌هاست (repeater واقعی، نه یک لیست ساده‌ی رشته‌ای مثل
+        // بقیه‌ی فیلدهای آرایه‌ای این کنترلر)؛ اعتبارسنجی فیلد‌به‌فیلدِ
+        // هر آیتم لازم نیست (دقیقاً مثل GSE_STYLE_KEYS، ساختارش سمت
+        // کلاینت مدیریت می‌شه، سرور فقط یک آرایه‌ی معتبر می‌خواد).
+        $rules['header_social_networks'] = ['nullable', 'array'];
+        $rules['header_social_hover_effect'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_SOCIAL_HOVER_EFFECTS)];
+        $rules['header_social_color_mode'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_SOCIAL_COLOR_MODES)];
+        $rules['header_social_hint_position'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_SOCIAL_HINT_POSITIONS)];
+        // «تنظیمات صفحه خانه» — مقدار دراپ‌داون‌ها یا رشته‌ی خالی («انتخاب
+        // نشده») یا `page:{id}` (شناسه‌ی واقعی یک برگه)، دقیقاً همون
+        // قرارداد `header_pattern_select` (بدون سنتینل `default`، چون
+        // اینجا معنی «پیش‌فرض واقعی» نداره — فقط «انتخاب نشده»).
+        $rules['home_display'] = ['nullable', 'string', 'in:' . implode(',', self::HOME_DISPLAY_OPTIONS)];
+        $rules['home_front_page'] = ['nullable', 'string', 'regex:/^(|page:\d+)$/'];
+        $rules['home_posts_page'] = ['nullable', 'string', 'regex:/^(|page:\d+)$/'];
+        // ساختار داخلی هر هدف سمت کلاینت (bootstrap-customizer.js) ساخته
+        // می‌شه، دقیقاً مطابق newPartStyleDefault()ی ArtMentor (با
+        // normal/hover) — سمت سرور فقط یک JSON معتبر ازش می‌خوایم،
+        // اعتبارسنجی فیلد به فیلدش کار bs_global_style_css() است که
+        // موقع رندر واقعی صدا زده می‌شه، نه اینجا.
+        foreach (self::GSE_STYLE_KEYS as $key) {
+            $rules[$key] = ['nullable', 'array'];
+        }
+        $data = $request->validate($rules);
+
+        Setting::set('bootstrap_theme_primary_color', strtolower($data['primary_color']));
+        Setting::set('bootstrap_theme_secondary_color', strtolower($data['secondary_color']));
+        Setting::set('bootstrap_theme_dark_mode', $data['dark_mode'] ? '1' : '0');
+        Setting::set('bootstrap_theme_custom_css', self::sanitizeCustomCss($data['custom_css'] ?? ''));
+        foreach (self::GSE_STYLE_KEYS as $key) {
+            Setting::set('bootstrap_theme_' . $key, json_encode($data[$key] ?? [], JSON_UNESCAPED_UNICODE));
+        }
+        if (!empty($data['layout_mode'])) {
+            Setting::set('bootstrap_theme_layout_mode', $data['layout_mode']);
+        }
+        if (!empty($data['sidebar_layout'])) {
+            Setting::set('bootstrap_theme_sidebar_layout', $data['sidebar_layout']);
+        }
+        if (!empty($data['header_sticky_side'])) {
+            Setting::set('bootstrap_theme_header_sticky_side', $data['header_sticky_side']);
+        }
+        if (isset($data['site_width'])) {
+            Setting::set('bootstrap_theme_site_width', (string) $data['site_width']);
+        }
+        if (isset($data['mobile_width'])) {
+            Setting::set('bootstrap_theme_mobile_width', (string) $data['mobile_width']);
+        }
+        if (isset($data['tablet_width'])) {
+            Setting::set('bootstrap_theme_tablet_width', (string) $data['tablet_width']);
+        }
+        if (isset($data['disable_responsive'])) {
+            Setting::set('bootstrap_theme_disable_responsive', $data['disable_responsive'] ? '1' : '0');
+        }
+        if (isset($data['sticky_sidebar'])) {
+            Setting::set('bootstrap_theme_sticky_sidebar', $data['sticky_sidebar'] ? '1' : '0');
+        }
+        if (isset($data['page_loading_enabled'])) {
+            Setting::set('bootstrap_theme_page_loading_enabled', $data['page_loading_enabled'] ? '1' : '0');
+        }
+        if (!empty($data['page_loading_effect'])) {
+            Setting::set('bootstrap_theme_page_loading_effect', $data['page_loading_effect']);
+        }
+        if (!empty($data['page_loading_type'])) {
+            Setting::set('bootstrap_theme_page_loading_type', $data['page_loading_type']);
+        }
+        if (isset($data['page_loading_image'])) {
+            Setting::set('bootstrap_theme_page_loading_image', $data['page_loading_image']);
+        }
+        if (isset($data['page_404_description'])) {
+            Setting::set('bootstrap_theme_page_404_description', $data['page_404_description']);
+        }
+        if (isset($data['page_404_button_text'])) {
+            Setting::set('bootstrap_theme_page_404_button_text', $data['page_404_button_text']);
+        }
+        if (isset($data['share_post_types'])) {
+            Setting::set('bootstrap_theme_share_post_types', json_encode(array_values($data['share_post_types']), JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['share_icons_enabled'])) {
+            Setting::set('bootstrap_theme_share_icons_enabled', json_encode(array_values($data['share_icons_enabled']), JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['share_title'])) {
+            Setting::set('bootstrap_theme_share_title', $data['share_title']);
+        }
+        if (!empty($data['share_color_mode'])) {
+            Setting::set('bootstrap_theme_share_color_mode', $data['share_color_mode']);
+        }
+        if (isset($data['share_inline_title_enabled'])) {
+            Setting::set('bootstrap_theme_share_inline_title_enabled', $data['share_inline_title_enabled'] ? '1' : '0');
+        }
+        if (isset($data['wl_admin_confirmation_enabled'])) {
+            Setting::set('bootstrap_theme_wl_admin_confirmation_enabled', $data['wl_admin_confirmation_enabled'] ? '1' : '0');
+        }
+        foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
+            if (isset($data['wl_' . $wlKey])) {
+                Setting::set('bootstrap_theme_wl_' . $wlKey, $data['wl_' . $wlKey] ? '1' : '0');
+            }
+        }
+        foreach (self::WHITE_LABEL_TEXT_FIELDS as $wlKey) {
+            if (isset($data[$wlKey])) {
+                Setting::set('bootstrap_theme_' . $wlKey, $data[$wlKey]);
+            }
+        }
+        foreach (self::WHITE_LABEL_IMAGE_FIELDS as $wlKey) {
+            if (isset($data[$wlKey])) {
+                Setting::set('bootstrap_theme_' . $wlKey, $data[$wlKey]);
+            }
+        }
+        if (!empty($data['magic_mouse_type'])) {
+            Setting::set('bootstrap_theme_magic_mouse_type', $data['magic_mouse_type']);
+        }
+        if (isset($data['mm1_hide_default_cursor'])) {
+            Setting::set('bootstrap_theme_mm1_hide_default_cursor', $data['mm1_hide_default_cursor'] ? '1' : '0');
+        }
+        if (isset($data['mm1_inverse_color'])) {
+            Setting::set('bootstrap_theme_mm1_inverse_color', $data['mm1_inverse_color'] ? '1' : '0');
+        }
+        if (isset($data['mm1_elements'])) {
+            Setting::set('bootstrap_theme_mm1_elements', json_encode(array_values($data['mm1_elements']), JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['mm1_inner_ring_color'])) {
+            Setting::set('bootstrap_theme_mm1_inner_ring_color', $data['mm1_inner_ring_color']);
+        }
+        if (isset($data['mm1_outer_circle_color'])) {
+            Setting::set('bootstrap_theme_mm1_outer_circle_color', $data['mm1_outer_circle_color']);
+        }
+        if (isset($data['mm1_hover_color'])) {
+            Setting::set('bootstrap_theme_mm1_hover_color', $data['mm1_hover_color']);
+        }
+        if (isset($data['mm1_outer_circle_enabled'])) {
+            Setting::set('bootstrap_theme_mm1_outer_circle_enabled', $data['mm1_outer_circle_enabled'] ? '1' : '0');
+        }
+        if (isset($data['mm1_inner_ring_enabled'])) {
+            Setting::set('bootstrap_theme_mm1_inner_ring_enabled', $data['mm1_inner_ring_enabled'] ? '1' : '0');
+        }
+        if (isset($data['mm1_hover_enabled'])) {
+            Setting::set('bootstrap_theme_mm1_hover_enabled', $data['mm1_hover_enabled'] ? '1' : '0');
+        }
+        foreach (array_keys(self::MAGIC_MOUSE_SIMPLE_TYPES) as $mmN) {
+            if (isset($data['mm' . $mmN . '_hide_default_cursor'])) {
+                Setting::set('bootstrap_theme_mm' . $mmN . '_hide_default_cursor', $data['mm' . $mmN . '_hide_default_cursor'] ? '1' : '0');
+            }
+            if (isset($data['mm' . $mmN . '_color_1'])) {
+                Setting::set('bootstrap_theme_mm' . $mmN . '_color_1', $data['mm' . $mmN . '_color_1']);
+            }
+            if (isset($data['mm' . $mmN . '_color_2'])) {
+                Setting::set('bootstrap_theme_mm' . $mmN . '_color_2', $data['mm' . $mmN . '_color_2']);
+            }
+        }
+        if (!empty($data['cookie_notice_position'])) {
+            Setting::set('bootstrap_theme_cookie_notice_position', $data['cookie_notice_position']);
+        }
+        if (isset($data['custom_codes_css'])) {
+            Setting::set('bootstrap_theme_custom_codes_css', self::sanitizeCustomCss($data['custom_codes_css']));
+        }
+        if (isset($data['custom_codes_js'])) {
+            Setting::set('bootstrap_theme_custom_codes_js', str_ireplace('</script', '', $data['custom_codes_js']));
+        }
+        if (isset($data['custom_codes_before_head'])) {
+            Setting::set('bootstrap_theme_custom_codes_before_head', $data['custom_codes_before_head']);
+        }
+        if (isset($data['custom_codes_before_body'])) {
+            Setting::set('bootstrap_theme_custom_codes_before_body', $data['custom_codes_before_body']);
+        }
+        if (!empty($data['seo_page_title_tag'])) {
+            Setting::set('bootstrap_theme_seo_page_title_tag', $data['seo_page_title_tag']);
+        }
+        if (!empty($data['seo_widgets_title_tag'])) {
+            Setting::set('bootstrap_theme_seo_widgets_title_tag', $data['seo_widgets_title_tag']);
+        }
+        if (!empty($data['seo_footer_widgets_title_tag'])) {
+            Setting::set('bootstrap_theme_seo_footer_widgets_title_tag', $data['seo_footer_widgets_title_tag']);
+        }
+        if (isset($data['seo_meta_tags_enabled'])) {
+            Setting::set('bootstrap_theme_seo_meta_tags_enabled', $data['seo_meta_tags_enabled'] ? '1' : '0');
+        }
+        if (isset($data['seo_short_description'])) {
+            Setting::set('bootstrap_theme_seo_short_description', $data['seo_short_description']);
+        }
+        if (isset($data['seo_keywords'])) {
+            Setting::set('bootstrap_theme_seo_keywords', $data['seo_keywords']);
+        }
+        foreach (self::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel) {
+            if (isset($data['speed_delay_' . $sdKey])) {
+                Setting::set('bootstrap_theme_speed_delay_' . $sdKey, $data['speed_delay_' . $sdKey] ? '1' : '0');
+            }
+        }
+        if (isset($data['speed_cache_widgets_enabled'])) {
+            Setting::set('bootstrap_theme_speed_cache_widgets_enabled', $data['speed_cache_widgets_enabled'] ? '1' : '0');
+        }
+        if (isset($data['typo_custom_font_name'])) {
+            Setting::set('bootstrap_theme_typo_custom_font_name', $data['typo_custom_font_name']);
+        }
+        foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
+            if (isset($data['typo_custom_font_' . $tfFormat])) {
+                Setting::set('bootstrap_theme_typo_custom_font_' . $tfFormat, $data['typo_custom_font_' . $tfFormat]);
+            }
+        }
+        if (isset($data['typo_wp_editor_font_family'])) {
+            Setting::set('bootstrap_theme_typo_wp_editor_font_family', $data['typo_wp_editor_font_family']);
+        }
+        if (isset($data['typo_disable_google_fonts'])) {
+            Setting::set('bootstrap_theme_typo_disable_google_fonts', $data['typo_disable_google_fonts'] ? '1' : '0');
+        }
+        if (isset($data['header_logo_override'])) {
+            Setting::set('bootstrap_theme_header_logo_override', $data['header_logo_override']);
+        }
+        if (isset($data['header_logo_alt_image'])) {
+            Setting::set('bootstrap_theme_header_logo_alt_image', $data['header_logo_alt_image']);
+        }
+        if (isset($data['header_logo_shape_effect_enabled'])) {
+            Setting::set('bootstrap_theme_header_logo_shape_effect_enabled', $data['header_logo_shape_effect_enabled'] ? '1' : '0');
+        }
+        if (isset($data['header_logo_shape_resize'])) {
+            Setting::set('bootstrap_theme_header_logo_shape_resize', $data['header_logo_shape_resize']);
+        }
+        if (isset($data['header_logo_shape_tayesh'])) {
+            Setting::set('bootstrap_theme_header_logo_shape_tayesh', $data['header_logo_shape_tayesh']);
+        }
+        if (isset($data['header_pattern_select'])) {
+            Setting::set('bootstrap_theme_header_pattern_select', $data['header_pattern_select']);
+        }
+        if (isset($data['header_pattern_tablet_mobile'])) {
+            Setting::set('bootstrap_theme_header_pattern_tablet_mobile', $data['header_pattern_tablet_mobile']);
+        }
+        if (isset($data['footer_pattern_select'])) {
+            Setting::set('bootstrap_theme_footer_pattern_select', $data['footer_pattern_select']);
+        }
+        if (isset($data['footer_pattern_tablet_mobile'])) {
+            Setting::set('bootstrap_theme_footer_pattern_tablet_mobile', $data['footer_pattern_tablet_mobile']);
+        }
+        if (isset($data['header_sticky_enabled'])) {
+            Setting::set('bootstrap_theme_header_sticky_enabled', $data['header_sticky_enabled'] ? '1' : '0');
+        }
+        if (isset($data['header_sticky_smart'])) {
+            Setting::set('bootstrap_theme_header_sticky_smart', $data['header_sticky_smart'] ? '1' : '0');
+        }
+        if (isset($data['header_sticky_custom_select'])) {
+            Setting::set('bootstrap_theme_header_sticky_custom_select', $data['header_sticky_custom_select']);
+        }
+        if (isset($data['sticky_page_type'])) {
+            Setting::set('bootstrap_theme_sticky_page_type', $data['sticky_page_type']);
+        }
+        if (isset($data['sticky_page_smart_enabled'])) {
+            Setting::set('bootstrap_theme_sticky_page_smart_enabled', $data['sticky_page_smart_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('sticky_page_mobile_type', $data)) {
+            Setting::set('bootstrap_theme_sticky_page_mobile_type', $data['sticky_page_mobile_type']);
+        }
+        foreach (['header_topbar_left', 'header_topbar_center', 'header_topbar_right', 'header_main_left', 'header_main_center', 'header_main_right', 'header_bottom_left', 'header_bottom_center', 'header_bottom_right', 'mobile_header_left', 'mobile_header_center', 'mobile_header_right', 'footer_top_left', 'footer_top_center', 'footer_top_right', 'footer_bottom_left', 'footer_bottom_center', 'footer_bottom_right'] as $zoneKey) {
+            if (isset($data[$zoneKey])) {
+                Setting::set('bootstrap_theme_' . $zoneKey, json_encode($data[$zoneKey], JSON_UNESCAPED_UNICODE));
+            }
+        }
+        if (isset($data['mobile_header_before'])) {
+            Setting::set('bootstrap_theme_mobile_header_before', $data['mobile_header_before']);
+        }
+        if (isset($data['mobile_header_after'])) {
+            Setting::set('bootstrap_theme_mobile_header_after', $data['mobile_header_after']);
+        }
+        if (isset($data['mobile_above_search_form_enabled'])) {
+            Setting::set('bootstrap_theme_mobile_above_search_form_enabled', $data['mobile_above_search_form_enabled'] ? '1' : '0');
+        }
+        if (isset($data['mobile_above_account_enabled'])) {
+            Setting::set('bootstrap_theme_mobile_above_account_enabled', $data['mobile_above_account_enabled'] ? '1' : '0');
+        }
+        if (isset($data['mobile_below_social_enabled'])) {
+            Setting::set('bootstrap_theme_mobile_below_social_enabled', $data['mobile_below_social_enabled'] ? '1' : '0');
+        }
+        if (isset($data['mobile_below_color_mode'])) {
+            Setting::set('bootstrap_theme_mobile_below_color_mode', $data['mobile_below_color_mode']);
+        }
+        if (array_key_exists('mobile_below_custom_text', $data)) {
+            Setting::set('bootstrap_theme_mobile_below_custom_text', $data['mobile_below_custom_text']);
+        }
+        if (isset($data['menu_hover_bg_overlay_enabled'])) {
+            Setting::set('bootstrap_theme_menu_hover_bg_overlay_enabled', $data['menu_hover_bg_overlay_enabled'] ? '1' : '0');
+        }
+        if (isset($data['menu_hover_opacity_enabled'])) {
+            Setting::set('bootstrap_theme_menu_hover_opacity_enabled', $data['menu_hover_opacity_enabled'] ? '1' : '0');
+        }
+        if (isset($data['menu_hover_effect'])) {
+            Setting::set('bootstrap_theme_menu_hover_effect', $data['menu_hover_effect']);
+        }
+        if (isset($data['menu_dropdown_effect'])) {
+            Setting::set('bootstrap_theme_menu_dropdown_effect', $data['menu_dropdown_effect']);
+        }
+        if (isset($data['menu_inner_effect'])) {
+            Setting::set('bootstrap_theme_menu_inner_effect', $data['menu_inner_effect']);
+        }
+        if (isset($data['header_extra_dashboard_select'])) {
+            Setting::set('bootstrap_theme_header_extra_dashboard_select', $data['header_extra_dashboard_select']);
+        }
+        if (isset($data['header_banner_select'])) {
+            Setting::set('bootstrap_theme_header_banner_select', $data['header_banner_select']);
+        }
+        if (array_key_exists('header_banner_content', $data)) {
+            Setting::set('bootstrap_theme_header_banner_content', $data['header_banner_content']);
+        }
+        if (isset($data['header_banner_always_show'])) {
+            Setting::set('bootstrap_theme_header_banner_always_show', $data['header_banner_always_show'] ? '1' : '0');
+        }
+        if (array_key_exists('header_banner_icon', $data)) {
+            Setting::set('bootstrap_theme_header_banner_icon', $data['header_banner_icon']);
+        }
+        if (isset($data['mobile_nav_enabled'])) {
+            Setting::set('bootstrap_theme_mobile_nav_enabled', $data['mobile_nav_enabled'] ? '1' : '0');
+        }
+        if (isset($data['mobile_nav_items'])) {
+            Setting::set('bootstrap_theme_mobile_nav_items', json_encode($data['mobile_nav_items'], JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['mobile_nav_items_title_mode'])) {
+            Setting::set('bootstrap_theme_mobile_nav_items_title_mode', $data['mobile_nav_items_title_mode']);
+        }
+        if (isset($data['mobile_nav_active_style_enabled'])) {
+            Setting::set('bootstrap_theme_mobile_nav_active_style_enabled', $data['mobile_nav_active_style_enabled'] ? '1' : '0');
+        }
+        if (isset($data['mobile_nav_expand_enabled'])) {
+            Setting::set('bootstrap_theme_mobile_nav_expand_enabled', $data['mobile_nav_expand_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('mobile_nav_expand_icon', $data)) {
+            Setting::set('bootstrap_theme_mobile_nav_expand_icon', $data['mobile_nav_expand_icon']);
+        }
+        if (isset($data['mobile_nav_expand_icon_position'])) {
+            Setting::set('bootstrap_theme_mobile_nav_expand_icon_position', $data['mobile_nav_expand_icon_position']);
+        }
+        if (isset($data['mobile_nav_expand_icon_size'])) {
+            Setting::set('bootstrap_theme_mobile_nav_expand_icon_size', (string) $data['mobile_nav_expand_icon_size']);
+        }
+        if (isset($data['mobile_nav_inner_menus'])) {
+            Setting::set('bootstrap_theme_mobile_nav_inner_menus', json_encode($data['mobile_nav_inner_menus'], JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['title_breadcrumb_header_position'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_header_position', $data['title_breadcrumb_header_position']);
+        }
+        if (isset($data['title_breadcrumb_type'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_type', $data['title_breadcrumb_type']);
+        }
+        if (isset($data['title_breadcrumb_location'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_location', $data['title_breadcrumb_location']);
+        }
+        if (isset($data['title_breadcrumb_hide'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_hide', $data['title_breadcrumb_hide'] ? '1' : '0');
+        }
+        if (isset($data['title_breadcrumb_home_type'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_home_type', $data['title_breadcrumb_home_type']);
+        }
+        if (array_key_exists('title_breadcrumb_home_icon', $data)) {
+            Setting::set('bootstrap_theme_title_breadcrumb_home_icon', $data['title_breadcrumb_home_icon']);
+        }
+        if (array_key_exists('title_breadcrumb_separator_icon', $data)) {
+            Setting::set('bootstrap_theme_title_breadcrumb_separator_icon', $data['title_breadcrumb_separator_icon']);
+        }
+        if (isset($data['title_breadcrumb_particles_enabled'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_enabled', $data['title_breadcrumb_particles_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('title_breadcrumb_particles_color', $data)) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_color', $data['title_breadcrumb_particles_color']);
+        }
+        if (isset($data['title_breadcrumb_particles_shape'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_shape', $data['title_breadcrumb_particles_shape']);
+        }
+        if (isset($data['title_breadcrumb_particles_size_min'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_size_min', (string) $data['title_breadcrumb_particles_size_min']);
+        }
+        if (isset($data['title_breadcrumb_particles_size_max'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_size_max', (string) $data['title_breadcrumb_particles_size_max']);
+        }
+        if (isset($data['title_breadcrumb_particles_density'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_density', (string) $data['title_breadcrumb_particles_density']);
+        }
+        if (isset($data['title_breadcrumb_particles_speed'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_speed', (string) $data['title_breadcrumb_particles_speed']);
+        }
+        if (isset($data['title_breadcrumb_particles_opacity'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_opacity', (string) $data['title_breadcrumb_particles_opacity']);
+        }
+        if (isset($data['title_breadcrumb_divider'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_divider', $data['title_breadcrumb_divider']);
+        }
+        if (isset($data['title_breadcrumb_divider_transform'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_divider_transform', $data['title_breadcrumb_divider_transform']);
+        }
+        if (isset($data['title_breadcrumb_divider_width'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_divider_width', (string) $data['title_breadcrumb_divider_width']);
+        }
+        if (isset($data['title_breadcrumb_divider_height'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_divider_height', (string) $data['title_breadcrumb_divider_height']);
+        }
+        if (isset($data['title_breadcrumb_divider_height_tablet'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_divider_height_tablet', (string) $data['title_breadcrumb_divider_height_tablet']);
+        }
+        if (isset($data['title_breadcrumb_divider_height_mobile'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_divider_height_mobile', (string) $data['title_breadcrumb_divider_height_mobile']);
+        }
+        if (array_key_exists('title_breadcrumb_divider_color_1', $data)) {
+            Setting::set('bootstrap_theme_title_breadcrumb_divider_color_1', $data['title_breadcrumb_divider_color_1']);
+        }
+        if (array_key_exists('title_breadcrumb_divider_color_2', $data)) {
+            Setting::set('bootstrap_theme_title_breadcrumb_divider_color_2', $data['title_breadcrumb_divider_color_2']);
+        }
+        if (array_key_exists('title_breadcrumb_divider_color_3', $data)) {
+            Setting::set('bootstrap_theme_title_breadcrumb_divider_color_3', $data['title_breadcrumb_divider_color_3']);
+        }
+        if (isset($data['title_breadcrumb_divider_gap_enabled'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_divider_gap_enabled', $data['title_breadcrumb_divider_gap_enabled'] ? '1' : '0');
+        }
+        if (isset($data['title_breadcrumb_divider_priority_top'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_divider_priority_top', $data['title_breadcrumb_divider_priority_top'] ? '1' : '0');
+        }
+        if (isset($data['footer_divider'])) {
+            Setting::set('bootstrap_theme_footer_divider', $data['footer_divider']);
+        }
+        if (isset($data['footer_divider_transform'])) {
+            Setting::set('bootstrap_theme_footer_divider_transform', $data['footer_divider_transform']);
+        }
+        if (isset($data['footer_divider_width'])) {
+            Setting::set('bootstrap_theme_footer_divider_width', (string) $data['footer_divider_width']);
+        }
+        if (isset($data['footer_divider_height'])) {
+            Setting::set('bootstrap_theme_footer_divider_height', (string) $data['footer_divider_height']);
+        }
+        if (isset($data['footer_divider_height_tablet'])) {
+            Setting::set('bootstrap_theme_footer_divider_height_tablet', (string) $data['footer_divider_height_tablet']);
+        }
+        if (isset($data['footer_divider_height_mobile'])) {
+            Setting::set('bootstrap_theme_footer_divider_height_mobile', (string) $data['footer_divider_height_mobile']);
+        }
+        if (array_key_exists('footer_divider_color_1', $data)) {
+            Setting::set('bootstrap_theme_footer_divider_color_1', $data['footer_divider_color_1']);
+        }
+        if (array_key_exists('footer_divider_color_2', $data)) {
+            Setting::set('bootstrap_theme_footer_divider_color_2', $data['footer_divider_color_2']);
+        }
+        if (array_key_exists('footer_divider_color_3', $data)) {
+            Setting::set('bootstrap_theme_footer_divider_color_3', $data['footer_divider_color_3']);
+        }
+        if (isset($data['footer_divider_gap_enabled'])) {
+            Setting::set('bootstrap_theme_footer_divider_gap_enabled', $data['footer_divider_gap_enabled'] ? '1' : '0');
+        }
+        if (isset($data['footer_divider_priority_top'])) {
+            Setting::set('bootstrap_theme_footer_divider_priority_top', $data['footer_divider_priority_top'] ? '1' : '0');
+        }
+        if (array_key_exists('footer_widgets_columns', $data)) {
+            Setting::set('bootstrap_theme_footer_widgets_columns', $data['footer_widgets_columns']);
+        }
+        if (isset($data['footer_widgets_particles_enabled'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_enabled', $data['footer_widgets_particles_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('footer_widgets_particles_color', $data)) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_color', $data['footer_widgets_particles_color']);
+        }
+        if (isset($data['footer_widgets_particles_shape'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_shape', $data['footer_widgets_particles_shape']);
+        }
+        if (isset($data['footer_widgets_particles_size_min'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_size_min', (string) $data['footer_widgets_particles_size_min']);
+        }
+        if (isset($data['footer_widgets_particles_size_max'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_size_max', (string) $data['footer_widgets_particles_size_max']);
+        }
+        if (isset($data['footer_widgets_particles_density'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_density', (string) $data['footer_widgets_particles_density']);
+        }
+        if (isset($data['footer_widgets_particles_speed'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_speed', (string) $data['footer_widgets_particles_speed']);
+        }
+        if (isset($data['footer_widgets_particles_opacity'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_opacity', (string) $data['footer_widgets_particles_opacity']);
+        }
+        if (isset($data['footer_extra_enabled'])) {
+            Setting::set('bootstrap_theme_footer_extra_enabled', $data['footer_extra_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('footer_extra_back_to_top_icon', $data)) {
+            Setting::set('bootstrap_theme_footer_extra_back_to_top_icon', $data['footer_extra_back_to_top_icon']);
+        }
+        if (isset($data['footer_extra_quick_contact_select'])) {
+            Setting::set('bootstrap_theme_footer_extra_quick_contact_select', $data['footer_extra_quick_contact_select']);
+        }
+        if (array_key_exists('footer_extra_direct_link', $data)) {
+            Setting::set('bootstrap_theme_footer_extra_direct_link', $data['footer_extra_direct_link']);
+        }
+        if (array_key_exists('footer_extra_contact_icon', $data)) {
+            Setting::set('bootstrap_theme_footer_extra_contact_icon', $data['footer_extra_contact_icon']);
+        }
+        if (isset($data['blog_archive_title_type'])) {
+            Setting::set('bootstrap_theme_blog_archive_title_type', $data['blog_archive_title_type']);
+        }
+        if (isset($data['blog_archive_sidebar'])) {
+            Setting::set('bootstrap_theme_blog_archive_sidebar', $data['blog_archive_sidebar']);
+        }
+        if (array_key_exists('blog_archive_pattern', $data)) {
+            Setting::set('bootstrap_theme_blog_archive_pattern', $data['blog_archive_pattern']);
+        }
+        if (isset($data['blog_archive_description_after'])) {
+            Setting::set('bootstrap_theme_blog_archive_description_after', $data['blog_archive_description_after'] ? '1' : '0');
+        }
+        if (isset($data['blog_archive_placeholder_enabled'])) {
+            Setting::set('bootstrap_theme_blog_archive_placeholder_enabled', $data['blog_archive_placeholder_enabled'] ? '1' : '0');
+        }
+        if (isset($data['blog_archive_dual_image_height'])) {
+            Setting::set('bootstrap_theme_blog_archive_dual_image_height', $data['blog_archive_dual_image_height'] ? '1' : '0');
+        }
+        if (isset($data['blog_archive_image_size'])) {
+            Setting::set('bootstrap_theme_blog_archive_image_size', $data['blog_archive_image_size']);
+        }
+        if (isset($data['blog_archive_posts_per_page'])) {
+            Setting::set('bootstrap_theme_blog_archive_posts_per_page', (string) $data['blog_archive_posts_per_page']);
+        }
+        if (isset($data['blog_archive_excerpt_by'])) {
+            Setting::set('bootstrap_theme_blog_archive_excerpt_by', $data['blog_archive_excerpt_by']);
+        }
+        if (isset($data['blog_archive_excerpt_length'])) {
+            Setting::set('bootstrap_theme_blog_archive_excerpt_length', (string) $data['blog_archive_excerpt_length']);
+        }
+        if (array_key_exists('blog_archive_readmore_text', $data)) {
+            Setting::set('bootstrap_theme_blog_archive_readmore_text', $data['blog_archive_readmore_text']);
+        }
+        if (array_key_exists('blog_archive_readmore_icon', $data)) {
+            Setting::set('bootstrap_theme_blog_archive_readmore_icon', $data['blog_archive_readmore_icon']);
+        }
+        if (array_key_exists('blog_archive_hover_icon', $data)) {
+            Setting::set('bootstrap_theme_blog_archive_hover_icon', $data['blog_archive_hover_icon']);
+        }
+        if (isset($data['blog_single_sidebar'])) {
+            Setting::set('bootstrap_theme_blog_single_sidebar', $data['blog_single_sidebar']);
+        }
+        if (isset($data['blog_single_features'])) {
+            Setting::set('bootstrap_theme_blog_single_features', json_encode(array_values($data['blog_single_features']), JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['blog_single_title_meta_enabled'])) {
+            Setting::set('bootstrap_theme_blog_single_title_meta_enabled', $data['blog_single_title_meta_enabled'] ? '1' : '0');
+        }
+        if (isset($data['blog_single_meta_block_enabled'])) {
+            Setting::set('bootstrap_theme_blog_single_meta_block_enabled', $data['blog_single_meta_block_enabled'] ? '1' : '0');
+        }
+        if (isset($data['blog_single_related_columns'])) {
+            Setting::set('bootstrap_theme_blog_single_related_columns', $data['blog_single_related_columns']);
+        }
+        if (isset($data['blog_single_related_image_size'])) {
+            Setting::set('bootstrap_theme_blog_single_related_image_size', $data['blog_single_related_image_size']);
+        }
+        if (array_key_exists('blog_single_related_title', $data)) {
+            Setting::set('bootstrap_theme_blog_single_related_title', $data['blog_single_related_title']);
+        }
+        if (isset($data['blog_search_sidebar'])) {
+            Setting::set('bootstrap_theme_blog_search_sidebar', $data['blog_search_sidebar']);
+        }
+        if (array_key_exists('blog_search_title_prefix', $data)) {
+            Setting::set('bootstrap_theme_blog_search_title_prefix', $data['blog_search_title_prefix']);
+        }
+        if (array_key_exists('blog_search_post_types', $data)) {
+            Setting::set('bootstrap_theme_blog_search_post_types', $data['blog_search_post_types']);
+        }
+        if (isset($data['blog_search_posts_per_page'])) {
+            Setting::set('bootstrap_theme_blog_search_posts_per_page', (string) $data['blog_search_posts_per_page']);
+        }
+        if (isset($data['blog_search_sort_order'])) {
+            Setting::set('bootstrap_theme_blog_search_sort_order', $data['blog_search_sort_order']);
+        }
+        if (isset($data['blog_search_sort_by'])) {
+            Setting::set('bootstrap_theme_blog_search_sort_by', $data['blog_search_sort_by']);
+        }
+        if (isset($data['project_module_disabled'])) {
+            Setting::set('bootstrap_theme_project_module_disabled', $data['project_module_disabled'] ? '1' : '0');
+        }
+        if (array_key_exists('project_slug', $data)) {
+            Setting::set('bootstrap_theme_project_slug', $data['project_slug']);
+        }
+        if (array_key_exists('project_archive_title', $data)) {
+            Setting::set('bootstrap_theme_project_archive_title', $data['project_archive_title']);
+        }
+        if (array_key_exists('project_category_slug', $data)) {
+            Setting::set('bootstrap_theme_project_category_slug', $data['project_category_slug']);
+        }
+        if (array_key_exists('project_category_title', $data)) {
+            Setting::set('bootstrap_theme_project_category_title', $data['project_category_title']);
+        }
+        if (array_key_exists('project_tag_slug', $data)) {
+            Setting::set('bootstrap_theme_project_tag_slug', $data['project_tag_slug']);
+        }
+        if (array_key_exists('project_tag_title', $data)) {
+            Setting::set('bootstrap_theme_project_tag_title', $data['project_tag_title']);
+        }
+        if (isset($data['project_title_type'])) {
+            Setting::set('bootstrap_theme_project_title_type', $data['project_title_type']);
+        }
+        if (isset($data['project_sidebar'])) {
+            Setting::set('bootstrap_theme_project_sidebar', $data['project_sidebar']);
+        }
+        if (array_key_exists('project_pattern', $data)) {
+            Setting::set('bootstrap_theme_project_pattern', $data['project_pattern']);
+        }
+        if (array_key_exists('project_archive_description', $data)) {
+            Setting::set('bootstrap_theme_project_archive_description', $data['project_archive_description']);
+        }
+        if (isset($data['project_placeholder_enabled'])) {
+            Setting::set('bootstrap_theme_project_placeholder_enabled', $data['project_placeholder_enabled'] ? '1' : '0');
+        }
+        if (isset($data['project_dual_image_height'])) {
+            Setting::set('bootstrap_theme_project_dual_image_height', $data['project_dual_image_height'] ? '1' : '0');
+        }
+        if (isset($data['project_posts_per_page'])) {
+            Setting::set('bootstrap_theme_project_posts_per_page', (string) $data['project_posts_per_page']);
+        }
+        if (isset($data['project_order'])) {
+            Setting::set('bootstrap_theme_project_order', $data['project_order']);
+        }
+        if (isset($data['project_orderby'])) {
+            Setting::set('bootstrap_theme_project_orderby', $data['project_orderby']);
+        }
+        if (isset($data['project_excerpt_length'])) {
+            Setting::set('bootstrap_theme_project_excerpt_length', (string) $data['project_excerpt_length']);
+        }
+        if (isset($data['project_excerpt_by'])) {
+            Setting::set('bootstrap_theme_project_excerpt_by', $data['project_excerpt_by']);
+        }
+        if (array_key_exists('project_readmore_text', $data)) {
+            Setting::set('bootstrap_theme_project_readmore_text', $data['project_readmore_text']);
+        }
+        if (array_key_exists('project_readmore_icon', $data)) {
+            Setting::set('bootstrap_theme_project_readmore_icon', $data['project_readmore_icon']);
+        }
+        if (array_key_exists('project_hover_icon', $data)) {
+            Setting::set('bootstrap_theme_project_hover_icon', $data['project_hover_icon']);
+        }
+        if (isset($data['project_single_sidebar'])) {
+            Setting::set('bootstrap_theme_project_single_sidebar', $data['project_single_sidebar']);
+        }
+        if (isset($data['project_single_features'])) {
+            Setting::set('bootstrap_theme_project_single_features', json_encode(array_values($data['project_single_features']), JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['project_single_title_meta_enabled'])) {
+            Setting::set('bootstrap_theme_project_single_title_meta_enabled', $data['project_single_title_meta_enabled'] ? '1' : '0');
+        }
+        if (isset($data['project_single_meta_block_enabled'])) {
+            Setting::set('bootstrap_theme_project_single_meta_block_enabled', $data['project_single_meta_block_enabled'] ? '1' : '0');
+        }
+        if (isset($data['project_single_related_columns'])) {
+            Setting::set('bootstrap_theme_project_single_related_columns', $data['project_single_related_columns']);
+        }
+        if (array_key_exists('project_single_related_title', $data)) {
+            Setting::set('bootstrap_theme_project_single_related_title', $data['project_single_related_title']);
+        }
+        if (isset($data['project_single_style_enabled'])) {
+            Setting::set('bootstrap_theme_project_single_style_enabled', $data['project_single_style_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('site_identity_title', $data)) {
+            Setting::set('bootstrap_theme_site_identity_title', $data['site_identity_title']);
+        }
+        if (array_key_exists('site_identity_tagline', $data)) {
+            Setting::set('bootstrap_theme_site_identity_tagline', $data['site_identity_tagline']);
+        }
+        if (array_key_exists('site_identity_icon', $data)) {
+            Setting::set('bootstrap_theme_site_identity_icon', $data['site_identity_icon']);
+        }
+        if (isset($data['header_social_networks'])) {
+            Setting::set('bootstrap_theme_header_social_networks', json_encode($data['header_social_networks'], JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['header_social_hover_effect'])) {
+            Setting::set('bootstrap_theme_header_social_hover_effect', $data['header_social_hover_effect']);
+        }
+        if (isset($data['header_social_color_mode'])) {
+            Setting::set('bootstrap_theme_header_social_color_mode', $data['header_social_color_mode']);
+        }
+        if (isset($data['header_social_hint_position'])) {
+            Setting::set('bootstrap_theme_header_social_hint_position', $data['header_social_hint_position']);
+        }
+        if (!empty($data['home_display'])) {
+            Setting::set('bootstrap_theme_home_display', $data['home_display']);
+        }
+        if (array_key_exists('home_front_page', $data)) {
+            Setting::set('bootstrap_theme_home_front_page', $data['home_front_page'] ?? '');
+        }
+        if (array_key_exists('home_posts_page', $data)) {
+            Setting::set('bootstrap_theme_home_posts_page', $data['home_posts_page'] ?? '');
+        }
+
+        return response()->json(['success' => true, 'message' => 'تغییرات منتشر شد.']);
+    }
+
+    /**
+     * این مقدار خام (بدون escape) داخل یک تگ <style> واقعی روی سایت
+     * منتشرشده چاپ می‌شه (چون escape کردن HTML entities خودِ CSS رو خراب
+     * می‌کنه — مرورگر داخل <style> این entity ها رو decode نمی‌کنه). تنها
+     * راه واقعی خروج از یک <style> همون رشته‌ی literal «</style» است؛ CSS
+     * معتبر هیچ‌وقت به این رشته نیاز نداره، پس حذفش امنه و چیزی از یک
+     * stylesheet واقعی رو خراب نمی‌کنه.
+     */
+    private static function sanitizeCustomCss(string $css): string
+    {
+        return str_ireplace('</style', '', $css);
+    }
+
+    /**
+     * تنظیمات چندمقداری (مثل چک‌باکس‌های نوع پست/آیکون‌های فعال) به شکل
+     * JSON array ذخیره می‌شن — این تابع اون رو با یک fallback امن می‌خونه.
+     *
+     * @param string[] $default
+     * @return string[]
+     */
+    private static function decodeArraySetting(string $key, array $default): array
+    {
+        $raw = Setting::get($key, null);
+        if ($raw === null) {
+            return $default;
+        }
+        $decoded = json_decode($raw, true);
+        return is_array($decoded) ? $decoded : $default;
+    }
+}

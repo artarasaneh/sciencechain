@@ -1,0 +1,67 @@
+/*
+ * theme-color-overrides-header-five.css
+ * استخراج خودکار از style.header-classic-variant-five.rtl.css — نگاه کنید به theme-color-overrides.css
+ * (نسخه‌ی اصلی style.rtl.css) برای توضیح کامل. باید همیشه بعد از
+ * style.header-classic-variant-five.rtl.css خودش لود شود، با همان media attribute.
+ */
+
+.account-menu__form-forgot-link:hover {
+background: var(--tc-secondary);
+  color: #fff;
+}
+
+.account-menu__form-forgot-link:active {
+background: var(--tc-secondary-light);
+  color: #fff;
+}
+
+.departments__button {
+background: var(--tc-secondary);
+  color: #fff;
+  font-weight: 500;
+  border-radius: 0;
+}
+
+.departments__button:hover,
+.departments--open .departments__button {
+background: var(--tc-secondary);
+  color: #fff;
+}
+
+.dropcart__item-name a:hover {
+color: var(--tc-primary-dark);
+}
+
+.dropcart__item-quantity:before, .dropcart__item-quantity:after {
+background: var(--tc-primary);
+}
+
+.header__topbar-classic-bg {
+background: var(--tc-secondary);
+}
+
+.header__navbar {
+height: 52px;
+  background: var(--tc-primary);
+  color: #fff;
+}
+
+.indicator__counter:before {
+background-color: var(--tc-primary);
+}
+
+.logo__part-primary {
+fill: var(--tc-primary);
+}
+
+.megamenu-links__item-link:hover {
+color: var(--tc-primary-dark);
+}
+
+.megamenu-links:not(.megamenu-links--root) .megamenu-links__item-link:hover {
+color: var(--tc-primary-dark);
+}
+
+.topbar--classic {
+background: var(--tc-secondary);
+}

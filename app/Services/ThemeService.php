@@ -71,6 +71,32 @@ class ThemeService
             $finder->prependLocation($viewsPath);
         }
 
+        // همین مسیر را به config('view.paths') هم اضافه می‌کنیم — نه فقط finder.
+        // دلیل: بعضی مکانیزم‌های داخلی خودِ لاراول (مهم‌ترین نمونه: صفحات خطا،
+        // errors::404) namespace خودشون رو مستقیم از config('view.paths') در
+        // لحظه‌ی render دوباره می‌سازن (RegisterErrorViewPaths::__invoke —
+        // View::replaceNamespace، نه prependNamespace) — یعنی هر چیزی که فقط
+        // روی finder/namespace موجود prepend کرده باشیم، همون‌جا کامل بازنویسی
+        // و گم می‌شه. با اضافه‌کردن به خودِ config، این بازنویسی هم مسیر قالب
+        // رو می‌بینه. برای همین resources/themes/{slug}/views/errors/404.blade.php
+        // (نه vendor/errors) مسیر درستِ override صفحه‌ی ۴۰۴ هر قالبه.
+        $viewPaths = config('view.paths', []);
+        if (! in_array($viewsPath, $viewPaths, true)) {
+            array_unshift($viewPaths, $viewsPath);
+            Config::set('view.paths', $viewPaths);
+        }
+
+        // override برای ویوهای namespaced ماژول‌ها (مثل shop::front.shop.index) —
+        // همان قرارداد خودِ لاراول برای override پکیج‌ها (resources/views/vendor/{namespace})
+        // این‌بار per-theme: هر پوشه‌ی زیر resources/themes/{slug}/views/vendor/{namespace}
+        // به‌عنوان اولین مسیر جستجوی همان namespace ثبت می‌شود.
+        $vendorPath = $viewsPath . '/vendor';
+        if (is_dir($vendorPath)) {
+            foreach (glob($vendorPath . '/*', GLOB_ONLYDIR) ?: [] as $namespaceDir) {
+                $finder->prependNamespace(basename($namespaceDir), $namespaceDir);
+            }
+        }
+
         Config::set('theme.active', $theme->toArray());
         Config::set('theme.asset_url', $theme->assetUrl());
     }
