@@ -42,7 +42,13 @@
                             <div class="product-gallery product-gallery--layout--product-full product__gallery" data-layout="product-full">
                                 <div class="product-gallery__featured">
                                     @php
-                                        $placeholders = ['product-1-500x500.jpg','product-2-500x500.jpg','product-3-500x500.jpg','product-4-500x500.jpg','product-5-500x500.jpg','product-6-500x500.jpg'];
+                                        // سایز 245x245 عمداً انتخاب شده، نه 500x500: تم دموی فعلی برای محصولات
+                                        // ۵ و ۶ اصلاً فایل placeholder با سایز 500x500 ندارد (فقط تا 245x245) —
+                                        // همان چیزی که باعث می‌شد گالری محصولاتی که هیچ تصویری آپلود نکرده‌اند
+                                        // و id شان به این دو می‌رسید، عکس لود نکند. سایز 245x245 برای هر ۶ مورد
+                                        // موجود است و دقیقاً همان سایزی است که front/shop/index.blade.php هم
+                                        // برای همین fallback استفاده می‌کند.
+                                        $placeholders = ['product-1-245x245.jpg','product-2-245x245.jpg','product-3-245x245.jpg','product-4-245x245.jpg','product-5-245x245.jpg','product-6-245x245.jpg'];
                                         $mainImg = $product->mainImage
                                             ? asset('storage/' . $product->mainImage->image_path)
                                             : theme_asset('images/products/' . $placeholders[$product->id % 6]);
@@ -68,7 +74,8 @@
                                         @foreach($allImages as $i => $imgUrl)
                                         <div class="product-gallery__thumbnails-item {{ $i === 0 ? 'active' : '' }}"
                                              data-img="{{ $imgUrl }}" data-index="{{ $i }}">
-                                            <img src="{{ $imgUrl }}" alt="">
+                                            <img src="{{ $imgUrl }}" alt=""
+                                                 onerror="this.src='{{ theme_asset('images/products/' . $placeholders[$product->id % 6]) }}'">
                                         </div>
                                         @endforeach
                                     </div>
@@ -217,10 +224,10 @@
                                     <div class="product__actions">
                                         <div class="product__actions-item product__actions-item--quantity">
                                             <div class="input-number">
-                                                <div class="input-number__sub" id="qty-sub">−</div>
+                                                <div class="input-number__sub" id="qty-sub"></div>
                                                 <input class="input-number__input form-control form-control-lg"
                                                        type="number" min="1" value="1" id="qty-input">
-                                                <div class="input-number__add" id="qty-add">+</div>
+                                                <div class="input-number__add" id="qty-add"></div>
                                             </div>
                                         </div>
                                         <div class="product__actions-item product__actions-item--addtocart">

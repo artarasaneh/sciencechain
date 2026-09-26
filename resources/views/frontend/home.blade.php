@@ -1849,7 +1849,7 @@ $(function () {
             @endif {{-- end @if(false) static deal zone --}}
             <div class="block-space block-space--layout--divider-nl"></div>
 
-            <div class="block block-posts-carousel block-posts-carousel--layout--list" data-layout="list" id="news-tabs-block">
+            <div class="block block-posts-carousel block-posts-carousel--layout--grid" data-layout="grid" id="news-tabs-block">
                 <div class="container">
                     <div class="section-header">
                         <div class="section-header__body">

@@ -9,9 +9,19 @@
     data-show-arrows="{{ $settings->get('show_arrows', '1') }}"
     data-show-dots="{{ $settings->get('show_dots', '1') }}">
 
+    @php
+        // رنگ/شفافیت لایه‌ی روی تصویر از تنظیمات ماژول (پیش‌فرض همان مقدار
+        // قبلی: مشکی با ۵۲٪ شفافیت) — تنظیم‌پذیر از admin/slideshow/settings،
+        // opacity=0 یعنی لایه کاملاً حذف شود.
+        $overlayHex = ltrim($settings->get('overlay_color', '#000000'), '#');
+        $overlayR = hexdec(substr($overlayHex, 0, 2));
+        $overlayG = hexdec(substr($overlayHex, 2, 2));
+        $overlayB = hexdec(substr($overlayHex, 4, 2));
+        $overlayAlpha = ((int) $settings->get('overlay_opacity', '52')) / 100;
+    @endphp
     <style>
         :root {
-            --slide-overlay: rgba(0, 0, 0, 0.52);
+            --slide-overlay: rgba({{ $overlayR }}, {{ $overlayG }}, {{ $overlayB }}, {{ $overlayAlpha }});
             --accent-color: #C9A84C;
             --accent-hover: #e8c76a;
             --text-primary: #FFFFFF;
