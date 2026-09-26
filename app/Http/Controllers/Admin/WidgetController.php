@@ -36,17 +36,29 @@ class WidgetController extends Controller
     /**
      * ذخیره ویجت جدید
      */
-    public function store(StoreWidgetRequest $request): RedirectResponse
+    public function store(StoreWidgetRequest $request): RedirectResponse|JsonResponse
     {
         $data = $request->validated();
         $data['is_active'] = $request->boolean('is_active', true);
 
-        if ($data['type'] === 'social') {
+        // این بازسازی فقط برای فرم کلاسیک /admin/widgets (که content رو
+        // اصلاً مستقیم نمی‌فرسته، فقط ردیف‌های social[icon/label/url])
+        // لازمه. پنل «ابزارک‌ها»ی بوت‌استرپ کاستومایزر برای type=social
+        // (با شکل content کامل‌تر: icons/location/hoverEffect/...) همیشه
+        // content رو مستقیم و کامل می‌فرسته — بازسازی از social[] اینجا
+        // اون رو با یک آرایه‌ی خالی (چون هیچ‌وقت کلید social نمی‌فرسته)
+        // بی‌صدا خراب می‌کرد. `wantsJson()` دقیقاً همون سیگنالی‌ه که این
+        // متدها از قبل برای تشخیص «پنل AJAX در برابر فرم کلاسیک» دارن.
+        if ($data['type'] === 'social' && ! $request->wantsJson()) {
             $data['content'] = $this->buildSocialContent($data['social'] ?? []);
         }
         unset($data['social']);
 
-        Widget::create($data);
+        $widget = Widget::create($data);
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'widget' => $widget]);
+        }
 
         return redirect()->route('admin.widgets.index')
             ->with('success', 'ویجت با موفقیت ایجاد شد.');
@@ -65,17 +77,22 @@ class WidgetController extends Controller
     /**
      * بروزرسانی ویجت
      */
-    public function update(UpdateWidgetRequest $request, Widget $widget): RedirectResponse
+    public function update(UpdateWidgetRequest $request, Widget $widget): RedirectResponse|JsonResponse
     {
         $data = $request->validated();
-        $data['is_active'] = $request->boolean('is_active');
+        $data['is_active'] = $request->boolean('is_active', $widget->is_active);
 
-        if ($data['type'] === 'social') {
+        // همون دلیل store() — فقط فرم کلاسیک باید از social[] بازسازی بشه.
+        if ($data['type'] === 'social' && ! $request->wantsJson()) {
             $data['content'] = $this->buildSocialContent($data['social'] ?? []);
         }
         unset($data['social']);
 
         $widget->update($data);
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'widget' => $widget->fresh()]);
+        }
 
         return redirect()->route('admin.widgets.edit', $widget)
             ->with('success', 'ویجت بروزرسانی شد.');
@@ -110,9 +127,13 @@ class WidgetController extends Controller
     /**
      * حذف ویجت (آیتم‌ها cascade حذف می‌شوند)
      */
-    public function destroy(Widget $widget): RedirectResponse
+    public function destroy(Request $request, Widget $widget): RedirectResponse|JsonResponse
     {
         $widget->delete();
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true]);
+        }
 
         return redirect()->route('admin.widgets.index')
             ->with('success', 'ویجت حذف شد.');

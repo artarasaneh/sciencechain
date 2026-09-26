@@ -1,6 +1,12 @@
-<div class="site-footer__widget footer-links">
-    <h5 class="footer-links__title">{{ $widget->title }}</h5>
-    <ul class="footer-links__list">
+@php
+    $pbcClasses = ['site-footer__widget', 'footer-links'];
+    if ($pbcRemoveContainer ?? false) $pbcClasses[] = 'pbc-widget-bare';
+    if ($pbcCenterMobile ?? false) $pbcClasses[] = 'pbc-widget-center-mobile';
+    if ($pbcHideMobile ?? false) $pbcClasses[] = 'pbc-widget-hide-mobile';
+@endphp
+<div class="{{ implode(' ', $pbcClasses) }}" data-widget-id="{{ $widget->id }}">
+    <h5 class="footer-links__title pbc-widget-title" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</h5>
+    <ul class="footer-links__list" data-widget-content>
         @foreach($widget->items as $item)
             <li class="footer-links__item">
                 <a href="{{ $item->url ?? '#' }}"
@@ -12,3 +18,6 @@
         @endforeach
     </ul>
 </div>
+@if(! empty($pbcContainerCss))
+    <style>{!! $pbcContainerCss !!}</style>
+@endif

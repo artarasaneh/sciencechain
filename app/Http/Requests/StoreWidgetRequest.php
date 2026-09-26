@@ -14,8 +14,9 @@ class StoreWidgetRequest extends FormRequest
     {
         return [
             'title'        => ['required', 'string', 'max:255'],
-            'type'         => ['required', 'string', Rule::in(['links', 'menu', 'text', 'html', 'recent_posts', 'social'])],
+            'type'         => ['required', 'string', Rule::in(['links', 'menu', 'text', 'html', 'recent_posts', 'social', 'about', 'ads', 'hours', 'fancy-list', 'custom-menu-list', 'posts-list', 'page-content', 'custom-menu', 'portfolio', 'login-register', 'post-carousel', 'gallery'])],
             'content'      => ['nullable', 'string'],
+            'settings'     => ['nullable', 'array'],
             'is_active'    => ['boolean'],
             'order'        => ['integer', 'min:0'],
             'social'       => ['array'],

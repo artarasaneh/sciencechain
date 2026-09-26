@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Widget extends Model
 {
-    protected $fillable = ['title', 'type', 'content', 'is_active', 'order'];
+    protected $fillable = ['title', 'type', 'content', 'settings', 'is_active', 'order'];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'settings' => 'array'];
 
     // -------------------------------------------------------------------------
     // Scopes

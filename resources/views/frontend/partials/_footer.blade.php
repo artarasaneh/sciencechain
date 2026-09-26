@@ -45,58 +45,17 @@ function pbToggleAcc(id,h){var c=document.getElementById(id);if(!c)return;var o=
 </script>
 @else
     <!-- site__footer -->
-    <style>
-        /* ===== فوتر اختصاصی آرتاوان ===== */
-        .arta-footer-features { background: #f9f5ff; border-top: 3px solid #ede9fe; padding: 28px 0; direction: rtl; }
-        .arta-footer-feature-item { display:flex; flex-direction:column; align-items:center; gap:8px; padding: 8px 0; text-align: center; }
-        .arta-footer-feature-icon { font-size: 2rem; color: #7c3aed; }
-        .arta-footer-feature-title { font-weight: 700; font-size: 0.9rem; color: #1e1b2e; }
-        .arta-footer-feature-sub { font-size: 0.78rem; color: #9ca3af; }
-
-        .arta-footer-main { background: #f3ebff; padding: 44px 0 30px; direction: rtl; }
-        .arta-footer-main h5.arta-footer-heading {
-            font-size: 1rem; font-weight: 700; color: #1e1b2e;
-            margin-bottom: 18px; padding-bottom: 10px;
-            border-bottom: 2px solid #7c3aed; display: inline-block;
-        }
-        .arta-footer-links { list-style: none; padding: 0; margin: 0; }
-        .arta-footer-links li { margin-bottom: 9px; }
-        .arta-footer-links a {
-            color: #4b5563; text-decoration: none; font-size: 0.875rem;
-            display: flex; align-items: center; gap: 6px; justify-content: flex-end;
-            transition: color 0.2s;
-        }
-        .arta-footer-links a:hover { color: #7c3aed; }
-        .arta-footer-links a i { color: #7c3aed; font-size: 0.65rem; flex-shrink: 0; }
-
-        .arta-footer-social { display: flex; gap: 8px; flex-wrap: wrap; }
-        .arta-footer-social a {
-            display: inline-flex; align-items: center; justify-content: center;
-            width: 38px; height: 38px; border-radius: 50%;
-            background: #7c3aed; color: #fff;
-            font-size: 1rem; text-decoration: none;
-            transition: background 0.2s, transform 0.2s;
-        }
-        .arta-footer-social a:hover { background: #6d28d9; transform: translateY(-2px); }
-
-        .arta-footer-bottom {
-            background: #1e1b2e; padding: 14px 0;
-            border-top: 1px solid rgba(255,255,255,0.08);
-        }
-        .arta-footer-bottom-row {
-            display: flex; justify-content: space-between; align-items: center;
-            flex-wrap: wrap; gap: 8px; direction: rtl;
-        }
-        .arta-footer-copyright, .arta-footer-credits { color: #9ca3af; font-size: 0.82rem; }
-        .arta-footer-credits a { color: #a78bfa; text-decoration: none; }
-        .arta-footer-credits a:hover { color: #c4b5fd; }
-
-        @@media (max-width: 767px) {
-            .arta-footer-col { margin-bottom: 28px; }
-            .arta-footer-bottom-row { justify-content: center; text-align: center; }
-        }
-    </style>
-
+    {{--
+        فوتر واقعی — بدون هیچ وابستگی به ArtMentor، ساخته‌شده با سیستم
+        Widget Manager موجود پروژه (WidgetZone/Widget/WidgetItem، مدیریت از
+        /admin/widgets). ساختار و کلاس‌های CSS دقیقاً از تم default-shop
+        (همان‌هایی که template/404.html استفاده می‌کند: site-footer__widget،
+        footer-contacts، footer-links، footer-newsletter، social-links،
+        site-footer__bottom) گرفته شده‌اند — این کلاس‌ها از قبل در
+        style.rtl.css استایل کامل دارند، پس هیچ CSS جدیدی لازم نیست.
+        ۴ ستون از طریق @footerColumns (زون‌های footer-col-1..4) رندر
+        می‌شوند — محتوا/لینک‌ها هر کدام از /admin/widgets قابل‌ویرایش است.
+    --}}
     <footer class="site__footer">
         <div class="site-footer">
 
@@ -109,176 +68,22 @@ function pbToggleAcc(id,h){var c=document.getElementById(id);if(!c)return;var o=
                 </div>
             </div>
 
-            {{-- ردیف ویژگی‌های فروشگاه --}}
-            <div class="arta-footer-features">
+            {{-- ستون‌های ویجت فوتر — تماس با ما / اطلاعات / حساب کاربری / خبرنامه --}}
+            <div class="site-footer__widgets">
                 <div class="container">
-                    <div class="row text-center">
-                        <div class="col-6 col-md-3 arta-footer-col">
-                            <div class="arta-footer-feature-item">
-                                <i class="fa-solid fa-truck-fast arta-footer-feature-icon"></i>
-                                <span class="arta-footer-feature-title">ارسال رایگان</span>
-                                <span class="arta-footer-feature-sub">Free Shipping</span>
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-3 arta-footer-col">
-                            <div class="arta-footer-feature-item">
-                                <i class="fa-solid fa-box-open arta-footer-feature-icon"></i>
-                                <span class="arta-footer-feature-title">بسته بندی ویژه</span>
-                                <span class="arta-footer-feature-sub">Special Packing</span>
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-3 arta-footer-col">
-                            <div class="arta-footer-feature-item">
-                                <i class="fa-solid fa-shield-halved arta-footer-feature-icon"></i>
-                                <span class="arta-footer-feature-title">ضمانت اصالت</span>
-                                <span class="arta-footer-feature-sub">Warranty</span>
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-3 arta-footer-col">
-                            <div class="arta-footer-feature-item">
-                                <i class="fa-solid fa-rotate-left arta-footer-feature-icon"></i>
-                                <span class="arta-footer-feature-title">بازگشت وجه</span>
-                                <span class="arta-footer-feature-sub">Money Back</span>
-                            </div>
-                        </div>
-                    </div>
+                    @footerColumns
                 </div>
             </div>
 
-            {{-- ردیف اصلی فوتر — ۳ ستون --}}
-            <div class="arta-footer-main">
+            {{-- نوار کپی‌رایت --}}
+            <div class="site-footer__bottom">
                 <div class="container">
-                    <div class="row">
-
-                        {{-- ستون اول: لوگو + توضیحات + شبکه‌های اجتماعی --}}
-                        <div class="col-12 col-md-4 arta-footer-col" style="text-align:right;">
-
-                            {{-- لوگو داینامیک --}}
-                            @if(!empty($footerSettings['logo']))
-                                <div class="mb-3">
-                                    <img src="{{ asset('uploads/branding/' . $footerSettings['logo']) }}"
-                                         alt="{{ config('app.name') }}"
-                                         style="max-height:65px; object-fit:contain;">
-                                </div>
-                            @else
-                                <div class="mb-3" style="font-size:1.5rem; font-weight:700; color:#7c3aed;">
-                                    {{ config('app.name') }}
-                                </div>
-                            @endif
-
-                            {{-- توضیحات --}}
-                            <p style="color:#4b5563; font-size:0.875rem; line-height:1.9; margin-bottom:18px;">
-                                {{ $footerSettings['description'] ?? 'هر رایحه داستانی برای گفتن دارد. ما با ارائه محصولات اصل، قیمت‌گذاری شفاف و ارسال مطمئن، تجربه‌ای متفاوت از خرید آنلاین برایتان فراهم می‌کنیم.' }}
-                            </p>
-
-                            {{-- آیکون‌های شبکه‌های اجتماعی --}}
-                            <div class="arta-footer-social">
-                                @if(!empty($footerSettings['telegram']))
-                                    <a href="{{ $footerSettings['telegram'] }}" target="_blank" rel="noopener" title="تلگرام">
-                                        <i class="fa-brands fa-telegram"></i>
-                                    </a>
-                                @endif
-                                @if(!empty($footerSettings['instagram']))
-                                    <a href="{{ $footerSettings['instagram'] }}" target="_blank" rel="noopener" title="اینستاگرام">
-                                        <i class="fa-brands fa-instagram"></i>
-                                    </a>
-                                @endif
-                                @if(!empty($footerSettings['linkedin']))
-                                    <a href="{{ $footerSettings['linkedin'] }}" target="_blank" rel="noopener" title="لینکدین">
-                                        <i class="fa-brands fa-linkedin-in"></i>
-                                    </a>
-                                @endif
-                                @if(!empty($footerSettings['aparat']))
-                                    <a href="{{ $footerSettings['aparat'] }}" target="_blank" rel="noopener" title="آپارات">
-                                        <i class="fa-solid fa-film"></i>
-                                    </a>
-                                @endif
-                                @if(!empty($footerSettings['youtube']))
-                                    <a href="{{ $footerSettings['youtube'] }}" target="_blank" rel="noopener" title="یوتیوب">
-                                        <i class="fa-brands fa-youtube"></i>
-                                    </a>
-                                @endif
-                                {{-- آیکون‌های پیش‌فرض اگر هیچ کدام تنظیم نشده --}}
-                                @if(empty($footerSettings['telegram']) && empty($footerSettings['instagram']) && empty($footerSettings['linkedin']) && empty($footerSettings['youtube']) && empty($footerSettings['aparat']))
-                                    <a href="#" title="تلگرام"><i class="fa-brands fa-telegram"></i></a>
-                                    <a href="#" title="اینستاگرام"><i class="fa-brands fa-instagram"></i></a>
-                                    <a href="#" title="لینکدین"><i class="fa-brands fa-linkedin-in"></i></a>
-                                    <a href="#" title="آپارات"><i class="fa-solid fa-film"></i></a>
-                                    <a href="#" title="یوتیوب"><i class="fa-brands fa-youtube"></i></a>
-                                @endif
-                            </div>
+                    <div class="site-footer__bottom-row">
+                        <div class="site-footer__copyright">
+                            &copy; کپی‌رایت {{ date('Y') }} — کلیه حقوق این وب‌سایت برای {{ config('app.name') }} محفوظ است.
                         </div>
-
-                        {{-- ستون دوم: دسته‌بندی‌ها --}}
-                        <div class="col-12 col-md-4 arta-footer-col" style="text-align:right;">
-                            <h5 class="arta-footer-heading">دسته بندی ها</h5>
-                            <ul class="arta-footer-links">
-                                @php
-                                    /**
-                                     * دسته‌بندی‌های محصولات برای فوتر
-                                     * order_column برای مرتب‌سازی — به جای order
-                                     */
-                                    try {
-                                        $footerProductCats = \App\Models\ProductCategory::whereNull('parent_id')
-                                            ->orderBy('name')
-                                            ->take(6)
-                                            ->get();
-                                    } catch (\Throwable $e) {
-                                        $footerProductCats = collect();
-                                    }
-                                @endphp
-                                @forelse($footerProductCats as $cat)
-                                    <li>
-                                        <a href="{{ route('shop.index', ['category' => $cat->slug]) }}">
-                                            {{ $cat->name }}
-                                            <i class="fa-solid fa-chevron-left"></i>
-                                        </a>
-                                    </li>
-                                @empty
-                                    <li><a href="{{ route('shop.index') }}">همه محصولات <i class="fa-solid fa-chevron-left"></i></a></li>
-                                @endforelse
-                            </ul>
-                        </div>
-
-                        {{-- ستون سوم: دسترسی آسان --}}
-                        <div class="col-12 col-md-4 arta-footer-col" style="text-align:right;">
-                            <h5 class="arta-footer-heading">دسترسی آسان</h5>
-                            <ul class="arta-footer-links">
-                                @php
-                                    /** لینک‌های ثابت دسترسی سریع */
-                                    $quickLinks = [
-                                        ['label' => 'مجله و بلاگ',        'url' => route('blog.index')],
-                                        ['label' => 'فروشگاه',            'url' => route('shop.index')],
-                                        ['label' => 'درباره ما',          'url' => url('/about')],
-                                        ['label' => 'تماس با ما',         'url' => url('/contact')],
-                                        ['label' => 'ضمانت محصول',       'url' => '#'],
-                                        ['label' => 'شرایط بازگشت کالا', 'url' => '#'],
-                                    ];
-                                @endphp
-                                @foreach($quickLinks as $ql)
-                                    <li>
-                                        <a href="{{ $ql['url'] }}">
-                                            {{ $ql['label'] }}
-                                            <i class="fa-solid fa-chevron-left"></i>
-                                        </a>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        </div>
-
-                    </div>{{-- /.row --}}
-                </div>{{-- /.container --}}
-            </div>{{-- /.arta-footer-main --}}
-
-            {{-- نوار کپی رایت --}}
-            <div class="arta-footer-bottom">
-                <div class="container">
-                    <div class="arta-footer-bottom-row">
-                        <div class="arta-footer-credits">
-                            طراحی شده با 💜 توسط <a href="#">آرتا رسانه</a>
-                        </div>
-                        <div class="arta-footer-copyright">
-                            &copy; کپی رایت {{ date('Y') }} کلیه حقوق مادی و معنوی این سایت برای {{ config('app.name') }} محفوظ می باشد
+                        <div class="site-footer__payments">
+                            طراحی و توسعه توسط <a href="https://artarasaneh.ir" target="_blank" rel="noopener">آرتا رسانه</a>
                         </div>
                     </div>
                 </div>
@@ -1613,6 +1418,81 @@ function pbToggleAcc(id,h){var c=document.getElementById(id);if(!c)return;var o=
             })
             .then(function(r){return r.json();})
             .then(function(d){ if(d.success){ updateCartUI(d.count,0); refreshDropcart(); } });
+        });
+    })();
+    </script>
+    <script>
+    /* گوش‌دادن به پیام‌های پیش‌نمایش زنده‌ی پنل «سفارشی‌سازی قالب»
+       (admin/themes/customize، postMessage) — بی‌خطر و بی‌اثر وقتی این
+       صفحه داخل iframe پنل نیست. مقادیر --tc-primary/--tc-secondary
+       دقیقاً همون custom propertyهایی هستن که resources/views/layouts/
+       app.blade.php از تنظیمات دیتابیس ست می‌کنه؛ darken/lighten اینجا
+       عیناً همون الگوریتم HSL خودِ App\Support\ThemeColor است تا پیش‌نمایش
+       زنده دقیقاً همون چیزی باشه که بعد از «انتشار» واقعاً ذخیره می‌شه. */
+    (function () {
+        function hexToRgbArr(hex) {
+            hex = hex.replace('#', '');
+            if (hex.length === 3) hex = hex.split('').map(function (c) { return c + c; }).join('');
+            return [parseInt(hex.substr(0, 2), 16), parseInt(hex.substr(2, 2), 16), parseInt(hex.substr(4, 2), 16)];
+        }
+        function rgbToHsl(r, g, b) {
+            r /= 255; g /= 255; b /= 255;
+            var max = Math.max(r, g, b), min = Math.min(r, g, b);
+            var l = (max + min) / 2, h = 0, s = 0;
+            if (max !== min) {
+                var d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+                else if (max === g) h = (b - r) / d + 2;
+                else h = (r - g) / d + 4;
+                h /= 6;
+            }
+            return [h, s, l];
+        }
+        function hslToHex(h, s, l) {
+            var r, g, b;
+            if (s === 0) { r = g = b = l; }
+            else {
+                var hue2rgb = function (p, q, t) {
+                    if (t < 0) t += 1;
+                    if (t > 1) t -= 1;
+                    if (t < 1 / 6) return p + (q - p) * 6 * t;
+                    if (t < 1 / 2) return q;
+                    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+                    return p;
+                };
+                var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                var p = 2 * l - q;
+                r = hue2rgb(p, q, h + 1 / 3);
+                g = hue2rgb(p, q, h);
+                b = hue2rgb(p, q, h - 1 / 3);
+            }
+            function toHex(n) { var v = Math.round(n * 255).toString(16); return v.length === 1 ? '0' + v : v; }
+            return '#' + toHex(r) + toHex(g) + toHex(b);
+        }
+        function darkenColor(hex) {
+            var rgb = hexToRgbArr(hex), hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+            var l = Math.min(hsl[2] * 0.85, Math.max(0, hsl[2] - 0.08));
+            return hslToHex(hsl[0], hsl[1], l);
+        }
+        function lightenColor(hex) {
+            var rgb = hexToRgbArr(hex), hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+            var l = Math.max(Math.min(1, hsl[2] * 1.5), Math.min(1, hsl[2] + 0.1));
+            return hslToHex(hsl[0], hsl[1], l);
+        }
+
+        window.addEventListener('message', function (event) {
+            if (event.origin !== window.location.origin) return;
+            var msg = event.data;
+            if (!msg || msg.source !== 'pb-customizer') return;
+            var root = document.documentElement;
+            if (msg.field === 'primary_color') {
+                root.style.setProperty('--tc-primary', msg.value);
+                root.style.setProperty('--tc-primary-dark', darkenColor(msg.value));
+            } else if (msg.field === 'secondary_color') {
+                root.style.setProperty('--tc-secondary', msg.value);
+                root.style.setProperty('--tc-secondary-light', lightenColor(msg.value));
+            }
         });
     })();
     </script>
