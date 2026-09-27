@@ -4052,29 +4052,74 @@ if (!function_exists('pbRenderWidget')) {
                 break;
 
             case 'form':
-                $fields      = $content['fields']      ?? [];
-                $submitText  = $content['submitText']   ?? 'ارسال پیام';
-                $submitBg    = $content['submitBg']     ?? '#6366f1';
-                $submitColor = $content['submitColor']  ?? '#ffffff';
-                $submitAlign = $content['submitAlign']  ?? 'right';
-                $inputBg     = $content['inputBg']      ?? '#ffffff';
-                $inputBorder = $content['inputBorderColor'] ?? '#e5e7eb';
-                $inputRadius = (int)($content['inputRadius'] ?? 8);
-                $labelColor  = $content['labelColor']   ?? '#374151';
-                $labelSize   = (int)($content['labelSize'] ?? 14);
-                $inputSize   = (int)($content['inputSize'] ?? 14);
-                $successMsg  = $content['successMsg']   ?? 'پیام شما با موفقیت ارسال شد.';
-                $errorMsg    = $content['errorMsg']     ?? 'خطایی رخ داد. لطفاً دوباره تلاش کنید.';
-                $toEmail     = $content['toEmail']      ?? '';
-                $subject     = $content['subject']      ?? 'پیام جدید از فرم تماس';
-                $widgetId    = $widget['id'] ?? uniqid('form_');
+                // ⚠️ بازنویسی کامل ۲۰۲۶-۰۹-۲۷ — نسخه‌ی قبلی فقط ۱۳ فیلد قدیمی
+                // (submitText/submitBg/.../inputSize) رو می‌خوند؛ هر چیزی که
+                // این ادامه (آکاردئون‌های «فیلد»/«دکمه‌ها»/«پیام‌ها»/«مراحل» +
+                // f.width/inputSizePreset/showLabels) اضافه کرده بود، هیچ‌وقت
+                // اینجا مصرف نمی‌شد — یعنی روی سایت واقعی صفر اثر داشت، دقیقاً
+                // همون چیزی که کاربر گزارش داد. حالا هر فیلدی که مقدار واقعی
+                // ذخیره می‌کنه، واقعاً روی HTML نهایی اعمال می‌شه.
+                $fields       = $content['fields']       ?? [];
+                $showLabels   = $content['showLabels']   ?? true;
+                $requiredMark = $content['requiredMark'] ?? false;
+                $inputSizeH   = ['xs'=>28,'sm'=>34,'md'=>40,'lg'=>46,'xl'=>52][$content['inputSizePreset'] ?? 'sm'] ?? 34;
+                $successMsg   = $content['successMsg']   ?? 'پیام شما با موفقیت ارسال شد.';
+                $errorMsg     = $content['errorMsg']     ?? 'خطایی رخ داد. لطفاً دوباره تلاش کنید.';
+                $toEmail      = $content['toEmail']      ?? '';
+                $subject      = $content['subject']      ?? 'پیام جدید از فرم تماس';
+                $widgetId     = $widget['id'] ?? uniqid('form_');
 
-                $inputStyle = "width:100%;padding:8px 12px;border:1px solid {$inputBorder};border-radius:{$inputRadius}px;font-size:{$inputSize}px;background:{$inputBg};box-sizing:border-box;font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl";
+                // ── تایپوگرافی ۹فیلدی — یک closure مشترک، به‌جای تکرار
+                // برای هر ۴ پیشوند (label/htmlField/field/button/message).
+                $typoCss = function (string $prefix) use ($content) {
+                    $css = '';
+                    if (!empty($content[$prefix.'FontFamily']))  $css .= ";font-family:'" . htmlspecialchars($content[$prefix.'FontFamily']) . "',Vazirmatn,sans-serif";
+                    if (!empty($content[$prefix.'FontWeight']))  $css .= ';font-weight:' . (int)$content[$prefix.'FontWeight'];
+                    if (!empty($content[$prefix.'TextTransform'])) $css .= ';text-transform:' . htmlspecialchars($content[$prefix.'TextTransform']);
+                    if (!empty($content[$prefix.'FontStyle']))     $css .= ';font-style:' . htmlspecialchars($content[$prefix.'FontStyle']);
+                    if (!empty($content[$prefix.'TextDecoration'])) $css .= ';text-decoration:' . htmlspecialchars($content[$prefix.'TextDecoration']);
+                    foreach (['FontSize'=>'font-size','LineHeight'=>'line-height','LetterSpacing'=>'letter-spacing','WordSpacing'=>'word-spacing'] as $k => $cssProp) {
+                        $raw = $content[$prefix.$k] ?? null;
+                        if (is_array($raw) && $raw['value'] !== '' && $raw['value'] !== null) {
+                            $css .= ";{$cssProp}:" . $raw['value'] . ($raw['unit'] ?? 'px');
+                        }
+                    }
+                    return $css;
+                };
+
+                // ── آکاردئون «فیلد» — رنگ متن/پس‌زمینه/حاشیه واقعیِ ورودی‌ها
+                $fieldColor    = $content['fieldColor']       ?? '#9ca3af';
+                $fieldBg       = $content['fieldBgColor']     ?? '#ffffff';
+                $fbw           = $content['fieldBorderWidth'] ?? [];
+                $fbr           = $content['fieldBorderRadius'] ?? [];
+                $fieldBorderColor = $content['fieldBorderColor'] ?: '#e5e7eb';
+                $fieldBorderCss = 'border-style:solid;border-color:' . htmlspecialchars($fieldBorderColor)
+                    . ';border-top-width:' . (($fbw['top'] ?? '') !== '' ? $fbw['top'] : 1) . ($fbw['unit'] ?? 'px')
+                    . ';border-right-width:' . (($fbw['right'] ?? '') !== '' ? $fbw['right'] : 1) . ($fbw['unit'] ?? 'px')
+                    . ';border-bottom-width:' . (($fbw['bottom'] ?? '') !== '' ? $fbw['bottom'] : 1) . ($fbw['unit'] ?? 'px')
+                    . ';border-left-width:' . (($fbw['left'] ?? '') !== '' ? $fbw['left'] : 1) . ($fbw['unit'] ?? 'px');
+                $fbrUnit = $fbr['unit'] ?? 'px';
+                $fieldRadiusCss = 'border-radius:' . (($fbr['tl'] ?? '') !== '' ? $fbr['tl'] : 8) . $fbrUnit
+                    . ' ' . (($fbr['tr'] ?? '') !== '' ? $fbr['tr'] : 8) . $fbrUnit
+                    . ' ' . (($fbr['br'] ?? '') !== '' ? $fbr['br'] : 8) . $fbrUnit
+                    . ' ' . (($fbr['bl'] ?? '') !== '' ? $fbr['bl'] : 8) . $fbrUnit;
+                $fieldStyle = "width:100%;box-sizing:border-box;background:" . htmlspecialchars($fieldBg) . ";{$fieldBorderCss};{$fieldRadiusCss};color:" . htmlspecialchars($fieldColor) . ";direction:rtl" . $typoCss('field');
+
+                // ── آکاردئون «فرم» — رنگ/تایپوگرافیِ برچسب + فاصله‌ی ستون‌ها
+                $labelColor = $content['labelColor'] ?: '#374151';
+                $labelSpacing = $content['labelSpacing']['value'] ?? '';
+                $labelSpacingCss = ($labelSpacing !== '' && $labelSpacing !== null) ? ';margin-top:' . $labelSpacing . ($content['labelSpacing']['unit'] ?? 'px') : '';
+                $labelStyle = 'display:block;color:' . htmlspecialchars($labelColor) . ';margin-bottom:4px;font-weight:500' . $labelSpacingCss . $typoCss('label');
+                $colGap = $content['formColumnGap']['value'] ?? 10;
+                $colGapUnit = $content['formColumnGap']['unit'] ?? 'px';
+                $rowGap = $content['formRowGap']['value'] ?? 10;
+                $rowGapUnit = $content['formRowGap']['unit'] ?? 'px';
 
                 $html .= "<div class=\"pb-widget-form\" style=\"direction:rtl;font-family:Vazirmatn,Tahoma,sans-serif\">"
-                       . "<div class=\"pb-form-success\" id=\"success_{$widgetId}\" style=\"display:none;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:14px;margin-bottom:12px;color:#166534\">" . htmlspecialchars($successMsg) . "</div>"
-                       . "<div class=\"pb-form-error\" id=\"error_{$widgetId}\" style=\"display:none;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:14px;margin-bottom:12px;color:#991b1b\">" . htmlspecialchars($errorMsg) . "</div>"
-                       . "<form id=\"form_{$widgetId}\" data-widget-id=\"" . htmlspecialchars($widgetId) . "\" onsubmit=\"pbFormSubmit(event,'" . htmlspecialchars($widgetId) . "')\">";
+                       . "<div class=\"pb-form-success\" id=\"success_{$widgetId}\" style=\"display:none;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:14px;margin-bottom:12px;color:" . htmlspecialchars($content['successMsgColor'] ?: '#166534') . $typoCss('message') . "\">" . htmlspecialchars($successMsg) . "</div>"
+                       . "<div class=\"pb-form-error\" id=\"error_{$widgetId}\" style=\"display:none;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:14px;margin-bottom:12px;color:" . htmlspecialchars($content['errorMsgColor'] ?: '#991b1b') . $typoCss('message') . "\">" . htmlspecialchars($errorMsg) . "</div>"
+                       . "<form id=\"form_{$widgetId}\" data-widget-id=\"" . htmlspecialchars($widgetId) . "\" onsubmit=\"pbFormSubmit(event,'" . htmlspecialchars($widgetId) . "')\" style=\"display:flex;flex-direction:column\">"
+                       . "<div style=\"display:flex;flex-wrap:wrap;margin:-" . ($rowGap/2) . $rowGapUnit . " -" . ($colGap/2) . $colGapUnit . "\">";
 
                 foreach ($fields as $field) {
                     $type  = $field['type']        ?? 'text';
@@ -4082,33 +4127,171 @@ if (!function_exists('pbRenderWidget')) {
                     $name  = $field['name']         ?? 'field';
                     $ph    = $field['placeholder']  ?? '';
                     $req   = !empty($field['required']) ? 'required' : '';
+                    $fw    = $field['width'] ?? '100';
 
-                    $html .= "<div style=\"margin-bottom:14px\">"
-                           . "<label style=\"display:block;font-size:{$labelSize}px;color:{$labelColor};margin-bottom:4px;font-weight:500\">" . htmlspecialchars($label) . ($req ? ' <span style="color:#ef4444">*</span>' : '') . "</label>";
+                    $html .= "<div style=\"box-sizing:border-box;width:{$fw}%;padding:" . ($rowGap/2) . $rowGapUnit . ' ' . ($colGap/2) . "{$colGapUnit};margin-bottom:0\">";
+                    if ($showLabels) {
+                        $html .= "<label style=\"{$labelStyle}\">" . htmlspecialchars($label) . (($req && $requiredMark) ? ' <span style="color:#ef4444">*</span>' : '') . "</label>";
+                    }
 
                     if ($type === 'textarea') {
-                        $rows = (int)($field['rows'] ?? 5);
-                        $html .= "<textarea name=\"" . htmlspecialchars($name) . "\" placeholder=\"" . htmlspecialchars($ph) . "\" rows=\"{$rows}\" {$req} style=\"{$inputStyle};resize:vertical\"></textarea>";
+                        $rows = (int)($field['rows'] ?? 4);
+                        $html .= "<textarea name=\"" . htmlspecialchars($name) . "\" placeholder=\"" . htmlspecialchars($ph) . "\" rows=\"{$rows}\" {$req} style=\"{$fieldStyle};padding:8px 10px;resize:vertical\"></textarea>";
                     } elseif ($type === 'select' && !empty($field['options'])) {
-                        $html .= "<select name=\"" . htmlspecialchars($name) . "\" {$req} style=\"{$inputStyle}\">";
+                        $html .= "<select name=\"" . htmlspecialchars($name) . "\" {$req} style=\"{$fieldStyle};height:{$inputSizeH}px;padding:0 10px\">";
                         foreach (explode("\n", $field['options'] ?? '') as $opt) {
                             $opt = trim($opt);
                             if ($opt) $html .= "<option value=\"" . htmlspecialchars($opt) . "\">" . htmlspecialchars($opt) . "</option>";
                         }
                         $html .= "</select>";
                     } else {
-                        $html .= "<input type=\"" . htmlspecialchars($type) . "\" name=\"" . htmlspecialchars($name) . "\" placeholder=\"" . htmlspecialchars($ph) . "\" {$req} style=\"{$inputStyle}\">";
+                        $html .= "<input type=\"" . htmlspecialchars($type) . "\" name=\"" . htmlspecialchars($name) . "\" placeholder=\"" . htmlspecialchars($ph) . "\" {$req} style=\"{$fieldStyle};height:{$inputSizeH}px;padding:0 10px\">";
                     }
                     $html .= "</div>";
+                }
+                $html .= "</div>"; // پایان .pb-form-fields
+
+                // ── آکاردئون «دکمه‌ها» — «دکمه ثبت و بعدی» = همون دکمه‌ی
+                // submit وقتی فرم تک‌مرحله‌ای است (stepType==='none'، تنها
+                // حالت واقعاً پیاده‌سازی‌شده)؛ رنگ‌های nextBtn* اگر ست شده
+                // باشن اولویت دارن، وگرنه به submitBg/submitColor قدیمی
+                // fallback می‌کنن (سازگاری عقب‌رو).
+                $btnSizeH = ['xs'=>28,'sm'=>34,'md'=>40,'lg'=>46,'xl'=>52][$content['buttonSize'] ?? 'sm'] ?? 34;
+                $btnColW  = $content['buttonColumnWidth'] ?? '';
+                $btnAlignMap = ['right'=>'flex-end', 'center'=>'center', 'left'=>'flex-start', 'justify'=>'stretch'];
+                $btnJustify = $btnAlignMap[$content['buttonAlign'] ?? ''] ?? 'flex-end';
+                $btnAlignSelf = $content['buttonPosition'] ?: 'flex-start';
+                $btnBg    = $content['nextBtnBgColor']  ?: ($content['submitBg']    ?? '#1967d2');
+                $btnColor = $content['nextBtnTextColor'] ?: ($content['submitColor'] ?? '#ffffff');
+                $btnBt = $content['buttonBorderType'] ?? 'none';
+                $btnBorderCss = '';
+                if ($btnBt !== 'none') {
+                    $bbw = $content['buttonBorderWidth'] ?? [];
+                    $btnBorderCss = ';border-style:' . htmlspecialchars($btnBt) . ';border-color:' . htmlspecialchars($content['buttonBorderColor'] ?: '#e5e7eb')
+                        . ';border-top-width:' . (($bbw['top'] ?? '') !== '' ? $bbw['top'] : 1) . ($bbw['unit'] ?? 'px')
+                        . ';border-right-width:' . (($bbw['right'] ?? '') !== '' ? $bbw['right'] : 1) . ($bbw['unit'] ?? 'px')
+                        . ';border-bottom-width:' . (($bbw['bottom'] ?? '') !== '' ? $bbw['bottom'] : 1) . ($bbw['unit'] ?? 'px')
+                        . ';border-left-width:' . (($bbw['left'] ?? '') !== '' ? $bbw['left'] : 1) . ($bbw['unit'] ?? 'px');
+                } else {
+                    $btnBorderCss = ';border:none';
+                }
+                $bbr = $content['buttonBorderRadius'] ?? [];
+                $bbrUnit = $bbr['unit'] ?? 'px';
+                $btnRadiusCss = 'border-radius:' . (($bbr['tl'] ?? '') !== '' ? $bbr['tl'] : 6) . $bbrUnit
+                    . ' ' . (($bbr['tr'] ?? '') !== '' ? $bbr['tr'] : 6) . $bbrUnit
+                    . ' ' . (($bbr['br'] ?? '') !== '' ? $bbr['br'] : 6) . $bbrUnit
+                    . ' ' . (($bbr['bl'] ?? '') !== '' ? $bbr['bl'] : 6) . $bbrUnit;
+                $btp = $content['buttonTextPadding'] ?? [];
+                $btpUnit = $btp['unit'] ?? 'px';
+                $btnPadCss = (($btp['top'] ?? '') !== '')
+                    ? 'padding:' . $btp['top'] . $btpUnit . ' ' . ($btp['right'] ?? 28) . $btpUnit . ' ' . ($btp['bottom'] ?? $btp['top']) . $btpUnit . ' ' . ($btp['left'] ?? 28) . $btpUnit
+                    : 'padding:10px 28px';
+                $btnStyle = "background:" . htmlspecialchars($btnBg) . ";color:" . htmlspecialchars($btnColor) . ";{$btnRadiusCss};{$btnPadCss};font-size:14px;cursor:pointer;font-family:inherit{$btnBorderCss}" . $typoCss('button');
+                if ($btnColW !== '') {
+                    $btnStyle = "flex:0 0 {$btnColW}%;box-sizing:border-box;{$btnStyle}";
+                } elseif ($btnJustify === 'stretch') {
+                    $btnStyle = "width:100%;box-sizing:border-box;{$btnStyle}";
                 }
 
                 $html .= "<input type=\"hidden\" name=\"_widget_id\" value=\"" . htmlspecialchars($widgetId) . "\">"
                        . "<input type=\"hidden\" name=\"_to_email\" value=\"" . htmlspecialchars($toEmail) . "\">"
                        . "<input type=\"hidden\" name=\"_subject\" value=\"" . htmlspecialchars($subject) . "\">"
-                       . "<div style=\"text-align:{$submitAlign};margin-top:8px\">"
-                       . "<button type=\"submit\" style=\"background:{$submitBg};color:{$submitColor};border:none;border-radius:6px;padding:10px 28px;font-size:14px;cursor:pointer;font-family:inherit\">" . htmlspecialchars($submitText) . "</button>"
+                       . "<div style=\"display:flex;justify-content:{$btnJustify};align-self:{$btnAlignSelf};margin-top:8px" . ($btnJustify === 'stretch' || $btnColW !== '' ? ';width:100%' : '') . "\">"
+                       . "<button type=\"submit\" style=\"{$btnStyle}\">" . htmlspecialchars($content['submitText'] ?? 'ارسال پیام') . "</button>"
                        . "</div>"
                        . "</form></div>";
+                break;
+
+            // ── ۲۰۲۶-۰۹-۲۷ — ویجت «ورود» (login) تا همین لحظه اصلاً هیچ
+            // case‌ی توی این switch نداشت — یعنی روی سایت منتشرشده کاملاً
+            // نامرئی بود (فقط wrapper خالی). فرم واقعی ورود لاراول
+            // (`AuthenticatedSessionController@store`، فیلدهای واقعی
+            // email/password/remember طبق LoginRequest) اینجا وایر شد؛
+            // CSRF واقعی، خطاهای واقعی از `$errors` (که middleware سراسری
+            // `web` خودش شیر می‌کنه)، و حالت «از قبل وارد شده‌اید» واقعی
+            // از `Auth::check()`.
+            case 'login':
+                $showLabels    = $content['showLabels']    ?? true;
+                $inputSizeH    = ['xs'=>28,'sm'=>34,'md'=>40,'lg'=>46,'xl'=>52][$content['inputSizePreset'] ?? 'sm'] ?? 34;
+                $buttonText    = $content['buttonText']    ?? 'ورود به سایت';
+                $btnSizeH      = ['xs'=>28,'sm'=>34,'md'=>40,'lg'=>46,'xl'=>52][$content['buttonSizePreset'] ?? 'sm'] ?? 34;
+                $btnAlignMap   = ['right'=>'flex-end', 'center'=>'center', 'left'=>'flex-start', 'justify'=>'stretch'];
+                $btnJustify    = $btnAlignMap[$content['buttonAlign'] ?? ''] ?? 'flex-end';
+                $showForgot    = $content['showForgotPassword']  ?? true;
+                $showRemember  = $content['showRememberMe']      ?? true;
+                $showLoggedMsg = $content['showLoggedInMessage'] ?? true;
+                $customLabels  = $content['customLabels'] ?? false;
+                $usernameLabel = $customLabels ? ($content['usernameLabel'] ?? 'نام کاربری') : 'ایمیل';
+                $passwordLabel = $customLabels ? ($content['passwordLabel'] ?? 'رمز عبور') : 'رمز عبور';
+                $widgetId      = $widget['id'] ?? uniqid('login_');
+
+                $inputStyle = "width:100%;box-sizing:border-box;height:{$inputSizeH}px;padding:0 10px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;direction:rtl;font-family:Vazirmatn,Tahoma,sans-serif";
+                $labelStyle = "display:block;color:#374151;margin-bottom:4px;font-weight:500";
+
+                $html .= "<div class=\"pb-widget-login\" style=\"direction:rtl;font-family:Vazirmatn,Tahoma,sans-serif\">";
+
+                if (auth()->check() && $showLoggedMsg) {
+                    // ── حالت «کاربر از قبل وارد شده» — واقعی، نه ساختگی
+                    $html .= "<div style=\"background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:14px;margin-bottom:10px;color:#166534\">شما با نام «" . htmlspecialchars(auth()->user()->name ?? '') . "» وارد شده‌اید.</div>"
+                           . "<form method=\"POST\" action=\"" . e(route('logout')) . "\">"
+                           . csrf_field()
+                           . "<button type=\"submit\" style=\"background:#ef4444;color:#fff;border:none;border-radius:8px;padding:10px 28px;font-size:14px;cursor:pointer;font-family:inherit\">خروج از حساب</button>"
+                           . "</form>";
+                } else {
+                    // ── خطای واقعی از session flash (Laravel's ShareErrorsFromSession) —
+                    // چون فرم POST به‌جای بازگشت به همون صفحه (`back()`) هدایت
+                    // می‌شه، این خطا فقط وقتی دیده می‌شه که کاربر واقعاً از همین
+                    // صفحه فرم رو ارسال کرده باشه.
+                    // ⚠️ 🐛 باگ واقعی — $errors یک متغیر محلیِ خودِ ویوی بلید
+                    // است (که ShareErrorsFromSession فقط توی اسکوپ کامپایل‌شده‌ی
+                    // خودِ ویو تزریق می‌کنه)، نه یک متغیر/تابع سراسری؛
+                    // pbRenderWidget() یک تابع PHP معمولیه با اسکوپ کاملاً
+                    // ایزوله، پس $errors اونجا اصلاً تعریف‌نشده بود — باعث
+                    // ۵۰۰ واقعی می‌شد (نه فقط این ویجت، کل صفحه). session('errors')
+                    // دقیقاً همون دیتای زیرینیه که $errors ازش پر می‌شه،
+                    // ولی چون یک تابع سراسریه (نه یک متغیر محلی)، از هر
+                    // اسکوپی در دسترسه.
+                    $errBag = session('errors');
+                    if ($errBag && $errBag->any()) {
+                        $html .= "<div style=\"background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:12px;margin-bottom:10px;color:#991b1b;font-size:13px\">" . htmlspecialchars($errBag->first()) . "</div>";
+                    }
+                    if (session('status')) {
+                        $html .= "<div style=\"background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:12px;margin-bottom:10px;color:#166534;font-size:13px\">" . htmlspecialchars(session('status')) . "</div>";
+                    }
+
+                    $html .= "<form method=\"POST\" action=\"" . e(route('login')) . "\">"
+                           . csrf_field()
+                           . "<div style=\"margin-bottom:10px\">";
+                    if ($showLabels) $html .= "<label style=\"{$labelStyle}\">" . htmlspecialchars($usernameLabel) . "</label>";
+                    $html .= "<input type=\"email\" name=\"email\" value=\"" . e(old('email')) . "\" required autofocus style=\"{$inputStyle}\">"
+                           . "</div>"
+                           . "<div style=\"margin-bottom:10px\">";
+                    if ($showLabels) $html .= "<label style=\"{$labelStyle}\">" . htmlspecialchars($passwordLabel) . "</label>";
+                    $html .= "<input type=\"password\" name=\"password\" required style=\"{$inputStyle}\">"
+                           . "</div>";
+
+                    if ($showRemember || $showForgot) {
+                        $html .= "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px\">";
+                        if ($showRemember) {
+                            $html .= "<label style=\"display:flex;align-items:center;gap:6px;color:#6b7280;cursor:pointer\"><input type=\"checkbox\" name=\"remember\"> مرا بخاطر بسپار</label>";
+                        } else {
+                            $html .= "<span></span>";
+                        }
+                        if ($showForgot) {
+                            $html .= "<a href=\"" . e(route('password.request')) . "\" style=\"color:#1967d2;text-decoration:none\">رمز عبور خود را فراموش کرده‌اید؟</a>";
+                        }
+                        $html .= "</div>";
+                    }
+
+                    $btnStyle = "height:{$btnSizeH}px;padding:0 28px;background:#1967d2;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit";
+                    $btnStyle .= ($btnJustify === 'stretch') ? ';width:100%' : '';
+                    $html .= "<div style=\"display:flex;justify-content:{$btnJustify}\">"
+                           . "<button type=\"submit\" style=\"{$btnStyle}\">" . htmlspecialchars($buttonText) . "</button>"
+                           . "</div>"
+                           . "</form>";
+                }
+
+                $html .= "</div>";
                 break;
 
             case 'cta':
@@ -4983,6 +5166,50 @@ if (!function_exists('pbRenderWidget')) {
                        . " style=\"display:inline-flex;align-items:center;justify-content:center;background:{$btnBg};color:{$btnTc};padding:{$btnPy}px {$btnPx}px;border-radius:{$btnRadius}px;font-size:{$btnFs}px;font-weight:600;text-decoration:none;transition:opacity .2s\""
                        . " onmouseover=\"this.style.opacity='.85'\" onmouseout=\"this.style.opacity='1'\">"
                        . $iconHtml . $btnText . "</a>";
+                break;
+
+            // «صفحه‌های فروشگاه» — دراپ‌داون «برگه» با ۶ حالت. ادامه
+            // ۲۰۲۶-۰۹-۲۶: بازطراحی کامل بعد از گزارش کاربر — «منوی بازشو»
+            // اصلاً رفتاری نداره (فقط راهنمای پیش‌فرضِ «هنوز انتخاب
+            // نشده»، فقط توی ادیتور دیده می‌شه، اینجا/روی سایت هیچی رندر
+            // نمی‌شه)؛ هر کدوم از ۵ گزینه‌ی دیگه باید **همون صفحه‌ی واقعی
+            // رو زنده** نشون بدن، نه یک لینک کوچیک. طبق پاسخ صریح کاربر
+            // به سؤال fork، این با یک <iframe> واقعی از همون آدرس واقعی
+            // سایت پیاده شد (نه بازسازی مستقل محتوای هر صفحه) — دقیقاً
+            // همون فرم/جدول/گالری با CSS+JS خودشون، بدون هیچ ریسک تداخل
+            // ID/JS با بقیه‌ی صفحه؛ همون آدرس‌ها هم سمت کانواس (canvas-
+            // live-parity رایگان) استفاده می‌شن.
+            case 'shop-pages':
+                $spType = $content['pageType'] ?? 'dropdown';
+                $spPaths = [
+                    'cart'        => route('shop.cart.index'),
+                    'checkout'    => route('shop.checkout.address'),
+                    'track-order' => route('shop.track-order.show'),
+                    'account'     => route('shop.account.dashboard'),
+                ];
+                if ($spType === 'single-product') {
+                    // «صفحه محصول تکی» — این پروژه صفحه‌ی ثابت محصول نداره
+                    // (هر محصول URL خودشو داره: shop/{slug})؛ طبق پاسخ
+                    // صریح کاربر به سؤال fork، همون محصول واقعی که ادمین
+                    // از باکس جستجو انتخاب کرده، **زنده** از دیتابیس خونده
+                    // می‌شه (نه فقط id/label ذخیره‌شده‌ی لحظه‌ی انتخاب) —
+                    // اگه اون محصول دیگه وجود نداشته باشه/منتشر نشده باشه،
+                    // صادقانه چیزی رندر نمی‌شه (بدون iframe شکسته).
+                    $spProduct = null;
+                    if (!empty($content['singleProductId'])) {
+                        try {
+                            $spProduct = \Modules\Shop\Models\Product::published()->find($content['singleProductId']);
+                        } catch (\Throwable $e) {}
+                    }
+                    $html .= $spProduct
+                        ? '<iframe src="' . htmlspecialchars(route('shop.show', $spProduct->slug)) . '" style="width:100%;height:640px;border:0;display:block" loading="lazy"></iframe>'
+                        : '<span style="display:inline-flex;align-items:center;gap:8px;color:#94a3b8;font-size:13px;padding:8px 4px"><i class="ti ti-shopping-bag" style="font-size:16px"></i>محصولی انتخاب نشده</span>';
+                } elseif (isset($spPaths[$spType])) {
+                    $html .= '<iframe src="' . htmlspecialchars($spPaths[$spType]) . '" style="width:100%;height:640px;border:0;display:block" loading="lazy"></iframe>';
+                }
+                // $spType === 'dropdown' (یا هر مقدار نامعتبر دیگه) عمداً
+                // هیچی اضافه نمی‌کنه — طبق پاسخ صریح کاربر، حالت پیش‌فرض
+                // روی سایت واقعی کاملاً خالیه.
                 break;
         }
 

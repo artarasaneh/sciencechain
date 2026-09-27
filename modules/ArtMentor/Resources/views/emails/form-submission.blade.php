@@ -17,7 +17,7 @@
 </head>
 <body>
 <div class="container">
-    <div class="header">📩 {{ $subject }}</div>
+    <div class="header">📩 {{ $mailSubject }}</div>
     <div class="body">
         @foreach ($fields as $label => $value)
             <div class="field">

@@ -599,23 +599,47 @@
            دو نوع باکس (بزرگ/کوچک قبلی) الان دقیقاً ۲۴×۲۴px یکسان‌ان — دیگه
            دو سایز مجزا نداریم، فقط برای سازگاری با ~۸۹ استفاده‌ی موجود در
            پروژه هر دو کلاس نگه داشته شدن. */
+        /* 🐛 رفع باگ واقعی — قبلاً این کلاس فقط background-color:transparent
+           داشت (که فقط پس‌زمینه‌ی والدش رو نشون می‌داد، نه شطرنجی واقعی)؛
+           «ترنسپرنتی یعنی کاربران ببینند که زیرش شطرنجیه» از اول درست
+           پیاده نشده بود. الان یک الگوی شطرنجیِ واقعی (چهار گرادیان مورب
+           ۸px، خاکستری روشن/سفید) زیرِ همون خط قرمز قطریِ قبلی اضافه شد —
+           هر دو state (باکس رنگ دارد → background-image:none override
+           می‌کنه و این‌ها رو کامل خنثی می‌کنه؛ باکس بدون رنگ → فقط
+           background-color:transparent ست می‌شه، این background-image
+           دست‌نخورده می‌مونه) بدون تغییر. این کلاس در ~۸۹ جای پروژه
+           استفاده می‌شه — رفع سراسریه، نه فقط ویجت فرم. */
         .pb-color-preview {
             width: 24px; height: 24px; border-radius: 5px; cursor: pointer;
             flex-shrink: 0; padding: 0; border: 1px solid #e5e7eb;
-            background-color: transparent;
-            background-image: linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px));
+            background-color: #ffffff;
+            background-image:
+                linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px)),
+                linear-gradient(45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(-45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #d1d5db 75%),
+                linear-gradient(-45deg, transparent 75%, #d1d5db 75%);
+            background-size: auto, 8px 8px, 8px 8px, 8px 8px, 8px 8px;
+            background-position: 0 0, 0 0, 0 4px, 4px -4px, -4px 0px;
             position: relative; overflow: hidden;
         }
         .pb-color-preview::after {
             content: ''; position: absolute; inset: 0; border-radius: inherit;
         }
         /* ادامه ۱۶۵ — طبق تأیید کاربر، دیگه واریانت جدای «کوچک» نیست؛
-           دقیقاً همون ۲۴×۲۴px و همون خط قطری قرمز روی زمینه‌ی ترنسپرنت. */
+           دقیقاً همون ۲۴×۲۴px و همون شطرنجی+خط قطری قرمز. */
         .pb-color-preview-sm {
             width: 24px; height: 24px; border-radius: 5px; cursor: pointer;
             flex-shrink: 0; padding: 0; border: 1px solid #e5e7eb;
-            background-color: transparent;
-            background-image: linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px));
+            background-color: #ffffff;
+            background-image:
+                linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px)),
+                linear-gradient(45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(-45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #d1d5db 75%),
+                linear-gradient(-45deg, transparent 75%, #d1d5db 75%);
+            background-size: auto, 8px 8px, 8px 8px, 8px 8px, 8px 8px;
+            background-position: 0 0, 0 0, 0 4px, 4px -4px, -4px 0px;
             overflow: hidden;
         }
 
@@ -938,6 +962,12 @@
         .pb-bp-dropdown-menu button { width:20px; height:20px; border:none; background:transparent; cursor:pointer; font-size:10px; color:#6b7280; display:flex; align-items:center; justify-content:center; }
         .pb-bp-dropdown-menu button:hover { background:transparent; color:#1967d2; }
         .pb-bp-dropdown-menu button.active { background:transparent; color:#1967d2; }
+        /* منوی «افزودن برچسب پویا» (dynamicTagPlaceholder) — برخلاف
+           pb-bp-dropdown-menu (که فقط ۳ آیکون کوچیک ثابت رو نگه می‌داره)،
+           اینجا لیبل‌های متنی داریم، پس عرض/چیدمانش جداست. */
+        .pb-dyntag-menu { position:absolute; top:28px; left:0; background:#fff; border:1px solid #d5d8dc; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,0.12); z-index:9999; min-width:120px; padding:4px; }
+        .pb-dyntag-menu button { display:block; width:100%; text-align:right; padding:6px 8px; border:none; background:transparent; cursor:pointer; font-size:11px; color:#374151; border-radius:4px; }
+        .pb-dyntag-menu button:hover { background:#f1f5f9; color:#1967d2; }
         /* هدر پاپ‌آپ عمومیِ استایل اجزای products-pro — طبق درخواست صریح
            کاربر، برخلاف الگوی همیشگیِ dropdown-تک-دکمه‌ای بالا، اینجا هر ۳
            دکمه (دسکتاپ/تبلت/موبایل) همیشه افقی و کنار هم دیده می‌شن، بدون
@@ -1159,6 +1189,18 @@
     } catch (\Throwable $e) {
         $pbSiteLogoUrl = '';
     }
+    // «فرم» › آکاردئون «مقدار» — پیش‌فرض دینامیکِ موضوع/نام‌فرستنده/
+    // ایمیل‌فرستنده، به‌جای هاردکد اسم/ایمیل یک سایت تستی خاص.
+    try {
+        $pbSiteName = site_name();
+    } catch (\Throwable $e) {
+        $pbSiteName = config('app.name');
+    }
+    try {
+        $pbSiteEmail = \App\Models\Setting::get('admin_email', '');
+    } catch (\Throwable $e) {
+        $pbSiteEmail = '';
+    }
     // ادامه ۱۵۹ — مسیر واقعیِ صفحه‌ای که همین الان ویرایش می‌شه، برای
     // isActiveUrl() کانواس (رنگ «فعال» منوی ناوبری، آینه‌ی $isActiveUrl
     // سمت PHP). builderPreviewUrl گاهی relative است (صفحه/هدر/فوتر)
@@ -1171,7 +1213,7 @@
 @endphp
 <script id="pb-config-data" type="application/json">{!! json_encode($builderConfig ?? $page->config ?? ['version'=>'1.0','containers'=>[]]) !!}</script>
 <script>window.PB_MAX_NESTING_DEPTH = {{ (int) config('builder.max_nesting_depth', 10) }};</script>
-<div x-data="pageBuilder(JSON.parse(document.getElementById('pb-config-data').textContent), '{{ $builderSaveUrl ?? route('builder.save', $page->id) }}', '{{ $builderPublishUrl ?? route('builder.publish', $page->id) }}', '{{ csrf_token() }}', @js($pbSiteLogoUrl), @js($builderUpdatedAt ?? optional($page->updated_at ?? null)->toISOString()), @js($pbCurrentPath), @js($builderReturnUrl ?? null), @js($isLoopItemTemplate ?? false))"
+<div x-data="pageBuilder(JSON.parse(document.getElementById('pb-config-data').textContent), '{{ $builderSaveUrl ?? route('builder.save', $page->id) }}', '{{ $builderPublishUrl ?? route('builder.publish', $page->id) }}', '{{ csrf_token() }}', @js($pbSiteLogoUrl), @js($builderUpdatedAt ?? optional($page->updated_at ?? null)->toISOString()), @js($pbCurrentPath), @js($builderReturnUrl ?? null), @js($isLoopItemTemplate ?? false), @js($pbSiteName), @js($pbSiteEmail))"
      @change.window="autoSave()">
 
     <!-- TOOLBAR -->
@@ -1699,6 +1741,9 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="cart-menu">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-shopping-cart" aria-hidden="true"></i></span><span>سبد خرید منو</span>
                 </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="shop-pages">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-files" aria-hidden="true"></i></span><span>صفحه‌های فروشگاه</span>
+                </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>عمومی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="image-carousel">
@@ -1706,6 +1751,12 @@
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="slides">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-slideshow" aria-hidden="true"></i></span><span>اسلاید</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="form">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span><span>فرم تماس</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="login">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="mdi mdi-account-key" aria-hidden="true"></i></span><span>ورود</span>
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>هدر (Header Builder)</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
@@ -1782,9 +1833,6 @@
                 </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>تعاملی و بازاریابی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="form">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span><span>فرم تماس</span>
-                </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="cta">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></span><span>CTA</span>
                 </div>
@@ -5150,6 +5198,74 @@
                                     </div>
                                 </template>
 
+                                <!-- ── صفحه‌های فروشگاه (shop-pages) — طبق درخواست صریح کاربر
+                                     (۲۰۲۶-۰۹-۲۶)، تنها یک آکاردئون «المان» با یک دراپ‌داون تک‌خطی
+                                     «برگه» (۶ حالت: منوی بازشو + ۵ لینک واقعی ثابت). «صفحه محصول
+                                     تکی» چون این پروژه صفحه‌ی ثابت محصول نداره (هر محصول URL
+                                     خودشو داره)، با یک باکس جستجوی محصول واقعی (همون الگوی
+                                     «محصول مرجع»ی querySource==='related' چند خط بالاتر) مشخص
+                                     می‌شه — طبق پاسخ صریح کاربر به سؤال fork. همین باکس برای حالت
+                                     «منوی بازشو» هم نمایش داده می‌شه، چون آیتم «محصول» داخل اون
+                                     منو هم به همین انتخاب نیاز داره. -->
+                                <template x-if="selected.widget === 'shop-pages'">
+                                    <div>
+                                        <div class="pb-accordion-header" @click="toggleSection('shopPagesElement')">
+                                            <span>المان</span>
+                                            <span x-text="activeSidebarSections.shopPagesElement ? '▲' : '▼'"></span>
+                                        </div>
+                                        <template x-if="activeSidebarSections.shopPagesElement">
+                                            <div class="pb-accordion-body">
+                                                <!-- برگه -->
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">برگه</label>
+                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.pageType">
+                                                            <option value="dropdown">منوی بازشو</option>
+                                                            <option value="cart">صفحه سبد خرید</option>
+                                                            <option value="single-product">صفحه محصول تکی</option>
+                                                            <option value="checkout">صفحه تسویه حساب</option>
+                                                            <option value="track-order">فرم سفارش پیگیری</option>
+                                                            <option value="account">حساب کاربری</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+                                                <!-- انتخاب محصول — فقط وقتی «صفحه محصول تکی» یا «منوی
+                                                     بازشو» (که آیتم محصول رو هم داخل خودش داره) فعاله -->
+                                                <template x-if="selected.content.pageType === 'single-product' || selected.content.pageType === 'dropdown'">
+                                                    <div class="pb-field" style="margin-top:8px">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:flex-start">
+                                                            <label class="pb-label" style="margin:0;padding-top:6px;flex-shrink:0">محصول</label>
+                                                            <div x-data="{ open:false, search:'', options:[] }" @click.outside="open=false" style="flex:1;position:relative">
+                                                                <div @click="open=true; fetch('/api/builder/product-search?q='+encodeURIComponent(search)).then(r=>r.json()).then(d=>options=d)"
+                                                                     style="min-height:30px;border:1px solid #e5e7eb;border-radius:6px;padding:4px 6px;display:flex;align-items:center;cursor:pointer">
+                                                                    <template x-if="selected.content.singleProductId">
+                                                                        <span style="display:inline-flex;align-items:center;gap:4px;background:#eef2ff;color:#1967d2;border-radius:4px;padding:2px 6px;font-size:11px">
+                                                                            <span x-text="selected.content.singleProductLabel"></span>
+                                                                            <button type="button" @click.stop="selected.content.singleProductId=null; selected.content.singleProductLabel=''; selected.content.singleProductSlug=''" style="background:none;border:none;color:#1967d2;cursor:pointer;padding:0;font-size:12px;line-height:1">✕</button>
+                                                                        </span>
+                                                                    </template>
+                                                                    <template x-if="!selected.content.singleProductId"><span style="font-size:11px;color:#94a3b8">جستجو و انتخاب کنید...</span></template>
+                                                                </div>
+                                                                <div x-show="open" x-cloak @click.stop style="position:absolute;top:34px;right:0;left:0;background:#fff;border:1px solid #e5e7eb;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.08);z-index:20;max-height:220px;overflow:auto">
+                                                                    <input type="text" x-model="search" @input="fetch('/api/builder/product-search?q='+encodeURIComponent(search)).then(r=>r.json()).then(d=>options=d)" placeholder="نام محصول را جستجو کنید..." class="pb-input" style="margin:6px;width:calc(100% - 12px)">
+                                                                    <template x-for="opt in options" :key="opt.id">
+                                                                        <div @click="selected.content.singleProductId=opt.id; selected.content.singleProductLabel=opt.label; selected.content.singleProductSlug=opt.slug||''; open=false"
+                                                                             style="padding:7px 10px;font-size:12px;color:#374151;cursor:pointer">
+                                                                            <span x-text="opt.label"></span>
+                                                                        </div>
+                                                                    </template>
+                                                                    <template x-if="!options.length"><div style="padding:10px;text-align:center;color:#94a3b8;font-size:11px">موردی یافت نشد</div></template>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+
                                 <!-- ── Image Carousel ── -->
                                 <template x-if="selected.widget === 'image-carousel'">
                                     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
@@ -5622,80 +5738,1124 @@
                                 </template>
 
                                 <!-- ══ FORM ══ -->
+                                {{-- ══ FORM (ویجت «فرم») — ۲۰۲۶-۰۹-۲۷، قدم اول: فقط شِلِ ۷ آکاردئون
+                                     تب محتوا، طبق عکس مرجع کاربر (زمینه‌های فرم/دکمه‌ها/اقدامات پس
+                                     از ثبت/ارسالی‌ها را جمع‌آوری کنید/مقدار/تنظیمات مراحل/گزینه‌های
+                                     اضافی). محتوای داخل هر آکاردئون (که فیلدهای فرم قدیمی/متن دکمه/
+                                     ایمیل دریافت‌کننده و... رو هم شامل می‌شه) عمداً هنوز خالیه —
+                                     منتظر تصریح کاربر برای هرکدوم، قدم به قدم. دیتای قدیمیِ
+                                     defaultWidget('form')/رندرر واقعی فعلاً دست‌نخورده موندن، فقط
+                                     UI ویرایش این فیلدها موقتاً از سایدبار غایبه تا قدم بعدی. --}}
                                 <template x-if="selected.widget === 'form'">
-                                    <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
-                                        <div class="pb-field">
-                                            <label class="pb-label">فیلدهای فرم</label>
-                                            <template x-for="(field, idx) in (selected.content.fields||[])" :key="field.id||idx">
-                                                <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:10px;margin-bottom:8px">
-                                                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-                                                        <span x-text="field.label" style="font-size:12px;font-weight:600;color:#374151"></span>
-                                                        <button @click="selected.content.fields.splice(idx,1)" style="background:#fef2f2;border:1px solid #fecaca;border-radius:5px;padding:2px 7px;color:#dc2626;font-size:11px;cursor:pointer">حذف</button>
+                                    <div>
+                                        <div class="pb-accordion-header" @click="toggleSection('formFields')">
+                                            <span>زمینه‌های فرم</span>
+                                            <span x-text="activeSidebarSections.formFields ? '▲' : '▼'"></span>
+                                        </div>
+                                        <template x-if="activeSidebarSections.formFields">
+                                            <div class="pb-accordion-body">
+                                                <!-- نام فرم -->
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">نام فرم</label>
+                                                        <input type="text" class="pb-input" x-model="selected.content.formName" style="width:150px" placeholder="فرم جدید">
                                                     </div>
-                                                    <div class="pb-row" style="gap:6px;margin-bottom:6px">
-                                                        <div style="flex:1">
-                                                            <label class="pb-label">برچسب</label>
-                                                            <input type="text" class="pb-input" x-model="field.label" style="font-size:11px">
+                                                </div>
+
+                                                <!-- ریپیتر آیتم‌های فرم — عیناً همون معماری اثبات‌شده‌ی ریپیتر «اسلاید» (هدر آکاردئون همیشه‌دیده + بدنه‌ی فقط-یکی-باز-بمونه) -->
+                                                <template x-for="(f, fi) in (selected.content.fields||[])" :key="f.id">
+                                                    <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;margin-top:8px;overflow:hidden">
+                                                        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;cursor:pointer;background:#eef2f7"
+                                                             @click="selected.content.fields.forEach((it,i)=> it.open = (i===fi ? !it.open : false))">
+                                                            <span style="font-size:12px;font-weight:600;color:#374151" x-text="f.label || ('فیلد ' + (fi+1))"></span>
+                                                            <div style="display:flex;align-items:center;gap:10px">
+                                                                <button type="button" @click.stop="selected.content.fields.splice(fi+1,0,Object.assign(JSON.parse(JSON.stringify(f)),{id:'f'+Date.now(),open:false}))" title="کپی" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:13px;padding:0"><i class="ti ti-copy"></i></button>
+                                                                <button type="button" @click.stop="selected.content.fields.splice(fi,1)" title="حذف" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0">✕</button>
+                                                            </div>
                                                         </div>
-                                                        <div style="flex:1">
-                                                            <label class="pb-label">نوع</label>
-                                                            <select class="pb-input" x-model="field.type" style="font-size:11px">
-                                                                <option value="text">متن</option>
-                                                                <option value="email">ایمیل</option>
-                                                                <option value="tel">تلفن</option>
-                                                                <option value="number">عدد</option>
-                                                                <option value="textarea">متن بلند</option>
-                                                                <option value="select">لیست انتخابی</option>
+
+                                                        <template x-if="f.open">
+                                                            <div style="padding:10px">
+                                                                <!-- تب‌های محتوا/پیشرفته — هر آیتم مستقل -->
+                                                                <div class="pb-btn-group" style="margin-bottom:10px">
+                                                                    <button type="button" :class="{active: (f.tab||'content')==='content'}" @click="f.tab='content'">محتوا</button>
+                                                                    <button type="button" :class="{active: f.tab==='advanced'}" @click="f.tab='advanced'">پیشرفته</button>
+                                                                </div>
+
+                                                                <!-- تب محتوا -->
+                                                                <template x-if="(f.tab||'content')==='content'">
+                                                                    <div>
+                                                                        <div class="pb-field">
+                                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                                <label class="pb-label" style="margin:0">تایپ‌کردن</label>
+                                                                                <select class="pb-input" x-model="f.type" style="width:140px">
+                                                                                    <option value="text">متن</option>
+                                                                                    <option value="email">ایمیل</option>
+                                                                                    <option value="tel">شماره تلفن</option>
+                                                                                    <option value="number">عدد</option>
+                                                                                    <option value="url">آدرس وب</option>
+                                                                                    <option value="date">تاریخ</option>
+                                                                                    <option value="textarea">ناحیه متنی</option>
+                                                                                </select>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="pb-field">
+                                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                                <label class="pb-label" style="margin:0">برچسب</label>
+                                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                                    <input type="text" class="pb-input" x-model="f.label" style="width:120px">
+                                                                                    <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                                        <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن برچسب پویا">
+                                                                                            <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                                        </button>
+                                                                                        <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                                            <button type="button" @click.stop="f.label = (f.label||'') + dynamicTagPlaceholder('title'); open=false">عنوان</button>
+                                                                                            <button type="button" @click.stop="f.label = (f.label||'') + dynamicTagPlaceholder('excerpt'); open=false">خلاصه</button>
+                                                                                            <button type="button" @click.stop="f.label = (f.label||'') + dynamicTagPlaceholder('date'); open=false">تاریخ</button>
+                                                                                            <button type="button" @click.stop="f.label = (f.label||'') + dynamicTagPlaceholder('author'); open=false">نویسنده</button>
+                                                                                            <button type="button" @click.stop="f.label = (f.label||'') + dynamicTagPlaceholder('category'); open=false">دسته‌بندی</button>
+                                                                                            <button type="button" @click.stop="f.label = (f.label||'') + dynamicTagPlaceholder('price'); open=false">قیمت</button>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="pb-field">
+                                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                                <label class="pb-label" style="margin:0">نگهدارنده</label>
+                                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                                    <input type="text" class="pb-input" x-model="f.placeholder" style="width:120px">
+                                                                                    <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                                        <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن برچسب پویا">
+                                                                                            <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                                        </button>
+                                                                                        <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                                            <button type="button" @click.stop="f.placeholder = (f.placeholder||'') + dynamicTagPlaceholder('title'); open=false">عنوان</button>
+                                                                                            <button type="button" @click.stop="f.placeholder = (f.placeholder||'') + dynamicTagPlaceholder('excerpt'); open=false">خلاصه</button>
+                                                                                            <button type="button" @click.stop="f.placeholder = (f.placeholder||'') + dynamicTagPlaceholder('date'); open=false">تاریخ</button>
+                                                                                            <button type="button" @click.stop="f.placeholder = (f.placeholder||'') + dynamicTagPlaceholder('author'); open=false">نویسنده</button>
+                                                                                            <button type="button" @click.stop="f.placeholder = (f.placeholder||'') + dynamicTagPlaceholder('category'); open=false">دسته‌بندی</button>
+                                                                                            <button type="button" @click.stop="f.placeholder = (f.placeholder||'') + dynamicTagPlaceholder('price'); open=false">قیمت</button>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="pb-field">
+                                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                                <label class="pb-label" style="margin:0">ضروری</label>
+                                                                                <label class="pb-toggle"><input type="checkbox" x-model="f.required"><span class="pb-toggle-slider"></span></label>
+                                                                            </div>
+                                                                        </div>
+                                                                        <!-- عرض ستون — واقعاً ریسپانسیو (getResponsiveField/setResponsiveField
+                                                                             کاملاً generic هستن و روی هر آبجکتی از جمله خودِ آیتم `f` کار می‌کنن،
+                                                                             نه فقط selected.content) -->
+                                                                        <div class="pb-field">
+                                                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                                                <div style="display:flex;align-items:center;gap:4px">
+                                                                                    <label class="pb-label" style="margin:0">عرض ستون</label>
+                                                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                                            <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                                        </button>
+                                                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                                <select class="pb-input" :value="getResponsiveField(f, 'width')" @change="setResponsiveField(f, 'width', $event.target.value)" style="width:100px">
+                                                                                    <option value="100">۱۰۰٪</option>
+                                                                                    <option value="80">۸۰٪</option>
+                                                                                    <option value="75">۷۵٪</option>
+                                                                                    <option value="66">۶۶٪</option>
+                                                                                    <option value="60">۶۰٪</option>
+                                                                                    <option value="50">۵۰٪</option>
+                                                                                    <option value="40">۴۰٪</option>
+                                                                                    <option value="33">۳۳٪</option>
+                                                                                    <option value="25">۲۵٪</option>
+                                                                                    <option value="20">۲۰٪</option>
+                                                                                </select>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </template>
+
+                                                                <!-- تب پیشرفته — ۴ فیلد به ترتیب دقیق درخواست کاربر -->
+                                                                <template x-if="f.tab==='advanced'">
+                                                                    <div>
+                                                                        <div class="pb-field">
+                                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                                <label class="pb-label" style="margin:0">مقدار پیشفرض</label>
+                                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                                    <input type="text" class="pb-input" x-model="f.defaultValue" style="width:120px">
+                                                                                    <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                                        <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن برچسب پویا">
+                                                                                            <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                                        </button>
+                                                                                        <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                                            <button type="button" @click.stop="f.defaultValue = (f.defaultValue||'') + dynamicTagPlaceholder('title'); open=false">عنوان</button>
+                                                                                            <button type="button" @click.stop="f.defaultValue = (f.defaultValue||'') + dynamicTagPlaceholder('excerpt'); open=false">خلاصه</button>
+                                                                                            <button type="button" @click.stop="f.defaultValue = (f.defaultValue||'') + dynamicTagPlaceholder('date'); open=false">تاریخ</button>
+                                                                                            <button type="button" @click.stop="f.defaultValue = (f.defaultValue||'') + dynamicTagPlaceholder('author'); open=false">نویسنده</button>
+                                                                                            <button type="button" @click.stop="f.defaultValue = (f.defaultValue||'') + dynamicTagPlaceholder('category'); open=false">دسته‌بندی</button>
+                                                                                            <button type="button" @click.stop="f.defaultValue = (f.defaultValue||'') + dynamicTagPlaceholder('price'); open=false">قیمت</button>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="pb-field">
+                                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                                <label class="pb-label" style="margin:0">شناسه</label>
+                                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                                    <input type="text" class="pb-input" x-model="f.customId" style="width:120px">
+                                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="f.customId = (f.customId||'') + '%id%'">
+                                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                                    </button>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                        <p style="font-size:10px;color:#94a3b8;line-height:1.6;margin:4px 0 10px">لطفاً اطمینان حاصل کنید که شناسه (ID) یکتا بوده و جای دیگری در صفحه استفاده نشده باشد. این فیلد امکان استفاده از حروف (A-z)، اعداد (0-9) و نویسه زیرخط (underscore) را بدون فاصله فراهم می‌کند.</p>
+                                                                        <div class="pb-field">
+                                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                                <label class="pb-label" style="margin:0">کد کوتاه</label>
+                                                                                <input type="text" class="pb-input" x-model="f.shortcode" style="width:120px">
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </template>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </template>
+
+                                                <button @click="selected.content.fields.forEach(it=>it.open=false); selected.content.fields.push({id:'f'+Date.now(), type:'text', label:'فیلد جدید', name:'field_'+Date.now(), placeholder:'', required:false, width:'100', open:true, tab:'content', defaultValue:'', customId:'', shortcode:''})"
+                                                    style="width:100%;margin-top:8px;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px;cursor:pointer">
+                                                    + افزودن مورد
+                                                </button>
+
+                                                <!-- تنظیمات سراسری فرم — روی همه‌ی فیلدها با هم اثر می‌ذارن -->
+                                                <div class="pb-field" style="margin-top:12px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">اندازه ورودی</label>
+                                                        <select class="pb-input" x-model="selected.content.inputSizePreset" style="width:120px">
+                                                            <option value="xs">خیلی کوچک</option>
+                                                            <option value="sm">کوچک</option>
+                                                            <option value="md">متوسط</option>
+                                                            <option value="lg">بزرگ</option>
+                                                            <option value="xl">خیلی بزرگ</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">برچسب</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showLabels"><span class="pb-toggle-slider"></span></label>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">علامت‌گذاری مورد نیاز است</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.requiredMark"><span class="pb-toggle-slider"></span></label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <div class="pb-accordion-header" @click="toggleSection('formButtons')">
+                                            <span>دکمه‌ها</span>
+                                            <span x-text="activeSidebarSections.formButtons ? '▲' : '▼'"></span>
+                                        </div>
+                                        <template x-if="activeSidebarSections.formButtons">
+                                            <div class="pb-accordion-body">
+                                                <!-- اندازه — بدون آیکون برچسب پویا، ولی طبق قانون تراز باید دقیقاً
+                                                     هم‌عرض و هم‌تراز (چپ/راست) با ردیف‌های آیکون‌دار زیرش باشه؛
+                                                     برای این‌کار یک اسپیسر نامرئی به‌اندازه‌ی دقیق آیکون(25px)+گپ(6px)
+                                                     بعد از باکس گذاشته شده -->
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">اندازه</label>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <select class="pb-input" x-model="selected.content.buttonSize" style="width:120px">
+                                                                <option value="xs">خیلی کوچک</option>
+                                                                <option value="sm">کوچک</option>
+                                                                <option value="md">متوسط</option>
+                                                                <option value="lg">بزرگ</option>
+                                                                <option value="xl">خیلی بزرگ</option>
                                                             </select>
-                                                        </div>
-                                                    </div>
-                                                    <div class="pb-row" style="gap:6px">
-                                                        <div style="flex:1">
-                                                            <label class="pb-label">placeholder</label>
-                                                            <input type="text" class="pb-input" x-model="field.placeholder" style="font-size:11px">
-                                                        </div>
-                                                        <div style="flex:1;display:flex;align-items:center;gap:6px;padding-top:18px">
-                                                            <label class="pb-toggle"><input type="checkbox" x-model="field.required"><span class="pb-toggle-slider"></span></label>
-                                                            <span style="font-size:11px;color:#374151">اجباری</span>
+                                                            <div style="width:25px;flex-shrink:0"></div>
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </template>
-                                            <button @click="selected.content.fields.push({id:'f'+Date.now(),type:'text',label:'فیلد جدید',name:'field_'+Date.now(),placeholder:'',required:false,width:'100'})"
-                                                style="width:100%;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px;cursor:pointer;margin-top:4px">
-                                                + افزودن فیلد
-                                            </button>
-                                        </div>
-                                        <div class="pb-field" style="margin-top:12px">
-                                            <label class="pb-label">متن دکمه ارسال</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.submitText">
-                                        </div>
-                                        <div class="pb-row">
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ دکمه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.submitBg||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.submitBg, v=>selected.content.submitBg=v)"></button></div>
+                                                <!-- عرض ستون — ریسپانسیو، عیناً همون الگوی «عرض ستون»ی زمینه‌های فرم -->
+                                                <div class="pb-field">
+                                                    <div style="display:flex;align-items:center;justify-content:space-between">
+                                                        <div style="display:flex;align-items:center;gap:4px">
+                                                            <label class="pb-label" style="margin:0">عرض ستون</label>
+                                                            <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                    <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                    <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <select class="pb-input" :value="getResponsiveField(selected, 'content.buttonColumnWidth')" @change="setResponsiveField(selected, 'content.buttonColumnWidth', $event.target.value)" style="width:120px">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="100">۱۰۰٪</option>
+                                                                <option value="80">۸۰٪</option>
+                                                                <option value="75">۷۵٪</option>
+                                                                <option value="66">۶۶٪</option>
+                                                                <option value="60">۶۰٪</option>
+                                                                <option value="50">۵۰٪</option>
+                                                                <option value="40">۴۰٪</option>
+                                                                <option value="33">۳۳٪</option>
+                                                                <option value="25">۲۵٪</option>
+                                                                <option value="20">۲۰٪</option>
+                                                            </select>
+                                                            <div style="width:25px;flex-shrink:0"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div style="font-size:12px;font-weight:600;color:#374151;margin:14px 0 8px">دکمه‌های مرحله</div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">بعد</label>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="text" class="pb-input" x-model="selected.content.nextText" style="width:120px">
+                                                            <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن برچسب پویا">
+                                                                    <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                    <button type="button" @click.stop="selected.content.nextText = (selected.content.nextText||'') + dynamicTagPlaceholder('title'); open=false">عنوان</button>
+                                                                    <button type="button" @click.stop="selected.content.nextText = (selected.content.nextText||'') + dynamicTagPlaceholder('excerpt'); open=false">خلاصه</button>
+                                                                    <button type="button" @click.stop="selected.content.nextText = (selected.content.nextText||'') + dynamicTagPlaceholder('date'); open=false">تاریخ</button>
+                                                                    <button type="button" @click.stop="selected.content.nextText = (selected.content.nextText||'') + dynamicTagPlaceholder('author'); open=false">نویسنده</button>
+                                                                    <button type="button" @click.stop="selected.content.nextText = (selected.content.nextText||'') + dynamicTagPlaceholder('category'); open=false">دسته‌بندی</button>
+                                                                    <button type="button" @click.stop="selected.content.nextText = (selected.content.nextText||'') + dynamicTagPlaceholder('price'); open=false">قیمت</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">قبلی</label>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="text" class="pb-input" x-model="selected.content.prevText" style="width:120px">
+                                                            <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن برچسب پویا">
+                                                                    <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                    <button type="button" @click.stop="selected.content.prevText = (selected.content.prevText||'') + dynamicTagPlaceholder('title'); open=false">عنوان</button>
+                                                                    <button type="button" @click.stop="selected.content.prevText = (selected.content.prevText||'') + dynamicTagPlaceholder('excerpt'); open=false">خلاصه</button>
+                                                                    <button type="button" @click.stop="selected.content.prevText = (selected.content.prevText||'') + dynamicTagPlaceholder('date'); open=false">تاریخ</button>
+                                                                    <button type="button" @click.stop="selected.content.prevText = (selected.content.prevText||'') + dynamicTagPlaceholder('author'); open=false">نویسنده</button>
+                                                                    <button type="button" @click.stop="selected.content.prevText = (selected.content.prevText||'') + dynamicTagPlaceholder('category'); open=false">دسته‌بندی</button>
+                                                                    <button type="button" @click.stop="selected.content.prevText = (selected.content.prevText||'') + dynamicTagPlaceholder('price'); open=false">قیمت</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div style="font-size:12px;font-weight:600;color:#374151;margin:14px 0 8px">دکمه ثبت</div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">ثبت</label>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="text" class="pb-input" x-model="selected.content.submitText" style="width:120px">
+                                                            <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن برچسب پویا">
+                                                                    <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                    <button type="button" @click.stop="selected.content.submitText = (selected.content.submitText||'') + dynamicTagPlaceholder('title'); open=false">عنوان</button>
+                                                                    <button type="button" @click.stop="selected.content.submitText = (selected.content.submitText||'') + dynamicTagPlaceholder('excerpt'); open=false">خلاصه</button>
+                                                                    <button type="button" @click.stop="selected.content.submitText = (selected.content.submitText||'') + dynamicTagPlaceholder('date'); open=false">تاریخ</button>
+                                                                    <button type="button" @click.stop="selected.content.submitText = (selected.content.submitText||'') + dynamicTagPlaceholder('author'); open=false">نویسنده</button>
+                                                                    <button type="button" @click.stop="selected.content.submitText = (selected.content.submitText||'') + dynamicTagPlaceholder('category'); open=false">دسته‌بندی</button>
+                                                                    <button type="button" @click.stop="selected.content.submitText = (selected.content.submitText||'') + dynamicTagPlaceholder('price'); open=false">قیمت</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!-- آیکون — عیناً همون سه‌گزینه‌ای (هیچ/SVG دلخواه/کتابخانه آیکون) که برای دکمه‌ی «سبد خرید کشویی» ساخته شده -->
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div style="display:flex;align-items:center;justify-content:space-between">
+                                                        <label class="pb-label" style="margin:0">آیکون</label>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <button type="button" title="هیچ"
+                                                                    @click="selected.content.submitIconType='none'"
+                                                                    :style="`width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;flex:none;${selected.content.submitIconType==='none' ? 'border:1px solid #1967d2;background:#eaf2fc' : 'border:1px solid #e2e8f0;background:#fff'}`">
+                                                                <i class="mdi mdi-cancel" style="font-size:16px;color:#374151"></i>
+                                                            </button>
+                                                            <label title="آپلود SVG دلخواه"
+                                                                   :style="`width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;flex:none;overflow:hidden;${selected.content.submitIconType==='svg' ? 'border:1px solid #1967d2;background:#eaf2fc' : 'border:1px solid #e2e8f0;background:#fff'}`">
+                                                                <input type="file" accept=".svg,image/svg+xml" style="display:none"
+                                                                       @change="pbUploadFile($event.target.files[0],'form-submit-icon-svg',selected);$event.target.value=''">
+                                                                <template x-if="selected.content.submitIconType==='svg' && selected.content.submitIconSvg">
+                                                                    <img :src="selected.content.submitIconSvg" style="width:16px;height:16px;object-fit:contain">
+                                                                </template>
+                                                                <template x-if="!(selected.content.submitIconType==='svg' && selected.content.submitIconSvg)">
+                                                                    <i class="mdi mdi-upload" style="font-size:16px;color:#374151"></i>
+                                                                </template>
+                                                            </label>
+                                                            <button type="button" title="کتابخانه آیکون"
+                                                                    @click="openIconPicker(cls => { selected.content.submitIconClass = cls; selected.content.submitIconType = 'library'; })"
+                                                                    :style="`width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;flex:none;${selected.content.submitIconType==='library' ? 'border:1px solid #1967d2;background:#eaf2fc' : 'border:1px solid #e2e8f0;background:#fff'}`">
+                                                                <template x-if="selected.content.submitIconType==='library' && selected.content.submitIconClass">
+                                                                    <i :class="selected.content.submitIconClass" style="font-size:16px;color:#374151"></i>
+                                                                </template>
+                                                                <template x-if="!(selected.content.submitIconType==='library' && selected.content.submitIconClass)">
+                                                                    <i class="mdi mdi-shape-outline" style="font-size:16px;color:#374151"></i>
+                                                                </template>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!-- شناسه دکمه — عیناً همون فیلد واقعی/تابعمند موجود (افزودن %id%) -->
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">شناسه دکمه</label>
+                                                        <div style="display:flex;align-items:center;gap:4px;flex:1;max-width:170px">
+                                                            <input type="text" class="pb-input" style="flex:1" x-model="selected.content.submitButtonId">
+                                                            <button type="button" class="pb-link-btn" title="افزودن برچسب پویا"
+                                                                    @click="selected.content.submitButtonId = (selected.content.submitButtonId || '') + '%id%'">
+                                                                <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <p style="font-size:10px;color:#94a3b8;line-height:1.6;margin:4px 0 10px">لطفاً اطمینان حاصل کنید که شناسه (ID) یکتا بوده و جای دیگری در صفحه استفاده نشده باشد. این فیلد امکان استفاده از حروف (A-z)، اعداد (0-9) و نویسه زیرخط (underscore) را بدون فاصله فراهم می‌کند.</p>
                                             </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">تراز دکمه</label>
-                                                <select class="pb-input" x-model="selected.content.submitAlign">
-                                                    <option value="right">راست</option>
-                                                    <option value="center">وسط</option>
-                                                    <option value="left">چپ</option>
-                                                </select>
+                                        </template>
+
+                                        <div class="pb-accordion-header" @click="toggleSection('formActions')">
+                                            <span>اقدامات پس از ثبت</span>
+                                            <span x-text="activeSidebarSections.formActions ? '▲' : '▼'"></span>
+                                        </div>
+                                        <template x-if="activeSidebarSections.formActions">
+                                            <div class="pb-accordion-body">
+                                                <!-- افزودن اقدام — قانون تک‌خطی: لیبل راست، باکس «+/تگ‌ها» چپ.
+                                                     «+» طبق تصریح کاربر همیشه توی کادر می‌مونه (چه چیزی
+                                                     فراخوانی‌شده باشه چه نه)؛ تگ‌های فراخوانی‌شده کنارش اضافه
+                                                     می‌شن. هر ۴ اقدام (FORM_POST_SUBMIT_ACTIONS) قابل انتخاب
+                                                     همزمان یا عدم‌انتخاب کامل هستن؛ با انتخاب هرکدوم، آکاردئون
+                                                     هم‌نامش (که پایین‌تر با x-if شرطی شده) زیر همین آکاردئون
+                                                     ظاهر می‌شه. -->
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">افزودن اقدام</label>
+                                                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+                                                            <template x-for="act in FORM_POST_SUBMIT_ACTIONS.filter(a => (selected.content.postSubmitActions||[]).includes(a.key))" :key="act.key">
+                                                                <span class="pb-chip-active" style="display:inline-flex;align-items:center;gap:6px;cursor:default">
+                                                                    <span x-text="act.label"></span>
+                                                                    <button type="button" @click="selected.content.postSubmitActions = selected.content.postSubmitActions.filter(k => k !== act.key)" style="background:none;border:none;color:#fff;cursor:pointer;font-size:12px;padding:0;line-height:1">✕</button>
+                                                                </span>
+                                                            </template>
+                                                            <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن اقدام">
+                                                                    <i class="mdi mdi-plus" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                    <template x-for="act in FORM_POST_SUBMIT_ACTIONS.filter(a => !(selected.content.postSubmitActions||[]).includes(a.key))" :key="act.key">
+                                                                        <button type="button" @click.stop="selected.content.postSubmitActions.push(act.key); open=false" x-text="act.label"></button>
+                                                                    </template>
+                                                                    <template x-if="FORM_POST_SUBMIT_ACTIONS.every(a => (selected.content.postSubmitActions||[]).includes(a.key))">
+                                                                        <div style="padding:6px 8px;font-size:10px;color:#9ca3af;white-space:nowrap">اقدام دیگری برای افزودن موجود نیست</div>
+                                                                    </template>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <p style="margin:8px 0 0;font-size:11px;color:#94a3b8;line-height:1.7">اقداماتی را اضافه کنید که بعد از ثبت فرم توسط بازدیدکننده انجام می‌شوند (مثلاً: ارسال یک ایمیل اطلاع‌رسانی). یک اقدام را از لیست زیر انتخاب کنید تا اضافه شود.</p>
+                                                </div>
                                             </div>
+                                        </template>
+
+                                        <!-- «ارسالی‌ها را جمع‌آوری کنید» / «مقدار» / «ایمیل» / «پاپ‌آپ»
+                                             هرکدوم فقط وقتی توی «+ افزودن اقدام»ِ بالا انتخاب شده باشن
+                                             (کلید متناظرشون توی postSubmitActions باشه) نمایش داده
+                                             می‌شن — قبلاً ثابت/همیشه‌حاضر بودن، طبق تصریح کاربر شرطی شدن. -->
+                                        <template x-if="(selected.content.postSubmitActions||[]).includes('collect_submissions')">
+                                            <div>
+                                                <div class="pb-accordion-header" @click="toggleSection('formSubmissions')">
+                                                    <span>ارسالی‌ها را جمع‌آوری کنید</span>
+                                                    <span x-text="activeSidebarSections.formSubmissions ? '▲' : '▼'"></span>
+                                                </div>
+                                                <template x-if="activeSidebarSections.formSubmissions">
+                                                    <div class="pb-accordion-body">
+                                                        <!-- ⚠️ فعلاً فقط UI/ذخیره‌ی تنظیمات — این پروژه هنوز جدول/صفحه‌ی
+                                                             واقعی «ارسالی‌های فرم» در ادمین نداره (فقط FormSubmitController
+                                                             واقعی ایمیل می‌فرسته)، پس این ذخیره‌سازی هنوز واقعاً وایر نشده. -->
+                                                        <div style="background:#f8fafc;border-radius:6px;padding:10px;font-size:11px;color:#6b7280;line-height:1.7;margin-bottom:12px">
+                                                            ارسال‌های جمع‌آوری‌شده در آرت‌منتور &gt; ارسالی‌ها ذخیره می‌شوند
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">Metadata</label>
+                                                                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+                                                                    <template x-for="m in FORM_SUBMISSIONS_METADATA.filter(x => (selected.content.submissionsMetadata||[]).includes(x.key))" :key="m.key">
+                                                                        <span class="pb-chip-active" style="display:inline-flex;align-items:center;gap:6px;cursor:default;font-size:10px">
+                                                                            <span x-text="m.label"></span>
+                                                                            <button type="button" @click="selected.content.submissionsMetadata = selected.content.submissionsMetadata.filter(k => k !== m.key)" style="background:none;border:none;color:#fff;cursor:pointer;font-size:11px;padding:0;line-height:1">✕</button>
+                                                                        </span>
+                                                                    </template>
+                                                                    <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                        <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن Metadata">
+                                                                            <i class="mdi mdi-plus" aria-hidden="true"></i>
+                                                                        </button>
+                                                                        <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                            <template x-for="m in FORM_SUBMISSIONS_METADATA.filter(x => !(selected.content.submissionsMetadata||[]).includes(x.key))" :key="m.key">
+                                                                                <button type="button" style="font-size:10px" @click.stop="selected.content.submissionsMetadata.push(m.key); open=false" x-text="m.label"></button>
+                                                                            </template>
+                                                                            <template x-if="FORM_SUBMISSIONS_METADATA.every(x => (selected.content.submissionsMetadata||[]).includes(x.key))">
+                                                                                <div style="padding:6px 8px;font-size:10px;color:#9ca3af;white-space:nowrap">موردی برای افزودن نیست</div>
+                                                                            </template>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+
+                                        <template x-if="(selected.content.postSubmitActions||[]).includes('value')">
+                                            <div>
+                                                <div class="pb-accordion-header" @click="toggleSection('formValue')">
+                                                    <span>مقدار</span>
+                                                    <span x-text="activeSidebarSections.formValue ? '▲' : '▼'"></span>
+                                                </div>
+                                                <template x-if="activeSidebarSections.formValue">
+                                                    <div class="pb-accordion-body">
+                                                        <!-- ⚠️ «به»/«موضوع» کلیدهای واقعی و از قبل وایرشده به
+                                                             FormSubmitController هستن (نه دکوراتیو). بقیه‌ی فیلدهای
+                                                             این آکاردئون (پیام/فرستنده/پاسخ‌به/Cc/Bcc/متادیتا/ارسال
+                                                             بعنوان) فعلاً فقط UI+ذخیره‌ان، هنوز به بک‌اند وایر نشدن. -->
+                                                        <!-- به -->
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">به</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <input type="text" class="pb-input" x-model="selected.content.toEmail" style="width:120px" placeholder="ایمیل دریافت‌کننده">
+                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.toEmail = (selected.content.toEmail||'') + '%email%'">
+                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- موضوع -->
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">موضوع</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <input type="text" class="pb-input" x-model="selected.content.subject" style="width:120px">
+                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.subject = (selected.content.subject||'') + '%field_id%'">
+                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- پیام — تک‌خطی برای label+icon، ولی خودِ ورودی طبق روال
+                                                             همیشگیِ این ویجت (مثل «متن عنوان»/HTML) تمام‌عرض و
+                                                             چندخطیه، نه محدود به همون باکس ۱۲۰px -->
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+                                                                <label class="pb-label" style="margin:0">پیام</label>
+                                                                <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.emailMessage = (selected.content.emailMessage||'') + '[all-fields]'">
+                                                                    <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                </button>
+                                                            </div>
+                                                            <textarea class="pb-input" x-model="selected.content.emailMessage" rows="3" style="resize:vertical;min-height:60px;font-size:11px"></textarea>
+                                                            <p style="margin:6px 0 0;font-size:11px;color:#94a3b8;line-height:1.7">به‌طور پیش‌فرض، تمام زمینه‌های فرم از طریق کد کوتاه [all-fields] ارسال می‌شود. برای سفارشی‌کردن زمینه‌های ارسالی، کد کوتاهی که داخل هر زمینه نمایش داده می‌شود را کپی کرده و بالا قرار دهید.</p>
+                                                        </div>
+                                                        <!-- ایمیل فرستنده -->
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">ایمیل فرستنده</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <input type="text" class="pb-input" x-model="selected.content.emailFromEmail" style="width:120px">
+                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.emailFromEmail = (selected.content.emailFromEmail||'') + '%email%'">
+                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- نام فرستنده -->
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">نام فرستنده</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <input type="text" class="pb-input" x-model="selected.content.emailFromName" style="width:120px">
+                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.emailFromName = (selected.content.emailFromName||'') + '%name%'">
+                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- پاسخ به — دراپ‌داون ثابت، بدون آیکون؛ اسپیسر نامرئی برای تراز -->
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">پاسخ به</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <select class="pb-input" x-model="selected.content.emailReplyTo" style="width:120px">
+                                                                        <option value="site_email" x-text="siteEmail || 'ایمیل سایت'"></option>
+                                                                        <option value="field_value">مقدار Field</option>
+                                                                    </select>
+                                                                    <div style="width:25px;flex-shrink:0"></div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- Cc -->
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">Cc</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <input type="text" class="pb-input" x-model="selected.content.emailCc" style="width:120px">
+                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.emailCc = (selected.content.emailCc||'') + '%email%'">
+                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- Bcc -->
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">Bcc</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <input type="text" class="pb-input" x-model="selected.content.emailBcc" style="width:120px">
+                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.emailBcc = (selected.content.emailBcc||'') + '%email%'">
+                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- داده‌های متا — عیناً همون الگوی +/چیپِ «اقدامات پس از ثبت»/Metadata -->
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">داده‌های متا</label>
+                                                                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+                                                                    <template x-for="m in FORM_EMAIL_METADATA.filter(x => (selected.content.emailMetadata||[]).includes(x.key))" :key="m.key">
+                                                                        <span class="pb-chip-active" style="display:inline-flex;align-items:center;gap:6px;cursor:default;font-size:10px">
+                                                                            <span x-text="m.label"></span>
+                                                                            <button type="button" @click="selected.content.emailMetadata = selected.content.emailMetadata.filter(k => k !== m.key)" style="background:none;border:none;color:#fff;cursor:pointer;font-size:11px;padding:0;line-height:1">✕</button>
+                                                                        </span>
+                                                                    </template>
+                                                                    <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                        <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن Metadata">
+                                                                            <i class="mdi mdi-plus" aria-hidden="true"></i>
+                                                                        </button>
+                                                                        <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                            <template x-for="m in FORM_EMAIL_METADATA.filter(x => !(selected.content.emailMetadata||[]).includes(x.key))" :key="m.key">
+                                                                                <button type="button" style="font-size:10px" @click.stop="selected.content.emailMetadata.push(m.key); open=false" x-text="m.label"></button>
+                                                                            </template>
+                                                                            <template x-if="FORM_EMAIL_METADATA.every(x => (selected.content.emailMetadata||[]).includes(x.key))">
+                                                                                <div style="padding:6px 8px;font-size:10px;color:#9ca3af;white-space:nowrap">موردی برای افزودن نیست</div>
+                                                                            </template>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- ارسال بعنوان — دراپ‌داون ثابت، بدون آیکون؛ اسپیسر نامرئی برای تراز -->
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">ارسال بعنوان</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <select class="pb-input" x-model="selected.content.emailSendAs" style="width:120px">
+                                                                        <option value="plain">متن ساده</option>
+                                                                        <option value="html">HTML</option>
+                                                                    </select>
+                                                                    <div style="width:25px;flex-shrink:0"></div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+
+                                        <template x-if="(selected.content.postSubmitActions||[]).includes('email')">
+                                            <div>
+                                                <div class="pb-accordion-header" @click="toggleSection('formEmail')">
+                                                    <span>ایمیل</span>
+                                                    <span x-text="activeSidebarSections.formEmail ? '▲' : '▼'"></span>
+                                                </div>
+                                                <template x-if="activeSidebarSections.formEmail">
+                                                    <div class="pb-accordion-body">
+                                                        <!-- ⚠️ دقیقاً همون ساختار «مقدار» — با دو تفاوت صریح:
+                                                             (۱) داده‌های متا پیش‌فرض خالیه (نه هر ۶ فعال)
+                                                             (۲) «ارسال بعنوان» گزینه‌ی متنی‌ساده‌ش «ساده»ست نه «متن ساده»
+                                                             تمام فیلدها با پیشوند email2 مستقل از «مقدار»ان (هیچ‌کدوم
+                                                             هنوز به FormSubmitController وایر نشدن — فقط UI+ذخیره). -->
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">به</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <input type="text" class="pb-input" x-model="selected.content.email2To" style="width:120px" placeholder="ایمیل دریافت‌کننده">
+                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.email2To = (selected.content.email2To||'') + '%email%'">
+                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">موضوع</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <input type="text" class="pb-input" x-model="selected.content.email2Subject" style="width:120px">
+                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.email2Subject = (selected.content.email2Subject||'') + '%field_id%'">
+                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+                                                                <label class="pb-label" style="margin:0">پیام</label>
+                                                                <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.email2Message = (selected.content.email2Message||'') + '[all-fields]'">
+                                                                    <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                </button>
+                                                            </div>
+                                                            <textarea class="pb-input" x-model="selected.content.email2Message" rows="3" style="resize:vertical;min-height:60px;font-size:11px"></textarea>
+                                                            <p style="margin:6px 0 0;font-size:11px;color:#94a3b8;line-height:1.7">به‌طور پیش‌فرض، تمام زمینه‌های فرم از طریق کد کوتاه [all-fields] ارسال می‌شود. برای سفارشی‌کردن زمینه‌های ارسالی، کد کوتاهی که داخل هر زمینه نمایش داده می‌شود را کپی کرده و بالا قرار دهید.</p>
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">ایمیل فرستنده</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <input type="text" class="pb-input" x-model="selected.content.email2FromEmail" style="width:120px">
+                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.email2FromEmail = (selected.content.email2FromEmail||'') + '%email%'">
+                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">نام فرستنده</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <input type="text" class="pb-input" x-model="selected.content.email2FromName" style="width:120px">
+                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.email2FromName = (selected.content.email2FromName||'') + '%name%'">
+                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">پاسخ به</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <select class="pb-input" x-model="selected.content.email2ReplyTo" style="width:120px">
+                                                                        <option value="site_email" x-text="siteEmail || 'ایمیل سایت'"></option>
+                                                                        <option value="field_value">مقدار Field</option>
+                                                                    </select>
+                                                                    <div style="width:25px;flex-shrink:0"></div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">Cc</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <input type="text" class="pb-input" x-model="selected.content.email2Cc" style="width:120px">
+                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.email2Cc = (selected.content.email2Cc||'') + '%email%'">
+                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">Bcc</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <input type="text" class="pb-input" x-model="selected.content.email2Bcc" style="width:120px">
+                                                                    <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.email2Bcc = (selected.content.email2Bcc||'') + '%email%'">
+                                                                        <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">داده‌های متا</label>
+                                                                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+                                                                    <template x-for="m in FORM_EMAIL_METADATA.filter(x => (selected.content.email2Metadata||[]).includes(x.key))" :key="m.key">
+                                                                        <span class="pb-chip-active" style="display:inline-flex;align-items:center;gap:6px;cursor:default;font-size:10px">
+                                                                            <span x-text="m.label"></span>
+                                                                            <button type="button" @click="selected.content.email2Metadata = selected.content.email2Metadata.filter(k => k !== m.key)" style="background:none;border:none;color:#fff;cursor:pointer;font-size:11px;padding:0;line-height:1">✕</button>
+                                                                        </span>
+                                                                    </template>
+                                                                    <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                        <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن Metadata">
+                                                                            <i class="mdi mdi-plus" aria-hidden="true"></i>
+                                                                        </button>
+                                                                        <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                            <template x-for="m in FORM_EMAIL_METADATA.filter(x => !(selected.content.email2Metadata||[]).includes(x.key))" :key="m.key">
+                                                                                <button type="button" style="font-size:10px" @click.stop="selected.content.email2Metadata.push(m.key); open=false" x-text="m.label"></button>
+                                                                            </template>
+                                                                            <template x-if="FORM_EMAIL_METADATA.every(x => (selected.content.email2Metadata||[]).includes(x.key))">
+                                                                                <div style="padding:6px 8px;font-size:10px;color:#9ca3af;white-space:nowrap">موردی برای افزودن نیست</div>
+                                                                            </template>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">ارسال بعنوان</label>
+                                                                <div style="display:flex;align-items:center;gap:6px">
+                                                                    <select class="pb-input" x-model="selected.content.email2SendAs" style="width:120px">
+                                                                        <option value="plain">ساده</option>
+                                                                        <option value="html">HTML</option>
+                                                                    </select>
+                                                                    <div style="width:25px;flex-shrink:0"></div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+
+                                        <template x-if="(selected.content.postSubmitActions||[]).includes('popup')">
+                                            <div>
+                                                <div class="pb-accordion-header" @click="toggleSection('formPopup')">
+                                                    <span>پاپ‌آپ</span>
+                                                    <span x-text="activeSidebarSections.formPopup ? '▲' : '▼'"></span>
+                                                </div>
+                                                <template x-if="activeSidebarSections.formPopup">
+                                                    <div class="pb-accordion-body">
+                                                        <!-- ⚠️ فعلاً فقط UI+ذخیره — این پروژه هنوز مکانیزم واقعیِ
+                                                             پاپ‌آپ (باز/بسته‌کردن یک پاپ‌آپ واقعی بعد از ثبت فرم)
+                                                             نداره، پس این فیلد فعلاً به هیچ رفتار واقعی وایر نشده. -->
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">عمل</label>
+                                                                <select class="pb-input" x-model="selected.content.popupAction" style="width:120px">
+                                                                    <option value="none">انتخاب</option>
+                                                                    <option value="open">باز شدن پاپ‌آپ</option>
+                                                                    <option value="close">بستن پاپ‌آپ</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+
+                                        <div class="pb-accordion-header" @click="toggleSection('formSteps')">
+                                            <span>تنظیمات مراحل</span>
+                                            <span x-text="activeSidebarSections.formSteps ? '▲' : '▼'"></span>
                                         </div>
-                                        <div class="pb-field" style="margin-top:12px">
-                                            <label class="pb-label">ایمیل دریافت‌کننده</label>
-                                            <input type="email" class="pb-input" x-model="selected.content.toEmail" placeholder="info@example.com">
+                                        <template x-if="activeSidebarSections.formSteps">
+                                            <div class="pb-accordion-body">
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">تایپ کردن</label>
+                                                        <select class="pb-input" x-model="selected.content.stepType" style="width:120px">
+                                                            <option value="none">هیچکدام</option>
+                                                            <option value="text">متن</option>
+                                                            <option value="icon">آیکون</option>
+                                                            <option value="number">شماره</option>
+                                                            <option value="progressbar">نوار پیشرفت</option>
+                                                            <option value="number-text">شماره و متن</option>
+                                                            <option value="icon-text">آیکون و متن</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">شکل</label>
+                                                        <select class="pb-input" x-model="selected.content.stepShape" style="width:120px">
+                                                            <option value="none">هیچکدام</option>
+                                                            <option value="round">گرد</option>
+                                                            <option value="square">مربع</option>
+                                                            <option value="rounded">گرد شده</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <div class="pb-accordion-header" @click="toggleSection('formOptions')">
+                                            <span>گزینه‌های اضافی</span>
+                                            <span x-text="activeSidebarSections.formOptions ? '▲' : '▼'"></span>
                                         </div>
-                                        <div class="pb-field">
-                                            <label class="pb-label">موضوع ایمیل</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.subject">
+                                        <template x-if="activeSidebarSections.formOptions">
+                                            <div class="pb-accordion-body">
+                                                <!-- شناسه فرم — عیناً همون الگوی واقعیِ افزودن %id% («شناسه»/«شناسه دکمه») -->
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">شناسه فرم</label>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="text" class="pb-input" x-model="selected.content.formId" style="width:120px" placeholder="new_form_id">
+                                                            <button type="button" class="pb-link-btn" title="افزودن برچسب پویا" @click="selected.content.formId = (selected.content.formId||'') + '%id%'">
+                                                                <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                    <p style="margin:6px 0 0;font-size:10px;color:#94a3b8;line-height:1.6">لطفاً اطمینان حاصل کنید که شناسه (ID) یکتا بوده و جای دیگری در صفحه استفاده نشده باشد. این فیلد امکان استفاده از حروف (A-z)، اعداد (0-9) و نویسه زیرخط (underscore) را بدون فاصله فراهم می‌کند.</p>
+                                                </div>
+                                                <!-- اعتبار سنجی فرم -->
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">اعتبار سنجی فرم</label>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <select class="pb-input" x-model="selected.content.formValidation" style="width:120px">
+                                                                <option value="browser">پیشفرض مرورگر</option>
+                                                                <option value="custom">دلخواه</option>
+                                                            </select>
+                                                            <div style="width:25px;flex-shrink:0"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!-- پیاده‌سازی سفارشی -->
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">پیاده‌سازی سفارشی</label>
+                                                        <label class="pb-toggle-text" :class="{'active': selected.content.customImplementation}">
+                                                            <input type="checkbox" x-model="selected.content.customImplementation" style="opacity:0;width:0;height:0;position:absolute">
+                                                            <span class="pb-toggle-text-slider" x-text="selected.content.customImplementation ? 'بله' : 'خیر'"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                <!-- ══ LOGIN (ورود) ══ — ۲۰۲۶-۰۹-۲۷، قدم اول: تب محتوا سه
+                                     آکاردئون داره (زمینه‌های فرم/دکمه/گزینه‌های اضافی)، طبق
+                                     تصریح کاربر. فقط «زمینه‌های فرم» طبق عکس مرجع پر شده؛
+                                     دو تای دیگه منتظر عکس بعدی‌ان. -->
+                                <template x-if="selected.widget === 'login'">
+                                    <div>
+                                        <div class="pb-accordion-header" @click="toggleSection('loginFields')">
+                                            <span>زمینه‌های فرم</span>
+                                            <span x-text="activeSidebarSections.loginFields ? '▲' : '▼'"></span>
                                         </div>
-                                        <div class="pb-field">
-                                            <label class="pb-label">پیام موفقیت</label>
-                                            <input type="text" class="pb-input" x-model="selected.content.successMsg">
+                                        <template x-if="activeSidebarSections.loginFields">
+                                            <div class="pb-accordion-body">
+                                                <!-- برچسب — toggle متنی نمایش/عدم‌نمایش، طبق عکس مرجع
+                                                     (نه .pb-toggleِ ساده‌ی فرم، چون این‌جا متن روی
+                                                     خودِ دکمه نشون داده می‌شه) -->
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">برچسب</label>
+                                                        <label class="pb-toggle-text" :class="{'active': selected.content.showLabels}">
+                                                            <input type="checkbox" x-model="selected.content.showLabels" style="opacity:0;width:0;height:0;position:absolute">
+                                                            <span class="pb-toggle-text-slider" x-text="selected.content.showLabels ? 'نمایش' : 'عدم نمایش'"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <!-- اندازه ورودی — عیناً کپیِ الگوی فرم -->
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">اندازه ورودی</label>
+                                                        <select class="pb-input" x-model="selected.content.inputSizePreset" style="width:120px">
+                                                            <option value="xs">خیلی کوچک</option>
+                                                            <option value="sm">کوچک</option>
+                                                            <option value="md">متوسط</option>
+                                                            <option value="lg">بزرگ</option>
+                                                            <option value="xl">خیلی بزرگ</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <div class="pb-accordion-header" @click="toggleSection('loginButton')">
+                                            <span>دکمه</span>
+                                            <span x-text="activeSidebarSections.loginButton ? '▲' : '▼'"></span>
                                         </div>
+                                        <template x-if="activeSidebarSections.loginButton">
+                                            <div class="pb-accordion-body">
+                                                <!-- متن — عیناً کپیِ الگوی «مقدار پیشفرض»ی فرم
+                                                     (متن + دکمه‌ی برچسب پویا با همون ۶ گزینه) -->
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">متن</label>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="text" class="pb-input" x-model="selected.content.buttonText" style="width:120px">
+                                                            <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن برچسب پویا">
+                                                                    <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                    <button type="button" @click.stop="selected.content.buttonText = (selected.content.buttonText||'') + dynamicTagPlaceholder('title'); open=false">عنوان</button>
+                                                                    <button type="button" @click.stop="selected.content.buttonText = (selected.content.buttonText||'') + dynamicTagPlaceholder('excerpt'); open=false">خلاصه</button>
+                                                                    <button type="button" @click.stop="selected.content.buttonText = (selected.content.buttonText||'') + dynamicTagPlaceholder('date'); open=false">تاریخ</button>
+                                                                    <button type="button" @click.stop="selected.content.buttonText = (selected.content.buttonText||'') + dynamicTagPlaceholder('author'); open=false">نویسنده</button>
+                                                                    <button type="button" @click.stop="selected.content.buttonText = (selected.content.buttonText||'') + dynamicTagPlaceholder('category'); open=false">دسته‌بندی</button>
+                                                                    <button type="button" @click.stop="selected.content.buttonText = (selected.content.buttonText||'') + dynamicTagPlaceholder('price'); open=false">قیمت</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!-- اندازه -->
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">اندازه</label>
+                                                        <select class="pb-input" x-model="selected.content.buttonSizePreset" style="width:120px">
+                                                            <option value="xs">خیلی کوچک</option>
+                                                            <option value="sm">کوچک</option>
+                                                            <option value="md">متوسط</option>
+                                                            <option value="lg">بزرگ</option>
+                                                            <option value="xl">خیلی بزرگ</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <!-- ترازبندی — قرارگیری دکمه، عیناً کپیِ الگوی
+                                                     «ترازبندی»ی آکاردئون «دکمه‌ها»ی فرم -->
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <div style="display:flex;align-items:center;gap:4px">
+                                                            <label class="pb-label" style="margin:0">ترازبندی</label>
+                                                            <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                    <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                    <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                    <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-btn-group pb-btn-group-icons">
+                                                            <button :class="{active: (getResponsiveField(selected,'content.buttonAlign')||'')==='right'}" @click="setResponsiveField(selected,'content.buttonAlign',(getResponsiveField(selected,'content.buttonAlign')||'')==='right' ? '' : 'right')" title="راست"><i class="mdi mdi-format-align-right"></i></button>
+                                                            <button :class="{active: (getResponsiveField(selected,'content.buttonAlign')||'')==='center'}" @click="setResponsiveField(selected,'content.buttonAlign',(getResponsiveField(selected,'content.buttonAlign')||'')==='center' ? '' : 'center')" title="مرکز"><i class="mdi mdi-format-align-center"></i></button>
+                                                            <button :class="{active: (getResponsiveField(selected,'content.buttonAlign')||'')==='left'}" @click="setResponsiveField(selected,'content.buttonAlign',(getResponsiveField(selected,'content.buttonAlign')||'')==='left' ? '' : 'left')" title="چپ"><i class="mdi mdi-format-align-left"></i></button>
+                                                            <button :class="{active: (getResponsiveField(selected,'content.buttonAlign')||'')==='justify'}" @click="setResponsiveField(selected,'content.buttonAlign',(getResponsiveField(selected,'content.buttonAlign')||'')==='justify' ? '' : 'justify')" title="کشیده"><i class="mdi mdi-format-align-justify"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <div class="pb-accordion-header" @click="toggleSection('loginOptions')">
+                                            <span>گزینه‌های اضافی</span>
+                                            <span x-text="activeSidebarSections.loginOptions ? '▲' : '▼'"></span>
+                                        </div>
+                                        <template x-if="activeSidebarSections.loginOptions">
+                                            <div class="pb-accordion-body">
+                                                <!-- ۶ toggle متنی نمایش/خاموش — عیناً الگوی pb-toggle-text -->
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">تغییرنشانی بعد از ورود</label>
+                                                        <label class="pb-toggle-text" :class="{'active': selected.content.redirectAfterLogin}">
+                                                            <input type="checkbox" x-model="selected.content.redirectAfterLogin" style="opacity:0;width:0;height:0;position:absolute">
+                                                            <span class="pb-toggle-text-slider" x-text="selected.content.redirectAfterLogin ? 'نمایش' : 'خاموش'"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">ریدایرکت پس از خروج</label>
+                                                        <label class="pb-toggle-text" :class="{'active': selected.content.redirectAfterLogout}">
+                                                            <input type="checkbox" x-model="selected.content.redirectAfterLogout" style="opacity:0;width:0;height:0;position:absolute">
+                                                            <span class="pb-toggle-text-slider" x-text="selected.content.redirectAfterLogout ? 'نمایش' : 'خاموش'"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">رمز عبور خود را فراموش کرده‌اید؟</label>
+                                                        <label class="pb-toggle-text" :class="{'active': selected.content.showForgotPassword}">
+                                                            <input type="checkbox" x-model="selected.content.showForgotPassword" style="opacity:0;width:0;height:0;position:absolute">
+                                                            <span class="pb-toggle-text-slider" x-text="selected.content.showForgotPassword ? 'نمایش' : 'خاموش'"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">مرا بخاطر بسپار</label>
+                                                        <label class="pb-toggle-text" :class="{'active': selected.content.showRememberMe}">
+                                                            <input type="checkbox" x-model="selected.content.showRememberMe" style="opacity:0;width:0;height:0;position:absolute">
+                                                            <span class="pb-toggle-text-slider" x-text="selected.content.showRememberMe ? 'نمایش' : 'خاموش'"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">پیام وارد شده</label>
+                                                        <label class="pb-toggle-text" :class="{'active': selected.content.showLoggedInMessage}">
+                                                            <input type="checkbox" x-model="selected.content.showLoggedInMessage" style="opacity:0;width:0;height:0;position:absolute">
+                                                            <span class="pb-toggle-text-slider" x-text="selected.content.showLoggedInMessage ? 'نمایش' : 'خاموش'"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">برچسب دلخواه</label>
+                                                        <label class="pb-toggle-text" :class="{'active': selected.content.customLabels}">
+                                                            <input type="checkbox" x-model="selected.content.customLabels" style="opacity:0;width:0;height:0;position:absolute">
+                                                            <span class="pb-toggle-text-slider" x-text="selected.content.customLabels ? 'نمایش' : 'خاموش'"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <!-- برچسب نام کاربری یا آدرس ایمیل -->
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">برچسب نام کاربری یا آدرس ایمیل</label>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="text" class="pb-input" x-model="selected.content.usernameLabel" style="width:120px">
+                                                            <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن برچسب پویا">
+                                                                    <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                    <button type="button" @click.stop="selected.content.usernameLabel = (selected.content.usernameLabel||'') + dynamicTagPlaceholder('title'); open=false">عنوان</button>
+                                                                    <button type="button" @click.stop="selected.content.usernameLabel = (selected.content.usernameLabel||'') + dynamicTagPlaceholder('excerpt'); open=false">خلاصه</button>
+                                                                    <button type="button" @click.stop="selected.content.usernameLabel = (selected.content.usernameLabel||'') + dynamicTagPlaceholder('date'); open=false">تاریخ</button>
+                                                                    <button type="button" @click.stop="selected.content.usernameLabel = (selected.content.usernameLabel||'') + dynamicTagPlaceholder('author'); open=false">نویسنده</button>
+                                                                    <button type="button" @click.stop="selected.content.usernameLabel = (selected.content.usernameLabel||'') + dynamicTagPlaceholder('category'); open=false">دسته‌بندی</button>
+                                                                    <button type="button" @click.stop="selected.content.usernameLabel = (selected.content.usernameLabel||'') + dynamicTagPlaceholder('price'); open=false">قیمت</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!-- برچسب رمز عبور -->
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">برچسب رمز عبور</label>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="text" class="pb-input" x-model="selected.content.passwordLabel" style="width:120px">
+                                                            <div style="position:relative" x-data="{open:false}" @click.outside="open=false">
+                                                                <button type="button" class="pb-link-btn" :class="{active:open}" @click.stop="open=!open" title="افزودن برچسب پویا">
+                                                                    <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                                </button>
+                                                                <div class="pb-dyntag-menu" x-show="open" x-cloak>
+                                                                    <button type="button" @click.stop="selected.content.passwordLabel = (selected.content.passwordLabel||'') + dynamicTagPlaceholder('title'); open=false">عنوان</button>
+                                                                    <button type="button" @click.stop="selected.content.passwordLabel = (selected.content.passwordLabel||'') + dynamicTagPlaceholder('excerpt'); open=false">خلاصه</button>
+                                                                    <button type="button" @click.stop="selected.content.passwordLabel = (selected.content.passwordLabel||'') + dynamicTagPlaceholder('date'); open=false">تاریخ</button>
+                                                                    <button type="button" @click.stop="selected.content.passwordLabel = (selected.content.passwordLabel||'') + dynamicTagPlaceholder('author'); open=false">نویسنده</button>
+                                                                    <button type="button" @click.stop="selected.content.passwordLabel = (selected.content.passwordLabel||'') + dynamicTagPlaceholder('category'); open=false">دسته‌بندی</button>
+                                                                    <button type="button" @click.stop="selected.content.passwordLabel = (selected.content.passwordLabel||'') + dynamicTagPlaceholder('price'); open=false">قیمت</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
                                     </div>
                                 </template>
 
@@ -7444,6 +8604,1997 @@
                         <!-- ═══ STYLE TAB ═══ -->
                         <template x-if="activeTab === 'style'">
                             <div>
+                                <!-- Form — اولین آکاردئون «فرم» (۲۰۲۶-۰۹-۲۷). آیکون‌های
+                                     «افزودن برچسب پویا» کنار باکس‌های رنگ عمداً بدون
+                                     @click ان‌ان — رفتار «درج متن» که برای فیلدهای متنی
+                                     ساختیم روی رنگ معنی نداره (رنگ نمی‌شه «متن» گرفت)؛
+                                     فعلاً فقط تزئینی‌ان، صادقانه گزارش می‌شه. پنل‌های
+                                     «تایپوگرافی» هم فعلاً خالی‌ان — شِل اول، محتوا با
+                                     عکس بعدی. -->
+                                <template x-if="selected.type === 'widget' && selected.widget === 'form'">
+                                <div>
+                                    <div class="pb-accordion-header" @click="toggleSection('formStyleForm')">
+                                        <span>فرم</span>
+                                        <span x-text="activeSidebarSections.formStyleForm ? '▲' : '▼'"></span>
+                                    </div>
+                                    <template x-if="activeSidebarSections.formStyleForm">
+                                        <div class="pb-accordion-body">
+                                            <!-- فاصله میان ستون‌ها — رفع باگ: قبلاً select قبل از label بود
+                                                 (یعنی px راست/نام چپ) — الان label اول (راست)، select دوم (چپ)،
+                                                 دقیقاً مثل الگوی اثبات‌شده‌ی «فاصله بین آیکن». -->
+                                            <div class="pb-field">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">فاصله میان ستون‌ها</label>
+                                                    <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                            :value="selected.content.formColumnGap.unit"
+                                                            @change="selected.content.formColumnGap.unit=$event.target.value">
+                                                        <option value="px">px</option><option value="em">em</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                                                    <input type="range" min="0" max="60" style="flex:1"
+                                                           :value="selected.content.formColumnGap.value"
+                                                           @input="selected.content.formColumnGap.value=+$event.target.value">
+                                                    <input type="number" class="pb-input" style="width:56px" min="0"
+                                                           :value="selected.content.formColumnGap.value"
+                                                           @input="selected.content.formColumnGap.value=$event.target.value===''?'':+$event.target.value">
+                                                </div>
+                                            </div>
+                                            <!-- Gap ردیف -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">Gap ردیف</label>
+                                                    <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                            :value="selected.content.formRowGap.unit"
+                                                            @change="selected.content.formRowGap.unit=$event.target.value">
+                                                        <option value="px">px</option><option value="em">em</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                                                    <input type="range" min="0" max="60" style="flex:1"
+                                                           :value="selected.content.formRowGap.value"
+                                                           @input="selected.content.formRowGap.value=+$event.target.value">
+                                                    <input type="number" class="pb-input" style="width:56px" min="0"
+                                                           :value="selected.content.formRowGap.value"
+                                                           @input="selected.content.formRowGap.value=$event.target.value===''?'':+$event.target.value">
+                                                </div>
+                                            </div>
+
+                                            <!-- برچسب -->
+                                            <div style="font-size:12px;font-weight:600;color:#374151;margin:14px 0 8px">برچسب</div>
+                                            <div class="pb-field">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">فاصله</label>
+                                                    <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                            :value="selected.content.labelSpacing.unit"
+                                                            @change="selected.content.labelSpacing.unit=$event.target.value">
+                                                        <option value="px">px</option><option value="em">em</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                                                    <input type="range" min="0" max="60" style="flex:1"
+                                                           :value="selected.content.labelSpacing.value"
+                                                           @input="selected.content.labelSpacing.value=+$event.target.value">
+                                                    <input type="number" class="pb-input" style="width:56px" min="0"
+                                                           :value="selected.content.labelSpacing.value"
+                                                           @input="selected.content.labelSpacing.value=$event.target.value===''?'':+$event.target.value">
+                                                </div>
+                                            </div>
+                                            <!-- رنگ متن — بدون رنگ پیش‌فرض (''), طبق قانون همیشگیِ باکس‌های
+                                                 رنگِ تب استایل: خالی=شطرنجی+خط قرمز کج (built into .pb-color-preview
+                                                 خودش، فقط با background-color:transparent بدون override
+                                                 background-image نشون داده می‌شه) — عیناً الگوی titleStyleColor. -->
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">رنگ متن</label>
+                                                    <div style="display:flex;align-items:center;gap:6px">
+                                                        <button type="button" class="pb-color-preview" :style="selected.content.labelColor ? `background-color:${selected.content.labelColor};background-image:none` : 'background-color:transparent'" @click.stop="openColorPicker($event, ()=>selected.content.labelColor, v=>selected.content.labelColor=v)"></button>
+                                                        <button type="button" class="pb-link-btn" title="افزودن برچسب پویا (به‌زودی)">
+                                                            <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">تایپوگرافی</label>
+                                                    <div style="display:flex;align-items:center;gap:6px">
+                                                        <button type="button" class="pb-link-btn" :class="{active: selected.content.labelTypographyOpen}" @click="selected.content.labelTypographyOpen = !selected.content.labelTypographyOpen; selected.content.htmlFieldTypographyOpen = false" title="ویرایش تایپوگرافی">
+                                                            <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                                        </button>
+                                                        <button type="button" class="pb-link-btn" title="افزودن برچسب پویا (به‌زودی)">
+                                                            <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!-- پنل تایپوگرافی — عیناً کپیِ الگوی اثبات‌شده‌ی heading (فونت/
+                                                 وزن/تغییرشکل/استایل/دکوراسیون/سایز/ارتفاع‌خط/فاصله‌حروف/فاصله‌کلمات) -->
+                                            <template x-if="selected.content.labelTypographyOpen">
+                                                <div style="margin-top:8px;padding:10px;background:#f8fafc;border-radius:6px">
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">انتخاب فونت</label>
+                                                            <select class="pb-input pb-select" style="width:160px" x-model="selected.content.labelFontFamily">
+                                                                <option value="" x-text="FONT_FAMILIES[0].label"></option>
+                                                                <template x-for="f in FONT_FAMILIES.filter(f => f.value !== '')" :key="f.value">
+                                                                    <option :value="f.value" x-text="f.label"></option>
+                                                                </template>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">وزن فونت</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model.number="selected.content.labelFontWeight">
+                                                                <option :value="100">نازک (Thin)</option>
+                                                                <option :value="300">سبک (Light)</option>
+                                                                <option :value="400">معمولی</option>
+                                                                <option :value="500">متوسط</option>
+                                                                <option :value="600">نیمه‌ضخیم</option>
+                                                                <option :value="700">ضخیم</option>
+                                                                <option :value="800">خیلی‌ضخیم</option>
+                                                                <option :value="900">سیاه</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">تغییر شکل</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.labelTextTransform">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="uppercase">بزرگ (UPPERCASE)</option>
+                                                                <option value="lowercase">کوچک (lowercase)</option>
+                                                                <option value="capitalize">حرف اول بزرگ</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">استایل</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.labelFontStyle">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="italic">کج (Italic)</option>
+                                                                <option value="oblique">مورب (Oblique)</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">دکوراسیون</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.labelTextDecoration">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="underline">زیرخط</option>
+                                                                <option value="overline">روخط</option>
+                                                                <option value="line-through">خط‌خورده</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">سایز</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.labelFontSize').unit"
+                                                                    @change="setResponsiveField(selected, 'content.labelFontSize', {value: getResponsiveField(selected, 'content.labelFontSize').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="0" max="200"
+                                                                   :value="getResponsiveField(selected, 'content.labelFontSize').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.labelFontSize', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.labelFontSize').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input"
+                                                                   :value="getResponsiveField(selected, 'content.labelFontSize').value"
+                                                                   @input="setResponsiveField(selected, 'content.labelFontSize', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.labelFontSize').unit})"
+                                                                   min="0" style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">ارتفاع خط</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.labelLineHeight').unit"
+                                                                    @change="setResponsiveField(selected, 'content.labelLineHeight', {value: getResponsiveField(selected, 'content.labelLineHeight').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="0" :max="getResponsiveField(selected, 'content.labelLineHeight').unit === 'em' ? 5 : 100"
+                                                                   :step="getResponsiveField(selected, 'content.labelLineHeight').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.labelLineHeight').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.labelLineHeight', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.labelLineHeight').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.labelLineHeight').value"
+                                                                   @input="setResponsiveField(selected, 'content.labelLineHeight', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.labelLineHeight').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">فاصله حروف</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.labelLetterSpacing').unit"
+                                                                    @change="setResponsiveField(selected, 'content.labelLetterSpacing', {value: getResponsiveField(selected, 'content.labelLetterSpacing').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.labelLetterSpacing').unit === 'em' ? 5 : 50"
+                                                                   :step="getResponsiveField(selected, 'content.labelLetterSpacing').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.labelLetterSpacing').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.labelLetterSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.labelLetterSpacing').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.labelLetterSpacing').value"
+                                                                   @input="setResponsiveField(selected, 'content.labelLetterSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.labelLetterSpacing').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">فاصله کلمات</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.labelWordSpacing').unit"
+                                                                    @change="setResponsiveField(selected, 'content.labelWordSpacing', {value: getResponsiveField(selected, 'content.labelWordSpacing').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.labelWordSpacing').unit === 'em' ? 5 : 50"
+                                                                   :step="getResponsiveField(selected, 'content.labelWordSpacing').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.labelWordSpacing').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.labelWordSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.labelWordSpacing').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.labelWordSpacing').value"
+                                                                   @input="setResponsiveField(selected, 'content.labelWordSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.labelWordSpacing').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+
+                                            <!-- زمینه HTML -->
+                                            <div style="font-size:12px;font-weight:600;color:#374151;margin:14px 0 8px">زمینه HTML</div>
+                                            <div class="pb-field">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">فاصله</label>
+                                                    <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                            :value="selected.content.htmlFieldSpacing.unit"
+                                                            @change="selected.content.htmlFieldSpacing.unit=$event.target.value">
+                                                        <option value="px">px</option><option value="em">em</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                                                    <input type="range" min="0" max="60" style="flex:1"
+                                                           :value="selected.content.htmlFieldSpacing.value"
+                                                           @input="selected.content.htmlFieldSpacing.value=+$event.target.value">
+                                                    <input type="number" class="pb-input" style="width:56px" min="0"
+                                                           :value="selected.content.htmlFieldSpacing.value"
+                                                           @input="selected.content.htmlFieldSpacing.value=$event.target.value===''?'':+$event.target.value">
+                                                </div>
+                                            </div>
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">رنگ</label>
+                                                    <div style="display:flex;align-items:center;gap:6px">
+                                                        <button type="button" class="pb-color-preview" :style="selected.content.htmlFieldColor ? `background-color:${selected.content.htmlFieldColor};background-image:none` : 'background-color:transparent'" @click.stop="openColorPicker($event, ()=>selected.content.htmlFieldColor, v=>selected.content.htmlFieldColor=v)"></button>
+                                                        <button type="button" class="pb-link-btn" title="افزودن برچسب پویا (به‌زودی)">
+                                                            <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">تایپوگرافی</label>
+                                                    <div style="display:flex;align-items:center;gap:6px">
+                                                        <button type="button" class="pb-link-btn" :class="{active: selected.content.htmlFieldTypographyOpen}" @click="selected.content.htmlFieldTypographyOpen = !selected.content.htmlFieldTypographyOpen; selected.content.labelTypographyOpen = false" title="ویرایش تایپوگرافی">
+                                                            <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                                        </button>
+                                                        <button type="button" class="pb-link-btn" title="افزودن برچسب پویا (به‌زودی)">
+                                                            <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <template x-if="selected.content.htmlFieldTypographyOpen">
+                                                <div style="margin-top:8px;padding:10px;background:#f8fafc;border-radius:6px">
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">انتخاب فونت</label>
+                                                            <select class="pb-input pb-select" style="width:160px" x-model="selected.content.htmlFieldFontFamily">
+                                                                <option value="" x-text="FONT_FAMILIES[0].label"></option>
+                                                                <template x-for="f in FONT_FAMILIES.filter(f => f.value !== '')" :key="f.value">
+                                                                    <option :value="f.value" x-text="f.label"></option>
+                                                                </template>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">وزن فونت</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model.number="selected.content.htmlFieldFontWeight">
+                                                                <option :value="100">نازک (Thin)</option>
+                                                                <option :value="300">سبک (Light)</option>
+                                                                <option :value="400">معمولی</option>
+                                                                <option :value="500">متوسط</option>
+                                                                <option :value="600">نیمه‌ضخیم</option>
+                                                                <option :value="700">ضخیم</option>
+                                                                <option :value="800">خیلی‌ضخیم</option>
+                                                                <option :value="900">سیاه</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">تغییر شکل</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.htmlFieldTextTransform">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="uppercase">بزرگ (UPPERCASE)</option>
+                                                                <option value="lowercase">کوچک (lowercase)</option>
+                                                                <option value="capitalize">حرف اول بزرگ</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">استایل</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.htmlFieldFontStyle">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="italic">کج (Italic)</option>
+                                                                <option value="oblique">مورب (Oblique)</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">دکوراسیون</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.htmlFieldTextDecoration">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="underline">زیرخط</option>
+                                                                <option value="overline">روخط</option>
+                                                                <option value="line-through">خط‌خورده</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">سایز</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.htmlFieldFontSize').unit"
+                                                                    @change="setResponsiveField(selected, 'content.htmlFieldFontSize', {value: getResponsiveField(selected, 'content.htmlFieldFontSize').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="0" max="200"
+                                                                   :value="getResponsiveField(selected, 'content.htmlFieldFontSize').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.htmlFieldFontSize', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.htmlFieldFontSize').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input"
+                                                                   :value="getResponsiveField(selected, 'content.htmlFieldFontSize').value"
+                                                                   @input="setResponsiveField(selected, 'content.htmlFieldFontSize', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.htmlFieldFontSize').unit})"
+                                                                   min="0" style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">ارتفاع خط</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.htmlFieldLineHeight').unit"
+                                                                    @change="setResponsiveField(selected, 'content.htmlFieldLineHeight', {value: getResponsiveField(selected, 'content.htmlFieldLineHeight').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="0" :max="getResponsiveField(selected, 'content.htmlFieldLineHeight').unit === 'em' ? 5 : 100"
+                                                                   :step="getResponsiveField(selected, 'content.htmlFieldLineHeight').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.htmlFieldLineHeight').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.htmlFieldLineHeight', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.htmlFieldLineHeight').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.htmlFieldLineHeight').value"
+                                                                   @input="setResponsiveField(selected, 'content.htmlFieldLineHeight', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.htmlFieldLineHeight').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">فاصله حروف</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.htmlFieldLetterSpacing').unit"
+                                                                    @change="setResponsiveField(selected, 'content.htmlFieldLetterSpacing', {value: getResponsiveField(selected, 'content.htmlFieldLetterSpacing').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.htmlFieldLetterSpacing').unit === 'em' ? 5 : 50"
+                                                                   :step="getResponsiveField(selected, 'content.htmlFieldLetterSpacing').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.htmlFieldLetterSpacing').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.htmlFieldLetterSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.htmlFieldLetterSpacing').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.htmlFieldLetterSpacing').value"
+                                                                   @input="setResponsiveField(selected, 'content.htmlFieldLetterSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.htmlFieldLetterSpacing').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">فاصله کلمات</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.htmlFieldWordSpacing').unit"
+                                                                    @change="setResponsiveField(selected, 'content.htmlFieldWordSpacing', {value: getResponsiveField(selected, 'content.htmlFieldWordSpacing').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.htmlFieldWordSpacing').unit === 'em' ? 5 : 50"
+                                                                   :step="getResponsiveField(selected, 'content.htmlFieldWordSpacing').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.htmlFieldWordSpacing').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.htmlFieldWordSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.htmlFieldWordSpacing').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.htmlFieldWordSpacing').value"
+                                                                   @input="setResponsiveField(selected, 'content.htmlFieldWordSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.htmlFieldWordSpacing').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+
+                                    <!-- Field — دومین آکاردئون تب استایل «فرم» (۲۰۲۶-۰۹-۲۷). عیناً
+                                         کپیِ ساختار «برچسب»/«زمینه HTML» بالا (رنگ+تایپوگرافیِ
+                                         pencil-toggle) برای رنگ‌متن/تایپوگرافی؛ الگوی باکس رنگ
+                                         اختیاری برای رنگ‌پس‌زمینه/رنگ‌کادردور؛ و عیناً کپیِ
+                                         ضخامت‌حاشیه/انحنای‌حاشیه‌ی ویجت آیکون (۴خانه+دکمه‌زنجیر)
+                                         برای عرض‌کادر/حاشیه‌گرد — طبق تصریح کاربر، تنها تفاوتش
+                                         با «فرم» اینه که این اثرش روی خودِ فیلدهای ورودی (input)
+                                         است، نه برچسب یا محتوای HTML. -->
+                                    <div class="pb-accordion-header" @click="toggleSection('formStyleField')">
+                                        <span>فیلد</span>
+                                        <span x-text="activeSidebarSections.formStyleField ? '▲' : '▼'"></span>
+                                    </div>
+                                    <template x-if="activeSidebarSections.formStyleField">
+                                        <div class="pb-accordion-body">
+                                            <!-- رنگ متن -->
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">رنگ متن</label>
+                                                    <div style="display:flex;align-items:center;gap:6px">
+                                                        <button type="button" class="pb-color-preview" :style="selected.content.fieldColor ? `background-color:${selected.content.fieldColor};background-image:none` : 'background-color:transparent'" @click.stop="openColorPicker($event, ()=>selected.content.fieldColor, v=>selected.content.fieldColor=v)"></button>
+                                                        <button type="button" class="pb-link-btn" title="افزودن برچسب پویا (به‌زودی)">
+                                                            <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">تایپوگرافی</label>
+                                                    <div style="display:flex;align-items:center;gap:6px">
+                                                        <button type="button" class="pb-link-btn" :class="{active: selected.content.fieldTypographyOpen}" @click="selected.content.fieldTypographyOpen = !selected.content.fieldTypographyOpen" title="ویرایش تایپوگرافی">
+                                                            <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                                        </button>
+                                                        <button type="button" class="pb-link-btn" title="افزودن برچسب پویا (به‌زودی)">
+                                                            <i class="mdi mdi-database-outline" aria-hidden="true"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <template x-if="selected.content.fieldTypographyOpen">
+                                                <div style="margin-top:8px;padding:10px;background:#f8fafc;border-radius:6px">
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">انتخاب فونت</label>
+                                                            <select class="pb-input pb-select" style="width:160px" x-model="selected.content.fieldFontFamily">
+                                                                <option value="" x-text="FONT_FAMILIES[0].label"></option>
+                                                                <template x-for="f in FONT_FAMILIES.filter(f => f.value !== '')" :key="f.value">
+                                                                    <option :value="f.value" x-text="f.label"></option>
+                                                                </template>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">وزن فونت</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model.number="selected.content.fieldFontWeight">
+                                                                <option :value="100">نازک (Thin)</option>
+                                                                <option :value="300">سبک (Light)</option>
+                                                                <option :value="400">معمولی</option>
+                                                                <option :value="500">متوسط</option>
+                                                                <option :value="600">نیمه‌ضخیم</option>
+                                                                <option :value="700">ضخیم</option>
+                                                                <option :value="800">خیلی‌ضخیم</option>
+                                                                <option :value="900">سیاه</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">تغییر شکل</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.fieldTextTransform">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="uppercase">بزرگ (UPPERCASE)</option>
+                                                                <option value="lowercase">کوچک (lowercase)</option>
+                                                                <option value="capitalize">حرف اول بزرگ</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">استایل</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.fieldFontStyle">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="italic">کج (Italic)</option>
+                                                                <option value="oblique">مورب (Oblique)</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">دکوراسیون</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.fieldTextDecoration">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="underline">زیرخط</option>
+                                                                <option value="overline">روخط</option>
+                                                                <option value="line-through">خط‌خورده</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">سایز</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.fieldFontSize').unit"
+                                                                    @change="setResponsiveField(selected, 'content.fieldFontSize', {value: getResponsiveField(selected, 'content.fieldFontSize').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="0" max="200"
+                                                                   :value="getResponsiveField(selected, 'content.fieldFontSize').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.fieldFontSize', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.fieldFontSize').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input"
+                                                                   :value="getResponsiveField(selected, 'content.fieldFontSize').value"
+                                                                   @input="setResponsiveField(selected, 'content.fieldFontSize', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.fieldFontSize').unit})"
+                                                                   min="0" style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">ارتفاع خط</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.fieldLineHeight').unit"
+                                                                    @change="setResponsiveField(selected, 'content.fieldLineHeight', {value: getResponsiveField(selected, 'content.fieldLineHeight').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="0" :max="getResponsiveField(selected, 'content.fieldLineHeight').unit === 'em' ? 5 : 100"
+                                                                   :step="getResponsiveField(selected, 'content.fieldLineHeight').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.fieldLineHeight').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.fieldLineHeight', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.fieldLineHeight').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.fieldLineHeight').value"
+                                                                   @input="setResponsiveField(selected, 'content.fieldLineHeight', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.fieldLineHeight').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">فاصله حروف</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.fieldLetterSpacing').unit"
+                                                                    @change="setResponsiveField(selected, 'content.fieldLetterSpacing', {value: getResponsiveField(selected, 'content.fieldLetterSpacing').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.fieldLetterSpacing').unit === 'em' ? 5 : 50"
+                                                                   :step="getResponsiveField(selected, 'content.fieldLetterSpacing').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.fieldLetterSpacing').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.fieldLetterSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.fieldLetterSpacing').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.fieldLetterSpacing').value"
+                                                                   @input="setResponsiveField(selected, 'content.fieldLetterSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.fieldLetterSpacing').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">فاصله کلمات</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.fieldWordSpacing').unit"
+                                                                    @change="setResponsiveField(selected, 'content.fieldWordSpacing', {value: getResponsiveField(selected, 'content.fieldWordSpacing').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.fieldWordSpacing').unit === 'em' ? 5 : 50"
+                                                                   :step="getResponsiveField(selected, 'content.fieldWordSpacing').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.fieldWordSpacing').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.fieldWordSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.fieldWordSpacing').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.fieldWordSpacing').value"
+                                                                   @input="setResponsiveField(selected, 'content.fieldWordSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.fieldWordSpacing').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+
+                                            <!-- رنگ پس‌زمینه -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">رنگ پس‌زمینه</label>
+                                                    <button type="button" class="pb-color-preview" :style="selected.content.fieldBgColor ? `background-color:${selected.content.fieldBgColor};background-image:none` : 'background-color:transparent'" @click.stop="openColorPicker($event, ()=>selected.content.fieldBgColor, v=>selected.content.fieldBgColor=v)"></button>
+                                                </div>
+                                            </div>
+
+                                            <!-- رنگ کادر دور -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">رنگ کادر دور</label>
+                                                    <button type="button" class="pb-color-preview" :style="selected.content.fieldBorderColor ? `background-color:${selected.content.fieldBorderColor};background-image:none` : 'background-color:transparent'" @click.stop="openColorPicker($event, ()=>selected.content.fieldBorderColor, v=>selected.content.fieldBorderColor=v)"></button>
+                                                </div>
+                                            </div>
+
+                                            <!-- عرض کادر — عیناً کپیِ ضخامت‌حاشیه‌ی ویجت آیکون -->
+                                            <div class="pb-field" style="margin-top:12px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                    <label class="pb-label" style="margin:0">عرض کادر</label>
+                                                    <select class="pb-input pb-select pb-unit-select"
+                                                            :value="selected.content.fieldBorderWidth.unit"
+                                                            @change="selected.content.fieldBorderWidth.unit=$event.target.value"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option value="px">px</option><option value="em">em</option><option value="rem">rem</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:flex-start;gap:4px">
+                                                    <div style="flex:1">
+                                                        <div class="pb-4-grid">
+                                                            <input type="number" class="pb-input" min="0"
+                                                                   :value="selected.content.fieldBorderWidth.top"
+                                                                   @input="const b=selected.content.fieldBorderWidth; b.top=+$event.target.value; if(b.linked){b.right=b.top;b.bottom=b.top;b.left=b.top;}">
+                                                            <input type="number" class="pb-input" min="0"
+                                                                   :value="selected.content.fieldBorderWidth.right"
+                                                                   @input="const b=selected.content.fieldBorderWidth; b.right=+$event.target.value; if(b.linked){b.top=b.right;b.bottom=b.right;b.left=b.right;}">
+                                                            <input type="number" class="pb-input" min="0"
+                                                                   :value="selected.content.fieldBorderWidth.bottom"
+                                                                   @input="const b=selected.content.fieldBorderWidth; b.bottom=+$event.target.value; if(b.linked){b.top=b.bottom;b.right=b.bottom;b.left=b.bottom;}">
+                                                            <input type="number" class="pb-input" min="0"
+                                                                   :value="selected.content.fieldBorderWidth.left"
+                                                                   @input="const b=selected.content.fieldBorderWidth; b.left=+$event.target.value; if(b.linked){b.top=b.left;b.right=b.left;b.bottom=b.left;}">
+                                                        </div>
+                                                        <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
+                                                    </div>
+                                                    <button class="pb-link-btn" :class="{ active: selected.content.fieldBorderWidth.linked }"
+                                                            @click="selected.content.fieldBorderWidth.linked = !selected.content.fieldBorderWidth.linked"
+                                                            :title="linkTooltip(selected.content.fieldBorderWidth.linked)"
+                                                            :aria-label="linkTooltip(selected.content.fieldBorderWidth.linked)">
+                                                        <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <!-- حاشیه گرد — عیناً کپیِ انحنای‌حاشیه‌ی ویجت آیکون -->
+                                            <div class="pb-field" style="margin-top:12px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                    <label class="pb-label" style="margin:0">حاشیه گرد</label>
+                                                    <select class="pb-input pb-select pb-unit-select"
+                                                            :value="selected.content.fieldBorderRadius.unit"
+                                                            @change="selected.content.fieldBorderRadius.unit=$event.target.value"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option value="px">px</option><option value="%">%</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:flex-start;gap:4px">
+                                                    <div style="flex:1">
+                                                        <div class="pb-4-grid">
+                                                            <input type="number" class="pb-input" min="0" placeholder="0"
+                                                                   :value="selected.content.fieldBorderRadius.tl"
+                                                                   @input="const b=selected.content.fieldBorderRadius; b.tl=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tr=b.tl;b.br=b.tl;b.bl=b.tl;}">
+                                                            <input type="number" class="pb-input" min="0" placeholder="0"
+                                                                   :value="selected.content.fieldBorderRadius.tr"
+                                                                   @input="const b=selected.content.fieldBorderRadius; b.tr=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tl=b.tr;b.br=b.tr;b.bl=b.tr;}">
+                                                            <input type="number" class="pb-input" min="0" placeholder="0"
+                                                                   :value="selected.content.fieldBorderRadius.br"
+                                                                   @input="const b=selected.content.fieldBorderRadius; b.br=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tl=b.br;b.tr=b.br;b.bl=b.br;}">
+                                                            <input type="number" class="pb-input" min="0" placeholder="0"
+                                                                   :value="selected.content.fieldBorderRadius.bl"
+                                                                   @input="const b=selected.content.fieldBorderRadius; b.bl=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tl=b.bl;b.tr=b.bl;b.br=b.bl;}">
+                                                        </div>
+                                                        <div class="pb-4-grid-labels"><span>بالا‌چپ</span><span>بالا‌راست</span><span>پایین‌راست</span><span>پایین‌چپ</span></div>
+                                                    </div>
+                                                    <button class="pb-link-btn" :class="{ active: selected.content.fieldBorderRadius.linked }"
+                                                            @click="selected.content.fieldBorderRadius.linked = !selected.content.fieldBorderRadius.linked"
+                                                            :title="linkTooltip(selected.content.fieldBorderRadius.linked)"
+                                                            :aria-label="linkTooltip(selected.content.fieldBorderRadius.linked)">
+                                                        <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <!-- Buttons — سومین آکاردئون تب استایل «فرم» (۲۰۲۶-۰۹-۲۷).
+                                         «موقعیت» عیناً کپیِ الگوی «موقعیت (Align self)»ی کانتینر
+                                         (تأیید صریح کاربر)؛ «ترازبندی» عیناً کپیِ «تراز»ی ویجت
+                                         دکمه؛ تایپوگرافی عیناً همون ۹فیلدیِ برچسب/فیلد؛ «نوع
+                                         حاشیه» عیناً کپیِ دراپ‌داون مشترک، این‌بار غیر state-aware
+                                         (طبق عکس، قبل از تب‌های عادی/هاور میاد)؛ رنگ‌های هر دو
+                                         دکمه (ثبت‌وبعدی/قبلی) state-aware و کاملاً مستقل از هم؛
+                                         حاشیه‌گرد/فاصله‌داخلی‌متن عیناً کپیِ borderRadius ویجت
+                                         آیکون، مشترک بین هر دو دکمه. آیکون «کره‌زمین» عکس مرجع
+                                         عمداً ساخته نشد — طبق دستور صریح کاربر، اصلاً وجود نداره
+                                         و نباید بسازیمش. -->
+                                    <div class="pb-accordion-header" @click="toggleSection('formStyleButtons')">
+                                        <span>دکمه‌ها</span>
+                                        <span x-text="activeSidebarSections.formStyleButtons ? '▲' : '▼'"></span>
+                                    </div>
+                                    <template x-if="activeSidebarSections.formStyleButtons">
+                                        <div class="pb-accordion-body">
+                                            <!-- موقعیت -->
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <div style="display:flex;align-items:center;gap:4px">
+                                                        <label class="pb-label" style="margin:0">موقعیت</label>
+                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                            </button>
+                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-btn-group pb-btn-group-icons">
+                                                        <button :class="{active: getResponsiveField(selected,'content.buttonPosition')==='flex-start'}" @click="setResponsiveField(selected,'content.buttonPosition', getResponsiveField(selected,'content.buttonPosition')==='flex-start' ? '' : 'flex-start')" title="شروع"><i class="mdi mdi-arrow-expand-down"></i></button>
+                                                        <button :class="{active: getResponsiveField(selected,'content.buttonPosition')==='center'}" @click="setResponsiveField(selected,'content.buttonPosition', getResponsiveField(selected,'content.buttonPosition')==='center' ? '' : 'center')" title="مرکز"><i class="mdi mdi-format-vertical-align-center"></i></button>
+                                                        <button :class="{active: getResponsiveField(selected,'content.buttonPosition')==='flex-end'}" @click="setResponsiveField(selected,'content.buttonPosition', getResponsiveField(selected,'content.buttonPosition')==='flex-end' ? '' : 'flex-end')" title="پایان"><i class="mdi mdi-arrow-expand-up"></i></button>
+                                                        <button :class="{active: getResponsiveField(selected,'content.buttonPosition')==='stretch'}" @click="setResponsiveField(selected,'content.buttonPosition', getResponsiveField(selected,'content.buttonPosition')==='stretch' ? '' : 'stretch')" title="کشش"><i class="mdi mdi-arrow-expand-horizontal"></i></button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!-- ترازبندی -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <div style="display:flex;align-items:center;gap:4px">
+                                                        <label class="pb-label" style="margin:0">ترازبندی</label>
+                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                            </button>
+                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-btn-group pb-btn-group-icons">
+                                                        <button :class="{active: (getResponsiveField(selected,'content.buttonAlign')||'')==='right'}" @click="setResponsiveField(selected,'content.buttonAlign',(getResponsiveField(selected,'content.buttonAlign')||'')==='right' ? '' : 'right')" title="راست"><i class="mdi mdi-format-align-right"></i></button>
+                                                        <button :class="{active: (getResponsiveField(selected,'content.buttonAlign')||'')==='center'}" @click="setResponsiveField(selected,'content.buttonAlign',(getResponsiveField(selected,'content.buttonAlign')||'')==='center' ? '' : 'center')" title="مرکز"><i class="mdi mdi-format-align-center"></i></button>
+                                                        <button :class="{active: (getResponsiveField(selected,'content.buttonAlign')||'')==='left'}" @click="setResponsiveField(selected,'content.buttonAlign',(getResponsiveField(selected,'content.buttonAlign')||'')==='left' ? '' : 'left')" title="چپ"><i class="mdi mdi-format-align-left"></i></button>
+                                                        <button :class="{active: (getResponsiveField(selected,'content.buttonAlign')||'')==='justify'}" @click="setResponsiveField(selected,'content.buttonAlign',(getResponsiveField(selected,'content.buttonAlign')||'')==='justify' ? '' : 'justify')" title="کشیده"><i class="mdi mdi-format-align-justify"></i></button>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- تایپوگرافی -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">تایپوگرافی</label>
+                                                    <button type="button" class="pb-link-btn" :class="{active: selected.content.buttonsTypographyOpen}" @click="selected.content.buttonsTypographyOpen = !selected.content.buttonsTypographyOpen" title="ویرایش تایپوگرافی">
+                                                        <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <template x-if="selected.content.buttonsTypographyOpen">
+                                                <div style="margin-top:8px;padding:10px;background:#f8fafc;border-radius:6px">
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">انتخاب فونت</label>
+                                                            <select class="pb-input pb-select" style="width:160px" x-model="selected.content.buttonFontFamily">
+                                                                <option value="" x-text="FONT_FAMILIES[0].label"></option>
+                                                                <template x-for="f in FONT_FAMILIES.filter(f => f.value !== '')" :key="f.value">
+                                                                    <option :value="f.value" x-text="f.label"></option>
+                                                                </template>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">وزن فونت</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model.number="selected.content.buttonFontWeight">
+                                                                <option :value="100">نازک (Thin)</option>
+                                                                <option :value="300">سبک (Light)</option>
+                                                                <option :value="400">معمولی</option>
+                                                                <option :value="500">متوسط</option>
+                                                                <option :value="600">نیمه‌ضخیم</option>
+                                                                <option :value="700">ضخیم</option>
+                                                                <option :value="800">خیلی‌ضخیم</option>
+                                                                <option :value="900">سیاه</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">تغییر شکل</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.buttonTextTransform">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="uppercase">بزرگ (UPPERCASE)</option>
+                                                                <option value="lowercase">کوچک (lowercase)</option>
+                                                                <option value="capitalize">حرف اول بزرگ</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">استایل</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.buttonFontStyle">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="italic">کج (Italic)</option>
+                                                                <option value="oblique">مورب (Oblique)</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">دکوراسیون</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.buttonTextDecoration">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="underline">زیرخط</option>
+                                                                <option value="overline">روخط</option>
+                                                                <option value="line-through">خط‌خورده</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">سایز</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.buttonFontSize').unit"
+                                                                    @change="setResponsiveField(selected, 'content.buttonFontSize', {value: getResponsiveField(selected, 'content.buttonFontSize').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="0" max="200"
+                                                                   :value="getResponsiveField(selected, 'content.buttonFontSize').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.buttonFontSize', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.buttonFontSize').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input"
+                                                                   :value="getResponsiveField(selected, 'content.buttonFontSize').value"
+                                                                   @input="setResponsiveField(selected, 'content.buttonFontSize', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.buttonFontSize').unit})"
+                                                                   min="0" style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">ارتفاع خط</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.buttonLineHeight').unit"
+                                                                    @change="setResponsiveField(selected, 'content.buttonLineHeight', {value: getResponsiveField(selected, 'content.buttonLineHeight').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="0" :max="getResponsiveField(selected, 'content.buttonLineHeight').unit === 'em' ? 5 : 100"
+                                                                   :step="getResponsiveField(selected, 'content.buttonLineHeight').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.buttonLineHeight').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.buttonLineHeight', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.buttonLineHeight').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.buttonLineHeight').value"
+                                                                   @input="setResponsiveField(selected, 'content.buttonLineHeight', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.buttonLineHeight').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">فاصله حروف</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.buttonLetterSpacing').unit"
+                                                                    @change="setResponsiveField(selected, 'content.buttonLetterSpacing', {value: getResponsiveField(selected, 'content.buttonLetterSpacing').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.buttonLetterSpacing').unit === 'em' ? 5 : 50"
+                                                                   :step="getResponsiveField(selected, 'content.buttonLetterSpacing').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.buttonLetterSpacing').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.buttonLetterSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.buttonLetterSpacing').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.buttonLetterSpacing').value"
+                                                                   @input="setResponsiveField(selected, 'content.buttonLetterSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.buttonLetterSpacing').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">فاصله کلمات</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.buttonWordSpacing').unit"
+                                                                    @change="setResponsiveField(selected, 'content.buttonWordSpacing', {value: getResponsiveField(selected, 'content.buttonWordSpacing').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.buttonWordSpacing').unit === 'em' ? 5 : 50"
+                                                                   :step="getResponsiveField(selected, 'content.buttonWordSpacing').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.buttonWordSpacing').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.buttonWordSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.buttonWordSpacing').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.buttonWordSpacing').value"
+                                                                   @input="setResponsiveField(selected, 'content.buttonWordSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.buttonWordSpacing').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+
+                                            <!-- نوع حاشیه — غیر state-aware، عیناً کپیِ دراپ‌داون
+                                                 مشترک (نه/توپر/خط‌چین/نقطه‌چین/دوخطی/شیاردار/برجسته) -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">نوع حاشیه</label>
+                                                    <select class="pb-input pb-select" style="width:auto;min-width:130px"
+                                                            x-model="selected.content.buttonBorderType">
+                                                        <option value="none">پیش‌فرض</option>
+                                                        <option value="solid">توپر</option>
+                                                        <option value="dashed">خط‌چین</option>
+                                                        <option value="dotted">نقطه‌چین</option>
+                                                        <option value="double">دوخطی</option>
+                                                        <option value="groove">شیاردار</option>
+                                                        <option value="ridge">برجسته</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <!-- رنگ/عرض حاشیه — فقط وقتی نوع حاشیه غیر «پیش‌فرض»ه؛
+                                                 عیناً همون الگوی رنگ+گرید۴طرفه‌ی borderWidth ویجت آیکون -->
+                                            <template x-if="selected.content.buttonBorderType !== 'none'">
+                                                <div>
+                                                    <div class="pb-field" style="margin-top:8px">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">رنگ حاشیه</label>
+                                                            <div class="pb-color-row" style="margin:0">
+                                                                <button class="pb-color-preview" :style="selected.content.buttonBorderColor ? `background-color:${selected.content.buttonBorderColor};background-image:none` : ''" @click="openColorPicker($event, selected.content.buttonBorderColor, (v) => selected.content.buttonBorderColor = v)"></button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field" style="margin-top:8px">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">عرض حاشیه</label>
+                                                            <select class="pb-input" :value="selected.content.buttonBorderWidth.unit" @change="selected.content.buttonBorderWidth.unit=$event.target.value" style="width:70px">
+                                                                <option value="px">px</option>
+                                                                <option value="em">em</option>
+                                                                <option value="%">%</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px;margin-top:6px">
+                                                            <div class="pb-4-grid" style="flex:1">
+                                                                <input type="number" class="pb-input" title="بالا" :value="selected.content.buttonBorderWidth.top"
+                                                                       @input="const b=selected.content.buttonBorderWidth; b.top=$event.target.value===''?'':+$event.target.value; if(b.linked){b.right=b.top;b.bottom=b.top;b.left=b.top;}">
+                                                                <input type="number" class="pb-input" title="راست" :value="selected.content.buttonBorderWidth.right"
+                                                                       @input="const b=selected.content.buttonBorderWidth; b.right=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.right;b.bottom=b.right;b.left=b.right;}">
+                                                                <input type="number" class="pb-input" title="پایین" :value="selected.content.buttonBorderWidth.bottom"
+                                                                       @input="const b=selected.content.buttonBorderWidth; b.bottom=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.bottom;b.right=b.bottom;b.left=b.bottom;}">
+                                                                <input type="number" class="pb-input" title="چپ" :value="selected.content.buttonBorderWidth.left"
+                                                                       @input="const b=selected.content.buttonBorderWidth; b.left=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.left;b.right=b.left;b.bottom=b.left;}">
+                                                            </div>
+                                                            <button class="pb-link-btn" :class="{ active: selected.content.buttonBorderWidth.linked }"
+                                                                    @click="selected.content.buttonBorderWidth.linked = !selected.content.buttonBorderWidth.linked"
+                                                                    :title="linkTooltip(selected.content.buttonBorderWidth.linked)"
+                                                                    :aria-label="linkTooltip(selected.content.buttonBorderWidth.linked)">
+                                                                <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                            </button>
+                                                        </div>
+                                                        <div class="pb-4-grid-labels">
+                                                            <span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+
+                                            <!-- تب‌های عادی/هاور -->
+                                            <div class="pb-state-tabs" style="margin-top:8px">
+                                                <button :class="{active: stateTab.formButtonColor==='normal'}" @click="stateTab.formButtonColor='normal'">عادی</button>
+                                                <button :class="{active: stateTab.formButtonColor==='hover'}" @click="stateTab.formButtonColor='hover'">هاور</button>
+                                            </div>
+
+                                            <!-- دکمه ثبت و بعدی -->
+                                            <div style="font-size:12px;font-weight:600;color:#374151;margin:14px 0 8px">دکمه ثبت و بعدی</div>
+                                            <div class="pb-field">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">رنگ پس‌زمینه</label>
+                                                    <div class="pb-color-row" style="margin:0">
+                                                        <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                                :style="(stateTab.formButtonColor==='hover' ? selected.content.nextBtnBgColorHover : selected.content.nextBtnBgColor) ? `background-color:${stateTab.formButtonColor==='hover' ? selected.content.nextBtnBgColorHover : selected.content.nextBtnBgColor};background-image:none` : 'background-color:transparent'"
+                                                                @click.stop="openColorPicker($event, ()=>stateTab.formButtonColor==='hover' ? selected.content.nextBtnBgColorHover : selected.content.nextBtnBgColor, v=>{ stateTab.formButtonColor==='hover' ? selected.content.nextBtnBgColorHover=v : selected.content.nextBtnBgColor=v })"></button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">رنگ متن</label>
+                                                    <div class="pb-color-row" style="margin:0">
+                                                        <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                                :style="(stateTab.formButtonColor==='hover' ? selected.content.nextBtnTextColorHover : selected.content.nextBtnTextColor) ? `background-color:${stateTab.formButtonColor==='hover' ? selected.content.nextBtnTextColorHover : selected.content.nextBtnTextColor};background-image:none` : 'background-color:transparent'"
+                                                                @click.stop="openColorPicker($event, ()=>stateTab.formButtonColor==='hover' ? selected.content.nextBtnTextColorHover : selected.content.nextBtnTextColor, v=>{ stateTab.formButtonColor==='hover' ? selected.content.nextBtnTextColorHover=v : selected.content.nextBtnTextColor=v })"></button>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- دکمه قبلی -->
+                                            <div style="font-size:12px;font-weight:600;color:#374151;margin:14px 0 8px">دکمه قبلی</div>
+                                            <div class="pb-field">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">رنگ پس‌زمینه</label>
+                                                    <div class="pb-color-row" style="margin:0">
+                                                        <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                                :style="(stateTab.formButtonColor==='hover' ? selected.content.prevBtnBgColorHover : selected.content.prevBtnBgColor) ? `background-color:${stateTab.formButtonColor==='hover' ? selected.content.prevBtnBgColorHover : selected.content.prevBtnBgColor};background-image:none` : 'background-color:transparent'"
+                                                                @click.stop="openColorPicker($event, ()=>stateTab.formButtonColor==='hover' ? selected.content.prevBtnBgColorHover : selected.content.prevBtnBgColor, v=>{ stateTab.formButtonColor==='hover' ? selected.content.prevBtnBgColorHover=v : selected.content.prevBtnBgColor=v })"></button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">رنگ متن</label>
+                                                    <div class="pb-color-row" style="margin:0">
+                                                        <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                                :style="(stateTab.formButtonColor==='hover' ? selected.content.prevBtnTextColorHover : selected.content.prevBtnTextColor) ? `background-color:${stateTab.formButtonColor==='hover' ? selected.content.prevBtnTextColorHover : selected.content.prevBtnTextColor};background-image:none` : 'background-color:transparent'"
+                                                                @click.stop="openColorPicker($event, ()=>stateTab.formButtonColor==='hover' ? selected.content.prevBtnTextColorHover : selected.content.prevBtnTextColor, v=>{ stateTab.formButtonColor==='hover' ? selected.content.prevBtnTextColorHover=v : selected.content.prevBtnTextColor=v })"></button>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- حاشیه گرد — عیناً کپیِ انحنای‌حاشیه‌ی ویجت آیکون -->
+                                            <div class="pb-field" style="margin-top:12px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                    <label class="pb-label" style="margin:0">حاشیه گرد</label>
+                                                    <select class="pb-input pb-select pb-unit-select"
+                                                            :value="selected.content.buttonBorderRadius.unit"
+                                                            @change="selected.content.buttonBorderRadius.unit=$event.target.value"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option value="px">px</option><option value="%">%</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:flex-start;gap:4px">
+                                                    <div style="flex:1">
+                                                        <div class="pb-4-grid">
+                                                            <input type="number" class="pb-input" min="0" placeholder="0"
+                                                                   :value="selected.content.buttonBorderRadius.tl"
+                                                                   @input="const b=selected.content.buttonBorderRadius; b.tl=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tr=b.tl;b.br=b.tl;b.bl=b.tl;}">
+                                                            <input type="number" class="pb-input" min="0" placeholder="0"
+                                                                   :value="selected.content.buttonBorderRadius.tr"
+                                                                   @input="const b=selected.content.buttonBorderRadius; b.tr=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tl=b.tr;b.br=b.tr;b.bl=b.tr;}">
+                                                            <input type="number" class="pb-input" min="0" placeholder="0"
+                                                                   :value="selected.content.buttonBorderRadius.br"
+                                                                   @input="const b=selected.content.buttonBorderRadius; b.br=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tl=b.br;b.tr=b.br;b.bl=b.br;}">
+                                                            <input type="number" class="pb-input" min="0" placeholder="0"
+                                                                   :value="selected.content.buttonBorderRadius.bl"
+                                                                   @input="const b=selected.content.buttonBorderRadius; b.bl=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tl=b.bl;b.tr=b.bl;b.br=b.bl;}">
+                                                        </div>
+                                                        <div class="pb-4-grid-labels"><span>بالا‌چپ</span><span>بالا‌راست</span><span>پایین‌راست</span><span>پایین‌چپ</span></div>
+                                                    </div>
+                                                    <button class="pb-link-btn" :class="{ active: selected.content.buttonBorderRadius.linked }"
+                                                            @click="selected.content.buttonBorderRadius.linked = !selected.content.buttonBorderRadius.linked"
+                                                            :title="linkTooltip(selected.content.buttonBorderRadius.linked)"
+                                                            :aria-label="linkTooltip(selected.content.buttonBorderRadius.linked)">
+                                                        <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <!-- فاصله داخلی متن — عیناً کپیِ ضخامت‌حاشیه‌ی ویجت آیکون
+                                                 (لبه‌محور: بالا/راست/پایین/چپ، نه گوشه‌محور) -->
+                                            <div class="pb-field" style="margin-top:12px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                    <label class="pb-label" style="margin:0">فاصله داخلی متن</label>
+                                                    <select class="pb-input pb-select pb-unit-select"
+                                                            :value="selected.content.buttonTextPadding.unit"
+                                                            @change="selected.content.buttonTextPadding.unit=$event.target.value"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option value="px">px</option><option value="em">em</option><option value="rem">rem</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:flex-start;gap:4px">
+                                                    <div style="flex:1">
+                                                        <div class="pb-4-grid">
+                                                            <input type="number" class="pb-input" min="0" placeholder="0"
+                                                                   :value="selected.content.buttonTextPadding.top"
+                                                                   @input="const b=selected.content.buttonTextPadding; b.top=$event.target.value===''?'':+$event.target.value; if(b.linked){b.right=b.top;b.bottom=b.top;b.left=b.top;}">
+                                                            <input type="number" class="pb-input" min="0" placeholder="0"
+                                                                   :value="selected.content.buttonTextPadding.right"
+                                                                   @input="const b=selected.content.buttonTextPadding; b.right=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.right;b.bottom=b.right;b.left=b.right;}">
+                                                            <input type="number" class="pb-input" min="0" placeholder="0"
+                                                                   :value="selected.content.buttonTextPadding.bottom"
+                                                                   @input="const b=selected.content.buttonTextPadding; b.bottom=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.bottom;b.right=b.bottom;b.left=b.bottom;}">
+                                                            <input type="number" class="pb-input" min="0" placeholder="0"
+                                                                   :value="selected.content.buttonTextPadding.left"
+                                                                   @input="const b=selected.content.buttonTextPadding; b.left=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.left;b.right=b.left;b.bottom=b.left;}">
+                                                        </div>
+                                                        <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
+                                                    </div>
+                                                    <button class="pb-link-btn" :class="{ active: selected.content.buttonTextPadding.linked }"
+                                                            @click="selected.content.buttonTextPadding.linked = !selected.content.buttonTextPadding.linked"
+                                                            :title="linkTooltip(selected.content.buttonTextPadding.linked)"
+                                                            :aria-label="linkTooltip(selected.content.buttonTextPadding.linked)">
+                                                        <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <!-- Messages — چهارمین آکاردئون تب استایل «فرم» (۲۰۲۶-۰۹-۲۷).
+                                         فقط یک تایپوگرافیِ مشترک (عیناً همون ۹فیلدی، بدون آیکون
+                                         برچسب پویا — طبق آخرین الگوی «دکمه‌ها») + ۳ رنگ کاملاً
+                                         مستقل، بدون position/align/border/state-tabs — طبق عکس
+                                         مرجع. آیکون «کره‌زمین» عمداً ساخته نشد. -->
+                                    <div class="pb-accordion-header" @click="toggleSection('formStyleMessages')">
+                                        <span>پیام‌ها</span>
+                                        <span x-text="activeSidebarSections.formStyleMessages ? '▲' : '▼'"></span>
+                                    </div>
+                                    <template x-if="activeSidebarSections.formStyleMessages">
+                                        <div class="pb-accordion-body">
+                                            <!-- تایپوگرافی -->
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">تایپوگرافی</label>
+                                                    <button type="button" class="pb-link-btn" :class="{active: selected.content.messagesTypographyOpen}" @click="selected.content.messagesTypographyOpen = !selected.content.messagesTypographyOpen" title="ویرایش تایپوگرافی">
+                                                        <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <template x-if="selected.content.messagesTypographyOpen">
+                                                <div style="margin-top:8px;padding:10px;background:#f8fafc;border-radius:6px">
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">انتخاب فونت</label>
+                                                            <select class="pb-input pb-select" style="width:160px" x-model="selected.content.messageFontFamily">
+                                                                <option value="" x-text="FONT_FAMILIES[0].label"></option>
+                                                                <template x-for="f in FONT_FAMILIES.filter(f => f.value !== '')" :key="f.value">
+                                                                    <option :value="f.value" x-text="f.label"></option>
+                                                                </template>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">وزن فونت</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model.number="selected.content.messageFontWeight">
+                                                                <option :value="100">نازک (Thin)</option>
+                                                                <option :value="300">سبک (Light)</option>
+                                                                <option :value="400">معمولی</option>
+                                                                <option :value="500">متوسط</option>
+                                                                <option :value="600">نیمه‌ضخیم</option>
+                                                                <option :value="700">ضخیم</option>
+                                                                <option :value="800">خیلی‌ضخیم</option>
+                                                                <option :value="900">سیاه</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">تغییر شکل</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.messageTextTransform">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="uppercase">بزرگ (UPPERCASE)</option>
+                                                                <option value="lowercase">کوچک (lowercase)</option>
+                                                                <option value="capitalize">حرف اول بزرگ</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">استایل</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.messageFontStyle">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="italic">کج (Italic)</option>
+                                                                <option value="oblique">مورب (Oblique)</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">دکوراسیون</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.messageTextDecoration">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="underline">زیرخط</option>
+                                                                <option value="overline">روخط</option>
+                                                                <option value="line-through">خط‌خورده</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">سایز</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.messageFontSize').unit"
+                                                                    @change="setResponsiveField(selected, 'content.messageFontSize', {value: getResponsiveField(selected, 'content.messageFontSize').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="0" max="200"
+                                                                   :value="getResponsiveField(selected, 'content.messageFontSize').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.messageFontSize', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.messageFontSize').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input"
+                                                                   :value="getResponsiveField(selected, 'content.messageFontSize').value"
+                                                                   @input="setResponsiveField(selected, 'content.messageFontSize', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.messageFontSize').unit})"
+                                                                   min="0" style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">ارتفاع خط</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.messageLineHeight').unit"
+                                                                    @change="setResponsiveField(selected, 'content.messageLineHeight', {value: getResponsiveField(selected, 'content.messageLineHeight').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="0" :max="getResponsiveField(selected, 'content.messageLineHeight').unit === 'em' ? 5 : 100"
+                                                                   :step="getResponsiveField(selected, 'content.messageLineHeight').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.messageLineHeight').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.messageLineHeight', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.messageLineHeight').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.messageLineHeight').value"
+                                                                   @input="setResponsiveField(selected, 'content.messageLineHeight', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.messageLineHeight').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">فاصله حروف</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.messageLetterSpacing').unit"
+                                                                    @change="setResponsiveField(selected, 'content.messageLetterSpacing', {value: getResponsiveField(selected, 'content.messageLetterSpacing').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.messageLetterSpacing').unit === 'em' ? 5 : 50"
+                                                                   :step="getResponsiveField(selected, 'content.messageLetterSpacing').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.messageLetterSpacing').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.messageLetterSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.messageLetterSpacing').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.messageLetterSpacing').value"
+                                                                   @input="setResponsiveField(selected, 'content.messageLetterSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.messageLetterSpacing').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">فاصله کلمات</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.messageWordSpacing').unit"
+                                                                    @change="setResponsiveField(selected, 'content.messageWordSpacing', {value: getResponsiveField(selected, 'content.messageWordSpacing').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.messageWordSpacing').unit === 'em' ? 5 : 50"
+                                                                   :step="getResponsiveField(selected, 'content.messageWordSpacing').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.messageWordSpacing').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.messageWordSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.messageWordSpacing').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.messageWordSpacing').value"
+                                                                   @input="setResponsiveField(selected, 'content.messageWordSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.messageWordSpacing').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+
+                                            <!-- رنگ پیام موفق‌آمیز -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">رنگ پیام موفق‌آمیز</label>
+                                                    <button type="button" class="pb-color-preview" :style="selected.content.successMsgColor ? `background-color:${selected.content.successMsgColor};background-image:none` : 'background-color:transparent'" @click.stop="openColorPicker($event, ()=>selected.content.successMsgColor, v=>selected.content.successMsgColor=v)"></button>
+                                                </div>
+                                            </div>
+
+                                            <!-- رنگ پیام خطا -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">رنگ پیام خطا</label>
+                                                    <button type="button" class="pb-color-preview" :style="selected.content.errorMsgColor ? `background-color:${selected.content.errorMsgColor};background-image:none` : 'background-color:transparent'" @click.stop="openColorPicker($event, ()=>selected.content.errorMsgColor, v=>selected.content.errorMsgColor=v)"></button>
+                                                </div>
+                                            </div>
+
+                                            <!-- رنگ پیام درون‌خطی -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">رنگ پیام درون‌خطی</label>
+                                                    <button type="button" class="pb-color-preview" :style="selected.content.inlineMsgColor ? `background-color:${selected.content.inlineMsgColor};background-image:none` : 'background-color:transparent'" @click.stop="openColorPicker($event, ()=>selected.content.inlineMsgColor, v=>selected.content.inlineMsgColor=v)"></button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <!-- Steps — پنجمین آکاردئون تب استایل «فرم» (۲۰۲۶-۰۹-۲۷).
+                                         تایپوگرافی عیناً همون ۹فیلدی؛ فاصله/فاصله‌داخلی/عرض و
+                                         فاصله‌ی تقسیم‌کننده هرکدوم ریسپانسیو (پیش‌فرض‌ها دقیقاً
+                                         طبق عکس: ۲۰/۳۰/۱/۱۰)؛ رنگ اولیه/دوم سه‌حالته (تکمیل‌شد/
+                                         فعال/غیرفعال) با stateTab.formStepColor مستقل — گروه‌
+                                         دکمه‌ی متنیِ سه‌تایی (نه دو-تبِ state-tabs همیشگی، چون
+                                         عکس صریحاً سه گزینه نشون داد). آیکون «کره‌زمین» عکس
+                                         مرجع عمداً ساخته نشد. -->
+                                    <div class="pb-accordion-header" @click="toggleSection('formStyleSteps')">
+                                        <span>مراحل</span>
+                                        <span x-text="activeSidebarSections.formStyleSteps ? '▲' : '▼'"></span>
+                                    </div>
+                                    <template x-if="activeSidebarSections.formStyleSteps">
+                                        <div class="pb-accordion-body">
+                                            <!-- تایپوگرافی -->
+                                            <div class="pb-field">
+                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                    <label class="pb-label" style="margin:0">تایپوگرافی</label>
+                                                    <button type="button" class="pb-link-btn" :class="{active: selected.content.stepsTypographyOpen}" @click="selected.content.stepsTypographyOpen = !selected.content.stepsTypographyOpen" title="ویرایش تایپوگرافی">
+                                                        <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <template x-if="selected.content.stepsTypographyOpen">
+                                                <div style="margin-top:8px;padding:10px;background:#f8fafc;border-radius:6px">
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">انتخاب فونت</label>
+                                                            <select class="pb-input pb-select" style="width:160px" x-model="selected.content.stepFontFamily">
+                                                                <option value="" x-text="FONT_FAMILIES[0].label"></option>
+                                                                <template x-for="f in FONT_FAMILIES.filter(f => f.value !== '')" :key="f.value">
+                                                                    <option :value="f.value" x-text="f.label"></option>
+                                                                </template>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">وزن فونت</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model.number="selected.content.stepFontWeight">
+                                                                <option :value="100">نازک (Thin)</option>
+                                                                <option :value="300">سبک (Light)</option>
+                                                                <option :value="400">معمولی</option>
+                                                                <option :value="500">متوسط</option>
+                                                                <option :value="600">نیمه‌ضخیم</option>
+                                                                <option :value="700">ضخیم</option>
+                                                                <option :value="800">خیلی‌ضخیم</option>
+                                                                <option :value="900">سیاه</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">تغییر شکل</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.stepTextTransform">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="uppercase">بزرگ (UPPERCASE)</option>
+                                                                <option value="lowercase">کوچک (lowercase)</option>
+                                                                <option value="capitalize">حرف اول بزرگ</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">استایل</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.stepFontStyle">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="italic">کج (Italic)</option>
+                                                                <option value="oblique">مورب (Oblique)</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">دکوراسیون</label>
+                                                            <select class="pb-input pb-select" style="width:140px" x-model="selected.content.stepTextDecoration">
+                                                                <option value="">پیش‌فرض</option>
+                                                                <option value="underline">زیرخط</option>
+                                                                <option value="overline">روخط</option>
+                                                                <option value="line-through">خط‌خورده</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">سایز</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.stepFontSize').unit"
+                                                                    @change="setResponsiveField(selected, 'content.stepFontSize', {value: getResponsiveField(selected, 'content.stepFontSize').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="0" max="200"
+                                                                   :value="getResponsiveField(selected, 'content.stepFontSize').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.stepFontSize', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.stepFontSize').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input"
+                                                                   :value="getResponsiveField(selected, 'content.stepFontSize').value"
+                                                                   @input="setResponsiveField(selected, 'content.stepFontSize', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.stepFontSize').unit})"
+                                                                   min="0" style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">ارتفاع خط</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.stepLineHeight').unit"
+                                                                    @change="setResponsiveField(selected, 'content.stepLineHeight', {value: getResponsiveField(selected, 'content.stepLineHeight').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="0" :max="getResponsiveField(selected, 'content.stepLineHeight').unit === 'em' ? 5 : 100"
+                                                                   :step="getResponsiveField(selected, 'content.stepLineHeight').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.stepLineHeight').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.stepLineHeight', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.stepLineHeight').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.stepLineHeight').value"
+                                                                   @input="setResponsiveField(selected, 'content.stepLineHeight', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.stepLineHeight').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">فاصله حروف</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.stepLetterSpacing').unit"
+                                                                    @change="setResponsiveField(selected, 'content.stepLetterSpacing', {value: getResponsiveField(selected, 'content.stepLetterSpacing').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.stepLetterSpacing').unit === 'em' ? 5 : 50"
+                                                                   :step="getResponsiveField(selected, 'content.stepLetterSpacing').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.stepLetterSpacing').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.stepLetterSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.stepLetterSpacing').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.stepLetterSpacing').value"
+                                                                   @input="setResponsiveField(selected, 'content.stepLetterSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.stepLetterSpacing').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                    <div class="pb-field">
+                                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                            <div style="display:flex;align-items:center;gap:4px">
+                                                                <label class="pb-label" style="margin:0">فاصله کلمات</label>
+                                                                <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                    <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                        <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                        <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                        <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <select class="pb-input pb-select pb-unit-select"
+                                                                    :value="getResponsiveField(selected, 'content.stepWordSpacing').unit"
+                                                                    @change="setResponsiveField(selected, 'content.stepWordSpacing', {value: getResponsiveField(selected, 'content.stepWordSpacing').value, unit: $event.target.value})"
+                                                                    style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                                <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="display:flex;align-items:center;gap:6px">
+                                                            <input type="range" class="pb-slider" min="-20" :max="getResponsiveField(selected, 'content.stepWordSpacing').unit === 'em' ? 5 : 50"
+                                                                   :step="getResponsiveField(selected, 'content.stepWordSpacing').unit === 'em' ? 0.1 : 1"
+                                                                   :value="getResponsiveField(selected, 'content.stepWordSpacing').value || 0"
+                                                                   @input="setResponsiveField(selected, 'content.stepWordSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.stepWordSpacing').unit})"
+                                                                   style="flex:1">
+                                                            <input type="number" class="pb-input" step="0.1"
+                                                                   :value="getResponsiveField(selected, 'content.stepWordSpacing').value"
+                                                                   @input="setResponsiveField(selected, 'content.stepWordSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.stepWordSpacing').unit})"
+                                                                   style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+
+                                            <!-- فاصله -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                    <div style="display:flex;align-items:center;gap:4px">
+                                                        <label class="pb-label" style="margin:0">فاصله</label>
+                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                            </button>
+                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <select class="pb-input pb-select pb-unit-select"
+                                                            :value="getResponsiveField(selected, 'content.stepSpacing').unit"
+                                                            @change="setResponsiveField(selected, 'content.stepSpacing', {value: getResponsiveField(selected, 'content.stepSpacing').value, unit: $event.target.value})"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:center;gap:6px">
+                                                    <input type="range" class="pb-slider" min="0" max="100"
+                                                           :value="getResponsiveField(selected, 'content.stepSpacing').value || 0"
+                                                           @input="setResponsiveField(selected, 'content.stepSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.stepSpacing').unit})"
+                                                           style="flex:1">
+                                                    <input type="number" class="pb-input"
+                                                           :value="getResponsiveField(selected, 'content.stepSpacing').value"
+                                                           @input="setResponsiveField(selected, 'content.stepSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.stepSpacing').unit})"
+                                                           min="0" style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                </div>
+                                            </div>
+
+                                            <!-- فاصله داخلی -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                    <div style="display:flex;align-items:center;gap:4px">
+                                                        <label class="pb-label" style="margin:0">فاصله داخلی</label>
+                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                            </button>
+                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <select class="pb-input pb-select pb-unit-select"
+                                                            :value="getResponsiveField(selected, 'content.stepInnerSpacing').unit"
+                                                            @change="setResponsiveField(selected, 'content.stepInnerSpacing', {value: getResponsiveField(selected, 'content.stepInnerSpacing').value, unit: $event.target.value})"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:center;gap:6px">
+                                                    <input type="range" class="pb-slider" min="0" max="100"
+                                                           :value="getResponsiveField(selected, 'content.stepInnerSpacing').value || 0"
+                                                           @input="setResponsiveField(selected, 'content.stepInnerSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.stepInnerSpacing').unit})"
+                                                           style="flex:1">
+                                                    <input type="number" class="pb-input"
+                                                           :value="getResponsiveField(selected, 'content.stepInnerSpacing').value"
+                                                           @input="setResponsiveField(selected, 'content.stepInnerSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.stepInnerSpacing').unit})"
+                                                           min="0" style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                </div>
+                                            </div>
+
+                                            <!-- گروه‌دکمه‌ی سه‌حالته (تکمیل‌شد/فعال/غیرفعال) — عکس
+                                                 مرجع صریحاً ۳ گزینه نشون داد، نه دوتبِ state-tabs
+                                                 همیشگی؛ پیش‌فرض «غیرفعال» طبق عکس. -->
+                                            <div class="pb-field" style="margin-top:12px">
+                                                <div class="pb-btn-group" style="width:100%">
+                                                    <button :class="{active: stateTab.formStepColor==='completed'}" @click="stateTab.formStepColor='completed'" style="flex:1">تکمیل شد</button>
+                                                    <button :class="{active: stateTab.formStepColor==='active'}" @click="stateTab.formStepColor='active'" style="flex:1">فعال</button>
+                                                    <button :class="{active: stateTab.formStepColor==='inactive'}" @click="stateTab.formStepColor='inactive'" style="flex:1">غیر فعال</button>
+                                                </div>
+                                            </div>
+
+                                            <!-- رنگ اولیه -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">رنگ اولیه</label>
+                                                    <button type="button" class="pb-color-preview"
+                                                            :style="(stateTab.formStepColor==='completed' ? selected.content.stepPrimaryColorCompleted : stateTab.formStepColor==='active' ? selected.content.stepPrimaryColorActive : selected.content.stepPrimaryColor) ? `background-color:${stateTab.formStepColor==='completed' ? selected.content.stepPrimaryColorCompleted : stateTab.formStepColor==='active' ? selected.content.stepPrimaryColorActive : selected.content.stepPrimaryColor};background-image:none` : 'background-color:transparent'"
+                                                            @click.stop="openColorPicker($event,
+                                                                ()=>stateTab.formStepColor==='completed' ? selected.content.stepPrimaryColorCompleted : stateTab.formStepColor==='active' ? selected.content.stepPrimaryColorActive : selected.content.stepPrimaryColor,
+                                                                v=>{ if(stateTab.formStepColor==='completed'){selected.content.stepPrimaryColorCompleted=v} else if(stateTab.formStepColor==='active'){selected.content.stepPrimaryColorActive=v} else {selected.content.stepPrimaryColor=v} })"></button>
+                                                </div>
+                                            </div>
+
+                                            <!-- رنگ دوم -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">رنگ دوم</label>
+                                                    <button type="button" class="pb-color-preview"
+                                                            :style="(stateTab.formStepColor==='completed' ? selected.content.stepSecondaryColorCompleted : stateTab.formStepColor==='active' ? selected.content.stepSecondaryColorActive : selected.content.stepSecondaryColor) ? `background-color:${stateTab.formStepColor==='completed' ? selected.content.stepSecondaryColorCompleted : stateTab.formStepColor==='active' ? selected.content.stepSecondaryColorActive : selected.content.stepSecondaryColor};background-image:none` : 'background-color:transparent'"
+                                                            @click.stop="openColorPicker($event,
+                                                                ()=>stateTab.formStepColor==='completed' ? selected.content.stepSecondaryColorCompleted : stateTab.formStepColor==='active' ? selected.content.stepSecondaryColorActive : selected.content.stepSecondaryColor,
+                                                                v=>{ if(stateTab.formStepColor==='completed'){selected.content.stepSecondaryColorCompleted=v} else if(stateTab.formStepColor==='active'){selected.content.stepSecondaryColorActive=v} else {selected.content.stepSecondaryColor=v} })"></button>
+                                                </div>
+                                            </div>
+
+                                            <!-- عرض تقسیم‌کننده -->
+                                            <div class="pb-field" style="margin-top:12px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                    <div style="display:flex;align-items:center;gap:4px">
+                                                        <label class="pb-label" style="margin:0">عرض تقسیم‌کننده</label>
+                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                            </button>
+                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <select class="pb-input pb-select pb-unit-select"
+                                                            :value="getResponsiveField(selected, 'content.stepDividerWidth').unit"
+                                                            @change="setResponsiveField(selected, 'content.stepDividerWidth', {value: getResponsiveField(selected, 'content.stepDividerWidth').value, unit: $event.target.value})"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:center;gap:6px">
+                                                    <input type="range" class="pb-slider" min="0" max="20"
+                                                           :value="getResponsiveField(selected, 'content.stepDividerWidth').value || 0"
+                                                           @input="setResponsiveField(selected, 'content.stepDividerWidth', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.stepDividerWidth').unit})"
+                                                           style="flex:1">
+                                                    <input type="number" class="pb-input"
+                                                           :value="getResponsiveField(selected, 'content.stepDividerWidth').value"
+                                                           @input="setResponsiveField(selected, 'content.stepDividerWidth', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.stepDividerWidth').unit})"
+                                                           min="0" style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                </div>
+                                            </div>
+
+                                            <!-- فاصله تقسیم‌کننده -->
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                    <div style="display:flex;align-items:center;gap:4px">
+                                                        <label class="pb-label" style="margin:0">فاصله تقسیم‌کننده</label>
+                                                        <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                            <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                            </button>
+                                                            <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <select class="pb-input pb-select pb-unit-select"
+                                                            :value="getResponsiveField(selected, 'content.stepDividerSpacing').unit"
+                                                            @change="setResponsiveField(selected, 'content.stepDividerSpacing', {value: getResponsiveField(selected, 'content.stepDividerSpacing').value, unit: $event.target.value})"
+                                                            style="width:auto;padding:2px 4px;font-size:11px;height:24px">
+                                                        <option>px</option><option>%</option><option>em</option><option>rem</option><option>vw</option><option>vh</option>
+                                                    </select>
+                                                </div>
+                                                <div style="display:flex;align-items:center;gap:6px">
+                                                    <input type="range" class="pb-slider" min="0" max="60"
+                                                           :value="getResponsiveField(selected, 'content.stepDividerSpacing').value || 0"
+                                                           @input="setResponsiveField(selected, 'content.stepDividerSpacing', {value: +$event.target.value, unit: getResponsiveField(selected, 'content.stepDividerSpacing').unit})"
+                                                           style="flex:1">
+                                                    <input type="number" class="pb-input"
+                                                           :value="getResponsiveField(selected, 'content.stepDividerSpacing').value"
+                                                           @input="setResponsiveField(selected, 'content.stepDividerSpacing', {value: $event.target.value === '' ? '' : +$event.target.value, unit: getResponsiveField(selected, 'content.stepDividerSpacing').unit})"
+                                                           min="0" style="width:56px;padding:2px 4px;font-size:11px;height:24px">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                                </template>
+
                                 <!-- Heading — Elementor-parity Style tab (Color intentionally
                                      excluded per the user: it stays on the Content tab). Every
                                      field here follows «قانون تک خطی» and is responsive via
@@ -12643,8 +15794,13 @@
                                      پس‌زمینه — پس این دو به exclusion جدا شکسته شدن (هم‌سطح،
                                      نه تودرتو). ادامه ۱۴۲ — همون exclusion برای google-map
                                      هم اضافه شد (فقط این بخش، «پس‌زمینه» و «جدا کننده»
-                                     عمداً دست‌نخورده موندن). -->
-                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart'))">
+                                     عمداً دست‌نخورده موندن). ۲۰۲۶-۰۹-۲۶ — «صفحه‌های فروشگاه»
+                                     (shop-pages) هم اضافه شد: طبق درخواست صریح کاربر، تب استایل
+                                     این ویجت باید فقط «پس‌زمینه»/«حاشیه»/«جدا کننده» رو داشته
+                                     باشه، پس «روکش پس‌زمینه» (همینجا) و «رنگ لینک‌ها» (پایین‌تر)
+                                     مستثنا شدن. ۲۰۲۶-۰۹-۲۷ — ویجت «فرم» هم به همین دلیل
+                                     (طبق درخواست صریح کاربر) اضافه شد. -->
+                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'shop-pages' || selected.widget === 'form'))">
                                 <div>
 
                                 <!-- Overlay -->
@@ -13136,8 +16292,11 @@
                                      کننده» دقیقاً مثل کانتینر (بدون تغییر) باقی بمونه —
                                      پس این دو هم به exclusion جدا شکسته شدن (هم‌سطح، نه
                                      تودرتو). ادامه ۱۴۲ — همون exclusion برای google-map هم
-                                     اضافه شد (فقط «رنگ لینک‌ها»، «جدا کننده» دست‌نخورده). -->
-                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'slides'))">
+                                     اضافه شد (فقط «رنگ لینک‌ها»، «جدا کننده» دست‌نخورده).
+                                     ۲۰۲۶-۰۹-۲۶ — «صفحه‌های فروشگاه» (shop-pages) هم اضافه شد
+                                     (رجوع کن به کامنت مشابه بالای exclusion «روکش پس‌زمینه»).
+                                     ۲۰۲۶-۰۹-۲۷ — ویجت «فرم» هم اضافه شد (طبق درخواست صریح کاربر). -->
+                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'slides' || selected.widget === 'shop-pages' || selected.widget === 'form'))">
                                 <div>
 
                                 <!-- Global Colors / Kit (Part C — file 03) — ۲۰۲۶-۰۹-۲۰: «اسلاید»
