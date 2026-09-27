@@ -900,6 +900,11 @@
                                         <div x-html="renderWidgetHTML({{ $childVar }})"></div>
                                     </template>
 
+                                    <!-- ══ LOGIN (ورود) ══ -->
+                                    <template x-if="{{ $childVar }}.widget === 'login'">
+                                        <div x-html="renderWidgetHTML({{ $childVar }})"></div>
+                                    </template>
+
                                     <!-- ══ CTA ══ -->
                                     <template x-if="{{ $childVar }}.widget === 'cta'">
                                         <div x-html="renderWidgetHTML({{ $childVar }})"></div>
@@ -932,6 +937,15 @@
 
                                     <!-- ══ HEADER BUTTON ══ -->
                                     <template x-if="{{ $childVar }}.widget === 'header-button'">
+                                        <div x-html="renderWidgetHTML({{ $childVar }})"></div>
+                                    </template>
+
+                                    <!-- ══ SHOP PAGES (صفحه‌های فروشگاه) ══ — بدون نیاز به
+                                         preview-fetch جدا (بر خلاف products-pro/product-categories/
+                                         cart-menu): «محصول تکی» فقط از دیتای همون لحظه‌ی انتخاب
+                                         (id/label/slug، سمت کلاینت) استفاده می‌کنه، منبع
+                                         واقعی/زنده فقط توی PHP renderer است. -->
+                                    <template x-if="{{ $childVar }}.widget === 'shop-pages'">
                                         <div x-html="renderWidgetHTML({{ $childVar }})"></div>
                                     </template>
 

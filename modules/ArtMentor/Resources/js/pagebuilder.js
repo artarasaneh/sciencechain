@@ -876,7 +876,7 @@ window.pbResyncLoopCarousels = function () {
 window.addEventListener('resize', window.pbResyncLoopCarousels);
 // ═══════════════════════════════════════════════════════════════════════
 
-function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl, initialUpdatedAt, currentPagePath, returnUrl, isLoopItemTemplate) {
+function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl, initialUpdatedAt, currentPagePath, returnUrl, isLoopItemTemplate, siteName, siteEmail) {
     return {
         config: initialConfig || { version: '1.0', containers: [] },
         csrf: csrfToken,
@@ -890,6 +890,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // Real site logo (Setting::get('site_logo')) for the site-logo
         // widget's auto-sync default — see renderWidgetHTML()/site-logo.
         siteLogoUrl: siteLogoUrl || '',
+        // Real site_name()/Setting::get('admin_email') — برای پیش‌فرض
+        // دینامیکِ فیلدهای «موضوع»/«نام فرستنده»/«ایمیل فرستنده»ی ویجت
+        // فرم (آکاردئون «مقدار») به‌جای هاردکد اسم یک سایت تستی خاص.
+        siteName: siteName || '',
+        siteEmail: siteEmail || '',
         // ادامه ۱۵۹ — مسیر واقعی صفحه‌ای که همین الان ویرایش می‌شه (از
         // builderPreviewUrl، مقدار relative). فقط برای تشخیص «فعال» بودن
         // آیتم‌های منو در کانواس (isActiveUrl())، دقیقاً آینه‌ی $isActiveUrl
@@ -940,7 +945,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // resources/views/builder/render.blade.php, which needs the same
         // numbers for its @media query boundaries.
         CANVAS_BREAKPOINTS: { tablet: 1024, mobile: 767 },
-        stateTab: { background: 'normal', border: 'normal', shadow: 'normal', transform: 'normal', overlay: 'normal', buttonColor: 'normal', headingColor: 'normal', widgetBg: 'normal', iconColor: 'normal', navMenuToggle: 'normal', navMenuMain: 'normal', navMenuDropdownItem: 'normal', navMenuDropdownBorder: 'normal', navMenuDropdownShadow: 'normal', partStyle: 'normal', cartStyle: 'normal', slideButtonColor: 'normal' },
+        stateTab: { background: 'normal', border: 'normal', shadow: 'normal', transform: 'normal', overlay: 'normal', buttonColor: 'normal', headingColor: 'normal', widgetBg: 'normal', iconColor: 'normal', navMenuToggle: 'normal', navMenuMain: 'normal', navMenuDropdownItem: 'normal', navMenuDropdownBorder: 'normal', navMenuDropdownShadow: 'normal', partStyle: 'normal', cartStyle: 'normal', slideButtonColor: 'normal', formButtonColor: 'normal', formStepColor: 'inactive' },
         widgetPickerFor: null,
         // Live hover-preview in the canvas (button widget's Style tab
         // hover colors/border/shadow) — id of whichever widget the mouse
@@ -1033,6 +1038,22 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             cartStyle: false,
             // سه آکاردئونِ تب محتوای ویجت «سبد خرید منو» (cart-menu).
             cartMenuIcon: true, cartMenuCart: false, cartMenuExtra: false,
+            // تنها آکاردئونِ تب محتوای ویجت «صفحه‌های فروشگاه» (shop-pages) —
+            // یک disclosure تک/بدون سیبلینگ، مثل iconStyle.
+            shopPagesElement: true,
+            // ۷ آکاردئونِ تب محتوای ویجت «فرم» (form) — ۲۰۲۶-۰۹-۲۷، قدم اول:
+            // فقط شِل (هدرها)، طبق عکس مرجع کاربر؛ محتوای هرکدوم در قدم‌های
+            // بعدی پر می‌شه. اولین عضو (زمینه‌های فرم) طبق قانون همیشگی باز.
+            formFields: true, formButtons: false, formActions: false, formSubmissions: false, formValue: false, formEmail: false, formPopup: false, formSteps: false, formOptions: false,
+            // formStyleForm/formStyleField عمداً پیش‌فرض false — چون توی همون
+            // گروه formFields هستن (بالا) و formFields از قبل default-open
+            // همون گروهه؛ چند تا true هم‌زمان توی یک گروه یعنی نقض «فقط یکی باز».
+            formStyleForm: false,
+            formStyleField: false,
+            formStyleButtons: false,
+            formStyleMessages: false,
+            formStyleSteps: false,
+            loginFields: true, loginButton: false, loginOptions: false,
             // شش آکاردئونِ تب محتوای ویجت «محصولات حرفه‌ای» (رفع 2026-09-09).
             productsProSettings: true, productsProCarousel: false, productsProArrows: false, productsProDots: false, productsProMore: false, productsProParallax: false,
             // سه آکاردئونِ تب محتوای «شبکه حلقه» (رفع 2026-09-09).
@@ -1104,6 +1125,15 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             ['loopCarouselQuery', 'loopCarouselSettings'],
             ['richtextTypography', 'richtextTextShadow', 'richtextLinkColor'],
             ['slidesStyleSlides', 'slidesStyleTitle', 'slidesStyleDescription', 'slidesStyleButton', 'slidesStyleNavigation'],
+            // ۲۰۲۶-۰۹-۲۷ — تب محتوای ویجت «فرم» (form)، هر ۷ آکاردئون طبق عکس مرجع.
+            // ⚠️ قانون «فقط یک آکاردئونی در کل پنل» سراسریه، نه فقط داخل یک
+            // تب — یعنی آکاردئون‌های تب محتوا و تب استایلِ همین ویجت باید توی
+            // همون یک گروه باشن، وگرنه سوییچ بین تب‌ها یک آکاردئونِ باز از
+            // تب دیگه رو زنده نگه می‌داره. formStyleForm عمداً همین‌جا، توی
+            // همون آرایه‌ی formFields/.../formOptions اضافه شد (نه یک گروه
+            // جدا) — هر آکاردئون بعدیِ تب استایل هم باید همین‌جا اضافه بشه.
+            ['formFields', 'formButtons', 'formActions', 'formSubmissions', 'formValue', 'formEmail', 'formPopup', 'formSteps', 'formOptions', 'formStyleForm', 'formStyleField', 'formStyleButtons', 'formStyleMessages', 'formStyleSteps'],
+            ['loginFields', 'loginButton', 'loginOptions'],
         ],
         // ادامه ۱۶۲ — پنل تایپوگرافی سفارشیِ آکاردئون «موبایل» (pencil-toggle،
         // عیناً الگوی navMenuTypographyOpen خودِ «منوی اصلی»).
@@ -2483,6 +2513,32 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             { value: 'Poppins', label: 'Poppins' },
             { value: 'Inter', label: 'Inter' },
             { value: 'Playfair Display', label: 'Playfair Display' },
+        ],
+
+        // «اقدامات پس از ثبت»ی ویجت فرم (۲۰۲۶-۰۹-۲۷) — انتخاب هرکدوم از
+        // این ۴ کلید، آکاردئونِ هم‌نامش رو (که قبلاً همیشه‌ثابت بود) زیرِ
+        // خودِ «اقدامات پس از ثبت» ظاهر می‌کنه؛ هیچ‌کدوم اجباری نیست.
+        FORM_POST_SUBMIT_ACTIONS: [
+            { key: 'collect_submissions', label: 'ارسالی‌ها را جمع‌آوری کنید' },
+            { key: 'value',               label: 'مقدار' },
+            { key: 'email',               label: 'ایمیل' },
+            { key: 'popup',               label: 'پاپ‌آپ' },
+        ],
+        // «Metadata»ی زیرمجموعه‌ی «ارسالی‌ها را جمع‌آوری کنید» — طبق تصریح
+        // کاربر دقیقاً همین ۲ گزینه، هر دو پیش‌فرض فعال.
+        FORM_SUBMISSIONS_METADATA: [
+            { key: 'ip',   label: 'IP کاربر' },
+            { key: 'user', label: 'کاربر' },
+        ],
+        // «Metadata»ی زیرمجموعه‌ی «مقدار» (اقدام ایمیل) — طبق تصریح
+        // کاربر دقیقاً این ۶ گزینه، همه پیش‌فرض فعال.
+        FORM_EMAIL_METADATA: [
+            { key: 'date',      label: 'تاریخ' },
+            { key: 'time',      label: 'زمان' },
+            { key: 'page_url',  label: 'آدرس لینک صفحه' },
+            { key: 'user',      label: 'کاربر' },
+            { key: 'remote_ip', label: 'IP از راه دور' },
+            { key: 'credit',    label: 'اعتبار' },
         ],
 
         // کاتالوگ ۱۹ «بخش»ِ قابل‌استایل ویجت products-pro (تب استایل، دو
@@ -4135,6 +4191,133 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             wbs.shapeDividers.top ??= { type:'none', color:'#ffffff', width:100, height:100, flip:false, front:false };
             wbs.shapeDividers.bottom ??= { type:'none', color:'#ffffff', width:100, height:100, flip:false, front:false };
 
+            if (widget.widget === 'form') {
+                // فیلدهای آکاردئون «دکمه‌ها» + «اندازه ورودی» جدید — ویجت‌های
+                // ساخته‌شده قبل از این تغییر این‌ها رو ندارن (کرشی نمی‌دن، فقط
+                // ظاهر پیش‌فرض‌شون مبهم می‌مونه — همون الگوی backfill سراسری).
+                const fc = widget.content;
+                fc.inputSizePreset ??= 'sm';
+                fc.buttonSize ??= 'sm';
+                fc.buttonColumnWidth ??= '';
+                fc.nextText ??= 'بعد';
+                fc.prevText ??= 'قبلی';
+                fc.submitIconType ??= 'none';
+                fc.submitIconSvg ??= '';
+                fc.submitIconClass ??= '';
+                fc.submitButtonId ??= '';
+                fc.postSubmitActions ??= ['collect_submissions'];
+                fc.submissionsMetadata ??= ['ip', 'user'];
+                fc.emailMessage ??= '[all-fields]';
+                fc.emailFromEmail ??= this.siteEmail || '';
+                fc.emailFromName ??= this.siteName || '';
+                fc.emailReplyTo ??= 'site_email';
+                fc.emailCc ??= '';
+                fc.emailBcc ??= '';
+                fc.emailMetadata ??= ['date', 'time', 'page_url', 'user', 'remote_ip', 'credit'];
+                fc.emailSendAs ??= 'html';
+                fc.email2To ??= '';
+                fc.email2Subject ??= 'پیام جدید از "' + (this.siteName || 'سایت') + '"';
+                fc.email2Message ??= '[all-fields]';
+                fc.email2FromEmail ??= this.siteEmail || '';
+                fc.email2FromName ??= this.siteName || '';
+                fc.email2ReplyTo ??= 'site_email';
+                fc.email2Cc ??= '';
+                fc.email2Bcc ??= '';
+                fc.email2Metadata ??= [];
+                fc.email2SendAs ??= 'html';
+                fc.popupAction ??= 'none';
+                fc.stepType ??= 'none';
+                fc.stepShape ??= 'none';
+                fc.formId ??= '';
+                fc.formValidation ??= 'browser';
+                if (typeof fc.customImplementation !== 'boolean') fc.customImplementation = false;
+                fc.formColumnGap ??= {value:10,unit:'px'};
+                fc.formRowGap ??= {value:10,unit:'px'};
+                fc.labelSpacing ??= {value:0,unit:'px'};
+                // 🐛 migrate: '#374151' هیچ‌وقت یک انتخاب واقعیِ کاربر نبود —
+                // فقط پیش‌فرض هاردکدِ نسخه‌ی خیلی قدیمی‌تر این ویجت بود (قبل
+                // از این‌که «رنگ متن» به باکس رنگِ خالیِ تب استایل تبدیل بشه).
+                // هر ویجت قدیمی که هنوز دقیقاً همین مقدار رو داره، به ''
+                // (حالت خالی/ارثی، یعنی باکس رنگ شطرنجی) migrate می‌شه.
+                if (fc.labelColor === '#374151') fc.labelColor = '';
+                fc.labelColor ??= '';
+                if (typeof fc.labelTypographyOpen !== 'boolean') fc.labelTypographyOpen = false;
+                fc.labelFontFamily ??= ''; fc.labelFontWeight ??= 400;
+                fc.labelTextTransform ??= ''; fc.labelFontStyle ??= ''; fc.labelTextDecoration ??= '';
+                fc.labelFontSize ??= {value:'',unit:'px'}; fc.labelLineHeight ??= {value:'',unit:'px'};
+                fc.labelLetterSpacing ??= {value:'',unit:'px'}; fc.labelWordSpacing ??= {value:'',unit:'px'};
+                fc.htmlFieldSpacing ??= {value:0,unit:'px'};
+                fc.htmlFieldColor ??= '';
+                if (typeof fc.htmlFieldTypographyOpen !== 'boolean') fc.htmlFieldTypographyOpen = false;
+                fc.htmlFieldFontFamily ??= ''; fc.htmlFieldFontWeight ??= 400;
+                fc.htmlFieldTextTransform ??= ''; fc.htmlFieldFontStyle ??= ''; fc.htmlFieldTextDecoration ??= '';
+                fc.htmlFieldFontSize ??= {value:'',unit:'px'}; fc.htmlFieldLineHeight ??= {value:'',unit:'px'};
+                fc.htmlFieldLetterSpacing ??= {value:'',unit:'px'}; fc.htmlFieldWordSpacing ??= {value:'',unit:'px'};
+                fc.fieldColor ??= '';
+                if (typeof fc.fieldTypographyOpen !== 'boolean') fc.fieldTypographyOpen = false;
+                fc.fieldFontFamily ??= ''; fc.fieldFontWeight ??= 400;
+                fc.fieldTextTransform ??= ''; fc.fieldFontStyle ??= ''; fc.fieldTextDecoration ??= '';
+                fc.fieldFontSize ??= {value:'',unit:'px'}; fc.fieldLineHeight ??= {value:'',unit:'px'};
+                fc.fieldLetterSpacing ??= {value:'',unit:'px'}; fc.fieldWordSpacing ??= {value:'',unit:'px'};
+                fc.fieldBgColor ??= '';
+                fc.fieldBorderColor ??= '';
+                fc.fieldBorderWidth ??= {top:1, right:1, bottom:1, left:1, unit:'px', linked:true};
+                fc.fieldBorderRadius ??= {tl:'', tr:'', br:'', bl:'', unit:'px', linked:true};
+                fc.buttonPosition ??= ''; fc.buttonAlign ??= '';
+                if (typeof fc.buttonsTypographyOpen !== 'boolean') fc.buttonsTypographyOpen = false;
+                fc.buttonFontFamily ??= ''; fc.buttonFontWeight ??= 400;
+                fc.buttonTextTransform ??= ''; fc.buttonFontStyle ??= ''; fc.buttonTextDecoration ??= '';
+                fc.buttonFontSize ??= {value:'',unit:'px'}; fc.buttonLineHeight ??= {value:'',unit:'px'};
+                fc.buttonLetterSpacing ??= {value:'',unit:'px'}; fc.buttonWordSpacing ??= {value:'',unit:'px'};
+                fc.buttonBorderType ??= 'none';
+                fc.buttonBorderColor ??= '';
+                fc.buttonBorderWidth ??= {top:1, right:1, bottom:1, left:1, unit:'px', linked:true};
+                fc.nextBtnBgColor ??= ''; fc.nextBtnBgColorHover ??= ''; fc.nextBtnTextColor ??= ''; fc.nextBtnTextColorHover ??= '';
+                fc.prevBtnBgColor ??= ''; fc.prevBtnBgColorHover ??= ''; fc.prevBtnTextColor ??= ''; fc.prevBtnTextColorHover ??= '';
+                fc.buttonBorderRadius ??= {tl:'', tr:'', br:'', bl:'', unit:'px', linked:true};
+                fc.buttonTextPadding ??= {top:'', right:'', bottom:'', left:'', unit:'px', linked:true};
+                if (typeof fc.messagesTypographyOpen !== 'boolean') fc.messagesTypographyOpen = false;
+                fc.messageFontFamily ??= ''; fc.messageFontWeight ??= 400;
+                fc.messageTextTransform ??= ''; fc.messageFontStyle ??= ''; fc.messageTextDecoration ??= '';
+                fc.messageFontSize ??= {value:'',unit:'px'}; fc.messageLineHeight ??= {value:'',unit:'px'};
+                fc.messageLetterSpacing ??= {value:'',unit:'px'}; fc.messageWordSpacing ??= {value:'',unit:'px'};
+                fc.successMsgColor ??= ''; fc.errorMsgColor ??= ''; fc.inlineMsgColor ??= '';
+                if (typeof fc.stepsTypographyOpen !== 'boolean') fc.stepsTypographyOpen = false;
+                fc.stepFontFamily ??= ''; fc.stepFontWeight ??= 400;
+                fc.stepTextTransform ??= ''; fc.stepFontStyle ??= ''; fc.stepTextDecoration ??= '';
+                fc.stepFontSize ??= {value:'',unit:'px'}; fc.stepLineHeight ??= {value:'',unit:'px'};
+                fc.stepLetterSpacing ??= {value:'',unit:'px'}; fc.stepWordSpacing ??= {value:'',unit:'px'};
+                fc.stepSpacing ??= {value:20,unit:'px'};
+                fc.stepInnerSpacing ??= {value:30,unit:'px'};
+                fc.stepPrimaryColor ??= ''; fc.stepPrimaryColorActive ??= ''; fc.stepPrimaryColorCompleted ??= '';
+                fc.stepSecondaryColor ??= ''; fc.stepSecondaryColorActive ??= ''; fc.stepSecondaryColorCompleted ??= '';
+                fc.stepDividerWidth ??= {value:1,unit:'px'};
+                fc.stepDividerSpacing ??= {value:10,unit:'px'};
+                fc.fields ??= [];
+                fc.fields.forEach(f => {
+                    f.open ??= false;
+                    f.tab ??= 'content';
+                    f.defaultValue ??= '';
+                    f.customId ??= '';
+                    f.shortcode ??= '';
+                });
+            }
+            if (widget.widget === 'login') {
+                const fc = widget.content;
+                if (typeof fc.showLabels !== 'boolean') fc.showLabels = true;
+                fc.inputSizePreset ??= 'sm';
+                fc.buttonText ??= 'ورود به سایت';
+                fc.buttonSizePreset ??= 'sm';
+                fc.buttonAlign ??= '';
+                if (typeof fc.redirectAfterLogin !== 'boolean') fc.redirectAfterLogin = false;
+                if (typeof fc.redirectAfterLogout !== 'boolean') fc.redirectAfterLogout = false;
+                if (typeof fc.showForgotPassword !== 'boolean') fc.showForgotPassword = true;
+                if (typeof fc.showRememberMe !== 'boolean') fc.showRememberMe = true;
+                if (typeof fc.showLoggedInMessage !== 'boolean') fc.showLoggedInMessage = true;
+                if (typeof fc.customLabels !== 'boolean') fc.customLabels = false;
+                fc.usernameLabel ??= 'نام کاربری';
+                fc.passwordLabel ??= 'رمز عبور';
+            }
             if (widget.widget === 'products') {
                 // ⚠️ باگ واقعی: activeFilterRows از همون اول ساخت
                 // defaultWidget()'s 'products' جا مونده بود — کلیک روی
@@ -5895,17 +6078,121 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // fetchProductsPreview()/productsPreviewHtml، در
             // container-node.blade.php) تزریق می‌کنه — نام/عکس/قیمت واقعی
             // محصولات، نه یک گرید placeholder.
-            // ── Form ──────────────────────────────────────────────────────────
+            // ── Form ── بازنویسی کامل ۲۰۲۶-۰۹-۲۷ — کانواس حالا هر ۴۰+ فیلدِ
+            // آکاردئون‌های «فرم»/«فیلد»/«دکمه‌ها»/«پیام‌ها»/«مراحل» رو واقعاً
+            // مصرف می‌کنه (قبلاً فقط ۸ فیلد قدیمی رو می‌خوند، بقیه بی‌اثر
+            // بودن) — عیناً هم‌ارز با pbRenderWidget()'s 'form' case در
+            // _render_functions.blade.php، تا کانواس/سایت منتشرشده یکی باشن.
             if (widget.widget === 'form') {
-                const fields = (c.fields || []).slice(0, 4);
+                const formHoverPreview = this.hoverPreviewId === widget.id;
+                const readSize = (path, fallbackUnit) => {
+                    const raw = this.getResponsiveField(widget, path);
+                    if (raw && typeof raw === 'object') return (raw.value === '' || raw.value == null) ? null : `${raw.value}${raw.unit || fallbackUnit}`;
+                    return null;
+                };
+                const typoCss = (prefix) => {
+                    let css = '';
+                    if (c[prefix+'FontFamily']) css += `;font-family:'${c[prefix+'FontFamily']}',Vazirmatn,sans-serif`;
+                    if (c[prefix+'FontWeight']) css += `;font-weight:${c[prefix+'FontWeight']}`;
+                    if (c[prefix+'TextTransform']) css += `;text-transform:${c[prefix+'TextTransform']}`;
+                    if (c[prefix+'FontStyle']) css += `;font-style:${c[prefix+'FontStyle']}`;
+                    if (c[prefix+'TextDecoration']) css += `;text-decoration:${c[prefix+'TextDecoration']}`;
+                    const fsz = readSize(`content.${prefix}FontSize`,'px'); if (fsz) css += `;font-size:${fsz}`;
+                    const lh  = readSize(`content.${prefix}LineHeight`,'px'); if (lh) css += `;line-height:${lh}`;
+                    const ls  = readSize(`content.${prefix}LetterSpacing`,'px'); if (ls) css += `;letter-spacing:${ls}`;
+                    const ws  = readSize(`content.${prefix}WordSpacing`,'px'); if (ws) css += `;word-spacing:${ws}`;
+                    return css;
+                };
+                const sizeHeights = {xs:28, sm:34, md:40, lg:46, xl:52};
+                const inpH = sizeHeights[c.inputSizePreset] || 34;
+
+                // فیلد — رنگ/پس‌زمینه/حاشیه واقعی
+                const fbw = c.fieldBorderWidth || {};
+                const fbr = c.fieldBorderRadius || {};
+                const fbrU = fbr.unit || 'px';
+                const fieldBorderCss = `border-style:solid;border-color:${c.fieldBorderColor||'#e5e7eb'};border-top-width:${(fbw.top!==''&&fbw.top!=null)?fbw.top:1}${fbw.unit||'px'};border-right-width:${(fbw.right!==''&&fbw.right!=null)?fbw.right:1}${fbw.unit||'px'};border-bottom-width:${(fbw.bottom!==''&&fbw.bottom!=null)?fbw.bottom:1}${fbw.unit||'px'};border-left-width:${(fbw.left!==''&&fbw.left!=null)?fbw.left:1}${fbw.unit||'px'}`;
+                const fieldRadiusCss = `border-radius:${(fbr.tl!==''&&fbr.tl!=null)?fbr.tl:8}${fbrU} ${(fbr.tr!==''&&fbr.tr!=null)?fbr.tr:8}${fbrU} ${(fbr.br!==''&&fbr.br!=null)?fbr.br:8}${fbrU} ${(fbr.bl!==''&&fbr.bl!=null)?fbr.bl:8}${fbrU}`;
+                const fieldStyleBase = `box-sizing:border-box;width:100%;background:${c.fieldBgColor||'#fff'};${fieldBorderCss};${fieldRadiusCss};color:${c.fieldColor||'#9ca3af'};direction:rtl${typoCss('field')}`;
+
+                // فرم — لیبل + فاصله ستون‌ها
+                const labelStyle = `display:block;color:${c.labelColor||'#374151'};margin-bottom:4px;font-weight:500${typoCss('label')}`;
+                const colGap = readSize('content.formColumnGap','px') || '10px';
+                const rowGap = readSize('content.formRowGap','px') || '10px';
+
+                const fields = (c.fields || []).slice(0, 8);
                 const fHTML = fields.map(f => {
+                    const w = f.width || '100';
                     const inp = f.type === 'textarea'
-                        ? `<div style="height:56px;background:${c.inputBg||'#fff'};border:1px solid ${c.inputBorderColor||'#e5e7eb'};border-radius:${c.inputRadius||8}px;padding:6px 10px;font-size:11px;color:#9ca3af;direction:rtl;line-height:1.5">${f.placeholder||''}</div>`
-                        : `<div style="height:34px;background:${c.inputBg||'#fff'};border:1px solid ${c.inputBorderColor||'#e5e7eb'};border-radius:${c.inputRadius||8}px;padding:0 10px;display:flex;align-items:center;font-size:11px;color:#9ca3af;direction:rtl">${f.placeholder||''}</div>`;
-                    return `<div style="margin-bottom:9px"><label style="display:block;font-size:12px;font-weight:600;color:${c.labelColor||'#374151'};margin-bottom:4px;direction:rtl">${f.label||''}${f.required?'<span style="color:#ef4444;margin-right:2px">*</span>':''}</label>${inp}</div>`;
+                        ? `<div style="height:56px;${fieldStyleBase};padding:8px 10px;font-size:11px;line-height:1.5">${f.placeholder||''}</div>`
+                        : `<div style="height:${inpH}px;${fieldStyleBase};padding:0 10px;display:flex;align-items:center;font-size:11px">${f.placeholder||''}</div>`;
+                    return `<div style="box-sizing:border-box;width:${w}%;padding:calc(${rowGap}/2) calc(${colGap}/2)">${c.showLabels!==false?`<label style="${labelStyle}">${f.label||''}${(f.required&&c.requiredMark)?'<span style="color:#ef4444;margin-right:2px">*</span>':''}</label>`:''}${inp}</div>`;
                 }).join('');
-                const bAlign = c.submitAlign==='center'?'center':c.submitAlign==='left'?'flex-start':'flex-end';
-                return `<div style="padding:12px">${fHTML}<div style="display:flex;justify-content:${bAlign};margin-top:4px"><div style="background:${c.submitBg||'#1967d2'};color:${c.submitColor||'#fff'};padding:8px 20px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer">${c.submitText||'ارسال پیام'}</div></div></div>`;
+
+                // دکمه‌ها — «دکمه ثبت و بعدی» = دکمه‌ی submit تک‌مرحله‌ای
+                const btnAlignMap = {right:'flex-end', center:'center', left:'flex-start', justify:'stretch'};
+                const btnJustify = btnAlignMap[this.getResponsiveField(widget,'content.buttonAlign')] || 'flex-end';
+                const btnAlignSelf = this.getResponsiveField(widget,'content.buttonPosition') || 'flex-start';
+                const btnBg = (formHoverPreview && c.nextBtnBgColorHover) ? c.nextBtnBgColorHover : (c.nextBtnBgColor || c.submitBg || '#1967d2');
+                const btnColor = (formHoverPreview && c.nextBtnTextColorHover) ? c.nextBtnTextColorHover : (c.nextBtnTextColor || c.submitColor || '#fff');
+                const bbt = c.buttonBorderType || 'none';
+                let btnBorderCss = ';border:none';
+                if (bbt !== 'none') {
+                    const bbw = c.buttonBorderWidth || {};
+                    btnBorderCss = `;border-style:${bbt};border-color:${c.buttonBorderColor||'#e5e7eb'};border-top-width:${(bbw.top!==''&&bbw.top!=null)?bbw.top:1}${bbw.unit||'px'};border-right-width:${(bbw.right!==''&&bbw.right!=null)?bbw.right:1}${bbw.unit||'px'};border-bottom-width:${(bbw.bottom!==''&&bbw.bottom!=null)?bbw.bottom:1}${bbw.unit||'px'};border-left-width:${(bbw.left!==''&&bbw.left!=null)?bbw.left:1}${bbw.unit||'px'}`;
+                }
+                const bbr2 = c.buttonBorderRadius || {};
+                const bbrU2 = bbr2.unit || 'px';
+                const btnRadiusCss = `border-radius:${(bbr2.tl!==''&&bbr2.tl!=null)?bbr2.tl:6}${bbrU2} ${(bbr2.tr!==''&&bbr2.tr!=null)?bbr2.tr:6}${bbrU2} ${(bbr2.br!==''&&bbr2.br!=null)?bbr2.br:6}${bbrU2} ${(bbr2.bl!==''&&bbr2.bl!=null)?bbr2.bl:6}${bbrU2}`;
+                const btp = c.buttonTextPadding || {};
+                const btpU = btp.unit || 'px';
+                const btnPadCss = (btp.top !== '' && btp.top != null)
+                    ? `padding:${btp.top}${btpU} ${btp.right??28}${btpU} ${btp.bottom??btp.top}${btpU} ${btp.left??28}${btpU}`
+                    : 'padding:8px 20px';
+                const sizeH2 = {xs:28, sm:34, md:40, lg:46, xl:52};
+                const btnH = sizeH2[c.buttonSize] || 34;
+                const btnColW = c.buttonColumnWidth ? `flex:0 0 ${c.buttonColumnWidth}%;box-sizing:border-box;` : (btnJustify==='stretch' ? 'width:100%;box-sizing:border-box;' : '');
+                const btnStyle = `${btnColW}height:${btnH}px;display:flex;align-items:center;justify-content:center;background:${btnBg};color:${btnColor};${btnRadiusCss};${btnPadCss};font-size:12px;cursor:pointer${btnBorderCss}${typoCss('button')}`;
+
+                // پیام‌ها — نمونه‌ی نمایشی رنگ/تایپوگرافی (چون در کانواس
+                // هیچ submit واقعی رخ نمی‌ده)
+                const msgTypo = typoCss('message');
+                const stepsHTML = (c.stepType && c.stepType !== 'none') ? (() => {
+                    const stepGap = readSize('content.stepSpacing','px') || '20px';
+                    const dw = readSize('content.stepDividerWidth','px') || '1px';
+                    const p1 = c.stepPrimaryColorCompleted || c.stepPrimaryColor || '#1967d2';
+                    const p2 = c.stepPrimaryColor || '#d1d5db';
+                    const p3 = c.stepPrimaryColor || '#d1d5db';
+                    const dotRadius = c.stepShape === 'square' ? '0' : (c.stepShape === 'rounded' ? '6px' : '50%');
+                    const dot = (bg, txt) => `<div style="width:26px;height:26px;border-radius:${dotRadius};background:${bg};color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px${msgTypo}">${txt}</div>`;
+                    const div = `<div style="flex:1;height:${dw};background:${c.stepSecondaryColor||'#e5e7eb'};margin:0 6px"></div>`;
+                    return `<div style="display:flex;align-items:center;margin-bottom:${stepGap}">${dot(p1,'✓')}${div}${dot(p2,'۲')}${div}${dot(p3,'۳')}</div>`;
+                })() : '';
+
+                return `<div style="padding:12px">${stepsHTML}<div style="display:flex;flex-wrap:wrap;margin:calc(-${rowGap}/2) calc(-${colGap}/2)">${fHTML}</div><div style="display:flex;justify-content:${btnJustify};align-self:${btnAlignSelf};margin-top:8px${btnJustify==='stretch'||c.buttonColumnWidth?';width:100%':''}"><div style="${btnStyle}">${c.submitText||'ارسال پیام'}</div></div></div>`;
+            }
+            // ── Login (ورود) ── بازنویسی کامل ۲۰۲۶-۰۹-۲۷ — کانواس حالا متن
+            // دکمه/اندازه/ترازبندی واقعی + وضعیت نمایش/عدم‌نمایش هر ۶ گزینه‌ی
+            // اضافی رو مصرف می‌کنه؛ عیناً هم‌ارز با pbRenderWidget()'s 'login'
+            // case (که تا این سشن اصلاً وجود نداشت — روی سایت منتشرشده کاملاً
+            // نامرئی بود).
+            if (widget.widget === 'login') {
+                const sizeHeights = {xs:28, sm:34, md:40, lg:46, xl:52};
+                const inpH = sizeHeights[c.inputSizePreset] || 34;
+                const btnH = sizeHeights[c.buttonSizePreset] || 34;
+                const btnAlignMap = {right:'flex-end', center:'center', left:'flex-start', justify:'stretch'};
+                const btnJustify = btnAlignMap[this.getResponsiveField(widget,'content.buttonAlign')] || 'flex-end';
+                const usernameLabel = c.customLabels ? (c.usernameLabel || 'نام کاربری') : 'ایمیل';
+                const passwordLabel = c.customLabels ? (c.passwordLabel || 'رمز عبور') : 'رمز عبور';
+                const lbl = (text) => c.showLabels ? `<label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:4px;direction:rtl">${text}</label>` : '';
+                const inp = (ph) => `<div style="height:${inpH}px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:0 10px;display:flex;align-items:center;font-size:11px;color:#9ca3af;direction:rtl">${ph}</div>`;
+                const extraRow = (c.showRememberMe || c.showForgotPassword) ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;font-size:10px;color:#6b7280;direction:rtl">${c.showRememberMe?'<span>☐ مرا بخاطر بسپار</span>':'<span></span>'}${c.showForgotPassword?'<span style="color:#1967d2">فراموشی رمز عبور؟</span>':''}</div>` : '';
+                const btnStyle = `height:${btnH}px;display:flex;align-items:center;justify-content:center;background:#1967d2;color:#fff;padding:0 20px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer${btnJustify==='stretch'?';width:100%':''}`;
+                return `<div style="padding:12px">
+                    <div style="margin-bottom:9px">${lbl(usernameLabel)}${inp(usernameLabel)}</div>
+                    <div style="margin-bottom:9px">${lbl(passwordLabel)}${inp(passwordLabel)}</div>
+                    ${extraRow}
+                    <div style="display:flex;justify-content:${btnJustify}"><div style="${btnStyle}">${c.buttonText||'ورود به سایت'}</div></div>
+                </div>`;
             }
             // ── CTA ───────────────────────────────────────────────────────────
             if (widget.widget === 'cta') {
@@ -6549,6 +6836,49 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 const radius = c.borderRadius || 8;
                 const icon = c.icon ? `<i class="${c.icon}" style="margin-left:6px"></i>` : '';
                 return `<a href="${c.url||'#'}" target="${c.target||'_self'}" style="display:inline-flex;align-items:center;background:${bg};color:${tc};padding:${py}px ${px}px;border-radius:${radius}px;font-size:${fs}px;font-weight:600;text-decoration:none">${icon}${c.text||'دکمه هدر'}</a>`;
+            }
+            if (widget.widget === 'shop-pages') {
+                // ادامه ۲۰۲۶-۰۹-۲۶ — بازطراحی کامل بعد از گزارش کاربر:
+                // «منوی بازشو» اصلاً رفتار نداره (فقط یک راهنمای انتخاب
+                // پیش‌فرضه) و ۵ گزینه‌ی دیگه باید **همون صفحه‌ی واقعی رو،
+                // زنده، همون‌جا** نشون بدن — نه یک لینک کوچیک. طبق پاسخ
+                // صریح کاربر به سؤال fork، این با یک <iframe> واقعی از
+                // همون آدرس واقعی سایت پیاده شد (نه بازسازی مستقل محتوا) —
+                // این‌جوری هم دقیقاً همون چیزیه که کاربر می‌بینه (فرم/جدول/
+                // گالری با CSS+JS خودشون، بدون هیچ ریسک تداخلی) هم
+                // canvas-live-parity رایگان به‌دست میاد (همون iframe/همون
+                // آدرس، هم توی ادیتور هم روی سایت). آینه‌ی دقیق
+                // pbRenderWidget()'s case 'shop-pages' در
+                // _render_functions.blade.php — چون این ۴ آدرس ثابت‌ها (نه
+                // پویا) هستن، همون‌جا هم مستقیم route() هارد‌کد شدن، اینجا
+                // هم هارد‌کد مسیر واقعی (بدون route() سمت کلاینت).
+                const spPaths = {
+                    cart:         '/cart',
+                    checkout:     '/checkout/address',
+                    'track-order':'/track-order',
+                    account:      '/account',
+                };
+                const spIframe = (src) => `<iframe src="${src}" style="width:100%;height:640px;border:0;display:block" loading="lazy"></iframe>`;
+                const spType = c.pageType || 'dropdown';
+                if (spType === 'dropdown') {
+                    // این پیام فقط توی ادیتوره (این تابع فقط برای کانواسه) —
+                    // طبق پاسخ صریح کاربر، روی سایت منتشرشده هیچی رندر
+                    // نمی‌شه (رجوع کن به pbRenderWidget() سمت PHP).
+                    return `<div style="border:2px dashed #d5d8dc;border-radius:6px;padding:16px;text-align:center;color:#94a3b8;font-size:12px">
+                        <i class="ti ti-files" style="font-size:20px;display:block;margin-bottom:6px"></i>
+                        یک برگه از دراپ‌داون «برگه» بالا انتخاب کنید
+                    </div>`;
+                }
+                if (spType === 'single-product') {
+                    // «محصول تکی» فقط وقتی واقعاً از باکس جستجو انتخاب شده
+                    // باشه (slug همون لحظه‌ی انتخاب ذخیره شده) در دسترسه —
+                    // این‌جا فقط پیش‌نمایش کاناسه، منبع واقعی/زنده PHP
+                    // renderer است (که مستقیم از دیتابیس می‌خونه).
+                    return (c.singleProductId && c.singleProductSlug)
+                        ? spIframe('/shop/' + c.singleProductSlug)
+                        : `<span style="display:inline-flex;align-items:center;gap:8px;color:#94a3b8;font-size:13px;padding:8px 4px"><i class="ti ti-shopping-bag" style="font-size:16px"></i>محصولی انتخاب نشده</span>`;
+                }
+                return spPaths[spType] ? spIframe(spPaths[spType]) : '';
             }
 
             return '';
@@ -7978,18 +8308,158 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     },
                 },
                 // ── المان‌های جدید: Form / CTA / Price Table / Testimonial Carousel ──
+                // ۲۰۲۶-۰۹-۲۷ — شکل fields.* بازطراحی شد تا با آکاردئون واقعی
+                // «زمینه‌های فرم» (طبق عکس مرجع) کار کنه: هر آیتم حالا `open`
+                // (جمع‌شده/جزئیات) و `tab` (محتوا/پیشرفته) هم داره. مقادیر
+                // پیش‌فرض (formName/inputSize/showLabels/requiredMark) هم
+                // اضافه شدن. submitText/toEmail/... عمداً دست‌نخورده موندن —
+                // متعلق به آکاردئون‌های بعدی («دکمه‌ها»/«اقدامات پس از ثبت»)ن
+                // که هنوز خالی‌ان؛ رندرر فعلی هنوز همینا رو می‌خونه.
                 form: {
+                    formName: 'فرم جدید',
                     fields:[
-                        {id:'f1',type:'text',    label:'نام',    name:'name',    placeholder:'نام شما',       required:true,  width:'100'},
-                        {id:'f2',type:'email',   label:'ایمیل',  name:'email',   placeholder:'ایمیل شما',     required:true,  width:'100'},
-                        {id:'f3',type:'tel',     label:'تلفن',   name:'phone',   placeholder:'شماره تماس',    required:false, width:'100'},
-                        {id:'f4',type:'textarea',label:'پیام',   name:'message', placeholder:'پیام شما',      required:true,  rows:5, width:'100'},
+                        {id:'f1',type:'text',    label:'نام',   name:'name',    placeholder:'نام',   required:false, width:'100', open:false, tab:'content', defaultValue:'', customId:'', shortcode:''},
+                        {id:'f2',type:'text',    label:'مقدار', name:'value',   placeholder:'مقدار', required:false, width:'100', open:false, tab:'content', defaultValue:'', customId:'', shortcode:''},
+                        {id:'f3',type:'textarea',label:'پیام',  name:'message', placeholder:'پیام',  required:false, width:'100', open:false, tab:'content', defaultValue:'', customId:'', shortcode:''},
                     ],
+                    inputSizePreset: 'sm', // xs | sm | md | lg | xl — «اندازه ورودی» (فیلد نو، جدا از inputSize عددی قدیمی زیر — تا تداخل کلید نداشته باشن)
+                    showLabels: true,      // «برچسب»
+                    requiredMark: false,   // «علامت‌گذاری مورد نیاز است»
+                    // ── آکاردئون «دکمه‌ها» (۲۰۲۶-۰۹-۲۷) ──
+                    buttonSize: 'sm',       // xs | sm | md | lg | xl — «اندازه»
+                    buttonColumnWidth: '',  // '' = پیش‌فرض؛ وگرنه 100/80/.../20 — «عرض ستون»
+                    nextText: 'بعد', prevText: 'قبلی',
+                    submitIconType: 'none', submitIconSvg: '', submitIconClass: '',
+                    submitButtonId: '',
+                    postSubmitActions: ['collect_submissions'], // «اقدامات پس از ثبت»
+                    submissionsMetadata: ['ip', 'user'], // «ارسالی‌ها را جمع‌آوری کنید» › Metadata
                     submitText:'ارسال پیام', submitBg:'#1967d2', submitColor:'#ffffff', submitAlign:'right',
-                    toEmail:'', subject:'پیام جدید از فرم تماس',
+                    // «مقدار» (اقدام ایمیل) — toEmail/subject همون کلیدهای قدیمیِ
+                    // واقعاً وایرشده به FormSubmitController هستن (نه دکوراتیو)؛
+                    // subject حالا دینامیک با اسم واقعیِ سایت پر می‌شه، نه یک
+                    // اسم سایت تستیِ هاردکد. بقیه (emailMessage/emailFromEmail/
+                    // .../emailSendAs) فعلاً فقط UI+ذخیره‌ان — هنوز به
+                    // FormSubmitController/FormSubmissionMail وایر نشدن.
+                    toEmail:'', subject:'پیام جدید از "' + (this.siteName || 'سایت') + '"',
+                    emailMessage:'[all-fields]',
+                    emailFromEmail: this.siteEmail || '', emailFromName: this.siteName || '',
+                    emailReplyTo:'site_email', emailCc:'', emailBcc:'',
+                    emailMetadata:['date','time','page_url','user','remote_ip','credit'],
+                    emailSendAs:'html',
+                    // «ایمیل» (اقدام دوم/مستقل ایمیل) — دقیقاً همون شکل «مقدار»،
+                    // با پیشوند email2 تا کاملاً مستقل بمونه (چون هر دو اقدام
+                    // می‌تونن هم‌زمان فعال باشن). ⚠️ برخلاف toEmail/subjectِ
+                    // «مقدار»، این‌ها هنوز به FormSubmitController وایر نشدن —
+                    // بک‌اند واقعی فعلاً فقط یک گیرنده/موضوع رو پشتیبانی می‌کنه.
+                    email2To:'', email2Subject:'پیام جدید از "' + (this.siteName || 'سایت') + '"',
+                    email2Message:'[all-fields]',
+                    email2FromEmail: this.siteEmail || '', email2FromName: this.siteName || '',
+                    email2ReplyTo:'site_email', email2Cc:'', email2Bcc:'',
+                    email2Metadata:[], // طبق تصریح کاربر پیش‌فرض خالی (برخلاف «مقدار» که پیش‌فرض هر ۶ فعاله)
+                    email2SendAs:'html',
+                    // «پاپ‌آپ»
+                    popupAction:'none', // none(انتخاب) | open(باز شدن) | close(بستن)
+                    // «تنظیمات مراحل»
+                    stepType:'none',  // none|text|icon|number|progressbar|number-text|icon-text
+                    stepShape:'none', // none|round|square|rounded
+                    // «گزینه‌های اضافی»
+                    formId:'', // placeholder «new_form_id» — خالی، مثل الگوی «به»
+                    formValidation:'browser', // browser(پیشفرض مرورگر) | custom(دلخواه)
+                    customImplementation:false,
+                    // ── تب استایل › آکاردئون «فرم» (اولین آکاردئون) ──
+                    formColumnGap:{value:10,unit:'px'}, formRowGap:{value:10,unit:'px'},
+                    labelSpacing:{value:0,unit:'px'},
+                    labelColor:'', // ⚠️ قبلاً '#374151' هاردکد بود — طبق قانون همیشگیِ
+                    // رنگ‌های تب استایل (خالی=ارثی از تم، نه هاردکد)، به '' اصلاح شد
+                    labelTypographyOpen:false,
+                    labelFontFamily:'', labelFontWeight:400, labelTextTransform:'', labelFontStyle:'', labelTextDecoration:'',
+                    labelFontSize:{value:'',unit:'px'}, labelLineHeight:{value:'',unit:'px'},
+                    labelLetterSpacing:{value:'',unit:'px'}, labelWordSpacing:{value:'',unit:'px'},
+                    htmlFieldSpacing:{value:0,unit:'px'}, htmlFieldColor:'', htmlFieldTypographyOpen:false,
+                    htmlFieldFontFamily:'', htmlFieldFontWeight:400, htmlFieldTextTransform:'', htmlFieldFontStyle:'', htmlFieldTextDecoration:'',
+                    htmlFieldFontSize:{value:'',unit:'px'}, htmlFieldLineHeight:{value:'',unit:'px'},
+                    htmlFieldLetterSpacing:{value:'',unit:'px'}, htmlFieldWordSpacing:{value:'',unit:'px'},
+                    // ── تب استایل › آکاردئون «فیلد» (دومین آکاردئون) — عیناً
+                    // همون شکلِ رنگ/تایپوگرافیِ برچسب/زمینه‌HTML بالا، +
+                    // رنگ پس‌زمینه/رنگ کادر دور/عرض کادر/حاشیه‌گرد که شکل
+                    // داده‌شون عیناً کپیِ borderWidth/borderRadius ویجت آیکونه
+                    fieldColor:'',
+                    fieldTypographyOpen:false,
+                    fieldFontFamily:'', fieldFontWeight:400, fieldTextTransform:'', fieldFontStyle:'', fieldTextDecoration:'',
+                    fieldFontSize:{value:'',unit:'px'}, fieldLineHeight:{value:'',unit:'px'},
+                    fieldLetterSpacing:{value:'',unit:'px'}, fieldWordSpacing:{value:'',unit:'px'},
+                    fieldBgColor:'',
+                    fieldBorderColor:'',
+                    fieldBorderWidth:{top:1, right:1, bottom:1, left:1, unit:'px', linked:true},
+                    fieldBorderRadius:{tl:'', tr:'', br:'', bl:'', unit:'px', linked:true},
+                    // ── تب استایل › آکاردئون «دکمه‌ها» (سومین آکاردئون) — موقعیت/
+                    // ترازبندی عیناً کپیِ الگوی «موقعیت (Align self)»/«تراز»ی
+                    // کانتینر؛ تایپوگرافی عیناً همون ۹فیلدیِ برچسب/فیلد؛ نوع‌حاشیه
+                    // عیناً کپیِ دراپ‌داون مشترک «نوع حاشیه»؛ رنگ‌ها state-aware
+                    // (stateTab.formButtonColor، کلید مستقل از stateTab.buttonColor
+                    // ویجت واقعی «دکمه» تا تداخل نداشته باشن) و per-button مستقل
+                    // (نکست/بعدی جدا از قبلی)؛ حاشیه‌گرد/فاصله‌داخلی‌متن عیناً کپیِ
+                    // borderRadius/borderWidth ویجت آیکون، مشترک بین هر دو دکمه.
+                    buttonPosition:'', buttonAlign:'',
+                    buttonsTypographyOpen:false,
+                    buttonFontFamily:'', buttonFontWeight:400, buttonTextTransform:'', buttonFontStyle:'', buttonTextDecoration:'',
+                    buttonFontSize:{value:'',unit:'px'}, buttonLineHeight:{value:'',unit:'px'},
+                    buttonLetterSpacing:{value:'',unit:'px'}, buttonWordSpacing:{value:'',unit:'px'},
+                    buttonBorderType:'none',
+                    buttonBorderColor:'', buttonBorderWidth:{top:1, right:1, bottom:1, left:1, unit:'px', linked:true},
+                    nextBtnBgColor:'', nextBtnBgColorHover:'', nextBtnTextColor:'', nextBtnTextColorHover:'',
+                    prevBtnBgColor:'', prevBtnBgColorHover:'', prevBtnTextColor:'', prevBtnTextColorHover:'',
+                    buttonBorderRadius:{tl:'', tr:'', br:'', bl:'', unit:'px', linked:true},
+                    buttonTextPadding:{top:'', right:'', bottom:'', left:'', unit:'px', linked:true},
+                    // ── تب استایل › آکاردئون «پیام‌ها» (چهارمین آکاردئون) — فقط
+                    // یک تایپوگرافیِ مشترک (عیناً همون ۹فیلدی) + ۳ رنگ مستقل،
+                    // بدون position/align/border/state-tabs — طبق عکس مرجع
+                    messagesTypographyOpen:false,
+                    messageFontFamily:'', messageFontWeight:400, messageTextTransform:'', messageFontStyle:'', messageTextDecoration:'',
+                    messageFontSize:{value:'',unit:'px'}, messageLineHeight:{value:'',unit:'px'},
+                    messageLetterSpacing:{value:'',unit:'px'}, messageWordSpacing:{value:'',unit:'px'},
+                    successMsgColor:'', errorMsgColor:'', inlineMsgColor:'',
+                    // ── تب استایل › آکاردئون «مراحل» (پنجمین آکاردئون) — تایپوگرافی
+                    // مشترک (عیناً همون ۹فیلدی)؛ فاصله/فاصله‌داخلی/عرض‌تقسیم‌کننده/
+                    // فاصله‌تقسیم‌کننده هرکدوم ریسپانسیو (پیش‌فرض‌ها دقیقاً طبق
+                    // عکس: ۲۰/۳۰/۱/۱۰، چون این چهارتا برخلاف رنگ‌های نمونه‌ای، واقعاً
+                    // معنی «پیش‌فرض معقول» دارن)؛ رنگ اولیه/دوم سه‌حالته
+                    // (غیرفعال/فعال/تکمیل‌شد، با stateTab.formStepColor مستقل).
+                    stepsTypographyOpen:false,
+                    stepFontFamily:'', stepFontWeight:400, stepTextTransform:'', stepFontStyle:'', stepTextDecoration:'',
+                    stepFontSize:{value:'',unit:'px'}, stepLineHeight:{value:'',unit:'px'},
+                    stepLetterSpacing:{value:'',unit:'px'}, stepWordSpacing:{value:'',unit:'px'},
+                    stepSpacing:{value:20,unit:'px'},
+                    stepInnerSpacing:{value:30,unit:'px'},
+                    stepPrimaryColor:'', stepPrimaryColorActive:'', stepPrimaryColorCompleted:'',
+                    stepSecondaryColor:'', stepSecondaryColorActive:'', stepSecondaryColorCompleted:'',
+                    stepDividerWidth:{value:1,unit:'px'},
+                    stepDividerSpacing:{value:10,unit:'px'},
                     successMsg:'پیام شما با موفقیت ارسال شد.', errorMsg:'خطایی رخ داد. لطفاً دوباره تلاش کنید.',
-                    labelColor:'#374151', inputBg:'#ffffff', inputBorderColor:'#e5e7eb',
+                    // ⚠️ labelColor از این‌جا حذف شد — کلید تکراری بود و بی‌صدا
+                    // مقدار درستِ خط ۸۱۹۹ (''، برای باکس رنگ ترنسپرنت تب استایل)
+                    // رو override می‌کرد. inputBg/inputBorderColor/inputRadius/
+                    // labelSize/inputSize فقط توسط رندرر PHP قدیمی‌تر (و هنوز
+                    // sync‌نشده با مدل جدید ریپیتر فیلدها) خونده می‌شن — دست‌نخورده موندن.
+                    inputBg:'#ffffff', inputBorderColor:'#e5e7eb',
                     inputRadius:8, labelSize:14, inputSize:14,
+                },
+                // ── ویجت جدید «ورود» (login) — ۲۰۲۶-۰۹-۲۷. تب محتوا سه آکاردئون
+                // داره: «زمینه‌های فرم» (همین‌جا، طبق عکس مرجع)، «دکمه»،
+                // «گزینه‌های اضافی» — این دو تای آخر هنوز منتظر عکس بعدی‌ان.
+                login: {
+                    // «زمینه‌های فرم»
+                    showLabels: true, // «برچسب» — toggle متنی نمایش/عدم‌نمایش
+                    inputSizePreset: 'sm', // xs|sm|md|lg|xl — «اندازه ورودی»، عیناً کپیِ الگوی فرم
+                    // «دکمه» (Capture329)
+                    buttonText: 'ورود به سایت',
+                    buttonSizePreset: 'sm', // xs|sm|md|lg|xl
+                    buttonAlign: '', // ''|right|center|left|justify — «ترازبندی» (قرارگیری دکمه)
+                    // «گزینه‌های اضافی» (Capture330) — هر ۶ toggle با متن نمایش/خاموش
+                    redirectAfterLogin: false, redirectAfterLogout: false,
+                    showForgotPassword: true, showRememberMe: true,
+                    showLoggedInMessage: true, customLabels: false,
+                    usernameLabel: 'نام کاربری', passwordLabel: 'رمز عبور',
                 },
                 cta: {
                     title:'آماده شروع هستید؟', subtitle:'همین امروز با ما تماس بگیرید و از خدمات ما بهره‌مند شوید.',
@@ -8156,6 +8626,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 'search-bar':   { placeholder:'جستجو کنید...', action:'/search', paramName:'q', bgColor:'#f1f5f9', iconColor:'#1967d2', width:'100%', borderRadius:8 },
                 'header-cart':  { cartUrl:'/cart', iconColor:'#1e293b', badgeColor:'#1967d2', iconSize:22, showLabel:false },
                 'header-button':{ text:'تماس با ما', url:'#', target:'_self', bgColor:'#1967d2', textColor:'#ffffff', fontSize:14, borderRadius:8, paddingX:20, paddingY:10, icon:'' },
+                // «صفحه‌های فروشگاه» — دراپ‌داون «برگه» با ۶ حالت (منوی
+                // بازشو + ۵ لینک ثابت واقعی). singleProductId/Label/Slug
+                // فقط وقتی pageType یکی از dropdown/single-product باشه
+                // استفاده می‌شن (باکس جستجوی محصول واقعی، همون الگوی
+                // «محصول مرجع»ی querySource==='related').
+                'shop-pages': { pageType: 'dropdown', singleProductId: null, singleProductLabel: '', singleProductSlug: '' },
             };
             const built = { ...base, content: contents[widgetType] || {} };
             // base.style.borderHover.transitionDuration is 300ms for every
@@ -8409,9 +8885,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 'image-carousel':'کاروسل تصویر', slides:'اسلاید', toggle:'تغییر وضعیت', 'read-more':'بیشتر بخوانید',
                 'posts-grid':'شبکه مطالب', 'posts-list':'لیست مطالب',
                 'products-grid':'شبکه محصولات', 'product-categories':'دسته‌های محصولات', 'add-to-cart':'افزودن به سبد خرید',
-                'cart-menu':'سبد خرید منو',
+                'cart-menu':'سبد خرید منو', 'shop-pages':'صفحه‌های فروشگاه',
                 products:'محصولات', 'products-pro':'محصولات حرفه‌ای',
-                form:'فرم تماس', cta:'CTA', 'price-table':'جدول قیمت', 'testimonial-carousel':'کاروسل نظرات',
+                form:'فرم تماس', login:'ورود', cta:'CTA', 'price-table':'جدول قیمت', 'testimonial-carousel':'کاروسل نظرات',
                 toc:'فهرست مطالب',
                 'site-logo':'لوگو سایت', 'nav-menu':'منوی ناوبری',
                 'search-bar':'نوار جستجو', 'header-cart':'سبد خرید',
@@ -8968,6 +9444,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                         } else if (type === 'cart-btn-icon-svg') {
                             widget.content.iconSvg = res.url;
                             widget.content.iconType = 'svg';
+                        } else if (type === 'form-submit-icon-svg') {
+                            widget.content.submitIconSvg = res.url;
+                            widget.content.submitIconType = 'svg';
                         } else if (type === 'cart-menu-icon-svg') {
                             widget.content.iconSvg = res.url;
                             widget.content.iconType = 'svg';

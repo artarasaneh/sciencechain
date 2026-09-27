@@ -290,8 +290,12 @@ class PageBuilderController extends Controller
         }
         $products = $query->orderByDesc('created_at')
             ->limit(30)
-            ->get(['id', 'title'])
-            ->map(fn ($p) => ['id' => $p->id, 'label' => $p->title]);
+            ->get(['id', 'title', 'slug'])
+            // ادامه ۲۰۲۶-۰۹-۲۶ — «slug» به پاسخ اضافه شد تا ویجت «صفحه‌های
+            // فروشگاه» (shop-pages) بتونه لینک واقعی محصول انتخاب‌شده رو
+            // همون لحظه (بدون round-trip دوم) بسازه؛ مصرف‌کننده‌های قبلی
+            // (انتخاب چندتایی/محصول مرجع) این کلید اضافه رو نادیده می‌گیرن.
+            ->map(fn ($p) => ['id' => $p->id, 'label' => $p->title, 'slug' => $p->slug]);
 
         return response()->json($products);
     }

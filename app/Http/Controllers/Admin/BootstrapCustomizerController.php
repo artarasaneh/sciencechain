@@ -591,6 +591,66 @@ class BootstrapCustomizerController extends Controller
         'project_single_related_meta_style',
         'project_single_related_meta_links_style',
         'project_single_comments_style',
+        // «فروشگاه ‹ استایل دهی آرشیوی» — گروه اصلی (بدون هدر).
+        'shop_archive_products_style',
+        'shop_archive_container_style',
+        'shop_archive_title_style',
+        'shop_archive_image_style',
+        'shop_archive_sale_badge_style',
+        'shop_archive_category_style',
+        'shop_archive_short_description_style',
+        'shop_archive_new_badge_style',
+        'shop_archive_price_style',
+        'shop_archive_rating_style',
+        'shop_archive_add_to_cart_style',
+        'shop_archive_sale_price_style',
+        'shop_archive_view_toggle_style',
+        'shop_archive_result_count_style',
+        'shop_archive_wishlist_style',
+        'shop_archive_icons_style',
+        'shop_archive_quickview_style',
+        'shop_archive_compare_style',
+        // «استایل‌های بیشتر».
+        'shop_archive_category_bar_icon_style',
+        'shop_archive_category_bar_items_style',
+        'shop_archive_sale_animation_style',
+        'shop_archive_popup_style',
+        'shop_archive_cart_mini_popup_style',
+        'shop_archive_cart_notice_style',
+        // «فروشگاه ‹ طرح‌ها برای هر نوشته» — گروه اصلی (بدون هدر).
+        'shop_single_inner_column_style',
+        'shop_single_style_container_style',
+        'shop_single_style_title_style',
+        'shop_single_style_image_style',
+        'shop_single_sale_price_style',
+        'shop_single_style_price_style',
+        'shop_single_style_add_to_cart_style',
+        'shop_single_variations_style',
+        'shop_single_meta_links_style',
+        'shop_single_right_text_style',
+        'shop_single_positive_style',
+        'shop_single_negative_style',
+        'shop_single_quantity_input_style',
+        'shop_single_style_compare_style',
+        'shop_single_style_wishlist_style',
+        // «استایل‌دهی بیشتر».
+        'shop_single_tabs_active_style',
+        'shop_single_tabs_style',
+        'shop_single_tab_content_style',
+        'shop_single_sticky_add_to_cart_style',
+        // «فروشگاه ‹ صفحه حساب کاربری».
+        'shop_account_content_style',
+        'shop_account_container_style',
+        'shop_account_user_info_style',
+        'shop_account_pagination_style',
+        'shop_account_menus_style',
+        'shop_account_icons_style',
+        // «فروشگاه ‹ طرح دهی بیشتر».
+        'shop_more_messages_icon_style',
+        'shop_more_message_style',
+        'shop_more_cart_remove_style',
+        'shop_more_payment_coupon_style',
+        'shop_more_cart_images_style',
     ];
 
     private const HEADER_LOGO_RESIZE_OPTIONS = ['disabled', '0.9', '1', '1.1'];
@@ -634,6 +694,45 @@ class BootstrapCustomizerController extends Controller
     private const BLOG_SEARCH_SORT_ORDER_OPTIONS = ['default', 'asc', 'desc'];
     private const BLOG_SEARCH_SORT_BY_OPTIONS = ['default', 'date', 'id', 'title', 'random', 'menu_order', 'comments'];
     private const HEADER_SOCIAL_HINT_POSITIONS = ['default', 'top', 'bottom', 'right', 'left'];
+
+    // «فروشگاه ‹ تنظیمات بایگانی» (Capture299).
+    private const SHOP_ARCHIVE_COLUMNS_OPTIONS = ['2', '3', '4', '5', '6', '8'];
+    private const SHOP_ARCHIVE_TITLE_TAG_OPTIONS = ['disabled', 'h1', 'h2', 'h3', 'h4'];
+    private const SHOP_ARCHIVE_CATEGORY_BAR_OPTIONS = ['disabled', 'type-1', 'type-2', 'type-3', 'type-4', 'type-5'];
+    private const SHOP_ARCHIVE_IMAGE_HOVER_EFFECT_OPTIONS = [
+        'default', 'disabled', 'zoom-simple', 'fade-slow', 'appear-fast',
+        'flip-horizontal', 'flip-vertical', 'fade-up', 'fade-down', 'fade-left',
+        'fade-right', 'zoom-in', 'zoom-out', 'blur',
+    ];
+    private const SHOP_ARCHIVE_WIDGET_TOGGLE_BEHAVIOR_OPTIONS = ['default', 'hide-all', 'open-first'];
+    private const SHOP_ARCHIVE_PRODUCT_SUBTITLE_OPTIONS = ['disabled', 'category', 'brand'];
+    private const SHOP_ARCHIVE_SALE_BADGE_OPTIONS = ['default', 'percent', 'text-percent'];
+    private const SHOP_ARCHIVE_CHECKOUT_STEPS_OPTIONS = ['disabled', 'horizontal', 'vertical'];
+
+    // «فروشگاه ‹ تنظیمات برای هر نوشته».
+    private const SHOP_SINGLE_LAYOUT_OPTIONS = ['default', 'reverse'];
+    private const SHOP_SINGLE_LIVE_VISITORS_OPTIONS = ['disabled', 'viewers', 'cart-adds'];
+    private const SHOP_SINGLE_DISABLE_FEATURES_OPTIONS = ['hover-zoom', 'lightbox', 'slider'];
+    private const SHOP_SINGLE_PRODUCT_TABS_LAYOUT_OPTIONS = ['default', 'vertical', 'centered'];
+    private const SHOP_SINGLE_SIZE_GUIDE_CONTENT_OPTIONS = ['disabled', 'size-guide-purchase'];
+    private const SHOP_SINGLE_FAQ_CONTENT_OPTIONS = ['disabled', 'faq-purchase', 'questions'];
+    private const SHOP_SINGLE_RELATED_ITEMS_COLUMNS_OPTIONS = ['disabled', 'col-2', 'col-3', 'col-4', 'col-5', 'col-6'];
+
+    // «فروشگاه ‹ کاتالوگ محصول».
+    private const SHOP_CATALOG_SHOP_VIEW_OPTIONS = ['products', 'categories', 'products-categories'];
+    private const SHOP_CATALOG_CATEGORY_VIEW_OPTIONS = ['products', 'subcategories', 'products-subcategories'];
+    private const SHOP_CATALOG_DEFAULT_SORT_OPTIONS = [
+        'default', 'popular', 'featured', 'top-rated', 'relevance',
+        'date-desc', 'date-asc', 'price-asc', 'price-desc',
+        'discount-desc', 'discount-asc', 'title-asc', 'title-desc',
+    ];
+
+    // «فروشگاه ‹ تصاویر محصول».
+    private const SHOP_IMAGES_CROP_MODE_OPTIONS = ['square', 'custom', 'none'];
+
+    // «فروشگاه ‹ تسویه حساب».
+    private const SHOP_CHECKOUT_FIELD_OPTIONS = ['hidden', 'optional', 'required'];
+
     private const STICKY_PAGE_TYPE_OPTIONS = [
         'disabled', 'topbar-sticky', 'bottombar-sticky', 'all-headers',
         'topbar-plus-main', 'bottombar-plus-main', 'topbar-plus-bottombar', 'custom',
@@ -1122,6 +1221,119 @@ class BootstrapCustomizerController extends Controller
         $settings['project_single_related_columns'] = Setting::get('bootstrap_theme_project_single_related_columns', '3');
         $settings['project_single_related_title'] = Setting::get('bootstrap_theme_project_single_related_title', 'پروژه های مرتبط');
         $settings['project_single_style_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_style_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        // «فروشگاه ‹ تنظیمات بایگانی» (Capture299) — «نوع عنوان»/«نوارکناری»
+        // عیناً از همون دو آرایه‌ی PHP «وبلاگ ‹ تنظیمات بایگانی»
+        // ($bcBlogTitleTypeOptions/$bcBlogSidebarOptions) در Blade reuse
+        // می‌شن، چون گزینه‌هاشون کلمه‌به‌کلمه یکسانه — دقیقاً همون کاری
+        // که «پروژه‌ها» هم قبلاً کرده.
+        $settings['shop_archive_title_type'] = Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
+        $settings['shop_archive_sidebar'] = Setting::get('bootstrap_theme_shop_archive_sidebar', 'default');
+        $settings['shop_archive_columns'] = Setting::get('bootstrap_theme_shop_archive_columns', '3');
+        $settings['shop_archive_products_per_page'] = (int) Setting::get('bootstrap_theme_shop_archive_products_per_page', 9);
+        $settings['shop_archive_title_tag'] = Setting::get('bootstrap_theme_shop_archive_title_tag', 'h2');
+        $settings['shop_archive_category_bar'] = Setting::get('bootstrap_theme_shop_archive_category_bar', 'type-2');
+        $settings['shop_archive_image_hover_effect'] = Setting::get('bootstrap_theme_shop_archive_image_hover_effect', 'appear-fast');
+        $settings['shop_archive_widget_toggle_behavior'] = Setting::get('bootstrap_theme_shop_archive_widget_toggle_behavior', 'default');
+        // «فروشگاه ‹ تنظیمات بایگانی» — ۴ توگل بدون section-bar، بین
+        // «تغییر وضعیت ابزارک‌ها» و بخش «نشان جدید».
+        $settings['shop_archive_mobile_two_col'] = filter_var(Setting::get('bootstrap_theme_shop_archive_mobile_two_col', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_description_below'] = filter_var(Setting::get('bootstrap_theme_shop_archive_description_below', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_accordion_dropdown'] = filter_var(Setting::get('bootstrap_theme_shop_archive_accordion_dropdown', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_grid_display_change'] = filter_var(Setting::get('bootstrap_theme_shop_archive_grid_display_change', false), FILTER_VALIDATE_BOOLEAN);
+        // «فروشگاه ‹ تنظیمات بایگانی» — بخش «نشان جدید».
+        $settings['shop_archive_new_badge_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_archive_new_badge_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_new_badge_days'] = (int) Setting::get('bootstrap_theme_shop_archive_new_badge_days', 14);
+        // «فروشگاه ‹ تنظیمات بایگانی» — بخش «عنوان و توضیحات».
+        $settings['shop_archive_short_title_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_archive_short_title_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_short_description_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_archive_short_description_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_cart_notice_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_archive_cart_notice_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_product_subtitle'] = Setting::get('bootstrap_theme_shop_archive_product_subtitle', 'category');
+        $settings['shop_archive_add_to_cart_title'] = Setting::get('bootstrap_theme_shop_archive_add_to_cart_title', '');
+        // «فروشگاه ‹ تنظیمات بایگانی» — بخش «آیکون‌های هاور».
+        $settings['shop_archive_wishlist_icon_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_archive_wishlist_icon_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_compare_icon_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_archive_compare_icon_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_quickview_icon_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_archive_quickview_icon_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_hover_icons_centered'] = filter_var(Setting::get('bootstrap_theme_shop_archive_hover_icons_centered', false), FILTER_VALIDATE_BOOLEAN);
+        // «فروشگاه ‹ تنظیمات بایگانی» — بخش «تنظیمات فروش».
+        $settings['shop_archive_sale_animation_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_archive_sale_animation_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_sale_animation_text'] = Setting::get('bootstrap_theme_shop_archive_sale_animation_text', '');
+        $settings['shop_archive_sale_badge'] = Setting::get('bootstrap_theme_shop_archive_sale_badge', 'text-percent');
+        // «فروشگاه ‹ تنظیمات بایگانی» — بخش «فروخته شده».
+        $settings['shop_archive_sold_out_badge_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_archive_sold_out_badge_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_hide_sold_out_purchase'] = filter_var(Setting::get('bootstrap_theme_shop_archive_hide_sold_out_purchase', false), FILTER_VALIDATE_BOOLEAN);
+        // «فروشگاه ‹ تنظیمات بایگانی» — بخش «نسخه حساب و پرداخت».
+        $settings['shop_archive_cart_order_number_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_archive_cart_order_number_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_cart_related_products_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_archive_cart_related_products_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_free_shipping_bar_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_archive_free_shipping_bar_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_archive_checkout_steps'] = Setting::get('bootstrap_theme_shop_archive_checkout_steps', 'horizontal');
+        // «فروشگاه ‹ تنظیمات بایگانی» — بخش «ترجمه».
+        $settings['shop_archive_translate_sold_out'] = Setting::get('bootstrap_theme_shop_archive_translate_sold_out', 'فروخته شده');
+        $settings['shop_archive_translate_quickview'] = Setting::get('bootstrap_theme_shop_archive_translate_quickview', 'نمای سریع');
+        $settings['shop_archive_translate_free_shipping'] = Setting::get('bootstrap_theme_shop_archive_translate_free_shipping', 'ارسال رایگان');
+        $settings['shop_archive_translate_checkout'] = Setting::get('bootstrap_theme_shop_archive_translate_checkout', 'تسویه حساب');
+        // «فروشگاه ‹ تنظیمات برای هر نوشته» (Capture ۱۴۵) — «نوارکناری»
+        // عیناً از همون $bcBlogSidebarOptions در Blade reuse می‌شه، ولی
+        // پیش‌فرض واقعیش برخلاف بقیه (که 'default' بود) اینجا 'none'ه —
+        // دقیقاً چون عکس مرجع «بدون نوارکناری» رو به‌عنوان انتخاب فعلی
+        // نشون داد، نه «~ پیش‌فرض ~». «تگ عنوان محصول» عیناً همون
+        // SHOP_ARCHIVE_TITLE_TAG_OPTIONS رو reuse می‌کنه (مقادیر
+        // کلمه‌به‌کلمه یکسان).
+        $settings['shop_single_sidebar'] = Setting::get('bootstrap_theme_shop_single_sidebar', 'none');
+        $settings['shop_single_layout'] = Setting::get('bootstrap_theme_shop_single_layout', 'reverse');
+        $settings['shop_single_title_tag'] = Setting::get('bootstrap_theme_shop_single_title_tag', 'disabled');
+        $settings['shop_single_live_visitors'] = Setting::get('bootstrap_theme_shop_single_live_visitors', 'cart-adds');
+        $settings['shop_single_countdown_title'] = Setting::get('bootstrap_theme_shop_single_countdown_title', '');
+        $settings['shop_single_disable_features'] = self::decodeArraySetting('bootstrap_theme_shop_single_disable_features', []);
+        $settings['shop_single_priced_or_numeric'] = filter_var(Setting::get('bootstrap_theme_shop_single_priced_or_numeric', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_single_flexbox_add_to_cart'] = filter_var(Setting::get('bootstrap_theme_shop_single_flexbox_add_to_cart', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_single_ajax_add_to_cart'] = filter_var(Setting::get('bootstrap_theme_shop_single_ajax_add_to_cart', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_single_sticky_add_to_cart'] = filter_var(Setting::get('bootstrap_theme_shop_single_sticky_add_to_cart', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_single_generic_content_after_meta'] = Setting::get('bootstrap_theme_shop_single_generic_content_after_meta', '');
+        // «فروشگاه ‹ تنظیمات برای هر نوشته» — ادامه (Capture۱۴۶).
+        $settings['shop_single_trust_badges_title'] = Setting::get('bootstrap_theme_shop_single_trust_badges_title', '');
+        $settings['shop_single_trust_badges_image'] = Setting::get('bootstrap_theme_shop_single_trust_badges_image', '');
+        $settings['shop_single_phone_help_box'] = filter_var(Setting::get('bootstrap_theme_shop_single_phone_help_box', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_single_product_tabs_layout'] = Setting::get('bootstrap_theme_shop_single_product_tabs_layout', 'default');
+        $settings['shop_single_sticky_tabs'] = filter_var(Setting::get('bootstrap_theme_shop_single_sticky_tabs', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_single_tab_icon_toggle'] = filter_var(Setting::get('bootstrap_theme_shop_single_tab_icon_toggle', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_single_brand_tab'] = filter_var(Setting::get('bootstrap_theme_shop_single_brand_tab', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_single_size_guide_tab'] = filter_var(Setting::get('bootstrap_theme_shop_single_size_guide_tab', true), FILTER_VALIDATE_BOOLEAN);
+        // «فروشگاه ‹ تنظیمات برای هر نوشته» — ادامه (Capture۳۰۳): سه
+        // زبانه (راهنمای اندازه/سوالات متداول/ارسال و بازگردانی)، هرکدوم
+        // عنوان+محتوای مستقل، بعد «موارد مرتبط» + «اخیراً مشاهده شده».
+        $settings['shop_single_size_guide_tab_title'] = Setting::get('bootstrap_theme_shop_single_size_guide_tab_title', 'راهنمای اندازه گیری');
+        $settings['shop_single_size_guide_content'] = Setting::get('bootstrap_theme_shop_single_size_guide_content', 'size-guide-purchase');
+        $settings['shop_single_faq_tab'] = filter_var(Setting::get('bootstrap_theme_shop_single_faq_tab', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_single_faq_tab_title'] = Setting::get('bootstrap_theme_shop_single_faq_tab_title', 'سوالات متداول');
+        $settings['shop_single_faq_content'] = Setting::get('bootstrap_theme_shop_single_faq_content', 'faq-purchase');
+        $settings['shop_single_shipping_returns_tab'] = filter_var(Setting::get('bootstrap_theme_shop_single_shipping_returns_tab', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_single_shipping_returns_tab_title'] = Setting::get('bootstrap_theme_shop_single_shipping_returns_tab_title', 'ارسال و بازگردانی');
+        $settings['shop_single_shipping_returns_content'] = Setting::get('bootstrap_theme_shop_single_shipping_returns_content', '<h2 class="section_title">حمل و نقل</h3><p>همه زمان های تخمینی');
+        $settings['shop_single_related_items_columns'] = Setting::get('bootstrap_theme_shop_single_related_items_columns', 'col-4');
+        $settings['shop_single_recently_viewed'] = filter_var(Setting::get('bootstrap_theme_shop_single_recently_viewed', true), FILTER_VALIDATE_BOOLEAN);
+        // «فروشگاه ‹ اطلاعیه فروشگاه» — پیش‌فرض غیرفعال (نمایش یک بنر
+        // سراسری روی کل سایت باید انتخاب آگاهانه‌ی ادمین باشه، نه پیش‌فرض).
+        $settings['shop_notice_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_notice_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_notice_text'] = Setting::get('bootstrap_theme_shop_notice_text', 'این یک وب‌سایت دمو است و با هدف تست ساخته شده است و هیچ‌یک از محصولات موجود در سایت برای فروش نیست و امکان خرید از این سایت وجود ندارد.');
+        // «فروشگاه ‹ کاتالوگ محصول».
+        $settings['shop_catalog_shop_view'] = Setting::get('bootstrap_theme_shop_catalog_shop_view', 'products');
+        $settings['shop_catalog_category_view'] = Setting::get('bootstrap_theme_shop_catalog_category_view', 'products');
+        $settings['shop_catalog_default_sort'] = Setting::get('bootstrap_theme_shop_catalog_default_sort', 'default');
+        // «فروشگاه ‹ تصاویر محصول» — پیش‌فرض «باز نشده» (مطابق عکس مرجع،
+        // تنها گزینه‌ای که از قبل انتخاب‌شده نشون داده شده بود).
+        $settings['shop_images_crop_mode'] = Setting::get('bootstrap_theme_shop_images_crop_mode', 'none');
+        $settings['shop_images_crop_ratio_width'] = (int) Setting::get('bootstrap_theme_shop_images_crop_ratio_width', 3);
+        $settings['shop_images_crop_ratio_height'] = (int) Setting::get('bootstrap_theme_shop_images_crop_ratio_height', 4);
+        // «فروشگاه ‹ تسویه حساب» — پیش‌فرض‌ها دقیقاً طبق عکس مرجع (نام‌شرکت/
+        // ادامه‌آدرس=دلخواه، تلفن=الزامی، برجسته‌کردن ستاره=فعال).
+        $settings['shop_checkout_field_company'] = Setting::get('bootstrap_theme_shop_checkout_field_company', 'optional');
+        $settings['shop_checkout_field_address2'] = Setting::get('bootstrap_theme_shop_checkout_field_address2', 'optional');
+        $settings['shop_checkout_field_phone'] = Setting::get('bootstrap_theme_shop_checkout_field_phone', 'required');
+        $settings['shop_checkout_highlight_required'] = filter_var(Setting::get('bootstrap_theme_shop_checkout_highlight_required', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_checkout_privacy_page'] = Setting::get('bootstrap_theme_shop_checkout_privacy_page', 'default');
+        $settings['shop_checkout_terms_page'] = Setting::get('bootstrap_theme_shop_checkout_terms_page', 'default');
+        $settings['shop_checkout_privacy_text'] = Setting::get('bootstrap_theme_shop_checkout_privacy_text', 'اطلاعات شخصی شما برای پردازش سفارش و پشتیبانی از تجربه شما در سراسر این سایت و همچنین برای اهدافی که در [privacy_policy] ذکر شده است استفاده می‌شود.');
+        $settings['shop_checkout_terms_text'] = Setting::get('bootstrap_theme_shop_checkout_terms_text', 'من [terms] سایت را خوانده‌ام و آن را می‌پذیرم.');
         // «هویت سایت» — طبق تصریح صریح کاربر («هر قالب مجزا است»)، این
         // یک Setting کاملاً مستقل و مخصوص همین قالبه، **نه** همون
         // site_name/site_description/site_favicon سراسری سایت.
@@ -1447,6 +1659,90 @@ class BootstrapCustomizerController extends Controller
         $rules['project_single_related_columns'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SINGLE_RELATED_COLUMNS_OPTIONS)];
         $rules['project_single_related_title'] = ['nullable', 'string', 'max:200'];
         $rules['project_single_style_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
+        $rules['shop_archive_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
+        $rules['shop_archive_columns'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_ARCHIVE_COLUMNS_OPTIONS)];
+        $rules['shop_archive_products_per_page'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['shop_archive_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_ARCHIVE_TITLE_TAG_OPTIONS)];
+        $rules['shop_archive_category_bar'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_ARCHIVE_CATEGORY_BAR_OPTIONS)];
+        $rules['shop_archive_image_hover_effect'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_ARCHIVE_IMAGE_HOVER_EFFECT_OPTIONS)];
+        $rules['shop_archive_widget_toggle_behavior'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_ARCHIVE_WIDGET_TOGGLE_BEHAVIOR_OPTIONS)];
+        $rules['shop_archive_mobile_two_col'] = ['nullable', 'boolean'];
+        $rules['shop_archive_description_below'] = ['nullable', 'boolean'];
+        $rules['shop_archive_accordion_dropdown'] = ['nullable', 'boolean'];
+        $rules['shop_archive_grid_display_change'] = ['nullable', 'boolean'];
+        $rules['shop_archive_new_badge_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_new_badge_days'] = ['nullable', 'integer', 'min:1', 'max:365'];
+        $rules['shop_archive_short_title_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_short_description_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_cart_notice_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_product_subtitle'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_ARCHIVE_PRODUCT_SUBTITLE_OPTIONS)];
+        $rules['shop_archive_add_to_cart_title'] = ['nullable', 'string', 'max:100'];
+        $rules['shop_archive_wishlist_icon_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_hover_icons_centered'] = ['nullable', 'boolean'];
+        $rules['shop_archive_compare_icon_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_quickview_icon_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_sale_animation_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_sale_animation_text'] = ['nullable', 'string', 'max:200'];
+        $rules['shop_archive_sale_badge'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_ARCHIVE_SALE_BADGE_OPTIONS)];
+        $rules['shop_archive_sold_out_badge_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_hide_sold_out_purchase'] = ['nullable', 'boolean'];
+        $rules['shop_archive_cart_order_number_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_cart_related_products_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_free_shipping_bar_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_archive_checkout_steps'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_ARCHIVE_CHECKOUT_STEPS_OPTIONS)];
+        $rules['shop_archive_translate_sold_out'] = ['nullable', 'string', 'max:100'];
+        $rules['shop_archive_translate_quickview'] = ['nullable', 'string', 'max:100'];
+        $rules['shop_archive_translate_free_shipping'] = ['nullable', 'string', 'max:100'];
+        $rules['shop_archive_translate_checkout'] = ['nullable', 'string', 'max:100'];
+        $rules['shop_single_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
+        $rules['shop_single_layout'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_SINGLE_LAYOUT_OPTIONS)];
+        $rules['shop_single_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_ARCHIVE_TITLE_TAG_OPTIONS)];
+        $rules['shop_single_live_visitors'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_SINGLE_LIVE_VISITORS_OPTIONS)];
+        $rules['shop_single_countdown_title'] = ['nullable', 'string', 'max:200'];
+        $rules['shop_single_disable_features'] = ['nullable', 'array'];
+        $rules['shop_single_priced_or_numeric'] = ['nullable', 'boolean'];
+        $rules['shop_single_flexbox_add_to_cart'] = ['nullable', 'boolean'];
+        $rules['shop_single_ajax_add_to_cart'] = ['nullable', 'boolean'];
+        $rules['shop_single_sticky_add_to_cart'] = ['nullable', 'boolean'];
+        $rules['shop_single_generic_content_after_meta'] = ['nullable', 'string', 'max:5000'];
+        $rules['shop_single_trust_badges_title'] = ['nullable', 'string', 'max:200'];
+        $rules['shop_single_trust_badges_image'] = ['nullable', 'string', 'max:60000'];
+        $rules['shop_single_phone_help_box'] = ['nullable', 'boolean'];
+        $rules['shop_single_product_tabs_layout'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_SINGLE_PRODUCT_TABS_LAYOUT_OPTIONS)];
+        $rules['shop_single_sticky_tabs'] = ['nullable', 'boolean'];
+        $rules['shop_single_tab_icon_toggle'] = ['nullable', 'boolean'];
+        $rules['shop_single_brand_tab'] = ['nullable', 'boolean'];
+        $rules['shop_single_size_guide_tab'] = ['nullable', 'boolean'];
+        $rules['shop_single_size_guide_tab_title'] = ['nullable', 'string', 'max:200'];
+        $rules['shop_single_size_guide_content'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_SINGLE_SIZE_GUIDE_CONTENT_OPTIONS)];
+        $rules['shop_single_faq_tab'] = ['nullable', 'boolean'];
+        $rules['shop_single_faq_tab_title'] = ['nullable', 'string', 'max:200'];
+        $rules['shop_single_faq_content'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_SINGLE_FAQ_CONTENT_OPTIONS)];
+        $rules['shop_single_shipping_returns_tab'] = ['nullable', 'boolean'];
+        $rules['shop_single_shipping_returns_tab_title'] = ['nullable', 'string', 'max:200'];
+        $rules['shop_single_shipping_returns_content'] = ['nullable', 'string', 'max:5000'];
+        $rules['shop_single_related_items_columns'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_SINGLE_RELATED_ITEMS_COLUMNS_OPTIONS)];
+        $rules['shop_single_recently_viewed'] = ['nullable', 'boolean'];
+        $rules['shop_notice_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_notice_text'] = ['nullable', 'string', 'max:2000'];
+        $rules['shop_catalog_shop_view'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_SHOP_VIEW_OPTIONS)];
+        $rules['shop_catalog_category_view'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_CATEGORY_VIEW_OPTIONS)];
+        $rules['shop_catalog_default_sort'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_DEFAULT_SORT_OPTIONS)];
+        // طبق درخواست صریح کاربر، این رادیوها رفتار toggle دارن (کلیک دوم
+        // روی گزینه‌ی انتخاب‌شده تیکش رو پاک می‌کنه) — پس رشته‌ی خالی
+        // («هیچ‌کدوم انتخاب نشده») هم یک مقدار معتبر و قابل‌ذخیره‌ست.
+        $rules['shop_images_crop_mode'] = ['nullable', 'string', 'in:,' . implode(',', self::SHOP_IMAGES_CROP_MODE_OPTIONS)];
+        $rules['shop_images_crop_ratio_width'] = ['nullable', 'integer', 'min:1', 'max:20'];
+        $rules['shop_images_crop_ratio_height'] = ['nullable', 'integer', 'min:1', 'max:20'];
+        $rules['shop_checkout_field_company'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CHECKOUT_FIELD_OPTIONS)];
+        $rules['shop_checkout_field_address2'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CHECKOUT_FIELD_OPTIONS)];
+        $rules['shop_checkout_field_phone'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CHECKOUT_FIELD_OPTIONS)];
+        $rules['shop_checkout_highlight_required'] = ['nullable', 'boolean'];
+        $rules['shop_checkout_privacy_page'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['shop_checkout_terms_page'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['shop_checkout_privacy_text'] = ['nullable', 'string', 'max:2000'];
+        $rules['shop_checkout_terms_text'] = ['nullable', 'string', 'max:2000'];
         $rules['site_identity_title'] = ['nullable', 'string', 'max:200'];
         $rules['site_identity_tagline'] = ['nullable', 'string', 'max:300'];
         $rules['site_identity_icon'] = ['nullable', 'string', 'max:60000'];
@@ -2096,6 +2392,254 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['project_single_style_enabled'])) {
             Setting::set('bootstrap_theme_project_single_style_enabled', $data['project_single_style_enabled'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_title_type'])) {
+            Setting::set('bootstrap_theme_shop_archive_title_type', $data['shop_archive_title_type']);
+        }
+        if (isset($data['shop_archive_sidebar'])) {
+            Setting::set('bootstrap_theme_shop_archive_sidebar', $data['shop_archive_sidebar']);
+        }
+        if (isset($data['shop_archive_columns'])) {
+            Setting::set('bootstrap_theme_shop_archive_columns', $data['shop_archive_columns']);
+        }
+        if (isset($data['shop_archive_products_per_page'])) {
+            Setting::set('bootstrap_theme_shop_archive_products_per_page', (string) $data['shop_archive_products_per_page']);
+        }
+        if (isset($data['shop_archive_title_tag'])) {
+            Setting::set('bootstrap_theme_shop_archive_title_tag', $data['shop_archive_title_tag']);
+        }
+        if (isset($data['shop_archive_category_bar'])) {
+            Setting::set('bootstrap_theme_shop_archive_category_bar', $data['shop_archive_category_bar']);
+        }
+        if (isset($data['shop_archive_image_hover_effect'])) {
+            Setting::set('bootstrap_theme_shop_archive_image_hover_effect', $data['shop_archive_image_hover_effect']);
+        }
+        if (isset($data['shop_archive_widget_toggle_behavior'])) {
+            Setting::set('bootstrap_theme_shop_archive_widget_toggle_behavior', $data['shop_archive_widget_toggle_behavior']);
+        }
+        if (isset($data['shop_archive_mobile_two_col'])) {
+            Setting::set('bootstrap_theme_shop_archive_mobile_two_col', $data['shop_archive_mobile_two_col'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_description_below'])) {
+            Setting::set('bootstrap_theme_shop_archive_description_below', $data['shop_archive_description_below'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_accordion_dropdown'])) {
+            Setting::set('bootstrap_theme_shop_archive_accordion_dropdown', $data['shop_archive_accordion_dropdown'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_grid_display_change'])) {
+            Setting::set('bootstrap_theme_shop_archive_grid_display_change', $data['shop_archive_grid_display_change'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_new_badge_enabled'])) {
+            Setting::set('bootstrap_theme_shop_archive_new_badge_enabled', $data['shop_archive_new_badge_enabled'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_new_badge_days'])) {
+            Setting::set('bootstrap_theme_shop_archive_new_badge_days', (string) $data['shop_archive_new_badge_days']);
+        }
+        if (isset($data['shop_archive_short_title_enabled'])) {
+            Setting::set('bootstrap_theme_shop_archive_short_title_enabled', $data['shop_archive_short_title_enabled'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_short_description_enabled'])) {
+            Setting::set('bootstrap_theme_shop_archive_short_description_enabled', $data['shop_archive_short_description_enabled'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_cart_notice_enabled'])) {
+            Setting::set('bootstrap_theme_shop_archive_cart_notice_enabled', $data['shop_archive_cart_notice_enabled'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_product_subtitle'])) {
+            Setting::set('bootstrap_theme_shop_archive_product_subtitle', $data['shop_archive_product_subtitle']);
+        }
+        if (array_key_exists('shop_archive_add_to_cart_title', $data)) {
+            Setting::set('bootstrap_theme_shop_archive_add_to_cart_title', $data['shop_archive_add_to_cart_title']);
+        }
+        if (isset($data['shop_archive_wishlist_icon_enabled'])) {
+            Setting::set('bootstrap_theme_shop_archive_wishlist_icon_enabled', $data['shop_archive_wishlist_icon_enabled'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_hover_icons_centered'])) {
+            Setting::set('bootstrap_theme_shop_archive_hover_icons_centered', $data['shop_archive_hover_icons_centered'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_compare_icon_enabled'])) {
+            Setting::set('bootstrap_theme_shop_archive_compare_icon_enabled', $data['shop_archive_compare_icon_enabled'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_quickview_icon_enabled'])) {
+            Setting::set('bootstrap_theme_shop_archive_quickview_icon_enabled', $data['shop_archive_quickview_icon_enabled'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_sale_animation_enabled'])) {
+            Setting::set('bootstrap_theme_shop_archive_sale_animation_enabled', $data['shop_archive_sale_animation_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('shop_archive_sale_animation_text', $data)) {
+            Setting::set('bootstrap_theme_shop_archive_sale_animation_text', $data['shop_archive_sale_animation_text']);
+        }
+        if (isset($data['shop_archive_sale_badge'])) {
+            Setting::set('bootstrap_theme_shop_archive_sale_badge', $data['shop_archive_sale_badge']);
+        }
+        if (isset($data['shop_archive_sold_out_badge_enabled'])) {
+            Setting::set('bootstrap_theme_shop_archive_sold_out_badge_enabled', $data['shop_archive_sold_out_badge_enabled'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_hide_sold_out_purchase'])) {
+            Setting::set('bootstrap_theme_shop_archive_hide_sold_out_purchase', $data['shop_archive_hide_sold_out_purchase'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_cart_order_number_enabled'])) {
+            Setting::set('bootstrap_theme_shop_archive_cart_order_number_enabled', $data['shop_archive_cart_order_number_enabled'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_cart_related_products_enabled'])) {
+            Setting::set('bootstrap_theme_shop_archive_cart_related_products_enabled', $data['shop_archive_cart_related_products_enabled'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_free_shipping_bar_enabled'])) {
+            Setting::set('bootstrap_theme_shop_archive_free_shipping_bar_enabled', $data['shop_archive_free_shipping_bar_enabled'] ? '1' : '0');
+        }
+        if (isset($data['shop_archive_checkout_steps'])) {
+            Setting::set('bootstrap_theme_shop_archive_checkout_steps', $data['shop_archive_checkout_steps']);
+        }
+        if (array_key_exists('shop_archive_translate_sold_out', $data)) {
+            Setting::set('bootstrap_theme_shop_archive_translate_sold_out', $data['shop_archive_translate_sold_out']);
+        }
+        if (array_key_exists('shop_archive_translate_quickview', $data)) {
+            Setting::set('bootstrap_theme_shop_archive_translate_quickview', $data['shop_archive_translate_quickview']);
+        }
+        if (array_key_exists('shop_archive_translate_free_shipping', $data)) {
+            Setting::set('bootstrap_theme_shop_archive_translate_free_shipping', $data['shop_archive_translate_free_shipping']);
+        }
+        if (array_key_exists('shop_archive_translate_checkout', $data)) {
+            Setting::set('bootstrap_theme_shop_archive_translate_checkout', $data['shop_archive_translate_checkout']);
+        }
+        if (isset($data['shop_single_sidebar'])) {
+            Setting::set('bootstrap_theme_shop_single_sidebar', $data['shop_single_sidebar']);
+        }
+        if (isset($data['shop_single_layout'])) {
+            Setting::set('bootstrap_theme_shop_single_layout', $data['shop_single_layout']);
+        }
+        if (isset($data['shop_single_title_tag'])) {
+            Setting::set('bootstrap_theme_shop_single_title_tag', $data['shop_single_title_tag']);
+        }
+        if (isset($data['shop_single_live_visitors'])) {
+            Setting::set('bootstrap_theme_shop_single_live_visitors', $data['shop_single_live_visitors']);
+        }
+        if (array_key_exists('shop_single_countdown_title', $data)) {
+            Setting::set('bootstrap_theme_shop_single_countdown_title', $data['shop_single_countdown_title']);
+        }
+        if (isset($data['shop_single_disable_features'])) {
+            Setting::set('bootstrap_theme_shop_single_disable_features', json_encode(array_values($data['shop_single_disable_features']), JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['shop_single_priced_or_numeric'])) {
+            Setting::set('bootstrap_theme_shop_single_priced_or_numeric', $data['shop_single_priced_or_numeric'] ? '1' : '0');
+        }
+        if (isset($data['shop_single_flexbox_add_to_cart'])) {
+            Setting::set('bootstrap_theme_shop_single_flexbox_add_to_cart', $data['shop_single_flexbox_add_to_cart'] ? '1' : '0');
+        }
+        if (isset($data['shop_single_ajax_add_to_cart'])) {
+            Setting::set('bootstrap_theme_shop_single_ajax_add_to_cart', $data['shop_single_ajax_add_to_cart'] ? '1' : '0');
+        }
+        if (isset($data['shop_single_sticky_add_to_cart'])) {
+            Setting::set('bootstrap_theme_shop_single_sticky_add_to_cart', $data['shop_single_sticky_add_to_cart'] ? '1' : '0');
+        }
+        if (array_key_exists('shop_single_generic_content_after_meta', $data)) {
+            Setting::set('bootstrap_theme_shop_single_generic_content_after_meta', $data['shop_single_generic_content_after_meta']);
+        }
+        if (array_key_exists('shop_single_trust_badges_title', $data)) {
+            Setting::set('bootstrap_theme_shop_single_trust_badges_title', $data['shop_single_trust_badges_title']);
+        }
+        if (array_key_exists('shop_single_trust_badges_image', $data)) {
+            Setting::set('bootstrap_theme_shop_single_trust_badges_image', $data['shop_single_trust_badges_image']);
+        }
+        if (isset($data['shop_single_phone_help_box'])) {
+            Setting::set('bootstrap_theme_shop_single_phone_help_box', $data['shop_single_phone_help_box'] ? '1' : '0');
+        }
+        if (isset($data['shop_single_product_tabs_layout'])) {
+            Setting::set('bootstrap_theme_shop_single_product_tabs_layout', $data['shop_single_product_tabs_layout']);
+        }
+        if (isset($data['shop_single_sticky_tabs'])) {
+            Setting::set('bootstrap_theme_shop_single_sticky_tabs', $data['shop_single_sticky_tabs'] ? '1' : '0');
+        }
+        if (isset($data['shop_single_tab_icon_toggle'])) {
+            Setting::set('bootstrap_theme_shop_single_tab_icon_toggle', $data['shop_single_tab_icon_toggle'] ? '1' : '0');
+        }
+        if (isset($data['shop_single_brand_tab'])) {
+            Setting::set('bootstrap_theme_shop_single_brand_tab', $data['shop_single_brand_tab'] ? '1' : '0');
+        }
+        if (isset($data['shop_single_size_guide_tab'])) {
+            Setting::set('bootstrap_theme_shop_single_size_guide_tab', $data['shop_single_size_guide_tab'] ? '1' : '0');
+        }
+        if (array_key_exists('shop_single_size_guide_tab_title', $data)) {
+            Setting::set('bootstrap_theme_shop_single_size_guide_tab_title', $data['shop_single_size_guide_tab_title']);
+        }
+        if (isset($data['shop_single_size_guide_content'])) {
+            Setting::set('bootstrap_theme_shop_single_size_guide_content', $data['shop_single_size_guide_content']);
+        }
+        if (isset($data['shop_single_faq_tab'])) {
+            Setting::set('bootstrap_theme_shop_single_faq_tab', $data['shop_single_faq_tab'] ? '1' : '0');
+        }
+        if (array_key_exists('shop_single_faq_tab_title', $data)) {
+            Setting::set('bootstrap_theme_shop_single_faq_tab_title', $data['shop_single_faq_tab_title']);
+        }
+        if (isset($data['shop_single_faq_content'])) {
+            Setting::set('bootstrap_theme_shop_single_faq_content', $data['shop_single_faq_content']);
+        }
+        if (isset($data['shop_single_shipping_returns_tab'])) {
+            Setting::set('bootstrap_theme_shop_single_shipping_returns_tab', $data['shop_single_shipping_returns_tab'] ? '1' : '0');
+        }
+        if (array_key_exists('shop_single_shipping_returns_tab_title', $data)) {
+            Setting::set('bootstrap_theme_shop_single_shipping_returns_tab_title', $data['shop_single_shipping_returns_tab_title']);
+        }
+        if (array_key_exists('shop_single_shipping_returns_content', $data)) {
+            Setting::set('bootstrap_theme_shop_single_shipping_returns_content', $data['shop_single_shipping_returns_content']);
+        }
+        if (isset($data['shop_single_related_items_columns'])) {
+            Setting::set('bootstrap_theme_shop_single_related_items_columns', $data['shop_single_related_items_columns']);
+        }
+        if (isset($data['shop_single_recently_viewed'])) {
+            Setting::set('bootstrap_theme_shop_single_recently_viewed', $data['shop_single_recently_viewed'] ? '1' : '0');
+        }
+        if (isset($data['shop_notice_enabled'])) {
+            Setting::set('bootstrap_theme_shop_notice_enabled', $data['shop_notice_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('shop_notice_text', $data)) {
+            Setting::set('bootstrap_theme_shop_notice_text', $data['shop_notice_text']);
+        }
+        if (isset($data['shop_catalog_shop_view'])) {
+            Setting::set('bootstrap_theme_shop_catalog_shop_view', $data['shop_catalog_shop_view']);
+        }
+        if (isset($data['shop_catalog_category_view'])) {
+            Setting::set('bootstrap_theme_shop_catalog_category_view', $data['shop_catalog_category_view']);
+        }
+        if (isset($data['shop_catalog_default_sort'])) {
+            Setting::set('bootstrap_theme_shop_catalog_default_sort', $data['shop_catalog_default_sort']);
+        }
+        // 🐛 array_key_exists نه isset: میدل‌ور پیش‌فرض پروژه رشته‌ی خالی
+        // رو به null تبدیل می‌کنه (ConvertEmptyStringsToNull) — یعنی حالت
+        // «هیچ گزینه‌ای انتخاب نشده» (toggle-off) همیشه به null می‌رسه،
+        // و isset() برای null همیشه false برمی‌گردونه (ذخیره بی‌صدا رد
+        // می‌شد). Setting::set با (string) null → '' درست کار می‌کنه.
+        if (array_key_exists('shop_images_crop_mode', $data)) {
+            Setting::set('bootstrap_theme_shop_images_crop_mode', $data['shop_images_crop_mode']);
+        }
+        if (isset($data['shop_images_crop_ratio_width'])) {
+            Setting::set('bootstrap_theme_shop_images_crop_ratio_width', $data['shop_images_crop_ratio_width']);
+        }
+        if (isset($data['shop_images_crop_ratio_height'])) {
+            Setting::set('bootstrap_theme_shop_images_crop_ratio_height', $data['shop_images_crop_ratio_height']);
+        }
+        if (isset($data['shop_checkout_field_company'])) {
+            Setting::set('bootstrap_theme_shop_checkout_field_company', $data['shop_checkout_field_company']);
+        }
+        if (isset($data['shop_checkout_field_address2'])) {
+            Setting::set('bootstrap_theme_shop_checkout_field_address2', $data['shop_checkout_field_address2']);
+        }
+        if (isset($data['shop_checkout_field_phone'])) {
+            Setting::set('bootstrap_theme_shop_checkout_field_phone', $data['shop_checkout_field_phone']);
+        }
+        if (isset($data['shop_checkout_highlight_required'])) {
+            Setting::set('bootstrap_theme_shop_checkout_highlight_required', $data['shop_checkout_highlight_required'] ? '1' : '0');
+        }
+        if (isset($data['shop_checkout_privacy_page'])) {
+            Setting::set('bootstrap_theme_shop_checkout_privacy_page', $data['shop_checkout_privacy_page']);
+        }
+        if (isset($data['shop_checkout_terms_page'])) {
+            Setting::set('bootstrap_theme_shop_checkout_terms_page', $data['shop_checkout_terms_page']);
+        }
+        if (array_key_exists('shop_checkout_privacy_text', $data)) {
+            Setting::set('bootstrap_theme_shop_checkout_privacy_text', $data['shop_checkout_privacy_text']);
+        }
+        if (array_key_exists('shop_checkout_terms_text', $data)) {
+            Setting::set('bootstrap_theme_shop_checkout_terms_text', $data['shop_checkout_terms_text']);
         }
         if (array_key_exists('site_identity_title', $data)) {
             Setting::set('bootstrap_theme_site_identity_title', $data['site_identity_title']);
