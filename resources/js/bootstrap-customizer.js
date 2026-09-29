@@ -1317,6 +1317,9 @@ document.addEventListener('DOMContentLoaded', function () {
             titleTag: draft.shop_archive_title_tag,
             sidebar: draft.shop_archive_sidebar,
             titleType: draft.shop_archive_title_type,
+            titleImage: draft.shop_archive_title_image,
+            titleShortcode: draft.shop_archive_title_shortcode,
+            titlePage: draft.shop_archive_title_page,
         });
     }
 
@@ -1736,6 +1739,9 @@ document.addEventListener('DOMContentLoaded', function () {
         project_single_style_enabled: document.getElementById('pbcProjectSingleStyleEnabled').classList.contains('is-active'),
         shop_archive_title_type: window.pbcInitialShopTitleType || 'default',
         shop_archive_sidebar: window.pbcInitialShopSidebar || 'default',
+        shop_archive_title_image: document.getElementById('pbcShopTitleImageUrl').value,
+        shop_archive_title_shortcode: document.getElementById('pbcShopTitleShortcode').value,
+        shop_archive_title_page: document.getElementById('pbcShopTitlePage').value,
         shop_archive_columns: window.pbcInitialShopColumns || '3',
         shop_archive_products_per_page: +document.getElementById('pbcShopProductsPerPageNum').value,
         shop_archive_title_tag: document.getElementById('pbcShopTitleTag').value,
@@ -2944,6 +2950,23 @@ document.addEventListener('DOMContentLoaded', function () {
     ['pbcShopColumnsMenu', 'pbcShopSidebarMenu', 'pbcShopTitleTypeMenu'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
     ['pbcShopProductsPerPageNum', 'pbcShopProductsPerPageRange'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopArchivePreview, 0)));
     document.getElementById('pbcShopTitleTag').addEventListener('change', () => setTimeout(sendShopArchivePreview, 0));
+    // فیلدهای «نوع عنوان» سفارشی: نمایش فقط برای گزینه‌ی مربوطه + پیش‌نمایش زنده
+    function syncShopTitleFields() {
+        const t = draft.shop_archive_title_type;
+        document.getElementById('pbcShopTitleImageField').style.display = t === 'custom-image' ? '' : 'none';
+        document.getElementById('pbcShopTitleShortcodeField').style.display = t === 'custom-shortcode' ? '' : 'none';
+        document.getElementById('pbcShopTitlePageField').style.display = t === 'custom-page-content' ? '' : 'none';
+    }
+    document.getElementById('pbcShopTitleTypeMenu').addEventListener('click', () => setTimeout(syncShopTitleFields, 0));
+    wireImageUploadField('pbcShopTitleImagePick', 'pbcShopTitleImageFile', 'pbcShopTitleImageUrl', 'shop_archive_title_image', () => sendShopArchivePreview());
+    document.getElementById('pbcShopTitleShortcode').addEventListener('input', function () {
+        draft.shop_archive_title_shortcode = this.value;
+        sendShopArchivePreview();
+    });
+    document.getElementById('pbcShopTitlePage').addEventListener('change', function () {
+        draft.shop_archive_title_page = this.value;
+        sendShopArchivePreview();
+    });
     document.getElementById('pbcShopCategoryBar').addEventListener('change', function () {
         draft.shop_archive_category_bar = this.value;
     });

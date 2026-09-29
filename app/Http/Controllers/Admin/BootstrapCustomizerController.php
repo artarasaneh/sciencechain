@@ -1227,6 +1227,10 @@ class BootstrapCustomizerController extends Controller
         // می‌شن، چون گزینه‌هاشون کلمه‌به‌کلمه یکسانه — دقیقاً همون کاری
         // که «پروژه‌ها» هم قبلاً کرده.
         $settings['shop_archive_title_type'] = Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
+        // فیلدهای «تصویر دلخواه»/«کد کوتاه دلخواه»/«محتوای برگه دلخواه» برای «نوع عنوان» فروشگاه
+        $settings['shop_archive_title_image'] = Setting::get('bootstrap_theme_shop_archive_title_image', '');
+        $settings['shop_archive_title_shortcode'] = Setting::get('bootstrap_theme_shop_archive_title_shortcode', '');
+        $settings['shop_archive_title_page'] = Setting::get('bootstrap_theme_shop_archive_title_page', '');
         $settings['shop_archive_sidebar'] = Setting::get('bootstrap_theme_shop_archive_sidebar', 'default');
         $settings['shop_archive_columns'] = Setting::get('bootstrap_theme_shop_archive_columns', '3');
         $settings['shop_archive_products_per_page'] = (int) Setting::get('bootstrap_theme_shop_archive_products_per_page', 9);
@@ -1660,6 +1664,9 @@ class BootstrapCustomizerController extends Controller
         $rules['project_single_related_title'] = ['nullable', 'string', 'max:200'];
         $rules['project_single_style_enabled'] = ['nullable', 'boolean'];
         $rules['shop_archive_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
+        $rules['shop_archive_title_image'] = ['nullable', 'string', 'max:60000'];
+        $rules['shop_archive_title_shortcode'] = ['nullable', 'string', 'max:20000'];
+        $rules['shop_archive_title_page'] = ['nullable', 'string', 'max:20'];
         $rules['shop_archive_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
         $rules['shop_archive_columns'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_ARCHIVE_COLUMNS_OPTIONS)];
         $rules['shop_archive_products_per_page'] = ['nullable', 'integer', 'min:1', 'max:50'];
@@ -2395,6 +2402,15 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['shop_archive_title_type'])) {
             Setting::set('bootstrap_theme_shop_archive_title_type', $data['shop_archive_title_type']);
+        }
+        if (isset($data['shop_archive_title_image'])) {
+            Setting::set('bootstrap_theme_shop_archive_title_image', $data['shop_archive_title_image']);
+        }
+        if (isset($data['shop_archive_title_shortcode'])) {
+            Setting::set('bootstrap_theme_shop_archive_title_shortcode', $data['shop_archive_title_shortcode']);
+        }
+        if (isset($data['shop_archive_title_page'])) {
+            Setting::set('bootstrap_theme_shop_archive_title_page', $data['shop_archive_title_page']);
         }
         if (isset($data['shop_archive_sidebar'])) {
             Setting::set('bootstrap_theme_shop_archive_sidebar', $data['shop_archive_sidebar']);

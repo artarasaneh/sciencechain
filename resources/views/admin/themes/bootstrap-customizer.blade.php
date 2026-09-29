@@ -2157,6 +2157,35 @@
                     </div>
                 </div>
 
+                <div class="pbc-field" id="pbcShopTitleImageField" style="{{ $settings['shop_archive_title_type'] === 'custom-image' ? '' : 'display:none' }}">
+                    <div style="display:flex;align-items:center;gap:8px">
+                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">تصویر</label>
+                        <button type="button" class="pbc-btn-small" id="pbcShopTitleImagePick">بارگذاری</button>
+                        <input type="file" id="pbcShopTitleImageFile" accept="image/*" style="display:none">
+                        <input type="text" class="pbc-color-hex" id="pbcShopTitleImageUrl" style="flex:1" placeholder="آدرس تصویر" value="{{ $settings['shop_archive_title_image'] }}">
+                    </div>
+                    <p class="pbc-field-hint">بارگذاری مستقیم تا حدود ۴۰ کیلوبایت؛ برای تصویر بزرگ‌تر آدرس مستقیم بگذارید.</p>
+                </div>
+
+                <div class="pbc-field" id="pbcShopTitleShortcodeField" style="{{ $settings['shop_archive_title_type'] === 'custom-shortcode' ? '' : 'display:none' }}">
+                    <div style="display:flex;align-items:center;gap:8px">
+                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">کد کوتاه</label>
+                        <input type="text" class="pbc-color-hex" id="pbcShopTitleShortcode" style="flex:1" placeholder="HTML یا کد کوتاه" value="{{ $settings['shop_archive_title_shortcode'] }}">
+                    </div>
+                </div>
+
+                <div class="pbc-field" id="pbcShopTitlePageField" style="{{ $settings['shop_archive_title_type'] === 'custom-page-content' ? '' : 'display:none' }}">
+                    <div style="display:flex;align-items:center;justify-content:space-between">
+                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">برگه</label>
+                        <select class="pbc-select" id="pbcShopTitlePage">
+                            <option value="">— انتخاب کنید —</option>
+                            @foreach ($settings['home_pages'] as $bcPg)
+                                <option value="{{ $bcPg->id }}" {{ (string) $settings['shop_archive_title_page'] === (string) $bcPg->id ? 'selected' : '' }}>{{ $bcPg->title }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
                 <div class="pbc-field">
                     <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
                         <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوارکناری</label>

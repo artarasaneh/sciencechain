@@ -662,7 +662,34 @@ window.addEventListener('message', function (event) {
             }
         }
         var bc = document.getElementById('bsShopBreadcrumb');
-        var titleOff = msg.value.titleType === 'disabled';
+        // محتوای سفارشی «نوع عنوان» (تصویر/کد کوتاه/برگه) — آینه‌ی $bsShopTitleCustom
+        var tBlock = document.getElementById('bsShopTitleBlock');
+        var customHtml = '';
+        if (msg.value.titleType === 'custom-image' && msg.value.titleImage) {
+            customHtml = '<img src="' + String(msg.value.titleImage).replace(/"/g, '&quot;') + '" alt="" class="img-fluid w-100 rounded">';
+        } else if (msg.value.titleType === 'custom-shortcode' && msg.value.titleShortcode) {
+            customHtml = msg.value.titleShortcode;
+        }
+        var applyCustom = function (html) {
+            if (!tBlock) return;
+            tBlock.innerHTML = html;
+            tBlock.style.display = html ? '' : 'none';
+            if (bc) bc.style.display = (html || msg.value.titleType === 'disabled') ? 'none' : '';
+            var st2 = document.getElementById('bsShopTitle');
+            if (st2) st2.style.display = (html || msg.value.titleType === 'disabled' || msg.value.titleTag === 'disabled') ? 'none' : '';
+        };
+        if (msg.value.titleType === 'custom-page-content' && msg.value.titlePage) {
+            fetch('?bs_preview_title_page=' + encodeURIComponent(msg.value.titlePage), { credentials: 'same-origin' })
+                .then(function (r) { return r.text(); })
+                .then(function (t) {
+                    var d = new DOMParser().parseFromString(t, 'text/html');
+                    var b = d.getElementById('bsShopTitleBlock');
+                    applyCustom(b ? b.innerHTML.trim() : '');
+                });
+        } else {
+            applyCustom(customHtml);
+        }
+        var titleOff = msg.value.titleType === 'disabled' || customHtml !== '' || msg.value.titleType === 'custom-page-content' && !!msg.value.titlePage;
         if (bc && msg.value.titleType !== undefined) bc.style.display = titleOff ? 'none' : '';
         var st = document.getElementById('bsShopTitle');
         if (st && (msg.value.titleTag || titleOff)) {

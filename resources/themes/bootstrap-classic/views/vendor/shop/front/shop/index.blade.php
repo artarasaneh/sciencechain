@@ -8,7 +8,33 @@
     $bsShopCols = (int) \App\Models\Setting::get('bootstrap_theme_shop_archive_columns', '3');
     $bsShopCols = in_array($bsShopCols, [2, 3, 4, 5, 6, 8], true) ? $bsShopCols : 3;
     // «نوع عنوان»: فقط disabled اثر دارد (حذف راهنمای مسیر و عنوان)؛ بقیه‌ی حالت‌ها = پیش‌فرض
-    $bsShopTitleOff = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default') === 'disabled';
+    $bsShopTitleType = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
+    $bsShopTitleOff = $bsShopTitleType === 'disabled';
+    // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛
+    // اگه محتوا خالی باشه، حالت پیش‌فرض نمایش داده می‌شه.
+    $bsTitleContentFor = function (string $type, ?string $image, ?string $shortcode, $pageId): string {
+        if ($type === 'custom-image' && $image) {
+            return '<img src="' . e($image) . '" alt="" class="img-fluid w-100 rounded">';
+        }
+        if ($type === 'custom-shortcode' && $shortcode) {
+            return $shortcode;
+        }
+        if ($type === 'custom-page-content' && is_numeric($pageId)) {
+            return (string) \App\Models\Page::where('id', (int) $pageId)->where('status', 'published')->value('content');
+        }
+        return '';
+    };
+    $bsShopTitleCustom = $bsTitleContentFor(
+        $bsShopTitleType,
+        \App\Models\Setting::get('bootstrap_theme_shop_archive_title_image', ''),
+        \App\Models\Setting::get('bootstrap_theme_shop_archive_title_shortcode', ''),
+        \App\Models\Setting::get('bootstrap_theme_shop_archive_title_page', '')
+    );
+    // درخواست پیش‌نمایش زنده‌ی پنل برای انتخاب برگه (فقط برگه‌ی منتشرشده = محتوای عمومی)
+    if (request()->filled('bs_preview_title_page')) {
+        $bsShopTitleCustom = $bsTitleContentFor('custom-page-content', null, null, request('bs_preview_title_page'));
+    }
+    if ($bsShopTitleCustom !== '') { $bsShopTitleOff = true; }
     $bsShopTitleTag = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_tag', 'h2');
     $bsShopTitleTag = in_array($bsShopTitleTag, ['disabled', 'h1', 'h2', 'h3', 'h4'], true) ? $bsShopTitleTag : 'h2';
     if ($bsShopTitleOff) { $bsShopTitleTag = 'disabled'; }
@@ -31,6 +57,8 @@
     @media (min-width: 768px) { .bs-shop-grid { grid-template-columns: repeat(var(--bs-shop-cols, 3), minmax(0, 1fr)); } }
 </style>
 <div id="bsShopContainer" class="{{ $bsSbContainer }}" style="{{ $bsSbContainerStyle }}">
+
+    <div id="bsShopTitleBlock" class="mb-3" @if($bsShopTitleCustom === '') style="display:none" @endif>{!! $bsShopTitleCustom !!}</div>
 
     <nav id="bsShopBreadcrumb" aria-label="breadcrumb" class="mb-3" @if($bsShopTitleOff) style="display:none" @endif>
         <ol class="breadcrumb small">
