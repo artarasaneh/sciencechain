@@ -84,7 +84,9 @@ class ShopController extends Controller
             default      => $query->orderByDesc('published_at'),
         };
 
-        $products   = $query->paginate(12)->withQueryString();
+        // «تعداد محصولات در هر صفحه» از تنظیمات «فروشگاه ‹ تنظیمات بایگانی» (پنل Customizer)
+        $perPage    = max(1, min(50, (int) \App\Models\Setting::get('bootstrap_theme_shop_archive_products_per_page', 12)));
+        $products   = $query->paginate($perPage)->withQueryString();
         $categories = ProductCategory::whereNull('parent_id')->where('is_active', true)
                         ->withCount(['products' => fn ($q) => $q->where('status', 'published')])
                         ->orderBy('order_column')

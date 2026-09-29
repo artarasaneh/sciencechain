@@ -632,6 +632,29 @@ window.addEventListener('message', function (event) {
         if (m2) root.style.setProperty('--bs-secondary-rgb', parseInt(m2[1],16)+','+parseInt(m2[2],16)+','+parseInt(m2[3],16));
     } else if (msg.field === 'dark_mode') {
         root.setAttribute('data-bs-theme', msg.value ? 'dark' : 'light');
+    } else if (msg.field === 'shop_archive') {
+        // «فروشگاه ‹ تنظیمات بایگانی» — بدون ذخیره، فقط شبیه‌سازی روی DOM
+        var sg = document.getElementById('bsShopGrid');
+        if (sg) {
+            if (msg.value.columns) sg.style.setProperty('--bs-shop-cols', msg.value.columns);
+            var pp = parseInt(msg.value.perPage, 10);
+            Array.prototype.forEach.call(sg.children, function (it, i) {
+                it.style.display = (pp > 0 && i >= pp) ? 'none' : '';
+            });
+        }
+        var st = document.getElementById('bsShopTitle');
+        if (st && msg.value.titleTag) {
+            if (msg.value.titleTag === 'disabled') {
+                st.style.display = 'none';
+            } else {
+                st.style.display = '';
+                if (st.tagName.toLowerCase() !== msg.value.titleTag && st.className.indexOf('d-none') === -1) {
+                    var nt = document.createElement(msg.value.titleTag);
+                    nt.id = st.id; nt.className = st.className; nt.innerHTML = st.innerHTML;
+                    st.parentNode.replaceChild(nt, st);
+                }
+            }
+        }
     } else if (msg.field === 'custom_css') {
         // یک <style> جدا و مستقل از #bsc-custom-css (که مقدار واقعاً
         // ذخیره‌شده رو داره) — تا پیش‌نمایش زنده هیچ‌وقت اون تگ اصلی رو

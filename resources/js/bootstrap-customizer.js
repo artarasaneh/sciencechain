@@ -1309,6 +1309,14 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!iframe.contentWindow) return;
         iframe.contentWindow.postMessage({ source: 'pb-customizer', field, value }, window.location.origin);
     }
+    // «فروشگاه ‹ تنظیمات بایگانی» — ستون‌ها/تعداد در صفحه/تگ عنوان (پیش‌نمایش زنده)
+    function sendShopArchivePreview() {
+        sendPreview('shop_archive', {
+            columns: draft.shop_archive_columns,
+            perPage: draft.shop_archive_products_per_page,
+            titleTag: draft.shop_archive_title_tag,
+        });
+    }
 
     /* ───────────── پاپ‌آپ عمومی استایل — state + منطق عمومی مسیر ───────────── */
     function gseParseInitial(raw) {
@@ -1949,6 +1957,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('topbar_left', draft.header_topbar_left);
         sendPreview('topbar_center', draft.header_topbar_center);
         sendPreview('topbar_right', draft.header_topbar_right);
+        sendShopArchivePreview();
         Object.entries(GSE_TARGETS).forEach(([key, cfg]) => {
             if (cfg.selector !== null) sendPreview('gse_style', { key: cfg.draftKey, data: gse.dataByTarget[key] });
         });
@@ -2929,6 +2938,10 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('pbcShopTitleTag').addEventListener('change', function () {
         draft.shop_archive_title_tag = this.value;
     });
+    // پیش‌نمایش زنده: بعد از هر تغییر ستون‌ها/تعداد/تگ عنوان (draft قبلاً توسط wire* به‌روز شده)
+    ['pbcShopColumnsMenu'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
+    ['pbcShopProductsPerPageNum', 'pbcShopProductsPerPageRange'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopArchivePreview, 0)));
+    document.getElementById('pbcShopTitleTag').addEventListener('change', () => setTimeout(sendShopArchivePreview, 0));
     document.getElementById('pbcShopCategoryBar').addEventListener('change', function () {
         draft.shop_archive_category_bar = this.value;
     });
