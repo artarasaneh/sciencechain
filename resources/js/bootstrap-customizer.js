@@ -1319,6 +1319,12 @@ document.addEventListener('DOMContentLoaded', function () {
             titleType: draft.shop_archive_title_type,
             categoryBar: draft.shop_archive_category_bar,
             imageHover: draft.shop_archive_image_hover_effect,
+            cardOpts: {
+                shortTitle: draft.shop_archive_short_title_enabled,
+                shortDesc: draft.shop_archive_short_description_enabled,
+                subtitle: draft.shop_archive_product_subtitle,
+                mobileTwoCol: draft.shop_archive_mobile_two_col,
+            },
             saleBadge: draft.shop_archive_sale_badge,
             newBadgeEnabled: draft.shop_archive_new_badge_enabled,
             newBadgeDays: draft.shop_archive_new_badge_days,
@@ -2985,6 +2991,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     // ۴ توگل بدون section-bar (بین «تغییر وضعیت ابزارک‌ها» و «نشان جدید»)
     wirePillToggle('pbcShopMobileTwoCol', 'shop_archive_mobile_two_col');
+    // پیش‌نمایش زنده‌ی گزینه‌های کارت محصول (draft قبلاً توسط wirePillToggle به‌روز شده)
+    ['pbcShopMobileTwoCol', 'pbcShopShortTitleEnabled', 'pbcShopShortDescriptionEnabled'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
+    document.getElementById('pbcShopProductSubtitle').addEventListener('change', () => setTimeout(sendShopArchivePreview, 0));
     wirePillToggle('pbcShopDescriptionBelow', 'shop_archive_description_below');
     wirePillToggle('pbcShopAccordionDropdown', 'shop_archive_accordion_dropdown');
     wirePillToggle('pbcShopGridDisplayChange', 'shop_archive_grid_display_change');

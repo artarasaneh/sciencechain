@@ -674,6 +674,14 @@ window.addEventListener('message', function (event) {
                 b.style.display = on ? '' : 'none';
             });
         }
+        if (msg.value.cardOpts) {
+            // آینه‌ی $bsShortTitle/$bsShortDesc/$bsSubtitle/$bsMobileTwoCol در shop/index.blade.php
+            var co = msg.value.cardOpts, cg = document.getElementById('bsShopGrid');
+            if (cg) cg.setAttribute('data-mobile-cols', co.mobileTwoCol ? '2' : '1');
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-card-title]'), function (t) { t.classList.toggle('text-truncate', !!co.shortTitle); });
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-short-desc]'), function (d) { d.style.display = co.shortDesc ? '' : 'none'; });
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-subtitle]'), function (d) { d.style.display = (co.subtitle === 'category' && d.textContent.trim()) ? '' : 'none'; });
+        }
         if (msg.value.imageHover) {
             var hg = document.getElementById('bsShopGrid');
             if (hg) hg.setAttribute('data-hover', msg.value.imageHover);

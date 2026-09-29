@@ -25,6 +25,12 @@
     // «افکت هاور تصویر»: default/disabled = بدون افکت؛ zoom/blur روی تصویر اصلی؛ بقیه = تعویض با تصویر دوم گالری
     $bsImgHover = \App\Models\Setting::get('bootstrap_theme_shop_archive_image_hover_effect', 'appear-fast');
     $bsImgHover = in_array($bsImgHover, ['default','disabled','zoom-simple','fade-slow','appear-fast','flip-horizontal','flip-vertical','fade-up','fade-down','fade-left','fade-right','zoom-in','zoom-out','blur'], true) ? $bsImgHover : 'default';
+    // کارت محصول: عنوان کوتاه (تک‌خط با …)، توضیح کوتاه، زیرعنوان (دسته‌بندی) و ۲ستونی موبایل
+    $bsBool = fn (string $k, bool $d) => filter_var(\App\Models\Setting::get('bootstrap_theme_shop_archive_' . $k, $d), FILTER_VALIDATE_BOOLEAN);
+    $bsShortTitle = $bsBool('short_title_enabled', false);
+    $bsShortDesc = $bsBool('short_description_enabled', false);
+    $bsMobileTwoCol = $bsBool('mobile_two_col', false);
+    $bsSubtitle = \App\Models\Setting::get('bootstrap_theme_shop_archive_product_subtitle', 'category');
     $bsShopTitleType = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
     $bsShopTitleOff = $bsShopTitleType === 'disabled';
     // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛
@@ -70,7 +76,9 @@
     $bsSbContainerStyle = $bsShopSb === 'centered' ? 'max-width:960px;' : '';
 @endphp
 <style>
-    .bs-shop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    .bs-shop-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 1.5rem; }
+    @media (max-width: 767.98px) { .bs-shop-grid[data-mobile-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .bs-short-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .bs-img-wrap { position: relative; overflow: hidden; perspective: 800px; }
     .bs-img-wrap > img { transition: transform .4s ease, filter .4s ease; }
     .bs-img-wrap > .bs-img-hover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; transition: opacity .4s ease, transform .4s ease; }
@@ -255,7 +263,7 @@
             @if($products->isEmpty())
                 <div class="alert alert-light border text-center py-5">محصولی با این فیلتر پیدا نشد.</div>
             @else
-                <div class="bs-shop-grid" id="bsShopGrid" data-hover="{{ $bsImgHover }}" style="--bs-shop-cols: {{ $bsShopCols }};">
+                <div class="bs-shop-grid" id="bsShopGrid" data-mobile-cols="{{ $bsMobileTwoCol ? 2 : 1 }}" data-hover="{{ $bsImgHover }}" style="--bs-shop-cols: {{ $bsShopCols }};">
                     @foreach($products as $product)
                         <div class="bs-shop-item">
                             <div class="card h-100 border-0 shadow-sm">
@@ -274,9 +282,14 @@
                                     </div>
                                 </a>
                                 <div class="card-body">
+                                    @php $bsCatName = $product->categories->first()?->name; @endphp
+                                    <div data-bs-subtitle class="small text-muted mb-1" @if(!($bsSubtitle === 'category' && $bsCatName)) style="display:none" @endif>{{ $bsCatName }}</div>
                                     <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none text-dark">
-                                        <h2 class="h6 mb-2 text-truncate">{{ $product->title }}</h2>
+                                        <h2 data-bs-card-title class="h6 mb-2 {{ $bsShortTitle ? 'text-truncate' : '' }}">{{ $product->title }}</h2>
                                     </a>
+                                    @if($product->short_description)
+                                        <p data-bs-short-desc class="small text-muted mb-2 bs-short-desc" @if(!$bsShortDesc) style="display:none" @endif>{{ strip_tags($product->short_description) }}</p>
+                                    @endif
                                     <div class="d-flex align-items-center gap-2">
                                         <span class="fw-bold text-primary">{{ $product->formatted_price }}</span>
                                         @if($product->compare_price > $product->price)
