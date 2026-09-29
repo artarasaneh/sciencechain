@@ -1318,6 +1318,9 @@ document.addEventListener('DOMContentLoaded', function () {
             sidebar: draft.shop_archive_sidebar,
             titleType: draft.shop_archive_title_type,
             categoryBar: draft.shop_archive_category_bar,
+            saleBadge: draft.shop_archive_sale_badge,
+            newBadgeEnabled: draft.shop_archive_new_badge_enabled,
+            newBadgeDays: draft.shop_archive_new_badge_days,
             titleImage: draft.shop_archive_title_image,
             titleShortcode: draft.shop_archive_title_shortcode,
             titlePage: draft.shop_archive_title_page,
@@ -3008,7 +3011,11 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     document.getElementById('pbcShopSaleBadge').addEventListener('change', function () {
         draft.shop_archive_sale_badge = this.value;
+        sendShopArchivePreview();
     });
+    // پیش‌نمایش زنده‌ی بج «جدید» (draft قبلاً توسط wirePillToggle/wireNumRangePair به‌روز شده)
+    document.getElementById('pbcShopNewBadgeEnabled').addEventListener('click', () => setTimeout(sendShopArchivePreview, 0));
+    ['pbcShopNewBadgeDaysNum', 'pbcShopNewBadgeDaysRange'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopArchivePreview, 0)));
     // «فروخته شده»
     wirePillToggle('pbcShopSoldOutBadgeEnabled', 'shop_archive_sold_out_badge_enabled');
     wirePillToggle('pbcShopHideSoldOutPurchase', 'shop_archive_hide_sold_out_purchase');

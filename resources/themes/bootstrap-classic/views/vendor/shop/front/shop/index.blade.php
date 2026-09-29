@@ -13,6 +13,15 @@
     $bsCatBar = in_array($bsCatBar, ['disabled', 'type-1', 'type-2', 'type-3', 'type-4', 'type-5'], true) ? $bsCatBar : 'type-2';
     $bsCatItems = collect([['name' => 'همه محصولات', 'url' => route('shop.index'), 'active' => !$category, 'image' => null, 'icon' => 'fa-solid fa-store']])
         ->concat($categories->map(fn ($c) => ['name' => $c->name, 'url' => \App\Support\Permalinks::productCategoryUrl($c->slug), 'active' => $category?->id === $c->id, 'image' => $c->image ? asset('storage/' . $c->image) : null, 'icon' => 'fa-solid fa-tag']));
+    // بج‌های «حراج»/«جدید» — از تنظیمات «فروشگاه ‹ تنظیمات بایگانی»
+    $bsSaleBadgeMode = \App\Models\Setting::get('bootstrap_theme_shop_archive_sale_badge', 'text-percent');
+    $bsNewBadgeOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_archive_new_badge_enabled', true), FILTER_VALIDATE_BOOLEAN);
+    $bsNewBadgeDays = max(1, (int) \App\Models\Setting::get('bootstrap_theme_shop_archive_new_badge_days', 14));
+    $bsSaleBadgeText = fn (int $pct) => match ($bsSaleBadgeMode) {
+        'percent' => $pct . '%',
+        'text-percent' => 'حراج ' . $pct . '%',
+        default => $pct . '%-',
+    };
     $bsShopTitleType = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
     $bsShopTitleOff = $bsShopTitleType === 'disabled';
     // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛
@@ -227,8 +236,10 @@
                                     <div class="position-relative">
                                         <img src="{{ $product->main_image_url }}" class="card-img-top" alt="{{ $product->title }}" style="aspect-ratio:1/1;object-fit:cover;">
                                         @if($product->discount_percent > 0)
-                                            <span class="badge bg-danger position-absolute top-0 end-0 m-2">{{ $product->discount_percent }}%-</span>
+                                            <span data-bs-sale-badge="{{ (int) $product->discount_percent }}" class="badge bg-danger position-absolute top-0 end-0 m-2">{{ $bsSaleBadgeText((int) $product->discount_percent) }}</span>
                                         @endif
+                                        @php $bsAgeDays = $product->published_at ? (int) floor(abs(now()->diffInDays($product->published_at))) : 9999; @endphp
+                                        <span data-bs-new-badge="{{ $bsAgeDays }}" class="badge bg-success position-absolute top-0 start-0 m-2" @if(!($bsNewBadgeOn && $bsAgeDays <= $bsNewBadgeDays)) style="display:none" @endif>جدید</span>
                                     </div>
                                 </a>
                                 <div class="card-body">
