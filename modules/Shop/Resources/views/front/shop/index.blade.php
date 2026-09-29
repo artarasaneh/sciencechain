@@ -68,7 +68,7 @@
                                                                     </li>
                                                                     @foreach($categories as $cat)
                                                                     <li class="filter-categories__item {{ $category?->id === $cat->id ? 'filter-categories__item--current' : '' }}">
-                                                                        <a href="{{ route('shop.index', ['category' => $cat->slug]) }}">{{ $cat->name }}</a>
+                                                                        <a href="{{ \App\Support\Permalinks::productCategoryUrl($cat->slug) }}">{{ $cat->name }}</a>
                                                                         <div class="filter-categories__counter">{{ $cat->products_count }}</div>
                                                                     </li>
                                                                     @endforeach

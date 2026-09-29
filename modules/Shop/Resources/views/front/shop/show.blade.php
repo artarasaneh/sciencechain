@@ -18,7 +18,7 @@
                                 </li>
                                 @foreach($product->categories->take(1) as $cat)
                                 <li class="breadcrumb__item breadcrumb__item--parent">
-                                    <a href="{{ route('shop.index', ['category' => $cat->slug]) }}" class="breadcrumb__item-link">{{ $cat->name }}</a>
+                                    <a href="{{ \App\Support\Permalinks::productCategoryUrl($cat->slug) }}" class="breadcrumb__item-link">{{ $cat->name }}</a>
                                 </li>
                                 @endforeach
                                 <li class="breadcrumb__item breadcrumb__item--current breadcrumb__item--last" aria-current="page">
@@ -146,7 +146,7 @@
                                                 <tr><th>کد محصول</th><td>{{ $product->sku }}</td></tr>
                                                 @endif
                                                 @foreach($product->categories as $cat)
-                                                <tr><th>دسته‌بندی</th><td><a href="{{ route('shop.index', ['category' => $cat->slug]) }}">{{ $cat->name }}</a></td></tr>
+                                                <tr><th>دسته‌بندی</th><td><a href="{{ \App\Support\Permalinks::productCategoryUrl($cat->slug) }}">{{ $cat->name }}</a></td></tr>
                                                 @endforeach
                                                 @if($product->weight)
                                                 <tr><th>وزن</th><td>{{ $product->weight }} گرم</td></tr>

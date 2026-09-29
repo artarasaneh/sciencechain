@@ -34,7 +34,7 @@
         <div class="row g-3 justify-content-center">
             @foreach($shopCategories->take(6) as $category)
                 <div class="col-6 col-md-4 col-lg-2 text-center">
-                    <a href="{{ route('shop.index', ['category' => $category->slug]) }}" class="text-decoration-none text-dark">
+                    <a href="{{ \App\Support\Permalinks::productCategoryUrl($category->slug) }}" class="text-decoration-none text-dark">
                         <div class="rounded-circle overflow-hidden mx-auto mb-2 border" style="width:80px;height:80px;">
                             <img src="{{ $category->image_url }}" alt="{{ $category->name }}" class="w-100 h-100" style="object-fit:cover;">
                         </div>

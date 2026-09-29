@@ -34,11 +34,13 @@ use App\Http\Controllers\Front\FeedController;
 use App\Http\Controllers\Front\HomepageResolver;
 use App\Http\Controllers\Front\NewsletterController;
 use App\Http\Controllers\Front\PageController;
+use App\Http\Controllers\Front\PermalinkController;
 use App\Http\Controllers\Front\PostController;
 use App\Http\Controllers\Front\SearchController;
 use App\Http\Controllers\Front\SitemapController;
 use App\Http\Controllers\Front\TagController;
 use App\Http\Controllers\ProfileController;
+use App\Support\Permalinks;
 use Illuminate\Support\Facades\Route;
 
 // -------------------------------------------------------------------------
@@ -51,16 +53,29 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomepageResolver::class, 'render'])->name('home');
 
 Route::get('/blog', [PostController::class, 'index'])->name('blog.index');
-Route::get('/blog/{slug}', [PostController::class, 'show'])->name('blog.show');
 
-Route::get('/category/{slug}', [CategoryController::class, 'show'])->name('category.show');
+// پیوندهای یکتا: نوشته/برگه/محصول بدون پیشوند (/{slug} — پایین همین فایل)؛
+// آدرس‌های قدیمی با 301 به آدرس جدید منتقل می‌شوند تا لینک‌ها و سئو نشکنند
+// نوشته‌ها: پیشوند اختیاری از تنظیمات (پیش‌فرض خالی = /{slug}، تعریف پایین همین فایل)
+if (Permalinks::postBase() !== '') {
+    Route::get('/' . Permalinks::postBase() . '/{slug}', [PostController::class, 'show'])->name('blog.show');
+}
+if (Permalinks::postBase() !== 'blog') {
+    Route::get('/blog/{slug}', fn (string $slug) => redirect()->route('blog.show', $slug, 301))->name('blog.legacy');
+}
+Route::get('/page/{slug}', fn (string $slug) => redirect()->route('page.show', $slug, 301))->name('page.legacy');
+
+// دسته‌بندی نوشته‌ها — پیشوند از «تنظیمات ‹ پیوندهای یکتا» (پیش‌فرض category)
+Route::get('/' . Permalinks::postCategoryBase() . '/{slug}', [CategoryController::class, 'show'])->name('category.show');
+if (Permalinks::postCategoryBase() !== Permalinks::DEFAULT_POST_CATEGORY_BASE) {
+    Route::get('/' . Permalinks::DEFAULT_POST_CATEGORY_BASE . '/{slug}', fn (string $slug) => redirect()->route('category.show', $slug, 301));
+}
+
 Route::get('/tag/{slug}', [TagController::class, 'show'])->name('tag.show');
 
 Route::get('/search', [SearchController::class, 'index'])->name('search');
 
 Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
-
-Route::get('/page/{slug}', [PageController::class, 'show'])->name('page.show');
 
 Route::view('/faq', 'frontend.faq')->name('faq');
 
@@ -245,17 +260,15 @@ Route::prefix('api/builder')
 require __DIR__.'/auth.php';
 
 // -------------------------------------------------------------------------
-// صفحات پویا — catch-all — باید آخرین route باشد
-// PageController هم builder.render (JSON config) هم static page را پشتیبانی می‌کند
+// پیوندهای یکتا — /{slug} برای برگه، نوشته و محصول (PermalinkController به
+// ترتیب برگه ← نوشته ← محصول دنبال نامک می‌گردد)
 // -------------------------------------------------------------------------
-// «products»، «account»، «cart»، «compare» و «track-order» عمداً استثنا شده‌اند:
-// به‌ترتیب ماژول Aggregator (فهرست عمومی محصولات) و ماژول Shop (داشبورد حساب
-// کاربری در /account، سبد خرید در /cart، مقایسه محصولات در /compare، و
-// پیگیری سفارش در /track-order — همه بدون هیچ بخش دیگر) این مسیرهای تک‌بخشی
-// را در همین سطح (بدون پیشوند) ثبت می‌کنند، ولی چون ماژول‌ها دیرتر از این
-// فایل core بارگذاری می‌شوند، بدون این استثناها catch-all همیشه زودتر آن‌ها
-// را می‌قاپد و یک 404 نادرست برمی‌گرداند — /cart دقیقاً همین‌طور کاملاً
-// غیرقابل‌دسترس بود
-Route::get('/{slug}', [PageController::class, 'show'])
-    ->where('slug', '^(?!products$|account$|cart$|compare$|track-order$)[^/]+$')
-    ->name('builder.page.render');
+// ->fallback() یعنی این مسیرها همیشه **بعد از** همه‌ی مسیرهای دیگر (حتی
+// مسیرهای ماژول‌ها که دیرتر ثبت می‌شوند، مثل /cart و /account) بررسی می‌شوند؛
+// پس دیگر نیازی به لیست دستی استثناها نیست. سه نام جدا (با اسم پارامتر
+// متفاوت) فقط برای این است که route('page.show'|'blog.show', $slug) در کل
+// پروژه بدون تغییر همین آدرس بدون پیشوند را بسازد؛ shop.show در ماژول Shop.
+Route::get('/{slug}', [PermalinkController::class, 'show'])->name('page.show')->fallback();
+if (Permalinks::postBase() === '') {
+    Route::get('/{postSlug}', [PermalinkController::class, 'show'])->name('blog.show')->fallback();
+}
