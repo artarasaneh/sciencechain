@@ -674,6 +674,10 @@ window.addEventListener('message', function (event) {
                 b.style.display = on ? '' : 'none';
             });
         }
+        if (msg.value.imageHover) {
+            var hg = document.getElementById('bsShopGrid');
+            if (hg) hg.setAttribute('data-hover', msg.value.imageHover);
+        }
         if (msg.value.categoryBar) {
             var cbWrap = document.getElementById('bsCatBar');
             if (cbWrap) {

@@ -22,6 +22,9 @@
         'text-percent' => 'حراج ' . $pct . '%',
         default => $pct . '%-',
     };
+    // «افکت هاور تصویر»: default/disabled = بدون افکت؛ zoom/blur روی تصویر اصلی؛ بقیه = تعویض با تصویر دوم گالری
+    $bsImgHover = \App\Models\Setting::get('bootstrap_theme_shop_archive_image_hover_effect', 'appear-fast');
+    $bsImgHover = in_array($bsImgHover, ['default','disabled','zoom-simple','fade-slow','appear-fast','flip-horizontal','flip-vertical','fade-up','fade-down','fade-left','fade-right','zoom-in','zoom-out','blur'], true) ? $bsImgHover : 'default';
     $bsShopTitleType = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
     $bsShopTitleOff = $bsShopTitleType === 'disabled';
     // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛
@@ -68,6 +71,30 @@
 @endphp
 <style>
     .bs-shop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    .bs-img-wrap { position: relative; overflow: hidden; perspective: 800px; }
+    .bs-img-wrap > img { transition: transform .4s ease, filter .4s ease; }
+    .bs-img-wrap > .bs-img-hover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; transition: opacity .4s ease, transform .4s ease; }
+    [data-hover="zoom-simple"] .bs-img-wrap:hover > img.bs-img-main { transform: scale(1.08); }
+    [data-hover="zoom-in"] .bs-img-wrap:hover > img.bs-img-main { transform: scale(1.2); }
+    [data-hover="zoom-out"] .bs-img-wrap > img.bs-img-main { transform: scale(1.15); }
+    [data-hover="zoom-out"] .bs-img-wrap:hover > img.bs-img-main { transform: scale(1); }
+    [data-hover="blur"] .bs-img-wrap:hover > img.bs-img-main { filter: blur(3px); }
+    [data-hover="fade-slow"] .bs-img-hover { transition-duration: .9s; }
+    [data-hover="appear-fast"] .bs-img-hover { transition-duration: .12s; }
+    [data-hover="flip-horizontal"] .bs-img-hover { transform: rotateY(90deg); }
+    [data-hover="flip-vertical"] .bs-img-hover { transform: rotateX(90deg); }
+    [data-hover="fade-up"] .bs-img-hover { transform: translateY(20%); }
+    [data-hover="fade-down"] .bs-img-hover { transform: translateY(-20%); }
+    [data-hover="fade-left"] .bs-img-hover { transform: translateX(-20%); }
+    [data-hover="fade-right"] .bs-img-hover { transform: translateX(20%); }
+    [data-hover="fade-slow"] .bs-img-wrap:hover > .bs-img-hover,
+    [data-hover="appear-fast"] .bs-img-wrap:hover > .bs-img-hover,
+    [data-hover="flip-horizontal"] .bs-img-wrap:hover > .bs-img-hover,
+    [data-hover="flip-vertical"] .bs-img-wrap:hover > .bs-img-hover,
+    [data-hover="fade-up"] .bs-img-wrap:hover > .bs-img-hover,
+    [data-hover="fade-down"] .bs-img-wrap:hover > .bs-img-hover,
+    [data-hover="fade-left"] .bs-img-wrap:hover > .bs-img-hover,
+    [data-hover="fade-right"] .bs-img-wrap:hover > .bs-img-hover { opacity: 1; transform: none; }
     @media (min-width: 768px) { .bs-shop-grid { grid-template-columns: repeat(var(--bs-shop-cols, 3), minmax(0, 1fr)); } }
 </style>
 <div id="bsShopContainer" class="{{ $bsSbContainer }}" style="{{ $bsSbContainerStyle }}">
@@ -228,13 +255,17 @@
             @if($products->isEmpty())
                 <div class="alert alert-light border text-center py-5">محصولی با این فیلتر پیدا نشد.</div>
             @else
-                <div class="bs-shop-grid" id="bsShopGrid" style="--bs-shop-cols: {{ $bsShopCols }};">
+                <div class="bs-shop-grid" id="bsShopGrid" data-hover="{{ $bsImgHover }}" style="--bs-shop-cols: {{ $bsShopCols }};">
                     @foreach($products as $product)
                         <div class="bs-shop-item">
                             <div class="card h-100 border-0 shadow-sm">
                                 <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none">
-                                    <div class="position-relative">
-                                        <img src="{{ $product->main_image_url }}" class="card-img-top" alt="{{ $product->title }}" style="aspect-ratio:1/1;object-fit:cover;">
+                                    <div class="position-relative bs-img-wrap">
+                                        <img src="{{ $product->main_image_url }}" class="card-img-top bs-img-main" alt="{{ $product->title }}" style="aspect-ratio:1/1;object-fit:cover;">
+                                        @php $bsSecondImg = $product->images->first(fn ($im) => $im->id !== $product->mainImage?->id); @endphp
+                                        @if($bsSecondImg)
+                                            <img src="{{ asset('storage/' . $bsSecondImg->image_path) }}" class="bs-img-hover" alt="" loading="lazy">
+                                        @endif
                                         @if($product->discount_percent > 0)
                                             <span data-bs-sale-badge="{{ (int) $product->discount_percent }}" class="badge bg-danger position-absolute top-0 end-0 m-2">{{ $bsSaleBadgeText((int) $product->discount_percent) }}</span>
                                         @endif
