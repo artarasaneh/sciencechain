@@ -661,6 +661,19 @@ window.addEventListener('message', function (event) {
                 elCt.style.maxWidth = sb === 'centered' ? '960px' : '';
             }
         }
+        if (msg.value.saleBadge !== undefined || msg.value.newBadgeEnabled !== undefined) {
+            // بج‌های حراج/جدید — آینه‌ی $bsSaleBadgeText و شرط بج «جدید» در shop/index.blade.php
+            var saleMode = msg.value.saleBadge;
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-sale-badge]'), function (b) {
+                var pct = b.getAttribute('data-bs-sale-badge');
+                b.textContent = saleMode === 'percent' ? pct + '%' : (saleMode === 'text-percent' ? 'حراج ' + pct + '%' : pct + '%-');
+            });
+            var nDays = parseInt(msg.value.newBadgeDays, 10) || 14;
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-new-badge]'), function (b) {
+                var on = !!msg.value.newBadgeEnabled && parseInt(b.getAttribute('data-bs-new-badge'), 10) <= nDays;
+                b.style.display = on ? '' : 'none';
+            });
+        }
         if (msg.value.categoryBar) {
             var cbWrap = document.getElementById('bsCatBar');
             if (cbWrap) {
