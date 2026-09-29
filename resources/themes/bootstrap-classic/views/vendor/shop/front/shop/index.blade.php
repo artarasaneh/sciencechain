@@ -7,8 +7,11 @@
     // تنظیمات «فروشگاه ‹ تنظیمات بایگانی» از پنل Customizer قالب بوت‌استرپ
     $bsShopCols = (int) \App\Models\Setting::get('bootstrap_theme_shop_archive_columns', '3');
     $bsShopCols = in_array($bsShopCols, [2, 3, 4, 5, 6, 8], true) ? $bsShopCols : 3;
+    // «نوع عنوان»: فقط disabled اثر دارد (حذف راهنمای مسیر و عنوان)؛ بقیه‌ی حالت‌ها = پیش‌فرض
+    $bsShopTitleOff = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default') === 'disabled';
     $bsShopTitleTag = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_tag', 'h2');
     $bsShopTitleTag = in_array($bsShopTitleTag, ['disabled', 'h1', 'h2', 'h3', 'h4'], true) ? $bsShopTitleTag : 'h2';
+    if ($bsShopTitleOff) { $bsShopTitleTag = 'disabled'; }
     // «نوار کناری» آرشیو: default/right = فیلترها سمت راست (RTL)، left = سمت چپ،
     // *-narrow = ستون کوچک‌تر، none/full-width/centered = بدون سایدبار،
     // both = فیلترها راست + دسته‌بندی‌ها چپ
@@ -29,7 +32,7 @@
 </style>
 <div id="bsShopContainer" class="{{ $bsSbContainer }}" style="{{ $bsSbContainerStyle }}">
 
-    <nav aria-label="breadcrumb" class="mb-3">
+    <nav id="bsShopBreadcrumb" aria-label="breadcrumb" class="mb-3" @if($bsShopTitleOff) style="display:none" @endif>
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-decoration-none">خانه</a></li>
             <li class="breadcrumb-item"><a href="{{ route('shop.index') }}" class="text-decoration-none">فروشگاه</a></li>
@@ -115,11 +118,8 @@
         {{-- ═══ لیست محصولات ═══ --}}
         <div id="bsSbProducts" class="{{ $bsSbProdClass }}">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                @if($bsShopTitleTag !== 'disabled')
-                    <{{ $bsShopTitleTag }} id="bsShopTitle" class="h5 mb-0">{{ $category?->name ?? 'همه محصولات' }} <span class="text-muted small">({{ $products->total() }} محصول)</span></{{ $bsShopTitleTag }}>
-                @else
-                    <span id="bsShopTitle" class="d-none"></span>
-                @endif
+                @php $bsShopTitleEl = $bsShopTitleTag === 'disabled' ? 'h2' : $bsShopTitleTag; @endphp
+                <{{ $bsShopTitleEl }} id="bsShopTitle" class="h5 mb-0" @if($bsShopTitleTag === 'disabled') style="display:none" @endif>{{ $category?->name ?? 'همه محصولات' }} <span class="text-muted small">({{ $products->total() }} محصول)</span></{{ $bsShopTitleEl }}>
 
                 <form method="GET" action="{{ route('shop.index') }}" class="d-flex align-items-center gap-2">
                     @foreach(request()->except('sort', 'page') as $key => $value)
