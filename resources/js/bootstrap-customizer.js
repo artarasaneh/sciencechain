@@ -1318,6 +1318,7 @@ document.addEventListener('DOMContentLoaded', function () {
             sidebar: draft.shop_archive_sidebar,
             titleType: draft.shop_archive_title_type,
             categoryBar: draft.shop_archive_category_bar,
+            imageHover: draft.shop_archive_image_hover_effect,
             saleBadge: draft.shop_archive_sale_badge,
             newBadgeEnabled: draft.shop_archive_new_badge_enabled,
             newBadgeDays: draft.shop_archive_new_badge_days,
@@ -2977,6 +2978,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     document.getElementById('pbcShopImageHoverEffect').addEventListener('change', function () {
         draft.shop_archive_image_hover_effect = this.value;
+        sendShopArchivePreview();
     });
     document.getElementById('pbcShopWidgetToggleBehavior').addEventListener('change', function () {
         draft.shop_archive_widget_toggle_behavior = this.value;

@@ -30,7 +30,7 @@ class ShopController extends Controller
             return redirect()->route('shop.category', $request->query('category'), 301);
         }
 
-        $query = Product::with(['mainImage', 'variations'])
+        $query = Product::with(['mainImage', 'images', 'variations'])
             ->where('status', 'published')
             ->whereNotNull('published_at');
 
