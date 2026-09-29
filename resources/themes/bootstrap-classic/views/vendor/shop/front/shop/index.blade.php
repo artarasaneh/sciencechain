@@ -3,6 +3,17 @@
 @section('title', ($category?->name ?? 'فروشگاه') . ' | ' . site_name())
 
 @section('content')
+@php
+    // تنظیمات «فروشگاه ‹ تنظیمات بایگانی» از پنل Customizer قالب بوت‌استرپ
+    $bsShopCols = (int) \App\Models\Setting::get('bootstrap_theme_shop_archive_columns', '3');
+    $bsShopCols = in_array($bsShopCols, [2, 3, 4, 5, 6, 8], true) ? $bsShopCols : 3;
+    $bsShopTitleTag = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_tag', 'h2');
+    $bsShopTitleTag = in_array($bsShopTitleTag, ['disabled', 'h1', 'h2', 'h3', 'h4'], true) ? $bsShopTitleTag : 'h2';
+@endphp
+<style>
+    .bs-shop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    @media (min-width: 768px) { .bs-shop-grid { grid-template-columns: repeat(var(--bs-shop-cols, 3), minmax(0, 1fr)); } }
+</style>
 <div class="container py-4">
 
     <nav aria-label="breadcrumb" class="mb-3">
@@ -85,7 +96,11 @@
         {{-- ═══ لیست محصولات ═══ --}}
         <div class="col-lg-9">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h1 class="h5 mb-0">{{ $category?->name ?? 'همه محصولات' }} <span class="text-muted small">({{ $products->total() }} محصول)</span></h1>
+                @if($bsShopTitleTag !== 'disabled')
+                    <{{ $bsShopTitleTag }} id="bsShopTitle" class="h5 mb-0">{{ $category?->name ?? 'همه محصولات' }} <span class="text-muted small">({{ $products->total() }} محصول)</span></{{ $bsShopTitleTag }}>
+                @else
+                    <span id="bsShopTitle" class="d-none"></span>
+                @endif
 
                 <form method="GET" action="{{ route('shop.index') }}" class="d-flex align-items-center gap-2">
                     @foreach(request()->except('sort', 'page') as $key => $value)
@@ -116,9 +131,9 @@
             @if($products->isEmpty())
                 <div class="alert alert-light border text-center py-5">محصولی با این فیلتر پیدا نشد.</div>
             @else
-                <div class="row g-4">
+                <div class="bs-shop-grid" id="bsShopGrid" style="--bs-shop-cols: {{ $bsShopCols }};">
                     @foreach($products as $product)
-                        <div class="col-6 col-md-4">
+                        <div class="bs-shop-item">
                             <div class="card h-100 border-0 shadow-sm">
                                 <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none">
                                     <div class="position-relative">
