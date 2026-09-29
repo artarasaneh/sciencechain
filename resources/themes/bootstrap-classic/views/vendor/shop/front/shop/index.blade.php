@@ -39,6 +39,10 @@
     $bsSoldOutBadge = $bsBool('sold_out_badge_enabled', true);
     $bsHideSoldOutBuy = $bsBool('hide_sold_out_purchase', false);
     $bsAddToCartTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_add_to_cart_title', '')) ?: 'افزودن به سبد';
+    // ترجمه‌ها/متن‌ها و اعلان سبد خرید
+    $bsTrSoldOut = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_translate_sold_out', 'فروخته شده')) ?: 'فروخته شده';
+    $bsTrQuick = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_translate_quickview', 'نمای سریع')) ?: 'نمای سریع';
+    $bsCartNotice = $bsBool('cart_notice_enabled', true);
     $bsShopTitleType = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
     $bsShopTitleOff = $bsShopTitleType === 'disabled';
     // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛
@@ -124,6 +128,14 @@
 <div id="bsShopContainer" class="{{ $bsSbContainer }}" style="{{ $bsSbContainerStyle }}">
 
     <div id="bsShopTitleBlock" class="mb-3" @if($bsShopTitleCustom === '') style="display:none" @endif>{!! $bsShopTitleCustom !!}</div>
+
+    {{-- اعلان سبد خرید: پیام موفقیت/خطای افزودن به سبد (flash) --}}
+    @if($bsCartNotice && (session('success') || session('error')))
+        <div class="alert alert-{{ session('error') ? 'danger' : 'success' }} alert-dismissible" role="alert" data-bs-cart-notice>
+            {{ session('error') ?? session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="بستن"></button>
+        </div>
+    @endif
 
     <nav id="bsShopBreadcrumb" aria-label="breadcrumb" class="mb-3" @if($bsShopTitleOff) style="display:none" @endif>
         <ol class="breadcrumb small">
@@ -297,13 +309,13 @@
                                         <span data-bs-new-badge="{{ $bsAgeDays }}" class="badge bg-success position-absolute top-0 start-0 m-2" @if(!($bsNewBadgeOn && $bsAgeDays <= $bsNewBadgeDays)) style="display:none" @endif>جدید</span>
                                         @php $bsInStock = $product->isInStock(); @endphp
                                         @if(!$bsInStock)
-                                            <span data-bs-soldout-badge class="badge bg-secondary position-absolute bottom-0 end-0 m-2" @if(!$bsSoldOutBadge) style="display:none" @endif>ناموجود</span>
+                                            <span data-bs-soldout-badge class="badge bg-secondary position-absolute bottom-0 end-0 m-2" @if(!$bsSoldOutBadge) style="display:none" @endif>{{ $bsTrSoldOut }}</span>
                                         @endif
                                     </a>
                                     <div class="bs-icons">
                                         <form method="POST" action="{{ route('shop.account.wishlist.toggle', $product->id) }}" data-bs-icon="wishlist" @if(!$bsIconWishlist) style="display:none" @endif>@csrf<button type="submit" class="btn btn-light rounded-circle shadow-sm" title="علاقه‌مندی"><i class="fa-regular fa-heart"></i></button></form>
                                         <form method="POST" action="{{ route('shop.compare.toggle', $product->id) }}" data-bs-icon="compare" @if(!$bsIconCompare) style="display:none" @endif>@csrf<button type="submit" class="btn btn-light rounded-circle shadow-sm" title="مقایسه"><i class="fa-solid fa-code-compare"></i></button></form>
-                                        <a href="{{ route('shop.show', $product->slug) }}" data-bs-icon="quickview" class="btn btn-light rounded-circle shadow-sm" title="نمایش سریع" @if(!$bsIconQuick) style="display:none" @endif><i class="fa-regular fa-eye"></i></a>
+                                        <a href="{{ route('shop.show', $product->slug) }}" data-bs-icon="quickview" class="btn btn-light rounded-circle shadow-sm" data-bs-quick-label title="{{ $bsTrQuick }}" @if(!$bsIconQuick) style="display:none" @endif><i class="fa-regular fa-eye"></i></a>
                                     </div>
                                 </div>
                                 <div class="card-body">
@@ -323,7 +335,7 @@
                                     </div>
                                     <div class="mt-3">
                                         @if(!$bsInStock)
-                                            <button type="button" data-bs-buy="soldout" class="btn btn-sm btn-secondary w-100" disabled @if($bsHideSoldOutBuy) style="display:none" @endif>ناموجود</button>
+                                            <button type="button" data-bs-buy="soldout" class="btn btn-sm btn-secondary w-100" disabled @if($bsHideSoldOutBuy) style="display:none" @endif>{{ $bsTrSoldOut }}</button>
                                         @elseif($product->variations->isNotEmpty())
                                             <a href="{{ route('shop.show', $product->slug) }}" data-bs-buy="options" class="btn btn-sm btn-primary w-100">انتخاب گزینه‌ها</a>
                                         @else
