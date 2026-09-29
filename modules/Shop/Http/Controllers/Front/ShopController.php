@@ -4,6 +4,7 @@ namespace Modules\Shop\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Modules\Shop\Models\Product;
 use Modules\Shop\Models\ProductAttribute;
@@ -11,9 +12,24 @@ use Modules\Shop\Models\ProductCategory;
 
 class ShopController extends Controller
 {
-    /** لیست محصولات با فیلتر */
-    public function index(Request $request): View
+    /**
+     * صفحه‌ی دسته‌بندی محصول (/product-category/{slug}) — همان لیست فیلترشده‌ی index
+     */
+    public function category(Request $request, string $slug): View|RedirectResponse
     {
+        $request->query->set('category', $slug);
+
+        return $this->index($request);
+    }
+
+    /** لیست محصولات با فیلتر */
+    public function index(Request $request): View|RedirectResponse
+    {
+        // آدرس قدیمی /shop?category=x (بدون فیلتر دیگر) → 301 به آدرس دسته‌بندی جدید
+        if ($request->routeIs('shop.index') && $request->filled('category') && count($request->query()) === 1) {
+            return redirect()->route('shop.category', $request->query('category'), 301);
+        }
+
         $query = Product::with(['mainImage', 'variations'])
             ->where('status', 'published')
             ->whereNotNull('published_at');

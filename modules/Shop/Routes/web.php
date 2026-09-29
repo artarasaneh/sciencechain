@@ -151,7 +151,25 @@ Route::middleware(['web'])
     ->name('shop.')
     ->group(function () {
         Route::get('/shop', [ShopController::class, 'index'])->name('index');
-        Route::get('/shop/{slug}', [ShopController::class, 'show'])->name('show');
+
+        // دسته‌بندی محصولات — پیشوند از «تنظیمات ‹ پیوندهای یکتا» (پیش‌فرض product-category)
+        Route::get('/' . \App\Support\Permalinks::productCategoryBase() . '/{slug}', [ShopController::class, 'category'])->name('category');
+        if (\App\Support\Permalinks::productCategoryBase() !== \App\Support\Permalinks::DEFAULT_PRODUCT_CATEGORY_BASE) {
+            Route::get('/' . \App\Support\Permalinks::DEFAULT_PRODUCT_CATEGORY_BASE . '/{slug}', fn (string $slug) => redirect()->route('shop.category', $slug, 301));
+        }
+
+        // صفحه‌ی محصول: بدون پیشوند (/{slug}) — همان resolver مشترک برگه/نوشته
+        // (App\Http\Controllers\Front\PermalinkController)؛ آدرس قدیمی /shop/{slug} با 301 منتقل می‌شود
+        // پیشوند اختیاری محصولات از تنظیمات (پیش‌فرض خالی = /{slug})
+        $productBase = \App\Support\Permalinks::productBase();
+        if ($productBase !== 'shop') {
+            Route::get('/shop/{slug}', fn (string $slug) => redirect()->route('shop.show', $slug, 301))->name('legacy-show');
+        }
+        if ($productBase === '') {
+            Route::get('/{productSlug}', [\App\Http\Controllers\Front\PermalinkController::class, 'show'])->name('show')->fallback();
+        } else {
+            Route::get('/' . $productBase . '/{slug}', [ShopController::class, 'show'])->name('show');
+        }
     });
 
 // ─── فرانت‌اند: سبد خرید ─────────────────────────────────────────────────────

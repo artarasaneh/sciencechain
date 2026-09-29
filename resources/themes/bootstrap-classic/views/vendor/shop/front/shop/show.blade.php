@@ -11,7 +11,7 @@
             <li class="breadcrumb-item"><a href="{{ route('shop.index') }}" class="text-decoration-none">فروشگاه</a></li>
             @if($product->categories->isNotEmpty())
                 <li class="breadcrumb-item">
-                    <a href="{{ route('shop.index', ['category' => $product->categories->first()->slug]) }}" class="text-decoration-none">
+                    <a href="{{ \App\Support\Permalinks::productCategoryUrl($product->categories->first()->slug) }}" class="text-decoration-none">
                         {{ $product->categories->first()->name }}
                     </a>
                 </li>
@@ -102,7 +102,7 @@
                 <div class="small text-muted">
                     دسته‌بندی:
                     @foreach($product->categories as $cat)
-                        <a href="{{ route('shop.index', ['category' => $cat->slug]) }}" class="text-decoration-none">{{ $cat->name }}</a>@if(!$loop->last), @endif
+                        <a href="{{ \App\Support\Permalinks::productCategoryUrl($cat->slug) }}" class="text-decoration-none">{{ $cat->name }}</a>@if(!$loop->last), @endif
                     @endforeach
                 </div>
             @endif

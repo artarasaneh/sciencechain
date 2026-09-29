@@ -10,10 +10,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
+use App\Models\Concerns\HasGlobalPermalink;
 
 class Product extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasGlobalPermalink;
 
     protected $fillable = [
         'seller_id', 'title', 'slug', 'description', 'short_description',

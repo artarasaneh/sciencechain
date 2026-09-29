@@ -31,7 +31,7 @@
                             همه محصولات
                         </a>
                         @foreach($categories as $cat)
-                            <a href="{{ route('shop.index', ['category' => $cat->slug]) }}"
+                            <a href="{{ \App\Support\Permalinks::productCategoryUrl($cat->slug) }}"
                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {{ $category?->id === $cat->id ? 'active' : '' }}">
                                 {{ $cat->name }}
                                 <span class="badge bg-secondary rounded-pill">{{ $cat->products_count }}</span>
