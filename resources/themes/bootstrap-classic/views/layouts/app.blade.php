@@ -682,6 +682,17 @@ window.addEventListener('message', function (event) {
             Array.prototype.forEach.call(document.querySelectorAll('[data-bs-short-desc]'), function (d) { d.style.display = co.shortDesc ? '' : 'none'; });
             Array.prototype.forEach.call(document.querySelectorAll('[data-bs-subtitle]'), function (d) { d.style.display = (co.subtitle === 'category' && d.textContent.trim()) ? '' : 'none'; });
         }
+        if (msg.value.cardIcons) {
+            // آینه‌ی آیکون‌ها/بج ناموجود/دکمه‌ی سبد در shop/index.blade.php
+            var ci = msg.value.cardIcons, cig = document.getElementById('bsShopGrid');
+            if (cig) cig.setAttribute('data-icons-centered', ci.centered ? '1' : '0');
+            ['wishlist', 'compare', 'quickview'].forEach(function (k) {
+                Array.prototype.forEach.call(document.querySelectorAll('[data-bs-icon="' + k + '"]'), function (e) { e.style.display = ci[k] ? '' : 'none'; });
+            });
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-soldout-badge]'), function (e) { e.style.display = ci.soldOutBadge ? '' : 'none'; });
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-buy="soldout"]'), function (e) { e.style.display = ci.hideSoldOutBuy ? 'none' : ''; });
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-buy-label]'), function (e) { e.textContent = ci.addToCartTitle || 'افزودن به سبد'; });
+        }
         if (msg.value.imageHover) {
             var hg = document.getElementById('bsShopGrid');
             if (hg) hg.setAttribute('data-hover', msg.value.imageHover);
