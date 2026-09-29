@@ -1316,6 +1316,7 @@ document.addEventListener('DOMContentLoaded', function () {
             perPage: draft.shop_archive_products_per_page,
             titleTag: draft.shop_archive_title_tag,
             sidebar: draft.shop_archive_sidebar,
+            titleType: draft.shop_archive_title_type,
         });
     }
 
@@ -2940,7 +2941,7 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.shop_archive_title_tag = this.value;
     });
     // پیش‌نمایش زنده: بعد از هر تغییر ستون‌ها/تعداد/تگ عنوان (draft قبلاً توسط wire* به‌روز شده)
-    ['pbcShopColumnsMenu', 'pbcShopSidebarMenu'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
+    ['pbcShopColumnsMenu', 'pbcShopSidebarMenu', 'pbcShopTitleTypeMenu'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
     ['pbcShopProductsPerPageNum', 'pbcShopProductsPerPageRange'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopArchivePreview, 0)));
     document.getElementById('pbcShopTitleTag').addEventListener('change', () => setTimeout(sendShopArchivePreview, 0));
     document.getElementById('pbcShopCategoryBar').addEventListener('change', function () {

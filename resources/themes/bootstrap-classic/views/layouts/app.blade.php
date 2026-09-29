@@ -661,9 +661,12 @@ window.addEventListener('message', function (event) {
                 elCt.style.maxWidth = sb === 'centered' ? '960px' : '';
             }
         }
+        var bc = document.getElementById('bsShopBreadcrumb');
+        var titleOff = msg.value.titleType === 'disabled';
+        if (bc && msg.value.titleType !== undefined) bc.style.display = titleOff ? 'none' : '';
         var st = document.getElementById('bsShopTitle');
-        if (st && msg.value.titleTag) {
-            if (msg.value.titleTag === 'disabled') {
+        if (st && (msg.value.titleTag || titleOff)) {
+            if (titleOff || msg.value.titleTag === 'disabled') {
                 st.style.display = 'none';
             } else {
                 st.style.display = '';
