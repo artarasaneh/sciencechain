@@ -661,6 +661,16 @@ window.addEventListener('message', function (event) {
                 elCt.style.maxWidth = sb === 'centered' ? '960px' : '';
             }
         }
+        if (msg.value.categoryBar) {
+            var cbWrap = document.getElementById('bsCatBar');
+            if (cbWrap) {
+                cbWrap.style.display = msg.value.categoryBar === 'disabled' ? 'none' : '';
+                Array.prototype.forEach.call(cbWrap.querySelectorAll('[data-catbar]'), function (v) {
+                    if (v.getAttribute('data-catbar') === msg.value.categoryBar) v.style.removeProperty('display');
+                    else v.style.setProperty('display', 'none', 'important');
+                });
+            }
+        }
         var bc = document.getElementById('bsShopBreadcrumb');
         // محتوای سفارشی «نوع عنوان» (تصویر/کد کوتاه/برگه) — آینه‌ی $bsShopTitleCustom
         var tBlock = document.getElementById('bsShopTitleBlock');

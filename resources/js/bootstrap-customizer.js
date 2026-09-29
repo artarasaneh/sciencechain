@@ -1317,6 +1317,7 @@ document.addEventListener('DOMContentLoaded', function () {
             titleTag: draft.shop_archive_title_tag,
             sidebar: draft.shop_archive_sidebar,
             titleType: draft.shop_archive_title_type,
+            categoryBar: draft.shop_archive_category_bar,
             titleImage: draft.shop_archive_title_image,
             titleShortcode: draft.shop_archive_title_shortcode,
             titlePage: draft.shop_archive_title_page,
@@ -2969,6 +2970,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     document.getElementById('pbcShopCategoryBar').addEventListener('change', function () {
         draft.shop_archive_category_bar = this.value;
+        sendShopArchivePreview();
     });
     document.getElementById('pbcShopImageHoverEffect').addEventListener('change', function () {
         draft.shop_archive_image_hover_effect = this.value;

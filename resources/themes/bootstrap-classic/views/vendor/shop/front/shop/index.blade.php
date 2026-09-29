@@ -8,6 +8,11 @@
     $bsShopCols = (int) \App\Models\Setting::get('bootstrap_theme_shop_archive_columns', '3');
     $bsShopCols = in_array($bsShopCols, [2, 3, 4, 5, 6, 8], true) ? $bsShopCols : 3;
     // «نوع عنوان»: فقط disabled اثر دارد (حذف راهنمای مسیر و عنوان)؛ بقیه‌ی حالت‌ها = پیش‌فرض
+    // «نوار دسته‌بندی‌ها»: disabled یا type-1..5 (هر ۵ طرح در DOM هستند؛ فقط انتخاب‌شده دیده می‌شود تا پیش‌نمایش زنده ممکن باشد)
+    $bsCatBar = \App\Models\Setting::get('bootstrap_theme_shop_archive_category_bar', 'type-2');
+    $bsCatBar = in_array($bsCatBar, ['disabled', 'type-1', 'type-2', 'type-3', 'type-4', 'type-5'], true) ? $bsCatBar : 'type-2';
+    $bsCatItems = collect([['name' => 'همه محصولات', 'url' => route('shop.index'), 'active' => !$category, 'image' => null, 'icon' => 'fa-solid fa-store']])
+        ->concat($categories->map(fn ($c) => ['name' => $c->name, 'url' => \App\Support\Permalinks::productCategoryUrl($c->slug), 'active' => $category?->id === $c->id, 'image' => $c->image ? asset('storage/' . $c->image) : null, 'icon' => 'fa-solid fa-tag']));
     $bsShopTitleType = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
     $bsShopTitleOff = $bsShopTitleType === 'disabled';
     // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛
@@ -145,6 +150,42 @@
 
         {{-- ═══ لیست محصولات ═══ --}}
         <div id="bsSbProducts" class="{{ $bsSbProdClass }}">
+            {{-- ═══ نوار دسته‌بندی‌ها ═══ --}}
+            <div id="bsCatBar" class="mb-3" @if($bsCatBar === 'disabled') style="display:none" @endif>
+                <div data-catbar="type-1" class="d-flex flex-wrap gap-2" @if($bsCatBar !== 'type-1') style="display:none !important" @endif>
+                    @foreach($bsCatItems as $it)
+                        <a href="{{ $it['url'] }}" class="btn btn-sm rounded-pill {{ $it['active'] ? 'btn-primary' : 'btn-outline-primary' }}">{{ $it['name'] }}</a>
+                    @endforeach
+                </div>
+                <ul data-catbar="type-2" class="nav nav-tabs" @if($bsCatBar !== 'type-2') style="display:none !important" @endif>
+                    @foreach($bsCatItems as $it)
+                        <li class="nav-item"><a href="{{ $it['url'] }}" class="nav-link {{ $it['active'] ? 'active' : '' }}">{{ $it['name'] }}</a></li>
+                    @endforeach
+                </ul>
+                <div data-catbar="type-3" class="d-flex gap-3 overflow-auto pb-2" @if($bsCatBar !== 'type-3') style="display:none !important" @endif>
+                    @foreach($bsCatItems as $it)
+                        <a href="{{ $it['url'] }}" class="card text-center text-decoration-none p-2 flex-shrink-0 {{ $it['active'] ? 'border-primary' : '' }}" style="min-width:96px">
+                            @if($it['image'])
+                                <img src="{{ $it['image'] }}" alt="" class="mx-auto rounded" style="width:48px;height:48px;object-fit:cover">
+                            @else
+                                <i class="{{ $it['icon'] }} fs-3 mx-auto text-primary" style="line-height:48px"></i>
+                            @endif
+                            <span class="small mt-1 text-dark text-truncate">{{ $it['name'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+                <div data-catbar="type-4" class="d-flex flex-nowrap gap-2 overflow-auto pb-1" @if($bsCatBar !== 'type-4') style="display:none !important" @endif>
+                    @foreach($bsCatItems as $it)
+                        <a href="{{ $it['url'] }}" class="badge rounded-pill border text-decoration-none flex-shrink-0 px-3 py-2 {{ $it['active'] ? 'text-bg-primary' : 'text-bg-light text-dark' }}">{{ $it['name'] }}</a>
+                    @endforeach
+                </div>
+                <div data-catbar="type-5" class="list-group" @if($bsCatBar !== 'type-5') style="display:none !important" @endif>
+                    @foreach($bsCatItems as $it)
+                        <a href="{{ $it['url'] }}" class="list-group-item list-group-item-action {{ $it['active'] ? 'active' : '' }}">{{ $it['name'] }}</a>
+                    @endforeach
+                </div>
+            </div>
+
             <div class="d-flex justify-content-between align-items-center mb-3">
                 @php $bsShopTitleEl = $bsShopTitleTag === 'disabled' ? 'h2' : $bsShopTitleTag; @endphp
                 <{{ $bsShopTitleEl }} id="bsShopTitle" class="h5 mb-0" @if($bsShopTitleTag === 'disabled') style="display:none" @endif>{{ $category?->name ?? 'همه محصولات' }} <span class="text-muted small">({{ $products->total() }} محصول)</span></{{ $bsShopTitleEl }}>
