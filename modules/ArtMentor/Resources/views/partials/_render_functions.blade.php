@@ -4334,12 +4334,13 @@ if (!function_exists('pbRenderWidget')) {
                 break;
 
             case 'price-table':
+                // ادامه — «واحد پول»/«برچسب ویژه»/«رنگ پلن ویژه»/«رنگ تیک»
+                // از سراسری (content.*) به per-plan منتقل شدن؛ فالبک به
+                // مقدار سراسری قدیمی برای ویجت‌های ذخیره‌شده‌ی قبل از این
+                // تغییر (که فقط سطح content این فیلدها رو داشتن)، طبق قانون
+                // «همیشه ?? نه ?: برای کلید آرایه‌ی اختیاری».
                 $ptPlans       = $content['plans']        ?? [];
-                $ptCurrency    = $content['currency']     ?? 'تومان';
-                $ptFeatLabel   = $content['featuredLabel']?? 'پرطرفدار';
-                $ptFeatBg      = $content['featuredBg']   ?? '#6366f1';
                 $ptFeatColor   = $content['featuredColor']?? '#ffffff';
-                $ptCheckColor  = $content['checkColor']   ?? '#10b981';
                 $ptCrossColor  = $content['crossColor']   ?? '#ef4444';
                 $ptCardBg      = $content['cardBg']       ?? '#ffffff';
                 $ptCardBorder  = $content['cardBorderColor'] ?? '#e5e7eb';
@@ -4349,7 +4350,26 @@ if (!function_exists('pbRenderWidget')) {
                 $html .= "<div class=\"pb-widget-price-table\" style=\"display:flex;gap:{$ptGap}px;flex-wrap:wrap;direction:rtl;font-family:Vazirmatn,Tahoma,sans-serif;align-items:stretch\">";
 
                 foreach ($ptPlans as $plan) {
-                    $isFeat   = !empty($plan['featured']);
+                    $isFeat      = !empty($plan['featured']);
+                    // ادامه — واحد پول/برچسب ویژه با «??» می‌خونیم، نه «?:»؛
+                    // یعنی وقتی کاربر عمداً باکس رو خالی کرده ($plan['currency']
+                    // واقعاً برابر '' است، نه اصلاً غایب)، isset()/?? این حالت
+                    // رو محترم می‌شمره و به مقدار پیش‌فرض fallback نمی‌کنه —
+                    // پیش‌فرض 'تومان'/'پرطرفدار' فقط برای دیتای خیلی قدیمی
+                    // (قبل از per-plan) که این کلید رو اصلاً نداره اعمال می‌شه.
+                    $ptCurrency  = $plan['currency']      ?? ($content['currency']      ?? 'تومان');
+                    $ptFeatLabel = $plan['featuredLabel'] ?? ($content['featuredLabel'] ?? 'پرطرفدار');
+                    $ptFeatBg    = $plan['featuredBg']    ?? ($content['featuredBg']    ?? '#6366f1');
+                    $ptCheckColor= $plan['checkColor']    ?? ($content['checkColor']    ?? '#10b981');
+                    $ptCurrencyPart = $ptCurrency !== '' ? (htmlspecialchars($ptCurrency) . ' / ') : '';
+                    // ادامه — «آیکون» اختیاریه (بج فقط وقتی آیکون واقعاً
+                    // انتخاب شده رندر می‌شه، طبق تصمیم کاربر: بج دایره‌ای
+                    // بالای نام پلن، رنگ آیکونش از همون «رنگ آیکون»/
+                    // checkColor میاد — دقیقاً همون رنگی که پیش‌نمایش پنل
+                    // تنظیمات هم نشون می‌ده.
+                    $ptIcon   = $plan['icon']   ?? '';
+                    $ptIconBg = $plan['iconBg'] ?? '';
+
                     $planBg   = $isFeat ? $ptFeatBg : $ptCardBg;
                     $planBdr  = $isFeat ? $ptFeatBg : $ptCardBorder;
                     $planText = $isFeat ? $ptFeatColor : '#1e293b';
@@ -4361,10 +4381,15 @@ if (!function_exists('pbRenderWidget')) {
                         $html .= "<div style=\"position:absolute;top:-14px;right:50%;transform:translateX(50%);background:{$ptFeatBg};color:#fff;font-size:11px;padding:3px 14px;border-radius:20px;white-space:nowrap;border:2px solid #fff\">" . htmlspecialchars($ptFeatLabel) . "</div>";
                     }
 
+                    if ($ptIcon !== '') {
+                        $iconBadgeBg = $ptIconBg !== '' ? $ptIconBg : '#eef2ff';
+                        $html .= "<div style=\"width:48px;height:48px;border-radius:50%;background:{$iconBadgeBg};display:flex;align-items:center;justify-content:center;margin:0 auto 12px\"><i class=\"" . htmlspecialchars($ptIcon) . "\" style=\"font-size:20px;color:{$ptCheckColor}\"></i></div>";
+                    }
+
                     $html .= "<div style=\"font-size:16px;font-weight:700;color:{$planText};margin-bottom:6px\">" . htmlspecialchars($plan['name'] ?? '') . "</div>"
                            . "<div style=\"font-size:28px;font-weight:800;color:{$planText};margin-bottom:4px\">"
                            . htmlspecialchars($plan['price'] ?? '')
-                           . "<span style=\"font-size:13px;font-weight:400;color:{$planSub}\"> {$ptCurrency} / " . htmlspecialchars($plan['period'] ?? 'ماهانه') . "</span>"
+                           . "<span style=\"font-size:13px;font-weight:400;color:{$planSub}\"> {$ptCurrencyPart}" . htmlspecialchars($plan['period'] ?? 'ماهانه') . "</span>"
                            . "</div>"
                            . "<div style=\"border-top:1px solid rgba(128,128,128,0.2);margin:14px 0\"></div>";
 

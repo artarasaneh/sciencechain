@@ -4929,6 +4929,25 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     c.height = { value: (typeof c.height === 'number' ? c.height : 40), unit: 'px' };
                 }
             }
+            // «واحد پول»/«برچسب ویژه»/«رنگ پلن ویژه»/«رنگ تیک» از سراسری
+            // (content.currency/...) به per-plan منتقل شدن — ویجت‌های
+            // قدیمی‌تر این ۴ فیلد رو روی خودِ plan ندارن؛ از همون مقدار
+            // سراسریِ قدیمی (اگه بود) backfill می‌شن تا ظاهرشون عوض نشه.
+            if (widget.widget === 'price-table') {
+                const pc = widget.content;
+                (pc.plans || []).forEach((p, i) => {
+                    p.currency ??= pc.currency || 'تومان';
+                    p.featuredLabel ??= pc.featuredLabel || 'پرطرفدار';
+                    p.featuredBg ??= pc.featuredBg || '#1967d2';
+                    p.checkColor ??= pc.checkColor || '#10b981';
+                    // «رنگ بکگراند» + «آیکون» — فیلدهای جدید، ویجت‌های قدیمی‌تر
+                    // (حتی همین قبل از این تغییر) این‌ها رو ندارن؛ خالی/اختیاری
+                    // شروع می‌شن، نه یک آیکون پیش‌فرض تحمیلی.
+                    p.iconBg ??= '';
+                    p.icon ??= '';
+                    if (typeof p._open !== 'boolean') p._open = (i === 0);
+                });
+            }
         },
 
         // ── SETTINGS HANDLE (Phase 2.2/2.3) ────────────────────
@@ -6211,27 +6230,51 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             }
             // ── Price Table ───────────────────────────────────────────────────
             if (widget.widget === 'price-table') {
-                const plans = (c.plans||[]).slice(0,3);
-                const featBg = c.featuredBg||'#1967d2', featClr = c.featuredColor||'#fff';
-                const chk = c.checkColor||'#10b981', crs = c.crossColor||'#ef4444';
+                // ادامه — هیچ محدودیت مصنوعی روی تعداد پلن/ویژگی نداریم: کانواس
+                // باید دقیقاً هرچقدر پلن/ویژگی واقعاً هست رو نشون بده، عیناً
+                // مثل رندرر PHP (که هیچ‌وقت slice نداشت) — قبلاً کانواس با
+                // .slice(0,3)/.slice(0,5) از رندرر واقعی سایت واگرا می‌شد.
+                const plans = c.plans || [];
+                const featClr = c.featuredColor||'#fff';
+                const crs = c.crossColor||'#ef4444';
                 const pHTML = plans.map(p => {
                     const feat = p.featured;
-                    const fList = (p.features||[]).slice(0,5).map(f =>
+                    // ادامه — رنگ پلن ویژه/رنگ آیکون/واحد پول/برچسب ویژه
+                    // per-plan هستن؛ فالبک با ?? (نه ||) به مقدار سراسری قدیمی
+                    // فقط وقتی فیلد اصلاً وجود نداره — نه وقتی کاربر عمداً
+                    // باکس رو خالی کرده (|| با رشته‌ی خالی هم falsy رفتار
+                    // می‌کنه و اشتباهاً fallback رو فعال می‌کرد).
+                    const featBg = p.featuredBg ?? (c.featuredBg || '#1967d2');
+                    const chk = p.checkColor ?? (c.checkColor || '#10b981');
+                    const currency = p.currency ?? (c.currency ?? '');
+                    const featuredLabel = p.featuredLabel ?? (c.featuredLabel ?? '');
+                    const currencyPart = currency ? (currency + ' / ') : '';
+                    // ادامه — «آیکون» اختیاریه: بج فقط وقتی p.icon واقعاً ست شده
+                    // رندر می‌شه (بج دایره‌ای بالای نام پلن، طبق تصمیم کاربر)؛
+                    // رنگ گلیف از همون chk (رنگ آیکون) میاد — دقیقاً همون رنگی
+                    // که پیش‌نمایش دکمه‌ی «آیکون» توی پنل تنظیمات نشون می‌ده.
+                    const iconBadge = p.icon
+                        ? `<div style="width:48px;height:48px;border-radius:50%;background:${p.iconBg||'#eef2ff'};display:flex;align-items:center;justify-content:center;margin:0 auto 12px"><i class="${p.icon}" style="font-size:20px;color:${chk}"></i></div>`
+                        : '';
+                    const fList = (p.features||[]).map(f =>
                         `<div style="display:flex;align-items:center;gap:5px;padding:4px 0;font-size:10px;color:#374151;border-bottom:1px solid #f1f5f9">
                             <i class="fa-solid ${f.ok?'fa-check':'fa-xmark'}" style="color:${f.ok?chk:crs};font-size:9px;min-width:10px"></i><span>${f.text}</span>
                         </div>`).join('');
                     return `<div style="border:${feat?`2px solid ${featBg}`:`1px solid ${c.cardBorderColor||'#e5e7eb'}`};border-radius:${c.borderRadius||12}px;overflow:hidden;background:${c.cardBg||'#fff'};flex:1;min-width:0">
-                        ${feat?`<div style="background:${featBg};color:${featClr};text-align:center;padding:3px;font-size:10px;font-weight:700">${c.featuredLabel||'پرطرفدار'}</div>`:''}
+                        ${(feat && featuredLabel)?`<div style="background:${featBg};color:${featClr};text-align:center;padding:3px;font-size:10px;font-weight:700">${featuredLabel}</div>`:''}
                         <div style="padding:12px">
+                            ${iconBadge}
                             <div style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:5px">${p.name}</div>
                             <div style="font-size:18px;font-weight:800;color:${feat?featBg:'#1e293b'};line-height:1">${p.price}</div>
-                            <div style="font-size:9px;color:#94a3b8;margin-bottom:8px">${c.currency||'تومان'} / ${p.period||'ماهانه'}</div>
+                            <div style="font-size:9px;color:#94a3b8;margin-bottom:8px">${currencyPart}${p.period||'ماهانه'}</div>
                             ${fList}
                             <div style="margin-top:10px;background:${feat?featBg:'#f1f5f9'};color:${feat?featClr:'#374151'};border-radius:6px;padding:6px;text-align:center;font-size:11px;font-weight:600">${p.btnText||'شروع کنید'}</div>
                         </div>
                     </div>`;
                 }).join('');
-                return `<div style="padding:8px;display:flex;gap:${Math.min(parseInt(c.gap)||20,10)}px">${pHTML}</div>`;
+                // flex-wrap اضافه شد — این‌جا نبود، رندرر PHP از قبل داشت
+                // (پس با ۴+ پلن، کانواس فشرده می‌شد ولی سایت واقعی می‌شکست).
+                return `<div style="padding:8px;display:flex;flex-wrap:wrap;gap:${Math.min(parseInt(c.gap)||20,10)}px">${pHTML}</div>`;
             }
             // ── Testimonial Carousel ──────────────────────────────────────────
             if (widget.widget === 'testimonial-carousel') {
@@ -8470,15 +8513,18 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     titleColor:'#ffffff', subtitleColor:'#94a3b8', titleSize:30, subtitleSize:16,
                     padding:60, borderRadius:12,
                 },
+                // ادامه — «واحد پول»/«برچسب ویژه»/«رنگ پلن ویژه»/«رنگ تیک»
+                // دیگه سراسری نیستن؛ طبق دستور صریح کاربر، هر پلن (هر
+                // آکاردئون) نسخه‌ی مستقل خودشو داره (per-plan). featuredColor
+                // (رنگ متن برچسب) و crossColor (رنگ ضربدر) عمداً سراسری
+                // موندن — کاربر فقط همون ۴ فیلد رو نام برد.
                 'price-table': {
                     plans:[
-                        {name:'پایه',    price:'رایگان',   period:'ماهانه', desc:'برای شروع مناسب',             features:[{text:'۵ پروژه',ok:true},{text:'۱۰ گیگابایت',ok:true},{text:'پشتیبانی ایمیل',ok:true},{text:'دسترسی API',ok:false},{text:'پشتیبانی ۲۴ ساعته',ok:false}], btnText:'شروع رایگان', btnUrl:'#', featured:false},
-                        {name:'حرفه‌ای', price:'۱۹۹,۰۰۰', period:'ماهانه', desc:'برای کسب‌وکارهای در حال رشد', features:[{text:'پروژه نامحدود',ok:true},{text:'۱۰۰ گیگابایت',ok:true},{text:'پشتیبانی ایمیل',ok:true},{text:'دسترسی API',ok:true},{text:'پشتیبانی ۲۴ ساعته',ok:false}], btnText:'شروع کنید', btnUrl:'#', featured:true},
-                        {name:'سازمانی', price:'۴۹۹,۰۰۰', period:'ماهانه', desc:'برای سازمان‌های بزرگ',          features:[{text:'پروژه نامحدود',ok:true},{text:'فضای نامحدود',ok:true},{text:'پشتیبانی اختصاصی',ok:true},{text:'دسترسی API',ok:true},{text:'پشتیبانی ۲۴ ساعته',ok:true}], btnText:'تماس با ما', btnUrl:'#', featured:false},
+                        {name:'پایه',    price:'رایگان',   period:'ماهانه', desc:'برای شروع مناسب',             features:[{text:'۵ پروژه',ok:true},{text:'۱۰ گیگابایت',ok:true},{text:'پشتیبانی ایمیل',ok:true},{text:'دسترسی API',ok:false},{text:'پشتیبانی ۲۴ ساعته',ok:false}], btnText:'شروع رایگان', btnUrl:'#', featured:false, currency:'تومان', featuredLabel:'پرطرفدار', featuredBg:'#1967d2', checkColor:'#10b981', iconBg:'', icon:'', _open:true},
+                        {name:'حرفه‌ای', price:'۱۹۹,۰۰۰', period:'ماهانه', desc:'برای کسب‌وکارهای در حال رشد', features:[{text:'پروژه نامحدود',ok:true},{text:'۱۰۰ گیگابایت',ok:true},{text:'پشتیبانی ایمیل',ok:true},{text:'دسترسی API',ok:true},{text:'پشتیبانی ۲۴ ساعته',ok:false}], btnText:'شروع کنید', btnUrl:'#', featured:true, currency:'تومان', featuredLabel:'پرطرفدار', featuredBg:'#1967d2', checkColor:'#10b981', iconBg:'', icon:'', _open:false},
+                        {name:'سازمانی', price:'۴۹۹,۰۰۰', period:'ماهانه', desc:'برای سازمان‌های بزرگ',          features:[{text:'پروژه نامحدود',ok:true},{text:'فضای نامحدود',ok:true},{text:'پشتیبانی اختصاصی',ok:true},{text:'دسترسی API',ok:true},{text:'پشتیبانی ۲۴ ساعته',ok:true}], btnText:'تماس با ما', btnUrl:'#', featured:false, currency:'تومان', featuredLabel:'پرطرفدار', featuredBg:'#1967d2', checkColor:'#10b981', iconBg:'', icon:'', _open:false},
                     ],
-                    currency:'تومان', featuredLabel:'پرطرفدار',
-                    featuredBg:'#1967d2', featuredColor:'#ffffff',
-                    checkColor:'#10b981', crossColor:'#ef4444',
+                    featuredColor:'#ffffff', crossColor:'#ef4444',
                     cardBg:'#ffffff', cardBorderColor:'#e5e7eb', borderRadius:12, gap:20, columns:3,
                 },
                 'testimonial-carousel': {
