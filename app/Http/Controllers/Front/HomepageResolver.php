@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
+use App\Models\Page;
+use App\Models\Setting;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Modules\Aggregator\Http\Controllers\Front\PublicCatalogController;
@@ -23,8 +25,21 @@ use Modules\Aggregator\Http\Controllers\Front\PublicCatalogController;
  */
 class HomepageResolver extends Controller
 {
+    /**
+     * رندر صفحه اصلی. اگر در «تنظیمات صفحه خانه» کاستومایزر یک برگه‌ی
+     * ساخته‌شده با آرت‌منتور انتخاب شده باشد، آن را نمایش می‌دهد؛ وگرنه
+     * همان منطق قبلی (Shop / Aggregator / fallback) بدون تغییر اجرا می‌شود.
+     *
+     * @param  Request  $request
+     * @return View
+     */
     public function render(Request $request): View
     {
+        $builderPage = $this->resolveBuilderFrontPage();
+        if ($builderPage !== null) {
+            return view('artmentor::render', ['page' => $builderPage]);
+        }
+
         if (module_active('shop')) {
             return app(HomeController::class)->index();
         }
@@ -38,5 +53,33 @@ class HomepageResolver extends Controller
         // جایگزین کردن محتوای همین یک فایل انجام می‌شود — بدون هیچ تغییری
         // در این resolver، routing، یا شاخه‌های Shop/Aggregator بالا.
         return view('homepage-fallback');
+    }
+
+    /**
+     * برگه‌ی آرت‌منتوریِ انتخاب‌شده به‌عنوان صفحه اصلی را برمی‌گرداند.
+     * فقط وقتی معتبر است که: نمایش = برگه‌ی ایستا، مقدار به شکل `page:ID`،
+     * برگه منتشر شده و دارای چیدمان builder باشد، و ماژول art-mentor فعال.
+     *
+     * @return Page|null
+     */
+    private function resolveBuilderFrontPage(): ?Page
+    {
+        if (Setting::get('bootstrap_theme_home_display', 'static-page') !== 'static-page') {
+            return null;
+        }
+
+        $value = (string) Setting::get('bootstrap_theme_home_front_page', '');
+        if (! preg_match('/^page:(\d+)$/', $value, $m) || ! module_active('art-mentor')) {
+            return null;
+        }
+
+        $page = Page::find((int) $m[1]);
+        if ($page === null || str_starts_with($page->slug, '__')
+            || $page->status !== 'published'
+            || empty($page->config['containers'] ?? null)) {
+            return null;
+        }
+
+        return $page;
     }
 }
