@@ -1744,6 +1744,9 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="shop-pages">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-files" aria-hidden="true"></i></span><span>صفحه‌های فروشگاه</span>
                 </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="price-table">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-table-columns" aria-hidden="true"></i></span><span>جدول قیمت</span>
+                </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>عمومی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="image-carousel">
@@ -1835,9 +1838,6 @@
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>تعاملی و بازاریابی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="cta">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></span><span>CTA</span>
-                </div>
-                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="price-table">
-                    <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-table-columns" aria-hidden="true"></i></span><span>جدول قیمت</span>
                 </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="testimonial-carousel">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-comments" aria-hidden="true"></i></span><span>کاروسل نظرات</span>
@@ -6957,68 +6957,94 @@
                                 <!-- ══ PRICE TABLE ══ -->
                                 <template x-if="selected.widget === 'price-table'">
                                     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
-                                        <template x-for="(plan, pi) in (selected.content.plans||[])" :key="pi">
-                                            <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:10px;margin-bottom:10px">
-                                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-                                                    <span x-text="plan.name" style="font-size:12px;font-weight:600;color:#374151"></span>
-                                                    <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:#1967d2;cursor:pointer">
-                                                        <input type="checkbox" x-model="plan.featured"> پرطرفدار
-                                                    </label>
+                                        <div class="pb-field">
+                                            <template x-for="(plan, pi) in (selected.content.plans||[])" :key="pi">
+                                                <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;margin-bottom:8px;overflow:hidden">
+                                                    <!-- هدر آکاردئون — همیشه دیده می‌شه، کلیک روش باز/بسته می‌کنه (فقط یکی هم‌زمان باز) -->
+                                                    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;cursor:pointer;background:#eef2f7"
+                                                         @click="selected.content.plans.forEach((p,i)=> p._open = (i===pi ? !p._open : false))">
+                                                        <span style="font-size:12px;font-weight:600;color:#374151" x-text="plan.name || ('پلن ' + (pi+1))"></span>
+                                                        <button type="button" @click.stop="selected.content.plans.splice(pi,1)" title="حذف" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0">✕</button>
+                                                    </div>
+
+                                                    <!-- بدنه — فقط وقتی این پلن بازه -->
+                                                    <template x-if="plan._open">
+                                                        <div style="padding:10px">
+                                                            <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:#1967d2;cursor:pointer;margin-bottom:8px">
+                                                                <input type="checkbox" x-model="plan.featured"> پرطرفدار (پلن ویژه)
+                                                            </label>
+                                                            <div class="pb-row" style="gap:6px;margin-bottom:6px">
+                                                                <div style="flex:1">
+                                                                    <label class="pb-label">نام پلن</label>
+                                                                    <input type="text" class="pb-input" x-model="plan.name" style="font-size:11px">
+                                                                </div>
+                                                                <div style="flex:1">
+                                                                    <label class="pb-label">قیمت</label>
+                                                                    <input type="text" class="pb-input" x-model="plan.price" style="font-size:11px">
+                                                                </div>
+                                                            </div>
+                                                            <div class="pb-row" style="gap:6px;margin-bottom:6px">
+                                                                <div style="flex:1">
+                                                                    <label class="pb-label">متن دکمه</label>
+                                                                    <input type="text" class="pb-input" x-model="plan.btnText" style="font-size:11px">
+                                                                </div>
+                                                                <div style="flex:1">
+                                                                    <label class="pb-label">لینک دکمه</label>
+                                                                    <input type="text" class="pb-input" x-model="plan.btnUrl" style="font-size:11px" placeholder="#">
+                                                                </div>
+                                                            </div>
+                                                            <label class="pb-label">ویژگی‌ها</label>
+                                                            <template x-for="(feat, fi) in (plan.features||[])" :key="fi">
+                                                                <div style="display:flex;gap:5px;margin-bottom:4px;align-items:center">
+                                                                    <label class="pb-toggle" style="flex-shrink:0"><input type="checkbox" x-model="feat.ok"><span class="pb-toggle-slider"></span></label>
+                                                                    <input type="text" class="pb-input" x-model="feat.text" style="flex:1;font-size:11px">
+                                                                    <button @click="plan.features.splice(fi,1)" style="background:#fef2f2;border:1px solid #fecaca;border-radius:4px;padding:2px 6px;color:#dc2626;font-size:11px;cursor:pointer">✕</button>
+                                                                </div>
+                                                            </template>
+                                                            <button @click="plan.features.push({text:'ویژگی جدید',ok:true})" style="font-size:11px;color:#1967d2;background:none;border:none;cursor:pointer;padding:2px 0;margin-bottom:6px">+ افزودن ویژگی</button>
+
+                                                            <div class="pb-row" style="gap:6px;margin-bottom:6px;margin-top:4px">
+                                                                <div style="flex:1">
+                                                                    <label class="pb-label">واحد پول</label>
+                                                                    <input type="text" class="pb-input" x-model="plan.currency" style="font-size:11px">
+                                                                </div>
+                                                                <div style="flex:1">
+                                                                    <label class="pb-label">برچسب ویژه</label>
+                                                                    <input type="text" class="pb-input" x-model="plan.featuredLabel" style="font-size:11px">
+                                                                </div>
+                                                            </div>
+                                                            <div class="pb-row" style="gap:6px">
+                                                                <div style="flex:1">
+                                                                    <label class="pb-label">رنگ پلن ویژه</label>
+                                                                    <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${plan.featuredBg||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>plan.featuredBg, v=>plan.featuredBg=v)"></button></div>
+                                                                </div>
+                                                                <div style="flex:1">
+                                                                    <label class="pb-label">رنگ آیکون</label>
+                                                                    <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${plan.checkColor||'#10b981'}`" @click.stop="openColorPicker($event, ()=>plan.checkColor, v=>plan.checkColor=v)"></button></div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="pb-row" style="gap:6px;margin-top:6px">
+                                                                <div style="flex:1">
+                                                                    <label class="pb-label">رنگ بکگراند</label>
+                                                                    <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${plan.iconBg||'#eef2ff'}`" @click.stop="openColorPicker($event, ()=>plan.iconBg, v=>plan.iconBg=v)"></button></div>
+                                                                </div>
+                                                                <div style="flex:1">
+                                                                    <label class="pb-label">آیکون</label>
+                                                                    <button type="button" title="انتخاب آیکون"
+                                                                            style="width:100%;height:32px;border:1px solid #e5e7eb;border-radius:6px;background:#f8fafc;cursor:pointer;display:flex;align-items:center;justify-content:center"
+                                                                            @click="openIconPicker(cls => { plan.icon = cls; isDirty = true })">
+                                                                        <i :class="plan.icon || 'fa-regular fa-star'" :style="'font-size:14px;color:'+(plan.checkColor||'#1967d2')"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </template>
                                                 </div>
-                                                <div class="pb-row" style="gap:6px;margin-bottom:6px">
-                                                    <div style="flex:1">
-                                                        <label class="pb-label">نام پلن</label>
-                                                        <input type="text" class="pb-input" x-model="plan.name" style="font-size:11px">
-                                                    </div>
-                                                    <div style="flex:1">
-                                                        <label class="pb-label">قیمت</label>
-                                                        <input type="text" class="pb-input" x-model="plan.price" style="font-size:11px">
-                                                    </div>
-                                                </div>
-                                                <div class="pb-row" style="gap:6px;margin-bottom:6px">
-                                                    <div style="flex:1">
-                                                        <label class="pb-label">متن دکمه</label>
-                                                        <input type="text" class="pb-input" x-model="plan.btnText" style="font-size:11px">
-                                                    </div>
-                                                    <div style="flex:1">
-                                                        <label class="pb-label">لینک دکمه</label>
-                                                        <input type="text" class="pb-input" x-model="plan.btnUrl" style="font-size:11px" placeholder="#">
-                                                    </div>
-                                                </div>
-                                                <label class="pb-label">ویژگی‌ها</label>
-                                                <template x-for="(feat, fi) in (plan.features||[])" :key="fi">
-                                                    <div style="display:flex;gap:5px;margin-bottom:4px;align-items:center">
-                                                        <label class="pb-toggle" style="flex-shrink:0"><input type="checkbox" x-model="feat.ok"><span class="pb-toggle-slider"></span></label>
-                                                        <input type="text" class="pb-input" x-model="feat.text" style="flex:1;font-size:11px">
-                                                        <button @click="plan.features.splice(fi,1)" style="background:#fef2f2;border:1px solid #fecaca;border-radius:4px;padding:2px 6px;color:#dc2626;font-size:11px;cursor:pointer">✕</button>
-                                                    </div>
-                                                </template>
-                                                <button @click="plan.features.push({text:'ویژگی جدید',ok:true})" style="font-size:11px;color:#1967d2;background:none;border:none;cursor:pointer;padding:2px 0">+ افزودن ویژگی</button>
-                                            </div>
-                                        </template>
-                                        <button @click="selected.content.plans.push({name:'پلن جدید',price:'۰',period:'ماهانه',desc:'',features:[{text:'ویژگی ۱',ok:true}],btnText:'شروع کنید',btnUrl:'#',featured:false})"
-                                            style="width:100%;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px;cursor:pointer">
-                                            + افزودن پلن
-                                        </button>
-                                        <div class="pb-row" style="margin-top:10px">
-                                            <div style="flex:1">
-                                                <label class="pb-label">واحد پول</label>
-                                                <input type="text" class="pb-input" x-model="selected.content.currency">
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">برچسب ویژه</label>
-                                                <input type="text" class="pb-input" x-model="selected.content.featuredLabel">
-                                            </div>
-                                        </div>
-                                        <div class="pb-row">
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ پلن ویژه</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.featuredBg||'#1967d2'}`" @click.stop="openColorPicker($event, ()=>selected.content.featuredBg, v=>selected.content.featuredBg=v)"></button></div>
-                                            </div>
-                                            <div style="flex:1">
-                                                <label class="pb-label">رنگ تیک</label>
-                                                <div class="pb-color-row" style="margin:0"><button type="button" class="pb-color-preview" :style="`background:${selected.content.checkColor||'#10b981'}`" @click.stop="openColorPicker($event, ()=>selected.content.checkColor, v=>selected.content.checkColor=v)"></button></div>
-                                            </div>
+                                            </template>
+                                            <button @click="selected.content.plans.forEach(p=>p._open=false); selected.content.plans.push({name:'پلن جدید',price:'۰',period:'ماهانه',desc:'',features:[{text:'ویژگی ۱',ok:true}],btnText:'شروع کنید',btnUrl:'#',featured:false,currency:'تومان',featuredLabel:'پرطرفدار',featuredBg:'#1967d2',checkColor:'#10b981',iconBg:'',icon:'',_open:true})"
+                                                style="width:100%;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px;cursor:pointer">
+                                                + افزودن پلن
+                                            </button>
                                         </div>
                                     </div>
                                 </template>
