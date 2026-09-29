@@ -9,12 +9,25 @@
     $bsShopCols = in_array($bsShopCols, [2, 3, 4, 5, 6, 8], true) ? $bsShopCols : 3;
     $bsShopTitleTag = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_tag', 'h2');
     $bsShopTitleTag = in_array($bsShopTitleTag, ['disabled', 'h1', 'h2', 'h3', 'h4'], true) ? $bsShopTitleTag : 'h2';
+    // «نوار کناری» آرشیو: default/right = فیلترها سمت راست (RTL)، left = سمت چپ،
+    // *-narrow = ستون کوچک‌تر، none/full-width/centered = بدون سایدبار،
+    // both = فیلترها راست + دسته‌بندی‌ها چپ
+    $bsShopSb = \App\Models\Setting::get('bootstrap_theme_shop_archive_sidebar', 'default');
+    $bsShopSb = in_array($bsShopSb, ['default','none','full-width','centered','right','left','right-narrow','left-narrow','both'], true) ? $bsShopSb : 'default';
+    $bsSbHas    = !in_array($bsShopSb, ['none', 'full-width', 'centered'], true);
+    $bsSbBoth   = $bsShopSb === 'both';
+    $bsSbNarrow = str_ends_with($bsShopSb, 'narrow');
+    $bsSbLeft   = in_array($bsShopSb, ['left', 'left-narrow'], true);
+    $bsSbMainClass = ($bsSbNarrow ? 'col-lg-2' : 'col-lg-3') . ($bsSbLeft ? ' order-lg-last' : '') . ($bsSbHas ? '' : ' d-none');
+    $bsSbProdClass = $bsSbBoth ? 'col-lg-6' : ($bsSbHas ? ($bsSbNarrow ? 'col-lg-10' : 'col-lg-9') : 'col-12');
+    $bsSbContainer = $bsShopSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
+    $bsSbContainerStyle = $bsShopSb === 'centered' ? 'max-width:960px;' : '';
 @endphp
 <style>
     .bs-shop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
     @media (min-width: 768px) { .bs-shop-grid { grid-template-columns: repeat(var(--bs-shop-cols, 3), minmax(0, 1fr)); } }
 </style>
-<div class="container py-4">
+<div id="bsShopContainer" class="{{ $bsSbContainer }}" style="{{ $bsSbContainerStyle }}">
 
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb small">
@@ -28,12 +41,13 @@
 
     <div class="row g-4">
         {{-- ═══ سایدبار فیلترها ═══ --}}
-        <div class="col-lg-3">
+        <div id="bsSbMain" class="{{ $bsSbMainClass }}">
             <form method="GET" action="{{ route('shop.index') }}">
                 @if(request('q'))
                     <input type="hidden" name="q" value="{{ request('q') }}">
                 @endif
 
+                @php ob_start(); @endphp
                 <div class="card mb-3">
                     <div class="card-header fw-bold">دسته‌بندی‌ها</div>
                     <div class="list-group list-group-flush">
@@ -50,6 +64,9 @@
                         @endforeach
                     </div>
                 </div>
+
+                @php $bsCatsHtml = ob_get_clean(); @endphp
+                <div id="bsSbCatsInMain" class="{{ $bsSbBoth ? 'd-none' : '' }}">{!! $bsCatsHtml !!}</div>
 
                 @if($category)
                     <input type="hidden" name="category" value="{{ $category->slug }}">
@@ -93,8 +110,10 @@
             </form>
         </div>
 
+        <div id="bsSbCats" class="col-lg-3 order-lg-last {{ $bsSbBoth ? '' : 'd-none' }}">{!! $bsCatsHtml !!}</div>
+
         {{-- ═══ لیست محصولات ═══ --}}
-        <div class="col-lg-9">
+        <div id="bsSbProducts" class="{{ $bsSbProdClass }}">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 @if($bsShopTitleTag !== 'disabled')
                     <{{ $bsShopTitleTag }} id="bsShopTitle" class="h5 mb-0">{{ $category?->name ?? 'همه محصولات' }} <span class="text-muted small">({{ $products->total() }} محصول)</span></{{ $bsShopTitleTag }}>

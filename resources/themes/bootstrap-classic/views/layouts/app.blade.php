@@ -642,6 +642,25 @@ window.addEventListener('message', function (event) {
                 it.style.display = (pp > 0 && i >= pp) ? 'none' : '';
             });
         }
+        if (msg.value.sidebar) {
+            // آینه‌ی JS منطق $bsSb* در shop/index.blade.php
+            var sb = msg.value.sidebar;
+            var has = ['none', 'full-width', 'centered'].indexOf(sb) === -1;
+            var both = sb === 'both';
+            var narrow = /narrow$/.test(sb);
+            var left = sb === 'left' || sb === 'left-narrow';
+            var elM = document.getElementById('bsSbMain'), elP = document.getElementById('bsSbProducts');
+            var elC = document.getElementById('bsSbCats'), elCi = document.getElementById('bsSbCatsInMain');
+            var elCt = document.getElementById('bsShopContainer');
+            if (elM) elM.className = (narrow ? 'col-lg-2' : 'col-lg-3') + (left ? ' order-lg-last' : '') + (has ? '' : ' d-none');
+            if (elP) elP.className = both ? 'col-lg-6' : (has ? (narrow ? 'col-lg-10' : 'col-lg-9') : 'col-12');
+            if (elC) elC.className = 'col-lg-3 order-lg-last' + (both ? '' : ' d-none');
+            if (elCi) elCi.className = both ? 'd-none' : '';
+            if (elCt) {
+                elCt.className = sb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
+                elCt.style.maxWidth = sb === 'centered' ? '960px' : '';
+            }
+        }
         var st = document.getElementById('bsShopTitle');
         if (st && msg.value.titleTag) {
             if (msg.value.titleTag === 'disabled') {
