@@ -31,6 +31,14 @@
     $bsShortDesc = $bsBool('short_description_enabled', false);
     $bsMobileTwoCol = $bsBool('mobile_two_col', false);
     $bsSubtitle = \App\Models\Setting::get('bootstrap_theme_shop_archive_product_subtitle', 'category');
+    // دکمه/آیکون‌های کارت: افزودن به سبد، علاقه‌مندی، مقایسه، نمایش سریع، بج ناموجود
+    $bsIconWishlist = $bsBool('wishlist_icon_enabled', true);
+    $bsIconCompare = $bsBool('compare_icon_enabled', true);
+    $bsIconQuick = $bsBool('quickview_icon_enabled', true);
+    $bsIconsCentered = $bsBool('hover_icons_centered', false);
+    $bsSoldOutBadge = $bsBool('sold_out_badge_enabled', true);
+    $bsHideSoldOutBuy = $bsBool('hide_sold_out_purchase', false);
+    $bsAddToCartTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_add_to_cart_title', '')) ?: 'افزودن به سبد';
     $bsShopTitleType = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
     $bsShopTitleOff = $bsShopTitleType === 'disabled';
     // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛
@@ -80,13 +88,13 @@
     @media (max-width: 767.98px) { .bs-shop-grid[data-mobile-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .bs-short-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .bs-img-wrap { position: relative; overflow: hidden; perspective: 800px; }
-    .bs-img-wrap > img { transition: transform .4s ease, filter .4s ease; }
-    .bs-img-wrap > .bs-img-hover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; transition: opacity .4s ease, transform .4s ease; }
-    [data-hover="zoom-simple"] .bs-img-wrap:hover > img.bs-img-main { transform: scale(1.08); }
-    [data-hover="zoom-in"] .bs-img-wrap:hover > img.bs-img-main { transform: scale(1.2); }
-    [data-hover="zoom-out"] .bs-img-wrap > img.bs-img-main { transform: scale(1.15); }
-    [data-hover="zoom-out"] .bs-img-wrap:hover > img.bs-img-main { transform: scale(1); }
-    [data-hover="blur"] .bs-img-wrap:hover > img.bs-img-main { filter: blur(3px); }
+    .bs-img-wrap img { transition: transform .4s ease, filter .4s ease; }
+    .bs-img-wrap .bs-img-hover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; transition: opacity .4s ease, transform .4s ease; }
+    [data-hover="zoom-simple"] .bs-img-wrap:hover img.bs-img-main { transform: scale(1.08); }
+    [data-hover="zoom-in"] .bs-img-wrap:hover img.bs-img-main { transform: scale(1.2); }
+    [data-hover="zoom-out"] .bs-img-wrap img.bs-img-main { transform: scale(1.15); }
+    [data-hover="zoom-out"] .bs-img-wrap:hover img.bs-img-main { transform: scale(1); }
+    [data-hover="blur"] .bs-img-wrap:hover img.bs-img-main { filter: blur(3px); }
     [data-hover="fade-slow"] .bs-img-hover { transition-duration: .9s; }
     [data-hover="appear-fast"] .bs-img-hover { transition-duration: .12s; }
     [data-hover="flip-horizontal"] .bs-img-hover { transform: rotateY(90deg); }
@@ -95,14 +103,22 @@
     [data-hover="fade-down"] .bs-img-hover { transform: translateY(-20%); }
     [data-hover="fade-left"] .bs-img-hover { transform: translateX(-20%); }
     [data-hover="fade-right"] .bs-img-hover { transform: translateX(20%); }
-    [data-hover="fade-slow"] .bs-img-wrap:hover > .bs-img-hover,
-    [data-hover="appear-fast"] .bs-img-wrap:hover > .bs-img-hover,
-    [data-hover="flip-horizontal"] .bs-img-wrap:hover > .bs-img-hover,
-    [data-hover="flip-vertical"] .bs-img-wrap:hover > .bs-img-hover,
-    [data-hover="fade-up"] .bs-img-wrap:hover > .bs-img-hover,
-    [data-hover="fade-down"] .bs-img-wrap:hover > .bs-img-hover,
-    [data-hover="fade-left"] .bs-img-wrap:hover > .bs-img-hover,
-    [data-hover="fade-right"] .bs-img-wrap:hover > .bs-img-hover { opacity: 1; transform: none; }
+    [data-hover="fade-slow"] .bs-img-wrap:hover .bs-img-hover,
+    [data-hover="appear-fast"] .bs-img-wrap:hover .bs-img-hover,
+    [data-hover="flip-horizontal"] .bs-img-wrap:hover .bs-img-hover,
+    [data-hover="flip-vertical"] .bs-img-wrap:hover .bs-img-hover,
+    [data-hover="fade-up"] .bs-img-wrap:hover .bs-img-hover,
+    [data-hover="fade-down"] .bs-img-wrap:hover .bs-img-hover,
+    [data-hover="fade-left"] .bs-img-wrap:hover .bs-img-hover,
+    [data-hover="fade-right"] .bs-img-wrap:hover .bs-img-hover { opacity: 1; transform: none; }
+    .bs-img-wrap > a { display: block; }
+    .bs-icons { position: absolute; top: 50%; inset-inline-start: .5rem; transform: translateY(-50%); display: flex; flex-direction: column; gap: .4rem; opacity: 0; transition: opacity .25s ease; z-index: 3; }
+    .bs-img-wrap:hover .bs-icons { opacity: 1; }
+    [data-icons-centered="1"] .bs-icons { top: auto; bottom: .75rem; inset-inline-start: 50%; transform: translateX(50%); flex-direction: row; }
+    [dir="ltr"] [data-icons-centered="1"] .bs-icons, html:not([dir="rtl"]) [data-icons-centered="1"] .bs-icons { transform: translateX(-50%); }
+    .bs-icons form { margin: 0; }
+    .bs-icons .btn { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+    @media (hover: none) { .bs-icons { opacity: 1; } }
     @media (min-width: 768px) { .bs-shop-grid { grid-template-columns: repeat(var(--bs-shop-cols, 3), minmax(0, 1fr)); } }
 </style>
 <div id="bsShopContainer" class="{{ $bsSbContainer }}" style="{{ $bsSbContainerStyle }}">
@@ -263,12 +279,12 @@
             @if($products->isEmpty())
                 <div class="alert alert-light border text-center py-5">محصولی با این فیلتر پیدا نشد.</div>
             @else
-                <div class="bs-shop-grid" id="bsShopGrid" data-mobile-cols="{{ $bsMobileTwoCol ? 2 : 1 }}" data-hover="{{ $bsImgHover }}" style="--bs-shop-cols: {{ $bsShopCols }};">
+                <div class="bs-shop-grid" id="bsShopGrid" data-icons-centered="{{ $bsIconsCentered ? 1 : 0 }}" data-mobile-cols="{{ $bsMobileTwoCol ? 2 : 1 }}" data-hover="{{ $bsImgHover }}" style="--bs-shop-cols: {{ $bsShopCols }};">
                     @foreach($products as $product)
                         <div class="bs-shop-item">
                             <div class="card h-100 border-0 shadow-sm">
-                                <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none">
-                                    <div class="position-relative bs-img-wrap">
+                                <div class="position-relative bs-img-wrap">
+                                    <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none">
                                         <img src="{{ $product->main_image_url }}" class="card-img-top bs-img-main" alt="{{ $product->title }}" style="aspect-ratio:1/1;object-fit:cover;">
                                         @php $bsSecondImg = $product->images->first(fn ($im) => $im->id !== $product->mainImage?->id); @endphp
                                         @if($bsSecondImg)
@@ -279,8 +295,17 @@
                                         @endif
                                         @php $bsAgeDays = $product->published_at ? (int) floor(abs(now()->diffInDays($product->published_at))) : 9999; @endphp
                                         <span data-bs-new-badge="{{ $bsAgeDays }}" class="badge bg-success position-absolute top-0 start-0 m-2" @if(!($bsNewBadgeOn && $bsAgeDays <= $bsNewBadgeDays)) style="display:none" @endif>جدید</span>
+                                        @php $bsInStock = $product->isInStock(); @endphp
+                                        @if(!$bsInStock)
+                                            <span data-bs-soldout-badge class="badge bg-secondary position-absolute bottom-0 end-0 m-2" @if(!$bsSoldOutBadge) style="display:none" @endif>ناموجود</span>
+                                        @endif
+                                    </a>
+                                    <div class="bs-icons">
+                                        <form method="POST" action="{{ route('shop.account.wishlist.toggle', $product->id) }}" data-bs-icon="wishlist" @if(!$bsIconWishlist) style="display:none" @endif>@csrf<button type="submit" class="btn btn-light rounded-circle shadow-sm" title="علاقه‌مندی"><i class="fa-regular fa-heart"></i></button></form>
+                                        <form method="POST" action="{{ route('shop.compare.toggle', $product->id) }}" data-bs-icon="compare" @if(!$bsIconCompare) style="display:none" @endif>@csrf<button type="submit" class="btn btn-light rounded-circle shadow-sm" title="مقایسه"><i class="fa-solid fa-code-compare"></i></button></form>
+                                        <a href="{{ route('shop.show', $product->slug) }}" data-bs-icon="quickview" class="btn btn-light rounded-circle shadow-sm" title="نمایش سریع" @if(!$bsIconQuick) style="display:none" @endif><i class="fa-regular fa-eye"></i></a>
                                     </div>
-                                </a>
+                                </div>
                                 <div class="card-body">
                                     @php $bsCatName = $product->categories->first()?->name; @endphp
                                     <div data-bs-subtitle class="small text-muted mb-1" @if(!($bsSubtitle === 'category' && $bsCatName)) style="display:none" @endif>{{ $bsCatName }}</div>
@@ -294,6 +319,18 @@
                                         <span class="fw-bold text-primary">{{ $product->formatted_price }}</span>
                                         @if($product->compare_price > $product->price)
                                             <span class="text-decoration-line-through text-muted small">{{ number_format($product->compare_price) }}</span>
+                                        @endif
+                                    </div>
+                                    <div class="mt-3">
+                                        @if(!$bsInStock)
+                                            <button type="button" data-bs-buy="soldout" class="btn btn-sm btn-secondary w-100" disabled @if($bsHideSoldOutBuy) style="display:none" @endif>ناموجود</button>
+                                        @elseif($product->variations->isNotEmpty())
+                                            <a href="{{ route('shop.show', $product->slug) }}" data-bs-buy="options" class="btn btn-sm btn-primary w-100">انتخاب گزینه‌ها</a>
+                                        @else
+                                            <form method="POST" action="{{ route('shop.cart.add') }}">@csrf
+                                                <input type="hidden" name="product_id" value="{{ $product->id }}"><input type="hidden" name="quantity" value="1">
+                                                <button type="submit" data-bs-buy="cart" class="btn btn-sm btn-primary w-100"><span data-bs-buy-label>{{ $bsAddToCartTitle }}</span></button>
+                                            </form>
                                         @endif
                                     </div>
                                 </div>
