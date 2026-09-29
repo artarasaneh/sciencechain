@@ -689,7 +689,9 @@ window.addEventListener('message', function (event) {
             ['wishlist', 'compare', 'quickview'].forEach(function (k) {
                 Array.prototype.forEach.call(document.querySelectorAll('[data-bs-icon="' + k + '"]'), function (e) { e.style.display = ci[k] ? '' : 'none'; });
             });
-            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-soldout-badge]'), function (e) { e.style.display = ci.soldOutBadge ? '' : 'none'; });
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-soldout-badge]'), function (e) { e.style.display = ci.soldOutBadge ? '' : 'none'; if (ci.trSoldOut) e.textContent = ci.trSoldOut; });
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-buy="soldout"]'), function (e) { if (ci.trSoldOut) e.textContent = ci.trSoldOut; });
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-quick-label]'), function (e) { if (ci.trQuick) e.title = ci.trQuick; });
             Array.prototype.forEach.call(document.querySelectorAll('[data-bs-buy="soldout"]'), function (e) { e.style.display = ci.hideSoldOutBuy ? 'none' : ''; });
             Array.prototype.forEach.call(document.querySelectorAll('[data-bs-buy-label]'), function (e) { e.textContent = ci.addToCartTitle || 'افزودن به سبد'; });
         }

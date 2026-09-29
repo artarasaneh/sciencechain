@@ -1327,6 +1327,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 soldOutBadge: draft.shop_archive_sold_out_badge_enabled,
                 hideSoldOutBuy: draft.shop_archive_hide_sold_out_purchase,
                 addToCartTitle: draft.shop_archive_add_to_cart_title,
+                trSoldOut: draft.shop_archive_translate_sold_out,
+                trQuick: draft.shop_archive_translate_quickview,
             },
             cardOpts: {
                 shortTitle: draft.shop_archive_short_title_enabled,
@@ -3039,7 +3041,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // «فروخته شده»
     wirePillToggle('pbcShopSoldOutBadgeEnabled', 'shop_archive_sold_out_badge_enabled');
     ['pbcShopWishlistIconEnabled', 'pbcShopHoverIconsCentered', 'pbcShopCompareIconEnabled', 'pbcShopQuickviewIconEnabled', 'pbcShopSoldOutBadgeEnabled', 'pbcShopHideSoldOutPurchase'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
-    document.getElementById('pbcShopAddToCartTitle').addEventListener('input', () => setTimeout(sendShopArchivePreview, 0));
+    ['pbcShopAddToCartTitle', 'pbcShopTranslateSoldOut', 'pbcShopTranslateQuickview'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopArchivePreview, 0)));
     wirePillToggle('pbcShopHideSoldOutPurchase', 'shop_archive_hide_sold_out_purchase');
     // «نسخه حساب و پرداخت»
     wirePillToggle('pbcShopCartOrderNumberEnabled', 'shop_archive_cart_order_number_enabled');
