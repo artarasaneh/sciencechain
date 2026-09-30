@@ -890,6 +890,11 @@ window.addEventListener('message', function (event) {
             if (shipT && sv.tabs.shipTitle) shipT.textContent = sv.tabs.shipTitle;
             var shipC = document.querySelector('[data-bs-tab-content]');
             if (shipC) shipC.innerHTML = sv.tabs.shipContent || '';
+            // «راهنمای اندازه» (متن/HTML)
+            var sizeLi = document.querySelector('[data-bs-tabitem="size"]');
+            if (sizeLi) sizeLi.style.display = (sv.tabs.sizeOn && sv.tabs.sizeContent !== 'disabled' && String(sv.tabs.sizeHtml || '').trim() !== '') ? '' : 'none';
+            var sizeT = document.querySelector('[data-bs-size-title]'); if (sizeT && sv.tabs.sizeTitle) sizeT.textContent = sv.tabs.sizeTitle;
+            var sizeC = document.querySelector('[data-bs-size-content]'); if (sizeC) sizeC.innerHTML = sv.tabs.sizeHtml || '';
             // «سوالات متداول» (آکاردئون از لیست پرسش/پاسخ)
             var faqLi = document.querySelector('[data-bs-tabitem="faq"]'), faqList = document.querySelector('[data-bs-faq-list]');
             var faqItems = (sv.tabs.faqItems || []).filter(function (i) { return i && String(i.q || '').trim() !== ''; });

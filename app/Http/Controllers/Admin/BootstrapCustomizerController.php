@@ -1288,6 +1288,8 @@ class BootstrapCustomizerController extends Controller
         $settings['shop_single_live_visitors'] = Setting::get('bootstrap_theme_shop_single_live_visitors', 'cart-adds');
         $settings['shop_single_countdown_title'] = Setting::get('bootstrap_theme_shop_single_countdown_title', '');
         $settings['shop_single_disable_features'] = self::decodeArraySetting('bootstrap_theme_shop_single_disable_features', []);
+        // «راهنمای اندازه» صفحه‌ی محصول: متن/HTML دلخواه
+        $settings['shop_single_size_guide_html'] = Setting::get('bootstrap_theme_shop_single_size_guide_html', '');
         // «سوالات متداول» صفحه‌ی محصول: لیست پرسش/پاسخ [{q,a}]
         $settings['shop_single_faq_items'] = self::decodeArraySetting('bootstrap_theme_shop_single_faq_items', []);
         $settings['shop_single_priced_or_numeric'] = filter_var(Setting::get('bootstrap_theme_shop_single_priced_or_numeric', true), FILTER_VALIDATE_BOOLEAN);
@@ -1710,6 +1712,7 @@ class BootstrapCustomizerController extends Controller
         $rules['shop_single_live_visitors'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_SINGLE_LIVE_VISITORS_OPTIONS)];
         $rules['shop_single_countdown_title'] = ['nullable', 'string', 'max:200'];
         $rules['shop_single_disable_features'] = ['nullable', 'array'];
+        $rules['shop_single_size_guide_html'] = ['nullable', 'string', 'max:5000'];
         $rules['shop_single_faq_items'] = ['nullable', 'array', 'max:50'];
         $rules['shop_single_faq_items.*.q'] = ['required', 'string', 'max:200'];
         $rules['shop_single_faq_items.*.a'] = ['nullable', 'string', 'max:2000'];
@@ -2536,6 +2539,9 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('shop_single_countdown_title', $data)) {
             Setting::set('bootstrap_theme_shop_single_countdown_title', $data['shop_single_countdown_title']);
+        }
+        if (array_key_exists('shop_single_size_guide_html', $data)) {
+            Setting::set('bootstrap_theme_shop_single_size_guide_html', (string) $data['shop_single_size_guide_html']);
         }
         if (isset($data['shop_single_faq_items'])) {
             $faq = array_values(array_map(fn ($i) => ['q' => trim((string) $i['q']), 'a' => trim((string) ($i['a'] ?? ''))], $data['shop_single_faq_items']));
