@@ -3,6 +3,7 @@
 @section('title', ($post->meta_title ?: $post->title) . ' | ' . site_name())
 
 @section('page-content')
+@include('frontend.partials._title_bar', ['bsTbTitle' => $post->title, 'bsTbCrumbs' => array_values(array_filter([['خانه', url('/')], ['وبلاگ', route('blog.index')], $post->category ? [$post->category->name, route('category.show', $post->category->slug)] : null, [$post->title, null]]))])
 @php
     // تنظیمات «وبلاگ ‹ تنظیمات برای هر نوشته» (پنل Customizer)
     $bsSg = fn (string $k, $d = null) => \App\Models\Setting::get('bootstrap_theme_blog_single_' . $k, $d);
@@ -15,7 +16,7 @@
     $bsSgRelTitle = trim((string) $bsSg('related_title', 'نوشته های مرتبط')) ?: 'نوشته های مرتبط';
 @endphp
 <div id="bsBlogSingle" class="bs-blog-single {{ $bsSgSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ $bsSgSb === 'full-width' ? '' : 'max-width:900px;' }}">
-    <nav aria-label="breadcrumb" class="mb-3">
+    <nav aria-label="breadcrumb" class="mb-3 bs-tb-inline">
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-decoration-none">خانه</a></li>
             <li class="breadcrumb-item"><a href="{{ route('blog.index') }}" class="text-decoration-none">وبلاگ</a></li>
@@ -27,7 +28,7 @@
     </nav>
 
     <article>
-        <h1 class="h3 mb-3 bs-bsg-title">{{ $post->title }}</h1>
+        <h1 class="h3 mb-3 bs-bsg-title bs-tb-inline">{{ $post->title }}</h1>
 
         <div class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-bsg-title-meta">
             <span class="bs-bsg-meta" data-bs-sg="author" @if(!$bsSgOn('author')) style="display:none" @endif><i class="fa-regular fa-user me-1 bs-bsg-meta-icon"></i>{{ $post->user->display_name ?? $post->user->name ?? '' }}</span>

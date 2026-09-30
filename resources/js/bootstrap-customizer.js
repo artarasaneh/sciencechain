@@ -7541,6 +7541,20 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.mobile_nav_items_title_mode = this.value;
     });
     wirePillToggle('pbcMobileNavActiveStyleEnabled', 'mobile_nav_active_style_enabled');
+    // پیش‌نمایش زنده‌ی «عنوان و راهنمای مسیر» (نوار + ذرات + جداکننده)
+    function sendTitleBarPreview() {
+        sendPreview('title_bar', { type: draft.title_breadcrumb_type, location: draft.title_breadcrumb_location, hideBreadcrumb: draft.title_breadcrumb_hide, homeType: draft.title_breadcrumb_home_type, homeIcon: draft.title_breadcrumb_home_icon, sepIcon: draft.title_breadcrumb_separator_icon, headerPos: draft.title_breadcrumb_header_position });
+    }
+    function sendTitleParticlesPreview() {
+        sendPreview('title_particles', { enabled: draft.title_breadcrumb_particles_enabled, color: draft.title_breadcrumb_particles_color, shape: draft.title_breadcrumb_particles_shape, sizeMin: draft.title_breadcrumb_particles_size_min, sizeMax: draft.title_breadcrumb_particles_size_max, density: draft.title_breadcrumb_particles_density, speed: draft.title_breadcrumb_particles_speed, opacity: draft.title_breadcrumb_particles_opacity });
+    }
+    function sendTitleDividerPreview() {
+        sendPreview('title_divider', { shape: draft.title_breadcrumb_divider, transform: draft.title_breadcrumb_divider_transform, width: draft.title_breadcrumb_divider_width, height: draft.title_breadcrumb_divider_height, color1: draft.title_breadcrumb_divider_color_1, gap: draft.title_breadcrumb_divider_gap_enabled, priorityTop: draft.title_breadcrumb_divider_priority_top });
+    }
+    ['click', 'input', 'change'].forEach(ev => {
+        document.querySelector('[data-page="header-title-breadcrumb"]').addEventListener(ev, () => setTimeout(() => { sendTitleBarPreview(); sendTitleParticlesPreview(); }, 200));
+        document.querySelector('[data-page="header-title-breadcrumb-divider"]').addEventListener(ev, () => setTimeout(sendTitleDividerPreview, 150));
+    });
     // پیش‌نمایش زنده‌ی «پاورقی ‹ ابزارک‌ها ‹ ذرات»
     function sendFooterParticlesPreview() {
         sendPreview('footer_particles', { enabled: draft.footer_widgets_particles_enabled, color: draft.footer_widgets_particles_color, shape: draft.footer_widgets_particles_shape, sizeMin: draft.footer_widgets_particles_size_min, sizeMax: draft.footer_widgets_particles_size_max, density: draft.footer_widgets_particles_density, speed: draft.footer_widgets_particles_speed, opacity: draft.footer_widgets_particles_opacity });

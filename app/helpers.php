@@ -711,6 +711,13 @@ if (! function_exists('bs_bar_gse_selectors')) {
         $out['mobilehdr_menu_items_style'] = '#bsMobileMenu .bs-mm-item';
         $out['mobilehdr_menu_inner_items_style'] = '#bsMobileMenu .bs-mm-sub';
         $out['mobilehdr_menu_title_style'] = '#bsMobileMenu .offcanvas-title';
+        $out['title_breadcrumb_container_style'] = '.bs-tb';
+        $out['title_breadcrumb_inner_row_style'] = '.bs-tb-row';
+        $out['title_breadcrumb_title_style'] = '.bs-tb-title';
+        $out['title_breadcrumb_container_br_style'] = '.bs-tb-br';
+        $out['title_breadcrumb_inner_row_br_style'] = '.bs-tb-br-row';
+        $out['title_breadcrumb_path_style'] = '.bs-tb-path';
+        $out['title_breadcrumb_divider_style'] = '#bsTitleDivider';
         $out['header_extra_container_style'] = '.bsc-main-header';
         $out['header_extra_banner_icon_style'] = '.bs-banner-icon';
         $out['header_extra_banner_top_style'] = '.bs-banner';
@@ -768,7 +775,7 @@ if (! function_exists('bs_divider_html')) {
      * «جداکننده‌ی شکل» (SVG) بالای پاورقی — از تنظیمات «پاورقی ‹ جداکننده». وقتی «غیرفعال» است رشته‌ی خالی.
      * آینه‌ی JS: پیام footer_divider در layouts/app.blade.php (مسیر شکل‌ها از /_bsc/shapes).
      */
-    function bs_divider_html(string $prefix): string
+    function bs_divider_html(string $prefix, string $id = 'bsFooterDivider', string $cls = 'bs-fdiv'): string
     {
         $shape = (string) \App\Models\Setting::get('bootstrap_theme_' . $prefix, 'disabled');
         static $shapes = null;
@@ -790,7 +797,7 @@ if (! function_exists('bs_divider_html')) {
         if (str_ends_with($tr, 'flip')) {
             $t[] = 'scaleX(-1)';
         }
-        return '<div id="bsFooterDivider" class="bs-fdiv' . ($top ? ' bs-fdiv-top' : '') . '" style="height:' . $hh . 'px;' . ($gap ? 'margin-bottom:8px;' : '') . '">'
+        return '<div id="' . e($id) . '" class="' . e($cls) . ($top ? ' bs-fdiv-top' : '') . '" style="height:' . $hh . 'px;' . ($gap ? 'margin-bottom:8px;' : '') . '">'
             . '<svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' . $w . '%;height:100%;display:block;margin:0 auto;' . ($t ? 'transform:' . implode(' ', $t) . ';' : '') . '" xmlns="http://www.w3.org/2000/svg">'
             . '<path d="' . e($shapes[$shape]) . '" fill="' . e($c1 !== '' ? $c1 : 'var(--bs-body-bg)') . '"/></svg></div>';
     }
