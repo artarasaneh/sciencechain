@@ -44,8 +44,10 @@ class ProductController extends Controller
         $attributes = ProductAttribute::with('values')->orderBy('order_column')->get();
         [$selectedAttributesData, $variationsData] = $this->buildAttributesVariationsData(null, $attributes);
 
+        $brands = \Modules\Shop\Models\Brand::orderBy('order_column')->orderBy('name')->get(['id', 'name']);
+
         return view('shop::admin.products.create', compact(
-            'categories', 'attributes', 'selectedAttributesData', 'variationsData'
+            'categories', 'attributes', 'selectedAttributesData', 'variationsData', 'brands'
         ));
     }
 
@@ -90,9 +92,11 @@ class ProductController extends Controller
         $tagNames       = $product->tags->pluck('name')->implode(', ');
         [$selectedAttributesData, $variationsData] = $this->buildAttributesVariationsData($product, $attributes);
 
+        $brands = \Modules\Shop\Models\Brand::orderBy('order_column')->orderBy('name')->get(['id', 'name']);
+
         return view('shop::admin.products.edit', compact(
             'product', 'categories', 'attributes', 'selectedCatIds', 'tagNames',
-            'selectedAttributesData', 'variationsData'
+            'selectedAttributesData', 'variationsData', 'brands'
         ));
     }
 

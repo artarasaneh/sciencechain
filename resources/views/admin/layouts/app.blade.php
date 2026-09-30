@@ -234,6 +234,10 @@
                        class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.reviews.*') ? 'active' : 'text-blue-200' }}">
                         نظرات
                     </a>
+                    <a href="{{ route('admin.shop.brands.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.brands.*') ? 'active' : 'text-blue-200' }}">
+                        برندها
+                    </a>
                     <a href="{{ route('admin.shop.questions.index') }}"
                        class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.shop.questions.*') ? 'active' : 'text-blue-200' }}">
                         پرسش و پاسخ

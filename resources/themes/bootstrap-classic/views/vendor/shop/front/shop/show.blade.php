@@ -273,8 +273,14 @@
                     <div class="tab-pane fade {{ $bsFirstTab === 'size' ? 'show active' : '' }}" id="bsTabSize" role="tabpanel" data-bs-size-content>{!! $bsSizeContent !!}</div>
                     <div class="tab-pane fade {{ $bsFirstTab === 'brand' ? 'show active' : '' }}" id="bsTabBrand" role="tabpanel">
                         @foreach($bsBrands as $bsBr)
-                            <div class="mb-2"><strong>{{ $bsBr['name'] }}</strong>
-                                <a href="{{ route('shop.index', ['attr' => [$bsBr['attribute_id'] => [$bsBr['id']]]]) }}" class="ms-2 small">مشاهده‌ی محصولات این برند</a></div>
+                            <div class="d-flex gap-3 align-items-start mb-3">
+                                @if(!empty($bsBr['logo_url']))<img src="{{ $bsBr['logo_url'] }}" alt="{{ $bsBr['name'] }}" style="max-width:110px;max-height:70px;object-fit:contain" class="flex-none">@endif
+                                <div>
+                                    <strong>{{ $bsBr['name'] }}</strong>
+                                    @if(!empty($bsBr['description']))<p class="small mb-1 mt-1">{!! nl2br(e($bsBr['description'])) !!}</p>@endif
+                                    <a href="{{ !empty($bsBr['slug']) ? route('shop.index', ['brand' => $bsBr['slug']]) : route('shop.index', ['attr' => [$bsBr['attribute_id'] => [$bsBr['id']]]]) }}" class="small">مشاهده‌ی محصولات این برند</a>
+                                </div>
+                            </div>
                         @endforeach
                     </div>
                     <div class="tab-pane fade {{ $bsFirstTab === 'faq' ? 'show active' : '' }}" id="bsTabFaq" role="tabpanel">

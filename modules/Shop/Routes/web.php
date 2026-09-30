@@ -41,6 +41,7 @@ Route::prefix('admin/shop')
             ->name('products.delete-image');
 
         Route::resource('categories', ProductCategoryController::class);
+        Route::resource('brands', \Modules\Shop\Http\Controllers\Admin\BrandController::class)->except(['show']);
 
         // ─── ویژگی‌های محصول (Global Attributes، سبک ووکامرس) ─────────────────
         Route::prefix('attributes')->name('attributes.')->group(function () {

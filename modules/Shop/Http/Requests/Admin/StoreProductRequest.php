@@ -28,6 +28,7 @@ class StoreProductRequest extends FormRequest
             'manage_stock'      => ['boolean'],
             'stock_status'      => ['required', 'in:in_stock,out_of_stock,on_backorder'],
             'weight'            => ['nullable', 'numeric', 'min:0'],
+            'brand_id'          => ['nullable', 'integer', 'exists:brands,id'],
             'is_featured'       => ['boolean'],
             'is_downloadable'   => ['boolean'],
             'status'            => ['required', 'in:draft,published,archived'],
