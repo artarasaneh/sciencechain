@@ -209,6 +209,17 @@
                 </label>
             </div>
 
+            {{-- برند --}}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                <h3 class="text-sm font-semibold text-gray-700 mb-3">برند</h3>
+                <select name="brand_id" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                    <option value="">— بدون برند —</option>
+                    @foreach($brands as $bsB)
+                        <option value="{{ $bsB->id }}" {{ (string) old('brand_id', $product->brand_id) === (string) $bsB->id ? 'selected' : '' }}>{{ $bsB->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
             {{-- دسته‌بندی --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
                 <h3 class="text-sm font-semibold text-gray-700 mb-3">دسته‌بندی</h3>

@@ -17,7 +17,7 @@ class Product extends Model
     use SoftDeletes, HasGlobalPermalink;
 
     protected $fillable = [
-        'seller_id', 'title', 'slug', 'description', 'short_description',
+        'seller_id', 'brand_id', 'title', 'slug', 'description', 'short_description',
         'price', 'compare_price', 'cost_price', 'sku', 'barcode',
         'stock', 'manage_stock', 'stock_status', 'weight', 'dimensions',
         'is_featured', 'is_downloadable', 'status', 'published_at',
@@ -81,14 +81,28 @@ class Product extends Model
         return $this->hasMany(ProductAttributeProduct::class)->orderBy('id');
     }
 
+    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Brand, $this> */
+    public function brand(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
+    }
+
     /**
      * برندهای محصول از ویژگی‌ای به نام «برند»/Brand (سیستم ویژگی‌های محصول؛ جدول برند جدا وجود ندارد).
      * نیازمند eager-load شدن `attributeLinks.attribute.values` برای جلوگیری از N+1.
      *
-     * @return array<int,array{id:int,name:string,attribute_id:int}>
+     * @return array<int,array{id:int,name:string,attribute_id:int,slug?:string,logo_url?:?string,description?:string}>
      */
     public function brandValues(): array
     {
+        // برند واقعی (جدول brands) اولویت دارد؛ فقط برند فعال
+        $b = $this->relationLoaded('brand') ? $this->brand : ($this->brand_id ? $this->brand()->first() : null);
+        if ($b && $b->is_active) {
+            return [['id' => (int) $b->id, 'name' => (string) $b->name, 'attribute_id' => 0, 'slug' => (string) $b->slug,
+                'logo_url' => $b->logo_url, 'description' => (string) ($b->description ?? '')]];
+        }
+
+        // پشتیبان: ویژگی محصول به نام «برند»/Brand
         $out = [];
         foreach ($this->attributeLinks as $link) {
             $attr = $link->attribute;

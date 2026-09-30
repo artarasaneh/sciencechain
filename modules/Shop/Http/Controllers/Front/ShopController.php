@@ -34,6 +34,7 @@ class ShopController extends Controller
             ->withAvg(['reviews as rating_avg' => fn ($q) => $q->where('status', 'approved')], 'rating')
             ->where('status', 'published')
             ->whereNotNull('published_at');
+        if ($this->brandsAvailable()) { $query->with('brand'); } // جدول برند بعد از migration
 
         // فیلتر دسته‌بندی
         $category = null;
@@ -42,6 +43,12 @@ class ShopController extends Controller
             if ($category) {
                 $query->whereHas('categories', fn ($q) => $q->where('product_categories.id', $category->id));
             }
+        }
+
+        // فیلتر برند: ?brand=slug (جدول brands)
+        if ($this->brandsAvailable() && ($brandSlug = $request->query('brand'))) {
+            $brandId = \Modules\Shop\Models\Brand::where('slug', $brandSlug)->where('is_active', true)->value('id');
+            $query->where('brand_id', $brandId ?: 0);
         }
 
         // جستجو
@@ -139,6 +146,7 @@ class ShopController extends Controller
         ])
         ->where('slug', $slug)
         ->where('status', 'published')
+        ->when($this->brandsAvailable(), fn ($q) => $q->with('brand'))
         ->firstOrFail();
 
         // افزایش شمارنده بازدید
@@ -209,5 +217,13 @@ class ShopController extends Controller
         $cut = time() - 60;
 
         return array_filter($all, fn ($t) => (int) $t >= $cut);
+    }
+
+    /** آیا جدول برندها (migration) وجود دارد؟ — تا قبل از migration سایت خطا ندهد */
+    private function brandsAvailable(): bool
+    {
+        static $ok = null;
+
+        return $ok ??= \Illuminate\Support\Facades\Schema::hasTable('brands') && \Illuminate\Support\Facades\Schema::hasColumn('products', 'brand_id');
     }
 }
