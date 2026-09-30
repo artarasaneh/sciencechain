@@ -130,6 +130,15 @@ class ShopController extends Controller
             ->limit(4)
             ->get();
 
-        return view('shop::front.shop.show', compact('product', 'related'));
+        // «اخیراً مشاهده‌شده»: شناسه‌ی آخرین محصولات دیده‌شده در سشن (بدون خودِ محصول فعلی در خروجی)
+        $seen = array_values(array_unique(array_merge([$product->id], (array) session('bs_recent_products', []))));
+        session(['bs_recent_products' => array_slice($seen, 0, 12)]);
+        $recentIds = array_values(array_diff($seen, [$product->id]));
+        $recent = $recentIds === []
+            ? collect()
+            : Product::with('mainImage')->where('status', 'published')->whereIn('id', $recentIds)->get()
+                ->sortBy(fn ($p) => array_search($p->id, $recentIds))->take(4)->values();
+
+        return view('shop::front.shop.show', compact('product', 'related', 'recent'));
     }
 }

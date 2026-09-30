@@ -21,6 +21,20 @@
     $bsShipOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_tab', true), FILTER_VALIDATE_BOOLEAN);
     $bsShipTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_tab_title', 'ارسال و بازگرد')) ?: 'ارسال و بازگشت';
     $bsShipContent = (string) \App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_content', '');
+    // ویژگی‌های گالری/سبد و بلوک‌های محتوایی
+    $bsSBool = fn (string $k, bool $d) => filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_' . $k, $d), FILTER_VALIDATE_BOOLEAN);
+    $bsDisabledFeat = (array) json_decode((string) \App\Models\Setting::get('bootstrap_theme_shop_single_disable_features', '[]'), true);
+    $bsFeatZoom = !in_array('hover-zoom', $bsDisabledFeat, true);
+    $bsFeatLightbox = !in_array('lightbox', $bsDisabledFeat, true);
+    $bsFeatSlider = !in_array('slider', $bsDisabledFeat, true);
+    $bsFlexAdd = $bsSBool('flexbox_add_to_cart', true);
+    $bsAjaxAdd = $bsSBool('ajax_add_to_cart', false);
+    $bsGenericHtml = (string) \App\Models\Setting::get('bootstrap_theme_shop_single_generic_content_after_meta', '');
+    $bsTrustTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_trust_badges_title', ''));
+    $bsTrustImage = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_trust_badges_image', ''));
+    $bsPhoneBox = $bsSBool('phone_help_box', false);
+    $bsPhone = (string) \App\Models\Setting::get('footer_phone', '');
+    $bsRecentOn = $bsSBool('recently_viewed', true);
     $bsSingleSticky = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_sticky_add_to_cart', false), FILTER_VALIDATE_BOOLEAN);
 @endphp
 <style>
@@ -28,6 +42,14 @@
     @media (min-width: 768px) { .bs-rel-grid { grid-template-columns: repeat(var(--bs-rel-cols, 4), minmax(0, 1fr)); } }
     #bsTabsNav.bs-tabs-sticky { position: sticky; top: 0; z-index: 1020; background: #fff; }
     @media (min-width: 768px) { #bsTabsWrap.bs-tabs-vertical { display: flex; gap: 1.5rem; align-items: flex-start; } #bsTabsWrap.bs-tabs-vertical > .nav { flex-direction: column; flex: 0 0 220px; border-bottom: 0; } #bsTabsWrap.bs-tabs-vertical > .tab-content { flex: 1 1 auto; min-width: 0; } }
+    #productGallery[data-zoom="1"] .carousel-item img { transition: transform .2s ease; }
+    #productGallery[data-zoom="1"]:hover .carousel-item.active img { transform: scale(1.8); }
+    #productGallery[data-lightbox="1"] .carousel-item img { cursor: zoom-in; }
+    [data-feat-slider="0"] .carousel-item { display: block !important; margin-bottom: .5rem; }
+    [data-feat-slider="0"] .carousel-control-prev, [data-feat-slider="0"] .carousel-control-next, [data-feat-slider="0"] #bsGalleryThumbs { display: none !important; }
+    #bsLightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 2000; display: none; align-items: center; justify-content: center; cursor: zoom-out; }
+    #bsLightbox.is-open { display: flex; }
+    #bsLightbox img { max-width: 92vw; max-height: 92vh; }
     #bsStickyBar { position: fixed; bottom: 0; inset-inline: 0; z-index: 1030; background: #fff; border-top: 1px solid rgba(0,0,0,.1); box-shadow: 0 -2px 10px rgba(0,0,0,.08); transform: translateY(100%); transition: transform .25s ease; }
     #bsStickyBar.is-visible { transform: none; }
 </style>
@@ -50,9 +72,9 @@
 
     <div class="row g-5">
         {{-- ═══ گالری تصاویر ═══ --}}
-        <div id="bsSingleGallery" class="col-lg-6 {{ $bsSingleLayout === 'default' ? 'order-lg-last' : '' }}">
+        <div id="bsSingleGallery" data-feat-slider="{{ $bsFeatSlider ? 1 : 0 }}" class="col-lg-6 {{ $bsSingleLayout === 'default' ? 'order-lg-last' : '' }}">
             @php $bsGalleryImages = $product->images->isNotEmpty() ? $product->images : collect(); @endphp
-            <div id="productGallery" class="carousel slide border rounded overflow-hidden mb-2" data-bs-ride="false">
+            <div id="productGallery" data-zoom="{{ $bsFeatZoom ? 1 : 0 }}" data-lightbox="{{ $bsFeatLightbox ? 1 : 0 }}" class="carousel slide border rounded overflow-hidden mb-2" data-bs-ride="false">
                 <div class="carousel-inner">
                     @forelse($bsGalleryImages as $i => $image)
                         <div class="carousel-item {{ $i === 0 ? 'active' : '' }}">
@@ -74,7 +96,7 @@
                 @endif
             </div>
             @if($bsGalleryImages->count() > 1)
-                <div class="d-flex gap-2">
+                <div id="bsGalleryThumbs" class="d-flex gap-2">
                     @foreach($bsGalleryImages as $i => $image)
                         <button type="button" data-bs-target="#productGallery" data-bs-slide-to="{{ $i }}"
                                 class="btn p-0 border rounded overflow-hidden {{ $i === 0 ? 'border-primary border-2' : '' }}" style="width:64px;height:64px;">
@@ -116,14 +138,15 @@
             @endif
 
             @if(module_active('shop'))
-                <form id="bsSingleCartForm" action="{{ route('shop.cart.add') }}" method="POST" class="d-flex align-items-center gap-2 mb-4">
+                <form id="bsSingleCartForm" data-ajax="{{ $bsAjaxAdd ? 1 : 0 }}" action="{{ route('shop.cart.add') }}" method="POST" class="{{ $bsFlexAdd ? 'd-flex align-items-center gap-2' : '' }} mb-4">
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product->id }}">
-                    <input type="number" name="quantity" value="1" min="1" max="100" class="form-control" style="width:90px;">
-                    <button type="submit" class="btn btn-primary flex-grow-1" {{ $product->isInStock() ? '' : 'disabled' }}>
+                    <input type="number" name="quantity" value="1" min="1" max="100" class="form-control {{ $bsFlexAdd ? '' : 'mb-2' }}" style="width:90px;">
+                    <button type="submit" class="btn btn-primary {{ $bsFlexAdd ? 'flex-grow-1' : 'w-100' }}" {{ $product->isInStock() ? '' : 'disabled' }}>
                         <i class="fa-solid fa-cart-plus me-1"></i> افزودن به سبد خرید
                     </button>
                 </form>
+                <div id="bsAjaxMsg" class="alert py-2 small" style="display:none" role="alert"></div>
             @endif
 
             @if($product->categories->isNotEmpty())
@@ -134,6 +157,17 @@
                     @endforeach
                 </div>
             @endif
+
+            <div id="bsGenericAfterMeta" class="mt-3" @if($bsGenericHtml === '') style="display:none" @endif>{!! $bsGenericHtml !!}</div>
+
+            <div id="bsTrustBadges" class="mt-3 text-center" @if($bsTrustTitle === '' && $bsTrustImage === '') style="display:none" @endif>
+                <div data-bs-trust-title class="small fw-semibold mb-2" @if($bsTrustTitle === '') style="display:none" @endif>{{ $bsTrustTitle }}</div>
+                <img data-bs-trust-image src="{{ $bsTrustImage }}" alt="" class="img-fluid" @if($bsTrustImage === '') style="display:none" @endif>
+            </div>
+
+            <div id="bsPhoneBox" class="alert alert-info mt-3 mb-0 py-2" @if(!($bsPhoneBox && $bsPhone !== '')) style="display:none" @endif>
+                <i class="fa-solid fa-phone me-1"></i> برای راهنمایی خرید تماس بگیرید: <strong dir="ltr">{{ $bsPhone }}</strong>
+            </div>
         </div>
     </div>
 
@@ -180,6 +214,50 @@
             </div>
         </div>
     @endif
+    {{-- ═══ اخیراً مشاهده‌شده ═══ --}}
+    @if(isset($recent) && $recent->isNotEmpty())
+        <div id="bsRecentlyViewed" class="mt-5" @if(!$bsRecentOn) style="display:none" @endif>
+            <h2 class="h5 border-bottom pb-2 mb-4">اخیراً مشاهده شده</h2>
+            <div class="bs-rel-grid" style="--bs-rel-cols: 4;">
+                @foreach($recent as $rp)
+                    <div class="card h-100 border-0 shadow-sm">
+                        <a href="{{ route('shop.show', $rp->slug) }}" class="text-decoration-none"><img src="{{ $rp->main_image_url }}" class="card-img-top" alt="{{ $rp->title }}" style="aspect-ratio:1/1;object-fit:cover;"></a>
+                        <div class="card-body"><a href="{{ route('shop.show', $rp->slug) }}" class="text-decoration-none text-dark"><h3 class="h6 mb-2 text-truncate">{{ $rp->title }}</h3></a><span class="fw-bold text-primary">{{ $rp->formatted_price }}</span></div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
+    <div id="bsLightbox"><img alt=""></div>
+    <script>
+        (function () {
+            var g = document.getElementById('productGallery'), lb = document.getElementById('bsLightbox');
+            if (g) {
+                g.addEventListener('mousemove', function (e) {
+                    if (g.getAttribute('data-zoom') !== '1') return;
+                    var img = g.querySelector('.carousel-item.active img'); if (!img) return;
+                    var r = g.getBoundingClientRect();
+                    img.style.transformOrigin = ((e.clientX - r.left) / r.width * 100) + '% ' + ((e.clientY - r.top) / r.height * 100) + '%';
+                });
+                g.addEventListener('click', function (e) {
+                    if (g.getAttribute('data-lightbox') !== '1' || e.target.tagName !== 'IMG') return;
+                    lb.querySelector('img').src = e.target.src; lb.classList.add('is-open');
+                });
+            }
+            if (lb) lb.addEventListener('click', function () { lb.classList.remove('is-open'); });
+            var form = document.getElementById('bsSingleCartForm'), msg = document.getElementById('bsAjaxMsg');
+            if (form) form.addEventListener('submit', function (e) {
+                if (form.getAttribute('data-ajax') !== '1') return;
+                e.preventDefault();
+                fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name=_token]').value }, body: new FormData(form) })
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                    .then(function (res) { msg.className = 'alert py-2 small alert-' + (res.ok && res.j.success ? 'success' : 'danger'); msg.textContent = res.j.message || ''; msg.style.display = ''; })
+                    .catch(function () { form.setAttribute('data-ajax', '0'); form.submit(); });
+            });
+        })();
+    </script>
+
     {{-- نوار چسبان «افزودن به سبد» — بعد از خروج فرم اصلی از دید نمایش داده می‌شود --}}
     @if(module_active('shop'))
         <div id="bsStickyBar" class="py-2" @if(!$bsSingleSticky) style="display:none" @endif>
