@@ -34,6 +34,12 @@
         try { $bscMenus[$bscLoc] = app(\App\Services\MenuService::class)->getByLocation($bscLoc); } catch (\Throwable $e) { $bscMenus[$bscLoc] = []; }
     }
     if (empty($bscMenus['main_menu'])) { $bscMenus['main_menu'] = app(\App\Services\MenuService::class)->defaultMainMenu(); }
+    // «افکت‌های شناور منو» (سربرگ ‹ تنظیمات بیشتر)
+    $bsMhEff = \App\Models\Setting::get('bootstrap_theme_menu_hover_effect', 'default');
+    $bsMdEff = \App\Models\Setting::get('bootstrap_theme_menu_dropdown_effect', 'default');
+    $bsMiEff = \App\Models\Setting::get('bootstrap_theme_menu_inner_effect', 'default');
+    $bsMo = filter_var(\App\Models\Setting::get('bootstrap_theme_menu_hover_opacity_enabled', false), FILTER_VALIDATE_BOOLEAN);
+    $bsMbo = filter_var(\App\Models\Setting::get('bootstrap_theme_menu_hover_bg_overlay_enabled', false), FILTER_VALIDATE_BOOLEAN);
     $bsNoResponsive = filter_var(\App\Models\Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN);
     // همون لوگوی واقعی هدر (override قالب یا fallback سراسری) — برای
     // پیش‌نمایش زنده‌ی «نوار بالا ‹ لوگو» لازمه، دقیقاً همون منطق
@@ -370,7 +376,48 @@
         .bs-mn-inner { position: absolute; bottom: 100%; right: .5rem; left: .5rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .5rem .5rem 0 0; padding: .5rem; display: flex; flex-direction: column; box-shadow: 0 -4px 12px rgba(0,0,0,.12); }
         .bs-mn-inner a { padding: .5rem; text-decoration: none; color: var(--bs-body-color); }
         @media (max-width: 991.98px) { body:has(.bs-mn:not([hidden])) { padding-bottom: 64px; } }
-        .bs-pat-default { display: contents; }
+.bs-pat-default { display: contents; }
+        .bs-banner { background: var(--bs-primary); color: #fff; }
+        .bs-banner[hidden] { display: none !important; }
+        .bs-banner-close { filter: invert(1) grayscale(1) brightness(2); }
+        /* «سربرگ ‹ تنظیمات بیشتر ‹ افکت‌های شناور منو» */
+        :where(.navbar-nav .nav-link, .bsc-el-menu .nav-link) { transition: transform .25s ease, text-shadow .25s ease, opacity .25s ease; }
+        body.bs-mh-rotate-up-1 :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: rotate(-5deg) translateY(-2px); }
+        body.bs-mh-rotate-up-2 :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: rotate(5deg) translateY(-3px); }
+        body.bs-mh-rotate-down :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: rotate(5deg) translateY(2px); }
+        body.bs-mh-rotate-right :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: rotate(8deg); }
+        body.bs-mh-rotate-left :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: rotate(-8deg); }
+        body.bs-mh-clock-rotate :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: rotate(360deg); transition-duration: .7s; }
+        body.bs-mh-zoom-in :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: scale(1.15); }
+        body.bs-mh-zoom-out :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: scale(.9); }
+        body.bs-mh-glitch :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { animation: bsGlitch .35s steps(2) infinite; }
+        body.bs-mh-neon :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { text-shadow: 0 0 6px currentColor, 0 0 14px var(--bs-primary); }
+        @keyframes bsGlitch { 0% { transform: translate(0); text-shadow: 2px 0 #f0f, -2px 0 #0ff; } 50% { transform: translate(-2px, 1px); text-shadow: -2px 0 #f0f, 2px 0 #0ff; } 100% { transform: translate(2px, -1px); } }
+        body.bs-mo :is(.navbar-nav, .bsc-el-menu):hover .nav-link:not(:hover) { opacity: .45; }
+        body.bs-mbo.bs-mbo-on::after { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 1000; pointer-events: none; }
+        body.bs-mbo .bsc-main-header, body.bs-mbo .bsc-topbar { position: relative; z-index: 1030; }
+        @keyframes bsddFadeBottom { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+        @keyframes bsddFadeTop { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+        @keyframes bsddFadeRight { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+        @keyframes bsddFadeLeft { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+        @keyframes bsddZoomIn { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+        @keyframes bsddZoomOut { from { opacity: 0; transform: scale(1.2); } to { opacity: 1; transform: none; } }
+        @keyframes bsddDiagL { from { opacity: 0; transform: translate(12px, 12px); } to { opacity: 1; transform: none; } }
+        @keyframes bsddDiagR { from { opacity: 0; transform: translate(-12px, 12px); } to { opacity: 1; transform: none; } }
+        @keyframes bsddOpenBottom { from { opacity: 0; transform: scaleY(0); transform-origin: top; } to { opacity: 1; transform: scaleY(1); transform-origin: top; } }
+        @keyframes bsddOpenLeft { from { opacity: 0; transform: scaleX(0); transform-origin: right; } to { opacity: 1; transform: scaleX(1); transform-origin: right; } }
+        @keyframes bsddOpenRight { from { opacity: 0; transform: scaleX(0); transform-origin: left; } to { opacity: 1; transform: scaleX(1); transform-origin: left; } }
+        @keyframes bsddFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes bsddCollapse { from { opacity: 0; max-height: 0; overflow: hidden; } to { opacity: 1; max-height: 600px; } }
+        body.bs-md-fade-bottom .dropdown-menu.show { animation: bsddFadeBottom .25s ease both; } body.bs-md-fade-top .dropdown-menu.show { animation: bsddFadeTop .25s ease both; }
+        body.bs-md-fade-right .dropdown-menu.show { animation: bsddFadeRight .25s ease both; } body.bs-md-fade-left .dropdown-menu.show { animation: bsddFadeLeft .25s ease both; }
+        body.bs-md-zoom-in .dropdown-menu.show { animation: bsddZoomIn .25s ease both; } body.bs-md-zoom-out .dropdown-menu.show { animation: bsddZoomOut .25s ease both; }
+        body.bs-md-diagonal-left .dropdown-menu.show { animation: bsddDiagL .25s ease both; } body.bs-md-diagonal-right .dropdown-menu.show { animation: bsddDiagR .25s ease both; }
+        body.bs-md-open-bottom .dropdown-menu.show { animation: bsddOpenBottom .25s ease both; } body.bs-md-open-left .dropdown-menu.show { animation: bsddOpenLeft .25s ease both; }
+        body.bs-md-open-right .dropdown-menu.show { animation: bsddOpenRight .25s ease both; } body.bs-md-fade .dropdown-menu.show { animation: bsddFade .35s ease both; }
+        body.bs-md-collapse .dropdown-menu.show { animation: bsddCollapse .3s ease both; }
+        body.bs-mi-fade-bottom .dropdown-menu .dropdown-menu.show { animation: bsddFadeBottom .25s ease both; } body.bs-mi-zoom-in .dropdown-menu .dropdown-menu.show { animation: bsddZoomIn .25s ease both; }
+        body.bs-mi-fade .dropdown-menu .dropdown-menu.show { animation: bsddFade .35s ease both; }
         /* «سربرگ ‹ موبایل» و منوی کشویی موبایل */
         :where(.bs-mm-item) { color: var(--bs-body-color); } :where(.bs-mm-sub) { color: var(--bs-secondary-color); }
         .bs-mm-plain .bs-share-icon { border-color: transparent; }
@@ -625,7 +672,7 @@
     @stack('styles')
     {!! $bsCustomCodesBeforeHead !!}
 </head>
-<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
+<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
 @if($bsPlOn)
     <div id="bscPageLoading" class="bsc-pl bsc-pl-{{ $bsPlEffect }}">
@@ -1662,6 +1709,26 @@ window.addEventListener('message', function (event) {
         // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
         // منتشرشده.
         bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'menu_effects') {
+        var me = msg.value || {}, mb = document.body;
+        mb.className = mb.className.replace(/\bbs-m[hdi]-\S+/g, '').replace(/\s+/g, ' ').trim();
+        if (me.hover && me.hover !== 'default') mb.classList.add('bs-mh-' + me.hover);
+        if (me.dropdown && me.dropdown !== 'default') mb.classList.add('bs-md-' + me.dropdown);
+        if (me.inner && me.inner !== 'default') mb.classList.add('bs-mi-' + me.inner);
+        mb.classList.toggle('bs-mo', !!me.opacity); mb.classList.toggle('bs-mbo', !!me.overlay);
+    } else if (msg.field === 'header_banner') {
+        var bv2 = msg.value || {}, bn = document.getElementById('bsHdrBanner');
+        if (bn) {
+            var pid2 = String(bv2.select || '').indexOf('page:') === 0 ? String(bv2.select).slice(5) : '', bbody = bn.querySelector('.bs-banner-body');
+            var setBanner = function (html, isHtml) {
+                if (isHtml) bbody.innerHTML = html; else bbody.textContent = html;
+                bn.hidden = !(bbody.textContent.trim() !== '' || (isHtml && html.trim() !== ''));
+            };
+            var bic = bn.querySelector('.bs-banner-icon'); bic.className = 'bs-banner-icon ' + (bv2.icon || ''); bic.hidden = !bv2.icon;
+            bn.querySelector('.bs-banner-close').hidden = !!bv2.always;
+            if (pid2) fetch(BSC_PAGE_URL + '/' + encodeURIComponent(pid2), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { setBanner(t, true); });
+            else setBanner((bv2.content || '').trim(), false);
+        }
     } else if (msg.field === 'header_pattern' || msg.field === 'footer_pattern') {
         var pk = msg.field === 'header_pattern' ? 'bsHdr' : 'bsFtr', pv2 = msg.value || {};
         var pd = document.getElementById(pk + 'PatDesk'), pm = document.getElementById(pk + 'PatMob'), pw = document.getElementById(pk + 'Default');
@@ -1949,6 +2016,10 @@ window.addEventListener('message', function (event) {
         last = y;
     }, { passive: true });
 })();
+</script>
+<script>
+document.addEventListener('show.bs.dropdown', function () { document.body.classList.add('bs-mbo-on'); });
+document.addEventListener('hidden.bs.dropdown', function () { if (!document.querySelector('.dropdown-menu.show')) document.body.classList.remove('bs-mbo-on'); });
 </script>
 @include('frontend.partials._mobile_nav')
 <script>

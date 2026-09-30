@@ -711,6 +711,9 @@ if (! function_exists('bs_bar_gse_selectors')) {
         $out['mobilehdr_menu_items_style'] = '#bsMobileMenu .bs-mm-item';
         $out['mobilehdr_menu_inner_items_style'] = '#bsMobileMenu .bs-mm-sub';
         $out['mobilehdr_menu_title_style'] = '#bsMobileMenu .offcanvas-title';
+        $out['header_extra_container_style'] = '.bsc-main-header';
+        $out['header_extra_banner_icon_style'] = '.bs-banner-icon';
+        $out['header_extra_banner_top_style'] = '.bs-banner';
         $out['mobile_nav_container_style'] = '.bs-mn';
         $out['mobile_nav_links_style'] = '.bs-mn-link';
         $out['mobile_nav_icons_style'] = '.bs-mn-icon';

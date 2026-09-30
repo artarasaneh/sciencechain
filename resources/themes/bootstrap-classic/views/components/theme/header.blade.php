@@ -83,6 +83,27 @@
 @endphp
 
 @php
+    // «بنر سربرگ» (سربرگ ‹ تنظیمات بیشتر): محتوای برگه‌ی انتخابی، وگرنه متن ساده
+    $bsBnPage = bs_pattern_html('header_banner_select');
+    $bsBnText = trim((string) \App\Models\Setting::get('bootstrap_theme_header_banner_content', ''));
+    $bsBnIcon = trim((string) \App\Models\Setting::get('bootstrap_theme_header_banner_icon', ''));
+    $bsBnAlways = filter_var(\App\Models\Setting::get('bootstrap_theme_header_banner_always_show', false), FILTER_VALIDATE_BOOLEAN);
+    $bsBnHas = $bsBnPage !== '' || $bsBnText !== '';
+@endphp
+<div id="bsHdrBanner" class="bs-banner d-flex align-items-center justify-content-center gap-2 px-3 py-2" data-always="{{ $bsBnAlways ? 1 : 0 }}" @if(! $bsBnHas) hidden @endif>
+    <i class="bs-banner-icon {{ $bsBnIcon }}" @if($bsBnIcon === '') hidden @endif></i>
+    <div class="bs-banner-body flex-grow-1 text-center">@if($bsBnPage !== ''){!! $bsBnPage !!}@else{!! nl2br(e($bsBnText)) !!}@endif</div>
+    <button type="button" class="btn-close bs-banner-close" aria-label="بستن" @if($bsBnAlways) hidden @endif></button>
+</div>
+<script>
+(function () {
+    var b = document.getElementById('bsHdrBanner'); if (!b || b.hidden || window.self !== window.top) return;
+    var key = 'bsBannerClosed:' + (b.querySelector('.bs-banner-body').textContent || '').trim().slice(0, 60);
+    if (b.getAttribute('data-always') !== '1') { try { if (localStorage.getItem(key) === '1') b.hidden = true; } catch (e) {} }
+    b.querySelector('.bs-banner-close').addEventListener('click', function () { b.hidden = true; try { localStorage.setItem(key, '1'); } catch (e) {} });
+})();
+</script>
+@php
     $bsHpDesk = bs_pattern_html('header_pattern_select');
     $bsHpMob = bs_pattern_html('header_pattern_tablet_mobile');
 @endphp
