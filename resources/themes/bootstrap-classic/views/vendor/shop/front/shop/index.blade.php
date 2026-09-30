@@ -43,6 +43,20 @@
     $bsTrSoldOut = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_translate_sold_out', 'فروخته شده')) ?: 'فروخته شده';
     $bsTrQuick = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_translate_quickview', 'نمای سریع')) ?: 'نمای سریع';
     $bsCartNotice = $bsBool('cart_notice_enabled', true);
+    // ابزارک‌های سایدبار (باز/بسته)، تغییر نمایش شبکه/لیست، نوار ارسال رایگان، متحرک فروش، توضیحات دسته
+    $bsToggleMode = \App\Models\Setting::get('bootstrap_theme_shop_archive_widget_toggle_behavior', 'default');
+    $bsToggleMode = in_array($bsToggleMode, ['default', 'hide-all', 'open-first'], true) ? $bsToggleMode : 'default';
+    $bsGridToggle = $bsBool('grid_display_change', false);
+    $bsFreeShipOn = $bsBool('free_shipping_bar_enabled', false);
+    $bsFreeShipTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_translate_free_shipping', 'ارسال رایگان')) ?: 'ارسال رایگان';
+    $bsFreeShipMin = null;
+    try {
+        $bsFreeShipMin = \Modules\Shop\Models\ShippingMethod::where('is_active', true)->where('free_shipping_threshold', '>', 0)->min('free_shipping_threshold');
+    } catch (\Throwable $e) { $bsFreeShipMin = null; }
+    $bsSaleAnimOn = $bsBool('sale_animation_enabled', true);
+    $bsSaleAnimText = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_sale_animation_text', ''));
+    $bsDescBelow = $bsBool('description_below', false);
+    $bsCatDescription = $category?->description ? strip_tags((string) $category->description) : '';
     $bsShopTitleType = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
     $bsShopTitleOff = $bsShopTitleType === 'disabled';
     // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛
@@ -116,6 +130,13 @@
     [data-hover="fade-left"] .bs-img-wrap:hover .bs-img-hover,
     [data-hover="fade-right"] .bs-img-wrap:hover .bs-img-hover { opacity: 1; transform: none; }
     .bs-img-wrap > a { display: block; }
+    .bs-shop-grid[data-view="list"] { grid-template-columns: minmax(0, 1fr) !important; }
+    .bs-shop-grid[data-view="list"] .card { flex-direction: row; }
+    .bs-shop-grid[data-view="list"] .bs-img-wrap { width: 200px; flex: none; }
+    .bs-shop-grid[data-view="list"] .card-body { flex: 1 1 auto; }
+    @keyframes bsSalePulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .75; transform: scale(1.02); } }
+    .bs-sale-anim { animation: bsSalePulse 1.6s ease-in-out infinite; }
+    [data-bs-widget-toggle] { cursor: pointer; user-select: none; }
     .bs-icons { position: absolute; top: 50%; inset-inline-start: .5rem; transform: translateY(-50%); display: flex; flex-direction: column; gap: .4rem; opacity: 0; transition: opacity .25s ease; z-index: 3; }
     .bs-img-wrap:hover .bs-icons { opacity: 1; }
     [data-icons-centered="1"] .bs-icons { top: auto; bottom: .75rem; inset-inline-start: 50%; transform: translateX(50%); flex-direction: row; }
@@ -157,8 +178,8 @@
 
                 @php ob_start(); @endphp
                 <div class="card mb-3">
-                    <div class="card-header fw-bold">دسته‌بندی‌ها</div>
-                    <div class="list-group list-group-flush">
+                    <div class="card-header fw-bold d-flex justify-content-between" data-bs-widget-toggle>دسته‌بندی‌ها <i class="fa-solid fa-chevron-down small"></i></div>
+                    <div class="list-group list-group-flush" data-bs-widget-body>
                         <a href="{{ route('shop.index') }}"
                            class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {{ !$category ? 'active' : '' }}">
                             همه محصولات
@@ -182,8 +203,8 @@
 
                 @if($filterableAttributes->isNotEmpty())
                     <div class="card mb-3">
-                        <div class="card-header fw-bold">ویژگی‌ها</div>
-                        <div class="card-body">
+                        <div class="card-header fw-bold d-flex justify-content-between" data-bs-widget-toggle>ویژگی‌ها <i class="fa-solid fa-chevron-down small"></i></div>
+                        <div class="card-body" data-bs-widget-body>
                             @foreach($filterableAttributes as $attribute)
                                 <div class="mb-3">
                                     <div class="small fw-semibold mb-2">{{ $attribute->name }}</div>
@@ -258,9 +279,27 @@
                 </div>
             </div>
 
+            {{-- نوار ارسال رایگان --}}
+            <div id="bsFreeShipBar" class="alert alert-success py-2 mb-3" @if(!($bsFreeShipOn && $bsFreeShipMin)) style="display:none" @endif>
+                <i class="fa-solid fa-truck-fast me-1"></i>
+                <span data-bs-freeship-title>{{ $bsFreeShipTitle }}</span>
+                <span>برای خرید بالای <strong>{{ number_format((int) $bsFreeShipMin) }}</strong> تومان</span>
+            </div>
+
+            {{-- متحرک فروش --}}
+            <div id="bsSaleAnim" class="bs-sale-anim alert alert-danger text-center fw-bold py-2 mb-3" @if(!($bsSaleAnimOn && $bsSaleAnimText !== '')) style="display:none" @endif>{{ $bsSaleAnimText }}</div>
+
+            {{-- توضیحات دسته (بالا؛ با «توضیحات زیر» پایین لیست می‌رود) --}}
+            <p id="bsCatDescTop" class="text-muted" @if($bsCatDescription === '' || $bsDescBelow) style="display:none" @endif>{{ $bsCatDescription }}</p>
+
             <div class="d-flex justify-content-between align-items-center mb-3">
                 @php $bsShopTitleEl = $bsShopTitleTag === 'disabled' ? 'h2' : $bsShopTitleTag; @endphp
                 <{{ $bsShopTitleEl }} id="bsShopTitle" class="h5 mb-0" @if($bsShopTitleTag === 'disabled') style="display:none" @endif>{{ $category?->name ?? 'همه محصولات' }} <span class="text-muted small">({{ $products->total() }} محصول)</span></{{ $bsShopTitleEl }}>
+
+                <div id="bsViewToggle" class="btn-group btn-group-sm ms-2" role="group" @if(!$bsGridToggle) style="display:none" @endif>
+                    <button type="button" class="btn btn-outline-secondary active" data-bs-view="grid" title="شبکه‌ای"><i class="fa-solid fa-grip"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-view="list" title="لیستی"><i class="fa-solid fa-list"></i></button>
+                </div>
 
                 <form method="GET" action="{{ route('shop.index') }}" class="d-flex align-items-center gap-2">
                     @foreach(request()->except('sort', 'page') as $key => $value)
@@ -355,7 +394,31 @@
                     {{ $products->links('pagination::bootstrap-5') }}
                 </div>
             @endif
+            <p id="bsCatDescBottom" class="text-muted mt-4" @if($bsCatDescription === '' || !$bsDescBelow) style="display:none" @endif>{{ $bsCatDescription }}</p>
         </div>
     </div>
 </div>
+<script>
+    (function () {
+        // ابزارک‌های سایدبار: default = همه باز، hide-all = همه بسته، open-first = فقط اولی باز
+        window.bsApplyWidgetToggle = function (mode) {
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-widget-body]'), function (b, i) {
+                b.style.display = (mode === 'hide-all' || (mode === 'open-first' && i > 0)) ? 'none' : '';
+            });
+        };
+        document.addEventListener('click', function (e) {
+            var h = e.target.closest('[data-bs-widget-toggle]'); if (!h) return;
+            var b = h.parentNode.querySelector('[data-bs-widget-body]'); if (b) b.style.display = (b.style.display === 'none') ? '' : 'none';
+        });
+        window.bsApplyWidgetToggle(@json($bsToggleMode));
+        // تغییر نمایش شبکه/لیست
+        var grid = document.getElementById('bsShopGrid');
+        document.querySelectorAll('[data-bs-view]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (grid) grid.setAttribute('data-view', btn.getAttribute('data-bs-view'));
+                document.querySelectorAll('[data-bs-view]').forEach(function (x) { x.classList.toggle('active', x === btn); });
+            });
+        });
+    })();
+</script>
 @endsection

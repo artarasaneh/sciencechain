@@ -729,6 +729,35 @@ window.addEventListener('message', function (event) {
             Array.prototype.forEach.call(document.querySelectorAll('[data-bs-buy="soldout"]'), function (e) { e.style.display = ci.hideSoldOutBuy ? 'none' : ''; });
             Array.prototype.forEach.call(document.querySelectorAll('[data-bs-buy-label]'), function (e) { e.textContent = ci.addToCartTitle || 'افزودن به سبد'; });
         }
+        if (msg.value.more) {
+            // آینه‌ی ابزارک‌ها/شبکه‌لیست/ارسال رایگان/متحرک فروش/توضیحات دسته در shop/index.blade.php
+            var mo = msg.value.more;
+            if (window.bsApplyWidgetToggle) window.bsApplyWidgetToggle(mo.widgetToggle);
+            var vt = document.getElementById('bsViewToggle');
+            if (vt) {
+                vt.style.display = mo.gridToggle ? '' : 'none';
+                if (!mo.gridToggle) {
+                    var gg = document.getElementById('bsShopGrid'); if (gg) gg.setAttribute('data-view', 'grid');
+                    Array.prototype.forEach.call(vt.querySelectorAll('[data-bs-view]'), function (x) { x.classList.toggle('active', x.getAttribute('data-bs-view') === 'grid'); });
+                }
+            }
+            var fsb = document.getElementById('bsFreeShipBar');
+            if (fsb) {
+                var hasMin = fsb.querySelector('strong') && fsb.querySelector('strong').textContent.trim() !== '0';
+                fsb.style.display = (mo.freeShipOn && hasMin) ? '' : 'none';
+                var fst = fsb.querySelector('[data-bs-freeship-title]'); if (fst && mo.freeShipTitle) fst.textContent = mo.freeShipTitle;
+            }
+            var sa = document.getElementById('bsSaleAnim');
+            if (sa) { sa.textContent = mo.saleAnimText || ''; sa.style.display = (mo.saleAnimOn && (mo.saleAnimText || '').trim() !== '') ? '' : 'none'; }
+            var dt = document.getElementById('bsCatDescTop'), db = document.getElementById('bsCatDescBottom');
+            if (dt && db) {
+                var has = dt.textContent.trim() !== '' || db.textContent.trim() !== '';
+                var txt = dt.textContent.trim() || db.textContent.trim();
+                dt.textContent = txt; db.textContent = txt;
+                dt.style.display = (has && !mo.descBelow) ? '' : 'none';
+                db.style.display = (has && mo.descBelow) ? '' : 'none';
+            }
+        }
         if (msg.value.imageHover) {
             var hg = document.getElementById('bsShopGrid');
             if (hg) hg.setAttribute('data-hover', msg.value.imageHover);
