@@ -28,8 +28,9 @@
         && trim($bsSizeContent) !== '';
     $bsSizeTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_size_guide_tab_title', 'راهنمای اندازه گیری')) ?: 'راهنمای اندازه گیری';
     // «سوالات متداول»: لیست پرسش/پاسخ از پنل؛ هر دو گزینه‌ی محتوا (faq-purchase/questions) همین لیست را نشان می‌دهند
+    $bsFaqContent = \App\Models\Setting::get('bootstrap_theme_shop_single_faq_content', 'faq-purchase');
     $bsFaqOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_faq_tab', true), FILTER_VALIDATE_BOOLEAN)
-        && \App\Models\Setting::get('bootstrap_theme_shop_single_faq_content', 'faq-purchase') !== 'disabled';
+        && $bsFaqContent !== 'disabled';
     $bsFaqTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_faq_tab_title', 'سوالات متداول')) ?: 'سوالات متداول';
     $bsFaqItems = array_values(array_filter((array) json_decode((string) \App\Models\Setting::get('bootstrap_theme_shop_single_faq_items', '[]'), true), fn ($i) => is_array($i) && trim((string) ($i['q'] ?? '')) !== ''));
     $bsShipContent = (string) \App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_content', '');
@@ -63,7 +64,7 @@
     $bsBrandOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_brand_tab', false), FILTER_VALIDATE_BOOLEAN) && ! empty($bsBrands);
     // اولین زبانه‌ی قابل‌نمایش = فعال (توضیحات > ارسال > سوالات > راهنمای اندازه)
     $bsShipVis = $bsShipOn && $bsShipContent !== '';
-    $bsFaqVis = $bsFaqOn && ! empty($bsFaqItems);
+    $bsFaqVis = $bsFaqOn && ($bsFaqContent === 'questions' || ! empty($bsFaqItems));
     $bsFirstTab = $product->description ? 'desc' : ($bsShipVis ? 'ship' : ($bsFaqVis ? 'faq' : ($bsSizeOn ? 'size' : ($bsBrandOn ? 'brand' : ''))));
     // «بینندگان زنده»: disabled / viewers (بینندگان فعال) / cart-adds (افزودن به سبد در ۷ روز اخیر)
     $bsLiveMode = \App\Models\Setting::get('bootstrap_theme_shop_single_live_visitors', 'cart-adds');
@@ -252,7 +253,7 @@
     </div>
 
     {{-- ═══ زبانه‌های محصول (توضیحات / ارسال و بازگشت) ═══ --}}
-    @if($product->description || $bsShipContent !== '' || $bsFaqItems || $bsSizeOn || $bsBrandOn || $bsBrands)
+    @if($product->description || $bsShipContent !== '' || $bsFaqItems || $bsSizeOn || $bsBrandOn || $bsBrands || $bsFaqVis)
         <div class="row mt-5"><div class="col-lg-9">
             <div id="bsTabsWrap" data-tab-icons="{{ $bsTabIcons ? 1 : 0 }}" class="bs-single-tabs {{ $bsTabsLayout === 'vertical' ? 'bs-tabs-vertical' : '' }}">
                 <ul id="bsTabsNav" class="nav nav-tabs mb-3 {{ $bsTabsLayout === 'centered' ? 'justify-content-center' : '' }} {{ $bsTabsSticky ? 'bs-tabs-sticky' : '' }}" role="tablist">
@@ -262,7 +263,7 @@
                     <li class="nav-item" role="presentation" data-bs-tabitem="shipping" @if(!$bsShipOn || $bsShipContent === '') style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'ship' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabShipping" type="button" role="tab" data-bs-tab-btn><i class="fa-solid fa-truck-fast bs-tab-icon me-1"></i><span data-bs-tab-title>{{ $bsShipTitle }}</span></button></li>
                     <li class="nav-item" role="presentation" data-bs-tabitem="size" @if(!$bsSizeOn) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'size' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabSize" type="button" role="tab" data-bs-size-btn><i class="fa-solid fa-ruler bs-tab-icon me-1"></i><span data-bs-size-title>{{ $bsSizeTitle }}</span></button></li>
                     <li class="nav-item" role="presentation" data-bs-tabitem="brand" @if(!$bsBrandOn) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'brand' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabBrand" type="button" role="tab"><i class="fa-solid fa-copyright bs-tab-icon me-1"></i>برند</button></li>
-                    <li class="nav-item" role="presentation" data-bs-tabitem="faq" @if(!($bsFaqOn && $bsFaqItems)) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'faq' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabFaq" type="button" role="tab" data-bs-faq-btn><i class="fa-solid fa-circle-question bs-tab-icon me-1"></i><span data-bs-faq-title>{{ $bsFaqTitle }}</span></button></li>
+                    <li class="nav-item" role="presentation" data-bs-tabitem="faq" @if(!$bsFaqVis) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'faq' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabFaq" type="button" role="tab" data-bs-faq-btn><i class="fa-solid fa-circle-question bs-tab-icon me-1"></i><span data-bs-faq-title>{{ $bsFaqTitle }}</span></button></li>
                 </ul>
                 <div class="tab-content bs-single-tab-content">
                     @if($product->description)
@@ -277,7 +278,30 @@
                         @endforeach
                     </div>
                     <div class="tab-pane fade {{ $bsFirstTab === 'faq' ? 'show active' : '' }}" id="bsTabFaq" role="tabpanel">
-                        <div class="accordion" id="bsFaqAccordion" data-bs-faq-list>
+                        {{-- «سوالات»: پرسش و پاسخ واقعی مشتریان (تأییدشده‌ها) + فرم پرسیدن --}}
+                        <div data-bs-faq-customer @if($bsFaqContent !== 'questions') style="display:none" @endif>
+                            @if(session('bs_question_ok'))<div class="alert alert-success py-2 small">{{ session('bs_question_ok') }}</div>@endif
+                            @if($errors->has('question') || $errors->has('name'))<div class="alert alert-danger py-2 small">{{ $errors->first('question') ?: $errors->first('name') }}</div>@endif
+                            @forelse(($questions ?? collect()) as $q)
+                                <div class="border rounded p-3 mb-2">
+                                    <div class="fw-semibold"><i class="fa-regular fa-circle-question me-1"></i>{{ $q->question }}</div>
+                                    <div class="small mb-1"><span class="opacity-75">{{ $q->name }}</span></div>
+                                    @if($q->answer)<div class="mt-2 ps-3 border-start"><i class="fa-solid fa-reply me-1"></i>{{ $q->answer }}</div>@endif
+                                </div>
+                            @empty
+                                <p class="small opacity-75">هنوز پرسشی ثبت نشده است.</p>
+                            @endforelse
+                            <form method="POST" action="{{ route('shop.questions.store', $product->id) }}" class="mt-3">
+                                @csrf
+                                <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+                                @guest
+                                    <input type="text" name="name" class="form-control mb-2" placeholder="نام شما" maxlength="100" value="{{ old('name') }}" required>
+                                @endguest
+                                <textarea name="question" class="form-control mb-2" rows="3" placeholder="پرسش خود را درباره‌ی این محصول بنویسید…" minlength="5" maxlength="1000" required>{{ old('question') }}</textarea>
+                                <button type="submit" class="btn btn-outline-primary btn-sm">ثبت پرسش</button>
+                            </form>
+                        </div>
+                        <div class="accordion" id="bsFaqAccordion" data-bs-faq-list @if($bsFaqContent === 'questions') style="display:none" @endif>
                             @foreach($bsFaqItems as $fi => $faq)
                                 <div class="accordion-item">
                                     <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#bsFaq{{ $fi }}">{{ $faq['q'] }}</button></h3>
@@ -352,6 +376,9 @@
                     q.value = Math.max(1, Math.min(100, v));
                 });
             });
+            // بعد از ثبت پرسش (redirect با #bsTabFaq) زبانه‌ی سوالات باز شود
+            // (بعد از load تا اسکریپت Bootstrap آماده باشد)
+            if (location.hash === '#bsTabFaq') { window.addEventListener('load', function () { var fb = document.querySelector('[data-bs-target="#bsTabFaq"]'); if (fb) fb.click(); }); }
             // «شمارش معکوس»: هر ثانیه از data-end (میلی‌ثانیه‌ی epoch) تا پایان حراج؛ پایان‌یافته = مخفی
             var cd = document.getElementById('bsCountdown');
             function bsCountdownTick() {

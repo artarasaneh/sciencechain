@@ -136,6 +136,15 @@ Route::prefix('admin/shop')
             Route::delete('{review}', [AdminReviewController::class, 'destroy'])->name('destroy');
         });
 
+        // ─── پرسش و پاسخ مشتریان محصولات (ادمین) ────────────────────────────
+        Route::prefix('questions')->name('questions.')->group(function () {
+            Route::get('/', [\Modules\Shop\Http\Controllers\Admin\QuestionController::class, 'index'])->name('index');
+            Route::post('{question}/answer', [\Modules\Shop\Http\Controllers\Admin\QuestionController::class, 'answer'])->name('answer');
+            Route::post('{question}/approve', [\Modules\Shop\Http\Controllers\Admin\QuestionController::class, 'approve'])->name('approve');
+            Route::post('{question}/reject', [\Modules\Shop\Http\Controllers\Admin\QuestionController::class, 'reject'])->name('reject');
+            Route::delete('{question}', [\Modules\Shop\Http\Controllers\Admin\QuestionController::class, 'destroy'])->name('destroy');
+        });
+
         Route::prefix('returns')->name('returns.')->group(function () {
             Route::get('/', [AdminReturnController::class, 'index'])->name('index');
             Route::get('{returnRequest}', [AdminReturnController::class, 'show'])->name('show');
@@ -186,6 +195,11 @@ Route::prefix('cart')
         Route::delete('coupon/remove', [CartController::class, 'removeCoupon'])->name('coupon.remove');
         Route::get('mini', [CartController::class, 'mini'])->name('mini');
     });
+
+// ─── فرانت‌اند: ثبت پرسش مشتری روی صفحه‌ی محصول (تأیید ادمین لازم است) ────────
+Route::post('products/{product}/questions', [\Modules\Shop\Http\Controllers\Front\QuestionController::class, 'store'])
+    ->middleware(['web', 'throttle:5,1'])
+    ->name('shop.questions.store');
 
 // ─── فرانت‌اند: ضربان «بینندگان زنده» صفحه‌ی محصول (تنظیم Customizer) ───────
 Route::post('products/{product}/viewing', [\Modules\Shop\Http\Controllers\Front\ShopController::class, 'viewing'])

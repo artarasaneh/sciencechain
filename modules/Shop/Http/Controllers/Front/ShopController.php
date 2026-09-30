@@ -176,7 +176,14 @@ class ShopController extends Controller
                 ->first()?->ends_at?->getTimestamp();
         }
 
-        return view('shop::front.shop.show', compact('product', 'related', 'recent', 'liveViewers', 'liveCartAdds', 'flashEndsAt'));
+        // پرسش و پاسخ مشتریان (فقط تأییدشده‌ها). قبل از اجرای migration جدول وجود ندارد → خالی
+        try {
+            $questions = \Modules\Shop\Models\ProductQuestion::approved()->where('product_id', $product->id)->latest()->limit(30)->get();
+        } catch (\Throwable) {
+            $questions = collect();
+        }
+
+        return view('shop::front.shop.show', compact('product', 'related', 'recent', 'liveViewers', 'liveCartAdds', 'flashEndsAt', 'questions'));
     }
 
     /**
