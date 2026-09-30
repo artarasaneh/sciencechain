@@ -1343,6 +1343,7 @@ document.addEventListener('DOMContentLoaded', function () {
             relCols: draft.shop_single_related_items_columns,
             sticky: draft.shop_single_sticky_add_to_cart,
             sidebar: draft.shop_single_sidebar,
+            countdownTitle: draft.shop_single_countdown_title,
             more: {
                 disabledFeatures: draft.shop_single_disable_features || [],
                 flexAdd: draft.shop_single_flexbox_add_to_cart,
@@ -3172,6 +3173,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     document.getElementById('pbcShopSingleCountdownTitle').addEventListener('input', function () {
         draft.shop_single_countdown_title = this.value;
+        setTimeout(sendShopSinglePreview, 0);
     });
     document.querySelectorAll('[data-shop-single-disable-feature]').forEach(el => {
         el.addEventListener('change', () => {

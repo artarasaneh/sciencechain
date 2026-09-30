@@ -64,6 +64,8 @@
     // «بینندگان زنده»: disabled / viewers (بینندگان فعال) / cart-adds (افزودن به سبد در ۷ روز اخیر)
     $bsLiveMode = \App\Models\Setting::get('bootstrap_theme_shop_single_live_visitors', 'cart-adds');
     $bsLiveMode = in_array($bsLiveMode, ['disabled', 'viewers', 'cart-adds'], true) ? $bsLiveMode : 'disabled';
+    // «شمارش معکوس»: پایان حراج فلش فعال این محصول؛ عنوان از پنل (خالی = «پایان حراج تا»)
+    $bsCountdownTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_countdown_title', '')) ?: 'پایان حراج تا';
     $bsSingleSticky = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_sticky_add_to_cart', false), FILTER_VALIDATE_BOOLEAN);
 @endphp
 <style>
@@ -167,6 +169,16 @@
                 @else
                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle">ناموجود</span>
                 @endif
+            </div>
+
+            <div id="bsCountdown" data-end="{{ $flashEndsAt ? $flashEndsAt * 1000 : '' }}" class="alert alert-danger py-2 mb-3 bs-countdown" @if(!$flashEndsAt) style="display:none" @endif>
+                <div class="small fw-semibold mb-1" data-bs-countdown-title>{{ $bsCountdownTitle }}</div>
+                <div class="d-flex gap-2 justify-content-center fw-bold fs-5" dir="ltr">
+                    <span><b data-cd="d">00</b><small class="d-block fw-normal">روز</small></span><span>:</span>
+                    <span><b data-cd="h">00</b><small class="d-block fw-normal">ساعت</small></span><span>:</span>
+                    <span><b data-cd="m">00</b><small class="d-block fw-normal">دقیقه</small></span><span>:</span>
+                    <span><b data-cd="s">00</b><small class="d-block fw-normal">ثانیه</small></span>
+                </div>
             </div>
 
             <div id="bsLiveVisitors" data-mode="{{ $bsLiveMode }}" data-viewers="{{ (int) ($liveViewers ?? 0) }}" data-cart-adds="{{ (int) ($liveCartAdds ?? 0) }}" data-url="{{ route('shop.viewing', $product->id) }}" class="small mb-3 bs-live-visitors" style="display:none"><i class="fa-solid fa-eye me-1"></i><span data-bs-live-text></span></div>
@@ -320,6 +332,22 @@
                     q.value = Math.max(1, Math.min(100, v));
                 });
             });
+            // «شمارش معکوس»: هر ثانیه از data-end (میلی‌ثانیه‌ی epoch) تا پایان حراج؛ پایان‌یافته = مخفی
+            var cd = document.getElementById('bsCountdown');
+            function bsCountdownTick() {
+                if (!cd) return;
+                var end = parseInt(cd.getAttribute('data-end'), 10);
+                if (!end) return;
+                var left = Math.max(0, Math.floor((end - Date.now()) / 1000));
+                if (left <= 0) { cd.style.display = 'none'; return; }
+                var p = function (n) { return String(n).padStart(2, '0'); };
+                cd.querySelector('[data-cd=d]').textContent = p(Math.floor(left / 86400));
+                cd.querySelector('[data-cd=h]').textContent = p(Math.floor(left % 86400 / 3600));
+                cd.querySelector('[data-cd=m]').textContent = p(Math.floor(left % 3600 / 60));
+                cd.querySelector('[data-cd=s]').textContent = p(left % 60);
+            }
+            window.bsCountdownTick = bsCountdownTick;
+            bsCountdownTick(); setInterval(bsCountdownTick, 1000);
             // «بینندگان زنده»: متن بر اساس حالت؛ در حالت viewers هر ۲۵ ثانیه ضربان به سرور می‌رود
             var lv = document.getElementById('bsLiveVisitors');
             function bsLiveRender() {

@@ -884,6 +884,15 @@ window.addEventListener('message', function (event) {
             var rv = document.getElementById('bsRecentlyViewed');
             if (rv) rv.style.display = sm.recent ? '' : 'none';
         }
+        if (sv.countdownTitle !== undefined) {
+            // «شمارش معکوس» — پیش‌نمایش: عنوان؛ اگر حراج فعالی نیست یک نمونه‌ی ۲۴ ساعته نشان داده می‌شود
+            var cdEl = document.getElementById('bsCountdown');
+            if (cdEl) {
+                var cdT = cdEl.querySelector('[data-bs-countdown-title]'); if (cdT) cdT.textContent = String(sv.countdownTitle || '').trim() || 'پایان حراج تا';
+                if (!cdEl.getAttribute('data-end')) { cdEl.setAttribute('data-end', String(Date.now() + 86400000)); cdEl.setAttribute('data-sample', '1'); }
+                if (cdEl.getAttribute('data-sample') === '1' || cdEl.style.display !== 'none') { cdEl.style.display = ''; if (window.bsCountdownTick) window.bsCountdownTick(); }
+            }
+        }
         if (sv.tabs) {
             // زبانه‌های محصول (آینه‌ی show.blade.php): چیدمان، چسبان، ارسال و بازگشت (فعال/عنوان/محتوا)
             var tw = document.getElementById('bsTabsWrap'), tn = document.getElementById('bsTabsNav');

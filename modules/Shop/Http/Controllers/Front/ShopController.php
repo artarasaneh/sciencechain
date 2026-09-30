@@ -168,7 +168,15 @@ class ShopController extends Controller
         $liveCartAdds = (int) \Modules\Shop\Models\CartItem::where('product_id', $product->id)
             ->where('created_at', '>=', now()->subDays(7))->distinct()->count('cart_id');
 
-        return view('shop::front.shop.show', compact('product', 'related', 'recent', 'liveViewers', 'liveCartAdds'));
+        // «شمارش معکوس»: پایان حراج فلش فعلیِ این محصول (ماژول FlashSale)؛ بدون حراج فعال = null
+        $flashEndsAt = null;
+        if (class_exists(\Modules\FlashSale\Models\FlashSale::class) && \Modules\FlashSale\Models\FlashSale::isModuleInstalled()) {
+            $flashEndsAt = \Modules\FlashSale\Models\FlashSale::currentlyActive()
+                ->whereHas('items', fn ($q) => $q->where('product_id', $product->id))
+                ->first()?->ends_at?->getTimestamp();
+        }
+
+        return view('shop::front.shop.show', compact('product', 'related', 'recent', 'liveViewers', 'liveCartAdds', 'flashEndsAt'));
     }
 
     /**
