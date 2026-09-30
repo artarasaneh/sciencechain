@@ -5,7 +5,7 @@
     ورودی‌ها:
       $bsEditMap          آرایه‌ی ردیف‌ها: [سلکتور المان، عنوان، id فیلد تنظیمات (یا null)، کلید استایل GSE (یا null)، اختیاری: data-page صفحه‌ی تنظیماتِ همین فیلد اگر با پیش‌فرض فرق دارد]
       $bsEditSettingsPage data-page صفحه‌ی «تنظیمات» پنل برای این صفحه‌ی سایت
-    صفحه‌ی «استایل» از پیشوند کلید GSE حدس زده می‌شود (shop-single-/shop-archive-/shop-more-/shop-account-).
+    صفحه‌ی «استایل» از پیشوند کلید GSE حدس زده می‌شود (shop-single-/shop-archive-/shop-more-/shop-account-/blog-archive-/blog-single-).
 --}}
 @if(auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']))
     <style>
@@ -27,6 +27,8 @@
                 if (gse.indexOf('shop-single-') === 0) return 'shop-single-styling';
                 if (gse.indexOf('shop-more-') === 0) return 'shop-more-styling';
                 if (gse.indexOf('shop-account-') === 0) return 'shop-account-page';
+                if (gse.indexOf('blog-archive-') === 0) return 'blog-archive-styling';
+                if (gse.indexOf('blog-single-') === 0) return 'blog-single-styling';
                 return 'shop-archive-styling';
             }
             var layer = document.createElement('div'); layer.id = 'bsEditLayer'; document.body.appendChild(layer);

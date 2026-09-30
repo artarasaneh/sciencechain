@@ -6,7 +6,27 @@
 @php
     // تنظیمات «وبلاگ ‹ تنظیمات بایگانی» (پنل Customizer)
     $bsBlogGet = fn (string $k, $d = null) => \App\Models\Setting::get('bootstrap_theme_blog_archive_' . $k, $d);
-    $bsBlogTitleOff = $bsBlogGet('title_type', 'default') === 'disabled';
+    $bsBlogTitleType = $bsBlogGet('title_type', 'default');
+    $bsBlogTitleOff = $bsBlogTitleType === 'disabled';
+    // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛ محتوای خالی = پیش‌فرض
+    $bsTitleContentFor = function (string $type, ?string $image, ?string $shortcode, $pageId): string {
+        if ($type === 'custom-image' && $image) {
+            return '<img src="' . e($image) . '" alt="" class="img-fluid w-100 rounded">';
+        }
+        if ($type === 'custom-shortcode' && $shortcode) {
+            return $shortcode;
+        }
+        if ($type === 'custom-page-content' && is_numeric($pageId)) {
+            return (string) \App\Models\Page::where('id', (int) $pageId)->where('status', 'published')->value('content');
+        }
+        return '';
+    };
+    $bsBlogTitleCustom = $bsTitleContentFor($bsBlogTitleType, (string) $bsBlogGet('title_image', ''), (string) $bsBlogGet('title_shortcode', ''), $bsBlogGet('title_page', ''));
+    // درخواست پیش‌نمایش زنده‌ی پنل برای انتخاب برگه
+    if (request()->filled('bs_preview_title_page')) {
+        $bsBlogTitleCustom = $bsTitleContentFor('custom-page-content', null, null, request('bs_preview_title_page'));
+    }
+    if ($bsBlogTitleCustom !== '') { $bsBlogTitleOff = true; }
     $bsBlogSb = $bsBlogGet('sidebar', 'default');
     $bsBlogContainer = $bsBlogSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
     $bsBlogContainerStyle = $bsBlogSb === 'centered' ? 'max-width:960px;' : '';
@@ -26,6 +46,7 @@
     };
 @endphp
 <div class="{{ $bsBlogContainer }} bs-blog-container" id="bsBlogContainer" style="{{ $bsBlogContainerStyle }}">
+    <div id="bsBlogTitleBlock" class="mb-3" @if($bsBlogTitleCustom === '') style="display:none" @endif>{!! $bsBlogTitleCustom !!}</div>
     <nav aria-label="breadcrumb" class="mb-3" id="bsBlogBreadcrumb" @if($bsBlogTitleOff) style="display:none" @endif>
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-decoration-none">خانه</a></li>
@@ -83,4 +104,29 @@
     .bs-blog-hover-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); color: #fff; font-size: 1.5rem; opacity: 0; transition: opacity .25s ease; }
     .bs-blog-img:hover .bs-blog-hover-icon { opacity: 1; }
 </style>
+
+{{-- دکمه‌ی مداد ویرایش (فقط ادمین) — منطق مشترک در partial --}}
+@include('frontend.partials._admin_edit_pencils', [
+    'bsEditSettingsPage' => 'blog-archive-settings',
+    'bsEditMap' => [
+        ['#bsBlogBreadcrumb', 'نوع عنوان', 'pbcBlogTitleTypeBtn', null],
+        ['#bsBlogTitleBlock', 'نوع عنوان (محتوای سفارشی)', 'pbcBlogTitleTypeBtn', null],
+        ['#bsBlogContainer', 'نوار کناری / کانتینر', 'pbcBlogSidebarBtn', 'blog-archive-container'],
+        ['#bsBlogGrid', 'الگو', 'pbcBlogPatternBtn', null],
+        ['.bs-blog-post', 'کارت نوشته', 'pbcBlogPostsPerPageNum', 'blog-archive-posts'],
+        ['.bs-blog-image', 'تصویر', 'pbcBlogImageSize', 'blog-archive-image'],
+        ['.bs-blog-placeholder', 'جایگزین تصویر', 'pbcBlogPlaceholderEnabled', null],
+        ['.bs-blog-hover-icon', 'آیکون هاور', 'pbcBlogHoverIconPick', 'blog-archive-hover-icon'],
+        ['.bs-blog-package', 'بسته بندی', null, 'blog-archive-package'],
+        ['.bs-blog-title', 'عنوان', null, 'blog-archive-title'],
+        ['.bs-blog-excerpt', 'چکیده', 'pbcBlogExcerptLengthNum', 'blog-archive-excerpt'],
+        ['.bs-blog-readmore', 'ادامه مطلب', 'pbcBlogReadmoreText', 'blog-archive-readmore'],
+        ['.bs-blog-readmore-icon', 'آیکون ادامه مطلب', 'pbcBlogReadmoreIconPick', 'blog-archive-readmore-icon'],
+        ['.bs-blog-meta', 'متا', null, 'blog-archive-meta-container'],
+        ['.bs-blog-meta-avatar', 'آواتار', null, 'blog-archive-meta-avatar'],
+        ['.bs-blog-meta-title', 'نام نویسنده', null, 'blog-archive-meta-title'],
+        ['.bs-blog-meta-date', 'تاریخ', null, 'blog-archive-meta-date'],
+        ['.bs-blog-pagination', 'صفحه بندی', null, 'blog-archive-pagination']
+    ],
+])
 @endsection

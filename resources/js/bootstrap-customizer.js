@@ -1380,6 +1380,9 @@ document.addEventListener('DOMContentLoaded', function () {
     function sendBlogArchivePreview() {
         sendPreview('blog_archive', {
             titleType: draft.blog_archive_title_type,
+            titleImage: draft.blog_archive_title_image,
+            titleShortcode: draft.blog_archive_title_shortcode,
+            titlePage: draft.blog_archive_title_page,
             sidebar: draft.blog_archive_sidebar,
             perPage: draft.blog_archive_posts_per_page,
             placeholder: draft.blog_archive_placeholder_enabled,
@@ -1816,6 +1819,9 @@ document.addEventListener('DOMContentLoaded', function () {
         footer_extra_contact_icon: document.getElementById('pbcFooterExtraContactIconPick').dataset.icon || '',
         blog_archive_title_type: window.pbcInitialBlogTitleType || 'default',
         blog_archive_sidebar: window.pbcInitialBlogSidebar || 'default',
+        blog_archive_title_image: document.getElementById('pbcBlogTitleImageUrl').value,
+        blog_archive_title_shortcode: document.getElementById('pbcBlogTitleShortcode').value,
+        blog_archive_title_page: document.getElementById('pbcBlogTitlePage').value,
         blog_archive_pattern: window.pbcInitialBlogPattern || '',
         blog_archive_description_after: document.getElementById('pbcBlogDescriptionAfter').classList.contains('is-active'),
         blog_archive_placeholder_enabled: document.getElementById('pbcBlogPlaceholderEnabled').classList.contains('is-active'),
@@ -2955,6 +2961,23 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     // پیش‌نمایش زنده‌ی «وبلاگ ‹ تنظیمات بایگانی» (draft قبلاً توسط wire* به‌روز شده)
     ['pbcBlogTitleTypeMenu', 'pbcBlogSidebarMenu', 'pbcBlogPlaceholderEnabled'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendBlogArchivePreview, 0)));
+    // فیلدهای «نوع عنوان» سفارشی: نمایش فقط برای گزینه‌ی مربوطه + پیش‌نمایش زنده
+    function syncBlogTitleFields() {
+        const t = draft.blog_archive_title_type;
+        document.getElementById('pbcBlogTitleImageField').style.display = t === 'custom-image' ? '' : 'none';
+        document.getElementById('pbcBlogTitleShortcodeField').style.display = t === 'custom-shortcode' ? '' : 'none';
+        document.getElementById('pbcBlogTitlePageField').style.display = t === 'custom-page-content' ? '' : 'none';
+    }
+    document.getElementById('pbcBlogTitleTypeMenu').addEventListener('click', () => setTimeout(syncBlogTitleFields, 0));
+    wireImageUploadField('pbcBlogTitleImagePick', 'pbcBlogTitleImageFile', 'pbcBlogTitleImageUrl', 'blog_archive_title_image', () => sendBlogArchivePreview());
+    document.getElementById('pbcBlogTitleShortcode').addEventListener('input', function () {
+        draft.blog_archive_title_shortcode = this.value;
+        sendBlogArchivePreview();
+    });
+    document.getElementById('pbcBlogTitlePage').addEventListener('change', function () {
+        draft.blog_archive_title_page = this.value;
+        sendBlogArchivePreview();
+    });
     ['pbcBlogPostsPerPageNum', 'pbcBlogPostsPerPageRange', 'pbcBlogExcerptLengthNum', 'pbcBlogExcerptLengthRange', 'pbcBlogReadmoreText'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendBlogArchivePreview, 0)));
     document.getElementById('pbcBlogExcerptBy').addEventListener('change', () => setTimeout(sendBlogArchivePreview, 0));
     document.getElementById('pbcBlogReadmoreIconPick').addEventListener('click', () => setTimeout(sendBlogArchivePreview, 400));

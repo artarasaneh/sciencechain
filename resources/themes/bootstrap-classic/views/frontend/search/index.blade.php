@@ -44,4 +44,13 @@
         </div>
     @endif
 </div>
+
+{{-- دکمه‌ی مداد ویرایش (فقط ادمین) — منطق مشترک در partial --}}
+@include('frontend.partials._admin_edit_pencils', [
+    'bsEditSettingsPage' => 'blog-search',
+    'bsEditMap' => [
+        ['#bsBlogSearch', 'نوار کناری', 'pbcBlogSearchSidebarBtn', null],
+        ['#bsBlogSearchPrefix', 'پیشوند عنوان', 'pbcBlogSearchTitlePrefix', null]
+    ],
+])
 @endsection
