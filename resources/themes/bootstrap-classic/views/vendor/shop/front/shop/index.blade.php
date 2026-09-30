@@ -152,8 +152,8 @@
 
     {{-- اعلان سبد خرید: پیام موفقیت/خطای افزودن به سبد (flash) --}}
     @if($bsCartNotice && (session('success') || session('error')))
-        <div class="alert alert-{{ session('error') ? 'danger' : 'success' }} alert-dismissible" role="alert" data-bs-cart-notice>
-            {{ session('error') ?? session('success') }}
+        <div class="alert alert-{{ session('error') ? 'danger' : 'success' }} alert-dismissible bs-msg" role="alert" data-bs-cart-notice>
+            <i class="fa-solid {{ session('error') ? 'fa-triangle-exclamation' : 'fa-circle-check' }} bs-msg-icon me-1"></i>{{ session('error') ?? session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="بستن"></button>
         </div>
     @endif

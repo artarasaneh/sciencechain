@@ -7,12 +7,12 @@
     <h1 class="h4 mb-4">سبد خرید</h1>
 
     @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show">{{ session('success') }}
+        <div class="alert alert-success alert-dismissible fade show bs-msg"><i class="fa-solid fa-circle-check bs-msg-icon me-1"></i>{{ session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
     @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show">{{ session('error') }}
+        <div class="alert alert-danger alert-dismissible fade show bs-msg"><i class="fa-solid fa-triangle-exclamation bs-msg-icon me-1"></i>{{ session('error') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
@@ -42,7 +42,7 @@
                                 <tr>
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
-                                            <img src="{{ $item->product->main_image_url ?? '' }}" alt="" width="56" height="56" style="object-fit:cover;border-radius:4px;">
+                                            <img src="{{ $item->product->main_image_url ?? '' }}" alt="" width="56" height="56" class="bs-cart-img" style="object-fit:cover;border-radius:4px;">
                                             <span>{{ $item->product->title ?? '' }}</span>
                                         </div>
                                     </td>
@@ -59,7 +59,7 @@
                                         <form action="{{ route('shop.cart.remove', $item->id) }}" method="POST">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger bs-cart-remove">
                                                 <i class="fa-solid fa-trash"></i>
                                             </button>
                                         </form>
@@ -87,14 +87,14 @@
                     <div class="card-header fw-bold">خلاصه سفارش</div>
                     <div class="card-body">
                         @if($summary['coupon_code'])
-                            <form action="{{ route('shop.cart.coupon.remove') }}" method="POST" class="d-flex justify-content-between align-items-center mb-3 small">
+                            <form action="{{ route('shop.cart.coupon.remove') }}" method="POST" class="d-flex justify-content-between align-items-center mb-3 small bs-pay-coupon">
                                 @csrf
                                 @method('DELETE')
                                 <span>کد تخفیف: <strong>{{ $summary['coupon_code'] }}</strong></span>
                                 <button type="submit" class="btn btn-sm btn-link text-danger p-0">حذف</button>
                             </form>
                         @else
-                            <form action="{{ route('shop.cart.coupon.apply') }}" method="POST" class="d-flex gap-2 mb-3">
+                            <form action="{{ route('shop.cart.coupon.apply') }}" method="POST" class="d-flex gap-2 mb-3 bs-pay-coupon">
                                 @csrf
                                 <input type="text" name="code" class="form-control form-control-sm" placeholder="کد تخفیف">
                                 <button type="submit" class="btn btn-sm btn-outline-primary">اعمال</button>

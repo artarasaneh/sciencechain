@@ -754,11 +754,11 @@ GSE_TARGETS['shop-account-user-info']  = { label: 'اطلاعات کاربر',  
 GSE_TARGETS['shop-account-pagination'] = { label: 'صفحه‌بندی',      hasHover: true,  hasDisplay: true, selector: '.bs-account-content .page-link', draftKey: 'shop_account_pagination_style' };
 GSE_TARGETS['shop-account-menus']      = { label: 'منوها',          hasHover: true,  hasDisplay: true, selector: '.bs-account-menu .list-group-item', draftKey: 'shop_account_menus_style' };
 // «فروشگاه ‹ طرح دهی بیشتر» — عیناً همون معماری، کلیدهای مستقل.
-GSE_TARGETS['shop-more-messages-icon']  = { label: 'آیکون پیام‌ها',      hasHover: true,  hasDisplay: true, selector: null, draftKey: 'shop_more_messages_icon_style' };
-GSE_TARGETS['shop-more-message']        = { label: 'پیغام',              hasHover: false, hasDisplay: true, selector: null, draftKey: 'shop_more_message_style' };
-GSE_TARGETS['shop-more-cart-remove']    = { label: 'حذف از سبد خرید',    hasHover: true,  hasDisplay: true, selector: null, draftKey: 'shop_more_cart_remove_style' };
-GSE_TARGETS['shop-more-payment-coupon'] = { label: 'کوپن پرداخت',        hasHover: false, hasDisplay: true, selector: null, draftKey: 'shop_more_payment_coupon_style' };
-GSE_TARGETS['shop-more-cart-images']    = { label: 'تصاویر سبد خرید',    hasHover: true,  hasDisplay: true, selector: null, draftKey: 'shop_more_cart_images_style' };
+GSE_TARGETS['shop-more-messages-icon']  = { label: 'آیکون پیام‌ها',      hasHover: true,  hasDisplay: true, selector: '.bs-msg-icon', draftKey: 'shop_more_messages_icon_style' };
+GSE_TARGETS['shop-more-message']        = { label: 'پیغام',              hasHover: false, hasDisplay: true, selector: '.bs-msg', draftKey: 'shop_more_message_style' };
+GSE_TARGETS['shop-more-cart-remove']    = { label: 'حذف از سبد خرید',    hasHover: true,  hasDisplay: true, selector: '.bs-cart-remove', draftKey: 'shop_more_cart_remove_style' };
+GSE_TARGETS['shop-more-payment-coupon'] = { label: 'کوپن پرداخت',        hasHover: false, hasDisplay: true, selector: '.bs-pay-coupon', draftKey: 'shop_more_payment_coupon_style' };
+GSE_TARGETS['shop-more-cart-images']    = { label: 'تصاویر سبد خرید',    hasHover: true,  hasDisplay: true, selector: '.bs-cart-img', draftKey: 'shop_more_cart_images_style' };
 GSE_TARGETS['shop-account-icons']      = { label: 'آیکون‌ها',        hasHover: true,  hasDisplay: true, selector: '.bs-account-icon', draftKey: 'shop_account_icons_style' };
 // ادغام سطحی-عمیق مقدار ذخیره‌شده روی پیش‌فرض — تا کلیدهای گم‌شده (مثلاً
 // یک ذخیره‌ی قدیمی‌تر قبل از اضافه‌شدن یک فیلد جدید) کرش نکنن.
