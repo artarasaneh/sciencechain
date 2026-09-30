@@ -1333,6 +1333,7 @@ document.addEventListener('DOMContentLoaded', function () {
             privacyText: draft.shop_checkout_privacy_text,
             trCheckout: draft.shop_archive_translate_checkout,
             cartRelated: draft.shop_archive_cart_related_products_enabled,
+            orderNumber: draft.shop_archive_cart_order_number_enabled,
         });
     }
     // «فروشگاه ‹ تنظیمات برای هر نوشته» — چیدمان/تگ عنوان/ستون مشابه‌ها/نوار چسبان (پیش‌نمایش زنده)
@@ -3133,6 +3134,7 @@ document.addEventListener('DOMContentLoaded', function () {
     wirePillToggle('pbcShopCartOrderNumberEnabled', 'shop_archive_cart_order_number_enabled');
     wirePillToggle('pbcShopCartRelatedProductsEnabled', 'shop_archive_cart_related_products_enabled');
     document.getElementById('pbcShopCartRelatedProductsEnabled').addEventListener('click', () => setTimeout(sendShopCheckoutPreview, 0));
+    document.getElementById('pbcShopCartOrderNumberEnabled').addEventListener('click', () => setTimeout(sendShopCheckoutPreview, 0));
     document.getElementById('pbcShopCheckoutSteps').addEventListener('change', () => setTimeout(sendShopCheckoutPreview, 0));
     document.getElementById('pbcShopTranslateCheckout').addEventListener('input', () => setTimeout(sendShopCheckoutPreview, 0));
     document.getElementById('pbcShopCheckoutPhoneMenu').addEventListener('click', () => setTimeout(sendShopCheckoutPreview, 0));

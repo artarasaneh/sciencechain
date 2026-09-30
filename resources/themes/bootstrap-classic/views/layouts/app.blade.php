@@ -824,6 +824,7 @@ window.addEventListener('message', function (event) {
         if (pb2 && ck.privacyText !== undefined) { pb2.textContent = ck.privacyText || ''; pb2.style.display = (ck.privacyText || '').trim() ? '' : 'none'; }
         Array.prototype.forEach.call(document.querySelectorAll('[data-bs-checkout-label]'), function (a) { a.textContent = ck.trCheckout || 'تسویه حساب'; });
         var cr = document.getElementById('bsCartRelated'); if (cr) cr.style.display = ck.cartRelated ? '' : 'none';
+        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-order-number-wrap]'), function (w) { w.style.display = ck.orderNumber ? '' : 'none'; });
     } else if (msg.field === 'shop_single') {
         // «فروشگاه ‹ تنظیمات برای هر نوشته» — بدون ذخیره، فقط شبیه‌سازی روی DOM (آینه‌ی show.blade.php)
         var sv = msg.value, gal = document.getElementById('bsSingleGallery');

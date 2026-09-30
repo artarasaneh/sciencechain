@@ -11,6 +11,11 @@
     @endif
 
     <div class="alert alert-info">
+        @php
+            $bsOrderNo = $payment->order_id ? \Modules\Shop\Models\Order::whereKey($payment->order_id)->value('order_number') : null;
+            $bsOrderNoOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_archive_cart_order_number_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        @endphp
+        @if($bsOrderNo)<span data-bs-order-number-wrap @if(!$bsOrderNoOn) style="display:none" @endif>شماره سفارش: <strong data-bs-order-number>{{ $bsOrderNo }}</strong> — </span>@endif
         مبلغ قابل پرداخت: <strong>{{ number_format($payment->amount) }} تومان</strong> — کد پیگیری: {{ $payment->payment_ref }}
     </div>
 
