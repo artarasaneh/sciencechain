@@ -67,6 +67,9 @@
     $bsShowCards = $bsCatCards->isNotEmpty() && $bsCatMode !== 'products';
     $bsShowProducts = ! $bsShowCards || str_starts_with($bsCatMode, 'products');
     $bsSortOptions = ['date-desc' => 'جدیدترین', 'date-asc' => 'قدیمی‌ترین', 'popular' => 'محبوب‌ترین', 'featured' => 'ویژه', 'top-rated' => 'امتیاز بالا', 'relevance' => 'ارتباط', 'price-asc' => 'ارزان‌ترین', 'price-desc' => 'گران‌ترین', 'discount-desc' => 'بیشترین تخفیف', 'discount-asc' => 'کمترین تخفیف', 'title-asc' => 'الفبا (الف تا ی)', 'title-desc' => 'الفبا (ی تا الف)'];
+    // «محصول قیمتی یا عددی؟» (تنظیم صفحه‌ی محصول): خاموش = قیمت صفر → پیام استعلام و سبد غیرفعال
+    $bsPricedOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_priced_or_numeric', true), FILTER_VALIDATE_BOOLEAN);
+    $bsAskPhone = trim((string) \App\Models\Setting::get('footer_phone', ''));
     $bsShopTitleType = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
     $bsShopTitleOff = $bsShopTitleType === 'disabled';
     // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛
@@ -402,7 +405,11 @@
                                             @for($st = 1; $st <= 5; $st++)<i class="fa-{{ $st <= round((float) $product->rating_avg) ? 'solid' : 'regular' }} fa-star"></i>@endfor
                                         </div>
                                     @endif
-                                    <div class="d-flex align-items-center gap-2">
+                                    @php $bsCardZero = (int) $product->price <= 0; $bsCardAsk = $bsCardZero && ! $bsPricedOn; @endphp
+                                    @if($bsCardZero)
+                                        <div data-bs-price-ask class="small fw-semibold" @if(!$bsCardAsk) style="display:none" @endif>برای استعلام قیمت تماس بگیرید@if($bsAskPhone !== ''): <span dir="ltr">{{ $bsAskPhone }}</span>@endif</div>
+                                    @endif
+                                    <div data-bs-price-row class="d-flex align-items-center gap-2" @if($bsCardAsk) style="display:none !important" @endif>
                                         @php $bsCardSale = $product->compare_price > $product->price; @endphp
                                         <span class="fw-bold bs-price-cur {{ $bsCardSale ? 'bs-arch-sale-price' : 'bs-arch-price' }}">{{ $product->formatted_price }}</span>
                                         @if($bsCardSale)
@@ -417,7 +424,7 @@
                                         @else
                                             <form method="POST" action="{{ route('shop.cart.add') }}">@csrf
                                                 <input type="hidden" name="product_id" value="{{ $product->id }}"><input type="hidden" name="quantity" value="1">
-                                                <button type="submit" data-bs-buy="cart" class="btn btn-sm btn-primary w-100 bs-arch-add"><span data-bs-buy-label>{{ $bsAddToCartTitle }}</span></button>
+                                                <button type="submit" data-bs-buy="cart" data-zero="{{ $bsCardZero ? 1 : 0 }}" class="btn btn-sm btn-primary w-100 bs-arch-add" @if($bsCardAsk) disabled @endif><span data-bs-buy-label>{{ $bsAddToCartTitle }}</span></button>
                                             </form>
                                         @endif
                                     </div>
