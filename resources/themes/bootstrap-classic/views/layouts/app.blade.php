@@ -357,6 +357,19 @@
         :where(.bs-share-mode-primary-bg) .bs-share-icon { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
         :where(.bs-share-mode-primary-bg-hover) .bs-share-icon { background: #e9ecef; }
         :where(.bs-share-mode-primary-bg-hover) .bs-share-icon:hover { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
+        /* «ثابت (ناوبری موبایل)» */
+        .bs-mn { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1040; display: flex; justify-content: space-around; align-items: center; background: var(--bs-body-bg); border-top: 1px solid var(--bs-border-color); padding: .4rem .25rem; }
+        .bs-mn[hidden], .bs-mn [hidden] { display: none !important; }
+        .bs-mn-link { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: var(--bs-secondary-color); background: none; border: 0; padding: .25rem .5rem; border-radius: .5rem; font-size: .75rem; }
+        .bs-mn-link.is-active { color: var(--bs-primary); }
+        .bs-mn-shape .bs-mn-link.is-active { background: rgba(var(--bs-primary-rgb), .12); }
+        .bs-mn-icon { font-size: 1.3rem; line-height: 1; }
+        .bs-mn-inline { display: none; }
+        .bs-mn-link:has(.bs-mn-inline) { flex-direction: row; }
+        .bs-mn-link:has(.bs-mn-inline) .bs-mn-inline { display: inline; }
+        .bs-mn-inner { position: absolute; bottom: 100%; right: .5rem; left: .5rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .5rem .5rem 0 0; padding: .5rem; display: flex; flex-direction: column; box-shadow: 0 -4px 12px rgba(0,0,0,.12); }
+        .bs-mn-inner a { padding: .5rem; text-decoration: none; color: var(--bs-body-color); }
+        @media (max-width: 991.98px) { body:has(.bs-mn:not([hidden])) { padding-bottom: 64px; } }
         /* «سربرگ ‹ موبایل» و منوی کشویی موبایل */
         :where(.bs-mm-item) { color: var(--bs-body-color); } :where(.bs-mm-sub) { color: var(--bs-secondary-color); }
         .bs-mm-plain .bs-share-icon { border-color: transparent; }
@@ -1648,6 +1661,22 @@ window.addEventListener('message', function (event) {
         // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
         // منتشرشده.
         bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'mobile_nav') {
+        var nv = msg.value || {}, nav = document.getElementById('bsMobNav'); if (!nav) return;
+        nav.hidden = !nv.enabled; nav.classList.toggle('bs-mn-shape', !!nv.activeShape);
+        var nE = function (t) { return bscEscapeHtml(t == null ? '' : t); };
+        var nh = '', ni = nv.items || [], nPath = location.pathname.replace(/\/+$/, '');
+        var expBtn = '<button type="button" class="bs-mn-link bs-mn-expand" data-bs-mn-expand><span class="bs-mn-icon bs-mn-expand-icon"><i class="' + nE((nv.expandIcon || '').trim() || 'fa-solid fa-bars') + '" style="font-size:' + (Math.max(8, parseInt(nv.expandSize, 10) || 28)) + 'px"></i></span></button>';
+        var expPos = Math.max(1, parseInt(nv.expandPos, 10) || 1);
+        ni.forEach(function (it, i) {
+            if (nv.expand && i + 1 === expPos) nh += expBtn;
+            var lk = (it.link || '').trim(), lp2 = '/' + String(lk.replace(/^[a-z]+:\/\/[^/]+/i, '').split(/[?#]/)[0]).replace(/^\/+/, '');
+            var act = lk !== '' && lp2.replace(/\/+$/, '') === nPath;
+            nh += '<a href="' + nE(lk || '#') + '"' + (it.newTab ? ' target="_blank" rel="noopener"' : '') + ' class="bs-mn-link' + (act ? ' is-active' : '') + '"><span class="bs-mn-icon">' + ((it.type || 'icon') === 'image' && it.image ? '<img src="' + nE(it.image) + '" alt="" style="height:1.4em">' : '<i class="' + nE(it.icon || 'fa-solid fa-house') + '"></i>') + '</span>' + (nv.titleMode !== 'disabled' && (it.title || '').trim() ? '<span class="bs-mn-title bs-mn-' + nE(nv.titleMode) + '">' + nE(it.title) + '</span>' : '') + '</a>';
+        });
+        if (nv.expand && expPos > ni.length) nh += expBtn;
+        nh += '<div class="bs-mn-inner" hidden>' + (nv.inner || []).map(function (x) { return '<a href="' + nE((x.link || '') !== '' ? x.link : '#') + '">' + nE(x.title) + '</a>'; }).join('') + '</div>';
+        nav.innerHTML = nh;
     } else if (msg.field === 'mobile_offcanvas') {
         var mv = msg.value || {};
         var mAbove = document.querySelector('.bs-mm-above');
@@ -1908,6 +1937,15 @@ window.addEventListener('message', function (event) {
         last = y;
     }, { passive: true });
 })();
+</script>
+@include('frontend.partials._mobile_nav')
+<script>
+document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bs-mn-expand]'), nav = document.getElementById('bsMobNav'); if (!nav) return;
+    var inner = nav.querySelector('.bs-mn-inner');
+    if (b) { inner.hidden = !inner.hidden; return; }
+    if (inner && !inner.hidden && !e.target.closest('.bs-mn-inner')) inner.hidden = true;
+});
 </script>
 @stack('scripts')
 @if($bsCustomCodesJs !== '')
