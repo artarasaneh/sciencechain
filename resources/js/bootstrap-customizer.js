@@ -1316,6 +1316,16 @@ document.addEventListener('DOMContentLoaded', function () {
             titleTag: draft.shop_single_title_tag,
             relCols: draft.shop_single_related_items_columns,
             sticky: draft.shop_single_sticky_add_to_cart,
+            more: {
+                disabledFeatures: draft.shop_single_disable_features || [],
+                flexAdd: draft.shop_single_flexbox_add_to_cart,
+                ajaxAdd: draft.shop_single_ajax_add_to_cart,
+                genericHtml: draft.shop_single_generic_content_after_meta,
+                trustTitle: draft.shop_single_trust_badges_title,
+                trustImage: draft.shop_single_trust_badges_image,
+                phoneBox: draft.shop_single_phone_help_box,
+                recent: draft.shop_single_recently_viewed,
+            },
             tabs: {
                 layout: draft.shop_single_product_tabs_layout,
                 sticky: draft.shop_single_sticky_tabs,
@@ -3115,6 +3125,10 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
     wirePillToggle('pbcShopSinglePricedOrNumeric', 'shop_single_priced_or_numeric');
+    // پیش‌نمایش زنده‌ی ویژگی‌های گالری/سبد/بلوک‌های محتوایی صفحه‌ی محصول (draft قبلاً به‌روز شده)
+    document.querySelectorAll('[data-shop-single-disable-feature]').forEach(el => el.addEventListener('change', () => setTimeout(sendShopSinglePreview, 0)));
+    ['pbcShopSingleFlexboxAddToCart', 'pbcShopSingleAjaxAddToCart', 'pbcShopSinglePhoneHelpBox', 'pbcShopSingleRecentlyViewed'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopSinglePreview, 0)));
+    ['pbcShopSingleGenericContentAfterMeta', 'pbcShopSingleTrustBadgesTitle', 'pbcShopSingleTrustBadgesImageUrl'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', () => setTimeout(sendShopSinglePreview, 0)); });
     wirePillToggle('pbcShopSingleFlexboxAddToCart', 'shop_single_flexbox_add_to_cart');
     wirePillToggle('pbcShopSingleAjaxAddToCart', 'shop_single_ajax_add_to_cart');
     wirePillToggle('pbcShopSingleStickyAddToCart', 'shop_single_sticky_add_to_cart');

@@ -650,6 +650,34 @@ window.addEventListener('message', function (event) {
         }
         var sbar = document.getElementById('bsStickyBar');
         if (sbar) sbar.style.display = sv.sticky ? '' : 'none';
+        if (sv.more) {
+            // آینه‌ی ویژگی‌های گالری/سبد/بلوک‌های محتوایی در show.blade.php
+            var sm = sv.more, dis = sm.disabledFeatures || [];
+            var pg = document.getElementById('productGallery'), sg = document.getElementById('bsSingleGallery');
+            if (pg) { pg.setAttribute('data-zoom', dis.indexOf('hover-zoom') === -1 ? '1' : '0'); pg.setAttribute('data-lightbox', dis.indexOf('lightbox') === -1 ? '1' : '0'); }
+            if (sg) sg.setAttribute('data-feat-slider', dis.indexOf('slider') === -1 ? '1' : '0');
+            var cf = document.getElementById('bsSingleCartForm');
+            if (cf) {
+                cf.setAttribute('data-ajax', sm.ajaxAdd ? '1' : '0');
+                cf.classList.toggle('d-flex', !!sm.flexAdd); cf.classList.toggle('align-items-center', !!sm.flexAdd); cf.classList.toggle('gap-2', !!sm.flexAdd);
+                var qi = cf.querySelector('[name=quantity]'), qb = cf.querySelector('button[type=submit]');
+                if (qi) qi.classList.toggle('mb-2', !sm.flexAdd);
+                if (qb) { qb.classList.toggle('flex-grow-1', !!sm.flexAdd); qb.classList.toggle('w-100', !sm.flexAdd); }
+            }
+            var ga = document.getElementById('bsGenericAfterMeta');
+            if (ga) { ga.innerHTML = sm.genericHtml || ''; ga.style.display = (sm.genericHtml || '').trim() ? '' : 'none'; }
+            var tb = document.getElementById('bsTrustBadges');
+            if (tb) {
+                var tt = tb.querySelector('[data-bs-trust-title]'), ti = tb.querySelector('[data-bs-trust-image]');
+                tt.textContent = sm.trustTitle || ''; tt.style.display = sm.trustTitle ? '' : 'none';
+                if (sm.trustImage) ti.src = sm.trustImage; ti.style.display = sm.trustImage ? '' : 'none';
+                tb.style.display = (sm.trustTitle || sm.trustImage) ? '' : 'none';
+            }
+            var pb = document.getElementById('bsPhoneBox');
+            if (pb) pb.style.display = (sm.phoneBox && pb.querySelector('strong').textContent.trim()) ? '' : 'none';
+            var rv = document.getElementById('bsRecentlyViewed');
+            if (rv) rv.style.display = sm.recent ? '' : 'none';
+        }
         if (sv.tabs) {
             // زبانه‌های محصول (آینه‌ی show.blade.php): چیدمان، چسبان، ارسال و بازگشت (فعال/عنوان/محتوا)
             var tw = document.getElementById('bsTabsWrap'), tn = document.getElementById('bsTabsNav');
