@@ -711,6 +711,13 @@ if (! function_exists('bs_bar_gse_selectors')) {
         $out['mobilehdr_menu_items_style'] = '#bsMobileMenu .bs-mm-item';
         $out['mobilehdr_menu_inner_items_style'] = '#bsMobileMenu .bs-mm-sub';
         $out['mobilehdr_menu_title_style'] = '#bsMobileMenu .offcanvas-title';
+        $out['mobile_nav_container_style'] = '.bs-mn';
+        $out['mobile_nav_links_style'] = '.bs-mn-link';
+        $out['mobile_nav_icons_style'] = '.bs-mn-icon';
+        $out['mobile_nav_title_style'] = '.bs-mn-title';
+        $out['mobile_nav_inner_icon_style'] = '.bs-mn-expand-icon';
+        $out['mobile_nav_inner_menu_style'] = '.bs-mn-inner';
+        $out['mobile_nav_inner_items_style'] = '.bs-mn-inner a';
         $out['mobile_above_container_style'] = '.bs-mm-above';
         $out['mobile_above_account_icon_style'] = '.bs-mm-account-icon';
         $out['mobile_above_search_input_style'] = '.bs-mm-search input';

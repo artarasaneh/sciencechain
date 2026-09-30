@@ -7541,6 +7541,12 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.mobile_nav_items_title_mode = this.value;
     });
     wirePillToggle('pbcMobileNavActiveStyleEnabled', 'mobile_nav_active_style_enabled');
+    // پیش‌نمایش زنده‌ی «ثابت (ناوبری موبایل)»
+    function sendMobileNavPreview() {
+        sendPreview('mobile_nav', { enabled: draft.mobile_nav_enabled, items: draft.mobile_nav_items, titleMode: draft.mobile_nav_items_title_mode, activeShape: draft.mobile_nav_active_style_enabled, expand: draft.mobile_nav_expand_enabled, expandIcon: draft.mobile_nav_expand_icon, expandPos: draft.mobile_nav_expand_icon_position, expandSize: draft.mobile_nav_expand_icon_size, inner: draft.mobile_nav_inner_menus });
+    }
+    window.sendMobileNavPreview = sendMobileNavPreview;
+    ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="header-fixed-mobile-nav"]').addEventListener(ev, () => setTimeout(sendMobileNavPreview, 120)));
     document.getElementById('pbcMobileNavExpandEnabled').addEventListener('click', function () {
         const active = !this.classList.contains('is-active');
         this.classList.toggle('is-active', active);
