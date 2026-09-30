@@ -930,7 +930,10 @@ window.addEventListener('message', function (event) {
             // «سوالات متداول» (آکاردئون از لیست پرسش/پاسخ)
             var faqLi = document.querySelector('[data-bs-tabitem="faq"]'), faqList = document.querySelector('[data-bs-faq-list]');
             var faqItems = (sv.tabs.faqItems || []).filter(function (i) { return i && String(i.q || '').trim() !== ''; });
-            if (faqLi) faqLi.style.display = (sv.tabs.faqOn && sv.tabs.faqContent !== 'disabled' && faqItems.length) ? '' : 'none';
+            var faqQ = sv.tabs.faqContent === 'questions';
+            if (faqLi) faqLi.style.display = (sv.tabs.faqOn && sv.tabs.faqContent !== 'disabled' && (faqQ || faqItems.length)) ? '' : 'none';
+            var faqCust = document.querySelector('[data-bs-faq-customer]'); if (faqCust) faqCust.style.display = faqQ ? '' : 'none';
+            if (faqList) faqList.style.display = faqQ ? 'none' : '';
             var faqT = document.querySelector('[data-bs-faq-title]'); if (faqT && sv.tabs.faqTitle) faqT.textContent = sv.tabs.faqTitle;
             if (faqList) {
                 faqList.innerHTML = '';
