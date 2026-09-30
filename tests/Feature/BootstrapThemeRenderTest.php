@@ -1,0 +1,172 @@
+<?php
+
+use App\Models\Page;
+use App\Models\Project;
+use App\Models\Setting;
+use App\Models\User;
+
+/**
+ * تست‌های رندر قالب بوت‌استرپ: المان‌های نوار سربرگ/پاورقی، توابع کمکی و «تنظیمات صفحه خانه».
+ */
+
+/** قالب بوت‌استرپ برای تست‌های HTTP فعال می‌شود. */
+function bsActivateTheme(): void
+{
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+}
+
+/** ساخت یک المان نوار سربرگ با مقدار پیش‌فرض gap. */
+function bsEl(string $type, array $extra = []): array
+{
+    return array_merge(['id' => 'x', 'type' => $type, 'gap' => ['top' => '', 'right' => '', 'bottom' => '', 'left' => '', 'unit' => 'px', 'linked' => true]], $extra);
+}
+
+/** رندر یک المان. */
+function bsRender(array $item): string
+{
+    return bs_render_topbar_element($item, null, null, 'سایت تست');
+}
+
+test('logo element falls back to the site name text', function () {
+    expect(bsRender(bsEl('logo')))->toContain('bsc-topbar-el-logo-text')->toContain('سایت تست');
+});
+
+test('unknown element type renders nothing', function () {
+    expect(bsRender(bsEl('no-such-type')))->toBe('');
+});
+
+test('button element renders text, link and icon position', function () {
+    $html = bsRender(bsEl('button', ['buttonText' => 'تماس', 'link' => '/contact', 'buttonIcon' => 'fa-solid fa-phone', 'iconPosition' => 'after']));
+    expect($html)->toContain('bsc-el-button')->toContain('href="/contact"')->toContain('تماس');
+    expect(strpos($html, 'تماس'))->toBeLessThan(strpos($html, 'fa-solid fa-phone')); // آیکون بعد از متن
+});
+
+test('search element renders a dropdown form or inline form by type', function () {
+    expect(bsRender(bsEl('search', ['searchType' => 'dropdown'])))->toContain('data-bs-toggle="dropdown"')->toContain('bsc-el-search-input');
+    expect(bsRender(bsEl('search', ['searchType' => 'form-1'])))->not->toContain('data-bs-toggle="dropdown"')->toContain('bsc-el-search-box');
+});
+
+test('menu element falls back to the default main menu', function () {
+    expect(bsRender(bsEl('menu', ['menu' => 'first'])))->toContain('bsc-el-menu')->toContain('nav-link');
+});
+
+test('social element lists configured networks', function () {
+    Setting::set('bootstrap_theme_header_social_networks', json_encode([['title' => 'tg', 'type' => 'icon', 'icon' => 'fa-brands fa-telegram', 'image' => '', 'link' => 'https://t.me/x']]));
+    expect(bsRender(bsEl('social')))->toContain('https://t.me/x')->toContain('fa-brands fa-telegram');
+    expect(bsRender(bsEl('social', ['socialType' => 'dropdown', 'socialColumnar' => true])))->toContain('dropdown')->toContain('flex-column');
+});
+
+test('image divider icon-text shortcode and language elements render', function () {
+    expect(bsRender(bsEl('image')))->toBe('');                                   // بدون تصویر
+    expect(bsRender(bsEl('image', ['image' => '/a.png', 'link' => '/x'])))->toContain('bsc-el-image')->toContain('href="/x"');
+    expect(bsRender(bsEl('divider', ['dividerType' => 'slash'])))->toContain('bsc-div-slash');
+    expect(bsRender(bsEl('icon-text')))->toBe('');                               // خالی
+    expect(bsRender(bsEl('icon-text', ['iconTextTitle' => 'تیتر', 'iconTextIcon' => 'fa-solid fa-phone'])))->toContain('bsc-el-it-title')->toContain('تیتر');
+    expect(bsRender(bsEl('icon-subtitle', ['iconSubtitleTitle' => 'الف', 'iconSubtitleSubtitle' => 'ب'])))->toContain('bsc-el-it-sub');
+    expect(bsRender(bsEl('custom-shortcode', ['customShortcodeCode' => '<b class="zz">SC</b>'])))->toContain('<b class="zz">SC</b>');
+    expect(bsRender(bsEl('language-switcher')))->toContain('فارسی');
+});
+
+test('login popup shows a modal form for guests and an account link for users', function () {
+    $guest = bsRender(bsEl('login-popup', ['loginButtonText' => 'ورود', 'registerEnabled' => true]));
+    expect($guest)->toContain('modal')->toContain('name="password"')->toContain('ثبت‌نام');
+
+    $this->actingAs(User::factory()->create());
+    expect(bsRender(bsEl('login-popup', ['afterLoginButtonText' => 'حساب من'])))->toContain('حساب من')->not->toContain('name="password"');
+});
+
+test('avatar and visibility depend on authentication', function () {
+    expect(bsRender(bsEl('logged-in-avatar')))->toBe('');
+    expect(bsRender(bsEl('button', ['buttonText' => 'x', 'visibility' => 'logged-in'])))->toBe('');
+    $user = User::factory()->create(['name' => 'علی']);
+    $this->actingAs($user);
+    expect(bsRender(bsEl('logged-in-avatar', ['avatarSize' => ['value' => 32, 'unit' => 'px']])))->toContain('bsc-el-avatar')->toContain('32px');
+    expect(bsRender(bsEl('button', ['buttonText' => 'x', 'visibility' => 'logged-out'])))->toBe('');
+});
+
+test('bar renders only when a zone has items', function () {
+    expect(bs_render_bar('header_main', 'main'))->toBe('');
+    Setting::set('bootstrap_theme_header_main_left', json_encode([bsEl('button', ['buttonText' => 'MAIN'])]));
+    $html = bs_render_bar('header_main', 'main');
+    expect($html)->toContain('data-bsc-bar="main"')->toContain('bsc-main-left')->toContain('MAIN');
+});
+
+test('helper functions behave', function () {
+    // عرض ستون‌های پاورقی جمعاً ۱۰۰٪
+    foreach (['half-half', 'quarter-x4', 'sixth-x6', 'four6-one6-one6', 'fifth-x5'] as $key) {
+        expect(round(array_sum(bs_footer_column_widths($key)), 2))->toBe(100.0);
+    }
+    expect(bs_footer_column_widths('nope'))->toBe([]);
+    // نوار کناری وبلاگ
+    expect(bs_sidebar_classes('right'))->toMatchArray(['main' => 'col-lg-9', 'right' => 'col-lg-3', 'left' => 'd-none', 'active' => true]);
+    expect(bs_sidebar_classes('both-narrow')['main'])->toBe('col-lg-8');
+    expect(bs_sidebar_classes('default')['active'])->toBeFalse();
+    // الگوی دلخواه
+    expect(bs_pattern_classes(false, false))->toBe('');
+    expect(bs_pattern_classes(true, false))->toBe('d-lg-none');
+    expect(bs_pattern_classes(true, true))->toBe('d-none');
+    // منوی موبایل/مکان منو
+    expect(bs_menu_location_for('footer'))->toBe('footer')->and(bs_menu_location_for('custom-3'))->toBe('custom_menu_3')->and(bs_menu_location_for(''))->toBe('main_menu');
+});
+
+test('site title uses the identity setting and divider html follows settings', function () {
+    $fallback = bs_site_title();
+    Setting::set('bootstrap_theme_site_identity_title', 'عنوان هویت');
+    expect(bs_site_title())->toBe('عنوان هویت')->and($fallback)->not->toBe('عنوان هویت');
+
+    expect(bs_divider_html('footer_divider'))->toBe('');
+    Setting::set('bootstrap_theme_footer_divider', 'wave-basin');
+    Setting::set('bootstrap_theme_footer_divider_transform', 'top-flip');
+    expect(bs_divider_html('footer_divider'))->toContain('<path')->toContain('scaleY(-1) scaleX(-1)');
+});
+
+test('home page shows latest posts when configured', function () {
+    bsActivateTheme();
+    Setting::set('bootstrap_theme_home_display', 'latest-posts');
+    $this->get('/')->assertOk()->assertViewIs('frontend.posts.index');
+});
+
+test('home page shows a plain static page as the front page', function () {
+    bsActivateTheme();
+    $page = Page::create(['title' => 'صفحه نخست', 'slug' => 'home-x', 'content' => '<p>محتوای-صفحه-نخست</p>', 'status' => 'published']);
+    Setting::set('bootstrap_theme_home_display', 'static-page');
+    Setting::set('bootstrap_theme_home_front_page', 'page:' . $page->id);
+    $this->get('/')->assertOk()->assertSee('محتوای-صفحه-نخست', false);
+});
+
+test('posts page setting turns a page url into the blog listing', function () {
+    bsActivateTheme();
+    $page = Page::create(['title' => 'اخبار', 'slug' => 'news-x', 'content' => '<p>x</p>', 'status' => 'published']);
+    Setting::set('bootstrap_theme_home_display', 'static-page');
+    Setting::set('bootstrap_theme_home_posts_page', 'page:' . $page->id);
+    $this->get('/news-x')->assertOk()->assertViewIs('frontend.posts.index');
+});
+
+test('home preview override works for admins only', function () {
+    bsActivateTheme();
+    Setting::set('bootstrap_theme_home_display', 'static-page');
+
+    // مهمان: پارامتر پیش‌نمایش نادیده گرفته می‌شود (صفحه‌ی اصلی، نه لیست نوشته‌ها)
+    $guest = $this->get('/?bs_pv_display=latest-posts')->assertOk();
+    expect($guest->original->name())->not->toBe('frontend.posts.index');
+
+    // ادمین: همان پارامتر، صفحه‌ی اصلی را به لیست نوشته‌ها تغییر می‌دهد (بدون ذخیره)
+    $admin = User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+    $this->actingAs($admin)->get('/?bs_pv_display=latest-posts')->assertOk()->assertViewIs('frontend.posts.index');
+    expect(Setting::get('bootstrap_theme_home_display'))->toBe('static-page'); // ذخیره نشد
+});
+
+test('projects archive and single render and respect the disabled switch', function () {
+    bsActivateTheme();
+    $p = Project::create(['title' => 'پروژه‌ی-تست', 'slug' => 'tp', 'content' => '<p>متن</p>', 'status' => 'published', 'published_at' => now()]);
+    Project::create(['title' => 'پیش‌نویس-مخفی', 'slug' => 'draft-x', 'status' => 'draft']);
+
+    $this->get('/projects')->assertOk()->assertSee('پروژه‌ی-تست')->assertDontSee('پیش‌نویس-مخفی');
+    $this->get('/projects/tp')->assertOk()->assertSee('پروژه‌ی-تست');
+    $this->get('/projects/draft-x')->assertNotFound();
+
+    Setting::set('bootstrap_theme_project_module_disabled', '1');
+    $this->get('/projects')->assertNotFound();
+});
