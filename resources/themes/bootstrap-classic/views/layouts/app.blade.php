@@ -645,6 +645,40 @@ window.addEventListener('message', function (event) {
         if (m2) root.style.setProperty('--bs-secondary-rgb', parseInt(m2[1],16)+','+parseInt(m2[2],16)+','+parseInt(m2[3],16));
     } else if (msg.field === 'dark_mode') {
         root.setAttribute('data-bs-theme', msg.value ? 'dark' : 'light');
+    } else if (msg.field === 'shop_checkout') {
+        // «فروشگاه ‹ تسویه‌حساب/سبد» — بدون ذخیره؛ آینه‌ی views تسویه‌حساب و سبد
+        var ck = msg.value;
+        var stw = document.getElementById('bsCheckoutSteps');
+        if (stw && ck.steps) {
+            stw.style.display = ck.steps === 'disabled' ? 'none' : '';
+            Array.prototype.forEach.call(stw.querySelectorAll('[data-bs-steps]'), function (e) {
+                if (e.getAttribute('data-bs-steps') === ck.steps) e.style.removeProperty('display'); else e.style.setProperty('display', 'none', 'important');
+            });
+        }
+        var ph = document.getElementById('bsFieldPhone');
+        if (ph && ck.phone) {
+            ph.style.display = ck.phone === 'hidden' ? 'none' : '';
+            var pin = ph.querySelector('input'); if (pin) pin.required = ck.phone === 'required';
+            var pst = ph.querySelector('.bs-req-star'); if (pst) pst.style.display = (ck.phone === 'required' && ck.highlight) ? '' : 'none';
+        }
+        Array.prototype.forEach.call(document.querySelectorAll('.bs-req-star'), function (st) {
+            if (st.closest('#bsFieldPhone')) return;
+            st.style.display = ck.highlight ? '' : 'none';
+        });
+        var tb = document.getElementById('bsTermsBlock'), pb2 = document.getElementById('bsPrivacyBlock');
+        if (tb && ck.termsText !== undefined) {
+            var tt = String(ck.termsText || '').trim(), lab = tb.querySelector('[data-bs-terms-label]');
+            tb.style.display = tt ? '' : 'none';
+            var chk = tb.querySelector('input'); if (chk) chk.required = !!tt;
+            if (lab) {
+                var esc = document.createElement('div'); esc.textContent = tt;
+                var url = tb.getAttribute('data-terms-url') || '#';
+                lab.innerHTML = esc.innerHTML.replace('[terms]', '<a href="' + url + '" target="_blank" rel="noopener" data-bs-terms-link>قوانین و مقررات</a>');
+            }
+        }
+        if (pb2 && ck.privacyText !== undefined) { pb2.textContent = ck.privacyText || ''; pb2.style.display = (ck.privacyText || '').trim() ? '' : 'none'; }
+        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-checkout-label]'), function (a) { a.textContent = ck.trCheckout || 'تسویه حساب'; });
+        var cr = document.getElementById('bsCartRelated'); if (cr) cr.style.display = ck.cartRelated ? '' : 'none';
     } else if (msg.field === 'shop_single') {
         // «فروشگاه ‹ تنظیمات برای هر نوشته» — بدون ذخیره، فقط شبیه‌سازی روی DOM (آینه‌ی show.blade.php)
         var sv = msg.value, gal = document.getElementById('bsSingleGallery');

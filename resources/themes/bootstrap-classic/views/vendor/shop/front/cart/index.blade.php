@@ -120,9 +120,34 @@
                             <span>مبلغ قابل پرداخت</span>
                             <span class="text-primary">{{ number_format($summary['total']) }} تومان</span>
                         </div>
-                        <a href="{{ route('shop.checkout.address') }}" class="btn btn-primary w-100">ادامه‌ی فرآیند خرید</a>
+                        <a href="{{ route('shop.checkout.address') }}" class="btn btn-primary w-100" data-bs-checkout-label>{{ trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_translate_checkout', 'تسویه حساب')) ?: 'تسویه حساب' }}</a>
                     </div>
                 </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- محصولات مرتبط سبد (تنظیم «محصولات مرتبط سبد خرید») --}}
+    @php
+        $bsCartRelOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_archive_cart_related_products_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $bsCartRel = collect();
+        if (! $cart->isEmpty()) {
+            $bsInCart = $cart->items->pluck('product_id')->all();
+            $bsCatIds = \Modules\Shop\Models\Product::whereIn('id', $bsInCart)->with('categories:id')->get()->flatMap(fn ($p) => $p->categories->pluck('id'))->unique()->all();
+            $bsCartRel = \Modules\Shop\Models\Product::with('mainImage')->where('status', 'published')->whereNotIn('id', $bsInCart)
+                ->whereHas('categories', fn ($q) => $q->whereIn('product_categories.id', $bsCatIds))->limit(4)->get();
+        }
+    @endphp
+    @if($bsCartRel->isNotEmpty())
+        <div id="bsCartRelated" class="mt-5" @if(!$bsCartRelOn) style="display:none" @endif>
+            <h2 class="h5 border-bottom pb-2 mb-4">شاید بپسندید</h2>
+            <div class="row g-4">
+                @foreach($bsCartRel as $rp)
+                    <div class="col-6 col-md-3"><div class="card h-100 border-0 shadow-sm">
+                        <a href="{{ route('shop.show', $rp->slug) }}"><img src="{{ $rp->main_image_url }}" class="card-img-top" alt="{{ $rp->title }}" style="aspect-ratio:1/1;object-fit:cover;"></a>
+                        <div class="card-body"><a href="{{ route('shop.show', $rp->slug) }}" class="text-decoration-none text-dark"><h3 class="h6 mb-2 text-truncate">{{ $rp->title }}</h3></a><span class="fw-bold text-primary">{{ $rp->formatted_price }}</span></div>
+                    </div></div>
+                @endforeach
             </div>
         </div>
     @endif
