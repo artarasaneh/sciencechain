@@ -272,3 +272,9 @@ Route::get('/{slug}', [PermalinkController::class, 'show'])->name('page.show')->
 if (Permalinks::postBase() === '') {
     Route::get('/{postSlug}', [PermalinkController::class, 'show'])->name('blog.show')->fallback();
 }
+
+
+// پیش‌نمایش زنده‌ی المان‌های «الگوی دلخواه»/«محتوای کشویی» نوار سربرگ: محتوای عمومی یک برگه‌ی منتشرشده
+Route::get('/_bsc/page/{id}', function (int $id) {
+    return response((string) \App\Models\Page::where('id', $id)->where('status', 'published')->value('content'));
+})->whereNumber('id')->name('bsc.page');

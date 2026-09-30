@@ -28,6 +28,7 @@
     $bsStSmart = filter_var(\App\Models\Setting::get('bootstrap_theme_sticky_page_smart_enabled', false), FILTER_VALIDATE_BOOLEAN);
     // داده‌ی المان‌های نوار سربرگ برای آینه‌ی JS (پیش‌نمایش زنده): سبد و منوها
     try { $bscCartCount = module_active('shop') ? (int) app(\Modules\Shop\Services\CartService::class)->count() : 0; } catch (\Throwable $e) { $bscCartCount = 0; }
+    try { $bscWishlistCount = (module_active('shop') && auth()->check()) ? (int) \Modules\Shop\Models\Wishlist::where('user_id', auth()->id())->count() : 0; } catch (\Throwable $e) { $bscWishlistCount = 0; }
     $bscMenus = [];
     foreach (['main_menu', 'second_menu', 'single_page_menu', 'footer', 'mobile_menu', 'custom_menu_2', 'custom_menu_3', 'custom_menu_4', 'custom_menu_5', 'custom_menu_6', 'custom_menu_7', 'custom_menu_8'] as $bscLoc) {
         try { $bscMenus[$bscLoc] = app(\App\Services\MenuService::class)->getByLocation($bscLoc); } catch (\Throwable $e) { $bscMenus[$bscLoc] = []; }
@@ -357,6 +358,11 @@
         :where(.bs-share-mode-primary-bg-hover) .bs-share-icon:hover { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
         /* المان‌های نوار سربرگ/پاورقی: منو، جستجو، دکمه، شبکه‌های اجتماعی، سبد خرید */
         .bsc-el-social-link { color: inherit; text-decoration: none; }
+        .bsc-el-divider { display: inline-block; background: currentColor; opacity: .35; }
+        .bsc-div-default { width: 1px; height: 20px; }
+        .bsc-div-full-height { width: 1px; height: 100%; min-height: 32px; align-self: stretch; }
+        .bsc-div-slash { background: none; opacity: .5; }
+        .bsc-div-horizontal { width: 24px; height: 1px; }
         .bsc-el-cart-count { font-size: .65rem; }
         .bsc-cnt-top-right, .bsc-cnt-middle-right, .bsc-cnt-bottom-right, .bsc-cnt-top-center, .bsc-cnt-bottom-center { position: absolute; }
         .bsc-cnt-top-right { top: -8px; right: -10px; } .bsc-cnt-middle-right { top: 50%; right: -12px; transform: translateY(-50%); } .bsc-cnt-bottom-right { bottom: -8px; right: -10px; }
@@ -670,6 +676,17 @@
 var BSC_AUTHED = @json(auth()->check());
 var BSC_SHOP_ACTIVE = @json(module_active('shop'));
 var BSC_SEARCH_URL = @json(route('search'));
+var BSC_CSRF = @json(csrf_token());
+var BSC_LOGIN_URL = @json(route('login'));
+var BSC_REGISTER_URL = @json(route('register'));
+var BSC_FORGOT_URL = @json(route('password.request'));
+var BSC_ACCOUNT_URL = @json(\Illuminate\Support\Facades\Route::has('shop.account.dashboard') ? route('shop.account.dashboard') : url('/'));
+var BSC_USER_NAME = @json(auth()->check() ? (string) auth()->user()->name : '');
+var BSC_AVATAR_URL = @json(auth()->check() ? (string) (auth()->user()->avatar_url ?? '') : '');
+var BSC_WISHLIST_URL = @json(\Illuminate\Support\Facades\Route::has('shop.account.wishlist') ? route('shop.account.wishlist') : '#');
+var BSC_COMPARE_URL = @json(\Illuminate\Support\Facades\Route::has('shop.compare.index') ? route('shop.compare.index') : '#');
+var BSC_WISHLIST_COUNT = @json($bscWishlistCount);
+var BSC_PAGE_URL = @json(url('/_bsc/page'));
 var BSC_CART_URL = @json(\Illuminate\Support\Facades\Route::has('shop.cart.index') ? route('shop.cart.index') : '#');
 var BSC_CART_COUNT = @json($bscCartCount);
 var BSC_SOCIALS = @json(json_decode((string) \App\Models\Setting::get('bootstrap_theme_header_social_networks', '[]'), true) ?: []);
@@ -948,7 +965,7 @@ function bscMenuLocation(choice) {
 /* آینه‌ی JS تابع PHP‌ی bs_render_topbar_element() — هر دو باید هم‌زمان تغییر کنند. */
 function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
     var E = bscEscapeHtml;
-    if (!item || ['logo', 'logo-alt', 'menu', 'search', 'button', 'social', 'shop-cart'].indexOf(item.type) === -1) return '';
+    if (!item || ['logo', 'logo-alt', 'menu', 'search', 'button', 'social', 'shop-cart', 'image', 'divider', 'login-popup', 'icon-text', 'icon-subtitle', 'shop-wishlist', 'shop-compare', 'dropdown-content', 'offcanvas-sidebar', 'custom-template', 'custom-shortcode', 'logged-in-avatar', 'language-switcher'].indexOf(item.type) === -1) return '';
     var visibility = item.visibility || 'default';
     if (visibility === 'logged-in' && !BSC_AUTHED) return '';
     if (visibility === 'logged-out' && BSC_AUTHED) return '';
@@ -1011,6 +1028,63 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         if (item.socialType === 'dropdown' || item.socialType === 'popup') box = '<div class="dropdown"><button type="button" class="btn btn-link p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-share-nodes"></i></button><div class="dropdown-menu p-2">' + box + '</div></div>';
         return wrap('bsc-el-social-wrap', box);
     }
+    var ilink = (item.link || '').trim(), itab = item.linkNewTab ? ' target="_blank" rel="noopener"' : '';
+    var ic = function (c) { return c ? '<i class="' + E(c) + '"></i>' : ''; };
+    var pageSlot = function (sel) { return String(sel || '').indexOf('page:') === 0 ? String(sel).slice(5) : ''; };
+    if (type === 'image') {
+        var img = (item.image || '').trim(); if (!img) return '';
+        var ih = item.imageSize && item.imageSize.value !== undefined ? item.imageSize.value : '';
+        var tg = '<img src="' + E(img) + '" alt="" class="bsc-el-image"' + (ih !== '' ? ' style="height:' + E(ih) + 'px"' : '') + '>';
+        return wrap('bsc-el-image-wrap', ilink ? '<a href="' + E(ilink) + '"' + itab + '>' + tg + '</a>' : tg);
+    }
+    if (type === 'divider') { var dt = item.dividerType || 'default'; return wrap('bsc-el-divider-wrap', '<span class="bsc-el-divider bsc-div-' + E(dt) + '">' + (dt === 'slash' ? '/' : '') + '</span>'); }
+    if (type === 'icon-text' || type === 'icon-subtitle') {
+        var sb = type === 'icon-subtitle';
+        var iic = (item[sb ? 'iconSubtitleIcon' : 'iconTextIcon'] || '').trim(), ititle = (item[sb ? 'iconSubtitleTitle' : 'iconTextTitle'] || '').trim(), isub = sb ? (item.iconSubtitleSubtitle || '').trim() : '';
+        if (!iic && !ititle && !isub) return '';
+        return wrap('bsc-el-icontext-wrap', '<a href="' + E(ilink || '#') + '"' + itab + ' class="bsc-el-icontext d-inline-flex align-items-center gap-2 text-decoration-none text-reset"><span class="bsc-el-it-icon">' + ic(iic) + '</span><span class="d-flex flex-column"><span class="bsc-el-it-title">' + E(ititle) + '</span>' + (isub ? '<small class="bsc-el-it-sub">' + E(isub) + '</small>' : '') + '</span></a>');
+    }
+    if (type === 'custom-shortcode') { return item.customShortcodeCode ? wrap('bsc-el-shortcode', item.customShortcodeCode) : ''; }
+    if (type === 'custom-template' || type === 'dropdown-content') {
+        var isDd = type === 'dropdown-content';
+        var pid = pageSlot(item[isDd ? 'dropdownContentSelect' : 'customTemplateSelect']); if (!pid) return '';
+        // محتوای برگه بعد از رندر با fetch از /_bsc/page/{id} پر می‌شود (data-bsc-page)
+        var slot = '<span data-bsc-page="' + E(pid) + '"></span>';
+        if (isDd) return wrap('bsc-el-dd', '<div class="dropdown"><button type="button" class="btn btn-link p-0 bsc-el-dd-icon" data-bs-toggle="dropdown" aria-expanded="false"><i class="' + E((item.dropdownContentIcon || '').trim() || 'fa-solid fa-chevron-down') + '"></i></button><div class="dropdown-menu p-3" style="min-width:260px">' + slot + '</div></div>');
+        var tw = item.customTemplateSize && item.customTemplateSize.value !== undefined ? item.customTemplateSize.value : '';
+        return wrap('bsc-el-template', '<div' + (tw !== '' ? ' style="width:' + E(tw) + 'px"' : '') + '>' + slot + '</div>');
+    }
+    if (type === 'offcanvas-sidebar') {
+        var oid = 'bscOc' + String(item.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8);
+        var oright = (item.offcanvasSidebarPosition || 'left') === 'right';
+        var oul = '<ul class="list-unstyled">'; (BSC_MENUS.main_menu || []).forEach(function (m) { oul += '<li class="mb-1"><a href="' + E(m.url || '#') + '" class="d-block py-2 text-decoration-none fw-semibold">' + E(m.label || '') + '</a></li>'; }); oul += '</ul>';
+        return wrap('bsc-el-offcanvas', '<button type="button" class="btn btn-link p-0 bsc-el-oc-icon" data-bs-toggle="offcanvas" data-bs-target="#' + oid + '"><i class="' + E((item.offcanvasSidebarIcon || '').trim() || 'fa-solid fa-bars') + '"></i></button><div class="offcanvas ' + (oright ? 'offcanvas-end' : 'offcanvas-start') + '" tabindex="-1" id="' + oid + '"><div class="offcanvas-header border-bottom"><h5 class="offcanvas-title">منو</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="بستن"></button></div><div class="offcanvas-body">' + oul + '</div></div>');
+    }
+    if (type === 'logged-in-avatar') {
+        if (!BSC_AUTHED) return '';
+        var asz = parseInt(item.avatarSize && item.avatarSize.value, 10) || 40;
+        var ainner = BSC_AVATAR_URL ? '<img src="' + E(BSC_AVATAR_URL) + '" alt="" style="width:' + asz + 'px;height:' + asz + 'px;object-fit:cover;border-radius:50%" class="bsc-el-avatar">' : '<span class="bsc-el-avatar d-inline-flex align-items-center justify-content-center bg-secondary text-white" style="width:' + asz + 'px;height:' + asz + 'px;border-radius:50%">' + E((BSC_USER_NAME || '?').slice(0, 1)) + '</span>';
+        return wrap('bsc-el-avatar-wrap', '<a href="' + E(ilink || BSC_ACCOUNT_URL) + '"' + itab + '>' + ainner + '</a>');
+    }
+    if (type === 'language-switcher') return wrap('bsc-el-lang', '<span class="bsc-el-lang-current">' + E((item.languageTitle || '').trim() || 'فارسی') + '</span>');
+    if (type === 'login-popup') {
+        if (BSC_AUTHED) return wrap('bsc-el-login-wrap', '<a href="' + E(BSC_ACCOUNT_URL) + '" class="btn btn-outline-primary btn-sm bsc-el-login-btn">' + E((item.afterLoginButtonText || '').trim() || 'حساب کاربری') + '</a>');
+        var ltxt = (item.loginButtonText || '').trim() || 'ورود', lic = (item.loginIcon || '').trim(), lih = lic ? '<i class="' + E(lic) + '"></i>' : '', lafter = (item.iconPosition || 'before') === 'after';
+        var mid = 'bscLg' + String(item.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8), lw = item.popupWidth && item.popupWidth.value !== undefined ? item.popupWidth.value : '';
+        var llinks = (item.registerEnabled ? '<a href="' + E(BSC_REGISTER_URL) + '" class="small">ثبت‌نام</a> ' : '') + (item.recoveryEnabled ? '<a href="' + E(BSC_FORGOT_URL) + '" class="small">فراموشی رمز عبور</a>' : '');
+        var lform = '<form method="POST" action="' + E(BSC_LOGIN_URL) + '"><input type="hidden" name="_token" value="' + E(BSC_CSRF) + '"><input type="hidden" name="redirect_to" value="' + E(item.redirectUrl || '') + '"><div class="mb-2"><input type="email" name="email" class="form-control" placeholder="ایمیل" required></div><div class="mb-3"><input type="password" name="password" class="form-control" placeholder="رمز عبور" required></div><button type="submit" class="btn btn-primary w-100">' + E(ltxt) + '</button></form>' + (llinks ? '<div class="mt-2 d-flex justify-content-between">' + llinks + '</div>' : '');
+        var lmodal = '<div class="modal fade" id="' + mid + '" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"' + (lw !== '' ? ' style="max-width:' + E(lw) + 'px"' : '') + '><div class="modal-content"><div class="modal-header"><h5 class="modal-title">' + E(ltxt) + '</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button></div><div class="modal-body">' + lform + '</div></div></div></div>';
+        return wrap('bsc-el-login-wrap', '<button type="button" class="btn btn-outline-primary btn-sm bsc-el-login-btn d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#' + mid + '">' + (lafter ? '' : lih) + '<span>' + E(ltxt) + '</span>' + (lafter ? lih : '') + '</button>' + lmodal);
+    }
+    if (type === 'shop-wishlist' || type === 'shop-compare') {
+        if (!BSC_SHOP_ACTIVE) return '';
+        var wl = type === 'shop-wishlist';
+        var wic = (item[wl ? 'shopWishlistIcon' : 'shopCompareIcon'] || '').trim() || (wl ? 'fa-regular fa-heart' : 'fa-solid fa-scale-balanced');
+        var wt = (item[wl ? 'shopWishlistTitle' : 'shopCompareTitle'] || '').trim();
+        var wpos = item.countPosition || 'default', wcnt = wl ? BSC_WISHLIST_COUNT : 0;
+        var wb = wpos === 'disabled' ? '' : '<span class="bsc-el-cart-count badge rounded-pill bg-primary bsc-cnt-' + E(wpos) + '" style="' + (wcnt > 0 ? '' : 'display:none') + '">' + wcnt + '</span>';
+        return wrap(wl ? 'bsc-el-wishlist-wrap' : 'bsc-el-compare-wrap', '<a href="' + E(wl ? BSC_WISHLIST_URL : BSC_COMPARE_URL) + '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' + E(item[wl ? 'shopWishlistHint' : 'shopCompareHint'] || '') + '"><i class="' + E(wic) + ' bsc-el-cart-icon"></i>' + (wt ? '<span class="bsc-el-cart-title">' + E(wt) + '</span>' : '') + wb + '</a>');
+    }
     // shop-cart
     if (!BSC_SHOP_ACTIVE) return '';
     var cicon = (item.shopCartIcon || '').trim() || 'fa-solid fa-cart-shopping';
@@ -1026,6 +1100,10 @@ function bscRenderTopbarZone(zoneEl, items, logoUrl, logoAltUrl, siteName) {
         html += bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName);
     });
     zoneEl.innerHTML = html;
+    // محتوای برگه‌ی «الگوی دلخواه/محتوای کشویی» (پیش‌نمایش زنده)
+    Array.prototype.forEach.call(zoneEl.querySelectorAll('[data-bsc-page]'), function (slot) {
+        fetch(BSC_PAGE_URL + '/' + encodeURIComponent(slot.getAttribute('data-bsc-page')), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { slot.innerHTML = t; });
+    });
 }
 
 /* نوارهای main/bottombar/foottop/footbtm: اگر هنگام بارگذاری خالی بودند، هنگام پیش‌نمایش ساخته می‌شوند */
