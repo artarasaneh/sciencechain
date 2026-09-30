@@ -19,7 +19,7 @@
     </style>
     <script>
         (function () {
-            if (window.self !== window.top) return; // داخل آیفریم پنل نیازی نیست
+            var IN_PANEL = window.self !== window.top; // داخل آیفریم پیش‌نمایش پنل: به‌جای رفتن به آدرس، پیام به پنل می‌فرستد
             var CUSTOMIZER = @json(url('/admin/themes/bootstrap-classic/customizer'));
             var SETTINGS_PAGE = @json($bsEditSettingsPage);
             var MAP = @json($bsEditMap);
@@ -31,6 +31,14 @@
             }
             var layer = document.createElement('div'); layer.id = 'bsEditLayer'; document.body.appendChild(layer);
             var menu = document.createElement('div'); menu.className = 'bs-edit-menu'; layer.appendChild(menu);
+            // داخل پنل: پیام به پنل (والد) تا همان‌جا بخش مربوطه باز شود
+            function go(page, field, gse) {
+                if (IN_PANEL) {
+                    window.parent.postMessage({ source: 'pb-edit', page: page, field: field || null, gse: gse || null }, window.location.origin);
+                    return;
+                }
+                window.location.href = url(page, field, gse);
+            }
             function url(page, field, gse) {
                 var q = '?goto=' + encodeURIComponent(page) + '&preview=' + encodeURIComponent(location.pathname);
                 if (field) q += '&field=' + encodeURIComponent(field);
@@ -44,14 +52,20 @@
                 b.addEventListener('click', function (e) {
                     e.preventDefault(); e.stopPropagation();
                     if (m[2] && m[3]) {
-                        menu.innerHTML = '<a href="' + url(m[4] || SETTINGS_PAGE, m[2], null) + '">تنظیمات</a><a href="' + url(stylePage(m[3]), null, m[3]) + '">استایل</a>';
+                        menu.innerHTML = '<a href="' + url(m[4] || SETTINGS_PAGE, m[2], null) + '" data-pg="' + (m[4] || SETTINGS_PAGE) + '" data-f="' + m[2] + '">تنظیمات</a><a href="' + url(stylePage(m[3]), null, m[3]) + '" data-pg="' + stylePage(m[3]) + '" data-g="' + m[3] + '">استایل</a>';
                         var r = b.getBoundingClientRect();
                         menu.style.top = (r.bottom + window.scrollY + 4) + 'px'; menu.style.left = (r.left + window.scrollX) + 'px';
                         menu.classList.toggle('is-open'); return;
                     }
-                    window.location.href = m[3] ? url(stylePage(m[3]), null, m[3]) : url(m[4] || SETTINGS_PAGE, m[2], null);
+                    if (m[3]) go(stylePage(m[3]), null, m[3]); else go(m[4] || SETTINGS_PAGE, m[2], null);
                 });
                 layer.appendChild(b); pencils.push([b, m[0]]);
+            });
+            // کلیک روی «تنظیمات/استایل» داخل منو (داخل پنل با پیام، بیرون پنل با لینک)
+            menu.addEventListener('click', function (e) {
+                var a = e.target.closest('a'); if (!a) return;
+                e.preventDefault(); e.stopPropagation(); menu.classList.remove('is-open');
+                go(a.getAttribute('data-pg'), a.getAttribute('data-f'), a.getAttribute('data-g'));
             });
             document.addEventListener('click', function () { menu.classList.remove('is-open'); });
             function place() {

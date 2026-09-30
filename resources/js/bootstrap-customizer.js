@@ -9058,18 +9058,11 @@ document.addEventListener('DOMContentLoaded', function () {
          &field=<id>         فیلدی که باید اسکرول و برجسته شود (فقط id امن یا disable-features)
          &gse=<کلید هدف>     پاپ‌آپ استایل همان المان
          &preview=<مسیر>     صفحه‌ای که آیفریم پیش‌نمایش باید نشان بدهد (فقط مسیر همین سایت) */
-    (function openFromQuery() {
-        const q = new URLSearchParams(window.location.search);
-        const go = q.get('goto'), field = q.get('field'), gseKey = q.get('gse'), pv = q.get('preview');
-        const validPreview = pv && pv.charAt(0) === '/' && pv.charAt(1) !== '/';
-        if (!go || !Array.from(document.querySelectorAll('.pbc-page')).some(p => p.dataset.page === go)) {
-            if (validPreview) iframe.src = pv;
-            return;
-        }
+    // باز کردن یک بخش پنل: صفحه + (اختیاری) فیلد برجسته + (اختیاری) پاپ‌آپ استایل
+    function pbcOpenTarget(go, field, gseKey) {
+        if (!go || !Array.from(document.querySelectorAll('.pbc-page')).some(p => p.dataset.page === go)) return false;
         showPage(go);
-        // بعد از showPage تا ناوبری خودکار «تسویه حساب» به مرحله‌ی اول، آدرس درخواستی را بازنویسی نکند
-        if (validPreview) iframe.src = pv;
-        if (field && /^[A-Za-z0-9_-]+$/.test(field) || field === 'disable-features') {
+        if (field && /^[A-Za-z0-9_-]+$/.test(field)) {
             setTimeout(() => {
                 const el = field === 'disable-features'
                     ? document.querySelector('[data-shop-single-disable-feature]')
@@ -9083,5 +9076,34 @@ document.addEventListener('DOMContentLoaded', function () {
             }, 80);
         }
         if (gseKey && GSE_TARGETS[gseKey]) gseOpen(gseKey);
+        return true;
+    }
+    (function openFromQuery() {
+        const q = new URLSearchParams(window.location.search);
+        const go = q.get('goto'), field = q.get('field'), gseKey = q.get('gse');
+        let pv = q.get('preview');
+        // بعد از رفرش: آخرین صفحه‌ای که در آیفریم پیش‌نمایش بوده (ذخیره‌شده در آدرس/سشن)
+        if (!pv) { try { pv = sessionStorage.getItem('pbcPreviewPath'); } catch (e) { /* بدون storage */ } }
+        const validPreview = pv && pv.charAt(0) === '/' && pv.charAt(1) !== '/';
+        pbcOpenTarget(go, field, gseKey);
+        // بعد از showPage تا ناوبری خودکار «تسویه حساب» به مرحله‌ی اول، آدرس درخواستی را بازنویسی نکند
+        if (validPreview) iframe.src = pv;
     })();
+    // حفظ صفحه‌ی پیش‌نمایش با رفرش: هر ناوبری آیفریم مسیرش را در آدرس پنل (?preview=) و sessionStorage نگه می‌دارد
+    iframe.addEventListener('load', function () {
+        try {
+            const loc = iframe.contentWindow.location;
+            const path = loc.pathname + loc.search;
+            if (path.charAt(0) !== '/') return;
+            sessionStorage.setItem('pbcPreviewPath', path);
+            const u = new URL(window.location.href);
+            u.search = '?preview=' + encodeURIComponent(path);
+            window.history.replaceState(null, '', u.toString());
+        } catch (e) { /* آیفریم cross-origin یا هنوز خالی */ }
+    });
+    // دکمه‌ی مداد داخل آیفریم پیش‌نمایش (پیام از سایت) → همان بخش پنل باز شود
+    window.addEventListener('message', function (e) {
+        if (e.origin !== window.location.origin || !e.data || e.data.source !== 'pb-edit') return;
+        pbcOpenTarget(String(e.data.page || ''), e.data.field ? String(e.data.field) : null, e.data.gse ? String(e.data.gse) : null);
+    });
 });
