@@ -78,4 +78,27 @@
     :where(.bs-proj-icon) { color: #fff; }
     a:hover > .bs-proj-hover { opacity: 1; }
 </style>
+
+{{-- دکمه‌ی مداد ویرایش (فقط ادمین) --}}
+@include('frontend.partials._admin_edit_pencils', [
+    'bsEditSettingsPage' => 'project-archive-settings',
+    'bsEditMap' => [
+        ['#bsProjBreadcrumb', 'نوع عنوان', 'pbcProjectTitleTypeBtn', null],
+        ['#bsProjTitle', 'عنوان بایگانی', 'pbcProjectArchiveTitle', null],
+        ['.bs-proj-desc', 'توضیحات بایگانی', 'pbcProjectArchiveDescription', null],
+        ['#bsProjContainer', 'نوار کناری / کانتینر', 'pbcProjectSidebarBtn', 'project-archive-container'],
+        ['.bs-proj-post', 'کارت پروژه', 'pbcProjectPostsPerPageNum', 'project-archive-posts'],
+        ['.bs-proj-image', 'تصویر', null, 'project-archive-image'],
+        ['.bs-proj-placeholder', 'جایگزین تصویر', 'pbcProjectPlaceholderEnabled', null],
+        ['.bs-proj-icon', 'آیکون هاور', 'pbcProjectHoverIconPick', 'project-archive-icon'],
+        ['.bs-proj-title', 'عنوان', null, 'project-archive-title'],
+        ['.bs-proj-excerpt', 'چکیده', 'pbcProjectExcerptLengthNum', 'project-archive-excerpt'],
+        ['.bs-proj-readmore', 'ادامه مطلب', 'pbcProjectReadmoreText', 'project-archive-readmore'],
+        ['.bs-proj-readmore-icon', 'آیکون ادامه مطلب', 'pbcProjectReadmoreIconPick', 'project-archive-readmore-icon'],
+        ['.bs-proj-meta', 'متا', null, 'project-archive-meta'],
+        ['.bs-proj-meta-avatar', 'آواتار', null, 'project-archive-meta-avatar'],
+        ['.bs-proj-meta-author', 'نویسنده', null, 'project-archive-meta-author'],
+        ['.bs-proj-meta-date', 'تاریخ', null, 'project-archive-meta-date']
+    ],
+])
 @endsection

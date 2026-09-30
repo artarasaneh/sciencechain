@@ -63,4 +63,27 @@
     @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['left'], 'bsSbSide' => 'left'])
     </div>
 </div>
+
+{{-- دکمه‌ی مداد ویرایش (فقط ادمین) --}}
+@include('frontend.partials._admin_edit_pencils', [
+    'bsEditSettingsPage' => 'project-single-settings',
+    'bsEditMap' => [
+        ['#bsProjSingle', 'نوار کناری / کانتینر', 'pbcProjectSingleSidebarBtn', 'project-single-container'],
+        ['.bs-proj-s-title', 'عنوان', null, 'project-single-title'],
+        ['.bs-proj-s-date', 'تاریخ', null, 'project-single-date'],
+        ['.bs-proj-s-meta', 'متا', 'pbcProjectSingleMetaBlockEnabled', 'project-single-meta'],
+        ['.bs-proj-s-meta-icon', 'آیکون متا', null, 'project-single-meta-icon'],
+        ['.bs-proj-s-image', 'تصویر', null, 'project-single-image'],
+        ['.bs-proj-s-nav', 'قبلی / بعدی', null, 'project-single-nav-container'],
+        ['.bs-proj-s-nav-icon', 'آیکون‌های قبلی/بعدی', null, 'project-single-nav-icons'],
+        ['.bs-proj-s-nav-title', 'عنوان‌های قبلی/بعدی', null, 'project-single-nav-titles'],
+        ['.bs-proj-s-nav-subtitle', 'عنوان فرعی', null, 'project-single-nav-subtitle'],
+        ['#bsPsRelated', 'ستون‌های مرتبط', 'pbcProjectSingleRelatedColumnsBtn', 'project-single-related-container'],
+        ['#bsPsRelatedTitle', 'عنوان مرتبط', 'pbcProjectSingleRelatedTitle', 'project-single-related-title'],
+        ['.bs-proj-s-rel-post', 'پروژه‌های مرتبط', null, 'project-single-related-posts'],
+        ['.bs-proj-s-rel-image', 'تصاویر مرتبط', null, 'project-single-related-images'],
+        ['.bs-proj-s-rel-title', 'عنوان‌های مرتبط', null, 'project-single-related-titles'],
+        ['.bs-proj-s-rel-meta', 'متای مرتبط', null, 'project-single-related-meta']
+    ],
+])
 @endsection
