@@ -1274,7 +1274,7 @@ window.addEventListener('message', function (event) {
             p.style.display = (bLen === 0 || txt === '') ? 'none' : '';
         });
         Array.prototype.forEach.call(document.querySelectorAll('[data-bs-blog-readmore]'), function (e) { e.textContent = (bv.readmoreText || '').trim() || 'ادامه مطلب'; });
-        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-blog-readmore-icon]'), function (e) { e.className = (bv.readmoreIcon || 'fa-solid fa-arrow-left') + ' ms-1'; });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-blog-readmore-icon]'), function (e) { e.className = (bv.readmoreIcon || 'fa-solid fa-arrow-left') + ' ms-1 bs-blog-readmore-icon'; });
         Array.prototype.forEach.call(document.querySelectorAll('[data-bs-blog-hover-icon]'), function (e) { e.className = bv.hoverIcon || 'fa-solid fa-link'; });
     } else if (msg.field === 'blog_single') {
         // «وبلاگ ‹ تنظیمات برای هر نوشته» — آینه‌ی JS منطق posts/show.blade.php (بدون ذخیره)
