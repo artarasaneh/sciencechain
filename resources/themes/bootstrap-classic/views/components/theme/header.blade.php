@@ -173,11 +173,8 @@
                     <div class="dropdown">
                         <a href="{{ route('shop.cart.index') }}" class="text-dark position-relative" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="fa-solid fa-cart-shopping fs-5"></i>
-                            @if($cartCount > 0)
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary" style="font-size:.65rem;">
-                                    {{ $cartCount }}
-                                </span>
-                            @endif
+                            {{-- شمارنده همیشه در DOM است (وقتی صفر است پنهان) تا افزودن به سبد با ای‌جکس بتواند آن را به‌روز کند --}}
+                            <span data-bs-cart-count class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary" style="font-size:.65rem;{{ $cartCount > 0 ? '' : 'display:none;' }}">{{ $cartCount }}</span>
                         </a>
                         <div class="dropdown-menu dropdown-menu-end p-3" style="min-width:300px;">
                             @if($miniItems->isEmpty())
@@ -237,7 +234,7 @@
             <a href="{{ route('login') }}" class="btn btn-outline-secondary w-100 mb-2">ورود / ثبت‌نام</a>
         @endauth
         @if($shopActive)
-            <a href="{{ route('shop.cart.index') }}" class="btn btn-primary w-100">سبد خرید ({{ $cartCount }})</a>
+            <a href="{{ route('shop.cart.index') }}" class="btn btn-primary w-100">سبد خرید (<span data-bs-cart-count-text>{{ $cartCount }}</span>)</a>
         @endif
     </div>
 </div>
