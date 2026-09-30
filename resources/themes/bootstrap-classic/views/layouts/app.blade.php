@@ -121,6 +121,12 @@
         // کاربر، هر دو مستقل روی سایت اعمال می‌شن، نه جایگزین هم). ترتیب
         // چاپ: این‌جا قبل از bsCustomCss، تا «CSS اضافی» طبق قرارداد
         // مستندشده‌ی بالا همیشه آخرین/بالاترین اولویت بمونه.
+        // «فروشگاه ‹ تصاویر محصول»: برش تصاویر بندانگشتی — square = ۱:۱، custom = نسبت W:H، none/خالی = ابعاد اصلی
+        $bsImgCrop = \App\Models\Setting::get('bootstrap_theme_shop_images_crop_mode', 'none');
+        $bsImgW = max(1, min(20, (int) \App\Models\Setting::get('bootstrap_theme_shop_images_crop_ratio_width', 3)));
+        $bsImgH = max(1, min(20, (int) \App\Models\Setting::get('bootstrap_theme_shop_images_crop_ratio_height', 4)));
+        $bsThumbRatio = match ($bsImgCrop) { 'square' => '1 / 1', 'custom' => $bsImgW . ' / ' . $bsImgH, default => 'auto' };
+        $bsThumbFit = in_array($bsImgCrop, ['square', 'custom'], true) ? 'cover' : 'contain';
         $bsCustomCodesCss = \App\Models\Setting::get('bootstrap_theme_custom_codes_css', '');
         $bsCustomCodesJs = \App\Models\Setting::get('bootstrap_theme_custom_codes_js', '');
         $bsCustomCodesBeforeHead = \App\Models\Setting::get('bootstrap_theme_custom_codes_before_head', '');
@@ -136,6 +142,8 @@
          * زنده‌ی همین فاز پیدا و رفع شد.
          */
         :root {
+            --bs-thumb-ratio: {{ $bsThumbRatio }};
+            --bs-thumb-fit: {{ $bsThumbFit }};
             --bs-primary: {{ $bsPrimary }};
             --bs-primary-rgb: {{ implode(',', sscanf($bsPrimary, "#%02x%02x%02x")) }};
             --bs-secondary: {{ $bsSecondary }};
@@ -144,6 +152,7 @@
             --bs-link-hover-color: var(--bs-primary);
             --bs-footer-bg: {{ $bsFooterBg }};
         }
+.bs-thumb { aspect-ratio: var(--bs-thumb-ratio, auto); object-fit: var(--bs-thumb-fit, contain); width: 100%; height: auto; }
         .btn-primary { --bs-btn-bg: var(--bs-primary); --bs-btn-border-color: var(--bs-primary); --bs-btn-hover-bg: var(--bs-primary); --bs-btn-hover-border-color: var(--bs-primary); }
         .btn-secondary { --bs-btn-bg: var(--bs-secondary); --bs-btn-border-color: var(--bs-secondary); --bs-btn-hover-bg: var(--bs-secondary); --bs-btn-hover-border-color: var(--bs-secondary); }
         .text-primary { color: var(--bs-primary) !important; }
@@ -645,6 +654,11 @@ window.addEventListener('message', function (event) {
         if (m2) root.style.setProperty('--bs-secondary-rgb', parseInt(m2[1],16)+','+parseInt(m2[2],16)+','+parseInt(m2[3],16));
     } else if (msg.field === 'dark_mode') {
         root.setAttribute('data-bs-theme', msg.value ? 'dark' : 'light');
+    } else if (msg.field === 'shop_images') {
+        // «فروشگاه ‹ تصاویر محصول» — آینه‌ی $bsThumbRatio/$bsThumbFit در همین لایوت
+        var im = msg.value, rt = document.documentElement.style, cl = function (n) { n = parseInt(n, 10); return isNaN(n) ? 1 : Math.max(1, Math.min(20, n)); };
+        rt.setProperty('--bs-thumb-ratio', im.mode === 'square' ? '1 / 1' : (im.mode === 'custom' ? cl(im.w) + ' / ' + cl(im.h) : 'auto'));
+        rt.setProperty('--bs-thumb-fit', (im.mode === 'square' || im.mode === 'custom') ? 'cover' : 'contain');
     } else if (msg.field === 'shop_checkout') {
         // «فروشگاه ‹ تسویه‌حساب/سبد» — بدون ذخیره؛ آینه‌ی views تسویه‌حساب و سبد
         var ck = msg.value;

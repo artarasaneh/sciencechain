@@ -214,7 +214,7 @@
                     <div>
                         <div class="card h-100 border-0 shadow-sm">
                             <a href="{{ route('shop.show', $relatedProduct->slug) }}" class="text-decoration-none">
-                                <img src="{{ $relatedProduct->main_image_url }}" class="card-img-top" alt="{{ $relatedProduct->title }}" style="aspect-ratio:1/1;object-fit:cover;">
+                                <img src="{{ $relatedProduct->main_image_url }}" class="bs-thumb card-img-top" alt="{{ $relatedProduct->title }}">
                             </a>
                             <div class="card-body">
                                 <a href="{{ route('shop.show', $relatedProduct->slug) }}" class="text-decoration-none text-dark">
@@ -235,7 +235,7 @@
             <div class="bs-rel-grid" style="--bs-rel-cols: 4;">
                 @foreach($recent as $rp)
                     <div class="card h-100 border-0 shadow-sm">
-                        <a href="{{ route('shop.show', $rp->slug) }}" class="text-decoration-none"><img src="{{ $rp->main_image_url }}" class="card-img-top" alt="{{ $rp->title }}" style="aspect-ratio:1/1;object-fit:cover;"></a>
+                        <a href="{{ route('shop.show', $rp->slug) }}" class="text-decoration-none"><img src="{{ $rp->main_image_url }}" class="bs-thumb card-img-top" alt="{{ $rp->title }}"></a>
                         <div class="card-body"><a href="{{ route('shop.show', $rp->slug) }}" class="text-decoration-none text-dark"><h3 class="h6 mb-2 text-truncate">{{ $rp->title }}</h3></a><span class="fw-bold text-primary">{{ $rp->formatted_price }}</span></div>
                     </div>
                 @endforeach

@@ -71,7 +71,7 @@
                         <div class="card h-100 border-0 shadow-sm">
                             <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none">
                                 <div class="position-relative">
-                                    <img src="{{ $product->main_image_url }}" class="card-img-top" alt="{{ $product->title }}" style="aspect-ratio:1/1;object-fit:cover;">
+                                    <img src="{{ $product->main_image_url }}" class="bs-thumb card-img-top" alt="{{ $product->title }}">
                                     @if($product->discount_percent > 0)
                                         <span class="badge bg-danger position-absolute top-0 end-0 m-2">{{ $product->discount_percent }}%-</span>
                                     @endif
