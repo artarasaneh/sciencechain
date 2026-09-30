@@ -20,6 +20,12 @@
     $bsTabsSticky = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_sticky_tabs', false), FILTER_VALIDATE_BOOLEAN);
     $bsShipOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_tab', true), FILTER_VALIDATE_BOOLEAN);
     $bsShipTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_tab_title', 'ارسال و بازگرد')) ?: 'ارسال و بازگشت';
+    // «راهنمای اندازه»: متن/HTML از پنل (گزینه‌ی محتوا disabled = تب پنهان)
+    $bsSizeContent = (string) \App\Models\Setting::get('bootstrap_theme_shop_single_size_guide_html', '');
+    $bsSizeOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_size_guide_tab', true), FILTER_VALIDATE_BOOLEAN)
+        && \App\Models\Setting::get('bootstrap_theme_shop_single_size_guide_content', 'size-guide-purchase') !== 'disabled'
+        && trim($bsSizeContent) !== '';
+    $bsSizeTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_size_guide_tab_title', 'راهنمای اندازه گیری')) ?: 'راهنمای اندازه گیری';
     // «سوالات متداول»: لیست پرسش/پاسخ از پنل؛ هر دو گزینه‌ی محتوا (faq-purchase/questions) همین لیست را نشان می‌دهند
     $bsFaqOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_faq_tab', true), FILTER_VALIDATE_BOOLEAN)
         && \App\Models\Setting::get('bootstrap_theme_shop_single_faq_content', 'faq-purchase') !== 'disabled';
@@ -51,6 +57,10 @@
     $bsSbContainer = $bsSingleSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
     $bsSbContainerStyle = $bsSingleSb === 'centered' ? 'max-width:960px;' : '';
     $bsSbCategories = \Modules\Shop\Models\ProductCategory::whereNull('parent_id')->where('is_active', true)->orderBy('order_column')->get(['id', 'name', 'slug']);
+    // اولین زبانه‌ی قابل‌نمایش = فعال (توضیحات > ارسال > سوالات > راهنمای اندازه)
+    $bsShipVis = $bsShipOn && $bsShipContent !== '';
+    $bsFaqVis = $bsFaqOn && ! empty($bsFaqItems);
+    $bsFirstTab = $product->description ? 'desc' : ($bsShipVis ? 'ship' : ($bsFaqVis ? 'faq' : ($bsSizeOn ? 'size' : '')));
     $bsSingleSticky = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_sticky_add_to_cart', false), FILTER_VALIDATE_BOOLEAN);
 @endphp
 <style>
@@ -212,22 +222,24 @@
     </div>
 
     {{-- ═══ زبانه‌های محصول (توضیحات / ارسال و بازگشت) ═══ --}}
-    @if($product->description || $bsShipContent !== '' || $bsFaqItems)
+    @if($product->description || $bsShipContent !== '' || $bsFaqItems || $bsSizeOn)
         <div class="row mt-5"><div class="col-lg-9">
             <div id="bsTabsWrap" class="bs-single-tabs {{ $bsTabsLayout === 'vertical' ? 'bs-tabs-vertical' : '' }}">
                 <ul id="bsTabsNav" class="nav nav-tabs mb-3 {{ $bsTabsLayout === 'centered' ? 'justify-content-center' : '' }} {{ $bsTabsSticky ? 'bs-tabs-sticky' : '' }}" role="tablist">
                     @if($product->description)
                         <li class="nav-item" role="presentation" data-bs-tabitem="description"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#bsTabDescription" type="button" role="tab">توضیحات محصول</button></li>
                     @endif
-                    <li class="nav-item" role="presentation" data-bs-tabitem="shipping" @if(!$bsShipOn || $bsShipContent === '') style="display:none" @endif><button class="nav-link {{ $product->description ? '' : 'active' }}" data-bs-toggle="tab" data-bs-target="#bsTabShipping" type="button" role="tab" data-bs-tab-title>{{ $bsShipTitle }}</button></li>
-                    <li class="nav-item" role="presentation" data-bs-tabitem="faq" @if(!($bsFaqOn && $bsFaqItems)) style="display:none" @endif><button class="nav-link {{ ($product->description || ($bsShipOn && $bsShipContent !== '')) ? '' : 'active' }}" data-bs-toggle="tab" data-bs-target="#bsTabFaq" type="button" role="tab" data-bs-faq-title>{{ $bsFaqTitle }}</button></li>
+                    <li class="nav-item" role="presentation" data-bs-tabitem="shipping" @if(!$bsShipOn || $bsShipContent === '') style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'ship' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabShipping" type="button" role="tab" data-bs-tab-title>{{ $bsShipTitle }}</button></li>
+                    <li class="nav-item" role="presentation" data-bs-tabitem="size" @if(!$bsSizeOn) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'size' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabSize" type="button" role="tab" data-bs-size-title>{{ $bsSizeTitle }}</button></li>
+                    <li class="nav-item" role="presentation" data-bs-tabitem="faq" @if(!($bsFaqOn && $bsFaqItems)) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'faq' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabFaq" type="button" role="tab" data-bs-faq-title>{{ $bsFaqTitle }}</button></li>
                 </ul>
                 <div class="tab-content bs-single-tab-content">
                     @if($product->description)
                         <div class="tab-pane fade show active" id="bsTabDescription" role="tabpanel">{!! $product->description !!}</div>
                     @endif
-                    <div class="tab-pane fade {{ $product->description ? '' : 'show active' }}" id="bsTabShipping" role="tabpanel" data-bs-tab-content>{!! $bsShipContent !!}</div>
-                    <div class="tab-pane fade {{ ($product->description || ($bsShipOn && $bsShipContent !== '')) ? '' : 'show active' }}" id="bsTabFaq" role="tabpanel">
+                    <div class="tab-pane fade {{ $bsFirstTab === 'ship' ? 'show active' : '' }}" id="bsTabShipping" role="tabpanel" data-bs-tab-content>{!! $bsShipContent !!}</div>
+                    <div class="tab-pane fade {{ $bsFirstTab === 'size' ? 'show active' : '' }}" id="bsTabSize" role="tabpanel" data-bs-size-content>{!! $bsSizeContent !!}</div>
+                    <div class="tab-pane fade {{ $bsFirstTab === 'faq' ? 'show active' : '' }}" id="bsTabFaq" role="tabpanel">
                         <div class="accordion" id="bsFaqAccordion" data-bs-faq-list>
                             @foreach($bsFaqItems as $fi => $faq)
                                 <div class="accordion-item">

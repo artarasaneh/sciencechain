@@ -1357,6 +1357,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 shipOn: draft.shop_single_shipping_returns_tab,
                 shipTitle: draft.shop_single_shipping_returns_tab_title,
                 shipContent: draft.shop_single_shipping_returns_content,
+                sizeOn: draft.shop_single_size_guide_tab,
+                sizeTitle: draft.shop_single_size_guide_tab_title,
+                sizeContent: draft.shop_single_size_guide_content,
+                sizeHtml: draft.shop_single_size_guide_html,
                 faqOn: draft.shop_single_faq_tab,
                 faqTitle: draft.shop_single_faq_tab_title,
                 faqContent: draft.shop_single_faq_content,
@@ -1889,6 +1893,7 @@ document.addEventListener('DOMContentLoaded', function () {
         shop_single_size_guide_tab: document.getElementById('pbcShopSingleSizeGuideTab').classList.contains('is-active'),
         shop_single_size_guide_tab_title: document.getElementById('pbcShopSingleSizeGuideTabTitle').value,
         shop_single_size_guide_content: document.getElementById('pbcShopSingleSizeGuideContent').value,
+        shop_single_size_guide_html: document.getElementById('pbcShopSingleSizeGuideHtml').value,
         shop_single_faq_tab: document.getElementById('pbcShopSingleFaqTab').classList.contains('is-active'),
         shop_single_faq_tab_title: document.getElementById('pbcShopSingleFaqTabTitle').value,
         shop_single_faq_content: document.getElementById('pbcShopSingleFaqContent').value,
@@ -3200,6 +3205,10 @@ document.addEventListener('DOMContentLoaded', function () {
     wirePillToggle('pbcShopSingleTabIconToggle', 'shop_single_tab_icon_toggle');
     wirePillToggle('pbcShopSingleBrandTab', 'shop_single_brand_tab');
     wirePillToggle('pbcShopSingleSizeGuideTab', 'shop_single_size_guide_tab');
+    document.getElementById('pbcShopSingleSizeGuideHtml').addEventListener('input', function () { draft.shop_single_size_guide_html = this.value; setTimeout(sendShopSinglePreview, 0); });
+    document.getElementById('pbcShopSingleSizeGuideTab').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
+    document.getElementById('pbcShopSingleSizeGuideTabTitle').addEventListener('input', () => setTimeout(sendShopSinglePreview, 0));
+    document.getElementById('pbcShopSingleSizeGuideContent').addEventListener('change', () => setTimeout(sendShopSinglePreview, 0));
     document.getElementById('pbcShopSingleSizeGuideTabTitle').addEventListener('input', function () {
         draft.shop_single_size_guide_tab_title = this.value;
     });

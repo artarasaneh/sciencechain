@@ -2817,6 +2817,13 @@
                 </div>
 
                 <div class="pbc-field">
+                    <div class="pbc-field-label" style="margin-bottom:6px"><span>متن راهنمای اندازه (HTML مجاز)</span></div>
+                    <div class="pbc-textarea-card">
+                        <textarea class="pbc-input" rows="5" style="resize:vertical" id="pbcShopSingleSizeGuideHtml">{{ $settings['shop_single_size_guide_html'] }}</textarea>
+                    </div>
+                </div>
+
+                <div class="pbc-field">
                     <div class="pbc-field-label">
                         <span>زبانه سوالات متداول؟</span>
                         <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_faq_tab'] ? 'is-active' : '' }}" id="pbcShopSingleFaqTab">{{ $settings['shop_single_faq_tab'] ? 'فعال' : 'غیرفعال' }}</button>
