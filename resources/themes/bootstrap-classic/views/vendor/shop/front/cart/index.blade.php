@@ -152,4 +152,18 @@
         </div>
     @endif
 </div>
+
+{{-- دکمه‌ی مداد ویرایش (فقط ادمین) — منطق مشترک در partial --}}
+@include('frontend.partials._admin_edit_pencils', [
+    'bsEditSettingsPage' => 'shop-archive-settings',
+    'bsEditMap' => [
+        ['.bs-msg', 'پیام', 'pbcShopCartNoticeEnabled', 'shop-more-message'],
+        ['.bs-msg-icon', 'آیکون پیام', null, 'shop-more-messages-icon'],
+        ['.bs-cart-img', 'تصویر سبد', null, 'shop-more-cart-images'],
+        ['.bs-cart-remove', 'حذف از سبد', null, 'shop-more-cart-remove'],
+        ['.bs-pay-coupon', 'کد تخفیف', null, 'shop-more-payment-coupon'],
+        ['[data-bs-checkout-label]', 'دکمه‌ی تسویه حساب', 'pbcShopTranslateCheckout', null],
+        ['#bsCartRelated', 'محصولات مرتبط سبد', 'pbcShopCartRelatedProductsEnabled', null]
+    ],
+])
 @endsection
