@@ -100,8 +100,13 @@
     </div>
 </div>
 
+@php $bsMainBar = bs_render_bar('header_main', 'main'); @endphp
 <header class="bsc-main-header border-bottom bg-body">
-    <nav class="navbar navbar-expand-lg bg-body py-3">
+    @if($bsMainBar !== '')
+        {!! $bsMainBar !!}
+        <button class="navbar-toggler d-lg-none m-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#bsMobileMenu" aria-controls="bsMobileMenu" aria-label="باز کردن منو"><span class="navbar-toggler-icon"></span></button>
+    @endif
+    <nav class="navbar navbar-expand-lg bg-body py-3" @if($bsMainBar !== '') style="display:none" @endif>
         <div class="container">
             <a class="navbar-brand fw-bold fs-4" href="{{ url('/') }}">
                 @if($bsLogoUrl)
@@ -202,6 +207,7 @@
         </div>
     </nav>
 </header>
+{!! bs_render_bar('header_bottom', 'bottombar') !!}
 
 {{-- منوی موبایل (Bootstrap Offcanvas) --}}
 <div class="offcanvas offcanvas-end" tabindex="-1" id="bsMobileMenu" aria-labelledby="bsMobileMenuLabel">

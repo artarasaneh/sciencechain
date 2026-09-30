@@ -463,17 +463,17 @@ const GSE_TARGETS = {
     'topbar-el-image-style': { label: 'طرح تصویر', hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_image_style' },
     // المان «جستجو» (Capture95) — رندر واقعی هنوز ساخته نشده، پس هر ۸
     // هدف selector:null دارن؛ هیچ‌کدوم تب شناور نمی‌گیرن (طبق تصریح کاربر).
-    'topbar-el-search-icon':            { label: 'آیکون',                hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_search_icon_style' },
-    'topbar-el-search-box':             { label: 'جستجو',                hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_search_box_style' },
-    'topbar-el-search-input-icon':      { label: 'آیکون داخل ورودی',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_search_input_icon_style' },
-    'topbar-el-search-input':           { label: 'ورودی',                hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_search_input_style' },
+    'topbar-el-search-icon':            { label: 'آیکون',                hasHover: false, hasDisplay: true, selector: '.bsc-el-search-icon', draftKey: 'topbar_el_search_icon_style' },
+    'topbar-el-search-box':             { label: 'جستجو',                hasHover: false, hasDisplay: true, selector: '.bsc-el-search-box', draftKey: 'topbar_el_search_box_style' },
+    'topbar-el-search-input-icon':      { label: 'آیکون داخل ورودی',      hasHover: false, hasDisplay: true, selector: '.bsc-el-search-input-icon', draftKey: 'topbar_el_search_input_icon_style' },
+    'topbar-el-search-input':           { label: 'ورودی',                hasHover: false, hasDisplay: true, selector: '.bsc-el-search-input', draftKey: 'topbar_el_search_input_style' },
     'topbar-el-search-category-select': { label: 'انتخاب دسته‌بندی',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_search_category_select_style' },
     'topbar-el-search-category-list':   { label: 'فهرست دسته‌بندی‌ها',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_search_category_list_style' },
-    'topbar-el-search-container':       { label: 'کانتینر',              hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_search_container_style' },
+    'topbar-el-search-container':       { label: 'کانتینر',              hasHover: false, hasDisplay: true, selector: '.bsc-el-search', draftKey: 'topbar_el_search_container_style' },
     'topbar-el-search-post-icon':       { label: 'آیکون پست‌ها',         hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_search_post_icon_style' },
     // المان «دکمه» (Capture229) — رندر واقعی هنوز ساخته نشده.
-    'topbar-el-button-icon': { label: 'آیکون', hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_button_icon_style' },
-    'topbar-el-button-box':  { label: 'دکمه',  hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_button_box_style' },
+    'topbar-el-button-icon': { label: 'آیکون', hasHover: false, hasDisplay: true, selector: '.bsc-el-button-icon', draftKey: 'topbar_el_button_icon_style' },
+    'topbar-el-button-box':  { label: 'دکمه',  hasHover: false, hasDisplay: true, selector: '.bsc-el-button', draftKey: 'topbar_el_button_box_style' },
     // المان «خط آزاد» (Capture230) — رندر واقعی هنوز ساخته نشده.
     'topbar-el-divider-style': { label: 'طرح خط', hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_divider_style' },
     // المان «پاپ‌آپ ورود» (Capture96) — رندر واقعی هنوز ساخته نشده. فقط
@@ -500,10 +500,10 @@ const GSE_TARGETS = {
     'topbar-el-icon-subtitle-icon':      { label: 'آیکون',    hasHover: true, hasDisplay: true, selector: null, draftKey: 'topbar_el_icon_subtitle_icon_style' },
     // المان «فروشگاه (سبد خرید)» (Capture238) — طبق تصریح دقیق کاربر،
     // هیچ‌کدوم از ۵ کاشی تب شناور ندارن.
-    'topbar-el-shop-cart-container': { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_shop_cart_container_style' },
-    'topbar-el-shop-cart-icon':      { label: 'آیکون',             hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_shop_cart_icon_style' },
-    'topbar-el-shop-cart-title':     { label: 'عنوان',             hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_shop_cart_title_style' },
-    'topbar-el-shop-cart-count':     { label: 'تعداد',             hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_shop_cart_count_style' },
+    'topbar-el-shop-cart-container': { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: '.bsc-el-cart', draftKey: 'topbar_el_shop_cart_container_style' },
+    'topbar-el-shop-cart-icon':      { label: 'آیکون',             hasHover: false, hasDisplay: true, selector: '.bsc-el-cart-icon', draftKey: 'topbar_el_shop_cart_icon_style' },
+    'topbar-el-shop-cart-title':     { label: 'عنوان',             hasHover: false, hasDisplay: true, selector: '.bsc-el-cart-title', draftKey: 'topbar_el_shop_cart_title_style' },
+    'topbar-el-shop-cart-count':     { label: 'تعداد',             hasHover: false, hasDisplay: true, selector: '.bsc-el-cart-count', draftKey: 'topbar_el_shop_cart_count_style' },
     'topbar-el-shop-cart-dropdown':  { label: 'سبد خرید کشویی',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_shop_cart_dropdown_style' },
     // المان «فروشگاه (علاقمندی‌ها)» — طبق درخواست صریح کاربر، عیناً
     // مطابق «فروشگاه (سبد خرید)»، فقط برچسب‌ها با موضوع علاقمندی‌ها.

@@ -326,26 +326,41 @@ if (! function_exists('bs_global_style_css')) {
     }
 }
 
+if (! function_exists('bs_menu_location_for')) {
+    /**
+     * نگاشت گزینه‌ی «منو»ی المان نوار سربرگ به مکان (location) منوهای سیستم.
+     * آینه‌ی JS: BSC_MENUS در layouts/app.blade.php (کلیدها همین مکان‌ها).
+     */
+    function bs_menu_location_for(string $choice): string
+    {
+        return match (true) {
+            $choice === 'second' => 'second_menu',
+            $choice === 'single-page' => 'single_page_menu',
+            $choice === 'footer' => 'footer',
+            $choice === 'mobile' => 'mobile_menu',
+            str_starts_with($choice, 'custom-') => 'custom_menu_' . substr($choice, 7),
+            default => 'main_menu',
+        };
+    }
+}
+
 if (! function_exists('bs_render_topbar_element')) {
     /**
-     * «سربرگ ‹ نوار بالا» — رندر واقعی یک آیتم «المان» (فعلاً فقط نوع
-     * «لوگو» پیاده‌سازی شده؛ بقیه‌ی ۱۹ نوع هنوز فیلد ندارن، پس چیزی
-     * رندر نمی‌شه — نه شکسته، فقط خالی، طبق همون روش «قدم به قدم»).
-     * لوگوی نمایش‌داده‌شده عیناً همون لوگوی واقعیِ هدر سایت (override یا
-     * سراسری) است — این المان یک فایل آپلودی جدا نداره.
+     * رندر واقعی یک آیتم «المان» نوار سربرگ/پاورقی (همه‌ی ۶ ناحیه‌ی سربرگ/پاورقی از همین تابع).
+     * انواع پیاده‌شده: لوگو، لوگوی جایگزین، منو، جستجو، دکمه، شبکه‌های اجتماعی، فروشگاه (سبد خرید).
+     * بقیه‌ی انواع هنوز رندر نمی‌شوند (خالی). آینه‌ی JS: bscRenderTopbarElement در layouts/app.blade.php —
+     * هر دو باید هم‌زمان تغییر کنند.
      *
      * @param array<string,mixed> $item
      */
     function bs_render_topbar_element(array $item, ?string $logoUrl, ?string $logoAltUrl, string $siteName): string
     {
         $type = $item['type'] ?? '';
-        if ($type !== 'logo' && $type !== 'logo-alt') {
+        if (! in_array($type, ['logo', 'logo-alt', 'menu', 'search', 'button', 'social', 'shop-cart'], true)) {
             return '';
         }
 
-        // «قابلیت نمایش» — تنها فیلد این المان که واقعاً یک اثر سمت سرور
-        // داره (بر خلاف «در حالت چسبان»/«اندازه در چسبان» که به مکانیزم
-        // چسبان‌شدنِ هنوز-نساخته‌ی سربرگ وابسته‌ان، طبق گزارش قبلی).
+        // «قابلیت نمایش»
         $visibility = $item['visibility'] ?? 'default';
         if ($visibility === 'logged-in' && ! auth()->check()) {
             return '';
@@ -353,9 +368,6 @@ if (! function_exists('bs_render_topbar_element')) {
         if ($visibility === 'logged-out' && auth()->check()) {
             return '';
         }
-
-        $sizeValue = $item['size']['value'] ?? '';
-        $sizeStyle = $sizeValue !== '' ? 'height:' . $sizeValue . 'px;' : '';
 
         $gap = $item['gap'] ?? [];
         $gapUnit = $gap['unit'] ?? 'px';
@@ -365,56 +377,148 @@ if (! function_exists('bs_render_topbar_element')) {
                 $gapStyle .= 'margin-' . $side . ':' . $gap[$side] . $gapUnit . ';';
             }
         }
+        $wrap = fn (string $cls, string $inner): string => '<div class="bsc-topbar-el ' . $cls . '" style="' . e($gapStyle) . '">' . $inner . '</div>';
 
-        $slogan = trim((string) ($item['slogan'] ?? ''));
-
-        // «لوگو» تصویرش رو از لوگوی واقعی سربرگ (override قالب یا سراسری)
-        // می‌گیره؛ «لوگوی جایگزین» طبق تصمیم صریح کاربر (۲۰۲۶-۰۹-۱۳) از
-        // همون Setting «لوگوی جایگزین»ی صفحه‌ی «سربرگ ‹ لوگو»
-        // (`header_logo_alt_image`) می‌خونه — نه یک آپلود مستقل جدید.
-        $isAlt      = $type === 'logo-alt';
-        $imageUrl   = $isAlt ? $logoAltUrl : $logoUrl;
-        $wrapClass  = $isAlt ? 'bsc-topbar-el-logo-alt' : 'bsc-topbar-el-logo';
-        $textClass  = $isAlt ? 'bsc-topbar-el-logo-alt-text' : 'bsc-topbar-el-logo-text';
-        $sloganClass = $isAlt ? 'bsc-topbar-logo-alt-slogan' : 'bsc-topbar-logo-slogan';
-
-        $html = '<div class="bsc-topbar-el ' . $wrapClass . '" style="' . e($gapStyle) . '">';
-        if ($imageUrl) {
-            $html .= '<img src="' . e($imageUrl) . '" style="' . e($sizeStyle) . '" alt="' . e($siteName) . '">';
-        } else {
-            $html .= '<span class="' . $textClass . '">' . e($siteName) . '</span>';
+        if ($type === 'logo' || $type === 'logo-alt') {
+            $sizeValue = $item['size']['value'] ?? '';
+            $sizeStyle = $sizeValue !== '' ? 'height:' . $sizeValue . 'px;' : '';
+            $slogan = trim((string) ($item['slogan'] ?? ''));
+            $isAlt      = $type === 'logo-alt';
+            $imageUrl   = $isAlt ? $logoAltUrl : $logoUrl;
+            $wrapClass  = $isAlt ? 'bsc-topbar-el-logo-alt' : 'bsc-topbar-el-logo';
+            $textClass  = $isAlt ? 'bsc-topbar-el-logo-alt-text' : 'bsc-topbar-el-logo-text';
+            $sloganClass = $isAlt ? 'bsc-topbar-logo-alt-slogan' : 'bsc-topbar-logo-slogan';
+            $inner = $imageUrl
+                ? '<img src="' . e($imageUrl) . '" style="' . e($sizeStyle) . '" alt="' . e($siteName) . '">'
+                : '<span class="' . $textClass . '">' . e($siteName) . '</span>';
+            if ($slogan !== '') {
+                $inner .= '<span class="' . $sloganClass . '">' . e($slogan) . '</span>';
+            }
+            return $wrap($wrapClass, $inner);
         }
-        if ($slogan !== '') {
-            $html .= '<span class="' . $sloganClass . '">' . e($slogan) . '</span>';
-        }
-        $html .= '</div>';
 
-        return $html;
+        if ($type === 'menu') {
+            $items = app(\App\Services\MenuService::class)->getByLocation(bs_menu_location_for((string) ($item['menu'] ?? '')));
+            if (empty($items)) {
+                $items = app(\App\Services\MenuService::class)->defaultMainMenu();
+            }
+            $html = '<ul class="bsc-el-menu navbar-nav flex-row flex-wrap gap-3 mb-0">';
+            foreach ($items as $m) {
+                $label = e($m['label'] ?? '');
+                $url = e($m['url'] ?? '#');
+                if (! empty($m['children'])) {
+                    $html .= '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' . $url . '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' . $label . '</a><ul class="dropdown-menu">';
+                    foreach ($m['children'] as $c) {
+                        $html .= '<li><a class="dropdown-item" href="' . e($c['url'] ?? '#') . '">' . e($c['label'] ?? '') . '</a></li>';
+                    }
+                    $html .= '</ul></li>';
+                } else {
+                    $html .= '<li class="nav-item"><a class="nav-link" href="' . $url . '">' . $label . '</a></li>';
+                }
+            }
+            return $wrap('bsc-el-menu-wrap', $html . '</ul>');
+        }
+
+        if ($type === 'search') {
+            $icon = trim((string) ($item['searchIcon'] ?? '')) ?: 'fa-solid fa-magnifying-glass';
+            $title = trim((string) ($item['searchTitle'] ?? '')) ?: 'جستجو...';
+            $size = $item['iconSize']['value'] ?? '';
+            $form = '<form action="' . e(route('search')) . '" method="GET" class="bsc-el-search-box d-flex align-items-center gap-1" role="search">'
+                . '<span class="bsc-el-search-input-icon"><i class="fa-solid fa-magnifying-glass"></i></span>'
+                . '<input type="search" name="q" class="form-control form-control-sm bsc-el-search-input" placeholder="' . e($title) . '"></form>';
+            $st = $item['searchType'] ?? 'dropdown';
+            if ($st === 'form-1' || $st === 'form-2') {
+                return $wrap('bsc-el-search', $form);
+            }
+            $btn = '<button type="button" class="btn btn-link p-0 bsc-el-search-icon" data-bs-toggle="dropdown" aria-expanded="false"><i class="' . e($icon) . '"' . ($size !== '' ? ' style="font-size:' . e((string) $size) . 'px"' : '') . '></i></button>';
+            return $wrap('bsc-el-search', '<div class="dropdown">' . $btn . '<div class="dropdown-menu p-2" style="min-width:240px">' . $form . '</div></div>');
+        }
+
+        if ($type === 'button') {
+            $text = trim((string) ($item['buttonText'] ?? '')) ?: 'دکمه';
+            $icon = trim((string) ($item['buttonIcon'] ?? ''));
+            $iconHtml = $icon !== '' ? '<i class="' . e($icon) . ' bsc-el-button-icon"></i>' : '';
+            $after = ($item['iconPosition'] ?? 'before') === 'after';
+            $link = trim((string) ($item['link'] ?? '')) ?: '#';
+            $tab = ! empty($item['linkNewTab']) ? ' target="_blank" rel="noopener"' : '';
+            return $wrap('bsc-el-button-wrap', '<a href="' . e($link) . '"' . $tab . ' class="btn btn-primary btn-sm bsc-el-button d-inline-flex align-items-center gap-1">' . ($after ? '' : $iconHtml) . '<span>' . e($text) . '</span>' . ($after ? $iconHtml : '') . '</a>');
+        }
+
+        if ($type === 'social') {
+            $nets = json_decode((string) \App\Models\Setting::get('bootstrap_theme_header_social_networks', '[]'), true);
+            $links = '';
+            foreach (is_array($nets) ? $nets : [] as $n) {
+                $inner = (($n['type'] ?? 'icon') === 'image' && ! empty($n['image']))
+                    ? '<img src="' . e($n['image']) . '" alt="" style="height:1.2em">'
+                    : '<i class="' . e($n['icon'] ?? 'fa-brands fa-facebook-f') . '"></i>';
+                $links .= '<a href="' . e(($n['link'] ?? '') !== '' ? $n['link'] : '#') . '" target="_blank" rel="noopener" class="bsc-el-social-link" title="' . e($n['title'] ?? '') . '">' . $inner . '</a>';
+            }
+            $col = ! empty($item['socialColumnar']) ? ' flex-column' : '';
+            $box = '<div class="bsc-el-social d-flex gap-2' . $col . '">' . $links . '</div>';
+            if (in_array($item['socialType'] ?? 'static', ['dropdown', 'popup'], true)) {
+                $box = '<div class="dropdown"><button type="button" class="btn btn-link p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-share-nodes"></i></button><div class="dropdown-menu p-2">' . $box . '</div></div>';
+            }
+            return $wrap('bsc-el-social-wrap', $box);
+        }
+
+        // shop-cart
+        if (! function_exists('module_active') || ! module_active('shop')) {
+            return '';
+        }
+        try {
+            $count = (int) app(\Modules\Shop\Services\CartService::class)->count();
+        } catch (\Throwable $e) {
+            $count = 0;
+        }
+        $icon = trim((string) ($item['shopCartIcon'] ?? '')) ?: 'fa-solid fa-cart-shopping';
+        $title = trim((string) ($item['shopCartTitle'] ?? ''));
+        $pos = $item['countPosition'] ?? 'default';
+        $badge = $pos === 'disabled' ? '' : '<span data-bs-cart-count class="bsc-el-cart-count badge rounded-pill bg-primary bsc-cnt-' . e($pos) . '" style="' . ($count > 0 ? '' : 'display:none') . '">' . $count . '</span>';
+        return $wrap('bsc-el-cart-wrap', '<a href="' . e(route('shop.cart.index')) . '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' . e((string) ($item['shopCartHint'] ?? '')) . '"><i class="' . e($icon) . ' bsc-el-cart-icon"></i>' . ($title !== '' ? '<span class="bsc-el-cart-title">' . e($title) . '</span>' : '') . $badge . '</a>');
     }
 }
 
-
-if (! function_exists('bs_footer_column_widths')) {
+if (! function_exists('bs_render_bar')) {
     /**
-     * «پاورقی ‹ ابزارک‌ها ‹ ستون‌ها» — عرض درصدی هر ستون بر اساس کلید انتخابی پنل.
-     * آینه‌ی JS: BSC_FOOTER_COLS در layouts/app.blade.php (هر دو باید هم‌زمان تغییر کنند).
+     * نوار المان‌ها (سه ناحیه‌ی چپ/وسط/راست) برای «سربرگ (اصلی/نوار پائین)» و «پاورقی (بالا/پائین)».
+     * وقتی هر سه ناحیه خالی باشد رشته‌ی خالی برمی‌گرداند. آینه‌ی JS: bscRenderBar در layouts/app.blade.php.
      *
-     * @return array<int,float>
+     * @param string $settingBase مثل header_main / header_bottom / footer_top / footer_bottom
+     * @param string $zonePrefix  پیشوند کلاس ناحیه‌ها (main / bottombar / foottop / footbtm)
      */
-    function bs_footer_column_widths(string $key): array
+    function bs_render_bar(string $settingBase, string $zonePrefix): string
     {
-        $t = 100 / 3; $s = 100 / 6;
-        return [
-            'full' => [100], 'half-half' => [50, 50],
-            'two-third-third' => [2 * $t, $t], 'third-two-third' => [$t, 2 * $t],
-            'three-quarter-quarter' => [75, 25], 'quarter-three-quarter' => [25, 75],
-            'third-third-third' => [$t, $t, $t], 'quarter-half-quarter' => [25, 50, 25],
-            'half-quarter-quarter' => [50, 25, 25], 'quarter-quarter-half' => [25, 25, 50],
-            'four6-one6-one6' => [4 * $s, $s, $s], 'one6-four6-one6' => [$s, 4 * $s, $s], 'one6-one6-four6' => [$s, $s, 4 * $s],
-            'quarter-x4' => [25, 25, 25, 25], 'fifth-x5' => [20, 20, 20, 20, 20],
-            'one6-one6-one6-three6' => [$s, $s, $s, 3 * $s], 'three6-one6-one6-one6' => [3 * $s, $s, $s, $s],
-            'two6-one6-one6-one6-one6' => [2 * $s, $s, $s, $s, $s], 'one6-one6-one6-one6-two6' => [$s, $s, $s, $s, 2 * $s],
-            'sixth-x6' => [$s, $s, $s, $s, $s, $s],
-        ][$key] ?? [];
+        try {
+            $logoOverride = \App\Models\Setting::get('bootstrap_theme_header_logo_override', '');
+            if ($logoOverride !== '') {
+                $logoUrl = $logoOverride;
+            } else {
+                $file = \App\Models\Setting::get('header_logo');
+                $logoUrl = $file ? asset('uploads/branding/' . $file) : null;
+            }
+            $logoAltUrl = \App\Models\Setting::get('bootstrap_theme_header_logo_alt_image', '') ?: null;
+        } catch (\Throwable $e) {
+            $logoUrl = $logoAltUrl = null;
+        }
+        $zones = [];
+        $any = false;
+        foreach (['left', 'center', 'right'] as $z) {
+            $items = json_decode((string) \App\Models\Setting::get('bootstrap_theme_' . $settingBase . '_' . $z, '[]'), true);
+            $items = is_array($items) ? $items : [];
+            $any = $any || $items !== [];
+            $html = '';
+            foreach ($items as $it) {
+                $html .= bs_render_topbar_element(is_array($it) ? $it : [], $logoUrl, $logoAltUrl, site_name());
+            }
+            $zones[$z] = $html;
+        }
+        if (! $any) {
+            return '';
+        }
+        $out = '<div class="bsc-topbar bsc-bar bsc-bar-' . e($zonePrefix) . '" data-bsc-bar="' . e($zonePrefix) . '">';
+        foreach ($zones as $z => $html) {
+            $out .= '<div class="bsc-topbar-zone bsc-' . e($zonePrefix) . '-' . $z . '">' . $html . '</div>';
+        }
+        return $out . '</div>';
     }
 }
