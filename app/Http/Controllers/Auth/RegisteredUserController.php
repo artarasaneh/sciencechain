@@ -43,7 +43,8 @@ class RegisteredUserController extends Controller
         ]);
 
         // اعطای نقش subscriber به کاربر تازه‌ثبت‌نام‌شده
-        // اگر نقش وجود نداشت، Spatie آن را خودکار می‌سازد
+        // Spatie نقشِ ناموجود را خودکار نمی‌سازد (RoleDoesNotExist → خطای ۵۰۰ روی سایت تازه)؛ پس اگر نبود ساخته می‌شود
+        \Spatie\Permission\Models\Role::findOrCreate('subscriber', 'web');
         $user->assignRole('subscriber');
 
         event(new Registered($user));

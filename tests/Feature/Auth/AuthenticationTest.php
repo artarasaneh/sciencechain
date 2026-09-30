@@ -17,7 +17,8 @@ test('users can authenticate using the login screen', function () {
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    // کاربر عادی (بدون نقش ادمین/ویرایشگر) بعد از ورود به صفحه‌ی اصلی می‌رود (AuthenticatedSessionController::redirectByRole)
+    $response->assertRedirect('/');
 });
 
 test('users can not authenticate with invalid password', function () {
