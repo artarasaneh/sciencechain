@@ -632,6 +632,24 @@ window.addEventListener('message', function (event) {
         if (m2) root.style.setProperty('--bs-secondary-rgb', parseInt(m2[1],16)+','+parseInt(m2[2],16)+','+parseInt(m2[3],16));
     } else if (msg.field === 'dark_mode') {
         root.setAttribute('data-bs-theme', msg.value ? 'dark' : 'light');
+    } else if (msg.field === 'shop_single') {
+        // «فروشگاه ‹ تنظیمات برای هر نوشته» — بدون ذخیره، فقط شبیه‌سازی روی DOM (آینه‌ی show.blade.php)
+        var sv = msg.value, gal = document.getElementById('bsSingleGallery');
+        if (gal && sv.layout) gal.classList.toggle('order-lg-last', sv.layout === 'default');
+        var stt = document.getElementById('bsSingleTitle');
+        var wantTag = ['h1', 'h2', 'h3', 'h4'].indexOf(sv.titleTag) !== -1 ? sv.titleTag : 'h1';
+        if (stt && stt.tagName.toLowerCase() !== wantTag) {
+            var ntt = document.createElement(wantTag);
+            ntt.id = stt.id; ntt.className = stt.className; ntt.innerHTML = stt.innerHTML;
+            stt.parentNode.replaceChild(ntt, stt);
+        }
+        var rel = document.getElementById('bsSingleRelated'), rg = document.getElementById('bsSingleRelGrid');
+        if (rel && sv.relCols) {
+            rel.style.display = sv.relCols === 'disabled' ? 'none' : '';
+            if (rg && sv.relCols !== 'disabled') rg.style.setProperty('--bs-rel-cols', String(sv.relCols).replace('col-', ''));
+        }
+        var sbar = document.getElementById('bsStickyBar');
+        if (sbar) sbar.style.display = sv.sticky ? '' : 'none';
     } else if (msg.field === 'shop_archive') {
         // «فروشگاه ‹ تنظیمات بایگانی» — بدون ذخیره، فقط شبیه‌سازی روی DOM
         var sg = document.getElementById('bsShopGrid');

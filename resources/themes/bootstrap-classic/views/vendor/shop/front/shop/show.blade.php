@@ -3,7 +3,25 @@
 @section('title', $product->title . ' | ' . site_name())
 
 @section('content')
-<div class="container py-4">
+@php
+    // تنظیمات «فروشگاه ‹ تنظیمات برای هر نوشته» از پنل Customizer قالب بوت‌استرپ
+    // «معکوس» = چیدمان فعلی (گالری کنار شروع)، «پیش‌فرض» = جای گالری و اطلاعات عوض می‌شود.
+    $bsSingleLayout = \App\Models\Setting::get('bootstrap_theme_shop_single_layout', 'reverse');
+    $bsSingleLayout = in_array($bsSingleLayout, ['default', 'reverse'], true) ? $bsSingleLayout : 'reverse';
+    // «disabled» = تگ پیش‌فرض قالب (h1) — عنوان محصول هرگز حذف نمی‌شود.
+    $bsSingleTitleTag = \App\Models\Setting::get('bootstrap_theme_shop_single_title_tag', 'disabled');
+    $bsSingleTitleTag = in_array($bsSingleTitleTag, ['h1', 'h2', 'h3', 'h4'], true) ? $bsSingleTitleTag : 'h1';
+    $bsSingleRelCols = \App\Models\Setting::get('bootstrap_theme_shop_single_related_items_columns', 'col-4');
+    $bsSingleRelCols = in_array($bsSingleRelCols, ['disabled', 'col-2', 'col-3', 'col-4', 'col-5', 'col-6'], true) ? $bsSingleRelCols : 'col-4';
+    $bsSingleSticky = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_sticky_add_to_cart', false), FILTER_VALIDATE_BOOLEAN);
+@endphp
+<style>
+    .bs-rel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    @media (min-width: 768px) { .bs-rel-grid { grid-template-columns: repeat(var(--bs-rel-cols, 4), minmax(0, 1fr)); } }
+    #bsStickyBar { position: fixed; bottom: 0; inset-inline: 0; z-index: 1030; background: #fff; border-top: 1px solid rgba(0,0,0,.1); box-shadow: 0 -2px 10px rgba(0,0,0,.08); transform: translateY(100%); transition: transform .25s ease; }
+    #bsStickyBar.is-visible { transform: none; }
+</style>
+<div id="bsSingleContainer" class="container py-4">
 
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb small">
@@ -22,7 +40,7 @@
 
     <div class="row g-5">
         {{-- ═══ گالری تصاویر ═══ --}}
-        <div class="col-lg-6">
+        <div id="bsSingleGallery" class="col-lg-6 {{ $bsSingleLayout === 'default' ? 'order-lg-last' : '' }}">
             @php $bsGalleryImages = $product->images->isNotEmpty() ? $product->images : collect(); @endphp
             <div id="productGallery" class="carousel slide border rounded overflow-hidden mb-2" data-bs-ride="false">
                 <div class="carousel-inner">
@@ -59,7 +77,7 @@
 
         {{-- ═══ اطلاعات محصول ═══ --}}
         <div class="col-lg-6">
-            <h1 class="h3 mb-2">{{ $product->title }}</h1>
+            <{{ $bsSingleTitleTag }} id="bsSingleTitle" class="h3 mb-2">{{ $product->title }}</{{ $bsSingleTitleTag }}>
 
             @if($product->sku)
                 <div class="text-muted small mb-3">کد محصول: {{ $product->sku }}</div>
@@ -88,7 +106,7 @@
             @endif
 
             @if(module_active('shop'))
-                <form action="{{ route('shop.cart.add') }}" method="POST" class="d-flex align-items-center gap-2 mb-4">
+                <form id="bsSingleCartForm" action="{{ route('shop.cart.add') }}" method="POST" class="d-flex align-items-center gap-2 mb-4">
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product->id }}">
                     <input type="number" name="quantity" value="1" min="1" max="100" class="form-control" style="width:90px;">
@@ -121,11 +139,11 @@
 
     {{-- ═══ محصولات مشابه ═══ --}}
     @if($related->isNotEmpty())
-        <div class="mt-5">
+        <div id="bsSingleRelated" class="mt-5" @if($bsSingleRelCols === 'disabled') style="display:none" @endif>
             <h2 class="h5 border-bottom pb-2 mb-4">محصولات مشابه</h2>
-            <div class="row g-4">
+            <div class="bs-rel-grid" id="bsSingleRelGrid" style="--bs-rel-cols: {{ $bsSingleRelCols === 'disabled' ? 4 : (int) substr($bsSingleRelCols, 4) }};">
                 @foreach($related as $relatedProduct)
-                    <div class="col-6 col-md-3">
+                    <div>
                         <div class="card h-100 border-0 shadow-sm">
                             <a href="{{ route('shop.show', $relatedProduct->slug) }}" class="text-decoration-none">
                                 <img src="{{ $relatedProduct->main_image_url }}" class="card-img-top" alt="{{ $relatedProduct->title }}" style="aspect-ratio:1/1;object-fit:cover;">
@@ -141,6 +159,28 @@
                 @endforeach
             </div>
         </div>
+    @endif
+    {{-- نوار چسبان «افزودن به سبد» — بعد از خروج فرم اصلی از دید نمایش داده می‌شود --}}
+    @if(module_active('shop'))
+        <div id="bsStickyBar" class="py-2" @if(!$bsSingleSticky) style="display:none" @endif>
+            <div class="container d-flex align-items-center gap-3">
+                <div class="flex-grow-1 text-truncate fw-semibold">{{ $product->title }}</div>
+                <div class="text-primary fw-bold d-none d-sm-block">{{ $product->formatted_price }}</div>
+                <form action="{{ route('shop.cart.add') }}" method="POST" class="m-0">
+                    @csrf
+                    <input type="hidden" name="product_id" value="{{ $product->id }}"><input type="hidden" name="quantity" value="1">
+                    <button type="submit" class="btn btn-primary" {{ $product->isInStock() ? '' : 'disabled' }}><i class="fa-solid fa-cart-plus me-1"></i> افزودن به سبد خرید</button>
+                </form>
+            </div>
+        </div>
+        <script>
+            (function () {
+                var bar = document.getElementById('bsStickyBar'), form = document.getElementById('bsSingleCartForm');
+                if (!bar || !form) return;
+                function upd() { bar.classList.toggle('is-visible', form.getBoundingClientRect().bottom < 0); }
+                window.addEventListener('scroll', upd, { passive: true }); upd();
+            })();
+        </script>
     @endif
 </div>
 @endsection

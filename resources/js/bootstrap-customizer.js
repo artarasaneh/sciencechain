@@ -1309,6 +1309,15 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!iframe.contentWindow) return;
         iframe.contentWindow.postMessage({ source: 'pb-customizer', field, value }, window.location.origin);
     }
+    // «فروشگاه ‹ تنظیمات برای هر نوشته» — چیدمان/تگ عنوان/ستون مشابه‌ها/نوار چسبان (پیش‌نمایش زنده)
+    function sendShopSinglePreview() {
+        sendPreview('shop_single', {
+            layout: draft.shop_single_layout,
+            titleTag: draft.shop_single_title_tag,
+            relCols: draft.shop_single_related_items_columns,
+            sticky: draft.shop_single_sticky_add_to_cart,
+        });
+    }
     // «فروشگاه ‹ تنظیمات بایگانی» — ستون‌ها/تعداد در صفحه/تگ عنوان (پیش‌نمایش زنده)
     function sendShopArchivePreview() {
         sendPreview('shop_archive', {
@@ -1988,6 +1997,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('topbar_center', draft.header_topbar_center);
         sendPreview('topbar_right', draft.header_topbar_right);
         sendShopArchivePreview();
+        sendShopSinglePreview();
         Object.entries(GSE_TARGETS).forEach(([key, cfg]) => {
             if (cfg.selector !== null) sendPreview('gse_style', { key: cfg.draftKey, data: gse.dataByTarget[key] });
         });
@@ -3089,6 +3099,10 @@ document.addEventListener('DOMContentLoaded', function () {
     wirePillToggle('pbcShopSingleFlexboxAddToCart', 'shop_single_flexbox_add_to_cart');
     wirePillToggle('pbcShopSingleAjaxAddToCart', 'shop_single_ajax_add_to_cart');
     wirePillToggle('pbcShopSingleStickyAddToCart', 'shop_single_sticky_add_to_cart');
+    // پیش‌نمایش زنده‌ی صفحه‌ی تک محصول (draft قبلاً توسط wire*/change به‌روز شده)
+    ['pbcShopSingleLayout', 'pbcShopSingleTitleTag'].forEach(id => document.getElementById(id).addEventListener('change', () => setTimeout(sendShopSinglePreview, 0)));
+    document.getElementById('pbcShopSingleRelatedItemsColumnsMenu').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
+    document.getElementById('pbcShopSingleStickyAddToCart').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
     document.getElementById('pbcShopSingleGenericContentAfterMeta').addEventListener('input', function () {
         draft.shop_single_generic_content_after_meta = this.value;
     });
