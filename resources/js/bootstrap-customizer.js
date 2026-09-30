@@ -9061,9 +9061,14 @@ document.addEventListener('DOMContentLoaded', function () {
     (function openFromQuery() {
         const q = new URLSearchParams(window.location.search);
         const go = q.get('goto'), field = q.get('field'), gseKey = q.get('gse'), pv = q.get('preview');
-        if (pv && pv.charAt(0) === '/' && pv.charAt(1) !== '/') iframe.src = pv;
-        if (!go || !Array.from(document.querySelectorAll('.pbc-page')).some(p => p.dataset.page === go)) return;
+        const validPreview = pv && pv.charAt(0) === '/' && pv.charAt(1) !== '/';
+        if (!go || !Array.from(document.querySelectorAll('.pbc-page')).some(p => p.dataset.page === go)) {
+            if (validPreview) iframe.src = pv;
+            return;
+        }
         showPage(go);
+        // بعد از showPage تا ناوبری خودکار «تسویه حساب» به مرحله‌ی اول، آدرس درخواستی را بازنویسی نکند
+        if (validPreview) iframe.src = pv;
         if (field && /^[A-Za-z0-9_-]+$/.test(field) || field === 'disable-features') {
             setTimeout(() => {
                 const el = field === 'disable-features'

@@ -98,4 +98,5 @@
         </button>
     </form>
 </div>
+@include('frontend.partials._admin_edit_pencils_checkout')
 @endsection

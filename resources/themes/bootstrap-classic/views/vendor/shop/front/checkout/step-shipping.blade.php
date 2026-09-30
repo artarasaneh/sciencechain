@@ -25,4 +25,5 @@
         <button type="submit" class="btn btn-primary mt-3">ادامه</button>
     </form>
 </div>
+@include('frontend.partials._admin_edit_pencils_checkout')
 @endsection

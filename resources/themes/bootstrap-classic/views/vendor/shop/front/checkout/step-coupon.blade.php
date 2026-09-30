@@ -50,4 +50,5 @@
         <button type="submit" class="btn btn-primary w-100">رد شدن و ادامه بدون کد تخفیف</button>
     </form>
 </div>
+@include('frontend.partials._admin_edit_pencils_checkout')
 @endsection
