@@ -105,6 +105,8 @@
             'topbar_el_logo_slogan_style' => '.bsc-topbar-logo-slogan',
             'topbar_el_logo_alt_slogan_style' => '.bsc-topbar-logo-alt-slogan',
             // «فروشگاه ‹ استایل دهی آرشیوی» (آیکون‌های کلی قبل از تک‌تک آیکون‌ها تا اولویت با آیکون خاص باشد)
+            'shop_archive_popup_style' => '.bs-arch-popup',
+            'shop_archive_cart_mini_popup_style' => '.bs-arch-cart-mini',
             'shop_archive_products_style' => '.bs-arch-product',
             'shop_archive_container_style' => '.bs-arch-container',
             'shop_archive_title_style' => '.bs-arch-title',
@@ -629,6 +631,8 @@ var BSC_GSE_SELECTORS = {
     topbar_el_logo_slogan_style: '.bsc-topbar-logo-slogan',
     topbar_el_logo_alt_slogan_style: '.bsc-topbar-logo-alt-slogan',
     shop_archive_products_style: '.bs-arch-product',
+    shop_archive_popup_style: '.bs-arch-popup',
+    shop_archive_cart_mini_popup_style: '.bs-arch-cart-mini',
     shop_archive_container_style: '.bs-arch-container',
     shop_archive_title_style: '.bs-arch-title',
     shop_archive_image_style: '.bs-arch-image',
@@ -773,6 +777,9 @@ window.addEventListener('message', function (event) {
         if (m2) root.style.setProperty('--bs-secondary-rgb', parseInt(m2[1],16)+','+parseInt(m2[2],16)+','+parseInt(m2[3],16));
     } else if (msg.field === 'dark_mode') {
         root.setAttribute('data-bs-theme', msg.value ? 'dark' : 'light');
+    } else if (msg.field === 'shop_popup') {
+        // پاپ‌آپ‌های نمونه‌ی آرشیو برای دیدن اثر استایل در پنل (تعریف‌شده در shop/index.blade.php)
+        if (window.bsShopPopupPreview) window.bsShopPopupPreview(msg.value.type);
     } else if (msg.field === 'shop_notice') {
         // «اطلاعیه فروشگاه» — پیش‌نمایش زنده (بدون ذخیره؛ بستنِ قبلی کاربر نادیده گرفته می‌شود)
         var nb = document.getElementById('bsShopNotice');

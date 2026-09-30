@@ -720,8 +720,8 @@ GSE_TARGETS['shop-archive-compare']             = { label: 'مقایسه',      
 GSE_TARGETS['shop-archive-category-bar-icon']   = { label: 'آیکون نوار دسته‌بندی',  hasHover: true,  hasDisplay: true, selector: '.bs-arch-catbar-icon', draftKey: 'shop_archive_category_bar_icon_style' };
 GSE_TARGETS['shop-archive-category-bar-items']  = { label: 'موارد نوار دسته‌بندی',  hasHover: true,  hasDisplay: true, selector: '.bs-arch-catbar-item', draftKey: 'shop_archive_category_bar_items_style' };
 GSE_TARGETS['shop-archive-sale-animation']      = { label: 'متحرک فروش',           hasHover: false, hasDisplay: true, selector: '.bs-arch-sale-anim', draftKey: 'shop_archive_sale_animation_style' };
-GSE_TARGETS['shop-archive-popup']               = { label: 'پاپ آپ',               hasHover: false, hasDisplay: true, selector: null, draftKey: 'shop_archive_popup_style' };
-GSE_TARGETS['shop-archive-cart-mini-popup']     = { label: 'سبد خرید کوچک پاپ‌آپ',  hasHover: false, hasDisplay: true, selector: null, draftKey: 'shop_archive_cart_mini_popup_style' };
+GSE_TARGETS['shop-archive-popup']               = { label: 'پاپ آپ',               hasHover: false, hasDisplay: true, selector: '.bs-arch-popup', draftKey: 'shop_archive_popup_style' };
+GSE_TARGETS['shop-archive-cart-mini-popup']     = { label: 'سبد خرید کوچک پاپ‌آپ',  hasHover: false, hasDisplay: true, selector: '.bs-arch-cart-mini', draftKey: 'shop_archive_cart_mini_popup_style' };
 GSE_TARGETS['shop-archive-cart-notice']         = { label: 'اعلان سبد خرید',       hasHover: false, hasDisplay: true, selector: '.bs-arch-cart-notice', draftKey: 'shop_archive_cart_notice_style' };
 // «فروشگاه ‹ طرح‌ها برای هر نوشته» — عیناً همون معماری «فروشگاه ‹
 // استایل دهی آرشیوی» (پاپ‌آپ عمومی GSE، فقط UI+ذخیره فعلاً)؛ کلیدهای
@@ -2429,6 +2429,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function gseClose() {
         gse.open = false;
         gseOverlay.classList.remove('is-open');
+        sendPreview('shop_popup', { type: 'close' }); // بستن پاپ‌آپ نمونه‌ی پیش‌نمایش (نمایش سریع/مینی‌سبد)
     }
     // «پاپ‌آپ ID» — آیکون چشم (سوییچ به پاپ‌آپ کامل GSE، طبق تصریح دقیق
     // کاربر) و آیکون رفرش (بازنشانی فیلدهای پنل ساده‌ی همین هدف به
@@ -2470,7 +2471,13 @@ document.addEventListener('DOMContentLoaded', function () {
     // wiring مجدد بعد از هر رندر.
     document.addEventListener('click', function (e) {
         const dataEl = e.target.closest('[data-gse-open]');
-        if (dataEl && GSE_TARGETS[dataEl.dataset.gseOpen]) { gseOpen(dataEl.dataset.gseOpen); return; }
+        if (dataEl && GSE_TARGETS[dataEl.dataset.gseOpen]) {
+            gseOpen(dataEl.dataset.gseOpen);
+            // «پاپ آپ»/«سبد خرید کوچک پاپ‌آپ» آرشیو: پاپ‌آپ نمونه در آیفریم باز شود تا اثر استایل دیده شود
+            if (dataEl.dataset.gseOpen === 'shop-archive-popup') sendPreview('shop_popup', { type: 'qv' });
+            if (dataEl.dataset.gseOpen === 'shop-archive-cart-mini-popup') sendPreview('shop_popup', { type: 'mini' });
+            return;
+        }
         const idEl = e.target.closest('[id^="pbcOpen"][id$="Style"]');
         if (idEl) {
             const match = Object.keys(GSE_TARGETS).find(key =>

@@ -388,7 +388,7 @@
                                     <div class="bs-icons">
                                         <form method="POST" action="{{ route('shop.account.wishlist.toggle', $product->id) }}" data-bs-icon="wishlist" @if(!$bsIconWishlist) style="display:none" @endif>@csrf<button type="submit" class="btn btn-light rounded-circle shadow-sm bs-arch-icon bs-arch-wishlist" title="علاقه‌مندی"><i class="fa-regular fa-heart"></i></button></form>
                                         <form method="POST" action="{{ route('shop.compare.toggle', $product->id) }}" data-bs-icon="compare" @if(!$bsIconCompare) style="display:none" @endif>@csrf<button type="submit" class="btn btn-light rounded-circle shadow-sm bs-arch-icon bs-arch-compare" title="مقایسه"><i class="fa-solid fa-code-compare"></i></button></form>
-                                        <a href="{{ route('shop.show', $product->slug) }}" data-bs-icon="quickview" class="btn btn-light rounded-circle shadow-sm bs-arch-icon bs-arch-quickview" data-bs-quick-label title="{{ $bsTrQuick }}" @if(!$bsIconQuick) style="display:none" @endif><i class="fa-regular fa-eye"></i></a>
+                                        <a href="{{ route('shop.show', $product->slug) }}" data-bs-icon="quickview" data-bs-qv class="btn btn-light rounded-circle shadow-sm bs-arch-icon bs-arch-quickview" data-bs-quick-label title="{{ $bsTrQuick }}" @if(!$bsIconQuick) style="display:none" @endif><i class="fa-regular fa-eye"></i></a>
                                     </div>
                                 </div>
                                 <div class="card-body">
@@ -443,6 +443,21 @@
         </div>
     </div>
 </div>
+{{-- پاپ‌آپ نمایش سریع + مینی‌سبد آرشیو --}}
+<style>
+    #bsQvModal, #bsMiniCart { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 1rem; }
+    #bsQvModal.is-open, #bsMiniCart.is-open { display: flex; }
+    #bsMiniCart { align-items: flex-start; justify-content: flex-end; background: transparent; pointer-events: none; }
+    #bsMiniCart .bs-arch-cart-mini { pointer-events: auto; margin-top: 4rem; }
+    /* ظاهر پیش‌فرض با :where (اولویت صفر) تا استایل‌های «استایل دهی آرشیوی» (پاپ آپ / سبد کوچک) غالب شوند */
+    :where(.bs-arch-popup, .bs-arch-cart-mini) { background: var(--bs-body-bg, #fff); color: var(--bs-body-color, #212529); border-radius: .5rem; box-shadow: 0 10px 40px rgba(0,0,0,.25); padding: 1.25rem; }
+    .bs-arch-popup, .bs-arch-cart-mini { position: relative; }
+    .bs-arch-popup { width: min(720px, 100%); max-height: 90vh; overflow: auto; }
+    .bs-arch-cart-mini { width: min(340px, 100%); }
+</style>
+<div id="bsQvModal"><div class="bs-arch-popup" role="dialog" aria-modal="true"><button type="button" class="btn-close position-absolute top-0 end-0 m-2" data-popup-close aria-label="بستن"></button><div data-qv-body></div></div></div>
+<div id="bsMiniCart"><div class="bs-arch-cart-mini" role="dialog"><button type="button" class="btn-close position-absolute top-0 end-0 m-2" data-popup-close aria-label="بستن"></button><div data-mini-body></div>
+    <div class="d-flex gap-2"><a href="{{ route('shop.cart.index') }}" class="btn btn-outline-primary btn-sm flex-grow-1">مشاهده سبد</a><a href="{{ route('shop.checkout.address') }}" class="btn btn-primary btn-sm flex-grow-1" data-bs-checkout-label>{{ trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_translate_checkout', 'تسویه حساب')) ?: 'تسویه حساب' }}</a></div></div></div>
 <script>
     (function () {
         // ابزارک‌های سایدبار: default = همه باز، hide-all = همه بسته، open-first = فقط اولی باز
@@ -465,5 +480,67 @@
             });
         });
     })();
+
+        // ═══ پاپ‌آپ «نمایش سریع» و «سبد خرید کوچک» آرشیو (کلاس‌های .bs-arch-popup / .bs-arch-cart-mini برای استایل پنل) ═══
+        var qvBox = document.getElementById('bsQvModal'), miniBox = document.getElementById('bsMiniCart');
+        function bsClosePopups() { if (qvBox) qvBox.classList.remove('is-open'); if (miniBox) miniBox.classList.remove('is-open'); }
+        function bsOpenQuickView(item) {
+            var body = qvBox.querySelector('[data-qv-body]'); body.innerHTML = '';
+            var img = item.querySelector('.bs-img-main'), titleEl = item.querySelector('[data-bs-card-title]');
+            var link = item.querySelector('a[href]'), desc = item.querySelector('[data-bs-short-desc]'), price = item.querySelector('[data-bs-price-row]');
+            var ask = item.querySelector('[data-bs-price-ask]'), buy = item.querySelector('.mt-3');
+            var row = document.createElement('div'); row.className = 'row g-3';
+            var c1 = document.createElement('div'); c1.className = 'col-md-5';
+            if (img) { var im = document.createElement('img'); im.src = img.src; im.alt = ''; im.className = 'img-fluid rounded w-100'; c1.appendChild(im); }
+            var c2 = document.createElement('div'); c2.className = 'col-md-7';
+            var h = document.createElement('h3'); h.className = 'h5'; h.textContent = titleEl ? titleEl.textContent.trim() : ''; c2.appendChild(h);
+            if (desc && desc.textContent.trim()) { var p = document.createElement('p'); p.className = 'small'; p.textContent = desc.textContent.trim(); c2.appendChild(p); }
+            if (price) c2.appendChild(price.cloneNode(true)).style.removeProperty('display');
+            if (ask && getComputedStyle(ask).display !== 'none') c2.appendChild(ask.cloneNode(true));
+            if (buy) { var b = buy.cloneNode(true); b.className = 'mt-3'; c2.appendChild(b); }
+            var full = document.createElement('a'); full.href = link ? link.href : '#'; full.className = 'd-inline-block mt-3 small'; full.textContent = 'مشاهده‌ی صفحه‌ی کامل محصول'; c2.appendChild(full);
+            row.appendChild(c1); row.appendChild(c2); body.appendChild(row);
+            bsClosePopups(); qvBox.classList.add('is-open');
+        }
+        function bsShowMiniCart(withNotice) {
+            fetch(@json(route('shop.cart.mini')), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    var body = miniBox.querySelector('[data-mini-body]'); body.innerHTML = '';
+                    if (withNotice) { var n = document.createElement('div'); n.className = 'alert alert-success py-2 small'; n.textContent = 'محصول به سبد خرید اضافه شد.'; body.appendChild(n); }
+                    (j.items || []).forEach(function (it) {
+                        var r = document.createElement('div'); r.className = 'd-flex align-items-center gap-2 mb-2';
+                        var im = document.createElement('img'); im.src = it.image; im.alt = ''; im.width = 44; im.height = 44; im.style.objectFit = 'cover'; im.className = 'rounded';
+                        var t = document.createElement('div'); t.className = 'small flex-grow-1 text-truncate'; t.textContent = it.title + ' × ' + it.quantity;
+                        r.appendChild(im); r.appendChild(t); body.appendChild(r);
+                    });
+                    var sum = document.createElement('div'); sum.className = 'fw-bold small mb-2'; sum.textContent = (j.count || 0) + ' کالا — جمع: ' + Number(j.subtotal || 0).toLocaleString('fa-IR') + ' تومان'; body.appendChild(sum);
+                    bsClosePopups(); miniBox.classList.add('is-open');
+                }).catch(function () {});
+        }
+        document.addEventListener('click', function (e) {
+            var qv = e.target.closest('[data-bs-qv]');
+            if (qv) { e.preventDefault(); var item = qv.closest('.bs-shop-item'); if (item) bsOpenQuickView(item); return; }
+            if (e.target.closest('[data-popup-close]') || e.target === qvBox || e.target === miniBox) bsClosePopups();
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bsClosePopups(); });
+        // افزودن به سبد بدون رفرش (کارت آرشیو و فرم داخل پاپ‌آپ نمایش سریع) → مینی‌سبد
+        document.addEventListener('submit', function (e) {
+            var f = e.target; if (!f.matches || !f.querySelector('[data-bs-buy="cart"]')) return;
+            e.preventDefault();
+            var tk = f.querySelector('[name=_token]');
+            fetch(f.action, { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': tk ? tk.value : '' }, body: new FormData(f) })
+                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                .then(function (res) {
+                    if (res.ok && res.j.success) { bsShowMiniCart(@json($bsCartNotice)); }
+                    else { bsClosePopups(); alert((res.j && res.j.message) || 'خطا در افزودن به سبد'); }
+                })
+                .catch(function () { f.submit(); });
+        });
+        window.bsShopPopupPreview = function (type) {
+            if (type === 'close') { bsClosePopups(); return; }
+            if (type === 'qv') { var it = document.querySelector('.bs-shop-item'); if (it) bsOpenQuickView(it); }
+            if (type === 'mini') bsShowMiniCart(true);
+        };
 </script>
 @endsection
