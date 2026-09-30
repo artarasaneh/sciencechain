@@ -1,6 +1,15 @@
 @extends('layouts.app')
 
 @push('head')
+    @php
+        // «عمومی ‹ برچسب‌های سئو و عنوان»: توضیحات/کلیدواژه‌ی پیش‌فرض سراسری (فقط وقتی صفحه خودش ندارد)
+        if (filter_var(\App\Models\Setting::get('bootstrap_theme_seo_meta_tags_enabled', true), FILTER_VALIDATE_BOOLEAN)) {
+            $bsSeoDesc = trim((string) \App\Models\Setting::get('bootstrap_theme_seo_short_description', ''));
+            $bsSeoKeys = array_values(array_filter(array_map('trim', preg_split('/[,،\n]+/u', (string) \App\Models\Setting::get('bootstrap_theme_seo_keywords', '')))));
+            if ($bsSeoDesc !== '' && (! SEOMeta::getDescription() || SEOMeta::getDescription() === config('seotools.meta.defaults.description'))) { SEOMeta::setDescription($bsSeoDesc); }
+            if ($bsSeoKeys && ! SEOMeta::getKeywords()) { SEOMeta::setKeywords($bsSeoKeys); }
+        }
+    @endphp
     {{-- SEO Tools --}}
     {!! SEOMeta::generate() !!}
     {!! OpenGraph::generate() !!}
