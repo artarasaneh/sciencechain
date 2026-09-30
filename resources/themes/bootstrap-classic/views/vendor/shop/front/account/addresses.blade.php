@@ -26,7 +26,7 @@
                                         <span class="badge bg-primary">پیش‌فرض</span>
                                     @endif
                                 </div>
-                                <p class="small text-muted mb-2">
+                                <p class="small bs-muted mb-2">
                                     {{ $address->receiver_name }} — {{ $address->phone }}<br>
                                     {{ $address->province }}، {{ $address->city }}، {{ $address->address }}
                                 </p>

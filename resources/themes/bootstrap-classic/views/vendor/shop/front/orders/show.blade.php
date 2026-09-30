@@ -60,7 +60,7 @@
                         @foreach($order->statusHistory as $history)
                             <li class="list-group-item small d-flex justify-content-between">
                                 <span>{{ $history->comment ?: \Modules\Shop\Models\Order::statusLabel($history->to_status) }}</span>
-                                <span class="text-muted">{{ \Illuminate\Support\Carbon::parse($history->created_at)->format('Y/m/d H:i') }}</span>
+                                <span class="bs-muted">{{ \Illuminate\Support\Carbon::parse($history->created_at)->format('Y/m/d H:i') }}</span>
                             </li>
                         @endforeach
                     </ul>

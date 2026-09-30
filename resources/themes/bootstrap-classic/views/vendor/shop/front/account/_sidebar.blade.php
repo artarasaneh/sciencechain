@@ -18,7 +18,7 @@
         <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold" style="width:44px;height:44px;">{{ mb_substr((string) auth()->user()?->name, 0, 1) }}</span>
         <div class="min-w-0">
             <div class="fw-semibold text-truncate">{{ auth()->user()?->name }}</div>
-            <div class="small text-muted text-truncate">{{ auth()->user()?->email }}</div>
+            <div class="small bs-muted text-truncate">{{ auth()->user()?->email }}</div>
         </div>
     </div>
 </div>

@@ -38,7 +38,7 @@
             <div class="card">
                 <div class="card-header fw-bold">نظرات ثبت‌شده</div>
                 @if($myReviews->isEmpty())
-                    <div class="card-body text-center text-muted py-4">هنوز نظری ثبت نکرده‌اید.</div>
+                    <div class="card-body text-center bs-muted py-4">هنوز نظری ثبت نکرده‌اید.</div>
                 @else
                     <ul class="list-group list-group-flush">
                         @foreach($myReviews as $review)
@@ -57,7 +57,7 @@
                                 @if($review->title)
                                     <div class="fw-bold small">{{ $review->title }}</div>
                                 @endif
-                                <p class="small text-muted mb-0">{{ $review->body }}</p>
+                                <p class="small bs-muted mb-0">{{ $review->body }}</p>
                             </li>
                         @endforeach
                     </ul>

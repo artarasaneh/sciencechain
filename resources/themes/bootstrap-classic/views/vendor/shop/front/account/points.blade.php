@@ -16,7 +16,7 @@
                     <div class="card text-center border-0 shadow-sm">
                         <div class="card-body">
                             <div class="fs-3 fw-bold text-primary">{{ number_format($loyalty->points) }}</div>
-                            <div class="small text-muted">امتیاز فعلی (معادل {{ number_format($pointsValue) }} تومان)</div>
+                            <div class="small bs-muted">امتیاز فعلی (معادل {{ number_format($pointsValue) }} تومان)</div>
                         </div>
                     </div>
                 </div>
@@ -24,7 +24,7 @@
                     <div class="card text-center border-0 shadow-sm">
                         <div class="card-body">
                             <div class="fs-3 fw-bold text-success">{{ number_format($loyalty->total_earned) }}</div>
-                            <div class="small text-muted">مجموع کسب‌شده</div>
+                            <div class="small bs-muted">مجموع کسب‌شده</div>
                         </div>
                     </div>
                 </div>
@@ -32,7 +32,7 @@
                     <div class="card text-center border-0 shadow-sm">
                         <div class="card-body">
                             <div class="fs-3 fw-bold text-danger">{{ number_format($loyalty->total_redeemed) }}</div>
-                            <div class="small text-muted">مجموع استفاده‌شده</div>
+                            <div class="small bs-muted">مجموع استفاده‌شده</div>
                         </div>
                     </div>
                 </div>
@@ -41,14 +41,14 @@
             <div class="card">
                 <div class="card-header fw-bold">تاریخچه امتیازها</div>
                 @if($transactions->isEmpty())
-                    <div class="card-body text-center text-muted py-4">تراکنشی ثبت نشده.</div>
+                    <div class="card-body text-center bs-muted py-4">تراکنشی ثبت نشده.</div>
                 @else
                     <ul class="list-group list-group-flush">
                         @foreach($transactions as $tx)
                             <li class="list-group-item d-flex justify-content-between align-items-center">
                                 <div>
                                     <div>{{ $tx->note }}</div>
-                                    <div class="small text-muted">{{ \Illuminate\Support\Carbon::parse($tx->created_at)->format('Y/m/d H:i') }}</div>
+                                    <div class="small bs-muted">{{ \Illuminate\Support\Carbon::parse($tx->created_at)->format('Y/m/d H:i') }}</div>
                                 </div>
                                 <span class="{{ $tx->type === 'earn' ? 'text-success' : 'text-danger' }} fw-bold">
                                     {{ $tx->type === 'earn' ? '+' : '-' }}{{ number_format($tx->points) }}

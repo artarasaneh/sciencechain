@@ -17,7 +17,7 @@
                     <div class="card text-center border-0 shadow-sm">
                         <div class="card-body">
                             <div class="fs-4 fw-bold text-primary">{{ $stats['orders_count'] }}</div>
-                            <div class="small text-muted">سفارش‌ها</div>
+                            <div class="small bs-muted">سفارش‌ها</div>
                         </div>
                     </div>
                 </div>
@@ -25,7 +25,7 @@
                     <div class="card text-center border-0 shadow-sm">
                         <div class="card-body">
                             <div class="fs-4 fw-bold text-primary">{{ $stats['wishlist_count'] }}</div>
-                            <div class="small text-muted">علاقه‌مندی</div>
+                            <div class="small bs-muted">علاقه‌مندی</div>
                         </div>
                     </div>
                 </div>
@@ -33,7 +33,7 @@
                     <div class="card text-center border-0 shadow-sm">
                         <div class="card-body">
                             <div class="fs-6 fw-bold text-primary">{{ number_format($stats['wallet_balance']) }}</div>
-                            <div class="small text-muted">موجودی کیف پول (تومان)</div>
+                            <div class="small bs-muted">موجودی کیف پول (تومان)</div>
                         </div>
                     </div>
                 </div>
@@ -41,7 +41,7 @@
                     <div class="card text-center border-0 shadow-sm">
                         <div class="card-body">
                             <div class="fs-4 fw-bold text-primary">{{ $stats['loyalty_points'] }}</div>
-                            <div class="small text-muted">امتیاز وفاداری</div>
+                            <div class="small bs-muted">امتیاز وفاداری</div>
                         </div>
                     </div>
                 </div>
@@ -53,7 +53,7 @@
                     <a href="{{ route('shop.orders.index') }}" class="small">مشاهده همه</a>
                 </div>
                 @if($recentOrders->isEmpty())
-                    <div class="card-body text-center text-muted py-4">هنوز سفارشی ثبت نکرده‌اید.</div>
+                    <div class="card-body text-center bs-muted py-4">هنوز سفارشی ثبت نکرده‌اید.</div>
                 @else
                     <div class="table-responsive">
                         <table class="table mb-0 align-middle">
