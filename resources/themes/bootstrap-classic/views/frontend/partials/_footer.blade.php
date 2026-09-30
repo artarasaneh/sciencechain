@@ -35,13 +35,20 @@ try {
         مارک‌آپ Bootstrap بازطراحی شده.
     --}}
     <footer class="site-footer text-light pt-5 pt-md-5">
-        <div class="container">
-            <div class="row gy-4">
-                @php
-                    $bsFooterColumns = app(\App\Services\WidgetManager::class)->getFooterColumns();
-                @endphp
+        <div class="container bs-fw-container">
+            @php
+                $bsFooterColumns = app(\App\Services\WidgetManager::class)->getFooterColumns();
+                // «پاورقی ‹ ابزارک‌ها ‹ ستون‌ها»: عرض درصدی هر ستون در دسکتاپ (خالی = چهار ستون مساوی قبلی)
+                $bsFwWidths = bs_footer_column_widths((string) \App\Models\Setting::get('bootstrap_theme_footer_widgets_columns', ''));
+                $bsFwCss = '';
+                foreach ($bsFwWidths as $bsFwI => $bsFwW) {
+                    $bsFwCss .= '#bsFooterRow>[data-fw-col="' . $bsFwI . '"]{flex:0 0 auto;width:' . round($bsFwW, 3) . '%}';
+                }
+            @endphp
+            <style id="bsFooterColsCss">@if($bsFwCss !== '')@media (min-width:992px){ {!! $bsFwCss !!} }@endif</style>
+            <div class="row gy-4 bs-fw-inner-row" id="bsFooterRow">
                 @forelse($bsFooterColumns as $column)
-                    <div class="col-12 col-md-6 col-lg-3">
+                    <div class="col-12 col-md-6 col-lg-3 bs-fw-col" data-fw-col="{{ $loop->index }}">
                         @foreach($column['widgets'] as $widget)
                             @includeIf('widgets.types.' . $widget->type, ['widget' => $widget])
                         @endforeach
@@ -62,3 +69,15 @@ try {
         </div>
     </footer>
 @endif
+
+{{-- «پاورقی ‹ تنظیمات بیشتر»: پاورقی ثابت (بازگشت به بالا + تماس سریع با لینک مستقیم) --}}
+@php
+    $bsFxOn = filter_var(\App\Models\Setting::get('bootstrap_theme_footer_extra_enabled', false), FILTER_VALIDATE_BOOLEAN);
+    $bsFxTopIcon = trim((string) \App\Models\Setting::get('bootstrap_theme_footer_extra_back_to_top_icon', '')) ?: 'fa-solid fa-chevron-up';
+    $bsFxLink = trim((string) \App\Models\Setting::get('bootstrap_theme_footer_extra_direct_link', ''));
+    $bsFxContactIcon = trim((string) \App\Models\Setting::get('bootstrap_theme_footer_extra_contact_icon', '')) ?: 'fa-brands fa-whatsapp';
+@endphp
+<div class="bs-fx" id="bsFooterExtra" @if(! $bsFxOn) hidden @endif>
+    <a href="{{ $bsFxLink !== '' ? $bsFxLink : '#' }}" class="bs-fx-contact" id="bsFxContact" target="_blank" rel="noopener" @if($bsFxLink === '') hidden @endif><i class="{{ $bsFxContactIcon }} bs-fx-contact-icon"></i></a>
+    <button type="button" class="bs-fx-backtotop" id="bsFxTop" title="بازگشت به بالا" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="{{ $bsFxTopIcon }}"></i></button>
+</div>
