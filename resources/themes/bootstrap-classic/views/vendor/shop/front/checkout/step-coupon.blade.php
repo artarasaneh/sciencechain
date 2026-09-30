@@ -10,10 +10,10 @@
     <h1 class="h5 mb-4">کد تخفیف (اختیاری)</h1>
 
     @if(session('error'))
-        <div class="alert alert-danger">{{ session('error') }}</div>
+        <div class="alert alert-danger bs-msg"><i class="fa-solid fa-triangle-exclamation bs-msg-icon me-1"></i>{{ session('error') }}</div>
     @endif
 
-    <form action="{{ route('shop.checkout.coupon.post') }}" method="POST" class="mb-4">
+    <form action="{{ route('shop.checkout.coupon.post') }}" method="POST" class="mb-4 bs-pay-coupon">
         @csrf
         <div class="input-group">
             <input type="text" name="code" class="form-control" placeholder="کد تخفیف خود را وارد کنید">
