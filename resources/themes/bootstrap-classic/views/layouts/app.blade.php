@@ -890,6 +890,22 @@ window.addEventListener('message', function (event) {
             if (shipT && sv.tabs.shipTitle) shipT.textContent = sv.tabs.shipTitle;
             var shipC = document.querySelector('[data-bs-tab-content]');
             if (shipC) shipC.innerHTML = sv.tabs.shipContent || '';
+            // «سوالات متداول» (آکاردئون از لیست پرسش/پاسخ)
+            var faqLi = document.querySelector('[data-bs-tabitem="faq"]'), faqList = document.querySelector('[data-bs-faq-list]');
+            var faqItems = (sv.tabs.faqItems || []).filter(function (i) { return i && String(i.q || '').trim() !== ''; });
+            if (faqLi) faqLi.style.display = (sv.tabs.faqOn && sv.tabs.faqContent !== 'disabled' && faqItems.length) ? '' : 'none';
+            var faqT = document.querySelector('[data-bs-faq-title]'); if (faqT && sv.tabs.faqTitle) faqT.textContent = sv.tabs.faqTitle;
+            if (faqList) {
+                faqList.innerHTML = '';
+                faqItems.forEach(function (it, n) {
+                    var w = document.createElement('div'); w.className = 'accordion-item';
+                    var h = document.createElement('h3'); h.className = 'accordion-header';
+                    var b = document.createElement('button'); b.type = 'button'; b.className = 'accordion-button collapsed'; b.setAttribute('data-bs-toggle', 'collapse'); b.setAttribute('data-bs-target', '#bsFaq' + n); b.textContent = it.q; h.appendChild(b);
+                    var c = document.createElement('div'); c.id = 'bsFaq' + n; c.className = 'accordion-collapse collapse'; c.setAttribute('data-bs-parent', '#bsFaqAccordion');
+                    var bd = document.createElement('div'); bd.className = 'accordion-body'; bd.textContent = it.a || ''; bd.style.whiteSpace = 'pre-line'; c.appendChild(bd);
+                    w.appendChild(h); w.appendChild(c); faqList.appendChild(w);
+                });
+            }
         }
     } else if (msg.field === 'shop_archive') {
         // «فروشگاه ‹ تنظیمات بایگانی» — بدون ذخیره، فقط شبیه‌سازی روی DOM

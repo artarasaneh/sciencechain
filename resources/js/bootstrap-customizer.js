@@ -1357,6 +1357,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 shipOn: draft.shop_single_shipping_returns_tab,
                 shipTitle: draft.shop_single_shipping_returns_tab_title,
                 shipContent: draft.shop_single_shipping_returns_content,
+                faqOn: draft.shop_single_faq_tab,
+                faqTitle: draft.shop_single_faq_tab_title,
+                faqContent: draft.shop_single_faq_content,
+                faqItems: draft.shop_single_faq_items,
             },
         });
     }
@@ -1864,6 +1868,7 @@ document.addEventListener('DOMContentLoaded', function () {
         shop_archive_translate_free_shipping: document.getElementById('pbcShopTranslateFreeShipping').value,
         shop_archive_translate_checkout: document.getElementById('pbcShopTranslateCheckout').value,
         shop_single_sidebar: window.pbcInitialShopSingleSidebar || 'none',
+        shop_single_faq_items: JSON.parse(JSON.stringify(window.pbcInitialShopSingleFaqItems || [])),
         shop_single_layout: document.getElementById('pbcShopSingleLayout').value,
         shop_single_title_tag: document.getElementById('pbcShopSingleTitleTag').value,
         shop_single_live_visitors: document.getElementById('pbcShopSingleLiveVisitors').value,
@@ -3202,6 +3207,32 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.shop_single_size_guide_content = this.value;
     });
     wirePillToggle('pbcShopSingleFaqTab', 'shop_single_faq_tab');
+    // لیست پرسش/پاسخ «سوالات متداول» (repeater)
+    function renderFaqItems() {
+        const box = document.getElementById('pbcShopSingleFaqItems');
+        box.innerHTML = '';
+        draft.shop_single_faq_items.forEach((it, i) => {
+            const row = document.createElement('div');
+            row.style.cssText = 'border:1px solid #333e4d;border-radius:6px;padding:8px;margin-bottom:6px';
+            row.innerHTML = '<div style="display:flex;gap:6px;margin-bottom:6px"><input type="text" class="pb-input" data-faq-q placeholder="پرسش" style="flex:1"><button type="button" class="pbc-btn-small" data-faq-del title="حذف" style="flex:none">✕</button></div><textarea class="pb-input" data-faq-a placeholder="پاسخ" style="width:100%;min-height:60px;height:auto"></textarea>';
+            row.querySelector('[data-faq-q]').value = it.q || '';
+            row.querySelector('[data-faq-a]').value = it.a || '';
+            row.querySelector('[data-faq-q]').addEventListener('input', function () { draft.shop_single_faq_items[i].q = this.value; setTimeout(sendShopSinglePreview, 0); });
+            row.querySelector('[data-faq-a]').addEventListener('input', function () { draft.shop_single_faq_items[i].a = this.value; setTimeout(sendShopSinglePreview, 0); });
+            row.querySelector('[data-faq-del]').addEventListener('click', () => { draft.shop_single_faq_items.splice(i, 1); renderFaqItems(); sendShopSinglePreview(); });
+            box.appendChild(row);
+        });
+    }
+    renderFaqItems();
+    document.getElementById('pbcShopSingleFaqAdd').addEventListener('click', () => {
+        if (draft.shop_single_faq_items.length >= 50) return;
+        draft.shop_single_faq_items.push({ q: '', a: '' });
+        renderFaqItems();
+        sendShopSinglePreview();
+    });
+    ['pbcShopSingleFaqTab'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopSinglePreview, 0)));
+    document.getElementById('pbcShopSingleFaqTabTitle').addEventListener('input', () => setTimeout(sendShopSinglePreview, 0));
+    document.getElementById('pbcShopSingleFaqContent').addEventListener('change', () => setTimeout(sendShopSinglePreview, 0));
     document.getElementById('pbcShopSingleFaqTabTitle').addEventListener('input', function () {
         draft.shop_single_faq_tab_title = this.value;
     });

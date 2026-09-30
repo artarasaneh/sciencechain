@@ -20,6 +20,11 @@
     $bsTabsSticky = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_sticky_tabs', false), FILTER_VALIDATE_BOOLEAN);
     $bsShipOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_tab', true), FILTER_VALIDATE_BOOLEAN);
     $bsShipTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_tab_title', 'ارسال و بازگرد')) ?: 'ارسال و بازگشت';
+    // «سوالات متداول»: لیست پرسش/پاسخ از پنل؛ هر دو گزینه‌ی محتوا (faq-purchase/questions) همین لیست را نشان می‌دهند
+    $bsFaqOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_faq_tab', true), FILTER_VALIDATE_BOOLEAN)
+        && \App\Models\Setting::get('bootstrap_theme_shop_single_faq_content', 'faq-purchase') !== 'disabled';
+    $bsFaqTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_faq_tab_title', 'سوالات متداول')) ?: 'سوالات متداول';
+    $bsFaqItems = array_values(array_filter((array) json_decode((string) \App\Models\Setting::get('bootstrap_theme_shop_single_faq_items', '[]'), true), fn ($i) => is_array($i) && trim((string) ($i['q'] ?? '')) !== ''));
     $bsShipContent = (string) \App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_content', '');
     // ویژگی‌های گالری/سبد و بلوک‌های محتوایی
     $bsSBool = fn (string $k, bool $d) => filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_' . $k, $d), FILTER_VALIDATE_BOOLEAN);
@@ -207,7 +212,7 @@
     </div>
 
     {{-- ═══ زبانه‌های محصول (توضیحات / ارسال و بازگشت) ═══ --}}
-    @if($product->description || $bsShipContent !== '')
+    @if($product->description || $bsShipContent !== '' || $bsFaqItems)
         <div class="row mt-5"><div class="col-lg-9">
             <div id="bsTabsWrap" class="bs-single-tabs {{ $bsTabsLayout === 'vertical' ? 'bs-tabs-vertical' : '' }}">
                 <ul id="bsTabsNav" class="nav nav-tabs mb-3 {{ $bsTabsLayout === 'centered' ? 'justify-content-center' : '' }} {{ $bsTabsSticky ? 'bs-tabs-sticky' : '' }}" role="tablist">
@@ -215,12 +220,23 @@
                         <li class="nav-item" role="presentation" data-bs-tabitem="description"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#bsTabDescription" type="button" role="tab">توضیحات محصول</button></li>
                     @endif
                     <li class="nav-item" role="presentation" data-bs-tabitem="shipping" @if(!$bsShipOn || $bsShipContent === '') style="display:none" @endif><button class="nav-link {{ $product->description ? '' : 'active' }}" data-bs-toggle="tab" data-bs-target="#bsTabShipping" type="button" role="tab" data-bs-tab-title>{{ $bsShipTitle }}</button></li>
+                    <li class="nav-item" role="presentation" data-bs-tabitem="faq" @if(!($bsFaqOn && $bsFaqItems)) style="display:none" @endif><button class="nav-link {{ ($product->description || ($bsShipOn && $bsShipContent !== '')) ? '' : 'active' }}" data-bs-toggle="tab" data-bs-target="#bsTabFaq" type="button" role="tab" data-bs-faq-title>{{ $bsFaqTitle }}</button></li>
                 </ul>
                 <div class="tab-content bs-single-tab-content">
                     @if($product->description)
                         <div class="tab-pane fade show active" id="bsTabDescription" role="tabpanel">{!! $product->description !!}</div>
                     @endif
                     <div class="tab-pane fade {{ $product->description ? '' : 'show active' }}" id="bsTabShipping" role="tabpanel" data-bs-tab-content>{!! $bsShipContent !!}</div>
+                    <div class="tab-pane fade {{ ($product->description || ($bsShipOn && $bsShipContent !== '')) ? '' : 'show active' }}" id="bsTabFaq" role="tabpanel">
+                        <div class="accordion" id="bsFaqAccordion" data-bs-faq-list>
+                            @foreach($bsFaqItems as $fi => $faq)
+                                <div class="accordion-item">
+                                    <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#bsFaq{{ $fi }}">{{ $faq['q'] }}</button></h3>
+                                    <div id="bsFaq{{ $fi }}" class="accordion-collapse collapse" data-bs-parent="#bsFaqAccordion"><div class="accordion-body">{!! nl2br(e($faq['a'] ?? '')) !!}</div></div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
             </div>
         </div></div>

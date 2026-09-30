@@ -1288,6 +1288,8 @@ class BootstrapCustomizerController extends Controller
         $settings['shop_single_live_visitors'] = Setting::get('bootstrap_theme_shop_single_live_visitors', 'cart-adds');
         $settings['shop_single_countdown_title'] = Setting::get('bootstrap_theme_shop_single_countdown_title', '');
         $settings['shop_single_disable_features'] = self::decodeArraySetting('bootstrap_theme_shop_single_disable_features', []);
+        // «سوالات متداول» صفحه‌ی محصول: لیست پرسش/پاسخ [{q,a}]
+        $settings['shop_single_faq_items'] = self::decodeArraySetting('bootstrap_theme_shop_single_faq_items', []);
         $settings['shop_single_priced_or_numeric'] = filter_var(Setting::get('bootstrap_theme_shop_single_priced_or_numeric', true), FILTER_VALIDATE_BOOLEAN);
         $settings['shop_single_flexbox_add_to_cart'] = filter_var(Setting::get('bootstrap_theme_shop_single_flexbox_add_to_cart', true), FILTER_VALIDATE_BOOLEAN);
         $settings['shop_single_ajax_add_to_cart'] = filter_var(Setting::get('bootstrap_theme_shop_single_ajax_add_to_cart', false), FILTER_VALIDATE_BOOLEAN);
@@ -1708,6 +1710,9 @@ class BootstrapCustomizerController extends Controller
         $rules['shop_single_live_visitors'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_SINGLE_LIVE_VISITORS_OPTIONS)];
         $rules['shop_single_countdown_title'] = ['nullable', 'string', 'max:200'];
         $rules['shop_single_disable_features'] = ['nullable', 'array'];
+        $rules['shop_single_faq_items'] = ['nullable', 'array', 'max:50'];
+        $rules['shop_single_faq_items.*.q'] = ['required', 'string', 'max:200'];
+        $rules['shop_single_faq_items.*.a'] = ['nullable', 'string', 'max:2000'];
         $rules['shop_single_priced_or_numeric'] = ['nullable', 'boolean'];
         $rules['shop_single_flexbox_add_to_cart'] = ['nullable', 'boolean'];
         $rules['shop_single_ajax_add_to_cart'] = ['nullable', 'boolean'];
@@ -2531,6 +2536,10 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('shop_single_countdown_title', $data)) {
             Setting::set('bootstrap_theme_shop_single_countdown_title', $data['shop_single_countdown_title']);
+        }
+        if (isset($data['shop_single_faq_items'])) {
+            $faq = array_values(array_map(fn ($i) => ['q' => trim((string) $i['q']), 'a' => trim((string) ($i['a'] ?? ''))], $data['shop_single_faq_items']));
+            Setting::set('bootstrap_theme_shop_single_faq_items', json_encode($faq, JSON_UNESCAPED_UNICODE));
         }
         if (isset($data['shop_single_disable_features'])) {
             Setting::set('bootstrap_theme_shop_single_disable_features', json_encode(array_values($data['shop_single_disable_features']), JSON_UNESCAPED_UNICODE));
