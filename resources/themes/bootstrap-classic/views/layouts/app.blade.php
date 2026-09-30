@@ -104,6 +104,26 @@
             'logo_alt_text_style' => '.navbar-brand',
             'topbar_el_logo_slogan_style' => '.bsc-topbar-logo-slogan',
             'topbar_el_logo_alt_slogan_style' => '.bsc-topbar-logo-alt-slogan',
+            // «فروشگاه ‹ طرح‌ها برای هر نوشته» (صفحه‌ی تک محصول)
+            'shop_single_inner_column_style' => '.bs-single-info',
+            'shop_single_style_container_style' => '.bs-single-container',
+            'shop_single_style_title_style' => '.bs-single-title',
+            'shop_single_style_image_style' => '.bs-single-image',
+            'shop_single_sale_price_style' => '.bs-single-sale-price',
+            'shop_single_style_price_style' => '.bs-single-price',
+            'shop_single_style_add_to_cart_style' => '.bs-single-add-to-cart',
+            'shop_single_variations_style' => '.bs-single-variations',
+            'shop_single_meta_links_style' => '.bs-single-meta a',
+            'shop_single_right_text_style' => '.bs-single-right-text',
+            'shop_single_positive_style' => '.bs-single-positive',
+            'shop_single_negative_style' => '.bs-single-negative',
+            'shop_single_quantity_input_style' => '.bs-single-qty',
+            'shop_single_style_compare_style' => '.bs-single-compare',
+            'shop_single_style_wishlist_style' => '.bs-single-wishlist',
+            'shop_single_tabs_active_style' => '.bs-single-tabs .nav-link.active',
+            'shop_single_tabs_style' => '.bs-single-tabs .nav-link',
+            'shop_single_tab_content_style' => '.bs-single-tab-content',
+            'shop_single_sticky_add_to_cart_style' => '.bs-single-sticky-cart',
             // «فروشگاه ‹ طرح دهی بیشتر»
             'shop_more_messages_icon_style' => '.bs-msg-icon',
             'shop_more_message_style' => '.bs-msg',
@@ -582,6 +602,25 @@ var BSC_GSE_SELECTORS = {
     paragraphs_style: 'p', logo_style: '.navbar-brand img', logo_alt_text_style: '.navbar-brand',
     topbar_el_logo_slogan_style: '.bsc-topbar-logo-slogan',
     topbar_el_logo_alt_slogan_style: '.bsc-topbar-logo-alt-slogan',
+    shop_single_inner_column_style: '.bs-single-info',
+    shop_single_style_container_style: '.bs-single-container',
+    shop_single_style_title_style: '.bs-single-title',
+    shop_single_style_image_style: '.bs-single-image',
+    shop_single_sale_price_style: '.bs-single-sale-price',
+    shop_single_style_price_style: '.bs-single-price',
+    shop_single_style_add_to_cart_style: '.bs-single-add-to-cart',
+    shop_single_variations_style: '.bs-single-variations',
+    shop_single_meta_links_style: '.bs-single-meta a',
+    shop_single_right_text_style: '.bs-single-right-text',
+    shop_single_positive_style: '.bs-single-positive',
+    shop_single_negative_style: '.bs-single-negative',
+    shop_single_quantity_input_style: '.bs-single-qty',
+    shop_single_style_compare_style: '.bs-single-compare',
+    shop_single_style_wishlist_style: '.bs-single-wishlist',
+    shop_single_tabs_active_style: '.bs-single-tabs .nav-link.active',
+    shop_single_tabs_style: '.bs-single-tabs .nav-link',
+    shop_single_tab_content_style: '.bs-single-tab-content',
+    shop_single_sticky_add_to_cart_style: '.bs-single-sticky-cart',
     shop_more_messages_icon_style: '.bs-msg-icon',
     shop_more_message_style: '.bs-msg',
     shop_more_cart_remove_style: '.bs-cart-remove',
@@ -769,7 +808,7 @@ window.addEventListener('message', function (event) {
             var cf = document.getElementById('bsSingleCartForm');
             if (cf) {
                 cf.setAttribute('data-ajax', sm.ajaxAdd ? '1' : '0');
-                cf.classList.toggle('d-flex', !!sm.flexAdd); cf.classList.toggle('align-items-center', !!sm.flexAdd); cf.classList.toggle('gap-2', !!sm.flexAdd);
+                cf.classList.toggle('d-flex', !!sm.flexAdd); cf.classList.toggle('align-items-center', !!sm.flexAdd); cf.classList.toggle('gap-2', !!sm.flexAdd); cf.classList.toggle('flex-wrap', !!sm.flexAdd);
                 var qi = cf.querySelector('[name=quantity]'), qb = cf.querySelector('button[type=submit]');
                 if (qi) qi.classList.toggle('mb-2', !sm.flexAdd);
                 if (qb) { qb.classList.toggle('flex-grow-1', !!sm.flexAdd); qb.classList.toggle('w-100', !sm.flexAdd); }

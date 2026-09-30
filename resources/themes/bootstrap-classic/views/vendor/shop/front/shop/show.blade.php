@@ -53,6 +53,9 @@
     @media (min-width: 768px) { .bs-rel-grid { grid-template-columns: repeat(var(--bs-rel-cols, 4), minmax(0, 1fr)); } }
     #bsTabsNav.bs-tabs-sticky { position: sticky; top: 0; z-index: 1020; background: #fff; }
     @media (min-width: 768px) { #bsTabsWrap.bs-tabs-vertical { display: flex; gap: 1.5rem; align-items: flex-start; } #bsTabsWrap.bs-tabs-vertical > .nav { flex-direction: column; flex: 0 0 220px; border-bottom: 0; } #bsTabsWrap.bs-tabs-vertical > .tab-content { flex: 1 1 auto; min-width: 0; } }
+    /* رنگ‌های پیش‌فرض با :where (اولویت صفر) تا رنگ‌های «طرح‌ها برای هر نوشته» بتوانند بدون !important غالب شوند */
+    :where(.bs-price-cur) { color: var(--bs-primary); }
+    :where(.bs-price-old, .bs-single-right-text, .bs-single-tab-content) { color: var(--bs-secondary-color); }
     #productGallery[data-zoom="1"] .carousel-item img { transition: transform .2s ease; }
     #productGallery[data-zoom="1"]:hover .carousel-item.active img { transform: scale(1.8); }
     #productGallery[data-lightbox="1"] .carousel-item img { cursor: zoom-in; }
@@ -64,7 +67,7 @@
     #bsStickyBar { position: fixed; bottom: 0; inset-inline: 0; z-index: 1030; background: #fff; border-top: 1px solid rgba(0,0,0,.1); box-shadow: 0 -2px 10px rgba(0,0,0,.08); transform: translateY(100%); transition: transform .25s ease; }
     #bsStickyBar.is-visible { transform: none; }
 </style>
-<div id="bsSingleContainer" class="{{ $bsSbContainer }}" style="{{ $bsSbContainerStyle }}">
+<div id="bsSingleContainer" class="bs-single-container {{ $bsSbContainer }}" style="{{ $bsSbContainerStyle }}">
 
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb small">
@@ -92,11 +95,11 @@
                 <div class="carousel-inner">
                     @forelse($bsGalleryImages as $i => $image)
                         <div class="carousel-item {{ $i === 0 ? 'active' : '' }}">
-                            <img src="{{ $image->url }}" class="d-block w-100" alt="{{ $product->title }}" style="aspect-ratio:1/1;object-fit:contain;">
+                            <img src="{{ $image->url }}" class="d-block w-100 bs-single-image" alt="{{ $product->title }}" style="aspect-ratio:1/1;object-fit:contain;">
                         </div>
                     @empty
                         <div class="carousel-item active">
-                            <img src="{{ $product->main_image_url }}" class="d-block w-100" alt="{{ $product->title }}" style="aspect-ratio:1/1;object-fit:contain;">
+                            <img src="{{ $product->main_image_url }}" class="d-block w-100 bs-single-image" alt="{{ $product->title }}" style="aspect-ratio:1/1;object-fit:contain;">
                         </div>
                     @endforelse
                 </div>
@@ -122,17 +125,18 @@
         </div>
 
         {{-- ═══ اطلاعات محصول ═══ --}}
-        <div class="col-lg-6">
-            <{{ $bsSingleTitleTag }} id="bsSingleTitle" class="h3 mb-2">{{ $product->title }}</{{ $bsSingleTitleTag }}>
+        <div class="col-lg-6 bs-single-info">
+            <{{ $bsSingleTitleTag }} id="bsSingleTitle" class="h3 mb-2 bs-single-title">{{ $product->title }}</{{ $bsSingleTitleTag }}>
 
             @if($product->sku)
-                <div class="text-muted small mb-3">کد محصول: {{ $product->sku }}</div>
+                <div class="small mb-3 bs-single-right-text">کد محصول: {{ $product->sku }}</div>
             @endif
 
             <div class="d-flex align-items-center gap-3 mb-3">
-                <span class="fs-3 fw-bold text-primary">{{ $product->formatted_price }}</span>
-                @if($product->compare_price > $product->price)
-                    <span class="fs-6 text-decoration-line-through text-muted">{{ number_format($product->compare_price) }} تومان</span>
+                @php $bsOnSale = $product->compare_price > $product->price; @endphp
+                <span class="fs-3 fw-bold bs-price-cur {{ $bsOnSale ? 'bs-single-sale-price' : 'bs-single-price' }}">{{ $product->formatted_price }}</span>
+                @if($bsOnSale)
+                    <span class="fs-6 text-decoration-line-through bs-price-old bs-single-price">{{ number_format($product->compare_price) }} تومان</span>
                     <span class="badge bg-danger">{{ $product->discount_percent }}% تخفیف</span>
                 @endif
             </div>
@@ -148,23 +152,40 @@
             </div>
 
             @if($product->short_description)
-                <p class="text-muted">{{ $product->short_description }}</p>
+                <p class="bs-single-right-text">{{ $product->short_description }}</p>
             @endif
 
             @if(module_active('shop'))
-                <form id="bsSingleCartForm" data-ajax="{{ $bsAjaxAdd ? 1 : 0 }}" action="{{ route('shop.cart.add') }}" method="POST" class="{{ $bsFlexAdd ? 'd-flex align-items-center gap-2' : '' }} mb-4">
+                <form id="bsSingleCartForm" data-ajax="{{ $bsAjaxAdd ? 1 : 0 }}" action="{{ route('shop.cart.add') }}" method="POST" class="{{ $bsFlexAdd ? 'd-flex align-items-center gap-2 flex-wrap' : '' }} mb-4">
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product->id }}">
-                    <input type="number" name="quantity" value="1" min="1" max="100" class="form-control {{ $bsFlexAdd ? '' : 'mb-2' }}" style="width:90px;">
-                    <button type="submit" class="btn btn-primary {{ $bsFlexAdd ? 'flex-grow-1' : 'w-100' }}" {{ $product->isInStock() ? '' : 'disabled' }}>
+                    @php $bsVariations = $product->variations->where('is_active', true); @endphp
+                    @if($bsVariations->isNotEmpty())
+                        <select name="variation_id" class="form-select mb-2 w-100 bs-single-variations" required>
+                            <option value="">انتخاب گزینه…</option>
+                            @foreach($bsVariations as $bsVar)
+                                <option value="{{ $bsVar->id }}">{{ collect($bsVar->attributes ?? [])->map(fn ($v, $k) => $k . ': ' . $v)->implode('، ') ?: $bsVar->sku }} — {{ number_format((int) $bsVar->price) }} تومان</option>
+                            @endforeach
+                        </select>
+                    @endif
+                    <div class="input-group {{ $bsFlexAdd ? '' : 'mb-2' }}" style="width:150px;flex:none;">
+                        <button type="button" class="btn btn-outline-secondary bs-single-negative" data-bs-qty="-1" aria-label="کم کردن">−</button>
+                        <input type="number" name="quantity" value="1" min="1" max="100" class="form-control text-center bs-single-qty">
+                        <button type="button" class="btn btn-outline-secondary bs-single-positive" data-bs-qty="1" aria-label="زیاد کردن">+</button>
+                    </div>
+                    <button type="submit" class="btn btn-primary bs-single-add-to-cart {{ $bsFlexAdd ? 'flex-grow-1' : 'w-100' }}" {{ $product->isInStock() ? '' : 'disabled' }}>
                         <i class="fa-solid fa-cart-plus me-1"></i> افزودن به سبد خرید
                     </button>
+                    <div class="d-flex gap-2 {{ $bsFlexAdd ? '' : 'mt-2' }}">
+                        <button type="submit" formaction="{{ route('shop.compare.toggle', $product->id) }}" formnovalidate class="btn btn-outline-secondary bs-single-compare" title="مقایسه"><i class="fa-solid fa-code-compare"></i></button>
+                        <button type="submit" formaction="{{ route('shop.account.wishlist.toggle', $product->id) }}" formnovalidate class="btn btn-outline-secondary bs-single-wishlist" title="علاقه‌مندی"><i class="fa-regular fa-heart"></i></button>
+                    </div>
                 </form>
                 <div id="bsAjaxMsg" class="alert py-2 small" style="display:none" role="alert"></div>
             @endif
 
             @if($product->categories->isNotEmpty())
-                <div class="small text-muted">
+                <div class="small bs-single-meta bs-single-right-text">
                     دسته‌بندی:
                     @foreach($product->categories as $cat)
                         <a href="{{ \App\Support\Permalinks::productCategoryUrl($cat->slug) }}" class="text-decoration-none">{{ $cat->name }}</a>@if(!$loop->last), @endif
@@ -188,18 +209,18 @@
     {{-- ═══ زبانه‌های محصول (توضیحات / ارسال و بازگشت) ═══ --}}
     @if($product->description || $bsShipContent !== '')
         <div class="row mt-5"><div class="col-lg-9">
-            <div id="bsTabsWrap" class="{{ $bsTabsLayout === 'vertical' ? 'bs-tabs-vertical' : '' }}">
+            <div id="bsTabsWrap" class="bs-single-tabs {{ $bsTabsLayout === 'vertical' ? 'bs-tabs-vertical' : '' }}">
                 <ul id="bsTabsNav" class="nav nav-tabs mb-3 {{ $bsTabsLayout === 'centered' ? 'justify-content-center' : '' }} {{ $bsTabsSticky ? 'bs-tabs-sticky' : '' }}" role="tablist">
                     @if($product->description)
                         <li class="nav-item" role="presentation" data-bs-tabitem="description"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#bsTabDescription" type="button" role="tab">توضیحات محصول</button></li>
                     @endif
                     <li class="nav-item" role="presentation" data-bs-tabitem="shipping" @if(!$bsShipOn || $bsShipContent === '') style="display:none" @endif><button class="nav-link {{ $product->description ? '' : 'active' }}" data-bs-toggle="tab" data-bs-target="#bsTabShipping" type="button" role="tab" data-bs-tab-title>{{ $bsShipTitle }}</button></li>
                 </ul>
-                <div class="tab-content">
+                <div class="tab-content bs-single-tab-content">
                     @if($product->description)
-                        <div class="tab-pane fade show active text-muted" id="bsTabDescription" role="tabpanel">{!! $product->description !!}</div>
+                        <div class="tab-pane fade show active" id="bsTabDescription" role="tabpanel">{!! $product->description !!}</div>
                     @endif
-                    <div class="tab-pane fade {{ $product->description ? '' : 'show active' }} text-muted" id="bsTabShipping" role="tabpanel" data-bs-tab-content>{!! $bsShipContent !!}</div>
+                    <div class="tab-pane fade {{ $product->description ? '' : 'show active' }}" id="bsTabShipping" role="tabpanel" data-bs-tab-content>{!! $bsShipContent !!}</div>
                 </div>
             </div>
         </div></div>
@@ -260,6 +281,12 @@
     <div id="bsLightbox"><img alt=""></div>
     <script>
         (function () {
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-qty]'), function (b) {
+                b.addEventListener('click', function () {
+                    var q = b.closest('.input-group').querySelector('input[name=quantity]'), v = (parseInt(q.value, 10) || 1) + parseInt(b.getAttribute('data-bs-qty'), 10);
+                    q.value = Math.max(1, Math.min(100, v));
+                });
+            });
             var g = document.getElementById('productGallery'), lb = document.getElementById('bsLightbox');
             if (g) {
                 g.addEventListener('mousemove', function (e) {
@@ -277,6 +304,7 @@
             var form = document.getElementById('bsSingleCartForm'), msg = document.getElementById('bsAjaxMsg');
             if (form) form.addEventListener('submit', function (e) {
                 if (form.getAttribute('data-ajax') !== '1') return;
+                if (e.submitter && !e.submitter.classList.contains('bs-single-add-to-cart')) return; // مقایسه/علاقه‌مندی: ارسال عادی
                 e.preventDefault();
                 fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name=_token]').value }, body: new FormData(form) })
                     .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
@@ -295,7 +323,7 @@
                 <form action="{{ route('shop.cart.add') }}" method="POST" class="m-0">
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product->id }}"><input type="hidden" name="quantity" value="1">
-                    <button type="submit" class="btn btn-primary" {{ $product->isInStock() ? '' : 'disabled' }}><i class="fa-solid fa-cart-plus me-1"></i> افزودن به سبد خرید</button>
+                    <button type="submit" class="btn btn-primary bs-single-sticky-cart" {{ $product->isInStock() ? '' : 'disabled' }}><i class="fa-solid fa-cart-plus me-1"></i> افزودن به سبد خرید</button>
                 </form>
             </div>
         </div>
