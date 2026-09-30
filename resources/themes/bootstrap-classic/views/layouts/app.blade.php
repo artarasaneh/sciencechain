@@ -650,6 +650,14 @@ window.addEventListener('message', function (event) {
         }
         var sbar = document.getElementById('bsStickyBar');
         if (sbar) sbar.style.display = sv.sticky ? '' : 'none';
+        if (sv.sidebar) {
+            // آینه‌ی $bsSb* در show.blade.php
+            var sb = sv.sidebar, has = ['none', 'full-width', 'centered'].indexOf(sb) === -1, nar = /narrow$/.test(sb), lf = sb === 'left' || sb === 'left-narrow';
+            var sm2 = document.getElementById('bsSingleMain'), sa = document.getElementById('bsSingleSidebar'), sc = document.getElementById('bsSingleContainer');
+            if (sm2) sm2.className = has ? (nar ? 'col-lg-10' : 'col-lg-9') : 'col-12';
+            if (sa) sa.className = (nar ? 'col-lg-2' : 'col-lg-3') + (!lf ? ' order-lg-first' : '') + (has ? '' : ' d-none');
+            if (sc) { sc.className = sb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4'; sc.style.maxWidth = sb === 'centered' ? '960px' : ''; }
+        }
         if (sv.more) {
             // آینه‌ی ویژگی‌های گالری/سبد/بلوک‌های محتوایی در show.blade.php
             var sm = sv.more, dis = sm.disabledFeatures || [];
