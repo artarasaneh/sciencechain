@@ -2425,6 +2425,37 @@ document.addEventListener('DOMContentLoaded', function () {
         gse.open = true;
         gseOverlay.classList.add('is-open');
         gseRender();
+        setTimeout(() => gseFocusTarget(target), 80);
+    }
+    // المانِ همین هدف در آیفریم پیش‌نمایش: اسکرول به وسط، قاب نقطه‌چین موقت، و کنار زدن پاپ‌آپ اگر روی آن افتاده باشد
+    // (قبلاً پاپ‌آپِ وسط‌چین می‌توانست دقیقاً روی المان بنشیند و کاربر اثر تغییر را نمی‌دید)
+    function gseFocusTarget(target) {
+        if (!target || !target.selector) return;
+        let doc;
+        try { doc = iframe.contentDocument; } catch (e) { return; }
+        if (!doc) return;
+        const el = Array.from(doc.querySelectorAll(target.selector)).find(n => n.getClientRects().length);
+        if (!el) return;
+        el.scrollIntoView({ block: 'center', inline: 'nearest' });
+        const prevOutline = el.style.outline, prevOffset = el.style.outlineOffset;
+        el.style.outline = '2px dashed #1967d2'; el.style.outlineOffset = '2px';
+        setTimeout(() => { el.style.outline = prevOutline; el.style.outlineOffset = prevOffset; }, 2000);
+        setTimeout(() => {
+            const fb = iframe.getBoundingClientRect(), r = el.getBoundingClientRect();
+            const box = { l: fb.left + r.left - 16, t: fb.top + r.top - 16, r: fb.left + r.right + 16, b: fb.top + r.bottom + 16 };
+            const c = gseCard.getBoundingClientRect();
+            const overlaps = c.left < box.r && c.right > box.l && c.top < box.b && c.bottom > box.t;
+            if (!overlaps) return;
+            const W = window.innerWidth, gap = 12;
+            const spaceLeft = box.l - gap, spaceRight = W - box.r - gap;
+            let newLeft;
+            if (spaceLeft >= c.width) newLeft = box.l - c.width - gap;
+            else if (spaceRight >= c.width) newLeft = box.r + gap;
+            else newLeft = spaceLeft > spaceRight ? Math.max(8, box.l - c.width - gap) : Math.min(W - c.width - 8, box.r + gap);
+            gseCard.style.position = 'fixed'; gseCard.style.margin = '0';
+            gseCard.style.left = Math.max(8, Math.min(newLeft, W - c.width - 8)) + 'px';
+            gseCard.style.top = Math.max(8, Math.min(c.top, window.innerHeight - c.height - 8)) + 'px';
+        }, 250);
     }
     function gseClose() {
         gse.open = false;
@@ -9088,6 +9119,13 @@ document.addEventListener('DOMContentLoaded', function () {
         pbcOpenTarget(go, field, gseKey);
         // بعد از showPage تا ناوبری خودکار «تسویه حساب» به مرحله‌ی اول، آدرس درخواستی را بازنویسی نکند
         if (validPreview) iframe.src = pv;
+        // لینک مستقیم به پاپ‌آپ استایل: بعد از لود شدن آیفریم روی المان هدف تمرکز شود
+        if (gseKey && GSE_TARGETS[gseKey]) {
+            iframe.addEventListener('load', function onFirstLoad() {
+                iframe.removeEventListener('load', onFirstLoad);
+                setTimeout(() => gseFocusTarget(GSE_TARGETS[gseKey]), 300);
+            });
+        }
     })();
     // حفظ صفحه‌ی پیش‌نمایش با رفرش: هر ناوبری آیفریم مسیرش را در آدرس پنل (?preview=) و sessionStorage نگه می‌دارد
     iframe.addEventListener('load', function () {
