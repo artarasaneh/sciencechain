@@ -875,6 +875,12 @@ window.addEventListener('message', function (event) {
             }
             var pb = document.getElementById('bsPhoneBox');
             if (pb) pb.style.display = (sm.phoneBox && pb.querySelector('strong').textContent.trim()) ? '' : 'none';
+            var lvEl = document.getElementById('bsLiveVisitors');
+            if (lvEl && sm.liveVisitors) {
+                // «بینندگان زنده» — پیش‌نمایش: تغییر حالت و رندر/ضربان مجدد (اعداد از سرور)
+                lvEl.setAttribute('data-mode', sm.liveVisitors);
+                if (window.bsLiveRefresh) window.bsLiveRefresh();
+            }
             var rv = document.getElementById('bsRecentlyViewed');
             if (rv) rv.style.display = sm.recent ? '' : 'none';
         }

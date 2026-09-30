@@ -163,6 +163,36 @@ class ShopController extends Controller
             : Product::with('mainImage')->where('status', 'published')->whereIn('id', $recentIds)->get()
                 ->sortBy(fn ($p) => array_search($p->id, $recentIds))->take(4)->values();
 
-        return view('shop::front.shop.show', compact('product', 'related', 'recent'));
+        // «بینندگان زنده»: تعداد بینندگان فعال (بدون خودِ بازدیدکننده‌ی فعلی) و تعداد افزودن به سبد در ۷ روز اخیر
+        $liveViewers = count($this->activeViewers($product->id));
+        $liveCartAdds = (int) \Modules\Shop\Models\CartItem::where('product_id', $product->id)
+            ->where('created_at', '>=', now()->subDays(7))->distinct()->count('cart_id');
+
+        return view('shop::front.shop.show', compact('product', 'related', 'recent', 'liveViewers', 'liveCartAdds'));
+    }
+
+    /**
+     * ضربان «بینندگان زنده» — بازدیدکننده‌ی فعلی را ثبت می‌کند و تعداد بینندگان فعال ۶۰ ثانیه‌ی اخیر را برمی‌گرداند.
+     */
+    public function viewing(Request $request, Product $product): \Illuminate\Http\JsonResponse
+    {
+        $viewers = $this->activeViewers($product->id);
+        $viewers[$request->session()->getId()] = time();
+        \Illuminate\Support\Facades\Cache::put('shop:viewers:' . $product->id, $viewers, 300);
+
+        return response()->json(['count' => count($viewers)]);
+    }
+
+    /**
+     * بینندگان فعال یک محصول (شناسه‌ی سشن ← آخرین ضربان) در ۶۰ ثانیه‌ی اخیر.
+     *
+     * @return array<string,int>
+     */
+    private function activeViewers(int $productId): array
+    {
+        $all = (array) \Illuminate\Support\Facades\Cache::get('shop:viewers:' . $productId, []);
+        $cut = time() - 60;
+
+        return array_filter($all, fn ($t) => (int) $t >= $cut);
     }
 }

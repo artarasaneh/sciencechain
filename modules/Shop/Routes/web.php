@@ -187,6 +187,11 @@ Route::prefix('cart')
         Route::get('mini', [CartController::class, 'mini'])->name('mini');
     });
 
+// ─── فرانت‌اند: ضربان «بینندگان زنده» صفحه‌ی محصول (تنظیم Customizer) ───────
+Route::post('products/{product}/viewing', [\Modules\Shop\Http\Controllers\Front\ShopController::class, 'viewing'])
+    ->middleware(['web', 'throttle:30,1'])
+    ->name('shop.viewing');
+
 // ─── فرانت‌اند: مقایسه محصولات (بدون نیاز به ورود، session-based) ───────────
 Route::prefix('compare')
     ->middleware(['web'])
