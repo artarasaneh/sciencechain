@@ -8,7 +8,7 @@
     $bsSrPrefix = trim((string) \App\Models\Setting::get('bootstrap_theme_blog_search_title_prefix', 'نتایج جستجو برای')) ?: 'نتایج جستجو برای';
     $bsSrFull = \App\Models\Setting::get('bootstrap_theme_blog_search_sidebar', 'default') === 'full-width';
 @endphp
-<div id="bsBlogSearch" class="{{ $bsSrFull ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ $bsSrFull ? '' : 'max-width:800px;' }}">
+<div id="bsBlogSearch" class="{{ $bsSrFull ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ ($bsSrFull || bs_sidebar_classes((string) \App\Models\Setting::get('bootstrap_theme_blog_search_sidebar', 'default'))['active']) ? '' : 'max-width:800px;' }}">
     <h1 class="h5 mb-4">
         @if($keyword)
             <span id="bsBlogSearchPrefix">{{ $bsSrPrefix }}</span>: «{{ $keyword }}»
@@ -17,6 +17,10 @@
         @endif
     </h1>
 
+    @php $bsSbc = bs_sidebar_classes((string) \App\Models\Setting::get('bootstrap_theme_blog_search_sidebar', 'default')); @endphp
+    <div class="row g-4 bs-sbl-row" id="bsBlogRow">
+    @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['right'], 'bsSbSide' => 'right'])
+    <div class="{{ $bsSbc['main'] }} bs-sbl-main">
     <form action="{{ route('search') }}" method="GET" class="d-flex gap-2 mb-4">
         <input type="search" name="q" class="form-control" placeholder="عبارت جستجو..." value="{{ $keyword }}" minlength="2">
         <button type="submit" class="btn btn-primary">جستجو</button>
@@ -43,6 +47,9 @@
             {{ $posts->links('pagination::bootstrap-5') }}
         </div>
     @endif
+    </div>
+    @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['left'], 'bsSbSide' => 'left'])
+    </div>
 </div>
 
 {{-- دکمه‌ی مداد ویرایش (فقط ادمین) — منطق مشترک در partial --}}

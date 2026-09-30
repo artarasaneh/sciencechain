@@ -850,3 +850,23 @@ if (! function_exists('bs_site_tagline')) {
         return trim((string) \App\Models\Setting::get('bootstrap_theme_site_identity_tagline', ''));
     }
 }
+
+if (! function_exists('bs_sidebar_classes')) {
+    /**
+     * «نوار کناری» صفحات وبلاگ: کلاس ستون‌ها بر اساس گزینه‌ی پنل. ترتیب DOM در RTL: [راست][اصلی][چپ].
+     * آینه‌ی JS: BSC_SB در layouts/app.blade.php (پیام blog_sidebar).
+     *
+     * @return array{main:string,right:string,left:string,active:bool}
+     */
+    function bs_sidebar_classes(string $opt): array
+    {
+        $w = str_ends_with($opt, 'narrow') ? 2 : 3;
+        $none = 'd-none';
+        return match (true) {
+            in_array($opt, ['right', 'right-narrow'], true) => ['main' => 'col-lg-' . (12 - $w), 'right' => 'col-lg-' . $w, 'left' => $none, 'active' => true],
+            in_array($opt, ['left', 'left-narrow'], true) => ['main' => 'col-lg-' . (12 - $w), 'right' => $none, 'left' => 'col-lg-' . $w, 'active' => true],
+            in_array($opt, ['both', 'both-narrow'], true) => ['main' => 'col-lg-' . (12 - 2 * $w), 'right' => 'col-lg-' . $w, 'left' => 'col-lg-' . $w, 'active' => true],
+            default => ['main' => 'col-12', 'right' => $none, 'left' => $none, 'active' => false],
+        };
+    }
+}

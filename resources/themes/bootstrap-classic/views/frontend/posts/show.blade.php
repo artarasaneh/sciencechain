@@ -15,7 +15,7 @@
     $bsSgRelCls = ['2' => 'col-md-6', '3' => 'col-md-4', '4' => 'col-md-3'][$bsSgRelCols] ?? 'col-md-4';
     $bsSgRelTitle = trim((string) $bsSg('related_title', 'نوشته های مرتبط')) ?: 'نوشته های مرتبط';
 @endphp
-<div id="bsBlogSingle" class="bs-blog-single {{ $bsSgSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ $bsSgSb === 'full-width' ? '' : 'max-width:900px;' }}">
+<div id="bsBlogSingle" class="bs-blog-single {{ $bsSgSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ ($bsSgSb === 'full-width' || bs_sidebar_classes((string) $bsSgSb)['active']) ? '' : 'max-width:900px;' }}">
     <nav aria-label="breadcrumb" class="mb-3 bs-tb-inline">
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-decoration-none">خانه</a></li>
@@ -27,6 +27,10 @@
         </ol>
     </nav>
 
+    @php $bsSbc = bs_sidebar_classes((string) $bsSgSb); @endphp
+    <div class="row g-4 bs-sbl-row" id="bsBlogRow">
+    @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['right'], 'bsSbSide' => 'right'])
+    <div class="{{ $bsSbc['main'] }} bs-sbl-main">
     <article>
         <h1 class="h3 mb-3 bs-bsg-title bs-tb-inline">{{ $post->title }}</h1>
 
@@ -146,6 +150,9 @@
                 </div>
             @endauth
         @endif
+    </div>
+    </div>
+    @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['left'], 'bsSbSide' => 'left'])
     </div>
 </div>
 

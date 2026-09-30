@@ -1048,6 +1048,17 @@ function bscEscapeHtml(str) {
     d.textContent = str == null ? '' : String(str);
     return d.innerHTML;
 }
+/* «نوار کناری» صفحات وبلاگ (ابزارک‌های ناحیه‌ی سایدبار) — آینه‌ی JS bs_sidebar_classes() */
+function bscApplyBlogSidebar(opt) {
+    var row = document.getElementById('bsBlogRow'); if (!row) return;
+    var w = /narrow$/.test(opt) ? 2 : 3, none = 'd-none', c;
+    if (opt === 'right' || opt === 'right-narrow') c = ['col-lg-' + (12 - w), 'col-lg-' + w, none];
+    else if (opt === 'left' || opt === 'left-narrow') c = ['col-lg-' + (12 - w), none, 'col-lg-' + w];
+    else if (opt === 'both' || opt === 'both-narrow') c = ['col-lg-' + (12 - 2 * w), 'col-lg-' + w, 'col-lg-' + w];
+    else c = ['col-12', none, none];
+    var main = row.querySelector('.bs-sbl-main'), r = row.querySelector('.bs-sbl-right'), l = row.querySelector('.bs-sbl-left');
+    if (main) main.className = c[0] + ' bs-sbl-main'; if (r) r.className = c[1] + ' bs-sbl-col bs-sbl-right'; if (l) l.className = c[2] + ' bs-sbl-col bs-sbl-left';
+}
 function bscMenuLocation(choice) {
     choice = String(choice || '');
     if (choice === 'second') return 'second_menu';
@@ -1682,6 +1693,7 @@ window.addEventListener('message', function (event) {
         var bCt = document.getElementById('bsBlogContainer');
         if (bCt && bv.sidebar) {
             bCt.className = (bv.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4') + ' bs-blog-container';
+            bscApplyBlogSidebar(bv.sidebar);
             bCt.style.maxWidth = bv.sidebar === 'centered' ? '960px' : '';
         }
         var bGrid = document.getElementById('bsBlogGrid');
@@ -1710,6 +1722,7 @@ window.addEventListener('message', function (event) {
         var sCt = document.getElementById('bsBlogSingle');
         if (sCt && sv.sidebar) {
             sCt.className = (sv.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4') + ' bs-blog-single';
+            bscApplyBlogSidebar(sv.sidebar);
             sCt.style.maxWidth = sv.sidebar === 'full-width' ? '' : '900px';
         }
         var sRel = document.getElementById('bsSgRelated');
@@ -1723,7 +1736,8 @@ window.addEventListener('message', function (event) {
         var srCt = document.getElementById('bsBlogSearch'), srPf = document.getElementById('bsBlogSearchPrefix');
         if (srCt && msg.value.sidebar) {
             srCt.className = msg.value.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
-            srCt.style.maxWidth = msg.value.sidebar === 'full-width' ? '' : '800px';
+            srCt.style.maxWidth = (msg.value.sidebar === 'full-width' || /^(right|left|both)/.test(msg.value.sidebar)) ? '' : '800px';
+            bscApplyBlogSidebar(msg.value.sidebar);
         }
         if (srPf) srPf.textContent = (msg.value.prefix || '').trim() || 'نتایج جستجو برای';
     } else if (msg.field === 'custom_css') {

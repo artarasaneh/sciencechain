@@ -56,6 +56,10 @@
     </nav>
 
     <h1 class="h4 mb-4 bs-tb-inline" id="bsBlogTitle" @if($bsBlogTitleOff) style="display:none" @endif>وبلاگ</h1>
+    @php $bsSbc = bs_sidebar_classes((string) $bsBlogSb); @endphp
+    <div class="row g-4 bs-sbl-row" id="bsBlogRow">
+    @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['right'], 'bsSbSide' => 'right'])
+    <div class="{{ $bsSbc['main'] }} bs-sbl-main">
 
     @if($posts->isEmpty())
         <div class="alert alert-light border text-center py-5">مطلبی یافت نشد.</div>
@@ -100,6 +104,9 @@
             {{ $posts->links('pagination::bootstrap-5') }}
         </div>
     @endif
+    </div>
+    @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['left'], 'bsSbSide' => 'left'])
+    </div>
 </div>
 <style>
     .bs-blog-hover-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); font-size: 1.5rem; opacity: 0; transition: opacity .25s ease; }
