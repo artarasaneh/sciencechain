@@ -242,6 +242,7 @@
         }
 /* متن کم‌رنگ: به‌جای text-muted (با !important) از opacity استفاده می‌شود تا رنگ کانتینر (GSE) به آن برسد */
 .bs-muted { opacity: .65; }
+:where(.bs-mutedtxt) { color: var(--bs-secondary-color); } /* مثل text-muted ولی بدون !important تا رنگ «استایل» پنل غالب شود */
 .bs-account-content .card { color: inherit; } /* رنگ «محتوا» از کارت‌ها هم عبور کند */
 .bs-thumb { aspect-ratio: var(--bs-thumb-ratio, auto); object-fit: var(--bs-thumb-fit, contain); width: 100%; height: auto; }
         .btn-primary { --bs-btn-bg: var(--bs-primary); --bs-btn-border-color: var(--bs-primary); --bs-btn-hover-bg: var(--bs-primary); --bs-btn-hover-border-color: var(--bs-primary); }
@@ -1256,7 +1257,7 @@ window.addEventListener('message', function (event) {
         }
         var bCt = document.getElementById('bsBlogContainer');
         if (bCt && bv.sidebar) {
-            bCt.className = bv.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
+            bCt.className = (bv.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4') + ' bs-blog-container';
             bCt.style.maxWidth = bv.sidebar === 'centered' ? '960px' : '';
         }
         var bGrid = document.getElementById('bsBlogGrid');
@@ -1284,7 +1285,7 @@ window.addEventListener('message', function (event) {
         });
         var sCt = document.getElementById('bsBlogSingle');
         if (sCt && sv.sidebar) {
-            sCt.className = sv.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
+            sCt.className = (sv.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4') + ' bs-blog-single';
             sCt.style.maxWidth = sv.sidebar === 'full-width' ? '' : '900px';
         }
         var sRel = document.getElementById('bsSgRelated');

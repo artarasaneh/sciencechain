@@ -81,10 +81,10 @@
                                 <h2 class="h6 bs-blog-title">{{ $post->title }}</h2>
                             </a>
                             @if($bsBlogExcerptLen > 0 && ($ex = $bsBlogExcerpt($post)) !== '')
-                                <p class="small text-muted flex-grow-1 bs-blog-excerpt" data-bs-blog-excerpt data-full="{{ trim(preg_replace('/\s+/u', ' ', (string) ($post->excerpt ?: strip_tags((string) $post->content)))) }}">{{ $ex }}</p>
+                                <p class="small bs-mutedtxt flex-grow-1 bs-blog-excerpt" data-bs-blog-excerpt data-full="{{ trim(preg_replace('/\s+/u', ' ', (string) ($post->excerpt ?: strip_tags((string) $post->content)))) }}">{{ $ex }}</p>
                             @endif
                             <a href="{{ route('blog.show', $post->slug) }}" class="small text-decoration-none mt-1 align-self-start bs-blog-readmore"><span data-bs-blog-readmore>{{ $bsBlogReadmore }}</span> <i class="{{ $bsBlogReadmoreIcon }} ms-1 bs-blog-readmore-icon" data-bs-blog-readmore-icon></i></a>
-                            <div class="small text-muted mt-2 bs-blog-meta">
+                            <div class="small bs-mutedtxt mt-2 bs-blog-meta">
                                 <span class="bs-blog-meta-avatar"><i class="fa-regular fa-user me-1"></i></span><span class="bs-blog-meta-title">{{ $post->user->display_name ?? $post->user->name ?? '' }}</span>
                                 <span class="mx-1">·</span>
                                 <span class="bs-blog-meta-date"><i class="fa-regular fa-calendar me-1"></i>{{ $post->published_at?->format('Y/m/d') }}</span>
@@ -101,7 +101,8 @@
     @endif
 </div>
 <style>
-    .bs-blog-hover-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); color: #fff; font-size: 1.5rem; opacity: 0; transition: opacity .25s ease; }
+    .bs-blog-hover-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); font-size: 1.5rem; opacity: 0; transition: opacity .25s ease; }
+    :where(.bs-blog-hover-icon) { color: #fff; }
     .bs-blog-img:hover .bs-blog-hover-icon { opacity: 1; }
 </style>
 
