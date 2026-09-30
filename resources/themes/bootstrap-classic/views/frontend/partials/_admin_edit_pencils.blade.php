@@ -3,9 +3,9 @@
     با کلیک، «سفارشی‌سازی قالب بوت‌استرپ» روی همان بخش تنظیمات/استایل باز می‌شود.
 
     ورودی‌ها:
-      $bsEditMap          آرایه‌ی ردیف‌ها: [سلکتور المان، عنوان، id فیلد تنظیمات (یا null)، کلید استایل GSE (یا null)]
+      $bsEditMap          آرایه‌ی ردیف‌ها: [سلکتور المان، عنوان، id فیلد تنظیمات (یا null)، کلید استایل GSE (یا null)، اختیاری: data-page صفحه‌ی تنظیماتِ همین فیلد اگر با پیش‌فرض فرق دارد]
       $bsEditSettingsPage data-page صفحه‌ی «تنظیمات» پنل برای این صفحه‌ی سایت
-    صفحه‌ی «استایل» از پیشوند کلید GSE حدس زده می‌شود (shop-single-/shop-archive-/shop-more-).
+    صفحه‌ی «استایل» از پیشوند کلید GSE حدس زده می‌شود (shop-single-/shop-archive-/shop-more-/shop-account-).
 --}}
 @if(auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']))
     <style>
@@ -26,6 +26,7 @@
             function stylePage(gse) {
                 if (gse.indexOf('shop-single-') === 0) return 'shop-single-styling';
                 if (gse.indexOf('shop-more-') === 0) return 'shop-more-styling';
+                if (gse.indexOf('shop-account-') === 0) return 'shop-account-page';
                 return 'shop-archive-styling';
             }
             var layer = document.createElement('div'); layer.id = 'bsEditLayer'; document.body.appendChild(layer);
@@ -43,12 +44,12 @@
                 b.addEventListener('click', function (e) {
                     e.preventDefault(); e.stopPropagation();
                     if (m[2] && m[3]) {
-                        menu.innerHTML = '<a href="' + url(SETTINGS_PAGE, m[2], null) + '">تنظیمات</a><a href="' + url(stylePage(m[3]), null, m[3]) + '">استایل</a>';
+                        menu.innerHTML = '<a href="' + url(m[4] || SETTINGS_PAGE, m[2], null) + '">تنظیمات</a><a href="' + url(stylePage(m[3]), null, m[3]) + '">استایل</a>';
                         var r = b.getBoundingClientRect();
                         menu.style.top = (r.bottom + window.scrollY + 4) + 'px'; menu.style.left = (r.left + window.scrollX) + 'px';
                         menu.classList.toggle('is-open'); return;
                     }
-                    window.location.href = m[3] ? url(stylePage(m[3]), null, m[3]) : url(SETTINGS_PAGE, m[2], null);
+                    window.location.href = m[3] ? url(stylePage(m[3]), null, m[3]) : url(m[4] || SETTINGS_PAGE, m[2], null);
                 });
                 layer.appendChild(b); pencils.push([b, m[0]]);
             });

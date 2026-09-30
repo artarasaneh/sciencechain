@@ -31,3 +31,4 @@
         <button type="submit" class="list-group-item list-group-item-action text-danger"><i class="fa-solid fa-right-from-bracket bs-account-icon me-2"></i>خروج از حساب</button>
     </form>
 </div>
+@include('frontend.partials._admin_edit_pencils_account')

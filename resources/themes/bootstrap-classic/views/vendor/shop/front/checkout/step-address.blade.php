@@ -88,4 +88,5 @@
         <button type="submit" class="btn btn-primary mt-3">ثبت آدرس و ادامه</button>
     </form>
 </div>
+@include('frontend.partials._admin_edit_pencils_checkout')
 @endsection
