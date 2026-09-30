@@ -373,85 +373,33 @@
     </aside>
     </div>
 
-    {{-- ═══ دکمه‌ی مداد ویرایش کنار هر المان (فقط ادمین؛ در آیفریم پیش‌نمایش پنل نمایش داده نمی‌شود) ═══
-         با کلیک، «سفارشی‌سازی قالب بوت‌استرپ» روی همان بخش تنظیمات/استایل باز می‌شود. --}}
-    @if(auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']))
-        <style>
-            #bsEditLayer { position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 2500; }
-            .bs-edit-pencil { position: absolute; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #1967d2; color: #fff; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; opacity: .55; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.3); transition: opacity .15s; padding: 0; }
-            .bs-edit-pencil:hover, .bs-edit-pencil.is-open { opacity: 1; }
-            .bs-edit-menu { position: absolute; background: #fff; color: #212529; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.25); padding: 4px; min-width: 130px; display: none; font-size: 12px; }
-            .bs-edit-menu.is-open { display: block; }
-            .bs-edit-menu a { display: block; padding: 5px 10px; color: inherit; text-decoration: none; border-radius: 4px; white-space: nowrap; }
-            .bs-edit-menu a:hover { background: #eef3fb; }
-        </style>
-        <script>
-            (function () {
-                if (window.self !== window.top) return; // داخل آیفریم پنل نیازی نیست
-                var CUSTOMIZER = @json(url('/admin/themes/bootstrap-classic/customizer'));
-                var S = 'shop-single-settings', ST = 'shop-single-styling';
-                // [سلکتور المان، عنوان، id فیلد تنظیمات (یا null)، کلید استایل GSE (یا null)]
-                var MAP = [
-                    ['#productGallery', 'گالری', 'disable-features', 'shop-single-style-image'],
-                    ['#bsSingleTitle', 'عنوان', 'pbcShopSingleTitleTag', 'shop-single-style-title'],
-                    ['[data-bs-price-row]', 'قیمت', 'pbcShopSinglePricedOrNumeric', 'shop-single-style-price'],
-                    ['#bsCountdown', 'شمارش معکوس', 'pbcShopSingleCountdownTitle', null],
-                    ['#bsLiveVisitors', 'بینندگان زنده', 'pbcShopSingleLiveVisitors', null],
-                    ['p.bs-single-right-text', 'متن راست', null, 'shop-single-right-text'],
-                    ['.bs-single-variations', 'متغیرها', null, 'shop-single-variations'],
-                    ['.bs-single-qty', 'ورودی تعداد', null, 'shop-single-quantity-input'],
-                    ['.bs-single-add-to-cart', 'افزودن به سبد', 'pbcShopSingleFlexboxAddToCart', 'shop-single-style-add-to-cart'],
-                    ['.bs-single-compare', 'مقایسه', null, 'shop-single-style-compare'],
-                    ['.bs-single-wishlist', 'علاقه‌مندی', null, 'shop-single-style-wishlist'],
-                    ['.bs-single-meta', 'لینک‌های متا', null, 'shop-single-meta-links'],
-                    ['#bsGenericAfterMeta', 'محتوای پس از متا', 'pbcShopSingleGenericContentAfterMeta', null],
-                    ['#bsTrustBadges', 'نشان‌های اعتماد', 'pbcShopSingleTrustBadgesTitle', null],
-                    ['#bsPhoneBox', 'کمک تلفنی', 'pbcShopSinglePhoneHelpBox', null],
-                    ['#bsTabsNav', 'زبانه‌ها', 'pbcShopSingleProductTabsLayout', 'shop-single-tabs'],
-                    ['#bsTabsWrap .tab-content', 'محتوای زبانه', null, 'shop-single-tab-content'],
-                    ['#bsSingleRelated', 'محصولات مشابه', 'pbcShopSingleRelatedItemsColumnsBtn', null],
-                    ['#bsRecentlyViewed', 'اخیراً مشاهده‌شده', 'pbcShopSingleRecentlyViewed', null],
-                    ['#bsStickyBar', 'نوار چسبان سبد', 'pbcShopSingleStickyAddToCart', 'shop-single-sticky-add-to-cart'],
-                    ['#bsSingleSidebar', 'نوار کناری', 'pbcShopSingleSidebarBtn', null]
-                ];
-                var layer = document.createElement('div'); layer.id = 'bsEditLayer'; document.body.appendChild(layer);
-                var menu = document.createElement('div'); menu.className = 'bs-edit-menu'; layer.appendChild(menu);
-                function url(page, field, gse) {
-                    var q = '?goto=' + encodeURIComponent(page) + '&preview=' + encodeURIComponent(location.pathname);
-                    if (field) q += '&field=' + encodeURIComponent(field);
-                    if (gse) q += '&gse=' + encodeURIComponent(gse);
-                    return CUSTOMIZER + q;
-                }
-                var pencils = [];
-                MAP.forEach(function (m) {
-                    var b = document.createElement('button'); b.type = 'button'; b.className = 'bs-edit-pencil';
-                    b.title = 'ویرایش «' + m[1] + '» در سفارشی‌سازی قالب'; b.innerHTML = '<i class="fa-solid fa-pencil"></i>'; b.style.display = 'none';
-                    b.addEventListener('click', function (e) {
-                        e.preventDefault(); e.stopPropagation();
-                        if (m[2] && m[3]) {
-                            menu.innerHTML = '<a href="' + url(S, m[2], null) + '">تنظیمات</a><a href="' + url(ST, null, m[3]) + '">استایل</a>';
-                            var r = b.getBoundingClientRect();
-                            menu.style.top = (r.bottom + window.scrollY + 4) + 'px'; menu.style.left = (r.left + window.scrollX) + 'px';
-                            menu.classList.toggle('is-open'); return;
-                        }
-                        window.location.href = m[3] ? url(ST, null, m[3]) : url(S, m[2], null);
-                    });
-                    layer.appendChild(b); pencils.push([b, m[0]]);
-                });
-                document.addEventListener('click', function () { menu.classList.remove('is-open'); });
-                function place() {
-                    pencils.forEach(function (pe) {
-                        var el = document.querySelector(pe[1]), b = pe[0];
-                        if (!el || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') { b.style.display = 'none'; return; }
-                        var r = el.getBoundingClientRect();
-                        if (r.width < 8 || r.height < 8) { b.style.display = 'none'; return; }
-                        b.style.display = ''; b.style.top = (r.top + window.scrollY - 6) + 'px'; b.style.left = (r.left + window.scrollX - 6) + 'px';
-                    });
-                }
-                place(); window.addEventListener('load', place); window.addEventListener('resize', place); setInterval(place, 700);
-            })();
-        </script>
-    @endif
+    {{-- دکمه‌ی مداد ویرایش (فقط ادمین) — منطق مشترک در partial؛ هر ردیف: [سلکتور، عنوان، id فیلد تنظیمات، کلید استایل GSE] --}}
+    @include('frontend.partials._admin_edit_pencils', [
+        'bsEditSettingsPage' => 'shop-single-settings',
+        'bsEditMap' => [
+        ['#productGallery', 'گالری', 'disable-features', 'shop-single-style-image'],
+        ['#bsSingleTitle', 'عنوان', 'pbcShopSingleTitleTag', 'shop-single-style-title'],
+        ['[data-bs-price-row]', 'قیمت', 'pbcShopSinglePricedOrNumeric', 'shop-single-style-price'],
+        ['#bsCountdown', 'شمارش معکوس', 'pbcShopSingleCountdownTitle', null],
+        ['#bsLiveVisitors', 'بینندگان زنده', 'pbcShopSingleLiveVisitors', null],
+        ['p.bs-single-right-text', 'متن راست', null, 'shop-single-right-text'],
+        ['.bs-single-variations', 'متغیرها', null, 'shop-single-variations'],
+        ['.bs-single-qty', 'ورودی تعداد', null, 'shop-single-quantity-input'],
+        ['.bs-single-add-to-cart', 'افزودن به سبد', 'pbcShopSingleFlexboxAddToCart', 'shop-single-style-add-to-cart'],
+        ['.bs-single-compare', 'مقایسه', null, 'shop-single-style-compare'],
+        ['.bs-single-wishlist', 'علاقه\u200cمندی', null, 'shop-single-style-wishlist'],
+        ['.bs-single-meta', 'لینک\u200cهای متا', null, 'shop-single-meta-links'],
+        ['#bsGenericAfterMeta', 'محتوای پس از متا', 'pbcShopSingleGenericContentAfterMeta', null],
+        ['#bsTrustBadges', 'نشان\u200cهای اعتماد', 'pbcShopSingleTrustBadgesTitle', null],
+        ['#bsPhoneBox', 'کمک تلفنی', 'pbcShopSinglePhoneHelpBox', null],
+        ['#bsTabsNav', 'زبانه\u200cها', 'pbcShopSingleProductTabsLayout', 'shop-single-tabs'],
+        ['#bsTabsWrap .tab-content', 'محتوای زبانه', null, 'shop-single-tab-content'],
+        ['#bsSingleRelated', 'محصولات مشابه', 'pbcShopSingleRelatedItemsColumnsBtn', null],
+        ['#bsRecentlyViewed', 'اخیراً مشاهده\u200cشده', 'pbcShopSingleRecentlyViewed', null],
+        ['#bsStickyBar', 'نوار چسبان سبد', 'pbcShopSingleStickyAddToCart', 'shop-single-sticky-add-to-cart'],
+        ['#bsSingleSidebar', 'نوار کناری', 'pbcShopSingleSidebarBtn', null]
+        ],
+    ])
 
     <div id="bsLightbox"><img alt=""></div>
     <script>

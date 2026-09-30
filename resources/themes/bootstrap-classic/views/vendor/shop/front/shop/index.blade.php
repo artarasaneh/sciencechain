@@ -543,4 +543,35 @@
             if (type === 'mini') bsShowMiniCart(true);
         };
 </script>
+
+{{-- دکمه‌ی مداد ویرایش (فقط ادمین) — منطق مشترک در partial --}}
+@include('frontend.partials._admin_edit_pencils', [
+    'bsEditSettingsPage' => 'shop-archive-settings',
+    'bsEditMap' => [
+        ['#bsShopBreadcrumb', 'نوع عنوان', 'pbcShopTitleTypeBtn', null],
+        ['#bsShopTitle', 'تگ عنوان', 'pbcShopTitleTag', null],
+        ['#bsSbMain', 'نوار کناری', 'pbcShopSidebarBtn', null],
+        ['#bsSbMain [data-bs-widget-toggle]', 'ابزارک‌های سایدبار', 'pbcShopWidgetToggleBehavior', null],
+        ['#bsCatBar', 'نوار دسته‌بندی', 'pbcShopCategoryBar', 'shop-archive-category-bar-items'],
+        ['.bs-arch-catbar-icon', 'آیکون نوار دسته‌بندی', null, 'shop-archive-category-bar-icon'],
+        ['#bsSaleAnim', 'متحرک فروش', 'pbcShopSaleAnimationEnabled', 'shop-archive-sale-animation'],
+        ['#bsFreeShipBar', 'نوار ارسال رایگان', 'pbcShopFreeShippingBarEnabled', null],
+        ['#bsViewToggle', 'شبکه/لیست', 'pbcShopGridDisplayChange', 'shop-archive-view-toggle'],
+        ['.bs-arch-result-count', 'تعداد نتایج', null, 'shop-archive-result-count'],
+        ['[data-bs-cart-notice]', 'اعلان سبد', 'pbcShopCartNoticeEnabled', 'shop-archive-cart-notice'],
+        ['#bsShopGrid', 'ستون‌ها و تعداد در صفحه', 'pbcShopColumnsBtn', 'shop-archive-container'],
+        ['.bs-arch-product', 'کارت محصول', 'pbcShopProductsPerPageNum', 'shop-archive-products'],
+        ['.bs-arch-image', 'تصویر / هاور', 'pbcShopImageHoverEffect', 'shop-archive-image'],
+        ['.bs-arch-sale-badge', 'نشان حراج', 'pbcShopSaleBadge', 'shop-archive-sale-badge'],
+        ['.bs-arch-new-badge', 'نشان جدید', 'pbcShopNewBadgeEnabled', 'shop-archive-new-badge'],
+        ['.bs-arch-category', 'زیرعنوان کارت', 'pbcShopProductSubtitle', 'shop-archive-category'],
+        ['.bs-arch-title', 'عنوان کارت', 'pbcShopShortTitleEnabled', 'shop-archive-title'],
+        ['.bs-arch-short-desc', 'توضیح کوتاه', 'pbcShopShortDescriptionEnabled', 'shop-archive-short-description'],
+        ['.bs-arch-rating', 'ستاره‌ها', null, 'shop-archive-rating'],
+        ['.bs-arch-price', 'قیمت', null, 'shop-archive-price'],
+        ['.bs-arch-sale-price', 'قیمت حراج', null, 'shop-archive-sale-price'],
+        ['.bs-arch-add', 'افزودن به سبد', 'pbcShopAddToCartTitle', 'shop-archive-add-to-cart'],
+        ['.bs-icons', 'آیکون‌های هاور', 'pbcShopHoverIconsCentered', 'shop-archive-icons']
+    ],
+])
 @endsection
