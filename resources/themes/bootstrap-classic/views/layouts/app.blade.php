@@ -52,7 +52,22 @@
     <meta name="format-detection" content="telephone=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', site_name())</title>
-    @stack('head')
+    @php
+        // «عمومی ‹ برچسب‌های سئو و عنوان»: توضیحات/کلیدواژه‌ی پیش‌فرض سراسری — فقط اگر صفحه خودش تگ نداده باشد
+        $bsHeadHtml = (string) $__env->yieldPushContent('head');
+        $bsSeoOn = filter_var(\App\Models\Setting::get('bootstrap_theme_seo_meta_tags_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $bsSeoDesc = $bsSeoOn ? trim((string) \App\Models\Setting::get('bootstrap_theme_seo_short_description', '')) : '';
+        $bsSeoKeys = $bsSeoOn ? implode(', ', array_filter(array_map('trim', preg_split('/[,،\n]+/u', (string) \App\Models\Setting::get('bootstrap_theme_seo_keywords', ''))))) : '';
+        $bsPageDesc = preg_match('/<meta name="description" content="([^"]*)"/', $bsHeadHtml, $bsM) ? $bsM[1] : '';
+    @endphp
+    {!! $bsHeadHtml !!}
+    @if($bsSeoDesc !== '' && ($bsPageDesc === '' || $bsPageDesc === config('seotools.meta.defaults.description')))
+        @if($bsPageDesc !== '')@php $bsHeadHtml = ''; @endphp @endif
+        <meta name="description" content="{{ $bsSeoDesc }}">
+    @endif
+    @if($bsSeoKeys !== '' && !str_contains($bsHeadHtml, 'name="keywords"'))
+        <meta name="keywords" content="{{ $bsSeoKeys }}">
+    @endif
 
     @php
         // لوگوی هدر (از /admin/settings، سراسری — مستقل از قالب فعال) به‌عنوان
