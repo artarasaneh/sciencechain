@@ -19,6 +19,7 @@ try {
 <div id="bsFtrPatDesk" class="d-none d-lg-block">{!! $bsFpDesk !!}</div>
 <div id="bsFtrPatMob" class="d-lg-none">{!! $bsFpMob !!}</div>
 <div id="bsFtrDefault" class="bs-pat-default {{ bs_pattern_classes($bsFpDesk !== '', $bsFpMob !== '') }}">
+<div id="bsFooterDividerSlot">{!! bs_divider_html('footer_divider') !!}</div>
 {!! bs_render_bar('footer_top', 'foottop') !!}
 @if($hasBuilderFooter)
     @include('artmentor::partials._render_functions')
