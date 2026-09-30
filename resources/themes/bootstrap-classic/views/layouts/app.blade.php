@@ -650,6 +650,22 @@ window.addEventListener('message', function (event) {
         }
         var sbar = document.getElementById('bsStickyBar');
         if (sbar) sbar.style.display = sv.sticky ? '' : 'none';
+        if (sv.tabs) {
+            // زبانه‌های محصول (آینه‌ی show.blade.php): چیدمان، چسبان، ارسال و بازگشت (فعال/عنوان/محتوا)
+            var tw = document.getElementById('bsTabsWrap'), tn = document.getElementById('bsTabsNav');
+            if (tw) tw.classList.toggle('bs-tabs-vertical', sv.tabs.layout === 'vertical');
+            if (tn) {
+                tn.classList.toggle('justify-content-center', sv.tabs.layout === 'centered');
+                tn.classList.toggle('bs-tabs-sticky', !!sv.tabs.sticky);
+            }
+            var shipLi = document.querySelector('[data-bs-tabitem="shipping"]');
+            var shipHas = (sv.tabs.shipContent || '').trim() !== '';
+            if (shipLi) shipLi.style.display = (sv.tabs.shipOn && shipHas) ? '' : 'none';
+            var shipT = document.querySelector('[data-bs-tab-title]');
+            if (shipT && sv.tabs.shipTitle) shipT.textContent = sv.tabs.shipTitle;
+            var shipC = document.querySelector('[data-bs-tab-content]');
+            if (shipC) shipC.innerHTML = sv.tabs.shipContent || '';
+        }
     } else if (msg.field === 'shop_archive') {
         // «فروشگاه ‹ تنظیمات بایگانی» — بدون ذخیره، فقط شبیه‌سازی روی DOM
         var sg = document.getElementById('bsShopGrid');

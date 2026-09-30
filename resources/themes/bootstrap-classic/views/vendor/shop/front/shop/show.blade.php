@@ -13,11 +13,21 @@
     $bsSingleTitleTag = in_array($bsSingleTitleTag, ['h1', 'h2', 'h3', 'h4'], true) ? $bsSingleTitleTag : 'h1';
     $bsSingleRelCols = \App\Models\Setting::get('bootstrap_theme_shop_single_related_items_columns', 'col-4');
     $bsSingleRelCols = in_array($bsSingleRelCols, ['disabled', 'col-2', 'col-3', 'col-4', 'col-5', 'col-6'], true) ? $bsSingleRelCols : 'col-4';
+    // زبانه‌های محصول: توضیحات + ارسال و بازگشت. «راهنمای اندازه»/«سوالات متداول» منبع محتوای واقعی
+    // (بلوک ثابت) در پروژه ندارند، پس فعلاً رندر نمی‌شوند؛ «برند» هم چون محصول برند ندارد.
+    $bsTabsLayout = \App\Models\Setting::get('bootstrap_theme_shop_single_product_tabs_layout', 'default');
+    $bsTabsLayout = in_array($bsTabsLayout, ['default', 'vertical', 'centered'], true) ? $bsTabsLayout : 'default';
+    $bsTabsSticky = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_sticky_tabs', false), FILTER_VALIDATE_BOOLEAN);
+    $bsShipOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_tab', true), FILTER_VALIDATE_BOOLEAN);
+    $bsShipTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_tab_title', 'ارسال و بازگرد')) ?: 'ارسال و بازگشت';
+    $bsShipContent = (string) \App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_content', '');
     $bsSingleSticky = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_sticky_add_to_cart', false), FILTER_VALIDATE_BOOLEAN);
 @endphp
 <style>
     .bs-rel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
     @media (min-width: 768px) { .bs-rel-grid { grid-template-columns: repeat(var(--bs-rel-cols, 4), minmax(0, 1fr)); } }
+    #bsTabsNav.bs-tabs-sticky { position: sticky; top: 0; z-index: 1020; background: #fff; }
+    @media (min-width: 768px) { #bsTabsWrap.bs-tabs-vertical { display: flex; gap: 1.5rem; align-items: flex-start; } #bsTabsWrap.bs-tabs-vertical > .nav { flex-direction: column; flex: 0 0 220px; border-bottom: 0; } #bsTabsWrap.bs-tabs-vertical > .tab-content { flex: 1 1 auto; min-width: 0; } }
     #bsStickyBar { position: fixed; bottom: 0; inset-inline: 0; z-index: 1030; background: #fff; border-top: 1px solid rgba(0,0,0,.1); box-shadow: 0 -2px 10px rgba(0,0,0,.08); transform: translateY(100%); transition: transform .25s ease; }
     #bsStickyBar.is-visible { transform: none; }
 </style>
@@ -127,14 +137,24 @@
         </div>
     </div>
 
-    {{-- ═══ توضیحات کامل ═══ --}}
-    @if($product->description)
-        <div class="row mt-5">
-            <div class="col-lg-9">
-                <h2 class="h5 border-bottom pb-2 mb-3">توضیحات محصول</h2>
-                <div class="text-muted">{!! $product->description !!}</div>
+    {{-- ═══ زبانه‌های محصول (توضیحات / ارسال و بازگشت) ═══ --}}
+    @if($product->description || $bsShipContent !== '')
+        <div class="row mt-5"><div class="col-lg-9">
+            <div id="bsTabsWrap" class="{{ $bsTabsLayout === 'vertical' ? 'bs-tabs-vertical' : '' }}">
+                <ul id="bsTabsNav" class="nav nav-tabs mb-3 {{ $bsTabsLayout === 'centered' ? 'justify-content-center' : '' }} {{ $bsTabsSticky ? 'bs-tabs-sticky' : '' }}" role="tablist">
+                    @if($product->description)
+                        <li class="nav-item" role="presentation" data-bs-tabitem="description"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#bsTabDescription" type="button" role="tab">توضیحات محصول</button></li>
+                    @endif
+                    <li class="nav-item" role="presentation" data-bs-tabitem="shipping" @if(!$bsShipOn || $bsShipContent === '') style="display:none" @endif><button class="nav-link {{ $product->description ? '' : 'active' }}" data-bs-toggle="tab" data-bs-target="#bsTabShipping" type="button" role="tab" data-bs-tab-title>{{ $bsShipTitle }}</button></li>
+                </ul>
+                <div class="tab-content">
+                    @if($product->description)
+                        <div class="tab-pane fade show active text-muted" id="bsTabDescription" role="tabpanel">{!! $product->description !!}</div>
+                    @endif
+                    <div class="tab-pane fade {{ $product->description ? '' : 'show active' }} text-muted" id="bsTabShipping" role="tabpanel" data-bs-tab-content>{!! $bsShipContent !!}</div>
+                </div>
             </div>
-        </div>
+        </div></div>
     @endif
 
     {{-- ═══ محصولات مشابه ═══ --}}

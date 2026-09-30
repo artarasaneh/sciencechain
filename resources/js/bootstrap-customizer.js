@@ -1316,6 +1316,13 @@ document.addEventListener('DOMContentLoaded', function () {
             titleTag: draft.shop_single_title_tag,
             relCols: draft.shop_single_related_items_columns,
             sticky: draft.shop_single_sticky_add_to_cart,
+            tabs: {
+                layout: draft.shop_single_product_tabs_layout,
+                sticky: draft.shop_single_sticky_tabs,
+                shipOn: draft.shop_single_shipping_returns_tab,
+                shipTitle: draft.shop_single_shipping_returns_tab_title,
+                shipContent: draft.shop_single_shipping_returns_content,
+            },
         });
     }
     // «فروشگاه ‹ تنظیمات بایگانی» — ستون‌ها/تعداد در صفحه/تگ عنوان (پیش‌نمایش زنده)
@@ -3103,6 +3110,9 @@ document.addEventListener('DOMContentLoaded', function () {
     ['pbcShopSingleLayout', 'pbcShopSingleTitleTag'].forEach(id => document.getElementById(id).addEventListener('change', () => setTimeout(sendShopSinglePreview, 0)));
     document.getElementById('pbcShopSingleRelatedItemsColumnsMenu').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
     document.getElementById('pbcShopSingleStickyAddToCart').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
+    document.getElementById('pbcShopSingleProductTabsLayout').addEventListener('change', () => setTimeout(sendShopSinglePreview, 0));
+    ['pbcShopSingleStickyTabs', 'pbcShopSingleShippingReturnsTab'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopSinglePreview, 0)));
+    ['pbcShopSingleShippingReturnsTabTitle', 'pbcShopSingleShippingReturnsContent'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopSinglePreview, 0)));
     document.getElementById('pbcShopSingleGenericContentAfterMeta').addEventListener('input', function () {
         draft.shop_single_generic_content_after_meta = this.value;
     });
