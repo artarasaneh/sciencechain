@@ -279,8 +279,12 @@
                 @endauth
             </div>
         </div>
+        @php
+            // منوی موبایل: فهرست مکان «mobile_menu» اگر ساخته شده باشد، وگرنه منوی اصلی
+            $bsMobileMenu = $menuSvc->getByLocation('mobile_menu') ?: $mainMenu;
+        @endphp
         <ul class="list-unstyled bs-mm-list">
-            @foreach($mainMenu as $item)
+            @foreach($bsMobileMenu as $item)
                 <li class="mb-1">
                     <a href="{{ $item['url'] ?? '#' }}" class="d-block py-2 text-decoration-none fw-semibold bs-mm-item">{{ $item['label'] ?? '' }}</a>
                     @if(!empty($item['children']))

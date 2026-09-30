@@ -3547,6 +3547,11 @@ document.addEventListener('DOMContentLoaded', function () {
         if (options.body) headers['Content-Type'] = 'application/json';
         const res = await fetch(url, { ...options, headers });
         const data = await res.json().catch(() => ({}));
+        // فهرست‌ها فوراً روی سایت ذخیره می‌شوند (بدون «انتشار») → پیش‌نمایش بعد از هر تغییر موفق دوباره بارگذاری شود
+        if (res.ok && options.method && options.method !== 'GET') {
+            clearTimeout(window.__pbcMenusReloadTimer);
+            window.__pbcMenusReloadTimer = setTimeout(() => { try { iframe.contentWindow.location.reload(); } catch (e) { /* آیفریم آماده نیست */ } }, 400);
+        }
         return { ok: res.ok, data };
     }
 
