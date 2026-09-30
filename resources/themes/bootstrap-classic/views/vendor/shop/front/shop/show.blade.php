@@ -70,6 +70,11 @@
     $bsLiveMode = in_array($bsLiveMode, ['disabled', 'viewers', 'cart-adds'], true) ? $bsLiveMode : 'disabled';
     // «شمارش معکوس»: پایان حراج فلش فعال این محصول؛ عنوان از پنل (خالی = «پایان حراج تا»)
     $bsCountdownTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_countdown_title', '')) ?: 'پایان حراج تا';
+    // «محصول قیمتی یا عددی؟»: خاموش = محصولِ با قیمت صفر به‌جای «۰ تومان» پیام «برای استعلام قیمت تماس بگیرید» و سبد غیرفعال
+    $bsPricedOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_priced_or_numeric', true), FILTER_VALIDATE_BOOLEAN);
+    $bsZeroPrice = (int) $product->price <= 0;
+    $bsAskPrice = $bsZeroPrice && ! $bsPricedOn;
+    $bsAskPhone = trim((string) \App\Models\Setting::get('footer_phone', ''));
     $bsSingleSticky = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_sticky_add_to_cart', false), FILTER_VALIDATE_BOOLEAN);
 @endphp
 <style>
@@ -157,7 +162,10 @@
                 <div class="small mb-3 bs-single-right-text">کد محصول: {{ $product->sku }}</div>
             @endif
 
-            <div class="d-flex align-items-center gap-3 mb-3">
+            @if($bsZeroPrice)
+                <div data-bs-price-ask class="alert alert-secondary py-2 mb-3" @if(!$bsAskPrice) style="display:none" @endif>برای استعلام قیمت تماس بگیرید@if($bsAskPhone !== ''): <strong dir="ltr">{{ $bsAskPhone }}</strong>@endif</div>
+            @endif
+            <div data-bs-price-row class="d-flex align-items-center gap-3 mb-3" @if($bsAskPrice) style="display:none !important" @endif>
                 @php $bsOnSale = $product->compare_price > $product->price; @endphp
                 <span class="fs-3 fw-bold bs-price-cur {{ $bsOnSale ? 'bs-single-sale-price' : 'bs-single-price' }}">{{ $product->formatted_price }}</span>
                 @if($bsOnSale)
@@ -210,7 +218,7 @@
                         <input type="number" name="quantity" value="1" min="1" max="100" class="form-control text-center bs-single-qty">
                         <button type="button" class="btn btn-outline-secondary bs-single-positive" data-bs-qty="1" aria-label="زیاد کردن">+</button>
                     </div>
-                    <button type="submit" class="btn btn-primary bs-single-add-to-cart {{ $bsFlexAdd ? 'flex-grow-1' : 'w-100' }}" {{ $product->isInStock() ? '' : 'disabled' }}>
+                    <button type="submit" class="btn btn-primary bs-single-add-to-cart {{ $bsFlexAdd ? 'flex-grow-1' : 'w-100' }}" data-bs-cart-btn data-instock="{{ $product->isInStock() ? 1 : 0 }}" data-zero="{{ $bsZeroPrice ? 1 : 0 }}" {{ ($product->isInStock() && ! $bsAskPrice) ? '' : 'disabled' }}>
                         <i class="fa-solid fa-cart-plus me-1"></i> افزودن به سبد خرید
                     </button>
                     <div class="d-flex gap-2 {{ $bsFlexAdd ? '' : 'mt-2' }}">
@@ -415,7 +423,7 @@
                 <form action="{{ route('shop.cart.add') }}" method="POST" class="m-0">
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product->id }}"><input type="hidden" name="quantity" value="1">
-                    <button type="submit" class="btn btn-primary bs-single-sticky-cart" {{ $product->isInStock() ? '' : 'disabled' }}><i class="fa-solid fa-cart-plus me-1"></i> افزودن به سبد خرید</button>
+                    <button type="submit" class="btn btn-primary bs-single-sticky-cart" data-bs-cart-btn data-instock="{{ $product->isInStock() ? 1 : 0 }}" data-zero="{{ $bsZeroPrice ? 1 : 0 }}" {{ ($product->isInStock() && ! $bsAskPrice) ? '' : 'disabled' }}><i class="fa-solid fa-cart-plus me-1"></i> افزودن به سبد خرید</button>
                 </form>
             </div>
         </div>

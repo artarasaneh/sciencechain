@@ -1355,6 +1355,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 phoneBox: draft.shop_single_phone_help_box,
                 recent: draft.shop_single_recently_viewed,
                 liveVisitors: draft.shop_single_live_visitors,
+                priced: draft.shop_single_priced_or_numeric,
             },
             tabs: {
                 layout: draft.shop_single_product_tabs_layout,
@@ -1385,6 +1386,7 @@ document.addEventListener('DOMContentLoaded', function () {
             titleType: draft.shop_archive_title_type,
             categoryBar: draft.shop_archive_category_bar,
             imageHover: draft.shop_archive_image_hover_effect,
+            priced: draft.shop_single_priced_or_numeric,
             catalog: {
                 shopView: draft.shop_catalog_shop_view,
                 categoryView: draft.shop_catalog_category_view,
@@ -3185,6 +3187,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
     wirePillToggle('pbcShopSinglePricedOrNumeric', 'shop_single_priced_or_numeric');
+    document.getElementById('pbcShopSinglePricedOrNumeric').addEventListener('click', () => setTimeout(() => { sendShopSinglePreview(); sendShopArchivePreview(); }, 0));
     document.getElementById('pbcShopSingleLiveVisitors').addEventListener('change', () => setTimeout(sendShopSinglePreview, 0));
     document.getElementById('pbcShopSingleSidebarMenu').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
     // پیش‌نمایش زنده‌ی ویژگی‌های گالری/سبد/بلوک‌های محتوایی صفحه‌ی محصول (draft قبلاً به‌روز شده)

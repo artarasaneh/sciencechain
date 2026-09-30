@@ -882,6 +882,15 @@ window.addEventListener('message', function (event) {
                 lvEl.setAttribute('data-mode', sm.liveVisitors);
                 if (window.bsLiveRefresh) window.bsLiveRefresh();
             }
+            if (sm.priced !== undefined) {
+                // «محصول قیمتی یا عددی؟»: قیمت صفر ← پیام استعلام + سبد غیرفعال (فقط محصولاتی که قیمت صفر دارند اثر می‌گیرند)
+                Array.prototype.forEach.call(document.querySelectorAll('[data-bs-price-ask]'), function (e) { e.style.display = sm.priced ? 'none' : ''; });
+                Array.prototype.forEach.call(document.querySelectorAll('[data-bs-price-row]'), function (e) {
+                    var ask = e.parentNode.querySelector('[data-bs-price-ask]');
+                    if (ask) { if (sm.priced) e.style.removeProperty('display'); else e.style.setProperty('display', 'none', 'important'); }
+                });
+                Array.prototype.forEach.call(document.querySelectorAll('[data-bs-cart-btn]'), function (b) { b.disabled = b.getAttribute('data-instock') !== '1' || (b.getAttribute('data-zero') === '1' && !sm.priced); });
+            }
             var rv = document.getElementById('bsRecentlyViewed');
             if (rv) rv.style.display = sm.recent ? '' : 'none';
         }
@@ -976,6 +985,14 @@ window.addEventListener('message', function (event) {
                 var on = !!msg.value.newBadgeEnabled && parseInt(b.getAttribute('data-bs-new-badge'), 10) <= nDays;
                 b.style.display = on ? '' : 'none';
             });
+        }
+        if (msg.value.priced !== undefined) {
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-price-ask]'), function (e) { e.style.display = msg.value.priced ? 'none' : ''; });
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-price-row]'), function (e) {
+                if (!e.parentNode.querySelector('[data-bs-price-ask]')) return;
+                if (msg.value.priced) e.style.removeProperty('display'); else e.style.setProperty('display', 'none', 'important');
+            });
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-buy="cart"]'), function (b) { b.disabled = b.getAttribute('data-zero') === '1' && !msg.value.priced; });
         }
         if (msg.value.cardOpts) {
             // آینه‌ی $bsShortTitle/$bsShortDesc/$bsSubtitle/$bsMobileTwoCol در shop/index.blade.php
