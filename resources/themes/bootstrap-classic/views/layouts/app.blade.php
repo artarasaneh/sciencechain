@@ -104,6 +104,13 @@
             'logo_alt_text_style' => '.navbar-brand',
             'topbar_el_logo_slogan_style' => '.bsc-topbar-logo-slogan',
             'topbar_el_logo_alt_slogan_style' => '.bsc-topbar-logo-alt-slogan',
+            // «فروشگاه ‹ صفحه حساب کاربری»
+            'shop_account_content_style' => '.bs-account-content',
+            'shop_account_container_style' => '.bs-account-container',
+            'shop_account_user_info_style' => '.bs-account-userinfo',
+            'shop_account_pagination_style' => '.bs-account-content .page-link',
+            'shop_account_menus_style' => '.bs-account-menu .list-group-item',
+            'shop_account_icons_style' => '.bs-account-icon',
         ];
         $bsGseStyles = [];
         foreach ($bsGseSelectors as $bsGseSuffix => $bsGseSelector) {
@@ -539,6 +546,12 @@ var BSC_GSE_SELECTORS = {
     paragraphs_style: 'p', logo_style: '.navbar-brand img', logo_alt_text_style: '.navbar-brand',
     topbar_el_logo_slogan_style: '.bsc-topbar-logo-slogan',
     topbar_el_logo_alt_slogan_style: '.bsc-topbar-logo-alt-slogan',
+    shop_account_content_style: '.bs-account-content',
+    shop_account_container_style: '.bs-account-container',
+    shop_account_user_info_style: '.bs-account-userinfo',
+    shop_account_pagination_style: '.bs-account-content .page-link',
+    shop_account_menus_style: '.bs-account-menu .list-group-item',
+    shop_account_icons_style: '.bs-account-icon',
 };
 /* پورت وانیلای bs_render_topbar_element() از app/helpers.php — فقط
    المان «لوگو» رندر واقعی داره؛ بقیه‌ی انواع فعلاً چیزی برنمی‌گردونن
