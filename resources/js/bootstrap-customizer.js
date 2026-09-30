@@ -7541,6 +7541,14 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.mobile_nav_items_title_mode = this.value;
     });
     wirePillToggle('pbcMobileNavActiveStyleEnabled', 'mobile_nav_active_style_enabled');
+    // پیش‌نمایش زنده‌ی «تنظیمات بیشتر سربرگ»: افکت‌های منو + بنر
+    function sendMenuEffectsPreview() {
+        sendPreview('menu_effects', { hover: draft.menu_hover_effect, dropdown: draft.menu_dropdown_effect, inner: draft.menu_inner_effect, opacity: draft.menu_hover_opacity_enabled, overlay: draft.menu_hover_bg_overlay_enabled });
+    }
+    function sendBannerPreview() {
+        sendPreview('header_banner', { select: draft.header_banner_select, content: draft.header_banner_content, always: draft.header_banner_always_show, icon: draft.header_banner_icon });
+    }
+    ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="header-extra"]').addEventListener(ev, () => setTimeout(() => { sendMenuEffectsPreview(); sendBannerPreview(); }, 150)));
     // پیش‌نمایش زنده‌ی «الگوی دلخواه» سربرگ/پاورقی
     [['pbcHeaderPatternSelect', 'pbcHeaderPatternTabletMobile', 'header_pattern'], ['pbcFooterPatternSelect', 'pbcFooterPatternTabletMobile', 'footer_pattern']].forEach(([a, b, f]) => {
         [a, b].forEach(id => document.getElementById(id).addEventListener('change', () => sendPreview(f, { desktop: document.getElementById(a).value, mobile: document.getElementById(b).value })));
