@@ -3,6 +3,7 @@
 @section('title', 'وبلاگ | ' . site_name())
 
 @section('page-content')
+@include('frontend.partials._title_bar', ['bsTbTitle' => 'وبلاگ', 'bsTbCrumbs' => [['خانه', url('/')], ['وبلاگ', null]]])
 @php
     // تنظیمات «وبلاگ ‹ تنظیمات بایگانی» (پنل Customizer)
     $bsBlogGet = fn (string $k, $d = null) => \App\Models\Setting::get('bootstrap_theme_blog_archive_' . $k, $d);
@@ -47,14 +48,14 @@
 @endphp
 <div class="{{ $bsBlogContainer }} bs-blog-container" id="bsBlogContainer" style="{{ $bsBlogContainerStyle }}">
     <div id="bsBlogTitleBlock" class="mb-3" @if($bsBlogTitleCustom === '') style="display:none" @endif>{!! $bsBlogTitleCustom !!}</div>
-    <nav aria-label="breadcrumb" class="mb-3" id="bsBlogBreadcrumb" @if($bsBlogTitleOff) style="display:none" @endif>
+    <nav aria-label="breadcrumb" class="mb-3 bs-tb-inline" id="bsBlogBreadcrumb" @if($bsBlogTitleOff) style="display:none" @endif>
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-decoration-none">خانه</a></li>
             <li class="breadcrumb-item active">وبلاگ</li>
         </ol>
     </nav>
 
-    <h1 class="h4 mb-4" id="bsBlogTitle" @if($bsBlogTitleOff) style="display:none" @endif>وبلاگ</h1>
+    <h1 class="h4 mb-4 bs-tb-inline" id="bsBlogTitle" @if($bsBlogTitleOff) style="display:none" @endif>وبلاگ</h1>
 
     @if($posts->isEmpty())
         <div class="alert alert-light border text-center py-5">مطلبی یافت نشد.</div>

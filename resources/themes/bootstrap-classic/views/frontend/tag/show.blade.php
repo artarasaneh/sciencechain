@@ -3,8 +3,9 @@
 @section('title', 'برچسب: ' . $tag->name . ' | ' . site_name())
 
 @section('page-content')
+@include('frontend.partials._title_bar', ['bsTbTitle' => '#' . $tag->name, 'bsTbCrumbs' => [['خانه', url('/')], ['وبلاگ', route('blog.index')], ['برچسب: ' . $tag->name, null]]])
 <div class="container py-4">
-    <nav aria-label="breadcrumb" class="mb-3">
+    <nav aria-label="breadcrumb" class="mb-3 bs-tb-inline">
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-decoration-none">خانه</a></li>
             <li class="breadcrumb-item"><a href="{{ route('blog.index') }}" class="text-decoration-none">وبلاگ</a></li>
@@ -12,7 +13,7 @@
         </ol>
     </nav>
 
-    <h1 class="h4 mb-4">
+    <h1 class="h4 mb-4 bs-tb-inline">
         <span class="badge" style="background:{{ $tag->color ?? '#6c757d' }};">#{{ $tag->name }}</span>
     </h1>
 

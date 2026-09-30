@@ -3,8 +3,9 @@
 @section('title', $category->name . ' | ' . site_name())
 
 @section('page-content')
+@include('frontend.partials._title_bar', ['bsTbTitle' => $category->name, 'bsTbCrumbs' => [['خانه', url('/')], ['وبلاگ', route('blog.index')], [$category->name, null]]])
 <div class="container py-4">
-    <nav aria-label="breadcrumb" class="mb-3">
+    <nav aria-label="breadcrumb" class="mb-3 bs-tb-inline">
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-decoration-none">خانه</a></li>
             <li class="breadcrumb-item"><a href="{{ route('blog.index') }}" class="text-decoration-none">وبلاگ</a></li>
@@ -12,7 +13,7 @@
         </ol>
     </nav>
 
-    <h1 class="h4 mb-2">{{ $category->name }}</h1>
+    <h1 class="h4 mb-2 bs-tb-inline">{{ $category->name }}</h1>
     @if($category->description)
         <p class="text-muted mb-4">{{ $category->description }}</p>
     @endif

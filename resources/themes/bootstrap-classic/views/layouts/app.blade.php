@@ -40,6 +40,9 @@
     $bsMiEff = \App\Models\Setting::get('bootstrap_theme_menu_inner_effect', 'default');
     $bsMo = filter_var(\App\Models\Setting::get('bootstrap_theme_menu_hover_opacity_enabled', false), FILTER_VALIDATE_BOOLEAN);
     $bsMbo = filter_var(\App\Models\Setting::get('bootstrap_theme_menu_hover_bg_overlay_enabled', false), FILTER_VALIDATE_BOOLEAN);
+    // «عنوان و راهنمای مسیر»: نوع (نوار/غیرفعال) و موقعیت سربرگ نسبت به نوار
+    $bsTbType0 = \App\Models\Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
+    $bsTbHp0 = \App\Models\Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default');
     $bsNoResponsive = filter_var(\App\Models\Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN);
     // همون لوگوی واقعی هدر (override قالب یا fallback سراسری) — برای
     // پیش‌نمایش زنده‌ی «نوار بالا ‹ لوگو» لازمه، دقیقاً همون منطق
@@ -420,6 +423,24 @@
         body.bs-md-collapse .dropdown-menu.show { animation: bsddCollapse .3s ease both; }
         body.bs-mi-fade-bottom .dropdown-menu .dropdown-menu.show { animation: bsddFadeBottom .25s ease both; } body.bs-mi-zoom-in .dropdown-menu .dropdown-menu.show { animation: bsddZoomIn .25s ease both; }
         body.bs-mi-fade .dropdown-menu .dropdown-menu.show { animation: bsddFade .35s ease both; }
+        /* «عنوان و راهنمای مسیر» — نوار عنوان */
+        body.bs-tb-on .bs-tb-inline, body.bs-tb-off .bs-tb-inline { display: none !important; }
+        .bs-tb { position: relative; padding: 2.5rem 0; background: var(--bs-tertiary-bg); text-align: center; overflow: hidden; }
+        .bs-tb[hidden], .bs-tb [hidden] { display: none !important; }
+        .bs-tb-particles { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+        .bs-tb-inner { position: relative; z-index: 1; }
+        .bs-tb-title { font-size: 1.75rem; margin: 0 0 .5rem; }
+        .bs-tb-br .breadcrumb { justify-content: center; background: none; padding: 0; margin: 0; }
+        .bs-tb-sep { padding: 0 .5rem; font-size: .7em; opacity: .7; display: inline-flex; align-items: center; }
+        .bs-tb .breadcrumb-item::before { display: none; } .bs-tb .breadcrumb-item + .breadcrumb-item { padding: 0; }
+        .bs-tb-l-row .bs-tb-inner { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+        .bs-tb-l-row .bs-tb-title { margin: 0; } .bs-tb-l-row .bs-tb-br .breadcrumb { justify-content: flex-end; }
+        .bs-tb-l-start { text-align: start; } .bs-tb-l-start .bs-tb-br .breadcrumb { justify-content: flex-start; }
+        .bs-tb-l-bcleft .bs-tb-br .breadcrumb { justify-content: flex-start; direction: ltr; }
+        .bs-tb .bs-fdiv { position: absolute; left: 0; right: 0; bottom: -1px; margin: 0; }
+        @media (min-width: 992px) { body.bs-hp-overlay-desktop .bsc-main-header, body.bs-hp-overlay-desktop .bsc-topbar, body.bs-hp-overlay-desktop-tablet .bsc-main-header, body.bs-hp-overlay-desktop-tablet .bsc-topbar { position: absolute !important; left: 0; right: 0; z-index: 1030; background: transparent !important; } body.bs-hp-overlay-desktop .bs-tb, body.bs-hp-overlay-desktop-tablet .bs-tb { padding-top: 7rem; } }
+        @media (min-width: 768px) and (max-width: 991.98px) { body.bs-hp-overlay-desktop-tablet .bsc-main-header, body.bs-hp-overlay-desktop-tablet .bsc-topbar { position: absolute !important; left: 0; right: 0; z-index: 1030; background: transparent !important; } body.bs-hp-overlay-desktop-tablet .bs-tb { padding-top: 7rem; } }
+        body.bs-hp-overlay-all .bsc-main-header, body.bs-hp-overlay-all .bsc-topbar { position: absolute !important; left: 0; right: 0; z-index: 1030; background: transparent !important; } body.bs-hp-overlay-all .bs-tb { padding-top: 7rem; }
         /* «سربرگ ‹ موبایل» و منوی کشویی موبایل */
         :where(.bs-mm-item) { color: var(--bs-body-color); } :where(.bs-mm-sub) { color: var(--bs-secondary-color); }
         .bs-mm-plain .bs-share-icon { border-color: transparent; }
@@ -674,7 +695,7 @@
     @stack('styles')
     {!! $bsCustomCodesBeforeHead !!}
 </head>
-<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
+<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
 @if($bsPlOn)
     <div id="bscPageLoading" class="bsc-pl bsc-pl-{{ $bsPlEffect }}">
@@ -1713,19 +1734,41 @@ window.addEventListener('message', function (event) {
         // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
         // منتشرشده.
         bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'title_bar') {
+        var tv = msg.value || {}, tbar = document.getElementById('bsTitleBar');
+        var tbody = document.body; tbody.classList.toggle('bs-tb-on', tv.type === 'title-breadcrumb'); tbody.classList.toggle('bs-tb-off', tv.type === 'disabled');
+        tbody.className = tbody.className.replace(/\bbs-hp-\S+/g, '').replace(/\s+/g, ' ').trim();
+        if (tv.type === 'title-breadcrumb' && String(tv.headerPos || '').indexOf('overlay') === 0) tbody.classList.add('bs-hp-' + tv.headerPos);
+        if (!tbar) return;
+        tbar.hidden = tv.type !== 'title-breadcrumb';
+        var LM = { 'default': [1, 1, 'stack'], 'breadcrumb-and-title': [1, 1, 'stack'], 'title-only': [1, 0, 'stack'], 'breadcrumb-only': [0, 1, 'stack'], 'title-above-content': [1, 0, 'start'], 'title-right-breadcrumb-left': [1, 1, 'row'], 'breadcrumb-left': [1, 1, 'bcleft'], 'breadcrumb-title-above-content': [1, 1, 'start'] };
+        var lm = LM[tv.location] || LM['default'];
+        tbar.className = 'bs-tb bs-tb-l-' + lm[2];
+        tbar.querySelector('.bs-tb-row').hidden = !lm[0]; tbar.querySelector('.bs-tb-br').hidden = !(lm[1] && !tv.hideBreadcrumb);
+        var tcr = []; try { tcr = JSON.parse(tbar.getAttribute('data-crumbs')); } catch (e) {}
+        var thi = (tv.homeIcon || '').trim() || 'fa-solid fa-house', tsi = (tv.sepIcon || '').trim() || 'fa-solid fa-angle-left', th = '';
+        tcr.forEach(function (c, i) {
+            th += '<li class="breadcrumb-item">' + (i === 0 && tv.homeType === 'icon' ? '<a href="' + bscEscapeHtml(c[1] || '#') + '" class="text-decoration-none"><i class="' + bscEscapeHtml(thi) + '"></i></a>' : (c[1] ? '<a href="' + bscEscapeHtml(c[1]) + '" class="text-decoration-none">' + bscEscapeHtml(c[0]) + '</a>' : '<span>' + bscEscapeHtml(c[0]) + '</span>')) + '</li>';
+            if (i < tcr.length - 1) th += '<li class="bs-tb-sep" aria-hidden="true"><i class="' + bscEscapeHtml(tsi) + '"></i></li>';
+        });
+        tbar.querySelector('.bs-tb-path ol').innerHTML = th;
+    } else if (msg.field === 'title_particles') {
+        var tpe = document.getElementById('bsTbParticles'); if (!tpe) return;
+        var tpv = msg.value || {}; tpe.hidden = !tpv.enabled;
+        if (tpv.enabled) window.bscLoadParticles(function () { window.bsParticlesInit(tpe, tpv); });
     } else if (msg.field === 'footer_particles') {
         var pel = document.getElementById('bsFwParticles'); if (!pel) return;
         var pcv = msg.value || {};
         pel.hidden = !pcv.enabled;
         if (pcv.enabled) window.bscLoadParticles(function () { window.bsParticlesInit(pel, pcv); });
-    } else if (msg.field === 'footer_divider') {
-        var fd = msg.value || {}, fslot = document.getElementById('bsFooterDividerSlot'); if (!fslot) return;
+    } else if (msg.field === 'footer_divider' || msg.field === 'title_divider') {
+        var fd = msg.value || {}, isT = msg.field === 'title_divider', fslot = document.getElementById(isT ? 'bsTbDividerSlot' : 'bsFooterDividerSlot'); if (!fslot) return;
         fetch(BSC_SHAPES_URL, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (shapes) {
             if (!fd.shape || fd.shape === 'disabled' || !shapes[fd.shape]) { fslot.innerHTML = ''; return; }
             var tt = [], tr2 = fd.transform || 'default';
             if (tr2.indexOf('top') === 0) tt.push('scaleY(-1)'); if (/flip$/.test(tr2)) tt.push('scaleX(-1)');
             var fw = Math.max(1, Math.min(300, parseInt(fd.width, 10) || 100)), fh = Math.max(0, parseInt(fd.height, 10) || 0);
-            fslot.innerHTML = '<div id="bsFooterDivider" class="bs-fdiv' + (fd.priorityTop ? ' bs-fdiv-top' : '') + '" style="height:' + fh + 'px;' + (fd.gap ? 'margin-bottom:8px;' : '') + '"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' + fw + '%;height:100%;display:block;margin:0 auto;' + (tt.length ? 'transform:' + tt.join(' ') + ';' : '') + '" xmlns="http://www.w3.org/2000/svg"><path d="' + bscEscapeHtml(shapes[fd.shape]) + '" fill="' + bscEscapeHtml(fd.color1 || 'var(--bs-body-bg)') + '"/></svg></div>';
+            fslot.innerHTML = '<div id="' + (isT ? 'bsTitleDivider' : 'bsFooterDivider') + '" class="bs-fdiv' + (fd.priorityTop ? ' bs-fdiv-top' : '') + '" style="height:' + fh + 'px;' + (fd.gap ? 'margin-bottom:8px;' : '') + '"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' + fw + '%;height:100%;display:block;margin:0 auto;' + (tt.length ? 'transform:' + tt.join(' ') + ';' : '') + '" xmlns="http://www.w3.org/2000/svg"><path d="' + bscEscapeHtml(shapes[fd.shape]) + '" fill="' + bscEscapeHtml(fd.color1 || 'var(--bs-body-bg)') + '"/></svg></div>';
         });
     } else if (msg.field === 'menu_effects') {
         var me = msg.value || {}, mb = document.body;
@@ -2047,9 +2090,11 @@ window.bscLoadParticles = function (cb) {
     window.addEventListener('bsParticlesReady', cb, { once: true });
 };
 (function () {
-    var el = document.getElementById('bsFwParticles'); if (!el || el.hidden) return;
-    var cfg = {}; try { cfg = JSON.parse(el.getAttribute('data-cfg')); } catch (e) {}
-    window.bscLoadParticles(function () { window.bsParticlesInit(el, cfg); });
+    ['bsFwParticles', 'bsTbParticles'].forEach(function (id) {
+        var el = document.getElementById(id); if (!el || el.hidden) return;
+        var cfg = {}; try { cfg = JSON.parse(el.getAttribute('data-cfg')); } catch (e) {}
+        window.bscLoadParticles(function () { window.bsParticlesInit(el, cfg); });
+    });
 })();
 </script>
 @include('frontend.partials._mobile_nav')
