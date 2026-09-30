@@ -469,7 +469,12 @@
                 e.preventDefault();
                 fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name=_token]').value }, body: new FormData(form) })
                     .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-                    .then(function (res) { msg.className = 'alert py-2 small alert-' + (res.ok && res.j.success ? 'success' : 'danger'); msg.textContent = res.j.message || ''; msg.style.display = ''; })
+                    .then(function (res) {
+                        var ok = res.ok && res.j.success;
+                        msg.className = 'alert py-2 small alert-' + (ok ? 'success' : 'danger'); msg.textContent = res.j.message || ''; msg.style.display = '';
+                        if (ok && window.bsSetCartCount) window.bsSetCartCount(res.j.count);
+                        if (window.bsToast) window.bsToast(res.j.message || (ok ? 'به سبد اضافه شد.' : 'خطا در افزودن به سبد'), ok, ok ? @json(route('shop.cart.index')) : null);
+                    })
                     .catch(function () { form.setAttribute('data-ajax', '0'); form.submit(); });
             });
         })();

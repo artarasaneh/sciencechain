@@ -532,7 +532,7 @@
             fetch(f.action, { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': tk ? tk.value : '' }, body: new FormData(f) })
                 .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
                 .then(function (res) {
-                    if (res.ok && res.j.success) { bsShowMiniCart(@json($bsCartNotice)); }
+                    if (res.ok && res.j.success) { if (window.bsSetCartCount) window.bsSetCartCount(res.j.count); bsShowMiniCart(@json($bsCartNotice)); }
                     else { bsClosePopups(); alert((res.j && res.j.message) || 'خطا در افزودن به سبد'); }
                 })
                 .catch(function () { f.submit(); });
