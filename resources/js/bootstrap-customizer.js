@@ -7541,6 +7541,11 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.mobile_nav_items_title_mode = this.value;
     });
     wirePillToggle('pbcMobileNavActiveStyleEnabled', 'mobile_nav_active_style_enabled');
+    // پیش‌نمایش زنده‌ی «پاورقی ‹ ابزارک‌ها ‹ ذرات»
+    function sendFooterParticlesPreview() {
+        sendPreview('footer_particles', { enabled: draft.footer_widgets_particles_enabled, color: draft.footer_widgets_particles_color, shape: draft.footer_widgets_particles_shape, sizeMin: draft.footer_widgets_particles_size_min, sizeMax: draft.footer_widgets_particles_size_max, density: draft.footer_widgets_particles_density, speed: draft.footer_widgets_particles_speed, opacity: draft.footer_widgets_particles_opacity });
+    }
+    ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="footer-widgets"]').addEventListener(ev, () => setTimeout(sendFooterParticlesPreview, 200)));
     // پیش‌نمایش زنده‌ی «پاورقی ‹ جداکننده»
     function sendFooterDividerPreview() {
         sendPreview('footer_divider', { shape: draft.footer_divider, transform: draft.footer_divider_transform, width: draft.footer_divider_width, height: draft.footer_divider_height, color1: draft.footer_divider_color_1, gap: draft.footer_divider_gap_enabled, priorityTop: draft.footer_divider_priority_top });
