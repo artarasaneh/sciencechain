@@ -19,7 +19,7 @@ class ProjectController extends Controller
      */
     public function index(): View
     {
-        abort_if($this->disabled(), 404);
+        abort_if($this->disabled() || ! view()->exists('frontend.projects.index'), 404); // قالب فعال ممکن است صفحه‌ی پروژه نداشته باشد
         $perPage = max(1, min(50, (int) Setting::get('bootstrap_theme_project_posts_per_page', 6)));
         $order = Setting::get('bootstrap_theme_project_order', 'default');
         $order = in_array($order, ['asc', 'desc'], true) ? $order : 'desc';
@@ -43,7 +43,7 @@ class ProjectController extends Controller
      */
     public function show(string $slug): View
     {
-        abort_if($this->disabled(), 404);
+        abort_if($this->disabled() || ! view()->exists('frontend.projects.show'), 404);
         $project = Project::published()->where('slug', $slug)->firstOrFail();
         $related = Project::published()->where('id', '!=', $project->id)->orderByDesc('published_at')->limit(6)->get();
         $prev = Project::published()->where('published_at', '<', $project->published_at)->orderByDesc('published_at')->first();
