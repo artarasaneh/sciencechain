@@ -97,6 +97,7 @@
         window.pbcInitialShopColumns = @json($settings['shop_archive_columns']);
         window.pbcInitialShopSingleSidebar = @json($settings['shop_single_sidebar']);
         window.pbcInitialShopSingleRelatedItemsColumns = @json($settings['shop_single_related_items_columns']);
+        window.pbcInitialShopSingleFaqItems = @json($settings['shop_single_faq_items']);
         window.pbcInitialShopCatalogShopView = @json($settings['shop_catalog_shop_view']);
         window.pbcInitialShopCatalogCategoryView = @json($settings['shop_catalog_category_view']);
         window.pbcInitialShopCatalogDefaultSort = @json($settings['shop_catalog_default_sort']);
@@ -2838,6 +2839,12 @@
                             @endforeach
                         </select>
                     </div>
+                </div>
+
+                <div class="pbc-field">
+                    <div class="pbc-field-hint" style="margin:0 0 6px">پرسش و پاسخ‌ها (در تب نمایش داده می‌شوند):</div>
+                    <div id="pbcShopSingleFaqItems"></div>
+                    <button type="button" class="pbc-btn-small" id="pbcShopSingleFaqAdd" style="width:100%;text-align:center;margin-top:6px">+ افزودن پرسش</button>
                 </div>
 
                 <div class="pbc-field">
