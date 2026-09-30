@@ -389,8 +389,8 @@
                                     </div>
                                 </div>
                                 <div class="card-body">
-                                    @php $bsCatName = $product->categories->first()?->name; @endphp
-                                    <div data-bs-subtitle class="small mb-1 bs-arch-category" @if(!($bsSubtitle === 'category' && $bsCatName)) style="display:none" @endif>{{ $bsCatName }}</div>
+                                    @php $bsCatNameOnly = $product->categories->first()?->name; $bsBrandName = $product->brandValues()[0]['name'] ?? null; $bsCatName = $bsSubtitle === 'brand' ? $bsBrandName : ($bsSubtitle === 'category' ? $bsCatNameOnly : null); @endphp
+                                    <div data-bs-subtitle data-cat="{{ $bsCatNameOnly }}" data-brand="{{ $bsBrandName }}" class="small mb-1 bs-arch-category" @if(!$bsCatName) style="display:none" @endif>{{ $bsCatName }}</div>
                                     <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none text-dark">
                                         <h2 data-bs-card-title class="h6 mb-2 bs-arch-title {{ $bsShortTitle ? 'text-truncate' : '' }}">{{ $product->title }}</h2>
                                     </a>

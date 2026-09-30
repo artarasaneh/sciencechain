@@ -910,6 +910,9 @@ window.addEventListener('message', function (event) {
             if (shipT && sv.tabs.shipTitle) shipT.textContent = sv.tabs.shipTitle;
             var shipC = document.querySelector('[data-bs-tab-content]');
             if (shipC) shipC.innerHTML = sv.tabs.shipContent || '';
+            // «زبانه برند» — فقط اگر محصول واقعاً برند دارد (پنل نمی‌تواند برند بسازد)
+            var brLi = document.querySelector('[data-bs-tabitem="brand"]'), brPane = document.getElementById('bsTabBrand');
+            if (brLi) brLi.style.display = (sv.tabs.brandOn && brPane && brPane.children.length) ? '' : 'none';
             // «راهنمای اندازه» (متن/HTML)
             var sizeLi = document.querySelector('[data-bs-tabitem="size"]');
             if (sizeLi) sizeLi.style.display = (sv.tabs.sizeOn && sv.tabs.sizeContent !== 'disabled' && String(sv.tabs.sizeHtml || '').trim() !== '') ? '' : 'none';
@@ -980,7 +983,7 @@ window.addEventListener('message', function (event) {
             if (cg) cg.setAttribute('data-mobile-cols', co.mobileTwoCol ? '2' : '1');
             Array.prototype.forEach.call(document.querySelectorAll('[data-bs-card-title]'), function (t) { t.classList.toggle('text-truncate', !!co.shortTitle); });
             Array.prototype.forEach.call(document.querySelectorAll('[data-bs-short-desc]'), function (d) { d.style.display = co.shortDesc ? '' : 'none'; });
-            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-subtitle]'), function (d) { d.style.display = (co.subtitle === 'category' && d.textContent.trim()) ? '' : 'none'; });
+            Array.prototype.forEach.call(document.querySelectorAll('[data-bs-subtitle]'), function (d) { var t = co.subtitle === 'brand' ? d.getAttribute('data-brand') : (co.subtitle === 'category' ? d.getAttribute('data-cat') : ''); d.textContent = t || ''; d.style.display = t ? '' : 'none'; });
         }
         if (msg.value.cardIcons) {
             // آینه‌ی آیکون‌ها/بج ناموجود/دکمه‌ی سبد در shop/index.blade.php

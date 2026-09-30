@@ -81,6 +81,30 @@ class Product extends Model
         return $this->hasMany(ProductAttributeProduct::class)->orderBy('id');
     }
 
+    /**
+     * برندهای محصول از ویژگی‌ای به نام «برند»/Brand (سیستم ویژگی‌های محصول؛ جدول برند جدا وجود ندارد).
+     * نیازمند eager-load شدن `attributeLinks.attribute.values` برای جلوگیری از N+1.
+     *
+     * @return array<int,array{id:int,name:string,attribute_id:int}>
+     */
+    public function brandValues(): array
+    {
+        $out = [];
+        foreach ($this->attributeLinks as $link) {
+            $attr = $link->attribute;
+            if (! $attr || ! in_array(mb_strtolower(trim((string) $attr->name)), ['برند', 'brand'], true)) {
+                continue;
+            }
+            foreach ($attr->values as $v) {
+                if (in_array($v->id, (array) $link->value_ids, true)) {
+                    $out[] = ['id' => (int) $v->id, 'name' => (string) $v->value, 'attribute_id' => (int) $attr->id];
+                }
+            }
+        }
+
+        return $out;
+    }
+
     /** @return HasOne<ProductMeta> */
     public function meta(): HasOne
     {

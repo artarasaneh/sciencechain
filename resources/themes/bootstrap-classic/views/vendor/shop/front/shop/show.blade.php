@@ -58,10 +58,13 @@
     $bsSbContainer = $bsSingleSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
     $bsSbContainerStyle = $bsSingleSb === 'centered' ? 'max-width:960px;' : '';
     $bsSbCategories = \Modules\Shop\Models\ProductCategory::whereNull('parent_id')->where('is_active', true)->orderBy('order_column')->get(['id', 'name', 'slug']);
+    // «زبانه برند»: از ویژگی «برند» محصول (نام برند + لینک محصولات همان برند)
+    $bsBrands = $product->brandValues();
+    $bsBrandOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_brand_tab', false), FILTER_VALIDATE_BOOLEAN) && ! empty($bsBrands);
     // اولین زبانه‌ی قابل‌نمایش = فعال (توضیحات > ارسال > سوالات > راهنمای اندازه)
     $bsShipVis = $bsShipOn && $bsShipContent !== '';
     $bsFaqVis = $bsFaqOn && ! empty($bsFaqItems);
-    $bsFirstTab = $product->description ? 'desc' : ($bsShipVis ? 'ship' : ($bsFaqVis ? 'faq' : ($bsSizeOn ? 'size' : '')));
+    $bsFirstTab = $product->description ? 'desc' : ($bsShipVis ? 'ship' : ($bsFaqVis ? 'faq' : ($bsSizeOn ? 'size' : ($bsBrandOn ? 'brand' : ''))));
     // «بینندگان زنده»: disabled / viewers (بینندگان فعال) / cart-adds (افزودن به سبد در ۷ روز اخیر)
     $bsLiveMode = \App\Models\Setting::get('bootstrap_theme_shop_single_live_visitors', 'cart-adds');
     $bsLiveMode = in_array($bsLiveMode, ['disabled', 'viewers', 'cart-adds'], true) ? $bsLiveMode : 'disabled';
@@ -241,7 +244,7 @@
     </div>
 
     {{-- ═══ زبانه‌های محصول (توضیحات / ارسال و بازگشت) ═══ --}}
-    @if($product->description || $bsShipContent !== '' || $bsFaqItems || $bsSizeOn)
+    @if($product->description || $bsShipContent !== '' || $bsFaqItems || $bsSizeOn || $bsBrandOn || $bsBrands)
         <div class="row mt-5"><div class="col-lg-9">
             <div id="bsTabsWrap" data-tab-icons="{{ $bsTabIcons ? 1 : 0 }}" class="bs-single-tabs {{ $bsTabsLayout === 'vertical' ? 'bs-tabs-vertical' : '' }}">
                 <ul id="bsTabsNav" class="nav nav-tabs mb-3 {{ $bsTabsLayout === 'centered' ? 'justify-content-center' : '' }} {{ $bsTabsSticky ? 'bs-tabs-sticky' : '' }}" role="tablist">
@@ -250,6 +253,7 @@
                     @endif
                     <li class="nav-item" role="presentation" data-bs-tabitem="shipping" @if(!$bsShipOn || $bsShipContent === '') style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'ship' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabShipping" type="button" role="tab" data-bs-tab-btn><i class="fa-solid fa-truck-fast bs-tab-icon me-1"></i><span data-bs-tab-title>{{ $bsShipTitle }}</span></button></li>
                     <li class="nav-item" role="presentation" data-bs-tabitem="size" @if(!$bsSizeOn) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'size' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabSize" type="button" role="tab" data-bs-size-btn><i class="fa-solid fa-ruler bs-tab-icon me-1"></i><span data-bs-size-title>{{ $bsSizeTitle }}</span></button></li>
+                    <li class="nav-item" role="presentation" data-bs-tabitem="brand" @if(!$bsBrandOn) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'brand' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabBrand" type="button" role="tab"><i class="fa-solid fa-copyright bs-tab-icon me-1"></i>برند</button></li>
                     <li class="nav-item" role="presentation" data-bs-tabitem="faq" @if(!($bsFaqOn && $bsFaqItems)) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'faq' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabFaq" type="button" role="tab" data-bs-faq-btn><i class="fa-solid fa-circle-question bs-tab-icon me-1"></i><span data-bs-faq-title>{{ $bsFaqTitle }}</span></button></li>
                 </ul>
                 <div class="tab-content bs-single-tab-content">
@@ -258,6 +262,12 @@
                     @endif
                     <div class="tab-pane fade {{ $bsFirstTab === 'ship' ? 'show active' : '' }}" id="bsTabShipping" role="tabpanel" data-bs-tab-content>{!! $bsShipContent !!}</div>
                     <div class="tab-pane fade {{ $bsFirstTab === 'size' ? 'show active' : '' }}" id="bsTabSize" role="tabpanel" data-bs-size-content>{!! $bsSizeContent !!}</div>
+                    <div class="tab-pane fade {{ $bsFirstTab === 'brand' ? 'show active' : '' }}" id="bsTabBrand" role="tabpanel">
+                        @foreach($bsBrands as $bsBr)
+                            <div class="mb-2"><strong>{{ $bsBr['name'] }}</strong>
+                                <a href="{{ route('shop.index', ['attr' => [$bsBr['attribute_id'] => [$bsBr['id']]]]) }}" class="ms-2 small">مشاهده‌ی محصولات این برند</a></div>
+                        @endforeach
+                    </div>
                     <div class="tab-pane fade {{ $bsFirstTab === 'faq' ? 'show active' : '' }}" id="bsTabFaq" role="tabpanel">
                         <div class="accordion" id="bsFaqAccordion" data-bs-faq-list>
                             @foreach($bsFaqItems as $fi => $faq)
