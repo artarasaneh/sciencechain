@@ -26,6 +26,13 @@
     $bsStMain = $bsStType === null || in_array($bsStType, ['all-headers', 'topbar-plus-main', 'bottombar-plus-main', 'custom'], true);
     $bsStTop = in_array($bsStType, ['topbar-sticky', 'all-headers', 'topbar-plus-main', 'topbar-plus-bottombar'], true);
     $bsStSmart = filter_var(\App\Models\Setting::get('bootstrap_theme_sticky_page_smart_enabled', false), FILTER_VALIDATE_BOOLEAN);
+    // داده‌ی المان‌های نوار سربرگ برای آینه‌ی JS (پیش‌نمایش زنده): سبد و منوها
+    try { $bscCartCount = module_active('shop') ? (int) app(\Modules\Shop\Services\CartService::class)->count() : 0; } catch (\Throwable $e) { $bscCartCount = 0; }
+    $bscMenus = [];
+    foreach (['main_menu', 'second_menu', 'single_page_menu', 'footer', 'mobile_menu', 'custom_menu_2', 'custom_menu_3', 'custom_menu_4', 'custom_menu_5', 'custom_menu_6', 'custom_menu_7', 'custom_menu_8'] as $bscLoc) {
+        try { $bscMenus[$bscLoc] = app(\App\Services\MenuService::class)->getByLocation($bscLoc); } catch (\Throwable $e) { $bscMenus[$bscLoc] = []; }
+    }
+    if (empty($bscMenus['main_menu'])) { $bscMenus['main_menu'] = app(\App\Services\MenuService::class)->defaultMainMenu(); }
     $bsNoResponsive = filter_var(\App\Models\Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN);
     // همون لوگوی واقعی هدر (override قالب یا fallback سراسری) — برای
     // پیش‌نمایش زنده‌ی «نوار بالا ‹ لوگو» لازمه، دقیقاً همون منطق
@@ -136,6 +143,17 @@
             'logo_alt_text_style' => '.navbar-brand',
             'topbar_el_logo_slogan_style' => '.bsc-topbar-logo-slogan',
             'page_loading_loader_style' => '.bsc-pl-loader',
+            'topbar_el_search_icon_style' => '.bsc-el-search-icon',
+            'topbar_el_search_box_style' => '.bsc-el-search-box',
+            'topbar_el_search_input_icon_style' => '.bsc-el-search-input-icon',
+            'topbar_el_search_input_style' => '.bsc-el-search-input',
+            'topbar_el_search_container_style' => '.bsc-el-search',
+            'topbar_el_button_icon_style' => '.bsc-el-button-icon',
+            'topbar_el_button_box_style' => '.bsc-el-button',
+            'topbar_el_shop_cart_container_style' => '.bsc-el-cart',
+            'topbar_el_shop_cart_icon_style' => '.bsc-el-cart-icon',
+            'topbar_el_shop_cart_title_style' => '.bsc-el-cart-title',
+            'topbar_el_shop_cart_count_style' => '.bsc-el-cart-count',
             'footer_widgets_container_style' => '.bs-fw-container',
             'footer_widgets_inner_row_style' => '.bs-fw-inner-row',
             'footer_widgets_widgets_style' => '.bs-fw-col',
@@ -337,6 +355,13 @@
         :where(.bs-share-mode-primary-bg) .bs-share-icon { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
         :where(.bs-share-mode-primary-bg-hover) .bs-share-icon { background: #e9ecef; }
         :where(.bs-share-mode-primary-bg-hover) .bs-share-icon:hover { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
+        /* المان‌های نوار سربرگ/پاورقی: منو، جستجو، دکمه، شبکه‌های اجتماعی، سبد خرید */
+        .bsc-el-social-link { color: inherit; text-decoration: none; }
+        .bsc-el-cart-count { font-size: .65rem; }
+        .bsc-cnt-top-right, .bsc-cnt-middle-right, .bsc-cnt-bottom-right, .bsc-cnt-top-center, .bsc-cnt-bottom-center { position: absolute; }
+        .bsc-cnt-top-right { top: -8px; right: -10px; } .bsc-cnt-middle-right { top: 50%; right: -12px; transform: translateY(-50%); } .bsc-cnt-bottom-right { bottom: -8px; right: -10px; }
+        .bsc-cnt-top-center { top: -10px; left: 50%; transform: translateX(-50%); } .bsc-cnt-bottom-center { bottom: -10px; left: 50%; transform: translateX(-50%); }
+        .bsc-cnt-default { position: static; }
         /* «پاورقی ‹ تنظیمات بیشتر» — پاورقی ثابت */
         .bs-fx { position: fixed; bottom: 1rem; left: 1rem; z-index: 1030; display: flex; flex-direction: column; gap: .5rem; }
         .bs-fx[hidden], .bs-fx [hidden] { display: none !important; }
@@ -395,6 +420,9 @@
         .bsc-topbar-left { grid-column: 1; justify-self: start; }
         .bsc-topbar-center { grid-column: 2; justify-self: center; }
         .bsc-topbar-right { grid-column: 3; justify-self: end; }
+        .bsc-bar .bsc-topbar-zone:nth-child(1) { grid-column: 1; justify-self: start; }
+        .bsc-bar .bsc-topbar-zone:nth-child(2) { grid-column: 2; justify-self: center; }
+        .bsc-bar .bsc-topbar-zone:nth-child(3) { grid-column: 3; justify-self: end; }
         .bsc-topbar-el { display: flex; align-items: center; gap: 8px; }
         .bsc-topbar-el-logo img { display: block; }
         .bsc-topbar-logo-slogan { font-size: 12px; color: var(--bs-secondary); }
@@ -640,6 +668,12 @@
 <script src="{{ theme_asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 <script>
 var BSC_AUTHED = @json(auth()->check());
+var BSC_SHOP_ACTIVE = @json(module_active('shop'));
+var BSC_SEARCH_URL = @json(route('search'));
+var BSC_CART_URL = @json(\Illuminate\Support\Facades\Route::has('shop.cart.index') ? route('shop.cart.index') : '#');
+var BSC_CART_COUNT = @json($bscCartCount);
+var BSC_SOCIALS = @json(json_decode((string) \App\Models\Setting::get('bootstrap_theme_header_social_networks', '[]'), true) ?: []);
+var BSC_MENUS = @json($bscMenus);
 var BSC_LOGO_URL = @json($bsLiveLogoUrl);
 var BSC_LOGO_ALT_URL = @json($bsLiveLogoAltUrl);
 var BSC_SITE_NAME = @json(site_name());
@@ -802,6 +836,7 @@ var BSC_GSE_SELECTORS = {
     footer_widgets_container_style: '.bs-fw-container', footer_widgets_inner_row_style: '.bs-fw-inner-row', footer_widgets_widgets_style: '.bs-fw-col',
     footer_widgets_titles_style: '.site-footer .pbc-widget-title', footer_widgets_links_style: '.site-footer .bs-fw-col a',
     footer_extra_back_to_top_style: '.bs-fx-backtotop', footer_extra_container_style: '.bs-fx', footer_extra_contact_icon_style: '.bs-fx-contact-icon', footer_extra_contact_style: '.bs-fx-contact',
+    topbar_el_search_icon_style: '.bsc-el-search-icon', topbar_el_search_box_style: '.bsc-el-search-box', topbar_el_search_input_icon_style: '.bsc-el-search-input-icon', topbar_el_search_input_style: '.bsc-el-search-input', topbar_el_search_container_style: '.bsc-el-search', topbar_el_button_icon_style: '.bsc-el-button-icon', topbar_el_button_box_style: '.bsc-el-button', topbar_el_shop_cart_container_style: '.bsc-el-cart', topbar_el_shop_cart_icon_style: '.bsc-el-cart-icon', topbar_el_shop_cart_title_style: '.bsc-el-cart-title', topbar_el_shop_cart_count_style: '.bsc-el-cart-count',
     page_loading_loader_style: '.bsc-pl-loader', page_loading_bg_style: '.bsc-pl',
     topbar_el_logo_alt_slogan_style: '.bsc-topbar-logo-alt-slogan',
     shop_archive_products_style: '.bs-arch-product',
@@ -901,36 +936,88 @@ function bscEscapeHtml(str) {
     d.textContent = str == null ? '' : String(str);
     return d.innerHTML;
 }
+function bscMenuLocation(choice) {
+    choice = String(choice || '');
+    if (choice === 'second') return 'second_menu';
+    if (choice === 'single-page') return 'single_page_menu';
+    if (choice === 'footer') return 'footer';
+    if (choice === 'mobile') return 'mobile_menu';
+    if (choice.indexOf('custom-') === 0) return 'custom_menu_' + choice.slice(7);
+    return 'main_menu';
+}
+/* آینه‌ی JS تابع PHP‌ی bs_render_topbar_element() — هر دو باید هم‌زمان تغییر کنند. */
 function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
-    if (!item || (item.type !== 'logo' && item.type !== 'logo-alt')) return '';
+    var E = bscEscapeHtml;
+    if (!item || ['logo', 'logo-alt', 'menu', 'search', 'button', 'social', 'shop-cart'].indexOf(item.type) === -1) return '';
     var visibility = item.visibility || 'default';
     if (visibility === 'logged-in' && !BSC_AUTHED) return '';
     if (visibility === 'logged-out' && BSC_AUTHED) return '';
-    var sizeValue = (item.size && item.size.value !== undefined) ? item.size.value : '';
-    var sizeStyle = sizeValue !== '' ? ('height:' + sizeValue + 'px;') : '';
-    var gap = item.gap || {};
-    var gapUnit = gap.unit || 'px';
-    var gapStyle = '';
+    var gap = item.gap || {}, gapUnit = gap.unit || 'px', gapStyle = '';
     ['top', 'right', 'bottom', 'left'].forEach(function (side) {
         if (gap[side] !== undefined && gap[side] !== '') gapStyle += 'margin-' + side + ':' + gap[side] + gapUnit + ';';
     });
-    var slogan = (item.slogan || '').toString().trim();
-    // «لوگو» از logoUrl، «لوگوی جایگزین» از logoAltUrl — عیناً همون
-    // منطق bs_render_topbar_element() سمت PHP.
-    var isAlt = item.type === 'logo-alt';
-    var imageUrl = isAlt ? logoAltUrl : logoUrl;
-    var wrapClass = isAlt ? 'bsc-topbar-el-logo-alt' : 'bsc-topbar-el-logo';
-    var textClass = isAlt ? 'bsc-topbar-el-logo-alt-text' : 'bsc-topbar-el-logo-text';
-    var sloganClass = isAlt ? 'bsc-topbar-logo-alt-slogan' : 'bsc-topbar-logo-slogan';
-    var html = '<div class="bsc-topbar-el ' + wrapClass + '" style="' + bscEscapeHtml(gapStyle) + '">';
-    if (imageUrl) {
-        html += '<img src="' + bscEscapeHtml(imageUrl) + '" style="' + bscEscapeHtml(sizeStyle) + '" alt="' + bscEscapeHtml(siteName) + '">';
-    } else {
-        html += '<span class="' + textClass + '">' + bscEscapeHtml(siteName) + '</span>';
+    var wrap = function (cls, inner) { return '<div class="bsc-topbar-el ' + cls + '" style="' + E(gapStyle) + '">' + inner + '</div>'; };
+    var type = item.type;
+    if (type === 'logo' || type === 'logo-alt') {
+        var sizeValue = (item.size && item.size.value !== undefined) ? item.size.value : '';
+        var sizeStyle = sizeValue !== '' ? ('height:' + sizeValue + 'px;') : '';
+        var slogan = (item.slogan || '').toString().trim();
+        var isAlt = type === 'logo-alt';
+        var imageUrl = isAlt ? logoAltUrl : logoUrl;
+        var textClass = isAlt ? 'bsc-topbar-el-logo-alt-text' : 'bsc-topbar-el-logo-text';
+        var sloganClass = isAlt ? 'bsc-topbar-logo-alt-slogan' : 'bsc-topbar-logo-slogan';
+        var inner = imageUrl ? '<img src="' + E(imageUrl) + '" style="' + E(sizeStyle) + '" alt="' + E(siteName) + '">' : '<span class="' + textClass + '">' + E(siteName) + '</span>';
+        if (slogan !== '') inner += '<span class="' + sloganClass + '">' + E(slogan) + '</span>';
+        return wrap(isAlt ? 'bsc-topbar-el-logo-alt' : 'bsc-topbar-el-logo', inner);
     }
-    if (slogan !== '') html += '<span class="' + sloganClass + '">' + bscEscapeHtml(slogan) + '</span>';
-    html += '</div>';
-    return html;
+    if (type === 'menu') {
+        var mi = BSC_MENUS[bscMenuLocation(item.menu)] || [];
+        if (!mi.length) mi = BSC_MENUS.main_menu || [];
+        var mh = '<ul class="bsc-el-menu navbar-nav flex-row flex-wrap gap-3 mb-0">';
+        mi.forEach(function (m) {
+            if (m.children && m.children.length) {
+                mh += '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' + E(m.url || '#') + '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' + E(m.label || '') + '</a><ul class="dropdown-menu">';
+                m.children.forEach(function (c) { mh += '<li><a class="dropdown-item" href="' + E(c.url || '#') + '">' + E(c.label || '') + '</a></li>'; });
+                mh += '</ul></li>';
+            } else mh += '<li class="nav-item"><a class="nav-link" href="' + E(m.url || '#') + '">' + E(m.label || '') + '</a></li>';
+        });
+        return wrap('bsc-el-menu-wrap', mh + '</ul>');
+    }
+    if (type === 'search') {
+        var sicon = (item.searchIcon || '').trim() || 'fa-solid fa-magnifying-glass';
+        var stitle = (item.searchTitle || '').trim() || 'جستجو...';
+        var ssize = item.iconSize && item.iconSize.value !== undefined ? item.iconSize.value : '';
+        var form = '<form action="' + E(BSC_SEARCH_URL) + '" method="GET" class="bsc-el-search-box d-flex align-items-center gap-1" role="search"><span class="bsc-el-search-input-icon"><i class="fa-solid fa-magnifying-glass"></i></span><input type="search" name="q" class="form-control form-control-sm bsc-el-search-input" placeholder="' + E(stitle) + '"></form>';
+        var st = item.searchType || 'dropdown';
+        if (st === 'form-1' || st === 'form-2') return wrap('bsc-el-search', form);
+        var sbtn = '<button type="button" class="btn btn-link p-0 bsc-el-search-icon" data-bs-toggle="dropdown" aria-expanded="false"><i class="' + E(sicon) + '"' + (ssize !== '' ? ' style="font-size:' + E(ssize) + 'px"' : '') + '></i></button>';
+        return wrap('bsc-el-search', '<div class="dropdown">' + sbtn + '<div class="dropdown-menu p-2" style="min-width:240px">' + form + '</div></div>');
+    }
+    if (type === 'button') {
+        var btext = (item.buttonText || '').trim() || 'دکمه';
+        var bicon = (item.buttonIcon || '').trim();
+        var bih = bicon ? '<i class="' + E(bicon) + ' bsc-el-button-icon"></i>' : '';
+        var after = (item.iconPosition || 'before') === 'after';
+        var blink = (item.link || '').trim() || '#';
+        return wrap('bsc-el-button-wrap', '<a href="' + E(blink) + '"' + (item.linkNewTab ? ' target="_blank" rel="noopener"' : '') + ' class="btn btn-primary btn-sm bsc-el-button d-inline-flex align-items-center gap-1">' + (after ? '' : bih) + '<span>' + E(btext) + '</span>' + (after ? bih : '') + '</a>');
+    }
+    if (type === 'social') {
+        var links = '';
+        (BSC_SOCIALS || []).forEach(function (n) {
+            var ih = ((n.type || 'icon') === 'image' && n.image) ? '<img src="' + E(n.image) + '" alt="" style="height:1.2em">' : '<i class="' + E(n.icon || 'fa-brands fa-facebook-f') + '"></i>';
+            links += '<a href="' + E(n.link ? n.link : '#') + '" target="_blank" rel="noopener" class="bsc-el-social-link" title="' + E(n.title || '') + '">' + ih + '</a>';
+        });
+        var box = '<div class="bsc-el-social d-flex gap-2' + (item.socialColumnar ? ' flex-column' : '') + '">' + links + '</div>';
+        if (item.socialType === 'dropdown' || item.socialType === 'popup') box = '<div class="dropdown"><button type="button" class="btn btn-link p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-share-nodes"></i></button><div class="dropdown-menu p-2">' + box + '</div></div>';
+        return wrap('bsc-el-social-wrap', box);
+    }
+    // shop-cart
+    if (!BSC_SHOP_ACTIVE) return '';
+    var cicon = (item.shopCartIcon || '').trim() || 'fa-solid fa-cart-shopping';
+    var ctitle = (item.shopCartTitle || '').trim();
+    var cpos = item.countPosition || 'default';
+    var badge = cpos === 'disabled' ? '' : '<span data-bs-cart-count class="bsc-el-cart-count badge rounded-pill bg-primary bsc-cnt-' + E(cpos) + '" style="' + (BSC_CART_COUNT > 0 ? '' : 'display:none') + '">' + BSC_CART_COUNT + '</span>';
+    return wrap('bsc-el-cart-wrap', '<a href="' + E(BSC_CART_URL) + '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' + E(item.shopCartHint || '') + '"><i class="' + E(cicon) + ' bsc-el-cart-icon"></i>' + (ctitle ? '<span class="bsc-el-cart-title">' + E(ctitle) + '</span>' : '') + badge + '</a>');
 }
 function bscRenderTopbarZone(zoneEl, items, logoUrl, logoAltUrl, siteName) {
     if (!zoneEl) return;
@@ -939,6 +1026,29 @@ function bscRenderTopbarZone(zoneEl, items, logoUrl, logoAltUrl, siteName) {
         html += bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName);
     });
     zoneEl.innerHTML = html;
+}
+
+/* نوارهای main/bottombar/foottop/footbtm: اگر هنگام بارگذاری خالی بودند، هنگام پیش‌نمایش ساخته می‌شوند */
+function bscEnsureBarZone(prefix, zone) {
+    var bar = document.querySelector('[data-bsc-bar="' + prefix + '"]');
+    if (!bar) {
+        bar = document.createElement('div'); bar.className = 'bsc-topbar bsc-bar bsc-bar-' + prefix; bar.setAttribute('data-bsc-bar', prefix);
+        ['left', 'center', 'right'].forEach(function (z) { var d = document.createElement('div'); d.className = 'bsc-topbar-zone bsc-' + prefix + '-' + z; bar.appendChild(d); });
+        var hdr = document.querySelector('.bsc-main-header'), ft = document.querySelector('footer.site-footer');
+        if (prefix === 'main' && hdr) { hdr.insertBefore(bar, hdr.firstChild); }
+        else if (prefix === 'bottombar' && hdr) { hdr.parentNode.insertBefore(bar, hdr.nextSibling); }
+        else if (prefix === 'foottop' && ft) { ft.parentNode.insertBefore(bar, ft); }
+        else if (prefix === 'footbtm' && ft) { ft.parentNode.insertBefore(bar, ft.nextSibling); }
+        else { document.body.appendChild(bar); }
+    }
+    return bar.querySelector('.bsc-' + prefix + '-' + zone);
+}
+function bscBarVisibility(prefix) {
+    if (prefix === 'topbar') return;
+    var bar = document.querySelector('[data-bsc-bar="' + prefix + '"]'); if (!bar) return;
+    var any = false; bar.querySelectorAll('.bsc-topbar-zone').forEach(function (z) { if (z.children.length) any = true; });
+    bar.style.display = any ? '' : 'none';
+    if (prefix === 'main') { var nav = document.querySelector('.bsc-main-header nav.navbar'); if (nav) nav.style.display = any ? 'none' : ''; }
 }
 /* آخرین دیتای زنده‌ی هر ناحیه — چون تغییر لوگو باید بلافاصله توی هر ۳
    ناحیه (نه فقط navbar-brand) هم منعکس بشه، بدون نیاز به یک پیام جدا
@@ -1537,10 +1647,13 @@ window.addEventListener('message', function (event) {
     } else if (msg.field === 'header_logo_alt_image') {
         BSC_LOGO_ALT_URL = msg.value || null;
         bscRerenderTopbarZones();
-    } else if (msg.field === 'topbar_left' || msg.field === 'topbar_center' || msg.field === 'topbar_right') {
-        var zoneCls = msg.field === 'topbar_left' ? '.bsc-topbar-left' : (msg.field === 'topbar_center' ? '.bsc-topbar-center' : '.bsc-topbar-right');
+    } else if (/^(topbar|main|bottombar|foottop|footbtm)_(left|center|right)$/.test(msg.field)) {
+        var zp = msg.field.split('_')[0], zn = msg.field.split('_')[1];
         bscTopbarZoneData[msg.field] = msg.value || [];
-        bscRenderTopbarZone(document.querySelector(zoneCls), bscTopbarZoneData[msg.field], BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
+        var zoneEl = document.querySelector(zp === 'topbar' ? '.bsc-topbar-' + zn : '.bsc-' + zp + '-' + zn);
+        if (!zoneEl && (msg.value || []).length) { zoneEl = bscEnsureBarZone(zp, zn); }
+        bscRenderTopbarZone(zoneEl, bscTopbarZoneData[msg.field], BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
+        bscBarVisibility(zp);
     } else if (msg.field === 'page_404_description') {
         var descEl = document.getElementById('bs404Description');
         if (descEl) descEl.textContent = msg.value || '';

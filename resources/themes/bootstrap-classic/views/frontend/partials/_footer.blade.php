@@ -12,6 +12,7 @@ try {
 }
 @endphp
 
+{!! bs_render_bar('footer_top', 'foottop') !!}
 @if($hasBuilderFooter)
     @include('artmentor::partials._render_functions')
     @php
@@ -69,6 +70,7 @@ try {
         </div>
     </footer>
 @endif
+{!! bs_render_bar('footer_bottom', 'footbtm') !!}
 
 {{-- «پاورقی ‹ تنظیمات بیشتر»: پاورقی ثابت (بازگشت به بالا + تماس سریع با لینک مستقیم) --}}
 @php
