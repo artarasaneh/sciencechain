@@ -9050,4 +9050,33 @@ document.addEventListener('DOMContentLoaded', function () {
             boxedTile.classList.toggle('active', opt.dataset.layout === 'boxed');
         });
     });
+
+    /* ═════════════════════ لینک مستقیم به یک بخش پنل (دکمه‌ی مداد روی سایت) ═════════════════════
+       از صفحه‌ی محصول (فقط برای ادمین) دکمه‌ی مداد کنار هر المان می‌گذارد و با این
+       پارامترها پنل را روی همان بخش باز می‌کند:
+         ?goto=<data-page>   صفحه‌ی پنل (مثلاً shop-single-settings)
+         &field=<id>         فیلدی که باید اسکرول و برجسته شود (فقط id امن یا disable-features)
+         &gse=<کلید هدف>     پاپ‌آپ استایل همان المان
+         &preview=<مسیر>     صفحه‌ای که آیفریم پیش‌نمایش باید نشان بدهد (فقط مسیر همین سایت) */
+    (function openFromQuery() {
+        const q = new URLSearchParams(window.location.search);
+        const go = q.get('goto'), field = q.get('field'), gseKey = q.get('gse'), pv = q.get('preview');
+        if (pv && pv.charAt(0) === '/' && pv.charAt(1) !== '/') iframe.src = pv;
+        if (!go || !Array.from(document.querySelectorAll('.pbc-page')).some(p => p.dataset.page === go)) return;
+        showPage(go);
+        if (field && /^[A-Za-z0-9_-]+$/.test(field) || field === 'disable-features') {
+            setTimeout(() => {
+                const el = field === 'disable-features'
+                    ? document.querySelector('[data-shop-single-disable-feature]')
+                    : document.getElementById(field);
+                if (!el) return;
+                el.scrollIntoView({ block: 'center' });
+                const box = el.closest('.pbc-field') || el;
+                box.style.transition = 'box-shadow .3s';
+                box.style.boxShadow = '0 0 0 2px #1967d2';
+                setTimeout(() => { box.style.boxShadow = ''; }, 2200);
+            }, 80);
+        }
+        if (gseKey && GSE_TARGETS[gseKey]) gseOpen(gseKey);
+    })();
 });
