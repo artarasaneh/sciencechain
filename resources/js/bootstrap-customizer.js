@@ -1309,6 +1309,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!iframe.contentWindow) return;
         iframe.contentWindow.postMessage({ source: 'pb-customizer', field, value }, window.location.origin);
     }
+    // «فروشگاه ‹ اطلاعیه فروشگاه» — نوار اعلان سراسری (پیش‌نمایش زنده)
+    function sendShopNoticePreview() {
+        sendPreview('shop_notice', { enabled: draft.shop_notice_enabled, text: draft.shop_notice_text });
+    }
     // «فروشگاه ‹ تصاویر محصول» — برش تصاویر بندانگشتی (پیش‌نمایش زنده)
     function sendShopImagesPreview() {
         sendPreview('shop_images', {
@@ -2047,6 +2051,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendShopSinglePreview();
         sendShopCheckoutPreview();
         sendShopImagesPreview();
+        sendShopNoticePreview();
         Object.entries(GSE_TARGETS).forEach(([key, cfg]) => {
             if (cfg.selector !== null) sendPreview('gse_style', { key: cfg.draftKey, data: gse.dataByTarget[key] });
         });
@@ -3213,6 +3218,8 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.shop_notice_text = this.value;
     });
     wirePillToggle('pbcShopNoticeEnabled', 'shop_notice_enabled');
+    document.getElementById('pbcShopNoticeText').addEventListener('input', () => setTimeout(sendShopNoticePreview, 0));
+    document.getElementById('pbcShopNoticeEnabled').addEventListener('click', () => setTimeout(sendShopNoticePreview, 0));
 
     /* ───────────── «فروشگاه ‹ کاتالوگ محصول» ───────────── */
     wireTextGridDropdown('pbcShopCatalogShopViewBtn', 'pbcShopCatalogShopViewMenu', 'pbcShopCatalogShopViewBtnLabel', 'shop-catalog-shop-view', 'shop_catalog_shop_view');
