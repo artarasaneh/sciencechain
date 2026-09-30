@@ -30,7 +30,7 @@ class ShopController extends Controller
             return redirect()->route('shop.category', $request->query('category'), 301);
         }
 
-        $query = Product::with(['mainImage', 'images', 'variations', 'categories'])
+        $query = Product::with(['mainImage', 'images', 'variations', 'categories', 'attributeLinks.attribute.values'])
             ->withAvg(['reviews as rating_avg' => fn ($q) => $q->where('status', 'approved')], 'rating')
             ->where('status', 'published')
             ->whereNotNull('published_at');
