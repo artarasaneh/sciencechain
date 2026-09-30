@@ -1370,6 +1370,11 @@ document.addEventListener('DOMContentLoaded', function () {
             titleType: draft.shop_archive_title_type,
             categoryBar: draft.shop_archive_category_bar,
             imageHover: draft.shop_archive_image_hover_effect,
+            catalog: {
+                shopView: draft.shop_catalog_shop_view,
+                categoryView: draft.shop_catalog_category_view,
+                defaultSort: draft.shop_catalog_default_sort,
+            },
             more: {
                 widgetToggle: draft.shop_archive_widget_toggle_behavior,
                 gridToggle: draft.shop_archive_grid_display_change,
@@ -3225,6 +3230,7 @@ document.addEventListener('DOMContentLoaded', function () {
     wireTextGridDropdown('pbcShopCatalogShopViewBtn', 'pbcShopCatalogShopViewMenu', 'pbcShopCatalogShopViewBtnLabel', 'shop-catalog-shop-view', 'shop_catalog_shop_view');
     wireTextGridDropdown('pbcShopCatalogCategoryViewBtn', 'pbcShopCatalogCategoryViewMenu', 'pbcShopCatalogCategoryViewBtnLabel', 'shop-catalog-category-view', 'shop_catalog_category_view');
     wireTextGridDropdown('pbcShopCatalogDefaultSortBtn', 'pbcShopCatalogDefaultSortMenu', 'pbcShopCatalogDefaultSortBtnLabel', 'shop-catalog-default-sort', 'shop_catalog_default_sort');
+    ['pbcShopCatalogShopViewMenu', 'pbcShopCatalogCategoryViewMenu', 'pbcShopCatalogDefaultSortMenu'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
 
     /* ───────────── «فروشگاه ‹ تصاویر محصول» ─────────────
        طبق درخواست صریح کاربر: این ۳ رادیو رفتار toggle دارن — کلیک اول

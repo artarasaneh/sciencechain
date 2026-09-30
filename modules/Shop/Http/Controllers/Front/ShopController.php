@@ -76,12 +76,29 @@ class ShopController extends Controller
             });
         }
 
-        // مرتب‌سازی
-        match ($request->query('sort', 'newest')) {
-            'price_asc'  => $query->orderBy('price'),
-            'price_desc' => $query->orderByDesc('price'),
-            'popular'    => $query->orderByDesc('is_featured')->orderByDesc('id'),
-            default      => $query->orderByDesc('published_at'),
+        // مرتب‌سازی — پارامتر sort یا «مرتب‌سازی پیش‌فرض» پنل Customizer (فروشگاه ‹ کاتالوگ محصول)
+        $sort = (string) $request->query('sort', '');
+        if ($sort === '') {
+            $sort = (string) \App\Models\Setting::get('bootstrap_theme_shop_catalog_default_sort', 'default');
+        }
+        $sort = match ($sort) { 'price_asc' => 'price-asc', 'price_desc' => 'price-desc', 'newest', 'default' => 'date-desc', default => $sort };
+        match ($sort) {
+            'price-asc'     => $query->orderBy('price'),
+            'price-desc'    => $query->orderByDesc('price'),
+            'popular'       => $query->orderByDesc('is_featured')->orderByDesc('id'),
+            'featured'      => $query->orderByDesc('is_featured')->orderByDesc('published_at'),
+            'top-rated'     => $query->orderByDesc(\Modules\Shop\Models\ProductReview::selectRaw('COALESCE(AVG(rating), 0)')
+                                    ->whereColumn('product_reviews.product_id', 'products.id')->where('status', 'approved'))
+                                    ->orderByDesc('published_at'),
+            'relevance'     => $request->filled('q')
+                                    ? $query->orderByRaw('CASE WHEN title LIKE ? THEN 0 ELSE 1 END', ['%' . $request->query('q') . '%'])->orderByDesc('published_at')
+                                    : $query->orderByDesc('published_at'),
+            'date-asc'      => $query->orderBy('published_at'),
+            'discount-desc' => $query->orderByRaw('CASE WHEN compare_price > price THEN (compare_price - price) / compare_price ELSE 0 END DESC'),
+            'discount-asc'  => $query->orderByRaw('CASE WHEN compare_price > price THEN (compare_price - price) / compare_price ELSE 0 END ASC'),
+            'title-asc'     => $query->orderBy('title'),
+            'title-desc'    => $query->orderByDesc('title'),
+            default         => $query->orderByDesc('published_at'),
         };
 
         // «تعداد محصولات در هر صفحه» از تنظیمات «فروشگاه ‹ تنظیمات بایگانی» (پنل Customizer)
@@ -98,8 +115,14 @@ class ShopController extends Controller
             ->orderBy('order_column')
             ->get();
 
+        // زیردسته‌های دسته‌ی جاری (برای «نمایش زیردسته‌ها» در پنل)
+        $subcategories = $category
+            ? ProductCategory::where('parent_id', $category->id)->where('is_active', true)
+                ->withCount(['products' => fn ($q) => $q->where('status', 'published')])->orderBy('order_column')->get()
+            : collect();
+
         return view('shop::front.shop.index', compact(
-            'products', 'categories', 'category', 'filterableAttributes', 'attrFilters'
+            'products', 'categories', 'category', 'filterableAttributes', 'attrFilters', 'subcategories', 'sort'
         ));
     }
 
