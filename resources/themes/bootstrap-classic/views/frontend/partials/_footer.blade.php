@@ -43,8 +43,21 @@ try {
         Manager موجود پروژه می‌آید (مدیریت از /admin/widgets)، فقط با
         مارک‌آپ Bootstrap بازطراحی شده.
     --}}
-    <footer class="site-footer text-light pt-5 pt-md-5">
-        <div class="container bs-fw-container">
+    <footer class="site-footer text-light pt-5 pt-md-5 position-relative" style="overflow:hidden">
+        @php
+                $bsPtOn = filter_var(\App\Models\Setting::get('bootstrap_theme_footer_widgets_particles_enabled', false), FILTER_VALIDATE_BOOLEAN);
+                $bsPtCfg = [
+                    'color' => (string) \App\Models\Setting::get('bootstrap_theme_footer_widgets_particles_color', ''),
+                    'shape' => (string) \App\Models\Setting::get('bootstrap_theme_footer_widgets_particles_shape', 'circle'),
+                    'sizeMin' => (int) \App\Models\Setting::get('bootstrap_theme_footer_widgets_particles_size_min', 2),
+                    'sizeMax' => (int) \App\Models\Setting::get('bootstrap_theme_footer_widgets_particles_size_max', 5),
+                    'density' => (int) \App\Models\Setting::get('bootstrap_theme_footer_widgets_particles_density', 80),
+                    'speed' => (float) \App\Models\Setting::get('bootstrap_theme_footer_widgets_particles_speed', 1),
+                    'opacity' => (float) \App\Models\Setting::get('bootstrap_theme_footer_widgets_particles_opacity', 1),
+                ];
+            @endphp
+        <div id="bsFwParticles" class="bs-fw-particles" data-cfg='@json($bsPtCfg)' @if(! $bsPtOn) hidden @endif></div>
+        <div class="container bs-fw-container position-relative">
             @php
                 $bsFooterColumns = app(\App\Services\WidgetManager::class)->getFooterColumns();
                 // «پاورقی ‹ ابزارک‌ها ‹ ستون‌ها»: عرض درصدی هر ستون در دسکتاپ (خالی = چهار ستون مساوی قبلی)

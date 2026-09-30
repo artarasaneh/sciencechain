@@ -795,3 +795,28 @@ if (! function_exists('bs_divider_html')) {
             . '<path d="' . e($shapes[$shape]) . '" fill="' . e($c1 !== '' ? $c1 : 'var(--bs-body-bg)') . '"/></svg></div>';
     }
 }
+
+if (! function_exists('bs_footer_column_widths')) {
+    /**
+     * «پاورقی ‹ ابزارک‌ها ‹ ستون‌ها» — عرض درصدی هر ستون بر اساس کلید انتخابی پنل.
+     * آینه‌ی JS: پیام footer_columns در layouts/app.blade.php (هر دو باید هم‌زمان تغییر کنند).
+     *
+     * @return array<int,float>
+     */
+    function bs_footer_column_widths(string $key): array
+    {
+        $t = 100 / 3; $s = 100 / 6;
+        return [
+            'full' => [100], 'half-half' => [50, 50],
+            'two-third-third' => [2 * $t, $t], 'third-two-third' => [$t, 2 * $t],
+            'three-quarter-quarter' => [75, 25], 'quarter-three-quarter' => [25, 75],
+            'third-third-third' => [$t, $t, $t], 'quarter-half-quarter' => [25, 50, 25],
+            'half-quarter-quarter' => [50, 25, 25], 'quarter-quarter-half' => [25, 25, 50],
+            'four6-one6-one6' => [4 * $s, $s, $s], 'one6-four6-one6' => [$s, 4 * $s, $s], 'one6-one6-four6' => [$s, $s, 4 * $s],
+            'quarter-x4' => [25, 25, 25, 25], 'fifth-x5' => [20, 20, 20, 20, 20],
+            'one6-one6-one6-three6' => [$s, $s, $s, 3 * $s], 'three6-one6-one6-one6' => [3 * $s, $s, $s, $s],
+            'two6-one6-one6-one6-one6' => [2 * $s, $s, $s, $s, $s], 'one6-one6-one6-one6-two6' => [$s, $s, $s, $s, 2 * $s],
+            'sixth-x6' => [$s, $s, $s, $s, $s, $s],
+        ][$key] ?? [];
+    }
+}

@@ -377,6 +377,7 @@
         .bs-mn-inner a { padding: .5rem; text-decoration: none; color: var(--bs-body-color); }
         @media (max-width: 991.98px) { body:has(.bs-mn:not([hidden])) { padding-bottom: 64px; } }
 .bs-pat-default { display: contents; }
+        .bs-fw-particles { position: absolute; inset: 0; z-index: 0; pointer-events: none; } .bs-fw-particles[hidden] { display: none; }
         .bs-fdiv { line-height: 0; margin-bottom: -1px; } .bs-fdiv-top { position: relative; z-index: 2; }
         .bs-banner { background: var(--bs-primary); color: #fff; }
         .bs-banner[hidden] { display: none !important; }
@@ -754,6 +755,7 @@ var BSC_WISHLIST_URL = @json(\Illuminate\Support\Facades\Route::has('shop.accoun
 var BSC_COMPARE_URL = @json(\Illuminate\Support\Facades\Route::has('shop.compare.index') ? route('shop.compare.index') : '#');
 var BSC_WISHLIST_COUNT = @json($bscWishlistCount);
 var BSC_PAGE_URL = @json(url('/_bsc/page'));
+var BSC_PARTICLES_URL = @json(\Illuminate\Support\Facades\Vite::asset('resources/js/bs-particles.js'));
 var BSC_SHAPES_URL = @json(url('/_bsc/shapes'));
 var BSC_CART_URL = @json(\Illuminate\Support\Facades\Route::has('shop.cart.index') ? route('shop.cart.index') : '#');
 var BSC_CART_COUNT = @json($bscCartCount);
@@ -1711,6 +1713,11 @@ window.addEventListener('message', function (event) {
         // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
         // منتشرشده.
         bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'footer_particles') {
+        var pel = document.getElementById('bsFwParticles'); if (!pel) return;
+        var pcv = msg.value || {};
+        pel.hidden = !pcv.enabled;
+        if (pcv.enabled) window.bscLoadParticles(function () { window.bsParticlesInit(pel, pcv); });
     } else if (msg.field === 'footer_divider') {
         var fd = msg.value || {}, fslot = document.getElementById('bsFooterDividerSlot'); if (!fslot) return;
         fetch(BSC_SHAPES_URL, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (shapes) {
@@ -2031,6 +2038,19 @@ window.addEventListener('message', function (event) {
 <script>
 document.addEventListener('show.bs.dropdown', function () { document.body.classList.add('bs-mbo-on'); });
 document.addEventListener('hidden.bs.dropdown', function () { if (!document.querySelector('.dropdown-menu.show')) document.body.classList.remove('bs-mbo-on'); });
+</script>
+<script>
+// «پاورقی ‹ ابزارک‌ها ‹ ذرات»: کتابخانه‌ی ذرات فقط وقتی فعال است بارگذاری می‌شود
+window.bscLoadParticles = function (cb) {
+    if (window.bsParticlesInit) { cb(); return; }
+    if (!document.getElementById('bsParticlesLib')) { var s = document.createElement('script'); s.type = 'module'; s.id = 'bsParticlesLib'; s.src = BSC_PARTICLES_URL; document.head.appendChild(s); }
+    window.addEventListener('bsParticlesReady', cb, { once: true });
+};
+(function () {
+    var el = document.getElementById('bsFwParticles'); if (!el || el.hidden) return;
+    var cfg = {}; try { cfg = JSON.parse(el.getAttribute('data-cfg')); } catch (e) {}
+    window.bscLoadParticles(function () { window.bsParticlesInit(el, cfg); });
+})();
 </script>
 @include('frontend.partials._mobile_nav')
 <script>
