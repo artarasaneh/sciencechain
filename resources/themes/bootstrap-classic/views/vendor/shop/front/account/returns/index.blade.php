@@ -3,12 +3,12 @@
 @section('title', 'درخواست‌های مرجوعی | ' . site_name())
 
 @section('page-content')
-<div class="container py-4">
+<div class="container py-4 bs-account-container">
     <div class="row g-4">
         <div class="col-lg-3">
             @include('shop::front.account._sidebar')
         </div>
-        <div class="col-lg-9">
+        <div class="col-lg-9 bs-account-content">
             <h1 class="h5 mb-4">درخواست‌های مرجوعی</h1>
 
             @if($returns->isEmpty())

@@ -748,18 +748,18 @@ GSE_TARGETS['shop-single-tabs']               = { label: 'زبانه ها',     
 GSE_TARGETS['shop-single-tab-content']        = { label: 'محتوا زبانه',     hasHover: false, hasDisplay: true, selector: null, draftKey: 'shop_single_tab_content_style' };
 GSE_TARGETS['shop-single-sticky-add-to-cart'] = { label: 'افزودن به سبد خرید', hasHover: true, hasDisplay: true, selector: null, draftKey: 'shop_single_sticky_add_to_cart_style' };
 // «فروشگاه ‹ صفحه حساب کاربری» — عیناً همون معماری، کلیدهای مستقل.
-GSE_TARGETS['shop-account-content']    = { label: 'محتوا',          hasHover: false, hasDisplay: true, selector: null, draftKey: 'shop_account_content_style' };
-GSE_TARGETS['shop-account-container']  = { label: 'کانتینر',        hasHover: false, hasDisplay: true, selector: null, draftKey: 'shop_account_container_style' };
-GSE_TARGETS['shop-account-user-info']  = { label: 'اطلاعات کاربر',  hasHover: false, hasDisplay: true, selector: null, draftKey: 'shop_account_user_info_style' };
-GSE_TARGETS['shop-account-pagination'] = { label: 'صفحه‌بندی',      hasHover: true,  hasDisplay: true, selector: null, draftKey: 'shop_account_pagination_style' };
-GSE_TARGETS['shop-account-menus']      = { label: 'منوها',          hasHover: true,  hasDisplay: true, selector: null, draftKey: 'shop_account_menus_style' };
+GSE_TARGETS['shop-account-content']    = { label: 'محتوا',          hasHover: false, hasDisplay: true, selector: '.bs-account-content', draftKey: 'shop_account_content_style' };
+GSE_TARGETS['shop-account-container']  = { label: 'کانتینر',        hasHover: false, hasDisplay: true, selector: '.bs-account-container', draftKey: 'shop_account_container_style' };
+GSE_TARGETS['shop-account-user-info']  = { label: 'اطلاعات کاربر',  hasHover: false, hasDisplay: true, selector: '.bs-account-userinfo', draftKey: 'shop_account_user_info_style' };
+GSE_TARGETS['shop-account-pagination'] = { label: 'صفحه‌بندی',      hasHover: true,  hasDisplay: true, selector: '.bs-account-content .page-link', draftKey: 'shop_account_pagination_style' };
+GSE_TARGETS['shop-account-menus']      = { label: 'منوها',          hasHover: true,  hasDisplay: true, selector: '.bs-account-menu .list-group-item', draftKey: 'shop_account_menus_style' };
 // «فروشگاه ‹ طرح دهی بیشتر» — عیناً همون معماری، کلیدهای مستقل.
 GSE_TARGETS['shop-more-messages-icon']  = { label: 'آیکون پیام‌ها',      hasHover: true,  hasDisplay: true, selector: null, draftKey: 'shop_more_messages_icon_style' };
 GSE_TARGETS['shop-more-message']        = { label: 'پیغام',              hasHover: false, hasDisplay: true, selector: null, draftKey: 'shop_more_message_style' };
 GSE_TARGETS['shop-more-cart-remove']    = { label: 'حذف از سبد خرید',    hasHover: true,  hasDisplay: true, selector: null, draftKey: 'shop_more_cart_remove_style' };
 GSE_TARGETS['shop-more-payment-coupon'] = { label: 'کوپن پرداخت',        hasHover: false, hasDisplay: true, selector: null, draftKey: 'shop_more_payment_coupon_style' };
 GSE_TARGETS['shop-more-cart-images']    = { label: 'تصاویر سبد خرید',    hasHover: true,  hasDisplay: true, selector: null, draftKey: 'shop_more_cart_images_style' };
-GSE_TARGETS['shop-account-icons']      = { label: 'آیکون‌ها',        hasHover: true,  hasDisplay: true, selector: null, draftKey: 'shop_account_icons_style' };
+GSE_TARGETS['shop-account-icons']      = { label: 'آیکون‌ها',        hasHover: true,  hasDisplay: true, selector: '.bs-account-icon', draftKey: 'shop_account_icons_style' };
 // ادغام سطحی-عمیق مقدار ذخیره‌شده روی پیش‌فرض — تا کلیدهای گم‌شده (مثلاً
 // یک ذخیره‌ی قدیمی‌تر قبل از اضافه‌شدن یک فیلد جدید) کرش نکنن.
 function gseDeepMerge(base, saved) {
