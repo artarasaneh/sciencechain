@@ -29,7 +29,7 @@
     <article>
         <h1 class="h3 mb-3 bs-bsg-title">{{ $post->title }}</h1>
 
-        <div class="d-flex align-items-center gap-3 small text-muted mb-4 flex-wrap bs-bsg-title-meta">
+        <div class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-bsg-title-meta">
             <span class="bs-bsg-meta" data-bs-sg="author" @if(!$bsSgOn('author')) style="display:none" @endif><i class="fa-regular fa-user me-1 bs-bsg-meta-icon"></i>{{ $post->user->display_name ?? $post->user->name ?? '' }}</span>
             <span class="bs-bsg-meta" data-bs-sg="date" @if(!$bsSgOn('date')) style="display:none" @endif><i class="fa-regular fa-calendar me-1 bs-bsg-meta-icon"></i>{{ $post->published_at?->format('Y/m/d') }}</span>
             <span class="bs-bsg-meta" data-bs-sg="views" @if(!$bsSgOn('views')) style="display:none" @endif><i class="fa-regular fa-eye me-1 bs-bsg-meta-icon"></i>{{ number_format($post->view_count) }} بازدید</span>
@@ -56,8 +56,8 @@
     {{-- ═══ نوشته‌ی قبلی / بعدی ═══ --}}
     @if(($prevPost ?? null) || ($nextPost ?? null))
         <div class="d-flex justify-content-between gap-3 mt-4 pt-3 border-top bs-bsg-nav" data-bs-sg="prev-next" @if(!$bsSgOn('prev-next')) style="display:none !important" @endif>
-            <div>@if($prevPost ?? null)<small class="d-block text-muted bs-bsg-nav-subtitle">نوشته قبلی</small><a href="{{ route('blog.show', $prevPost->slug) }}" class="text-decoration-none small bs-bsg-nav-title"><i class="fa-solid fa-arrow-right ms-1 bs-bsg-nav-icon"></i> {{ $prevPost->title }}</a>@endif</div>
-            <div>@if($nextPost ?? null)<small class="d-block text-muted bs-bsg-nav-subtitle">نوشته بعدی</small><a href="{{ route('blog.show', $nextPost->slug) }}" class="text-decoration-none small bs-bsg-nav-title">{{ $nextPost->title }} <i class="fa-solid fa-arrow-left me-1 bs-bsg-nav-icon"></i></a>@endif</div>
+            <div>@if($prevPost ?? null)<small class="d-block bs-mutedtxt bs-bsg-nav-subtitle">نوشته قبلی</small><a href="{{ route('blog.show', $prevPost->slug) }}" class="text-decoration-none small bs-bsg-nav-title"><i class="fa-solid fa-arrow-right ms-1 bs-bsg-nav-icon"></i> {{ $prevPost->title }}</a>@endif</div>
+            <div>@if($nextPost ?? null)<small class="d-block bs-mutedtxt bs-bsg-nav-subtitle">نوشته بعدی</small><a href="{{ route('blog.show', $nextPost->slug) }}" class="text-decoration-none small bs-bsg-nav-title">{{ $nextPost->title }} <i class="fa-solid fa-arrow-left me-1 bs-bsg-nav-icon"></i></a>@endif</div>
         </div>
     @endif
 
@@ -78,7 +78,7 @@
                                 <a href="{{ route('blog.show', $related->slug) }}" class="text-decoration-none text-dark">
                                     <h3 class="h6 mb-0 bs-bsg-rel-title">{{ $related->title }}</h3>
                                 </a>
-                                <div class="small text-muted mt-2 bs-bsg-rel-meta">
+                                <div class="small bs-mutedtxt mt-2 bs-bsg-rel-meta">
                                     <span>{{ $related->published_at?->format('Y/m/d') }}</span>
                                     @if($related->category)
                                         <a href="{{ route('category.show', $related->category->slug) }}" class="text-decoration-none mx-1 bs-bsg-rel-meta-link">{{ $related->category->name }}</a>
