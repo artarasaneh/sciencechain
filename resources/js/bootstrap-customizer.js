@@ -389,8 +389,8 @@ const GSE_TARGETS = {
     'heading-shape-1': { label: 'شکل عنوان ۱',    hasHover: false, hasDisplay: true,  selector: null,                     draftKey: 'heading_shape_1_style' },
     'heading-shape-2': { label: 'شکل عنوان ۲',    hasHover: false, hasDisplay: true,  selector: null,                     draftKey: 'heading_shape_2_style' },
     // بخش «طرح» صفحه‌ی «عمومی ‹ بارگذاری صفحه» — دو کاشی، هر دو بدون هاور.
-    'page-loading-loader': { label: 'بارگذاری صفحه', hasHover: false, hasDisplay: true, selector: null, draftKey: 'page_loading_loader_style' },
-    'page-loading-bg':     { label: 'پس‌زمینه',       hasHover: false, hasDisplay: true, selector: null, draftKey: 'page_loading_bg_style' },
+    'page-loading-loader': { label: 'بارگذاری صفحه', hasHover: false, hasDisplay: true, selector: '.bsc-pl-loader', draftKey: 'page_loading_loader_style' },
+    'page-loading-bg':     { label: 'پس‌زمینه',       hasHover: false, hasDisplay: true, selector: '.bsc-pl', draftKey: 'page_loading_bg_style' },
     // بخش «طرح» صفحه‌ی «عمومی ‹ آیکون‌های اشتراک‌گذاری» (Capture #83) —
     // طبق تصریح کاربر: «عنوان»/«کانتینر» بدون هاور، «آیکون‌ها»/«عنوان
     // درون خطی» با هاور.
@@ -7101,7 +7101,18 @@ document.addEventListener('DOMContentLoaded', function () {
             reader.readAsDataURL(file);
         });
     }
-    wireImageUploadField('pbcPageLoadingImagePick', 'pbcPageLoadingImageFile', 'pbcPageLoadingImageUrl', 'page_loading_image');
+    // پیش‌نمایش زنده‌ی «بارگذاری صفحه» (نمایش کوتاه پوشش + افکت خروج)
+    function sendPageLoadingPreview() {
+        sendPreview('page_loading', { enabled: draft.page_loading_enabled, effect: draft.page_loading_effect, type: draft.page_loading_type, image: draft.page_loading_image });
+    }
+    pageLoadingEnabled.addEventListener('change', () => setTimeout(sendPageLoadingPreview, 0));
+    document.getElementById('pbcPageLoadingEffect').addEventListener('change', () => setTimeout(sendPageLoadingPreview, 0));
+    document.getElementById('pbcPageLoadingType').addEventListener('change', () => setTimeout(sendPageLoadingPreview, 0));
+    wireImageUploadField('pbcPageLoadingImagePick', 'pbcPageLoadingImageFile', 'pbcPageLoadingImageUrl', 'page_loading_image', () => sendPageLoadingPreview());
+    document.getElementById('pbcCookieNoticePosition').addEventListener('change', function () {
+        draft.cookie_notice_position = this.value;
+        sendPreview('cookie_notice', { position: this.value });
+    });
 
     /* ═════════════════════ «عمومی ‹ صفحه خطا ۴۰۴» (Capture #198) ═════════════════════
        برخلاف بقیه‌ی این پنل، این دو فیلد واقعاً به errors/404.blade.php
