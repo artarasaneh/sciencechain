@@ -61,6 +61,9 @@
     $bsShipVis = $bsShipOn && $bsShipContent !== '';
     $bsFaqVis = $bsFaqOn && ! empty($bsFaqItems);
     $bsFirstTab = $product->description ? 'desc' : ($bsShipVis ? 'ship' : ($bsFaqVis ? 'faq' : ($bsSizeOn ? 'size' : '')));
+    // «بینندگان زنده»: disabled / viewers (بینندگان فعال) / cart-adds (افزودن به سبد در ۷ روز اخیر)
+    $bsLiveMode = \App\Models\Setting::get('bootstrap_theme_shop_single_live_visitors', 'cart-adds');
+    $bsLiveMode = in_array($bsLiveMode, ['disabled', 'viewers', 'cart-adds'], true) ? $bsLiveMode : 'disabled';
     $bsSingleSticky = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_sticky_add_to_cart', false), FILTER_VALIDATE_BOOLEAN);
 @endphp
 <style>
@@ -165,6 +168,8 @@
                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle">ناموجود</span>
                 @endif
             </div>
+
+            <div id="bsLiveVisitors" data-mode="{{ $bsLiveMode }}" data-viewers="{{ (int) ($liveViewers ?? 0) }}" data-cart-adds="{{ (int) ($liveCartAdds ?? 0) }}" data-url="{{ route('shop.viewing', $product->id) }}" class="small mb-3 bs-live-visitors" style="display:none"><i class="fa-solid fa-eye me-1"></i><span data-bs-live-text></span></div>
 
             @if($product->short_description)
                 <p class="bs-single-right-text">{{ $product->short_description }}</p>
@@ -315,6 +320,25 @@
                     q.value = Math.max(1, Math.min(100, v));
                 });
             });
+            // «بینندگان زنده»: متن بر اساس حالت؛ در حالت viewers هر ۲۵ ثانیه ضربان به سرور می‌رود
+            var lv = document.getElementById('bsLiveVisitors');
+            function bsLiveRender() {
+                if (!lv) return;
+                var m = lv.getAttribute('data-mode'), n = 0, t = '';
+                if (m === 'viewers') { n = parseInt(lv.getAttribute('data-viewers'), 10) || 0; t = n + ' نفر در حال مشاهده‌ی این محصول هستند'; }
+                else if (m === 'cart-adds') { n = parseInt(lv.getAttribute('data-cart-adds'), 10) || 0; t = n + ' نفر در ۷ روز اخیر این محصول را به سبد خود اضافه کرده‌اند'; }
+                lv.querySelector('[data-bs-live-text]').textContent = t;
+                lv.style.display = (m !== 'disabled' && n > 0) ? '' : 'none';
+            }
+            function bsLivePing() {
+                if (!lv || lv.getAttribute('data-mode') !== 'viewers') return;
+                var tk = document.querySelector('meta[name=csrf-token]');
+                fetch(lv.getAttribute('data-url'), { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': tk ? tk.content : '' } })
+                    .then(function (r) { return r.json(); }).then(function (j) { lv.setAttribute('data-viewers', j.count); bsLiveRender(); }).catch(function () {});
+            }
+            window.bsLiveRefresh = function () { bsLiveRender(); bsLivePing(); }; // برای پیش‌نمایش زنده‌ی پنل
+            bsLiveRender(); bsLivePing();
+            setInterval(function () { if (!document.hidden) bsLivePing(); }, 25000);
             var g = document.getElementById('productGallery'), lb = document.getElementById('bsLightbox');
             if (g) {
                 g.addEventListener('mousemove', function (e) {
