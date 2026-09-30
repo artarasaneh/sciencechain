@@ -1,6 +1,6 @@
 @extends('frontend.layouts.theme')
 
-@section('title', $product->title . ' | ' . site_name())
+@section('title', $product->title . ' | ' . bs_site_title())
 
 @section('content')
 @php

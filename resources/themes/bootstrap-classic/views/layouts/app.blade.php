@@ -73,7 +73,7 @@
     <meta name="viewport" content="{{ $bsNoResponsive ? 'width=' . $bsSiteWidth : 'width=device-width, initial-scale=1' }}">
     <meta name="format-detection" content="telephone=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', site_name())</title>
+    <title>@yield('title', bs_site_title())</title>
     @php
         // «عمومی ‹ برچسب‌های سئو و عنوان»: توضیحات/کلیدواژه‌ی پیش‌فرض سراسری — فقط اگر صفحه خودش تگ نداده باشد
         $bsHeadHtml = (string) $__env->yieldPushContent('head');
@@ -97,8 +97,11 @@
         $bsHeaderLogoFile = \App\Models\Setting::get('header_logo');
         $bsFaviconUrl     = $bsHeaderLogoFile ? asset('uploads/branding/' . $bsHeaderLogoFile) : null;
     @endphp
-    @if($bsFaviconUrl)
-        <link rel="icon" type="image/png" href="{{ $bsFaviconUrl }}">
+    @php $bsSiteIcon = trim((string) \App\Models\Setting::get('bootstrap_theme_site_identity_icon', '')); @endphp
+    @if($bsSiteIcon !== '')
+        <link rel="icon" id="bsFavicon" href="{{ $bsSiteIcon }}">
+    @elseif($bsFaviconUrl)
+        <link rel="icon" id="bsFavicon" type="image/png" href="{{ $bsFaviconUrl }}">
     @endif
 
     {{-- Bootstrap 5 (self-hosted، بدون CDN) --}}
@@ -784,7 +787,7 @@ var BSC_SOCIALS = @json(json_decode((string) \App\Models\Setting::get('bootstrap
 var BSC_MENUS = @json($bscMenus);
 var BSC_LOGO_URL = @json($bsLiveLogoUrl);
 var BSC_LOGO_ALT_URL = @json($bsLiveLogoAltUrl);
-var BSC_SITE_NAME = @json(site_name());
+var BSC_SITE_NAME = @json(bs_site_title());
 
 /* پورت وانیلای bs_global_style_css()/bs_normalize_style_data() از
    app/helpers.php — عیناً همون منطق، برای اینکه پیش‌نمایش زنده‌ی GSE
@@ -1734,6 +1737,17 @@ window.addEventListener('message', function (event) {
         // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
         // منتشرشده.
         bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'site_identity') {
+        var siv = msg.value || {}, oldName = BSC_SITE_NAME;
+        var newName = (siv.title || '').trim() || oldName;
+        if (newName !== oldName) {
+            document.title = document.title.split(oldName).join(newName);
+            Array.prototype.forEach.call(document.querySelectorAll('.navbar-brand, .bsc-topbar-el-logo-text, .bsc-topbar-el-logo-alt-text'), function (b) { if (!b.querySelector('img') && b.textContent.trim() === oldName) b.textContent = newName; });
+            Array.prototype.forEach.call(document.querySelectorAll('h1'), function (h1) { if (h1.textContent.trim() === oldName) h1.textContent = newName; });
+            BSC_SITE_NAME = newName;
+        }
+        var tg = document.querySelector('.bs-tagline'); if (tg && (siv.tagline || '').trim()) tg.textContent = siv.tagline.trim();
+        if (siv.icon) { var fv = document.getElementById('bsFavicon'); if (!fv) { fv = document.createElement('link'); fv.rel = 'icon'; fv.id = 'bsFavicon'; document.head.appendChild(fv); } fv.href = siv.icon; }
     } else if (msg.field === 'title_bar') {
         var tv = msg.value || {}, tbar = document.getElementById('bsTitleBar');
         var tbody = document.body; tbody.classList.toggle('bs-tb-on', tv.type === 'title-breadcrumb'); tbody.classList.toggle('bs-tb-off', tv.type === 'disabled');

@@ -113,17 +113,17 @@
 <div class="bsc-topbar">
     <div class="bsc-topbar-zone bsc-topbar-left">
         @foreach($bsTopbarZones['left'] as $bsTbItem)
-            {!! bs_render_topbar_element($bsTbItem, $bsLogoUrl, $bsLogoAltUrl, site_name()) !!}
+            {!! bs_render_topbar_element($bsTbItem, $bsLogoUrl, $bsLogoAltUrl, bs_site_title()) !!}
         @endforeach
     </div>
     <div class="bsc-topbar-zone bsc-topbar-center">
         @foreach($bsTopbarZones['center'] as $bsTbItem)
-            {!! bs_render_topbar_element($bsTbItem, $bsLogoUrl, $bsLogoAltUrl, site_name()) !!}
+            {!! bs_render_topbar_element($bsTbItem, $bsLogoUrl, $bsLogoAltUrl, bs_site_title()) !!}
         @endforeach
     </div>
     <div class="bsc-topbar-zone bsc-topbar-right">
         @foreach($bsTopbarZones['right'] as $bsTbItem)
-            {!! bs_render_topbar_element($bsTbItem, $bsLogoUrl, $bsLogoAltUrl, site_name()) !!}
+            {!! bs_render_topbar_element($bsTbItem, $bsLogoUrl, $bsLogoAltUrl, bs_site_title()) !!}
         @endforeach
     </div>
 </div>
@@ -150,9 +150,9 @@
         <div class="container">
             <a class="navbar-brand fw-bold fs-4" href="{{ url('/') }}">
                 @if($bsLogoUrl)
-                    <img src="{{ $bsLogoUrl }}" alt="{{ site_name() }}" style="max-height:44px;">
+                    <img src="{{ $bsLogoUrl }}" alt="{{ bs_site_title() }}" style="max-height:44px;">
                 @else
-                    {{ site_name() }}
+                    {{ bs_site_title() }}
                 @endif
             </a>
 

@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', ($post->meta_title ?: $post->title) . ' | ' . site_name())
+@section('title', ($post->meta_title ?: $post->title) . ' | ' . bs_site_title())
 
 @section('page-content')
 @include('frontend.partials._title_bar', ['bsTbTitle' => $post->title, 'bsTbCrumbs' => array_values(array_filter([['خانه', url('/')], ['وبلاگ', route('blog.index')], $post->category ? [$post->category->name, route('category.show', $post->category->slug)] : null, [$post->title, null]]))])

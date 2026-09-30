@@ -1,6 +1,6 @@
 @extends('frontend.layouts.theme')
 
-@section('title', 'پرداخت ناموفق | ' . site_name())
+@section('title', 'پرداخت ناموفق | ' . bs_site_title())
 
 @section('content')
 <div class="container py-5 text-center" style="max-width:600px;">

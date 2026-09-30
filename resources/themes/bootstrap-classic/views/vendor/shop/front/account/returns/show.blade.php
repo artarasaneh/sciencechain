@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'مرجوعی ' . $returnRequest->return_number . ' | ' . site_name())
+@section('title', 'مرجوعی ' . $returnRequest->return_number . ' | ' . bs_site_title())
 
 @section('page-content')
 <div class="container py-4 bs-account-container">

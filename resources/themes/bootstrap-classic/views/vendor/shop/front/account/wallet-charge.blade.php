@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'شارژ کیف پول | ' . site_name())
+@section('title', 'شارژ کیف پول | ' . bs_site_title())
 
 @section('page-content')
 <div class="container py-4 bs-account-container">

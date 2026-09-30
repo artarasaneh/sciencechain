@@ -1,6 +1,6 @@
 @extends('frontend.layouts.theme')
 
-@section('title', ($category?->name ?? 'فروشگاه') . ' | ' . site_name())
+@section('title', ($category?->name ?? 'فروشگاه') . ' | ' . bs_site_title())
 
 @section('content')
 @php

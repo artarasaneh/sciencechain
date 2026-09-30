@@ -1,6 +1,6 @@
 @extends('frontend.layouts.theme')
 
-@section('title', 'مقایسه محصولات | ' . site_name())
+@section('title', 'مقایسه محصولات | ' . bs_site_title())
 
 @section('content')
 <div class="container py-4">

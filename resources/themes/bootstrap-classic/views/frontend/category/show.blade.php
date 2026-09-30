@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', $category->name . ' | ' . site_name())
+@section('title', $category->name . ' | ' . bs_site_title())
 
 @section('page-content')
 @include('frontend.partials._title_bar', ['bsTbTitle' => $category->name, 'bsTbCrumbs' => [['خانه', url('/')], ['وبلاگ', route('blog.index')], [$category->name, null]]])

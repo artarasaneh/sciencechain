@@ -1,14 +1,14 @@
 @extends('frontend.layouts.theme')
 
-@section('title', site_name() . ' | صفحه اصلی')
+@section('title', bs_site_title() . (bs_site_tagline() !== '' ? ' | ' . bs_site_tagline() : ' | صفحه اصلی'))
 
 @section('content')
 
 {{-- ═══ هیرو ═══ --}}
 <section class="bg-light py-5 border-bottom">
     <div class="container py-4 text-center">
-        <h1 class="display-5 fw-bold mb-3">{{ site_name() }}</h1>
-        <p class="lead text-muted mb-4">خرید آنلاین با بهترین قیمت و ارسال سریع</p>
+        <h1 class="display-5 fw-bold mb-3">{{ bs_site_title() }}</h1>
+        <p class="lead text-muted mb-4 bs-tagline">{{ bs_site_tagline() !== '' ? bs_site_tagline() : 'خرید آنلاین با بهترین قیمت و ارسال سریع' }}</p>
         @if(module_active('shop'))
             <a href="{{ route('shop.index') }}" class="btn btn-primary btn-lg px-4">مشاهده فروشگاه</a>
         @endif
