@@ -28,7 +28,8 @@
                                 </div>
                                 <p class="small bs-muted mb-2">
                                     {{ $address->receiver_name }} — {{ $address->phone }}<br>
-                                    {{ $address->province }}، {{ $address->city }}، {{ $address->address }}
+                                    @if($address->company){{ $address->company }}<br>@endif
+                                    {{ $address->province }}، {{ $address->city }}، {{ $address->address }}@if($address->address2)، {{ $address->address2 }}@endif
                                 </p>
                                 <div class="d-flex gap-2">
                                     @if(!$address->is_default)

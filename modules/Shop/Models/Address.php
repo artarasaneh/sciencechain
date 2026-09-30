@@ -8,8 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Address extends Model
 {
     protected $fillable = [
-        'user_id', 'title', 'receiver_name', 'phone',
-        'province', 'city', 'district', 'address',
+        'user_id', 'title', 'receiver_name', 'company', 'phone',
+        'province', 'city', 'district', 'address', 'address2',
         'postal_code', 'lat', 'lng', 'is_default',
     ];
 

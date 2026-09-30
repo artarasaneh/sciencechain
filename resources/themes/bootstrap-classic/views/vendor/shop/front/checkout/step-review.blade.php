@@ -16,7 +16,8 @@
         </div>
         <div class="card-body small">
             <div class="fw-bold">{{ $address->title }} — {{ $address->receiver_name }}</div>
-            <div>{{ $address->province }}، {{ $address->city }}، {{ $address->address }}</div>
+            @if($address->company)<div>{{ $address->company }}</div>@endif
+            <div>{{ $address->province }}، {{ $address->city }}، {{ $address->address }}@if($address->address2)، {{ $address->address2 }}@endif</div>
             <div>{{ $address->phone }}</div>
         </div>
     </div>
