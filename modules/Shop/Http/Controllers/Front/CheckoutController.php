@@ -38,10 +38,12 @@ class CheckoutController extends Controller
     public function postAddress(Request $request): RedirectResponse
     {
         if ($request->input('address_action') === 'new') {
+            // «فیلد تلفن» از پنل Customizer: hidden/optional = اختیاری، required = اجباری
+            $phoneMode = \App\Models\Setting::get('bootstrap_theme_shop_checkout_field_phone', 'required');
             $data = $request->validate([
                 'title'         => ['required', 'string', 'max:50'],
                 'receiver_name' => ['required', 'string', 'max:100'],
-                'phone'         => ['required', 'string', 'max:15'],
+                'phone'         => [$phoneMode === 'required' ? 'required' : 'nullable', 'string', 'max:15'],
                 'province'      => ['required', 'string', 'max:60'],
                 'city'          => ['required', 'string', 'max:60'],
                 'district'      => ['nullable', 'string', 'max:60'],
@@ -50,6 +52,7 @@ class CheckoutController extends Controller
             ]);
 
             $data['user_id'] = auth()->id();
+            $data['phone'] = $data['phone'] ?? ''; // ستون phone در DB اجباری (NOT NULL) است
             $address = Address::create($data);
             $addressId = $address->id;
         } else {
@@ -174,6 +177,11 @@ class CheckoutController extends Controller
      */
     public function placeOrder(Request $request): RedirectResponse
     {
+        // «متن قوانین» از پنل Customizer: اگر خالی نباشد، پذیرش قوانین اجباری است
+        if (trim((string) \App\Models\Setting::get('bootstrap_theme_shop_checkout_terms_text', 'من [terms] سایت را خوانده‌ام و آن را می‌پذیرم.')) !== '') {
+            $request->validate(['accept_terms' => ['accepted']], ['accept_terms.accepted' => 'برای ادامه باید قوانین را بپذیرید.']);
+        }
+
         $cart = $this->cartService->getCart();
         if ($cart->isEmpty()) {
             return redirect()->route('shop.cart.index')->with('error', 'سبد خرید خالی است.');

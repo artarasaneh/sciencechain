@@ -5,8 +5,19 @@
         3 => 'کد تخفیف',
         4 => 'مرور و پرداخت',
     ];
+    // «مراحل تسویه‌حساب»: disabled / horizontal / vertical (هر دو طرح در DOM؛ فقط انتخاب‌شده دیده می‌شود تا پیش‌نمایش زنده ممکن باشد)
+    $bsStepsMode = \App\Models\Setting::get('bootstrap_theme_shop_archive_checkout_steps', 'horizontal');
+    $bsStepsMode = in_array($bsStepsMode, ['disabled', 'horizontal', 'vertical'], true) ? $bsStepsMode : 'horizontal';
 @endphp
-<div class="d-flex justify-content-center mb-5">
+<div id="bsCheckoutSteps">
+<ol data-bs-steps="vertical" class="list-unstyled mb-4" @if($bsStepsMode !== 'vertical') style="display:none" @endif>
+    @foreach($bsCheckoutSteps as $num => $label)
+        <li class="d-flex align-items-center gap-2 mb-2 {{ $num <= $bsCurrentStep ? 'fw-bold' : 'text-muted' }}">
+            <span class="rounded-circle d-inline-flex align-items-center justify-content-center {{ $num <= $bsCurrentStep ? 'bg-primary text-white' : 'bg-light border' }}" style="width:28px;height:28px;">{{ $num }}</span>{{ $label }}
+        </li>
+    @endforeach
+</ol>
+<div data-bs-steps="horizontal" class="d-flex justify-content-center mb-5" @if($bsStepsMode !== 'horizontal') style="display:none !important" @endif>
     <div class="d-flex align-items-center">
         @foreach($bsCheckoutSteps as $num => $label)
             <div class="d-flex align-items-center">
@@ -24,4 +35,5 @@
             </div>
         @endforeach
     </div>
+</div>
 </div>

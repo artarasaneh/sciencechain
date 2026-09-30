@@ -1309,6 +1309,18 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!iframe.contentWindow) return;
         iframe.contentWindow.postMessage({ source: 'pb-customizer', field, value }, window.location.origin);
     }
+    // «فروشگاه ‹ تسویه‌حساب/سبد» — مراحل/تلفن/فیلدهای اجباری/قوانین/برچسب دکمه/محصولات مرتبط سبد (پیش‌نمایش زنده)
+    function sendShopCheckoutPreview() {
+        sendPreview('shop_checkout', {
+            steps: draft.shop_archive_checkout_steps,
+            phone: draft.shop_checkout_field_phone,
+            highlight: draft.shop_checkout_highlight_required,
+            termsText: draft.shop_checkout_terms_text,
+            privacyText: draft.shop_checkout_privacy_text,
+            trCheckout: draft.shop_archive_translate_checkout,
+            cartRelated: draft.shop_archive_cart_related_products_enabled,
+        });
+    }
     // «فروشگاه ‹ تنظیمات برای هر نوشته» — چیدمان/تگ عنوان/ستون مشابه‌ها/نوار چسبان (پیش‌نمایش زنده)
     function sendShopSinglePreview() {
         sendPreview('shop_single', {
@@ -2025,6 +2037,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('topbar_right', draft.header_topbar_right);
         sendShopArchivePreview();
         sendShopSinglePreview();
+        sendShopCheckoutPreview();
         Object.entries(GSE_TARGETS).forEach(([key, cfg]) => {
             if (cfg.selector !== null) sendPreview('gse_style', { key: cfg.draftKey, data: gse.dataByTarget[key] });
         });
@@ -3086,6 +3099,12 @@ document.addEventListener('DOMContentLoaded', function () {
     // «نسخه حساب و پرداخت»
     wirePillToggle('pbcShopCartOrderNumberEnabled', 'shop_archive_cart_order_number_enabled');
     wirePillToggle('pbcShopCartRelatedProductsEnabled', 'shop_archive_cart_related_products_enabled');
+    document.getElementById('pbcShopCartRelatedProductsEnabled').addEventListener('click', () => setTimeout(sendShopCheckoutPreview, 0));
+    document.getElementById('pbcShopCheckoutSteps').addEventListener('change', () => setTimeout(sendShopCheckoutPreview, 0));
+    document.getElementById('pbcShopTranslateCheckout').addEventListener('input', () => setTimeout(sendShopCheckoutPreview, 0));
+    document.getElementById('pbcShopCheckoutPhoneMenu').addEventListener('click', () => setTimeout(sendShopCheckoutPreview, 0));
+    document.getElementById('pbcShopCheckoutHighlightRequired').addEventListener('change', () => setTimeout(sendShopCheckoutPreview, 0));
+    ['pbcShopCheckoutPrivacyText', 'pbcShopCheckoutTermsText'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopCheckoutPreview, 0)));
     wirePillToggle('pbcShopFreeShippingBarEnabled', 'shop_archive_free_shipping_bar_enabled');
     document.getElementById('pbcShopCheckoutSteps').addEventListener('change', function () {
         draft.shop_archive_checkout_steps = this.value;

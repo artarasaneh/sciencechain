@@ -4,7 +4,7 @@
 
 @section('page-content')
 <div class="container py-4" style="max-width:800px;">
-    @php($bsCurrentStep = 4)
+    @php $bsCurrentStep = 4; @endphp
     @include('shop::front.checkout._steps')
 
     <h1 class="h5 mb-4">مرور نهایی سفارش</h1>
@@ -74,8 +74,24 @@
         </div>
     </div>
 
+    @php
+        // «قوانین و حریم خصوصی»: متن‌ها از پنل؛ [terms] با لینک برگه‌ی قوانین (page:ID) جایگزین می‌شود
+        $bsTermsText = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_checkout_terms_text', 'من [terms] سایت را خوانده‌ام و آن را می‌پذیرم.'));
+        $bsPrivacyText = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_checkout_privacy_text', ''));
+        $bsPageUrl = function (string $ref) {
+            if (preg_match('/^page:(\d+)$/', $ref, $m) && ($pg = \App\Models\Page::find((int) $m[1]))) { return url($pg->slug); }
+            return null;
+        };
+        $bsTermsUrl = $bsPageUrl((string) \App\Models\Setting::get('bootstrap_theme_shop_checkout_terms_page', 'default'));
+        $bsTermsHtml = str_replace('[terms]', '<a href="' . e($bsTermsUrl ?? '#') . '" target="_blank" rel="noopener" data-bs-terms-link>قوانین و مقررات</a>', e($bsTermsText));
+    @endphp
     <form action="{{ route('shop.checkout.place-order') }}" method="POST">
         @csrf
+        <div id="bsPrivacyBlock" class="small text-muted mb-3" @if($bsPrivacyText === '') style="display:none" @endif>{{ $bsPrivacyText }}</div>
+        <div id="bsTermsBlock" class="form-check mb-3" data-terms-url="{{ $bsTermsUrl }}" @if($bsTermsText === '') style="display:none" @endif>
+            <input class="form-check-input" type="checkbox" name="accept_terms" value="1" id="bsAcceptTerms" @if($bsTermsText !== '') required @endif>
+            <label class="form-check-label small" for="bsAcceptTerms" data-bs-terms-label>{!! $bsTermsHtml !!}</label>
+        </div>
         <button type="submit" class="btn btn-primary btn-lg w-100">
             <i class="fa-solid fa-lock me-1"></i> ثبت نهایی و پرداخت
         </button>
