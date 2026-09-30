@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'تسویه‌حساب — کد تخفیف | ' . site_name())
+@section('title', 'تسویه‌حساب — کد تخفیف | ' . bs_site_title())
 
 @section('page-content')
 <div class="container py-4" style="max-width:700px;">

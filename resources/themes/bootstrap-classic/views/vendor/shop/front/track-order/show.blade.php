@@ -1,6 +1,6 @@
 @extends('frontend.layouts.theme')
 
-@section('title', 'پیگیری سفارش | ' . site_name())
+@section('title', 'پیگیری سفارش | ' . bs_site_title())
 
 @section('content')
 <div class="container py-4" style="max-width:700px;">

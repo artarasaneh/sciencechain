@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'لیست علاقه‌مندی‌ها | ' . site_name())
+@section('title', 'لیست علاقه‌مندی‌ها | ' . bs_site_title())
 
 @section('page-content')
 <div class="container py-4 bs-account-container">

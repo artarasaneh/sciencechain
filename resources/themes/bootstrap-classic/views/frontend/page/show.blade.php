@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', ($page->meta_title ?: $page->title) . ' | ' . site_name())
+@section('title', ($page->meta_title ?: $page->title) . ' | ' . bs_site_title())
 
 @section('page-content')
 @include('frontend.partials._title_bar', ['bsTbTitle' => $page->title, 'bsTbCrumbs' => [['خانه', url('/')], [$page->title, null]]])

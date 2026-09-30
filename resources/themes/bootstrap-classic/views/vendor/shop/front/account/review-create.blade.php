@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'ثبت نظر برای ' . $product->title . ' | ' . site_name())
+@section('title', 'ثبت نظر برای ' . $product->title . ' | ' . bs_site_title())
 
 @section('page-content')
 <div class="container py-4 bs-account-container">

@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'وبلاگ | ' . site_name())
+@section('title', 'وبلاگ | ' . bs_site_title())
 
 @section('page-content')
 @include('frontend.partials._title_bar', ['bsTbTitle' => 'وبلاگ', 'bsTbCrumbs' => [['خانه', url('/')], ['وبلاگ', null]]])

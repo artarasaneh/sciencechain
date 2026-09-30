@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'صفحه پیدا نشد | ' . site_name())
+@section('title', 'صفحه پیدا نشد | ' . bs_site_title())
 
 @php
     // «عمومی ‹ صفحه خطا ۴۰۴» در پنل پیش‌نمایش زنده‌ی قالب — پیش‌فرض‌ها

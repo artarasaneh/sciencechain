@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', ($keyword ? (trim((string) \App\Models\Setting::get('bootstrap_theme_blog_search_title_prefix', 'نتایج جستجو برای')) ?: 'نتایج جستجو برای') . ': ' . $keyword : 'جستجو') . ' | ' . site_name())
+@section('title', ($keyword ? (trim((string) \App\Models\Setting::get('bootstrap_theme_blog_search_title_prefix', 'نتایج جستجو برای')) ?: 'نتایج جستجو برای') . ': ' . $keyword : 'جستجو') . ' | ' . bs_site_title())
 
 @section('page-content')
 @php

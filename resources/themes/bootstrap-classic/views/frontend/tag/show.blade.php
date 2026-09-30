@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'برچسب: ' . $tag->name . ' | ' . site_name())
+@section('title', 'برچسب: ' . $tag->name . ' | ' . bs_site_title())
 
 @section('page-content')
 @include('frontend.partials._title_bar', ['bsTbTitle' => '#' . $tag->name, 'bsTbCrumbs' => [['خانه', url('/')], ['وبلاگ', route('blog.index')], ['برچسب: ' . $tag->name, null]]])

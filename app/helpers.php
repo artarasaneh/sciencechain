@@ -827,3 +827,26 @@ if (! function_exists('bs_footer_column_widths')) {
         ][$key] ?? [];
     }
 }
+
+if (! function_exists('bs_site_title')) {
+    /**
+     * عنوان سایت در قالب بوت‌استرپ: مقدار «هویت سایت ‹ عنوان سایت» اگر ذخیره شده باشد، وگرنه نام سایت.
+     * آینه‌ی JS: پیام site_identity در layouts/app.blade.php.
+     */
+    function bs_site_title(): string
+    {
+        $t = trim((string) \App\Models\Setting::get('bootstrap_theme_site_identity_title', ''));
+        return $t !== '' ? $t : site_name();
+    }
+}
+
+
+if (! function_exists('bs_site_tagline')) {
+    /**
+     * «هویت سایت ‹ معرفی کوتاه» در قالب بوت‌استرپ (خالی اگر ذخیره نشده باشد).
+     */
+    function bs_site_tagline(): string
+    {
+        return trim((string) \App\Models\Setting::get('bootstrap_theme_site_identity_tagline', ''));
+    }
+}

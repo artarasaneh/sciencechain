@@ -1,6 +1,6 @@
 @extends('frontend.layouts.theme')
 
-@section('title', 'پرداخت آفلاین | ' . site_name())
+@section('title', 'پرداخت آفلاین | ' . bs_site_title())
 
 @section('content')
 <div class="container py-4" style="max-width:650px;">

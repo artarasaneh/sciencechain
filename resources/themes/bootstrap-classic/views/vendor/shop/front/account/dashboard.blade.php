@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'حساب کاربری | ' . site_name())
+@section('title', 'حساب کاربری | ' . bs_site_title())
 
 @section('page-content')
 <div class="container py-4 bs-account-container">
