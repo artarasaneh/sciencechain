@@ -623,43 +623,43 @@ GSE_TARGETS['footer-extra-contact']     = { label: 'تماس',           hasHove
 // «وبلاگ ‹ استایل دهی به آرشیو» — طبق تصریح دقیق کاربر، «کانتینر»/
 // «چکیده» (گروه اصلی) و هر ۴ کاشی «متا نوشته‌ها» بدون تب شناور؛
 // بقیه‌ی گروه اصلی با تب شناور.
-GSE_TARGETS['blog-archive-container']     = { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_archive_container_style' };
-GSE_TARGETS['blog-archive-posts']         = { label: 'نوشته‌ها',           hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_archive_posts_style' };
-GSE_TARGETS['blog-archive-image']         = { label: 'تصویر',             hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_archive_image_style' };
-GSE_TARGETS['blog-archive-hover-icon']    = { label: 'آیکون هاور',        hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_archive_hover_icon_style' };
-GSE_TARGETS['blog-archive-package']       = { label: 'بسته بندی',         hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_archive_package_style' };
-GSE_TARGETS['blog-archive-title']         = { label: 'عنوان',             hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_archive_title_style' };
-GSE_TARGETS['blog-archive-pagination']    = { label: 'صفحه بندی',         hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_archive_pagination_style' };
-GSE_TARGETS['blog-archive-readmore']      = { label: 'ادامه مطلب',        hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_archive_readmore_style' };
-GSE_TARGETS['blog-archive-readmore-icon'] = { label: 'آیکون ادامه مطلب',  hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_archive_readmore_icon_style' };
-GSE_TARGETS['blog-archive-excerpt']       = { label: 'چکیده',             hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_archive_excerpt_style' };
-GSE_TARGETS['blog-archive-meta-container']= { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_archive_meta_container_style' };
-GSE_TARGETS['blog-archive-meta-avatar']   = { label: 'آواتار',            hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_archive_meta_avatar_style' };
-GSE_TARGETS['blog-archive-meta-title']    = { label: 'عنوان',             hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_archive_meta_title_style' };
-GSE_TARGETS['blog-archive-meta-date']     = { label: 'تاریخ',             hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_archive_meta_date_style' };
+GSE_TARGETS['blog-archive-container']     = { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: '.bs-blog-container', draftKey: 'blog_archive_container_style' };
+GSE_TARGETS['blog-archive-posts']         = { label: 'نوشته‌ها',           hasHover: true,  hasDisplay: true, selector: '.bs-blog-post', draftKey: 'blog_archive_posts_style' };
+GSE_TARGETS['blog-archive-image']         = { label: 'تصویر',             hasHover: true,  hasDisplay: true, selector: '.bs-blog-image', draftKey: 'blog_archive_image_style' };
+GSE_TARGETS['blog-archive-hover-icon']    = { label: 'آیکون هاور',        hasHover: true,  hasDisplay: true, selector: '.bs-blog-hover-icon', draftKey: 'blog_archive_hover_icon_style' };
+GSE_TARGETS['blog-archive-package']       = { label: 'بسته بندی',         hasHover: true,  hasDisplay: true, selector: '.bs-blog-package', draftKey: 'blog_archive_package_style' };
+GSE_TARGETS['blog-archive-title']         = { label: 'عنوان',             hasHover: true,  hasDisplay: true, selector: '.bs-blog-title', draftKey: 'blog_archive_title_style' };
+GSE_TARGETS['blog-archive-pagination']    = { label: 'صفحه بندی',         hasHover: true,  hasDisplay: true, selector: '.bs-blog-pagination .page-link', draftKey: 'blog_archive_pagination_style' };
+GSE_TARGETS['blog-archive-readmore']      = { label: 'ادامه مطلب',        hasHover: true,  hasDisplay: true, selector: '.bs-blog-readmore', draftKey: 'blog_archive_readmore_style' };
+GSE_TARGETS['blog-archive-readmore-icon'] = { label: 'آیکون ادامه مطلب',  hasHover: true,  hasDisplay: true, selector: '.bs-blog-readmore-icon', draftKey: 'blog_archive_readmore_icon_style' };
+GSE_TARGETS['blog-archive-excerpt']       = { label: 'چکیده',             hasHover: false, hasDisplay: true, selector: '.bs-blog-excerpt', draftKey: 'blog_archive_excerpt_style' };
+GSE_TARGETS['blog-archive-meta-container']= { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: '.bs-blog-meta', draftKey: 'blog_archive_meta_container_style' };
+GSE_TARGETS['blog-archive-meta-avatar']   = { label: 'آواتار',            hasHover: false, hasDisplay: true, selector: '.bs-blog-meta-avatar', draftKey: 'blog_archive_meta_avatar_style' };
+GSE_TARGETS['blog-archive-meta-title']    = { label: 'عنوان',             hasHover: false, hasDisplay: true, selector: '.bs-blog-meta-title', draftKey: 'blog_archive_meta_title_style' };
+GSE_TARGETS['blog-archive-meta-date']     = { label: 'تاریخ',             hasHover: false, hasDisplay: true, selector: '.bs-blog-meta-date', draftKey: 'blog_archive_meta_date_style' };
 // «وبلاگ ‹ طرح‌ها برای هر نوشته» — گروه اصلی (بدون هدر).
-GSE_TARGETS['blog-single-container']  = { label: 'کانتینر',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_container_style' };
-GSE_TARGETS['blog-single-title']      = { label: 'عنوان',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_title_style' };
-GSE_TARGETS['blog-single-title-meta'] = { label: 'متای عنوان', hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_single_title_meta_style' };
-GSE_TARGETS['blog-single-image']      = { label: 'تصویر',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_image_style' };
-GSE_TARGETS['blog-single-meta']       = { label: 'متا',        hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_single_meta_style' };
-GSE_TARGETS['blog-single-meta-icon']  = { label: 'آیکون متا',  hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_meta_icon_style' };
+GSE_TARGETS['blog-single-container']  = { label: 'کانتینر',    hasHover: false, hasDisplay: true, selector: '.bs-blog-single', draftKey: 'blog_single_container_style' };
+GSE_TARGETS['blog-single-title']      = { label: 'عنوان',      hasHover: false, hasDisplay: true, selector: '.bs-bsg-title', draftKey: 'blog_single_title_style' };
+GSE_TARGETS['blog-single-title-meta'] = { label: 'متای عنوان', hasHover: true,  hasDisplay: true, selector: '.bs-bsg-title-meta', draftKey: 'blog_single_title_meta_style' };
+GSE_TARGETS['blog-single-image']      = { label: 'تصویر',      hasHover: false, hasDisplay: true, selector: '.bs-bsg-image', draftKey: 'blog_single_image_style' };
+GSE_TARGETS['blog-single-meta']       = { label: 'متا',        hasHover: true,  hasDisplay: true, selector: '.bs-bsg-meta', draftKey: 'blog_single_meta_style' };
+GSE_TARGETS['blog-single-meta-icon']  = { label: 'آیکون متا',  hasHover: false, hasDisplay: true, selector: '.bs-bsg-meta-icon', draftKey: 'blog_single_meta_icon_style' };
 // «مطالب قبلی و بعدی».
-GSE_TARGETS['blog-single-nav-container'] = { label: 'کانتینر',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_nav_container_style' };
-GSE_TARGETS['blog-single-nav-icons']     = { label: 'آیکون‌ها',     hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_single_nav_icons_style' };
-GSE_TARGETS['blog-single-nav-titles']    = { label: 'عنوان‌ها',     hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_single_nav_titles_style' };
-GSE_TARGETS['blog-single-nav-subtitle']  = { label: 'عنوان فرعی',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_nav_subtitle_style' };
+GSE_TARGETS['blog-single-nav-container'] = { label: 'کانتینر',      hasHover: false, hasDisplay: true, selector: '.bs-bsg-nav', draftKey: 'blog_single_nav_container_style' };
+GSE_TARGETS['blog-single-nav-icons']     = { label: 'آیکون‌ها',     hasHover: true,  hasDisplay: true, selector: '.bs-bsg-nav-icon', draftKey: 'blog_single_nav_icons_style' };
+GSE_TARGETS['blog-single-nav-titles']    = { label: 'عنوان‌ها',     hasHover: true,  hasDisplay: true, selector: '.bs-bsg-nav-title', draftKey: 'blog_single_nav_titles_style' };
+GSE_TARGETS['blog-single-nav-subtitle']  = { label: 'عنوان فرعی',   hasHover: false, hasDisplay: true, selector: '.bs-bsg-nav-subtitle', draftKey: 'blog_single_nav_subtitle_style' };
 // «نوشته‌های مرتبط و دیدگاه‌ها».
-GSE_TARGETS['blog-single-related-container']       = { label: 'کانتینر',       hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_related_container_style' };
-GSE_TARGETS['blog-single-related-title']           = { label: 'عنوان',         hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_related_title_style' };
+GSE_TARGETS['blog-single-related-container']       = { label: 'کانتینر',       hasHover: false, hasDisplay: true, selector: '.bs-bsg-related', draftKey: 'blog_single_related_container_style' };
+GSE_TARGETS['blog-single-related-title']           = { label: 'عنوان',         hasHover: false, hasDisplay: true, selector: '.bs-bsg-related-title', draftKey: 'blog_single_related_title_style' };
 GSE_TARGETS['blog-single-related-heading-shape-1'] = { label: 'شکل عنوان ۱',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_related_heading_shape_1_style' };
 GSE_TARGETS['blog-single-related-heading-shape-2'] = { label: 'شکل عنوان ۲',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_related_heading_shape_2_style' };
-GSE_TARGETS['blog-single-related-posts']           = { label: 'نوشته‌ها',      hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_single_related_posts_style' };
-GSE_TARGETS['blog-single-related-images']          = { label: 'تصاویر',       hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_single_related_images_style' };
-GSE_TARGETS['blog-single-related-titles']          = { label: 'عنوان‌ها',      hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_single_related_titles_style' };
-GSE_TARGETS['blog-single-related-meta']            = { label: 'متا',          hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_related_meta_style' };
-GSE_TARGETS['blog-single-related-meta-links']      = { label: 'لینک‌های متا',  hasHover: true,  hasDisplay: true, selector: null, draftKey: 'blog_single_related_meta_links_style' };
-GSE_TARGETS['blog-single-comments']                = { label: 'دیدگاه‌ها',     hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_comments_style' };
+GSE_TARGETS['blog-single-related-posts']           = { label: 'نوشته‌ها',      hasHover: true,  hasDisplay: true, selector: '.bs-bsg-rel-post', draftKey: 'blog_single_related_posts_style' };
+GSE_TARGETS['blog-single-related-images']          = { label: 'تصاویر',       hasHover: true,  hasDisplay: true, selector: '.bs-bsg-rel-image', draftKey: 'blog_single_related_images_style' };
+GSE_TARGETS['blog-single-related-titles']          = { label: 'عنوان‌ها',      hasHover: true,  hasDisplay: true, selector: '.bs-bsg-rel-title', draftKey: 'blog_single_related_titles_style' };
+GSE_TARGETS['blog-single-related-meta']            = { label: 'متا',          hasHover: false, hasDisplay: true, selector: '.bs-bsg-rel-meta', draftKey: 'blog_single_related_meta_style' };
+GSE_TARGETS['blog-single-related-meta-links']      = { label: 'لینک‌های متا',  hasHover: true,  hasDisplay: true, selector: '.bs-bsg-rel-meta-link', draftKey: 'blog_single_related_meta_links_style' };
+GSE_TARGETS['blog-single-comments']                = { label: 'دیدگاه‌ها',     hasHover: false, hasDisplay: true, selector: '.bs-bsg-comments', draftKey: 'blog_single_comments_style' };
 // «پروژه‌ها ‹ استایل دهی آرشیو» (Capture276).
 GSE_TARGETS['project-archive-container']     = { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_container_style' };
 GSE_TARGETS['project-archive-posts']         = { label: 'نوشته‌ها',          hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_posts_style' };
@@ -1376,6 +1376,33 @@ document.addEventListener('DOMContentLoaded', function () {
             },
         });
     }
+    // «وبلاگ ‹ تنظیمات بایگانی» — عنوان/نوارکناری/تعداد/چکیده/ادامه مطلب/آیکون‌ها (پیش‌نمایش زنده)
+    function sendBlogArchivePreview() {
+        sendPreview('blog_archive', {
+            titleType: draft.blog_archive_title_type,
+            sidebar: draft.blog_archive_sidebar,
+            perPage: draft.blog_archive_posts_per_page,
+            placeholder: draft.blog_archive_placeholder_enabled,
+            excerptBy: draft.blog_archive_excerpt_by,
+            excerptLen: draft.blog_archive_excerpt_length,
+            readmoreText: draft.blog_archive_readmore_text,
+            readmoreIcon: draft.blog_archive_readmore_icon,
+            hoverIcon: draft.blog_archive_hover_icon,
+        });
+    }
+    // «وبلاگ ‹ تنظیمات برای هر نوشته» — نوارکناری/ویژگی‌ها/نوشته‌های مرتبط (پیش‌نمایش زنده)
+    function sendBlogSinglePreview() {
+        sendPreview('blog_single', {
+            sidebar: draft.blog_single_sidebar,
+            features: draft.blog_single_features,
+            relCols: draft.blog_single_related_columns,
+            relTitle: draft.blog_single_related_title,
+        });
+    }
+    // «وبلاگ ‹ صفحه جستجو» — پیشوند عنوان/نوارکناری (پیش‌نمایش زنده؛ ترتیب و تعداد نیاز به کوئری دارند، بعد از «انتشار» اعمال می‌شوند)
+    function sendBlogSearchPreview() {
+        sendPreview('blog_search', { sidebar: draft.blog_search_sidebar, prefix: draft.blog_search_title_prefix });
+    }
     // «فروشگاه ‹ تنظیمات بایگانی» — ستون‌ها/تعداد در صفحه/تگ عنوان (پیش‌نمایش زنده)
     function sendShopArchivePreview() {
         sendPreview('shop_archive', {
@@ -2061,6 +2088,9 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('primary_color', draft.primary_color);
         sendPreview('secondary_color', draft.secondary_color);
         sendPreview('dark_mode', draft.dark_mode);
+        sendBlogArchivePreview();
+        sendBlogSinglePreview();
+        sendBlogSearchPreview();
         sendPreview('custom_css', draft.custom_css);
         sendPreview('layout_mode', draft.layout_mode);
         sendPreview('header_logo_override', draft.header_logo_override);
@@ -2911,6 +2941,7 @@ document.addEventListener('DOMContentLoaded', function () {
             btn.dataset.icon = cls;
             btn.innerHTML = '<i class="' + cls + '"></i>';
             draft.blog_archive_readmore_icon = cls;
+            sendBlogArchivePreview();
         });
     });
     document.getElementById('pbcBlogHoverIconPick').addEventListener('click', function () {
@@ -2919,8 +2950,14 @@ document.addEventListener('DOMContentLoaded', function () {
             btn.dataset.icon = cls;
             btn.innerHTML = '<i class="' + cls + '"></i>';
             draft.blog_archive_hover_icon = cls;
+            sendBlogArchivePreview();
         });
     });
+    // پیش‌نمایش زنده‌ی «وبلاگ ‹ تنظیمات بایگانی» (draft قبلاً توسط wire* به‌روز شده)
+    ['pbcBlogTitleTypeMenu', 'pbcBlogSidebarMenu', 'pbcBlogPlaceholderEnabled'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendBlogArchivePreview, 0)));
+    ['pbcBlogPostsPerPageNum', 'pbcBlogPostsPerPageRange', 'pbcBlogExcerptLengthNum', 'pbcBlogExcerptLengthRange', 'pbcBlogReadmoreText'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendBlogArchivePreview, 0)));
+    document.getElementById('pbcBlogExcerptBy').addEventListener('change', () => setTimeout(sendBlogArchivePreview, 0));
+    document.getElementById('pbcBlogReadmoreIconPick').addEventListener('click', () => setTimeout(sendBlogArchivePreview, 400));
 
     /* ═════════════════════ «وبلاگ ‹ تنظیمات برای هر نوشته» ═════════════════════
        «نوارکناری»/«نوشته‌های مرتبط»: دوباره از `wireTextGridDropdown`
@@ -2942,12 +2979,18 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('pbcBlogSingleRelatedTitle').addEventListener('input', function () {
         draft.blog_single_related_title = this.value;
     });
+    // پیش‌نمایش زنده‌ی «تنظیمات برای هر نوشته» (draft قبلاً توسط wire* به‌روز شده)
+    ['pbcBlogSingleSidebarMenu', 'pbcBlogSingleRelatedColumnsMenu'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendBlogSinglePreview, 0)));
+    document.querySelectorAll('[data-blog-single-feature]').forEach(el => el.addEventListener('change', () => setTimeout(sendBlogSinglePreview, 0)));
+    document.getElementById('pbcBlogSingleRelatedTitle').addEventListener('input', () => setTimeout(sendBlogSinglePreview, 0));
 
     /* ═════════════════════ «وبلاگ ‹ صفحه جستجو» ═════════════════════ */
     wireTextGridDropdown('pbcBlogSearchSidebarBtn', 'pbcBlogSearchSidebarMenu', 'pbcBlogSearchSidebarBtnLabel', 'blog-search-sidebar', 'blog_search_sidebar');
     document.getElementById('pbcBlogSearchTitlePrefix').addEventListener('input', function () {
         draft.blog_search_title_prefix = this.value;
+        sendBlogSearchPreview();
     });
+    document.getElementById('pbcBlogSearchSidebarMenu').addEventListener('click', () => setTimeout(sendBlogSearchPreview, 0));
     document.getElementById('pbcBlogSearchPostTypes').addEventListener('input', function () {
         draft.blog_search_post_types = this.value;
     });

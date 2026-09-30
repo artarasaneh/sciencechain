@@ -3,42 +3,70 @@
 @section('title', 'وبلاگ | ' . site_name())
 
 @section('page-content')
-<div class="container py-4">
-    <nav aria-label="breadcrumb" class="mb-3">
+@php
+    // تنظیمات «وبلاگ ‹ تنظیمات بایگانی» (پنل Customizer)
+    $bsBlogGet = fn (string $k, $d = null) => \App\Models\Setting::get('bootstrap_theme_blog_archive_' . $k, $d);
+    $bsBlogTitleOff = $bsBlogGet('title_type', 'default') === 'disabled';
+    $bsBlogSb = $bsBlogGet('sidebar', 'default');
+    $bsBlogContainer = $bsBlogSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
+    $bsBlogContainerStyle = $bsBlogSb === 'centered' ? 'max-width:960px;' : '';
+    $bsBlogExcerptBy = $bsBlogGet('excerpt_by', 'words') === 'chars' ? 'chars' : 'words';
+    $bsBlogExcerptLen = max(0, min(200, (int) $bsBlogGet('excerpt_length', 20)));
+    $bsBlogReadmore = trim((string) $bsBlogGet('readmore_text', 'ادامه مطلب')) ?: 'ادامه مطلب';
+    $bsBlogReadmoreIcon = trim((string) $bsBlogGet('readmore_icon', '')) ?: 'fa-solid fa-arrow-left';
+    $bsBlogHoverIcon = trim((string) $bsBlogGet('hover_icon', '')) ?: 'fa-solid fa-link';
+    $bsBlogPlaceholder = filter_var($bsBlogGet('placeholder_enabled', true), FILTER_VALIDATE_BOOLEAN);
+    // چکیده: خلاصه‌ی دستی نوشته، وگرنه متن محتوا بدون تگ
+    $bsBlogExcerpt = function ($post) use ($bsBlogExcerptBy, $bsBlogExcerptLen): string {
+        $src = trim((string) ($post->excerpt ?: strip_tags((string) $post->content)));
+        $src = trim(preg_replace('/\s+/u', ' ', $src));
+        return $bsBlogExcerptBy === 'chars'
+            ? \Illuminate\Support\Str::limit($src, $bsBlogExcerptLen)
+            : \Illuminate\Support\Str::words($src, $bsBlogExcerptLen);
+    };
+@endphp
+<div class="{{ $bsBlogContainer }} bs-blog-container" id="bsBlogContainer" style="{{ $bsBlogContainerStyle }}">
+    <nav aria-label="breadcrumb" class="mb-3" id="bsBlogBreadcrumb" @if($bsBlogTitleOff) style="display:none" @endif>
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-decoration-none">خانه</a></li>
             <li class="breadcrumb-item active">وبلاگ</li>
         </ol>
     </nav>
 
-    <h1 class="h4 mb-4">وبلاگ</h1>
+    <h1 class="h4 mb-4" id="bsBlogTitle" @if($bsBlogTitleOff) style="display:none" @endif>وبلاگ</h1>
 
     @if($posts->isEmpty())
         <div class="alert alert-light border text-center py-5">مطلبی یافت نشد.</div>
     @else
-        <div class="row g-4">
+        <div class="row g-4" id="bsBlogGrid">
             @foreach($posts as $post)
                 <div class="col-md-6 col-lg-4">
-                    <div class="card h-100 border-0 shadow-sm">
+                    <div class="card h-100 border-0 shadow-sm bs-blog-post">
                         @if($post->featured_image)
-                            <a href="{{ route('blog.show', $post->slug) }}">
-                                <img src="{{ asset('storage/' . $post->featured_image) }}" class="card-img-top" alt="{{ $post->title }}" style="aspect-ratio:16/9;object-fit:cover;">
+                            <a href="{{ route('blog.show', $post->slug) }}" class="position-relative d-block overflow-hidden bs-blog-img">
+                                <img src="{{ asset('storage/' . $post->featured_image) }}" class="card-img-top bs-blog-image" alt="{{ $post->title }}" style="aspect-ratio:16/9;object-fit:cover;">
+                                <span class="bs-blog-hover-icon"><i class="{{ $bsBlogHoverIcon }}" data-bs-blog-hover-icon></i></span>
+                            </a>
+                        @elseif($bsBlogPlaceholder)
+                            <a href="{{ route('blog.show', $post->slug) }}" class="d-flex align-items-center justify-content-center bg-light text-muted bs-blog-placeholder" style="aspect-ratio:16/9;">
+                                <i class="fa-regular fa-image fa-2x"></i>
                             </a>
                         @endif
-                        <div class="card-body d-flex flex-column">
+                        <div class="card-body d-flex flex-column bs-blog-package">
                             @if($post->category)
                                 <a href="{{ route('category.show', $post->category->slug) }}" class="badge bg-primary-subtle text-primary text-decoration-none mb-2 align-self-start">{{ $post->category->name }}</a>
                             @endif
                             <a href="{{ route('blog.show', $post->slug) }}" class="text-decoration-none text-dark">
-                                <h2 class="h6">{{ $post->title }}</h2>
+                                <h2 class="h6 bs-blog-title">{{ $post->title }}</h2>
                             </a>
-                            @if($post->excerpt)
-                                <p class="small text-muted flex-grow-1">{{ \Illuminate\Support\Str::limit($post->excerpt, 100) }}</p>
+                            @if($bsBlogExcerptLen > 0 && ($ex = $bsBlogExcerpt($post)) !== '')
+                                <p class="small text-muted flex-grow-1 bs-blog-excerpt" data-bs-blog-excerpt data-full="{{ trim(preg_replace('/\s+/u', ' ', (string) ($post->excerpt ?: strip_tags((string) $post->content)))) }}">{{ $ex }}</p>
                             @endif
-                            <div class="small text-muted mt-2">
-                                <i class="fa-regular fa-user me-1"></i>{{ $post->user->display_name ?? $post->user->name ?? '' }}
+                            <a href="{{ route('blog.show', $post->slug) }}" class="small text-decoration-none mt-1 align-self-start bs-blog-readmore"><span data-bs-blog-readmore>{{ $bsBlogReadmore }}</span> <i class="{{ $bsBlogReadmoreIcon }} ms-1 bs-blog-readmore-icon" data-bs-blog-readmore-icon></i></a>
+                            <div class="small text-muted mt-2 bs-blog-meta">
+                                <span class="bs-blog-meta-avatar"><i class="fa-regular fa-user me-1"></i></span><span class="bs-blog-meta-title">{{ $post->user->display_name ?? $post->user->name ?? '' }}</span>
                                 <span class="mx-1">·</span>
-                                <i class="fa-regular fa-calendar me-1"></i>{{ $post->published_at?->format('Y/m/d') }}
+                                <span class="bs-blog-meta-date"><i class="fa-regular fa-calendar me-1"></i>{{ $post->published_at?->format('Y/m/d') }}</span>
                             </div>
                         </div>
                     </div>
@@ -46,9 +74,13 @@
             @endforeach
         </div>
 
-        <div class="mt-4">
+        <div class="mt-4 bs-blog-pagination">
             {{ $posts->links('pagination::bootstrap-5') }}
         </div>
     @endif
 </div>
+<style>
+    .bs-blog-hover-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); color: #fff; font-size: 1.5rem; opacity: 0; transition: opacity .25s ease; }
+    .bs-blog-img:hover .bs-blog-hover-icon { opacity: 1; }
+</style>
 @endsection

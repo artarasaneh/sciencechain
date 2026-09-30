@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
 use App\Repositories\Contracts\PostRepositoryInterface;
 use Artesaos\SEOTools\Facades\SEOMeta;
 use Artesaos\SEOTools\Facades\OpenGraph;
@@ -25,7 +26,9 @@ class PostController extends Controller
             $filters['category_id'] = (int) $request->get('category');
         }
 
-        $posts = $this->postRepository->getAll($filters, 12);
+        // «تعداد پست‌ها در هر صفحه» از تنظیمات «وبلاگ ‹ تنظیمات بایگانی» (پنل Customizer)
+        $perPage = max(1, min(50, (int) Setting::get('bootstrap_theme_blog_archive_posts_per_page', 4)));
+        $posts = $this->postRepository->getAll($filters, $perPage);
 
         SEOMeta::setTitle('وبلاگ');
         SEOMeta::setDescription('آخرین مطالب و مقالات');
@@ -59,10 +62,16 @@ class PostController extends Controller
 
         $relatedPosts = $this->postRepository->getRelated($post, 4);
 
+        // «قبلی/بعدی»: نزدیک‌ترین نوشته‌های منتشرشده قبل و بعد از این نوشته (بر اساس تاریخ انتشار)
+        $prevPost = \App\Models\Post::published()->where('id', '!=', $post->id)
+            ->where('published_at', '<', $post->published_at)->orderByDesc('published_at')->first(['id', 'title', 'slug']);
+        $nextPost = \App\Models\Post::published()->where('id', '!=', $post->id)
+            ->where('published_at', '>', $post->published_at)->orderBy('published_at')->first(['id', 'title', 'slug']);
+
         // SEO meta tags
         $this->setSeoMeta($post);
 
-        return view('frontend.posts.show', compact('post', 'relatedPosts'));
+        return view('frontend.posts.show', compact('post', 'relatedPosts', 'prevPost', 'nextPost'));
     }
 
     /**

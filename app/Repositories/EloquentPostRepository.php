@@ -183,13 +183,24 @@ class EloquentPostRepository implements PostRepositoryInterface
     /**
      * جستجو در عنوان و محتوای پست‌های منتشرشده
      */
-    public function search(string $keyword, int $perPage = 10): LengthAwarePaginator
+    public function search(string $keyword, int $perPage = 10, string $sortBy = 'default', string $sortOrder = 'default'): LengthAwarePaginator
     {
-        return Post::with(['user', 'category', 'tags'])
-                   ->published()
-                   ->search($keyword)
-                   ->latest('published_at')
-                   ->paginate($perPage);
+        $query = Post::with(['user', 'category', 'tags'])
+                     ->published()
+                     ->search($keyword);
+
+        // مرتب‌سازی از تنظیمات «وبلاگ ‹ صفحه جستجو»؛ پیش‌فرض: جدیدترین انتشار
+        $dir = $sortOrder === 'asc' ? 'asc' : 'desc';
+        match ($sortBy) {
+            'date'     => $query->orderBy('published_at', $sortOrder === 'default' ? 'desc' : $dir),
+            'id'       => $query->orderBy('id', $sortOrder === 'default' ? 'desc' : $dir),
+            'title'    => $query->orderBy('title', $sortOrder === 'default' ? 'asc' : $dir),
+            'comments' => $query->withCount('comments')->orderBy('comments_count', $dir)->orderByDesc('published_at'),
+            'random'   => $query->inRandomOrder(),
+            default    => $query->orderBy('published_at', $sortOrder === 'asc' ? 'asc' : 'desc'),
+        };
+
+        return $query->paginate($perPage);
     }
 
     /**
