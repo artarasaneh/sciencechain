@@ -867,6 +867,34 @@ window.addEventListener('message', function (event) {
             Array.prototype.forEach.call(document.querySelectorAll('[data-bs-buy="soldout"]'), function (e) { e.style.display = ci.hideSoldOutBuy ? 'none' : ''; });
             Array.prototype.forEach.call(document.querySelectorAll('[data-bs-buy-label]'), function (e) { e.textContent = ci.addToCartTitle || 'افزودن به سبد'; });
         }
+        if (msg.value.catalog) {
+            // «کاتالوگ محصول»: نمای کارت دسته‌ها/محصولات + مرتب‌سازی (آینه‌ی سمت کلاینت روی همین صفحه؛ صفحه‌بندی‌شده‌ها را نمی‌بیند)
+            var cg = msg.value.catalog, cards = document.getElementById('bsCatCards'), pw = document.getElementById('bsProductsWrap');
+            var isCat = !!document.querySelector('[data-bs-is-category]');
+            var mode = isCat ? cg.categoryView : cg.shopView;
+            var hasCards = cards && cards.children.length > 0;
+            var showCards = hasCards && mode !== 'products', showProducts = !showCards || String(mode).indexOf('products') === 0;
+            if (cards) cards.style.display = showCards ? '' : 'none';
+            if (pw) pw.style.display = showProducts ? '' : 'none';
+            var gridEl = document.getElementById('bsShopGrid'), sortKey = cg.defaultSort || 'default';
+            var selEl = document.getElementById('bsSortSelect');
+            if (gridEl && !new URLSearchParams(location.search).get('sort')) {
+                var items = Array.prototype.slice.call(gridEl.children), n = function (el, k) { return parseFloat(el.getAttribute('data-p-' + k)) || 0; };
+                var cmp = {
+                    'price-asc': function (a, b) { return n(a, 'price') - n(b, 'price'); },
+                    'price-desc': function (a, b) { return n(b, 'price') - n(a, 'price'); },
+                    'date-asc': function (a, b) { return n(a, 'date') - n(b, 'date'); },
+                    'discount-desc': function (a, b) { return n(b, 'discount') - n(a, 'discount'); },
+                    'discount-asc': function (a, b) { return n(a, 'discount') - n(b, 'discount'); },
+                    'title-asc': function (a, b) { return String(a.getAttribute('data-p-title')).localeCompare(String(b.getAttribute('data-p-title')), 'fa'); },
+                    'title-desc': function (a, b) { return String(b.getAttribute('data-p-title')).localeCompare(String(a.getAttribute('data-p-title')), 'fa'); },
+                    'popular': function (a, b) { return (n(b, 'featured') - n(a, 'featured')) || (n(b, 'id') - n(a, 'id')); },
+                    'featured': function (a, b) { return (n(b, 'featured') - n(a, 'featured')) || (n(b, 'date') - n(a, 'date')); }
+                }[sortKey] || function (a, b) { return n(b, 'date') - n(a, 'date'); };
+                items.sort(cmp).forEach(function (el) { gridEl.appendChild(el); });
+                if (selEl) selEl.value = (sortKey === 'default') ? 'date-desc' : sortKey;
+            }
+        }
         if (msg.value.more) {
             // آینه‌ی ابزارک‌ها/شبکه‌لیست/ارسال رایگان/متحرک فروش/توضیحات دسته در shop/index.blade.php
             var mo = msg.value.more;

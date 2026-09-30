@@ -57,6 +57,16 @@
     $bsSaleAnimText = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_sale_animation_text', ''));
     $bsDescBelow = $bsBool('description_below', false);
     $bsCatDescription = $category?->description ? strip_tags((string) $category->description) : '';
+    // «کاتالوگ محصول»: نمای برگه‌ی فروش/دسته + مرتب‌سازی پیش‌فرض
+    $bsCatShopView = \App\Models\Setting::get('bootstrap_theme_shop_catalog_shop_view', 'products');
+    $bsCatShopView = in_array($bsCatShopView, ['products', 'categories', 'products-categories'], true) ? $bsCatShopView : 'products';
+    $bsCatCatView = \App\Models\Setting::get('bootstrap_theme_shop_catalog_category_view', 'products');
+    $bsCatCatView = in_array($bsCatCatView, ['products', 'subcategories', 'products-subcategories'], true) ? $bsCatCatView : 'products';
+    $bsCatCards = $category ? $subcategories : $categories;
+    $bsCatMode = $category ? $bsCatCatView : $bsCatShopView; // products | (sub)categories | products-(sub)categories
+    $bsShowCards = $bsCatCards->isNotEmpty() && $bsCatMode !== 'products';
+    $bsShowProducts = ! $bsShowCards || str_starts_with($bsCatMode, 'products');
+    $bsSortOptions = ['date-desc' => 'جدیدترین', 'date-asc' => 'قدیمی‌ترین', 'popular' => 'محبوب‌ترین', 'featured' => 'ویژه', 'top-rated' => 'امتیاز بالا', 'relevance' => 'ارتباط', 'price-asc' => 'ارزان‌ترین', 'price-desc' => 'گران‌ترین', 'discount-desc' => 'بیشترین تخفیف', 'discount-asc' => 'کمترین تخفیف', 'title-asc' => 'الفبا (الف تا ی)', 'title-desc' => 'الفبا (ی تا الف)'];
     $bsShopTitleType = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
     $bsShopTitleOff = $bsShopTitleType === 'disabled';
     // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛
@@ -318,21 +328,35 @@
                         @endif
                     @endforeach
                     <label class="small text-muted mb-0">مرتب‌سازی:</label>
-                    <select name="sort" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
-                        <option value="newest" {{ request('sort', 'newest') === 'newest' ? 'selected' : '' }}>جدیدترین</option>
-                        <option value="popular" {{ request('sort') === 'popular' ? 'selected' : '' }}>محبوب‌ترین</option>
-                        <option value="price_asc" {{ request('sort') === 'price_asc' ? 'selected' : '' }}>ارزان‌ترین</option>
-                        <option value="price_desc" {{ request('sort') === 'price_desc' ? 'selected' : '' }}>گران‌ترین</option>
+                    <select name="sort" id="bsSortSelect" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+                        @foreach($bsSortOptions as $sk => $sl)
+                            <option value="{{ $sk }}" {{ ($sort ?? 'date-desc') === $sk ? 'selected' : '' }}>{{ $sl }}</option>
+                        @endforeach
                     </select>
                 </form>
             </div>
 
+            {{-- کارت دسته‌ها/زیردسته‌ها (تنظیمات «نمای برگه فروش»/«نمایش دسته» کاتالوگ محصول) --}}
+            @if($category)<span data-bs-is-category hidden></span>@endif
+            <div id="bsCatCards" class="row g-3 mb-4" @if(!$bsShowCards) style="display:none" @endif>
+                @foreach($bsCatCards as $cc)
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <a href="{{ \App\Support\Permalinks::productCategoryUrl($cc->slug) }}" class="card h-100 text-center text-decoration-none border-0 shadow-sm p-3">
+                            @if($cc->image)<img src="{{ asset('storage/' . $cc->image) }}" alt="" class="mx-auto rounded mb-2" style="width:64px;height:64px;object-fit:cover">@else<i class="fa-solid fa-tag fs-2 text-primary mb-2"></i>@endif
+                            <span class="text-dark fw-semibold">{{ $cc->name }}</span>
+                            <span class="small text-muted">{{ $cc->products_count ?? 0 }} محصول</span>
+                        </a>
+                    </div>
+                @endforeach
+            </div>
+
+            <div id="bsProductsWrap" @if(!$bsShowProducts) style="display:none" @endif>
             @if($products->isEmpty())
                 <div class="alert alert-light border text-center py-5">محصولی با این فیلتر پیدا نشد.</div>
             @else
                 <div class="bs-shop-grid" id="bsShopGrid" data-icons-centered="{{ $bsIconsCentered ? 1 : 0 }}" data-mobile-cols="{{ $bsMobileTwoCol ? 2 : 1 }}" data-hover="{{ $bsImgHover }}" style="--bs-shop-cols: {{ $bsShopCols }};">
                     @foreach($products as $product)
-                        <div class="bs-shop-item">
+                        <div class="bs-shop-item" data-p-price="{{ (int) $product->price }}" data-p-title="{{ $product->title }}" data-p-date="{{ $product->published_at?->timestamp ?? 0 }}" data-p-discount="{{ (int) $product->discount_percent }}" data-p-featured="{{ $product->is_featured ? 1 : 0 }}" data-p-id="{{ $product->id }}">
                             <div class="card h-100 border-0 shadow-sm">
                                 <div class="position-relative bs-img-wrap">
                                     <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none">
@@ -394,6 +418,7 @@
                     {{ $products->links('pagination::bootstrap-5') }}
                 </div>
             @endif
+            </div>
             <p id="bsCatDescBottom" class="text-muted mt-4" @if($bsCatDescription === '' || !$bsDescBelow) style="display:none" @endif>{{ $bsCatDescription }}</p>
         </div>
     </div>
