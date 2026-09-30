@@ -136,6 +136,9 @@
         $bsCustomCodesCss = \App\Models\Setting::get('bootstrap_theme_custom_codes_css', '');
         $bsCustomCodesJs = \App\Models\Setting::get('bootstrap_theme_custom_codes_js', '');
         $bsCustomCodesBeforeHead = \App\Models\Setting::get('bootstrap_theme_custom_codes_before_head', '');
+        // «اطلاعیه فروشگاه»: نوار متنی سراسری بالای سایت (متن ساده، escape می‌شود)
+        $bsNoticeOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_notice_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $bsNoticeText = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_notice_text', ''));
         $bsCustomCodesBeforeBody = \App\Models\Setting::get('bootstrap_theme_custom_codes_before_body', '');
     @endphp
     <style>
@@ -390,6 +393,24 @@
 <body class="bs-theme layout-{{ $bsLayoutMode }}">
 
 <div id="bsc-layout-wrap">
+    {{-- اطلاعیه فروشگاه (سراسری) --}}
+    <div id="bsShopNotice" class="alert alert-warning text-center rounded-0 mb-0 py-2 small position-relative" role="alert" @if(!($bsNoticeOn && $bsNoticeText !== '')) style="display:none" @endif>
+        <span data-bs-notice-text>{!! nl2br(e($bsNoticeText)) !!}</span>
+        <button type="button" class="btn-close position-absolute top-50 translate-middle-y" style="inset-inline-end:.75rem;padding:.4rem" aria-label="بستن" data-bs-notice-close></button>
+    </div>
+    <script>
+        (function () {
+            var n = document.getElementById('bsShopNotice'); if (!n) return;
+            var key = 'bsShopNoticeClosed:' + (n.querySelector('[data-bs-notice-text]').textContent || '').trim();
+            try { if (localStorage.getItem(key)) n.setAttribute('data-closed', '1'); } catch (e) {}
+            if (n.getAttribute('data-closed') === '1') n.style.display = 'none';
+            n.querySelector('[data-bs-notice-close]').addEventListener('click', function () {
+                n.style.display = 'none'; n.setAttribute('data-closed', '1');
+                try { localStorage.setItem(key, '1'); } catch (e) {}
+            });
+        })();
+    </script>
+
     <x-theme.header />
 
     <main>
@@ -665,6 +686,15 @@ window.addEventListener('message', function (event) {
         if (m2) root.style.setProperty('--bs-secondary-rgb', parseInt(m2[1],16)+','+parseInt(m2[2],16)+','+parseInt(m2[3],16));
     } else if (msg.field === 'dark_mode') {
         root.setAttribute('data-bs-theme', msg.value ? 'dark' : 'light');
+    } else if (msg.field === 'shop_notice') {
+        // «اطلاعیه فروشگاه» — پیش‌نمایش زنده (بدون ذخیره؛ بستنِ قبلی کاربر نادیده گرفته می‌شود)
+        var nb = document.getElementById('bsShopNotice');
+        if (nb) {
+            var nt = String(msg.value.text || '').trim();
+            var nEsc = document.createElement('div'); nEsc.textContent = nt;
+            nb.querySelector('[data-bs-notice-text]').innerHTML = nEsc.innerHTML.replace(/\n/g, '<br>');
+            nb.style.display = (msg.value.enabled && nt !== '') ? '' : 'none';
+        }
     } else if (msg.field === 'shop_images') {
         // «فروشگاه ‹ تصاویر محصول» — آینه‌ی $bsThumbRatio/$bsThumbFit در همین لایوت
         var im = msg.value, rt = document.documentElement.style, cl = function (n) { n = parseInt(n, 10); return isNaN(n) ? 1 : Math.max(1, Math.min(20, n)); };
