@@ -761,3 +761,37 @@ if (! function_exists('bs_pattern_classes')) {
         };
     }
 }
+
+
+if (! function_exists('bs_divider_html')) {
+    /**
+     * «جداکننده‌ی شکل» (SVG) بالای پاورقی — از تنظیمات «پاورقی ‹ جداکننده». وقتی «غیرفعال» است رشته‌ی خالی.
+     * آینه‌ی JS: پیام footer_divider در layouts/app.blade.php (مسیر شکل‌ها از /_bsc/shapes).
+     */
+    function bs_divider_html(string $prefix): string
+    {
+        $shape = (string) \App\Models\Setting::get('bootstrap_theme_' . $prefix, 'disabled');
+        static $shapes = null;
+        $shapes ??= json_decode((string) @file_get_contents(resource_path('data/divider-shapes.json')), true) ?: [];
+        if ($shape === 'disabled' || ! isset($shapes[$shape])) {
+            return '';
+        }
+        $g = fn (string $k, $d) => \App\Models\Setting::get('bootstrap_theme_' . $prefix . '_' . $k, $d);
+        $tr = (string) $g('transform', 'default');
+        $w = max(1, min(300, (int) $g('width', 100)));
+        $hh = max(0, (int) $g('height', 100));
+        $c1 = trim((string) $g('color_1', ''));
+        $gap = filter_var($g('gap_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $top = filter_var($g('priority_top', false), FILTER_VALIDATE_BOOLEAN);
+        $t = [];
+        if (str_starts_with($tr, 'top')) {
+            $t[] = 'scaleY(-1)';
+        }
+        if (str_ends_with($tr, 'flip')) {
+            $t[] = 'scaleX(-1)';
+        }
+        return '<div id="bsFooterDivider" class="bs-fdiv' . ($top ? ' bs-fdiv-top' : '') . '" style="height:' . $hh . 'px;' . ($gap ? 'margin-bottom:8px;' : '') . '">'
+            . '<svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' . $w . '%;height:100%;display:block;margin:0 auto;' . ($t ? 'transform:' . implode(' ', $t) . ';' : '') . '" xmlns="http://www.w3.org/2000/svg">'
+            . '<path d="' . e($shapes[$shape]) . '" fill="' . e($c1 !== '' ? $c1 : 'var(--bs-body-bg)') . '"/></svg></div>';
+    }
+}

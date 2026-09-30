@@ -7541,6 +7541,11 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.mobile_nav_items_title_mode = this.value;
     });
     wirePillToggle('pbcMobileNavActiveStyleEnabled', 'mobile_nav_active_style_enabled');
+    // پیش‌نمایش زنده‌ی «پاورقی ‹ جداکننده»
+    function sendFooterDividerPreview() {
+        sendPreview('footer_divider', { shape: draft.footer_divider, transform: draft.footer_divider_transform, width: draft.footer_divider_width, height: draft.footer_divider_height, color1: draft.footer_divider_color_1, gap: draft.footer_divider_gap_enabled, priorityTop: draft.footer_divider_priority_top });
+    }
+    ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="footer-divider"]').addEventListener(ev, () => setTimeout(sendFooterDividerPreview, 150)));
     // پیش‌نمایش زنده‌ی «تنظیمات بیشتر سربرگ»: افکت‌های منو + بنر
     function sendMenuEffectsPreview() {
         sendPreview('menu_effects', { hover: draft.menu_hover_effect, dropdown: draft.menu_dropdown_effect, inner: draft.menu_inner_effect, opacity: draft.menu_hover_opacity_enabled, overlay: draft.menu_hover_bg_overlay_enabled });

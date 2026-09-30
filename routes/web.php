@@ -278,3 +278,8 @@ if (Permalinks::postBase() === '') {
 Route::get('/_bsc/page/{id}', function (int $id) {
     return response((string) \App\Models\Page::where('id', $id)->where('status', 'published')->value('content'));
 })->whereNumber('id')->name('bsc.page');
+
+// شکل‌های جداکننده (پیش‌نمایش زنده‌ی «پاورقی ‹ جداکننده»)
+Route::get('/_bsc/shapes', function () {
+    return response()->file(resource_path('data/divider-shapes.json'), ['Content-Type' => 'application/json']);
+})->name('bsc.shapes');

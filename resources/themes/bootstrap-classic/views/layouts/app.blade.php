@@ -377,6 +377,7 @@
         .bs-mn-inner a { padding: .5rem; text-decoration: none; color: var(--bs-body-color); }
         @media (max-width: 991.98px) { body:has(.bs-mn:not([hidden])) { padding-bottom: 64px; } }
 .bs-pat-default { display: contents; }
+        .bs-fdiv { line-height: 0; margin-bottom: -1px; } .bs-fdiv-top { position: relative; z-index: 2; }
         .bs-banner { background: var(--bs-primary); color: #fff; }
         .bs-banner[hidden] { display: none !important; }
         .bs-banner-close { filter: invert(1) grayscale(1) brightness(2); }
@@ -753,6 +754,7 @@ var BSC_WISHLIST_URL = @json(\Illuminate\Support\Facades\Route::has('shop.accoun
 var BSC_COMPARE_URL = @json(\Illuminate\Support\Facades\Route::has('shop.compare.index') ? route('shop.compare.index') : '#');
 var BSC_WISHLIST_COUNT = @json($bscWishlistCount);
 var BSC_PAGE_URL = @json(url('/_bsc/page'));
+var BSC_SHAPES_URL = @json(url('/_bsc/shapes'));
 var BSC_CART_URL = @json(\Illuminate\Support\Facades\Route::has('shop.cart.index') ? route('shop.cart.index') : '#');
 var BSC_CART_COUNT = @json($bscCartCount);
 var BSC_SOCIALS = @json(json_decode((string) \App\Models\Setting::get('bootstrap_theme_header_social_networks', '[]'), true) ?: []);
@@ -1709,6 +1711,15 @@ window.addEventListener('message', function (event) {
         // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
         // منتشرشده.
         bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'footer_divider') {
+        var fd = msg.value || {}, fslot = document.getElementById('bsFooterDividerSlot'); if (!fslot) return;
+        fetch(BSC_SHAPES_URL, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (shapes) {
+            if (!fd.shape || fd.shape === 'disabled' || !shapes[fd.shape]) { fslot.innerHTML = ''; return; }
+            var tt = [], tr2 = fd.transform || 'default';
+            if (tr2.indexOf('top') === 0) tt.push('scaleY(-1)'); if (/flip$/.test(tr2)) tt.push('scaleX(-1)');
+            var fw = Math.max(1, Math.min(300, parseInt(fd.width, 10) || 100)), fh = Math.max(0, parseInt(fd.height, 10) || 0);
+            fslot.innerHTML = '<div id="bsFooterDivider" class="bs-fdiv' + (fd.priorityTop ? ' bs-fdiv-top' : '') + '" style="height:' + fh + 'px;' + (fd.gap ? 'margin-bottom:8px;' : '') + '"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' + fw + '%;height:100%;display:block;margin:0 auto;' + (tt.length ? 'transform:' + tt.join(' ') + ';' : '') + '" xmlns="http://www.w3.org/2000/svg"><path d="' + bscEscapeHtml(shapes[fd.shape]) + '" fill="' + bscEscapeHtml(fd.color1 || 'var(--bs-body-bg)') + '"/></svg></div>';
+        });
     } else if (msg.field === 'menu_effects') {
         var me = msg.value || {}, mb = document.body;
         mb.className = mb.className.replace(/\bbs-m[hdi]-\S+/g, '').replace(/\s+/g, ' ').trim();
