@@ -15,6 +15,12 @@
     $bsSiteWidth = is_numeric($bsSiteWidthRaw) ? max(320, min(3000, (int) $bsSiteWidthRaw)) : 1140;
     $bsSiteWidthOn = is_numeric($bsSiteWidthRaw);
     $bsStickySidebar = filter_var(\App\Models\Setting::get('bootstrap_theme_sticky_sidebar', false), FILTER_VALIDATE_BOOLEAN);
+    // «بارگذاری صفحه» و «پیغام کوکی» (عمومی)
+    $bsPlOn = filter_var(\App\Models\Setting::get('bootstrap_theme_page_loading_enabled', false), FILTER_VALIDATE_BOOLEAN);
+    $bsPlEffect = \App\Models\Setting::get('bootstrap_theme_page_loading_effect', 'fade');
+    $bsPlType = \App\Models\Setting::get('bootstrap_theme_page_loading_type', 'image');
+    $bsPlImage = (string) \App\Models\Setting::get('bootstrap_theme_page_loading_image', '');
+    $bsCookiePos = \App\Models\Setting::get('bootstrap_theme_cookie_notice_position', 'disabled');
     $bsNoResponsive = filter_var(\App\Models\Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN);
     // همون لوگوی واقعی هدر (override قالب یا fallback سراسری) — برای
     // پیش‌نمایش زنده‌ی «نوار بالا ‹ لوگو» لازمه، دقیقاً همون منطق
@@ -109,6 +115,8 @@
             'logo_style'          => '.navbar-brand img',
             'logo_alt_text_style' => '.navbar-brand',
             'topbar_el_logo_slogan_style' => '.bsc-topbar-logo-slogan',
+            'page_loading_loader_style' => '.bsc-pl-loader',
+            'page_loading_bg_style' => '.bsc-pl',
             'topbar_el_logo_alt_slogan_style' => '.bsc-topbar-logo-alt-slogan',
             // «فروشگاه ‹ استایل دهی آرشیوی» (آیکون‌های کلی قبل از تک‌تک آیکون‌ها تا اولویت با آیکون خاص باشد)
             'shop_archive_popup_style' => '.bs-arch-popup',
@@ -288,6 +296,34 @@
         body.layout-boxed-bordered {
             background: #e9ecef;
         }
+        /* «بارگذاری صفحه» */
+        .bsc-pl { position: fixed; inset: 0; z-index: 99999; background: #fff; display: flex; align-items: center; justify-content: center; transition: opacity .6s ease, transform .6s ease, clip-path .7s ease; }
+        [data-bs-theme="dark"] .bsc-pl { background: #212529; }
+        .bsc-pl-loader img { max-width: 120px; max-height: 120px; }
+        .bsc-pl-loader .bsc-pl-pct { font-size: 2rem; font-weight: 700; }
+        .bsc-pl-loader .bsc-pl-spin { width: 44px; height: 44px; border: 4px solid rgba(0,0,0,.15); border-top-color: var(--bs-primary, #0d6efd); border-radius: 50%; animation: bscPlSpin .8s linear infinite; }
+        @keyframes bscPlSpin { to { transform: rotate(360deg); } }
+        .bsc-pl-fade.is-done { opacity: 0; }
+        .bsc-pl-bottom.is-done { transform: translateY(100%); }
+        .bsc-pl-top.is-done { transform: translateY(-100%); }
+        .bsc-pl-left.is-done { transform: translateX(-100%); }
+        .bsc-pl-right.is-done { transform: translateX(100%); }
+        .bsc-pl-circle.is-done { clip-path: circle(0% at 50% 50%); }
+        .bsc-pl-circle { clip-path: circle(150% at 50% 50%); }
+        .bsc-pl-center-h.is-done { transform: scaleX(0); }
+        .bsc-pl-center-v.is-done { transform: scaleY(0); }
+        .bsc-pl-polygon-1 { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .bsc-pl-polygon-1.is-done { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+        .bsc-pl-polygon-2 { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .bsc-pl-polygon-2.is-done { clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%); }
+        .bsc-pl-polygon-3 { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .bsc-pl-polygon-3.is-done { clip-path: polygon(50% 0, 50% 0, 50% 100%, 50% 100%); }
+        .bsc-pl-polygon-4 { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .bsc-pl-polygon-4.is-done { clip-path: polygon(0 100%, 100% 100%, 100% 100%, 0 100%); }
+        .bsc-pl-polygon-5 { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .bsc-pl-polygon-5.is-done { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); }
+        .bsc-pl.is-gone { display: none; }
+        /* «پیغام کوکی» */
+        .bsc-cookie { position: fixed; z-index: 9998; max-width: 340px; background: #212529; color: #fff; border-radius: .5rem; padding: .9rem 1rem; box-shadow: 0 4px 20px rgba(0,0,0,.3); font-size: .85rem; margin: 1rem; }
+        .bsc-cookie.pos-bottom-left { bottom: 0; left: 0; } .bsc-cookie.pos-bottom-right { bottom: 0; right: 0; }
+        .bsc-cookie.pos-bottom-center { bottom: 0; left: 50%; transform: translateX(-50%); }
+        .bsc-cookie.pos-top-left { top: 0; left: 0; } .bsc-cookie.pos-top-right { top: 0; right: 0; }
+        .bsc-cookie[hidden] { display: none; }
         /* «عرض سایت»: کانتینرهای غیر تمام‌عرض */
         body.bsc-site-width:not(.layout-full-width) .container { max-width: var(--bsc-site-width) !important; }
         /* «نوار کناری چسبان» */
@@ -487,6 +523,41 @@
 </head>
 <body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
+@if($bsPlOn)
+    <div id="bscPageLoading" class="bsc-pl bsc-pl-{{ $bsPlEffect }}">
+        <div class="bsc-pl-loader">
+            @if($bsPlType === 'image' && $bsPlImage !== '')<img src="{{ $bsPlImage }}" alt="">
+            @elseif($bsPlType === 'percentage')<span class="bsc-pl-pct">0%</span>
+            @elseif($bsPlType === 'image')<span class="bsc-pl-spin"></span>@endif
+        </div>
+    </div>
+    <script>
+    (function () {
+        var el = document.getElementById('bscPageLoading'); if (!el) return;
+        if (window.self !== window.top) { el.classList.add('is-gone'); return; } // داخل آیفریم پیش‌نمایش پنل: فقط با پیش‌نمایش صریح
+        var pct = el.querySelector('.bsc-pl-pct'), n = 0, t;
+        if (pct) t = setInterval(function () { n = Math.min(90, n + 7); pct.textContent = n + '%'; }, 120);
+        function done() { clearInterval(t); if (pct) pct.textContent = '100%'; setTimeout(function () { el.classList.add('is-done'); setTimeout(function () { el.classList.add('is-gone'); }, 900); }, 150); }
+        if (document.readyState === 'complete') done(); else window.addEventListener('load', done);
+        setTimeout(done, 8000);
+    })();
+    </script>
+@endif
+@if($bsCookiePos !== 'disabled')
+    <div id="bscCookie" class="bsc-cookie pos-{{ $bsCookiePos }}" hidden>
+        <div class="mb-2">برای بهبود تجربه‌ی شما از کوکی‌ها استفاده می‌کنیم. با ادامه‌ی استفاده از سایت با آن موافقت می‌کنید.</div>
+        <button type="button" class="btn btn-primary btn-sm" id="bscCookieOk">متوجه شدم</button>
+    </div>
+    <script>
+    (function () {
+        var c = document.getElementById('bscCookie'); if (!c) return;
+        var ok = false; try { ok = localStorage.getItem('bscCookieOk') === '1'; } catch (e) {}
+        if (!ok || window.self !== window.top) c.hidden = false;
+        document.getElementById('bscCookieOk').addEventListener('click', function () { c.hidden = true; try { localStorage.setItem('bscCookieOk', '1'); } catch (e) {} });
+    })();
+    </script>
+@endif
+
 <div id="bsc-layout-wrap">
     {{-- اطلاعیه فروشگاه (سراسری) --}}
     <div id="bsShopNotice" class="alert alert-warning text-center rounded-0 mb-0 py-2 small position-relative" role="alert" @if(!($bsNoticeOn && $bsNoticeText !== '')) style="display:none" @endif>
@@ -676,6 +747,7 @@ var BSC_GSE_SELECTORS = {
     h1_style: 'h1', h2_style: 'h2', h3_style: 'h3', h4_style: 'h4', h5_style: 'h5', h6_style: 'h6',
     paragraphs_style: 'p', logo_style: '.navbar-brand img', logo_alt_text_style: '.navbar-brand',
     topbar_el_logo_slogan_style: '.bsc-topbar-logo-slogan',
+    page_loading_loader_style: '.bsc-pl-loader', page_loading_bg_style: '.bsc-pl',
     topbar_el_logo_alt_slogan_style: '.bsc-topbar-logo-alt-slogan',
     shop_archive_products_style: '.bs-arch-product',
     shop_archive_popup_style: '.bs-arch-popup',
@@ -1325,6 +1397,29 @@ window.addEventListener('message', function (event) {
         // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
         // منتشرشده.
         bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'page_loading') {
+        var pv = msg.value || {}, plEl = document.getElementById('bscPageLoading');
+        if (plEl) plEl.remove();
+        if (pv.enabled) {
+            plEl = document.createElement('div'); plEl.id = 'bscPageLoading'; plEl.className = 'bsc-pl bsc-pl-' + (pv.effect || 'fade');
+            var pl = document.createElement('div'); pl.className = 'bsc-pl-loader';
+            if (pv.type === 'image') pl.innerHTML = pv.image ? '<img src="' + String(pv.image).replace(/"/g, '&quot;') + '" alt="">' : '<span class="bsc-pl-spin"></span>';
+            else if (pv.type === 'percentage') pl.innerHTML = '<span class="bsc-pl-pct">100%</span>';
+            plEl.appendChild(pl); document.body.insertBefore(plEl, document.body.firstChild);
+            // نمایش کوتاه برای دیدن افکت؛ بعد حذف
+            setTimeout(function () { plEl.classList.add('is-done'); setTimeout(function () { plEl.classList.add('is-gone'); }, 900); }, 900);
+        }
+    } else if (msg.field === 'cookie_notice') {
+        var ck = document.getElementById('bscCookie'), cpos = msg.value && msg.value.position;
+        if (cpos === 'disabled' || !cpos) { if (ck) ck.hidden = true; }
+        else {
+            if (!ck) {
+                ck = document.createElement('div'); ck.id = 'bscCookie';
+                ck.innerHTML = '<div class="mb-2">برای بهبود تجربه‌ی شما از کوکی‌ها استفاده می‌کنیم. با ادامه‌ی استفاده از سایت با آن موافقت می‌کنید.</div><button type="button" class="btn btn-primary btn-sm">متوجه شدم</button>';
+                document.body.appendChild(ck);
+            }
+            ck.className = 'bsc-cookie pos-' + cpos; ck.hidden = false;
+        }
     } else if (msg.field === 'layout_extras') {
         var lx = msg.value || {};
         var lw = parseInt(lx.siteWidth, 10);
