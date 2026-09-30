@@ -1457,6 +1457,11 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // سلکتور کاشی‌های نوارها (المان‌ها/طرح سطر/طرح منو/منوی کشویی موبایل) از سمت سرور: bs_bar_gse_selectors()
+    Object.keys(GSE_TARGETS).forEach(k => {
+        const sel = (window.pbcBarGseSelectors || {})[GSE_TARGETS[k].draftKey.replace(/_style$/, '') + '_style'];
+        if (sel && GSE_TARGETS[k].selector === null) GSE_TARGETS[k].selector = sel;
+    });
     /* ───────────── پاپ‌آپ عمومی استایل — state + منطق عمومی مسیر ───────────── */
     function gseParseInitial(raw) {
         try { return raw ? JSON.parse(raw) : {}; } catch (e) { return {}; }
@@ -7473,6 +7478,15 @@ document.addEventListener('DOMContentLoaded', function () {
     wirePillToggle('pbcMobileAboveSearchFormEnabled', 'mobile_above_search_form_enabled');
     wirePillToggle('pbcMobileAboveAccountEnabled', 'mobile_above_account_enabled');
     wirePillToggle('pbcMobileBelowSocialEnabled', 'mobile_below_social_enabled');
+    // پیش‌نمایش زنده‌ی «سربرگ ‹ موبایل» (منوی کشویی بالایی/زیرین + برگه‌ی قبل/بعد)
+    function sendMobileOffcanvasPreview() {
+        sendPreview('mobile_offcanvas', { aboveSearch: draft.mobile_above_search_form_enabled, aboveAccount: draft.mobile_above_account_enabled, belowSocial: draft.mobile_below_social_enabled, colorMode: draft.mobile_below_color_mode, customText: draft.mobile_below_custom_text });
+    }
+    ['pbcMobileAboveSearchFormEnabled', 'pbcMobileAboveAccountEnabled', 'pbcMobileBelowSocialEnabled'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendMobileOffcanvasPreview, 0)));
+    document.getElementById('pbcMobileBelowColorMode').addEventListener('change', () => setTimeout(sendMobileOffcanvasPreview, 0));
+    document.getElementById('pbcMobileBelowCustomText').addEventListener('input', () => setTimeout(sendMobileOffcanvasPreview, 0));
+    document.getElementById('pbcMobileHeaderBefore').addEventListener('change', function () { sendPreview('mobile_header_pattern', { slot: 'before', select: this.value }); });
+    document.getElementById('pbcMobileHeaderAfter').addEventListener('change', function () { sendPreview('mobile_header_pattern', { slot: 'after', select: this.value }); });
     document.getElementById('pbcMobileBelowColorMode').addEventListener('change', function () {
         draft.mobile_below_color_mode = this.value;
     });

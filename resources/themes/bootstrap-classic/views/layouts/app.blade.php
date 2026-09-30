@@ -263,6 +263,7 @@
             'shop_account_menus_style' => '.bs-account-menu .list-group-item',
             'shop_account_icons_style' => '.bs-account-icon',
         ];
+        $bsGseSelectors = array_merge($bsGseSelectors, bs_bar_gse_selectors());
         $bsGseStyles = [];
         foreach ($bsGseSelectors as $bsGseSuffix => $bsGseSelector) {
             $bsGseRaw = \App\Models\Setting::get('bootstrap_theme_' . $bsGseSuffix, '');
@@ -356,6 +357,10 @@
         :where(.bs-share-mode-primary-bg) .bs-share-icon { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
         :where(.bs-share-mode-primary-bg-hover) .bs-share-icon { background: #e9ecef; }
         :where(.bs-share-mode-primary-bg-hover) .bs-share-icon:hover { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
+        /* «سربرگ ‹ موبایل» و منوی کشویی موبایل */
+        :where(.bs-mm-item) { color: var(--bs-body-color); } :where(.bs-mm-sub) { color: var(--bs-secondary-color); }
+        .bs-mm-plain .bs-share-icon { border-color: transparent; }
+        .bsc-bar-mobilehdr { border-bottom: 1px solid var(--bs-border-color); }
         /* المان‌های نوار سربرگ/پاورقی: منو، جستجو، دکمه، شبکه‌های اجتماعی، سبد خرید */
         .bsc-el-social-link { color: inherit; text-decoration: none; }
         .bsc-el-divider { display: inline-block; background: currentColor; opacity: .35; }
@@ -944,6 +949,7 @@ var BSC_GSE_SELECTORS = {
     blog_single_related_meta_links_style: '.bs-bsg-rel-meta-link',
     blog_single_comments_style: '.bs-bsg-comments',
 };
+Object.assign(BSC_GSE_SELECTORS, @json(bs_bar_gse_selectors()));
 /* پورت وانیلای bs_render_topbar_element() از app/helpers.php — فقط
    المان «لوگو» رندر واقعی داره؛ بقیه‌ی انواع فعلاً چیزی برنمی‌گردونن
    (دقیقاً مثل نسخه‌ی PHP). هر تغییری در آینده روی منطق PHP باید این
@@ -1114,6 +1120,7 @@ function bscEnsureBarZone(prefix, zone) {
         ['left', 'center', 'right'].forEach(function (z) { var d = document.createElement('div'); d.className = 'bsc-topbar-zone bsc-' + prefix + '-' + z; bar.appendChild(d); });
         var hdr = document.querySelector('.bsc-main-header'), ft = document.querySelector('footer.site-footer');
         if (prefix === 'main' && hdr) { hdr.insertBefore(bar, hdr.firstChild); }
+        else if (prefix === 'mobilehdr' && hdr) { hdr.insertBefore(bar, hdr.firstChild); bar.classList.add('d-lg-none'); }
         else if (prefix === 'bottombar' && hdr) { hdr.parentNode.insertBefore(bar, hdr.nextSibling); }
         else if (prefix === 'foottop' && ft) { ft.parentNode.insertBefore(bar, ft); }
         else if (prefix === 'footbtm' && ft) { ft.parentNode.insertBefore(bar, ft.nextSibling); }
@@ -1127,6 +1134,7 @@ function bscBarVisibility(prefix) {
     var any = false; bar.querySelectorAll('.bsc-topbar-zone').forEach(function (z) { if (z.children.length) any = true; });
     bar.style.display = any ? '' : 'none';
     if (prefix === 'main') { var nav = document.querySelector('.bsc-main-header nav.navbar'); if (nav) nav.style.display = any ? 'none' : ''; }
+    if (prefix === 'mobilehdr') { var nav2 = document.querySelector('.bsc-main-header nav.navbar'); if (nav2) { nav2.classList.toggle('d-none', any); nav2.classList.toggle('d-lg-block', any); } }
 }
 /* آخرین دیتای زنده‌ی هر ناحیه — چون تغییر لوگو باید بلافاصله توی هر ۳
    ناحیه (نه فقط navbar-brand) هم منعکس بشه، بدون نیاز به یک پیام جدا
@@ -1640,6 +1648,22 @@ window.addEventListener('message', function (event) {
         // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
         // منتشرشده.
         bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'mobile_offcanvas') {
+        var mv = msg.value || {};
+        var mAbove = document.querySelector('.bs-mm-above');
+        if (mAbove) { var mS = mAbove.querySelector('.bs-mm-search'), mA = mAbove.querySelector('.bs-mm-account'); if (mS) { if (mv.aboveSearch) mS.style.removeProperty('display'); else mS.style.setProperty('display', 'none', 'important'); } if (mA) mA.style.display = mv.aboveAccount ? '' : 'none'; }
+        var mSoc = document.querySelector('.bs-mm-social-wrap'); if (mSoc) mSoc.style.display = mv.belowSocial ? '' : 'none';
+        var mBelow = document.querySelector('.bs-mm-below'); if (mBelow) {
+            var mm = mv.colorMode && mv.colorMode !== 'default' && mv.colorMode !== 'disabled' ? mv.colorMode : '';
+            var mbox = mBelow.querySelector('.bs-mm-social'); if (mbox) { mbox.className = 'bs-mm-social d-flex flex-wrap gap-2 bs-share-mode-' + (mm || 'primary-bg') + (mv.colorMode === 'disabled' ? ' bs-mm-plain' : ''); }
+            var mt = mBelow.querySelector('.bs-mm-below-text'); if (mt) mt.textContent = mv.customText || '';
+        }
+    } else if (msg.field === 'mobile_header_pattern') {
+        var mpEl = document.getElementById(msg.value.slot === 'after' ? 'bsMobAfter' : 'bsMobBefore');
+        if (mpEl) {
+            var mpId = String(msg.value.select || '').indexOf('page:') === 0 ? String(msg.value.select).slice(5) : '';
+            if (!mpId) mpEl.innerHTML = ''; else fetch(BSC_PAGE_URL + '/' + encodeURIComponent(mpId), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { mpEl.innerHTML = t; });
+        }
     } else if (msg.field === 'sticky_header') {
         var stv = msg.value || {}, stT = stv.type, sb = document.body;
         sb.classList.toggle('bsc-st-main', stT === null || stT === undefined || ['all-headers', 'topbar-plus-main', 'bottombar-plus-main', 'custom'].indexOf(stT) !== -1);
@@ -1725,7 +1749,7 @@ window.addEventListener('message', function (event) {
     } else if (msg.field === 'header_logo_alt_image') {
         BSC_LOGO_ALT_URL = msg.value || null;
         bscRerenderTopbarZones();
-    } else if (/^(topbar|main|bottombar|foottop|footbtm)_(left|center|right)$/.test(msg.field)) {
+    } else if (/^(topbar|main|bottombar|mobilehdr|foottop|footbtm)_(left|center|right)$/.test(msg.field)) {
         var zp = msg.field.split('_')[0], zn = msg.field.split('_')[1];
         bscTopbarZoneData[msg.field] = msg.value || [];
         var zoneEl = document.querySelector(zp === 'topbar' ? '.bsc-topbar-' + zn : '.bsc-' + zp + '-' + zn);

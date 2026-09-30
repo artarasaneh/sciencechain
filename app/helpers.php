@@ -652,3 +652,72 @@ if (! function_exists('bs_render_bar')) {
         return $out . '</div>';
     }
 }
+
+if (! function_exists('bs_bar_gse_selectors')) {
+    /**
+     * سلکتور کاشی‌های استایل (GSE) «المان‌ها/طرح سطر/طرح منو» برای هر ۶ نوار سربرگ/پاورقی/موبایل.
+     * کلید = {prefix}_{suffix}؛ سلکتور به همان نوار محدود می‌شود تا استایل یک نوار روی نوار دیگر نشت نکند.
+     * آینه‌ی JS: از همین تابع به BSC_GSE_SELECTORS تزریق می‌شود (layouts/app.blade.php).
+     *
+     * @return array<string,string>
+     */
+    function bs_bar_gse_selectors(): array
+    {
+        $rel = [
+            'el_logo_slogan_style' => ' .bsc-topbar-logo-slogan', 'el_logo_alt_slogan_style' => ' .bsc-topbar-logo-alt-slogan',
+            'el_image_style' => ' .bsc-el-image',
+            'el_search_icon_style' => ' .bsc-el-search-icon', 'el_search_box_style' => ' .bsc-el-search-box',
+            'el_search_input_icon_style' => ' .bsc-el-search-input-icon', 'el_search_input_style' => ' .bsc-el-search-input',
+            'el_search_container_style' => ' .bsc-el-search',
+            'el_button_icon_style' => ' .bsc-el-button-icon', 'el_button_box_style' => ' .bsc-el-button',
+            'el_divider_style' => ' .bsc-el-divider',
+            'el_login_button_style' => ' .bsc-el-login-btn', 'el_login_icon_style' => ' .bsc-el-login-btn i',
+            'el_login_container_style' => ' .bsc-el-login-wrap', 'el_login_inner_content_style' => ' .bsc-el-login-wrap .modal-body',
+            'el_login_forms_style' => ' .bsc-el-login-wrap .modal-body form', 'el_login_input_style' => ' .bsc-el-login-wrap .modal-body .form-control',
+            'el_login_form_title_style' => ' .bsc-el-login-wrap .modal-title', 'el_login_buttons_style' => ' .bsc-el-login-wrap .modal-body .btn',
+            'el_login_post_buttons_style' => ' .bsc-el-login-wrap > a.btn', 'el_login_links_style' => ' .bsc-el-login-wrap .modal-body a',
+            'el_icon_text_icon_style' => ' .bsc-el-it-icon', 'el_icon_text_title_style' => ' .bsc-el-it-title',
+            'el_icon_subtitle_container_style' => ' .bsc-el-icontext', 'el_icon_subtitle_title_style' => ' .bsc-el-it-title',
+            'el_icon_subtitle_subtitle_style' => ' .bsc-el-it-sub', 'el_icon_subtitle_icon_style' => ' .bsc-el-it-icon',
+            'el_shop_cart_container_style' => ' .bsc-el-cart-wrap .bsc-el-cart', 'el_shop_cart_icon_style' => ' .bsc-el-cart-wrap .bsc-el-cart-icon',
+            'el_shop_cart_title_style' => ' .bsc-el-cart-wrap .bsc-el-cart-title', 'el_shop_cart_count_style' => ' .bsc-el-cart-wrap .bsc-el-cart-count',
+            'el_shop_wishlist_container_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart', 'el_shop_wishlist_icon_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart-icon',
+            'el_shop_wishlist_title_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart-title', 'el_shop_wishlist_count_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart-count',
+            'el_shop_compare_container_style' => ' .bsc-el-compare-wrap .bsc-el-cart', 'el_shop_compare_icon_style' => ' .bsc-el-compare-wrap .bsc-el-cart-icon',
+            'el_shop_compare_title_style' => ' .bsc-el-compare-wrap .bsc-el-cart-title', 'el_shop_compare_count_style' => ' .bsc-el-compare-wrap .bsc-el-cart-count',
+            'el_dropdown_content_cascade_style' => ' .bsc-el-dd .dropdown-menu', 'el_dropdown_content_icon_style' => ' .bsc-el-dd-icon',
+            'el_offcanvas_sidebar_hidden_style' => ' .bsc-el-offcanvas .offcanvas', 'el_offcanvas_sidebar_icon_style' => ' .bsc-el-oc-icon',
+            'el_avatar_style' => ' .bsc-el-avatar',
+            'menu_container_style' => ' .bsc-el-menu-wrap', 'menu_list_style' => ' .bsc-el-menu', 'menu_items_style' => ' .bsc-el-menu .nav-link',
+            'menu_dropdown_style' => ' .bsc-el-menu .dropdown-menu', 'menu_inner_items_style' => ' .bsc-el-menu .dropdown-item',
+        ];
+        $out = [];
+        foreach (['topbar', 'main', 'bottombar', 'mobilehdr', 'foottop', 'footbtm'] as $p) {
+            $scope = $p === 'topbar' ? '.bsc-topbar:not(.bsc-bar)' : '.bsc-bar-' . $p;
+            $zone = fn (string $z): string => $p === 'topbar' ? '.bsc-topbar-' . $z : '.bsc-' . $p . '-' . $z;
+            $out[$p . '_row_container_style'] = $scope;
+            $out[$p . '_row_inner_row_style'] = $scope;
+            $out[$p . '_row_left_style'] = $zone('left');
+            $out[$p . '_row_center_style'] = $zone('center');
+            $out[$p . '_row_right_style'] = $zone('right');
+            foreach ($rel as $k => $sel) {
+                $out[$p . '_' . $k] = $scope . $sel;
+            }
+        }
+        // «سربرگ ‹ موبایل»: «طرح منو» = منوی کشویی Offcanvas موبایل؛ «منوی کشویی بالایی/زیرین» = بخش‌های داخل همان Offcanvas
+        $out += [];
+        $out['mobilehdr_menu_container_style'] = '#bsMobileMenu';
+        $out['mobilehdr_menu_list_style'] = '#bsMobileMenu .bs-mm-list';
+        $out['mobilehdr_menu_items_style'] = '#bsMobileMenu .bs-mm-item';
+        $out['mobilehdr_menu_inner_items_style'] = '#bsMobileMenu .bs-mm-sub';
+        $out['mobilehdr_menu_title_style'] = '#bsMobileMenu .offcanvas-title';
+        $out['mobile_above_container_style'] = '.bs-mm-above';
+        $out['mobile_above_account_icon_style'] = '.bs-mm-account-icon';
+        $out['mobile_above_search_input_style'] = '.bs-mm-search input';
+        $out['mobile_below_container_style'] = '.bs-mm-below';
+        $out['mobile_below_text_style'] = '.bs-mm-below-text';
+        $out['mobile_below_social_style'] = '.bs-mm-social';
+        $out['mobile_below_icons_style'] = '.bs-mm-social .bs-share-icon i';
+        return $out;
+    }
+}

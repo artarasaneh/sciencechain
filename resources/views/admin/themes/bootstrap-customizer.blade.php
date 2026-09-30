@@ -150,6 +150,7 @@
         window.pbcInitialFooterBottomRight = @json($settings['footer_bottom_right']);
         {{-- «سربرگ (موبایل)» ‹ «اجزای سربرگ موبایل» — عیناً کپی سه ناحیه‌ی
              «نوار بالا»، با zonePrefix مستقل `mobilehdr`. --}}
+        window.pbcBarGseSelectors = @json(bs_bar_gse_selectors());
         window.pbcInitialMobileHeaderLeft = @json($settings['mobile_header_left']);
         window.pbcInitialMobileHeaderCenter = @json($settings['mobile_header_center']);
         window.pbcInitialMobileHeaderRight = @json($settings['mobile_header_right']);
