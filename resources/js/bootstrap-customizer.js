@@ -394,10 +394,10 @@ const GSE_TARGETS = {
     // بخش «طرح» صفحه‌ی «عمومی ‹ آیکون‌های اشتراک‌گذاری» (Capture #83) —
     // طبق تصریح کاربر: «عنوان»/«کانتینر» بدون هاور، «آیکون‌ها»/«عنوان
     // درون خطی» با هاور.
-    'share-title':        { label: 'عنوان',            hasHover: false, hasDisplay: true, selector: null, draftKey: 'share_title_style' },
-    'share-container':    { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: null, draftKey: 'share_container_style' },
-    'share-icons':        { label: 'آیکون‌ها',           hasHover: true,  hasDisplay: true, selector: null, draftKey: 'share_icons_style' },
-    'share-inline-title': { label: 'عنوان درون خطی',    hasHover: true,  hasDisplay: true, selector: null, draftKey: 'share_inline_title_style' },
+    'share-title':        { label: 'عنوان',            hasHover: false, hasDisplay: true, selector: '.bs-share-title', draftKey: 'share_title_style' },
+    'share-container':    { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: '.bs-share', draftKey: 'share_container_style' },
+    'share-icons':        { label: 'آیکون‌ها',           hasHover: true,  hasDisplay: true, selector: '.bs-share-icon', draftKey: 'share_icons_style' },
+    'share-inline-title': { label: 'عنوان درون خطی',    hasHover: true,  hasDisplay: true, selector: '.bs-share-inline-title', draftKey: 'share_inline_title_style' },
     // صفحه‌ی «تایپوگرافی» — «کل سایت»/«عنوان‌ها»/«لینک‌ها» همون هدف‌های
     // بالا رو reuse می‌کنن (کاشی‌های اضافه‌ی همون یک Setting، نه دیتای
     // جدا)؛ ۸ تای زیر برای این صفحه جدیدن، هر کدوم با سلکتور واقعی و
@@ -7140,6 +7140,12 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('pbcShareTitle').addEventListener('input', function () {
         draft.share_title = this.value;
     });
+    // پیش‌نمایش زنده‌ی «آیکون‌های اشتراک‌گذاری»
+    function sendSharePreview() {
+        sendPreview('share_icons', { types: draft.share_post_types, icons: draft.share_icons_enabled, title: draft.share_title, colorMode: draft.share_color_mode, inlineTitle: draft.share_inline_title_enabled });
+    }
+    document.querySelectorAll('[data-share-post-type],[data-share-icon],#pbcShareColorMode,#pbcShareInlineTitleEnabled').forEach(el => el.addEventListener('change', () => setTimeout(sendSharePreview, 0)));
+    document.getElementById('pbcShareTitle').addEventListener('input', () => setTimeout(sendSharePreview, 0));
     document.getElementById('pbcShareColorMode').addEventListener('change', function () {
         draft.share_color_mode = this.value;
     });

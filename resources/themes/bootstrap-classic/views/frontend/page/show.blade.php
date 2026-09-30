@@ -14,5 +14,7 @@
     <h1 class="h3 mb-4">{{ $page->title }}</h1>
 
     <div class="fs-6 lh-lg">{!! $page->content !!}</div>
+
+    @include('frontend.partials._share_icons', ['bsShareType' => 'page', 'bsShareTitle' => $page->title])
 </div>
 @endsection

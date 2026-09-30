@@ -116,6 +116,10 @@
             'logo_alt_text_style' => '.navbar-brand',
             'topbar_el_logo_slogan_style' => '.bsc-topbar-logo-slogan',
             'page_loading_loader_style' => '.bsc-pl-loader',
+            'share_title_style' => '.bs-share-title',
+            'share_container_style' => '.bs-share',
+            'share_icons_style' => '.bs-share-icon',
+            'share_inline_title_style' => '.bs-share-inline-title',
             'page_loading_bg_style' => '.bsc-pl',
             'topbar_el_logo_alt_slogan_style' => '.bsc-topbar-logo-alt-slogan',
             // «فروشگاه ‹ استایل دهی آرشیوی» (آیکون‌های کلی قبل از تک‌تک آیکون‌ها تا اولویت با آیکون خاص باشد)
@@ -296,6 +300,14 @@
         body.layout-boxed-bordered {
             background: #e9ecef;
         }
+        /* «آیکون‌های اشتراک‌گذاری» — حالت‌های رنگ */
+        .bs-share-icon { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; transition: background .2s, color .2s; border: 1px solid #dee2e6; color: #6c757d; background: transparent; }
+        :where(.bs-share-mode-primary) .bs-share-icon { color: var(--bs-primary); border-color: var(--bs-primary); }
+        :where(.bs-share-mode-color) .bs-share-icon { color: var(--bs-share-brand); border-color: var(--bs-share-brand); }
+        :where(.bs-share-mode-primary-hover) .bs-share-icon:hover { color: var(--bs-primary); border-color: var(--bs-primary); }
+        :where(.bs-share-mode-primary-bg) .bs-share-icon { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
+        :where(.bs-share-mode-primary-bg-hover) .bs-share-icon { background: #e9ecef; }
+        :where(.bs-share-mode-primary-bg-hover) .bs-share-icon:hover { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
         /* «بارگذاری صفحه» */
         .bsc-pl { position: fixed; inset: 0; z-index: 99999; background: #fff; display: flex; align-items: center; justify-content: center; transition: opacity .6s ease, transform .6s ease, clip-path .7s ease; }
         [data-bs-theme="dark"] .bsc-pl { background: #212529; }
@@ -747,6 +759,7 @@ var BSC_GSE_SELECTORS = {
     h1_style: 'h1', h2_style: 'h2', h3_style: 'h3', h4_style: 'h4', h5_style: 'h5', h6_style: 'h6',
     paragraphs_style: 'p', logo_style: '.navbar-brand img', logo_alt_text_style: '.navbar-brand',
     topbar_el_logo_slogan_style: '.bsc-topbar-logo-slogan',
+    share_title_style: '.bs-share-title', share_container_style: '.bs-share', share_icons_style: '.bs-share-icon', share_inline_title_style: '.bs-share-inline-title',
     page_loading_loader_style: '.bsc-pl-loader', page_loading_bg_style: '.bsc-pl',
     topbar_el_logo_alt_slogan_style: '.bsc-topbar-logo-alt-slogan',
     shop_archive_products_style: '.bs-arch-product',
@@ -1397,6 +1410,20 @@ window.addEventListener('message', function (event) {
         // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
         // منتشرشده.
         bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'share_icons') {
+        var sv2 = msg.value || {}, slot = document.getElementById('bsShareSlot');
+        if (!slot) return;
+        var SH = { facebook: ['fa-brands fa-facebook-f', '#1877f2', 'فیسبوک'], pinterest: ['fa-brands fa-pinterest-p', '#e60023', 'پینترست'], delicious: ['fa-solid fa-bookmark', '#3399ff', 'دلیشس'], whatsapp: ['fa-brands fa-whatsapp', '#25d366', 'واتساپ'], telegram: ['fa-brands fa-telegram', '#26a5e4', 'تلگرام'], instagram: ['fa-brands fa-instagram', '#e4405f', 'اینستاگرام'], tiktok: ['fa-brands fa-tiktok', '#010101', 'تیک‌تاک'], twitter: ['fa-brands fa-x-twitter', '#000000', 'توییتر'], reddit: ['fa-brands fa-reddit-alien', '#ff4500', 'ردیت'], linkedin: ['fa-brands fa-linkedin-in', '#0a66c2', 'لینکدین'], aparat: ['fa-solid fa-play', '#ed145b', 'آپارات'], youtube: ['fa-brands fa-youtube', '#ff0000', 'یوتیوب'], email: ['fa-regular fa-envelope', '#6c757d', 'ایمیل'], print: ['fa-solid fa-print', '#6c757d', 'چاپ'], shortlink: ['fa-solid fa-link', '#6c757d', 'کپی لینک'] };
+        var stype = slot.getAttribute('data-share-type'), sIcons = sv2.icons || [];
+        var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+        if ((sv2.types || []).indexOf(stype) === -1 || !sIcons.length) { slot.innerHTML = ''; }
+        else {
+            var head = (sv2.title || '').trim();
+            var html = '<div class="bs-share d-flex flex-wrap align-items-center gap-2 my-4 bs-share-mode-' + esc(sv2.colorMode || 'primary-bg') + '" id="bsShare">';
+            if (head) html += '<span class="bs-share-title ' + (sv2.inlineTitle ? 'bs-share-inline-title' : 'w-100 fw-bold') + '">' + esc(head) + '</span>';
+            sIcons.forEach(function (k) { if (SH[k]) html += '<a href="#" class="bs-share-icon" title="' + SH[k][2] + '" data-share-key="' + k + '" style="--bs-share-brand: ' + SH[k][1] + '"><i class="' + SH[k][0] + '"></i></a>'; });
+            slot.innerHTML = html + '</div>';
+        }
     } else if (msg.field === 'page_loading') {
         var pv = msg.value || {}, plEl = document.getElementById('bscPageLoading');
         if (plEl) plEl.remove();
