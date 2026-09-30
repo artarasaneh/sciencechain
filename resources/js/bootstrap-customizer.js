@@ -1989,6 +1989,21 @@ document.addEventListener('DOMContentLoaded', function () {
         pages.forEach(p => p.classList.toggle('is-active', p.dataset.page === name));
         document.querySelector('.pbc-body').scrollTop = 0;
         if (name === 'extra-css') initCodeMirrorIfNeeded();
+        // «وبلاگ»/«پروژه‌ها»: باز شدن صفحه‌ی تنظیمات، آیفریم را به صفحه‌ی واقعی مربوطه می‌برد (اگر از قبل آنجا نیست)
+        const pvMap = { 'blog-archive-settings': window.pbcPvBlog, 'blog-archive-styling': window.pbcPvBlog, 'blog-single-settings': window.pbcPvBlogPost, 'blog-single-styling': window.pbcPvBlogPost, 'blog-search': window.pbcPvSearch, 'project-archive-settings': window.pbcPvProjects, 'project-archive-styling': window.pbcPvProjects, 'project-single-settings': window.pbcPvProject, 'project-single-styling': window.pbcPvProject };
+        if (pvMap[name]) {
+            try {
+                const cur = iframe.contentWindow.location.pathname + iframe.contentWindow.location.search;
+                const want = pvMap[name];
+                const path = cur.split('?')[0];
+                const projBase = (window.pbcPvProjects || '/projects');
+                let same;
+                if (name.startsWith('project-single')) same = path.startsWith(projBase + '/');
+                else if (name.startsWith('blog-single')) same = path !== '/' && path !== '/blog' && path !== projBase && !path.startsWith(projBase + '/') && path !== '/search' && path.split('/').length === 2;
+                else same = path === want.split('?')[0];
+                if (!same) iframe.src = want;
+            } catch (e) { iframe.src = pvMap[name]; }
+        }
         if (name === 'header-mobile') {
             if (!mobilePageDeviceOverride) {
                 mobilePageDeviceOverride = true;
@@ -7550,6 +7565,17 @@ document.addEventListener('DOMContentLoaded', function () {
     ['change', 'click'].forEach(ev => document.querySelector('[data-page="home-settings"]').addEventListener(ev, () => setTimeout(() => {
         iframe.src = '/?bs_pv_display=' + encodeURIComponent(draft.home_display || 'static-page') + '&bs_pv_front=' + encodeURIComponent(draft.home_front_page || '');
     }, 200)));
+    // پیش‌نمایش زنده‌ی «پروژه‌ها» (بایگانی + تک‌پروژه)
+    function sendProjectArchivePreview() {
+        sendPreview('project_archive', { titleType: draft.project_title_type, sidebar: draft.project_sidebar, perPage: draft.project_posts_per_page, placeholder: draft.project_placeholder_enabled, excerptBy: draft.project_excerpt_by, excerptLen: draft.project_excerpt_length, readmoreText: draft.project_readmore_text, readmoreIcon: draft.project_readmore_icon, hoverIcon: draft.project_hover_icon });
+    }
+    function sendProjectSinglePreview() {
+        sendPreview('project_single', { sidebar: draft.project_single_sidebar, features: draft.project_single_features, relatedColumns: draft.project_single_related_columns, relatedTitle: draft.project_single_related_title });
+    }
+    ['click', 'input', 'change'].forEach(ev => {
+        document.querySelector('[data-page="project-archive-settings"]').addEventListener(ev, () => setTimeout(sendProjectArchivePreview, 250));
+        document.querySelector('[data-page="project-single-settings"]').addEventListener(ev, () => setTimeout(sendProjectSinglePreview, 250));
+    });
     // پیش‌نمایش زنده‌ی «هویت سایت»
     function sendSiteIdentityPreview() {
         sendPreview('site_identity', { title: draft.site_identity_title, tagline: draft.site_identity_tagline, icon: draft.site_identity_icon });

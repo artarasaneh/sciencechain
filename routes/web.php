@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\FooterSettingController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TagController as AdminTagController;
+use App\Http\Controllers\Admin\ProjectController as AdminProjectController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WidgetAssignmentController;
 use App\Http\Controllers\Admin\WidgetController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\Front\CommentController;
 use App\Http\Controllers\Front\ShopController;
 use App\Http\Controllers\Front\FeedController;
 use App\Http\Controllers\Front\HomepageResolver;
+use App\Http\Controllers\Front\ProjectController as FrontProjectController;
 use App\Http\Controllers\Front\NewsletterController;
 use App\Http\Controllers\Front\PageController;
 use App\Http\Controllers\Front\PermalinkController;
@@ -53,6 +55,16 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomepageResolver::class, 'render'])->name('home');
 
 Route::get('/blog', [PostController::class, 'index'])->name('blog.index');
+
+// «پروژه‌ها» (نمونه‌کار) — نامک از «سفارشی‌سازی قالب ‹ پروژه‌ها ‹ نامک» (پیش‌فرض projects)
+$bsProjectSlug = 'projects';
+try {
+    $bsProjectSlug = trim((string) \App\Models\Setting::get('bootstrap_theme_project_slug', 'projects'), '/') ?: 'projects';
+} catch (\Throwable $e) {
+    // جدول settings هنوز ساخته نشده (مثلاً هنگام migrate)
+}
+Route::get('/' . $bsProjectSlug, [FrontProjectController::class, 'index'])->name('projects.index');
+Route::get('/' . $bsProjectSlug . '/{slug}', [FrontProjectController::class, 'show'])->name('projects.show');
 
 // پیوندهای یکتا: نوشته/برگه/محصول بدون پیشوند (/{slug} — پایین همین فایل)؛
 // آدرس‌های قدیمی با 301 به آدرس جدید منتقل می‌شوند تا لینک‌ها و سئو نشکنند
@@ -132,6 +144,9 @@ Route::prefix('admin')
 
         // تگ‌ها
         Route::resource('tags', AdminTagController::class);
+
+        // پروژه‌ها (نمونه‌کار)
+        Route::resource('projects', AdminProjectController::class)->except(['show']);
 
         // دیدگاه‌ها (بدون create و store چون از فرانت‌اند ثبت می‌شوند)
         Route::post('comments/{comment}/approve', [AdminCommentController::class, 'approve'])

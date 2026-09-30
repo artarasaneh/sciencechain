@@ -1,0 +1,66 @@
+@extends('frontend.layouts.app')
+
+@php
+    // تنظیمات «پروژه‌ها ‹ تنظیمات برای هر نوشته»
+    $bsPs = fn (string $k, $d = null) => \App\Models\Setting::get('bootstrap_theme_project_single_' . $k, $d);
+    $bsPsFeat = json_decode((string) $bsPs('features', ''), true);
+    $bsPsFeat = is_array($bsPsFeat) ? $bsPsFeat : ['date', 'categories', 'tags'];
+    $bsPsSb = (string) $bsPs('sidebar', 'default');
+    $bsPsRelCols = (string) $bsPs('related_columns', '3');
+    $bsPsRelCls = ['2' => 'col-md-6', '3' => 'col-md-4', '4' => 'col-md-3'][$bsPsRelCols] ?? 'col-md-4';
+    $bsPsRelTitle = trim((string) $bsPs('related_title', 'پروژه های مرتبط')) ?: 'پروژه های مرتبط';
+    $bsPjArchive = trim((string) \App\Models\Setting::get('bootstrap_theme_project_archive_title', 'پروژه ها')) ?: 'پروژه ها';
+@endphp
+@section('title', $project->title . ' | ' . bs_site_title())
+
+@section('page-content')
+@include('frontend.partials._title_bar', ['bsTbTitle' => $project->title, 'bsTbCrumbs' => [['خانه', url('/')], [$bsPjArchive, route('projects.index')], [$project->title, null]]])
+<div id="bsProjSingle" class="bs-proj-single {{ ($bsPsSb === 'full-width') ? 'container-fluid px-4 py-4' : 'container py-4' }}">
+    <nav aria-label="breadcrumb" class="mb-3 bs-tb-inline">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-decoration-none">خانه</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('projects.index') }}" class="text-decoration-none">{{ $bsPjArchive }}</a></li>
+            <li class="breadcrumb-item active">{{ $project->title }}</li>
+        </ol>
+    </nav>
+    @php $bsSbc = bs_sidebar_classes($bsPsSb); @endphp
+    <div class="row g-4 bs-sbl-row" id="bsBlogRow">
+    @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['right'], 'bsSbSide' => 'right'])
+    <div class="{{ $bsSbc['main'] }} bs-sbl-main">
+    <article>
+        <h1 class="h3 mb-3 bs-proj-s-title bs-tb-inline">{{ $project->title }}</h1>
+        <div class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-proj-s-meta">
+            <span class="bs-proj-s-date" data-bs-ps="date" @if(! in_array('date', $bsPsFeat, true)) style="display:none" @endif><i class="fa-regular fa-calendar me-1 bs-proj-s-meta-icon"></i>{{ $project->published_at?->format('Y/m/d') }}</span>
+            <span class="bs-proj-s-author" data-bs-ps="author"><i class="fa-regular fa-user me-1 bs-proj-s-meta-icon"></i>{{ $project->user->display_name ?? $project->user->name ?? '' }}</span>
+        </div>
+        @if($project->featured_image)
+            <img src="{{ asset('storage/' . $project->featured_image) }}" class="img-fluid rounded mb-4 w-100 bs-proj-s-image" alt="{{ $project->title }}" style="aspect-ratio:16/8;object-fit:cover;">
+        @endif
+        <div class="fs-6 lh-lg">{!! $project->content !!}</div>
+    </article>
+    @if($prev || $next)
+        <div class="d-flex justify-content-between gap-3 mt-4 pt-3 border-top bs-proj-s-nav">
+            <div>@if($prev)<small class="d-block bs-mutedtxt bs-proj-s-nav-subtitle">پروژه قبلی</small><a href="{{ route('projects.show', $prev->slug) }}" class="text-decoration-none small bs-proj-s-nav-title"><i class="fa-solid fa-arrow-right ms-1 bs-proj-s-nav-icon"></i> {{ $prev->title }}</a>@endif</div>
+            <div>@if($next)<small class="d-block bs-mutedtxt bs-proj-s-nav-subtitle">پروژه بعدی</small><a href="{{ route('projects.show', $next->slug) }}" class="text-decoration-none small bs-proj-s-nav-title">{{ $next->title }} <i class="fa-solid fa-arrow-left me-1 bs-proj-s-nav-icon"></i></a>@endif</div>
+        </div>
+    @endif
+    @if($related->isNotEmpty())
+        <div class="mt-5 bs-proj-s-related" id="bsPsRelated" @if($bsPsRelCols === 'none') style="display:none" @endif>
+            <h2 class="h5 border-bottom pb-2 mb-4 bs-proj-s-related-title" id="bsPsRelatedTitle">{{ $bsPsRelTitle }}</h2>
+            <div class="row g-4">
+                @foreach($related as $r)
+                    <div class="{{ $bsPsRelCls }}" data-bs-ps-relcol>
+                        <div class="card h-100 border-0 shadow-sm bs-proj-s-rel-post">
+                            @if($r->featured_image)<a href="{{ route('projects.show', $r->slug) }}"><img src="{{ asset('storage/' . $r->featured_image) }}" class="card-img-top bs-proj-s-rel-image" alt="" style="aspect-ratio:16/10;object-fit:cover;"></a>@endif
+                            <div class="card-body"><a href="{{ route('projects.show', $r->slug) }}" class="text-decoration-none text-dark"><h3 class="h6 mb-0 bs-proj-s-rel-title">{{ $r->title }}</h3></a><div class="small bs-mutedtxt mt-2 bs-proj-s-rel-meta">{{ $r->published_at?->format('Y/m/d') }}</div></div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+    </div>
+    @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['left'], 'bsSbSide' => 'left'])
+    </div>
+</div>
+@endsection

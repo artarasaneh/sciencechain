@@ -728,6 +728,23 @@ if (! function_exists('bs_bar_gse_selectors')) {
         $out['mobile_nav_inner_icon_style'] = '.bs-mn-expand-icon';
         $out['mobile_nav_inner_menu_style'] = '.bs-mn-inner';
         $out['mobile_nav_inner_items_style'] = '.bs-mn-inner a';
+        // «پروژه‌ها» (بایگانی/تک‌پروژه)
+        $out += [
+            'project_archive_container_style' => '.bs-proj-container', 'project_archive_posts_style' => '.bs-proj-post',
+            'project_archive_icon_style' => '.bs-proj-icon', 'project_archive_image_style' => '.bs-proj-image',
+            'project_archive_title_style' => '.bs-proj-title', 'project_archive_meta_style' => '.bs-proj-meta',
+            'project_archive_readmore_style' => '.bs-proj-readmore', 'project_archive_readmore_icon_style' => '.bs-proj-readmore-icon',
+            'project_archive_meta_avatar_style' => '.bs-proj-meta-avatar', 'project_archive_meta_author_style' => '.bs-proj-meta-author',
+            'project_archive_meta_date_style' => '.bs-proj-meta-date', 'project_archive_excerpt_style' => '.bs-proj-excerpt',
+            'project_single_container_style' => '.bs-proj-single', 'project_single_title_style' => '.bs-proj-s-title',
+            'project_single_date_style' => '.bs-proj-s-date', 'project_single_image_style' => '.bs-proj-s-image',
+            'project_single_meta_style' => '.bs-proj-s-meta', 'project_single_meta_icon_style' => '.bs-proj-s-meta-icon',
+            'project_single_nav_container_style' => '.bs-proj-s-nav', 'project_single_nav_icons_style' => '.bs-proj-s-nav-icon',
+            'project_single_nav_titles_style' => '.bs-proj-s-nav-title', 'project_single_nav_subtitle_style' => '.bs-proj-s-nav-subtitle',
+            'project_single_related_container_style' => '.bs-proj-s-related', 'project_single_related_title_style' => '.bs-proj-s-related-title',
+            'project_single_related_posts_style' => '.bs-proj-s-rel-post', 'project_single_related_images_style' => '.bs-proj-s-rel-image',
+            'project_single_related_titles_style' => '.bs-proj-s-rel-title', 'project_single_related_meta_style' => '.bs-proj-s-rel-meta',
+        ];
         $out['mobile_above_container_style'] = '.bs-mm-above';
         $out['mobile_above_account_icon_style'] = '.bs-mm-account-icon';
         $out['mobile_above_search_input_style'] = '.bs-mm-search input';

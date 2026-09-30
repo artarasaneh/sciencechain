@@ -151,6 +151,11 @@
         {{-- «سربرگ (موبایل)» ‹ «اجزای سربرگ موبایل» — عیناً کپی سه ناحیه‌ی
              «نوار بالا»، با zonePrefix مستقل `mobilehdr`. --}}
         window.pbcBarGseSelectors = @json(bs_bar_gse_selectors());
+        window.pbcPvBlog = '/blog';
+        window.pbcPvBlogPost = @json('/' . (optional(\App\Models\Post::published()->latest('published_at')->first())->slug ?? ''));
+        window.pbcPvSearch = '/search?q=a';
+        window.pbcPvProjects = @json('/' . (trim((string) \App\Models\Setting::get('bootstrap_theme_project_slug', 'projects'), '/') ?: 'projects'));
+        window.pbcPvProject = @json(optional(\App\Models\Project::published()->latest('published_at')->first())->slug ? '/' . (trim((string) \App\Models\Setting::get('bootstrap_theme_project_slug', 'projects'), '/') ?: 'projects') . '/' . \App\Models\Project::published()->latest('published_at')->first()->slug : '/projects');
         window.pbcInitialMobileHeaderLeft = @json($settings['mobile_header_left']);
         window.pbcInitialMobileHeaderCenter = @json($settings['mobile_header_center']);
         window.pbcInitialMobileHeaderRight = @json($settings['mobile_header_right']);
