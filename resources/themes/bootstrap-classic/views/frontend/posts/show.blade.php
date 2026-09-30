@@ -145,4 +145,29 @@
         @endif
     </div>
 </div>
+
+{{-- دکمه‌ی مداد ویرایش (فقط ادمین) — منطق مشترک در partial --}}
+@include('frontend.partials._admin_edit_pencils', [
+    'bsEditSettingsPage' => 'blog-single-settings',
+    'bsEditMap' => [
+        ['#bsBlogSingle', 'نوار کناری / کانتینر', 'pbcBlogSingleSidebarBtn', 'blog-single-container'],
+        ['.bs-bsg-title', 'عنوان', null, 'blog-single-title'],
+        ['.bs-bsg-title-meta', 'متای عنوان', 'pbcBlogSingleTitleMetaEnabled', 'blog-single-title-meta'],
+        ['.bs-bsg-meta', 'متا', 'pbcBlogSingleMetaBlockEnabled', 'blog-single-meta'],
+        ['.bs-bsg-meta-icon', 'آیکون متا', null, 'blog-single-meta-icon'],
+        ['.bs-bsg-image', 'تصویر', null, 'blog-single-image'],
+        ['.bs-bsg-nav', 'قبلی / بعدی', null, 'blog-single-nav-container'],
+        ['.bs-bsg-nav-icon', 'آیکون‌های قبلی/بعدی', null, 'blog-single-nav-icons'],
+        ['.bs-bsg-nav-title', 'عنوان‌های قبلی/بعدی', null, 'blog-single-nav-titles'],
+        ['.bs-bsg-nav-subtitle', 'عنوان فرعی', null, 'blog-single-nav-subtitle'],
+        ['#bsSgRelated', 'ستون‌های مرتبط', 'pbcBlogSingleRelatedColumnsBtn', 'blog-single-related-container'],
+        ['#bsSgRelatedTitle', 'عنوان مرتبط', 'pbcBlogSingleRelatedTitle', 'blog-single-related-title'],
+        ['.bs-bsg-rel-post', 'نوشته‌های مرتبط', null, 'blog-single-related-posts'],
+        ['.bs-bsg-rel-image', 'تصاویر مرتبط', 'pbcBlogSingleRelatedImageSize', 'blog-single-related-images'],
+        ['.bs-bsg-rel-title', 'عنوان‌های مرتبط', null, 'blog-single-related-titles'],
+        ['.bs-bsg-rel-meta', 'متای مرتبط', null, 'blog-single-related-meta'],
+        ['.bs-bsg-rel-meta-link', 'لینک‌های متا', null, 'blog-single-related-meta-links'],
+        ['.bs-bsg-comments', 'دیدگاه‌ها', null, 'blog-single-comments']
+    ],
+])
 @endsection

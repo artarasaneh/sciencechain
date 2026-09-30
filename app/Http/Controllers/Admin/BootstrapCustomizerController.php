@@ -1160,6 +1160,9 @@ class BootstrapCustomizerController extends Controller
         // «وبلاگ ‹ تنظیمات بایگانی».
         $settings['blog_archive_title_type'] = Setting::get('bootstrap_theme_blog_archive_title_type', 'default');
         $settings['blog_archive_sidebar'] = Setting::get('bootstrap_theme_blog_archive_sidebar', 'default');
+        $settings['blog_archive_title_image'] = Setting::get('bootstrap_theme_blog_archive_title_image', '');
+        $settings['blog_archive_title_shortcode'] = Setting::get('bootstrap_theme_blog_archive_title_shortcode', '');
+        $settings['blog_archive_title_page'] = Setting::get('bootstrap_theme_blog_archive_title_page', '');
         $settings['blog_archive_pattern'] = Setting::get('bootstrap_theme_blog_archive_pattern', '');
         $settings['blog_archive_description_after'] = filter_var(Setting::get('bootstrap_theme_blog_archive_description_after', false), FILTER_VALIDATE_BOOLEAN);
         $settings['blog_archive_placeholder_enabled'] = filter_var(Setting::get('bootstrap_theme_blog_archive_placeholder_enabled', true), FILTER_VALIDATE_BOOLEAN);
@@ -1615,6 +1618,9 @@ class BootstrapCustomizerController extends Controller
         $rules['footer_extra_contact_icon'] = ['nullable', 'string', 'max:100'];
         $rules['blog_archive_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
         $rules['blog_archive_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
+        $rules['blog_archive_title_image'] = ['nullable', 'string', 'max:60000'];
+        $rules['blog_archive_title_shortcode'] = ['nullable', 'string', 'max:20000'];
+        $rules['blog_archive_title_page'] = ['nullable', 'string', 'max:20'];
         $rules['blog_archive_pattern'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_PATTERN_OPTIONS)];
         $rules['blog_archive_description_after'] = ['nullable', 'boolean'];
         $rules['blog_archive_placeholder_enabled'] = ['nullable', 'boolean'];
@@ -2248,6 +2254,11 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['blog_archive_title_type'])) {
             Setting::set('bootstrap_theme_blog_archive_title_type', $data['blog_archive_title_type']);
+        }
+        foreach (['image', 'shortcode', 'page'] as $bcBlogTitleKey) {
+            if (array_key_exists('blog_archive_title_' . $bcBlogTitleKey, $data)) {
+                Setting::set('bootstrap_theme_blog_archive_title_' . $bcBlogTitleKey, (string) $data['blog_archive_title_' . $bcBlogTitleKey]);
+            }
         }
         if (isset($data['blog_archive_sidebar'])) {
             Setting::set('bootstrap_theme_blog_archive_sidebar', $data['blog_archive_sidebar']);

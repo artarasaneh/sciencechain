@@ -1229,10 +1229,31 @@ window.addEventListener('message', function (event) {
     } else if (msg.field === 'blog_archive') {
         // «وبلاگ ‹ تنظیمات بایگانی» — آینه‌ی JS منطق posts/index.blade.php (بدون ذخیره)
         var bv = msg.value;
-        var bOff = bv.titleType === 'disabled';
         var bBc = document.getElementById('bsBlogBreadcrumb'), bTt = document.getElementById('bsBlogTitle');
-        if (bBc) bBc.style.display = bOff ? 'none' : '';
-        if (bTt) bTt.style.display = bOff ? 'none' : '';
+        var bBlock = document.getElementById('bsBlogTitleBlock');
+        var bCustom = '';
+        if (bv.titleType === 'custom-image' && bv.titleImage) {
+            bCustom = '<img src="' + String(bv.titleImage).replace(/"/g, '&quot;') + '" alt="" class="img-fluid w-100 rounded">';
+        } else if (bv.titleType === 'custom-shortcode' && bv.titleShortcode) {
+            bCustom = bv.titleShortcode;
+        }
+        var bApplyTitle = function (html) {
+            var off = bv.titleType === 'disabled' || html !== '';
+            if (bBlock) { bBlock.innerHTML = html; bBlock.style.display = html ? '' : 'none'; }
+            if (bBc) bBc.style.display = off ? 'none' : '';
+            if (bTt) bTt.style.display = off ? 'none' : '';
+        };
+        if (bv.titleType === 'custom-page-content' && bv.titlePage) {
+            fetch('?bs_preview_title_page=' + encodeURIComponent(bv.titlePage), { credentials: 'same-origin' })
+                .then(function (r) { return r.text(); })
+                .then(function (t) {
+                    var d = new DOMParser().parseFromString(t, 'text/html');
+                    var b = d.getElementById('bsBlogTitleBlock');
+                    bApplyTitle(b ? b.innerHTML.trim() : '');
+                });
+        } else {
+            bApplyTitle(bCustom);
+        }
         var bCt = document.getElementById('bsBlogContainer');
         if (bCt && bv.sidebar) {
             bCt.className = bv.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
