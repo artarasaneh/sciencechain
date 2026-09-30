@@ -1316,6 +1316,7 @@ document.addEventListener('DOMContentLoaded', function () {
             titleTag: draft.shop_single_title_tag,
             relCols: draft.shop_single_related_items_columns,
             sticky: draft.shop_single_sticky_add_to_cart,
+            sidebar: draft.shop_single_sidebar,
             more: {
                 disabledFeatures: draft.shop_single_disable_features || [],
                 flexAdd: draft.shop_single_flexbox_add_to_cart,
@@ -3125,6 +3126,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
     wirePillToggle('pbcShopSinglePricedOrNumeric', 'shop_single_priced_or_numeric');
+    document.getElementById('pbcShopSingleSidebarMenu').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
     // پیش‌نمایش زنده‌ی ویژگی‌های گالری/سبد/بلوک‌های محتوایی صفحه‌ی محصول (draft قبلاً به‌روز شده)
     document.querySelectorAll('[data-shop-single-disable-feature]').forEach(el => el.addEventListener('change', () => setTimeout(sendShopSinglePreview, 0)));
     ['pbcShopSingleFlexboxAddToCart', 'pbcShopSingleAjaxAddToCart', 'pbcShopSinglePhoneHelpBox', 'pbcShopSingleRecentlyViewed'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopSinglePreview, 0)));

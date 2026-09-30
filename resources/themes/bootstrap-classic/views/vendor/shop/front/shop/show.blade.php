@@ -35,6 +35,17 @@
     $bsPhoneBox = $bsSBool('phone_help_box', false);
     $bsPhone = (string) \App\Models\Setting::get('footer_phone', '');
     $bsRecentOn = $bsSBool('recently_viewed', true);
+    // «نوار کناری» صفحه‌ی محصول: none/full-width/centered = بدون سایدبار؛ right/left(+narrow) = دسته‌بندی‌ها؛ both = مثل right
+    $bsSingleSb = \App\Models\Setting::get('bootstrap_theme_shop_single_sidebar', 'none');
+    $bsSingleSb = in_array($bsSingleSb, ['default','none','full-width','centered','right','left','right-narrow','left-narrow','both'], true) ? $bsSingleSb : 'none';
+    $bsSbHas = !in_array($bsSingleSb, ['none', 'full-width', 'centered'], true);
+    $bsSbNarrow = str_ends_with($bsSingleSb, 'narrow');
+    $bsSbLeft = in_array($bsSingleSb, ['left', 'left-narrow'], true);
+    $bsSbMainClass = $bsSbHas ? ($bsSbNarrow ? 'col-lg-10' : 'col-lg-9') : 'col-12';
+    $bsSbAsideClass = ($bsSbNarrow ? 'col-lg-2' : 'col-lg-3') . (!$bsSbLeft ? ' order-lg-first' : '') . ($bsSbHas ? '' : ' d-none');
+    $bsSbContainer = $bsSingleSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
+    $bsSbContainerStyle = $bsSingleSb === 'centered' ? 'max-width:960px;' : '';
+    $bsSbCategories = \Modules\Shop\Models\ProductCategory::whereNull('parent_id')->where('is_active', true)->orderBy('order_column')->get(['id', 'name', 'slug']);
     $bsSingleSticky = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_sticky_add_to_cart', false), FILTER_VALIDATE_BOOLEAN);
 @endphp
 <style>
@@ -53,7 +64,7 @@
     #bsStickyBar { position: fixed; bottom: 0; inset-inline: 0; z-index: 1030; background: #fff; border-top: 1px solid rgba(0,0,0,.1); box-shadow: 0 -2px 10px rgba(0,0,0,.08); transform: translateY(100%); transition: transform .25s ease; }
     #bsStickyBar.is-visible { transform: none; }
 </style>
-<div id="bsSingleContainer" class="container py-4">
+<div id="bsSingleContainer" class="{{ $bsSbContainer }}" style="{{ $bsSbContainerStyle }}">
 
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb small">
@@ -69,6 +80,9 @@
             <li class="breadcrumb-item active">{{ $product->title }}</li>
         </ol>
     </nav>
+
+    <div class="row g-4">
+    <div id="bsSingleMain" class="{{ $bsSbMainClass }}">
 
     <div class="row g-5">
         {{-- ═══ گالری تصاویر ═══ --}}
@@ -228,6 +242,20 @@
             </div>
         </div>
     @endif
+
+    </div>
+    <aside id="bsSingleSidebar" class="{{ $bsSbAsideClass }}">
+        <div class="card">
+            <div class="card-header fw-bold">دسته‌بندی‌ها</div>
+            <div class="list-group list-group-flush">
+                <a href="{{ route('shop.index') }}" class="list-group-item list-group-item-action">همه محصولات</a>
+                @foreach($bsSbCategories as $bsSc)
+                    <a href="{{ \App\Support\Permalinks::productCategoryUrl($bsSc->slug) }}" class="list-group-item list-group-item-action {{ $product->categories->contains('id', $bsSc->id) ? 'active' : '' }}">{{ $bsSc->name }}</a>
+                @endforeach
+            </div>
+        </div>
+    </aside>
+    </div>
 
     <div id="bsLightbox"><img alt=""></div>
     <script>
