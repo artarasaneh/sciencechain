@@ -7541,6 +7541,10 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.mobile_nav_items_title_mode = this.value;
     });
     wirePillToggle('pbcMobileNavActiveStyleEnabled', 'mobile_nav_active_style_enabled');
+    // پیش‌نمایش زنده‌ی «الگوی دلخواه» سربرگ/پاورقی
+    [['pbcHeaderPatternSelect', 'pbcHeaderPatternTabletMobile', 'header_pattern'], ['pbcFooterPatternSelect', 'pbcFooterPatternTabletMobile', 'footer_pattern']].forEach(([a, b, f]) => {
+        [a, b].forEach(id => document.getElementById(id).addEventListener('change', () => sendPreview(f, { desktop: document.getElementById(a).value, mobile: document.getElementById(b).value })));
+    });
     // پیش‌نمایش زنده‌ی «ثابت (ناوبری موبایل)»
     function sendMobileNavPreview() {
         sendPreview('mobile_nav', { enabled: draft.mobile_nav_enabled, items: draft.mobile_nav_items, titleMode: draft.mobile_nav_items_title_mode, activeShape: draft.mobile_nav_active_style_enabled, expand: draft.mobile_nav_expand_enabled, expandIcon: draft.mobile_nav_expand_icon, expandPos: draft.mobile_nav_expand_icon_position, expandSize: draft.mobile_nav_expand_icon_size, inner: draft.mobile_nav_inner_menus });
