@@ -1335,6 +1335,15 @@ document.addEventListener('DOMContentLoaded', function () {
             titleType: draft.shop_archive_title_type,
             categoryBar: draft.shop_archive_category_bar,
             imageHover: draft.shop_archive_image_hover_effect,
+            more: {
+                widgetToggle: draft.shop_archive_widget_toggle_behavior,
+                gridToggle: draft.shop_archive_grid_display_change,
+                freeShipOn: draft.shop_archive_free_shipping_bar_enabled,
+                freeShipTitle: draft.shop_archive_translate_free_shipping,
+                saleAnimOn: draft.shop_archive_sale_animation_enabled,
+                saleAnimText: draft.shop_archive_sale_animation_text,
+                descBelow: draft.shop_archive_description_below,
+            },
             cardIcons: {
                 wishlist: draft.shop_archive_wishlist_icon_enabled,
                 compare: draft.shop_archive_compare_icon_enabled,
@@ -3058,6 +3067,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // «فروخته شده»
     wirePillToggle('pbcShopSoldOutBadgeEnabled', 'shop_archive_sold_out_badge_enabled');
     ['pbcShopWishlistIconEnabled', 'pbcShopHoverIconsCentered', 'pbcShopCompareIconEnabled', 'pbcShopQuickviewIconEnabled', 'pbcShopSoldOutBadgeEnabled', 'pbcShopHideSoldOutPurchase'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
+    ['pbcShopGridDisplayChange', 'pbcShopFreeShippingBarEnabled', 'pbcShopSaleAnimationEnabled', 'pbcShopDescriptionBelow'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
+    document.getElementById('pbcShopWidgetToggleBehavior').addEventListener('change', () => setTimeout(sendShopArchivePreview, 0));
+    ['pbcShopSaleAnimationText', 'pbcShopTranslateFreeShipping'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopArchivePreview, 0)));
     ['pbcShopAddToCartTitle', 'pbcShopTranslateSoldOut', 'pbcShopTranslateQuickview'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopArchivePreview, 0)));
     wirePillToggle('pbcShopHideSoldOutPurchase', 'shop_archive_hide_sold_out_purchase');
     // «نسخه حساب و پرداخت»
