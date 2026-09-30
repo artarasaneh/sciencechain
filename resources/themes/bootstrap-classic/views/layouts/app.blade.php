@@ -10,6 +10,12 @@
     // عیناً boxed — تمایز واقعی‌اش به فضای ویجتِ حاشیه‌ای که هنوز ساخته
     // نشده وابسته است، طبق توضیح صریح کاربر).
     $bsLayoutMode = \App\Models\Setting::get('bootstrap_theme_layout_mode', 'full-width');
+    // «عرض سایت» / «نوار کناری چسبان» / «غیرفعال‌سازی واکنشگرا» (عمومی ‹ طرح‌بندی)؛ عرض فقط وقتی ذخیره شده باشد اعمال می‌شود
+    $bsSiteWidthRaw = \App\Models\Setting::get('bootstrap_theme_site_width', null);
+    $bsSiteWidth = is_numeric($bsSiteWidthRaw) ? max(320, min(3000, (int) $bsSiteWidthRaw)) : 1140;
+    $bsSiteWidthOn = is_numeric($bsSiteWidthRaw);
+    $bsStickySidebar = filter_var(\App\Models\Setting::get('bootstrap_theme_sticky_sidebar', false), FILTER_VALIDATE_BOOLEAN);
+    $bsNoResponsive = filter_var(\App\Models\Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN);
     // همون لوگوی واقعی هدر (override قالب یا fallback سراسری) — برای
     // پیش‌نمایش زنده‌ی «نوار بالا ‹ لوگو» لازمه، دقیقاً همون منطق
     // components/theme/header.blade.php.
@@ -36,7 +42,7 @@
 <html lang="fa" dir="rtl" data-bs-theme="{{ $bsDarkMode ? 'dark' : 'light' }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="{{ $bsNoResponsive ? 'width=' . $bsSiteWidth : 'width=device-width, initial-scale=1' }}">
     <meta name="format-detection" content="telephone=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', site_name())</title>
@@ -274,7 +280,7 @@
         }
         body.layout-boxed #bsc-layout-wrap,
         body.layout-boxed-bordered #bsc-layout-wrap {
-            max-width: 1140px;
+            max-width: var(--bsc-site-width, 1140px);
             margin: 0 auto;
             box-shadow: 0 0 32px rgba(0,0,0,.08);
         }
@@ -282,6 +288,12 @@
         body.layout-boxed-bordered {
             background: #e9ecef;
         }
+        /* «عرض سایت»: کانتینرهای غیر تمام‌عرض */
+        body.bsc-site-width:not(.layout-full-width) .container { max-width: var(--bsc-site-width) !important; }
+        /* «نوار کناری چسبان» */
+        body.bsc-sticky-sidebar #bsSbMain, body.bsc-sticky-sidebar [data-bs-sidebar] { position: sticky; top: 1rem; align-self: flex-start; }
+        /* «غیرفعال‌سازی واکنشگرا»: صفحه همیشه با عرض دسکتاپ */
+        body.bsc-no-responsive { min-width: var(--bsc-site-width, 1140px); }
 
         /* «سربرگ ‹ نوار بالا» — سه ناحیه‌ی چپ/وسط/راست، مستقل از جهت
            RTL کلی سایت (طبق تصمیم کاربر: «چپ»/«راست» یعنی سمت فیزیکی
@@ -473,7 +485,7 @@
     @stack('styles')
     {!! $bsCustomCodesBeforeHead !!}
 </head>
-<body class="bs-theme layout-{{ $bsLayoutMode }}">
+<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
 <div id="bsc-layout-wrap">
     {{-- اطلاعیه فروشگاه (سراسری) --}}
@@ -1313,6 +1325,12 @@ window.addEventListener('message', function (event) {
         // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
         // منتشرشده.
         bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'layout_extras') {
+        var lx = msg.value || {};
+        var lw = parseInt(lx.siteWidth, 10);
+        if (lw > 0) { document.body.style.setProperty('--bsc-site-width', Math.max(320, Math.min(3000, lw)) + 'px'); document.body.classList.add('bsc-site-width'); }
+        document.body.classList.toggle('bsc-sticky-sidebar', !!lx.stickySidebar);
+        document.body.classList.toggle('bsc-no-responsive', !!lx.disableResponsive);
     } else if (msg.field === 'layout_mode') {
         document.body.className = document.body.className.replace(/\blayout-\S+/g, '').trim();
         document.body.classList.add('layout-' + msg.value);
