@@ -356,7 +356,7 @@ if (! function_exists('bs_render_topbar_element')) {
     function bs_render_topbar_element(array $item, ?string $logoUrl, ?string $logoAltUrl, string $siteName): string
     {
         $type = $item['type'] ?? '';
-        if (! in_array($type, ['logo', 'logo-alt', 'menu', 'search', 'button', 'social', 'shop-cart'], true)) {
+        if (! in_array($type, ['logo', 'logo-alt', 'menu', 'search', 'button', 'social', 'shop-cart', 'image', 'divider', 'login-popup', 'icon-text', 'icon-subtitle', 'shop-wishlist', 'shop-compare', 'dropdown-content', 'offcanvas-sidebar', 'custom-template', 'custom-shortcode', 'logged-in-avatar', 'language-switcher'], true)) {
             return '';
         }
 
@@ -459,6 +459,136 @@ if (! function_exists('bs_render_topbar_element')) {
                 $box = '<div class="dropdown"><button type="button" class="btn btn-link p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-share-nodes"></i></button><div class="dropdown-menu p-2">' . $box . '</div></div>';
             }
             return $wrap('bsc-el-social-wrap', $box);
+        }
+
+        $link = trim((string) ($item['link'] ?? ''));
+        $tab = ! empty($item['linkNewTab']) ? ' target="_blank" rel="noopener"' : '';
+        $ic = fn (string $c): string => $c !== '' ? '<i class="' . e($c) . '"></i>' : '';
+        $pageHtml = function (string $sel): string {
+            if (! str_starts_with($sel, 'page:')) {
+                return '';
+            }
+            return (string) \App\Models\Page::where('id', (int) substr($sel, 5))->where('status', 'published')->value('content');
+        };
+
+        if ($type === 'image') {
+            $img = trim((string) ($item['image'] ?? ''));
+            if ($img === '') {
+                return '';
+            }
+            $h = $item['imageSize']['value'] ?? '';
+            $tag = '<img src="' . e($img) . '" alt="" class="bsc-el-image"' . ($h !== '' ? ' style="height:' . e((string) $h) . 'px"' : '') . '>';
+            return $wrap('bsc-el-image-wrap', $link !== '' ? '<a href="' . e($link) . '"' . $tab . '>' . $tag . '</a>' : $tag);
+        }
+        if ($type === 'divider') {
+            $dt = $item['dividerType'] ?? 'default';
+            return $wrap('bsc-el-divider-wrap', '<span class="bsc-el-divider bsc-div-' . e($dt) . '">' . ($dt === 'slash' ? '/' : '') . '</span>');
+        }
+        if ($type === 'icon-text' || $type === 'icon-subtitle') {
+            $sub = $type === 'icon-subtitle';
+            $icon = trim((string) ($item[$sub ? 'iconSubtitleIcon' : 'iconTextIcon'] ?? ''));
+            $title = trim((string) ($item[$sub ? 'iconSubtitleTitle' : 'iconTextTitle'] ?? ''));
+            $subtitle = $sub ? trim((string) ($item['iconSubtitleSubtitle'] ?? '')) : '';
+            if ($icon === '' && $title === '' && $subtitle === '') {
+                return '';
+            }
+            $body = '<span class="bsc-el-it-icon">' . $ic($icon) . '</span><span class="d-flex flex-column"><span class="bsc-el-it-title">' . e($title) . '</span>' . ($subtitle !== '' ? '<small class="bsc-el-it-sub">' . e($subtitle) . '</small>' : '') . '</span>';
+            return $wrap('bsc-el-icontext-wrap', '<a href="' . e($link !== '' ? $link : '#') . '"' . $tab . ' class="bsc-el-icontext d-inline-flex align-items-center gap-2 text-decoration-none text-reset">' . $body . '</a>');
+        }
+        if ($type === 'custom-shortcode') {
+            $code = (string) ($item['customShortcodeCode'] ?? '');
+            return $code === '' ? '' : $wrap('bsc-el-shortcode', $code);
+        }
+        if ($type === 'custom-template' || $type === 'dropdown-content') {
+            $isDd = $type === 'dropdown-content';
+            $sel = (string) ($item[$isDd ? 'dropdownContentSelect' : 'customTemplateSelect'] ?? 'default');
+            $content = $pageHtml($sel);
+            if ($content === '') {
+                return '';
+            }
+            if ($isDd) {
+                $icon = trim((string) ($item['dropdownContentIcon'] ?? '')) ?: 'fa-solid fa-chevron-down';
+                return $wrap('bsc-el-dd', '<div class="dropdown"><button type="button" class="btn btn-link p-0 bsc-el-dd-icon" data-bs-toggle="dropdown" aria-expanded="false"><i class="' . e($icon) . '"></i></button><div class="dropdown-menu p-3" style="min-width:260px">' . $content . '</div></div>');
+            }
+            $w = $item['customTemplateSize']['value'] ?? '';
+            return $wrap('bsc-el-template', '<div' . ($w !== '' ? ' style="width:' . e((string) $w) . 'px"' : '') . '>' . $content . '</div>');
+        }
+        if ($type === 'offcanvas-sidebar') {
+            $icon = trim((string) ($item['offcanvasSidebarIcon'] ?? '')) ?: 'fa-solid fa-bars';
+            $right = ($item['offcanvasSidebarPosition'] ?? 'left') === 'right';
+            $oid = 'bscOc' . substr(md5((string) ($item['id'] ?? mt_rand())), 0, 8);
+            $menu = app(\App\Services\MenuService::class)->getByLocation('main_menu') ?: app(\App\Services\MenuService::class)->defaultMainMenu();
+            $ul = '<ul class="list-unstyled">';
+            foreach ($menu as $m) {
+                $ul .= '<li class="mb-1"><a href="' . e($m['url'] ?? '#') . '" class="d-block py-2 text-decoration-none fw-semibold">' . e($m['label'] ?? '') . '</a></li>';
+            }
+            $ul .= '</ul>';
+            return $wrap('bsc-el-offcanvas', '<button type="button" class="btn btn-link p-0 bsc-el-oc-icon" data-bs-toggle="offcanvas" data-bs-target="#' . $oid . '"><i class="' . e($icon) . '"></i></button><div class="offcanvas ' . ($right ? 'offcanvas-end' : 'offcanvas-start') . '" tabindex="-1" id="' . $oid . '"><div class="offcanvas-header border-bottom"><h5 class="offcanvas-title">منو</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="بستن"></button></div><div class="offcanvas-body">' . $ul . '</div></div>');
+        }
+        if ($type === 'logged-in-avatar') {
+            if (! auth()->check()) {
+                return '';
+            }
+            $u = auth()->user();
+            $size = (int) ($item['avatarSize']['value'] ?? 40) ?: 40;
+            $url = (string) ($u->avatar_url ?? '');
+            $inner = $url !== ''
+                ? '<img src="' . e($url) . '" alt="" style="width:' . $size . 'px;height:' . $size . 'px;object-fit:cover;border-radius:50%" class="bsc-el-avatar">'
+                : '<span class="bsc-el-avatar d-inline-flex align-items-center justify-content-center bg-secondary text-white" style="width:' . $size . 'px;height:' . $size . 'px;border-radius:50%">' . e(mb_substr((string) ($u->name ?? '?'), 0, 1)) . '</span>';
+            $href = $link !== '' ? $link : (\Illuminate\Support\Facades\Route::has('shop.account.dashboard') ? route('shop.account.dashboard') : '#');
+            return $wrap('bsc-el-avatar-wrap', '<a href="' . e($href) . '"' . $tab . '>' . $inner . '</a>');
+        }
+        if ($type === 'language-switcher') {
+            $title = trim((string) ($item['languageTitle'] ?? '')) ?: 'فارسی';
+            return $wrap('bsc-el-lang', '<span class="bsc-el-lang-current">' . e($title) . '</span>');
+        }
+        if ($type === 'login-popup') {
+            if (auth()->check()) {
+                $txt = trim((string) ($item['afterLoginButtonText'] ?? '')) ?: 'حساب کاربری';
+                $href = \Illuminate\Support\Facades\Route::has('shop.account.dashboard') ? route('shop.account.dashboard') : url('/');
+                return $wrap('bsc-el-login-wrap', '<a href="' . e($href) . '" class="btn btn-outline-primary btn-sm bsc-el-login-btn">' . e($txt) . '</a>');
+            }
+            $txt = trim((string) ($item['loginButtonText'] ?? '')) ?: 'ورود';
+            $icon = trim((string) ($item['loginIcon'] ?? ''));
+            $after = ($item['iconPosition'] ?? 'before') === 'after';
+            $iconHtml = $icon !== '' ? '<i class="' . e($icon) . '"></i>' : '';
+            $mid = 'bscLg' . substr(md5((string) ($item['id'] ?? mt_rand())), 0, 8);
+            $w = $item['popupWidth']['value'] ?? '';
+            $links = '';
+            if (! empty($item['registerEnabled'])) {
+                $links .= '<a href="' . e(route('register')) . '" class="small">ثبت‌نام</a> ';
+            }
+            if (! empty($item['recoveryEnabled'])) {
+                $links .= '<a href="' . e(route('password.request')) . '" class="small">فراموشی رمز عبور</a>';
+            }
+            $form = '<form method="POST" action="' . e(route('login')) . '"><input type="hidden" name="_token" value="' . e(csrf_token()) . '">'
+                . '<input type="hidden" name="redirect_to" value="' . e((string) ($item['redirectUrl'] ?? '')) . '">'
+                . '<div class="mb-2"><input type="email" name="email" class="form-control" placeholder="ایمیل" required></div>'
+                . '<div class="mb-3"><input type="password" name="password" class="form-control" placeholder="رمز عبور" required></div>'
+                . '<button type="submit" class="btn btn-primary w-100">' . e($txt) . '</button></form>' . ($links !== '' ? '<div class="mt-2 d-flex justify-content-between">' . $links . '</div>' : '');
+            $modal = '<div class="modal fade" id="' . $mid . '" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"' . ($w !== '' ? ' style="max-width:' . e((string) $w) . 'px"' : '') . '><div class="modal-content"><div class="modal-header"><h5 class="modal-title">' . e($txt) . '</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button></div><div class="modal-body">' . $form . '</div></div></div></div>';
+            return $wrap('bsc-el-login-wrap', '<button type="button" class="btn btn-outline-primary btn-sm bsc-el-login-btn d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#' . $mid . '">' . ($after ? '' : $iconHtml) . '<span>' . e($txt) . '</span>' . ($after ? $iconHtml : '') . '</button>' . $modal);
+        }
+        if ($type === 'shop-wishlist' || $type === 'shop-compare') {
+            if (! function_exists('module_active') || ! module_active('shop')) {
+                return '';
+            }
+            $wl = $type === 'shop-wishlist';
+            $icon = trim((string) ($item[$wl ? 'shopWishlistIcon' : 'shopCompareIcon'] ?? '')) ?: ($wl ? 'fa-regular fa-heart' : 'fa-solid fa-scale-balanced');
+            $title = trim((string) ($item[$wl ? 'shopWishlistTitle' : 'shopCompareTitle'] ?? ''));
+            $hint = (string) ($item[$wl ? 'shopWishlistHint' : 'shopCompareHint'] ?? '');
+            $cnt = 0;
+            if ($wl && auth()->check()) {
+                try {
+                    $cnt = (int) \Modules\Shop\Models\Wishlist::where('user_id', auth()->id())->count();
+                } catch (\Throwable $e) {
+                    $cnt = 0;
+                }
+            }
+            $pos = $item['countPosition'] ?? 'default';
+            $badge = $pos === 'disabled' ? '' : '<span class="bsc-el-cart-count badge rounded-pill bg-primary bsc-cnt-' . e($pos) . '" style="' . ($cnt > 0 ? '' : 'display:none') . '">' . $cnt . '</span>';
+            $href = $wl ? route('shop.account.wishlist') : route('shop.compare.index');
+            return $wrap($wl ? 'bsc-el-wishlist-wrap' : 'bsc-el-compare-wrap', '<a href="' . e($href) . '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' . e($hint) . '"><i class="' . e($icon) . ' bsc-el-cart-icon"></i>' . ($title !== '' ? '<span class="bsc-el-cart-title">' . e($title) . '</span>' : '') . $badge . '</a>');
         }
 
         // shop-cart
