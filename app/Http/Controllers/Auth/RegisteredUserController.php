@@ -51,6 +51,9 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('shop.account.dashboard');
+        // ماژول Shop ممکن است غیرفعال باشد (route وجود ندارد) → صفحه‌ی اصلی
+        return \Illuminate\Support\Facades\Route::has('shop.account.dashboard')
+            ? redirect()->route('shop.account.dashboard')
+            : redirect('/');
     }
 }
