@@ -1326,6 +1326,8 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('shop_checkout', {
             steps: draft.shop_archive_checkout_steps,
             phone: draft.shop_checkout_field_phone,
+            company: draft.shop_checkout_field_company,
+            address2: draft.shop_checkout_field_address2,
             highlight: draft.shop_checkout_highlight_required,
             termsText: draft.shop_checkout_terms_text,
             privacyText: draft.shop_checkout_privacy_text,
@@ -3132,6 +3134,8 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('pbcShopCheckoutSteps').addEventListener('change', () => setTimeout(sendShopCheckoutPreview, 0));
     document.getElementById('pbcShopTranslateCheckout').addEventListener('input', () => setTimeout(sendShopCheckoutPreview, 0));
     document.getElementById('pbcShopCheckoutPhoneMenu').addEventListener('click', () => setTimeout(sendShopCheckoutPreview, 0));
+    document.getElementById('pbcShopCheckoutCompanyMenu').addEventListener('click', () => setTimeout(sendShopCheckoutPreview, 0));
+    document.getElementById('pbcShopCheckoutAddress2Menu').addEventListener('click', () => setTimeout(sendShopCheckoutPreview, 0));
     document.getElementById('pbcShopCheckoutHighlightRequired').addEventListener('change', () => setTimeout(sendShopCheckoutPreview, 0));
     ['pbcShopCheckoutPrivacyText', 'pbcShopCheckoutTermsText'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopCheckoutPreview, 0)));
     wirePillToggle('pbcShopFreeShippingBarEnabled', 'shop_archive_free_shipping_bar_enabled');

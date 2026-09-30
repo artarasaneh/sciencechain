@@ -797,14 +797,17 @@ window.addEventListener('message', function (event) {
                 if (e.getAttribute('data-bs-steps') === ck.steps) e.style.removeProperty('display'); else e.style.setProperty('display', 'none', 'important');
             });
         }
-        var ph = document.getElementById('bsFieldPhone');
-        if (ph && ck.phone) {
-            ph.style.display = ck.phone === 'hidden' ? 'none' : '';
-            var pin = ph.querySelector('input'); if (pin) pin.required = ck.phone === 'required';
-            var pst = ph.querySelector('.bs-req-star'); if (pst) pst.style.display = (ck.phone === 'required' && ck.highlight) ? '' : 'none';
-        }
+        // فیلدهای قابل‌تنظیم: تلفن / نام شرکت / ادامه‌ی آدرس (hidden|optional|required)
+        var modeFields = [['bsFieldPhone', ck.phone], ['bsFieldCompany', ck.company], ['bsFieldAddress2', ck.address2]];
+        modeFields.forEach(function (mf) {
+            var fe = document.getElementById(mf[0]);
+            if (!fe || !mf[1]) return;
+            fe.style.display = mf[1] === 'hidden' ? 'none' : '';
+            var fin = fe.querySelector('input'); if (fin) { fin.required = mf[1] === 'required'; fin.disabled = mf[1] === 'hidden'; }
+            var fst = fe.querySelector('.bs-req-star'); if (fst) fst.style.display = (mf[1] === 'required' && ck.highlight) ? '' : 'none';
+        });
         Array.prototype.forEach.call(document.querySelectorAll('.bs-req-star'), function (st) {
-            if (st.closest('#bsFieldPhone')) return;
+            if (st.closest('#bsFieldPhone, #bsFieldCompany, #bsFieldAddress2')) return;
             st.style.display = ck.highlight ? '' : 'none';
         });
         var tb = document.getElementById('bsTermsBlock'), pb2 = document.getElementById('bsPrivacyBlock');

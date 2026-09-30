@@ -40,7 +40,12 @@ class CheckoutController extends Controller
         if ($request->input('address_action') === 'new') {
             // «فیلد تلفن» از پنل Customizer: hidden/optional = اختیاری، required = اجباری
             $phoneMode = \App\Models\Setting::get('bootstrap_theme_shop_checkout_field_phone', 'required');
+            // «نام شرکت»/«ادامه‌ی آدرس»: hidden = نادیده‌گرفته می‌شود، optional = اختیاری، required = اجباری
+            $companyMode = \App\Models\Setting::get('bootstrap_theme_shop_checkout_field_company', 'optional');
+            $address2Mode = \App\Models\Setting::get('bootstrap_theme_shop_checkout_field_address2', 'optional');
             $data = $request->validate([
+                'company'       => [$companyMode === 'required' ? 'required' : 'nullable', 'string', 'max:100'],
+                'address2'      => [$address2Mode === 'required' ? 'required' : 'nullable', 'string', 'max:300'],
                 'title'         => ['required', 'string', 'max:50'],
                 'receiver_name' => ['required', 'string', 'max:100'],
                 'phone'         => [$phoneMode === 'required' ? 'required' : 'nullable', 'string', 'max:15'],
@@ -53,6 +58,9 @@ class CheckoutController extends Controller
 
             $data['user_id'] = auth()->id();
             $data['phone'] = $data['phone'] ?? ''; // ستون phone در DB اجباری (NOT NULL) است
+            // فیلد پنهان‌شده هرگز ذخیره نمی‌شود (حتی اگر دستی ارسال شود)
+            if ($companyMode === 'hidden') { $data['company'] = null; }
+            if ($address2Mode === 'hidden') { $data['address2'] = null; }
             $address = Address::create($data);
             $addressId = $address->id;
         } else {
