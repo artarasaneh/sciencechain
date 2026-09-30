@@ -139,6 +139,13 @@
     [data-hover="fade-down"] .bs-img-wrap:hover .bs-img-hover,
     [data-hover="fade-left"] .bs-img-wrap:hover .bs-img-hover,
     [data-hover="fade-right"] .bs-img-wrap:hover .bs-img-hover { opacity: 1; transform: none; }
+    /* رنگ‌های پیش‌فرض با :where (اولویت صفر) تا رنگ‌های «استایل دهی آرشیوی» بدون !important غالب شوند */
+    :where(.bs-arch-category, .bs-arch-short-desc, .bs-arch-result-count, .bs-price-old) { color: var(--bs-secondary-color); }
+    :where(.bs-price-cur) { color: var(--bs-primary); }
+    :where(.bs-arch-catbar-icon) { color: var(--bs-primary); }
+    :where(.bs-cb4) { background: var(--bs-tertiary-bg); color: var(--bs-body-color); }
+    :where(.bs-cb4.is-active) { background: var(--bs-primary); color: #fff; }
+    :where(.bs-arch-rating) { color: #f5a623; }
     .bs-img-wrap > a { display: block; }
     .bs-shop-grid[data-view="list"] { grid-template-columns: minmax(0, 1fr) !important; }
     .bs-shop-grid[data-view="list"] .card { flex-direction: row; }
@@ -156,13 +163,13 @@
     @media (hover: none) { .bs-icons { opacity: 1; } }
     @media (min-width: 768px) { .bs-shop-grid { grid-template-columns: repeat(var(--bs-shop-cols, 3), minmax(0, 1fr)); } }
 </style>
-<div id="bsShopContainer" class="{{ $bsSbContainer }}" style="{{ $bsSbContainerStyle }}">
+<div id="bsShopContainer" class="bs-arch-container {{ $bsSbContainer }}" style="{{ $bsSbContainerStyle }}">
 
     <div id="bsShopTitleBlock" class="mb-3" @if($bsShopTitleCustom === '') style="display:none" @endif>{!! $bsShopTitleCustom !!}</div>
 
     {{-- اعلان سبد خرید: پیام موفقیت/خطای افزودن به سبد (flash) --}}
     @if($bsCartNotice && (session('success') || session('error')))
-        <div class="alert alert-{{ session('error') ? 'danger' : 'success' }} alert-dismissible bs-msg" role="alert" data-bs-cart-notice>
+        <div class="alert alert-{{ session('error') ? 'danger' : 'success' }} alert-dismissible bs-msg bs-arch-cart-notice" role="alert" data-bs-cart-notice>
             <i class="fa-solid {{ session('error') ? 'fa-triangle-exclamation' : 'fa-circle-check' }} bs-msg-icon me-1"></i>{{ session('error') ?? session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="بستن"></button>
         </div>
@@ -257,34 +264,34 @@
             <div id="bsCatBar" class="mb-3" @if($bsCatBar === 'disabled') style="display:none" @endif>
                 <div data-catbar="type-1" class="d-flex flex-wrap gap-2" @if($bsCatBar !== 'type-1') style="display:none !important" @endif>
                     @foreach($bsCatItems as $it)
-                        <a href="{{ $it['url'] }}" class="btn btn-sm rounded-pill {{ $it['active'] ? 'btn-primary' : 'btn-outline-primary' }}">{{ $it['name'] }}</a>
+                        <a href="{{ $it['url'] }}" class="btn btn-sm rounded-pill bs-arch-catbar-item {{ $it['active'] ? 'btn-primary' : 'btn-outline-primary' }}">{{ $it['name'] }}</a>
                     @endforeach
                 </div>
                 <ul data-catbar="type-2" class="nav nav-tabs" @if($bsCatBar !== 'type-2') style="display:none !important" @endif>
                     @foreach($bsCatItems as $it)
-                        <li class="nav-item"><a href="{{ $it['url'] }}" class="nav-link {{ $it['active'] ? 'active' : '' }}">{{ $it['name'] }}</a></li>
+                        <li class="nav-item"><a href="{{ $it['url'] }}" class="nav-link bs-arch-catbar-item {{ $it['active'] ? 'active' : '' }}">{{ $it['name'] }}</a></li>
                     @endforeach
                 </ul>
                 <div data-catbar="type-3" class="d-flex gap-3 overflow-auto pb-2" @if($bsCatBar !== 'type-3') style="display:none !important" @endif>
                     @foreach($bsCatItems as $it)
-                        <a href="{{ $it['url'] }}" class="card text-center text-decoration-none p-2 flex-shrink-0 {{ $it['active'] ? 'border-primary' : '' }}" style="min-width:96px">
+                        <a href="{{ $it['url'] }}" class="card text-center text-decoration-none p-2 flex-shrink-0 bs-arch-catbar-item {{ $it['active'] ? 'border-primary' : '' }}" style="min-width:96px">
                             @if($it['image'])
-                                <img src="{{ $it['image'] }}" alt="" class="mx-auto rounded" style="width:48px;height:48px;object-fit:cover">
+                                <img src="{{ $it['image'] }}" alt="" class="mx-auto rounded bs-arch-catbar-icon" style="width:48px;height:48px;object-fit:cover">
                             @else
-                                <i class="{{ $it['icon'] }} fs-3 mx-auto text-primary" style="line-height:48px"></i>
+                                <i class="{{ $it['icon'] }} fs-3 mx-auto bs-arch-catbar-icon" style="line-height:48px"></i>
                             @endif
-                            <span class="small mt-1 text-dark text-truncate">{{ $it['name'] }}</span>
+                            <span class="small mt-1 text-truncate">{{ $it['name'] }}</span>
                         </a>
                     @endforeach
                 </div>
                 <div data-catbar="type-4" class="d-flex flex-nowrap gap-2 overflow-auto pb-1" @if($bsCatBar !== 'type-4') style="display:none !important" @endif>
                     @foreach($bsCatItems as $it)
-                        <a href="{{ $it['url'] }}" class="badge rounded-pill border text-decoration-none flex-shrink-0 px-3 py-2 {{ $it['active'] ? 'text-bg-primary' : 'text-bg-light text-dark' }}">{{ $it['name'] }}</a>
+                        <a href="{{ $it['url'] }}" class="d-inline-block rounded-pill border text-decoration-none flex-shrink-0 px-3 py-2 small bs-arch-catbar-item bs-cb4 {{ $it['active'] ? 'is-active' : '' }}">{{ $it['name'] }}</a>
                     @endforeach
                 </div>
                 <div data-catbar="type-5" class="list-group" @if($bsCatBar !== 'type-5') style="display:none !important" @endif>
                     @foreach($bsCatItems as $it)
-                        <a href="{{ $it['url'] }}" class="list-group-item list-group-item-action {{ $it['active'] ? 'active' : '' }}">{{ $it['name'] }}</a>
+                        <a href="{{ $it['url'] }}" class="list-group-item list-group-item-action bs-arch-catbar-item {{ $it['active'] ? 'active' : '' }}">{{ $it['name'] }}</a>
                     @endforeach
                 </div>
             </div>
@@ -297,18 +304,18 @@
             </div>
 
             {{-- متحرک فروش --}}
-            <div id="bsSaleAnim" class="bs-sale-anim alert alert-danger text-center fw-bold py-2 mb-3" @if(!($bsSaleAnimOn && $bsSaleAnimText !== '')) style="display:none" @endif>{{ $bsSaleAnimText }}</div>
+            <div id="bsSaleAnim" class="bs-sale-anim bs-arch-sale-anim alert alert-danger text-center fw-bold py-2 mb-3" @if(!($bsSaleAnimOn && $bsSaleAnimText !== '')) style="display:none" @endif>{{ $bsSaleAnimText }}</div>
 
             {{-- توضیحات دسته (بالا؛ با «توضیحات زیر» پایین لیست می‌رود) --}}
             <p id="bsCatDescTop" class="text-muted" @if($bsCatDescription === '' || $bsDescBelow) style="display:none" @endif>{{ $bsCatDescription }}</p>
 
             <div class="d-flex justify-content-between align-items-center mb-3">
                 @php $bsShopTitleEl = $bsShopTitleTag === 'disabled' ? 'h2' : $bsShopTitleTag; @endphp
-                <{{ $bsShopTitleEl }} id="bsShopTitle" class="h5 mb-0" @if($bsShopTitleTag === 'disabled') style="display:none" @endif>{{ $category?->name ?? 'همه محصولات' }} <span class="text-muted small">({{ $products->total() }} محصول)</span></{{ $bsShopTitleEl }}>
+                <{{ $bsShopTitleEl }} id="bsShopTitle" class="h5 mb-0" @if($bsShopTitleTag === 'disabled') style="display:none" @endif>{{ $category?->name ?? 'همه محصولات' }} <span class="small bs-arch-result-count">({{ $products->total() }} محصول)</span></{{ $bsShopTitleEl }}>
 
                 <div id="bsViewToggle" class="btn-group btn-group-sm ms-2" role="group" @if(!$bsGridToggle) style="display:none" @endif>
-                    <button type="button" class="btn btn-outline-secondary active" data-bs-view="grid" title="شبکه‌ای"><i class="fa-solid fa-grip"></i></button>
-                    <button type="button" class="btn btn-outline-secondary" data-bs-view="list" title="لیستی"><i class="fa-solid fa-list"></i></button>
+                    <button type="button" class="btn btn-outline-secondary active bs-arch-view-toggle" data-bs-view="grid" title="شبکه‌ای"><i class="fa-solid fa-grip"></i></button>
+                    <button type="button" class="btn btn-outline-secondary bs-arch-view-toggle" data-bs-view="list" title="لیستی"><i class="fa-solid fa-list"></i></button>
                 </div>
 
                 <form method="GET" action="{{ route('shop.index') }}" class="d-flex align-items-center gap-2">
@@ -357,54 +364,60 @@
                 <div class="bs-shop-grid" id="bsShopGrid" data-icons-centered="{{ $bsIconsCentered ? 1 : 0 }}" data-mobile-cols="{{ $bsMobileTwoCol ? 2 : 1 }}" data-hover="{{ $bsImgHover }}" style="--bs-shop-cols: {{ $bsShopCols }};">
                     @foreach($products as $product)
                         <div class="bs-shop-item" data-p-price="{{ (int) $product->price }}" data-p-title="{{ $product->title }}" data-p-date="{{ $product->published_at?->timestamp ?? 0 }}" data-p-discount="{{ (int) $product->discount_percent }}" data-p-featured="{{ $product->is_featured ? 1 : 0 }}" data-p-id="{{ $product->id }}">
-                            <div class="card h-100 border-0 shadow-sm">
+                            <div class="card h-100 border-0 shadow-sm bs-arch-product">
                                 <div class="position-relative bs-img-wrap">
                                     <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none">
-                                        <img src="{{ $product->main_image_url }}" class="bs-thumb card-img-top bs-img-main" alt="{{ $product->title }}">
+                                        <img src="{{ $product->main_image_url }}" class="bs-thumb card-img-top bs-img-main bs-arch-image" alt="{{ $product->title }}">
                                         @php $bsSecondImg = $product->images->first(fn ($im) => $im->id !== $product->mainImage?->id); @endphp
                                         @if($bsSecondImg)
                                             <img src="{{ asset('storage/' . $bsSecondImg->image_path) }}" class="bs-img-hover" alt="" loading="lazy">
                                         @endif
                                         @if($product->discount_percent > 0)
-                                            <span data-bs-sale-badge="{{ (int) $product->discount_percent }}" class="badge bg-danger position-absolute top-0 end-0 m-2">{{ $bsSaleBadgeText((int) $product->discount_percent) }}</span>
+                                            <span data-bs-sale-badge="{{ (int) $product->discount_percent }}" class="badge bg-danger position-absolute top-0 end-0 m-2 bs-arch-sale-badge">{{ $bsSaleBadgeText((int) $product->discount_percent) }}</span>
                                         @endif
                                         @php $bsAgeDays = $product->published_at ? (int) floor(abs(now()->diffInDays($product->published_at))) : 9999; @endphp
-                                        <span data-bs-new-badge="{{ $bsAgeDays }}" class="badge bg-success position-absolute top-0 start-0 m-2" @if(!($bsNewBadgeOn && $bsAgeDays <= $bsNewBadgeDays)) style="display:none" @endif>جدید</span>
+                                        <span data-bs-new-badge="{{ $bsAgeDays }}" class="badge bg-success position-absolute top-0 start-0 m-2 bs-arch-new-badge" @if(!($bsNewBadgeOn && $bsAgeDays <= $bsNewBadgeDays)) style="display:none" @endif>جدید</span>
                                         @php $bsInStock = $product->isInStock(); @endphp
                                         @if(!$bsInStock)
                                             <span data-bs-soldout-badge class="badge bg-secondary position-absolute bottom-0 end-0 m-2" @if(!$bsSoldOutBadge) style="display:none" @endif>{{ $bsTrSoldOut }}</span>
                                         @endif
                                     </a>
                                     <div class="bs-icons">
-                                        <form method="POST" action="{{ route('shop.account.wishlist.toggle', $product->id) }}" data-bs-icon="wishlist" @if(!$bsIconWishlist) style="display:none" @endif>@csrf<button type="submit" class="btn btn-light rounded-circle shadow-sm" title="علاقه‌مندی"><i class="fa-regular fa-heart"></i></button></form>
-                                        <form method="POST" action="{{ route('shop.compare.toggle', $product->id) }}" data-bs-icon="compare" @if(!$bsIconCompare) style="display:none" @endif>@csrf<button type="submit" class="btn btn-light rounded-circle shadow-sm" title="مقایسه"><i class="fa-solid fa-code-compare"></i></button></form>
-                                        <a href="{{ route('shop.show', $product->slug) }}" data-bs-icon="quickview" class="btn btn-light rounded-circle shadow-sm" data-bs-quick-label title="{{ $bsTrQuick }}" @if(!$bsIconQuick) style="display:none" @endif><i class="fa-regular fa-eye"></i></a>
+                                        <form method="POST" action="{{ route('shop.account.wishlist.toggle', $product->id) }}" data-bs-icon="wishlist" @if(!$bsIconWishlist) style="display:none" @endif>@csrf<button type="submit" class="btn btn-light rounded-circle shadow-sm bs-arch-icon bs-arch-wishlist" title="علاقه‌مندی"><i class="fa-regular fa-heart"></i></button></form>
+                                        <form method="POST" action="{{ route('shop.compare.toggle', $product->id) }}" data-bs-icon="compare" @if(!$bsIconCompare) style="display:none" @endif>@csrf<button type="submit" class="btn btn-light rounded-circle shadow-sm bs-arch-icon bs-arch-compare" title="مقایسه"><i class="fa-solid fa-code-compare"></i></button></form>
+                                        <a href="{{ route('shop.show', $product->slug) }}" data-bs-icon="quickview" class="btn btn-light rounded-circle shadow-sm bs-arch-icon bs-arch-quickview" data-bs-quick-label title="{{ $bsTrQuick }}" @if(!$bsIconQuick) style="display:none" @endif><i class="fa-regular fa-eye"></i></a>
                                     </div>
                                 </div>
                                 <div class="card-body">
                                     @php $bsCatName = $product->categories->first()?->name; @endphp
-                                    <div data-bs-subtitle class="small text-muted mb-1" @if(!($bsSubtitle === 'category' && $bsCatName)) style="display:none" @endif>{{ $bsCatName }}</div>
+                                    <div data-bs-subtitle class="small mb-1 bs-arch-category" @if(!($bsSubtitle === 'category' && $bsCatName)) style="display:none" @endif>{{ $bsCatName }}</div>
                                     <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none text-dark">
-                                        <h2 data-bs-card-title class="h6 mb-2 {{ $bsShortTitle ? 'text-truncate' : '' }}">{{ $product->title }}</h2>
+                                        <h2 data-bs-card-title class="h6 mb-2 bs-arch-title {{ $bsShortTitle ? 'text-truncate' : '' }}">{{ $product->title }}</h2>
                                     </a>
                                     @if($product->short_description)
-                                        <p data-bs-short-desc class="small text-muted mb-2 bs-short-desc" @if(!$bsShortDesc) style="display:none" @endif>{{ strip_tags($product->short_description) }}</p>
+                                        <p data-bs-short-desc class="small mb-2 bs-short-desc bs-arch-short-desc" @if(!$bsShortDesc) style="display:none" @endif>{{ strip_tags($product->short_description) }}</p>
+                                    @endif
+                                    @if($product->rating_avg)
+                                        <div class="bs-arch-rating small mb-1" title="{{ number_format((float) $product->rating_avg, 1) }}">
+                                            @for($st = 1; $st <= 5; $st++)<i class="fa-{{ $st <= round((float) $product->rating_avg) ? 'solid' : 'regular' }} fa-star"></i>@endfor
+                                        </div>
                                     @endif
                                     <div class="d-flex align-items-center gap-2">
-                                        <span class="fw-bold text-primary">{{ $product->formatted_price }}</span>
-                                        @if($product->compare_price > $product->price)
-                                            <span class="text-decoration-line-through text-muted small">{{ number_format($product->compare_price) }}</span>
+                                        @php $bsCardSale = $product->compare_price > $product->price; @endphp
+                                        <span class="fw-bold bs-price-cur {{ $bsCardSale ? 'bs-arch-sale-price' : 'bs-arch-price' }}">{{ $product->formatted_price }}</span>
+                                        @if($bsCardSale)
+                                            <span class="text-decoration-line-through small bs-price-old bs-arch-price">{{ number_format($product->compare_price) }}</span>
                                         @endif
                                     </div>
                                     <div class="mt-3">
                                         @if(!$bsInStock)
-                                            <button type="button" data-bs-buy="soldout" class="btn btn-sm btn-secondary w-100" disabled @if($bsHideSoldOutBuy) style="display:none" @endif>{{ $bsTrSoldOut }}</button>
+                                            <button type="button" data-bs-buy="soldout" class="btn btn-sm btn-secondary w-100 bs-arch-add" disabled @if($bsHideSoldOutBuy) style="display:none" @endif>{{ $bsTrSoldOut }}</button>
                                         @elseif($product->variations->isNotEmpty())
-                                            <a href="{{ route('shop.show', $product->slug) }}" data-bs-buy="options" class="btn btn-sm btn-primary w-100">انتخاب گزینه‌ها</a>
+                                            <a href="{{ route('shop.show', $product->slug) }}" data-bs-buy="options" class="btn btn-sm btn-primary w-100 bs-arch-add">انتخاب گزینه‌ها</a>
                                         @else
                                             <form method="POST" action="{{ route('shop.cart.add') }}">@csrf
                                                 <input type="hidden" name="product_id" value="{{ $product->id }}"><input type="hidden" name="quantity" value="1">
-                                                <button type="submit" data-bs-buy="cart" class="btn btn-sm btn-primary w-100"><span data-bs-buy-label>{{ $bsAddToCartTitle }}</span></button>
+                                                <button type="submit" data-bs-buy="cart" class="btn btn-sm btn-primary w-100 bs-arch-add"><span data-bs-buy-label>{{ $bsAddToCartTitle }}</span></button>
                                             </form>
                                         @endif
                                     </div>

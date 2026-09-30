@@ -31,6 +31,7 @@ class ShopController extends Controller
         }
 
         $query = Product::with(['mainImage', 'images', 'variations', 'categories'])
+            ->withAvg(['reviews as rating_avg' => fn ($q) => $q->where('status', 'approved')], 'rating')
             ->where('status', 'published')
             ->whereNotNull('published_at');
 
