@@ -129,6 +129,40 @@
             'shop_archive_category_bar_items_style' => '.bs-arch-catbar-item',
             'shop_archive_sale_animation_style' => '.bs-arch-sale-anim',
             'shop_archive_cart_notice_style' => '.bs-arch-cart-notice',
+            // «وبلاگ ‹ استایل دهی به آرشیو»
+            'blog_archive_container_style' => '.bs-blog-container',
+            'blog_archive_posts_style' => '.bs-blog-post',
+            'blog_archive_image_style' => '.bs-blog-image',
+            'blog_archive_hover_icon_style' => '.bs-blog-hover-icon',
+            'blog_archive_package_style' => '.bs-blog-package',
+            'blog_archive_title_style' => '.bs-blog-title',
+            'blog_archive_pagination_style' => '.bs-blog-pagination .page-link',
+            'blog_archive_readmore_style' => '.bs-blog-readmore',
+            'blog_archive_readmore_icon_style' => '.bs-blog-readmore-icon',
+            'blog_archive_excerpt_style' => '.bs-blog-excerpt',
+            'blog_archive_meta_container_style' => '.bs-blog-meta',
+            'blog_archive_meta_avatar_style' => '.bs-blog-meta-avatar',
+            'blog_archive_meta_title_style' => '.bs-blog-meta-title',
+            'blog_archive_meta_date_style' => '.bs-blog-meta-date',
+            // «وبلاگ ‹ طرح‌ها برای هر نوشته» (شکل عنوان ۱/۲ عمداً نیستن: مارک‌آپ واقعی ندارن)
+            'blog_single_container_style' => '.bs-blog-single',
+            'blog_single_title_style' => '.bs-bsg-title',
+            'blog_single_title_meta_style' => '.bs-bsg-title-meta',
+            'blog_single_image_style' => '.bs-bsg-image',
+            'blog_single_meta_style' => '.bs-bsg-meta',
+            'blog_single_meta_icon_style' => '.bs-bsg-meta-icon',
+            'blog_single_nav_container_style' => '.bs-bsg-nav',
+            'blog_single_nav_icons_style' => '.bs-bsg-nav-icon',
+            'blog_single_nav_titles_style' => '.bs-bsg-nav-title',
+            'blog_single_nav_subtitle_style' => '.bs-bsg-nav-subtitle',
+            'blog_single_related_container_style' => '.bs-bsg-related',
+            'blog_single_related_title_style' => '.bs-bsg-related-title',
+            'blog_single_related_posts_style' => '.bs-bsg-rel-post',
+            'blog_single_related_images_style' => '.bs-bsg-rel-image',
+            'blog_single_related_titles_style' => '.bs-bsg-rel-title',
+            'blog_single_related_meta_style' => '.bs-bsg-rel-meta',
+            'blog_single_related_meta_links_style' => '.bs-bsg-rel-meta-link',
+            'blog_single_comments_style' => '.bs-bsg-comments',
             // «فروشگاه ‹ طرح‌ها برای هر نوشته» (صفحه‌ی تک محصول)
             'shop_single_inner_column_style' => '.bs-single-info',
             'shop_single_style_container_style' => '.bs-single-container',
@@ -1159,6 +1193,60 @@ window.addEventListener('message', function (event) {
                 }
             }
         }
+    } else if (msg.field === 'blog_archive') {
+        // «وبلاگ ‹ تنظیمات بایگانی» — آینه‌ی JS منطق posts/index.blade.php (بدون ذخیره)
+        var bv = msg.value;
+        var bOff = bv.titleType === 'disabled';
+        var bBc = document.getElementById('bsBlogBreadcrumb'), bTt = document.getElementById('bsBlogTitle');
+        if (bBc) bBc.style.display = bOff ? 'none' : '';
+        if (bTt) bTt.style.display = bOff ? 'none' : '';
+        var bCt = document.getElementById('bsBlogContainer');
+        if (bCt && bv.sidebar) {
+            bCt.className = bv.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
+            bCt.style.maxWidth = bv.sidebar === 'centered' ? '960px' : '';
+        }
+        var bGrid = document.getElementById('bsBlogGrid');
+        var bPer = parseInt(bv.perPage, 10);
+        if (bGrid && bPer > 0) {
+            Array.prototype.forEach.call(bGrid.children, function (it, i) { it.style.display = i >= bPer ? 'none' : ''; });
+        }
+        Array.prototype.forEach.call(document.querySelectorAll('.bs-blog-placeholder'), function (e) { e.style.display = bv.placeholder ? '' : 'none'; });
+        var bLen = Math.max(0, parseInt(bv.excerptLen, 10) || 0);
+        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-blog-excerpt]'), function (p) {
+            var full = p.getAttribute('data-full') || '', txt;
+            if (bv.excerptBy === 'chars') txt = full.length > bLen ? full.slice(0, Math.max(0, bLen - 3)).replace(/\s+$/, '') + '...' : full;
+            else { var w = full.split(/\s+/).filter(Boolean); txt = w.length > bLen ? w.slice(0, bLen).join(' ') + '...' : full; }
+            p.textContent = txt;
+            p.style.display = (bLen === 0 || txt === '') ? 'none' : '';
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-blog-readmore]'), function (e) { e.textContent = (bv.readmoreText || '').trim() || 'ادامه مطلب'; });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-blog-readmore-icon]'), function (e) { e.className = (bv.readmoreIcon || 'fa-solid fa-arrow-left') + ' ms-1'; });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-blog-hover-icon]'), function (e) { e.className = bv.hoverIcon || 'fa-solid fa-link'; });
+    } else if (msg.field === 'blog_single') {
+        // «وبلاگ ‹ تنظیمات برای هر نوشته» — آینه‌ی JS منطق posts/show.blade.php (بدون ذخیره)
+        var sv = msg.value, feats = sv.features || [];
+        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-sg]'), function (e) {
+            if (feats.indexOf(e.getAttribute('data-bs-sg')) === -1) e.style.setProperty('display', 'none', 'important'); else e.style.removeProperty('display');
+        });
+        var sCt = document.getElementById('bsBlogSingle');
+        if (sCt && sv.sidebar) {
+            sCt.className = sv.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
+            sCt.style.maxWidth = sv.sidebar === 'full-width' ? '' : '900px';
+        }
+        var sRel = document.getElementById('bsSgRelated');
+        if (sRel) sRel.style.display = sv.relCols === 'none' ? 'none' : '';
+        var relCls = { '2': 'col-md-6', '3': 'col-md-4', '4': 'col-md-3' }[sv.relCols] || 'col-md-4';
+        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-sg-relcol]'), function (e) { e.className = relCls; });
+        var sRt = document.getElementById('bsSgRelatedTitle');
+        if (sRt) sRt.textContent = (sv.relTitle || '').trim() || 'نوشته های مرتبط';
+    } else if (msg.field === 'blog_search') {
+        // «وبلاگ ‹ صفحه جستجو» — آینه‌ی JS منطق search/index.blade.php (بدون ذخیره)
+        var srCt = document.getElementById('bsBlogSearch'), srPf = document.getElementById('bsBlogSearchPrefix');
+        if (srCt && msg.value.sidebar) {
+            srCt.className = msg.value.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
+            srCt.style.maxWidth = msg.value.sidebar === 'full-width' ? '' : '800px';
+        }
+        if (srPf) srPf.textContent = (msg.value.prefix || '').trim() || 'نتایج جستجو برای';
     } else if (msg.field === 'custom_css') {
         // یک <style> جدا و مستقل از #bsc-custom-css (که مقدار واقعاً
         // ذخیره‌شده رو داره) — تا پیش‌نمایش زنده هیچ‌وقت اون تگ اصلی رو

@@ -1,12 +1,17 @@
 @extends('frontend.layouts.app')
 
-@section('title', ($keyword ? 'نتایج جستجو برای: ' . $keyword : 'جستجو') . ' | ' . site_name())
+@section('title', ($keyword ? (trim((string) \App\Models\Setting::get('bootstrap_theme_blog_search_title_prefix', 'نتایج جستجو برای')) ?: 'نتایج جستجو برای') . ': ' . $keyword : 'جستجو') . ' | ' . site_name())
 
 @section('page-content')
-<div class="container py-4" style="max-width:800px;">
+@php
+    // تنظیمات «وبلاگ ‹ صفحه جستجو» (پنل Customizer)
+    $bsSrPrefix = trim((string) \App\Models\Setting::get('bootstrap_theme_blog_search_title_prefix', 'نتایج جستجو برای')) ?: 'نتایج جستجو برای';
+    $bsSrFull = \App\Models\Setting::get('bootstrap_theme_blog_search_sidebar', 'default') === 'full-width';
+@endphp
+<div id="bsBlogSearch" class="{{ $bsSrFull ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ $bsSrFull ? '' : 'max-width:800px;' }}">
     <h1 class="h5 mb-4">
         @if($keyword)
-            نتایج جستجو برای: «{{ $keyword }}»
+            <span id="bsBlogSearchPrefix">{{ $bsSrPrefix }}</span>: «{{ $keyword }}»
         @else
             جستجو در مطالب
         @endif

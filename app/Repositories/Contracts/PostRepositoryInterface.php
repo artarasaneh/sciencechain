@@ -64,7 +64,7 @@ interface PostRepositoryInterface
     /**
      * جستجو در عنوان و محتوای پست‌ها
      */
-    public function search(string $keyword, int $perPage = 10): LengthAwarePaginator;
+    public function search(string $keyword, int $perPage = 10, string $sortBy = 'default', string $sortOrder = 'default'): LengthAwarePaginator;
 
     /**
      * پست‌های مرتبط بر اساس دسته‌بندی و تگ‌های مشترک

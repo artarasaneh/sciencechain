@@ -3,7 +3,18 @@
 @section('title', ($post->meta_title ?: $post->title) . ' | ' . site_name())
 
 @section('page-content')
-<div class="container py-4" style="max-width:900px;">
+@php
+    // تنظیمات «وبلاگ ‹ تنظیمات برای هر نوشته» (پنل Customizer)
+    $bsSg = fn (string $k, $d = null) => \App\Models\Setting::get('bootstrap_theme_blog_single_' . $k, $d);
+    $bsSgFeat = json_decode((string) $bsSg('features', ''), true);
+    $bsSgFeat = is_array($bsSgFeat) ? $bsSgFeat : ['featured-image', 'author', 'date', 'categories', 'tags', 'prev-next'];
+    $bsSgOn = fn (string $f) => in_array($f, $bsSgFeat, true);
+    $bsSgSb = $bsSg('sidebar', 'default');
+    $bsSgRelCols = $bsSg('related_columns', '3');
+    $bsSgRelCls = ['2' => 'col-md-6', '3' => 'col-md-4', '4' => 'col-md-3'][$bsSgRelCols] ?? 'col-md-4';
+    $bsSgRelTitle = trim((string) $bsSg('related_title', 'نوشته های مرتبط')) ?: 'نوشته های مرتبط';
+@endphp
+<div id="bsBlogSingle" class="bs-blog-single {{ $bsSgSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ $bsSgSb === 'full-width' ? '' : 'max-width:900px;' }}">
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-decoration-none">خانه</a></li>
@@ -16,25 +27,25 @@
     </nav>
 
     <article>
-        <h1 class="h3 mb-3">{{ $post->title }}</h1>
+        <h1 class="h3 mb-3 bs-bsg-title">{{ $post->title }}</h1>
 
-        <div class="d-flex align-items-center gap-3 small text-muted mb-4 flex-wrap">
-            <span><i class="fa-regular fa-user me-1"></i>{{ $post->user->display_name ?? $post->user->name ?? '' }}</span>
-            <span><i class="fa-regular fa-calendar me-1"></i>{{ $post->published_at?->format('Y/m/d') }}</span>
-            <span><i class="fa-regular fa-eye me-1"></i>{{ number_format($post->view_count) }} بازدید</span>
+        <div class="d-flex align-items-center gap-3 small text-muted mb-4 flex-wrap bs-bsg-title-meta">
+            <span class="bs-bsg-meta" data-bs-sg="author" @if(!$bsSgOn('author')) style="display:none" @endif><i class="fa-regular fa-user me-1 bs-bsg-meta-icon"></i>{{ $post->user->display_name ?? $post->user->name ?? '' }}</span>
+            <span class="bs-bsg-meta" data-bs-sg="date" @if(!$bsSgOn('date')) style="display:none" @endif><i class="fa-regular fa-calendar me-1 bs-bsg-meta-icon"></i>{{ $post->published_at?->format('Y/m/d') }}</span>
+            <span class="bs-bsg-meta" data-bs-sg="views" @if(!$bsSgOn('views')) style="display:none" @endif><i class="fa-regular fa-eye me-1 bs-bsg-meta-icon"></i>{{ number_format($post->view_count) }} بازدید</span>
             @if($post->category)
-                <a href="{{ route('category.show', $post->category->slug) }}" class="badge bg-primary-subtle text-primary text-decoration-none">{{ $post->category->name }}</a>
+                <a class="bs-bsg-meta" data-bs-sg="categories" @if(!$bsSgOn('categories')) style="display:none" @endif href="{{ route('category.show', $post->category->slug) }}" class="badge bg-primary-subtle text-primary text-decoration-none">{{ $post->category->name }}</a>
             @endif
         </div>
 
         @if($post->featured_image)
-            <img src="{{ asset('storage/' . $post->featured_image) }}" class="img-fluid rounded mb-4 w-100" alt="{{ $post->title }}" style="aspect-ratio:16/8;object-fit:cover;">
+            <img data-bs-sg="featured-image" src="{{ asset('storage/' . $post->featured_image) }}" class="img-fluid rounded mb-4 w-100 bs-bsg-image" alt="{{ $post->title }}" style="aspect-ratio:16/8;object-fit:cover;{{ $bsSgOn('featured-image') ? '' : 'display:none;' }}">
         @endif
 
         <div class="fs-6 lh-lg">{!! $post->content !!}</div>
 
         @if($post->tags->isNotEmpty())
-            <div class="d-flex flex-wrap gap-2 mt-4">
+            <div class="d-flex flex-wrap gap-2 mt-4" data-bs-sg="tags" @if(!$bsSgOn('tags')) style="display:none" @endif>
                 @foreach($post->tags as $tag)
                     <a href="{{ route('tag.show', $tag->slug) }}" class="badge text-decoration-none" style="background:{{ $tag->color ?? '#6c757d' }};">#{{ $tag->name }}</a>
                 @endforeach
@@ -42,23 +53,37 @@
         @endif
     </article>
 
+    {{-- ═══ نوشته‌ی قبلی / بعدی ═══ --}}
+    @if(($prevPost ?? null) || ($nextPost ?? null))
+        <div class="d-flex justify-content-between gap-3 mt-4 pt-3 border-top bs-bsg-nav" data-bs-sg="prev-next" @if(!$bsSgOn('prev-next')) style="display:none !important" @endif>
+            <div>@if($prevPost ?? null)<small class="d-block text-muted bs-bsg-nav-subtitle">نوشته قبلی</small><a href="{{ route('blog.show', $prevPost->slug) }}" class="text-decoration-none small bs-bsg-nav-title"><i class="fa-solid fa-arrow-right ms-1 bs-bsg-nav-icon"></i> {{ $prevPost->title }}</a>@endif</div>
+            <div>@if($nextPost ?? null)<small class="d-block text-muted bs-bsg-nav-subtitle">نوشته بعدی</small><a href="{{ route('blog.show', $nextPost->slug) }}" class="text-decoration-none small bs-bsg-nav-title">{{ $nextPost->title }} <i class="fa-solid fa-arrow-left me-1 bs-bsg-nav-icon"></i></a>@endif</div>
+        </div>
+    @endif
+
     {{-- ═══ مطالب مرتبط ═══ --}}
     @if($relatedPosts->isNotEmpty())
-        <div class="mt-5">
-            <h2 class="h5 border-bottom pb-2 mb-4">مطالب مرتبط</h2>
+        <div class="mt-5 bs-bsg-related" id="bsSgRelated" @if($bsSgRelCols === 'none') style="display:none" @endif>
+            <h2 class="h5 border-bottom pb-2 mb-4 bs-bsg-related-title" id="bsSgRelatedTitle">{{ $bsSgRelTitle }}</h2>
             <div class="row g-4">
                 @foreach($relatedPosts as $related)
-                    <div class="col-md-4">
-                        <div class="card h-100 border-0 shadow-sm">
+                    <div class="{{ $bsSgRelCls }}" data-bs-sg-relcol>
+                        <div class="card h-100 border-0 shadow-sm bs-bsg-rel-post">
                             @if($related->featured_image)
                                 <a href="{{ route('blog.show', $related->slug) }}">
-                                    <img src="{{ asset('storage/' . $related->featured_image) }}" class="card-img-top" alt="{{ $related->title }}" style="aspect-ratio:16/9;object-fit:cover;">
+                                    <img src="{{ asset('storage/' . $related->featured_image) }}" class="card-img-top bs-bsg-rel-image" alt="{{ $related->title }}" style="aspect-ratio:16/9;object-fit:cover;">
                                 </a>
                             @endif
                             <div class="card-body">
                                 <a href="{{ route('blog.show', $related->slug) }}" class="text-decoration-none text-dark">
-                                    <h3 class="h6 mb-0">{{ $related->title }}</h3>
+                                    <h3 class="h6 mb-0 bs-bsg-rel-title">{{ $related->title }}</h3>
                                 </a>
+                                <div class="small text-muted mt-2 bs-bsg-rel-meta">
+                                    <span>{{ $related->published_at?->format('Y/m/d') }}</span>
+                                    @if($related->category)
+                                        <a href="{{ route('category.show', $related->category->slug) }}" class="text-decoration-none mx-1 bs-bsg-rel-meta-link">{{ $related->category->name }}</a>
+                                    @endif
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -68,7 +93,7 @@
     @endif
 
     {{-- ═══ دیدگاه‌ها ═══ --}}
-    <div class="mt-5">
+    <div class="mt-5 bs-bsg-comments">
         <h2 class="h5 border-bottom pb-2 mb-4">دیدگاه‌ها ({{ $post->comments->count() }})</h2>
 
         @forelse($post->comments as $comment)
