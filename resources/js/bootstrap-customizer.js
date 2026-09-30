@@ -7546,6 +7546,10 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.mobile_nav_items_title_mode = this.value;
     });
     wirePillToggle('pbcMobileNavActiveStyleEnabled', 'mobile_nav_active_style_enabled');
+    // پیش‌نمایش زنده‌ی «تنظیمات صفحه خانه»: صفحه اصلی با مقادیر پیش‌نویس (بدون ذخیره) دوباره بارگذاری می‌شود
+    ['change', 'click'].forEach(ev => document.querySelector('[data-page="home-settings"]').addEventListener(ev, () => setTimeout(() => {
+        iframe.src = '/?bs_pv_display=' + encodeURIComponent(draft.home_display || 'static-page') + '&bs_pv_front=' + encodeURIComponent(draft.home_front_page || '');
+    }, 200)));
     // پیش‌نمایش زنده‌ی «هویت سایت»
     function sendSiteIdentityPreview() {
         sendPreview('site_identity', { title: draft.site_identity_title, tagline: draft.site_identity_tagline, icon: draft.site_identity_icon });

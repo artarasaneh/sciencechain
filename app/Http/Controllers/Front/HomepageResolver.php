@@ -35,9 +35,24 @@ class HomepageResolver extends Controller
      */
     public function render(Request $request): View
     {
+        // پیش‌نمایش زنده‌ی پنل (فقط ادمین): بدون ذخیره، مقدار «تنظیمات صفحه خانه» از query خوانده می‌شود
+        if ($request->filled('bs_pv_display') && auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin'])) {
+            config(['bs_preview.home_display' => (string) $request->query('bs_pv_display'), 'bs_preview.home_front' => (string) $request->query('bs_pv_front', '')]);
+        }
         $builderPage = $this->resolveBuilderFrontPage();
         if ($builderPage !== null) {
             return view('artmentor::render', ['page' => $builderPage]);
+        }
+
+        // «تنظیمات صفحه خانه ‹ آخرین نوشته‌های شما»: صفحه اصلی = لیست نوشته‌ها
+        if ($this->homeDisplay() === 'latest-posts') {
+            return app(PostController::class)->index($request);
+        }
+
+        // «برگه ایستا» با یک برگه‌ی ساده (غیر آرت‌منتور): همان برگه در صفحه اصلی
+        $staticPage = $this->resolveStaticFrontPage();
+        if ($staticPage !== null) {
+            return app(PageController::class)->show($staticPage->slug);
         }
 
         if (module_active('shop')) {
@@ -64,11 +79,11 @@ class HomepageResolver extends Controller
      */
     private function resolveBuilderFrontPage(): ?Page
     {
-        if (Setting::get('bootstrap_theme_home_display', 'static-page') !== 'static-page') {
+        if ($this->homeDisplay() !== 'static-page') {
             return null;
         }
 
-        $value = (string) Setting::get('bootstrap_theme_home_front_page', '');
+        $value = $this->homeFront();
         if (! preg_match('/^page:(\d+)$/', $value, $m) || ! module_active('art-mentor')) {
             return null;
         }
@@ -81,5 +96,38 @@ class HomepageResolver extends Controller
         }
 
         return $page;
+    }
+
+    /**
+     * برگه‌ی ساده‌ی (غیر builder) انتخاب‌شده به‌عنوان «صفحه نخست»؛ فقط وقتی نمایش = برگه‌ی ایستا و برگه منتشر شده باشد.
+     *
+     * @return Page|null
+     */
+    private function resolveStaticFrontPage(): ?Page
+    {
+        if ($this->homeDisplay() !== 'static-page') {
+            return null;
+        }
+        $value = $this->homeFront();
+        if (! preg_match('/^page:(\d+)$/', $value, $m)) {
+            return null;
+        }
+        $page = Page::find((int) $m[1]);
+        if ($page === null || str_starts_with($page->slug, '__') || $page->status !== 'published') {
+            return null;
+        }
+        return $page;
+    }
+
+    /** نمایش صفحه خانه (با override پیش‌نمایش پنل). */
+    private function homeDisplay(): string
+    {
+        return (string) (config('bs_preview.home_display') ?? Setting::get('bootstrap_theme_home_display', 'static-page'));
+    }
+
+    /** برگه‌ی صفحه نخست (با override پیش‌نمایش پنل). */
+    private function homeFront(): string
+    {
+        return (string) (config('bs_preview.home_front') ?? Setting::get('bootstrap_theme_home_front_page', ''));
     }
 }

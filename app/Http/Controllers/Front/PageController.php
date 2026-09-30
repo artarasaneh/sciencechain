@@ -20,6 +20,13 @@ class PageController extends Controller
 
         $page = Page::where('slug', $slug)->firstOrFail();
 
+        // «برگه نوشته‌ها» (تنظیمات صفحه خانه): این برگه به‌جای محتوای خودش، لیست نوشته‌ها را نشان می‌دهد
+        if (\App\Models\Setting::get('bootstrap_theme_home_display', 'static-page') === 'static-page'
+            && (string) \App\Models\Setting::get('bootstrap_theme_home_posts_page', '') === 'page:' . $page->id
+            && $page->status === 'published') {
+            return app(PostController::class)->index(request());
+        }
+
         // صفحات page builder — نیازی به published ندارند (preview هم کار کند)
         if (!empty($page->config['containers']) && module_active('art-mentor')) {
             return view('artmentor::render', compact('page'));
