@@ -607,19 +607,19 @@ GSE_TARGETS['title-breadcrumb-divider-style'] = { label: 'جداکننده', has
 // «پاورقی ‹ جداکننده» — ۱۰۰٪ منطبق با بالا، طبق تصریح کاربر.
 GSE_TARGETS['footer-divider-style'] = { label: 'جداکننده', hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_divider_style' };
 // «پاورقی ‹ ابزارک‌ها» (Capture264) — طبق تصریح دقیق کاربر، فقط «لینک‌ها» تب شناور داره.
-GSE_TARGETS['footer-widgets-container']       = { label: 'کانتینر',        hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_container_style' };
-GSE_TARGETS['footer-widgets-inner-row']       = { label: 'ردیف داخلی',     hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_inner_row_style' };
-GSE_TARGETS['footer-widgets-widgets']         = { label: 'ابزارک‌ها',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_widgets_style' };
-GSE_TARGETS['footer-widgets-titles']          = { label: 'عنوان‌ها',       hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_titles_style' };
+GSE_TARGETS['footer-widgets-container']       = { label: 'کانتینر',        hasHover: false, hasDisplay: true, selector: '.bs-fw-container', draftKey: 'footer_widgets_container_style' };
+GSE_TARGETS['footer-widgets-inner-row']       = { label: 'ردیف داخلی',     hasHover: false, hasDisplay: true, selector: '.bs-fw-inner-row', draftKey: 'footer_widgets_inner_row_style' };
+GSE_TARGETS['footer-widgets-widgets']         = { label: 'ابزارک‌ها',      hasHover: false, hasDisplay: true, selector: '.bs-fw-col', draftKey: 'footer_widgets_widgets_style' };
+GSE_TARGETS['footer-widgets-titles']          = { label: 'عنوان‌ها',       hasHover: false, hasDisplay: true, selector: '.site-footer .pbc-widget-title', draftKey: 'footer_widgets_titles_style' };
 GSE_TARGETS['footer-widgets-heading-shape-1'] = { label: 'شکل عنوان ۱',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_heading_shape_1_style' };
 GSE_TARGETS['footer-widgets-heading-shape-2'] = { label: 'شکل عنوان ۲',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_heading_shape_2_style' };
-GSE_TARGETS['footer-widgets-links']           = { label: 'لینک‌ها',        hasHover: true,  hasDisplay: true, selector: null, draftKey: 'footer_widgets_links_style' };
+GSE_TARGETS['footer-widgets-links']           = { label: 'لینک‌ها',        hasHover: true,  hasDisplay: true, selector: '.site-footer .bs-fw-col a', draftKey: 'footer_widgets_links_style' };
 // «پاورقی ‹ تنظیمات بیشتر» (Capture265) — طبق تصریح دقیق کاربر، «بازگشت
 // به بالا»/«آیکون تماس» با تب شناور، «پاورقی»/«تماس» بدون هاور.
-GSE_TARGETS['footer-extra-back-to-top'] = { label: 'بازگشت به بالا', hasHover: true,  hasDisplay: true, selector: null, draftKey: 'footer_extra_back_to_top_style' };
-GSE_TARGETS['footer-extra-container']   = { label: 'پاورقی',         hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_extra_container_style' };
-GSE_TARGETS['footer-extra-contact-icon']= { label: 'آیکون تماس',     hasHover: true,  hasDisplay: true, selector: null, draftKey: 'footer_extra_contact_icon_style' };
-GSE_TARGETS['footer-extra-contact']     = { label: 'تماس',           hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_extra_contact_style' };
+GSE_TARGETS['footer-extra-back-to-top'] = { label: 'بازگشت به بالا', hasHover: true,  hasDisplay: true, selector: '.bs-fx-backtotop', draftKey: 'footer_extra_back_to_top_style' };
+GSE_TARGETS['footer-extra-container']   = { label: 'پاورقی',         hasHover: false, hasDisplay: true, selector: '.bs-fx', draftKey: 'footer_extra_container_style' };
+GSE_TARGETS['footer-extra-contact-icon']= { label: 'آیکون تماس',     hasHover: true,  hasDisplay: true, selector: '.bs-fx-contact-icon', draftKey: 'footer_extra_contact_icon_style' };
+GSE_TARGETS['footer-extra-contact']     = { label: 'تماس',           hasHover: false, hasDisplay: true, selector: '.bs-fx-contact', draftKey: 'footer_extra_contact_style' };
 // «وبلاگ ‹ استایل دهی به آرشیو» — طبق تصریح دقیق کاربر، «کانتینر»/
 // «چکیده» (گروه اصلی) و هر ۴ کاشی «متا نوشته‌ها» بدون تب شناور؛
 // بقیه‌ی گروه اصلی با تب شناور.
@@ -2793,11 +2793,22 @@ document.addEventListener('DOMContentLoaded', function () {
     wireDividerPicker('TitleDivider', 'title_breadcrumb_divider');
     wireDividerPicker('FooterDivider', 'footer_divider');
 
+    // پیش‌نمایش زنده‌ی «چسبان» و «پاورقی ‹ تنظیمات بیشتر»
+    function sendStickyPreview() { sendPreview('sticky_header', { type: draft.sticky_page_type, smart: draft.sticky_page_smart_enabled }); }
+    document.getElementById('pbcStickyPageType').addEventListener('change', () => setTimeout(sendStickyPreview, 0));
+    document.getElementById('pbcStickyPageSmartEnabled').addEventListener('click', () => setTimeout(sendStickyPreview, 0));
+    function sendFooterExtraPreview() {
+        sendPreview('footer_extra', { enabled: draft.footer_extra_enabled, link: draft.footer_extra_direct_link, contactIcon: draft.footer_extra_contact_icon, topIcon: draft.footer_extra_back_to_top_icon });
+    }
+    ['pbcFooterExtraEnabled', 'pbcFooterExtraBackToTopIconPick', 'pbcFooterExtraContactIconPick'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendFooterExtraPreview, 400)));
+    document.getElementById('pbcFooterExtraDirectLink').addEventListener('input', () => setTimeout(sendFooterExtraPreview, 0));
+
     /* ═════════════════════ «پاورقی ‹ ابزارک‌ها» (Capture264/105) ═════════════════════
        «ذرات» عیناً پورت‌شده از همون بخش «عنوان و راهنمای مسیر» (رنج‌ها/
        پیش‌فرض‌های یکسان)، این‌بار یک فیلد مستقل صفحه‌ی جداگانه. */
     document.getElementById('pbcFooterWidgetsColumns').addEventListener('change', function () {
         draft.footer_widgets_columns = this.value;
+        sendPreview('footer_columns', this.value);
     });
     document.getElementById('pbcFooterWidgetsParticlesEnabled').addEventListener('click', function () {
         const active = !this.classList.contains('is-active');

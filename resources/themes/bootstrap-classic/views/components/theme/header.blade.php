@@ -100,7 +100,7 @@
     </div>
 </div>
 
-<header class="border-bottom bg-body sticky-top">
+<header class="bsc-main-header border-bottom bg-body">
     <nav class="navbar navbar-expand-lg bg-body py-3">
         <div class="container">
             <a class="navbar-brand fw-bold fs-4" href="{{ url('/') }}">

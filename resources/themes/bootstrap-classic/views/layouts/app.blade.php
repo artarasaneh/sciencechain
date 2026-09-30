@@ -21,6 +21,11 @@
     $bsPlType = \App\Models\Setting::get('bootstrap_theme_page_loading_type', 'image');
     $bsPlImage = (string) \App\Models\Setting::get('bootstrap_theme_page_loading_image', '');
     $bsCookiePos = \App\Models\Setting::get('bootstrap_theme_cookie_notice_position', 'disabled');
+    // «سربرگ ‹ چسبان»: تنظیم‌نشده = رفتار قبلی (سربرگ اصلی چسبان)
+    $bsStType = \App\Models\Setting::get('bootstrap_theme_sticky_page_type', null);
+    $bsStMain = $bsStType === null || in_array($bsStType, ['all-headers', 'topbar-plus-main', 'bottombar-plus-main', 'custom'], true);
+    $bsStTop = in_array($bsStType, ['topbar-sticky', 'all-headers', 'topbar-plus-main', 'topbar-plus-bottombar'], true);
+    $bsStSmart = filter_var(\App\Models\Setting::get('bootstrap_theme_sticky_page_smart_enabled', false), FILTER_VALIDATE_BOOLEAN);
     $bsNoResponsive = filter_var(\App\Models\Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN);
     // همون لوگوی واقعی هدر (override قالب یا fallback سراسری) — برای
     // پیش‌نمایش زنده‌ی «نوار بالا ‹ لوگو» لازمه، دقیقاً همون منطق
@@ -131,6 +136,15 @@
             'logo_alt_text_style' => '.navbar-brand',
             'topbar_el_logo_slogan_style' => '.bsc-topbar-logo-slogan',
             'page_loading_loader_style' => '.bsc-pl-loader',
+            'footer_widgets_container_style' => '.bs-fw-container',
+            'footer_widgets_inner_row_style' => '.bs-fw-inner-row',
+            'footer_widgets_widgets_style' => '.bs-fw-col',
+            'footer_widgets_titles_style' => '.site-footer .pbc-widget-title',
+            'footer_widgets_links_style' => '.site-footer .bs-fw-col a',
+            'footer_extra_back_to_top_style' => '.bs-fx-backtotop',
+            'footer_extra_container_style' => '.bs-fx',
+            'footer_extra_contact_icon_style' => '.bs-fx-contact-icon',
+            'footer_extra_contact_style' => '.bs-fx-contact',
             'share_title_style' => '.bs-share-title',
             'share_container_style' => '.bs-share',
             'share_icons_style' => '.bs-share-icon',
@@ -323,6 +337,16 @@
         :where(.bs-share-mode-primary-bg) .bs-share-icon { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
         :where(.bs-share-mode-primary-bg-hover) .bs-share-icon { background: #e9ecef; }
         :where(.bs-share-mode-primary-bg-hover) .bs-share-icon:hover { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
+        /* «پاورقی ‹ تنظیمات بیشتر» — پاورقی ثابت */
+        .bs-fx { position: fixed; bottom: 1rem; left: 1rem; z-index: 1030; display: flex; flex-direction: column; gap: .5rem; }
+        .bs-fx[hidden], .bs-fx [hidden] { display: none !important; }
+        .bs-fx-backtotop, .bs-fx-contact { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--bs-primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer; }
+        .bs-fx-contact { background: #25d366; }
+        /* «سربرگ ‹ چسبان» */
+        body.bsc-st-main .bsc-main-header { position: sticky; top: 0; z-index: 1020; }
+        body.bsc-st-top .bsc-topbar { position: sticky; top: 0; z-index: 1021; }
+        body.bsc-st-smart .bsc-main-header, body.bsc-st-smart .bsc-topbar { transition: transform .3s ease; }
+        body.bsc-st-hidden .bsc-main-header, body.bsc-st-hidden .bsc-topbar { transform: translateY(-110%); }
         /* «بارگذاری صفحه» */
         .bsc-pl { position: fixed; inset: 0; z-index: 99999; background: #fff; display: flex; align-items: center; justify-content: center; transition: opacity .6s ease, transform .6s ease, clip-path .7s ease; }
         [data-bs-theme="dark"] .bsc-pl { background: #212529; }
@@ -548,7 +572,7 @@
     @stack('styles')
     {!! $bsCustomCodesBeforeHead !!}
 </head>
-<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
+<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
 @if($bsPlOn)
     <div id="bscPageLoading" class="bsc-pl bsc-pl-{{ $bsPlEffect }}">
@@ -775,6 +799,9 @@ var BSC_GSE_SELECTORS = {
     paragraphs_style: 'p', logo_style: '.navbar-brand img', logo_alt_text_style: '.navbar-brand',
     topbar_el_logo_slogan_style: '.bsc-topbar-logo-slogan',
     share_title_style: '.bs-share-title', share_container_style: '.bs-share', share_icons_style: '.bs-share-icon', share_inline_title_style: '.bs-share-inline-title',
+    footer_widgets_container_style: '.bs-fw-container', footer_widgets_inner_row_style: '.bs-fw-inner-row', footer_widgets_widgets_style: '.bs-fw-col',
+    footer_widgets_titles_style: '.site-footer .pbc-widget-title', footer_widgets_links_style: '.site-footer .bs-fw-col a',
+    footer_extra_back_to_top_style: '.bs-fx-backtotop', footer_extra_container_style: '.bs-fx', footer_extra_contact_icon_style: '.bs-fx-contact-icon', footer_extra_contact_style: '.bs-fx-contact',
     page_loading_loader_style: '.bsc-pl-loader', page_loading_bg_style: '.bsc-pl',
     topbar_el_logo_alt_slogan_style: '.bsc-topbar-logo-alt-slogan',
     shop_archive_products_style: '.bs-arch-product',
@@ -1425,6 +1452,24 @@ window.addEventListener('message', function (event) {
         // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
         // منتشرشده.
         bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'sticky_header') {
+        var stv = msg.value || {}, stT = stv.type, sb = document.body;
+        sb.classList.toggle('bsc-st-main', stT === null || stT === undefined || ['all-headers', 'topbar-plus-main', 'bottombar-plus-main', 'custom'].indexOf(stT) !== -1);
+        sb.classList.toggle('bsc-st-top', ['topbar-sticky', 'all-headers', 'topbar-plus-main', 'topbar-plus-bottombar'].indexOf(stT) !== -1);
+        sb.classList.toggle('bsc-st-smart', !!stv.smart && (sb.classList.contains('bsc-st-main') || sb.classList.contains('bsc-st-top')));
+        if (!sb.classList.contains('bsc-st-smart')) sb.classList.remove('bsc-st-hidden');
+    } else if (msg.field === 'footer_columns') {
+        var FW = (function () { var t = 100 / 3, s = 100 / 6; return { 'full': [100], 'half-half': [50, 50], 'two-third-third': [2 * t, t], 'third-two-third': [t, 2 * t], 'three-quarter-quarter': [75, 25], 'quarter-three-quarter': [25, 75], 'third-third-third': [t, t, t], 'quarter-half-quarter': [25, 50, 25], 'half-quarter-quarter': [50, 25, 25], 'quarter-quarter-half': [25, 25, 50], 'four6-one6-one6': [4 * s, s, s], 'one6-four6-one6': [s, 4 * s, s], 'one6-one6-four6': [s, s, 4 * s], 'quarter-x4': [25, 25, 25, 25], 'fifth-x5': [20, 20, 20, 20, 20], 'one6-one6-one6-three6': [s, s, s, 3 * s], 'three6-one6-one6-one6': [3 * s, s, s, s], 'two6-one6-one6-one6-one6': [2 * s, s, s, s, s], 'one6-one6-one6-one6-two6': [s, s, s, s, 2 * s], 'sixth-x6': [s, s, s, s, s, s] }; })();
+        var fwCss = ''; (FW[msg.value] || []).forEach(function (w, i) { fwCss += '#bsFooterRow>[data-fw-col="' + i + '"]{flex:0 0 auto;width:' + (Math.round(w * 1000) / 1000) + '%}'; });
+        var fwTag = document.getElementById('bsFooterColsCss'); if (fwTag) fwTag.textContent = fwCss ? '@media (min-width:992px){' + fwCss + '}' : '';
+    } else if (msg.field === 'footer_extra') {
+        var fxv = msg.value || {}, fx = document.getElementById('bsFooterExtra');
+        if (fx) {
+            fx.hidden = !fxv.enabled;
+            var fxc = document.getElementById('bsFxContact'); fxc.hidden = !fxv.link; fxc.setAttribute('href', fxv.link || '#');
+            fxc.querySelector('i').className = (fxv.contactIcon || 'fa-brands fa-whatsapp') + ' bs-fx-contact-icon';
+            document.querySelector('#bsFxTop i').className = fxv.topIcon || 'fa-solid fa-chevron-up';
+        }
     } else if (msg.field === 'share_icons') {
         var sv2 = msg.value || {}, slot = document.getElementById('bsShareSlot');
         if (!slot) return;
@@ -1636,6 +1681,18 @@ window.addEventListener('message', function (event) {
         if (wcmlb) wcmlb.innerHTML = msg.value.html || '';
     }
 }, false);
+</script>
+
+<script>
+(function () {
+    var last = window.scrollY;
+    window.addEventListener('scroll', function () {
+        var b = document.body; if (!b.classList.contains('bsc-st-smart')) return;
+        var y = window.scrollY;
+        b.classList.toggle('bsc-st-hidden', y > last && y > 120);
+        last = y;
+    }, { passive: true });
+})();
 </script>
 @stack('scripts')
 @if($bsCustomCodesJs !== '')
