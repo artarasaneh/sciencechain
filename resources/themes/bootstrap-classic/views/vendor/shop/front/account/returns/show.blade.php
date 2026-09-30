@@ -22,7 +22,7 @@
                         @endif
                         <div>
                             <div class="fw-bold">{{ $returnRequest->orderItem->product_snapshot['title'] ?? '' }}</div>
-                            <div class="small text-muted">سفارش {{ $returnRequest->order->order_number ?? '' }}</div>
+                            <div class="small bs-muted">سفارش {{ $returnRequest->order->order_number ?? '' }}</div>
                         </div>
                     </div>
                     <dl class="row small mb-0">

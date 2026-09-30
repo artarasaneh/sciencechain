@@ -18,7 +18,7 @@
                     @endif
                     <div>
                         <div class="fw-bold">{{ $item->product_snapshot['title'] ?? '' }}</div>
-                        <div class="small text-muted">سفارش {{ $item->order->order_number ?? '' }}</div>
+                        <div class="small bs-muted">سفارش {{ $item->order->order_number ?? '' }}</div>
                     </div>
                 </div>
             </div>

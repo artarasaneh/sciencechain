@@ -28,7 +28,7 @@
             <div class="card">
                 <div class="card-header fw-bold">تراکنش‌ها</div>
                 @if($transactions->isEmpty())
-                    <div class="card-body text-center text-muted py-4">تراکنشی ثبت نشده.</div>
+                    <div class="card-body text-center bs-muted py-4">تراکنشی ثبت نشده.</div>
                 @else
                     <div class="table-responsive">
                         <table class="table mb-0 align-middle">
@@ -43,7 +43,7 @@
                                             {{ $tx->type === 'credit' ? '+' : '-' }}{{ number_format($tx->amount) }} تومان
                                         </td>
                                         <td>{{ number_format($tx->balance_after) }} تومان</td>
-                                        <td class="small text-muted">{{ \Illuminate\Support\Carbon::parse($tx->created_at)->format('Y/m/d H:i') }}</td>
+                                        <td class="small bs-muted">{{ \Illuminate\Support\Carbon::parse($tx->created_at)->format('Y/m/d H:i') }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
