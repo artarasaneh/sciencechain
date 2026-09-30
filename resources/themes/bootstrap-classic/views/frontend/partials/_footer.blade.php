@@ -12,6 +12,13 @@ try {
 }
 @endphp
 
+@php
+    $bsFpDesk = bs_pattern_html('footer_pattern_select');
+    $bsFpMob = bs_pattern_html('footer_pattern_tablet_mobile');
+@endphp
+<div id="bsFtrPatDesk" class="d-none d-lg-block">{!! $bsFpDesk !!}</div>
+<div id="bsFtrPatMob" class="d-lg-none">{!! $bsFpMob !!}</div>
+<div id="bsFtrDefault" class="bs-pat-default {{ bs_pattern_classes($bsFpDesk !== '', $bsFpMob !== '') }}">
 {!! bs_render_bar('footer_top', 'foottop') !!}
 @if($hasBuilderFooter)
     @include('artmentor::partials._render_functions')
@@ -71,6 +78,7 @@ try {
     </footer>
 @endif
 {!! bs_render_bar('footer_bottom', 'footbtm') !!}
+</div>
 
 {{-- «پاورقی ‹ تنظیمات بیشتر»: پاورقی ثابت (بازگشت به بالا + تماس سریع با لینک مستقیم) --}}
 @php

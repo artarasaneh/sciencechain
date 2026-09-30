@@ -82,6 +82,13 @@
     }
 @endphp
 
+@php
+    $bsHpDesk = bs_pattern_html('header_pattern_select');
+    $bsHpMob = bs_pattern_html('header_pattern_tablet_mobile');
+@endphp
+<div id="bsHdrPatDesk" class="d-none d-lg-block">{!! $bsHpDesk !!}</div>
+<div id="bsHdrPatMob" class="d-lg-none">{!! $bsHpMob !!}</div>
+<div id="bsHdrDefault" class="bs-pat-default {{ bs_pattern_classes($bsHpDesk !== '', $bsHpMob !== '') }}">
 <div class="bsc-topbar">
     <div class="bsc-topbar-zone bsc-topbar-left">
         @foreach($bsTopbarZones['left'] as $bsTbItem)
@@ -221,6 +228,7 @@
 </header>
 <div id="bsMobAfter" class="d-lg-none">{!! $bsMobPage('after') !!}</div>
 {!! bs_render_bar('header_bottom', 'bottombar') !!}
+</div>
 
 {{-- منوی موبایل (Bootstrap Offcanvas) --}}
 <div class="offcanvas offcanvas-end" tabindex="-1" id="bsMobileMenu" aria-labelledby="bsMobileMenuLabel">

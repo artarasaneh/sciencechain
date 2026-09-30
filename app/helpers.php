@@ -728,3 +728,33 @@ if (! function_exists('bs_bar_gse_selectors')) {
         return $out;
     }
 }
+
+
+if (! function_exists('bs_pattern_html')) {
+    /**
+     * «الگوی دلخواه» سربرگ/پاورقی: محتوای برگه‌ی منتشرشده‌ی انتخاب‌شده ('page:ID')، وگرنه رشته‌ی خالی (= پیش‌فرض).
+     */
+    function bs_pattern_html(string $settingKey): string
+    {
+        $v = (string) \App\Models\Setting::get('bootstrap_theme_' . $settingKey, 'default');
+        return str_starts_with($v, 'page:')
+            ? (string) \App\Models\Page::where('id', (int) substr($v, 5))->where('status', 'published')->value('content')
+            : '';
+    }
+}
+
+if (! function_exists('bs_pattern_classes')) {
+    /**
+     * کلاس‌های نمایش/پنهان‌سازی نسخه‌ی پیش‌فرض بر اساس اینکه الگوی دسکتاپ/موبایل داریم یا نه.
+     * آینه‌ی JS: bscApplyPattern در layouts/app.blade.php.
+     */
+    function bs_pattern_classes(bool $hasDesk, bool $hasMob): string
+    {
+        return match (true) {
+            $hasDesk && $hasMob => 'd-none',
+            $hasDesk => 'd-lg-none',
+            $hasMob => 'd-none d-lg-block',
+            default => '',
+        };
+    }
+}

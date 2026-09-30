@@ -370,6 +370,7 @@
         .bs-mn-inner { position: absolute; bottom: 100%; right: .5rem; left: .5rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .5rem .5rem 0 0; padding: .5rem; display: flex; flex-direction: column; box-shadow: 0 -4px 12px rgba(0,0,0,.12); }
         .bs-mn-inner a { padding: .5rem; text-decoration: none; color: var(--bs-body-color); }
         @media (max-width: 991.98px) { body:has(.bs-mn:not([hidden])) { padding-bottom: 64px; } }
+        .bs-pat-default { display: contents; }
         /* «سربرگ ‹ موبایل» و منوی کشویی موبایل */
         :where(.bs-mm-item) { color: var(--bs-body-color); } :where(.bs-mm-sub) { color: var(--bs-secondary-color); }
         .bs-mm-plain .bs-share-icon { border-color: transparent; }
@@ -1661,6 +1662,17 @@ window.addEventListener('message', function (event) {
         // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
         // منتشرشده.
         bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+    } else if (msg.field === 'header_pattern' || msg.field === 'footer_pattern') {
+        var pk = msg.field === 'header_pattern' ? 'bsHdr' : 'bsFtr', pv2 = msg.value || {};
+        var pd = document.getElementById(pk + 'PatDesk'), pm = document.getElementById(pk + 'PatMob'), pw = document.getElementById(pk + 'Default');
+        var pid = function (v) { return String(v || '').indexOf('page:') === 0 ? String(v).slice(5) : ''; };
+        var fill = function (el, id) { if (!el) return Promise.resolve(false); if (!id) { el.innerHTML = ''; return Promise.resolve(false); } return fetch(BSC_PAGE_URL + '/' + encodeURIComponent(id), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { el.innerHTML = t; return t.trim() !== ''; }); };
+        window.bscPatSeq = window.bscPatSeq || {}; var seq = window.bscPatSeq[pk] = (window.bscPatSeq[pk] || 0) + 1;
+        Promise.all([fill(pd, pid(pv2.desktop)), fill(pm, pid(pv2.mobile))]).then(function (r) {
+            if (!pw || window.bscPatSeq[pk] !== seq) return; // پاسخ کهنه‌ی درخواست قبلی
+            pw.classList.remove('d-none', 'd-lg-none', 'd-lg-block');
+            if (r[0] && r[1]) pw.classList.add('d-none'); else if (r[0]) pw.classList.add('d-lg-none'); else if (r[1]) pw.classList.add('d-none', 'd-lg-block');
+        });
     } else if (msg.field === 'mobile_nav') {
         var nv = msg.value || {}, nav = document.getElementById('bsMobNav'); if (!nav) return;
         nav.hidden = !nv.enabled; nav.classList.toggle('bs-mn-shape', !!nv.activeShape);
