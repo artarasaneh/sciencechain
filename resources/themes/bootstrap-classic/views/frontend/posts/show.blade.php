@@ -51,6 +51,8 @@
                 @endforeach
             </div>
         @endif
+
+        @include('frontend.partials._share_icons', ['bsShareType' => 'post', 'bsShareTitle' => $post->title])
     </article>
 
     {{-- ═══ نوشته‌ی قبلی / بعدی ═══ --}}
@@ -167,7 +169,10 @@
         ['.bs-bsg-rel-title', 'عنوان‌های مرتبط', null, 'blog-single-related-titles'],
         ['.bs-bsg-rel-meta', 'متای مرتبط', null, 'blog-single-related-meta'],
         ['.bs-bsg-rel-meta-link', 'لینک‌های متا', null, 'blog-single-related-meta-links'],
-        ['.bs-bsg-comments', 'دیدگاه‌ها', null, 'blog-single-comments']
+        ['.bs-bsg-comments', 'دیدگاه‌ها', null, 'blog-single-comments'],
+        ['#bsShare', 'اشتراک‌گذاری (کانتینر)', 'pbcShareColorMode', 'share-container', 'general-share-icons'],
+        ['.bs-share-title', 'عنوان اشتراک‌گذاری', 'pbcShareTitle', 'share-title', 'general-share-icons'],
+        ['.bs-share-icon', 'آیکون‌های اشتراک‌گذاری', null, 'share-icons']
     ],
 ])
 @endsection

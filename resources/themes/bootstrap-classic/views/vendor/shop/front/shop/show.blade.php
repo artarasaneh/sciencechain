@@ -502,5 +502,7 @@
             })();
         </script>
     @endif
+
+    @include('frontend.partials._share_icons', ['bsShareType' => 'product', 'bsShareTitle' => $product->name ?? ''])
 </div>
 @endsection

@@ -27,6 +27,7 @@
                 if (gse.indexOf('shop-single-') === 0) return 'shop-single-styling';
                 if (gse.indexOf('shop-more-') === 0) return 'shop-more-styling';
                 if (gse.indexOf('shop-account-') === 0) return 'shop-account-page';
+                if (gse.indexOf('share-') === 0) return 'general-share-icons';
                 if (gse.indexOf('blog-archive-') === 0) return 'blog-archive-styling';
                 if (gse.indexOf('blog-single-') === 0) return 'blog-single-styling';
                 return 'shop-archive-styling';
