@@ -7044,6 +7044,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     wireBoolGroup('pbcDisableResponsiveGroup', 'disable_responsive');
     wireBoolGroup('pbcStickySidebarGroup', 'sticky_sidebar');
+    // پیش‌نمایش زنده‌ی «عرض سایت» / «نوار کناری چسبان» / «غیرفعال‌سازی واکنشگرا»
+    function sendLayoutExtrasPreview() {
+        sendPreview('layout_extras', { siteWidth: draft.site_width, stickySidebar: draft.sticky_sidebar, disableResponsive: draft.disable_responsive });
+    }
+    ['pbcSiteWidthNum', 'pbcSiteWidthRange'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendLayoutExtrasPreview, 0)));
+    ['pbcDisableResponsiveGroup', 'pbcStickySidebarGroup'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendLayoutExtrasPreview, 0)));
 
     /* ═════════════════════ «عمومی ‹ بارگذاری صفحه» (Capture #196/#197) ═════════════════════
        سوییچ اصلی نمایش/عدم‌نمایش بقیه‌ی فیلدها رو کنترل می‌کنه؛ فیلد
