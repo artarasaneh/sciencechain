@@ -17,6 +17,7 @@
     // (بلوک ثابت) در پروژه ندارند، پس فعلاً رندر نمی‌شوند؛ «برند» هم چون محصول برند ندارد.
     $bsTabsLayout = \App\Models\Setting::get('bootstrap_theme_shop_single_product_tabs_layout', 'default');
     $bsTabsLayout = in_array($bsTabsLayout, ['default', 'vertical', 'centered'], true) ? $bsTabsLayout : 'default';
+    $bsTabIcons = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_tab_icon_toggle', false), FILTER_VALIDATE_BOOLEAN);
     $bsTabsSticky = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_sticky_tabs', false), FILTER_VALIDATE_BOOLEAN);
     $bsShipOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_tab', true), FILTER_VALIDATE_BOOLEAN);
     $bsShipTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_single_shipping_returns_tab_title', 'ارسال و بازگرد')) ?: 'ارسال و بازگشت';
@@ -71,6 +72,7 @@
 <style>
     .bs-rel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
     @media (min-width: 768px) { .bs-rel-grid { grid-template-columns: repeat(var(--bs-rel-cols, 4), minmax(0, 1fr)); } }
+    #bsTabsWrap[data-tab-icons="0"] .bs-tab-icon { display: none; }
     #bsTabsNav.bs-tabs-sticky { position: sticky; top: 0; z-index: 1020; background: #fff; }
     @media (min-width: 768px) { #bsTabsWrap.bs-tabs-vertical { display: flex; gap: 1.5rem; align-items: flex-start; } #bsTabsWrap.bs-tabs-vertical > .nav { flex-direction: column; flex: 0 0 220px; border-bottom: 0; } #bsTabsWrap.bs-tabs-vertical > .tab-content { flex: 1 1 auto; min-width: 0; } }
     /* رنگ‌های پیش‌فرض با :where (اولویت صفر) تا رنگ‌های «طرح‌ها برای هر نوشته» بتوانند بدون !important غالب شوند */
@@ -241,14 +243,14 @@
     {{-- ═══ زبانه‌های محصول (توضیحات / ارسال و بازگشت) ═══ --}}
     @if($product->description || $bsShipContent !== '' || $bsFaqItems || $bsSizeOn)
         <div class="row mt-5"><div class="col-lg-9">
-            <div id="bsTabsWrap" class="bs-single-tabs {{ $bsTabsLayout === 'vertical' ? 'bs-tabs-vertical' : '' }}">
+            <div id="bsTabsWrap" data-tab-icons="{{ $bsTabIcons ? 1 : 0 }}" class="bs-single-tabs {{ $bsTabsLayout === 'vertical' ? 'bs-tabs-vertical' : '' }}">
                 <ul id="bsTabsNav" class="nav nav-tabs mb-3 {{ $bsTabsLayout === 'centered' ? 'justify-content-center' : '' }} {{ $bsTabsSticky ? 'bs-tabs-sticky' : '' }}" role="tablist">
                     @if($product->description)
-                        <li class="nav-item" role="presentation" data-bs-tabitem="description"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#bsTabDescription" type="button" role="tab">توضیحات محصول</button></li>
+                        <li class="nav-item" role="presentation" data-bs-tabitem="description"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#bsTabDescription" type="button" role="tab"><i class="fa-solid fa-file-lines bs-tab-icon me-1"></i>توضیحات محصول</button></li>
                     @endif
-                    <li class="nav-item" role="presentation" data-bs-tabitem="shipping" @if(!$bsShipOn || $bsShipContent === '') style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'ship' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabShipping" type="button" role="tab" data-bs-tab-title>{{ $bsShipTitle }}</button></li>
-                    <li class="nav-item" role="presentation" data-bs-tabitem="size" @if(!$bsSizeOn) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'size' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabSize" type="button" role="tab" data-bs-size-title>{{ $bsSizeTitle }}</button></li>
-                    <li class="nav-item" role="presentation" data-bs-tabitem="faq" @if(!($bsFaqOn && $bsFaqItems)) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'faq' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabFaq" type="button" role="tab" data-bs-faq-title>{{ $bsFaqTitle }}</button></li>
+                    <li class="nav-item" role="presentation" data-bs-tabitem="shipping" @if(!$bsShipOn || $bsShipContent === '') style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'ship' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabShipping" type="button" role="tab" data-bs-tab-btn><i class="fa-solid fa-truck-fast bs-tab-icon me-1"></i><span data-bs-tab-title>{{ $bsShipTitle }}</span></button></li>
+                    <li class="nav-item" role="presentation" data-bs-tabitem="size" @if(!$bsSizeOn) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'size' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabSize" type="button" role="tab" data-bs-size-btn><i class="fa-solid fa-ruler bs-tab-icon me-1"></i><span data-bs-size-title>{{ $bsSizeTitle }}</span></button></li>
+                    <li class="nav-item" role="presentation" data-bs-tabitem="faq" @if(!($bsFaqOn && $bsFaqItems)) style="display:none" @endif><button class="nav-link {{ $bsFirstTab === 'faq' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#bsTabFaq" type="button" role="tab" data-bs-faq-btn><i class="fa-solid fa-circle-question bs-tab-icon me-1"></i><span data-bs-faq-title>{{ $bsFaqTitle }}</span></button></li>
                 </ul>
                 <div class="tab-content bs-single-tab-content">
                     @if($product->description)

@@ -1359,6 +1359,7 @@ document.addEventListener('DOMContentLoaded', function () {
             tabs: {
                 layout: draft.shop_single_product_tabs_layout,
                 sticky: draft.shop_single_sticky_tabs,
+                icons: draft.shop_single_tab_icon_toggle,
                 shipOn: draft.shop_single_shipping_returns_tab,
                 shipTitle: draft.shop_single_shipping_returns_tab_title,
                 shipContent: draft.shop_single_shipping_returns_content,
@@ -3212,6 +3213,7 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.shop_single_product_tabs_layout = this.value;
     });
     wirePillToggle('pbcShopSingleStickyTabs', 'shop_single_sticky_tabs');
+    document.getElementById('pbcShopSingleTabIconToggle').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
     wirePillToggle('pbcShopSingleTabIconToggle', 'shop_single_tab_icon_toggle');
     wirePillToggle('pbcShopSingleBrandTab', 'shop_single_brand_tab');
     wirePillToggle('pbcShopSingleSizeGuideTab', 'shop_single_size_guide_tab');

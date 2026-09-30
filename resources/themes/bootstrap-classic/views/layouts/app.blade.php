@@ -898,6 +898,7 @@ window.addEventListener('message', function (event) {
             // زبانه‌های محصول (آینه‌ی show.blade.php): چیدمان، چسبان، ارسال و بازگشت (فعال/عنوان/محتوا)
             var tw = document.getElementById('bsTabsWrap'), tn = document.getElementById('bsTabsNav');
             if (tw) tw.classList.toggle('bs-tabs-vertical', sv.tabs.layout === 'vertical');
+            if (tw && sv.tabs.icons !== undefined) tw.setAttribute('data-tab-icons', sv.tabs.icons ? '1' : '0');
             if (tn) {
                 tn.classList.toggle('justify-content-center', sv.tabs.layout === 'centered');
                 tn.classList.toggle('bs-tabs-sticky', !!sv.tabs.sticky);
