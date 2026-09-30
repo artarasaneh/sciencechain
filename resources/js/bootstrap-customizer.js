@@ -1309,6 +1309,14 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!iframe.contentWindow) return;
         iframe.contentWindow.postMessage({ source: 'pb-customizer', field, value }, window.location.origin);
     }
+    // «فروشگاه ‹ تصاویر محصول» — برش تصاویر بندانگشتی (پیش‌نمایش زنده)
+    function sendShopImagesPreview() {
+        sendPreview('shop_images', {
+            mode: draft.shop_images_crop_mode,
+            w: draft.shop_images_crop_ratio_width,
+            h: draft.shop_images_crop_ratio_height,
+        });
+    }
     // «فروشگاه ‹ تسویه‌حساب/سبد» — مراحل/تلفن/فیلدهای اجباری/قوانین/برچسب دکمه/محصولات مرتبط سبد (پیش‌نمایش زنده)
     function sendShopCheckoutPreview() {
         sendPreview('shop_checkout', {
@@ -2038,6 +2046,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendShopArchivePreview();
         sendShopSinglePreview();
         sendShopCheckoutPreview();
+        sendShopImagesPreview();
         Object.entries(GSE_TARGETS).forEach(([key, cfg]) => {
             if (cfg.selector !== null) sendPreview('gse_style', { key: cfg.draftKey, data: gse.dataByTarget[key] });
         });
@@ -3245,6 +3254,9 @@ document.addEventListener('DOMContentLoaded', function () {
     pbcCropHeightInput.addEventListener('input', function () {
         draft.shop_images_crop_ratio_height = Number(this.value) || 1;
     });
+    // پیش‌نمایش زنده (draft قبلاً توسط هندلرهای بالا به‌روز شده)
+    document.querySelectorAll('input[name="pbcShopImagesCropRadio"]').forEach(r => r.addEventListener('click', () => setTimeout(sendShopImagesPreview, 0)));
+    [pbcCropWidthInput, pbcCropHeightInput].forEach(el => el.addEventListener('input', () => setTimeout(sendShopImagesPreview, 0)));
 
     /* ───────────── «فروشگاه ‹ تسویه حساب» ───────────── */
     wireTextGridDropdown('pbcShopCheckoutCompanyBtn', 'pbcShopCheckoutCompanyMenu', 'pbcShopCheckoutCompanyBtnLabel', 'shop-checkout-company', 'shop_checkout_field_company');

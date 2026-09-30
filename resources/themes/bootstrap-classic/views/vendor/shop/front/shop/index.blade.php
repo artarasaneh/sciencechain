@@ -336,7 +336,7 @@
                             <div class="card h-100 border-0 shadow-sm">
                                 <div class="position-relative bs-img-wrap">
                                     <a href="{{ route('shop.show', $product->slug) }}" class="text-decoration-none">
-                                        <img src="{{ $product->main_image_url }}" class="card-img-top bs-img-main" alt="{{ $product->title }}" style="aspect-ratio:1/1;object-fit:cover;">
+                                        <img src="{{ $product->main_image_url }}" class="bs-thumb card-img-top bs-img-main" alt="{{ $product->title }}">
                                         @php $bsSecondImg = $product->images->first(fn ($im) => $im->id !== $product->mainImage?->id); @endphp
                                         @if($bsSecondImg)
                                             <img src="{{ asset('storage/' . $bsSecondImg->image_path) }}" class="bs-img-hover" alt="" loading="lazy">

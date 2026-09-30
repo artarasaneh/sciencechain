@@ -144,7 +144,7 @@
             <div class="row g-4">
                 @foreach($bsCartRel as $rp)
                     <div class="col-6 col-md-3"><div class="card h-100 border-0 shadow-sm">
-                        <a href="{{ route('shop.show', $rp->slug) }}"><img src="{{ $rp->main_image_url }}" class="card-img-top" alt="{{ $rp->title }}" style="aspect-ratio:1/1;object-fit:cover;"></a>
+                        <a href="{{ route('shop.show', $rp->slug) }}"><img src="{{ $rp->main_image_url }}" class="bs-thumb card-img-top" alt="{{ $rp->title }}"></a>
                         <div class="card-body"><a href="{{ route('shop.show', $rp->slug) }}" class="text-decoration-none text-dark"><h3 class="h6 mb-2 text-truncate">{{ $rp->title }}</h3></a><span class="fw-bold text-primary">{{ $rp->formatted_price }}</span></div>
                     </div></div>
                 @endforeach

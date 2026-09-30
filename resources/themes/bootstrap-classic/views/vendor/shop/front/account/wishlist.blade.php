@@ -26,7 +26,7 @@
                         <div class="col-md-6 col-lg-4">
                             <div class="card h-100 border-0 shadow-sm">
                                 <a href="{{ route('shop.show', $item->product->slug) }}">
-                                    <img src="{{ $item->product->main_image_url }}" class="card-img-top" alt="{{ $item->product->title }}" style="aspect-ratio:1/1;object-fit:cover;">
+                                    <img src="{{ $item->product->main_image_url }}" class="bs-thumb card-img-top" alt="{{ $item->product->title }}">
                                 </a>
                                 <div class="card-body">
                                     <a href="{{ route('shop.show', $item->product->slug) }}" class="text-decoration-none text-dark">
