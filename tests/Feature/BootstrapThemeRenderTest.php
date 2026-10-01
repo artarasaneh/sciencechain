@@ -170,3 +170,8 @@ test('projects archive and single render and respect the disabled switch', funct
     Setting::set('bootstrap_theme_project_module_disabled', '1');
     $this->get('/projects')->assertNotFound();
 });
+
+test('footer text color follows footer background luminance', function () {
+    expect(bs_is_light_color('#F1F3F5'))->toBeTrue()->and(bs_is_light_color('#fff'))->toBeTrue();
+    expect(bs_is_light_color('#212529'))->toBeFalse()->and(bs_is_light_color('#000'))->toBeFalse()->and(bs_is_light_color('نامعتبر'))->toBeFalse();
+});

@@ -43,7 +43,7 @@ try {
         Manager موجود پروژه می‌آید (مدیریت از /admin/widgets)، فقط با
         مارک‌آپ Bootstrap بازطراحی شده.
     --}}
-    <footer class="site-footer text-light pt-5 pt-md-5 position-relative" style="overflow:hidden">
+    <footer class="site-footer {{ bs_is_light_color((string) \App\Models\Setting::get('bootstrap_theme_footer_bg_color', '#212529')) ? 'bs-footer-light' : '' }} pt-5 pt-md-5 position-relative" style="overflow:hidden">
         @php
                 $bsPtOn = filter_var(\App\Models\Setting::get('bootstrap_theme_footer_widgets_particles_enabled', false), FILTER_VALIDATE_BOOLEAN);
                 $bsPtCfg = [
@@ -76,7 +76,7 @@ try {
                         @endforeach
                     </div>
                 @empty
-                    <div class="col-12 text-center text-white-50">
+                    <div class="col-12 text-center bs-fmuted">
                         محتوای فوتر از /admin/widgets قابل تنظیم است.
                     </div>
                 @endforelse
@@ -84,9 +84,9 @@ try {
         </div>
 
         <div class="border-top border-secondary-subtle mt-4">
-            <div class="container py-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small text-white-50">
+            <div class="container py-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small bs-fmuted">
                 <div>&copy; کپی‌رایت {{ date('Y') }} — کلیه حقوق این وب‌سایت برای {{ config('app.name') }} محفوظ است.</div>
-                <div>طراحی و توسعه توسط <a href="https://artarasaneh.ir" target="_blank" rel="noopener" class="text-white-50">آرتا رسانه</a></div>
+                <div>طراحی و توسعه توسط <a href="https://artarasaneh.ir" target="_blank" rel="noopener">آرتا رسانه</a></div>
             </div>
         </div>
     </footer>
