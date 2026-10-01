@@ -887,3 +887,22 @@ if (! function_exists('bs_sidebar_classes')) {
         };
     }
 }
+
+
+if (! function_exists('bs_is_light_color')) {
+    /**
+     * آیا رنگ (hex سه یا شش‌رقمی) روشن است؟ برای انتخاب رنگ متن روی پس‌زمینه (پاورقی). رنگ نامعتبر = تیره.
+     */
+    function bs_is_light_color(string $color): bool
+    {
+        $c = ltrim(trim($color), '#');
+        if (strlen($c) === 3) {
+            $c = $c[0] . $c[0] . $c[1] . $c[1] . $c[2] . $c[2];
+        }
+        if (! preg_match('/^[0-9a-fA-F]{6}$/', $c)) {
+            return false;
+        }
+        [$r, $g, $b] = [hexdec(substr($c, 0, 2)), hexdec(substr($c, 2, 2)), hexdec(substr($c, 4, 2))];
+        return (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255 > 0.6;
+    }
+}
