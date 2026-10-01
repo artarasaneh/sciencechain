@@ -103,7 +103,12 @@ class ProjectController extends Controller
             'status' => ['required', 'in:draft,published'],
             'published_at' => ['nullable', 'date'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'featured_image' => ['nullable', 'image', 'max:4096'],
+            'featured_image' => ['nullable', 'image', 'max:2048'],
+        ], [
+            // سقف PHP روی این هاست‌ها معمولاً ۲ مگابایت است؛ پیام خطای «failed to upload» مبهم بود
+            'featured_image.uploaded' => 'بارگذاری تصویر ناموفق بود؛ حداکثر حجم مجاز ۲ مگابایت است.',
+            'featured_image.max' => 'حجم تصویر نباید بیشتر از ۲ مگابایت باشد.',
+            'featured_image.image' => 'فایل انتخاب‌شده تصویر معتبر نیست (JPG/PNG/GIF/WebP).',
         ]);
         $slug = trim((string) ($v['slug'] ?? ''));
         $slug = $slug !== '' ? Str::slug($slug, '-', null) ?: $slug : (Str::slug($v['title'], '-', null) ?: 'project-' . time());

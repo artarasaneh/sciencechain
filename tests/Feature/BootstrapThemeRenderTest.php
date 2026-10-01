@@ -185,3 +185,35 @@ test('global seo description replaces the placeholder default with a single tag 
     expect(substr_count($html, '<meta name="description"'))->toBe(1);
     expect($html)->toContain('<meta name="description" content="توضیح-سراسری">');
 });
+
+test('admin project crud stores, replaces and deletes the featured image', function () {
+    \Illuminate\Support\Facades\Storage::fake('public');
+    $admin = User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+    $this->actingAs($admin);
+
+    // ایجاد با تصویر
+    $this->post('/admin/projects', ['title' => 'پروژه', 'status' => 'published', 'featured_image' => \Illuminate\Http\UploadedFile::fake()->image('a.png', 400, 300)])->assertRedirect();
+    $project = Project::first();
+    expect($project->featured_image)->toStartWith('projects/')->and($project->user_id)->toBe($admin->id);
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists($project->featured_image);
+    $old = $project->featured_image;
+
+    // فایل نامعتبر و بزرگ رد می‌شود و تصویر قبلی می‌ماند
+    $this->put("/admin/projects/{$project->id}", ['title' => 'پروژه', 'status' => 'published', 'featured_image' => \Illuminate\Http\UploadedFile::fake()->create('x.txt', 5, 'text/plain')])->assertSessionHasErrors('featured_image');
+    $this->put("/admin/projects/{$project->id}", ['title' => 'پروژه', 'status' => 'published', 'featured_image' => \Illuminate\Http\UploadedFile::fake()->image('big.png')->size(3000)])->assertSessionHasErrors('featured_image');
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists($old);
+
+    // جایگزینی: فایل قبلی حذف می‌شود
+    $this->put("/admin/projects/{$project->id}", ['title' => 'پروژه', 'status' => 'published', 'featured_image' => \Illuminate\Http\UploadedFile::fake()->image('b.jpg')])->assertRedirect();
+    $new = $project->fresh()->featured_image;
+    expect($new)->not->toBe($old);
+    \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($old);
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists($new);
+
+    // حذف پروژه: فایل هم پاک می‌شود
+    $this->delete("/admin/projects/{$project->id}")->assertRedirect();
+    \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($new);
+    expect(Project::count())->toBe(0);
+});
