@@ -175,3 +175,13 @@ test('footer text color follows footer background luminance', function () {
     expect(bs_is_light_color('#F1F3F5'))->toBeTrue()->and(bs_is_light_color('#fff'))->toBeTrue();
     expect(bs_is_light_color('#212529'))->toBeFalse()->and(bs_is_light_color('#000'))->toBeFalse()->and(bs_is_light_color('نامعتبر'))->toBeFalse();
 });
+
+test('global seo description replaces the placeholder default with a single tag but keeps page descriptions', function () {
+    bsActivateTheme();
+    Setting::set('bootstrap_theme_seo_meta_tags_enabled', '1');
+    Setting::set('bootstrap_theme_seo_short_description', 'توضیح-سراسری');
+
+    $html = $this->get('/projects')->assertOk()->getContent();
+    expect(substr_count($html, '<meta name="description"'))->toBe(1);
+    expect($html)->toContain('<meta name="description" content="توضیح-سراسری">');
+});

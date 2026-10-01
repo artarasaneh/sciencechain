@@ -81,10 +81,14 @@
         $bsSeoDesc = $bsSeoOn ? trim((string) \App\Models\Setting::get('bootstrap_theme_seo_short_description', '')) : '';
         $bsSeoKeys = $bsSeoOn ? implode(', ', array_filter(array_map('trim', preg_split('/[,،\n]+/u', (string) \App\Models\Setting::get('bootstrap_theme_seo_keywords', ''))))) : '';
         $bsPageDesc = preg_match('/<meta name="description" content="([^"]*)"/', $bsHeadHtml, $bsM) ? $bsM[1] : '';
+        // توضیح پیش‌فرضِ placeholder پکیج SEOTools = «توضیح ندارد» → با توضیح سراسری جایگزین می‌شود (نه اینکه دو تگ description بیاید)
+        $bsUseGlobalDesc = $bsSeoDesc !== '' && ($bsPageDesc === '' || $bsPageDesc === config('seotools.meta.defaults.description'));
+        if ($bsUseGlobalDesc && $bsPageDesc !== '') {
+            $bsHeadHtml = preg_replace('/<meta name="description" content="[^"]*"\s*\/?>/', '', $bsHeadHtml, 1);
+        }
     @endphp
     {!! $bsHeadHtml !!}
-    @if($bsSeoDesc !== '' && ($bsPageDesc === '' || $bsPageDesc === config('seotools.meta.defaults.description')))
-        @if($bsPageDesc !== '')@php $bsHeadHtml = ''; @endphp @endif
+    @if($bsUseGlobalDesc)
         <meta name="description" content="{{ $bsSeoDesc }}">
     @endif
     @if($bsSeoKeys !== '' && !str_contains($bsHeadHtml, 'name="keywords"'))
