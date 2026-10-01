@@ -217,3 +217,29 @@ test('admin project crud stores, replaces and deletes the featured image', funct
     \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($new);
     expect(Project::count())->toBe(0);
 });
+
+test('customizer publish rejects oversized image data and accepts small images', function () {
+    $admin = User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+    $this->actingAs($admin);
+
+    $base = ['primary_color' => '#0d6efd', 'secondary_color' => '#6c757d', 'dark_mode' => false];
+    $url = '/admin/themes/bootstrap-classic/customizer';
+    $small = 'data:image/png;base64,' . str_repeat('A', 300);
+    $huge = 'data:image/png;base64,' . str_repeat('A', 70000);
+
+    // تصویر کوچک: ذخیره می‌شود
+    $this->postJson($url, $base + ['site_identity_icon' => $small, 'mobile_nav_items' => [['title' => 'x', 'type' => 'image', 'image' => $small, 'link' => '/']]])
+        ->assertOk()->assertJson(['success' => true]);
+    expect(Setting::get('bootstrap_theme_site_identity_icon'))->toBe($small);
+
+    // آیکون بزرگ (فیلد رشته‌ای): رد می‌شود
+    $this->postJson($url, $base + ['site_identity_icon' => $huge])->assertStatus(422)->assertJsonValidationErrors('site_identity_icon');
+
+    // فیلد آرایه‌ای با تصویر بزرگ: رد می‌شود (قبلاً می‌توانست truncate یا ۵۰۰ بدهد) و مقدار قبلی دست‌نخورده می‌ماند
+    $before = Setting::get('bootstrap_theme_mobile_nav_items');
+    $this->postJson($url, $base + ['mobile_nav_items' => [['title' => 'x', 'type' => 'image', 'image' => $huge, 'link' => '/']]])
+        ->assertStatus(422)->assertJsonValidationErrors('mobile_nav_items');
+    expect(Setting::get('bootstrap_theme_mobile_nav_items'))->toBe($before);
+});
