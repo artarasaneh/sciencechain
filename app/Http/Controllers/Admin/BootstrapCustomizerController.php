@@ -1793,6 +1793,16 @@ class BootstrapCustomizerController extends Controller
         }
         $data = $request->validate($rules);
 
+        // ستون settings.value از نوع TEXT است (~۶۵٬۵۳۵ بایت): فیلدهای آرایه‌ای (آیتم‌های ناوبری موبایل، شبکه‌های اجتماعی،
+        // المان‌های نوار سربرگ و…) که تصویر data-URI دارند ممکن است از سقف بگذرند → رد می‌شوند، نه اینکه خاموش truncate/۵۰۰ شوند
+        foreach ($data as $key => $value) {
+            if (is_array($value) && strlen((string) json_encode($value, JSON_UNESCAPED_UNICODE)) > 60000) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    $key => 'حجم داده‌ی «' . $key . '» بیش از حد مجاز است (معمولاً به‌خاطر تصویر بارگذاری‌شده‌ی بزرگ). از تصویر کوچک‌تر (زیر ۴۰ کیلوبایت) یا آدرس مستقیم استفاده کنید.',
+                ]);
+            }
+        }
+
         Setting::set('bootstrap_theme_primary_color', strtolower($data['primary_color']));
         Setting::set('bootstrap_theme_secondary_color', strtolower($data['secondary_color']));
         Setting::set('bootstrap_theme_dark_mode', $data['dark_mode'] ? '1' : '0');

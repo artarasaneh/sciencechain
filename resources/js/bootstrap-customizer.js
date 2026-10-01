@@ -2167,6 +2167,7 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(res => res.json())
             .then(data => {
                 btn.textContent = data.success ? 'منتشر شد ✓' : 'خطا در انتشار';
+                if (!data.success && data.errors) alert('انتشار انجام نشد:\n' + Object.values(data.errors).flat().join('\n'));
                 setTimeout(() => {
                     btn.disabled = false;
                     btn.textContent = 'انتشار';
@@ -7114,6 +7115,13 @@ document.addEventListener('DOMContentLoaded', function () {
     // data-URI تبدیل می‌کنه، بدون نیاز به endpoint سرور جدید. برای
     // گرافیک‌های کوچیک (اسپینر/آیکون/لوگو) کاملاً کاربردیه. یک تابع
     // عمومی، به‌جای تکرار همین ۳ رویداد برای هر فیلد آپلود جدا.
+    // سقف تصویر بارگذاری‌شده (data-URI) — ستون settings.value از نوع TEXT است؛ بزرگ‌تر از این رد می‌شود و راهنما نمایش داده می‌شود
+    const PBC_MAX_DATA_URI = 45000;
+    function pbcImageTooBig(dataUri) {
+        if (String(dataUri).length <= PBC_MAX_DATA_URI) return false;
+        alert('حجم تصویر بیش از حد مجاز است (حداکثر حدود ۳۰ کیلوبایت). تصویر کوچک‌تر انتخاب کنید یا آدرس مستقیم تصویر را در کادر آدرس بگذارید.');
+        return true;
+    }
     function wireImageUploadField(pickId, fileId, urlId, draftKey, onChange) {
         const urlEl = document.getElementById(urlId);
         const fileEl = document.getElementById(fileId);
@@ -7130,6 +7138,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!file) return;
             const reader = new FileReader();
             reader.onload = () => {
+                if (pbcImageTooBig(reader.result)) { fileEl.value = ''; return; }
                 urlEl.value = reader.result;
                 draft[draftKey] = reader.result;
                 if (onChange) onChange(reader.result);
@@ -7778,7 +7787,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = () => { mobileNavItems[idx].image = reader.result; syncMobileNavItemsDraft(); renderMobileNavItemsList(); };
+            reader.onload = () => { if (pbcImageTooBig(reader.result)) { e.target.value = ''; return; } mobileNavItems[idx].image = reader.result; syncMobileNavItemsDraft(); renderMobileNavItemsList(); };
             reader.readAsDataURL(file);
             return;
         }
@@ -8086,7 +8095,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = () => { socialItems[idx].image = reader.result; syncSocialDraft(); renderSocialList(); };
+            reader.onload = () => { if (pbcImageTooBig(reader.result)) { e.target.value = ''; return; } socialItems[idx].image = reader.result; syncSocialDraft(); renderSocialList(); };
             reader.readAsDataURL(file);
             return;
         }
@@ -9198,7 +9207,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const file = e.target.files && e.target.files[0];
                 if (!file) return;
                 const reader = new FileReader();
-                reader.onload = () => { items[idx].image = reader.result; syncDraft(); render(); };
+                reader.onload = () => { if (pbcImageTooBig(reader.result)) { e.target.value = ''; return; } items[idx].image = reader.result; syncDraft(); render(); };
                 reader.readAsDataURL(file);
                 return;
             }
