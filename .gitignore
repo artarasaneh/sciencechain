@@ -32,3 +32,7 @@ yarn-error.log
 /public/uploads
 /modules/ArtMentor-slider.zip
 /deploy
+
+# خروجی تست‌های Playwright
+/test-results/
+/playwright-report/
