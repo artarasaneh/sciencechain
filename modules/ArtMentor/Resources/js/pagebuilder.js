@@ -1257,6 +1257,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         pbUploadProgress: 0,
         pbUploadTarget: null,
 
+        // ── تب «دستیار» (ماژول ai-builder) ──────────────────────
+        // فقط وقتی تب در Blade رندر شده (ماژول فعاله) استفاده می‌شه.
+        aiMessages: [],
+        aiPrompt: '',
+        aiLoading: false,
+
         // ── INIT ──────────────────────────────────────────────
         init() {
             // Clipboard is session-only — intentionally not restored from localStorage.
@@ -6922,6 +6928,46 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         },
 
         // ── HISTORY ───────────────────────────────────────────
+        /**
+         * ارسال درخواست فارسی کاربر به دستیار هوشمند و اعمال درخت containers
+         * برگشتی روی بوم. تغییر با saveHistory() ثبت می‌شه، پس undo کار می‌کنه.
+         */
+        async aiSend() {
+            const prompt = (this.aiPrompt || '').trim();
+            const url = window.PB_AI_AGENT_URL;
+            if (!prompt || this.aiLoading || !url) return;
+            this.aiMessages.push({ role: 'user', text: prompt });
+            this.aiPrompt = '';
+            this.aiLoading = true;
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body: JSON.stringify({ prompt, containers: this.config.containers }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) {
+                    const msg = data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : 'خطای نامشخص (' + res.status + ')');
+                    this.aiMessages.push({ role: 'error', text: msg });
+                    return;
+                }
+                const changed = Array.isArray(data.changes) && data.changes.length > 0;
+                if (changed) {
+                    this._dedupeIds(data.containers);
+                    this._normalizeContainerDefaults(data.containers);
+                    this.selected = null;
+                    this.config.containers = data.containers;
+                    this.saveHistory();
+                }
+                this.aiMessages.push({ role: 'assistant', text: data.note || (changed ? 'انجام شد.' : 'تغییری اعمال نشد.'), changes: data.changes || [] });
+            } catch (e) {
+                this.aiMessages.push({ role: 'error', text: 'خطا در ارتباط با سرور.' });
+            } finally {
+                this.aiLoading = false;
+                this.$nextTick(() => { const el = document.getElementById('pb-ai-log'); if (el) el.scrollTop = el.scrollHeight; });
+            }
+        },
+
         saveHistory() {
             const json = JSON.stringify(this.config);
             // Structural actions (add/delete/duplicate/reorder) call this

@@ -1649,6 +1649,9 @@
             <div id="pb-panel-tabs">
                 <button id="pb-tab-elements" class="pb-panel-tab active" onclick="pbSwitchTab('elements')">المان‌ها</button>
                 <button id="pb-tab-edit" class="pb-panel-tab" onclick="pbSwitchTab('edit')">ویرایش</button>
+                @if(function_exists('module_active') && module_active('ai-builder') && Route::has('admin.ai-builder.agent'))
+                <button id="pb-tab-ai" class="pb-panel-tab" onclick="pbSwitchTab('ai')">دستیار</button>
+                @endif
             </div>
 
             <!-- Tab: Elements list -->
@@ -1851,6 +1854,40 @@
                     <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-store" aria-hidden="true"></i></span><span>شبکه محصولات</span>
                 </div>
             </div>
+
+            @if(function_exists('module_active') && module_active('ai-builder') && Route::has('admin.ai-builder.agent'))
+            <!-- Tab: AI assistant (ماژول ai-builder) -->
+            <script>window.PB_AI_AGENT_URL = @js(route('admin.ai-builder.agent'));</script>
+            <div id="pb-panel-ai" class="pb-panel-content" style="display:none;padding:0;">
+                <div id="pb-ai-log" style="flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;">
+                    <template x-if="aiMessages.length === 0">
+                        <div style="padding:30px 10px;text-align:center;color:#94a3b8;font-size:12px;line-height:1.9">
+                            درخواستت را فارسی بنویس، مثلاً «یک عنوان با متن خوش‌آمدید بالای صفحه بساز».
+                        </div>
+                    </template>
+                    <template x-for="(m, i) in aiMessages" :key="i">
+                        <div :style="'padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.8;white-space:pre-wrap;word-break:break-word;' + (m.role === 'user' ? 'background:#1967d2;color:#fff;align-self:flex-start;max-width:90%' : (m.role === 'error' ? 'background:#fee2e2;color:#b91c1c;' : 'background:#f1f5f9;color:#334155;'))">
+                            <span x-text="m.text"></span>
+                            <template x-if="m.changes && m.changes.length">
+                                <ul style="margin:6px 0 0;padding:0 16px 0 0;color:#64748b">
+                                    <template x-for="c in m.changes" :key="c"><li x-text="c"></li></template>
+                                </ul>
+                            </template>
+                        </div>
+                    </template>
+                    <template x-if="aiLoading">
+                        <div style="font-size:12px;color:#94a3b8">در حال پردازش...</div>
+                    </template>
+                </div>
+                <div style="display:flex;gap:6px;padding:8px;border-top:1px solid #e6e9ec;background:#fff;flex-shrink:0">
+                    <input type="text" class="pb-input" style="flex:1;min-width:0" placeholder="درخواست..."
+                           x-model="aiPrompt" @keydown.enter.prevent="aiSend()" :disabled="aiLoading">
+                    <button type="button" @click="aiSend()" :disabled="aiLoading || !aiPrompt.trim()"
+                            style="height:25px;padding:0 12px;border:none;border-radius:4px;background:#1967d2;color:#fff;font-size:12px;cursor:pointer;flex-shrink:0"
+                            :style="(aiLoading || !aiPrompt.trim()) ? 'opacity:.5;cursor:default' : ''">ارسال</button>
+                </div>
+            </div>
+            @endif
 
             <!-- Tab: Edit panel -->
             <div id="pb-panel-edit" class="pb-panel-content" style="display:none;padding:0;">
@@ -18522,12 +18559,16 @@
 function pbSwitchTab(tab) {
     const elPanel = document.getElementById('pb-panel-elements');
     const edPanel = document.getElementById('pb-panel-edit');
+    const aiPanel = document.getElementById('pb-panel-ai');
     const elTab   = document.getElementById('pb-tab-elements');
     const edTab   = document.getElementById('pb-tab-edit');
+    const aiTab   = document.getElementById('pb-tab-ai');
     if (elPanel) elPanel.style.display = tab === 'elements' ? 'grid' : 'none';
     if (edPanel) edPanel.style.display = tab === 'edit'     ? 'flex' : 'none';
+    if (aiPanel) aiPanel.style.display = tab === 'ai'       ? 'flex' : 'none';
     if (elTab)   elTab.classList.toggle('active', tab === 'elements');
     if (edTab)   edTab.classList.toggle('active', tab === 'edit');
+    if (aiTab)   aiTab.classList.toggle('active', tab === 'ai');
 }
 window.pbSwitchTab  = pbSwitchTab;
 window.pbOpenEditTab = function() { pbSwitchTab('edit'); };
