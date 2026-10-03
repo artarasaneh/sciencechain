@@ -12391,3 +12391,113 @@ hex متفاوت تا قاطی‌شدن با تست قبل از جداسازی �
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (تغییریافته — فقط کامنت)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ اطلاعیه فروشگاه» — audit کامل + تست end-to-end هر ۲ فیلد (بدون باگ کد) + جداسازی طبق RULES.md ۴.۸ — ۲۰۲۶-۱۰-۰۳
+
+### Audit
+زیربخش `data-goto="shop-notice"` در `bootstrap-customizer.blade.php`
+(قبل از جداسازی: خط ۲۱۸۰–۲۱۹۷) ساده‌ترین زیربخش فروشگاه تا این‌جا —
+فقط ۲ فیلد settings، **بدون هیچ کاشی GSE**:
+
+| فیلد | نوع | id/کلید | پیش‌فرض |
+|------|-----|---------|---------|
+| متن اعلان | textarea | `pbcShopNoticeText` / `shop_notice_text` | متن دمو («این یک وب‌سایت دمو است...») |
+| فعال‌سازی | toggle pill | `pbcShopNoticeEnabled` / `shop_notice_enabled` | `false` (غیرفعال) |
+
+سمت کنترلر، هر دو کلید مستقیم داخل `edit()` (پیش‌فرض‌ها)، `rules()`
+(`shop_notice_enabled`: `nullable|boolean`, `shop_notice_text`:
+`nullable|string|max:2000`) و `update()` (`Setting::set` با
+`isset()`/`array_key_exists` درست — طبق همون الگوی استاندارد پروژه)
+تعریف شده بودن. سمت JS، `sendShopNoticePreview()` و `wirePillToggle`
+برای پیش‌نمایش زنده‌ی `postMessage('shop_notice', {enabled, text})`.
+سمت رندر واقعی سایت، `resources/themes/bootstrap-classic/views/layouts/app.blade.php`
+(خط ۳۰۱–۳۰۴ تعریف متغیرها، ۷۴۴–۷۵۹ رندر `#bsShopNotice`، ۱۳۱۰–۱۳۱۸
+listener پیش‌نمایش زنده) — این بنر سراسریه، روی **همه‌ی صفحات سایت**
+(نه فقط فروشگاه) نمایش داده می‌شه، با escape کامل (`e()` + `nl2br`) و
+یک دکمه‌ی بستن که با `localStorage` (کلید بر اساس متن خودِ اعلان) حالت
+بسته‌شده رو نگه می‌داره.
+
+### تست end-to-end (رمز موقت ادمین، UI واقعی، ذخیره، DB، پیش‌نمایش زنده، انتشار، رندر واقعی روی `/shop`، لاگ)
+هر دو فیلد با UI واقعی تست شدن:
+- **فعال‌سازی** (toggle واقعی کلیک شد، نه فراخوانی مستقیم تابع): قبل
+  از کلیک `غیرفعال`/`is-active` نبود؛ بعد از کلیک `فعال`/`is-active`
+  بود؛ پیش‌نمایش زنده‌ی iframe بلافاصله `display:''` شد.
+- **متن اعلان** (تایپ واقعی در textarea، شامل یک خط دوم و یک
+  `<script>alert(1)</script>` عمدی برای تست XSS): پیش‌نمایش زنده‌ی
+  iframe متن رو با `textContent` (نه `innerHTML` مستقیم) ست کرد و
+  `\n` رو به `<br>` تبدیل کرد — اسکریپت تزریقی به‌صورت متن خام
+  (`&lt;script&gt;...`) نمایش داده شد، بدون اجرا. امن.
+
+**انتشار + DB**: دکمه‌ی واقعی «انتشار» کلیک شد؛ POST با کد ۲۰۰ برگشت؛
+بلافاصله بعدش `Setting::get('bootstrap_theme_shop_notice_enabled')`
+و `..._text` هر دو مقدار جدید رو داشتن (تأیید با `php artisan tinker`).
+
+**رندر واقعی سایت**: `curl` مستقیم روی `/shop` — وقتی `enabled=1` و
+متن غیرخالیه، `#bsShopNotice` بدون `style="display:none"` و با متن
+escape‌شده/`<br>`دار رندر شد؛ وقتی `enabled=0`، همون div با
+`style="display:none"` و متن پیش‌فرض رندر شد.
+
+**⚠️ نکته‌ی جانبیِ مهم (نه باگ کد)**: بین تأیید مقدار صحیح در DB (بلافاصله
+بعد از اولین «انتشار» تست) و چک بعدیِ رندر `/shop`، مقدار هر دو Setting
+به‌طور کامل به پیش‌فرض برگشت (`enabled=0`, متن=دمو) — همزمان با چند
+`Setting` کاملاً نامرتبط (`bootstrap_theme_shop_account_*_style`) که
+در DB با همون `updated_at` ثبت شده بودن. این یعنی یک **publish کامل و
+مستقل دیگه** (به‌احتمال زیاد کاربر واقعی، هم‌زمان روی همین پنل کار
+می‌کرده — دقیقاً همون سناریوی مستندشده‌ی قبلی این پروژه) اتفاق افتاد؛
+چون معماری «انتشار» کل آبجکت `draft` (هر فیلد customizer، نه فقط فیلد
+تغییریافته) رو هر بار می‌فرسته، publish اون session با `draft`ـی که از
+قبل از تغییر من لود شده بود، مقدار من رو خاموش کرد. این یک رفتار
+شناخته‌شده‌ی کل معماری customizer (full-draft overwrite) است، نه یک
+باگ مخصوص «اطلاعیه فروشگاه» — ربطی به کد این زیربخش نداره. برای ادامه‌ی
+تست، مقادیر مستقیم با `Setting::set` (bypass UI، فقط برای تأیید مسیر
+رندر) ست شدن، رندر واقعی دوباره تأیید شد، و در پایان به پیش‌فرض
+(`enabled=0`) برگردونده شدن. بعد از جداسازی (پایین‌تر)، یک چرخه‌ی کامل
+UI-محور (توگل واقعی + «انتشار» واقعی) بدون برخورد با session دیگه‌ای
+دوباره تکرار و تأیید شد.
+
+`storage/logs/laravel.log`: **صفر خطای جدید** از کل این تست، هم قبل
+هم بعد از جداسازی. خطوط قدیمی/نامرتبط در لاگ (یک OOM داخل یک `tinker
+eval` نامرتبط از ساعت‌ها قبل) به این تست مربوط نبودن.
+
+### نتیجه: بدون باگ کد
+هیچ باگ واقعی در منطق «اطلاعیه فروشگاه» پیدا نشد — ذخیره‌سازی، validation،
+escape امنیتی (XSS)، پیش‌نمایش زنده، و رندر واقعیِ هم حالت فعال هم
+غیرفعال، همگی از قبل درست پیاده‌سازی شده بودن.
+
+### جداسازی طبق RULES.md ۴.۸ (بعد از تأیید کامل رفتار)
+- **Blade**: کل بلوک `<div class="pbc-page" data-page="shop-notice">...</div>`
+  به `resources/views/admin/themes/bootstrap-customizer/shop-notice.blade.php`
+  منتقل شد و با `@include('admin.themes.bootstrap-customizer.shop-notice')`
+  جایگزین شد.
+- **JS**: این زیربخش **هیچ `GSE_TARGETS` ندار‌ه** (برخلاف «صفحه حساب
+  کاربری»/«طرح دهی بیشتر» که فقط کاشی GSE بودن) — پس برخلاف دستور
+  عمومی قانون ۴.۸ («GSE_TARGETS مربوطه با ماژول JS جدا»)، این‌جا چیزی
+  برای جدا کردن وجود نداره؛ `resources/js/bootstrap-customizer.js`
+  دست‌نخورده موند.
+- **PHP**: برخلاف «صفحه حساب کاربری»/«طرح دهی بیشتر» (که فقط GSE بودن
+  و متد خصوصی نگرفتن)، این زیربخش settings واقعی داره — طبق الگوی
+  دقیق `shopSingleSettingsDefaults/Rules`/`applyShopSingleSettings`،
+  سه متد خصوصی **داخل همون کنترلر** اضافه شدن:
+  - `shopNoticeDefaults(): array` — صدا زده شده از `edit()`
+  - `shopNoticeRules(): array` — صدا زده شده از `rules()`
+  - `applyShopNoticeSettings(array $data): void` — صدا زده شده از `update()`
+  منطق هر سه عیناً (بدون تغییر رفتار) از داخل متدهای غول‌پیکر اصلی
+  بیرون کشیده شد.
+
+### تست مجدد بعد از جداسازی
+بعد از `php artisan view:clear` (بدون نیاز به `npm run build`، چون JS
+دست‌نخورده موند)، صفحه‌ی customizer دوباره لود شد — partial جدید درست
+render شد (مقادیر اولیه از `shopNoticeDefaults()` درست در DOM بودن).
+یک چرخه‌ی کامل UI-محور دیگه (toggle واقعی کلیک → پیش‌نمایش زنده تأیید
+→ «انتشار» واقعی → POST ۲۰۰ → `Setting::get` تأیید `enabled=1` → `curl`
+روی `/shop` تأیید رندر واقعی بدون `display:none`) بدون برخورد با
+session دیگه‌ای تکرار شد — همه‌چیز دقیقاً مثل قبل از جداسازی کار کرد.
+صفر خطای جدید در لاگ. در پایان، `shop_notice_enabled` به `0` (پیش‌فرض)
+برگردونده شد؛ رمز موقت ادمین دوباره rotate شد.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (تغییریافته)
+- `resources/views/admin/themes/bootstrap-customizer/shop-notice.blade.php` (جدید)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (تغییریافته — ۳ متد خصوصی جدید)
+
+---

@@ -2362,10 +2362,10 @@ class BootstrapCustomizerController extends Controller
         // (audit کامل + تست end-to-end هر ۳۱ فیلد — ۲۰۲۶-۱۰-۰۳) به
         // shopSingleSettingsDefaults() منتقل شده.
         $settings = array_merge($settings, $this->shopSingleSettingsDefaults());
-        // «فروشگاه ‹ اطلاعیه فروشگاه» — پیش‌فرض غیرفعال (نمایش یک بنر
-        // سراسری روی کل سایت باید انتخاب آگاهانه‌ی ادمین باشه، نه پیش‌فرض).
-        $settings['shop_notice_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_notice_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['shop_notice_text'] = Setting::get('bootstrap_theme_shop_notice_text', 'این یک وب‌سایت دمو است و با هدف تست ساخته شده است و هیچ‌یک از محصولات موجود در سایت برای فروش نیست و امکان خرید از این سایت وجود ندارد.');
+        // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ اطلاعیه فروشگاه» (audit
+        // کامل + تست end-to-end هر ۲ فیلد، بدون باگ کد — ۲۰۲۶-۱۰-۰۳) به
+        // shopNoticeDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->shopNoticeDefaults());
         // «فروشگاه ‹ کاتالوگ محصول».
         $settings['shop_catalog_shop_view'] = Setting::get('bootstrap_theme_shop_catalog_shop_view', 'products');
         $settings['shop_catalog_category_view'] = Setting::get('bootstrap_theme_shop_catalog_category_view', 'products');
@@ -2437,6 +2437,21 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
+     * طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ اطلاعیه فروشگاه» در
+     * $settings (هدف edit()) به این متد خصوصی استخراج شده (audit کامل +
+     * تست end-to-end هر ۲ فیلد، بدون باگ کد — ۲۰۲۶-۱۰-۰۳).
+     */
+    private function shopNoticeDefaults(): array
+    {
+        $settings = [];
+        // پیش‌فرض غیرفعال (نمایش یک بنر سراسری روی کل سایت باید انتخاب
+        // آگاهانه‌ی ادمین باشه، نه پیش‌فرض).
+        $settings['shop_notice_enabled'] = filter_var(Setting::get('bootstrap_theme_shop_notice_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_notice_text'] = Setting::get('bootstrap_theme_shop_notice_text', 'این یک وب‌سایت دمو است و با هدف تست ساخته شده است و هیچ‌یک از محصولات موجود در سایت برای فروش نیست و امکان خرید از این سایت وجود ندارد.');
+        return $settings;
+    }
+
+    /**
      * طبق قانون ۴.۸ RULES.md — معادل $rules فروشگاه (هدف update()).
      */
     private function shopArchiveRules(): array
@@ -2484,8 +2499,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ تنظیمات برای هر نوشته»
         // به shopSingleSettingsRules() منتقل شده.
         $rules = array_merge($rules, $this->shopSingleSettingsRules());
-        $rules['shop_notice_enabled'] = ['nullable', 'boolean'];
-        $rules['shop_notice_text'] = ['nullable', 'string', 'max:2000'];
+        // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ اطلاعیه فروشگاه» به
+        // shopNoticeRules() منتقل شده.
+        $rules = array_merge($rules, $this->shopNoticeRules());
         $rules['shop_catalog_shop_view'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_SHOP_VIEW_OPTIONS)];
         $rules['shop_catalog_category_view'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_CATEGORY_VIEW_OPTIONS)];
         $rules['shop_catalog_default_sort'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_DEFAULT_SORT_OPTIONS)];
@@ -2546,6 +2562,18 @@ class BootstrapCustomizerController extends Controller
         $rules['shop_single_shipping_returns_content'] = ['nullable', 'string', 'max:5000'];
         $rules['shop_single_related_items_columns'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_SINGLE_RELATED_ITEMS_COLUMNS_OPTIONS)];
         $rules['shop_single_recently_viewed'] = ['nullable', 'boolean'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «فروشگاه ‹ اطلاعیه فروشگاه»
+     * (هدف update()) به این متد خصوصی استخراج شده.
+     */
+    private function shopNoticeRules(): array
+    {
+        $rules = [];
+        $rules['shop_notice_enabled'] = ['nullable', 'boolean'];
+        $rules['shop_notice_text'] = ['nullable', 'string', 'max:2000'];
         return $rules;
     }
 
@@ -2680,12 +2708,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ تنظیمات برای هر نوشته»
         // به applyShopSingleSettings() منتقل شده.
         $this->applyShopSingleSettings($data);
-        if (isset($data['shop_notice_enabled'])) {
-            Setting::set('bootstrap_theme_shop_notice_enabled', $data['shop_notice_enabled'] ? '1' : '0');
-        }
-        if (array_key_exists('shop_notice_text', $data)) {
-            Setting::set('bootstrap_theme_shop_notice_text', $data['shop_notice_text']);
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ اطلاعیه فروشگاه» به
+        // applyShopNoticeSettings() منتقل شده.
+        $this->applyShopNoticeSettings($data);
         if (isset($data['shop_catalog_shop_view'])) {
             Setting::set('bootstrap_theme_shop_catalog_shop_view', $data['shop_catalog_shop_view']);
         }
@@ -2837,6 +2862,21 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['shop_single_recently_viewed'])) {
             Setting::set('bootstrap_theme_shop_single_recently_viewed', $data['shop_single_recently_viewed'] ? '1' : '0');
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «فروشگاه ‹ اطلاعیه فروشگاه» در update()، استخراج‌شده از
+     * applyShopArchiveSettings().
+     */
+    private function applyShopNoticeSettings(array $data): void
+    {
+        if (isset($data['shop_notice_enabled'])) {
+            Setting::set('bootstrap_theme_shop_notice_enabled', $data['shop_notice_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('shop_notice_text', $data)) {
+            Setting::set('bootstrap_theme_shop_notice_text', $data['shop_notice_text']);
         }
     }
 }
