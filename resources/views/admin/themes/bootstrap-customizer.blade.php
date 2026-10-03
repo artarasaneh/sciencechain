@@ -749,7 +749,10 @@
         .pb-part-bp-btn:hover { color:#1967d2; }
         .pb-part-bp-btn.active { color:#1967d2; }
         .pb-state-tabs { display: flex; gap: 4px; }
-        .pb-state-tabs button { flex: 1; padding: 6px; border: 1px solid #e5e7eb; background: #fff; color: #6b7280; border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+        {{-- باگ ۴ (audit پاپ‌آپ GSE): متن دکمه‌های عادی/شناور با برچسب
+             بلندِ هدف (مثلاً «آیکون بعدی چرخ و فلک») به دو خط می‌شکست —
+             طبق قانون ۲.۲، باید ellipsis بشه نه شکستن خط. --}}
+        .pb-state-tabs button { flex: 1; min-width: 0; padding: 6px; border: 1px solid #e5e7eb; background: #fff; color: #6b7280; border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit; transition: all 0.15s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .pb-state-tabs button.active { background: #1967d2; color: #fff; border-color: #1967d2; }
 
         /* ═══ چیدمان داخلی پاپ‌آپ «استایل کلی سایت» (اسکلت overlay/کارت
@@ -4752,7 +4755,7 @@
                      همون جفت‌دکمه‌ی عادی/شناور رو نشون می‌دن — عیناً پاپ‌آپ
                      محصولات حرفه‌ای آرت‌منتور (پاسخ دکمه‌ی «عادی» همیشه اسمِ
                      خودِ هدفه، نه یک متن ثابت). --}}
-                <span id="gseTitle" style="font-size:13px;font-weight:700;color:#1e293b">استایل کلی سایت</span>
+                <span id="gseTitle" title="استایل کلی سایت" style="font-size:13px;font-weight:700;color:#1e293b;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">استایل کلی سایت</span>
                 <div class="pb-state-tabs" id="gseStateTabs" style="display:none;flex:1;max-width:200px;margin-inline-end:12px">
                     <button type="button" data-gse-state-btn="normal" id="gseStateNormalBtn"></button>
                     <button type="button" data-gse-state-btn="hover" id="gseStateHoverBtn">شناور</button>
