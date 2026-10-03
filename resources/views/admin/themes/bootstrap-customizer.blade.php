@@ -640,18 +640,37 @@
         .pb-slider { -webkit-appearance:none; appearance:none; width:100%; height:3px; background:#d5d8dc; border-radius:2px; outline:none; cursor:pointer; }
         .pb-slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:14px; height:14px; background:#555555; border-radius:50%; cursor:pointer; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
         .pb-slider::-moz-range-thumb { width:14px; height:14px; background:#555555; border-radius:50%; cursor:pointer; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
+        {{-- باگ ۱ (audit پاپ‌آپ GSE): این دو کلاس قبلاً فقط خط قرمز مورب
+             داشتن، بدون الگوی شطرنجی — طبق قانون ۲.۴ RULES.md و برخلاف
+             نسخه‌ی اصلی `.pb-color-preview` در ArtMentor
+             (modules/ArtMentor/Resources/views/index.blade.php) که هر دو
+             رو با هم داره. عیناً همون ۵ گرادیان از آن‌جا کپی شد. --}}
         .pb-color-preview {
             width: 24px; height: 24px; border-radius: 5px; cursor: pointer;
             flex-shrink: 0; padding: 0; border: 1px solid #e5e7eb;
-            background-color: transparent;
-            background-image: linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px));
+            background-color: #ffffff;
+            background-image:
+                linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px)),
+                linear-gradient(45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(-45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #d1d5db 75%),
+                linear-gradient(-45deg, transparent 75%, #d1d5db 75%);
+            background-size: auto, 8px 8px, 8px 8px, 8px 8px, 8px 8px;
+            background-position: 0 0, 0 0, 0 4px, 4px -4px, -4px 0px;
             position: relative; overflow: hidden;
         }
         .pb-color-preview-sm {
             width: 24px; height: 24px; border-radius: 5px; cursor: pointer;
             flex-shrink: 0; padding: 0; border: 1px solid #e5e7eb;
-            background-color: transparent;
-            background-image: linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px));
+            background-color: #ffffff;
+            background-image:
+                linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px)),
+                linear-gradient(45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(-45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #d1d5db 75%),
+                linear-gradient(-45deg, transparent 75%, #d1d5db 75%);
+            background-size: auto, 8px 8px, 8px 8px, 8px 8px, 8px 8px;
+            background-position: 0 0, 0 0, 0 4px, 4px -4px, -4px 0px;
             overflow: hidden;
         }
         .pb-link-btn {
