@@ -1285,13 +1285,16 @@ class BootstrapCustomizerController extends Controller
         // Header/Footer Builder (`__header__`/`__footer__` که برای
         // انتخاب دستی معنی ندارن)؛ «برگه‌ها» = بقیه‌ی صفحات (بدون
         // `config`، یعنی محتوای متنی ساده).
+        // «slug» هم اضافه شد (قبلاً فقط id/title) — برای اینکه پیش‌نمایش
+        // زنده‌ی «فروشگاه ‹ تسویه حساب» بتونه href واقعی صفحه‌ی انتخاب‌شده
+        // (حریم خصوصی/شرایط و ضوابط) رو سمت کلاینت بسازه، بدون round-trip.
         $settings['header_pattern_pages'] = Page::whereNotNull('config')
             ->whereNotIn('slug', ['__header__', '__footer__'])
             ->orderBy('title')
-            ->get(['id', 'title']);
+            ->get(['id', 'title', 'slug']);
         $settings['header_pattern_plain_pages'] = Page::whereNull('config')
             ->orderBy('title')
-            ->get(['id', 'title']);
+            ->get(['id', 'title', 'slug']);
 
         return view('admin.themes.bootstrap-customizer', compact('settings'));
     }
@@ -2373,16 +2376,9 @@ class BootstrapCustomizerController extends Controller
         // کامل + تست end-to-end هر ۳ فیلد، بدون باگ کد — ۲۰۲۶-۱۰-۰۳) به
         // shopImagesDefaults() منتقل شده.
         $settings = array_merge($settings, $this->shopImagesDefaults());
-        // «فروشگاه ‹ تسویه حساب» — پیش‌فرض‌ها دقیقاً طبق عکس مرجع (نام‌شرکت/
-        // ادامه‌آدرس=دلخواه، تلفن=الزامی، برجسته‌کردن ستاره=فعال).
-        $settings['shop_checkout_field_company'] = Setting::get('bootstrap_theme_shop_checkout_field_company', 'optional');
-        $settings['shop_checkout_field_address2'] = Setting::get('bootstrap_theme_shop_checkout_field_address2', 'optional');
-        $settings['shop_checkout_field_phone'] = Setting::get('bootstrap_theme_shop_checkout_field_phone', 'required');
-        $settings['shop_checkout_highlight_required'] = filter_var(Setting::get('bootstrap_theme_shop_checkout_highlight_required', true), FILTER_VALIDATE_BOOLEAN);
-        $settings['shop_checkout_privacy_page'] = Setting::get('bootstrap_theme_shop_checkout_privacy_page', 'default');
-        $settings['shop_checkout_terms_page'] = Setting::get('bootstrap_theme_shop_checkout_terms_page', 'default');
-        $settings['shop_checkout_privacy_text'] = Setting::get('bootstrap_theme_shop_checkout_privacy_text', 'اطلاعات شخصی شما برای پردازش سفارش و پشتیبانی از تجربه شما در سراسر این سایت و همچنین برای اهدافی که در [privacy_policy] ذکر شده است استفاده می‌شود.');
-        $settings['shop_checkout_terms_text'] = Setting::get('bootstrap_theme_shop_checkout_terms_text', 'من [terms] سایت را خوانده‌ام و آن را می‌پذیرم.');
+        // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ تسویه حساب» به
+        // shopCheckoutDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->shopCheckoutDefaults());
         return $settings;
     }
 
@@ -2480,6 +2476,27 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
+     * طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ تسویه حساب» در $settings
+     * (هدف edit()) به این متد خصوصی استخراج شده (audit کامل + تست
+     * end-to-end هر ۸ فیلد + یک باگ واقعی رفع شد — ۲۰۲۶-۱۰-۰۳). پیش‌فرض‌ها
+     * دقیقاً طبق عکس مرجع (نام‌شرکت/ادامه‌آدرس=دلخواه، تلفن=الزامی،
+     * برجسته‌کردن ستاره=فعال).
+     */
+    private function shopCheckoutDefaults(): array
+    {
+        $settings = [];
+        $settings['shop_checkout_field_company'] = Setting::get('bootstrap_theme_shop_checkout_field_company', 'optional');
+        $settings['shop_checkout_field_address2'] = Setting::get('bootstrap_theme_shop_checkout_field_address2', 'optional');
+        $settings['shop_checkout_field_phone'] = Setting::get('bootstrap_theme_shop_checkout_field_phone', 'required');
+        $settings['shop_checkout_highlight_required'] = filter_var(Setting::get('bootstrap_theme_shop_checkout_highlight_required', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['shop_checkout_privacy_page'] = Setting::get('bootstrap_theme_shop_checkout_privacy_page', 'default');
+        $settings['shop_checkout_terms_page'] = Setting::get('bootstrap_theme_shop_checkout_terms_page', 'default');
+        $settings['shop_checkout_privacy_text'] = Setting::get('bootstrap_theme_shop_checkout_privacy_text', 'اطلاعات شخصی شما برای پردازش سفارش و پشتیبانی از تجربه شما در سراسر این سایت و همچنین برای اهدافی که در [privacy_policy] ذکر شده است استفاده می‌شود.');
+        $settings['shop_checkout_terms_text'] = Setting::get('bootstrap_theme_shop_checkout_terms_text', 'من [terms] سایت را خوانده‌ام و آن را می‌پذیرم.');
+        return $settings;
+    }
+
+    /**
      * طبق قانون ۴.۸ RULES.md — معادل $rules فروشگاه (هدف update()).
      */
     private function shopArchiveRules(): array
@@ -2536,14 +2553,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ تصاویر محصول» به
         // shopImagesRules() منتقل شده.
         $rules = array_merge($rules, $this->shopImagesRules());
-        $rules['shop_checkout_field_company'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CHECKOUT_FIELD_OPTIONS)];
-        $rules['shop_checkout_field_address2'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CHECKOUT_FIELD_OPTIONS)];
-        $rules['shop_checkout_field_phone'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CHECKOUT_FIELD_OPTIONS)];
-        $rules['shop_checkout_highlight_required'] = ['nullable', 'boolean'];
-        $rules['shop_checkout_privacy_page'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
-        $rules['shop_checkout_terms_page'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
-        $rules['shop_checkout_privacy_text'] = ['nullable', 'string', 'max:2000'];
-        $rules['shop_checkout_terms_text'] = ['nullable', 'string', 'max:2000'];
+        // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ تسویه حساب» به
+        // shopCheckoutRules() منتقل شده.
+        $rules = array_merge($rules, $this->shopCheckoutRules());
         return $rules;
     }
 
@@ -2628,6 +2640,24 @@ class BootstrapCustomizerController extends Controller
         $rules['shop_images_crop_mode'] = ['nullable', 'string', 'in:,' . implode(',', self::SHOP_IMAGES_CROP_MODE_OPTIONS)];
         $rules['shop_images_crop_ratio_width'] = ['nullable', 'integer', 'min:1', 'max:20'];
         $rules['shop_images_crop_ratio_height'] = ['nullable', 'integer', 'min:1', 'max:20'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «فروشگاه ‹ تسویه حساب» (هدف
+     * update()) به این متد خصوصی استخراج شده.
+     */
+    private function shopCheckoutRules(): array
+    {
+        $rules = [];
+        $rules['shop_checkout_field_company'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CHECKOUT_FIELD_OPTIONS)];
+        $rules['shop_checkout_field_address2'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CHECKOUT_FIELD_OPTIONS)];
+        $rules['shop_checkout_field_phone'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CHECKOUT_FIELD_OPTIONS)];
+        $rules['shop_checkout_highlight_required'] = ['nullable', 'boolean'];
+        $rules['shop_checkout_privacy_page'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['shop_checkout_terms_page'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['shop_checkout_privacy_text'] = ['nullable', 'string', 'max:2000'];
+        $rules['shop_checkout_terms_text'] = ['nullable', 'string', 'max:2000'];
         return $rules;
     }
 
@@ -2771,30 +2801,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ تصاویر محصول» به
         // applyShopImagesSettings() منتقل شده.
         $this->applyShopImagesSettings($data);
-        if (isset($data['shop_checkout_field_company'])) {
-            Setting::set('bootstrap_theme_shop_checkout_field_company', $data['shop_checkout_field_company']);
-        }
-        if (isset($data['shop_checkout_field_address2'])) {
-            Setting::set('bootstrap_theme_shop_checkout_field_address2', $data['shop_checkout_field_address2']);
-        }
-        if (isset($data['shop_checkout_field_phone'])) {
-            Setting::set('bootstrap_theme_shop_checkout_field_phone', $data['shop_checkout_field_phone']);
-        }
-        if (isset($data['shop_checkout_highlight_required'])) {
-            Setting::set('bootstrap_theme_shop_checkout_highlight_required', $data['shop_checkout_highlight_required'] ? '1' : '0');
-        }
-        if (isset($data['shop_checkout_privacy_page'])) {
-            Setting::set('bootstrap_theme_shop_checkout_privacy_page', $data['shop_checkout_privacy_page']);
-        }
-        if (isset($data['shop_checkout_terms_page'])) {
-            Setting::set('bootstrap_theme_shop_checkout_terms_page', $data['shop_checkout_terms_page']);
-        }
-        if (array_key_exists('shop_checkout_privacy_text', $data)) {
-            Setting::set('bootstrap_theme_shop_checkout_privacy_text', $data['shop_checkout_privacy_text']);
-        }
-        if (array_key_exists('shop_checkout_terms_text', $data)) {
-            Setting::set('bootstrap_theme_shop_checkout_terms_text', $data['shop_checkout_terms_text']);
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ تسویه حساب» به
+        // applyShopCheckoutSettings() منتقل شده.
+        $this->applyShopCheckoutSettings($data);
     }
 
     /**
@@ -2953,6 +2962,38 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['shop_images_crop_ratio_height'])) {
             Setting::set('bootstrap_theme_shop_images_crop_ratio_height', $data['shop_images_crop_ratio_height']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «فروشگاه ‹ تسویه حساب» در update()، استخراج‌شده از همون تابع.
+     */
+    private function applyShopCheckoutSettings(array $data): void
+    {
+        if (isset($data['shop_checkout_field_company'])) {
+            Setting::set('bootstrap_theme_shop_checkout_field_company', $data['shop_checkout_field_company']);
+        }
+        if (isset($data['shop_checkout_field_address2'])) {
+            Setting::set('bootstrap_theme_shop_checkout_field_address2', $data['shop_checkout_field_address2']);
+        }
+        if (isset($data['shop_checkout_field_phone'])) {
+            Setting::set('bootstrap_theme_shop_checkout_field_phone', $data['shop_checkout_field_phone']);
+        }
+        if (isset($data['shop_checkout_highlight_required'])) {
+            Setting::set('bootstrap_theme_shop_checkout_highlight_required', $data['shop_checkout_highlight_required'] ? '1' : '0');
+        }
+        if (isset($data['shop_checkout_privacy_page'])) {
+            Setting::set('bootstrap_theme_shop_checkout_privacy_page', $data['shop_checkout_privacy_page']);
+        }
+        if (isset($data['shop_checkout_terms_page'])) {
+            Setting::set('bootstrap_theme_shop_checkout_terms_page', $data['shop_checkout_terms_page']);
+        }
+        if (array_key_exists('shop_checkout_privacy_text', $data)) {
+            Setting::set('bootstrap_theme_shop_checkout_privacy_text', $data['shop_checkout_privacy_text']);
+        }
+        if (array_key_exists('shop_checkout_terms_text', $data)) {
+            Setting::set('bootstrap_theme_shop_checkout_terms_text', $data['shop_checkout_terms_text']);
         }
     }
 }

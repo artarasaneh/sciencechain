@@ -1281,6 +1281,21 @@ document.addEventListener('DOMContentLoaded', function () {
             h: draft.shop_images_crop_ratio_height,
         });
     }
+    // «سیاست حفظ حریم خصوصی صفحه»/«شرایط و ضوابط صفحه»: مقدار ذخیره‌شده
+    // همیشه 'default' یا 'page:ID' است؛ چون سمت کلاینت فقط id/title صفحات
+    // رو داریم (نه url نهایی)، یک نگاشت id→slug از همون دو لیست آماده‌ی
+    // صفحات (header_pattern_pages/header_pattern_plain_pages) می‌سازیم تا
+    // پیش‌نمایش زنده بتونه href واقعی رو بدون round-trip به سرور بسازه.
+    const pbcPageSlugMap = {};
+    [].concat(window.pbcHeaderPatternPages || [], window.pbcHeaderPatternPlainPages || []).forEach(p => {
+        pbcPageSlugMap[p.id] = p.slug;
+    });
+    function pbcResolvePageUrl(ref) {
+        const m = /^page:(\d+)$/.exec(ref || '');
+        if (!m) return null;
+        const slug = pbcPageSlugMap[m[1]];
+        return slug ? '/' + slug : null;
+    }
     // «فروشگاه ‹ تسویه‌حساب/سبد» — مراحل/تلفن/فیلدهای اجباری/قوانین/برچسب دکمه/محصولات مرتبط سبد (پیش‌نمایش زنده)
     function sendShopCheckoutPreview() {
         sendPreview('shop_checkout', {
@@ -1290,7 +1305,9 @@ document.addEventListener('DOMContentLoaded', function () {
             address2: draft.shop_checkout_field_address2,
             highlight: draft.shop_checkout_highlight_required,
             termsText: draft.shop_checkout_terms_text,
+            termsUrl: pbcResolvePageUrl(draft.shop_checkout_terms_page),
             privacyText: draft.shop_checkout_privacy_text,
+            privacyUrl: pbcResolvePageUrl(draft.shop_checkout_privacy_page),
             trCheckout: draft.shop_archive_translate_checkout,
             cartRelated: draft.shop_archive_cart_related_products_enabled,
             orderNumber: draft.shop_archive_cart_order_number_enabled,
@@ -3440,11 +3457,13 @@ document.addEventListener('DOMContentLoaded', function () {
     pbcCheckoutPrivacyPageSelect.innerHTML = renderPatternOptionsJs(draft.shop_checkout_privacy_page);
     pbcCheckoutPrivacyPageSelect.addEventListener('change', function () {
         draft.shop_checkout_privacy_page = this.value;
+        setTimeout(sendShopCheckoutPreview, 0);
     });
     const pbcCheckoutTermsPageSelect = document.getElementById('pbcShopCheckoutTermsPage');
     pbcCheckoutTermsPageSelect.innerHTML = renderPatternOptionsJs(draft.shop_checkout_terms_page);
     pbcCheckoutTermsPageSelect.addEventListener('change', function () {
         draft.shop_checkout_terms_page = this.value;
+        setTimeout(sendShopCheckoutPreview, 0);
     });
     document.getElementById('pbcShopCheckoutPrivacyText').addEventListener('input', function () {
         draft.shop_checkout_privacy_text = this.value;

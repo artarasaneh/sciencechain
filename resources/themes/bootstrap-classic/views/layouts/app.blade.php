@@ -1351,11 +1351,20 @@ window.addEventListener('message', function (event) {
             var chk = tb.querySelector('input'); if (chk) chk.required = !!tt;
             if (lab) {
                 var esc = document.createElement('div'); esc.textContent = tt;
-                var url = tb.getAttribute('data-terms-url') || '#';
+                var url = (ck.termsUrl !== undefined ? ck.termsUrl : tb.getAttribute('data-terms-url')) || '#';
                 lab.innerHTML = esc.innerHTML.replace('[terms]', '<a href="' + url + '" target="_blank" rel="noopener" data-bs-terms-link>قوانین و مقررات</a>');
             }
         }
-        if (pb2 && ck.privacyText !== undefined) { pb2.textContent = ck.privacyText || ''; pb2.style.display = (ck.privacyText || '').trim() ? '' : 'none'; }
+        // «سیاست حفظ حریم خصوصی صفحه»: عیناً همون الگوی بالا برای [terms] —
+        // قبلاً این بلوک فقط متن خام می‌گذاشت، [privacy_policy] هیچ‌وقت به
+        // لینک تبدیل نمی‌شد (باگ واقعی، ر.ک. CHANGELOG-ARCHIVE.md).
+        if (pb2 && ck.privacyText !== undefined) {
+            var pt = String(ck.privacyText || '').trim();
+            pb2.style.display = pt ? '' : 'none';
+            var pEsc = document.createElement('div'); pEsc.textContent = pt;
+            var purl = (ck.privacyUrl !== undefined ? ck.privacyUrl : pb2.getAttribute('data-privacy-url')) || '#';
+            pb2.innerHTML = pEsc.innerHTML.replace('[privacy_policy]', '<a href="' + purl + '" target="_blank" rel="noopener" data-bs-privacy-link>سیاست حفظ حریم خصوصی</a>');
+        }
         Array.prototype.forEach.call(document.querySelectorAll('[data-bs-checkout-label]'), function (a) { a.textContent = ck.trCheckout || 'تسویه حساب'; });
         var cr = document.getElementById('bsCartRelated'); if (cr) cr.style.display = ck.cartRelated ? '' : 'none';
         Array.prototype.forEach.call(document.querySelectorAll('[data-bs-order-number-wrap]'), function (w) { w.style.display = ck.orderNumber ? '' : 'none'; });

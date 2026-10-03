@@ -12726,3 +12726,158 @@ customizer دوباره لود شد — partial جدید درست render شد (�
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (تغییریافته — ۳ متد خصوصی جدید)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تسویه حساب» — audit کامل + تست end-to-end هر ۸ فیلد + یک باگ واقعی رفع شد (`[privacy_policy]` هیچ‌وقت لینک نمی‌شد) + جداسازی طبق RULES.md ۴.۸ — ۲۰۲۶-۱۰-۰۳
+
+### محل فیلدها (قبل از جداسازی)
+هر ۸ فیلد (`data-page="shop-checkout"`) توی یک بلوک پیوسته داخل
+`bootstrap-customizer.blade.php` بودن (بعد از `shop-images`):
+- **«فیلد نام شرکت» / «فیلد ادامۀ آدرس» / «فیلد تلفن»**
+  (`shop_checkout_field_company`/`_address2`/`_phone`) — هرکدوم دراپ‌داون
+  سه‌حالته (پنهان/دلخواه/الزامی)، با `wireTextGridDropdown()` عمومی
+  (نه GSE_TARGETS)
+- **«برجسته کردن فیلدهای ضروری با ستاره»** (`shop_checkout_highlight_required`) — چک‌باکس
+- **«سیاست حفظ حریم خصوصی صفحه» / «شرایط و ضوابط صفحه»**
+  (`shop_checkout_privacy_page`/`_terms_page`) — دو `<select>` که از همون
+  دیتای صفحات (`header_pattern_pages`/`header_pattern_plain_pages`) پر
+  می‌شن، مقدار `'default'` یا `'page:ID'`
+- **متن «سیاست حفظ حریم خصوصی» / «شرایط و ضوابط»**
+  (`shop_checkout_privacy_text`/`_terms_text`) — دو textarea
+
+PHP سمت کنترلر: پیش‌فرض‌ها (`edit()`) و قوانین (`update()`) و ذخیره‌سازی
+واقعی (`Setting::set`) هر ۸ فیلد از قبل **inline** در انتهای
+`shopArchiveSettings()`/`shopArchiveRules()`/`applyShopArchiveSettings()`
+بودن (نه متد مستقل خودشون) — باقی‌مانده‌ی اینرسی از جداسازی قبلی «فروشگاه
+‹ تنظیمات بایگانی».
+
+### مکانیزم پیش‌نمایش زنده (کشف قبل از تست)
+`sendShopCheckoutPreview()` مستقل خودش رو دارد (پیام `shop_checkout`).
+گیرنده (`resources/themes/bootstrap-classic/views/layouts/app.blade.php`،
+listener `shop_checkout`) تمام ۸ فیلد رو زنده روی DOM صفحه‌ی آدرس/مرور
+شبیه‌سازی می‌کنه (قابل‌رؤیت از داخل iframe پنل، حتی بعد از navigation
+واقعی بین مراحل تسویه‌حساب — `iframe.addEventListener('load', ...)` از
+قبل درست کار می‌کرد).
+
+### تست end-to-end (رمز موقت ادمین، UI واقعی، پیش‌نمایش زنده، انتشار، DB، رندر واقعی سه‌مرحله‌ای checkout، لاگ)
+یک محصول واقعی به سبد اضافه شد و با فرم واقعی هر ۳ مرحله (آدرس → ارسال →
+کد تخفیف → مرور) طی شدن تا به `/checkout/review` برسیم.
+- **نام شرکت → الزامی، ادامه‌ی آدرس → پنهان، تلفن → دلخواه**: کلیک واقعی
+  روی هر دراپ‌داون → پیش‌نمایش زنده‌ی iframe (`display`/`required`/
+  `disabled`/ستاره) بلادرنگ درست شد؛ بعد از «انتشار» واقعی، `Setting::get`
+  در DB و رندر غیر-iframeِ `/checkout/address` هر دو تأیید شدن (کادر
+  «ادامه‌ی آدرس» واقعاً `display:none`+`disabled`، «نام شرکت» واقعاً
+  `required`).
+- **برجسته کردن ستاره → خاموش**: همه‌ی ۸ ستاره‌ی `*` (غیر از فیلدهای
+  شرطی بالا) هم در پیش‌نمایش هم در رندر واقعی مخفی شدن.
+- **صفحه حریم خصوصی → «حریم خصوصی» (page:3)، صفحه شرایط → «قوانین و
+  مقررات» (page:4)**: ذخیره شدن در DB، اما قبل از رفع باگ **هیچ اثری**
+  روی رندر واقعی نداشتن (ادامه در بخش بعد).
+- **متن حریم خصوصی/شرایط**: تایپ زنده → پیش‌نمایش زنده‌ی متن تأیید شد؛
+  بعد از انتشار، رندر واقعیِ `/checkout/review` متن ذخیره‌شده رو نشون داد.
+- `storage/logs/laravel.log`: **صفر خطای جدید** مرتبط با checkout از کل
+  این تست (یک خطای بی‌ربط و قدیمی از یک دستور tinker جداگانه در لاگ بود،
+  نه از هیچ HTTP request).
+
+### 🐛 باگ واقعی پیدا شد و رفع شد: `[privacy_policy]` هیچ‌وقت لینک نمی‌شد + `shop_checkout_privacy_page` کاملاً بی‌اثر بود
+با audit کد مشخص شد `step-review.blade.php` برای متن «شرایط و ضوابط»
+`[terms]` رو با یک لینک واقعی (href از `shop_checkout_terms_page`)
+جایگزین می‌کرد (`$bsTermsHtml = str_replace('[terms]', '<a href=...')`)
+— اما برای «حریم خصوصی» این منطق اصلاً وجود نداشت:
+`{{ $bsPrivacyText }}` متن خام رو مستقیم echo می‌کرد، بدون هیچ
+`str_replace`. چون متن پیش‌فرض خودِ کنترلر (`shopCheckoutDefaults()`)
+دقیقاً شامل `[privacy_policy]` به‌عنوان یک placeholder بود («...برای
+اهدافی که در [privacy_policy] ذکر شده است...»)، این باگ یعنی: **هر
+مشتری واقعی که صفحه‌ی تسویه‌حساب رو می‌دید، به‌جای یک لینک، رشته‌ی
+کلمه‌به‌کلمه‌ی `[privacy_policy]` رو توی متن می‌دید** — با تست end-to-end
+واقعی (مرحله به مرحله تا `/checkout/review`) تأیید شد. علاوه بر این،
+فیلد دراپ‌داون «سیاست حفظ حریم خصوصی صفحه» (`shop_checkout_privacy_page`)
+در کل پروژه (Blade تم، هر دو `CheckoutController` در `modules/Shop` و
+`Modules/Shop`) **هیچ‌جا مصرف نمی‌شد** — یک فیلد UI کاملاً مرده که در DB
+ذخیره می‌شد ولی صفر اثر واقعی داشت.
+
+یک باگ دوم مرتبط هم پیدا شد: دراپ‌داون‌های «سیاست حفظ حریم خصوصی صفحه»/
+«شرایط و ضوابط صفحه» به مکانیزم پیش‌نمایش زنده‌ی اجباری (قانون
+«پیش‌نمایش زنده‌ی اجباری»، CLAUDE.md) وصل نبودن — تغییر مقدارشون فقط
+`draft` رو آپدیت می‌کرد، `sendShopCheckoutPreview()` هیچ‌وقت صدا زده
+نمی‌شد (برخلاف بقیه‌ی ۶ فیلد همین صفحه که همه‌شون این سیم‌کشی رو داشتن).
+
+**رفع (مینیمال، دقیقاً هم‌الگو با `[terms]` موجود):**
+- `step-review.blade.php`: `$bsPrivacyUrl`/`$bsPrivacyHtml` عیناً هم‌الگوی
+  `$bsTermsUrl`/`$bsTermsHtml` اضافه شد؛ `$bsPrivacyText` خام جایگزین با
+  `{!! $bsPrivacyHtml !!}` شد؛ `data-privacy-url` روی `#bsPrivacyBlock`
+  (هم‌الگوی `data-terms-url` روی `#bsTermsBlock`) برای مصرف پیش‌نمایش زنده.
+- `app.blade.php` (listener `shop_checkout`): بلوک `pb2`/`privacyText`
+  از یک `textContent` ساده به همون منطق `[terms]`→لینک (escape متن،
+  `innerHTML.replace`) تبدیل شد؛ هم `ck.termsUrl`/`ck.privacyUrl` (اگه
+  پیام جدید باشه) هم فال‌بک به attribute موجود (برای سازگاری، اگه پیامی
+  بدون این دو کلید برسه) رعایت شد.
+- `BootstrapCustomizerController.php`: `header_pattern_pages`/
+  `header_pattern_plain_pages` (دو لیست مشترکی که این دو select و چند
+  فیلد دیگه از همون‌ها پر می‌شن) حالا `slug` رو هم برمی‌گردونن (قبلاً فقط
+  `id`/`title`) — بدون اثر جانبی روی مصرف‌کننده‌های دیگه (فقط فیلد اضافه
+  شد، چیزی حذف نشد).
+- `bootstrap-customizer.js`: نگاشت `pbcPageSlugMap` (id→slug، از همون دو
+  لیست بالا ساخته می‌شه) + تابع `pbcResolvePageUrl(ref)`؛
+  `sendShopCheckoutPreview()` حالا `termsUrl`/`privacyUrl` رو هم می‌فرسته؛
+  هر دو `change` handler دراپ‌داون صفحه حالا `sendShopCheckoutPreview()`
+  رو هم صدا می‌زنن.
+
+**تست رفع (end-to-end کامل، قبل و بعد از انتشار):**
+- پیش‌نمایش زنده: تغییر «سیاست حفظ حریم خصوصی صفحه» به `page:4` →
+  بلادرنگ `href` لینک حریم خصوصی داخل iframe به `/terms-of-service` عوض
+  شد (بدون انتشار)؛ برگرداندن به `page:3` → بلادرنگ `/privacy-policy`؛
+  `default` → بلادرنگ `#`. همون سه حالت برای «شرایط و ضوابط صفحه» هم
+  مستقل تست و تأیید شد (بدون تداخل با دیگری).
+- انتشار واقعی + رندر غیر-iframeِ `/checkout/review`: متن
+  «متن تست حریم خصوصی [privacy_policy] پایان.» بعد از رفع، به
+  «متن تست حریم خصوصی <a href="/privacy-policy">سیاست حفظ حریم
+  خصوصی</a> پایان.» تبدیل شد — تأیید شده با خوندن مستقیم `href` از DOM
+  صفحه‌ی واقعی (نه iframe، نه فراخوانی تابع). «شرایط و ضوابط» (که از قبل
+  درست کار می‌کرد) بدون رگرسیون تأیید شد.
+- `storage/logs/laravel.log`: صفر خطای جدید بعد از رفع.
+
+### جداسازی طبق RULES.md ۴.۸
+- **Blade**: کل بلوک `<div class="pbc-page" data-page="shop-checkout">...</div>`
+  به `resources/views/admin/themes/bootstrap-customizer/shop-checkout.blade.php`
+  منتقل شد و با `@include('admin.themes.bootstrap-customizer.shop-checkout')`
+  جایگزین شد.
+- **JS**: این زیربخش **هیچ `GSE_TARGETS` ندارد** (دقیقاً مثل «کاتالوگ
+  محصول»/«اطلاعیه فروشگاه»/«تصاویر محصول» — دراپ‌داون/چک‌باکس/select/
+  textarea ساده، بدون کاشی GSE) — پس چیزی برای جدا کردن به ماژول JS
+  وجود نداشت؛ منطق رفع باگ بالا (که همین `bootstrap-customizer.js` رو
+  هم لمس کرد) در همون فایل مونولیتیک باقی ماند، طبق همون استثنا.
+- **PHP**: طبق الگوی دقیق `shopImagesDefaults/Rules`/
+  `applyShopImagesSettings`، سه متد خصوصی **داخل همون کنترلر**
+  اضافه شدن:
+  - `shopCheckoutDefaults(): array` — صدا زده شده از `shopArchiveSettings()` (که خودش از `edit()` صدا زده می‌شه)
+  - `shopCheckoutRules(): array` — صدا زده شده از `shopArchiveRules()` (که خودش از `update()` صدا زده می‌شه)
+  - `applyShopCheckoutSettings(array $data): void` — صدا زده شده از
+    `applyShopArchiveSettings()` (که خودش از `update()` صدا زده می‌شه)
+  منطق هر سه عیناً (بدون تغییر رفتار، غیر از فیکس بالا که قبل از جداسازی
+  انجام شد) از انتهای `shopArchiveSettings()`/`shopArchiveRules()`/
+  `applyShopArchiveSettings()` بیرون کشیده شد؛ ثابت کلاس
+  `SHOP_CHECKOUT_FIELD_OPTIONS` دست‌نخورده در جای قبلی‌اش باقی ماند.
+
+### تست مجدد بعد از جداسازی
+بعد از `php -l` روی کنترلر (بدون خطای syntax) و `php artisan view:clear`،
+صفحه‌ی customizer دوباره لود شد — partial جدید درست render شد (هر ۸
+فیلد دقیقاً مقدار واقعی DB رو نشون داد). یک چرخه‌ی کامل UI-محور دیگه
+(toggle «برجسته کردن ستاره» از خاموش به روشن → «انتشار» واقعی → POST →
+`Setting::get` تأیید `'1'` در DB → رندر واقعیِ غیر-iframeِ
+`/checkout/address` تأیید ستاره‌ی «نام شرکت» دوباره نمایان) بدون برخورد
+با مشکل تکرار شد. صفر خطای جدید در لاگ.
+
+در پایان، هر ۸ تنظیم به مقدار اصلی‌شون قبل از شروع تست برگردونده شدن
+(نام شرکت/ادامه‌آدرس=دلخواه، تلفن=الزامی، برجسته‌کردن=فعال، هر دو صفحه=
+پیش‌فرض، هر دو متن=پیش‌فرض اصلی)؛ آدرس تستی ساخته‌شده در طول تست حذف شد؛
+رمز موقت ادمین دوباره rotate شد.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (تغییریافته)
+- `resources/views/admin/themes/bootstrap-customizer/shop-checkout.blade.php` (جدید)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (تغییریافته — ۳ متد خصوصی جدید + `slug` به دو کوئری صفحات)
+- `resources/js/bootstrap-customizer.js` (تغییریافته — نگاشت id→slug + `pbcResolvePageUrl` + گسترش payload پیش‌نمایش + سیم‌کشی ۲ دراپ‌داون)
+- `resources/themes/bootstrap-classic/views/layouts/app.blade.php` (تغییریافته — رفع باگ پیش‌نمایش زنده‌ی `[privacy_policy]`)
+- `resources/themes/bootstrap-classic/views/vendor/shop/front/checkout/step-review.blade.php` (تغییریافته — رفع باگ رندر واقعی `[privacy_policy]`)
+
+---
