@@ -11606,3 +11606,301 @@ br:0,bl:0}` ذخیره داشت — یعنی **خودِ کاربر** قبلاً 
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه» — اولین اجرای واقعی قانون ۴.۸ RULES.md (جداسازی View/JS/PHP) + مدادهای ویرایش فقط-با-هاور با آیکون جدید — ۲۰۲۶-۱۰-۰۳
+
+کاربر خواست بخش «فروشگاه» بوت‌استرپ کاستومایزر بازسازی اساسی بشه، شروع
+شده با دو کار: (۱) طبق قانون ۴.۸ RULES.md، جداسازی ساختاری هر ۳ فایل
+درگیر (Blade/JS/PHP) برای این بخش، و (۲) اولین قدم UI واقعی: مدادهای
+ویرایش روی پیش‌نمایش زنده (iframe) باید پنهان باشن و فقط با هاور روی
+فضای خودِ آیتم ظاهر بشن، + تغییر آیکون از مداد ساده به «Edit» (FA
+`pen-to-square`). هر دو بدون هیچ ابهامی بودن (RULES.md ۴.۸ دقیقاً همین
+الگو رو از قبل مستند کرده بود)، پس audit اول → پیاده‌سازی → تست واقعی،
+بدون نیاز به سؤال از کاربر.
+
+### ۱. جداسازی View — `bootstrap-customizer/shop-archive.blade.php`
+
+دو بلوک `<div class="pbc-page" data-page="shop-archive-settings">` (۴۲۹
+خط) و `data-page="shop-archive-styling">` (۴۸ خط) — هر دو با کامنت
+توضیحی‌شون — از `resources/views/admin/themes/bootstrap-customizer.blade.php`
+(خط ۲۱۲۲ تا ۲۵۹۹، جمعاً ۴۷۸ خط) عیناً (با `sed`، نه بازنویسی دستی، برای
+جلوگیری از خطای تایپی روی ۴۷۸ خط فارسی/HTML) به فایل جدید
+`resources/views/admin/themes/bootstrap-customizer/shop-archive.blade.php`
+منتقل شد و با یک `@include('admin.themes.bootstrap-customizer.shop-archive')`
+جایگزین شد (الگوی دقیقاً مشابه `@include('artmentor::partials.widget-settings.price-table-style')`
+که قبلاً برای قانون ۴.۷ استفاده شده بود).
+
+#### 🐛 باگ واقعی پیدا و رفع شد (قبل از commit، با تست زنده)
+اولین تلاش یک `ErrorException: Undefined variable $bcShopTitleTagOptions`
+در خط ۲۱۹۰ (بخش «فروشگاه ‹ تنظیمات برای هر نوشته») داد. ریشه: داخل
+partial جدید یک `@php $bcShopTitleTagOptions = [...]; @endphp` تعریف
+شده بود که قبلاً (وقتی همه‌چیز توی یک فایل بود) توسط بخش بعدی هم عیناً
+reuse می‌شد (کامنت خودِ کد صریح می‌گفت: «تگ عنوان محصول: عیناً همون
+$bcShopTitleTagOptions ... بدون تعریف دوباره»). `@include` اسکوپ متغیرهای
+parent رو به پایین (به‌داخل partial) به ارث می‌بره، ولی برعکسش کار
+نمی‌کنه — متغیری که **داخل** partial تعریف بشه بعد از برگشت `@include`
+توی فایل اصلی در دسترس نیست. رفع شد با انتقال خودِ تعریف
+`$bcShopTitleTagOptions` از داخل partial به فایل اصلی، درست قبل از
+`@include` (با یک کامنت که دلیلش رو مستند می‌کنه) — این‌جوری هم partial
+هم بخش بعدی توی فایل اصلی بهش دسترسی دارن. بقیه‌ی ۷ آرایه‌ی گزینه
+(`$bcShopColumnsOptions`, `$bcShopCategoryBarOptions`, ...) فقط داخل
+همون partial استفاده می‌شدن (با `grep` روی کل فایل اصلی تأیید شد)، پس
+دست‌نخورده داخل partial موندن.
+
+**درس برای آینده (برای بقیه‌ی بخش‌های قانون ۴.۸ که بعداً جدا می‌شن):**
+قبل از جدا کردن هر `@php` block داخل یک `.pbc-page`، با `grep` چک کن
+آیا متغیرهایی که اونجا تعریف می‌شن جای دیگه‌ای (خارج از همون بلوک) هم
+استفاده می‌شن یا نه — اگه بله، باید قبل از `@include` تعریف بشن، نه
+داخلش.
+
+### ۲. جداسازی JS — `bootstrap-customizer/gse-targets-shop-archive.js`
+
+۲۴ خط `GSE_TARGETS['shop-archive-*'] = {...}` (با کامنت توضیحی‌شون، خط
+۶۹۹-۷۲۵ در `resources/js/bootstrap-customizer.js`) به یک ماژول ES جدید
+منتقل شد — `export const SHOP_ARCHIVE_GSE_TARGETS = {...}` (object
+literal، نه assignment‌های جدا، چون این فایل جدا مستقله و نیازی به
+`GSE_TARGETS` بیرونی نداره). فایل اصلی با `import { SHOP_ARCHIVE_GSE_TARGETS }
+from './bootstrap-customizer/gse-targets-shop-archive.js'` + یک خط
+`Object.assign(GSE_TARGETS, SHOP_ARCHIVE_GSE_TARGETS);` دقیقاً در همون
+جایگاه قبلی جایگزین شد. تبدیل از فرمت `GSE_TARGETS['key'] = {...};` به
+`'key': {...},` با یک `sed -E` regex انجام شد (نه دستی) تا خطر تایپوی
+روی رشته‌های فارسی حذف بشه.
+
+تنها نگرانی قبل از merge: آیا جای دیگه‌ای از کد به **ترتیبِ** کلیدهای
+`GSE_TARGETS` (نه فقط وجودشون) وابسته‌ست؟ با `grep` هر ۶ جای
+`Object.keys/entries(GSE_TARGETS)` چک شد — همه یا `.forEach` مستقل روی
+هر کلید بودن یا یک `.find()` با تطابق دقیق رشته (نه اولویت/پیشوند)، پس
+جابه‌جایی insertion-order (که با Object.assign بعد از تعریف اصلی اتفاق
+می‌افته، نه در جای قبلی‌اش وسط object literal) بی‌خطر بود.
+
+### ۳. جداسازی PHP — سه متد خصوصی داخل همون کنترلر
+
+طبق تصریح RULES.md ۴.۸ («این دو تابع رو به فایل/کلاس جدا منتقل نکن»)،
+فقط استخراج **داخل** `BootstrapCustomizerController` انجام شد، نه فایل
+جدا. سه بلوک کاملاً پیوسته (بدون هیچ تداخلی با بخش‌های دیگه) پیدا شدن:
+
+- `$settings['shop_*'] = ...` در `edit()` (خط ۱۲۲۷-۱۳۴۷، ۱۲۱ خط) →
+  `private function shopArchiveSettings(): array`
+- `$rules['shop_*'] = ...` در `update()` (خط ۱۶۷۶-۱۷۶۶، ۹۱ خط) →
+  `private function shopArchiveRules(): array`
+- بلوک `if(isset($data['shop_*'])) { Setting::set(...); }` در
+  `update()` (خط ۲۴۳۲-۲۶۹۵، ۲۶۴ خط — **نه** ۲۴۳۲-۲۶۹۴ که یک خط کمه،
+  رجوع به باگ پایین) → `private function applyShopArchiveSettings(array $data): void`
+
+سومی (`applyShopArchiveSettings`) چیزی فراتر از دو متد نمونه‌ی خودِ
+RULES.md بود، ولی چون کامنت RULES.md با «مثلاً» این دو اسم رو مثال زده
+بود (نه یک سقف انحصاری) و منطق ذخیره‌سازی واقعی فروشگاه (بزرگ‌ترین بلوک،
+۲۶۴ خط) بدون این استخراج همچنان توی `update()` تخت باقی می‌موند —
+برخلاف روح خودِ قانون («منطق مربوط به فروشگاه ... استخراج کن») — این
+سومی هم اضافه شد، با همون قید RULES.md (داخل همون کنترلر، نه فایل جدا).
+
+هر سه با `array_merge($settings, $this->shopArchiveSettings())` /
+`array_merge($rules, $this->shopArchiveRules())` / `$this->applyShopArchiveSettings($data)`
+دقیقاً در همون جایگاه قبلی (بین «پروژه‌ها» و «هویت سایت») صدا زده می‌شن —
+ترتیب فیلدها در `$settings`/`$rules` نهایی دست‌نخورده موند.
+
+#### 🐛 باگ واقعی پیدا و رفع شد (قبل از commit، با `php -l` + تست زنده)
+اولین تلاش استخراج `applyShopArchiveSettings` با بازه‌ی خط ۲۴۳۲-۲۶۹۴
+(نه ۲۶۹۵) انجام شد — `php -l` بلافاصله `Parse error: unexpected token
+"if"` در خط ۲۲۲۷ داد. ریشه: خط ۲۶۹۴ فقط شامل
+`Setting::set('bootstrap_theme_shop_checkout_terms_text', ...)` بود، نه
+`}` بسته‌کننده‌ی `if`ـش — اون `}` یک خط پایین‌تر (۲۶۹۵) بود و چون خطوط
+این if-block ها با `grep "shop"` پیدا شده بودن (و خط تک‌کاراکتریِ `}`
+الگوی "shop" رو match نمی‌کنه)، از چشم audit اولیه جا موند. با backup
+قبل از ادیت (که از قبل گرفته شده بود، طبق عادت «قبل از عملیات مخرب،
+state رو ذخیره کن») فایل به حالت اولیه برگشت و با بازه‌ی درست
+(۲۴۳۲-۲۶۹۵) دوباره انجام شد — `php -l` این‌بار تمیز رد شد.
+
+**درس برای آینده:** وقتی مرز یک بلوک کد با `grep` روی یک کلیدواژه (نه
+با خوندن کامل ساختار بلوک) پیدا می‌شه، خط بسته‌ی تنهای `}` (که خودش
+match نمی‌شه) به‌راحتی از قلم می‌افته — همیشه ۲-۳ خط بعد از آخرین match
+رو هم مستقیم (نه با grep) بخون تا مطمئن بشی بلوک واقعاً کامل تمومه.
+
+### ۴. مدادهای ویرایش — پنهان پیش‌فرض، فقط با هاور روی فضای آیتم ظاهر می‌شن
+
+`resources/themes/bootstrap-classic/views/frontend/partials/_admin_edit_pencils.blade.php`
+(مکانیزم مشترک همه‌ی مدادهای ویرایش سایت — وبلاگ/پروژه‌ها/فروشگاه/حساب
+کاربری/تسویه‌حساب، همه از همین یک partial با `$bsEditMap` متفاوت
+استفاده می‌کنن؛ پس این تغییر همه‌جا رو یک‌جا پوشش داد، نه فقط فروشگاه):
+
+- CSS: `.bs-edit-pencil` پیش‌فرض `opacity:0;pointer-events:none`
+  (قبلاً `opacity:.55` همیشه دیده می‌شد). کلاس `.is-hover` اضافه شد؛
+  `.bs-edit-pencil.is-hover, .bs-edit-pencil.is-open { opacity:1;
+  pointer-events:auto; }` (قبلاً فقط `.is-open` این اثر رو داشت، به‌علاوه‌ی
+  `:hover` خودِ دکمه که چون پیش‌فرض `pointer-events:none`ه دیگه معنی
+  نداره، حذف شد).
+- JS: هر مداد یک `hideTimer` مستقل داره — `show()`/`scheduleHide()`
+  (مهلت ۲۰۰ms برای رسیدن ماوس از المان هدف به خودِ مداد، چون مداد با
+  آفست `-6px` نسبت به گوشه‌ی المان جاگذاری می‌شه). این دو تابع هم روی
+  `mouseenter`/`mouseleave` خودِ دکمه بسته می‌شن هم (در `place()`، همون
+  تابعی که هر ۷۰۰ms موقعیت مدادها رو آپدیت می‌کنه) روی `mouseenter`/
+  `mouseleave` المان هدفِ واقعی (`el`) — با یک پرچم `state.boundEl` که
+  فقط یک‌بار (وقتی `el` واقعاً عوض بشه، نه هر tick) listener جدید می‌بنده
+  تا listener تکراری روی المان‌های پویا (اسلایدر و غیره) جمع نشه.
+  `.is-open` (وقتی منوی «تنظیمات/استایل» بازه) مستقل از `.is-hover`
+  مداد رو دیده نگه می‌داره، صرف‌نظر از موقعیت ماوس.
+- آیکون: `fa-solid fa-pencil` → `fa-solid fa-pen-to-square` — دقیقاً
+  همون گلیف FA6 که با alias قدیمی‌ترش `fa-edit` هم شناخته می‌شه (درخواست
+  کاربر: «Icon edit»)؛ هم `fontawesome.css` (شامل تعریف گلیف) هم
+  `solid.css` (شامل فونت‌فیس) از قبل در `resources/js/frontend.js`
+  import شدن، پس هیچ import جدیدی لازم نبود.
+- 🎁 اصلاح جانبی (نه درخواست‌شده، ولی لازمه‌ی همون تغییر): منطق باز/بسته
+  شدن منوی «تنظیمات/استایل» بازنویسی شد تا بدونه کدوم دکمه الان بازه
+  (`openBtn` متغیر سراسری جدید) — قبلاً با `menu.classList.toggle('is-open')`
+  کور عمل می‌کرد؛ اگه مداد A باز بود و کاربر روی مداد B (یک «هر دو»ی
+  دیگه) کلیک می‌کرد، منو به‌جای باز موندن با محتوای B، چون از قبل
+  `is-open` بود toggle اون رو می‌بست (در حالی که repositioned/repopulated
+  برای B بود) — یک باگ ظریف از قبل موجود که با همین بازنویسی رفع شد.
+
+#### تست (بدون نیاز به دسترسی لاگین جدا، چون session ادمین از قبل باز بود)
+- Playwright: هر ۶ تست `e2e/customizer-edit-pencils.spec.mjs` (وبلاگ
+  بایگانی/تک‌نوشته/جستجو، پروژه‌ها بایگانی/تک‌پروژه، مهمان بدون مداد) سبز —
+  چون این تست‌ها هر مداد قابل‌مشاهده رو واقعاً کلیک می‌کنن (`b.click()`
+  جاوااسکریپتی، نه هاور ماوس واقعی)، منطق باز/بسته منو هم به‌طور کامل
+  exercise شد.
+- دستی (Browser pane، چون `preview_start`/`computer screenshot` توی این
+  محیط rendering/compositing واقعی نداره): با `dispatchEvent` مستقیم
+  `mouseenter`/`mouseleave` روی iframe، تأیید شد کلاس `is-hover` درست
+  اضافه/حذف می‌شه. چون CSS از `transition:opacity .15s` استفاده می‌کنه،
+  `getComputedStyle` توی این محیط (بدون frame واقعی rendering) مقدار
+  نهایی transition رو هیچ‌وقت گزارش نمی‌ده (تأیید شد: با موقت
+  `transition:none !important`، `opacity` بلافاصله ۰→۱ درست تغییر کرد) —
+  این محدودیت محیطه، نه باگ کد.
+- end-to-end واقعی save/load: فیلد `shop_archive_short_title_enabled`
+  از UI toggle و «انتشار» شد، با `php artisan tinker` مقدار واقعی DB
+  (`bootstrap_theme_shop_archive_short_title_enabled`) چک شد (0→1)،
+  بعد به حالت اول (0) برگردونده شد.
+- هر ۲۴ تایل `data-gse-open="shop-archive-*"` تک‌تک کلیک شدن و لیبل
+  واقعی پاپ‌آپ GSE (`#gseTitle` یا `#gseStateNormalBtn`، بسته به
+  `hasHover`) با مقدار انتظاری مقایسه شد — هر ۲۴ تا درست.
+
+#### فایل‌های تغییریافته
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (حذف ۴۷۸ خط + `@include` جدید + `$bcShopTitleTagOptions`)
+- `resources/views/admin/themes/bootstrap-customizer/shop-archive.blade.php` (جدید)
+- `resources/js/bootstrap-customizer.js` (حذف ۲۷ خط GSE_TARGETS + import + merge)
+- `resources/js/bootstrap-customizer/gse-targets-shop-archive.js` (جدید)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (سه متد خصوصی جدید + ۳ call-site)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_admin_edit_pencils.blade.php` (CSS + JS hover، آیکون)
+
+### باقی‌مانده (آگاهانه خارج از این قدم اول)
+کاربر گفت «تغییرات اساسی و کلی» برای فروشگاه می‌خواد — این فقط قدم اول
+(جداسازی ساختاری + مکانیزم مداد) بود؛ بقیه‌ی بازطراحی هنوز مشخص نشده،
+منتظر دستور بعدی کاربره.
+
+---
+## بوت‌استرپ کاستومایزر ‹ مدادهای ویرایش — آیکون به «چرخ دنده» Tabler تغییر کرد + ظاهر سفید/حاشیه آبی + جابه‌جایی به سمت راست — ۲۰۲۶-۱۰-۰۳ (ادامه فوری)
+
+ادامه‌ی مستقیم کار بالا، همون session. کاربر خواست آیکون مداد از پنسیل
+Font Awesome به یک آیکون «چرخ دنده» (gear) عوض بشه، با یک لینک CDN برای
+`@tabler/icons-webfont` مشخص کرد.
+
+### ⚠️ انحراف آگاهانه از درخواست دقیق کاربر — دلیل گزارش می‌شه
+کاربر یک `<link>` به CDN (`cdn.jsdelivr.net`) داد، ولی این مستقیماً با
+«ممنوعات مطلق» خودِ `CLAUDE.md` تناقض داره: «CDN برای فونت یا آیکون
+(همه self-hosted / از npm)». چون خودِ پروژه از قبل دقیقاً همین پکیج
+(`@tabler/icons-webfont`، نسخه‌ی نصب‌شده در `package.json`) رو
+self-hosted داره (در `resources/js/app.js` برای پنل ادمین import شده و
+از قبل جاهای دیگه‌ای مثل `ti ti-arrow-big-right-lines` توی خودِ
+`bootstrap-customizer.blade.php` استفاده می‌شه)، به‌جای اضافه‌کردن CDN،
+همون import self-hosted به `resources/js/frontend.js` هم اضافه شد
+(چون `_admin_edit_pencils.blade.php` روی صفحات **فرانت‌اند** تم رندر
+می‌شه، نه پنل ادمین — `frontend.js` قبلاً اصلاً tabler icons رو
+import نکرده بود). نتیجه‌ی بصری دقیقاً همونیه که لینک CDN می‌داد
+(همون فایل CSS/فونت، فقط از بسته‌ی npm محلی به‌جای شبکه).
+
+### تغییرات
+- `resources/js/frontend.js`: `import '@tabler/icons-webfont/dist/tabler-icons.css';` اضافه شد (با کامنت توضیح دلیل، درست بعد از import های Font Awesome)
+- `_admin_edit_pencils.blade.php`:
+  - آیکون: `fa-solid fa-pen-to-square` → `ti ti-settings` (گلیف `\eb20`
+    در `tabler-icons.css` پایه — نه وزن‌های نازک‌تر ۲۰۰/۳۰۰ که فقط
+    برای pagebuilder.js لازمن — چون وزن پایه خودش ضخامت کافی برای
+    «واضح نمایش داده شدن» داره، طبق درخواست کاربر)
+  - CSS `.bs-edit-pencil`: `background:#1967d2;color:#fff;border:0` →
+    `background:#fff;color:#1967d2;border:1px solid #1967d2` (بکگراند
+    سفید، حاشیه‌ی نازک آبی، آیکون آبی)؛ `font-size` از ۱۱px به ۱۵px
+    (چون آیکون دیگه روی بکگراند تیره‌ی پررنگ نیست، بزرگ‌تر لازم بود)
+  - جایگذاری: `left = r.left + window.scrollX - 6` (گوشه‌ی چپ المان
+    هدف) → `left = r.right + window.scrollX - 18` (گوشه‌ی راست؛ همون
+    نسبت آفست قبلی، فقط آینه‌شده) — `top` دست‌نخورده موند
+
+### تست
+- بررسی مستقیم DOM/CSS در iframe پیش‌نمایش `/shop`: `iconClass` واقعاً
+  `ti ti-settings`، فونت `tabler-icons` واقعاً لود شده
+  (`document.fonts` چک شد)، `background-color: rgb(255,255,255)`,
+  `border: 1px solid rgb(25,103,210)`, `color: rgb(25,103,210)` —
+  هر ۵ تا دقیقاً مطابق درخواست.
+- موقعیت: مختصات واقعی یک مداد (`style.left/top`) با فرمول
+  `r.right - 18` / `r.top - 6` المان هدف واقعی‌اش (یک `<h2>`) مقایسه
+  شد — تطابق دقیق (diff=0).
+- هر ۶ تست Playwright (`e2e/customizer-edit-pencils.spec.mjs`) بعد از
+  این تغییر دوباره اجرا و سبز شدن — چون این تست‌ها فقط `style.display`
+  و رفتار کلیک/منو رو چک می‌کنن (نه رنگ/آیکون/موقعیت دقیق پیکسلی)، تحت
+  تأثیر این تغییرات ظاهری قرار نمی‌گیرن.
+
+#### فایل‌های تغییریافته
+- `resources/js/frontend.js` (import جدید tabler-icons)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_admin_edit_pencils.blade.php` (آیکون، CSS، جایگذاری)
+
+---
+## بوت‌استرپ کاستومایزر ‹ مدادهای ویرایش — داخل محدوده‌ی خودِ آیتم جا گرفت + حذف کامل افکت/تأخیر (آنیِ محض) — ۲۰۲۶-۱۰-۰۳ (ادامه فوری)
+
+ادامه‌ی مستقیم دو کار قبلی، همون session. کاربر با مثال مشخص («آیکون‌های
+هاور») گزارش داد مداد بیرون از محدوده‌ی خودِ آیتم نمایش داده می‌شه، و
+خواست هر گونه افکت/تأخیر حذف بشه (نمایش/پنهان‌شدن کاملاً آنی).
+
+### ۱. جایگذاری — کاملاً داخل محدوده‌ی `el`، نه چسبیده به لبه‌اش
+فرمول قبلی (`top:r.top-6, left:r.right-18`) عمداً المان رو کمی از لبه
+بیرون می‌زد (طراحی قبلی). فرمول جدید:
+```js
+var insetX = Math.max(0, Math.min(4, (r.width - 24) / 2));
+var insetY = Math.max(0, Math.min(4, (r.height - 24) / 2));
+var top = r.top + window.scrollY + insetY, left = r.right + window.scrollX - 24 - insetX;
+```
+با ۴px فاصله‌ی داخلی از لبه‌ی بالا/راست؛ برای المان‌های کوچیک‌تر از خودِ
+دکمه (۲۴px)، inset به صفر می‌رسه (clamp) تا بیشترین همپوشانی ممکن با
+محدوده حفظ بشه، نه این‌که از لبه‌ی مخالف هم بزنه بیرون.
+
+تست شد (مقایسه‌ی مستقیم مختصات DOM): مداد «آیکون‌های هاور» (`.bs-icons`)
+— دقیقاً همون موردی که کاربر مثال زد — الان ۱۰۰٪ داخل `getBoundingClientRect()`
+محدوده‌شه. همین‌طور `.bs-arch-image`/`#bsShopGrid`/`.bs-arch-product`.
+
+**⚠️ محدودیت شناخته‌شده، گزارش می‌شه (نه رفع‌شده، چون خارج از گزارش
+کاربر بود)**: برای المان‌های خیلی باریک (مثل `.bs-arch-title`/
+`.bs-arch-price`، ارتفاع واقعی ~۲۰px — کمتر از خودِ قطر دکمه ۲۴px)،
+گنجوندن کامل یک دایره‌ی ۲۴px بدون تغییر اندازه‌ی دکمه (که کاربر گفت
+اندازه‌اش «منطقیه») ریاضی‌وار ممکن نیست؛ دکمه تا چند پیکسل از لبه‌ی
+پایین این موارد خاص می‌زنه بیرون. جدا از این، الگوریتم قدیمیِ «جلوگیری
+از هم‌پوشانی دو مداد» (قبل از این session، پرش ۲۶px) گاهی یک مداد رو
+که قاعدتاً باید نزدیک لبه‌ی بالا جا بگیره، به‌خاطر برخورد با مدادِ
+مجاور، کامل به بیرون محدوده‌ی یک آیتم خیلی کوتاه هل می‌ده (مثلاً عنوان
+کارت محصول). این دو مورد عمداً در همین قدم رفع نشدن (نه در گزارش کاربر
+بودن، و رفعشون یا نیاز به کوچیک‌کردن دکمه داره یا بازطراحی الگوریتم
+جلوگیری از هم‌پوشانی — هر دو خارج از scope این درخواست) — اگه کاربر
+گزارش کنه، قدم بعدی جداست.
+
+### ۲. حذف کامل افکت و تأخیر
+- CSS: `transition: opacity .15s;` از `.bs-edit-pencil` حذف شد (الان
+  `transition-duration` واقعاً `0s`ه، تست شد)
+- JS: مکانیزم `hideTimer`/`setTimeout(..., 200)` (که قبلاً برای رسیدن
+  ماوس از المان به خودِ مداد مهلت می‌داد) کامل حذف شد؛ `show()`/`hide()`
+  الان بی‌واسطه `classList.add/remove('is-hover')` می‌زنن، بدون هیچ تایمر.
+  چون مداد الان **داخل** محدوده‌ی `el` جا می‌گیره (نه بیرونش)، وقتی ماوس
+  از `el` به خودِ مداد (که روش overlay شده) می‌ره، مرورگر `mouseleave`
+  روی `el` و `mouseenter` روی مداد رو در یک چرخه‌ی همزمان (قبل از هر
+  repaint) صدا می‌زنه — پس toggle آنیِ کلاس هیچ چشمک‌زدن بصری تولید
+  نمی‌کنه (رفتار استاندارد مرورگر برای المان‌های هم‌پوشان، نه یک فرض
+  تایید‌نشده).
+
+### تست
+- بررسی مستقیم computed style: `transitionDuration === '0s'` روی یک
+  مداد واقعی در iframe.
+- با مقایسه‌ی مستقیم مختصات (`style.left/top` مداد در برابر
+  `getBoundingClientRect()` المان هدف، با نگاشت دقیق index-به-index
+  بین `$bsEditMap` و ترتیب DOM مدادها — نه یک حدسِ تقریبیِ نزدیک‌ترین
+  مداد که بار اول اشتباه جواب داد)، برای ۵ سلکتور واقعی چک شد.
+- هر ۶ تست Playwright (`e2e/customizer-edit-pencils.spec.mjs`) بعد از
+  این تغییر هم دوباره سبز.
+
+#### فایل‌های تغییریافته
+- `resources/themes/bootstrap-classic/views/frontend/partials/_admin_edit_pencils.blade.php`
+
+---
