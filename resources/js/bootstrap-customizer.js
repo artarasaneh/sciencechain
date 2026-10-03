@@ -25,6 +25,9 @@ import { SHOP_ARCHIVE_GSE_TARGETS } from './bootstrap-customizer/gse-targets-sho
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-single-*'] به یک ماژول مستقل
 // منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
 import { SHOP_SINGLE_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-single.js';
+// طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-account-*'] به یک ماژول مستقل
+// منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
+import { SHOP_ACCOUNT_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-account.js';
 
 // ───────────────────────── HEX/RGB/HSV helpers ─────────────────────────
 // (پورت مستقیم _hexToRgb/_rgbToHsv/_hsvToRgb/_toHex از pagebuilder.js)
@@ -708,19 +711,15 @@ Object.assign(GSE_TARGETS, SHOP_ARCHIVE_GSE_TARGETS);
 // «فروشگاه ‹ طرح‌ها برای هر نوشته» — طبق قانون ۴.۸ RULES.md به یک ماژول
 // مستقل منتقل شده (gse-targets-shop-single.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, SHOP_SINGLE_GSE_TARGETS);
-// «فروشگاه ‹ صفحه حساب کاربری» — عیناً همون معماری، کلیدهای مستقل.
-GSE_TARGETS['shop-account-content']    = { label: 'محتوا',          hasHover: false, hasDisplay: true, selector: '.bs-account-content', draftKey: 'shop_account_content_style' };
-GSE_TARGETS['shop-account-container']  = { label: 'کانتینر',        hasHover: false, hasDisplay: true, selector: '.bs-account-container', draftKey: 'shop_account_container_style' };
-GSE_TARGETS['shop-account-user-info']  = { label: 'اطلاعات کاربر',  hasHover: false, hasDisplay: true, selector: '.bs-account-userinfo', draftKey: 'shop_account_user_info_style' };
-GSE_TARGETS['shop-account-pagination'] = { label: 'صفحه‌بندی',      hasHover: true,  hasDisplay: true, selector: '.bs-account-content .page-link', draftKey: 'shop_account_pagination_style' };
-GSE_TARGETS['shop-account-menus']      = { label: 'منوها',          hasHover: true,  hasDisplay: true, selector: '.bs-account-menu .list-group-item', draftKey: 'shop_account_menus_style' };
+// «فروشگاه ‹ صفحه حساب کاربری» — طبق قانون ۴.۸ RULES.md به یک ماژول
+// مستقل منتقل شده (gse-targets-shop-account.js) و این‌جا merge می‌شه.
+Object.assign(GSE_TARGETS, SHOP_ACCOUNT_GSE_TARGETS);
 // «فروشگاه ‹ طرح دهی بیشتر» — عیناً همون معماری، کلیدهای مستقل.
 GSE_TARGETS['shop-more-messages-icon']  = { label: 'آیکون پیام‌ها',      hasHover: true,  hasDisplay: true, selector: '.bs-msg-icon', draftKey: 'shop_more_messages_icon_style' };
 GSE_TARGETS['shop-more-message']        = { label: 'پیغام',              hasHover: false, hasDisplay: true, selector: '.bs-msg', draftKey: 'shop_more_message_style' };
 GSE_TARGETS['shop-more-cart-remove']    = { label: 'حذف از سبد خرید',    hasHover: true,  hasDisplay: true, selector: '.bs-cart-remove', draftKey: 'shop_more_cart_remove_style' };
 GSE_TARGETS['shop-more-payment-coupon'] = { label: 'کوپن پرداخت',        hasHover: false, hasDisplay: true, selector: '.bs-pay-coupon', draftKey: 'shop_more_payment_coupon_style' };
 GSE_TARGETS['shop-more-cart-images']    = { label: 'تصاویر سبد خرید',    hasHover: true,  hasDisplay: true, selector: '.bs-cart-img', draftKey: 'shop_more_cart_images_style' };
-GSE_TARGETS['shop-account-icons']      = { label: 'آیکون‌ها',        hasHover: true,  hasDisplay: true, selector: '.bs-account-icon', draftKey: 'shop_account_icons_style' };
 // ادغام سطحی-عمیق مقدار ذخیره‌شده روی پیش‌فرض — تا کلیدهای گم‌شده (مثلاً
 // یک ذخیره‌ی قدیمی‌تر قبل از اضافه‌شدن یک فیلد جدید) کرش نکنن.
 function gseDeepMerge(base, saved) {

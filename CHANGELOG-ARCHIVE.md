@@ -12188,3 +12188,105 @@ diff هر فایل، سهم هر session مشخص و به دو commit کاملا
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php`
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ صفحه حساب کاربری» — audit کامل + تست end-to-end هر ۶ فیلد (بدون باگ کد) + جداسازی طبق RULES.md ۴.۸ — ۲۰۲۶-۱۰-۰۳
+
+### Audit
+زیربخش `data-goto="shop-account-page"` در `bootstrap-customizer.blade.php`
+(قبل از جداسازی: خط ۲۱۷۴–۲۱۸۸) برخلاف خواهرهای «تنظیمات»ی‌اش (مثل
+«فروشگاه ‹ تنظیمات برای هر نوشته»)، **هیچ فیلد settings مستقلی نداره** —
+فقط ۶ کاشی GSE، عیناً معماری «فروشگاه ‹ طرح‌ها برای هر نوشته»/«استایل
+دهی آرشیوی»:
+
+| کاشی | کلید GSE | selector | hasHover | draftKey |
+|------|----------|----------|----------|----------|
+| محتوا | `shop-account-content` | `.bs-account-content` | خیر | `shop_account_content_style` |
+| کانتینر | `shop-account-container` | `.bs-account-container` | خیر | `shop_account_container_style` |
+| اطلاعات کاربر | `shop-account-user-info` | `.bs-account-userinfo` | خیر | `shop_account_user_info_style` |
+| صفحه‌بندی | `shop-account-pagination` | `.bs-account-content .page-link` | آره | `shop_account_pagination_style` |
+| آیکون‌ها | `shop-account-icons` | `.bs-account-icon` | آره | `shop_account_icons_style` |
+| منوها | `shop-account-menus` | `.bs-account-menu .list-group-item` | آره | `shop_account_menus_style` |
+
+سمت کنترلر، هر ۶ کلید فقط به‌صورت تخت داخل `GSE_STYLE_KEYS` تعریف
+شده‌اند — `edit()`/`update()` کاملاً generic (همون `foreach` مشترک
+سراسری) روی‌شون کار می‌کنن، بدون هیچ منطق settings/rules مستقلی. همین
+۶ selector هم در `layouts/app.blade.php` (هم نسخه‌ی PHP برای رندر واقعی
+سایت، هم نسخه‌ی JS برای پیش‌نمایش زنده‌ی `postMessage`) عیناً تکرار
+شده‌اند — هر سه نسخه (PHP constant / JS `GSE_TARGETS` / JS live-preview
+map) قبل از تست با هم تطبیق داده شدن و ۱۰۰٪ یکسان بودن.
+
+### تست end-to-end (رمز موقت ادمین، UI واقعی، DB، پیش‌نمایش زنده، رندر واقعی، لاگ)
+هر ۶ فیلد با UI واقعی (باز کردن پاپ‌آپ GSE از روی کاشی، باز کردن
+آکاردئون «پس‌زمینه»، تایپ واقعی هگز در `.pbc-cp-hex-input` پاپ‌آپ
+انتخاب‌گر رنگ، نه فراخوانی مستقیم تابع) به ۶ رنگ متمایز و قابل‌تشخیص
+(`#111001`..`#111006`) تغییر داده شدن، حالت «شناور» (hover) روی «منوها»
+هم جدا تست شد (`#222006`)، همه با دکمه‌ی «انتشار» واقعی ذخیره شدن:
+- **پیش‌نمایش زنده**: iframe پیش‌نمایش customizer مستقیماً به `/account`
+  و `/account/orders` ناوبری شد (همون سشن ادمین) — بعد از هر تغییر،
+  `getComputedStyle` روی المان واقعی (`.bs-account-content`,
+  `.bs-account-container`, `.bs-account-userinfo`,
+  `.bs-account-menu .list-group-item`, `.bs-account-icon`,
+  `.bs-account-content .page-link`) دقیقاً رنگ ست‌شده رو نشون داد؛ قانون
+  حالت هاور «منوها» هم با گرفتن متن خام `<style>` تزریق‌شده توی iframe
+  تأیید شد (`:hover{background-color:#211F06 !important}`)
+- **DB**: بعد از «انتشار»، هر ۶ `Setting` (`bootstrap_theme_shop_account_*_style`)
+  با `php artisan tinker` چک شدن — JSON کامل با رنگ صحیح در
+  `background.gradient.stops.0.color` ذخیره شده بود (برای «منوها»، هم
+  `normal` هم `hover`)
+- **رندر واقعی سایت** (نه فقط iframe پیش‌نمایش): با یک `fetch()` مستقیم
+  روی صفحه‌ی اصلی سایت (سایت‌واید، چون `<style id="bsc-shop-account-*-style">`
+  بدون شرط صفحه تزریق می‌شه)، هر ۶ بلوک CSS با selector و رنگ دقیق پیدا
+  شدن، از جمله قانون `:hover` منوها
+- **صفحه‌بندی** (`.bs-account-content .page-link`): چون هیچ کاربر واقعی‌ای
+  در دیتابیس بیش از ۱۰ سفارش نداشت (`paginate(10)` بدون ۱۱+ رکورد هیچ
+  لینکی رندر نمی‌کنه)، ۳ سفارش تستی قابل‌تشخیص (`order_number` با پیشوند
+  `AUDIT-TEST-`) ساخته و موقتاً به `user_id` ادمین (برای تست از همون سشن
+  iframe) منتقل شدن؛ بعد از تأیید رندر صفحه‌بندی واقعی، هر ۳ سفارش تستی
+  حذف و ۹ سفارش واقعی کاربر ۱ به `user_id` اصلی‌شون برگردوندن شد
+- `storage/logs/laravel.log`: **صفر خطای جدید** از کل این تست (قبل/بعد
+  از جداسازی). دو ورودی قدیمی/نامرتبط در لاگ دیده شد ولی هیچ‌کدوم به این
+  تست مربوط نبود: یک خطای گذرای `Undefined variable $bcShopTitleTagOptions`
+  (ساعت ۱۲:۵۹، قبل از شروع تست من، هیچ‌وقت علی‌رغم چندین reload بعدی تکرار
+  نشد — به‌احتمال زیاد یک race موقت کامپایل ویو تحت concurrent requests)،
+  و یک خطای OOM داخل یک `tinker eval` از اکتشاف اولیه‌ی دیتای سفارش‌ها
+  (نه یک request وب) — هیچ‌کدوم اصلاح نشدن چون خارج از scope این فیچرن
+
+### جداسازی طبق RULES.md ۴.۸ (بعد از تأیید کامل رفتار)
+- **Blade**: کل بلوک `<div class="pbc-page" data-page="shop-account-page">...</div>`
+  به `resources/views/admin/themes/bootstrap-customizer/shop-account-page.blade.php`
+  منتقل شد و با `@include('admin.themes.bootstrap-customizer.shop-account-page')`
+  جایگزین شد — عیناً معماری `shop-archive.blade.php`.
+- **JS**: هر ۶ `GSE_TARGETS['shop-account-*']` به ماژول جدید
+  `resources/js/bootstrap-customizer/gse-targets-shop-account.js` منتقل
+  و با `Object.assign(GSE_TARGETS, SHOP_ACCOUNT_GSE_TARGETS)` در
+  `bootstrap-customizer.js` merge شدن — عیناً معماری
+  `gse-targets-shop-single.js`. یک ناهماهنگی جانبی (بدون اثر عملکردی،
+  چون ترتیب کلید در object literal بی‌اهمیته) هم رفع شد: کلید
+  `shop-account-icons` قبلاً به‌اشتباه بین کلیدهای `shop-more-*` تعریف
+  شده بود؛ در ماژول جدید به ترتیب منطقی (محتوا/کانتینر/اطلاعات
+  کاربر/صفحه‌بندی/آیکون‌ها/منوها، دقیقاً مطابق Blade) برگشت.
+- **PHP**: طبق تصمیم صریح کاربر (با توجه به پیشینه‌ی مستندشده‌ی «فروشگاه
+  ‹ طرح‌ها برای هر نوشته» در بالا — که ۱۹ کلید `_style`ـش عمداً خارج از
+  scope استخراج private method نگه داشته شده بودن)، چون این زیربخش فقط
+  ۶ کلید GSE بدون هیچ منطق settings/rules مستقلیه، **هیچ متد خصوصی
+  (`shopAccountPageRules()`/`shopAccountPageDefaults()`) ساخته نشد** —
+  هر ۶ کلید همون‌جا داخل `GSE_STYLE_KEYS` باقی ماندن، فقط با یک کامنت
+  توضیحی برای این تصمیم + ترتیب `icons`/`menus` مطابق Blade/JS (قبلاً
+  برعکس بود، صرفاً cosmetics بدون اثر رفتاری).
+
+### تست مجدد بعد از جداسازی
+بعد از `npm run build` + `php artisan view:clear`، همون چرخه‌ی تست (باز
+کردن کاشی‌ها از UI واقعی → تأیید عنوان/مقدار ذخیره‌شده‌ی قبلی لود می‌شه →
+رندر واقعی سایت با `fetch()`) یک‌بار دیگه تکرار شد — همه‌چیز دقیقاً مثل
+قبل از جداسازی کار کرد، صفر خطای جدید در لاگ. در پایان، هر ۶ Setting به
+مقدار اولیه‌شون (`{}`، چون این زیربخش قبلاً هیچ‌وقت توسط کاربر
+customize نشده بود) برگردونده شدن؛ رمز موقت ادمین دوباره rotate شد.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (تغییریافته)
+- `resources/views/admin/themes/bootstrap-customizer/shop-account-page.blade.php` (جدید)
+- `resources/js/bootstrap-customizer.js` (تغییریافته)
+- `resources/js/bootstrap-customizer/gse-targets-shop-account.js` (جدید)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (تغییریافته — فقط کامنت + ترتیب)
+
+---

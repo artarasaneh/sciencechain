@@ -638,13 +638,17 @@ class BootstrapCustomizerController extends Controller
         'shop_single_tabs_style',
         'shop_single_tab_content_style',
         'shop_single_sticky_add_to_cart_style',
-        // «فروشگاه ‹ صفحه حساب کاربری».
+        // «فروشگاه ‹ صفحه حساب کاربری» — طبق قانون ۴.۸ RULES.md، چون این
+        // زیربخش فقط ۶ کلید GSE است (بدون هیچ settings/rules مستقلی)،
+        // طبق تصمیم صریح کاربر این ۶ کلید عمداً همین‌جا در آرایه‌ی مشترک
+        // باقی ماندند (نه یک متد خصوصی جدا) — دقیقاً همون تصمیمی که برای
+        // کلیدهای استایلی «فروشگاه ‹ طرح‌ها برای هر نوشته» گرفته شد.
         'shop_account_content_style',
         'shop_account_container_style',
         'shop_account_user_info_style',
         'shop_account_pagination_style',
-        'shop_account_menus_style',
         'shop_account_icons_style',
+        'shop_account_menus_style',
         // «فروشگاه ‹ طرح دهی بیشتر».
         'shop_more_messages_icon_style',
         'shop_more_message_style',
