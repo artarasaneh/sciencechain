@@ -12290,3 +12290,104 @@ customize نشده بود) برگردونده شدن؛ رمز موقت ادمی�
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (تغییریافته — فقط کامنت + ترتیب)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ طرح دهی بیشتر» — audit کامل + تست end-to-end هر ۵ فیلد (بدون باگ کد) + جداسازی طبق RULES.md ۴.۸ — ۲۰۲۶-۱۰-۰۳
+
+### Audit
+زیربخش `data-goto="shop-more-styling"` در `bootstrap-customizer.blade.php`
+(قبل از جداسازی: خط ۲۱۷۷–۲۱۹۱) عیناً معماری «فروشگاه ‹ صفحه حساب
+کاربری» — **هیچ فیلد settings مستقلی نداره**، فقط ۵ کاشی GSE:
+
+| کاشی | کلید GSE | selector | hasHover | draftKey |
+|------|----------|----------|----------|----------|
+| آیکون پیام‌ها | `shop-more-messages-icon` | `.bs-msg-icon` | آره | `shop_more_messages_icon_style` |
+| پیغام | `shop-more-message` | `.bs-msg` | خیر | `shop_more_message_style` |
+| حذف از سبد خرید | `shop-more-cart-remove` | `.bs-cart-remove` | آره | `shop_more_cart_remove_style` |
+| کوپن پرداخت | `shop-more-payment-coupon` | `.bs-pay-coupon` | خیر | `shop_more_payment_coupon_style` |
+| تصاویر سبد خرید | `shop-more-cart-images` | `.bs-cart-img` | آره | `shop_more_cart_images_style` |
+
+سمت کنترلر، هر ۵ کلید فقط به‌صورت تخت داخل `GSE_STYLE_KEYS` تعریف
+شده‌اند — `edit()`/`update()` کاملاً generic (همون `foreach` مشترک
+سراسری) روی‌شون کار می‌کنن، بدون هیچ منطق settings/rules مستقلی. همین
+۵ selector هم در `layouts/app.blade.php` (هم نسخه‌ی PHP برای رندر واقعی
+سایت، هم نسخه‌ی JS برای پیش‌نمایش زنده‌ی `postMessage`) عیناً تکرار
+شده‌اند، و هر ۵ کلید `data-gse-open` بین دو زون واقعی سایت تکرار شدن:
+`.bs-msg`/`.bs-msg-icon` هم در `shop/index.blade.php` (پیام کلی فروشگاه)
+هم `cart/index.blade.php`، `.bs-cart-img`/`.bs-cart-remove` فقط در
+`cart/index.blade.php`، و `.bs-pay-coupon` هم در `cart/index.blade.php`
+(کوپن سبد) هم `checkout/step-coupon.blade.php` (کوپن تسویه‌حساب). همه‌ی
+۵ تا از قبل از این session کاملاً پیاده‌سازی شده بودن (نه کار جدید) —
+فقط هنوز audit/تست end-to-end نشده بودن و طبق قانون ۴.۸ جدا نشده بودن.
+
+### تست end-to-end (رمز موقت ادمین، UI واقعی، پیش‌نمایش زنده، انتشار، DB، رندر واقعی، لاگ)
+هر ۵ فیلد با UI واقعی (باز کردن پاپ‌آپ GSE از روی کاشی، باز کردن
+آکاردئون مربوطه، تایپ واقعی هگز در `.pbc-cp-hex-input` پاپ‌آپ
+انتخاب‌گر رنگ یا تعامل واقعی با select/input — نه فراخوانی مستقیم
+تابع JS) با نمونه‌ی معرفِ هر نوع فیلد تست شد، نه فقط رنگ:
+- «آیکون پیام‌ها» (hasHover): تایپوگرافی › رنگ، هم حالت عادی
+  (`#FF00AA`) هم شناور (`#00AAFF`)
+- «پیغام» (بدون hover): پس‌زمینه › گرادیانت توقف ۱ (`#33CC33`)
+- «حذف از سبد خرید» (hasHover): تایپوگرافی › رنگ عادی (`#AA00FF`)
+- «کوپن پرداخت» (بدون hover): حاشیه › طرح (`solid`/`dashed`) + رنگ (`#FF6600`)
+- «تصاویر سبد خرید» (hasHover): اندازه‌ها › عرض (`90px`/`64px`)
+
+**پیش‌نمایش زنده**: بعد از هر تغییر، `<style id="pbc-live-gse-{draftKey}">`
+داخل iframe پیش‌نمایش با `textContent` دقیق چک شد — هر ۵ تا، selector
+درست + مقدار درست + هر دو media query ریسپانسیو (`max-width:1024px`/
+`767px`) + برای «آیکون پیام‌ها» قانون `:hover{...!important}` جدا هم
+تأیید شد.
+
+**انتشار + DB**: دکمه‌ی واقعی `#pbcPublishBtn` کلیک شد (نه فراخوانی
+مستقیم fetch)؛ هر ۵ `Setting` (`bootstrap_theme_shop_more_*_style`) با
+`php artisan tinker` چک شدن — JSON کامل با مقدار صحیح ذخیره شده بود.
+
+**رندر واقعی سایت**: با `curl` مستقیم روی `/cart` (هر ۵ selector) و
+`/checkout` (برای `.bs-pay-coupon`، چون این صفحه زون متفاوتیه)، هر ۵
+قانون CSS با مقدار دقیق پیدا شدن — از جمله `:hover` و media queryها.
+
+`storage/logs/laravel.log`: **صفر خطای جدید** از کل این تست (قبل/بعد
+از جداسازی). خط‌های قدیمی/نامرتبط در لاگ (یک خطای گذرای
+`Undefined variable $bcShopTitleTagOptions` از ساعت ۱۲:۵۹-۱۳:۰۰، همون
+الگوی مستندشده‌ی قبلی، و یک OOM داخل یک `tinker eval` نامرتبط) هیچ‌کدوم
+به این تست مربوط نبودن.
+
+### نتیجه: بدون باگ کد
+هیچ باگ واقعی پیدا نشد — این زیربخش از قبل کاملاً و درست پیاده‌سازی
+شده بود (مکانیزم GSE عمومی، بدون هیچ منطق اختصاصی اضافه برای این
+زیربخش که بتونه خراب باشه).
+
+### جداسازی طبق RULES.md ۴.۸ (بعد از تأیید کامل رفتار)
+- **Blade**: کل بلوک `<div class="pbc-page" data-page="shop-more-styling">...</div>`
+  به `resources/views/admin/themes/bootstrap-customizer/shop-more-styling.blade.php`
+  منتقل شد و با `@include('admin.themes.bootstrap-customizer.shop-more-styling')`
+  جایگزین شد — عیناً معماری `shop-account-page.blade.php`.
+- **JS**: هر ۵ `GSE_TARGETS['shop-more-*']` به ماژول جدید
+  `resources/js/bootstrap-customizer/gse-targets-shop-more-styling.js` منتقل
+  و با `Object.assign(GSE_TARGETS, SHOP_MORE_STYLING_GSE_TARGETS)` در
+  `bootstrap-customizer.js` merge شدن — عیناً معماری
+  `gse-targets-shop-account.js`.
+- **PHP**: طبق همون تصمیم صریح کاربر که برای «فروشگاه ‹ صفحه حساب
+  کاربری» گرفته شد، چون این زیربخش فقط ۵ کلید GSE بدون هیچ منطق
+  settings/rules مستقلیه، **هیچ متد خصوصی
+  (`shopMoreStylingRules()`/`shopMoreStylingDefaults()`) ساخته نشد** —
+  هر ۵ کلید همون‌جا داخل `GSE_STYLE_KEYS` باقی ماندن، فقط با یک کامنت
+  توضیحی برای این تصمیم.
+
+### تست مجدد بعد از جداسازی
+بعد از `npm run build` + `php artisan view:clear`، همون چرخه‌ی تست (باز
+کردن کاشی‌ها از UI واقعی → پیش‌نمایش زنده → «انتشار» واقعی → تأیید DB →
+رندر واقعی `/cart` و `/checkout` با `curl`) یک‌بار دیگه تکرار شد —
+همه‌چیز دقیقاً مثل قبل از جداسازی کار کرد (همون ۵ مقدار تست جدید، با
+hex متفاوت تا قاطی‌شدن با تست قبل از جداسازی غیرممکن باشه)، صفر خطای
+جدید در لاگ. در پایان، هر ۵ Setting به مقدار اولیه‌شون (`{}`، چون این
+زیربخش قبلاً هیچ‌وقت توسط کاربر واقعی customize نشده بود) برگردونده
+شدن؛ رمز موقت ادمین دوباره rotate شد.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (تغییریافته)
+- `resources/views/admin/themes/bootstrap-customizer/shop-more-styling.blade.php` (جدید)
+- `resources/js/bootstrap-customizer.js` (تغییریافته)
+- `resources/js/bootstrap-customizer/gse-targets-shop-more-styling.js` (جدید)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (تغییریافته — فقط کامنت)
+
+---

@@ -649,7 +649,11 @@ class BootstrapCustomizerController extends Controller
         'shop_account_pagination_style',
         'shop_account_icons_style',
         'shop_account_menus_style',
-        // «فروشگاه ‹ طرح دهی بیشتر».
+        // «فروشگاه ‹ طرح دهی بیشتر» — طبق قانون ۴.۸ RULES.md، چون این
+        // زیربخش فقط ۵ کلید GSE است (بدون هیچ settings/rules مستقلی)،
+        // طبق همون تصمیمی که برای «فروشگاه ‹ صفحه حساب کاربری» گرفته شد،
+        // هیچ متد خصوصی (`shopMoreStylingRules()`/`shopMoreStylingDefaults()`)
+        // ساخته نشد — هر ۵ کلید همون‌جا داخل `GSE_STYLE_KEYS` باقی ماندند.
         'shop_more_messages_icon_style',
         'shop_more_message_style',
         'shop_more_cart_remove_style',
