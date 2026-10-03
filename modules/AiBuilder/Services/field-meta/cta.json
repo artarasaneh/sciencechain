@@ -1,0 +1,238 @@
+{
+ "widget": "cta",
+ "label": "فراخوان اقدام (CTA)",
+ "aliases": [
+  "فراخوان",
+  "سی‌تی‌ای",
+  "بنر تبلیغاتی",
+  "کال تو اکشن"
+ ],
+ "fields": {
+  "title": {
+   "label": "عنوان",
+   "type": "text",
+   "aliases": [
+    "عنوان",
+    "تیتر"
+   ]
+  },
+  "subtitle": {
+   "label": "زیرعنوان",
+   "type": "text",
+   "aliases": [
+    "متن",
+    "توضیح",
+    "زیرتیتر"
+   ]
+  },
+  "btnText": {
+   "label": "متن دکمه",
+   "type": "text",
+   "aliases": [
+    "متن دکمه",
+    "نوشته دکمه"
+   ]
+  },
+  "btnUrl": {
+   "label": "لینک دکمه",
+   "type": "url",
+   "aliases": [
+    "لینک",
+    "آدرس"
+   ]
+  },
+  "btnBg": {
+   "label": "رنگ دکمه",
+   "type": "color",
+   "aliases": [
+    "رنگ دکمه"
+   ]
+  },
+  "btnColor": {
+   "label": "رنگ متن دکمه",
+   "type": "color",
+   "aliases": [
+    "رنگ نوشته دکمه"
+   ]
+  },
+  "btnStyle": {
+   "label": "سبک دکمه",
+   "type": "enum",
+   "options": [
+    {
+     "value": "filled",
+     "label": "توپر"
+    },
+    {
+     "value": "outline",
+     "label": "خطی"
+    }
+   ],
+   "aliases": [
+    "توپر",
+    "خطی"
+   ]
+  },
+  "btnSize": {
+   "label": "اندازه دکمه",
+   "type": "enum",
+   "options": [
+    {
+     "value": "sm",
+     "label": "کوچک"
+    },
+    {
+     "value": "md",
+     "label": "متوسط"
+    },
+    {
+     "value": "lg",
+     "label": "بزرگ"
+    }
+   ],
+   "aliases": [
+    "دکمه بزرگ‌تر"
+   ]
+  },
+  "align": {
+   "label": "تراز",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست",
+    "ببر چپ",
+    "ببر راست",
+    "بچسبه به چپ",
+    "بچسبه به راست"
+   ]
+  },
+  "bgType": {
+   "label": "نوع پس‌زمینه",
+   "type": "enum",
+   "options": [
+    {
+     "value": "color",
+     "label": "رنگ"
+    },
+    {
+     "value": "image",
+     "label": "تصویر"
+    }
+   ],
+   "aliases": [
+    "پس‌زمینه عکس"
+   ]
+  },
+  "bgColor": {
+   "label": "رنگ پس‌زمینه",
+   "type": "color",
+   "requires": {
+    "bgType": "color"
+   },
+   "aliases": [
+    "رنگ زمینه",
+    "پس‌زمینه",
+    "بک‌گراند"
+   ]
+  },
+  "bgImage": {
+   "label": "تصویر پس‌زمینه",
+   "type": "url",
+   "requires": {
+    "bgType": "image"
+   }
+  },
+  "overlay": {
+   "label": "شفافیت روکش",
+   "type": "number",
+   "unit": "",
+   "min": 0,
+   "max": 1,
+   "note": "عدد ۰ تا ۱",
+   "aliases": [
+    "تیره‌تر",
+    "روشن‌تر"
+   ]
+  },
+  "overlayColor": {
+   "label": "رنگ روکش",
+   "type": "color"
+  },
+  "titleColor": {
+   "label": "رنگ عنوان",
+   "type": "color",
+   "aliases": [
+    "رنگ عنوان",
+    "رنگ تیتر"
+   ]
+  },
+  "subtitleColor": {
+   "label": "رنگ زیرعنوان",
+   "type": "color",
+   "aliases": [
+    "رنگ متن",
+    "رنگ توضیح"
+   ]
+  },
+  "titleSize": {
+   "label": "اندازه عنوان",
+   "type": "number",
+   "unit": "px",
+   "min": 10,
+   "max": 100,
+   "aliases": [
+    "عنوان بزرگ‌تر",
+    "عنوان کوچیک‌تر"
+   ]
+  },
+  "subtitleSize": {
+   "label": "اندازه زیرعنوان",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 60,
+   "aliases": [
+    "متن بزرگ‌تر",
+    "متن کوچیک‌تر"
+   ]
+  },
+  "padding": {
+   "label": "فاصله داخلی",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 300,
+   "aliases": [
+    "پدینگ",
+    "فاصله داخلی"
+   ]
+  },
+  "borderRadius": {
+   "label": "گردی گوشه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 100,
+   "aliases": [
+    "گرد"
+   ]
+  }
+ }
+}

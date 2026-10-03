@@ -1,0 +1,132 @@
+{
+ "widget": "gallery",
+ "label": "گالری",
+ "aliases": [
+  "گالری",
+  "آلبوم",
+  "گالری عکس"
+ ],
+ "fields": {
+  "galleryType": {
+   "label": "نوع گالری",
+   "type": "enum",
+   "options": [
+    {
+     "value": "single",
+     "label": "تکی"
+    },
+    {
+     "value": "multiple",
+     "label": "چندگانه"
+    }
+   ]
+  },
+  "images": {
+   "label": "آیتم‌ها",
+   "type": "object",
+   "note": "آرایه‌ی [{src, alt, caption}]؛ کل آرایه را با همه‌ی آیتم‌ها بفرست",
+   "aliases": [
+    "آیتم"
+   ]
+  },
+  "groups": {
+   "label": "آیتم‌ها",
+   "type": "object",
+   "note": "آرایه‌ی [گروه‌ها]؛ کل آرایه را با همه‌ی آیتم‌ها بفرست",
+   "aliases": [
+    "آیتم"
+   ]
+  },
+  "columns": {
+   "label": "تعداد ستون",
+   "type": "number",
+   "unit": "",
+   "min": 1,
+   "max": 10,
+   "aliases": [
+    "ستون",
+    "چند ستونه"
+   ]
+  },
+  "gap": {
+   "label": "فاصله بین عکس‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 60,
+   "aliases": [
+    "فاصله"
+   ]
+  },
+  "imageRatio": {
+   "label": "نسبت تصویر",
+   "type": "enum",
+   "options": [
+    {
+     "value": "1:1",
+     "label": "1:1"
+    },
+    {
+     "value": "4:3",
+     "label": "4:3"
+    },
+    {
+     "value": "16:9",
+     "label": "16:9"
+    },
+    {
+     "value": "3:2",
+     "label": "3:2"
+    }
+   ]
+  },
+  "link": {
+   "label": "لینک تصاویر",
+   "type": "enum",
+   "options": [
+    {
+     "value": "none",
+     "label": "هیچ"
+    },
+    {
+     "value": "file",
+     "label": "فایل"
+    },
+    {
+     "value": "custom",
+     "label": "سفارشی"
+    }
+   ]
+  },
+  "lightbox": {
+   "label": "لایت‌باکس",
+   "type": "bool",
+   "aliases": [
+    "بزرگ بشه",
+    "بزرگ‌نمایی با کلیک"
+   ]
+  },
+  "captionSource": {
+   "label": "منبع کپشن",
+   "type": "enum",
+   "options": [
+    {
+     "value": "none",
+     "label": "هیچ"
+    },
+    {
+     "value": "attachment",
+     "label": "پیوست"
+    },
+    {
+     "value": "custom",
+     "label": "دلخواه"
+    }
+   ],
+   "aliases": [
+    "کپشن",
+    "زیر عکس"
+   ]
+  }
+ }
+}

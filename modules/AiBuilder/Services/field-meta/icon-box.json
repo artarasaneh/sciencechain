@@ -1,0 +1,208 @@
+{
+ "widget": "icon-box",
+ "label": "جعبه آیکون",
+ "aliases": [
+  "جعبه آیکون",
+  "باکس آیکون",
+  "آیکون باکس"
+ ],
+ "fields": {
+  "icon": {
+   "label": "کلاس آیکون",
+   "type": "text",
+   "aliases": [
+    "آیکون",
+    "نماد"
+   ]
+  },
+  "iconColor": {
+   "label": "رنگ آیکون",
+   "type": "color",
+   "aliases": [
+    "رنگ آیکون"
+   ]
+  },
+  "iconSize": {
+   "label": "اندازه آیکون",
+   "type": "number",
+   "unit": "px",
+   "min": 10,
+   "max": 200,
+   "aliases": [
+    "آیکون بزرگ‌تر",
+    "آیکون کوچیک‌تر",
+    "سایز آیکون"
+   ]
+  },
+  "iconBg": {
+   "label": "رنگ پس‌زمینه آیکون",
+   "type": "color",
+   "aliases": [
+    "زمینه آیکون",
+    "پس‌زمینه آیکون"
+   ]
+  },
+  "iconBgRadius": {
+   "label": "گردی پس‌زمینه آیکون",
+   "type": "number",
+   "unit": "%",
+   "min": 0,
+   "max": 50,
+   "note": "۵۰ = دایره کامل",
+   "aliases": [
+    "گرد"
+   ]
+  },
+  "title": {
+   "label": "عنوان",
+   "type": "text",
+   "aliases": [
+    "عنوان",
+    "تیتر"
+   ]
+  },
+  "text": {
+   "label": "توضیحات",
+   "type": "text",
+   "aliases": [
+    "متن",
+    "توضیح",
+    "نوشته"
+   ]
+  },
+  "titleTag": {
+   "label": "تگ عنوان",
+   "type": "enum",
+   "options": [
+    {
+     "value": "h1",
+     "label": "h1"
+    },
+    {
+     "value": "h2",
+     "label": "h2"
+    },
+    {
+     "value": "h3",
+     "label": "h3"
+    },
+    {
+     "value": "h4",
+     "label": "h4"
+    },
+    {
+     "value": "h5",
+     "label": "h5"
+    },
+    {
+     "value": "h6",
+     "label": "h6"
+    },
+    {
+     "value": "div",
+     "label": "div"
+    },
+    {
+     "value": "span",
+     "label": "span"
+    },
+    {
+     "value": "p",
+     "label": "p"
+    }
+   ]
+  },
+  "titleColor": {
+   "label": "رنگ عنوان",
+   "type": "color",
+   "aliases": [
+    "رنگ عنوان",
+    "رنگ تیتر"
+   ]
+  },
+  "textColor": {
+   "label": "رنگ توضیحات",
+   "type": "color",
+   "aliases": [
+    "رنگ متن",
+    "رنگ توضیح"
+   ]
+  },
+  "titleSize": {
+   "label": "اندازه عنوان",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 100,
+   "aliases": [
+    "عنوان بزرگ‌تر",
+    "عنوان کوچیک‌تر"
+   ]
+  },
+  "textSize": {
+   "label": "اندازه توضیحات",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 60,
+   "aliases": [
+    "متن بزرگ‌تر",
+    "متن کوچیک‌تر"
+   ]
+  },
+  "align": {
+   "label": "تراز",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست",
+    "ببر چپ",
+    "ببر راست",
+    "بچسبه به چپ",
+    "بچسبه به راست"
+   ]
+  },
+  "link": {
+   "label": "لینک",
+   "type": "url",
+   "aliases": [
+    "آدرس",
+    "لینک"
+   ]
+  },
+  "linkTarget": {
+   "label": "نحوه باز شدن لینک",
+   "type": "enum",
+   "options": [
+    {
+     "value": "_self",
+     "label": "همین صفحه"
+    },
+    {
+     "value": "_blank",
+     "label": "پنجره جدید"
+    }
+   ],
+   "aliases": [
+    "تب جدید"
+   ]
+  }
+ }
+}

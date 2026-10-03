@@ -1,0 +1,107 @@
+{
+ "widget": "social-icons",
+ "label": "آیکون‌های شبکه اجتماعی",
+ "aliases": [
+  "شبکه اجتماعی",
+  "آیکون شبکه‌های اجتماعی",
+  "اینستاگرام",
+  "تلگرام"
+ ],
+ "fields": {
+  "items": {
+   "label": "شبکه‌ها",
+   "type": "object",
+   "note": "آرایه‌ی [{platform: instagram|telegram|whatsapp|..., url, color}]؛ کل آرایه را بفرست",
+   "aliases": [
+    "شبکه",
+    "اینستا",
+    "تلگرام",
+    "واتساپ"
+   ]
+  },
+  "size": {
+   "label": "اندازه آیکون‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 16,
+   "max": 100,
+   "aliases": [
+    "بزرگ‌تر",
+    "کوچیک‌تر",
+    "سایز"
+   ]
+  },
+  "spacing": {
+   "label": "فاصله بین آیکون‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 60,
+   "aliases": [
+    "فاصله"
+   ]
+  },
+  "align": {
+   "label": "تراز",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست",
+    "ببر چپ",
+    "ببر راست",
+    "بچسبه به چپ",
+    "بچسبه به راست"
+   ]
+  },
+  "style": {
+   "label": "سبک آیکون",
+   "type": "enum",
+   "options": [
+    {
+     "value": "filled",
+     "label": "توپر"
+    },
+    {
+     "value": "outline",
+     "label": "خطی"
+    },
+    {
+     "value": "plain",
+     "label": "ساده"
+    }
+   ],
+   "aliases": [
+    "توپر",
+    "خطی"
+   ]
+  },
+  "borderRadius": {
+   "label": "گردی گوشه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 50,
+   "aliases": [
+    "گرد",
+    "دایره"
+   ]
+  }
+ }
+}

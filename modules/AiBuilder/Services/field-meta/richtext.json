@@ -1,0 +1,480 @@
+{
+ "widget": "richtext",
+ "label": "ویرایشگر متن",
+ "aliases": [
+  "ویرایشگر متن",
+  "متن غنی",
+  "ریچ تکست"
+ ],
+ "fields": {
+  "fontFamily": {
+   "label": "فونت",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض (وزیرمتن)"
+    },
+    {
+     "value": "Roboto",
+     "label": "Roboto"
+    },
+    {
+     "value": "Open Sans",
+     "label": "Open Sans"
+    },
+    {
+     "value": "Lato",
+     "label": "Lato"
+    },
+    {
+     "value": "Montserrat",
+     "label": "Montserrat"
+    },
+    {
+     "value": "Poppins",
+     "label": "Poppins"
+    },
+    {
+     "value": "Inter",
+     "label": "Inter"
+    },
+    {
+     "value": "Playfair Display",
+     "label": "Playfair Display"
+    }
+   ],
+   "aliases": [
+    "نوع فونت",
+    "قلم"
+   ]
+  },
+  "fontSize": {
+   "label": "اندازه فونت",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "aliases": [
+    "بزرگ‌تر",
+    "کوچیک‌تر",
+    "سایز",
+    "اندازه"
+   ],
+   "note": "مقدار به‌صورت {value, unit}، مثلاً {\"value\":40,\"unit\":\"px\"}"
+  },
+  "fontWeight": {
+   "label": "وزن فونت",
+   "type": "enum",
+   "options": [
+    {
+     "value": 100,
+     "label": "نازک"
+    },
+    {
+     "value": 300,
+     "label": "سبک"
+    },
+    {
+     "value": 400,
+     "label": "معمولی"
+    },
+    {
+     "value": 500,
+     "label": "متوسط"
+    },
+    {
+     "value": 600,
+     "label": "نیمه‌ضخیم"
+    },
+    {
+     "value": 700,
+     "label": "ضخیم/بولد"
+    },
+    {
+     "value": 800,
+     "label": "خیلی‌ضخیم"
+    },
+    {
+     "value": 900,
+     "label": "سیاه"
+    }
+   ],
+   "aliases": [
+    "بولد",
+    "ضخیم",
+    "کلفت",
+    "نازک",
+    "کلفت‌تر",
+    "ضخیم‌تر",
+    "نازک‌تر"
+   ],
+   "note": "عدد بزرگ‌تر = ضخیم‌تر: کلفت‌تر/ضخیم‌تر/بولد ⇒ 700 (یا بالاتر)، نازک‌تر ⇒ 300"
+  },
+  "textTransform": {
+   "label": "تغییر شکل حروف",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض"
+    },
+    {
+     "value": "uppercase",
+     "label": "همه بزرگ"
+    },
+    {
+     "value": "lowercase",
+     "label": "همه کوچک"
+    },
+    {
+     "value": "capitalize",
+     "label": "حرف اول بزرگ"
+    }
+   ],
+   "note": "فقط برای متن لاتین اثر دارد",
+   "aliases": [
+    "آپرکیس",
+    "uppercase",
+    "حروف بزرگ",
+    "بزرگ کردن حروف",
+    "حروف رو بزرگ کن"
+   ]
+  },
+  "fontStyle": {
+   "label": "استایل فونت",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض"
+    },
+    {
+     "value": "italic",
+     "label": "کج"
+    },
+    {
+     "value": "oblique",
+     "label": "مورب"
+    }
+   ],
+   "aliases": [
+    "ایتالیک",
+    "کج"
+   ]
+  },
+  "textDecoration": {
+   "label": "تزئین متن",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض"
+    },
+    {
+     "value": "underline",
+     "label": "زیرخط"
+    },
+    {
+     "value": "overline",
+     "label": "روخط"
+    },
+    {
+     "value": "line-through",
+     "label": "خط‌خورده"
+    }
+   ],
+   "aliases": [
+    "خط زیرش",
+    "زیرخط"
+   ]
+  },
+  "lineHeight": {
+   "label": "ارتفاع خط",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "aliases": [
+    "فاصله خطوط"
+   ],
+   "note": "مقدار به‌صورت {value, unit}"
+  },
+  "letterSpacing": {
+   "label": "فاصله حروف",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "aliases": [
+    "فاصله بین حروف"
+   ],
+   "note": "مقدار به‌صورت {value, unit}؛ % روی این فیلد بی‌اثر است"
+  },
+  "wordSpacing": {
+   "label": "فاصله کلمات",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "aliases": [
+    "فاصله بین کلمات"
+   ],
+   "note": "مقدار به‌صورت {value, unit}؛ % روی این فیلد بی‌اثر است"
+  },
+  "textShadow": {
+   "label": "سایه متن",
+   "type": "object",
+   "aliases": [
+    "سایه نوشته"
+   ],
+   "note": "{enabled: bool, color, blur: عدد, offsetX: عدد, offsetY: عدد} — برای دیده شدن حتماً enabled=true"
+  },
+  "blendMode": {
+   "label": "حالت ترکیب (Blend Mode)",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": ""
+    },
+    {
+     "value": "multiply",
+     "label": "multiply"
+    },
+    {
+     "value": "screen",
+     "label": "screen"
+    },
+    {
+     "value": "overlay",
+     "label": "overlay"
+    },
+    {
+     "value": "darken",
+     "label": "darken"
+    },
+    {
+     "value": "lighten",
+     "label": "lighten"
+    },
+    {
+     "value": "color-dodge",
+     "label": "color-dodge"
+    },
+    {
+     "value": "color-burn",
+     "label": "color-burn"
+    },
+    {
+     "value": "hard-light",
+     "label": "hard-light"
+    },
+    {
+     "value": "soft-light",
+     "label": "soft-light"
+    },
+    {
+     "value": "difference",
+     "label": "difference"
+    },
+    {
+     "value": "exclusion",
+     "label": "exclusion"
+    },
+    {
+     "value": "hue",
+     "label": "hue"
+    },
+    {
+     "value": "saturation",
+     "label": "saturation"
+    },
+    {
+     "value": "color",
+     "label": "color"
+    },
+    {
+     "value": "luminosity",
+     "label": "luminosity"
+    }
+   ]
+  },
+  "align": {
+   "label": "تراز",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض"
+    },
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    },
+    {
+     "value": "justify",
+     "label": "تمام‌عرض"
+    }
+   ],
+   "responsive": true,
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست"
+   ]
+  },
+  "html": {
+   "label": "محتوای HTML",
+   "type": "text",
+   "note": "HTML خام؛ تگ‌ها را حفظ کن",
+   "aliases": [
+    "متن",
+    "محتوا",
+    "نوشته"
+   ]
+  },
+  "color": {
+   "label": "رنگ متن",
+   "type": "color",
+   "aliases": [
+    "رنگ متن",
+    "رنگ نوشته",
+    "رنگ"
+   ]
+  },
+  "linkColor": {
+   "label": "رنگ لینک‌ها",
+   "type": "color",
+   "aliases": [
+    "رنگ لینک"
+   ]
+  },
+  "linkHoverColor": {
+   "label": "رنگ لینک در هاور",
+   "type": "color",
+   "aliases": [
+    "موس اور",
+    "هاور"
+   ]
+  },
+  "linkHoverTransitionDuration": {
+   "label": "مدت انیمیشن هاور لینک (میلی‌ثانیه)",
+   "type": "number",
+   "unit": "ms",
+   "min": 0,
+   "max": 5000
+  },
+  "paragraphSpacing": {
+   "label": "فاصله پاراگراف‌ها",
+   "type": "size",
+   "units": [
+    "px",
+    "em",
+    "rem"
+   ],
+   "note": "{\"value\":10,\"unit\":\"px\"}",
+   "aliases": [
+    "فاصله بین پاراگراف"
+   ]
+  },
+  "dropCap": {
+   "label": "حرف اول درشت (Drop Cap)",
+   "type": "bool",
+   "aliases": [
+    "حرف اول بزرگ",
+    "دراپ کپ"
+   ]
+  },
+  "columns": {
+   "label": "تعداد ستون متن",
+   "type": "number",
+   "unit": "",
+   "min": 1,
+   "max": 6,
+   "responsive": true,
+   "aliases": [
+    "ستون",
+    "چند ستونه"
+   ]
+  },
+  "columnGap": {
+   "label": "فاصله ستون‌ها",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "em",
+    "rem"
+   ],
+   "note": "{\"value\":20,\"unit\":\"px\"}",
+   "aliases": [
+    "فاصله ستون"
+   ]
+  },
+  "align_tablet": {
+   "label": "تراز در تبلت",
+   "type": "text",
+   "note": "مقدار مخصوص تبلت؛ ترجیحاً همان فیلد align را با پسوند ریسپانسیو بنویس"
+  },
+  "align_mobile": {
+   "label": "تراز در موبایل",
+   "type": "text",
+   "note": "مقدار مخصوص موبایل؛ ترجیحاً همان فیلد align را با پسوند ریسپانسیو بنویس"
+  },
+  "columns_tablet": {
+   "label": "تعداد ستون در تبلت",
+   "type": "text",
+   "note": "مقدار مخصوص تبلت؛ ترجیحاً همان فیلد columns را با پسوند ریسپانسیو بنویس"
+  },
+  "columns_mobile": {
+   "label": "تعداد ستون در موبایل",
+   "type": "text",
+   "note": "مقدار مخصوص موبایل؛ ترجیحاً همان فیلد columns را با پسوند ریسپانسیو بنویس"
+  },
+  "columnGap_tablet": {
+   "label": "فاصله ستون‌ها در تبلت",
+   "type": "text",
+   "note": "مقدار مخصوص تبلت؛ ترجیحاً همان فیلد columnGap را با پسوند ریسپانسیو بنویس"
+  },
+  "columnGap_mobile": {
+   "label": "فاصله ستون‌ها در موبایل",
+   "type": "text",
+   "note": "مقدار مخصوص موبایل؛ ترجیحاً همان فیلد columnGap را با پسوند ریسپانسیو بنویس"
+  }
+ }
+}

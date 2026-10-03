@@ -1,0 +1,51 @@
+{
+ "widget": "google-map",
+ "label": "نقشه گوگل",
+ "aliases": [
+  "نقشه",
+  "گوگل مپ",
+  "نقشه گوگل"
+ ],
+ "fields": {
+  "address": {
+   "label": "آدرس",
+   "type": "text",
+   "aliases": [
+    "آدرس",
+    "مکان",
+    "محل"
+   ]
+  },
+  "zoom": {
+   "label": "بزرگ‌نمایی",
+   "type": "number",
+   "unit": "",
+   "min": 1,
+   "max": 21,
+   "aliases": [
+    "زوم",
+    "نزدیک‌تر",
+    "دورتر"
+   ]
+  },
+  "height": {
+   "label": "ارتفاع",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "note": "{\"value\":400,\"unit\":\"px\"}",
+   "aliases": [
+    "بلندتر",
+    "کوتاه‌تر",
+    "ارتفاع"
+   ]
+  }
+ }
+}

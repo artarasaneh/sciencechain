@@ -1,0 +1,849 @@
+{
+  "heading": {
+    "text": "عنوان جدید",
+    "tag": "h2",
+    "color": "",
+    "colorHover": "",
+    "colorHoverTransitionDuration": 300,
+    "align": "",
+    "fontFamily": "",
+    "fontSize": {
+      "value": 32,
+      "unit": "px"
+    },
+    "fontWeight": 700,
+    "textTransform": "",
+    "fontStyle": "",
+    "textDecoration": "",
+    "lineHeight": {
+      "value": "",
+      "unit": "px"
+    },
+    "letterSpacing": {
+      "value": "",
+      "unit": "px"
+    },
+    "wordSpacing": {
+      "value": "",
+      "unit": "px"
+    },
+    "textShadow": {
+      "enabled": false,
+      "color": "rgba(0,0,0,0.3)",
+      "blur": 0,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "blendMode": "",
+    "dynamicSource": ""
+  },
+  "text": {
+    "text": "متن نمونه خود را اینجا وارد کنید.",
+    "color": "#374151",
+    "align": "right",
+    "fontSize": 16,
+    "lineHeight": 1.8
+  },
+  "html": {
+    "html": ""
+  },
+  "richtext": {
+    "html": "<p>محتوای خود را اینجا وارد کنید.</p>",
+    "align": "",
+    "align_tablet": null,
+    "align_mobile": null,
+    "fontFamily": "",
+    "fontSize": {
+      "value": "",
+      "unit": "px"
+    },
+    "fontWeight": "",
+    "textTransform": "",
+    "fontStyle": "",
+    "textDecoration": "",
+    "lineHeight": {
+      "value": "",
+      "unit": "px"
+    },
+    "letterSpacing": {
+      "value": "",
+      "unit": "px"
+    },
+    "wordSpacing": {
+      "value": "",
+      "unit": "px"
+    },
+    "textShadow": {
+      "enabled": false,
+      "color": "rgba(0,0,0,0.3)",
+      "blur": 0,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "paragraphSpacing": {
+      "value": "",
+      "unit": "px"
+    },
+    "color": "",
+    "linkColor": "",
+    "linkHoverColor": "",
+    "linkHoverTransitionDuration": 300,
+    "blendMode": "",
+    "dropCap": {
+      "enabled": false,
+      "view": "default",
+      "primaryColor": "",
+      "secondaryColor": "",
+      "shadow": {
+        "enabled": false,
+        "color": "rgba(0,0,0,0.3)",
+        "blur": 0,
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      "size": {
+        "value": "",
+        "unit": "em"
+      },
+      "space": {
+        "value": "",
+        "unit": "px"
+      },
+      "borderRadius": {
+        "value": "",
+        "unit": "px"
+      },
+      "borderWidth": {
+        "top": "",
+        "right": "",
+        "bottom": "",
+        "left": "",
+        "unit": "px",
+        "linked": true
+      },
+      "typography": {
+        "fontFamily": "",
+        "fontSize": {
+          "value": "",
+          "unit": "px"
+        },
+        "fontWeight": "",
+        "textTransform": "",
+        "fontStyle": "",
+        "textDecoration": "",
+        "lineHeight": {
+          "value": "",
+          "unit": "px"
+        }
+      }
+    },
+    "columns": "",
+    "columns_tablet": null,
+    "columns_mobile": null,
+    "columnGap": {
+      "value": "",
+      "unit": "px"
+    },
+    "columnGap_tablet": null,
+    "columnGap_mobile": null
+  },
+  "button": {
+    "text": "کلیک کنید",
+    "url": "#",
+    "target": "_self",
+    "nofollow": false,
+    "customAttributes": "",
+    "id": "",
+    "align": "",
+    "bgColor": "",
+    "textColor": "",
+    "paddingX": 24,
+    "paddingY": 10,
+    "borderRadius": 5,
+    "fontSize": 14,
+    "fontFamily": "",
+    "fontWeight": 600,
+    "textTransform": "",
+    "fontStyle": "",
+    "textDecoration": "",
+    "lineHeight": {
+      "value": "",
+      "unit": "px"
+    },
+    "letterSpacing": {
+      "value": "",
+      "unit": "px"
+    },
+    "wordSpacing": {
+      "value": "",
+      "unit": "px"
+    },
+    "textShadow": {
+      "enabled": false,
+      "color": "rgba(0,0,0,0.3)",
+      "blur": 0,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "bgType": "color",
+    "bgTypeHover": "color",
+    "bgGradient": {
+      "type": "linear",
+      "angle": 135,
+      "stops": [
+        {
+          "color": "#1967d2",
+          "position": 0
+        },
+        {
+          "color": "#8b5cf6",
+          "position": 100
+        }
+      ]
+    },
+    "bgGradientHover": {
+      "type": "linear",
+      "angle": 135,
+      "stops": [
+        {
+          "color": "#1967d2",
+          "position": 0
+        },
+        {
+          "color": "#8b5cf6",
+          "position": 100
+        }
+      ]
+    },
+    "bgColorHover": "",
+    "textColorHover": "",
+    "colorHoverTransitionDuration": 100,
+    "dynamicSource": "",
+    "dynamicLink": ""
+  },
+  "image": {
+    "src": "",
+    "alt": "",
+    "align": "center",
+    "width": "100%",
+    "link": "",
+    "linkTarget": "_self",
+    "captionSource": "none",
+    "linkTo": "none",
+    "caption": "",
+    "nofollow": false,
+    "customAttributes": "",
+    "dynamicSource": ""
+  },
+  "video": {
+    "src": "",
+    "type": "url",
+    "align": "center",
+    "autoplay": false,
+    "loop": false,
+    "muted": true,
+    "controls": true,
+    "width": 100,
+    "aspectRatio": "16:9",
+    "poster": "",
+    "overlayEnabled": false,
+    "overlayImage": "",
+    "showPlayIcon": true,
+    "playIconType": "default",
+    "playIconClass": "",
+    "playIconSvg": "",
+    "playIconColor": "",
+    "playIconSize": {
+      "value": 64,
+      "unit": "px"
+    }
+  },
+  "divider": {
+    "color": "#e5e7eb",
+    "thickness": 1,
+    "style": "solid",
+    "width": "100%",
+    "align": "center"
+  },
+  "spacer": {
+    "height": {
+      "value": 40,
+      "unit": "px"
+    }
+  },
+  "icon": {
+    "icon": "fa-solid fa-star",
+    "view": "default",
+    "shape": "circle",
+    "align": "",
+    "link": "",
+    "linkTarget": "_self",
+    "nofollow": false,
+    "customAttributes": "",
+    "primaryColor": "#1967d2",
+    "secondaryColor": "",
+    "primaryColorHover": "",
+    "secondaryColorHover": "",
+    "hoverAnimation": "",
+    "size": {
+      "value": 48,
+      "unit": "px"
+    },
+    "padding": {
+      "value": "",
+      "unit": "px"
+    },
+    "rotate": {
+      "value": 0,
+      "unit": "deg"
+    },
+    "borderWidth": {
+      "top": 3,
+      "right": 3,
+      "bottom": 3,
+      "left": 3,
+      "linked": true
+    },
+    "borderRadius": {
+      "tl": "",
+      "tr": "",
+      "br": "",
+      "bl": "",
+      "unit": "px",
+      "linked": true
+    }
+  },
+  "alert": {
+    "type": "info",
+    "title": "توجه",
+    "text": "این یک پیام هشدار است.",
+    "dismissible": false
+  },
+  "star-rating": {
+    "rating": 4,
+    "maxStars": 5,
+    "color": "#f59e0b",
+    "size": 24,
+    "align": "right",
+    "label": "",
+    "labelPos": "right"
+  },
+  "counter": {
+    "number": 250,
+    "prefix": "",
+    "suffix": "+",
+    "title": "مشتری راضی",
+    "duration": 2000,
+    "color": "#1967d2",
+    "titleColor": "#374151",
+    "fontSize": 48,
+    "titleFontSize": 16,
+    "align": "center"
+  },
+  "audio": {
+    "src": "",
+    "type": "url",
+    "controls": true,
+    "autoplay": false,
+    "loop": false,
+    "width": "100%"
+  },
+  "image-box": {
+    "src": "",
+    "alt": "",
+    "title": "عنوان جعبه",
+    "text": "توضیحات مختصر در مورد این آیتم را اینجا بنویسید.",
+    "titleTag": "h3",
+    "imgPos": "top",
+    "imgWidth": "100%",
+    "align": "center",
+    "titleColor": "#1e293b",
+    "textColor": "#6b7280",
+    "titleSize": 20,
+    "textSize": 14,
+    "link": "",
+    "linkTarget": "_self"
+  },
+  "icon-box": {
+    "icon": "fa-solid fa-rocket",
+    "iconColor": "#1967d2",
+    "iconSize": 40,
+    "iconBg": "",
+    "iconBgRadius": 50,
+    "title": "عنوان جعبه",
+    "text": "توضیحات کوتاه را اینجا بنویسید.",
+    "titleTag": "h3",
+    "titleColor": "#1e293b",
+    "textColor": "#6b7280",
+    "titleSize": 20,
+    "textSize": 14,
+    "align": "center",
+    "link": "",
+    "linkTarget": "_self"
+  },
+  "icon-list": {
+    "items": [
+      {
+        "icon": "fa-solid fa-check",
+        "text": "آیتم اول",
+        "color": "#1967d2"
+      },
+      {
+        "icon": "fa-solid fa-check",
+        "text": "آیتم دوم",
+        "color": "#1967d2"
+      },
+      {
+        "icon": "fa-solid fa-check",
+        "text": "آیتم سوم",
+        "color": "#1967d2"
+      }
+    ],
+    "iconSize": 16,
+    "textColor": "#374151",
+    "textSize": 14,
+    "spacing": 10,
+    "divider": false,
+    "dividerColor": "#e5e7eb"
+  },
+  "progress-bar": {
+    "items": [
+      {
+        "label": "طراحی",
+        "value": 85,
+        "color": "#1967d2"
+      },
+      {
+        "label": "توسعه",
+        "value": 70,
+        "color": "#8b5cf6"
+      }
+    ],
+    "height": 12,
+    "borderRadius": 6,
+    "bgColor": "#e5e7eb",
+    "labelColor": "#374151",
+    "labelSize": 13,
+    "showPercent": true,
+    "animated": true
+  },
+  "testimonial": {
+    "text": "این یک نظر کاربر نمونه است. محصول عالی بود و از خریدم راضی هستم.",
+    "name": "نام کاربر",
+    "role": "مشتری",
+    "avatar": "",
+    "rating": 5,
+    "showRating": true,
+    "align": "center",
+    "bgColor": "#f8fafc",
+    "borderColor": "#e2e8f0",
+    "textColor": "#374151",
+    "nameColor": "#1e293b",
+    "roleColor": "#6b7280"
+  },
+  "google-map": {
+    "address": "",
+    "zoom": 14,
+    "height": {
+      "value": 400,
+      "unit": "px"
+    }
+  },
+  "gallery": {
+    "galleryType": "single",
+    "images": [],
+    "groups": [],
+    "columns": 4,
+    "gap": 10,
+    "imageRatio": "1:1",
+    "link": "none",
+    "lightbox": true,
+    "captionSource": "none"
+  },
+  "tabs": {
+    "items": [
+      {
+        "label": "تب اول",
+        "content": "محتوای تب اول را اینجا بنویسید."
+      },
+      {
+        "label": "تب دوم",
+        "content": "محتوای تب دوم را اینجا بنویسید."
+      },
+      {
+        "label": "تب سوم",
+        "content": "محتوای تب سوم را اینجا بنویسید."
+      }
+    ],
+    "activeTab": 0,
+    "tabBg": "#f1f5f9",
+    "activeTabBg": "#1967d2",
+    "activeTabColor": "#ffffff",
+    "tabColor": "#374151",
+    "contentBg": "#ffffff",
+    "borderRadius": 8
+  },
+  "accordion": {
+    "items": [
+      {
+        "title": "سوال یا عنوان اول",
+        "content": "پاسخ یا محتوای مربوطه را اینجا بنویسید.",
+        "_open": true
+      },
+      {
+        "title": "سوال یا عنوان دوم",
+        "content": "پاسخ یا محتوای مربوطه را اینجا بنویسید.",
+        "_open": false
+      }
+    ],
+    "openFirst": true,
+    "iconOpen": "fa-solid fa-minus",
+    "iconClosed": "fa-solid fa-plus",
+    "headerBg": "#f8fafc",
+    "headerColor": "#1e293b",
+    "contentBg": "#ffffff",
+    "contentColor": "#374151",
+    "borderColor": "#e5e7eb",
+    "borderRadius": 8
+  },
+  "countdown": {
+    "targetDate": "",
+    "targetTime": "23:59",
+    "title": "تا رویداد مهم",
+    "showDays": true,
+    "showHours": true,
+    "showMinutes": true,
+    "showSeconds": true,
+    "bgColor": "#1967d2",
+    "textColor": "#ffffff",
+    "labelColor": "rgba(255,255,255,0.8)",
+    "digitSize": 42,
+    "labelSize": 12,
+    "gap": 12,
+    "borderRadius": 12
+  },
+  "image-gallery": {
+    "images": [],
+    "columns": 3,
+    "gap": 12,
+    "borderRadius": 8,
+    "imgHeight": 200,
+    "lightbox": true,
+    "hoverEffect": "zoom"
+  },
+  "image-carousel": {
+    "images": [],
+    "height": 300,
+    "autoplay": true,
+    "interval": 3000,
+    "showArrows": true,
+    "showDots": true,
+    "borderRadius": 8,
+    "objectFit": "cover",
+    "_slide": 0
+  },
+  "toggle": {
+    "items": [
+      {
+        "title": "عنوان اول",
+        "content": "محتوای اول را اینجا بنویسید.",
+        "_open": false
+      },
+      {
+        "title": "عنوان دوم",
+        "content": "محتوای دوم را اینجا بنویسید.",
+        "_open": false
+      }
+    ],
+    "iconOpen": "fa-solid fa-minus",
+    "iconClosed": "fa-solid fa-plus",
+    "headerBg": "#f8fafc",
+    "headerColor": "#1e293b",
+    "contentBg": "#ffffff",
+    "contentColor": "#374151",
+    "borderColor": "#e5e7eb",
+    "borderRadius": 8
+  },
+  "read-more": {
+    "previewText": "این متن کوتاه در ابتدا نمایش داده می‌شود. برای مشاهده محتوای کامل روی دکمه کلیک کنید.",
+    "fullText": "این محتوای کامل است که پس از کلیک روی دکمه بیشتر بخوانید نمایش داده می‌شود. می‌توانید متن طولانی‌تری را اینجا قرار دهید.",
+    "btnText": "بیشتر بخوانید",
+    "lessText": "کمتر",
+    "btnColor": "#1967d2",
+    "btnTextColor": "#ffffff",
+    "textColor": "#374151",
+    "fontSize": 14,
+    "align": "right",
+    "btnAlign": "right"
+  },
+  "toc": {
+    "title": "فهرست مطالب",
+    "showTitle": true,
+    "levels": [],
+    "style": "bullets",
+    "indentH3": true,
+    "indentH4": true,
+    "sticky": false,
+    "stickyTop": 20,
+    "borderLeft": true,
+    "borderColor": "",
+    "linkColor": "",
+    "activeColor": "",
+    "bgColor": "",
+    "titleColor": "#1e293b",
+    "titleSize": 16,
+    "borderRadius": 8,
+    "padding": 16,
+    "collapsible": false,
+    "collapsedOnMobile": true
+  },
+  "form": {
+    "fields": [
+      {
+        "id": "f1",
+        "type": "text",
+        "label": "نام",
+        "name": "name",
+        "placeholder": "نام شما",
+        "required": true,
+        "width": "100"
+      },
+      {
+        "id": "f2",
+        "type": "email",
+        "label": "ایمیل",
+        "name": "email",
+        "placeholder": "ایمیل شما",
+        "required": true,
+        "width": "100"
+      },
+      {
+        "id": "f3",
+        "type": "tel",
+        "label": "تلفن",
+        "name": "phone",
+        "placeholder": "شماره تماس",
+        "required": false,
+        "width": "100"
+      },
+      {
+        "id": "f4",
+        "type": "textarea",
+        "label": "پیام",
+        "name": "message",
+        "placeholder": "پیام شما",
+        "required": true,
+        "rows": 5,
+        "width": "100"
+      }
+    ],
+    "submitText": "ارسال پیام",
+    "submitBg": "#1967d2",
+    "submitColor": "#ffffff",
+    "submitAlign": "right",
+    "toEmail": "",
+    "subject": "پیام جدید از فرم تماس",
+    "successMsg": "پیام شما با موفقیت ارسال شد.",
+    "errorMsg": "خطایی رخ داد. لطفاً دوباره تلاش کنید.",
+    "labelColor": "#374151",
+    "inputBg": "#ffffff",
+    "inputBorderColor": "#e5e7eb",
+    "inputRadius": 8,
+    "labelSize": 14,
+    "inputSize": 14
+  },
+  "cta": {
+    "title": "آماده شروع هستید؟",
+    "subtitle": "همین امروز با ما تماس بگیرید و از خدمات ما بهره‌مند شوید.",
+    "btnText": "شروع کنید",
+    "btnUrl": "#",
+    "btnBg": "#1967d2",
+    "btnColor": "#ffffff",
+    "btnStyle": "filled",
+    "btnSize": "lg",
+    "align": "center",
+    "bgType": "color",
+    "bgColor": "#1e293b",
+    "bgImage": "",
+    "overlay": 0.4,
+    "overlayColor": "#000000",
+    "titleColor": "#ffffff",
+    "subtitleColor": "#94a3b8",
+    "titleSize": 30,
+    "subtitleSize": 16,
+    "padding": 60,
+    "borderRadius": 12
+  },
+  "price-table": {
+    "plans": [
+      {
+        "name": "پایه",
+        "price": "رایگان",
+        "period": "ماهانه",
+        "desc": "برای شروع مناسب",
+        "features": [
+          {
+            "text": "۵ پروژه",
+            "ok": true
+          },
+          {
+            "text": "۱۰ گیگابایت",
+            "ok": true
+          },
+          {
+            "text": "پشتیبانی ایمیل",
+            "ok": true
+          },
+          {
+            "text": "دسترسی API",
+            "ok": false
+          },
+          {
+            "text": "پشتیبانی ۲۴ ساعته",
+            "ok": false
+          }
+        ],
+        "btnText": "شروع رایگان",
+        "btnUrl": "#",
+        "featured": false
+      },
+      {
+        "name": "حرفه‌ای",
+        "price": "۱۹۹,۰۰۰",
+        "period": "ماهانه",
+        "desc": "برای کسب‌وکارهای در حال رشد",
+        "features": [
+          {
+            "text": "پروژه نامحدود",
+            "ok": true
+          },
+          {
+            "text": "۱۰۰ گیگابایت",
+            "ok": true
+          },
+          {
+            "text": "پشتیبانی ایمیل",
+            "ok": true
+          },
+          {
+            "text": "دسترسی API",
+            "ok": true
+          },
+          {
+            "text": "پشتیبانی ۲۴ ساعته",
+            "ok": false
+          }
+        ],
+        "btnText": "شروع کنید",
+        "btnUrl": "#",
+        "featured": true
+      },
+      {
+        "name": "سازمانی",
+        "price": "۴۹۹,۰۰۰",
+        "period": "ماهانه",
+        "desc": "برای سازمان‌های بزرگ",
+        "features": [
+          {
+            "text": "پروژه نامحدود",
+            "ok": true
+          },
+          {
+            "text": "فضای نامحدود",
+            "ok": true
+          },
+          {
+            "text": "پشتیبانی اختصاصی",
+            "ok": true
+          },
+          {
+            "text": "دسترسی API",
+            "ok": true
+          },
+          {
+            "text": "پشتیبانی ۲۴ ساعته",
+            "ok": true
+          }
+        ],
+        "btnText": "تماس با ما",
+        "btnUrl": "#",
+        "featured": false
+      }
+    ],
+    "currency": "تومان",
+    "featuredLabel": "پرطرفدار",
+    "featuredBg": "#1967d2",
+    "featuredColor": "#ffffff",
+    "checkColor": "#10b981",
+    "crossColor": "#ef4444",
+    "cardBg": "#ffffff",
+    "cardBorderColor": "#e5e7eb",
+    "borderRadius": 12,
+    "gap": 20,
+    "columns": 3
+  },
+  "testimonial-carousel": {
+    "items": [
+      {
+        "name": "علی محمدی",
+        "role": "مدیرعامل",
+        "avatar": "",
+        "text": "این محصول کاملاً کار ما را متحول کرد. کیفیت بی‌نظیر و پشتیبانی عالی دارد.",
+        "rating": 5
+      },
+      {
+        "name": "سارا احمدی",
+        "role": "مدیر بازاریابی",
+        "avatar": "",
+        "text": "بهترین سرمایه‌گذاری که تا به حال انجام داده‌ایم. به همه توصیه می‌کنم.",
+        "rating": 5
+      },
+      {
+        "name": "رضا کریمی",
+        "role": "توسعه‌دهنده",
+        "avatar": "",
+        "text": "ابزار فوق‌العاده‌ای برای تیم‌های توسعه. کار با آن بسیار لذت‌بخش است.",
+        "rating": 4
+      }
+    ],
+    "autoplay": true,
+    "interval": 4000,
+    "showArrows": true,
+    "showDots": true,
+    "showRating": true,
+    "showAvatar": true,
+    "bgColor": "#f8fafc",
+    "cardBg": "#ffffff",
+    "textColor": "#374151",
+    "nameColor": "#1e293b",
+    "roleColor": "#6b7280",
+    "starColor": "#f59e0b",
+    "borderRadius": 12,
+    "cardShadow": true,
+    "_slide": 0
+  },
+  "social-icons": {
+    "items": [
+      {
+        "platform": "instagram",
+        "url": "#",
+        "color": "#e1306c"
+      },
+      {
+        "platform": "telegram",
+        "url": "#",
+        "color": "#2CA5E0"
+      },
+      {
+        "platform": "whatsapp",
+        "url": "#",
+        "color": "#25D366"
+      }
+    ],
+    "size": 36,
+    "spacing": 8,
+    "align": "center",
+    "style": "filled",
+    "borderRadius": 8
+  }
+}

@@ -36,3 +36,7 @@ yarn-error.log
 # خروجی تست‌های Playwright
 /test-results/
 /playwright-report/
+
+# کپی قدیمی پروژه و پکیج موقت — کد پروژه نیستن
+/Arta-CMS 00/
+/scratchpad_pkg/

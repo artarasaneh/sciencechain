@@ -1,0 +1,76 @@
+{
+ "widget": "tabs",
+ "label": "تب‌ها",
+ "aliases": [
+  "تب",
+  "تب‌ها",
+  "زبانه"
+ ],
+ "fields": {
+  "items": {
+   "label": "تب‌ها",
+   "type": "object",
+   "note": "آرایه‌ی [{label, content}]؛ کل آرایه را با همه‌ی آیتم‌ها بفرست",
+   "aliases": [
+    "آیتم"
+   ]
+  },
+  "activeTab": {
+   "label": "تب فعال اولیه (شروع از ۰)",
+   "type": "number",
+   "unit": "",
+   "min": 0,
+   "max": 20,
+   "aliases": [
+    "تب اول",
+    "تب فعال"
+   ]
+  },
+  "tabBg": {
+   "label": "رنگ زمینه تب‌ها",
+   "type": "color",
+   "aliases": [
+    "رنگ تب"
+   ]
+  },
+  "activeTabBg": {
+   "label": "رنگ زمینه تب فعال",
+   "type": "color",
+   "aliases": [
+    "رنگ تب فعال"
+   ]
+  },
+  "activeTabColor": {
+   "label": "رنگ متن تب فعال",
+   "type": "color",
+   "aliases": [
+    "رنگ نوشته تب فعال"
+   ]
+  },
+  "tabColor": {
+   "label": "رنگ متن تب‌ها",
+   "type": "color",
+   "aliases": [
+    "رنگ نوشته تب"
+   ]
+  },
+  "contentBg": {
+   "label": "رنگ زمینه محتوا",
+   "type": "color",
+   "aliases": [
+    "رنگ زمینه",
+    "پس‌زمینه محتوا"
+   ]
+  },
+  "borderRadius": {
+   "label": "گردی گوشه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 50,
+   "aliases": [
+    "گرد"
+   ]
+  }
+ }
+}

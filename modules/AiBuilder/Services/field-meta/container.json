@@ -1,0 +1,592 @@
+{
+ "widget": "container",
+ "label": "کانتینر",
+ "root": "",
+ "aliases": [
+  "کانتینر",
+  "بلوک",
+  "ردیف",
+  "سکشن",
+  "باکس"
+ ],
+ "fields": {
+  "layout.direction": {
+   "label": "جهت چیدمان",
+   "options": [
+    {
+     "value": "row",
+     "label": "ردیفی/افقی/کنار هم"
+    },
+    {
+     "value": "column",
+     "label": "ستونی/عمودی/زیر هم"
+    },
+    {
+     "value": "row-reverse",
+     "label": "ردیفی معکوس"
+    },
+    {
+     "value": "column-reverse",
+     "label": "ستونی معکوس"
+    }
+   ],
+   "type": "enum",
+   "responsive": true,
+   "aliases": [
+    "افقی",
+    "عمودی",
+    "کنار هم",
+    "زیر هم",
+    "ردیف",
+    "ستون"
+   ]
+  },
+  "layout.justify": {
+   "label": "توزیع در محور اصلی (Justify)",
+   "options": [
+    {
+     "value": "flex-start",
+     "label": "ابتدا"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "flex-end",
+     "label": "انتها"
+    },
+    {
+     "value": "space-between",
+     "label": "فاصله بین"
+    },
+    {
+     "value": "space-around",
+     "label": "فاصله دور"
+    },
+    {
+     "value": "space-evenly",
+     "label": "فاصله مساوی"
+    }
+   ],
+   "type": "enum",
+   "responsive": true,
+   "aliases": [
+    "وسط‌چین محتوا",
+    "بچین",
+    "پخش کن"
+   ]
+  },
+  "layout.align": {
+   "label": "تراز محور متقاطع (Align Items)",
+   "options": [
+    {
+     "value": "flex-start",
+     "label": "ابتدا"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "flex-end",
+     "label": "انتها"
+    },
+    {
+     "value": "stretch",
+     "label": "کشیده"
+    }
+   ],
+   "type": "enum",
+   "responsive": true,
+   "aliases": [
+    "تراز عمودی",
+    "وسط عمودی",
+    "سمت چپ",
+    "سمت راست",
+    "ببر چپ",
+    "ببر راست",
+    "بچسبه به چپ",
+    "بچسبه به راست"
+   ]
+  },
+  "layout.wrap": {
+   "label": "شکستن به خط بعد (Wrap)",
+   "type": "bool",
+   "responsive": true,
+   "aliases": [
+    "بشکنه",
+    "خط بعد"
+   ]
+  },
+  "layout.gap.row": {
+   "label": "فاصله بین ردیف‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 300,
+   "aliases": [
+    "فاصله بالا پایین بین آیتم‌ها"
+   ]
+  },
+  "layout.gap.col": {
+   "label": "فاصله بین ستون‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 300,
+   "aliases": [
+    "فاصله بین آیتم‌ها",
+    "فاصله کنار هم"
+   ]
+  },
+  "layout.width.value": {
+   "label": "عرض کانتینر",
+   "type": "number",
+   "responsive": true,
+   "min": 1,
+   "max": 2000,
+   "aliases": [
+    "پهن‌تر",
+    "عرض"
+   ],
+   "note": "واحد در layout.width.unit"
+  },
+  "layout.width.unit": {
+   "label": "واحد عرض",
+   "options": [
+    {
+     "value": "%",
+     "label": "%"
+    },
+    {
+     "value": "px",
+     "label": "px"
+    },
+    {
+     "value": "vw",
+     "label": "vw"
+    }
+   ],
+   "type": "enum"
+  },
+  "layout.minHeight.value": {
+   "label": "حداقل ارتفاع",
+   "type": "number",
+   "responsive": true,
+   "min": 0,
+   "max": 3000,
+   "aliases": [
+    "بلندتر",
+    "ارتفاع"
+   ],
+   "note": "واحد در layout.minHeight.unit"
+  },
+  "layout.minHeight.unit": {
+   "label": "واحد حداقل ارتفاع",
+   "options": [
+    {
+     "value": "px",
+     "label": "px"
+    },
+    {
+     "value": "vh",
+     "label": "vh"
+    },
+    {
+     "value": "%",
+     "label": "%"
+    }
+   ],
+   "type": "enum"
+  },
+  "layout.heightType": {
+   "label": "نوع ارتفاع",
+   "options": [
+    {
+     "value": "default",
+     "label": "پیش‌فرض"
+    },
+    {
+     "value": "fit-to-screen",
+     "label": "هم‌اندازه صفحه"
+    },
+    {
+     "value": "min-height",
+     "label": "حداقل ارتفاع"
+    }
+   ],
+   "type": "enum",
+   "aliases": [
+    "تمام صفحه",
+    "تمام‌قد"
+   ]
+  },
+  "layout.contentWidth": {
+   "label": "عرض محتوا",
+   "options": [
+    {
+     "value": "full",
+     "label": "تمام عرض"
+    },
+    {
+     "value": "boxed",
+     "label": "جعبه‌ای"
+    }
+   ],
+   "type": "enum",
+   "aliases": [
+    "جعبه‌ای",
+    "وسط‌چین کن",
+    "تمام عرض",
+    "تمام‌عرض",
+    "عرض کامل",
+    "عرض کامل محتوا"
+   ]
+  },
+  "layout.boxedMaxWidth": {
+   "label": "حداکثر عرض محتوا",
+   "type": "number",
+   "unit": "px",
+   "min": 200,
+   "max": 3000,
+   "requires": {
+    "layout.contentWidth": "boxed"
+   }
+  },
+  "layout.stretchRows": {
+   "label": "ردیف کششی (تا لبه صفحه)",
+   "type": "bool",
+   "aliases": [
+    "تمام‌صفحه",
+    "تا لبه"
+   ]
+  },
+  "layout.htmlTag": {
+   "label": "تگ HTML",
+   "options": [
+    {
+     "value": "div",
+     "label": "div"
+    },
+    {
+     "value": "section",
+     "label": "section"
+    },
+    {
+     "value": "article",
+     "label": "article"
+    },
+    {
+     "value": "main",
+     "label": "main"
+    },
+    {
+     "value": "header",
+     "label": "header"
+    },
+    {
+     "value": "footer",
+     "label": "footer"
+    },
+    {
+     "value": "aside",
+     "label": "aside"
+    }
+   ],
+   "type": "enum"
+  },
+  "style.background.type": {
+   "label": "نوع پس‌زمینه",
+   "options": [
+    {
+     "value": "color",
+     "label": "رنگ ساده"
+    },
+    {
+     "value": "gradient",
+     "label": "گرادیان"
+    },
+    {
+     "value": "image",
+     "label": "تصویر"
+    },
+    {
+     "value": "video",
+     "label": "ویدیو"
+    }
+   ],
+   "type": "enum",
+   "hover": "style.backgroundHover.type",
+   "aliases": [
+    "زمینه",
+    "پشت",
+    "پشت کانتینر",
+    "پس‌زمینه",
+    "رنگ پشت"
+   ],
+   "note": "برای رنگ ساده اول type=color، بعد style.background.color"
+  },
+  "style.background.color": {
+   "label": "رنگ پس‌زمینه",
+   "type": "color",
+   "hover": "style.backgroundHover.color",
+   "aliases": [
+    "رنگ زمینه",
+    "رنگ پس‌زمینه",
+    "بک‌گراند",
+    "پشت",
+    "پشت کانتینر",
+    "پس‌زمینه",
+    "رنگ پشت"
+   ],
+   "requires": {
+    "style.background.type": "color"
+   }
+  },
+  "style.backgroundHover.type": {
+   "label": "نوع پس‌زمینه در هاور",
+   "options": [
+    {
+     "value": "color",
+     "label": "رنگ ساده"
+    },
+    {
+     "value": "gradient",
+     "label": "گرادیان"
+    },
+    {
+     "value": "image",
+     "label": "تصویر"
+    }
+   ],
+   "type": "enum"
+  },
+  "style.backgroundHover.color": {
+   "label": "رنگ پس‌زمینه در هاور",
+   "type": "color",
+   "aliases": [
+    "موس اور",
+    "هاور",
+    "وقتی موس میره روش"
+   ],
+   "requires": {
+    "style.backgroundHover.type": "color"
+   }
+  },
+  "style.background.gradient.angle": {
+   "label": "زاویه گرادیان",
+   "type": "number",
+   "unit": "deg",
+   "min": 0,
+   "max": 360,
+   "requires": {
+    "style.background.type": "gradient"
+   }
+  },
+  "style.background.image.src": {
+   "label": "تصویر پس‌زمینه",
+   "type": "url",
+   "requires": {
+    "style.background.type": "image"
+   },
+   "aliases": [
+    "عکس پس‌زمینه"
+   ]
+  },
+  "style.overlay.enabled": {
+   "label": "روکش پس‌زمینه",
+   "type": "bool",
+   "aliases": [
+    "تیره کن",
+    "لایه روی عکس"
+   ]
+  },
+  "style.overlay.color": {
+   "label": "رنگ روکش",
+   "type": "color",
+   "requires": {
+    "style.overlay.enabled": "true"
+   }
+  },
+  "style.overlay.opacity": {
+   "label": "شفافیت روکش",
+   "type": "number",
+   "min": 0,
+   "max": 100,
+   "unit": "%"
+  },
+  "style.border.type": {
+   "label": "نوع حاشیه",
+   "options": [
+    {
+     "value": "none",
+     "label": "بدون حاشیه"
+    },
+    {
+     "value": "solid",
+     "label": "توپر"
+    },
+    {
+     "value": "dashed",
+     "label": "خط‌چین"
+    },
+    {
+     "value": "dotted",
+     "label": "نقطه‌چین"
+    },
+    {
+     "value": "double",
+     "label": "دوخطی"
+    }
+   ],
+   "type": "enum",
+   "aliases": [
+    "کادر",
+    "حاشیه",
+    "بردر"
+   ]
+  },
+  "style.border.color": {
+   "label": "رنگ حاشیه",
+   "type": "color",
+   "hover": "style.borderHover.color",
+   "aliases": [
+    "رنگ کادر"
+   ]
+  },
+  "style.borderHover.color": {
+   "label": "رنگ حاشیه در هاور",
+   "type": "color",
+   "aliases": [
+    "موس اور کادر"
+   ]
+  },
+  "style.border.width.all": {
+   "label": "ضخامت حاشیه — همه‌ی ۴ سمت",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 50,
+   "note": "یک مقدار برای همه‌ی سمت‌ها"
+  },
+  "style.border.width.top": {
+   "label": "ضخامت حاشیه — فقط یک سمت",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 50,
+   "note": "فقط وقتی کاربر یک سمت مشخص خواسته"
+  },
+  "style.border.radius.all": {
+   "label": "انحنای همه‌ی ۴ گوشه",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 500,
+   "aliases": [
+    "گرد",
+    "گوشه گرد"
+   ],
+   "note": "یک مقدار برای همه‌ی گوشه‌ها؛ برای «گرد کن» از همین استفاده کن"
+  },
+  "style.border.radius.tl": {
+   "label": "انحنای یک گوشه (tl/tr/br/bl)",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 500,
+   "aliases": [
+    "گرد",
+    "گوشه گرد"
+   ],
+   "note": "فقط وقتی کاربر یک گوشه مشخص خواسته"
+  },
+  "style.shadow.enabled": {
+   "label": "سایه جعبه",
+   "type": "bool",
+   "aliases": [
+    "سایه",
+    "شدو"
+   ],
+   "note": "برای دیده شدن سایه حتماً enabled=true بزن، بعد x/y/blur/color"
+  },
+  "style.shadow.color": {
+   "label": "رنگ سایه",
+   "type": "color"
+  },
+  "style.shadow.blur": {
+   "label": "محو بودن سایه",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 200
+  },
+  "style.shadow.x": {
+   "label": "جابه‌جایی افقی سایه",
+   "type": "number",
+   "unit": "px"
+  },
+  "style.shadow.y": {
+   "label": "جابه‌جایی عمودی سایه",
+   "type": "number",
+   "unit": "px"
+  },
+  "advanced.padding.all": {
+   "label": "فاصله داخلی (Padding) — همه‌ی ۴ سمت",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 500,
+   "responsive": true,
+   "aliases": [
+    "پدینگ",
+    "فاصله داخل",
+    "فضای داخلی"
+   ],
+   "note": "یک مقدار برای همه‌ی سمت‌ها؛ برای «فاصله داخلی ۴۰» از همین استفاده کن"
+  },
+  "advanced.padding.top": {
+   "label": "فاصله داخلی (Padding) — فقط یک سمت (top/right/bottom/left)",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 500,
+   "responsive": true,
+   "aliases": [
+    "پدینگ",
+    "فاصله داخل",
+    "فضای داخلی"
+   ],
+   "note": "فقط وقتی کاربر یک سمت مشخص خواسته"
+  },
+  "advanced.margin.all": {
+   "label": "فاصله بیرونی (Margin) — همه‌ی ۴ سمت",
+   "type": "number",
+   "unit": "px",
+   "min": -500,
+   "max": 500,
+   "responsive": true,
+   "aliases": [
+    "مارجین",
+    "فاصله بیرون",
+    "فاصله از بالا"
+   ],
+   "note": "یک مقدار برای همه‌ی سمت‌ها"
+  },
+  "advanced.margin.top": {
+   "label": "فاصله بیرونی (Margin) — فقط یک سمت (top/right/bottom/left)",
+   "type": "number",
+   "unit": "px",
+   "min": -500,
+   "max": 500,
+   "responsive": true,
+   "aliases": [
+    "مارجین",
+    "فاصله بیرون",
+    "فاصله از بالا"
+   ],
+   "note": "فقط وقتی کاربر یک سمت مشخص خواسته"
+  }
+ }
+}

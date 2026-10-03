@@ -1,0 +1,127 @@
+{
+ "widget": "testimonial",
+ "label": "نظر مشتری",
+ "aliases": [
+  "نظر مشتری",
+  "نظر",
+  "توصیف‌نامه",
+  "رضایت مشتری"
+ ],
+ "fields": {
+  "text": {
+   "label": "متن نظر",
+   "type": "text",
+   "aliases": [
+    "متن",
+    "نظر",
+    "نوشته"
+   ]
+  },
+  "name": {
+   "label": "نام",
+   "type": "text",
+   "aliases": [
+    "اسم",
+    "نام نویسنده"
+   ]
+  },
+  "role": {
+   "label": "سمت",
+   "type": "text",
+   "aliases": [
+    "شغل",
+    "عنوان شغلی"
+   ]
+  },
+  "avatar": {
+   "label": "تصویر آواتار",
+   "type": "url",
+   "aliases": [
+    "عکس",
+    "آواتار"
+   ]
+  },
+  "rating": {
+   "label": "امتیاز",
+   "type": "number",
+   "unit": "",
+   "min": 0,
+   "max": 5,
+   "aliases": [
+    "ستاره",
+    "امتیاز"
+   ]
+  },
+  "showRating": {
+   "label": "نمایش ستاره",
+   "type": "bool",
+   "aliases": [
+    "ستاره‌ها"
+   ]
+  },
+  "align": {
+   "label": "تراز",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست"
+   ]
+  },
+  "bgColor": {
+   "label": "رنگ زمینه",
+   "type": "color",
+   "aliases": [
+    "رنگ زمینه",
+    "پس‌زمینه",
+    "بک‌گراند"
+   ]
+  },
+  "borderColor": {
+   "label": "رنگ کادر",
+   "type": "color",
+   "aliases": [
+    "رنگ کادر",
+    "رنگ حاشیه"
+   ]
+  },
+  "textColor": {
+   "label": "رنگ متن نظر",
+   "type": "color",
+   "aliases": [
+    "رنگ متن",
+    "رنگ نوشته"
+   ]
+  },
+  "nameColor": {
+   "label": "رنگ نام",
+   "type": "color",
+   "aliases": [
+    "رنگ اسم"
+   ]
+  },
+  "roleColor": {
+   "label": "رنگ سمت",
+   "type": "color",
+   "aliases": [
+    "رنگ شغل"
+   ]
+  }
+ }
+}

@@ -1,0 +1,484 @@
+{
+ "widget": "heading",
+ "label": "عنوان",
+ "aliases": [
+  "عنوان",
+  "تیتر",
+  "سرتیتر",
+  "هدینگ"
+ ],
+ "fields": {
+  "text": {
+   "label": "متن عنوان",
+   "type": "text",
+   "aliases": [
+    "عنوان",
+    "تیتر",
+    "نوشته"
+   ],
+   "note": "اگر کاربر «نوشته/متن» را همراه یک اسم رنگ گفت (مثل «نوشته مشکی باشه»)، منظور رنگ است (content.color)، نه تغییر محتوای متن"
+  },
+  "tag": {
+   "label": "تگ HTML",
+   "type": "enum",
+   "options": [
+    {
+     "value": "h1",
+     "label": "h1"
+    },
+    {
+     "value": "h2",
+     "label": "h2"
+    },
+    {
+     "value": "h3",
+     "label": "h3"
+    },
+    {
+     "value": "h4",
+     "label": "h4"
+    },
+    {
+     "value": "h5",
+     "label": "h5"
+    },
+    {
+     "value": "h6",
+     "label": "h6"
+    },
+    {
+     "value": "div",
+     "label": "div"
+    },
+    {
+     "value": "span",
+     "label": "span"
+    },
+    {
+     "value": "p",
+     "label": "p"
+    }
+   ],
+   "aliases": [
+    "سطح عنوان",
+    "H1",
+    "H2"
+   ],
+   "note": "فقط معنای سئو؛ اندازه ظاهری را عوض نمی‌کند"
+  },
+  "color": {
+   "label": "رنگ متن",
+   "type": "color",
+   "hover": "colorHover",
+   "aliases": [
+    "رنگ عنوان",
+    "رنگ"
+   ]
+  },
+  "colorHover": {
+   "label": "رنگ متن در هاور",
+   "type": "color",
+   "aliases": [
+    "موس اور",
+    "هاور",
+    "وقتی موس میره روش"
+   ]
+  },
+  "colorHoverTransitionDuration": {
+   "label": "مدت انیمیشن تغییر رنگ هاور (میلی‌ثانیه)",
+   "type": "number",
+   "min": 0,
+   "max": 5000,
+   "unit": "ms",
+   "aliases": [
+    "نرم"
+   ]
+  },
+  "align": {
+   "label": "تراز",
+   "type": "enum",
+   "responsive": true,
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    },
+    {
+     "value": "justify",
+     "label": "تمام‌عرض/کشیده"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست",
+    "ببر چپ",
+    "ببر راست",
+    "بچسبه به چپ",
+    "بچسبه به راست"
+   ]
+  },
+  "fontFamily": {
+   "label": "فونت",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض (وزیرمتن)"
+    },
+    {
+     "value": "Roboto",
+     "label": "Roboto"
+    },
+    {
+     "value": "Open Sans",
+     "label": "Open Sans"
+    },
+    {
+     "value": "Lato",
+     "label": "Lato"
+    },
+    {
+     "value": "Montserrat",
+     "label": "Montserrat"
+    },
+    {
+     "value": "Poppins",
+     "label": "Poppins"
+    },
+    {
+     "value": "Inter",
+     "label": "Inter"
+    },
+    {
+     "value": "Playfair Display",
+     "label": "Playfair Display"
+    }
+   ],
+   "aliases": [
+    "نوع فونت",
+    "قلم"
+   ]
+  },
+  "fontSize": {
+   "label": "اندازه فونت",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "aliases": [
+    "بزرگ‌تر",
+    "کوچیک‌تر",
+    "سایز",
+    "اندازه"
+   ],
+   "note": "مقدار به‌صورت {value, unit}، مثلاً {\"value\":40,\"unit\":\"px\"}"
+  },
+  "fontWeight": {
+   "label": "وزن فونت",
+   "type": "enum",
+   "options": [
+    {
+     "value": 100,
+     "label": "نازک"
+    },
+    {
+     "value": 300,
+     "label": "سبک"
+    },
+    {
+     "value": 400,
+     "label": "معمولی"
+    },
+    {
+     "value": 500,
+     "label": "متوسط"
+    },
+    {
+     "value": 600,
+     "label": "نیمه‌ضخیم"
+    },
+    {
+     "value": 700,
+     "label": "ضخیم/بولد"
+    },
+    {
+     "value": 800,
+     "label": "خیلی‌ضخیم"
+    },
+    {
+     "value": 900,
+     "label": "سیاه"
+    }
+   ],
+   "aliases": [
+    "بولد",
+    "ضخیم",
+    "کلفت",
+    "نازک",
+    "کلفت‌تر",
+    "ضخیم‌تر",
+    "نازک‌تر"
+   ],
+   "note": "عدد بزرگ‌تر = ضخیم‌تر: کلفت‌تر/ضخیم‌تر/بولد ⇒ 700 (یا بالاتر)، نازک‌تر ⇒ 300"
+  },
+  "textTransform": {
+   "label": "تغییر شکل حروف",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض"
+    },
+    {
+     "value": "uppercase",
+     "label": "همه بزرگ"
+    },
+    {
+     "value": "lowercase",
+     "label": "همه کوچک"
+    },
+    {
+     "value": "capitalize",
+     "label": "حرف اول بزرگ"
+    }
+   ],
+   "note": "فقط برای متن لاتین اثر دارد",
+   "aliases": [
+    "آپرکیس",
+    "uppercase",
+    "حروف بزرگ",
+    "بزرگ کردن حروف",
+    "حروف رو بزرگ کن"
+   ]
+  },
+  "fontStyle": {
+   "label": "استایل فونت",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض"
+    },
+    {
+     "value": "italic",
+     "label": "کج"
+    },
+    {
+     "value": "oblique",
+     "label": "مورب"
+    }
+   ],
+   "aliases": [
+    "ایتالیک",
+    "کج"
+   ]
+  },
+  "textDecoration": {
+   "label": "تزئین متن",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض"
+    },
+    {
+     "value": "underline",
+     "label": "زیرخط"
+    },
+    {
+     "value": "overline",
+     "label": "روخط"
+    },
+    {
+     "value": "line-through",
+     "label": "خط‌خورده"
+    }
+   ],
+   "aliases": [
+    "خط زیرش",
+    "زیرخط"
+   ]
+  },
+  "lineHeight": {
+   "label": "ارتفاع خط",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "aliases": [
+    "فاصله خطوط"
+   ],
+   "note": "مقدار به‌صورت {value, unit}"
+  },
+  "letterSpacing": {
+   "label": "فاصله حروف",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "aliases": [
+    "فاصله بین حروف"
+   ],
+   "note": "مقدار به‌صورت {value, unit}؛ % روی این فیلد بی‌اثر است"
+  },
+  "wordSpacing": {
+   "label": "فاصله کلمات",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "aliases": [
+    "فاصله بین کلمات"
+   ],
+   "note": "مقدار به‌صورت {value, unit}؛ % روی این فیلد بی‌اثر است"
+  },
+  "textShadow": {
+   "label": "سایه متن",
+   "type": "object",
+   "aliases": [
+    "سایه نوشته"
+   ],
+   "note": "{enabled: bool, color, blur: عدد, offsetX: عدد, offsetY: عدد} — برای دیده شدن حتماً enabled=true"
+  },
+  "blendMode": {
+   "label": "حالت ترکیب (Blend Mode)",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": ""
+    },
+    {
+     "value": "multiply",
+     "label": "multiply"
+    },
+    {
+     "value": "screen",
+     "label": "screen"
+    },
+    {
+     "value": "overlay",
+     "label": "overlay"
+    },
+    {
+     "value": "darken",
+     "label": "darken"
+    },
+    {
+     "value": "lighten",
+     "label": "lighten"
+    },
+    {
+     "value": "color-dodge",
+     "label": "color-dodge"
+    },
+    {
+     "value": "color-burn",
+     "label": "color-burn"
+    },
+    {
+     "value": "hard-light",
+     "label": "hard-light"
+    },
+    {
+     "value": "soft-light",
+     "label": "soft-light"
+    },
+    {
+     "value": "difference",
+     "label": "difference"
+    },
+    {
+     "value": "exclusion",
+     "label": "exclusion"
+    },
+    {
+     "value": "hue",
+     "label": "hue"
+    },
+    {
+     "value": "saturation",
+     "label": "saturation"
+    },
+    {
+     "value": "color",
+     "label": "color"
+    },
+    {
+     "value": "luminosity",
+     "label": "luminosity"
+    }
+   ]
+  },
+  "dynamicSource": {
+   "label": "منبع پویا",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "دستی"
+    },
+    {
+     "value": "title",
+     "label": "عنوان"
+    },
+    {
+     "value": "excerpt",
+     "label": "خلاصه"
+    },
+    {
+     "value": "date",
+     "label": "تاریخ"
+    },
+    {
+     "value": "author",
+     "label": "نویسنده"
+    },
+    {
+     "value": "category",
+     "label": "دسته‌بندی"
+    },
+    {
+     "value": "price",
+     "label": "قیمت"
+    }
+   ],
+   "note": "فقط داخل «شبکه حلقه» اثر دارد"
+  }
+ }
+}
