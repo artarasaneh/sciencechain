@@ -22,6 +22,9 @@ import Sortable from 'sortablejs';
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-archive-*'] به یک ماژول مستقل
 // منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
 import { SHOP_ARCHIVE_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-archive.js';
+// طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-single-*'] به یک ماژول مستقل
+// منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
+import { SHOP_SINGLE_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-single.js';
 
 // ───────────────────────── HEX/RGB/HSV helpers ─────────────────────────
 // (پورت مستقیم _hexToRgb/_rgbToHsv/_hsvToRgb/_toHex از pagebuilder.js)
@@ -702,30 +705,9 @@ GSE_TARGETS['project-single-comments']                = { label: 'دیدگاه�
 // «فروشگاه ‹ استایل دهی آرشیوی» (Capture ۱۴۴) — طبق قانون ۴.۸ RULES.md به
 // یک ماژول مستقل منتقل شده (gse-targets-shop-archive.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, SHOP_ARCHIVE_GSE_TARGETS);
-// «فروشگاه ‹ طرح‌ها برای هر نوشته» — عیناً همون معماری «فروشگاه ‹
-// استایل دهی آرشیوی» (پاپ‌آپ عمومی GSE، فقط UI+ذخیره فعلاً)؛ کلیدهای
-// کاملاً مستقل از shop-archive-* با اینکه بعضی مفاهیم (کانتینر/عنوان/
-// تصویر/قیمت/مقایسه/علاقمندی‌ها) تکراری‌ان — طبق قانون «دو کانتینر
-// هم‌نام، دو subKey متفاوت».
-GSE_TARGETS['shop-single-inner-column']       = { label: 'ستون داخلی',      hasHover: false, hasDisplay: true, selector: '.bs-single-info', draftKey: 'shop_single_inner_column_style' };
-GSE_TARGETS['shop-single-style-container']    = { label: 'کانتینر',         hasHover: false, hasDisplay: true, selector: '.bs-single-container', draftKey: 'shop_single_style_container_style' };
-GSE_TARGETS['shop-single-style-title']        = { label: 'عنوان',           hasHover: true,  hasDisplay: true, selector: '.bs-single-title', draftKey: 'shop_single_style_title_style' };
-GSE_TARGETS['shop-single-style-image']        = { label: 'تصویر',           hasHover: true,  hasDisplay: true, selector: '.bs-single-image', draftKey: 'shop_single_style_image_style' };
-GSE_TARGETS['shop-single-sale-price']         = { label: 'قیمت - حراج',     hasHover: false, hasDisplay: true, selector: '.bs-single-sale-price', draftKey: 'shop_single_sale_price_style' };
-GSE_TARGETS['shop-single-style-price']        = { label: 'قیمت',            hasHover: false, hasDisplay: true, selector: '.bs-single-price', draftKey: 'shop_single_style_price_style' };
-GSE_TARGETS['shop-single-style-add-to-cart']  = { label: 'افزودن به سبد',   hasHover: true,  hasDisplay: true, selector: '.bs-single-add-to-cart', draftKey: 'shop_single_style_add_to_cart_style' };
-GSE_TARGETS['shop-single-variations']         = { label: 'متغیرها',         hasHover: true,  hasDisplay: true, selector: '.bs-single-variations', draftKey: 'shop_single_variations_style' };
-GSE_TARGETS['shop-single-meta-links']         = { label: 'لینک های متا',    hasHover: true,  hasDisplay: true, selector: '.bs-single-meta a', draftKey: 'shop_single_meta_links_style' };
-GSE_TARGETS['shop-single-right-text']         = { label: 'متن راست',        hasHover: false, hasDisplay: true, selector: '.bs-single-right-text', draftKey: 'shop_single_right_text_style' };
-GSE_TARGETS['shop-single-positive']           = { label: 'مثبت',            hasHover: false, hasDisplay: true, selector: '.bs-single-positive', draftKey: 'shop_single_positive_style' };
-GSE_TARGETS['shop-single-negative']           = { label: 'منفی',            hasHover: false, hasDisplay: true, selector: '.bs-single-negative', draftKey: 'shop_single_negative_style' };
-GSE_TARGETS['shop-single-quantity-input']     = { label: 'ورودی تعداد',     hasHover: false, hasDisplay: true, selector: '.bs-single-qty', draftKey: 'shop_single_quantity_input_style' };
-GSE_TARGETS['shop-single-style-compare']      = { label: 'مقایسه',          hasHover: true,  hasDisplay: true, selector: '.bs-single-compare', draftKey: 'shop_single_style_compare_style' };
-GSE_TARGETS['shop-single-style-wishlist']     = { label: 'علاقمندی ها',     hasHover: true,  hasDisplay: true, selector: '.bs-single-wishlist', draftKey: 'shop_single_style_wishlist_style' };
-GSE_TARGETS['shop-single-tabs-active']        = { label: 'زبانه فعال',      hasHover: false, hasDisplay: true, selector: '.bs-single-tabs .nav-link.active', draftKey: 'shop_single_tabs_active_style' };
-GSE_TARGETS['shop-single-tabs']               = { label: 'زبانه ها',        hasHover: true,  hasDisplay: true, selector: '.bs-single-tabs .nav-link', draftKey: 'shop_single_tabs_style' };
-GSE_TARGETS['shop-single-tab-content']        = { label: 'محتوا زبانه',     hasHover: false, hasDisplay: true, selector: '.bs-single-tab-content', draftKey: 'shop_single_tab_content_style' };
-GSE_TARGETS['shop-single-sticky-add-to-cart'] = { label: 'افزودن به سبد خرید', hasHover: true, hasDisplay: true, selector: '.bs-single-sticky-cart', draftKey: 'shop_single_sticky_add_to_cart_style' };
+// «فروشگاه ‹ طرح‌ها برای هر نوشته» — طبق قانون ۴.۸ RULES.md به یک ماژول
+// مستقل منتقل شده (gse-targets-shop-single.js) و این‌جا merge می‌شه.
+Object.assign(GSE_TARGETS, SHOP_SINGLE_GSE_TARGETS);
 // «فروشگاه ‹ صفحه حساب کاربری» — عیناً همون معماری، کلیدهای مستقل.
 GSE_TARGETS['shop-account-content']    = { label: 'محتوا',          hasHover: false, hasDisplay: true, selector: '.bs-account-content', draftKey: 'shop_account_content_style' };
 GSE_TARGETS['shop-account-container']  = { label: 'کانتینر',        hasHover: false, hasDisplay: true, selector: '.bs-account-container', draftKey: 'shop_account_container_style' };

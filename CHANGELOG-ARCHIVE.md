@@ -11904,3 +11904,135 @@ var top = r.top + window.scrollY + insetY, left = r.right + window.scrollX - 24 
 - `resources/themes/bootstrap-classic/views/frontend/partials/_admin_edit_pencils.blade.php`
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تنظیمات برای هر نوشته» — audit کامل + تست end-to-end هر ۳۱ فیلد (بدون باگ کد) + یک باگ محتوا رفع شد + جداسازی کامل طبق RULES.md ۴.۸ — ۲۰۲۶-۱۰-۰۳
+
+### Audit اولیه
+فیلدهای این زیربخش (`data-goto="shop-single-settings"`) در سه فایل پیدا شدن:
+- **Blade**: `resources/views/admin/themes/bootstrap-customizer.blade.php`
+  (قبل از جداسازی، بین دو `@include` مربوط به «فروشگاه ‹ تنظیمات
+  بایگانی» و «فروشگاه ‹ طرح‌ها برای هر نوشته»)
+- **JS**: `resources/js/bootstrap-customizer.js` — سیم‌کشی فیلدها
+  (`pbcShopSingle*`) + `sendShopSinglePreview()` + ۱۹
+  `GSE_TARGETS['shop-single-*']` (این ۱۹ کاشی واقعاً متعلق به صفحه‌ی
+  خواهرِ «طرح‌ها برای هر نوشته»ست، نه «تنظیمات»، پس خارج از scope این کار
+  موندن)
+- **PHP**: `app/Http/Controllers/Admin/BootstrapCustomizerController.php`
+  ‹ `edit()`/`update()` — قبل از جداسازی، منطق «فروشگاه ‹ تنظیمات برای هر
+  نوشته» داخل متدهای `shopArchiveSettings()`/`shopArchiveRules()`/
+  `applyShopArchiveSettings()` (که در واقع کل «فروشگاه» رو پوشش می‌دن، نه
+  فقط archive) دفن شده بود
+
+برخلاف انتظار اولیه («شِل خالی که محتوای واقعی می‌خواد»)، audit نشون داد
+این زیربخش **از قبل کاملاً پیاده‌سازی واقعی داشت** — رندرر واقعی روی
+`resources/themes/bootstrap-classic/views/vendor/shop/front/shop/show.blade.php`
+(صفحه‌ی تک‌محصول واقعی)، و پیش‌نمایش زنده‌ی کامل روی
+`resources/themes/bootstrap-classic/views/layouts/app.blade.php` (`msg.field === 'shop_single'`)
+— هر دو از کامیت‌های قدیمی‌تر (قبل از این session). فهرست کامل ۳۱ فیلد:
+نوارکناری، نوشته تکی (چیدمان)، تگ عنوان محصول، بازدیدکنندگان زنده، عنوان
+شمارش معکوس، غیرفعال کردن ویژگی‌های ویژه‌ها (۳ چک‌باکس: هاور/لایت‌باکس/
+اسلایدر)، محصول قیمتی یا عددی، افزودن به سبد با فلکس‌باکس/ای‌جکس، چسباندن
+به سبد، محتوای عمومی پس از متا، عنوان/تصویر کارت‌های ایمن، جعبه کمک
+تلفنی، چیدمان/چسبان‌بودن/آیکون زبانه‌های محصول، زبانه برند، زبانه راهنمای
+اندازه (+عنوان+محتوای HTML)، زبانه سوالات متداول (+عنوان+نوع محتوا+لیست
+پرسش/پاسخ repeater)، زبانه ارسال و بازگردانی (+عنوان+محتوا)، ستون‌های
+موارد مرتبط، اخیراً مشاهده شده.
+
+### تست end-to-end (رمز موقت ادمین، UI واقعی، DB، رندر واقعی، لاگ)
+هر ۳۱ فیلد یک‌جا (برای کارایی، مثل روش تست «تنظیمات بایگانی») با DOM
+واقعی (dispatch رویداد `input`/`change`/`click`، نه فراخوانی مستقیم تابع
+JS) به مقادیر متمایز تغییر داده شدن، «انتشار» شدن، با یک کوئری در DB
+تأیید شدن، و رندر واقعی روی صفحه‌ی محصول `asus-vivobook-15` (id=7) چک شد.
+همه‌چیز **اولین بار درست از آب درومد** — هیچ باگ کدی پیدا نشد:
+- پیش‌نمایش زنده (`iframe` postMessage) برای هر فیلد تست‌شده دقیقاً آینه‌ی
+  رندر واقعی بود (تگ عنوان، چیدمان گالری، کلاس‌های سایدبار،
+  data-zoom/data-lightbox، کلاس‌های فلکس‌باکس سبد، نمایش/عنوان/محتوای هر
+  سه زبانه‌ی شرطی، آکاردئون سوالات متداول پویا)
+- خالی‌کردن فیلدهای متنی/textarea (عنوان شمارش معکوس، محتوای پس از متا،
+  عنوان/تصویر کارت‌های ایمن، عنوان/محتوای هر سه زبانه) درست در DB خالی
+  می‌مونه — همه‌شون از قبل `array_key_exists()` داشتن، نه `isset()` (همون
+  باگی که در «تنظیمات بایگانی» پیدا شده بود، این‌جا از ابتدا درست نوشته
+  شده بود)
+- حالت «محصول قیمتی یا عددی» با یک محصول تستیِ قیمت صفر (ساخته و در پایان
+  حذف شد، id=9) هر دو حالت را درست تست کرد: خاموش → پیام «برای استعلام
+  قیمت تماس بگیرید» + دکمه‌ی سبد غیرفعال؛ روشن → ردیف قیمت عادی
+- «اخیراً مشاهده شده» با یک کوکی-سشن واقعی (بازدید از یک محصول دوم، بعد
+  بازگشت به محصول اول) درست پر شد و تاگل نمایش/عدم‌نمایشش درست کار کرد
+- دو مورد به‌خاطر محدودیت دیتای seed قابل‌تست‌نبودن (نه باگ): «موارد
+  مرتبط» (این محصول تنها محصول دسته‌ی خودشه، پس همیشه ۰ محصول مرتبط) —
+  خودِ منطق ستون‌بندی (`(int) substr($bsSingleRelCols, 4)`) از طریق کد
+  تأیید شد، نه رندر بصری
+- صفر خطای جدید در `storage/logs/laravel.log` از کل این تست
+
+### 🐛 باگ محتوا (نه کد) پیدا و با تأیید کاربر رفع شد — HTML خراب در پیش‌فرض «محتوای زبانه»ی «ارسال و بازگردانی»
+مقدار پیش‌فرض/ذخیره‌شده‌ی `shop_single_shipping_returns_content` از قبل
+(هم در DB هم در کد) این بود:
+`<h2 class="section_title">حمل و نقل</h3><p>همه زمان های تخمینی` —
+تگ‌های h2/h3 جفت نبودن و جمله‌ی داخل `<p>` وسط حرف قطع شده بود (بدون
+`</p>`). این قبلاً هم در کامنت بالای همین بلوک در blade (قبل از جداسازی)
+به‌عنوان یک مورد مشکوک گزارش شده بود ولی هیچ‌وقت اصلاح نشده بود. چون این
+یک تصمیم محتوایی بود نه یک باگ منطق، با `AskUserQuestion` از کاربر پرسیده
+شد؛ پاسخ: «همه زمان های تخمینی» کامل حذف بشه، فقط عنوان «حمل و نقل» باقی
+بمونه. **رفع:** هم پیش‌فرض کد
+(`BootstrapCustomizerController::shopSingleSettingsDefaults()`) هم مقدار
+از‌قبل‌ذخیره‌شده در جدول `settings` به `<h2 class="section_title">حمل و
+نقل</h2>` (تگ بسته‌شده، بدون جمله‌ی ناقص) تغییر کرد. تست شد: تب «ارسال و
+بازگردانی» روی صفحه‌ی منتشرشده الان HTML معتبر و کامل نشون می‌ده.
+
+### جداسازی طبق RULES.md ۴.۸ (بعد از تأیید کامل رفتار)
+- **Blade**: کل بلوک `<div class="pbc-page" data-page="shop-single-settings">...</div>`
+  (با هر ۳ بلوک `@php` محلیش) به
+  `resources/views/admin/themes/bootstrap-customizer/shop-single-settings.blade.php`
+  منتقل شد و با `@include('admin.themes.bootstrap-customizer.shop-single-settings')`
+  جایگزین شد — دقیقاً عیناً معماری `shop-archive.blade.php` (که قبلاً
+  برای «تنظیمات بایگانی»/«استایل دهی آرشیوی» انجام شده بود). چون
+  `$settings`/`$bcBlogSidebarOptions`/`$bcShopTitleTagOptions`/
+  `$bcShopRelatedItemsColumnsOptions` همه قبل از `@include` در
+  `bootstrap-customizer.blade.php` یا خودِ partial تعریف می‌شن و `@include`
+  معمولی (نه از داخل یک تابع PHP) اسکوپ رو کامل به ارث می‌بره، نیازی به
+  پاس‌دادن صریح متغیر نبود.
+- **JS**: هر ۱۹ `GSE_TARGETS['shop-single-*']` (که در واقع برای صفحه‌ی
+  خواهر «طرح‌ها برای هر نوشته»ست، ولی طبق همون معماری shop-archive کنار
+  هم تعریف شده بودن) به ماژول جدید
+  `resources/js/bootstrap-customizer/gse-targets-shop-single.js` منتقل و
+  با `Object.assign(GSE_TARGETS, SHOP_SINGLE_GSE_TARGETS)` در
+  `bootstrap-customizer.js` merge شدن — عیناً معماری
+  `gse-targets-shop-archive.js`.
+- **PHP**: طبق تصریح کاربر، نه یک فایل/کلاس جدا (RULES.md ۴.۸ صراحتاً این
+  رو برای `edit()`/`update()` منع کرده)، بلکه سه متد خصوصی **داخل همون
+  کنترلر**: `shopSingleSettingsDefaults(): array` (صدا زده‌شده از
+  `edit()`، جایگزین ۳۷ خط `$settings['shop_single_*']` که قبلاً داخل
+  `shopArchiveSettings()` بود)، `shopSingleSettingsRules(): array` (صدا
+  زده‌شده از `update()`، جایگزین ۳۳ خط `$rules['shop_single_*']` که
+  قبلاً داخل `shopArchiveRules()` بود)، و `applyShopSingleSettings(array $data): void`
+  (صدا زده‌شده از `update()`، جایگزین ۳۱ بلوک `if`/`Setting::set` که قبلاً
+  داخل `applyShopArchiveSettings()` بود). هر سه متد جدید دقیقاً کنار
+  متدهای `shopArchive*` متناظرشون قرار گرفتن. ثابت‌های کلاس
+  (`SHOP_SINGLE_LAYOUT_OPTIONS`، `SHOP_SINGLE_LIVE_VISITORS_OPTIONS`، و
+  غیره) دست‌نخورده موندن (قبلاً هم سطح کلاس تعریف شده بودن).
+- **خارج از scope این کار** (عمداً دست‌نخورده موند): ۱۹ کلید
+  `_style` مربوط به «فروشگاه ‹ طرح‌ها برای هر نوشته»
+  (`shop_single_inner_column_style` و غیره) که هنوز داخل یک آرایه‌ی
+  سراسریِ کلیدهای GSE (مشترک با ده‌ها بخش دیگه) در کنترلر تعریف می‌شن —
+  این‌ها متعلق به زیربخش خواهر «طرح‌ها برای هر نوشته»ن، نه «تنظیمات»ی که
+  درخواست شده بود.
+
+### تست مجدد بعد از جداسازی
+بعد از `npm run build` + `php artisan view:clear`، همون چرخه‌ی تست (UI
+واقعی → انتشار → DB → رندر واقعی روی `/asus-vivobook-15` → لاگ) یک‌بار
+دیگه با مقادیر تازه تکرار شد — همه‌چیز دقیقاً مثل قبل از جداسازی کار کرد
+(از جمله پاپ‌آپ GSE «عنوان» که روی یکی از همون ۱۹ کلید جابه‌جاشده تست شد)،
+صفر خطای جدید در لاگ. در پایان، هر ۳۱ Setting به مقدار اولیه‌شون (با
+HTML تصحیح‌شده‌ی «ارسال و بازگردانی» به‌جای نسخه‌ی خراب قدیمی) برگردونده
+شدن؛ محصول تستیِ قیمت صفر حذف شد؛ رمز موقت ادمین دوباره rotate شد.
+
+#### فایل‌های تغییریافته/جدید
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد
+  خصوصی جدید + رفع پیش‌فرض خراب)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک
+  جایگزین `@include`)
+- `resources/views/admin/themes/bootstrap-customizer/shop-single-settings.blade.php` (جدید)
+- `resources/js/bootstrap-customizer.js` (import + merge جایگزین ۱۹ خط)
+- `resources/js/bootstrap-customizer/gse-targets-shop-single.js` (جدید)
+
+---
