@@ -2366,10 +2366,9 @@ class BootstrapCustomizerController extends Controller
         // کامل + تست end-to-end هر ۲ فیلد، بدون باگ کد — ۲۰۲۶-۱۰-۰۳) به
         // shopNoticeDefaults() منتقل شده.
         $settings = array_merge($settings, $this->shopNoticeDefaults());
-        // «فروشگاه ‹ کاتالوگ محصول».
-        $settings['shop_catalog_shop_view'] = Setting::get('bootstrap_theme_shop_catalog_shop_view', 'products');
-        $settings['shop_catalog_category_view'] = Setting::get('bootstrap_theme_shop_catalog_category_view', 'products');
-        $settings['shop_catalog_default_sort'] = Setting::get('bootstrap_theme_shop_catalog_default_sort', 'default');
+        // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ کاتالوگ محصول» به
+        // shopCatalogDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->shopCatalogDefaults());
         // «فروشگاه ‹ تصاویر محصول» — پیش‌فرض «باز نشده» (مطابق عکس مرجع،
         // تنها گزینه‌ای که از قبل انتخاب‌شده نشون داده شده بود).
         $settings['shop_images_crop_mode'] = Setting::get('bootstrap_theme_shop_images_crop_mode', 'none');
@@ -2452,6 +2451,20 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
+     * طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ کاتالوگ محصول» در
+     * $settings (هدف edit()) به این متد خصوصی استخراج شده (audit کامل +
+     * تست end-to-end هر ۳ فیلد، بدون باگ کد — ۲۰۲۶-۱۰-۰۳).
+     */
+    private function shopCatalogDefaults(): array
+    {
+        $settings = [];
+        $settings['shop_catalog_shop_view'] = Setting::get('bootstrap_theme_shop_catalog_shop_view', 'products');
+        $settings['shop_catalog_category_view'] = Setting::get('bootstrap_theme_shop_catalog_category_view', 'products');
+        $settings['shop_catalog_default_sort'] = Setting::get('bootstrap_theme_shop_catalog_default_sort', 'default');
+        return $settings;
+    }
+
+    /**
      * طبق قانون ۴.۸ RULES.md — معادل $rules فروشگاه (هدف update()).
      */
     private function shopArchiveRules(): array
@@ -2502,9 +2515,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ اطلاعیه فروشگاه» به
         // shopNoticeRules() منتقل شده.
         $rules = array_merge($rules, $this->shopNoticeRules());
-        $rules['shop_catalog_shop_view'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_SHOP_VIEW_OPTIONS)];
-        $rules['shop_catalog_category_view'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_CATEGORY_VIEW_OPTIONS)];
-        $rules['shop_catalog_default_sort'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_DEFAULT_SORT_OPTIONS)];
+        // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ کاتالوگ محصول» به
+        // shopCatalogRules() منتقل شده.
+        $rules = array_merge($rules, $this->shopCatalogRules());
         // طبق درخواست صریح کاربر، این رادیوها رفتار toggle دارن (کلیک دوم
         // روی گزینه‌ی انتخاب‌شده تیکش رو پاک می‌کنه) — پس رشته‌ی خالی
         // («هیچ‌کدوم انتخاب نشده») هم یک مقدار معتبر و قابل‌ذخیره‌ست.
@@ -2574,6 +2587,19 @@ class BootstrapCustomizerController extends Controller
         $rules = [];
         $rules['shop_notice_enabled'] = ['nullable', 'boolean'];
         $rules['shop_notice_text'] = ['nullable', 'string', 'max:2000'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «فروشگاه ‹ کاتالوگ محصول»
+     * (هدف update()) به این متد خصوصی استخراج شده.
+     */
+    private function shopCatalogRules(): array
+    {
+        $rules = [];
+        $rules['shop_catalog_shop_view'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_SHOP_VIEW_OPTIONS)];
+        $rules['shop_catalog_category_view'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_CATEGORY_VIEW_OPTIONS)];
+        $rules['shop_catalog_default_sort'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_DEFAULT_SORT_OPTIONS)];
         return $rules;
     }
 
@@ -2711,15 +2737,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ اطلاعیه فروشگاه» به
         // applyShopNoticeSettings() منتقل شده.
         $this->applyShopNoticeSettings($data);
-        if (isset($data['shop_catalog_shop_view'])) {
-            Setting::set('bootstrap_theme_shop_catalog_shop_view', $data['shop_catalog_shop_view']);
-        }
-        if (isset($data['shop_catalog_category_view'])) {
-            Setting::set('bootstrap_theme_shop_catalog_category_view', $data['shop_catalog_category_view']);
-        }
-        if (isset($data['shop_catalog_default_sort'])) {
-            Setting::set('bootstrap_theme_shop_catalog_default_sort', $data['shop_catalog_default_sort']);
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ کاتالوگ محصول» به
+        // applyShopCatalogSettings() منتقل شده.
+        $this->applyShopCatalogSettings($data);
         // 🐛 array_key_exists نه isset: میدل‌ور پیش‌فرض پروژه رشته‌ی خالی
         // رو به null تبدیل می‌کنه (ConvertEmptyStringsToNull) — یعنی حالت
         // «هیچ گزینه‌ای انتخاب نشده» (toggle-off) همیشه به null می‌رسه،
@@ -2877,6 +2897,23 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('shop_notice_text', $data)) {
             Setting::set('bootstrap_theme_shop_notice_text', $data['shop_notice_text']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «فروشگاه ‹ کاتالوگ محصول» در update()، استخراج‌شده از همون تابع.
+     */
+    private function applyShopCatalogSettings(array $data): void
+    {
+        if (isset($data['shop_catalog_shop_view'])) {
+            Setting::set('bootstrap_theme_shop_catalog_shop_view', $data['shop_catalog_shop_view']);
+        }
+        if (isset($data['shop_catalog_category_view'])) {
+            Setting::set('bootstrap_theme_shop_catalog_category_view', $data['shop_catalog_category_view']);
+        }
+        if (isset($data['shop_catalog_default_sort'])) {
+            Setting::set('bootstrap_theme_shop_catalog_default_sort', $data['shop_catalog_default_sort']);
         }
     }
 }

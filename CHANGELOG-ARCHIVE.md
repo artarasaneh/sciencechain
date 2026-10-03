@@ -12501,3 +12501,119 @@ session دیگه‌ای تکرار شد — همه‌چیز دقیقاً مثل 
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (تغییریافته — ۳ متد خصوصی جدید)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ کاتالوگ محصول» — audit کامل + تست end-to-end هر ۳ فیلد (بدون باگ کد) + جداسازی طبق RULES.md ۴.۸ — ۲۰۲۶-۱۰-۰۳
+
+### محل فیلدها (قبل از جداسازی)
+هر ۳ فیلد (`data-page="shop-catalog"`) توی یک بلوک پیوسته داخل
+`bootstrap-customizer.blade.php` بودن (بین `shop-notice` و `shop-images`):
+- **«نمای برگه فروش»** (`shop_catalog_shop_view`) — دراپ‌داون سه‌گزینه‌ای:
+  نمایش محصولات / نمایش دسته‌ها / نمایش محصولات و دسته‌ها
+- **«نمایش دسته»** (`shop_catalog_category_view`) — دراپ‌داون سه‌گزینه‌ای:
+  نمایش محصولات / نمایش زیردسته‌ها / نمایش محصولات و زیردسته‌ها
+- **«مرتب‌سازی پیشفرض محصولات»** (`shop_catalog_default_sort`) —
+  دراپ‌داون ۱۳ گزینه‌ای (پیش‌فرض/محبوب/ویژه/امتیاز بالا/ارتباط/جدیدترین/
+  قدیمی‌ترین/قیمت کم‌به‌زیاد/قیمت زیاد‌به‌کم/بیشترین تخفیف/کمترین تخفیف/
+  الفبا دو جهت)
+
+هر سه از `wireTextGridDropdown()` در `bootstrap-customizer.js` استفاده
+می‌کنن (نه Alpine، نه GSE) — دقیقاً همون الگوی دراپ‌داون‌های متنیِ بقیه‌ی
+بخش‌های «فروشگاه ‹ تنظیمات بایگانی». کنترلر (`BootstrapCustomizerController`)
+از قبل ۳ ثابت کلاس برای گزینه‌های مجاز داشت
+(`SHOP_CATALOG_SHOP_VIEW_OPTIONS`/`SHOP_CATALOG_CATEGORY_VIEW_OPTIONS`/
+`SHOP_CATALOG_DEFAULT_SORT_OPTIONS`) که مستقیم توی `$settings`/`$rules`/
+`update()` بدون متد خصوصی استفاده می‌شدن.
+
+### مکانیزم پیش‌نمایش زنده (کشف قبل از تست)
+این ۳ فیلد `sendPreview()` مستقل خودشون رو ندارن — داخل همون پیام
+`shop_archive` (`sendShopArchivePreview()`) زیر کلید `catalog: {shopView,
+categoryView, defaultSort}` فرستاده می‌شن. سمت گیرنده
+(`resources/themes/bootstrap-classic/views/layouts/app.blade.php`،
+listener `shop_archive`) این‌ها رو مستقیماً روی DOM شبیه‌سازی می‌کنه:
+نمایش/عدم‌نمایش `#bsCatCards`/`#bsProductsWrap` بر اساس اینکه صفحه‌ی
+فعلی دسته‌بندیه یا نه (`[data-bs-is-category]`)، و مرتب‌سازی مجدد
+فرزندهای `#bsShopGrid` با `data-p-*` attributes (قیمت/تاریخ/تخفیف/
+عنوان/featured/id) — فقط وقتی URL هیچ `?sort=` نداشته باشه. برای
+`relevance`/`top-rated`/`default` (که نیاز به کوئری واقعی سمت سرور
+دارن و در DOM preview attribute مستقیمی ندارن)، fallback روی
+date-desc می‌افته — دقیقاً هم‌جهت با fallback سمت سرور.
+
+### تست end-to-end (رمز موقت ادمین، UI واقعی، پیش‌نمایش زنده، انتشار، DB، رندر واقعی)
+- iframe پیش‌نمایش پیش‌فرض روی `/` بازه (نه صفحه‌ی فروشگاه) — دقیقاً
+  مثل «تنظیمات بایگانی»، هیچ auto-navigate خاصی برای این صفحه وجود
+  ندارد (فقط «تسویه حساب» این استثنا رو داره)؛ برای تست، iframe دستی
+  به `/shop` و `/product-category/clothing` (دسته‌ای با ۳ زیردسته‌ی
+  واقعی) ناوبری شد.
+- **«نمای برگه فروش»**: هر ۳ گزینه تست شد — `products-categories`
+  هر دو بخش رو نشون می‌داد، `categories` فقط کارت‌ها، `products` فقط
+  محصولات؛ همگی زنده و بدون نیاز به reload.
+- **«نمایش دسته»**: همون ۳ حالت، این‌بار روی صفحه‌ی دسته‌بندی واقعی
+  (`/product-category/clothing`) تست شد — نتایج مشابه و درست.
+- **«مرتب‌سازی پیشفرض محصولات»**: هر ۱۳ گزینه تک‌به‌تک تست شد
+  (`price-asc/desc`, `discount-asc/desc`, `title-asc/desc`, `date-asc`,
+  `popular`, `featured`, `relevance`, `top-rated`, `default`) — ترتیب
+  واقعی DOM بعد از هر تغییر با `data-p-*` چک شد، همگی صحیح. **نکته‌ی
+  متدولوژیک تست**: اولین دور تست دستی (چند `setSort` پشت‌سرهم بدون
+  `await` بین کلیک و خوندن DOM) نتیجه‌ی اشتباه داد (انگار فقط اولین
+  sort اثر داشت) — علتش `setTimeout(fn,0)` داخل خودِ کد پروژه بود که
+  بدون یک وقفه‌ی واقعی در event loop، هنوز اجرا نشده بود؛ با اضافه‌کردن
+  `await wait(150)` بین هر کلیک و خوندن DOM، هر ۱۳ گزینه درست تأیید
+  شدن. این یک مشکل روش تست بود، نه باگ کد.
+- **انتشار واقعی**: مقادیر تست (`categories`/`subcategories`/`price-asc`
+  و بعداً `discount-desc`) با کلیک واقعی روی «انتشار» POST شدن (۲۰۰ OK)،
+  با `Setting::get` در DB تأیید شدن، و روی صفحه‌ی **واقعی غیر-iframe**
+  (`/shop` و `/product-category/clothing`، تب جدا) هم کارت‌ها/محصولات و
+  هم ترتیب واقعی (query-level `orderBy`, نه فقط JS) تأیید شد.
+- `storage/logs/laravel.log`: **صفر خطای جدید** از کل این تست (قبل و
+  بعد از جداسازی). دو خط قدیمیِ نامرتبط در لاگ (یک `Undefined variable
+  $bcShopTitleTagOptions` در `shop-archive-settings` از ساعت‌ها قبلِ این
+  session، به‌احتمال زیاد یک کش Blade موقتاً نامعتبر که با ادیت بعدی
+  خودش invalidate شده؛ و یک OOM داخل `tinker eval` از خودِ این session)
+  به کد «کاتالوگ محصول» ربطی نداشتن — بدون نیاز به اقدام، چون هیچ
+  درخواست بعدی به صفحه‌ی customizer همون خطا رو تکرار نکرد.
+
+### نتیجه: بدون باگ کد
+هیچ باگ واقعی در منطق «کاتالوگ محصول» پیدا نشد — هر ۳ دراپ‌داون،
+پیش‌نمایش زنده (هم نمایش/عدم‌نمایش کارت‌ها هم مرتب‌سازی)، validation،
+ذخیره‌سازی، و رندر واقعی سمت سرور (هم نمایش/عدم‌نمایش هم `ORDER BY`ی
+واقعی برای هر ۱۳ گزینه‌ی مرتب‌سازی) از قبل درست پیاده‌سازی شده بودن.
+
+### جداسازی طبق RULES.md ۴.۸
+- **Blade**: کل بلوک `<div class="pbc-page" data-page="shop-catalog">...</div>`
+  (شامل آرایه‌های `@php` محلیِ گزینه‌های هر ۳ دراپ‌داون) به
+  `resources/views/admin/themes/bootstrap-customizer/shop-catalog.blade.php`
+  منتقل شد و با `@include('admin.themes.bootstrap-customizer.shop-catalog')`
+  جایگزین شد.
+- **JS**: این زیربخش **هیچ `GSE_TARGETS` ندارد** (دقیقاً مثل «اطلاعیه
+  فروشگاه» — فقط دراپ‌داون‌های ساده‌ی settings، بدون کاشی GSE) — پس
+  چیزی برای جدا کردن به ماژول JS وجود نداشت؛ `bootstrap-customizer.js`
+  دست‌نخورده ماند.
+- **PHP**: طبق الگوی دقیق `shopNoticeDefaults/Rules`/`applyShopNoticeSettings`،
+  سه متد خصوصی **داخل همون کنترلر** اضافه شدن:
+  - `shopCatalogDefaults(): array` — صدا زده شده از `edit()`
+  - `shopCatalogRules(): array` — صدا زده شده از `update()` (ساخت $rules)
+  - `applyShopCatalogSettings(array $data): void` — صدا زده شده از `update()`
+  منطق هر سه عیناً (بدون تغییر رفتار) از داخل متدهای غول‌پیکر `edit()`/
+  `update()` بیرون کشیده شد؛ ثابت‌های کلاس `SHOP_CATALOG_*_OPTIONS`
+  دست‌نخورده در جای قبلی‌شون باقی ماندن (قبلاً هم مشترک/قابل‌دسترس بودن).
+
+### تست مجدد بعد از جداسازی
+بعد از `php artisan view:clear` (بدون نیاز به `npm run build`، چون JS
+دست‌نخورده ماند) و `php -l` روی کنترلر (بدون خطای syntax)، صفحه‌ی
+customizer دوباره لود شد — partial جدید درست render شد (لیبل‌های
+پیش‌فرض هر ۳ دراپ‌داون درست در DOM). یک چرخه‌ی کامل UI-محور دیگه
+(تغییر «نمای برگه فروش» به دسته‌ها → پیش‌نمایش زنده تأیید → تغییر
+مرتب‌سازی به `discount-desc` → پیش‌نمایش زنده‌ی ترتیب تأیید → «انتشار»
+واقعی → POST ۲۰۰ → `Setting::get` تأیید مقادیر در DB → رندر واقعی
+غیر-iframeِ `/shop` تأیید هم ترتیب هم مقدار `<select>`) بدون برخورد با
+session دیگه‌ای تکرار شد — همه‌چیز دقیقاً مثل قبل از جداسازی کار کرد.
+صفر خطای جدید در لاگ. در پایان، هر ۳ تنظیم به پیش‌فرض اصلی‌شون
+(`products`/`products`/`default`) برگردونده شدن و منتشر شدن؛ رمز موقت
+ادمین دوباره rotate شد.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (تغییریافته)
+- `resources/views/admin/themes/bootstrap-customizer/shop-catalog.blade.php` (جدید)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (تغییریافته — ۳ متد خصوصی جدید)
+
+---
