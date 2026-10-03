@@ -2369,11 +2369,10 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ کاتالوگ محصول» به
         // shopCatalogDefaults() منتقل شده.
         $settings = array_merge($settings, $this->shopCatalogDefaults());
-        // «فروشگاه ‹ تصاویر محصول» — پیش‌فرض «باز نشده» (مطابق عکس مرجع،
-        // تنها گزینه‌ای که از قبل انتخاب‌شده نشون داده شده بود).
-        $settings['shop_images_crop_mode'] = Setting::get('bootstrap_theme_shop_images_crop_mode', 'none');
-        $settings['shop_images_crop_ratio_width'] = (int) Setting::get('bootstrap_theme_shop_images_crop_ratio_width', 3);
-        $settings['shop_images_crop_ratio_height'] = (int) Setting::get('bootstrap_theme_shop_images_crop_ratio_height', 4);
+        // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ تصاویر محصول» (audit
+        // کامل + تست end-to-end هر ۳ فیلد، بدون باگ کد — ۲۰۲۶-۱۰-۰۳) به
+        // shopImagesDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->shopImagesDefaults());
         // «فروشگاه ‹ تسویه حساب» — پیش‌فرض‌ها دقیقاً طبق عکس مرجع (نام‌شرکت/
         // ادامه‌آدرس=دلخواه، تلفن=الزامی، برجسته‌کردن ستاره=فعال).
         $settings['shop_checkout_field_company'] = Setting::get('bootstrap_theme_shop_checkout_field_company', 'optional');
@@ -2465,6 +2464,22 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
+     * طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ تصاویر محصول» در
+     * $settings (هدف edit()) به این متد خصوصی استخراج شده (audit کامل +
+     * تست end-to-end هر ۳ فیلد، بدون باگ کد — ۲۰۲۶-۱۰-۰۳). پیش‌فرض «باز
+     * نشده» (مطابق عکس مرجع، تنها گزینه‌ای که از قبل انتخاب‌شده نشون
+     * داده شده بود).
+     */
+    private function shopImagesDefaults(): array
+    {
+        $settings = [];
+        $settings['shop_images_crop_mode'] = Setting::get('bootstrap_theme_shop_images_crop_mode', 'none');
+        $settings['shop_images_crop_ratio_width'] = (int) Setting::get('bootstrap_theme_shop_images_crop_ratio_width', 3);
+        $settings['shop_images_crop_ratio_height'] = (int) Setting::get('bootstrap_theme_shop_images_crop_ratio_height', 4);
+        return $settings;
+    }
+
+    /**
      * طبق قانون ۴.۸ RULES.md — معادل $rules فروشگاه (هدف update()).
      */
     private function shopArchiveRules(): array
@@ -2518,12 +2533,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ کاتالوگ محصول» به
         // shopCatalogRules() منتقل شده.
         $rules = array_merge($rules, $this->shopCatalogRules());
-        // طبق درخواست صریح کاربر، این رادیوها رفتار toggle دارن (کلیک دوم
-        // روی گزینه‌ی انتخاب‌شده تیکش رو پاک می‌کنه) — پس رشته‌ی خالی
-        // («هیچ‌کدوم انتخاب نشده») هم یک مقدار معتبر و قابل‌ذخیره‌ست.
-        $rules['shop_images_crop_mode'] = ['nullable', 'string', 'in:,' . implode(',', self::SHOP_IMAGES_CROP_MODE_OPTIONS)];
-        $rules['shop_images_crop_ratio_width'] = ['nullable', 'integer', 'min:1', 'max:20'];
-        $rules['shop_images_crop_ratio_height'] = ['nullable', 'integer', 'min:1', 'max:20'];
+        // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ تصاویر محصول» به
+        // shopImagesRules() منتقل شده.
+        $rules = array_merge($rules, $this->shopImagesRules());
         $rules['shop_checkout_field_company'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CHECKOUT_FIELD_OPTIONS)];
         $rules['shop_checkout_field_address2'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CHECKOUT_FIELD_OPTIONS)];
         $rules['shop_checkout_field_phone'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CHECKOUT_FIELD_OPTIONS)];
@@ -2600,6 +2612,22 @@ class BootstrapCustomizerController extends Controller
         $rules['shop_catalog_shop_view'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_SHOP_VIEW_OPTIONS)];
         $rules['shop_catalog_category_view'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_CATEGORY_VIEW_OPTIONS)];
         $rules['shop_catalog_default_sort'] = ['nullable', 'string', 'in:' . implode(',', self::SHOP_CATALOG_DEFAULT_SORT_OPTIONS)];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «فروشگاه ‹ تصاویر محصول»
+     * (هدف update()) به این متد خصوصی استخراج شده. طبق درخواست صریح
+     * کاربر، این رادیوها رفتار toggle دارن (کلیک دوم روی گزینه‌ی
+     * انتخاب‌شده تیکش رو پاک می‌کنه) — پس رشته‌ی خالی («هیچ‌کدوم انتخاب
+     * نشده») هم یک مقدار معتبر و قابل‌ذخیره‌ست.
+     */
+    private function shopImagesRules(): array
+    {
+        $rules = [];
+        $rules['shop_images_crop_mode'] = ['nullable', 'string', 'in:,' . implode(',', self::SHOP_IMAGES_CROP_MODE_OPTIONS)];
+        $rules['shop_images_crop_ratio_width'] = ['nullable', 'integer', 'min:1', 'max:20'];
+        $rules['shop_images_crop_ratio_height'] = ['nullable', 'integer', 'min:1', 'max:20'];
         return $rules;
     }
 
@@ -2740,20 +2768,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ کاتالوگ محصول» به
         // applyShopCatalogSettings() منتقل شده.
         $this->applyShopCatalogSettings($data);
-        // 🐛 array_key_exists نه isset: میدل‌ور پیش‌فرض پروژه رشته‌ی خالی
-        // رو به null تبدیل می‌کنه (ConvertEmptyStringsToNull) — یعنی حالت
-        // «هیچ گزینه‌ای انتخاب نشده» (toggle-off) همیشه به null می‌رسه،
-        // و isset() برای null همیشه false برمی‌گردونه (ذخیره بی‌صدا رد
-        // می‌شد). Setting::set با (string) null → '' درست کار می‌کنه.
-        if (array_key_exists('shop_images_crop_mode', $data)) {
-            Setting::set('bootstrap_theme_shop_images_crop_mode', $data['shop_images_crop_mode']);
-        }
-        if (isset($data['shop_images_crop_ratio_width'])) {
-            Setting::set('bootstrap_theme_shop_images_crop_ratio_width', $data['shop_images_crop_ratio_width']);
-        }
-        if (isset($data['shop_images_crop_ratio_height'])) {
-            Setting::set('bootstrap_theme_shop_images_crop_ratio_height', $data['shop_images_crop_ratio_height']);
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق «فروشگاه ‹ تصاویر محصول» به
+        // applyShopImagesSettings() منتقل شده.
+        $this->applyShopImagesSettings($data);
         if (isset($data['shop_checkout_field_company'])) {
             Setting::set('bootstrap_theme_shop_checkout_field_company', $data['shop_checkout_field_company']);
         }
@@ -2914,6 +2931,28 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['shop_catalog_default_sort'])) {
             Setting::set('bootstrap_theme_shop_catalog_default_sort', $data['shop_catalog_default_sort']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «فروشگاه ‹ تصاویر محصول» در update()، استخراج‌شده از همون تابع.
+     * 🐛 array_key_exists نه isset: میدل‌ور پیش‌فرض پروژه رشته‌ی خالی رو
+     * به null تبدیل می‌کنه (ConvertEmptyStringsToNull) — یعنی حالت
+     * «هیچ گزینه‌ای انتخاب نشده» (toggle-off) همیشه به null می‌رسه، و
+     * isset() برای null همیشه false برمی‌گردونه (ذخیره بی‌صدا رد
+     * می‌شد). Setting::set با (string) null → '' درست کار می‌کنه.
+     */
+    private function applyShopImagesSettings(array $data): void
+    {
+        if (array_key_exists('shop_images_crop_mode', $data)) {
+            Setting::set('bootstrap_theme_shop_images_crop_mode', $data['shop_images_crop_mode']);
+        }
+        if (isset($data['shop_images_crop_ratio_width'])) {
+            Setting::set('bootstrap_theme_shop_images_crop_ratio_width', $data['shop_images_crop_ratio_width']);
+        }
+        if (isset($data['shop_images_crop_ratio_height'])) {
+            Setting::set('bootstrap_theme_shop_images_crop_ratio_height', $data['shop_images_crop_ratio_height']);
         }
     }
 }

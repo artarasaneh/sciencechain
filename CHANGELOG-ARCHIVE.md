@@ -12617,3 +12617,112 @@ session دیگه‌ای تکرار شد — همه‌چیز دقیقاً مثل 
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (تغییریافته — ۳ متد خصوصی جدید)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تصاویر محصول» — audit کامل + تست end-to-end هر ۳ فیلد (بدون باگ کد) + جداسازی طبق RULES.md ۴.۸ — ۲۰۲۶-۱۰-۰۳
+
+### محل فیلدها (قبل از جداسازی)
+هر ۳ فیلد (`data-page="shop-images"`) توی یک بلوک پیوسته داخل
+`bootstrap-customizer.blade.php` بودن (بین `shop-catalog` و
+`shop-checkout`) — ۳ رادیو + ۲ باکس عدد:
+- **«1:1»** (`pbcShopImagesCropSquare`، مقدار `square`) — برش مربعی
+- **«سفارشی‌سازی»** (`pbcShopImagesCropCustom`، مقدار `custom`) — با ۲
+  باکس عدد وابسته: **«عرض» و «ارتفاع» نسبت** (`shop_images_crop_ratio_width`/
+  `_height`، هرکدوم ۱ تا ۲۰) که فقط وقتی `custom` انتخاب شده فعالن
+- **«باز نشده»** (`pbcShopImagesCropNone`، مقدار `none`) — بدون برش،
+  ابعاد اصلی تصویر
+
+هر ۳ رادیو به‌جای رفتار استاندارد HTML، یک رفتار **toggle** دارن (طبق
+کامنت صریح کد، درخواست کاربر): کلیک اول تیک می‌خوره، کلیک دوم روی همون
+گزینه‌ی از‌قبل‌انتخاب‌شده تیکش رو پاک می‌کنه (هیچ گزینه‌ای انتخاب
+نمی‌مونه) — با `mousedown`+`click` دستی پیاده‌سازی شده، چون رادیوی
+استاندارد HTML این رفتار رو ذاتاً ندارد.
+
+### مکانیزم پیش‌نمایش زنده (کشف قبل از تست)
+این فیلد `sendShopImagesPreview()` مستقل خودش رو دارد (پیام
+`shop_images`، مقادیر `{mode, w, h}`). سمت گیرنده (`app.blade.php`،
+listener `shop_images`) دو متغیر CSS سراسری رو زنده عوض می‌کنه:
+`--bs-thumb-ratio` (`1/1` برای square، `w/h` برای custom، `auto` برای
+none/خالی) و `--bs-thumb-fit` (`cover` برای square/custom، `contain`
+برای none/خالی) — که کلاس `.bs-thumb` (روی تصاویر فروشگاه/تک‌محصول/سبد/
+علاقمندی‌ها/خانه) با `aspect-ratio: var(--bs-thumb-ratio)` و
+`object-fit: var(--bs-thumb-fit)` مصرفش می‌کنه. رندر واقعیِ سمت سرور
+(همون `app.blade.php`) این دو متغیر رو مستقیماً از `Setting::get` با
+همون منطق `match()` می‌سازه — یعنی پیش‌نمایش زنده و رندر نهایی از یک
+منبع منطق (نه دو پیاده‌سازی جدا) تغذیه می‌شن.
+
+### تست end-to-end (رمز موقت ادمین، UI واقعی، پیش‌نمایش زنده، انتشار، DB، رندر واقعی، لاگ)
+- **«1:1» (square)**: کلیک واقعی → رادیو تیک خورد، باکس‌های عرض/ارتفاع
+  غیرفعال شدن، پیش‌نمایش زنده (`--bs-thumb-ratio: 1 / 1`،
+  `--bs-thumb-fit: cover`) بلادرنگ تأیید شد.
+- **toggle-off**: کلیک دوباره روی «1:1» از‌قبل‌فعال → تیک پاک شد (هیچ
+  رادیویی انتخاب نشده)، پیش‌نمایش به `auto`/`contain` برگشت — دقیقاً
+  مطابق کامنت/قصد کد.
+- **«سفارشی‌سازی» (custom)**: کلیک → باکس عرض/ارتفاع فعال شدن؛ با تایپ
+  واقعی (نه پاک کردن مقدار، تایپ مستقیم روی فیلد) عرض=۱۶ و ارتفاع=۹ ست
+  شد → پیش‌نمایش زنده بلادرنگ `16 / 9`/`cover` شد.
+- **«باز نشده» (none)**: کلیک → باکس‌های عرض/ارتفاع دوباره غیرفعال شدن
+  **بدون پاک شدن مقادیر تایپ‌شده** (۱۶/۹ هنوز در باکس، فقط disabled) —
+  پیش‌نمایش به `auto`/`contain` برگشت.
+- **انتشار واقعی (۱)**: `custom`/۱۶/۹ با کلیک واقعی روی «انتشار» POST
+  شد (۲۰۰ OK)؛ `Setting::get` در DB دقیقاً `custom`/`16`/`9` تأیید شد؛
+  صفحه‌ی **واقعی غیر-iframe** (`/shop`، تب جدا) چک شد —
+  `getComputedStyle('.bs-thumb').aspectRatio === '16 / 9'` و
+  `objectFit === 'cover'`، هم‌جهت کامل با تنظیم ذخیره‌شده.
+- **انتشار واقعی (۲، toggle-off)**: حالت خالی (هیچ رادیویی انتخاب‌نشده)
+  هم با «انتشار» واقعی تست شد — چون middleware پیش‌فرض پروژه
+  (`ConvertEmptyStringsToNull`) رشته‌ی خالی رو به `null` تبدیل می‌کنه،
+  کد از قبل عمداً `array_key_exists` (نه `isset`) برای
+  `shop_images_crop_mode` استفاده می‌کرد تا این حالت هم بی‌صدا رد نشه؛
+  تست تأیید کرد مقدار `''` واقعاً در DB ذخیره شد (نه نادیده گرفته شد) و
+  رندر واقعیِ `/shop` درست به `auto`/`contain` برگشت (چون `''` نه با
+  `square` نه با `custom` مچ نمی‌شه، `match()` روی `default` می‌افته).
+- `storage/logs/laravel.log`: **صفر خطای جدید** از کل این تست (قبل و
+  بعد از جداسازی) — تنها خطوط موجود در لاگ، قدیمی و نامرتبط بودن (از
+  ساعت‌ها قبل همین session).
+
+### نتیجه: بدون باگ کد
+هیچ باگ واقعی در منطق «تصاویر محصول» پیدا نشد — هر ۳ رادیو (شامل رفتار
+toggle)، فعال/غیرفعال‌شدن شرطی باکس‌های عرض/ارتفاع، پیش‌نمایش زنده،
+validation (`in:,square,custom,none` + `min:1,max:20`)، ذخیره‌سازی
+(شامل مسیر حساس رشته‌ی خالی)، و رندر واقعی سمت سرور (CSS variables روی
+`.bs-thumb` در هر صفحه‌ای که تصویر محصول نشون می‌ده) از قبل درست
+پیاده‌سازی شده بودن.
+
+### جداسازی طبق RULES.md ۴.۸
+- **Blade**: کل بلوک `<div class="pbc-page" data-page="shop-images">...</div>`
+  به `resources/views/admin/themes/bootstrap-customizer/shop-images.blade.php`
+  منتقل شد و با `@include('admin.themes.bootstrap-customizer.shop-images')`
+  جایگزین شد.
+- **JS**: این زیربخش **هیچ `GSE_TARGETS` ندارد** (دقیقاً مثل «کاتالوگ
+  محصول»/«اطلاعیه فروشگاه» — فقط رادیو/باکس عدد ساده، بدون کاشی GSE) —
+  پس چیزی برای جدا کردن به ماژول JS وجود نداشت؛ `bootstrap-customizer.js`
+  دست‌نخورده ماند.
+- **PHP**: طبق الگوی دقیق `shopCatalogDefaults/Rules`/
+  `applyShopCatalogSettings`، سه متد خصوصی **داخل همون کنترلر**
+  اضافه شدن:
+  - `shopImagesDefaults(): array` — صدا زده شده از `edit()`
+  - `shopImagesRules(): array` — صدا زده شده از `update()` (ساخت $rules)
+  - `applyShopImagesSettings(array $data): void` — صدا زده شده از
+    `update()` (شامل کامنت موجود درباره‌ی `array_key_exists`، بدون تغییر)
+  منطق هر سه عیناً (بدون تغییر رفتار) از داخل متدهای غول‌پیکر `edit()`/
+  `update()` بیرون کشیده شد؛ ثابت کلاس `SHOP_IMAGES_CROP_MODE_OPTIONS`
+  دست‌نخورده در جای قبلی‌اش باقی ماند.
+
+### تست مجدد بعد از جداسازی
+بعد از `php artisan view:clear` (بدون نیاز به `npm run build`، چون JS
+دست‌نخورده ماند) و `php -l` روی کنترلر (بدون خطای syntax)، صفحه‌ی
+customizer دوباره لود شد — partial جدید درست render شد (مقادیر
+پیش‌فرض `none`/۳/۴ درست در DOM). یک چرخه‌ی کامل UI-محور دیگه (کلیک
+«1:1» → پیش‌نمایش زنده تأیید → toggle-off → «انتشار» واقعی → POST ۲۰۰ →
+`Setting::get` تأیید مقدار خالی `''` در DB → رندر واقعیِ غیر-iframeِ
+`/shop` تأیید `auto`/`contain`) بدون برخورد با session دیگه‌ای تکرار
+شد — همه‌چیز دقیقاً مثل قبل از جداسازی کار کرد. صفر خطای جدید در لاگ.
+در پایان، هر ۳ تنظیم به مقدار اصلی‌شون قبل از شروع تست (`none`/۳/۴)
+برگردونده شدن؛ رمز موقت ادمین دوباره rotate شد.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (تغییریافته)
+- `resources/views/admin/themes/bootstrap-customizer/shop-images.blade.php` (جدید)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (تغییریافته — ۳ متد خصوصی جدید)
+
+---
