@@ -1608,6 +1608,8 @@ window.addEventListener('message', function (event) {
                 dt.style.display = (has && !mo.descBelow) ? '' : 'none';
                 db.style.display = (has && mo.descBelow) ? '' : 'none';
             }
+            var ppWrap = document.getElementById('bsPerPageWrap');
+            if (ppWrap) ppWrap.style.display = mo.accordionDropdown ? '' : 'none';
         }
         if (msg.value.imageHover) {
             var hg = document.getElementById('bsShopGrid');

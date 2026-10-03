@@ -110,7 +110,16 @@ class ShopController extends Controller
         };
 
         // «تعداد محصولات در هر صفحه» از تنظیمات «فروشگاه ‹ تنظیمات بایگانی» (پنل Customizer)
-        $perPage    = max(1, min(50, (int) \App\Models\Setting::get('bootstrap_theme_shop_archive_products_per_page', 12)));
+        $perPage = max(1, min(50, (int) \App\Models\Setting::get('bootstrap_theme_shop_archive_products_per_page', 12)));
+        // «کشویی شمارش» — وقتی فعاله، بازدیدکننده می‌تونه با ?per_page= از بین
+        // گزینه‌های مجاز (همون‌هایی که دراپ‌داون نشون می‌ده)، تعداد پیش‌فرض رو عوض کنه
+        if (filter_var(\App\Models\Setting::get('bootstrap_theme_shop_archive_accordion_dropdown', false), FILTER_VALIDATE_BOOLEAN)) {
+            $perPageOptions = array_unique(array_merge([12, 24, 48, 96], [$perPage]));
+            $requestedPerPage = (int) $request->query('per_page', 0);
+            if (in_array($requestedPerPage, $perPageOptions, true)) {
+                $perPage = $requestedPerPage;
+            }
+        }
         $products   = $query->paginate($perPage)->withQueryString();
         $categories = ProductCategory::whereNull('parent_id')->where('is_active', true)
                         ->withCount(['products' => fn ($q) => $q->where('status', 'published')])

@@ -2550,14 +2550,19 @@ class BootstrapCustomizerController extends Controller
         if (isset($data['shop_archive_title_type'])) {
             Setting::set('bootstrap_theme_shop_archive_title_type', $data['shop_archive_title_type']);
         }
-        if (isset($data['shop_archive_title_image'])) {
-            Setting::set('bootstrap_theme_shop_archive_title_image', $data['shop_archive_title_image']);
+        // array_key_exists نه isset — این سه فیلد متن/انتخاب آزادن و باید
+        // بشه خالی‌شون کرد؛ میدل‌ور سراسری ConvertEmptyStringsToNull مقدار
+        // '' فرم رو قبل از رسیدن به اینجا null می‌کنه، و isset() روی null
+        // همیشه false برمی‌گردونه — یعنی با isset() هیچ‌وقت نمی‌شد این
+        // فیلدها رو بعد از یک‌بار مقداردهی به حالت خالی/پیش‌فرض برگردوند.
+        if (array_key_exists('shop_archive_title_image', $data)) {
+            Setting::set('bootstrap_theme_shop_archive_title_image', $data['shop_archive_title_image'] ?? '');
         }
-        if (isset($data['shop_archive_title_shortcode'])) {
-            Setting::set('bootstrap_theme_shop_archive_title_shortcode', $data['shop_archive_title_shortcode']);
+        if (array_key_exists('shop_archive_title_shortcode', $data)) {
+            Setting::set('bootstrap_theme_shop_archive_title_shortcode', $data['shop_archive_title_shortcode'] ?? '');
         }
-        if (isset($data['shop_archive_title_page'])) {
-            Setting::set('bootstrap_theme_shop_archive_title_page', $data['shop_archive_title_page']);
+        if (array_key_exists('shop_archive_title_page', $data)) {
+            Setting::set('bootstrap_theme_shop_archive_title_page', $data['shop_archive_title_page'] ?? '');
         }
         if (isset($data['shop_archive_sidebar'])) {
             Setting::set('bootstrap_theme_shop_archive_sidebar', $data['shop_archive_sidebar']);

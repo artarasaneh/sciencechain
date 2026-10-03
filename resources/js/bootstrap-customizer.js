@@ -1391,6 +1391,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 saleAnimOn: draft.shop_archive_sale_animation_enabled,
                 saleAnimText: draft.shop_archive_sale_animation_text,
                 descBelow: draft.shop_archive_description_below,
+                accordionDropdown: draft.shop_archive_accordion_dropdown,
             },
             cardIcons: {
                 wishlist: draft.shop_archive_wishlist_icon_enabled,
@@ -3226,7 +3227,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // «فروخته شده»
     wirePillToggle('pbcShopSoldOutBadgeEnabled', 'shop_archive_sold_out_badge_enabled');
     ['pbcShopWishlistIconEnabled', 'pbcShopHoverIconsCentered', 'pbcShopCompareIconEnabled', 'pbcShopQuickviewIconEnabled', 'pbcShopSoldOutBadgeEnabled', 'pbcShopHideSoldOutPurchase'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
-    ['pbcShopGridDisplayChange', 'pbcShopFreeShippingBarEnabled', 'pbcShopSaleAnimationEnabled', 'pbcShopDescriptionBelow'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
+    ['pbcShopGridDisplayChange', 'pbcShopFreeShippingBarEnabled', 'pbcShopSaleAnimationEnabled', 'pbcShopDescriptionBelow', 'pbcShopAccordionDropdown'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
     document.getElementById('pbcShopWidgetToggleBehavior').addEventListener('change', () => setTimeout(sendShopArchivePreview, 0));
     ['pbcShopSaleAnimationText', 'pbcShopTranslateFreeShipping'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopArchivePreview, 0)));
     ['pbcShopAddToCartTitle', 'pbcShopTranslateSoldOut', 'pbcShopTranslateQuickview'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopArchivePreview, 0)));
