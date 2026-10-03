@@ -1141,7 +1141,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // استایل (۱۰ آکاردئون جمعاً) در یک گروه — طبق قانون «فقط یک
             // آکاردئونی در کل پنل، نه فقط داخل یک تب» (مستند در فرم widget).
             ['ptHeader', 'ptPrice', 'ptFeatures', 'ptFooter', 'ptRibbon',
-             'ptStyleHeader', 'ptStylePrice', 'ptStyleFeatures', 'ptStyleFooter', 'ptStyleRibbon'],
+             'ptStyleBg', 'ptStyleHeader', 'ptStylePrice', 'ptStyleFeatures', 'ptStyleFooter', 'ptStyleRibbon'],
         ],
         // ادامه ۱۶۲ — پنل تایپوگرافی سفارشیِ آکاردئون «موبایل» (pencil-toggle،
         // عیناً الگوی navMenuTypographyOpen خودِ «منوی اصلی»).

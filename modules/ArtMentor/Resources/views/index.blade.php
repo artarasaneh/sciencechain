@@ -8540,6 +8540,11 @@
                         <!-- ═══ STYLE TAB ═══ -->
                         <template x-if="activeTab === 'style'">
                             <div>
+                                {{-- طبق قانون ۴.۷ RULES.md — پنل استایل این ویجت به فایل
+                                     مستقل منتقل شده (جدا از price-table.blade.php که فقط
+                                     تب محتواست). --}}
+                                @include('artmentor::partials.widget-settings.price-table-style')
+
                                 <!-- Form — اولین آکاردئون «فرم» (۲۰۲۶-۰۹-۲۷). آیکون‌های
                                      «افزودن برچسب پویا» کنار باکس‌های رنگ عمداً بدون
                                      @click ان‌ان — رفتار «درج متن» که برای فیلدهای متنی
@@ -16231,8 +16236,10 @@
                                      اضافه شد (فقط «رنگ لینک‌ها»، «جدا کننده» دست‌نخورده).
                                      ۲۰۲۶-۰۹-۲۶ — «صفحه‌های فروشگاه» (shop-pages) هم اضافه شد
                                      (رجوع کن به کامنت مشابه بالای exclusion «روکش پس‌زمینه»).
-                                     ۲۰۲۶-۰۹-۲۷ — ویجت «فرم» هم اضافه شد (طبق درخواست صریح کاربر). -->
-                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'slides' || selected.widget === 'shop-pages' || selected.widget === 'form'))">
+                                     ۲۰۲۶-۰۹-۲۷ — ویجت «فرم» هم اضافه شد (طبق درخواست صریح کاربر).
+                                     ۲۰۲۶-۱۰-۰۳ — «جدول قیمت» هم اضافه شد (طبق درخواست صریح کاربر؛
+                                     این ویجت الان تب استایل کاملاً اختصاصی خودش رو داره). -->
+                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'slides' || selected.widget === 'shop-pages' || selected.widget === 'form' || selected.widget === 'price-table'))">
                                 <div>
 
                                 <!-- Global Colors / Kit (Part C — file 03) — ۲۰۲۶-۰۹-۲۰: «اسلاید»
