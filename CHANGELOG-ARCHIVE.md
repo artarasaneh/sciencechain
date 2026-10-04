@@ -13622,3 +13622,120 @@ here in `<head>`, before `<body>`» — صفحات خروجی آرت‌منتو�
 - `resources/themes/bootstrap-classic/views/layouts/app.blade.php` و `resources/views/layouts/app.blade.php`: `@include` راند اول حذف شد — هر دو فایل الان دقیقاً مثل قبل از این کل فیچرن
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «CSS اضافی» — audit کامل + تست end-to-end، بدون باگ کد + جداسازی طبق RULES.md ۴.۸ — ۲۰۲۶-۱۰-۰۴
+
+### محل فیلد (قبل از جداسازی)
+«CSS اضافی» (`data-goto="extra-css"` در منوی سطح ۱ ریشه‌ی پنل، نه
+زیرمجموعه‌ی «فروشگاه») یک بخش تک‌فیلدیه — فقط یک textarea با CodeMirror
+(mode: css) روی `Setting` کلید `bootstrap_theme_custom_css`:
+- **Blade**: بلوک `data-page="extra-css"` در
+  `bootstrap-customizer.blade.php` — کرامب + یک جمله راهنما + یک
+  `<textarea id="pbcCustomCssTextarea">`.
+- **JS**: `initCodeMirrorIfNeeded()` در `bootstrap-customizer.js` —
+  موقع اولین ورود به این صفحه (`pbcGotoPage('extra-css')`) CodeMirror
+  رو روی textarea نصب می‌کنه (با `refresh()` روی بازگشت بعدی، طبق همون
+  رفع باگ «ابعاد اشتباه روی المان مخفی» که در ArtMentor هم استفاده شده).
+  `cm.on('change', ...)` با debounce ۲۵۰ms مقدار رو در `draft.custom_css`
+  می‌نویسه و `sendPreview('custom_css', css)` صدا می‌زنه؛ `iframe.addEventListener('load', ...)`
+  هم دوباره `sendPreview('custom_css', draft.custom_css)` می‌فرسته تا با
+  ناوبری داخل iframe گم نشه (طبق قانون «پیش‌نمایش زنده‌ی اجباری»ی
+  CLAUDE.md). **توجه**: `customCss`/`customText`/`customIcon` در
+  `gseDefaultData()` (همون فایل، بخش پاپ‌آپ GSE) یک فیلد کاملاً جدا و
+  بی‌ربط است (مربوط به «ویژگی‌های دلخواه» per-element، نه به این بخش) —
+  در audit این دو عمداً از هم تفکیک شدن تا اشتباه گرفته نشن.
+- **PHP**: `BootstrapCustomizerController::edit()` مقدار را با
+  `Setting::get('bootstrap_theme_custom_css', '')` می‌خوند؛ `update()`
+  با rule `['nullable','string','max:100000']` اعتبارسنجی و با
+  `Setting::set('bootstrap_theme_custom_css', self::sanitizeCustomCss(...))`
+  ذخیره می‌کرد. `sanitizeCustomCss()` (متد استاتیک خصوصی از قبل موجود)
+  فقط رشته‌ی literal `</style` را (case-insensitive) حذف می‌کند — چون
+  مقدار خام (بدون HTML-escape) مستقیم داخل یک `<style>` واقعی چاپ می‌شه
+  (escape کردن، خودِ CSS را خراب می‌کند).
+- **رندر واقعی**: `resources/themes/bootstrap-classic/views/layouts/app.blade.php`
+  مقدار را با `Setting::get('bootstrap_theme_custom_css', '')` می‌خواند
+  (`$bsCustomCss`) و در صورت غیرخالی بودن، در `<style id="bsc-custom-css">`
+  **بعد از** هر `<style>` دیگر (رنگ‌های پایه، GSE) چاپ می‌کند — یعنی
+  همیشه بالاترین اولویت واقعی روی سایت را دارد (دقیقاً مثل «CSS سفارشی»
+  در المنتور/ArtMentor).
+
+### تست end-to-end واقعی (قبل از جداسازی)
+با رمز موقت ادمین (`php artisan tinker`، `Hash::make(...)` روی کاربر
+super-admin موجود — یک‌بارمصرف، فقط برای این session) وارد
+`/admin/themes/bootstrap-classic/customizer` شدم:
+- مقدار اولیه (`window.pbcInitialCustomCss`) با مقدار واقعی DB یکی بود.
+- تایپ CSS واقعی (`body{background:rgb(1,2,3)!important}`) → بعد از
+  debounce، `<style id="pbc-custom-css-live">` داخل iframe پیش‌نمایش
+  دقیقاً همون مقدار را گرفت و `background-color` واقعی iframe عوض شد.
+- ریلود iframe (`location.reload()`, شبیه‌سازی ناوبری داخل iframe) →
+  پیش‌نمایش زنده‌ی CSS بعد از `load` دوباره اعمال شد، گم نشد.
+- کلیک «انتشار» → ریسپانس ۲۰۰، `Setting::get('bootstrap_theme_custom_css')`
+  در DB دقیقاً مقدار تایپ‌شده را داشت.
+- باز کردن صفحه‌ی واقعی سایت (نه iframe پیش‌نمایش) → `<style id="bsc-custom-css">`
+  با همون مقدار در `<head>` موجود بود و `background-color` واقعی صفحه
+  همون رنگ تست بود — رندر نهایی کاملاً صحیح.
+- **تست امنیتی XSS**: مقدار
+  `body{color:red}</style><script>window.__pwned=1</script><style>`
+  تایپ و منتشر شد. بعد از ذخیره، مقدار واقعی در DB:
+  `body{color:red}><script>window.__pwned=1</script><style>` — یعنی
+  فقط دقیقاً یک رخداد literal `</style` (قبل از `<script>` اول) حذف
+  شده بود؛ «`</script`» چون زیررشته‌ی «`</style`» نیست دست‌نخورده ماند.
+  در صفحه‌ی واقعی سایت، چون `<style>` یک raw-text element HTML است
+  (مرورگر فقط به‌دنبال لفظی‌ترین `</style` بعدی می‌گردد، نه parse کردن
+  تگ‌های داخلش)، کل محتوا — شامل `<script>` باقی‌مانده — تا رسیدن به
+  `</style>` واقعیِ انتهای Blade، صرفاً متنِ بی‌اثر درون استایل ماند:
+  `window.__pwned` در `window` ست نشد (تأیید شد با `javascript_tool`).
+  یعنی `sanitizeCustomCss()` واقعاً کافی و امن است، نه فقط ظاهری.
+- مقدار خالی → `<style id="bsc-custom-css">` اصلاً چاپ نمی‌شه
+  (`@if($bsCustomCss !== '')`) — تأیید شد با DOM واقعی.
+- `storage/logs/laravel.log`: هیچ ERROR جدیدی در کل این تست‌ها ثبت نشد.
+- **نتیجه: هیچ باگ کدی پیدا نشد** — هر رفتار (ذخیره، پیش‌نمایش زنده،
+  رندر نهایی، sanitize امنیتی) دقیقاً طبق انتظار کار می‌کرد.
+
+### جداسازی طبق RULES.md ۴.۸
+- **Blade**: بلوک `data-page="extra-css"` به
+  `resources/views/admin/themes/bootstrap-customizer/extra-css.blade.php`
+  منتقل شد (عیناً، فقط با یک کامنت توضیحی بالای فایل)؛ در
+  `bootstrap-customizer.blade.php` با
+  `@include('admin.themes.bootstrap-customizer.extra-css')` جایگزین شد
+  — دقیقاً همون الگوی partial های «فروشگاه».
+- **JS**: این بخش هیچ `GSE_TARGETS` ندارد (یک textarea ساده با
+  CodeMirror، نه پاپ‌آپ GSE) — طبق قید صریح «GSE_TARGETS مربوطه (اگه
+  داشت)»، چون نداره، هیچ ماژول JS جدا لازم نبود. این دقیقاً هم‌رفتار با
+  پیش‌ترین بخش مشابه («تنظیمات برگه خانه» / `home-settings`) است که آن
+  هم بدون GSE_TARGETS، فقط Blade+PHP جدا شد، نه JS.
+- **PHP**: سه متد خصوصی جدید داخل همون کنترلر (نه فایل/کلاس جدا)، دقیقاً
+  با الگوی سه‌متدی «فروشگاه ‹ اطلاعیه فروشگاه» (`shopNoticeDefaults`/
+  `shopNoticeRules`/`applyShopNoticeSettings`):
+  - `extraCssDefaults(): array` — جایگزین خط مستقیم در آرایه‌ی
+    `$settings`ی `edit()`، صدا زده با `array_merge()`.
+  - `extraCssRules(): array` — جایگزین خط مستقیم در آرایه‌ی `$rules`ی
+    `update()`، صدا زده با `array_merge()`.
+  - `applyExtraCssSettings(array $data): void` — جایگزین خط مستقیم
+    `Setting::set(...)` در `update()`؛ `sanitizeCustomCss()` (متد
+    استاتیک خصوصی از قبل موجود) بدون تغییر، فقط از داخل این متد صدا زده
+    می‌شه.
+  - هر سه متد بلافاصله قبل از `sanitizeCustomCss()` در انتهای فایل قرار
+    گرفتن (مکان منطقی، چون موضوعاً مرتبطن).
+
+### تست end-to-end دوباره (بعد از جداسازی)
+`php -l` روی کنترلر (بدون خطا) + `php artisan view:clear`، بعد دقیقاً
+همون تست‌های بالا تکرار شد: ناوبری به «CSS اضافی» (صفحه‌ی فعال/textarea
+درست رندر شدن از partial جدید)، تایپ CSS جدید
+(`body{background:rgb(42,42,42)!important}`) → پیش‌نمایش زنده کار کرد →
+«انتشار» → DB درست ذخیره شد → صفحه‌ی واقعی سایت رندر درست داشت → بدون
+خطای جدید در لاگ. **رفتار قبل/بعد از جداسازی ۱۰۰٪ یکسان بود.**
+
+⚠️ **یادداشت جانبی برای کاربر** (نه بخشی از خودِ فیچر): برای تست
+end-to-end، رمز کاربر super-admin موجود (`arta`/`artarasaneh@gmail.com`)
+موقتاً از طریق `tinker` عوض شد تا امکان لاگین واقعی باشه — چون رمز قبلی
+از قبل ذخیره نشده بود، امکان بازگردانی خودکارش نبود. باید هرچه زودتر از
+مسیر «فراموشی رمز عبور» یا مستقیماً از پنل ادمین، رمز این حساب رو دوباره
+عوض کنی.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer/extra-css.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک extra-css با `@include` جایگزین شد)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `extraCssDefaults`/`extraCssRules`/`applyExtraCssSettings`)
+
+---

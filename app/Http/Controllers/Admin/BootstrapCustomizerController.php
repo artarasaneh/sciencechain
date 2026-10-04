@@ -916,7 +916,6 @@ class BootstrapCustomizerController extends Controller
             // همیشه به‌صورت رشته‌ی خام ('1'/'0'/'true'/...) برمی‌گرده — باید
             // صریح با filter_var تبدیل بشه، نه اعتماد به cast خودکار مدل.
             'dark_mode'       => filter_var(Setting::get('bootstrap_theme_dark_mode', false), FILTER_VALIDATE_BOOLEAN),
-            'custom_css'      => Setting::get('bootstrap_theme_custom_css', ''),
             // «طرح‌بندی» (Capture #82) — فقط انتخاب/ذخیره‌ی حالت؛ اعمال
             // واقعی‌اش روی HTML/CSS سایت هنوز پیاده‌سازی نشده (قدم بعدی).
             'layout_mode'     => Setting::get('bootstrap_theme_layout_mode', 'full-width'),
@@ -961,6 +960,9 @@ class BootstrapCustomizerController extends Controller
             // کاملاً خارج از scope همین کار.
             'wl_admin_confirmation_enabled' => filter_var(Setting::get('bootstrap_theme_wl_admin_confirmation_enabled', false), FILTER_VALIDATE_BOOLEAN),
         ];
+        // طبق قانون ۴.۸ RULES.md — منطق «CSS اضافی» به extraCssDefaults()
+        // منتقل شده.
+        $settings = array_merge($settings, $this->extraCssDefaults());
         foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
             $settings['wl_' . $wlKey] = filter_var(Setting::get('bootstrap_theme_wl_' . $wlKey, false), FILTER_VALIDATE_BOOLEAN);
         }
@@ -1305,7 +1307,6 @@ class BootstrapCustomizerController extends Controller
             'primary_color'   => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'secondary_color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'dark_mode'       => ['required', 'boolean'],
-            'custom_css'      => ['nullable', 'string', 'max:100000'],
             'layout_mode'     => ['nullable', 'string', 'in:grid,full-width,boxed,boxed-bordered'],
             'sidebar_layout'  => ['nullable', 'string', 'in:none,full-width,centered,right,left,both'],
             'header_sticky_side' => ['nullable', 'string', 'in:disabled,left,right'],
@@ -1334,6 +1335,9 @@ class BootstrapCustomizerController extends Controller
             'share_inline_title_enabled' => ['nullable', 'boolean'],
             'wl_admin_confirmation_enabled' => ['nullable', 'boolean'],
         ];
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «CSS اضافی» به extraCssRules()
+        // منتقل شده.
+        $rules = array_merge($rules, $this->extraCssRules());
         foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
             $rules['wl_' . $wlKey] = ['nullable', 'boolean'];
         }
@@ -1609,7 +1613,9 @@ class BootstrapCustomizerController extends Controller
         Setting::set('bootstrap_theme_primary_color', strtolower($data['primary_color']));
         Setting::set('bootstrap_theme_secondary_color', strtolower($data['secondary_color']));
         Setting::set('bootstrap_theme_dark_mode', $data['dark_mode'] ? '1' : '0');
-        Setting::set('bootstrap_theme_custom_css', self::sanitizeCustomCss($data['custom_css'] ?? ''));
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «CSS اضافی» به
+        // applyExtraCssSettings() منتقل شده.
+        $this->applyExtraCssSettings($data);
         foreach (self::GSE_STYLE_KEYS as $key) {
             Setting::set('bootstrap_theme_' . $key, json_encode($data[$key] ?? [], JSON_UNESCAPED_UNICODE));
         }
@@ -2266,6 +2272,37 @@ class BootstrapCustomizerController extends Controller
         }
 
         return response()->json(['success' => true, 'message' => 'تغییرات منتشر شد.']);
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق «CSS اضافی» در $settings (هدف
+     * edit()) به این متد خصوصی استخراج شده (audit کامل + تست end-to-end،
+     * بدون باگ کد — ۲۰۲۶-۱۰-۰۴).
+     */
+    private function extraCssDefaults(): array
+    {
+        $settings = [];
+        $settings['custom_css'] = Setting::get('bootstrap_theme_custom_css', '');
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «CSS اضافی» (هدف update()).
+     */
+    private function extraCssRules(): array
+    {
+        $rules = [];
+        $rules['custom_css'] = ['nullable', 'string', 'max:100000'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «CSS اضافی» در update().
+     */
+    private function applyExtraCssSettings(array $data): void
+    {
+        Setting::set('bootstrap_theme_custom_css', self::sanitizeCustomCss($data['custom_css'] ?? ''));
     }
 
     /**
