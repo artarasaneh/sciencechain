@@ -14076,3 +14076,66 @@ test --filter=home` (همون شکست pre-existing و بی‌ربط `InjectAdmi
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `homeSettingsDefaults`/`homeSettingsRules`/`applyHomeSettings`)
 
 ---
+
+## نوار ادمین سراسری ‹ 🐛 باگ واقعی رفع شد — `InjectAdminToolbar` تست `assertViewIs()` رو خراب کرده بود — ۲۰۲۶-۱۰-۰۴ (گزارش‌شده از یک چت دیگه، تأیید و رفع در همین چت)
+
+کاربر از یک session دیگه (که روی زیربخش‌های customizer کار می‌کرد) گزارش
+باگ واقعی آورد: `tests/Feature/BootstrapThemeRenderTest.php`'s «home
+preview override works for admins only» fail می‌شد — `AssertionFailedError:
+The response is not a view.` روی خط
+`$this->actingAs($admin)->get('/?bs_pv_display=latest-posts')->assertOk()->assertViewIs('frontend.posts.index')`.
+کاربر مستقل تأیید کرده بود که روی مرورگر واقعی هیچ مشکلی نیست (HTML
+سالم، نوار درست تزریق‌شده) — یعنی این فقط ابزار تست رو گول می‌زد، نه
+کاربر واقعی رو.
+
+### Audit — ریشه‌ی دقیق، نه حدس
+با خوندن مستقیم سورس خودِ فریم‌ورک (نه حدس زدن):
+- `Illuminate\Http\Response::setContent($content)`
+  (`vendor/laravel/framework/src/Illuminate/Http/Response.php` خط ۶۰)
+  **همیشه**، بدون قید و شرط، `$this->original = $content;` رو هم اجرا
+  می‌کنه — نه فقط متن واقعی HTTP رو. این متد وقتی یک View از کنترلر
+  برمی‌گرده (مثلاً `PostController::index()` که `view('frontend.posts.index', ...)`
+  رو برمی‌گردونه) اولین بار با خودِ آبجکت `Illuminate\View\View` صدا
+  زده می‌شه، پس `$response->original` یک نمونه‌ی واقعی `View` می‌مونه.
+- `InjectAdminToolbar::handle()` بعد از تزریق نوار، `$response->setContent($injected)`
+  رو **دوباره** صدا می‌زد — این‌بار با یک رشته‌ی معمولی (HTML نهایی،
+  نه یک View). چون `setContent()` بدون قید `$original` رو overwrite
+  می‌کنه، این فراخوانیِ دوم رفرنس `View` اصلی رو بی‌صدا با همون رشته
+  جایگزین می‌کرد.
+- `Illuminate\Testing\TestResponse::assertViewIs()`
+  (`vendor/laravel/framework/src/Illuminate/Testing/TestResponse.php`
+  خط ۱۱۸۴-۱۱۹۱) دقیقاً از همین `$this->original->name()` می‌خونه؛
+  `ensureResponseHasView()` (خط ۱۲۸۰) وقتی `original` دیگه یک `View`
+  نیست، همون پیام دقیقِ گزارش‌شده («The response is not a view.») رو
+  می‌ده — تطابق صددرصد با خطای گزارش‌شده، بدون نیاز به حدس اضافه.
+
+`$response->original` هیچ‌وقت جزو خروجی واقعی HTTP نمی‌شه (فقط یک
+property دیباگی/تست‌محورِ خودِ Response است، خودِ PHP هم اجازه می‌ده
+از بیرون کلاس خونده/نوشته بشه چون به‌صورت پویا تعریف شده، نه `private`/
+`protected`) — پس رفعش هیچ تأثیری روی چیزی که کاربر واقعی توی مرورگرش
+می‌بینه نداره.
+
+### رفع
+قبل از فراخوانی دومِ `setContent()`، مقدار فعلیِ `$response->original`
+(همون View اصلی) ذخیره می‌شه؛ بعد از `setContent()`، دوباره روی
+`$response->original` می‌شینه — یعنی متن واقعیِ HTTP (که از همون
+`setContent()` میاد) درست تزریق‌شده باقی می‌مونه، ولی `original` هم
+برای ابزار تست دست‌نخورده می‌مونه.
+
+### تست
+- `php artisan test tests/Feature/BootstrapThemeRenderTest.php` (کل
+  فایل، نه فقط تست fail‌شده، طبق درخواست صریح کاربر): «home preview
+  override works for admins only» الان ✓. از ۲۱ تست، ۲۰ تا ✓؛ تنها
+  fail باقی‌مونده («admin project crud stores, replaces and deletes the
+  featured image») کاملاً نامرتبطه — `LogicException: GD extension is
+  not installed` (تأیید شد با `php -m | grep gd` که واقعاً روی این
+  محیط نصب نیست؛ به `UploadedFile::fake()->image()` نیاز داره، هیچ
+  ربطی به این middleware/فیچر نداره).
+- تست زنده‌ی مرورگر هم دوباره تکرار شد (صفحه‌ی ۱۱۴): نوار درست با هر
+  ۳ لینک تزریق شد، HTML با `</body></html>` درست تموم می‌شه — رفتار
+  واقعی کاربر کاملاً دست‌نخورده.
+
+#### فایل‌های تغییریافته
+- `app/Http/Middleware/InjectAdminToolbar.php`
+
+---

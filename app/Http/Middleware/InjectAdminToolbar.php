@@ -75,7 +75,25 @@ class InjectAdminToolbar
 
         $injected = preg_replace('/(<\/head>\s*<body[^>]*>)/i', '$1' . $toolbarHtml, $content, 1);
         if ($injected !== null) {
+            // ⚠️ باگ واقعی دوم (گزارش‌شده از یک چت دیگه، مستقل تأیید شد):
+            // Illuminate\Http\Response::setContent() همیشه
+            // `$this->original = $content` رو هم اجرا می‌کنه — نه فقط متن
+            // واقعی HTTP رو عوض می‌کنه. `$response->original` همون چیزیه
+            // که از ابتدا (موقع ساخته‌شدن Response از یک View) یک نمونه‌ی
+            // واقعی Illuminate\View\View بوده و PHPUnit's assertViewIs()
+            // دقیقاً از همون می‌خونه (`$this->original->name()`). فراخوانی
+            // دومِ setContent() اینجا، با یک رشته‌ی معمولی، این رفرنس رو
+            // بی‌صدا با همون رشته جایگزین می‌کنه — یعنی بعد از این middleware،
+            // تست دیگه نمی‌تونه تشخیص بده پاسخ از کدوم view اومده
+            // («The response is not a view.»). روی کاربر واقعی هیچ اثری
+            // نداره (original هیچ‌وقت جزو HTTP response واقعی نمی‌شه، فقط
+            // یک متادیتای کمکی برای تست/دیباگه) — فقط باید قبل از فراخوانی
+            // setContent() نجاتش بدیم و بعدش برگردونیمش سر جاش.
+            $originalForTests = $response->original ?? null;
             $response->setContent($injected);
+            if ($originalForTests !== null) {
+                $response->original = $originalForTests;
+            }
         }
 
         return $response;
