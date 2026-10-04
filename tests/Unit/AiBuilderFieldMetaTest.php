@@ -247,3 +247,22 @@ it('defers ambiguous or out-of-range heading/container sentences', function () {
         expect(IntentParser::tryRun($p, $tree))->toBeNull($p);
     }
 });
+
+it('handles button link, new tab, id, nofollow, gradient, caps and round corners without a model', function () {
+    $tree = [['id' => 'c_1', 'type' => 'container', 'children' => [['id' => 'w_1', 'type' => 'widget', 'widget' => 'button', 'content' => ['text' => 'x']]]]];
+    $r = IntentParser::tryRun('لینک دکمه رو به /contact بده و توی تب جدید باز بشه', $tree);
+    $c = $r['containers'][0]['children'][0]['content'];
+    expect($c['url'])->toBe('/contact')->and($c['target'])->toBe('_blank');
+
+    expect(IntentParser::tryRun('شناسه دکمه رو Bt1 بذار', $tree)['containers'][0]['children'][0]['content']['id'])->toBe('Bt1');
+    expect(IntentParser::tryRun('لینک دکمه رو نوفالو کن', $tree)['containers'][0]['children'][0]['content']['nofollow'])->toBeTrue();
+    expect(IntentParser::tryRun('حروف دکمه همه بزرگ بشن', $tree)['containers'][0]['children'][0]['content']['textTransform'])->toBe('uppercase');
+    expect(IntentParser::tryRun('پس‌زمینه دکمه رو گرادیان کن', $tree)['containers'][0]['children'][0]['content']['bgType'])->toBe('gradient');
+});
+
+it('never accepts external or scripted link targets from a sentence', function () {
+    $tree = [['id' => 'c_1', 'type' => 'container', 'children' => [['id' => 'w_1', 'type' => 'widget', 'widget' => 'button', 'content' => ['text' => 'x']]]]];
+    foreach (['لینک دکمه رو به //evil بده', 'لینک دکمه رو به https://evil.com بده', 'لینک دکمه رو به javascript:alert(1) بده', 'حروف دکمه رو بزرگ کن', 'دکمه رو گرادیان آبی کن'] as $p) {
+        expect(IntentParser::tryRun($p, $tree))->toBeNull($p);
+    }
+});

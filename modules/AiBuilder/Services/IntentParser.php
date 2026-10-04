@@ -122,6 +122,10 @@ class IntentParser
      */
     public static function parse(string $prompt, array $containers): ?array
     {
+        // دو مقدار تحت‌اللفظیِ امن (مسیر نسبی لینک و شناسه‌ی لاتین) را قبل از ردِ کلیِ اسلش/لاتین بیرون می‌کشیم.
+        $literals = [];
+        $prompt = self::extractLiterals($prompt, $literals);
+
         // متن داخل گیومه/آدرس/ایمیل را فقط مدل درست می‌فهمد.
         if (preg_match('/[«»"“”\'\/@]|https?:|www\./u', $prompt)) {
             return null;
@@ -139,11 +143,11 @@ class IntentParser
             return null;
         }
         if ($types[0] !== 'button') {
-            return self::parseOther($t, $types[0], $containers);
+            return $literals ? null : self::parseOther($t, $types[0], $containers);
         }
 
         $color = self::colorRegex();
-        $fields = [];
+        $fields = $literals;
         $shadow = null;
         $hasHover = false;
 
@@ -226,6 +230,11 @@ class IntentParser
             $t = self::stripColors($t);
         }
 
+        // «گرادیان آبی» به رنگ‌های گرادیان نیاز دارد که پارسر نمی‌سازد؛ مدل/کاربر باید جزئیاتش را بدهند.
+        if (($fields['content.bgType'] ?? '') === 'gradient' && (isset($fields['content.bgColor']) || isset($fields['content.bgColorHover']))) {
+            return null;
+        }
+
         // ۶) هر کلمه‌ی باقی‌مانده باید بی‌اثر باشد؛ وگرنه جمله را کامل نفهمیده‌ایم.
         $left = array_values(array_filter(preg_split('/\s+/u', trim($t)) ?: []));
         foreach ($left as $w) {
@@ -275,8 +284,23 @@ class IntentParser
             ["/(?<!\\p{L})(?:اندازه\\s+)?(?:فونت|متن|نوشته)(?:\\s+(?:دکمه|عنوان|تیتر))?{$verb}\\s*{$num}{$px}(?!\\p{L})/u", fn ($m) => ['content.fontSize' => $n($m)]],
         ];
 
+        // «گرد» بدون عدد: مقدار پیش‌فرض ۱۶px (دکمه: content.borderRadius، کانتینر: style.border.radius.all).
+        $roundRe = "/(?<!\\p{L})گوشه(?:\\s*(?:ها|های|ی|هاش|هایش|اش|ش))*(?:\\s+(?:دکمه|کانتینر))?(?:\\s+(?:رو|را))?\\s+گرد{$on}(?!\\p{L})/u";
+
+        $buttonOnly = [
+            ["/(?:(?<!\\p{L})لینک(?:\\s+دکمه)?(?:\\s+(?:رو|را))?\\s+)?(?<!\\p{L})(?:نو\\s*فالو|no\\s*follow){$on}(?!\\p{L})/u", fn () => ['content.nofollow' => true]],
+            ["/(?:(?<!\\p{L})لینک(?:\\s+دکمه)?\\s+)?(?:(?:تو|توی|در)\\s+)?(?:تب|پنجره|صفحه)(?:\\s+ی)?\\s+جدید\\s+باز\\s*(?:بشه|شود|کن|بشن|شه)(?!\\p{L})/u", fn () => ['content.target' => '_blank']],
+            ["/(?<!\\p{L})گرادیان(?:ی)?{$on}(?!\\p{L})/u", fn () => ['content.bgType' => 'gradient']],
+            [$roundRe, fn () => ['content.borderRadius' => 16]],
+        ];
+
+        // حروف بزرگ: فقط وقتی صریح باشد («همه بزرگ» یا «آپرکیس»)؛ «حروف را بزرگ کن» تنها مبهم است (اندازه یا حالت حروف؟).
+        $caps = '/آپرکیس|اپرکیس|uppercase|همه\\s+بزرگ/u';
+        $text[] = ["/(?<!\\p{L})(?:حروف(?:\\s+(?:دکمه|عنوان|تیتر))?(?:\\s+(?:رو|را))?\\s+)?(?:همه\\s+)?بزرگ(?!\\s*تر)(?!\\p{L}){$on}(?:\\s+(?:بشن|باشن))?/u", fn () => ['content.textTransform' => 'uppercase'], $caps];
+        $text[] = ["/(?<!\\p{L})(?:آپرکیس|اپرکیس|uppercase)(?!\\p{L})/u", fn () => ['content.textTransform' => 'uppercase']];
+
         return match ($type) {
-            'button' => $text,
+            'button' => array_merge($text, $buttonOnly),
             'heading' => array_merge($text, [
                 ["/(?<![\\p{L}\\d])h([1-6])(?![\\p{L}\\d])/u", fn ($m) => ['content.tag' => 'h' . $m[1]]],
                 ["/(?<!\\p{L})وسط\\s*(?:بچین|چین){$on}(?!\\p{L})/u", fn () => ['content.align' => 'center']],
@@ -287,6 +311,7 @@ class IntentParser
                 ["/(?<!\\p{L})فاصله\\s+داخلی(?:\\s+کانتینر)?{$verb}\\s*{$num}{$px}(?!\\p{L})/u", fn ($m) => ['advanced.padding.all' => $n($m)]],
                 ["/(?<!\\p{L})فاصله\\s+(?:بیرونی|خارجی)(?:\\s+کانتینر)?{$verb}\\s*{$num}{$px}(?!\\p{L})/u", fn ($m) => ['advanced.margin.all' => $n($m)]],
                 ["/(?<!\\p{L})فاصله\\s+بین\\s+(?:آیتم|المان)(?:\\s*ها(?:ی)?)?(?:\\s+کانتینر)?{$verb}\\s*{$num}{$px}(?!\\p{L})/u", fn ($m) => ['layout.gap.all' => $n($m)]],
+                [$roundRe, fn () => ['style.border.radius.all' => 16]],
                 ["/(?<!\\p{L})(?:عمودی|ستونی|زیر\\s+هم)(?!\\p{L})/u", fn () => ['layout.direction' => 'column']],
                 ["/(?<!\\p{L})(?:افقی|ردیفی|کنار\\s+هم)(?!\\p{L})/u", fn () => ['layout.direction' => 'row']],
             ],
@@ -300,7 +325,11 @@ class IntentParser
      */
     private static function consumeRules(string &$t, array $rules, array &$fields): bool
     {
-        foreach ($rules as [$re, $fn]) {
+        foreach ($rules as $rule) {
+            [$re, $fn] = $rule;
+            if (isset($rule[2]) && !preg_match($rule[2], $t)) {
+                continue;
+            }
             if (!preg_match_all($re, $t, $ms, PREG_SET_ORDER)) {
                 continue;
             }
@@ -364,6 +393,28 @@ class IntentParser
             }
         }
         return $ids;
+    }
+
+    /**
+     * مسیر نسبی لینک («لینک دکمه رو به /contact بده») و شناسه‌ی لاتین («شناسه دکمه رو bt1 بذار») را
+     * از جمله بیرون می‌کشد. فقط مسیر نسبی/لنگر پذیرفته می‌شود (نه http/javascript)، و شناسه
+     * از متن اصلی گرفته می‌شود چون normalize() حروف را کوچک می‌کند.
+     *
+     * @param array<string,string> $out
+     */
+    private static function extractLiterals(string $prompt, array &$out): string
+    {
+        $link = '/(?<!\p{L})لینک(?:\s+دکمه)?(?:\s+(?:رو|را))?\s+(?:به\s+)?(\/(?!\/)[A-Za-z0-9_\-\/]*|#[A-Za-z0-9_\-]+)(?:\s+(?:بده|بزار|بذار|کن|بشه|باشه))?/u';
+        if (preg_match_all($link, $prompt, $m) === 1) {
+            $out['content.url'] = $m[1][0];
+            $prompt = preg_replace_callback($link, fn ($x) => str_contains($x[0], 'دکمه') ? ' دکمه ' : ' ', $prompt);
+        }
+        $id = '/(?<!\p{L})(?:شناسه|آیدی|ایدی)(?:\s+(?:دکمه|css))?(?:\s+(?:رو|را))?\s+([A-Za-z][A-Za-z0-9_\-]{0,40})(?:\s+(?:بده|بزار|بذار|کن|بشه|باشه))?(?![\w\-])/u';
+        if (preg_match_all($id, $prompt, $m) === 1) {
+            $out['content.id'] = $m[1][0];
+            $prompt = preg_replace_callback($id, fn ($x) => str_contains($x[0], 'دکمه') ? ' دکمه ' : ' ', $prompt);
+        }
+        return $prompt;
     }
 
     /** ارقام فارسی/عربی → لاتین، یکسان‌سازی ی/ک، حذف نیم‌فاصله و نشانه‌گذاری. */
