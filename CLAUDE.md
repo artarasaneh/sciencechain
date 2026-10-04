@@ -134,6 +134,10 @@ keystroke) اثر جانبی جمع‌شونده/غیرقابل‌برگشت د�
 فهرست زیر فقط **عنوان** هر ورودی‌ست (بدون هیچ جزئیاتی)، از جدیدترین به
 قدیمی‌ترین — فقط برای مرور سریع اینکه چه فیچر/باگی قبلاً مستند شده:
 
+- نوار ادمین سراسریِ فرانت‌اند ‹ معماری از `@include` توی layout به middleware (`InjectAdminToolbar`) تغییر کرد تا واقعاً مستقل از هر تمی کار کنه + 🐛 رفع باگ تزریق در جای غلط (regex کامنت JS رو با تگ واقعی `<body>` اشتباه می‌گرفت) — ۲۰۲۶-۱۰-۰۴ (ادامه فوری)
+- آرت‌منتور ‹ 🐛 باگ واقعی رفع شد: undo/redo/تاریخچه دیتا رو درست عوض می‌کردن ولی کانواس remount نمی‌شد (ریشه: pbMountNode/pbNodeScope رفرنس یک‌باره؛ رفع با renderGen توی :key سطح ریشه) — ۲۰۲۶-۱۰-۰۴ (ادامه فوری)
+- آرت‌منتور ‹ پنل «تاریخچه» (Capture342/Elementor-parity) جایگزین دکمه‌های واگرد/تکرار — هر اکشن یک ردیف برچسب‌دار، کلیک چند مرحله یک‌جا برمی‌گردونه — ۲۰۲۶-۱۰-۰۴ (ادامه فوری)
+- آرت‌منتور ‹ حذف کامل autoSave خودکار به DB (۳ راند — راند اول/دوم دو مسیر رو از قلم انداختن/اشتباه رفع کردن، راند سوم منبع واقعی `saveHistory()`'s `this.save()` روی هر اکشن ساختاری رو کاملاً حذف کرد) + localStorage draft + ۳ آیتم جدید تولبار — ۲۰۲۶-۱۰-۰۴
 - بوت‌استرپ کاستومایزر ‹ پاپ‌آپ مشترک GSE + پالت رنگ — audit کامل + ۴ باگ واقعی رفع شد (شطرنجی باکس رنگ خالی، انحصاری‌نبودن آکاردئون‌ها، دکمه‌ی گم‌شده‌ی «حذف کل رنگ»، شکستن متن بلند به‌جای ellipsis) + جداسازی طبق RULES.md ۴.۹ (۳ فایل JS مستقل: popup-utils/color-picker/gse-popup) — ۲۰۲۶-۱۰-۰۳
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تسویه حساب» — audit کامل + تست end-to-end هر ۸ فیلد + یک باگ واقعی رفع شد (`[privacy_policy]` هیچ‌وقت لینک نمی‌شد، `shop_checkout_privacy_page` کاملاً بی‌اثر بود) + جداسازی طبق RULES.md ۴.۸ (۳ متد خصوصی PHP، بدون GSE/JS) — ۲۰۲۶-۱۰-۰۳
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تصاویر محصول» — audit کامل + تست end-to-end هر ۳ فیلد (بدون باگ کد) + جداسازی طبق RULES.md ۴.۸ (۳ متد خصوصی PHP، بدون GSE/JS) — ۲۰۲۶-۱۰-۰۳
@@ -421,6 +425,25 @@ layouts.app  (master — full HTML, header, footer)
   `account/*`, `cart/*`, `checkout/*`, `compare/*`, `orders/*`, `payment/*`,
   `shop/*`, `track-order/*` تکرار شده — پیش از ادیت هر ویوی دیگری از این
   لیست هم اول چک کن.
+- **⚠️ Theme override برای خودِ master layout**: `resources/views/layouts/app.blade.php`
+  (فایل «رسمی»/مستند در همین CLAUDE.md به‌عنوان مستر layout) هم override
+  داره — تمِ فعال (`bootstrap-classic`) یک کپیِ کامل و کاملاً مستقل
+  (۲۰۰۰+ خط، نه یک extends ساده) داره:
+  `resources/themes/bootstrap-classic/views/layouts/app.blade.php`. این
+  فایل override، **نه** فایل مستند در `resources/views/`، چیزیه که
+  واقعاً روی هر صفحه‌ی فرانت‌اند رندر می‌شه (تأیید شد با تست زنده،
+  ۲۰۲۶-۱۰-۰۴ — یک `@include` که فقط به نسخه‌ی resources/views/ اضافه شده
+  بود، هیچ اثری روی سایت واقعی نداشت تا وقتی که به این فایل override هم
+  اضافه شد). **قبل از هر تغییری که قراره روی همه‌ی صفحات فرانت‌اند اثر
+  بذاره (نه فقط هدر/فوتر که از قبل override داشتن)، حتماً این فایل رو
+  هم چک/ادیت کن** — دقیقاً همون کلاس باگِ «Theme view override» بالا،
+  این‌بار برای خودِ لایه‌ی بیرونی‌ترین HTML (`<body>`/`<html>`)، نه یک
+  ویوی تو در تو. ⚠️ برای چیزی که واقعاً باید **مستقل از تم** روی همه‌ی
+  صفحات اثر بذاره (نه فقط تمِ فعلاً فعال)، راه‌حل قابل‌اعتمادتر از
+  ادیت/`@include`کردن تک‌تک فایل‌های layout هر تم، یک middleware توی
+  گروه `web` است که مستقیم توی خروجی HTML نهایی تزریق می‌کنه — نمونه‌ی
+  واقعی: `app/Http/Middleware/InjectAdminToolbar.php` (نوار ادمین
+  سراسری).
 - **Module Shop**: route `/shop` توسط `Modules\Shop\Http\Controllers\Front\ShopController` رندر می‌شود (نه App controller)
 - **تصویر محصول**: `App\Models\Product` → ستون `image` (string path) — با `Storage::disk('public')->url($path)` نمایش بده
 - **تصویر پست**: `App\Models\Post` → ستون `featured_image` — با `asset('storage/' . $path)` نمایش بده
@@ -476,6 +499,7 @@ layouts.app  (master — full HTML, header, footer)
 - [ ] home.blade.php داینامیک شود (محصولات و مقالات از DB)
 - [ ] admin panel UI برای مدیریت منو
 - [ ] تنظیمات شبکه‌های اجتماعی فوتر در admin: `footer_telegram`, `footer_instagram`, `footer_linkedin`, `footer_aparat`, `footer_youtube`
+- [x] نوار ادمین سراسریِ فرانت‌اند ساخته شد — ۲۰۲۶-۱۰-۰۴
 
 ## Roadmap بعدی (Arta Builder — فیچرهای UI)
 
