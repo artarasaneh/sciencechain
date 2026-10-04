@@ -260,7 +260,7 @@ class PageTreeService
             return ['ok' => false, 'message' => "کانتینر «{$parentId}» پیدا نشد."];
         }
         if (($parent['type'] ?? 'container') !== 'container') {
-            return ['ok' => false, 'message' => 'ویجت فقط داخل یک کانتینر قابل افزودن است.'];
+            return ['ok' => false, 'message' => 'ویجت فقط داخل یک کانتینر قابل افزودن است؛ parent_id باید شناسه‌ی یک کانتینر باشد. برای تغییر خودِ ویجت (مثل کپشن تصویر) update_field بزن، نه add_widget.'];
         }
 
         $content = array_merge($defaults[$widgetType], $contentOverrides);

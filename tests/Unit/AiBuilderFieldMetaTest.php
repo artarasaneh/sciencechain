@@ -266,3 +266,17 @@ it('never accepts external or scripted link targets from a sentence', function (
         expect(IntentParser::tryRun($p, $tree))->toBeNull($p);
     }
 });
+
+it('treats "نوشته‌ی روی دکمه مشکی" as text color, not background', function () {
+    $tree = [['id' => 'c', 'type' => 'container', 'children' => [['id' => 'w_1', 'type' => 'widget', 'widget' => 'button', 'content' => ['text' => 'x']]]]];
+    $r = IntentParser::tryRun('نوشته‌ی روی دکمه مشکی باشه', $tree);
+    expect($r['containers'][0]['children'][0]['content']['textColor'])->toBe('#000000');
+});
+
+it('does not inject fields of widget types that are only named, when the page already has widgets', function () {
+    $tree = [['id' => 'c', 'type' => 'container', 'children' => [['id' => 'w_1', 'type' => 'widget', 'widget' => 'cta', 'content' => []]]]];
+    $msg = FieldMeta::relevantFor('متن دکمه‌ی بنر رو بذار «تماس بگیرید»', $tree);
+    expect($msg)->toContain('content.btnText')->not->toContain('[دکمه — button]');
+    // ولی وقتی کاربر ساختن می‌خواهد، ویجت نامبرده شده هم می‌آید
+    expect(FieldMeta::relevantFor('یک دکمه اضافه کن', $tree))->toContain('[دکمه — button]');
+});

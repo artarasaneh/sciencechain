@@ -175,6 +175,13 @@ class FieldMeta
                 }
             }
         }
+        // وقتی صفحه ویجت دارد و جمله قصد «ساختنِ» ویجت تازه ندارد، فیلدهای ویجت‌هایی که فقط اسمشان در جمله آمده
+        // (مثل «دکمه» در «متن دکمه‌ی بنر») فقط نویز است و مدل کوچک را به فیلد ویجتِ اشتباه می‌کشاند.
+        $hasWidgets = (bool) array_diff(array_keys($inTree), ['container']);
+        $creates = (bool) preg_match('/(?<!\p{L})(?:بساز|اضافه|ایجاد|درست کن)(?!\p{L})|(?<!\p{L})(?:یک|یه)\s+\p{L}+/u', $prompt);
+        if ($hasWidgets && !$creates) {
+            $mentionedOnly = [];
+        }
         return implode("\n\n", array_merge($blocks, $mentionedOnly));
     }
 

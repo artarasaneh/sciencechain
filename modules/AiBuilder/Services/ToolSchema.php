@@ -118,6 +118,7 @@ class ToolSchema
             . 'فقط فیلدهایی را ست کن که کاربر صریح خواسته؛ چیز اضافه نده. درخواست مبهم: منطقی‌ترین برداشت. '
             . 'هر سایه‌ی دور عنصر فقط با set_shadow (یا shadow در add_widget)؛ «محو/ملایم» = intensity soft. '
             . 'فاصله/انحنا/ضخامتِ «همه‌ی سمت‌ها» با مسیر .all (مثل advanced.padding.all). '
+            . 'اگر کاربر عدد صریح گفت همان را بگذار (حتی با «بزرگ‌تر کن»). فیلد بولی: «بشه/فعال» = true، «نشه/نکن/غیرفعال» = false (نه رشته‌ی خالی). '
             . 'در پایان یک خلاصه‌ی کوتاه فارسی از کاری که واقعاً با ابزار انجام شد بنویس.'
             . "\n\n" . self::fieldPathGuide()
             . "\n\n" . self::fewShotExamples();
@@ -229,6 +230,7 @@ class ToolSchema
             . '- «دکمه‌ی صورتی گرد» (کانتینر c_1): add_widget(parent_id="c_1", widget_type="button", content={"bgColor":"صورتی","borderRadius":24})' . "\n"
             . '- «دکمه‌ی آبی آسمانی با سایه‌ی محو بنفش» (کانتینر c_1): add_widget(parent_id="c_1", widget_type="button", content={"bgColor":"آبی آسمانی"}, shadow={"color":"بنفش","intensity":"soft"})' . "\n"
             . '- «دور دکمه‌ی w_1 سایه‌ی سبز پررنگ»: set_shadow(node_id="w_1", color="سبز", intensity="strong")' . "\n"
+            . '- «زیر تصویر w_9 بنویس عکس محصول» (ویجت متن نساز): update_field(node_id="w_9", field_path="content.captionSource", value="custom") سپس update_field(node_id="w_9", field_path="content.caption", value="عکس محصول")' . "\n"
             . '- «لینک تصویر w_9 به /shop»: update_field(node_id="w_9", field_path="content.linkTo", value="custom") سپس update_field(node_id="w_9", field_path="content.link", value="/shop")';
     }
 }
