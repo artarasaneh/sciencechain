@@ -34,6 +34,11 @@ class OllamaAgentService
     {
         ToolExecutor::resetGuards();
 
+        // جمله‌های ساده را بدون مدل (قطعی، فوری، بدون هزینه) انجام بده؛ فقط اگر کل جمله فهمیده شد.
+        if (($fast = IntentParser::tryRun($prompt, $containers)) !== null) {
+            return $fast;
+        }
+
         $messages = [
             ['role' => 'system', 'content' => ToolSchema::systemPrompt()],
             ['role' => 'user', 'content' => ToolSchema::userMessage($prompt, $containers)],

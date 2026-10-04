@@ -171,3 +171,46 @@ it('auto-enables the shadow when a legacy update_field sets a style.shadow value
     PageTreeService::setField($t, 'b1', 'style.shadow.blur', 12);
     expect($t[0]['children'][0]['style']['shadow']['enabled'])->toBeTrue();
 });
+
+use Modules\AiBuilder\Services\IntentParser;
+
+function parserEmpty(): array
+{
+    return [['id' => 'c_1', 'type' => 'container', 'children' => []]];
+}
+
+it('parses the reference sentence deterministically without a model', function () {
+    $r = IntentParser::tryRun('یک دکمه بساز با ردیوس ۵ و رنگ آبی آسمانی و دورش یه سایه محو بنفش', parserEmpty());
+    $w = $r['containers'][0]['children'][0];
+    expect($r['via'])->toBe('parser')
+        ->and($w['content']['bgColor'])->toBe('#87CEEB')
+        ->and($w['content']['borderRadius'])->toBe(5)
+        ->and($w['style']['shadow']['color'])->toBe('rgba(124,58,237,0.3)');
+});
+
+it('understands persian number words and digits for the radius', function () {
+    $r = IntentParser::parse('یک دکمه قرمز بساز با گوشه های ده', parserEmpty());
+    expect($r['fields']['content.borderRadius'])->toBe(10);
+});
+
+it('defers anything it does not fully understand to the model', function () {
+    $one = [['id' => 'c', 'type' => 'container', 'children' => [['id' => 'b', 'type' => 'widget', 'widget' => 'button', 'content' => []]]]];
+    foreach ([
+        'دکمه رو آبی کن و سبز',                    // دو رنگ
+        'دکمه رو بزرگ کن و آبی',                   // «بزرگ» ناشناس
+        'رنگ نوشته دکمه موس اور بشه قرمز',          // هاور متن، نه پس‌زمینه
+        'سایه دکمه قرمز و ردیوس ۸',                // رنگ قرمز مبهم
+        'یک دکمه با متن «ثبت نام» اضافه کن',        // متن گیومه‌ای
+        'یک دکمه آبی بساز و گوشه هاش ۲۰۰ باشه',     // عدد خارج بازه
+        'رنگ عنوان رو سبز کن',                     // دکمه نیست
+    ] as $p) {
+        expect(IntentParser::parse($p, $one))->toBeNull($p);
+    }
+});
+
+it('edits the single existing button but refuses when there are several', function () {
+    $mk = fn (int $n) => [['id' => 'c', 'type' => 'container', 'children' => array_map(
+        fn ($i) => ['id' => "b{$i}", 'type' => 'widget', 'widget' => 'button', 'content' => []], range(1, $n))]];
+    expect(IntentParser::parse('دکمه رو آبی کن', $mk(1))['target'])->toBe('b1');
+    expect(IntentParser::parse('دکمه رو آبی کن', $mk(2)))->toBeNull();
+});

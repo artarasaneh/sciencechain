@@ -4,6 +4,7 @@ namespace Modules\AiBuilder\Console\Commands;
 
 use Illuminate\Console\Command;
 use Modules\AiBuilder\Services\ClaudeAgentService;
+use Modules\AiBuilder\Services\IntentParser;
 use Modules\AiBuilder\Services\OllamaAgentService;
 use Modules\AiBuilder\Services\TestFixtures;
 
@@ -15,7 +16,7 @@ use Modules\AiBuilder\Services\TestFixtures;
 class TestAgent extends Command
 {
     protected $signature = 'ai-builder:test
-        {--provider=ollama : claude یا ollama}
+        {--provider=ollama : claude یا ollama یا parser (فقط تحلیل‌گر قطعی، بدون مدل)}
         {--only= : فقط مواردی که id‌شان شامل این رشته است}
         {--limit= : فقط N مورد اول}';
 
@@ -24,7 +25,9 @@ class TestAgent extends Command
     public function handle(): int
     {
         $provider = $this->option('provider');
-        $agent = $provider === 'claude' ? app(ClaudeAgentService::class) : app(OllamaAgentService::class);
+        $parserOnly = $provider === 'parser';
+        $agent = $parserOnly ? null : ($provider === 'claude' ? app(ClaudeAgentService::class) : app(OllamaAgentService::class));
+        $skipped = 0;
 
         $cases = TestFixtures::cases();
         if ($only = $this->option('only')) {
@@ -45,7 +48,16 @@ class TestAgent extends Command
             $tree = ($case['tree'])();
             $t0 = microtime(true);
             try {
-                $result = $agent->run($case['prompt'], $tree);
+                if ($parserOnly) {
+                    $result = IntentParser::tryRun($case['prompt'], $tree);
+                    if ($result === null) {
+                        $skipped++; // پارسر نفهمید → در حالت واقعی به مدل می‌رسد
+                        $this->line("⏭️  {$case['id']}: به مدل واگذار شد");
+                        continue;
+                    }
+                } else {
+                    $result = $agent->run($case['prompt'], $tree);
+                }
                 $out = $result['containers'];
             } catch (\Throwable $e) {
                 $fail++;
@@ -75,7 +87,7 @@ class TestAgent extends Command
         $total = $pass + $fail;
         $rate = $total ? round($pass / $total * 100) : 0;
         $this->newLine();
-        $this->info("نتیجه: {$pass}/{$total} ({$rate}٪)");
+        $this->info("نتیجه: {$pass}/{$total} ({$rate}٪)" . ($parserOnly ? " — {$skipped} مورد به مدل واگذار می‌شود (نه خطا)" : ''));
 
         if ($failures) {
             $this->warn('شکست‌ها:');

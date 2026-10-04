@@ -23,6 +23,11 @@ class ClaudeAgentService
     public function run(string $prompt, array $containers): array
     {
         ToolExecutor::resetGuards();
+
+        // جمله‌های ساده را بدون مدل (قطعی، فوری، بدون هزینه) انجام بده؛ فقط اگر کل جمله فهمیده شد.
+        if (($fast = IntentParser::tryRun($prompt, $containers)) !== null) {
+            return $fast;
+        }
         $apiKey = env('ANTHROPIC_API_KEY');
         if (empty($apiKey)) {
             throw new \RuntimeException('کلید ANTHROPIC_API_KEY در فایل .env تنظیم نشده است.');
