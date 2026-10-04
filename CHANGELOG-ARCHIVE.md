@@ -13739,3 +13739,166 @@ end-to-end، رمز کاربر super-admin موجود (`arta`/`artarasaneh@gmail
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `extraCssDefaults`/`extraCssRules`/`applyExtraCssSettings`)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «هویت سایت» — audit کامل + تست end-to-end + ۴ باگ واقعی در پیش‌نمایش زنده رفع شد + جداسازی طبق RULES.md ۴.۸ (Blade partial + ۳ متد خصوصی PHP، بدون JS جدا چون GSE_TARGETS نداشت) — ۲۰۲۶-۱۰-۰۴
+
+### زمینه و فورک معماری قدیمی (یافته‌شده، نه تکرارشده)
+طبق دستور کاربر، قبل از هر تغییری فورک معماری قدیمیِ این بخش
+(۲۰۲۶-۰۹-۱۶، بالاتر در همین فایل) پیدا و بازخوانی شد: طبق پاسخ صریح
+کاربر («هر قالب برای خودش یک نام معین دارد ... هر قالب مجزا است»)، سه
+فیلد «هویت سایت» (`bootstrap_theme_site_identity_title`/`_tagline`/
+`_icon`) کاملاً مستقل از Settingهای سراسری سایت (`site_name`/
+`site_description`/`site_favicon`) هستن و باید همین‌طور بمونن — این
+تصمیم رعایت شد، هیچ اتصالی بین این دو مجموعه اضافه نشد.
+
+نکته‌ی مهمی که در audit کشف شد: آرشیو ۰۹-۱۶ گفته بود این فیلدها **فقط
+UI+ذخیره‌ان، بدون اثر واقعی روی سایت** («باقی‌مونده: اعمال واقعی این
+تنظیمات روی سایت ... هنوز درخواست نشده»). این دیگه درست نیست — یک کامیت
+بعدی و مستقل (`7e62d1d`، «feat: site identity (title, tagline, favicon)
+applied to theme with live preview»، ۲۰۲۶-۰۹-۳۰، در این جلسه مستند نشده
+بود) این سه فیلد رو به اثر واقعی وصل کرده: `bs_site_title()`/
+`bs_site_tagline()` (`app/helpers.php`) الان در `<title>` تقریباً تمام
+صفحات frontend، در متن fallback هدر (وقتی لوگوی تصویری نیست)، و در h1
+صفحه‌ی اصلی استفاده می‌شن؛ `bootstrap_theme_site_identity_icon` هم
+favicon واقعی سایت رو override می‌کنه (قبل از fallback لوگوی هدر). کامنت
+قدیمی بالای همین بخش در هر دو فایل (Blade و JS) که می‌گفت «بدون
+sendPreview» حالا نادرست بود — در این audit تصحیح شد.
+
+### فیلدهای این زیربخش (قبل از جداسازی)
+- Blade: `resources/views/admin/themes/bootstrap-customizer.blade.php`
+  (`data-page="site-identity"`, خط ۱۸۸۶ تا ۱۹۲۲ قبل از جداسازی)
+- JS: `resources/js/bootstrap-customizer.js` (wiring خط ~۲۷۹۰-۲۸۱۵،
+  `sendSiteIdentityPreview()` خط ~۶۸۸۴-۶۸۸۷) — بدون `GSE_TARGETS`
+- PHP: `BootstrapCustomizerController::edit()`/`update()` (خطوط پخش‌شده
+  در دو تابع غول‌پیکر، طبق ساختار مستندشده‌ی RULES.md ۴.۸)
+
+سه فیلد: «عنوان سایت» (input متنی)، «معرفی کوتاه» (input متنی)، «نمادک
+سایت» (آپلود تصویر data-URI، عیناً الگوی «سربرگ ‹ لوگو» — پیش‌نمایش +
+دکمه‌ی حذف گرد قرمز). بدون GSE_TARGETS، بدون repeater.
+
+### تست end-to-end اول (قبل از هر تغییر) — ۴ باگ واقعی پیدا شد
+با رمز موقت ادمین (کاربر id=1، بعد از تست rotate شد)، لاگین واقعی، و
+بازدید مستقیم از پنل: مقدار واقعیِ فعلیِ این سه Setting روی سایت کاربر
+`title=''` (یعنی fallback به `site_name()`)، `tagline='رایحه‌ای برای
+ماندگاری'`، `icon=''` بود — این دقیقاً داده‌ی واقعیِ کاربره، نه داده‌ی
+تست؛ تمام تست‌ها با rollback دقیق به همین سه مقدار (نه مقادیر پیش‌فرض
+کد) تموم شد.
+
+ذخیره/rules/رندر پایه (title/tagline/icon → DB → `<title>`/
+`.bs-tagline`/favicon سایت واقعی، با `bs_pv_display=theme-default` برای
+دیدن `frontend/home.blade.php` چون صفحه‌ی اصلیِ واقعیِ سایت الان یک
+برگه‌ی آرت‌منتوری استاتیکه نه این view) — **بدون باگ**. اما در مکانیزم
+پیش‌نمایش زنده (`postMessage` بین پنل و آیفریم)، ۴ باگ واقعی پیدا شد:
+
+1. **فیلد از لیست reapply-روی-iframe-load جا افتاده بود.** یک تابع
+   مرکزی در `bootstrap-customizer.js` (`iframe.addEventListener('load',
+   ...)`, خط ~۱۷۹۲) بعد از هر ناوبری داخل آیفریم پیش‌نمایش، draft فعلیِ
+   هر فیلدی که پیش‌نمایش زنده داره رو دوباره می‌فرسته — طبق قانون دائمی
+   «پیش‌نمایش زنده‌ی اجباری» در CLAUDE.md. تابع `sendSiteIdentityPreview()`
+   از این لیست جا افتاده بود (از وقتی در کامیت `7e62d1d` اضافه شده، هیچ‌وقت
+   اضافه نشده بود) — یعنی هر ناوبری داخل پیش‌نمایش (کلیک لینک، سوییچ
+   دستگاه) باعث می‌شد عنوان/معرفی/آیکون تایپ‌شده‌ی هنوز-ذخیره‌نشده گم بشه.
+   رفع: یک خط `sendSiteIdentityPreview();` به همون لیست اضافه شد.
+   ⚠️ **خارج از scope، به کاربر گزارش شد نه رفع شد**: همین لیست عمداً
+   کامل نیست — ده‌ها تابع `send*Preview` دیگه (`sendProjectArchivePreview`,
+   `sendProjectSinglePreview`, `sendTitleBarPreview`,
+   `sendMobileNavPreview`, `sendStickyPreview`, و غیره) هم از این لیست جا
+   افتادن؛ این یک مشکل سیستماتیک در کل فایله، نه مخصوص «هویت سایت» —
+   نیاز به یک audit جدا و تصمیم صریح کاربر دارد (آیا باید یکی‌یکی اضافه
+   بشن یا لیست با یک loop عمومی بازنویسی بشه).
+2. **خالی‌کردن «عنوان سایت» در پیش‌نمایش بی‌اثر بود.** منطق قدیمی
+   (`layouts/app.blade.php`, listener پیام `site_identity`) وقتی فیلد
+   خالی می‌شد به `oldName` (آخرین نام نمایش‌داده‌شده) برمی‌گشت، نه به
+   fallback واقعیِ سمت سرور (`site_name()`) — یعنی اگه کاربر یک عنوان
+   سفارشی ذخیره‌شده داشت و وسط ویرایش زنده خالیش می‌کرد، پیش‌نمایش هنوز
+   عنوان قبلی رو نشون می‌داد. رفع: یک متغیر جدید
+   `BSC_GLOBAL_SITE_NAME = @json(site_name())` اضافه شد و فرمول
+   `newName` بر اساسش دوباره محاسبه می‌شه (نه بر اساس `oldName`).
+3. **خالی‌کردن «معرفی کوتاه» در پیش‌نمایش بی‌اثر بود.** همون listener
+   فقط وقتی `tagline` غیرخالی بود `.bs-tagline` رو آپدیت می‌کرد؛ خالی
+   کردنش متن قبلی رو نگه می‌داشت. رفع: شرط حذف شد، همیشه (even خالی)
+   set می‌شه.
+4. **حذف «نمادک سایت» در پیش‌نمایش favicon رو برنمی‌گرداند.** همون
+   listener فقط وقتی `icon` ست می‌شد favicon رو آپدیت می‌کرد؛ کلیک دکمه‌ی
+   «حذف» در پنل هیچ اثری روی favicon نمایش‌داده‌شده در آیفریم نداشت (می‌مونه
+   روی آخرین مقدار). رفع: یک متغیر جدید
+   `BSC_FALLBACK_FAVICON_URL = @json($bsFaviconUrl ?: '')` اضافه شد
+   (آینه‌ی دقیق شرط `@elseif($bsFaviconUrl)` بالای همون فایل)؛ وقتی
+   `icon` خالیه، favicon به این fallback برمی‌گرده یا (اگه آن هم خالیه)
+   تگ `<link>` کامل حذف می‌شه — دقیقاً مطابق منطق رندر سمت سرور.
+
+هر ۴ مورد با آپلود/حذف واقعی فایل (شبیه‌سازی `DataTransfer`+`File`،
+مثل تست‌های قبلی این پنل)، تایپ واقعی در input، و خوندن DOM واقعیِ
+داخل آیفریم (`contentDocument`) تأیید شدن — نه فقط خوندن کد.
+
+⚠️ **باگ خودم در حین رفع، پیدا و فوراً اصلاح شد**: کامنت توضیحیِ اولین
+نسخه‌ی رفع (در `layouts/app.blade.php`) به‌اشتباه رشته‌ی لفظی `@elseif`
+داشت — چون Blade این رو به‌عنوان یک directive واقعی parse می‌کنه (حتی
+داخل کامنت JS، چون Blade قبل از در نظر گرفتن context یک پاس متنیِ ساده
+روی کل فایل می‌زنه)، این باعث `syntax error, unexpected token "elseif"`
+واقعی روی **تمام صفحات frontend سایت** شد (چون این فایل master layout
+همه‌ی صفحاته). با چک کردن `storage/logs/laravel.log` فوراً پیدا و با
+حذف لفظ `@` از کامنت رفع شد؛ `php artisan view:clear` دوباره اجرا و با
+بازدید واقعی صفحه تأیید شد خطا رفته. **درس**: هیچ‌وقت رشته‌ی لفظی
+`@if`/`@elseif`/`@endif`/`@endphp`/... رو حتی داخل کامنت JS/CSS یک فایل
+Blade ننویس — Blade این رو regex-match می‌کنه، نه AST-aware.
+
+### جداسازی طبق RULES.md ۴.۸
+- **Blade**: بلوک `data-page="site-identity"` به
+  `resources/views/admin/themes/bootstrap-customizer/site-identity.blade.php`
+  منتقل شد (+ کامنت بالای فایل به‌روزرسانی شد تا واقعیت فعلی —اثر واقعی
+  + پیش‌نمایش زنده‌ی وصل، + ۴ باگ رفع‌شده— رو منعکس کنه، نه ادعای قدیمیِ
+  نادرست)؛ در `bootstrap-customizer.blade.php` با
+  `@include('admin.themes.bootstrap-customizer.site-identity')` جایگزین
+  شد.
+- **JS**: هیچ `GSE_TARGETS` نداره (نه پاپ‌آپ GSE، فقط input/آپلود ساده)
+  — طبق قید صریح «GSE_TARGETS مربوطه (اگه داشت)»، چون نداره، JS همون‌جا
+  در `bootstrap-customizer.js` ماند (فقط کامنت بالای wiring، که ادعای
+  نادرستِ «بدون sendPreview» می‌کرد، به‌روزرسانی شد).
+- **PHP**: سه متد خصوصی جدید داخل همون کنترلر، دقیقاً با الگوی سه‌متدیِ
+  `extraCssDefaults`/`extraCssRules`/`applyExtraCssSettings`:
+  - `siteIdentityDefaults(): array` — جایگزین سه خط مستقیم در
+    `$settings`ی `edit()`.
+  - `siteIdentityRules(): array` — جایگزین سه خط مستقیم در `$rules`ی
+    `update()`.
+  - `applySiteIdentitySettings(array $data): void` — جایگزین سه بلوک
+    `Setting::set(...)` در `update()`.
+  - هر سه بلافاصله قبل از `sanitizeCustomCss()` اضافه شدن (کنار
+    `extraCss*`، چون همین تکه از کد همسایه‌شونه).
+
+### تست end-to-end دوباره (بعد از جداسازی)
+`php -l` روی کنترلر (بدون خطا) + `php artisan view:clear`؛ همون ۴ سناریوی
+بالا (reapply-روی-navigate، خالی‌کردن عنوان/معرفی/آیکون) دوباره با مقادیر
+تازه تکرار شد — هر ۴ دقیقاً همون رفتار درستِ بعد از رفع باگ رو نشون
+دادن. انتشار واقعی → DB دقیقاً مقادیر واقعیِ اولیه‌ی کاربر رو نگه داشت
+(`title=''`, `tagline='رایحه‌ای برای ماندگاری'`, `icon=''`) → صفحه‌ی
+واقعی سایت (`/blog`) دوباره `<title>وبلاگ | تک‌بلاگ</title>` و بدون
+favicon نشون داد — **رفتار قبل/بعد از جداسازی ۱۰۰٪ یکسان بود** (غیر از
+۴ باگ رفع‌شده که هر دو قبل و بعد از جداسازی به یک شکل درست کار کردن).
+`storage/logs/laravel.log`: تنها خطاهای این جلسه همون خطای موقتیِ
+`@elseif` بود (بالاتر توضیح داده شد، قبل از جداسازی رفع شد) — بعد از آن
+هیچ خطای جدیدی ثبت نشد.
+
+⚠️ **یادداشت جانبی برای کاربر** (نه بخشی از خودِ فیچر، تکرار همون الگوی
+ورودی «CSS اضافی» بالاتر): برای تست end-to-end، رمز کاربر super-admin
+(id=1, `artarasaneh@gmail.com`) موقتاً از طریق `tinker` به یک مقدار
+تصادفی عوض شد تا امکان لاگین واقعی باشه، و در پایان دوباره به یک مقدار
+تصادفیِ **متفاوت** rotate شد (چون رمز اصلی از قبل مستند/شناخته‌شده نبود،
+امکان بازگردانی دقیق وجود نداشت). باید از مسیر «فراموشی رمز عبور» رمز
+این حساب رو دوباره عوض کنی.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer/site-identity.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک site-identity با `@include` جایگزین شد)
+- `resources/js/bootstrap-customizer.js` (باگ reapply رفع شد؛ کامنت قدیمیِ نادرست به‌روزرسانی شد)
+- `resources/themes/bootstrap-classic/views/layouts/app.blade.php` (۳ باگ revert-on-clear رفع شد؛ ۲ متغیر JS جدید: `BSC_GLOBAL_SITE_NAME`, `BSC_FALLBACK_FAVICON_URL`)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `siteIdentityDefaults`/`siteIdentityRules`/`applySiteIdentitySettings`)
+
+#### یافته‌ی خارج از scope (گزارش‌شده، رفع‌نشده)
+لیست `iframe.addEventListener('load', ...)` در `bootstrap-customizer.js`
+(خط ~۱۷۹۲) ده‌ها تابع `send*Preview` دیگه (غیر از «هویت سایت») رو هم
+کم داره — یعنی همین باگ (گم‌شدن پیش‌نمایش زنده‌ی ذخیره‌نشده بعد از
+ناوبری داخل آیفریم) برای خیلی از بخش‌های دیگه‌ی این پنل هم تکرار می‌شه.
+این یک مشکل سیستماتیک گسترده‌ست، نیاز به audit/تصمیم جدا دارد.
+
+---

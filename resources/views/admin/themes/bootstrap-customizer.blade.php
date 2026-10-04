@@ -1883,43 +1883,8 @@
                 </div>
             </div>
 
-            {{-- ═══ سطح ۲ — هویت سایت (Capture277) ═══
-                 طبق پاسخ صریح کاربر به فورک معماری («هر قالب مجزا
-                 است»)، این یک Setting کاملاً مستقل و مخصوص همین قالبه —
-                 **نه** site_name/site_description/site_favicon سراسری
-                 سایت. «نمادک سایت»: عیناً همون الگوی پیش‌نمایش+حذف+
-                 بارگذاریِ «سربرگ ‹ لوگو» reuse شد (باکس پیش‌نمایش +
-                 دکمه‌ی گرد قرمز ✕)، با این تفاوت که **بدون** `sendPreview`
-                 — چون این فیلد (برخلاف لوگوی سربرگ) هیچ اثر واقعی روی
-                 سایت نداره، فقط UI+ذخیره. --}}
-            <div class="pbc-page" data-page="site-identity">
-                <div class="pbc-crumb" data-goto="root"><i class="ti ti-arrow-big-right-lines"></i><span>هویت سایت</span></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:6px"><span>عنوان سایت</span></div>
-                    <input type="text" class="pb-input" style="width:100%" id="pbcSiteIdentityTitle" value="{{ $settings['site_identity_title'] }}">
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:6px"><span>معرفی کوتاه</span></div>
-                    <input type="text" class="pb-input" style="width:100%" id="pbcSiteIdentityTagline" value="{{ $settings['site_identity_tagline'] }}">
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:6px"><span>نمادک سایت</span></div>
-                    <div id="pbcSiteIdentityIconPreview" style="position:relative;margin:0 0 10px;{{ $settings['site_identity_icon'] ? '' : 'display:none' }}">
-                        <img id="pbcSiteIdentityIconPreviewImg" src="{{ $settings['site_identity_icon'] }}" style="max-width:120px;border-radius:6px;display:block">
-                        <button type="button" id="pbcSiteIdentityIconRemove" title="حذف" style="position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:50%;background:#e74c3c;color:#fff;border:none;cursor:pointer;font-size:12px;line-height:1;padding:0">✕</button>
-                    </div>
-                    <div style="display:flex;gap:8px;align-items:center">
-                        <button type="button" class="pbc-btn-small" id="pbcSiteIdentityIconPick">{{ $settings['site_identity_icon'] ? 'تغییر تصویر' : 'انتخاب آیکون سایت' }}</button>
-                        <input type="file" id="pbcSiteIdentityIconFile" accept="image/*" style="display:none">
-                        <input type="text" id="pbcSiteIdentityIconUrl" style="display:none" value="{{ $settings['site_identity_icon'] }}">
-                    </div>
-                </div>
-
-                <p class="pbc-info-note">آیکون سایت همان چیزی است که در برگه‌های مرورگر، نوارهای نشانه‌گذاری و در برنامه‌های موبایل روی صفحه‌ی نمایش مشاهده می‌شود. باید مربع شکل باشد، حداقل ۵۱۲ در ۵۱۲ پیکسل باشد.</p>
-            </div>
+            {{-- «هویت سایت» — طبق قانون ۴.۸ RULES.md جدا شد، ر.ک. partial --}}
+            @include('admin.themes.bootstrap-customizer.site-identity')
 
             {{-- ═══ سطح ۲ — «فهرست‌ها» — روی سیستم واقعی Menu کار می‌کنه ═══
                  طبق تصمیم صریح کاربر («روی همون سیستم واقعی منو کار

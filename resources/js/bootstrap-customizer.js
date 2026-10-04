@@ -1811,6 +1811,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendShopCheckoutPreview();
         sendShopImagesPreview();
         sendShopNoticePreview();
+        sendSiteIdentityPreview();
         Object.entries(GSE_TARGETS).forEach(([key, cfg]) => {
             if (cfg.selector !== null) sendPreview('gse_style', { key: cfg.draftKey, data: gse.dataByTarget[key] });
         });
@@ -2791,8 +2792,13 @@ document.addEventListener('DOMContentLoaded', function () {
        عنوان/معرفی: input های ساده. نمادک سایت: عیناً همون
        `wireImageUploadField` + الگوی پیش‌نمایش/حذفِ «سربرگ ‹ لوگو» —
        با یک تفاوت: برچسب دکمه‌ی انتخاب («انتخاب آیکون سایت» ↔ «تغییر
-       تصویر») طبق تصریح دقیق کاربر با وجود/عدم‌وجود تصویر عوض می‌شه —
-       بدون `sendPreview`، چون این فیلد فقط UI+ذخیره‌ست. */
+       تصویر») طبق تصریح دقیق کاربر با وجود/عدم‌وجود تصویر عوض می‌شه.
+       ⚠️ به‌روزرسانی (۲۰۲۶-۱۰-۰۴): این کامنت قبلاً می‌گفت این فیلدها
+       «بدون sendPreview»ان چون هیچ اثر واقعی روی سایت ندارن — این دیگه
+       درست نیست؛ از کامیت ۷e62d1d (۲۰۲۶-۰۹-۳۰) هر سه فیلد (عنوان/معرفی/
+       آیکون) اثر واقعی روی سایت منتشرشده دارن (`<title>`, `.bs-tagline`,
+       favicon) و `sendSiteIdentityPreview()` پایین همین فایل (نزدیک
+       sendProjectArchivePreview) پیش‌نمایش زنده‌شون رو می‌فرسته. */
     document.getElementById('pbcSiteIdentityTitle').addEventListener('input', function () {
         draft.site_identity_title = this.value;
     });

@@ -1236,12 +1236,8 @@ class BootstrapCustomizerController extends Controller
         $settings['project_single_style_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_style_enabled', false), FILTER_VALIDATE_BOOLEAN);
         // طبق قانون ۴.۸ RULES.md — منطق فروشگاه به shopArchiveSettings() منتقل شده.
         $settings = array_merge($settings, $this->shopArchiveSettings());
-        // «هویت سایت» — طبق تصریح صریح کاربر («هر قالب مجزا است»)، این
-        // یک Setting کاملاً مستقل و مخصوص همین قالبه، **نه** همون
-        // site_name/site_description/site_favicon سراسری سایت.
-        $settings['site_identity_title'] = Setting::get('bootstrap_theme_site_identity_title', 'آرتا وان');
-        $settings['site_identity_tagline'] = Setting::get('bootstrap_theme_site_identity_tagline', 'رایحه‌ای برای ماندگاری');
-        $settings['site_identity_icon'] = Setting::get('bootstrap_theme_site_identity_icon', '');
+        // طبق قانون ۴.۸ RULES.md — منطق «هویت سایت» به siteIdentityDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->siteIdentityDefaults());
         // «سربرگ ‹ شبکه‌های اجتماعی»
         $settings['header_social_networks'] = self::decodeArraySetting('bootstrap_theme_header_social_networks', []);
         $settings['header_social_hover_effect'] = Setting::get('bootstrap_theme_header_social_hover_effect', 'disabled');
@@ -1571,9 +1567,8 @@ class BootstrapCustomizerController extends Controller
         $rules['project_single_style_enabled'] = ['nullable', 'boolean'];
         // طبق قانون ۴.۸ RULES.md — منطق فروشگاه به shopArchiveRules() منتقل شده.
         $rules = array_merge($rules, $this->shopArchiveRules());
-        $rules['site_identity_title'] = ['nullable', 'string', 'max:200'];
-        $rules['site_identity_tagline'] = ['nullable', 'string', 'max:300'];
-        $rules['site_identity_icon'] = ['nullable', 'string', 'max:60000'];
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «هویت سایت» به siteIdentityRules() منتقل شده.
+        $rules = array_merge($rules, $this->siteIdentityRules());
         // «سربرگ ‹ شبکه‌های اجتماعی» — لیست آیتم‌ها یک آرایه‌ی آزاد از
         // آبجکت‌هاست (repeater واقعی، نه یک لیست ساده‌ی رشته‌ای مثل
         // بقیه‌ی فیلدهای آرایه‌ای این کنترلر)؛ اعتبارسنجی فیلد‌به‌فیلدِ
@@ -2240,15 +2235,8 @@ class BootstrapCustomizerController extends Controller
         }
         // طبق قانون ۴.۸ RULES.md — منطق فروشگاه به applyShopArchiveSettings() منتقل شده.
         $this->applyShopArchiveSettings($data);
-        if (array_key_exists('site_identity_title', $data)) {
-            Setting::set('bootstrap_theme_site_identity_title', $data['site_identity_title']);
-        }
-        if (array_key_exists('site_identity_tagline', $data)) {
-            Setting::set('bootstrap_theme_site_identity_tagline', $data['site_identity_tagline']);
-        }
-        if (array_key_exists('site_identity_icon', $data)) {
-            Setting::set('bootstrap_theme_site_identity_icon', $data['site_identity_icon']);
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «هویت سایت» به applySiteIdentitySettings() منتقل شده.
+        $this->applySiteIdentitySettings($data);
         if (isset($data['header_social_networks'])) {
             Setting::set('bootstrap_theme_header_social_networks', json_encode($data['header_social_networks'], JSON_UNESCAPED_UNICODE));
         }
@@ -2303,6 +2291,51 @@ class BootstrapCustomizerController extends Controller
     private function applyExtraCssSettings(array $data): void
     {
         Setting::set('bootstrap_theme_custom_css', self::sanitizeCustomCss($data['custom_css'] ?? ''));
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق «هویت سایت» در $settings (هدف
+     * edit()) به این متد خصوصی استخراج شده. طبق تصریح صریح کاربر («هر
+     * قالب مجزا است»)، این یک Setting کاملاً مستقل و مخصوص همین قالبه،
+     * **نه** site_name/site_description/site_favicon سراسری سایت
+     * (audit کامل + تست end-to-end + ۴ باگ واقعی رفع شد — ۲۰۲۶-۱۰-۰۴).
+     */
+    private function siteIdentityDefaults(): array
+    {
+        $settings = [];
+        $settings['site_identity_title'] = Setting::get('bootstrap_theme_site_identity_title', 'آرتا وان');
+        $settings['site_identity_tagline'] = Setting::get('bootstrap_theme_site_identity_tagline', 'رایحه‌ای برای ماندگاری');
+        $settings['site_identity_icon'] = Setting::get('bootstrap_theme_site_identity_icon', '');
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «هویت سایت» (هدف update()).
+     */
+    private function siteIdentityRules(): array
+    {
+        $rules = [];
+        $rules['site_identity_title'] = ['nullable', 'string', 'max:200'];
+        $rules['site_identity_tagline'] = ['nullable', 'string', 'max:300'];
+        $rules['site_identity_icon'] = ['nullable', 'string', 'max:60000'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «هویت سایت» در update().
+     */
+    private function applySiteIdentitySettings(array $data): void
+    {
+        if (array_key_exists('site_identity_title', $data)) {
+            Setting::set('bootstrap_theme_site_identity_title', $data['site_identity_title']);
+        }
+        if (array_key_exists('site_identity_tagline', $data)) {
+            Setting::set('bootstrap_theme_site_identity_tagline', $data['site_identity_tagline']);
+        }
+        if (array_key_exists('site_identity_icon', $data)) {
+            Setting::set('bootstrap_theme_site_identity_icon', $data['site_identity_icon']);
+        }
     }
 
     /**

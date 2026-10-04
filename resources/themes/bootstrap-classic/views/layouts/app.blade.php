@@ -792,6 +792,12 @@ var BSC_MENUS = @json($bscMenus);
 var BSC_LOGO_URL = @json($bsLiveLogoUrl);
 var BSC_LOGO_ALT_URL = @json($bsLiveLogoAltUrl);
 var BSC_SITE_NAME = @json(bs_site_title());
+// پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
+// fallback واقعی سمت سرور برگرده (نه به آخرین مقدار نمایش‌داده‌شده) —
+// site_name() برای عنوان (آینه‌ی bs_site_title()) و $bsFaviconUrl برای
+// آیکون (آینه‌ی شرط فال‌بک favicon بالای همین فایل).
+var BSC_GLOBAL_SITE_NAME = @json(site_name());
+var BSC_FALLBACK_FAVICON_URL = @json($bsFaviconUrl ?: '');
 
 /* پورت وانیلای bs_global_style_css()/bs_normalize_style_data() از
    app/helpers.php — عیناً همون منطق، برای اینکه پیش‌نمایش زنده‌ی GSE
@@ -1795,15 +1801,31 @@ window.addEventListener('message', function (event) {
         var prt = document.getElementById('bsPsRelatedTitle'); if (prt) prt.textContent = (ps.relatedTitle || '').trim() || 'پروژه های مرتبط';
     } else if (msg.field === 'site_identity') {
         var siv = msg.value || {}, oldName = BSC_SITE_NAME;
-        var newName = (siv.title || '').trim() || oldName;
+        // 🐛 رفع شد: قبلاً وقتی «عنوان سایت» توی پنل خالی می‌شد، به
+        // oldName (آخرین نام نمایش‌داده‌شده) برمی‌گشت، نه به fallback واقعیِ
+        // سمت سرور (site_name()) — یعنی خالی کردن فیلد توی پیش‌نمایش هیچ
+        // اثری نداشت.
+        var newName = (siv.title || '').trim() || BSC_GLOBAL_SITE_NAME;
         if (newName !== oldName) {
             document.title = document.title.split(oldName).join(newName);
             Array.prototype.forEach.call(document.querySelectorAll('.navbar-brand, .bsc-topbar-el-logo-text, .bsc-topbar-el-logo-alt-text'), function (b) { if (!b.querySelector('img') && b.textContent.trim() === oldName) b.textContent = newName; });
             Array.prototype.forEach.call(document.querySelectorAll('h1'), function (h1) { if (h1.textContent.trim() === oldName) h1.textContent = newName; });
             BSC_SITE_NAME = newName;
         }
-        var tg = document.querySelector('.bs-tagline'); if (tg && (siv.tagline || '').trim()) tg.textContent = siv.tagline.trim();
-        if (siv.icon) { var fv = document.getElementById('bsFavicon'); if (!fv) { fv = document.createElement('link'); fv.rel = 'icon'; fv.id = 'bsFavicon'; document.head.appendChild(fv); } fv.href = siv.icon; }
+        // 🐛 رفع شد: قبلاً فقط وقتی tagline غیرخالی بود آپدیت می‌شد — خالی
+        // کردنش توی پنل در پیش‌نمایش گم می‌شد (متن قبلی می‌ماند).
+        var tg = document.querySelector('.bs-tagline'); if (tg) tg.textContent = (siv.tagline || '').trim();
+        // 🐛 رفع شد: قبلاً فقط وقتی icon ست می‌شد favicon آپدیت می‌شد —
+        // حذف آیکون در پنل باعث نمی‌شد پیش‌نمایش به favicon واقعیِ fallback
+        // (لوگوی هدر، یا هیچ‌کدام) برگردد.
+        var fv = document.getElementById('bsFavicon');
+        var faviconUrl = siv.icon || BSC_FALLBACK_FAVICON_URL;
+        if (faviconUrl) {
+            if (!fv) { fv = document.createElement('link'); fv.rel = 'icon'; fv.id = 'bsFavicon'; document.head.appendChild(fv); }
+            fv.href = faviconUrl;
+        } else if (fv) {
+            fv.remove();
+        }
     } else if (msg.field === 'title_bar') {
         var tv = msg.value || {}, tbar = document.getElementById('bsTitleBar');
         var tbody = document.body; tbody.classList.toggle('bs-tb-on', tv.type === 'title-breadcrumb'); tbody.classList.toggle('bs-tb-off', tv.type === 'disabled');
