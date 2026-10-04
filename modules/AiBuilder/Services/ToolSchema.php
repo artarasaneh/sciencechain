@@ -50,9 +50,47 @@ class ToolSchema
                         'parent_id' => ['type' => 'string', 'description' => 'شناسه‌ی کانتینر مقصد، از «فهرست عناصر موجود»'],
                         'widget_type' => ['type' => 'string', 'enum' => array_keys(PageTreeService::widgetDefaults())],
                         'content' => ['type' => 'object', 'description' => 'فیلدهای اولیه‌ی محتوا، مثلا {"text":"...","bgColor":"#001F3F","borderRadius":12} یا برای تصویر {"src":"https://..."}'],
+                        'shadow' => self::shadowProperties('سایه‌ی دورِ همین ویجت جدید (اختیاری) — فقط اگر کاربر سایه خواسته؛ چون id ویجت جدید را نمی‌دانی، سایه را همین‌جا بده نه با set_shadow.'),
                     ],
                     'required' => ['parent_id', 'widget_type'],
                 ],
+            ],
+            [
+                'name' => 'set_shadow',
+                'description' => 'سایه‌ی جعبه (box-shadow) دور یک کانتینر یا ویجت موجود را یک‌جا تنظیم و فعال می‌کند. '
+                    . 'برای هر درخواست سایه این را صدا بزن، نه update_field روی style.shadow.*. '
+                    . '«محو/ملایم/نرم» = intensity:"soft"، «معمولی» = "medium"، «پررنگ/تیره» = "strong". '
+                    . 'برای سایه‌ی متنِ نوشته از این استفاده نکن (فیلد textShadow).',
+                'schema' => [
+                    'type' => 'object',
+                    'properties' => ['node_id' => ['type' => 'string', 'description' => 'شناسه‌ی دقیق نود، از «فهرست عناصر موجود»']]
+                        + self::shadowProperties('')['properties'],
+                    'required' => ['node_id'],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * پارامترهای مشترک سایه برای set_shadow و add_widget. intensity یک پیش‌تنظیم
+     * (blur/y/opacity) است تا مدل کوچک مجبور نباشد عددها را حدس بزند؛ هر عدد
+     * صریح بر پیش‌تنظیم غلبه می‌کند.
+     */
+    public static function shadowProperties(string $description): array
+    {
+        return [
+            'type' => 'object',
+            'description' => $description,
+            'properties' => [
+                'color' => ['type' => 'string', 'description' => 'رنگ سایه: اسم فارسی از جدول رنگ‌ها (مثل بنفش) یا کد هگز. پیش‌فرض مشکی.'],
+                'intensity' => ['type' => 'string', 'enum' => ['soft', 'medium', 'strong'], 'description' => 'soft=محو و ملایم، medium=معمولی (پیش‌فرض)، strong=پررنگ و جمع‌وجور'],
+                'opacity' => ['type' => 'number', 'description' => 'شفافیت رنگ سایه بین 0 و 1 (اختیاری، بر intensity غلبه می‌کند)'],
+                'blur' => ['type' => 'number', 'description' => 'میزان محوی بر حسب px (اختیاری)'],
+                'x' => ['type' => 'number', 'description' => 'جابه‌جایی افقی px (اختیاری)'],
+                'y' => ['type' => 'number', 'description' => 'جابه‌جایی عمودی px (اختیاری)'],
+                'spread' => ['type' => 'number', 'description' => 'پخش‌شدگی px (اختیاری)'],
+                'inset' => ['type' => 'boolean', 'description' => 'سایه‌ی داخلی (اختیاری)'],
+                'enabled' => ['type' => 'boolean', 'description' => 'false یعنی سایه را بردار'],
             ],
         ];
     }
@@ -93,6 +131,8 @@ class ToolSchema
             . 'از دقیقاً چه کاری انجام دادی بنویس، بدون تکرار جزئیات فنی. '
             . 'فقط فیلدهایی را ست کن که کاربر صریحاً خواسته؛ رنگ، متن یا فیلد دیگری را از خودت اضافه نکن (مثلاً اگر رنگ متن نگفته، رنگ متن نده). '
             . 'برای فاصله/انحنا/ضخامتی که برای «همه‌ی سمت‌ها» گفته شده از مسیرهای .all استفاده کن (مثل advanced.padding.all). '
+            . 'هر درخواست سایه (دور دکمه/کانتینر/تصویر…) را فقط با set_shadow انجام بده (یا برای ویجتِ تازه، پارامتر shadow در add_widget)؛ '
+            . 'سایه‌ی «محو/ملایم» یعنی intensity="soft". '
             . 'در خلاصه‌ی پایانی فقط چیزهایی را بگو که واقعاً با ابزار انجام شد؛ چیزی که ابزار برایش صدا نزدی را ادعا نکن. '
             . "\n\n" . self::colorTable()
             . "\n\n" . self::fieldPathGuide()
@@ -127,7 +167,52 @@ class ToolSchema
         'سفید' => '#FFFFFF', 'مشکی' => '#000000', 'طوسی' => '#6B7280',
         'خاکستری' => '#9CA3AF', 'قهوه‌ای' => '#92400E', 'طلایی' => '#D4AF37',
         'فیروزه‌ای' => '#14B8A6', 'زرشکی' => '#9F1239',
+        'آبی آسمانی' => '#87CEEB', 'آسمانی' => '#87CEEB', 'آبی تیره' => '#1E3A8A',
+        'بنفش کمرنگ' => '#C4B5FD', 'یاسی' => '#A78BFA', 'بنفش تیره' => '#5B21B6',
+        'سبز تیره' => '#166534', 'نقره‌ای' => '#C0C0C0',
     ];
+
+    /** حذف نیم‌فاصله/فاصله و یکسان‌سازی ی و ک عربی، تا «آبی‌آسمانی» و «آبی آسمانی» یکی شوند. */
+    public static function normalizeColorName(string $name): string
+    {
+        $name = strtr($name, ['ي' => 'ی', 'ك' => 'ک', "\u{200C}" => '', ' ' => '', "\u{00A0}" => '']);
+        return mb_strtolower(trim($name));
+    }
+
+    /** اسم رنگ فارسی (با تحمل نیم‌فاصله/فاصله) → هگز، یا null اگر در جدول نبود. */
+    public static function lookupColor(string $name): ?string
+    {
+        static $map = null;
+        if ($map === null) {
+            $map = [];
+            foreach (self::COLORS as $k => $hex) {
+                $map[self::normalizeColorName($k)] = $hex;
+            }
+        }
+        return $map[self::normalizeColorName($name)] ?? null;
+    }
+
+    /**
+     * هگز/rgb(a) → rgba(r,g,b,alpha). برای ورودی نامعتبر null برمی‌گرداند.
+     * اگر ورودی از قبل آلفا داشته باشد، با $alpha جایگزین می‌شود.
+     */
+    public static function withAlpha(string $color, float $alpha): ?string
+    {
+        $alpha = max(0.0, min(1.0, $alpha));
+        $a = rtrim(rtrim(number_format($alpha, 2, '.', ''), '0'), '.');
+        $a = $a === '' ? '0' : $a;
+        $color = trim($color);
+        if (preg_match('/^#([0-9a-fA-F]{3})$/', $color, $m)) {
+            [$r, $g, $b] = array_map(fn ($c) => hexdec($c . $c), str_split($m[1]));
+        } elseif (preg_match('/^#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?$/', $color, $m)) {
+            [$r, $g, $b] = array_map('hexdec', str_split($m[1], 2));
+        } elseif (preg_match('/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,[^)]*)?\)$/i', $color, $m)) {
+            [$r, $g, $b] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } else {
+            return null;
+        }
+        return "rgba({$r},{$g},{$b},{$a})";
+    }
 
     public static function colorTable(): string
     {
@@ -155,7 +240,7 @@ class ToolSchema
 
         $lines[] = 'برای هر کانتینر یا ویجتی (فارغ از نوعش) این مسیرهای عمومی هم معتبرند: '
             . 'style.background.color، style.border.color، style.border.width.top (و right/bottom/left)، '
-            . 'style.border.radius.tl (و tr/br/bl)، style.shadow.color.';
+            . 'style.border.radius.tl (و tr/br/bl). سایه‌ی جعبه را فقط با set_shadow بده، نه با style.shadow.*.';
 
         $lines[] = 'فاصله داخلی/بیرونی: برای «ویجت» مسیرهای style.padding.top و style.margin.top (و right/bottom/left) است؛ '
             . 'اما برای «کانتینر» مسیر درست advanced.padding.top و advanced.margin.top (و right/bottom/left) است — '
@@ -196,6 +281,10 @@ class ToolSchema
             . 'update_field(node_id="w_9", field_path="content.alt", value="لوگو")' . "\n"
             . '- «تصویر رو به /shop لینک بده» روی w_9: update_field(node_id="w_9", field_path="content.linkTo", value="custom") سپس '
             . 'update_field(node_id="w_9", field_path="content.link", value="/shop")' . "\n"
+            . '- «یک دکمه با ردیوس ۵ آبی آسمانی با سایه‌ی محو بنفش» (کانتینر c_456) — آبی آسمانی=#87CEEB، بنفش=#7C3AED: '
+            . 'add_widget(parent_id="c_456", widget_type="button", content={"bgColor":"#87CEEB","borderRadius":5}, shadow={"color":"#7C3AED","intensity":"soft"})' . "\n"
+            . '- «دور دکمه‌ی w_123 سایه‌ی سبز پررنگ بنداز»: set_shadow(node_id="w_123", color="#16A34A", intensity="strong")' . "\n"
+            . '- «سایه‌ی دکمه رو بردار» روی w_123: set_shadow(node_id="w_123", enabled=false)' . "\n"
             . '- «زیر تصویر بنویس عکس محصول» روی w_9: update_field(node_id="w_9", field_path="content.captionSource", value="custom") سپس '
             . 'update_field(node_id="w_9", field_path="content.caption", value="عکس محصول")';
     }

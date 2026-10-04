@@ -132,3 +132,42 @@ it('lists widgets present in the tree before widgets only named in the prompt', 
     $out = FieldMeta::relevantFor('متن دکمه‌ی بنر رو عوض کن', $tree);
     expect(strpos($out, '— cta]'))->toBeLessThan(strpos($out, '— button]'));
 });
+
+it('resolves sky-blue color names tolerant of zwnj and spaces', function () {
+    $t = aiTree();
+    foreach (['آبی آسمانی', 'آبی‌آسمانی', 'آسمانی', ' آبی آسمانی '] as $name) {
+        PageTreeService::setField($t, 'b1', 'content.bgColor', $name);
+        expect($t[0]['children'][0]['content']['bgColor'])->toBe('#87CEEB');
+    }
+});
+
+it('sets a soft purple shadow in one call with rgba alpha', function () {
+    $t = aiTree();
+    $r = PageTreeService::setShadow($t, 'b1', ['color' => 'بنفش', 'intensity' => 'soft']);
+    expect($r['ok'])->toBeTrue();
+    $s = $t[0]['children'][0]['style']['shadow'];
+    expect($s['enabled'])->toBeTrue()
+        ->and($s['color'])->toBe('rgba(124,58,237,0.3)')
+        ->and($s['blur'])->toBe(24);
+});
+
+it('lets explicit numbers override the intensity preset and normalizes percent opacity', function () {
+    $t = aiTree();
+    PageTreeService::setShadow($t, 'b1', ['color' => '#16A34A', 'intensity' => 'strong', 'blur' => 40, 'opacity' => 50]);
+    $s = $t[0]['children'][0]['style']['shadow'];
+    expect($s['blur'])->toBe(40)->and($s['color'])->toBe('rgba(22,163,74,0.5)');
+});
+
+it('rejects an unknown shadow color and can switch the shadow off', function () {
+    $t = aiTree();
+    expect(PageTreeService::setShadow($t, 'b1', ['color' => 'pinkish'])['ok'])->toBeFalse();
+    PageTreeService::setShadow($t, 'b1', ['color' => 'قرمز']);
+    PageTreeService::setShadow($t, 'b1', ['enabled' => false]);
+    expect($t[0]['children'][0]['style']['shadow']['enabled'])->toBeFalse();
+});
+
+it('auto-enables the shadow when a legacy update_field sets a style.shadow value', function () {
+    $t = aiTree();
+    PageTreeService::setField($t, 'b1', 'style.shadow.blur', 12);
+    expect($t[0]['children'][0]['style']['shadow']['enabled'])->toBeTrue();
+});

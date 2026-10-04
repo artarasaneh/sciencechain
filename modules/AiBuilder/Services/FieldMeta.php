@@ -297,14 +297,14 @@ class FieldMeta
         }
     }
 
-    private static function normalizeColor(mixed $v): ?string
+    public static function normalizeColor(mixed $v): ?string
     {
         if (!is_string($v)) {
             return null;
         }
         $v = trim($v);
-        if (isset(ToolSchema::COLORS[$v])) {
-            return ToolSchema::COLORS[$v];
+        if (($named = ToolSchema::lookupColor($v)) !== null) {
+            return $named;
         }
         if (preg_match('/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/', $v)) {
             return strtoupper($v);

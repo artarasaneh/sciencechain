@@ -45,7 +45,16 @@ class ToolExecutor
             return ['ok' => $result['ok'], 'description' => $desc];
         }
 
+        if ($name === 'set_shadow') {
+            $nodeId = (string) ($input['node_id'] ?? '');
+            $result = PageTreeService::setShadow($containers, $nodeId, $input);
+            return ['ok' => $result['ok'], 'description' => $result['ok']
+                ? (!empty($result['off']) ? "سایه‌ی عنصر {$nodeId} برداشته شد." : "سایه‌ی عنصر {$nodeId} تنظیم شد: " . self::describeShadow($result['value']))
+                : ($result['message'] ?? 'خطای نامشخص')];
+        }
+
         if ($name === 'add_widget') {
+            $shadowOpts = is_array($input['shadow'] ?? null) ? $input['shadow'] : null;
             $parentId = (string) ($input['parent_id'] ?? '');
             $widgetType = (string) ($input['widget_type'] ?? '');
             $content = is_array($input['content'] ?? null) ? $input['content'] : [];
@@ -62,14 +71,24 @@ class ToolExecutor
                         $done[] = $k;
                     }
                 }
+                if ($shadowOpts) {
+                    $sr = PageTreeService::setShadow($containers, $existing, $shadowOpts);
+                    $done[] = $sr['ok'] ? 'shadow' : ('⚠️ shadow: ' . ($sr['message'] ?? ''));
+                }
                 return ['ok' => (bool) $done, 'description' => "به‌جای ویجت جدید، ویجت «{$widgetType}» موجود ({$existing}) ویرایش شد: " . implode('، ', $done) . '.'];
             }
             $result = PageTreeService::addWidget($containers, $parentId, $widgetType, $content);
             $content = $result['content'] ?? $content;
             $desc = $result['ok']
-                ? "یک ویجت «{$widgetType}» جدید داخل کانتینر {$parentId} اضافه شد" . self::describeContent($content) . '.'
+                ? "یک ویجت «{$widgetType}» جدید (id={$result['new_id']}) داخل کانتینر {$parentId} اضافه شد" . self::describeContent($content)
                 : ($result['message'] ?? 'خطای نامشخص');
-            return ['ok' => $result['ok'], 'description' => $desc];
+            $ok = $result['ok'];
+            if ($ok && $shadowOpts) {
+                $sr = PageTreeService::setShadow($containers, $result['new_id'], $shadowOpts);
+                $desc .= $sr['ok'] ? '، سایه: ' . self::describeShadow($sr['value']) : ' — ⚠️ سایه اعمال نشد: ' . ($sr['message'] ?? '');
+                $ok = $ok && $sr['ok'];
+            }
+            return ['ok' => $ok, 'description' => $desc . ($result['ok'] ? '.' : '')];
         }
 
         if ($name === 'get_widget_fields') {
@@ -89,6 +108,11 @@ class ToolExecutor
         }
 
         return ['ok' => false, 'description' => "ابزار ناشناخته: {$name}"];
+    }
+
+    private static function describeShadow(array $s): string
+    {
+        return "x={$s['x']}، y={$s['y']}، blur={$s['blur']}، spread={$s['spread']}، رنگ={$s['color']}" . (!empty($s['inset']) ? '، داخلی' : '');
     }
 
     /** فهرست واقعی فیلدهای ست‌شده، برای اینکه خلاصه از روی داده‌ی واقعی ساخته شود. */

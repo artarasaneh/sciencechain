@@ -101,6 +101,47 @@ class TestFixtures
     {
         $c = [];
 
+        // ---------- رنگ و سایه (جمله‌ی مرجع کاربر) ----------
+        $c[] = ['id' => 'btn-sky-radius5-purple-soft-shadow', 'prompt' => 'یک دکمه بساز با ردیوس ۵ و رنگ آبی آسمانی و دورش یه سایه محو بنفش',
+            'tree' => fn () => self::emptyContainer(),
+            'assert' => function (array $out) {
+                $w = self::findNewWidget($out);
+                if (!$w) {
+                    return 'دکمه‌ای ساخته نشد';
+                }
+                if (self::get($w, 'content.bgColor') !== '#87CEEB') {
+                    return 'bgColor غلط: ' . self::get($w, 'content.bgColor');
+                }
+                if ((int) self::get($w, 'content.borderRadius') !== 5) {
+                    return 'borderRadius غلط: ' . self::get($w, 'content.borderRadius');
+                }
+                if (self::get($w, 'style.shadow.enabled') !== true) {
+                    return 'سایه فعال نشد';
+                }
+                $col = (string) self::get($w, 'style.shadow.color');
+                if (!preg_match('/^rgba\(124,58,237,0?\.\d+\)$/', $col)) {
+                    return 'رنگ سایه بنفش-محو نیست: ' . $col;
+                }
+                if ((float) self::get($w, 'style.shadow.blur') < 10) {
+                    return 'سایه محو نیست (blur کم)';
+                }
+                return true;
+            }];
+
+        $c[] = ['id' => 'btn-add-green-strong-shadow', 'prompt' => 'دور دکمه یه سایه سبز پررنگ بنداز',
+            'tree' => fn () => self::containerWithButton(),
+            'assert' => function (array $out) {
+                $w = self::find($out, 'w_1');
+                if (self::get($w, 'style.shadow.enabled') !== true) {
+                    return 'سایه فعال نشد';
+                }
+                $col = (string) self::get($w, 'style.shadow.color');
+                if (!preg_match('/^rgba\(22,163,74,/', $col)) {
+                    return 'رنگ سایه سبز نیست: ' . $col;
+                }
+                return true;
+            }];
+
         // ---------- دکمه ----------
         $c[] = ['id' => 'btn-pink-round-orange-hover', 'prompt' => 'یک دکمه بزار رنگ صورتی با گوشه گرد و موس اور بشه رنگش بشه نارنجی',
             'tree' => fn () => self::emptyContainer(),

@@ -196,6 +196,11 @@ class PageTreeService
                 $node['layout']['gap'][$other] = $value;
             }
         }
+        // هر فیلد سایه‌ی جعبه (غیر از خودِ enabled) اگر مقدار واقعی گرفت، سایه را هم فعال کن —
+        // بدون enabled=true رندرر چیزی نمی‌کشد و درخواست کاربر بی‌صدا بی‌اثر می‌ماند.
+        if (preg_match('/^style\.shadow\.(x|y|blur|spread|color)$/', $fieldPath) && $value !== '' && $value !== null) {
+            $node['style']['shadow']['enabled'] = true;
+        }
         // رنگ پس‌زمینه بدون نوع پس‌زمینه نمایش داده نمی‌شود.
         if ($fieldPath === 'style.background.color' && empty($node['style']['background']['type'])) {
             $node['style']['background']['type'] = 'color';
@@ -267,6 +272,91 @@ class PageTreeService
         $parent['children'][] = $widget;
 
         return ['ok' => true, 'new_id' => $newId, 'content' => $contentOverrides];
+    }
+
+    /** پیش‌تنظیم‌های سایه: blur/y بر حسب px، opacity بین 0 و 1. */
+    public const SHADOW_PRESETS = [
+        'soft' => ['blur' => 24, 'y' => 6, 'opacity' => 0.3],
+        'medium' => ['blur' => 14, 'y' => 4, 'opacity' => 0.45],
+        'strong' => ['blur' => 8, 'y' => 4, 'opacity' => 0.7],
+    ];
+
+    /**
+     * سایه‌ی جعبه را روی یک کانتینر/ویجت یک‌جا فعال و تنظیم می‌کند (مدل کوچک
+     * مجبور نیست enabled/color/blur/y را در چهار فراخوانی جدا بزند). عددهای
+     * صریح بر پیش‌تنظیم intensity غلبه می‌کنند؛ رنگ بدون آلفا با opacity پیش‌تنظیم
+     * به rgba تبدیل می‌شود تا «محو» واقعاً کم‌رنگ باشد.
+     *
+     * @param array{color?:mixed,intensity?:mixed,opacity?:mixed,blur?:mixed,x?:mixed,y?:mixed,spread?:mixed,inset?:mixed,enabled?:mixed} $opts
+     */
+    public static function setShadow(array &$containers, string $nodeId, array $opts): array
+    {
+        $node = &self::findNodeRef($containers, $nodeId);
+        if ($node === null) {
+            return ['ok' => false, 'message' => "شناسه‌ی «{$nodeId}» در صفحه پیدا نشد."];
+        }
+        if (!isset($node['style']) || !is_array($node['style'])) {
+            $node['style'] = [];
+        }
+        $shadow = is_array($node['style']['shadow'] ?? null) ? $node['style']['shadow'] : self::WIDGET_BASE_STYLE['shadow'];
+
+        if (array_key_exists('enabled', $opts) && filter_var($opts['enabled'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === false) {
+            $shadow['enabled'] = false;
+            $node['style']['shadow'] = $shadow;
+            return ['ok' => true, 'value' => $shadow, 'off' => true];
+        }
+
+        $intensity = (string) ($opts['intensity'] ?? 'medium');
+        $preset = self::SHADOW_PRESETS[$intensity] ?? null;
+        if ($preset === null) {
+            return ['ok' => false, 'message' => "intensity «{$intensity}» مجاز نیست. گزینه‌ها: soft (محو)، medium، strong."];
+        }
+
+        $nums = [];
+        foreach (['blur' => [0, 200], 'x' => [-200, 200], 'y' => [-200, 200], 'spread' => [-100, 100]] as $k => [$min, $max]) {
+            $raw = $opts[$k] ?? null;
+            if ($raw === null || $raw === '') {
+                $nums[$k] = $preset[$k] ?? 0;
+                continue;
+            }
+            if (!is_numeric($raw)) {
+                return ['ok' => false, 'message' => "«{$k}» باید عدد باشد."];
+            }
+            $nums[$k] = max($min, min($max, $raw + 0));
+        }
+
+        $opacity = $preset['opacity'];
+        if (isset($opts['opacity']) && $opts['opacity'] !== '') {
+            if (!is_numeric($opts['opacity'])) {
+                return ['ok' => false, 'message' => 'opacity باید عدد بین 0 و 1 باشد.'];
+            }
+            $opacity = $opts['opacity'] + 0;
+            if ($opacity > 1) { // «۳۰» یعنی ۳۰٪
+                $opacity /= 100;
+            }
+        }
+
+        $rawColor = $opts['color'] ?? '#000000';
+        $color = FieldMeta::normalizeColor(is_string($rawColor) && trim($rawColor) !== '' ? $rawColor : '#000000');
+        if ($color === null) {
+            return ['ok' => false, 'message' => 'رنگ سایه باید اسم رنگ از جدول (مثل بنفش) یا کد هگز (مثل #7C3AED) باشد، نه «' . (is_scalar($rawColor) ? $rawColor : 'ساختار') . '».'];
+        }
+        // رنگ کاربر که خودش آلفا دارد (rgba/هگز ۸رقمی) و opacity صریح نداده، دست‌نخورده می‌ماند.
+        $userAlpha = preg_match('/^rgba\(/i', $color) || preg_match('/^#[0-9a-fA-F]{8}$/', $color);
+        $explicitOpacity = isset($opts['opacity']) && $opts['opacity'] !== '';
+        if (!$userAlpha || $explicitOpacity) {
+            $color = ToolSchema::withAlpha($color, (float) $opacity) ?? $color;
+        }
+
+        $shadow = array_merge($shadow, [
+            'enabled' => true,
+            'x' => $nums['x'], 'y' => $nums['y'], 'blur' => $nums['blur'], 'spread' => $nums['spread'],
+            'color' => $color,
+            'inset' => filter_var($opts['inset'] ?? false, FILTER_VALIDATE_BOOLEAN),
+        ]);
+        $node['style']['shadow'] = $shadow;
+
+        return ['ok' => true, 'value' => $shadow];
     }
 
     private static function isSafeValue(mixed $value, int $depth = 0): bool
