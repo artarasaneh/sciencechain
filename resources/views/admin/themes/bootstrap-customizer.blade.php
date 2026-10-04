@@ -234,12 +234,17 @@
             border-bottom: 1px solid #2b3542;
             flex: none;
         }
-        .pbc-topbar .pbc-title { font-weight: 700; font-size: 14px; }
-        .pbc-btn-close {
-            background: transparent; border: none; color: #9aa4b2; font-size: 18px;
-            cursor: pointer; line-height: 1; padding: 4px;
+        .pbc-topbar .pbc-title {
+            display: flex; flex-direction: column; align-items: flex-end;
+            text-align: right; line-height: 1.3;
         }
-        .pbc-btn-close:hover { color: #fff; }
+        .pbc-title-sub { font-weight: 500; font-size: 11px; color: #9aa4b2; }
+        .pbc-title-main { font-weight: 700; font-size: 15px; }
+        .pbc-btn-close {
+            background: #dc3545; border: none; color: #fff; font-size: 14px;
+            cursor: pointer; line-height: 1; padding: 4px 9px; border-radius: 6px;
+        }
+        .pbc-btn-close:hover { background: #bb2d3b; }
         .pbc-btn-publish {
             background: #0d6efd; color: #fff; border: none; border-radius: 6px;
             padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
@@ -920,7 +925,10 @@
     <aside class="pbc-panel">
         <div class="pbc-topbar">
             <a href="{{ route('admin.themes.index') }}" class="pbc-btn-close" title="بازگشت به لیست قالب‌ها">✕</a>
-            <span class="pbc-title">سفارشی‌سازی قالب بوت‌استرپ کلاسیک</span>
+            <span class="pbc-title">
+                <span class="pbc-title-sub">سفارشی‌سازی</span>
+                <span class="pbc-title-main">بوت‌استرپ کلاسیک</span>
+            </span>
             <button type="button" class="pbc-btn-publish" id="pbcPublishBtn">انتشار</button>
         </div>
 
