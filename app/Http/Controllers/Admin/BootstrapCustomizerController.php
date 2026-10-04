@@ -910,12 +910,6 @@ class BootstrapCustomizerController extends Controller
     public function edit(): View
     {
         $settings = [
-            'primary_color'   => Setting::get('bootstrap_theme_primary_color', self::DEFAULT_PRIMARY_COLOR),
-            'secondary_color' => Setting::get('bootstrap_theme_secondary_color', self::DEFAULT_SECONDARY_COLOR),
-            // Setting::set() هیچ‌وقت ستون type رو نمی‌نویسه، پس مقدار boolean
-            // همیشه به‌صورت رشته‌ی خام ('1'/'0'/'true'/...) برمی‌گرده — باید
-            // صریح با filter_var تبدیل بشه، نه اعتماد به cast خودکار مدل.
-            'dark_mode'       => filter_var(Setting::get('bootstrap_theme_dark_mode', false), FILTER_VALIDATE_BOOLEAN),
             // «سربرگ ‹ ثابت (سمت چسبان)» (Capture256) — فقط انتخاب/ذخیره.
             'header_sticky_side' => Setting::get('bootstrap_theme_header_sticky_side', 'disabled'),
             // «عمومی ‹ بارگذاری صفحه» (Capture #196/#197) — پیش‌فرض خاموش؛
@@ -946,6 +940,9 @@ class BootstrapCustomizerController extends Controller
             // کاملاً خارج از scope همین کار.
             'wl_admin_confirmation_enabled' => filter_var(Setting::get('bootstrap_theme_wl_admin_confirmation_enabled', false), FILTER_VALIDATE_BOOLEAN),
         ];
+        // طبق قانون ۴.۸ RULES.md — منطق «رنگ‌ها و طرح‌ها» (عمومی ‹ رنگ‌ها و
+        // طرح‌ها) به generalColorsDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->generalColorsDefaults());
         // طبق قانون ۴.۸ RULES.md — منطق «طرح‌بندی» (عمومی ‹ طرح‌بندی) به
         // generalLayoutDefaults() منتقل شده.
         $settings = array_merge($settings, $this->generalLayoutDefaults());
@@ -1272,9 +1269,6 @@ class BootstrapCustomizerController extends Controller
     public function update(Request $request): JsonResponse
     {
         $rules = [
-            'primary_color'   => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'secondary_color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'dark_mode'       => ['required', 'boolean'],
             'header_sticky_side' => ['nullable', 'string', 'in:disabled,left,right'],
             'page_loading_enabled' => ['nullable', 'boolean'],
             'page_loading_effect'  => ['nullable', 'string', 'in:' . implode(',', self::PAGE_LOADING_EFFECTS)],
@@ -1296,6 +1290,9 @@ class BootstrapCustomizerController extends Controller
             'share_inline_title_enabled' => ['nullable', 'boolean'],
             'wl_admin_confirmation_enabled' => ['nullable', 'boolean'],
         ];
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «رنگ‌ها و طرح‌ها» (عمومی ‹
+        // رنگ‌ها و طرح‌ها) به generalColorsRules() منتقل شده.
+        $rules = array_merge($rules, $this->generalColorsRules());
         // طبق قانون ۴.۸ RULES.md — معادل $rules «طرح‌بندی» (عمومی ‹
         // طرح‌بندی) به generalLayoutRules() منتقل شده.
         $rules = array_merge($rules, $this->generalLayoutRules());
@@ -1558,9 +1555,9 @@ class BootstrapCustomizerController extends Controller
             }
         }
 
-        Setting::set('bootstrap_theme_primary_color', strtolower($data['primary_color']));
-        Setting::set('bootstrap_theme_secondary_color', strtolower($data['secondary_color']));
-        Setting::set('bootstrap_theme_dark_mode', $data['dark_mode'] ? '1' : '0');
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «رنگ‌ها و طرح‌ها»
+        // (عمومی ‹ رنگ‌ها و طرح‌ها) به applyGeneralColorsSettings() منتقل شده.
+        $this->applyGeneralColorsSettings($data);
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «CSS اضافی» به
         // applyExtraCssSettings() منتقل شده.
         $this->applyExtraCssSettings($data);
@@ -2252,6 +2249,54 @@ class BootstrapCustomizerController extends Controller
      * فقط UI+ذخیره‌ان — هیچ کلاس/CSS/رندری در جایی از پروژه بهشون ارجاع
      * نمی‌ده (تأیید شده با grep کامل، نه فقط خوندن کامنت قدیمی).
      */
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $settings «رنگ‌ها و طرح‌ها» (هدف
+     * edit()) به این متد خصوصی استخراج شده. audit کامل + تست end-to-end
+     * واقعی (۲۰۲۶-۱۰-۰۴) تأیید کرد «رنگ پایه»/«رنگ دوم»/«حالت تیره» واقعاً
+     * روی iframe پیش‌نمایش و سایت منتشرشده اعمال می‌شن (متغیرهای CSS
+     * `--bs-primary`/`--bs-secondary` و `data-bs-theme` در
+     * `resources/themes/bootstrap-classic/views/layouts/app.blade.php`).
+     * ۱۱ کاشی پاپ‌آپ GSE این صفحه («استایل کلی سایت»/«نوار کناری و
+     * ابزارک‌ها») از طریق self::GSE_STYLE_KEYS به‌صورت عمومی/مشترک بین
+     * همه‌ی بخش‌های این کنترلر مدیریت می‌شن، نه این‌جا (جزئیات کامل در
+     * CHANGELOG-ARCHIVE.md).
+     */
+    private function generalColorsDefaults(): array
+    {
+        return [
+            'primary_color'   => Setting::get('bootstrap_theme_primary_color', self::DEFAULT_PRIMARY_COLOR),
+            'secondary_color' => Setting::get('bootstrap_theme_secondary_color', self::DEFAULT_SECONDARY_COLOR),
+            // Setting::set() هیچ‌وقت ستون type رو نمی‌نویسه، پس مقدار boolean
+            // همیشه به‌صورت رشته‌ی خام ('1'/'0'/'true'/...) برمی‌گرده — باید
+            // صریح با filter_var تبدیل بشه، نه اعتماد به cast خودکار مدل.
+            'dark_mode'       => filter_var(Setting::get('bootstrap_theme_dark_mode', false), FILTER_VALIDATE_BOOLEAN),
+        ];
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «رنگ‌ها و طرح‌ها» (هدف
+     * update()).
+     */
+    private function generalColorsRules(): array
+    {
+        return [
+            'primary_color'   => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'secondary_color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'dark_mode'       => ['required', 'boolean'],
+        ];
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «رنگ‌ها و طرح‌ها» در update().
+     */
+    private function applyGeneralColorsSettings(array $data): void
+    {
+        Setting::set('bootstrap_theme_primary_color', strtolower($data['primary_color']));
+        Setting::set('bootstrap_theme_secondary_color', strtolower($data['secondary_color']));
+        Setting::set('bootstrap_theme_dark_mode', $data['dark_mode'] ? '1' : '0');
+    }
+
     private function generalLayoutDefaults(): array
     {
         $settings = [];

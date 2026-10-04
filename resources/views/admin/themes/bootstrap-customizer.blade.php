@@ -3748,78 +3748,7 @@
 
             @include('admin.themes.bootstrap-customizer.general-layout')
 
-            {{-- ═══ سطح ۳ — عمومی ‹ رنگ‌ها و طرح‌ها (تنها بخش واقعاً فعال این فاز) ═══ --}}
-            <div class="pbc-page" data-page="general-colors">
-                <div class="pbc-crumb" data-goto="general"><i class="ti ti-arrow-big-right-lines"></i><span>رنگ‌ها و طرح‌ها</span></div>
-
-                {{-- رنگ پایه — یک‌خطی (لیبل راست، سواچ+هگزا چپ)، عیناً همون
-                     الگوی موجودِ خودِ این پنل (`.pbc-field-label`، مثل
-                     «حالت تیره» زیرش) — نه یک ردیف مشترک با «رنگ دوم».
-                     باکس هگزا با یک عرض ثابت کوچک (نه `flex:1`) تا فضای
-                     خالیِ قبلی حذف بشه، بدون اینکه عرض کلِ پنل (قفل‌شده
-                     روی ۳۰۰px، برابر عرض آرت‌منتور) اصلاً دست بخوره. --}}
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>رنگ پایه</span>
-                        <div style="display:flex;align-items:center;gap:6px">
-                            <button type="button" class="pbc-color-swatch" id="pbcPrimaryPicker" title="انتخاب رنگ پایه"></button>
-                            <input type="text" class="pbc-color-hex" id="pbcPrimaryHex" value="{{ $settings['primary_color'] }}" maxlength="7" style="flex:none;width:76px">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>رنگ دوم</span>
-                        <div style="display:flex;align-items:center;gap:6px">
-                            <button type="button" class="pbc-color-swatch" id="pbcSecondaryPicker" title="انتخاب رنگ دوم"></button>
-                            <input type="text" class="pbc-color-hex" id="pbcSecondaryHex" value="{{ $settings['secondary_color'] }}" maxlength="7" style="flex:none;width:76px">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>حالت تیره</span>
-                        <label class="pbc-switch">
-                            <input type="checkbox" id="pbcDarkMode" {{ $settings['dark_mode'] ? 'checked' : '' }}>
-                            <span class="pbc-switch-track"></span>
-                        </label>
-                    </div>
-                    <div class="pbc-field-hint">فعال‌شدن، کل سایت را برای همه‌ی بازدیدکننده‌ها تیره می‌کند (نه فقط خودتان).</div>
-                </div>
-
-                <div class="pbc-section-bar"><span>استایل کلی سایت</span> <i class="fa-solid fa-palette"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" id="pbcOpenWholeSiteStyle"><i class="ti ti-app-window"></i><span>کل سایت</span></div>
-                    <div class="pbc-tile {{ ($settings['layout_mode'] ?? 'full-width') === 'boxed' ? 'active' : '' }}" id="pbcSetBoxedLayout" title="فعال‌سازی حالت جعبه‌ای (همون گزینه‌ی «جعبه‌ای» در طرح‌بندی)"><i class="fa-regular fa-square"></i><span>جعبه‌ای</span></div>
-                    <div class="pbc-tile" id="pbcOpenButtonsStyle"><i class="fa-regular fa-square-minus"></i><span>دکمه‌ها</span></div>
-                    <div class="pbc-tile" id="pbcOpenImagesStyle"><i class="fa-regular fa-image"></i><span>تصاویر</span></div>
-                    <div class="pbc-tile" id="pbcOpenHintTextStyle"><i class="fa-regular fa-square-check"></i><span>متن راهنماها</span></div>
-                    <div class="pbc-tile" id="pbcOpenInputTextStyle"><i class="fa-solid fa-keyboard"></i><span>متن ورودی</span></div>
-                </div>
-
-                <div class="pbc-section-bar"><span>نوار کناری و ابزارک‌ها</span> <i class="fa-solid fa-palette"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" id="pbcOpenSidebarStyle"><i class="fa-solid fa-table-columns"></i><span>نوارکناری</span></div>
-                    <div class="pbc-tile" id="pbcOpenWidgetsStyle"><i class="fa-solid fa-table-cells-large"></i><span>ابزارک‌ها</span></div>
-                    <div class="pbc-tile" id="pbcOpenHeadingsStyle"><i class="fa-solid fa-heading"></i><span>عنوان‌ها</span></div>
-                    <div class="pbc-tile" id="pbcOpenLinksStyle"><i class="fa-solid fa-link"></i><span>لینک‌ها</span></div>
-                    <div class="pbc-tile" id="pbcOpenHeadingShape1Style"><i class="fa-regular fa-square-check"></i><span>شکل عنوان ۱</span></div>
-                    <div class="pbc-tile" id="pbcOpenHeadingShape2Style"><i class="fa-regular fa-square-check"></i><span>شکل عنوان ۲</span></div>
-                </div>
-
-                <div class="pbc-section-bar"><span>طرح کیت دلخواه</span> <i class="fa-solid fa-palette"></i></div>
-                <div class="pbc-kit-box">
-                    <div class="pbc-field-label">
-                        <span>افزودن طرح کیت دلخواه</span>
-                    </div>
-                    <p class="pbc-field-hint">بعد از افزودن، تنظیمات را ذخیره کنید و صفحه را بارگذاری مجدد کنید.</p>
-                    <button type="button" class="pbc-btn-add" data-goto="placeholder" data-placeholder-title="طرح کیت دلخواه">
-                        <i class="fa-solid fa-plus"></i> افزودن
-                    </button>
-                </div>
-            </div>
+            @include('admin.themes.bootstrap-customizer.general-colors')
 
             {{-- ═══ سطح ۳ — عمومی ‹ بارگذاری صفحه (Capture #196/#197) ═══
                  حالت پیش‌فرض: فقط سوییچ (خاموش) — Capture #196. با فعال

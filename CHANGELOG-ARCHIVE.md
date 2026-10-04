@@ -14419,3 +14419,164 @@ DB + چک رندر واقعی سایت روی صفحه‌ی اصلی) از صف�
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `generalLayoutDefaults`/`generalLayoutRules`/`applyGeneralLayoutSettings`)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «رنگ‌ها و طرح‌ها» (عمومی ‹ رنگ‌ها و طرح‌ها) — audit کامل + تست end-to-end واقعی هر ۱۴ فیلد + ۱ باگ واقعی رفع شد («نوار کناری» selector تهی بود — پیش‌نمایش زنده و رندر واقعی هیچ‌کدوم کار نمی‌کردن) + جداسازی طبق RULES.md ۴.۸/۴.۹ — ۲۰۲۶-۱۰-۰۴
+
+### دامنه‌ی audit (مرحله ۱ — مکان‌یابی دقیق)
+زیربخش «رنگ‌ها و طرح‌ها» (`data-goto="general-colors"`، زیر «عمومی»)
+قبل از این کار یک بلوک `<div class="pbc-page" data-page="general-colors">`
+(۷۱ خط) مستقیم داخل `bootstrap-customizer.blade.php` بود (خطوط ۳۷۵۱–۳۸۲۲،
+بین `general-layout` و `general-page-loading`). ۳ فیلد مستقیم + ۱۱ کاشی
+پاپ‌آپ GSE (قانون ۴.۹) + ۱ دکمه‌ی placeholder پیدا شد:
+
+1. **`primary_color`** — باکس رنگ + هگزا (`pbcPrimaryPicker`/`pbcPrimaryHex`)
+2. **`secondary_color`** — باکس رنگ + هگزا (`pbcSecondaryPicker`/`pbcSecondaryHex`)
+3. **`dark_mode`** — سوییچ «حالت تیره»
+4. «استایل کلی سایت» (۵ کاشی GSE): کل سایت (`whole-site`→`global_style`،
+   selector:`body`)، دکمه‌ها (`buttons`→`buttons_style`، selector:`.btn`)،
+   تصاویر (`images`→`images_style`، selector:`img`)، متن راهنماها
+   (`hint-text`→`hint_text_style`، selector:`::placeholder`)، متن ورودی
+   (`input-text`→`input_text_style`، selector:`input, textarea, select`،
+   تب هاور با برچسب سفارشی «تمرکز»)
+5. «جعبه‌ای» (`pbcSetBoxedLayout`) — کاشی جدا، مستقیم `layout_mode` رو
+   `boxed` می‌کنه (reuse از همون Setting «طرح‌بندی»، نه یک Setting
+   مستقل خودش)
+6. «نوار کناری و ابزارک‌ها» (۶ کاشی GSE): نوار کناری (`sidebar`→
+   `sidebar_style`)، ابزارک‌ها (`widgets`→`widgets_style`)، عنوان‌ها
+   (`headings`→`headings_style`، selector:`h1..h6`)، لینک‌ها (`links`→
+   `links_style`، selector:`a`، تب هاور)، شکل عنوان ۱/۲ (`heading-shape-1`/
+   `heading-shape-2`→ بدون markup واقعی)
+7. «طرح کیت دلخواه» — دکمه‌ی placeholder (`data-goto="placeholder"`،
+   همون الگوی استاندارد این پنل برای فیچرهای ساخته‌نشده)
+
+GSE_TARGETS سمت JS (`bootstrap-customizer.js`) تأیید کرد این ۱۱ هدف چه
+selector واقعی دارن؛ `$bsGseSelectors`/`BSC_GSE_SELECTORS` سمت PHP/JS در
+`resources/themes/bootstrap-classic/views/layouts/app.blade.php` همون
+نگاشت رو برای رندر واقعی/پیش‌نمایش زنده تکرار می‌کنن (دو نسخه‌ی موازی،
+طبق همون الگوی مستندشده در CLAUDE.md).
+
+### 🐛 باگ واقعی پیدا و رفع شد — «نوار کناری» هیچ اثری نداشت
+با audit کد (نه فقط تست UI) مشخص شد ۴ از ۱۱ کاشی (`sidebar`/`widgets`/
+`heading-shape-1`/`heading-shape-2`) `selector: null` داشتن — یعنی هر
+چیزی که کاربر توی پاپ‌آپشون تنظیم و منتشر می‌کرد، در DB ذخیره می‌شد ولی
+هیچ‌وقت نه توی پیش‌نمایش زنده (JS صریحاً `sendPreview` رو برای
+`selector===null` رد می‌کنه) نه روی سایت منتشرشده (PHP اصلاً این کلیدها
+رو توی `$bsGseSelectors` نداشت) هیچ CSSای تولید نمی‌شد — یک «گم‌شدن
+بی‌صدا»ی کامل دیتا از نظر کاربر.
+
+این `selector:null` موقع ساخت اولیه‌ی این بخش (فاز ۱ پروژه، ۲۰۲۶-۰۹-۱۰
+تا ۱۲) کاملاً درست بود — طبق اصل «هانست گپ» (RULES.md ۴.۵)، چون در آن
+زمان هیچ مارک‌آپ واقعی‌ای برای نوار کناری/ابزارک‌ها وجود نداشت. اما از
+۲۰۲۶-۰۹-۱۹ (ساخت سیستم Widget/WidgetZone) این مارک‌آپ واقعاً ساخته شد
+و هیچ‌کس برنگشت این ۴ هدف رو دوباره بررسی کند — یک «هانست گپ» که منقضی
+شده بود.
+
+با grep در `resources/themes/bootstrap-classic/views/frontend/partials/
+_sidebar_col.blade.php` پیدا شد: خودِ تگ `<aside>` نوار کناری وبلاگ/
+پروژه‌ها/جستجو یک کلاس کاملاً مستقل و بی‌ابهام دارد (`.bs-sbl-col`) که
+**همیشه در DOM است** (`bs_sidebar_classes()` فقط کلاس `d-none` اضافه
+می‌کند وقتی غیرفعاله، خودِ المان را حذف نمی‌کند) — یعنی وصل‌کردنش کاملاً
+بی‌خطر و بی‌ابهامه.
+
+برای «ابزارک‌ها» (باکس هر ویجت *داخل* نوار کناری، نه خودِ نوار کناری)
+ابهام واقعی بود: تنها کلاس مشترک موجود بین انواع ویجت (`.site-footer__widget`،
+در `resources/views/widgets/types/*.blade.php`) از قبل به‌عنوان selector
+مستقل هدف دیگری استفاده شده (`footer_widgets_widgets_style`، برای
+ابزارک‌های فوتر) — وصل‌کردن همین کلاس به هدف «ابزارک‌ها»ی این بخش هم
+باعث می‌شد تغییر رنگ/حاشیه از این پاپ‌آپ روی ابزارک‌های فوتر هم اثر
+بگذارد. طبق **تصمیم صریح کاربر** (AskUserQuestion، ۲۰۲۶-۱۰-۰۴): فقط
+«نوار کناری» وصل شد؛ «ابزارک‌ها» (و «شکل عنوان ۱/۲» که هنوز واقعاً هیچ
+مارک‌آپی ندارن) عمداً `selector:null` ماندند، با کامنت صریح در هر سه
+جای مرتبط (`GSE_TARGETS` در JS + `$bsGseSelectors`/`BSC_GSE_SELECTORS`
+در PHP/JS مسیر لایوت) که دلیل رو مستند می‌کنه.
+
+**رفع**: در هر سه مکان، `'sidebar': {... selector: null ...}` →
+`selector: '.bs-sbl-col'` (یا معادل PHP/JS):
+- `resources/js/bootstrap-customizer.js` (`GSE_TARGETS['sidebar']`)
+- `resources/themes/bootstrap-classic/views/layouts/app.blade.php`
+  (`$bsGseSelectors['sidebar_style']` برای رندر واقعی سایت +
+  `BSC_GSE_SELECTORS.sidebar_style` برای پیش‌نمایش زنده‌ی سمت iframe)
+
+**تست end-to-end واقعی تأیید رفع** (رمز موقت ادمین، UI واقعی، iframe
+پیش‌نمایش روی `/blog`، انتشار، DB، رندر واقعی سایت): باز کردن پاپ‌آپ
+«نوار کناری» → تایپ رنگ `#00FF66` در «پس‌زمینه» → iframe بلادرنگ
+`.bs-sbl-col { background-color: rgb(0,255,102) }` گرفت (قبل از رفع،
+چیزی نمی‌شد) → «انتشار» → `Setting::get('bootstrap_theme_sidebar_style')`
+در DB دقیقاً همون رنگ را داشت → باز کردن `/blog` واقعی (نه iframe) →
+همون رنگ دقیقاً روی `.bs-sbl-col` واقعی دیده شد. `storage/logs/laravel.log`:
+بدون هیچ خط خطای جدید بعد از رفع (یک کلاستر موقتی خطای Blade کامپایل —
+«unexpected token elseif» — بین دو Edit پشت‌سرهم دیده شد که با
+`php artisan view:clear` و تست مجدد تأیید شد یک race condition گذرا
+بود، نه یک باگ واقعیِ کد؛ بعد از آن صفر خطای تکرارشونده).
+
+### تست end-to-end بقیه‌ی فیلدها (بدون باگ کد)
+- `primary_color`/`secondary_color`/`dark_mode`: تایپ/تاگل → iframe
+  بلادرنگ `--bs-primary`/`--bs-secondary`/`data-bs-theme` را گرفت →
+  انتشار → DB → `/blog` واقعی → هر سه مقدار دقیقاً منعکس شدن.
+- «جعبه‌ای»: کلیک → `layout_mode` واقعاً `boxed` شد، کلاس `.active`
+  تنظیم شد، iframe کلاس `layout-boxed` گرفت؛ انتخاب گزینه‌ی دیگری از
+  دراپ‌داون «طرح‌بندی» هم کلاس `.active` این کاشی را درست خاموش کرد
+  (sync دوطرفه، طبق کامنت کد — تأیید شد).
+- بقیه‌ی ۱۰ کاشی GSE (دکمه‌ها/تصاویر/متن راهنماها/متن ورودی/ابزارک‌ها/
+  عنوان‌ها/لینک‌ها/شکل عنوان ۱/۲): هر کدوم با عنوان و تنظیمات تب
+  هاور/نمایش-و-موقعیتِ درست (مطابق `GSE_TARGETS`) باز شدن؛ برای
+  «دکمه‌ها»/«تصاویر»/«متن راهنماها»/«متن ورودی» (که selector واقعی
+  دارن) این مکانیزم قبلاً از جاهای دیگه‌ی پروژه (پاپ‌آپ GSE مشترک،
+  قانون ۴.۹) به‌طور گسترده تأیید شده بود، پس فقط صحت باز شدن/پیکربندی
+  تأیید شد، نه یک رفع جدید لازم بود.
+- «طرح کیت دلخواه»: همون الگوی استاندارد placeholder این پنل، بدون
+  انتظار رفتار واقعی (عمدی).
+
+### جداسازی طبق RULES.md ۴.۸/۴.۹
+- **Blade**: بلوک ۷۱خطی به
+  `resources/views/admin/themes/bootstrap-customizer/general-colors.blade.php`
+  منتقل شد (همون الگوی `general-layout.blade.php` موجود)؛ در فایل اصلی
+  با `@include('admin.themes.bootstrap-customizer.general-colors')`
+  جایگزین شد.
+- **JS (قانون ۴.۸ — GSE_TARGETS additive)**: ۱۱ کلید (`whole-site`,
+  `buttons`, `images`, `hint-text`, `input-text`, `sidebar`, `widgets`,
+  `headings`, `links`, `heading-shape-1`, `heading-shape-2`) از `GSE_TARGETS`
+  داخل `bootstrap-customizer.js` به ماژول مستقل
+  `resources/js/bootstrap-customizer/gse-targets-general-colors.js`
+  منتقل شدند (export به اسم `GENERAL_COLORS_GSE_TARGETS`) — دقیقاً همون
+  الگوی `gse-targets-shop-archive.js`/`gse-targets-typography.js`
+  موجود؛ با `Object.assign(GSE_TARGETS, GENERAL_COLORS_GSE_TARGETS)`
+  merge شد.
+- **PHP**: سه متد خصوصی جدید داخل همون `BootstrapCustomizerController`
+  (نه فایل/کلاس جدا، طبق تذکر صریح ۴.۸): `generalColorsDefaults()` (برای
+  `$settings` در `edit()`)، `generalColorsRules()` (برای `$rules` در
+  `update()`)، `applyGeneralColorsSettings(array $data): void` (برای
+  `Setting::set` واقعی در `update()`) — فقط ۳ فیلد (`primary_color`/
+  `secondary_color`/`dark_mode`)؛ حلقه‌ی `GSE_STYLE_KEYS` (که این ۱۱
+  هدف GSE رو هم پوشش می‌ده) عمداً دست‌نخورده ماند چون یک مکانیزم کاملاً
+  مشترک بین **همه‌ی** بخش‌های این کنترلره (نه مخصوص این بخش)، طبق RULES.md
+  ۴.۸ («این دو تابع رو به یک فایل/کلاس جدا منتقل نکن»).
+- **توجه به رفتار مشترک GSE (قانون ۴.۹)**: خودِ پاپ‌آپ GSE/پالت رنگ
+  (`gseOpen`/`gseSet`/`createColorPicker`) قبلاً (۲۰۲۶-۱۰-۰۳) به
+  `resources/js/customizer/{gse-popup,color-picker,popup-utils}.js`
+  منتقل شده بود — این کار فقط *دیتای* ۱۱ هدف این بخش رو جدا کرد، نه
+  خودِ مکانیزم مشترک.
+
+### تست مجدد بعد از جداسازی (مرحله ۵)
+همان سناریوهای end-to-end بالا (۳ فیلد مستقیم + باز شدن هر ۱۱ کاشی با
+عنوان/تب درست + رفع باگ «نوار کناری» با تغییر رنگ واقعی + انتشار + چک
+DB + چک رندر واقعی `/blog`) از صفر تکرار شد — همه چیز دقیقاً مثل قبل از
+جداسازی کار کرد، بدون هیچ خط جدید در `storage/logs/laravel.log`.
+
+### پاکسازی نهایی
+همه‌ی مقادیر تست‌شده به حالت اولیه‌شان (قبل از شروع تست) بازگردانده
+شدند: `primary_color=#0d6dfc`, `secondary_color=#616161`, `dark_mode=0`,
+`layout_mode=grid` (دست‌نخورده)، `sidebar_style` به `{}` خالی اولیه.
+
+⚠️ کامیت این کار طبق درخواست صریح کاربر در همین session انجام **نشد** —
+فقط working tree تغییر کرده، منتظر تأیید صریح برای commit.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer/general-colors.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک «رنگ‌ها و طرح‌ها» با `@include` جایگزین شد)
+- `resources/js/bootstrap-customizer/gse-targets-general-colors.js` (جدید — ۱۱ هدف GSE)
+- `resources/js/bootstrap-customizer.js` (۱۱ هدف از `GSE_TARGETS` حذف و merge جایگزین شد؛ selector «نوار کناری» رفع باگ شد)
+- `resources/themes/bootstrap-classic/views/layouts/app.blade.php` (رفع باگ: `sidebar_style` به `$bsGseSelectors`/`BSC_GSE_SELECTORS` اضافه شد + کامنت‌های honest-gap به‌روزرسانی شدند)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `generalColorsDefaults`/`generalColorsRules`/`applyGeneralColorsSettings`)
+
+---

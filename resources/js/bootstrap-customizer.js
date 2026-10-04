@@ -18,6 +18,7 @@ import Sortable from 'sortablejs';
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-archive-*'] به یک ماژول مستقل
 // منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
 import { SHOP_ARCHIVE_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-archive.js';
+import { GENERAL_COLORS_GSE_TARGETS } from './bootstrap-customizer/gse-targets-general-colors.js';
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-single-*'] به یک ماژول مستقل
 // منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
 import { SHOP_SINGLE_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-single.js';
@@ -87,23 +88,11 @@ function gseDefaultData() {
 // hasHover/hasDisplay تعیین می‌کنه تب هاور/بخش «نمایش و موقعیت» توی UI
 // دیده بشه یا نه (طبق درخواست دقیق کاربر برای هرکدوم)؛ selector همون
 // چیزیه که سمت PHP (bs_global_style_css) روش CSS تولید می‌کنه.
+// «عمومی ‹ رنگ‌ها و طرح‌ها» (۱۱ کاشی: whole-site/buttons/images/hint-text/
+// input-text/sidebar/widgets/headings/links/heading-shape-1/heading-shape-2)
+// طبق قانون ۴.۸ RULES.md به یک ماژول مستقل منتقل شده
+// (gse-targets-general-colors.js) و پایین‌تر merge می‌شه.
 const GSE_TARGETS = {
-    'whole-site':  { label: 'استایل کلی سایت', hasHover: false, hasDisplay: false, selector: 'body',                    draftKey: 'global_style' },
-    'buttons':     { label: 'دکمه‌ها',           hasHover: true,  hasDisplay: true,  selector: '.btn',                    draftKey: 'buttons_style' },
-    'images':      { label: 'تصاویر',            hasHover: false, hasDisplay: true,  selector: 'img',                     draftKey: 'images_style' },
-    // ۸ کاشی باقی‌مونده‌ی این ادامه — هر ۸ تا دقیقاً همون پاپ‌آپ عمومی
-    // (۸ آکاردئون کامل، از جمله «نمایش و موقعیت») رو می‌گیرن؛ فقط دوتاشون
-    // (متن ورودی/لینک‌ها) طبق تصریح کاربر تب هاور دارن — «متن ورودی» با
-    // برچسب سفارشی «تمرکز» به‌جای «شناور» (فقط اسم عوض می‌شه، مکانیزم
-    // زیرینش عیناً همون :hover قبلی می‌مونه، طبق تأکید صریح کاربر).
-    'hint-text':   { label: 'متن راهنماها',      hasHover: false, hasDisplay: true,  selector: '::placeholder',           draftKey: 'hint_text_style' },
-    'input-text':  { label: 'متن ورودی',         hasHover: true,  hasDisplay: true,  selector: 'input, textarea, select', draftKey: 'input_text_style', hoverLabel: 'تمرکز' },
-    'sidebar':     { label: 'نوار کناری',         hasHover: false, hasDisplay: true,  selector: null,                     draftKey: 'sidebar_style' },
-    'widgets':     { label: 'ابزارک‌ها',          hasHover: false, hasDisplay: true,  selector: null,                     draftKey: 'widgets_style' },
-    'headings':    { label: 'عنوان‌ها',           hasHover: false, hasDisplay: true,  selector: 'h1, h2, h3, h4, h5, h6',  draftKey: 'headings_style' },
-    'links':       { label: 'لینک‌ها',            hasHover: true,  hasDisplay: true,  selector: 'a',                       draftKey: 'links_style' },
-    'heading-shape-1': { label: 'شکل عنوان ۱',    hasHover: false, hasDisplay: true,  selector: null,                     draftKey: 'heading_shape_1_style' },
-    'heading-shape-2': { label: 'شکل عنوان ۲',    hasHover: false, hasDisplay: true,  selector: null,                     draftKey: 'heading_shape_2_style' },
     // بخش «طرح» صفحه‌ی «عمومی ‹ بارگذاری صفحه» — دو کاشی، هر دو بدون هاور.
     'page-loading-loader': { label: 'بارگذاری صفحه', hasHover: false, hasDisplay: true, selector: '.bsc-pl-loader', draftKey: 'page_loading_loader_style' },
     'page-loading-bg':     { label: 'پس‌زمینه',       hasHover: false, hasDisplay: true, selector: '.bsc-pl', draftKey: 'page_loading_bg_style' },
@@ -400,6 +389,9 @@ GSE_TARGETS['project-single-related-titles']          = { label: 'عنوان‌�
 GSE_TARGETS['project-single-related-meta']            = { label: 'متا',          hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_related_meta_style' };
 GSE_TARGETS['project-single-related-meta-links']      = { label: 'لینک‌های متا',  hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_single_related_meta_links_style' };
 GSE_TARGETS['project-single-comments']                = { label: 'دیدگاه‌ها',     hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_comments_style' };
+// «عمومی ‹ رنگ‌ها و طرح‌ها» — طبق قانون ۴.۸ RULES.md به یک ماژول مستقل
+// منتقل شده (gse-targets-general-colors.js) و این‌جا merge می‌شه.
+Object.assign(GSE_TARGETS, GENERAL_COLORS_GSE_TARGETS);
 // «فروشگاه ‹ استایل دهی آرشیوی» (Capture ۱۴۴) — طبق قانون ۴.۸ RULES.md به
 // یک ماژول مستقل منتقل شده (gse-targets-shop-archive.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, SHOP_ARCHIVE_GSE_TARGETS);
