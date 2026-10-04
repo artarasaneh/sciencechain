@@ -1792,6 +1792,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendBlogSearchPreview();
         sendPreview('custom_css', draft.custom_css);
         sendPreview('layout_mode', draft.layout_mode);
+        sendLayoutExtrasPreview();
         sendPreview('header_logo_override', draft.header_logo_override);
         sendPreview('header_logo_alt_image', draft.header_logo_alt_image);
         sendPreview('custom_codes_css', draft.custom_codes_css);

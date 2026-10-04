@@ -916,22 +916,8 @@ class BootstrapCustomizerController extends Controller
             // همیشه به‌صورت رشته‌ی خام ('1'/'0'/'true'/...) برمی‌گرده — باید
             // صریح با filter_var تبدیل بشه، نه اعتماد به cast خودکار مدل.
             'dark_mode'       => filter_var(Setting::get('bootstrap_theme_dark_mode', false), FILTER_VALIDATE_BOOLEAN),
-            // «طرح‌بندی» (Capture #82) — فقط انتخاب/ذخیره‌ی حالت؛ اعمال
-            // واقعی‌اش روی HTML/CSS سایت هنوز پیاده‌سازی نشده (قدم بعدی).
-            'layout_mode'     => Setting::get('bootstrap_theme_layout_mode', 'full-width'),
-            // «نوار کناری» (Capture #83) — همون‌طور، فقط انتخاب/ذخیره؛
-            // کشیدن واقعی نوار کناری (از ماژول ابزارک‌ها) قدم بعدی است.
-            'sidebar_layout'  => Setting::get('bootstrap_theme_sidebar_layout', 'none'),
             // «سربرگ ‹ ثابت (سمت چسبان)» (Capture256) — فقط انتخاب/ذخیره.
             'header_sticky_side' => Setting::get('bootstrap_theme_header_sticky_side', 'disabled'),
-            // خط سوم «طرح‌بندی» (Capture #83 ادامه) — عرض سایت/موبایل/
-            // تبلت + دو سوییچ. فقط ذخیره؛ اعمال واقعی روی breakpoint های
-            // CSS سایت قدم بعدی است.
-            'site_width'          => (int) Setting::get('bootstrap_theme_site_width', 1140),
-            'mobile_width'        => (int) Setting::get('bootstrap_theme_mobile_width', 767),
-            'tablet_width'        => (int) Setting::get('bootstrap_theme_tablet_width', 1024),
-            'disable_responsive'  => filter_var(Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN),
-            'sticky_sidebar'      => filter_var(Setting::get('bootstrap_theme_sticky_sidebar', false), FILTER_VALIDATE_BOOLEAN),
             // «عمومی ‹ بارگذاری صفحه» (Capture #196/#197) — پیش‌فرض خاموش؛
             // فقط انتخاب/ذخیره، اعمال واقعی صفحه‌ی لودینگ روی سایت هنوز
             // پیاده‌سازی نشده (قدم بعدی، مثل بقیه‌ی فیلدهای مشابه این پنل).
@@ -960,6 +946,9 @@ class BootstrapCustomizerController extends Controller
             // کاملاً خارج از scope همین کار.
             'wl_admin_confirmation_enabled' => filter_var(Setting::get('bootstrap_theme_wl_admin_confirmation_enabled', false), FILTER_VALIDATE_BOOLEAN),
         ];
+        // طبق قانون ۴.۸ RULES.md — منطق «طرح‌بندی» (عمومی ‹ طرح‌بندی) به
+        // generalLayoutDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->generalLayoutDefaults());
         // طبق قانون ۴.۸ RULES.md — منطق «CSS اضافی» به extraCssDefaults()
         // منتقل شده.
         $settings = array_merge($settings, $this->extraCssDefaults());
@@ -1286,14 +1275,7 @@ class BootstrapCustomizerController extends Controller
             'primary_color'   => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'secondary_color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'dark_mode'       => ['required', 'boolean'],
-            'layout_mode'     => ['nullable', 'string', 'in:grid,full-width,boxed,boxed-bordered'],
-            'sidebar_layout'  => ['nullable', 'string', 'in:none,full-width,centered,right,left,both'],
             'header_sticky_side' => ['nullable', 'string', 'in:disabled,left,right'],
-            'site_width'          => ['nullable', 'integer', 'min:0'],
-            'mobile_width'        => ['nullable', 'integer', 'min:0'],
-            'tablet_width'        => ['nullable', 'integer', 'min:0'],
-            'disable_responsive'  => ['nullable', 'boolean'],
-            'sticky_sidebar'      => ['nullable', 'boolean'],
             'page_loading_enabled' => ['nullable', 'boolean'],
             'page_loading_effect'  => ['nullable', 'string', 'in:' . implode(',', self::PAGE_LOADING_EFFECTS)],
             'page_loading_type'    => ['nullable', 'string', 'in:' . implode(',', self::PAGE_LOADING_TYPES)],
@@ -1314,6 +1296,9 @@ class BootstrapCustomizerController extends Controller
             'share_inline_title_enabled' => ['nullable', 'boolean'],
             'wl_admin_confirmation_enabled' => ['nullable', 'boolean'],
         ];
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «طرح‌بندی» (عمومی ‹
+        // طرح‌بندی) به generalLayoutRules() منتقل شده.
+        $rules = array_merge($rules, $this->generalLayoutRules());
         // طبق قانون ۴.۸ RULES.md — معادل $rules «CSS اضافی» به extraCssRules()
         // منتقل شده.
         $rules = array_merge($rules, $this->extraCssRules());
@@ -1582,29 +1567,11 @@ class BootstrapCustomizerController extends Controller
         foreach (self::GSE_STYLE_KEYS as $key) {
             Setting::set('bootstrap_theme_' . $key, json_encode($data[$key] ?? [], JSON_UNESCAPED_UNICODE));
         }
-        if (!empty($data['layout_mode'])) {
-            Setting::set('bootstrap_theme_layout_mode', $data['layout_mode']);
-        }
-        if (!empty($data['sidebar_layout'])) {
-            Setting::set('bootstrap_theme_sidebar_layout', $data['sidebar_layout']);
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «طرح‌بندی» (عمومی ‹
+        // طرح‌بندی) به applyGeneralLayoutSettings() منتقل شده.
+        $this->applyGeneralLayoutSettings($data);
         if (!empty($data['header_sticky_side'])) {
             Setting::set('bootstrap_theme_header_sticky_side', $data['header_sticky_side']);
-        }
-        if (isset($data['site_width'])) {
-            Setting::set('bootstrap_theme_site_width', (string) $data['site_width']);
-        }
-        if (isset($data['mobile_width'])) {
-            Setting::set('bootstrap_theme_mobile_width', (string) $data['mobile_width']);
-        }
-        if (isset($data['tablet_width'])) {
-            Setting::set('bootstrap_theme_tablet_width', (string) $data['tablet_width']);
-        }
-        if (isset($data['disable_responsive'])) {
-            Setting::set('bootstrap_theme_disable_responsive', $data['disable_responsive'] ? '1' : '0');
-        }
-        if (isset($data['sticky_sidebar'])) {
-            Setting::set('bootstrap_theme_sticky_sidebar', $data['sticky_sidebar'] ? '1' : '0');
         }
         if (isset($data['page_loading_enabled'])) {
             Setting::set('bootstrap_theme_page_loading_enabled', $data['page_loading_enabled'] ? '1' : '0');
@@ -2269,6 +2236,81 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('home_posts_page', $data)) {
             Setting::set('bootstrap_theme_home_posts_page', $data['home_posts_page'] ?? '');
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق «طرح‌بندی» (عمومی ‹ طرح‌بندی) در
+     * $settings (هدف edit()) به این متد خصوصی استخراج شده. audit کامل +
+     * تست end-to-end واقعی (۲۰۲۶-۱۰-۰۴) نشون داد ۴ فیلد (`layout_mode`،
+     * `site_width`، `disable_responsive`، `sticky_sidebar`) واقعاً روی
+     * HTML/CSS سایت اعمال می‌شن (کلاس‌های body + متغیر CSS
+     * `--bsc-site-width`، در `resources/themes/bootstrap-classic/views/
+     * layouts/app.blade.php`) — کامنت‌های قدیمی «هنوز پیاده نشده» برای
+     * این ۴ تا اشتباه/قدیمی بودن، همین‌جا اصلاح شدن. فقط ۳ فیلد
+     * (`sidebar_layout`، `mobile_width`، `tablet_width`) واقعاً هنوز
+     * فقط UI+ذخیره‌ان — هیچ کلاس/CSS/رندری در جایی از پروژه بهشون ارجاع
+     * نمی‌ده (تأیید شده با grep کامل، نه فقط خوندن کامنت قدیمی).
+     */
+    private function generalLayoutDefaults(): array
+    {
+        $settings = [];
+        $settings['layout_mode'] = Setting::get('bootstrap_theme_layout_mode', 'full-width');
+        // «نوار کناری» — فقط انتخاب/ذخیره؛ کشیدن واقعی نوار کناری (از
+        // ماژول ابزارک‌ها) هنوز پیاده‌سازی نشده.
+        $settings['sidebar_layout'] = Setting::get('bootstrap_theme_sidebar_layout', 'none');
+        $settings['site_width'] = (int) Setting::get('bootstrap_theme_site_width', 1140);
+        // «عرض موبایل»/«عرض تبلت» — فقط ذخیره؛ هیچ breakpoint واقعی CSS
+        // سایت بهشون وصل نیست.
+        $settings['mobile_width'] = (int) Setting::get('bootstrap_theme_mobile_width', 767);
+        $settings['tablet_width'] = (int) Setting::get('bootstrap_theme_tablet_width', 1024);
+        $settings['disable_responsive'] = filter_var(Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['sticky_sidebar'] = filter_var(Setting::get('bootstrap_theme_sticky_sidebar', false), FILTER_VALIDATE_BOOLEAN);
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «طرح‌بندی» (هدف update()).
+     */
+    private function generalLayoutRules(): array
+    {
+        $rules = [];
+        $rules['layout_mode'] = ['nullable', 'string', 'in:grid,full-width,boxed,boxed-bordered'];
+        $rules['sidebar_layout'] = ['nullable', 'string', 'in:none,full-width,centered,right,left,both'];
+        $rules['site_width'] = ['nullable', 'integer', 'min:0'];
+        $rules['mobile_width'] = ['nullable', 'integer', 'min:0'];
+        $rules['tablet_width'] = ['nullable', 'integer', 'min:0'];
+        $rules['disable_responsive'] = ['nullable', 'boolean'];
+        $rules['sticky_sidebar'] = ['nullable', 'boolean'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «طرح‌بندی» در update().
+     */
+    private function applyGeneralLayoutSettings(array $data): void
+    {
+        if (!empty($data['layout_mode'])) {
+            Setting::set('bootstrap_theme_layout_mode', $data['layout_mode']);
+        }
+        if (!empty($data['sidebar_layout'])) {
+            Setting::set('bootstrap_theme_sidebar_layout', $data['sidebar_layout']);
+        }
+        if (isset($data['site_width'])) {
+            Setting::set('bootstrap_theme_site_width', (string) $data['site_width']);
+        }
+        if (isset($data['mobile_width'])) {
+            Setting::set('bootstrap_theme_mobile_width', (string) $data['mobile_width']);
+        }
+        if (isset($data['tablet_width'])) {
+            Setting::set('bootstrap_theme_tablet_width', (string) $data['tablet_width']);
+        }
+        if (isset($data['disable_responsive'])) {
+            Setting::set('bootstrap_theme_disable_responsive', $data['disable_responsive'] ? '1' : '0');
+        }
+        if (isset($data['sticky_sidebar'])) {
+            Setting::set('bootstrap_theme_sticky_sidebar', $data['sticky_sidebar'] ? '1' : '0');
         }
     }
 

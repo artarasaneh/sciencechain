@@ -14274,3 +14274,148 @@ super-admin دوم (`admin@example.com`, id=2) موقتاً از طریق `tinke
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۲ متد خصوصی جدید: `typographyRules`/`applyTypographySettings`)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «طرح‌بندی» (عمومی ‹ طرح‌بندی) — audit کامل + تست end-to-end واقعی هر ۷ فیلد + ۱ باگ واقعی رفع شد (پیش‌نمایش زنده‌ی سه فیلد با ناوبری داخل آیفریم گم می‌شد) + جداسازی طبق RULES.md ۴.۸ — ۲۰۲۶-۱۰-۰۴
+
+### دامنه‌ی audit (مرحله ۱ — مکان‌یابی دقیق)
+زیربخش «طرح‌بندی» (`data-goto="general-layout"`، زیر «عمومی») قبل از این
+کار به‌صورت یک بلوک `<div class="pbc-page" data-page="general-layout">`
+(۱۱۱ خط) مستقیم داخل `bootstrap-customizer.blade.php` بود (خطوط
+۳۷۴۹–۳۸۶۴). ۷ فیلد واقعی پیدا شد:
+
+1. **`layout_mode`** — دراپ‌داون «طرح‌بندی» (۴ گزینه: شبکه/تمام عرض/
+   جعبه‌ای/جعبه‌ای با حاشیه)، UI: `pbcLayoutBtn`/`pbcLayoutMenu`
+2. **`sidebar_layout`** — دراپ‌داون «نوار کناری» (۶ گزینه)، UI:
+   `pbcSidebarBtn`/`pbcSidebarMenu`
+3. **`site_width`** — «عرض سایت» (عدد + اسلایدر)
+4. **`mobile_width`** — «عرض موبایل» (عدد + اسلایدر)
+5. **`tablet_width`** — «عرض تبلت» (عدد + اسلایدر)
+6. **`disable_responsive`** — «غیرفعال‌سازی واکنشگرا» (btn-group بولی)
+7. **`sticky_sidebar`** — «نوار کناری چسبان» (btn-group بولی)
+
+در JS (`bootstrap-customizer.js`): این بخش هیچ `GSE_TARGETS` ندارد — هر
+۷ فیلد با `wireWidthPair()`/`wireBoolGroup()`/دراپ‌داون‌های دستی سیم‌کشی
+شده‌اند (نه سیستم GSE عمومی). در PHP (`BootstrapCustomizerController`):
+قبل از این کار، همه‌ی ۷ فیلد inline داخل آرایه‌ی تخت `$settings`/`$rules`
+و بلوک‌های `Setting::set` داخل `edit()`/`update()` بودند (دقیقاً همون
+الگوی غول‌پیکر مستندشده در RULES.md ۴.۸).
+
+### تست end-to-end (رمز موقت ادمین، UI واقعی، DB، پیش‌نمایش زنده، رندر واقعی، لاگ)
+با حساب `admin@example.com` (id=2, super-admin؛ رمز موقتاً عوض و در
+پایان دوباره rotate شد) و `php artisan serve` روی `127.0.0.1:8000`،
+هر ۷ فیلد به‌صورت واقعی (کلیک/تایپ در UI، نه فراخوانی مستقیم تابع) تست
+شدند:
+
+- **`layout_mode`**: هر ۴ گزینه تست شد. پیش‌نمایش زنده‌ی iframe درست کار
+  کرد (`body.layout-*` + برای boxed/boxed-bordered، `#bsc-layout-wrap`
+  با `max-width` و پس‌زمینه‌ی خاکستری). بعد از «انتشار»،
+  `Setting::get('bootstrap_theme_layout_mode')` دقیقاً مقدار انتخاب‌شده
+  را داشت و رندر واقعی صفحه‌ی اصلی سایت (نه iframe پیش‌نمایش) کلاس و CSS
+  درست را نشان داد. **کامنت‌های قدیمی کد («اعمال واقعی هنوز پیاده نشده،
+  قدم بعدی») اشتباه/قدیمی بودند** — این فیلد از مدت‌ها قبل واقعاً با CSS
+  واقعی (`resources/themes/bootstrap-classic/views/layouts/app.blade.php`
+  خطوط ۳۵۳–۳۶۶) پیاده‌سازی شده بود.
+- **`site_width`**: مقدار ۱۳۰۰ تایپ شد → iframe بلافاصله `--bsc-site-width:
+  1300px` + کلاس `bsc-site-width` گرفت؛ روی حالت «شبکه» `.container`
+  واقعاً `max-width:1300px` شد. بعد از انتشار، سایت واقعی همین مقدار را
+  در `--bsc-site-width` و `<meta name="viewport">` (وقتی disable_responsive
+  فعال بود) داشت. **تست edge-case**: مقدار ۵۰ (زیر بازه‌ی اسلایدر
+  ۹۶۰–۱۹۲۰ و زیر سقف PHP) تایپ و منتشر شد — در DB خام `50` ذخیره شد، اما
+  رندر واقعی با `max(320, min(3000, ...))` به‌درستی به ۳۲۰px کلمپ شد
+  (بدون شکستن ظاهری سایت) — رفتار امن، نه باگ.
+- **`disable_responsive`**: فعال‌سازی → iframe کلاس `bsc-no-responsive`
+  گرفت؛ بعد از انتشار، سایت واقعی هم کلاس را هم
+  `<meta name="viewport" content="width={site_width}">` (به‌جای
+  `width=device-width`) را به‌درستی نشان داد.
+- **`sticky_sidebar`**: فعال‌سازی → iframe کلاس `bsc-sticky-sidebar`
+  گرفت. روی سایت واقعی، صفحه‌ی `/shop` (که واقعاً `#bsSbMain` دارد) تست
+  شد: `position:sticky; top:16px` واقعاً اعمال شده بود.
+- **`sidebar_layout`/`mobile_width`/`tablet_width`**: تأیید شد این سه
+  فیلد **فقط UI+ذخیره‌اند** — مقدار در UI/draft/DB درست ذخیره و بازخوانی
+  می‌شود (گزینه‌ی «نوار کناری راست» تست شد → `Setting` دقیقاً `right`
+  شد)، اما با `grep` کامل روی کل پروژه (نه فقط خوندن کامنت قدیمی) تأیید
+  شد **هیچ کلاس/CSS/breakpoint واقعی‌ای** در
+  `resources/themes/bootstrap-classic/` یا هیچ فایل CSS دیگری به این سه
+  Setting ارجاع نمی‌دهد. این دقیقاً مطابق مستندات قدیمی خودِ پروژه است
+  («فروشگاه ‹ ... هنوز فقط ذخیره می‌شن») — **یک محدودیت شناخته‌شده، نه
+  باگ جدید**؛ پیاده‌سازی واقعی‌شان (کشیدن نوار کناری از ماژول ابزارک‌ها،
+  وصل‌کردن breakpoint های CSS) خارج از scope همین کار است.
+- `storage/logs/laravel.log`: در تمام مراحل تست (قبل و بعد از جداسازی)
+  هیچ خط جدیدی اضافه نشد — صفر خطا.
+
+### 🐛 باگ واقعی پیدا و رفع شد — پیش‌نمایش زنده‌ی `site_width`/`sticky_sidebar`/`disable_responsive` با ناوبری داخل iframe گم می‌شد
+طبق قانون دائمی «پیش‌نمایش زنده‌ی اجباری» در `CLAUDE.md`، هر فیلد با اثر
+واقعی باید علاوه بر `sendPreview` روی تغییر مقدار، به بلوک
+`iframe.addEventListener('load', ...)` هم اضافه بشه تا با ناوبری داخلی
+iframe (کلیک روی یک لینک داخل پیش‌نمایش) گم نشه. `layout_mode` این
+قاعده را درست رعایت می‌کرد (`sendPreview('layout_mode', ...)` داخل
+`load` listener بود)، اما سه فیلد دیگر (`site_width`/`sticky_sidebar`/
+`disable_responsive`، که هر سه زیر یک پیام مشترک `layout_extras` ارسال
+می‌شوند) هرگز در این بلوک re-send نمی‌شدند.
+
+**تست تأیید باگ** (قبل از رفع): «نوار کناری چسبان» را در پنل فعال کردم
+(بدون انتشار) → کلاس `bsc-sticky-sidebar` روی `body` iframe ظاهر شد.
+سپس `iframe.contentWindow.location.reload()` (شبیه‌سازی ناوبری داخلی)
+فراخوانی شد → کلاس بلافاصله از `body` iframe حذف شد، در حالی که
+`layout-full-width` (از `layout_mode`) دست‌نخورده باقی ماند. یعنی تغییر
+زنده‌ی کاربر برای این سه فیلد بدون هیچ هشداری گم می‌شد، دقیقاً نقض همون
+قانون دائمی پروژه.
+
+**رفع**: یک خط `sendLayoutExtrasPreview();` به بلوک
+`iframe.addEventListener('load', ...)` در `resources/js/bootstrap-
+customizer.js` اضافه شد (کنار `sendPreview('layout_mode', ...)` موجود).
+چون `sendLayoutExtrasPreview` یک function declaration است (نه
+arrow/const)، در کل اسکوپ بیرونی hoist می‌شود — فراخوانی‌اش از نقطه‌ای
+بالاتر از تعریفش در فایل (دقیقاً همون الگوی `sendBlogArchivePreview`/
+`sendShopArchivePreview` موجود) مشکلی ندارد.
+
+**تست تأیید رفع**: بعد از `npm run build`، همان سناریو تکرار شد —
+فعال‌سازی «نوار کناری چسبان» + «غیرفعال‌سازی واکنشگرا» → iframe هر دو
+کلاس را گرفت → `reload()` → هر دو کلاس **باقی ماندند**. این سناریو بعد
+از جداسازی ۴.۸ (مرحله‌ی بعدی) هم دوباره تکرار و تأیید شد.
+
+### جداسازی طبق RULES.md ۴.۸
+- **Blade**: بلوک ۱۱۱خطی به
+  `resources/views/admin/themes/bootstrap-customizer/general-layout.blade.php`
+  منتقل شد (همون الگوی `extra-css.blade.php`/`home-settings.blade.php`
+  موجود)؛ در فایل اصلی با `@include('admin.themes.bootstrap-customizer.
+  general-layout')` جایگزین شد. کامنت‌های قدیمی/اشتباه («اعمال واقعی
+  هنوز پیاده نشده») برای ۴ فیلد واقعاً فعال اصلاح شدند تا partial جدید
+  وضعیت واقعی را منعکس کند.
+- **JS**: این بخش `GSE_TARGETS` ندارد، پس طبق استثنای مستندشده‌ی همین
+  قانون («بدون جدا JS چون GSE_TARGETS نداشت» — مثل «تنظیمات برگه خانه»/
+  «CSS اضافی»)، فایل JS مستقل ساخته نشد؛ فقط باگ بالا رفع شد.
+- **PHP**: سه متد خصوصی جدید داخل همون `BootstrapCustomizerController`
+  (نه فایل/کلاس جدا، طبق تذکر صریح ۴.۸ درباره‌ی خطر جداسازی کل
+  `edit()`/`update()`): `generalLayoutDefaults()` (برای `$settings` در
+  `edit()`)، `generalLayoutRules()` (برای `$rules` در `update()`)،
+  `applyGeneralLayoutSettings(array $data): void` (برای منطق واقعیِ
+  `Setting::set` در `update()`) — دقیقاً همون الگوی سه‌متدیِ
+  `homeSettingsDefaults`/`homeSettingsRules`/`applyHomeSettings` و
+  مشابه‌هایش. فیلد `header_sticky_side` (که در همون بلوک کد مجاور بود
+  ولی واقعاً بخشی از صفحه‌ی «سربرگ ‹ ثابت»، نه «طرح‌بندی»، است) عمداً
+  دست‌نخورده و سرجای خودش در `edit()`/`update()` باقی ماند.
+
+### تست مجدد بعد از جداسازی (مرحله ۵)
+همان سناریوهای end-to-end بالا (تغییر `layout_mode` به «جعبه‌ای» +
+فعال‌سازی «نوار کناری چسبان» + تست پایداری iframe-reload + انتشار + چک
+DB + چک رندر واقعی سایت روی صفحه‌ی اصلی) از صفر تکرار شد — همه چیز
+دقیقاً مثل قبل از جداسازی کار کرد، بدون هیچ خط جدید در
+`storage/logs/laravel.log`.
+
+### پاکسازی نهایی
+همه‌ی ۷ Setting به مقدار اولیه‌شان (قبل از شروع تست) بازگردانده شدند:
+`layout_mode=grid`, `site_width=1140`, `sidebar_layout=none`,
+`mobile_width=767`, `tablet_width=1024`, `disable_responsive=0`,
+`sticky_sidebar=0`. رمز حساب `admin@example.com` (id=2) دوباره rotate شد.
+
+⚠️ کامیت این کار طبق درخواست صریح کاربر در همین session انجام **نشد** —
+فقط working tree تغییر کرده، منتظر تأیید صریح برای commit.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer/general-layout.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک «طرح‌بندی» با `@include` جایگزین شد)
+- `resources/js/bootstrap-customizer.js` (رفع باگ: `sendLayoutExtrasPreview()` به iframe load listener اضافه شد)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `generalLayoutDefaults`/`generalLayoutRules`/`applyGeneralLayoutSettings`)
+
+---
