@@ -235,14 +235,15 @@
             flex: none;
         }
         .pbc-topbar .pbc-title {
-            display: flex; flex-direction: column; align-items: flex-end;
+            display: flex; flex-direction: column; align-items: flex-start;
             text-align: right; line-height: 1.3;
         }
         .pbc-title-sub { font-weight: 500; font-size: 11px; color: #9aa4b2; }
-        .pbc-title-main { font-weight: 700; font-size: 15px; }
+        .pbc-title-main { font-weight: 700; font-size: 14px; }
         .pbc-btn-close {
             background: #dc3545; border: none; color: #fff; font-size: 14px;
             cursor: pointer; line-height: 1; padding: 4px 9px; border-radius: 6px;
+            text-decoration: none; display: inline-block;
         }
         .pbc-btn-close:hover { background: #bb2d3b; }
         .pbc-btn-publish {
