@@ -402,7 +402,25 @@ layouts.app  (master — full HTML, header, footer)
 - **Asset**: `theme_asset($path)` در همه view‌ها
 - **منو DB**: location=`main_menu` (seeded)
 - **ProductCategory**: جدول `product_categories` فقط `id, name, slug, description, parent_id` دارد — بدون `order_column` (آن مربوط به `categories` است)
-- **Active theme slug**: `default-shop` — مسیر assets: `public/themes/default-shop/`
+- **Active theme slug (فعلاً)**: `bootstrap-classic` — تأیید شد با تست زنده (۲۰۲۶-۱۰-۰۴)؛
+  یادداشت قبلی این خط («default-shop») مربوط به فاز قدیمی‌تر پروژه بود، قبل از
+  ساخته‌شدن تم بوت‌استرپ (`قالب پیش‌فرض بوت‌استرپ`، ۲۰۲۶-۰۹-۰۹)
+- **⚠️ Theme view override برای صفحات فروشگاه/حساب کاربری**: ماژول `Shop`
+  یک نسخه‌ی پیش‌فرض از هر ویو دارد
+  (`modules/Shop/Resources/views/front/account/*.blade.php`)، ولی تمِ فعال
+  (`bootstrap-classic`) یک کپیِ کامل و موازی از همین ویوها را override کرده
+  (`resources/themes/bootstrap-classic/views/vendor/shop/front/account/*.blade.php`
+  — namespace یکسان `shop::front.account.*`، مسیر override طبق convention
+  انتشار ویوی پکیج لاراول). **وقتی override وجود دارد، ویرایش نسخه‌ی پیش‌فرض
+  ماژول هیچ اثری روی سایت واقعی ندارد** — قبل از هر ادیت روی یک ویوی
+  `shop::front.*`، حتماً چک کن که آیا توی
+  `resources/themes/{active-theme}/views/vendor/shop/front/...` هم یک کپی
+  override‌شده وجود دارد یا نه؛ اگر دارد، همون فایل باید ادیت شود (کنترلر PHP
+  override نمی‌شود، فقط ویوها — پس تغییر دیتای controller هنوز لازم و کافیه،
+  فقط ویو باید توی مسیر درست پیدا/ادیت شود). این الگو حداقل برای
+  `account/*`, `cart/*`, `checkout/*`, `compare/*`, `orders/*`, `payment/*`,
+  `shop/*`, `track-order/*` تکرار شده — پیش از ادیت هر ویوی دیگری از این
+  لیست هم اول چک کن.
 - **Module Shop**: route `/shop` توسط `Modules\Shop\Http\Controllers\Front\ShopController` رندر می‌شود (نه App controller)
 - **تصویر محصول**: `App\Models\Product` → ستون `image` (string path) — با `Storage::disk('public')->url($path)` نمایش بده
 - **تصویر پست**: `App\Models\Post` → ستون `featured_image` — با `asset('storage/' . $path)` نمایش بده
