@@ -27,6 +27,9 @@ import { SHOP_ACCOUNT_GSE_TARGETS } from './bootstrap-customizer/gse-targets-sho
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-more-*'] به یک ماژول مستقل
 // منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
 import { SHOP_MORE_STYLING_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-more-styling.js';
+// طبق قانون ۴.۸ RULES.md — GSE_TARGETS['menus'|'h1'..'h6'|'paragraphs']
+// (صفحه‌ی «تایپوگرافی») به یک ماژول مستقل منتقل شده.
+import { TYPOGRAPHY_GSE_TARGETS } from './bootstrap-customizer/gse-targets-typography.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -111,18 +114,6 @@ const GSE_TARGETS = {
     'share-container':    { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: '.bs-share', draftKey: 'share_container_style' },
     'share-icons':        { label: 'آیکون‌ها',           hasHover: true,  hasDisplay: true, selector: '.bs-share-icon', draftKey: 'share_icons_style' },
     'share-inline-title': { label: 'عنوان درون خطی',    hasHover: true,  hasDisplay: true, selector: '.bs-share-inline-title', draftKey: 'share_inline_title_style' },
-    // صفحه‌ی «تایپوگرافی» — «کل سایت»/«عنوان‌ها»/«لینک‌ها» همون هدف‌های
-    // بالا رو reuse می‌کنن (کاشی‌های اضافه‌ی همون یک Setting، نه دیتای
-    // جدا)؛ ۸ تای زیر برای این صفحه جدیدن، هر کدوم با سلکتور واقعی و
-    // بی‌ابهام (h1..h6، پاراگراف، منوی هدر).
-    'menus':       { label: 'منوها',    hasHover: false, hasDisplay: true, selector: '.navbar-nav .nav-link', draftKey: 'menus_style' },
-    'h1':          { label: 'H1',       hasHover: false, hasDisplay: true, selector: 'h1', draftKey: 'h1_style' },
-    'h2':          { label: 'H2',       hasHover: false, hasDisplay: true, selector: 'h2', draftKey: 'h2_style' },
-    'h3':          { label: 'H3',       hasHover: false, hasDisplay: true, selector: 'h3', draftKey: 'h3_style' },
-    'h4':          { label: 'H4',       hasHover: false, hasDisplay: true, selector: 'h4', draftKey: 'h4_style' },
-    'h5':          { label: 'H5',       hasHover: false, hasDisplay: true, selector: 'h5', draftKey: 'h5_style' },
-    'h6':          { label: 'H6',       hasHover: false, hasDisplay: true, selector: 'h6', draftKey: 'h6_style' },
-    'paragraphs':  { label: 'پاراگراف‌ها', hasHover: false, hasDisplay: true, selector: 'p', draftKey: 'paragraphs_style' },
     // صفحه‌ی «سربرگ ‹ لوگو» — بخش «طرح»، دو کاشی با سلکتور واقعی و
     // بی‌ابهام (تگ <img> واقعی لوگو، و خودِ <a> برای حالت متنیِ جایگزین
     // وقتی تصویری تنظیم نشده).
@@ -421,6 +412,9 @@ Object.assign(GSE_TARGETS, SHOP_ACCOUNT_GSE_TARGETS);
 // «فروشگاه ‹ طرح دهی بیشتر» — طبق قانون ۴.۸ RULES.md به یک ماژول مستقل
 // منتقل شده (gse-targets-shop-more-styling.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, SHOP_MORE_STYLING_GSE_TARGETS);
+// «تایپوگرافی» (منوها/H1..H6/پاراگراف‌ها) — طبق قانون ۴.۸ RULES.md به یک
+// ماژول مستقل منتقل شده (gse-targets-typography.js) و این‌جا merge می‌شه.
+Object.assign(GSE_TARGETS, TYPOGRAPHY_GSE_TARGETS);
 // ادغام سطحی-عمیق مقدار ذخیره‌شده روی پیش‌فرض — تا کلیدهای گم‌شده (مثلاً
 // یک ذخیره‌ی قدیمی‌تر قبل از اضافه‌شدن یک فیلد جدید) کرش نکنن.
 function gseDeepMerge(base, saved) {

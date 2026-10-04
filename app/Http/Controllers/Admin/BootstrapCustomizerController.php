@@ -1357,18 +1357,8 @@ class BootstrapCustomizerController extends Controller
             $rules['speed_delay_' . $sdKey] = ['nullable', 'boolean'];
         }
         $rules['speed_cache_widgets_enabled'] = ['nullable', 'boolean'];
-        // «تایپوگرافی» — کارت «بارگذاری فونت‌های دلخواه» یک آیتم تکی
-        // (نه repeater). فایل‌ها همون data-URI محلیِ بدون endpoint
-        // (طبق تصمیم مستندشده‌ی بالا)، با همون سقف ۶۰۰۰۰ کاراکتری —
-        // ⚠️ برخلاف آیکون/لوگوی کوچیک، فونت واقعی (به‌خصوص otf/ttf) اغلب
-        // بزرگ‌تر از این سقفه؛ فقط برای فونت‌های سبک/محدود (مثل فونت‌های
-        // آیکون) واقعاً کار می‌کنه، نه یک فونت کامل چندوزنه.
-        $rules['typo_custom_font_name'] = ['nullable', 'string', 'max:255'];
-        foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
-            $rules['typo_custom_font_' . $tfFormat] = ['nullable', 'string', 'max:60000'];
-        }
-        $rules['typo_wp_editor_font_family'] = ['nullable', 'string', 'max:255'];
-        $rules['typo_disable_google_fonts'] = ['nullable', 'boolean'];
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «تایپوگرافی» به typographyRules() منتقل شده.
+        $rules = array_merge($rules, $this->typographyRules());
         // «سربرگ ‹ لوگو» — override واقعی (data-URI محلی، همون سقف
         // ۶۰۰۰۰ کاراکتری قبلی؛ لوگوهای بزرگ ممکنه رد بشن).
         $rules['header_logo_override'] = ['nullable', 'string', 'max:60000'];
@@ -1749,20 +1739,8 @@ class BootstrapCustomizerController extends Controller
         if (isset($data['speed_cache_widgets_enabled'])) {
             Setting::set('bootstrap_theme_speed_cache_widgets_enabled', $data['speed_cache_widgets_enabled'] ? '1' : '0');
         }
-        if (isset($data['typo_custom_font_name'])) {
-            Setting::set('bootstrap_theme_typo_custom_font_name', $data['typo_custom_font_name']);
-        }
-        foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
-            if (isset($data['typo_custom_font_' . $tfFormat])) {
-                Setting::set('bootstrap_theme_typo_custom_font_' . $tfFormat, $data['typo_custom_font_' . $tfFormat]);
-            }
-        }
-        if (isset($data['typo_wp_editor_font_family'])) {
-            Setting::set('bootstrap_theme_typo_wp_editor_font_family', $data['typo_wp_editor_font_family']);
-        }
-        if (isset($data['typo_disable_google_fonts'])) {
-            Setting::set('bootstrap_theme_typo_disable_google_fonts', $data['typo_disable_google_fonts'] ? '1' : '0');
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «تایپوگرافی» به applyTypographySettings() منتقل شده.
+        $this->applyTypographySettings($data);
         if (isset($data['header_logo_override'])) {
             Setting::set('bootstrap_theme_header_logo_override', $data['header_logo_override']);
         }
@@ -2367,6 +2345,49 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('site_identity_icon', $data)) {
             Setting::set('bootstrap_theme_site_identity_icon', $data['site_identity_icon']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ $rules «تایپوگرافی» (edit()) در
+     * این کنترلر به این متد خصوصی استخراج شده. کارت «بارگذاری فونت‌های
+     * دلخواه» یک آیتم تکی (نه repeater) — فایل‌ها همون data-URI محلیِ
+     * بدون endpoint، با سقف ۶۰۰۰۰ کاراکتری. ⚠️ برخلاف آیکون/لوگوی کوچیک،
+     * فونت واقعی (به‌خصوص otf/ttf) اغلب بزرگ‌تر از این سقفه؛ فقط برای
+     * فونت‌های سبک/محدود (مثل فونت‌های آیکون) واقعاً کار می‌کنه، نه یک
+     * فونت کامل چندوزنه.
+     */
+    private function typographyRules(): array
+    {
+        $rules = [];
+        $rules['typo_custom_font_name'] = ['nullable', 'string', 'max:255'];
+        foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
+            $rules['typo_custom_font_' . $tfFormat] = ['nullable', 'string', 'max:60000'];
+        }
+        $rules['typo_wp_editor_font_family'] = ['nullable', 'string', 'max:255'];
+        $rules['typo_disable_google_fonts'] = ['nullable', 'boolean'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «تایپوگرافی» در update().
+     */
+    private function applyTypographySettings(array $data): void
+    {
+        if (isset($data['typo_custom_font_name'])) {
+            Setting::set('bootstrap_theme_typo_custom_font_name', $data['typo_custom_font_name']);
+        }
+        foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
+            if (isset($data['typo_custom_font_' . $tfFormat])) {
+                Setting::set('bootstrap_theme_typo_custom_font_' . $tfFormat, $data['typo_custom_font_' . $tfFormat]);
+            }
+        }
+        if (isset($data['typo_wp_editor_font_family'])) {
+            Setting::set('bootstrap_theme_typo_wp_editor_font_family', $data['typo_wp_editor_font_family']);
+        }
+        if (isset($data['typo_disable_google_fonts'])) {
+            Setting::set('bootstrap_theme_typo_disable_google_fonts', $data['typo_disable_google_fonts'] ? '1' : '0');
         }
     }
 

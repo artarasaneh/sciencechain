@@ -14139,3 +14139,138 @@ property دیباگی/تست‌محورِ خودِ Response است، خودِ PH
 - `app/Http/Middleware/InjectAdminToolbar.php`
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «تایپوگرافی» — audit کامل + تست end-to-end واقعی، بدون باگ کد + یک تغییر ظاهری (اندازه فونت متن راهنما) + جداسازی طبق RULES.md ۴.۸ (Blade partial + ۲ متد خصوصی PHP + ماژول JS جدا برای GSE_TARGETS) — ۲۰۲۶-۱۰-۰۴
+
+### محل فیلد (قبل از جداسازی) و فهرست کامل فیلدها
+«تایپوگرافی» (`data-goto="typography"`، سطح ۱ مستقل در منوی ریشه، اولین
+بار ساخته‌شده در ۲۰۲۶-۰۹-۱۳) شامل:
+- ۱۱ کاشی GSE: «کل سایت»/«عنوان‌ها»/«لینک‌ها» سه هدف از‌قبل‌موجود
+  (`whole-site`/`headings`/`links`) رو با `data-gse-open="<key>"` reuse
+  می‌کنن؛ ۸ کاشی دیگه (منوها/H1..H6/پاراگراف‌ها) هدف تازه دارن
+  (`menus`/`h1`..`h6`/`paragraphs`)، با `id="pbcOpen<PascalKey>Style"` و
+  سلکتور واقعی/بی‌ابهام (`.navbar-nav .nav-link`, `h1`..`h6`, `p`).
+- دو کارت «افزودن فونت» (آیتم تکی، نه repeater): «بارگذاری فونت‌های
+  دلخواه» (نام CSS فونت + ۵ فرمت otf/ttf/woff/woff2/svg، هرکدوم
+  آپلود/URL با `wireImageUploadField` عمومی) و «افزودن فونت به ویرایشگر
+  وردپرس» (یک فیلد «خانواده فونت»).
+- سوییچ «غیرفعال کردن فونت‌های گوگل» (پیش‌فرض خاموش).
+- ۴ `Setting` مستقیم (`typo_custom_font_name`, ۵×`typo_custom_font_{fmt}`,
+  `typo_wp_editor_font_family`, `typo_disable_google_fonts`) + ۸ کلید GSE
+  (`menus_style`/`h1_style`..`h6_style`/`paragraphs_style`) که از طریق
+  مکانیزم عمومی `GSE_STYLE_KEYS` ذخیره/رندر می‌شن (نه کد اختصاصی این
+  بخش).
+
+### یافته‌های audit (بدون نیاز به تست زنده)
+- مکانیزم کلیک-کاشی `id="pbcOpen<PascalKey>Style"` یک delegated listener
+  سراسریه (`resources/js/customizer/gse-popup.js`، تابع ساخته‌شده از
+  روی خودِ کلید `GSE_TARGETS`) — اول گمان رفت این ۸ کاشی اصلاً wire
+  نشدن (چون جستجوی مستقیم id توی `bootstrap-customizer.js` چیزی پیدا
+  نکرد)، ولی با خوندن کامل `gse-popup.js` مشخص شد wiring واقعاً درسته؛
+  یک false-positive قبل از تست زنده.
+- ۸ هدف GSE تازه (`menus_style`/`h1_style`..`h6_style`/`paragraphs_style`)
+  هم در نقشه‌ی CSS زنده‌ی سمت PHP (`$bsGseSelectors` در
+  `resources/themes/bootstrap-classic/views/layouts/app.blade.php`) هم
+  در آینه‌ی JS پیش‌نمایزنده (برای همین فایل) تعریف شده بودن — یعنی
+  برخلاف خیلی از هدف‌های دیگه‌ی این پنل (نوار کناری/ابزارک‌ها،
+  `selector:null`)، این‌ها از قبل CSS واقعی روی سایت منتشرشده تولید
+  می‌کنن، نه فقط UI+ذخیره.
+- «غیرفعال کردن فونت‌های گوگل»/«افزودن فونت به ویرایشگر وردپرس»: طبق
+  یادداشت مستندشده‌ی ۲۰۲۶-۰۹-۱۳، عمداً فقط UI+ذخیره هستن (این پروژه از
+  Google Fonts CDN استفاده نمی‌کنه؛ این سایت وردپرس نیست) — یک Honest
+  Gap از قبل گزارش‌شده (قانون ۴.۵ RULES.md)، نه یک باگ تازه.
+
+### تست end-to-end واقعی (قبل از جداسازی)
+با رمز موقت روی حساب super-admin دوم (`admin@example.com`, id=2 —
+**نه** حساب اصلی کاربر id=1 — طبق RULES.md ۱.۱/۱.۴ کمترین ریسک ممکن)،
+وارد `/admin/themes/bootstrap-classic/customizer` شدم. وضعیت واقعی ۸
+کلید GSE تست‌شده و ۴ `Setting` فونت قبل از هر تغییری با `tinker` در یک
+فایل scratch ذخیره شد.
+- هر ۱۱ کاشی کلیک شد: «کل سایت»/H3/«منوها»/«پاراگراف‌ها» عنوان ساده
+  («استایل کلی سایت»/H3/«منوها»/«پاراگراف‌ها») درست نشون دادن؛ «لینک‌ها»
+  (تنها هدف با هاور توی این صفحه) تب شناور رو درست باز کرد — یک
+  false-positive اولیه («عنوان popup آپدیت نشد») با بررسی دقیق‌تر رفع
+  شد: چون برای هدف‌های `hasHover`، خودِ عنوان ساده (`#gseTitle`) مخفی
+  می‌شه و اسم واقعی توی دکمه‌ی تب (`#gseStateNormalBtn`) می‌نشینه، نه
+  یک باگ.
+- آکاردئون «تایپوگرافی»ی H2: اندازه فونت=`37`، نوع فونت=`MyTestFont`
+  ست و منتشر شد → `Setting` واقعاً `h2_style` رو با همین مقادیر ذخیره
+  کرد؛ صفحه‌ی اصلیِ واقعیِ سایت (نه iframe پیش‌نمایش) واقعاً
+  `<style id="bsc-h2-style">h2{font-family:'MyTestFont',Vazirmatn,sans-serif;font-size:37px}</style>`
+  (+ هر دو breakpoint موبایل/تبلت) تولید کرد.
+- کارت «بارگذاری فونت‌های دلخواه» (نام+URL otf) و «افزودن فونت به
+  ویرایشگر وردپرس» (خانواده فونت) و سوییچ «غیرفعال کردن فونت‌های گوگل»:
+  باز/جمع/باز دوباره تأیید شد؛ مقادیر تست تایپ و منتشر شد → هر ۴
+  `Setting` دقیقاً با همون مقدار در DB نشست؛ بارگذاری تازه‌ی صفحه (GET)
+  همون ۴ مقدار رو درست pre-fill کرد.
+- `storage/logs/laravel.log`: در کل این چرخه هیچ خطای جدیدی اضافه نشد
+  (یک رشته خطای `syntax error ... elseif` روی همین فایل layout در لاگ
+  دیده شد، ولی timestamp آن (۱۵:۲۶–۱۵:۲۸) بیش از یک ساعت قبل از شروع
+  این تست بود و با یک fetch مستقیم دیگر بازتولید نشد — قدیمی/گذرا و
+  نامرتبط به این کار، به کاربر گزارش شد نه رفع، طبق قانون out-of-scope).
+- **بازگردانی**: هر ۸ کلید GSE تست‌شده + ۴ `Setting` فونت دقیقاً به
+  مقدار ثبت‌شده‌ی قبل از تست برگشت (از طریق همون `Setting::set`، نه
+  پچ مستقیم دیتابیس)؛ صفحه‌ی اصلی دوباره بدون اثری از مقادیر تست تأیید
+  شد. **نتیجه: هیچ باگ کدی در خودِ فیچر «تایپوگرافی» پیدا نشد.**
+
+### تغییر درخواستی کاربر (نه باگ)
+کاربر خواست اندازه‌ی متن راهنمای آبی («در اینجا می‌توانید خانواده فونت و
+سبک‌ تایپوگرافی را شخصی‌سازی کنید.») کوچیک‌تر بشه (مثال: ۱۰px). چون کلاس
+`.pbc-info-note` **مشترک** بین ۵ صفحه‌ی دیگه‌ی این پنل است (هویت سایت،
+تنظیمات برگه خانه، فروشگاه ‹ تسویه‌حساب/تصاویر/اطلاعیه — طبق قانون ۲.۳
+RULES.md با grep تأیید شد)، اندازه‌ی کلاس مشترک تغییر نکرد؛ فقط همین یک
+المان `style="font-size:10px"` inline گرفت (از ۱۲.۵px مشترک به ۱۰px).
+
+### جداسازی طبق RULES.md ۴.۸
+- **Blade**: کل بلوک `data-page="typography"` به
+  `resources/views/admin/themes/bootstrap-customizer/typography.blade.php`
+  منتقل شد (همون تغییر اندازه‌ی فونت بالا هم همین‌جا اعمال شد)؛ در
+  `bootstrap-customizer.blade.php` با
+  `@include('admin.themes.bootstrap-customizer.typography')` جایگزین
+  شد — دقیقاً همون الگوی `home-settings`/`extra-css`.
+- **JS**: این بخش (برخلاف «تنظیمات برگه خانه»/«هویت سایت») واقعاً ۸
+  `GSE_TARGETS` تازه دارد (`menus`/`h1`..`h6`/`paragraphs`) که قبلاً
+  به‌صورت inline وسط آبجکت لیترال پایه‌ی `GSE_TARGETS` تعریف شده بودن —
+  دقیقاً همون الگوی `gse-targets-shop-archive.js` و بقیه‌ی ماژول‌های
+  فروشگاه، این ۸ مورد به `resources/js/bootstrap-customizer/gse-targets-typography.js`
+  (export `TYPOGRAPHY_GSE_TARGETS`) منتقل و با
+  `Object.assign(GSE_TARGETS, TYPOGRAPHY_GSE_TARGETS)` در
+  `bootstrap-customizer.js` merge شدن. (۳ هدف reuse-شده‌ی «کل سایت»/
+  «عنوان‌ها»/«لینک‌ها» عمداً منتقل نشدن — متعلق به همون GSE_TARGETS پایه‌ن
+  و قبل از این صفحه هم وجود داشتن.)
+- **PHP**: طبق قید صریح RULES.md ۴.۸ («`edit()`/`update()` رو به فایل/
+  کلاس جدا منتقل نکن»)، دو متد خصوصی جدید **داخل همون کنترلر**:
+  - `typographyRules(): array` — جایگزین ۶ خط مستقیم در آرایه‌ی
+    `$rules`ی `update()`.
+  - `applyTypographySettings(array $data): void` — جایگزین ۴ بلوک
+    `if`/`Setting::set(...)` در `update()`.
+  - هر دو متد بلافاصله بعد از `applySiteIdentitySettings()` در انتهای
+    فایل قرار گرفتن. ۴ خط `Setting::get(...)`ی سمت `edit()` (ساخت
+    آرایه‌ی `$settings`) عمداً inline باقی ماندن — دقیقاً همون سابقه‌ی
+    بخش‌های کوچک دیگه (هویت سایت/CSS اضافی) که فقط Rules+apply استخراج
+    شدن، نه یک getter جدا.
+
+### تست end-to-end دوباره (بعد از جداسازی)
+`npm run build` (موفق) + `php -l` روی کنترلر (بدون خطا) + `php artisan
+view:clear`. با مرورگر واقعی دقیقاً همون چرخه‌ی بالا تکرار شد: ۱۱ کاشی
+(عنوان‌ها + تب شناور «لینک‌ها» عیناً مثل قبل)، کارت‌های فونت + سوییچ
+گوگل‌فونت (مقادیر تست تازه، منتشر شد → DB دقیقاً همون مقادیر؛ GET بعدی
+pre-fill درست)، و اندازه‌ی فونت متن راهنما (`getComputedStyle` →
+`10px`). **رفتار قبل/بعد از جداسازی ۱۰۰٪ یکسان بود.**
+`storage/logs/laravel.log`: بدون خطای جدید. بازگردانی نهایی دوباره تأیید
+شد (۸ کلید GSE + ۴ Setting فونت به مقدار واقعی قبل از کل این کار).
+
+⚠️ **یادداشت جانبی برای کاربر**: برای تست end-to-end، رمز حساب
+super-admin دوم (`admin@example.com`, id=2) موقتاً از طریق `tinker` به
+یک مقدار تصادفی عوض شد (نه حساب اصلی id=1)، و در پایان دوباره به یک
+مقدار تصادفیِ **متفاوت** rotate شد. اگه از این حساب تست استفاده می‌کنی،
+باید از مسیر «فراموشی رمز عبور» رمزش رو دوباره عوض کنی.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer/typography.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک typography با `@include` جایگزین شد)
+- `resources/js/bootstrap-customizer/gse-targets-typography.js` (جدید)
+- `resources/js/bootstrap-customizer.js` (import + merge ماژول بالا، حذف ۸ ورودی inline)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۲ متد خصوصی جدید: `typographyRules`/`applyTypographySettings`)
+
+---
