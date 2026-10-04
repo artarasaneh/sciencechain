@@ -51,7 +51,7 @@ class OllamaAgentService
         for ($turn = 0; $turn < self::MAX_TURNS; $turn++) {
             // با num_ctx بزرگ‌تر، پردازش اولیه‌ی پرامپت روی CPU این سیستم به‌طور
             // محسوسی کندتر می‌شه — timeout قبلی (۱۸۰ ثانیه) واقعاً کم بود.
-            $response = Http::timeout(600)->post("{$this->baseUrl}/api/chat", [
+            $response = Http::timeout((int) env('AI_BUILDER_OLLAMA_TIMEOUT', 600))->post("{$this->baseUrl}/api/chat", [
                 'model' => $this->model,
                 'messages' => $messages,
                 'tools' => ToolSchema::forOllama(),

@@ -28,6 +28,7 @@ class TestAgent extends Command
         $parserOnly = $provider === 'parser';
         $agent = $parserOnly ? null : ($provider === 'claude' ? app(ClaudeAgentService::class) : app(OllamaAgentService::class));
         $skipped = 0;
+        $timeouts = 0;
 
         $cases = TestFixtures::cases();
         if ($only = $this->option('only')) {
@@ -63,8 +64,15 @@ class TestAgent extends Command
                 $fail++;
                 $failures[] = "{$case['id']}: exception — {$e->getMessage()}";
                 $this->line("❌ {$case['id']}: خطای اجرا — {$e->getMessage()}");
+                // دو timeout پشت‌سرهم یعنی مدل/سخت‌افزار جواب نمی‌دهد؛ ادامه فقط ساعت‌ها وقت می‌سوزاند.
+                $timeouts = str_contains($e->getMessage(), 'cURL error 28') ? $timeouts + 1 : 0;
+                if ($timeouts >= 2) {
+                    $this->error('دو timeout پشت‌سرهم — اجرا متوقف شد. مدل کوچک‌تر بگذار یا AI_BUILDER_OLLAMA_TIMEOUT را بالا ببر.');
+                    break;
+                }
                 continue;
             }
+            $timeouts = 0;
             $dt = round(microtime(true) - $t0);
 
             $verdict = ($case['assert'])($out);
