@@ -1244,25 +1244,8 @@ class BootstrapCustomizerController extends Controller
         $settings['header_social_color_mode'] = Setting::get('bootstrap_theme_header_social_color_mode', 'default');
         $settings['header_social_hint_position'] = Setting::get('bootstrap_theme_header_social_hint_position', 'default');
 
-        // «تنظیمات صفحه خانه» (Capture163) — دقیقاً معادل «Reading Settings»ی
-        // وردپرس: نمایش صفحه‌ی اول یا آخرین‌نوشته‌ها یا یک برگه‌ی ایستا.
-        // طبق عکس مرجع پیش‌فرض «برگه ایستا»ست؛ چون این پروژه (برخلاف
-        // وردپرس) هیچ برگه‌ی seed‌شده‌ای با نام «خانه»/«وبلاگ» نداره،
-        // مقدار پیش‌فرض دو دراپ‌داون خالی (`''` = «~ انتخاب ~») می‌مونه —
-        // نه یک برگه‌ی جعلی؛ کاربر باید طبق متن راهنمای بالای همین صفحه
-        // اول دو برگه‌ی واقعی بسازه، بعد از همین‌جا انتخابشون کنه.
-        $settings['home_display'] = Setting::get('bootstrap_theme_home_display', 'static-page');
-        $settings['home_front_page'] = Setting::get('bootstrap_theme_home_front_page', '');
-        $settings['home_posts_page'] = Setting::get('bootstrap_theme_home_posts_page', '');
-        // لیست واقعی برگه‌ها برای هر دو دراپ‌داون — یک لیست تخت و مشترک
-        // (نه دو گروهِ «کتابخانه المنتور/برگه‌ها» مثل «سربرگ ‹ الگوی
-        // دلخواه»، چون اینجا فرقی نمی‌کنه صفحه چطور ساخته شده)؛ صفحات
-        // داخلیِ Header/Footer Builder و آیتم‌های لوپ (که برای انتخاب
-        // دستیِ کاربر معنی ندارن) از لیست کنار گذاشته می‌شن.
-        $settings['home_pages'] = Page::whereNotIn('slug', ['__header__', '__footer__'])
-            ->where('slug', 'not like', '\_\_loop-item-%')
-            ->orderBy('title')
-            ->get(['id', 'title']);
+        // طبق قانون ۴.۸ RULES.md — منطق «تنظیمات صفحه خانه» به homeSettingsDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->homeSettingsDefaults());
 
         // «ابزارک‌ها ‹ منوی دلخواه» — دراپ‌داون «منو» طبق پاسخ صریح کاربر
         // یک لیست پویا از فهرست‌های واقعیِ جدول `menus` است (نه یک لیست
@@ -1578,13 +1561,8 @@ class BootstrapCustomizerController extends Controller
         $rules['header_social_hover_effect'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_SOCIAL_HOVER_EFFECTS)];
         $rules['header_social_color_mode'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_SOCIAL_COLOR_MODES)];
         $rules['header_social_hint_position'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_SOCIAL_HINT_POSITIONS)];
-        // «تنظیمات صفحه خانه» — مقدار دراپ‌داون‌ها یا رشته‌ی خالی («انتخاب
-        // نشده») یا `page:{id}` (شناسه‌ی واقعی یک برگه)، دقیقاً همون
-        // قرارداد `header_pattern_select` (بدون سنتینل `default`، چون
-        // اینجا معنی «پیش‌فرض واقعی» نداره — فقط «انتخاب نشده»).
-        $rules['home_display'] = ['nullable', 'string', 'in:' . implode(',', self::HOME_DISPLAY_OPTIONS)];
-        $rules['home_front_page'] = ['nullable', 'string', 'regex:/^(|page:\d+)$/'];
-        $rules['home_posts_page'] = ['nullable', 'string', 'regex:/^(|page:\d+)$/'];
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «تنظیمات صفحه خانه» به homeSettingsRules() منتقل شده.
+        $rules = array_merge($rules, $this->homeSettingsRules());
         // ساختار داخلی هر هدف سمت کلاینت (bootstrap-customizer.js) ساخته
         // می‌شه، دقیقاً مطابق newPartStyleDefault()ی ArtMentor (با
         // normal/hover) — سمت سرور فقط یک JSON معتبر ازش می‌خوایم،
@@ -2249,6 +2227,62 @@ class BootstrapCustomizerController extends Controller
         if (isset($data['header_social_hint_position'])) {
             Setting::set('bootstrap_theme_header_social_hint_position', $data['header_social_hint_position']);
         }
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «تنظیمات صفحه خانه» به applyHomeSettings() منتقل شده.
+        $this->applyHomeSettings($data);
+
+        return response()->json(['success' => true, 'message' => 'تغییرات منتشر شد.']);
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق «تنظیمات صفحه خانه» (Capture163) در
+     * $settings (هدف edit()) به این متد خصوصی استخراج شده — دقیقاً معادل
+     * «Reading Settings»ی وردپرس: نمایش صفحه‌ی اول یا آخرین‌نوشته‌ها یا
+     * یک برگه‌ی ایستا. چون این پروژه (برخلاف وردپرس) هیچ برگه‌ی
+     * seed‌شده‌ای با نام «خانه»/«وبلاگ» نداره، مقدار پیش‌فرض دو دراپ‌داون
+     * خالی (`''` = «~ انتخاب ~») می‌مونه — نه یک برگه‌ی جعلی؛ کاربر باید
+     * طبق متن راهنمای بالای همین صفحه اول دو برگه‌ی واقعی بسازه، بعد از
+     * همین‌جا انتخابشون کنه (audit کامل + تست end-to-end — ۲۰۲۶-۱۰-۰۴).
+     */
+    private function homeSettingsDefaults(): array
+    {
+        $settings = [];
+        $settings['home_display'] = Setting::get('bootstrap_theme_home_display', 'static-page');
+        $settings['home_front_page'] = Setting::get('bootstrap_theme_home_front_page', '');
+        $settings['home_posts_page'] = Setting::get('bootstrap_theme_home_posts_page', '');
+        // لیست واقعی برگه‌ها برای هر دو دراپ‌داون — یک لیست تخت و مشترک
+        // (نه دو گروهِ «کتابخانه المنتور/برگه‌ها» مثل «سربرگ ‹ الگوی
+        // دلخواه»، چون اینجا فرقی نمی‌کنه صفحه چطور ساخته شده)؛ صفحات
+        // داخلیِ Header/Footer Builder و آیتم‌های لوپ (که برای انتخاب
+        // دستیِ کاربر معنی ندارن) از لیست کنار گذاشته می‌شن.
+        $settings['home_pages'] = Page::whereNotIn('slug', ['__header__', '__footer__'])
+            ->where('slug', 'not like', '\_\_loop-item-%')
+            ->orderBy('title')
+            ->get(['id', 'title']);
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «تنظیمات صفحه خانه» (هدف
+     * update()). مقدار دراپ‌داون‌ها یا رشته‌ی خالی («انتخاب نشده») یا
+     * `page:{id}` (شناسه‌ی واقعی یک برگه)، دقیقاً همون قرارداد
+     * `header_pattern_select` (بدون سنتینل `default`، چون اینجا معنی
+     * «پیش‌فرض واقعی» نداره — فقط «انتخاب نشده»).
+     */
+    private function homeSettingsRules(): array
+    {
+        $rules = [];
+        $rules['home_display'] = ['nullable', 'string', 'in:' . implode(',', self::HOME_DISPLAY_OPTIONS)];
+        $rules['home_front_page'] = ['nullable', 'string', 'regex:/^(|page:\d+)$/'];
+        $rules['home_posts_page'] = ['nullable', 'string', 'regex:/^(|page:\d+)$/'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «تنظیمات صفحه خانه» در update().
+     */
+    private function applyHomeSettings(array $data): void
+    {
         if (!empty($data['home_display'])) {
             Setting::set('bootstrap_theme_home_display', $data['home_display']);
         }
@@ -2258,8 +2292,6 @@ class BootstrapCustomizerController extends Controller
         if (array_key_exists('home_posts_page', $data)) {
             Setting::set('bootstrap_theme_home_posts_page', $data['home_posts_page'] ?? '');
         }
-
-        return response()->json(['success' => true, 'message' => 'تغییرات منتشر شد.']);
     }
 
     /**

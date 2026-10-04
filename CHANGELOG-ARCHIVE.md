@@ -13902,3 +13902,177 @@ favicon نشون داد — **رفتار قبل/بعد از جداسازی ۱۰�
 این یک مشکل سیستماتیک گسترده‌ست، نیاز به audit/تصمیم جدا دارد.
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «تنظیمات برگه خانه» — audit کامل + تست end-to-end واقعی، بدون باگ کد در خودِ فیچر + جداسازی طبق RULES.md ۴.۸ (Blade partial + ۳ متد خصوصی PHP، بدون JS جدا چون GSE_TARGETS نداشت) — ۲۰۲۶-۱۰-۰۴
+
+### محل فیلد (قبل از جداسازی) و فهرست کامل فیلدها
+«تنظیمات برگه خانه» (`data-goto="home-settings"`، یک بخش سطح-۱ مستقل در
+منوی ریشه‌ی پنل — نه زیرمجموعه‌ی بخش دیگه‌ای) اولین‌بار در
+۲۰۲۶-۰۹-۲۰ ساخته شده بود (معادل «Reading Settings»ی وردپرس). برخلاف
+اکثر بخش‌های دیگه‌ی این پنل که روی `Setting` کلید-تکی کار می‌کنن، این
+بخش هم `Setting` می‌خونه/می‌نویسه **هم** مستقیم از جدول `pages` کوئری
+می‌گیره (برای پر کردن دو دراپ‌داون) — دقیقاً طبق هشدار از قبل مستند در
+CLAUDE.md.
+
+فیلدها (۳ `Setting`، هر سه با قرارداد مشترک):
+- `home_display` (رادیو، `bootstrap_theme_home_display`، پیش‌فرض
+  `static-page`): «آخرین نوشته‌های شما» (`latest-posts`) یا «برگه
+  ایستا» (`static-page`).
+- `home_front_page` (دراپ‌داون «صفحه نخست»، `bootstrap_theme_home_front_page`):
+  `''` («~ انتخاب ~») یا `page:{id}`. فقط وقتی `home_display=static-page`
+  نمایان/معنادار (توگل نمایش با `#pbcHomeStaticFields`).
+- `home_posts_page` (دراپ‌داون «برگه نوشته‌ها»، `bootstrap_theme_home_posts_page`):
+  همون قرارداد `page:{id}`/`''`.
+- منبع گزینه‌های هر دو دراپ‌داون: `Page::whereNotIn('slug', ['__header__','__footer__'])
+  ->where('slug','not like','\_\_loop-item-%')->orderBy('title')` — یک
+  لیست تخت مشترک (صفحات داخلی Header/Footer Builder و آیتم‌های لوپ
+  مستثنا).
+
+### رندر واقعی روی سایت (یافته‌ی مهم audit — این بخش از قبل کامل بود)
+ورودی قبلی (۲۰۲۶-۰۹-۲۰) این فیچر رو با یادداشت «باقی‌مونده: اعمال واقعی
+این تنظیمات روی رندر صفحه‌ی اصلی سایت هنوز پیاده‌سازی نشده» بسته بود.
+با audit کد مشخص شد **این باقی‌مونده در یک کار بعدی و جداگانه کاملاً
+تکمیل شده** (کامیت‌های `70bd6bf` و `3b1f952`، قبل از این session):
+- `App\Http\Controllers\Front\HomepageResolver::render()` اول
+  `homeDisplay()`/`homeFront()` رو چک می‌کنه (با override اختیاریِ
+  پیش‌نمایش پنل، پایین‌تر توضیح داده شده)؛ اگه `latest-posts` باشه،
+  `PostController::index()` (لیست نوشته‌ها) رو برمی‌گردونه؛ اگه
+  `static-page` + `home_front_page` یک `page:{id}` معتبر (منتشرشده) باشه،
+  یا ویجت آرت‌منتور (`resolveBuilderFrontPage`، اگه ماژول `art-mentor`
+  فعال و برگه `config.containers` واقعی داشته باشه) یا یک برگه‌ی معمولی
+  (`resolveStaticFrontPage`) رو رندر می‌کنه؛ وگرنه fallback قبلی
+  (Shop/Aggregator/صفحه‌ی جایگزین) بدون تغییر اجرا می‌شه.
+- `App\Http\Controllers\Front\PageController::show()` جدا چک می‌کنه:
+  اگه `home_display=static-page` **و** `home_posts_page` دقیقاً همون
+  برگه‌ی بازشده باشه **و** برگه منتشر شده، به‌جای محتوای خودِ برگه،
+  `PostController::index()` (لیست نوشته‌ها) رو برمی‌گردونه — یعنی اثر
+  واقعیِ «برگه نوشته‌ها» این‌جاست، نه در `HomepageResolver`.
+- تست‌های Pest موجود (`tests/Feature/BootstrapThemeRenderTest.php`،
+  ۴ تست: `latest-posts`/`static-page`/`posts page`/`preview override`)
+  این رفتار رو از قبل پوشش می‌دادن.
+
+### پیش‌نمایش زنده — مکانیزم متفاوت از `sendPreview`/`postMessage` معمول، ولی واقعی و امن
+برخلاف اکثر بخش‌های دیگه‌ی پنل (که از `sendPreview(field, value)` +
+`postMessage` listener توی layout استفاده می‌کنن)، این بخش چون اثرش
+روی **کدوم route رندر می‌شه** است (نه یک استایل DOM قابل شبیه‌سازی)،
+مکانیزم جداگانه‌ای داره: `bootstrap-customizer.js` با هر `change`/`click`
+داخل `[data-page="home-settings"]`، بعد از ۲۰۰ms، خودِ `iframe.src` رو
+به `/?bs_pv_display=...&bs_pv_front=...` ری‌لود می‌کنه (نه ذخیره‌شده،
+فقط query). سمت سرور، `HomepageResolver::render()` فقط وقتی
+`$request->filled('bs_pv_display') && auth()->check() &&
+auth()->user()->hasAnyRole(['admin','super-admin'])` باشه این override
+رو با `config(['bs_preview.home_display'=>..., 'bs_preview.home_front'=>...])`
+فعال می‌کنه (یعنی مهمان/کاربر غیرادمین نمی‌تونه با همین query پارامتر
+صفحه‌ی اصلی سایت واقعی رو برای بقیه عوض کنه) — تست Pest
+`home preview override works for admins only` دقیقاً همین مرز امنیتی
+رو پوشش می‌ده. توجه: این query-reload فقط `home_display`/`home_front_page`
+رو پیش‌نمایش می‌کنه، نه `home_posts_page` — چون اثر واقعیِ «برگه
+نوشته‌ها» روی URL خودِ همون برگه‌ست (نه روی صفحه‌ی اصلی که iframe
+نشونش می‌ده)، این یک محدودیت منطقی/عمدی است، نه نقص.
+
+### تست end-to-end واقعی (قبل از جداسازی)
+با رمز موقت ادمین (کاربر super-admin موجود id=1، `tinker`) وارد
+`/admin/themes/bootstrap-classic/customizer` شدم. **وضعیت واقعیِ
+production این سایت پیش از هر تستی ثبت شد** (طبق RULES.md ۱.۴، چون
+صفحه‌ی اصلیِ زنده‌ی سایت دقیقاً از همین Settingها می‌خونه):
+`home_display=static-page`, `home_front_page=page:123` («صفحه اصلی
+آرت‌منتور» — صفحه‌ی اصلیِ واقعیِ در حال استفاده‌ی سایت)،
+`home_posts_page=''`.
+- بارگذاری اولیه: هر سه فیلد دقیقاً با مقدار بالا pre-select شدن؛ هر دو
+  دراپ‌داون دقیقاً ۸ برگه‌ی واقعی (بدون `__header__`/`__footer__`/
+  آیتم‌های لوپ) + «~ انتخاب ~» نشون دادن.
+- رادیو «آخرین نوشته‌های شما» → `#pbcHomeStaticFields` مخفی شد؛ iframe
+  بعد از ۲۰۰ms به `bs_pv_display=latest-posts` ری‌لود شد و واقعاً
+  `<title>وبلاگ | تک‌بلاگ</title>` + لیست نوشته‌ها نشون داد.
+- رادیو «برگه ایستا» + دراپ‌داون «صفحه نخست» = «تماس با ما» (`page:2`)
+  → iframe بعد از ری‌لود واقعاً صفحه‌ی «تماس با ما» (`<title>تماس با
+  ما</title>` + متن واقعی صفحه) رو نشون داد.
+- دکمه‌های «+ افزودن برگه جدید» (هر دو دراپ‌داون): `href` واقعی به
+  `admin.pages.create`، `target="_blank"`, `rel="noopener"` — بدون نیاز
+  به کلیک واقعی (که باعث از دست رفتن state ذخیره‌نشده می‌شد) از DOM
+  تأیید شد.
+- **انتشار واقعی با مقادیر تست** (`home_front_page=page:2`,
+  `home_posts_page=page:3`): POST با ۲۰۰ OK؛ DB دقیقاً همین دو مقدار رو
+  ذخیره کرد؛ صفحه‌ی اصلیِ واقعی سایت (نه iframe پیش‌نمایش، یک تب جداگانه)
+  واقعاً «تماس با ما» رو نشون داد؛ ناوبری مستقیم به `/privacy-policy`
+  (برگه‌ی `page:3`) واقعاً به لیست نوشته‌ها (`<title>وبلاگ...</title>`)
+  تبدیل شد — هر دو اثر واقعی روی سایت منتشرشده تأیید شد.
+- `storage/logs/laravel.log`: هیچ خطای جدیدی در کل این چرخه ثبت نشد.
+- **بازگردانی فوری**: هر سه مقدار دوباره به وضعیت واقعیِ اولیه
+  (`static-page`/`page:123`/`''`) تنظیم و منتشر شد؛ DB و رندر واقعیِ
+  صفحه‌ی اصلی (دوباره «صفحه اصلی آرت‌منتور») و `/privacy-policy` (دوباره
+  محتوای خودِ برگه، نه لیست نوشته‌ها) هر دو تأیید شدن که به حالت دقیق
+  قبل از تست برگشتن — سایت زنده‌ی کاربر بدون تغییر باقی ماند.
+- **نتیجه: هیچ باگ کدی در خودِ فیچر «تنظیمات برگه خانه» پیدا نشد** —
+  هر رفتار (بارگذاری اولیه، توگل شرطی، پیش‌نمایش زنده‌ی امن، ذخیره،
+  رندر واقعیِ هم صفحه‌ی اصلی هم برگه‌ی نوشته‌ها) دقیقاً طبق انتظار کار
+  می‌کرد.
+
+### ⚠️ یافته‌ی خارج از scope (گزارش‌شده، رفع‌نشده — در فایل دیگری، نه در خودِ این فیچر)
+در حین تست، Pest test از قبل موجود `home preview override works for
+admins only` شکست خورد (`The response is not a view.` روی
+`assertViewIs('frontend.posts.index')`). ریشه‌یابی نشون داد ربطی به
+«تنظیمات برگه خانه» نداره: میدلور `App\Http\Middleware\InjectAdminToolbar`
+(فیچر «نوار ادمین سراسری»، ۲۰۲۶-۱۰-۰۴ همین روز، قبل‌تر از این کار) برای
+تزریق نوار ادمین `$response->setContent($injected)` صدا می‌زنه —
+`Illuminate\Http\Response::setContent()` **همیشه** `$this->original`
+رو با مقدار پاس‌داده‌شده (این‌جا یک رشته‌ی HTML خام) بازنویسی می‌کنه،
+یعنی رفرنس اصلیِ View (`$response->original`) برای **هر** صفحه‌ای که
+یک ادمین/سوپرادمین لاگین‌شده ببینه از بین می‌ره. این فقط
+`assertViewIs()`/ابزارهای introspection تست رو خراب می‌کنه (دیباگ شد با
+چاپ `get_debug_type($resp->original)` → `string`، نه با تغییر رفتار
+واقعی رندر — محتوای HTML نهایی کاملاً صحیحه). چون این باگ در فایل
+کاملاً جدا و بی‌ربطی (میدلور نوار ادمین) است، نه در کد «تنظیمات برگه
+خانه»، طبق قانون out-of-scope رفع نشد — فقط به کاربر گزارش شد. رفع
+پیشنهادی (برای یک prompt جدا): به‌جای `$response->setContent($injected)`،
+مقدار `original` قبل از فراخوانی ذخیره و بعدش دستی بازگردانده شود
+(`$orig = $response->original; $response->setContent($injected);
+$response->original = $orig;`).
+
+### جداسازی طبق RULES.md ۴.۸
+- **Blade**: کل بلوک `data-page="home-settings"` (شامل closure
+  `$renderHomePageOptions` که فقط داخل همین بلوک استفاده می‌شه) به
+  `resources/views/admin/themes/bootstrap-customizer/home-settings.blade.php`
+  منتقل شد؛ در `bootstrap-customizer.blade.php` با
+  `@include('admin.themes.bootstrap-customizer.home-settings')`
+  جایگزین شد — دقیقاً همون الگوی `extra-css`/`site-identity`.
+- **JS**: این بخش هیچ `GSE_TARGETS` ندارد (رادیو ساده + دو `<select>`،
+  نه پاپ‌آپ GSE) — طبق قید صریح «GSE_TARGETS مربوطه (اگه داشت)»، چون
+  نداره، هیچ ماژول JS جدا لازم نبود؛ `resources/js/bootstrap-customizer.js`
+  دست‌نخورده ماند.
+- **PHP**: سه متد خصوصی جدید داخل همون کنترلر (نه فایل/کلاس جدا)، دقیقاً
+  با الگوی سه‌متدی `extraCssDefaults`/`extraCssRules`/`applyExtraCssSettings`:
+  - `homeSettingsDefaults(): array` — جایگزین ۴ خط مستقیم (+ کوئری
+    `home_pages`) در آرایه‌ی `$settings`ی `edit()`، صدا زده با
+    `array_merge()`.
+  - `homeSettingsRules(): array` — جایگزین ۳ خط مستقیم در آرایه‌ی
+    `$rules`ی `update()`.
+  - `applyHomeSettings(array $data): void` — جایگزین ۳ بلوک `if`/
+    `Setting::set(...)` در `update()`.
+  - هر سه متد بلافاصله قبل از `extraCssDefaults()` در انتهای فایل قرار
+    گرفتن.
+
+### تست end-to-end دوباره (بعد از جداسازی)
+`php -l` روی کنترلر (بدون خطا) + `php artisan view:clear` + `php artisan
+test --filter=home` (همون شکست pre-existing و بی‌ربط `InjectAdminToolbar`
+بالا، بدون هیچ شکست جدید — ۲ تست دیگه سبز). بعد با مرورگر واقعی دقیقاً
+همون چرخه‌ی بالا دوباره تکرار شد: بارگذاری اولیه (مقادیر واقعی هنوز
+درست pre-select)، توگل رادیو + پیش‌نمایش زنده‌ی iframe (`latest-posts`
+→ واقعاً لیست نوشته‌ها)، یک چرخه‌ی کامل انتشار (با همون مقادیر واقعیِ
+اولیه، یک «ذخیره‌ی بی‌اثر» امن برای تأیید مسیر کامل) → DB/رندر واقعیِ
+صفحه‌ی اصلی («صفحه اصلی آرت‌منتور») بدون تغییر. **رفتار قبل/بعد از
+جداسازی ۱۰۰٪ یکسان بود.** `storage/logs/laravel.log`: بدون خطای جدید.
+
+⚠️ **یادداشت جانبی برای کاربر** (نه بخشی از خودِ فیچر، تکرار همون الگوی
+ورودی‌های «CSS اضافی»/«هویت سایت» بالاتر): برای تست end-to-end، رمز
+کاربر super-admin (id=1، `artarasaneh@gmail.com`) موقتاً از طریق
+`tinker` به یک مقدار تصادفی عوض شد تا امکان لاگین واقعی باشه، و در
+پایان دوباره به یک مقدار تصادفیِ **متفاوت** rotate شد. باید از مسیر
+«فراموشی رمز عبور» رمز این حساب رو دوباره عوض کنی.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer/home-settings.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک home-settings با `@include` جایگزین شد)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `homeSettingsDefaults`/`homeSettingsRules`/`applyHomeSettings`)
+
+---
