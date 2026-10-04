@@ -214,3 +214,19 @@ it('edits the single existing button but refuses when there are several', functi
     expect(IntentParser::parse('دکمه رو آبی کن', $mk(1))['target'])->toBe('b1');
     expect(IntentParser::parse('دکمه رو آبی کن', $mk(2)))->toBeNull();
 });
+
+it('converts persian color names server-side even for fields without metadata', function () {
+    $t = [['id' => 'c', 'type' => 'container', 'children' => [['id' => 'h', 'type' => 'widget', 'widget' => 'heading', 'content' => ['text' => 'x']]]]];
+    PageTreeService::setField($t, 'h', 'style.border.color', 'قرمز');
+    expect($t[0]['children'][0]['style']['border']['color'])->toBe('#DC2626');
+    PageTreeService::setField($t, 'h', 'content.color', 'سبز');
+    expect($t[0]['children'][0]['content']['color'])->toBe('#16A34A');
+});
+
+it('keeps the model prompt small', function () {
+    $tree = aiTree();
+    $bytes = strlen(\Modules\AiBuilder\Services\ToolSchema::systemPrompt())
+        + strlen(json_encode(\Modules\AiBuilder\Services\ToolSchema::forOllama(), JSON_UNESCAPED_UNICODE))
+        + strlen(\Modules\AiBuilder\Services\ToolSchema::userMessage('دکمه رو آبی کن', $tree));
+    expect($bytes)->toBeLessThan(11000); // قبل از کوچک‌سازی ≈ ۱۷۰۰۰ بود
+});

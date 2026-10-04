@@ -239,7 +239,7 @@ class FieldMeta
             case 'color':
                 $c = self::normalizeColor($value);
                 return $c === null
-                    ? ['ok' => false, 'message' => "«{$label}» باید کد رنگ (مثل #EC4899 یا rgba(...)) باشد، نه «" . (is_scalar($value) ? $value : 'ساختار') . '».']
+                    ? ['ok' => false, 'message' => "«{$label}» باید کد رنگ (مثل #EC4899 یا rgba(...)) یا یکی از این اسم‌ها باشد: " . implode('، ', array_keys(ToolSchema::COLORS)) . ' — نه «' . (is_scalar($value) ? $value : 'ساختار') . '».']
                     : ['ok' => true, 'value' => $c];
 
             case 'number':
@@ -350,7 +350,8 @@ class FieldMeta
             $parts[] = 'فقط وقتی ' . implode(' و ', $req);
         }
         if (!empty($f['aliases'])) {
-            $parts[] = 'یعنی: «' . implode('»، «', $f['aliases']) . '»';
+            // فقط ۴ مترادف اول در پرامپت؛ جستجوی فیلد (search) همچنان از همه‌ی مترادف‌ها استفاده می‌کند.
+            $parts[] = 'یعنی: «' . implode('»، «', array_slice($f['aliases'], 0, 4)) . '»';
         }
         if (!empty($f['note'])) {
             $parts[] = $f['note'];

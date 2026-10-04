@@ -178,6 +178,12 @@ class PageTreeService
             $value = $checked['value'];
         }
 
+        // فیلد رنگیِ بدون متادیتا (مثل style.border.color): اسم فارسی رنگ را سرور به هگز تبدیل می‌کند
+        // تا مدل مجبور نباشد جدول رنگ را حفظ کند (و پرامپت کوتاه بماند).
+        if ($meta === null && is_string($value) && preg_match('/(^|\.)[a-zA-Z]*[cC]olor$/', $fieldPath)) {
+            $value = self::colorNameToHex($value);
+        }
+
         $keys = explode('.', $fieldPath);
         $cursor = &$node;
         $last = array_pop($keys);
@@ -237,6 +243,9 @@ class PageTreeService
                 unset($contentOverrides[$key]);
                 continue;
             }
+            if (!isset($metaFields[$key]) && is_string($val) && preg_match('/[cC]olor/', (string) $key)) {
+                $contentOverrides[$key] = self::colorNameToHex($val);
+            }
             if (isset($metaFields[$key])) {
                 $checked = FieldMeta::normalize($metaFields[$key], $val);
                 if (!$checked['ok']) {
@@ -272,6 +281,12 @@ class PageTreeService
         $parent['children'][] = $widget;
 
         return ['ok' => true, 'new_id' => $newId, 'content' => $contentOverrides];
+    }
+
+    /** اسم رنگ فارسی → هگز؛ هر چیز دیگر (هگز، rgba، ...) دست‌نخورده. */
+    private static function colorNameToHex(string $v): string
+    {
+        return ToolSchema::lookupColor($v) ?? $v;
     }
 
     /** پیش‌تنظیم‌های سایه: blur/y بر حسب px، opacity بین 0 و 1. */
