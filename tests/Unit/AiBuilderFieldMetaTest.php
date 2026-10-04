@@ -230,3 +230,20 @@ it('keeps the model prompt small', function () {
         + strlen(\Modules\AiBuilder\Services\ToolSchema::userMessage('دکمه رو آبی کن', $tree));
     expect($bytes)->toBeLessThan(11000); // قبل از کوچک‌سازی ≈ ۱۷۰۰۰ بود
 });
+
+it('parses simple heading and container sentences deterministically', function () {
+    $tree = [['id' => 'c_1', 'type' => 'container', 'children' => [['id' => 'h_1', 'type' => 'widget', 'widget' => 'heading', 'content' => ['text' => 'x']]]]];
+    $r = IntentParser::tryRun('عنوان رو وسط بچین و آبی کن', $tree);
+    expect($r['containers'][0]['children'][0]['content']['align'])->toBe('center')
+        ->and($r['containers'][0]['children'][0]['content']['color'])->toBe('#2563EB');
+
+    $r = IntentParser::tryRun('فاصله داخلی کانتینر رو ۴۰ کن', $tree);
+    expect($r['containers'][0]['advanced']['padding']['top'])->toBe(40);
+});
+
+it('defers ambiguous or out-of-range heading/container sentences', function () {
+    $tree = [['id' => 'c_1', 'type' => 'container', 'children' => [['id' => 'h_1', 'type' => 'widget', 'widget' => 'heading', 'content' => ['text' => 'x']]]]];
+    foreach (['عنوان رو سبز کن و تیتر رو قرمز', 'پشت عنوان سبز بشه', 'فاصله داخلی کانتینر رو ۹۹۹ کن', 'کانتینر رو عمودی و افقی کن', 'عنوان رو h2 کن و h3'] as $p) {
+        expect(IntentParser::tryRun($p, $tree))->toBeNull($p);
+    }
+});

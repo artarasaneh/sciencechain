@@ -32,12 +32,21 @@ class OllamaAgentService
 
     public function run(string $prompt, array $containers): array
     {
-        ToolExecutor::resetGuards();
-
-        // جمله‌های ساده را بدون مدل (قطعی، فوری، بدون هزینه) انجام بده؛ فقط اگر کل جمله فهمیده شد.
-        if (($fast = IntentParser::tryRun($prompt, $containers)) !== null) {
-            return $fast;
+        $t0 = microtime(true);
+        try {
+            // جمله‌های ساده را بدون مدل (قطعی، فوری، بدون هزینه) انجام بده؛ فقط اگر کل جمله فهمیده شد.
+            $result = IntentParser::tryRun($prompt, $containers) ?? $this->runModel($prompt, $containers);
+        } catch (\Throwable $e) {
+            PromptLog::record($prompt, null, $t0, $e->getMessage());
+            throw $e;
         }
+        PromptLog::record($prompt, $result, $t0);
+        return $result;
+    }
+
+    private function runModel(string $prompt, array $containers): array
+    {
+        ToolExecutor::resetGuards();
 
         $messages = [
             ['role' => 'system', 'content' => ToolSchema::systemPrompt()],

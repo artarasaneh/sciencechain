@@ -31,6 +31,25 @@ class IntentParser
         'نه' => 9, 'ده' => 10, 'پانزده' => 15, 'بیست' => 20, 'سی' => 30, 'چهل' => 40, 'پنجاه' => 50,
     ];
 
+    /** اسم هر نوع عنصر در جمله (برای انتخاب قانون‌ها و هدف). */
+    private const TYPE_NOUNS = [
+        'button' => ['دکمه'],
+        'heading' => ['عنوان', 'تیتر'],
+        'container' => ['کانتینر'],
+    ];
+
+    /** رنگِ تنها در جمله برای هر نوع، به کدام فیلد می‌رود (دکمه جداگانه مدیریت می‌شود). */
+    private const MAIN_COLOR = [
+        'heading' => 'content.color',
+        'container' => 'style.background.color',
+    ];
+
+    /** کلمه‌های بی‌اثر مخصوص هر نوع، علاوه بر FILLERS. */
+    private const EXTRA_FILLERS = [
+        'heading' => ['عنوان', 'تیتر', 'تگ'],
+        'container' => ['کانتینر', 'پشت', 'چیدمان', 'المان', 'المانها', 'آیتم', 'آیتمها', 'ها', 'های', 'چیده', 'باشن', 'بشن'],
+    ];
+
     public static function enabled(): bool
     {
         return filter_var(function_exists('env') ? env('AI_BUILDER_PARSER', true) : true, FILTER_VALIDATE_BOOLEAN);
@@ -71,6 +90,10 @@ class IntentParser
                 if (!$r['ok']) {
                     return null; // هر خطا یعنی پارسر اشتباه فهمیده؛ به مدل بسپار.
                 }
+                // عددی که setField بی‌صدا به حد مجاز برش داده (مثلاً ۹۹۹ → ۵۰۰) یعنی خواسته‌ی کاربر اجرا نشد.
+                if (is_numeric($value) && is_numeric($r['value'] ?? null) && $r['value'] != $value) {
+                    return null;
+                }
                 $changes[] = "فیلد «{$path}» روی عنصر {$targetId} به «" . (is_scalar($r['value'] ?? $value) ? ($r['value'] ?? $value) : json_encode($value)) . '» تغییر کرد.';
                 $outcomes[] = ['ok' => true, 'description' => end($changes)];
             }
@@ -105,8 +128,18 @@ class IntentParser
         }
         $t = self::normalize($prompt);
         $prompt0 = $t;
-        if (!preg_match('/(?<!\p{L})دکمه(?!\p{L})/u', $t)) {
+        // دقیقاً یک نوع عنصر باید نامبرده شده باشد؛ «عنوان دکمه» (دو نوع) مبهم است و به مدل می‌رود.
+        $types = [];
+        foreach (self::TYPE_NOUNS as $type => $nouns) {
+            if (preg_match('/(?<!\p{L})(?:' . implode('|', $nouns) . ')(?!\p{L})/u', $t)) {
+                $types[] = $type;
+            }
+        }
+        if (count($types) !== 1) {
             return null;
+        }
+        if ($types[0] !== 'button') {
+            return self::parseOther($t, $types[0], $containers);
         }
 
         $color = self::colorRegex();
@@ -178,6 +211,11 @@ class IntentParser
             $t = str_replace($m[0], ' ', $t);
         }
 
+        // ۴ب) استایل نوشته‌ی دکمه: بولد، کج، خط‌زیر، اندازه‌ی فونت.
+        if (!self::consumeRules($t, self::rules('button'), $fields)) {
+            return null;
+        }
+
         // ۵) هر رنگِ باقی‌مانده = رنگ پس‌زمینه‌ی دکمه (دقیقاً یکی).
         $rest = self::findColors($t);
         if (count($rest) > 1) {
@@ -214,6 +252,118 @@ class IntentParser
             return null;
         }
         return ['mode' => 'edit', 'target' => $buttons[0], 'parent' => null, 'fields' => $fields, 'shadow' => $shadow];
+    }
+
+    /**
+     * قانون‌های عبارت‌محور هر نوع: [regex, fn(match): [path => value]].
+     * هر قانون فقط وقتی کل عبارتش (نه یک کلمه‌ی تنها) پیدا شود فعال می‌شود.
+     */
+    private static function rules(string $type): array
+    {
+        $w = implode('|', array_keys(self::NUMBER_WORDS));
+        $num = "(\\d{1,3}|{$w})";
+        $px = '(?:\\s*(?:پیکسل|px))?';
+        $verb = '(?:\\s+(?:رو|را|به|بکن|کن|بذار|بزار|بشه|باشه|برابر))*';
+        $on = '(?:\\s+(?:کن|بشه|باشه|بکن|بشود))?';
+        $of = '(?:(?:متن|نوشته|حروف)(?:\\s+ی)?(?:\\s+(?:دکمه|عنوان|تیتر))?(?:\\s+(?:رو|را))?\\s+)?';
+        $n = fn (array $m) => ctype_digit($m[1]) ? (int) $m[1] : self::NUMBER_WORDS[$m[1]];
+
+        $text = [
+            ["/(?<!\\p{L}){$of}(?:بولد|ضخیم|کلفت(?:\\s*تر)?){$on}(?!\\p{L})/u", fn () => ['content.fontWeight' => 700]],
+            ["/(?<!\\p{L}){$of}(?:کج|ایتالیک){$on}(?!\\p{L})/u", fn () => ['content.fontStyle' => 'italic']],
+            ["/(?<!\\p{L})(?:زیر(?:ش)?(?:\\s+(?:عنوان|تیتر|دکمه|متن))?\\s+خط\\s+بکش|زیرخط){$on}(?!\\p{L})/u", fn () => ['content.textDecoration' => 'underline']],
+            ["/(?<!\\p{L})(?:اندازه\\s+)?(?:فونت|متن|نوشته)(?:\\s+(?:دکمه|عنوان|تیتر))?{$verb}\\s*{$num}{$px}(?!\\p{L})/u", fn ($m) => ['content.fontSize' => $n($m)]],
+        ];
+
+        return match ($type) {
+            'button' => $text,
+            'heading' => array_merge($text, [
+                ["/(?<![\\p{L}\\d])h([1-6])(?![\\p{L}\\d])/u", fn ($m) => ['content.tag' => 'h' . $m[1]]],
+                ["/(?<!\\p{L})وسط\\s*(?:بچین|چین){$on}(?!\\p{L})/u", fn () => ['content.align' => 'center']],
+                ["/(?<!\\p{L})(?:(?:(?:بره|ببر)\\s+)?سمت\\s+راست|راست\\s*(?:بچین|چین))(?!\\p{L})/u", fn () => ['content.align' => 'right']],
+                ["/(?<!\\p{L})(?:(?:(?:بره|ببر)\\s+)?سمت\\s+چپ|چپ\\s*(?:بچین|چین))(?!\\p{L})/u", fn () => ['content.align' => 'left']],
+            ]),
+            'container' => [
+                ["/(?<!\\p{L})فاصله\\s+داخلی(?:\\s+کانتینر)?{$verb}\\s*{$num}{$px}(?!\\p{L})/u", fn ($m) => ['advanced.padding.all' => $n($m)]],
+                ["/(?<!\\p{L})فاصله\\s+(?:بیرونی|خارجی)(?:\\s+کانتینر)?{$verb}\\s*{$num}{$px}(?!\\p{L})/u", fn ($m) => ['advanced.margin.all' => $n($m)]],
+                ["/(?<!\\p{L})فاصله\\s+بین\\s+(?:آیتم|المان)(?:\\s*ها(?:ی)?)?(?:\\s+کانتینر)?{$verb}\\s*{$num}{$px}(?!\\p{L})/u", fn ($m) => ['layout.gap.all' => $n($m)]],
+                ["/(?<!\\p{L})(?:عمودی|ستونی|زیر\\s+هم)(?!\\p{L})/u", fn () => ['layout.direction' => 'column']],
+                ["/(?<!\\p{L})(?:افقی|ردیفی|کنار\\s+هم)(?!\\p{L})/u", fn () => ['layout.direction' => 'row']],
+            ],
+            default => [],
+        };
+    }
+
+    /**
+     * قانون‌ها را روی متن اعمال و عبارت‌های منطبق را حذف می‌کند. دو قانون که یک فیلد را
+     * با مقدار متفاوت بخواهند (تناقض) یعنی جمله را نفهمیده‌ایم → false.
+     */
+    private static function consumeRules(string &$t, array $rules, array &$fields): bool
+    {
+        foreach ($rules as [$re, $fn]) {
+            if (!preg_match_all($re, $t, $ms, PREG_SET_ORDER)) {
+                continue;
+            }
+            foreach ($ms as $m) {
+                foreach ($fn($m) as $path => $val) {
+                    if (array_key_exists($path, $fields) && $fields[$path] !== $val) {
+                        return false;
+                    }
+                    $fields[$path] = $val;
+                }
+            }
+            $t = preg_replace($re, ' ', $t);
+        }
+        return true;
+    }
+
+    /** ویرایش «عنوان» و «کانتینر»: فقط ویرایش تنها نمونه‌ی موجود، هرگز ساختن. */
+    private static function parseOther(string $t, string $type, array $containers): ?array
+    {
+        if (preg_match('/(?<!\p{L})(?:بساز|اضافه|ایجاد|درست)(?!\p{L})/u', $t)) {
+            return null;
+        }
+        $fields = [];
+        if (!self::consumeRules($t, self::rules($type), $fields)) {
+            return null;
+        }
+        $rest = self::findColors($t);
+        if (count($rest) > 1) {
+            return null;
+        }
+        if ($rest) {
+            $fields[self::MAIN_COLOR[$type]] = $rest[0];
+            $t = self::stripColors($t);
+        }
+        if (!$fields) {
+            return null;
+        }
+        $allowed = array_merge(self::FILLERS, self::EXTRA_FILLERS[$type]);
+        foreach (array_filter(preg_split('/\s+/u', trim($t)) ?: []) as $word) {
+            if (!in_array($word, $allowed, true)) {
+                return null;
+            }
+        }
+        $ids = $type === 'container' ? self::collectContainers($containers) : self::collectWidgets($containers, $type);
+        if (count($ids) !== 1) {
+            return null;
+        }
+        return ['mode' => 'edit', 'target' => $ids[0], 'parent' => null, 'fields' => $fields, 'shadow' => null];
+    }
+
+    /** @return string[] */
+    private static function collectContainers(array $nodes): array
+    {
+        $ids = [];
+        foreach ($nodes as $n) {
+            if (($n['type'] ?? 'container') === 'container') {
+                $ids[] = $n['id'];
+                if (!empty($n['children']) && is_array($n['children'])) {
+                    $ids = array_merge($ids, self::collectContainers($n['children']));
+                }
+            }
+        }
+        return $ids;
     }
 
     /** ارقام فارسی/عربی → لاتین، یکسان‌سازی ی/ک، حذف نیم‌فاصله و نشانه‌گذاری. */

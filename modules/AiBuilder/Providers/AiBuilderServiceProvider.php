@@ -23,6 +23,7 @@ class AiBuilderServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 \Modules\AiBuilder\Console\Commands\TestAgent::class,
+                \Modules\AiBuilder\Console\Commands\PromptReport::class,
             ]);
         }
     }
