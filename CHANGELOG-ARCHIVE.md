@@ -16356,3 +16356,48 @@ handler لایوت با مقدار خالی `location.reload()` می‌کنه �
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۴ فیلد باقی‌مانده)
 
 ---
+
+## «بخش پست‌های مرتبط» واقعی شد (سرعت و عملکرد ‹ اجزای تأخیر رندر) — ساخت نزدیک دید، بدون CLS، کاملاً جداسازی‌شده — ۲۰۲۶-۱۰-۰۶
+
+### audit
+بخش «نوشته‌های مرتبط» تک‌نوشته (`posts/show.blade.php` تم، `#bsSgRelated`: عنوان +
+کارت‌ها + تصاویر شاخص) محتوای **دیدنی** پایین صفحه‌ست ⇒ همون تصمیم قبلی کاربر
+(«نزدیک شدن به دید») بدون سؤال دوباره. فقط نوشته‌های وبلاگ (برچسب گزینه)؛ «پروژه‌های
+مرتبط» (`projects/show`) و «محصولات مرتبط» عمداً نه.
+
+### پیاده‌سازی (کاملاً جداسازی‌شده)
+- `app/Support/RelatedPosts.php` — `open()`/`close()` (`<template class="bs-rp-tpl">`).
+- `frontend/partials/_related_posts_assets.blade.php` — درست بعد از بخش،
+  `bsOnNearViewport` هسته‌ی مشترک.
+- `#bsSgRelated` زنده (نمایش/پنهان «ستون‌های مرتبط» + مداد ویرایش)؛ عنوان و کارت‌ها
+  داخل template (در آیفریم پیش‌نمایش فوراً ساخته می‌شن ⇒ آینه‌ی `blog_single`
+  عنوان/ستون‌ها دست‌نخورده کار می‌کنه).
+
+### تست
+**Pest** — `tests/Feature/RelatedPostsDelayTest.php` (۲). کل سوییت: **۲۰۵ سبز**.
+**end-to-end واقعی** (نوشته‌ی بلند + ۲ نوشته‌ی مرتبط با تصویر شاخص probe؛ تأخیر از UI):
+- لود: template، **۰ درخواست تصویر**؛ فقط IO ⇒ ۶۰۰px هنوز نه، ۳۰۰px ساخته شد (۲
+  تصویر)؛ اولین حرکت ماوس ⇒ ساخت؛ viewport بلند ⇒ فوری.
+- CLS با تصویر واقعی (route-fulfilled PNG، ۴ بار تکرار): viewport بلند روشن ۰٫۰۰۰۴ /
+  خاموش ۰٫۰۰۱؛ پرش به بخش **بعد از** حرکت اشاره‌گر: روشن ۰٫۰۰۴۹ = خاموش ۰٫۰۰۴۹.
+  (نتایج اولیه‌ی متغیر با probe ۴۰۴ بود — کارت‌ها با شکستن تصویر از ۳۰۸ به ۸۰px
+  جمع می‌شدن، نه اثر template.)
+- **محدودیت مستند (هر جزء «نزدیک دید»):** پرش ناگهانی به بخش بدون هیچ رویداد
+  ورودی قبلی (فقط اسکرول برنامه‌ای) ⇒ ساخت در دید ⇒ CLS ۰٫۱۱. در عمل رخ نمی‌ده:
+  ماوس/لمس/کیبورد پیش از اسکرول یک رویداد تعامل می‌فرستن و ساخت جلوتر انجام
+  می‌شه (تأیید شد)؛ لنگر URL موقع لود (`#bsSgRelated`، `#bsPostComments`) هم
+  مشکلی نداره چون مرورگر حین parse به لنگر می‌ره و بررسی همزمان فوراً می‌سازه
+  (CLS = خط پایه، تأیید شد).
+- پیش‌نمایش کاستومایزر («وبلاگ ‹ تنظیمات برای هر نوشته»): آیفریم روی همین نوشته،
+  template ساخته شده، تغییر «عنوان مرتبط» زنده اعمال شد. `laravel.log`: صفر بایت.
+
+### پاکسازی
+نوشته‌ها/دسته‌ی تستی (forceDelete، شمارش صفر)، همه‌ی `speed_*`؛ عنوان مرتبط
+منتشر نشده (draft)؛ رمز ادمین موقت rotate شد.
+
+#### فایل‌ها
+- `app/Support/RelatedPosts.php`, `resources/themes/bootstrap-classic/views/frontend/partials/_related_posts_assets.blade.php`, `tests/Feature/RelatedPostsDelayTest.php` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/posts/show.blade.php`
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۳ فیلد باقی‌مانده)
+
+---
