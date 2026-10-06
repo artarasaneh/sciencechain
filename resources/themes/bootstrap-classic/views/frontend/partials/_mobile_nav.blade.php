@@ -16,7 +16,7 @@
     $bsMnInner = is_array($bsMnInner) ? $bsMnInner : [];
     $bsMnPath = '/' . ltrim(request()->path(), '/');
 @endphp
-<nav id="bsMobNav" class="bs-mn d-lg-none {{ $bsMnActiveShape ? 'bs-mn-shape' : '' }}" @if(! $bsMnOn) hidden @endif>
+<nav id="bsMobNav" class="bs-mn d-lg-none {{ $bsMnActiveShape ? 'bs-mn-shape' : '' }}" @if(! $bsMnOn) hidden @endif>{!! \App\Support\MobileStickyNav::open() !!}
     @foreach($bsMnItems as $bsMnI => $bsMnIt)
         @if($bsMnExpand && $bsMnI + 1 === $bsMnExpandPos)
             <button type="button" class="bs-mn-link bs-mn-expand" data-bs-mn-expand><span class="bs-mn-icon bs-mn-expand-icon"><i class="{{ $bsMnExpandIcon }}" style="font-size:{{ $bsMnExpandSize }}px"></i></span></button>
@@ -34,9 +34,13 @@
     @if($bsMnExpand && $bsMnExpandPos > count($bsMnItems))
         <button type="button" class="bs-mn-link bs-mn-expand" data-bs-mn-expand><span class="bs-mn-icon bs-mn-expand-icon"><i class="{{ $bsMnExpandIcon }}" style="font-size:{{ $bsMnExpandSize }}px"></i></span></button>
     @endif
-    <div class="bs-mn-inner" hidden>
+    <div class="bs-mn-inner" hidden>{!! \App\Support\MobileStickyNav::innerOpen() !!}
         @foreach($bsMnInner as $bsMnInI)
             <a href="{{ ($bsMnInI['link'] ?? '') !== '' ? $bsMnInI['link'] : '#' }}">{{ $bsMnInI['title'] ?? '' }}</a>
         @endforeach
-    </div>
-</nav>
+    {!! \App\Support\MobileStickyNav::close() !!}</div>
+{!! \App\Support\MobileStickyNav::close() !!}</nav>
+{{-- «سرعت و عملکرد ‹ ناوبری ثابت موبایل»: ساخت محتوای template (موبایل فوراً، دسکتاپ هرگز) --}}
+@if($bsMnOn && \App\Support\MobileStickyNav::delayEnabled())
+    @include('frontend.partials._mobile_nav_assets')
+@endif
