@@ -37,6 +37,8 @@ import { PAGE_LOADING_GSE_TARGETS } from './bootstrap-customizer/gse-targets-pag
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['share-*'] (صفحه‌ی «عمومی ‹
 // آیکون‌های اشتراک‌گذاری») به یک ماژول مستقل منتقل شده.
 import { SHARE_ICONS_GSE_TARGETS } from './bootstrap-customizer/gse-targets-share-icons.js';
+// «سربرگ ‹ لوگو» — کل JS این بخش (GSE، draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
+import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview } from './bootstrap-customizer/sections/header-logo.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -101,11 +103,8 @@ function gseDefaultData() {
 // طبق قانون ۴.۸ RULES.md به یک ماژول مستقل منتقل شده
 // (gse-targets-general-colors.js) و پایین‌تر merge می‌شه.
 const GSE_TARGETS = {
-    // صفحه‌ی «سربرگ ‹ لوگو» — بخش «طرح»، دو کاشی با سلکتور واقعی و
-    // بی‌ابهام (تگ <img> واقعی لوگو، و خودِ <a> برای حالت متنیِ جایگزین
-    // وقتی تصویری تنظیم نشده).
-    'logo':          { label: 'لوگو',           hasHover: false, hasDisplay: true, selector: '.navbar-brand img', draftKey: 'logo_style' },
-    'logo-alt-text': { label: 'لوگوی جایگزین', hasHover: false, hasDisplay: true, selector: '.navbar-brand',     draftKey: 'logo_alt_text_style' },
+    // صفحه‌ی «سربرگ ‹ لوگو» ('logo'/'logo-alt-text') — در
+    // bootstrap-customizer/sections/header-logo.js (پایین‌تر merge می‌شه).
     // صفحه‌ی «سربرگ ‹ شبکه‌های اجتماعی» — بخش «طرح». این پروژه هنوز
     // مارک‌آپ واقعی‌ای برای این ویجت نداره (مثل «نوار کناری»/«ابزارک‌ها»
     // قبلی)، پس فقط UI+ذخیره؛ selector:null.
@@ -412,6 +411,8 @@ Object.assign(GSE_TARGETS, PAGE_LOADING_GSE_TARGETS);
 // طبق قانون ۴.۸ RULES.md به یک ماژول مستقل منتقل شده
 // (gse-targets-share-icons.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, SHARE_ICONS_GSE_TARGETS);
+// «سربرگ ‹ لوگو» (لوگو/لوگوی جایگزین) — sections/header-logo.js، این‌جا merge می‌شه.
+Object.assign(GSE_TARGETS, HEADER_LOGO_GSE_TARGETS);
 // ادغام سطحی-عمیق مقدار ذخیره‌شده روی پیش‌فرض — تا کلیدهای گم‌شده (مثلاً
 // یک ذخیره‌ی قدیمی‌تر قبل از اضافه‌شدن یک فیلد جدید) کرش نکنن.
 function gseDeepMerge(base, saved) {
@@ -1400,11 +1401,7 @@ document.addEventListener('DOMContentLoaded', function () {
         typo_custom_font_svg: document.getElementById('pbcTypoFontSvgUrl').value,
         typo_wp_editor_font_family: document.getElementById('pbcTypoWpFontFamily').value,
         typo_disable_google_fonts: document.getElementById('pbcTypoDisableGoogleFonts').checked,
-        header_logo_override: document.getElementById('pbcHeaderLogoUrl').value,
-        header_logo_alt_image: document.getElementById('pbcHeaderLogoAltUrl').value,
-        header_logo_shape_effect_enabled: document.getElementById('pbcHeaderLogoShapeEnabled').checked,
-        header_logo_shape_resize: document.getElementById('pbcHeaderLogoShapeResize').value,
-        header_logo_shape_tayesh: document.getElementById('pbcHeaderLogoShapeTayesh').value,
+        ...headerLogoDraft(), // «سربرگ ‹ لوگو» — sections/header-logo.js
         header_pattern_select: document.getElementById('pbcHeaderPatternSelect').value,
         header_pattern_tablet_mobile: document.getElementById('pbcHeaderPatternTabletMobile').value,
         footer_pattern_select: document.getElementById('pbcFooterPatternSelect').value,
@@ -1805,8 +1802,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('custom_css', draft.custom_css);
         sendPreview('layout_mode', draft.layout_mode);
         sendLayoutExtrasPreview();
-        sendPreview('header_logo_override', draft.header_logo_override);
-        sendPreview('header_logo_alt_image', draft.header_logo_alt_image);
+        resendHeaderLogoPreview(draft, sendPreview); // «سربرگ ‹ لوگو» — sections/header-logo.js
         sendPreview('custom_codes_css', draft.custom_codes_css);
         sendPreview('page_404_description', draft.page_404_description);
         sendPreview('page_404_button_text', draft.page_404_button_text);
@@ -6741,36 +6737,8 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     /* ───────────── «سربرگ ‹ لوگو» ─────────────
-       «لوگو» یک override واقعیه (طبق تصمیم صریح کاربر): وقتی ست بشه،
-       جایگزین لوگوی سراسری سایت روی همین قالب می‌شه؛ خالی‌کردنش (×)
-       برمی‌گردونه به لوگوی پیش‌فرض. «لوگوی جایگزین» فعلاً فقط
-       UI+ذخیره (مقصود دقیقش هنوز روشن نیست — گزارش شد). */
-    function syncHeaderLogoPreview(val) {
-        const wrap = document.getElementById('pbcHeaderLogoPreview');
-        const img = document.getElementById('pbcHeaderLogoPreviewImg');
-        if (val) { img.src = val; wrap.style.display = ''; } else { wrap.style.display = 'none'; }
-        sendPreview('header_logo_override', val);
-    }
-    wireImageUploadField('pbcHeaderLogoPick', 'pbcHeaderLogoFile', 'pbcHeaderLogoUrl', 'header_logo_override', syncHeaderLogoPreview);
-    document.getElementById('pbcHeaderLogoRemove').addEventListener('click', () => {
-        document.getElementById('pbcHeaderLogoUrl').value = '';
-        draft.header_logo_override = '';
-        syncHeaderLogoPreview('');
-    });
-    wireImageUploadField('pbcHeaderLogoAltPick', 'pbcHeaderLogoAltFile', 'pbcHeaderLogoAltUrl', 'header_logo_alt_image', val => sendPreview('header_logo_alt_image', val));
-    const headerLogoShapeFields = document.getElementById('pbcHeaderLogoShapeFields');
-    const headerLogoShapeStateText = document.getElementById('pbcHeaderLogoShapeStateText');
-    document.getElementById('pbcHeaderLogoShapeEnabled').addEventListener('change', function () {
-        draft.header_logo_shape_effect_enabled = this.checked;
-        headerLogoShapeFields.style.display = this.checked ? '' : 'none';
-        headerLogoShapeStateText.textContent = this.checked ? 'فعال' : 'غیرفعال';
-    });
-    document.getElementById('pbcHeaderLogoShapeResize').addEventListener('change', function () {
-        draft.header_logo_shape_resize = this.value;
-    });
-    document.getElementById('pbcHeaderLogoShapeTayesh').addEventListener('change', function () {
-        draft.header_logo_shape_tayesh = this.value;
-    });
+       کل رفتار این بخش در bootstrap-customizer/sections/header-logo.js. */
+    initHeaderLogoSection({ draft, sendPreview, wireImageUploadField });
 
     /* ───────────── «سربرگ ‹ سربرگ (الگوی دلخواه)» ─────────────
        «سربرگ چسبان» پیش‌فرض خاموشه؛ با روشن‌شدنش «چسبان هوشمند»/«چسبان

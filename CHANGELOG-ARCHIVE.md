@@ -16633,3 +16633,84 @@ Cache Widgets فقط کوئری‌های داخلی ابزارک‌ها رو ح�
 - `app/Models/Setting.php`, `app/Providers/AppServiceProvider.php`
 
 ---
+
+---
+
+## بوت‌استرپ کاستومایزر ‹ «سربرگ ‹ لوگو» — audit کامل + تست end-to-end واقعی + ۲ باگ واقعی رفع شد + جداسازی طبق RULES.md ۴.۸ — ۲۰۲۶-۱۰-۰۶
+
+### فهرست فیلدها (audit)
+- **لوگو** (`header_logo_override`، آپلود data-URI یا آدرس): override واقعی —
+  جای لوگوی سراسری (`header_logo`) روی navbar-brand
+  (`components/theme/header.blade.php` قالب) و المان «لوگو»ی نوار بالا
+  (`bs_render_topbar_element()`). خالی → fallback به لوگوی سراسری، وگرنه
+  نام سایت. پیش‌نمایش زنده + بلوک iframe load.
+- **لوگوی جایگزین** (`header_logo_alt_image`): تصویر المان «لوگوی جایگزین»ی
+  نوار بالا — رندر واقعی + پیش‌نمایش زنده (`BSC_LOGO_ALT_URL` +
+  `bscRerenderTopbarZones()`). کامنت قدیمی JS («فعلاً فقط UI+ذخیره») غلط بود،
+  اصلاح شد.
+- **افکت شیب** (سوییچ) + **تغییر اندازه** + **تایش** (دو دراپ‌داون، فقط وقتی
+  سوییچ روشنه): **Honest Gap** — فقط UI+ذخیره، هیچ رندری روی سایت ندارن
+  (grep کل `app/`/`resources/themes`). عمداً ساخته نشد: معنی دقیق «تایش»/
+  «تغییر اندازه» مشخص نیست و ساختنش حدس بود (RULES.md ۱.۱).
+- **کاشی GSE «لوگو»** (`logo_style` → `.navbar-brand img`) و **«لوگوی
+  جایگزین»** (`logo_alt_text_style` → `.navbar-brand`).
+
+### تست end-to-end (Playwright، رمز موقت ادمین، UI واقعی)
+آپلود واقعی فایل PNG برای هر دو لوگو، تایپ آدرس، سوییچ/دو دراپ‌داون، کاشی‌های
+GSE (عرض ۱۲۳px روی «لوگو»، اندازه فونت ۳۱px روی «لوگوی جایگزین») → انتشار
+(۲۰۰) → چک DB → چک HTML واقعی صفحه‌ی اصلی (navbar-brand + المان‌های
+`logo`/`logo-alt` نوار بالا) → `laravel.log` خالی. regression حلقه‌ی reload
+(#21) هم دوباره اجرا شد: ۰ ناوبری بعد از حذف، با ناوبری داخل آیفریم گم نمی‌شه.
+
+### 🐛 باگ ۱ — «حذف» لوگو / خالی‌کردن «لوگوی جایگزین» از DB پاک نمی‌شد
+پیش‌نمایش درست نام سایت رو نشون می‌داد، ولی بعد از انتشار لوگوی قدیمی
+برمی‌گشت. همون کلاس باگِ «برچسب سفید»: `ConvertEmptyStringsToNull` رشته‌ی
+خالی رو null می‌کنه و `isset(null) === false`. رفع: `array_key_exists` +
+`(string) (... ?? '')` — `?? ''` لازم بود چون null ذخیره‌شده شرط `!== ''`
+هدر رو گول می‌زد و حتی لوگوی سراسری هم نشون داده نمی‌شد. تست Pest با
+برگردوندن موقت `isset` واقعاً fail شد.
+
+### 🐛 باگ ۲ — اندازه/وزن فونت کاشی GSE «لوگوی جایگزین» بی‌اثر بود
+DB درست، CSS `.navbar-brand{font-size:31px}` هم چاپ می‌شد، ولی navbar-brand
+کلاس‌های `fw-bold fs-4` بوت‌استرپ رو داشت که `!important` دارن — هم در
+پیش‌نمایش هم روی سایت بازنده‌ی cascade بود. رفع (همون الگوی `.bs-muted` به‌جای
+`text-muted` در همین لایوت): کلاس‌ها با `.bsc-brand` جایگزین شدن و همون مقادیر
+بوت‌استرپ (`700`، `calc(1.275rem + .3vw)`، از ۱۲۰۰px به بعد `1.5rem`) بدون
+`!important` توی `<style>` اصلی لایوت (قبل از `<style>`های GSE) تعریف شدن.
+ظاهر پیش‌فرض بایت‌به‌بایت یکسان موند (اندازه‌گیری: ۲۴px در ۱۴۰۰px، ۲۱.۶px
+در ۴۰۰px، وزن ۷۰۰ — قبل و بعد).
+
+### جداسازی کامل (RULES.md ۴.۱۰ — قانون جدید، همین‌جا تعریف شد)
+کاربر توضیح داد منظورش از جداسازی از اول این بوده: هر بخش طوری جدا بشه که
+تغییرات آینده مستقیم روی فایل‌های همون بخش انجام بشه (سرعت بیشتر، کردیت
+کمتر، بدون سرچ کل پروژه) — و جداسازی هیچ رفتار/ظاهری رو تغییر نده. ۴.۸
+(فقط Blade + GSE_TARGETS) این رو برآورده نمی‌کرد (رفتار JS پنل، پیش‌نمایش
+زنده و رندر سایت هنوز در فایل‌های چندهزارخطی مشترک بودن) ⇒ قانون ۴.۱۰:
+- ① پنل: `resources/views/admin/themes/bootstrap-customizer/header-logo.blade.php`
+  (با «نقشه‌ی کامل فایل‌های این بخش» در بالای فایل).
+- ② JS: `resources/js/bootstrap-customizer/sections/header-logo.js` —
+  GSE_TARGETS + `headerLogoDraft()` (spread در همون جای literal draft) +
+  `initHeaderLogoSection()` + `resendHeaderLogoPreview()` (بلوک iframe load).
+  فایل `gse-targets-header-logo.js` (همین session ساخته شده بود) ادغام و حذف شد.
+- ③ PHP: `headerLogoDefaults()` / `headerLogoRules()` /
+  `applyHeaderLogoSettings()` داخل همون کنترلر (۴.۸).
+- ④ `app/Support/HeaderLogo.php` (`url()`/`fallbackUrl()`/`altUrl()`) — منطق
+  آدرس لوگو که قبلاً **دو بار** (header.blade.php + layout) تکرار شده بود.
+- ⑤ `frontend/partials/_header_logo_brand.blade.php` (markup navbar-brand،
+  تورفتگی عمداً یکسان) و ⑥ `frontend/partials/_header_logo_preview.blade.php`
+  (`BSC_LOGO_*` + `bscHeaderLogoPreview()`/`bscHeaderLogoAltPreview()`؛
+  listener فقط یک خط صدا می‌زنه).
+
+**اثبات بدون تغییر** (DB قبل/بعد به یک نقطه‌ی یکسان برگردونده شد):
+- HTML صفحه‌ی اصلی در ۳ وضعیت (بدون لوگو / لوگوی سراسری + لوگوی جایگزین +
+  المان‌های نوار بالا / override): تنها تفاوت، همون JS جابه‌جاشده‌ی پیش‌نمایش
+  (`msg.value` → پارامتر تابع)؛ HTML هدر بایت‌به‌بایت یکسان.
+- پنل کاستومایزر: outerHTML یکسان، هندسه‌ی هر ۳۸ المان قابل‌مشاهده یکسان؛
+  اسکرین‌شات فقط در شمارنده‌ی «Views» نوار debugbar (۱۴ → ۱۶ = دو partial جدید).
+- payload انتشار در ۴ سناریو: ۹۷۴ کلید، همون ترتیب، همون مقادیر.
+- خروجی ۴ سناریوی E2E یکسان، regression حلقه‌ی reload (#21) سالم، لاگ خالی.
+- `CustomizerLogoPreviewTest` (که متن handler رو مستقیم از listener
+  می‌خوند) به محل جدید تابع اشاره داده شد — همون ادعاها.
+- بعد از جداسازی همه‌ی سناریوهای E2E دوباره اجرا شدن (یکسان، بدون خطا)؛
+  کل Pest (۲۲۷ تست) سبز. تست جدید: `tests/Feature/CustomizerHeaderLogoTest.php`.
+- DB sandbox بعد از تست بایت‌به‌بایت بازگردانی شد؛ رمز موقت ادمین هم با همون.

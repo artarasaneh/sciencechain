@@ -16,9 +16,12 @@ test('the live preview gets the global logo fallback and never reloads on an emp
     expect($html)->toContain('var BSC_LOGO_URL = "\/override.png";')
         ->toContain('var BSC_LOGO_FALLBACK_URL = ' . json_encode(asset('uploads/branding/global.png')) . ';');
 
+    // listener → bscHeaderLogoPreview() (frontend/partials/_header_logo_preview.blade.php)
     $start = strpos($html, "msg.field === 'header_logo_override'");
-    $handler = substr($html, $start, strpos($html, '} else if (msg.field', $start) - $start);
-    expect($handler)->not->toContain('location.reload();')->toContain('BSC_LOGO_FALLBACK_URL');
+    expect(substr($html, $start, strpos($html, '} else if (msg.field', $start) - $start))->toContain('bscHeaderLogoPreview(msg.value);');
+    $fn = strpos($html, 'function bscHeaderLogoPreview(value) {');
+    $handler = substr($html, $fn, strpos($html, 'function bscHeaderLogoAltPreview', $fn) - $fn);
+    expect($fn)->not->toBeFalse()->and($handler)->not->toContain('location.reload();')->toContain('BSC_LOGO_FALLBACK_URL');
 });
 
 test('without a global logo the fallback is null (site name text)', function () {

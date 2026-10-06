@@ -36,35 +36,12 @@
         $mainMenu = [];
     }
 
-    /* ──────────────── لوگو ────────────────
-       طبق تصمیم صریح کاربر («سربرگ ‹ لوگو»، ۲۰۲۶-۰۹-۱۳): این قالب باید
-       اجازه بده کاربر یک لوگوی مختص به همین قالب ست کنه که جایگزین
-       لوگوی پیش‌فرض/سراسری سایت (`header_logo`) بشه — نه یک Setting
-       کاملاً بی‌اثر. اگه override (بوت‌استرپ‌محورِ data-URI) ست شده
-       باشه، همون اولویت داره؛ وگرنه به همون لوگوی سراسری قدیمی fallback
-       می‌شه (رفتار قبلی، دست‌نخورده). */
-    try {
-        $bsLogoOverride = \App\Models\Setting::get('bootstrap_theme_header_logo_override', '');
-        if ($bsLogoOverride !== '') {
-            $bsLogoUrl = $bsLogoOverride;
-        } else {
-            $bsHeaderLogoFile = \App\Models\Setting::get('header_logo');
-            $bsLogoUrl = $bsHeaderLogoFile ? asset('uploads/branding/' . $bsHeaderLogoFile) : null;
-        }
-    } catch (\Throwable $e) {
-        $bsLogoUrl = null;
-    }
-
-    /* ──────────────── لوگوی جایگزین ────────────────
-       طبق تصمیم صریح کاربر (۲۰۲۶-۰۹-۱۳): المان «لوگوی جایگزین»ی نوار
-       بالا از همون Setting «لوگوی جایگزین»ی صفحه‌ی «سربرگ ‹ لوگو»
-       می‌خونه، نه یک آپلود مستقل جدید. اگه ست نشده باشه، فقط نام سایت
-       (fallback متنی) نشون داده می‌شه — عیناً رفتار خودِ «لوگو». */
-    try {
-        $bsLogoAltUrl = \App\Models\Setting::get('bootstrap_theme_header_logo_alt_image', '') ?: null;
-    } catch (\Throwable $e) {
-        $bsLogoAltUrl = null;
-    }
+    /* ──────────────── لوگو / لوگوی جایگزین ────────────────
+       «سربرگ ‹ لوگو» — منطق کامل (override قالب، fallback سراسری، لوگوی
+       جایگزین) در App\Support\HeaderLogo. فهرست همه‌ی فایل‌های این بخش:
+       بالای resources/views/admin/themes/bootstrap-customizer/header-logo.blade.php */
+    $bsLogoUrl = \App\Support\HeaderLogo::url();
+    $bsLogoAltUrl = \App\Support\HeaderLogo::altUrl();
 
     /* ──────────────── سربرگ ‹ نوار بالا ────────────────
        طبق تصمیم صریح کاربر (۲۰۲۶-۰۹-۱۳): فعلاً فقط المان «لوگو» رندر
@@ -148,13 +125,7 @@
     @endif
     <nav class="navbar navbar-expand-lg bg-body py-3 {{ $bsMobBar !== '' ? 'd-none d-lg-block' : '' }}" @if($bsMainBar !== '') style="display:none" @endif>
         <div class="container">
-            <a class="navbar-brand bsc-brand" href="{{ url('/') }}">
-                @if($bsLogoUrl)
-                    <img src="{{ $bsLogoUrl }}" alt="{{ bs_site_title() }}" style="max-height:44px;">
-                @else
-                    {{ bs_site_title() }}
-                @endif
-            </a>
+            @include('frontend.partials._header_logo_brand')
 
             <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#bsMobileMenu" aria-controls="bsMobileMenu" aria-label="باز کردن منو">
                 <span class="navbar-toggler-icon"></span>
