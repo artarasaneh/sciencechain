@@ -2,6 +2,8 @@
 
 namespace Modules\AiBuilder\Services;
 
+use Modules\AiBuilder\Support\Settings;
+
 /**
  * ثبت جمله‌های واقعی کاربر (فقط متن جمله + نتیجه، نه درخت صفحه) در یک فایل JSONL،
  * تا قانون‌های IntentParser از روی استفاده‌ی واقعی نوشته شود، نه حدس.
@@ -17,10 +19,10 @@ class PromptLog
     /** @param array|null $result خروجی run() یا null اگر استثنا رخ داد */
     public static function record(string $prompt, ?array $result, float $startedAt, ?string $error = null): void
     {
-        if (!filter_var(function_exists('env') ? env('AI_BUILDER_PROMPT_LOG', true) : true, FILTER_VALIDATE_BOOLEAN)) {
+        if (!Settings::bool('prompt_log', true)) {
             return;
         }
-        if (PHP_SAPI === 'cli' && !filter_var(getenv('AI_BUILDER_LOG_CLI') ?: false, FILTER_VALIDATE_BOOLEAN)) {
+        if (PHP_SAPI === 'cli' && !Settings::bool('log_cli', false)) {
             return;
         }
         $changes = $result['changes'] ?? [];

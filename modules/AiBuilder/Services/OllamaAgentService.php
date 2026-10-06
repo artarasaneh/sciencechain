@@ -3,6 +3,7 @@
 namespace Modules\AiBuilder\Services;
 
 use Illuminate\Support\Facades\Http;
+use Modules\AiBuilder\Support\Settings;
 
 /**
  * همان قرارداد ClaudeAgentService (run($prompt, $containers): {containers,
@@ -27,7 +28,7 @@ class OllamaAgentService
         // وقتی روی سروری با رم/CPU بیشتر مستقر شد، همین یک مقدار
         // (AI_BUILDER_OLLAMA_MODEL در .env) رو به qwen2.5:14b-instruct
         // عوض کن — نیازی به تغییر کد نیست.
-        $this->model = $model ?? env('AI_BUILDER_OLLAMA_MODEL', 'qwen2.5:7b-instruct');
+        $this->model = $model ?? Settings::get('ollama_model', 'qwen2.5:7b-instruct');
     }
 
     public function run(string $prompt, array $containers): array
@@ -60,7 +61,7 @@ class OllamaAgentService
         for ($turn = 0; $turn < self::MAX_TURNS; $turn++) {
             // با num_ctx بزرگ‌تر، پردازش اولیه‌ی پرامپت روی CPU این سیستم به‌طور
             // محسوسی کندتر می‌شه — timeout قبلی (۱۸۰ ثانیه) واقعاً کم بود.
-            $response = Http::timeout((int) env('AI_BUILDER_OLLAMA_TIMEOUT', 600))->post("{$this->baseUrl}/api/chat", [
+            $response = Http::timeout((int) Settings::get('ollama_timeout', 600))->post("{$this->baseUrl}/api/chat", [
                 'model' => $this->model,
                 'messages' => $messages,
                 'tools' => ToolSchema::forOllama(),
