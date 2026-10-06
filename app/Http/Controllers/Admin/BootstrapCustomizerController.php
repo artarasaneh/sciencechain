@@ -2759,8 +2759,12 @@ class BootstrapCustomizerController extends Controller
      * ✅ `speed_delay_related_posts` واقعی است (۲۰۲۶-۱۰-۰۶): بخش «نوشته‌های مرتبط»
      * تک‌نوشته با همون رفتار (App\Support\RelatedPosts).
      *
-     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۳ فیلد باقی‌مانده
-     * (۲ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
+     * ✅ `speed_delay_hidden_product_tabs` واقعی است (۲۰۲۶-۱۰-۰۶): محتوای زبانه‌های
+     * غیرفعال صفحه‌ی محصول در <template> تا اولین تعامل/show.bs.tab؛ زبانه‌ی فعال
+     * همیشه زنده (App\Support\ProductTabs).
+     *
+     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۲ فیلد باقی‌مانده
+     * (۱ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
      * UI+ذخیره‌ن — با grep سراسری پروژه تأیید شد هیچ renderer/middleware/
      * لایوتی آن‌ها را نمی‌خونه. این از ابتدا آگاهانه بوده (ورودی «عمومی ‹
      * سرعت و عملکرد» ساخته شد — ۲۰۲۶-۰۹-۱۲: «اعمال واقعی قدم بعدی»)، نه
