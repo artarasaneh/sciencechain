@@ -16596,3 +16596,40 @@ Cache Widgets فقط کوئری‌های داخلی ابزارک‌ها رو ح�
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: صفر — هر ۱۴ فیلد واقعی)
 
 ---
+
+## ⚡ Setting::get() حافظه‌ی درخواست‌محور گرفت — ۶۴۲ ← ۹ کوئری در هر صفحه — ۲۰۲۶-۱۰-۰۶
+
+### ریشه
+پیدا‌شده ضمن «Cache Widgets». `App\Models\Setting::get()` برای هر فراخوانی یک
+`select * from settings where key = ? limit 1` جدا می‌زد، بدون هیچ حافظه‌ای. صفحه‌ی
+اصلی تم bootstrap-classic: **۶۳۴ کوئری تنظیمات (۶۰۳ کلید متفاوت) از ۶۴۲ کل**. با
+اندازه‌گیری روی کد قبل از شروع جداسازی‌ها (`c375e19`): همون موقع هم ۶۲۲ بود ⇒ مشکل
+قدیمی، نه نتیجه‌ی جداسازی (جداسازی‌ها فقط +۱۲ اضافه کرده بودن — که با این رفع هم
+صفر شد). کاربر پرسید اول این یا ادامه‌ی جداسازی؛ پیشنهاد «اول این» پذیرفته شد.
+
+### رفع (کاملاً جداسازی‌شده)
+- `app/Support/SettingsMemo.php` — اولین `row()` همه‌ی ردیف‌ها (key/value/type) رو با
+  یک کوئری می‌خونه (۹۴۵ ردیف، ~۵ms)؛ بقیه از حافظه. انتخاب «همه با یک کوئری» به‌جای
+  «هر کلید یک‌بار» با اندازه‌گیری: ۶۰۳ کلید متفاوت در هر صفحه.
+- ثبت `scoped` در `AppServiceProvider` ⇒ لاراول بین درخواست‌های Octane و jobهای صف
+  (Redis queue) خالیش می‌کنه — worker طولانی‌مدت هرگز مقدار کهنه نمی‌بینه.
+- `Setting::booted()`: رویداد saved/deleted ⇒ `flush()` ⇒ خوندن بعد از نوشتن در همون
+  درخواست تازه (`Setting::set` = updateOrCreate ⇒ saved). نوشتن bulk با query builder
+  رویداد نداره — در کد برنامه استفاده نشده (grep) و در docblock ثبت شد.
+- امضا و رفتار `get()` (پیش‌فرض، cast نوع‌ها) دست‌نخورده.
+
+### تست
+**Pest** — `tests/Feature/SettingsMemoTest.php` (۴: ۱۵۰ خوندن = ۱ کوئری؛ نوشتن/نوشتن
+دوباره/حذف ⇒ مقدار تازه؛ cast بولی/عدد/JSON؛ scoped). کل سوییت (که صدها بار
+`Setting::set` و بلافاصله رندر می‌کنه): **۲۲۴ سبز**.
+**اندازه‌گیری واقعی** (درخواست گرم، scoped خالی‌شده مثل درخواست جدید): قبل ۶۴۲ کوئری /
+۲۱٫۲ms زمان DB (SQLite محلی، بدون شبکه) ⇒ بعد **۹ کوئری / ۶٫۵ms**؛ روی MySQL هاست با
+رفت‌وبرگشت شبکه‌ی هر کوئری، صرفه‌جویی واقعی بیشتر.
+**end-to-end:** کاستومایزر «پاورقی ثابت» روشن ⇒ انتشار ⇒ سایت فوراً نشونش داد؛ خاموش ⇒
+فوراً پنهان؛ پنل مدیریت ۲۰۰. `laravel.log`: صفر خطا.
+
+#### فایل‌ها
+- `app/Support/SettingsMemo.php`, `tests/Feature/SettingsMemoTest.php` (جدید)
+- `app/Models/Setting.php`, `app/Providers/AppServiceProvider.php`
+
+---
