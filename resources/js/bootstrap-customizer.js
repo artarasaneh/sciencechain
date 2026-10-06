@@ -1695,6 +1695,21 @@ document.addEventListener('DOMContentLoaded', function () {
             } catch (e) { /* دسترسی به contentWindow موقتاً ممکنه در دسترس نباشه */ }
             if (!alreadyOnCheckout) iframe.src = window.pbcShopCheckoutUrl;
         }
+        // ⚠️ «عمومی ‹ صفحه خطا ۴۰۴»: دقیقاً همون دلیل «فروشگاه ‹ تسویه
+        // حساب» بالا — «توضیحات»/«دکمه» این صفحه توی صفحه‌ی اصلی سایت
+        // دیده نمی‌شن (قانون ۴.۱ RULES.md نقض می‌شد: پیش‌نمایش زنده‌ی این
+        // دو فیلد سیم‌کشی شده بود ولی چون iframe هیچ‌وقت روی یک ۴۰۴ واقعی
+        // نمی‌رفت، کاربر هیچ‌وقت نتیجه رو قبل از انتشار نمی‌دید). یک مسیر
+        // عمداً ناموجود (با الگوی `__..__` دقیقاً مثل اسلاگ‌های داخلی
+        // رزرو‌شده‌ی `__header__`/`__footer__` همین پروژه) تا همیشه ۴۰۴
+        // واقعی رندر بشه.
+        if (name === 'general-404') {
+            let alreadyOn404Preview = false;
+            try {
+                alreadyOn404Preview = iframe.contentWindow.location.pathname === '/__bsc-404-preview__';
+            } catch (e) { /* دسترسی به contentWindow موقتاً ممکنه در دسترس نباشه */ }
+            if (!alreadyOn404Preview) iframe.src = '/__bsc-404-preview__';
+        }
     }
     document.querySelectorAll('[data-goto]').forEach(elm => {
         elm.addEventListener('click', () => {
