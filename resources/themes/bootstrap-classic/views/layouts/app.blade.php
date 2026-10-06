@@ -713,6 +713,12 @@
 @if($bsPlOn)
     <div id="bscPageLoading" class="bsc-pl bsc-pl-{{ $bsPlEffect }}">
         <div class="bsc-pl-loader">
+            {{-- ⚠️ Honest Gap (RULES.md ۴.۵، audit «بارگذاری صفحه» —
+                 ۲۰۲۶-۱۰-۰۶): نوع «کل دلخواه» (`custom`) هیچ فیلد محتوایی
+                 در UI نداره (پنل customizer فقط «افکت»/«نوع»/«تصویر» رو
+                 می‌سازه) — پس عمداً هیچی رندر نمی‌شه، نه یک placeholder
+                 جعلی. با این نوع انتخاب‌شده، overlay فقط با پس‌زمینه/افکت
+                 خودش (از GSE «پس‌زمینه») دیده می‌شه، بدون آیکون/متن داخلش. --}}
             @if($bsPlType === 'image' && $bsPlImage !== '')<img src="{{ $bsPlImage }}" alt="">
             @elseif($bsPlType === 'percentage')<span class="bsc-pl-pct">0%</span>
             @elseif($bsPlType === 'image')<span class="bsc-pl-spin"></span>@endif

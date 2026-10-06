@@ -14717,3 +14717,110 @@ tinker، لاگین واقعی از فرم، پاک‌سازی با `forceDelete
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `page404Defaults`/`page404Rules`/`applyPage404Settings`)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «بارگذاری صفحه» (عمومی ‹ بارگذاری صفحه) — audit کامل + تست end-to-end واقعی هر ۴ فیلد + هر ۲ کاشی GSE، بدون باگ کد (فقط یک Honest Gap مستند شد) + جداسازی طبق RULES.md ۴.۸/۴.۹ (Blade partial + ماژول JS جدا برای GSE_TARGETS + ۳ متد خصوصی PHP) — ۲۰۲۶-۱۰-۰۶
+
+کاربر مستقیماً خواست همون روش کاری «صفحه خطا ۴۰۴» (audit کامل + تست + رفع
+باگ + جداسازی + تست مجدد + مستندسازی) برای این زیربخش هم تکرار بشه. محیط
+تست (MariaDB + سرور dev) از همون session قبلی هنوز سرپا بود، فقط دوباره
+start شد — نیازی به ساخت از صفر نبود.
+
+### محل دقیق (audit، قبل از هر تغییری)
+- **Blade**: `resources/views/admin/themes/bootstrap-customizer.blade.php`
+  — بلوک `data-page="general-page-loading"`، ۴ فیلد واقعی: سوییچ
+  «بارگذاری صفحه» (`#pbcPageLoadingEnabled`)، «افکت» (۱۳ گزینه)، «نوع»
+  (تصویر/درصد/کل دلخواه)، «تصویر» (فقط وقتی نوع=تصویر نمایان، آپلود واقعی
+  با FileReader→data-URI)، + بخش «طرح» با ۲ کاشی GSE («بارگذاری صفحه»،
+  «پس‌زمینه»).
+- **JS**: `resources/js/bootstrap-customizer.js` — `draft.page_loading_*`
+  (۴ کلید)، `sendPageLoadingPreview()` (پیش‌نمایش زنده‌ی یک نمایش کوتاه
+  overlay/افکت در آیفریم، صدا زده‌شده از هر ۴ فیلد). **برخلاف صفحه ۴۰۴،
+  این بخش از قبل ۲ کلید `GSE_TARGETS` داشت** (`page-loading-loader` →
+  `.bsc-pl-loader`، `page-loading-bg` → `.bsc-pl`).
+- **PHP**: `edit()`/`update()` — مقداردهی `$settings`/`$rules` و
+  `Setting::set` واقعی برای هر ۴ فیلد، + حلقه‌ی مشترک `GSE_STYLE_KEYS`
+  (شامل `page_loading_loader_style`/`page_loading_bg_style`، طبق تذکر
+  صریح RULES.md ۴.۸ دست‌نخورده موند چون مکانیزم مشترک همه‌ی بخش‌هاست).
+- **رندرر واقعی**: `resources/themes/bootstrap-classic/views/layouts/app.blade.php`
+  — یک overlay تمام‌صفحه‌ی واقعی (`#bscPageLoading`/`.bsc-pl`) با CSS
+  کامل برای هر ۱۳ افکت + اسکریپت واقعی نمایش/محو. **کشف مهم audit**:
+  کامنت قدیمی کنترلر («اعمال واقعی هنوز پیاده‌سازی نشده») کاملاً stale
+  بود — این فیچر از قبل کاملاً روی سایت واقعی پیاده‌سازی شده بود؛ کامنت
+  موقع جداسازی تصحیح شد.
+
+### تست end-to-end (رمز موقت ادمین، UI واقعی، DB، پیش‌نمایش زنده، رندر واقعی، ۲ کاشی GSE، لاگ)
+- سوییچ/افکت/نوع/تصویر همه با UI واقعی (Playwright) تست شدن؛ نکته‌ی فنی:
+  سوییچ `.pbc-switch` یک چک‌باکس واقعی با `opacity:0` داره (الگوی استاندارد
+  toggle سفارشی) — کلیک باید روی `.pbc-switch-track` مجاور بزنه، نه خودِ
+  input مخفی.
+- هر دو کاشی GSE کلیک و باز شدن پاپ‌آپ (با عنوان درست «بارگذاری صفحه»/
+  «پس‌زمینه») تأیید شد — این دو کاشی از `id="pbcOpen...Style"` استفاده
+  می‌کنن (نه `data-gse-open` مستقیم)، که با delegation عمومی موجود در
+  `gse-popup.js` (ساخت خودکار id از روی کلید GSE_TARGETS) درست کار می‌کنه؛
+  اول گمان رفت این دو کاشی هیچ‌وقت wire نشدن (چون جستجوی مستقیم id توی
+  bootstrap-customizer.js چیزی پیدا نکرد) — با خوندن کامل `gse-popup.js`
+  مشخص شد این یک نگرانی اشتباه بود، نه باگ واقعی.
+- پیش‌نمایش زنده: تغییر افکت/نوع → المان `#bscPageLoading` بلافاصله
+  (بدون ذخیره) توی آیفریم با کلاس/محتوای درست ظاهر شد (تست با
+  `frameLocator`).
+- انتشار واقعی → چک DB (`Setting::get`) → چک رندر واقعی صفحه‌ی اصلی
+  (`curl`، کلاس `bsc-pl-bottom` + عنصر درصد) — مطابقت کامل.
+- یک کاشی GSE («پس‌زمینه») هم واقعاً امتحان شد: رنگ `#FF00AA` از پاپ‌آپ
+  رنگ ست شد → انتشار → رندر واقعی صفحه‌ی اصلی دقیقاً `.bsc-pl{background-color:#FF00AA}`
+  نشون داد — سلکتور درست و واقعاً اعمال می‌شه (برخلاف باگ مشابه «نوار
+  کناری» در ورودی «رنگ‌ها و طرح‌ها»، اینجا سلکتور درست بود).
+- `storage/logs/laravel.log`: هیچ خط جدیدی در کل این تست (قبل/بعد: ۴۸۷
+  خط، بدون تغییر).
+
+### یافته (نه باگ کد — Honest Gap مستندسازی‌نشده، طبق RULES.md ۴.۵)
+گزینه‌ی سوم دراپ‌داون «نوع» («کل دلخواه» / `custom`) هیچ فیلد محتوایی در
+UI نداره؛ با انتخابش، `.bsc-pl-loader` کاملاً خالی رندر می‌شه (نه کرش، نه
+placeholder جعلی — دقیقاً مطابق اصل «هانست گپ»)، ولی هیچ‌جا این محدودیت
+صریحاً کامنت نشده بود. چون ساختن محتوای واقعی دلخواه (ویرایشگر HTML
+مینیمال) کاملاً خارج از scope این audit بود، فقط یک کامنت توضیحی به
+رندرر (`layouts/app.blade.php`) و کنترلر (کنار `PAGE_LOADING_TYPES`)
+اضافه شد — بدون تغییر رفتار.
+
+### جداسازی طبق RULES.md ۴.۸/۴.۹
+- **Blade**: بلوک ۷۳خطی به
+  `resources/views/admin/themes/bootstrap-customizer/page-loading.blade.php`
+  منتقل شد؛ در فایل اصلی با
+  `@include('admin.themes.bootstrap-customizer.page-loading')` جایگزین شد.
+- **JS (قانون ۴.۸ — GSE_TARGETS)**: ۲ کلید (`page-loading-loader`,
+  `page-loading-bg`) از `GSE_TARGETS` داخل `bootstrap-customizer.js` به
+  ماژول مستقل `resources/js/bootstrap-customizer/gse-targets-page-loading.js`
+  منتقل شدند (export به اسم `PAGE_LOADING_GSE_TARGETS`) — دقیقاً همون
+  الگوی `gse-targets-typography.js` موجود؛ با
+  `Object.assign(GSE_TARGETS, PAGE_LOADING_GSE_TARGETS)` merge شد.
+- **PHP**: سه متد خصوصی جدید داخل همون `BootstrapCustomizerController`
+  (نه فایل/کلاس جدا، طبق تذکر صریح ۴.۸): `pageLoadingDefaults()` (برای
+  `$settings` در `edit()`)، `pageLoadingRules()` (برای `$rules` در
+  `update()`)، `applyPageLoadingSettings(array $data): void` (برای
+  `Setting::set` واقعی در `update()`) — فقط ۴ فیلد؛ حلقه‌ی
+  `GSE_STYLE_KEYS` عمداً دست‌نخورده ماند (مکانیزم مشترک همه‌ی بخش‌ها).
+
+### تست مجدد بعد از جداسازی (مرحله ۵)
+همان سناریوهای end-to-end بالا (هر ۴ فیلد + هر ۲ کاشی GSE با پاپ‌آپ درست
++ پیش‌نمایش زنده + انتشار + چک DB + چک رندر واقعی + یک رنگ GSE واقعی تا
+صفحه‌ی اصلی) از صفر تکرار شد — همه چیز دقیقاً مثل قبل از جداسازی کار کرد،
+بدون هیچ خط جدید در `storage/logs/laravel.log`.
+
+### پاکسازی نهایی
+هر ۴ Setting و `page_loading_bg_style` به مقدار پیش‌فرض/خالی اولیه
+بازگردانده شدند و با رندر واقعی صفحه‌ی اصلی تأیید شد (overlay دیگه رندر
+نمی‌شه)؛ کاربر ادمین موقت `e2e-pl-test@example.test` با `forceDelete()`
+حذف شد؛ فایل‌های اسکریپت تست (`.e2e-scratch/`) از ریشه‌ی پروژه حذف شدن
+(هیچ‌وقت tracked نشدن).
+
+⚠️ کامیت این کار طبق درخواست صریح کاربر در همین session انجام **نشد** —
+فقط working tree تغییر کرده، منتظر تأیید صریح برای commit.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer/page-loading.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک «بارگذاری صفحه» با `@include` جایگزین شد)
+- `resources/js/bootstrap-customizer/gse-targets-page-loading.js` (جدید — ۲ هدف GSE)
+- `resources/js/bootstrap-customizer.js` (۲ هدف از `GSE_TARGETS` حذف و merge جایگزین شد)
+- `resources/themes/bootstrap-classic/views/layouts/app.blade.php` (کامنت Honest Gap برای نوع «کل دلخواه» اضافه شد — بدون تغییر رفتار)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `pageLoadingDefaults`/`pageLoadingRules`/`applyPageLoadingSettings` + کامنت Honest Gap کنار `PAGE_LOADING_TYPES` + تصحیح کامنت stale)
+
+---
