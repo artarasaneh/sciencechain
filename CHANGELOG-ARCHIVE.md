@@ -16506,3 +16506,40 @@ runtime) رو انتخاب کرد (در مقابل «فقط بخش‌های سا
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۱ فیلد باقی‌مانده — Cache Widgets)
 
 ---
+
+## 🐛 سوییچ‌های «مخفی در دسکتاپ/تبلت/موبایل» آرت‌منتور روی سایت منتشرشده بی‌اثر بودن — رفع شد — ۲۰۲۶-۱۰-۰۶
+
+### ریشه (دو مشکل جدا)
+پیدا‌شده ضمن «عناصر سازنده صفحه بدون سئو»؛ کاربر رفعش رو خواست.
+1. **کلید داده:** سوییچ‌ها (تب پیشرفته ‹ واکنشگرا) در `advanced.responsive.hide*`
+   ذخیره می‌شن و کانواس ویرایشگر هم همون رو می‌خونه (`container-node.blade.php`)،
+   ولی رندرر سایت (`renderContainer()`/`pbRenderWidget()` در
+   `_render_functions.blade.php`) فقط `advanced.hide*` سطح بالا رو می‌خوند — که
+   `defaultContainer()` همیشه false نگهش می‌داره ⇒ کلاس `pb-hide-*` هرگز تولید نمی‌شد.
+2. **CSS:** قوانین `.pb-hide-*` فقط در `render.blade.php` (صفحه‌های آرت‌منتور) بود ⇒
+   هدر/فوتر‌ساز (`__footer__`/`__header__` که در partialهای تم رندر می‌شن) حتی با
+   کلاس درست هم مخفی نمی‌شدن.
+
+### رفع (منبع واحد)
+- `pbHideClasses($adv)` — هر دو شکل رو می‌خونه (`responsive.*` + سطح بالای قدیمی
+  seedهای هدر/فوتر‌ساز)؛ هر دو مصرف‌کننده (کانتینر و ویجت) ازش استفاده می‌کنن.
+- `pbHideCssOnce()` — همراه اولین المان مخفی‌شونده‌ی هر درخواست یک `<style>` با همون
+  مرزهای `render.blade.php` (≥۱۰۲۵ / ۷۶۸–۱۰۲۴ / ≤۷۶۷) — پرچم درخواست‌محور
+  (`request()->attributes`)، نه static.
+
+### تست
+**Pest** — `tests/Feature/BuilderResponsiveHideTest.php` (۴) — روی کد قدیمی ۲ رد
+(کلید `responsive` + CSS)، روی کد جدید ۴ سبز. کل سوییت: **۲۱۵ سبز**.
+**end-to-end واقعی از ویرایشگر:** صفحه‌ی آرت‌منتور (سوییچ «مخفی در موبایل» از UI) +
+فوتر‌ساز `__footer__` (سوییچ «مخفی در دسکتاپ» از UI)، ذخیره با Ctrl+S:
+- جدید: کانتینر صفحه فقط در ۳۹۰px مخفی؛ کانتینر فوتر فقط در ۱۴۰۰px مخفی؛ کانتینرهای
+  دیگه همه‌جا دیده‌شده (۹۰۰px هر دو دیده‌شده).
+- قدیم (همین داده، کد stash‌شده): هیچ‌کدوم در هیچ عرضی مخفی نشد.
+- `laravel.log`: صفر خطا. پاکسازی: صفحه‌ی تستی و `__footer__` (قبلاً نبود)
+  forceDelete؛ رمز ادمین rotate.
+
+#### فایل‌ها
+- `modules/ArtMentor/Resources/views/partials/_render_functions.blade.php`
+- `tests/Feature/BuilderResponsiveHideTest.php` (جدید)
+
+---

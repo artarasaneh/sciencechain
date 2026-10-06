@@ -2223,6 +2223,34 @@ if (!function_exists('pbContainerStyle')) {
 }
 
 // ── WIDGET RENDERER ───────────────────────────────────────────────────────
+if (!function_exists('pbHideClasses')) {
+    // 🐛 رفع (۲۰۲۶-۱۰-۰۶): سوییچ‌های «مخفی در دسکتاپ/تبلت/موبایل» (تب پیشرفته ‹
+    // واکنشگرا) در `advanced.responsive.*` ذخیره می‌شن (همون چیزی که کانواس
+    // ویرایشگر می‌خونه — container-node.blade.php)، ولی این رندرر فقط
+    // `advanced.hide*` سطح بالا رو می‌خوند ⇒ روی سایت منتشرشده هیچ اثری نداشتن.
+    // حالا هر دو شکل خونده می‌شن (سطح بالا = داده‌ی قدیمیِ seed هدر/فوتر‌ساز).
+    // CSS این کلاس‌ها هم قبلاً فقط در render.blade.php بود ⇒ هدر/فوتر‌ساز (که
+    // خارج از اون صفحه رندر می‌شن) حتی با کلاس درست مخفی نمی‌شدن؛ برای همین
+    // اولین باری که کلاسی لازمه، یک <style> هم‌مرز با render.blade.php همراهش میاد.
+    function pbHideClasses(array $adv): string {
+        $resp = is_array($adv['responsive'] ?? null) ? $adv['responsive'] : [];
+        $cls = '';
+        if (!empty($resp['hideDesktop']) || !empty($adv['hideDesktop'])) $cls .= ' pb-hide-desktop';
+        if (!empty($resp['hideTablet'])  || !empty($adv['hideTablet']))  $cls .= ' pb-hide-tablet';
+        if (!empty($resp['hideMobile'])  || !empty($adv['hideMobile']))  $cls .= ' pb-hide-mobile';
+        return $cls;
+    }
+
+    // یک‌بار در هر درخواست (اولین المان مخفی‌شونده) — همون مرزهای render.blade.php
+    function pbHideCssOnce(string $hideClasses): string {
+        if ($hideClasses === '' || request()->attributes->get('pbHideCssEmitted')) return '';
+        request()->attributes->set('pbHideCssEmitted', true);
+        return '<style>@media (min-width:1025px){.pb-hide-desktop{display:none!important}}'
+             . '@media (min-width:768px) and (max-width:1024px){.pb-hide-tablet{display:none!important}}'
+             . '@media (max-width:767px){.pb-hide-mobile{display:none!important}}</style>';
+    }
+}
+
 if (!function_exists('pbRenderWidget')) {
     // ادامه ۱۴۵ — $loopRecord: وقتی این ویجت داخل قالبِ یک «شبکه حلقه»
     // در حال تکرار به‌ازای یک رکورد واقعیه، این آرایه پر می‌شه (از
@@ -2237,10 +2265,7 @@ if (!function_exists('pbRenderWidget')) {
         $cssId    = $adv['cssId']       ?? '';
         $cssClass = $adv['cssClass']    ?? '';
 
-        $hideClasses = '';
-        if (!empty($adv['hideDesktop'])) $hideClasses .= ' pb-hide-desktop';
-        if (!empty($adv['hideTablet']))  $hideClasses .= ' pb-hide-tablet';
-        if (!empty($adv['hideMobile']))  $hideClasses .= ' pb-hide-mobile';
+        $hideClasses = pbHideClasses($adv);
 
         $idAttr   = $cssId ? ' id="' . htmlspecialchars($cssId) . '"' : '';
         $allClass = trim('pb-widget ' . $cssClass . $hideClasses);
@@ -2370,7 +2395,7 @@ if (!function_exists('pbRenderWidget')) {
         $wInline   = implode(';', array_filter([$wWidthCss, $wMarCss, $wPadCss, $wBgCss, implode(';', $wBorderCss), $wCenterCss, 'position:relative', $wHasActiveDivider ? 'overflow:hidden' : '']));
         $styleAttr = $wInline ? ' style="' . $wInline . '"' : '';
 
-        $html     = "<div{$idAttr} class=\"{$allClass}\"{$styleAttr} data-container-id=\"" . htmlspecialchars($id) . "\">\n";
+        $html     = pbHideCssOnce($hideClasses) . "<div{$idAttr} class=\"{$allClass}\"{$styleAttr} data-container-id=\"" . htmlspecialchars($id) . "\">\n";
         // ادامه ۱۳۶ — pbShapeDividers() (بخش «جدا کننده» تب استایل) قبلاً
         // فقط برای کانتینرها (renderContainer()) صدا زده می‌شد — هیچ‌جای
         // این تابع (رندرر واقعی ویجت‌ها روی سایت منتشرشده) صداش نمی‌زد.
@@ -5204,10 +5229,7 @@ if (!function_exists('renderContainer')) {
         $cssClass = $adv['cssClass']       ?? '';
 
         // Responsive hide classes
-        $hideClasses = '';
-        if (!empty($adv['hideDesktop'])) $hideClasses .= ' pb-hide-desktop';
-        if (!empty($adv['hideTablet']))  $hideClasses .= ' pb-hide-tablet';
-        if (!empty($adv['hideMobile']))  $hideClasses .= ' pb-hide-mobile';
+        $hideClasses = pbHideClasses($adv);
 
         $inlineStyle = 'position:relative;' . pbContainerStyle($container, $parentCtx, $depth);
 
@@ -5244,7 +5266,7 @@ if (!function_exists('renderContainer')) {
         $validTags = ['div', 'section', 'article', 'main', 'header', 'footer', 'aside'];
         $htmlTag   = in_array($l['htmlTag'] ?? 'div', $validTags, true) ? ($l['htmlTag'] ?? 'div') : 'div';
         $allClass  = trim('pb-c ' . $cssClass . $hideClasses);
-        $html      = '<' . $htmlTag;
+        $html      = pbHideCssOnce($hideClasses) . '<' . $htmlTag;
         if ($cssId) $html .= ' id="' . htmlspecialchars($cssId) . '"';
         $html .= ' data-container-id="' . htmlspecialchars($id) . '"';
         $html .= ' class="' . $allClass . '"';
