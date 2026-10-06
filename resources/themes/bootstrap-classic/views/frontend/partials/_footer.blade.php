@@ -71,9 +71,8 @@ try {
             <div class="row gy-4 bs-fw-inner-row" id="bsFooterRow">
                 @forelse($bsFooterColumns as $column)
                     <div class="col-12 col-md-6 col-lg-3 bs-fw-col" data-fw-col="{{ $loop->index }}">{!! \App\Support\FooterWidgets::open() !!}
-                        @foreach($column['widgets'] as $widget)
-                            @includeIf('widgets.types.' . $widget->type, ['widget' => $widget])
-                        @endforeach
+                        {{-- «سرعت و عملکرد ‹ Cache Widgets» (App\Support\WidgetCache) --}}
+                        {!! \App\Support\WidgetCache::render('footer-col:' . $column['zone']->name, $column['widgets'], fn () => view('widgets.list', ['widgets' => $column['widgets']])->render()) !!}
                     {!! \App\Support\FooterWidgets::close() !!}</div>
                 @empty
                     <div class="col-12 text-center bs-fmuted">

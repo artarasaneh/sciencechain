@@ -36,7 +36,8 @@ class WidgetManager
             return '';
         }
 
-        return view('widgets.zone', compact('widgets'))->render();
+        // «سرعت و عملکرد ‹ Cache Widgets» (App\Support\WidgetCache)
+        return \App\Support\WidgetCache::render('zone:' . $zone, $widgets, fn () => view('widgets.zone', ['widgets' => $widgets])->render());
     }
 
     /**

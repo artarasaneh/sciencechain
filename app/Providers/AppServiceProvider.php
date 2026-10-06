@@ -66,6 +66,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Post::class, PostPolicy::class);
 
+        // «Cache Widgets»: تغییر محتوای بیرونیِ ابزارک‌ها (نوشته/برگه/منو/دسته) ⇒ باطل شدن کش
+        \App\Support\WidgetCache::registerInvalidation();
+
         View::composer('admin.layouts.app', AdminComposer::class);
 
         // «افزودن خودکار برگه‌های رده‌بالا به این فهرست» — پنل فهرست‌های

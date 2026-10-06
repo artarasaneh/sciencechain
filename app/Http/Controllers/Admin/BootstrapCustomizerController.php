@@ -2768,12 +2768,12 @@ class BootstrapCustomizerController extends Controller
      * <template> تا نزدیک دید/اولین تعامل + راه‌اندازی دوباره‌ی ویجت‌های تعاملی
      * (App\Support\BuilderLazyContainers، pbOnScope/pbInitScope در render.blade.php).
      *
-     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۱ فیلد باقی‌مانده
-     * (`speed_cache_widgets_enabled`) هنوز فقط
-     * UI+ذخیره‌ن — با grep سراسری پروژه تأیید شد هیچ renderer/middleware/
-     * لایوتی آن‌ها را نمی‌خونه. این از ابتدا آگاهانه بوده (ورودی «عمومی ‹
-     * سرعت و عملکرد» ساخته شد — ۲۰۲۶-۰۹-۱۲: «اعمال واقعی قدم بعدی»)، نه
-     * رگرسیون.
+     * ✅ `speed_cache_widgets_enabled` واقعی است (۲۰۲۶-۱۰-۰۶): HTML هر واحد ابزارک
+     * (ناحیه / ستون پاورقی / نوار کناری) در کش، با کلید اثرانگشت خودِ ابزارک‌ها +
+     * باطل‌شدن با تغییر نوشته/برگه/منو/دسته + TTL؛ ابزارک‌های پویا (ورود - ثبت‌نام،
+     * لیست نوشته‌های تصادفی) هرگز (App\Support\WidgetCache).
+     *
+     * ✅ با این، هر ۱۴ فیلد این بخش اثر واقعی دارن — دیگه Honest Gapی نمونده.
      */
     private function speedPerformanceDefaults(): array
     {

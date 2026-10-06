@@ -7,7 +7,6 @@
     }
 @endphp
 <aside class="{{ $bsSbClass }} bs-sbl-col bs-sbl-{{ $bsSbSide }}" data-sbl-side="{{ $bsSbSide }}">
-    @foreach($bsSbWidgets as $bsSbW)
-        @includeIf('widgets.types.' . $bsSbW->type, ['widget' => $bsSbW])
-    @endforeach
+    {{-- «سرعت و عملکرد ‹ Cache Widgets» (App\Support\WidgetCache) --}}
+    {!! \App\Support\WidgetCache::render('zone:sidebar:list', $bsSbWidgets, fn () => view('widgets.list', ['widgets' => $bsSbWidgets])->render()) !!}
 </aside>
