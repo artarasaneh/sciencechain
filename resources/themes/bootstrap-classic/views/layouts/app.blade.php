@@ -793,7 +793,7 @@ var BSC_PARTICLES_URL = @json(\Illuminate\Support\Facades\Vite::asset('resources
 var BSC_SHAPES_URL = @json(url('/_bsc/shapes'));
 var BSC_CART_URL = @json(\Illuminate\Support\Facades\Route::has('shop.cart.index') ? route('shop.cart.index') : '#');
 var BSC_CART_COUNT = @json($bscCartCount);
-var BSC_SOCIALS = @json(json_decode((string) \App\Models\Setting::get('bootstrap_theme_header_social_networks', '[]'), true) ?: []);
+var BSC_SOCIALS = @json(\App\Support\HeaderSocial::networks() ?: []);
 var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._header_logo_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
