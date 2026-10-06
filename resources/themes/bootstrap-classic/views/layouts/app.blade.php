@@ -49,14 +49,12 @@
     // components/theme/header.blade.php.
     try {
         $bsLiveLogoOverride = \App\Models\Setting::get('bootstrap_theme_header_logo_override', '');
-        if ($bsLiveLogoOverride !== '') {
-            $bsLiveLogoUrl = $bsLiveLogoOverride;
-        } else {
-            $bsLiveLogoFile = \App\Models\Setting::get('header_logo');
-            $bsLiveLogoUrl = $bsLiveLogoFile ? asset('uploads/branding/' . $bsLiveLogoFile) : null;
-        }
+        $bsLiveLogoFile = \App\Models\Setting::get('header_logo');
+        // لوگوی سراسری بدون override — fallback پیش‌نمایش زنده وقتی override خالی می‌شه
+        $bsLiveLogoFallbackUrl = $bsLiveLogoFile ? asset('uploads/branding/' . $bsLiveLogoFile) : null;
+        $bsLiveLogoUrl = $bsLiveLogoOverride !== '' ? $bsLiveLogoOverride : $bsLiveLogoFallbackUrl;
     } catch (\Throwable $e) {
-        $bsLiveLogoUrl = null;
+        $bsLiveLogoUrl = $bsLiveLogoFallbackUrl = null;
     }
     // لوگوی جایگزین (المان «لوگوی جایگزین»ی نوار بالا) — از همون Setting
     // صفحه‌ی «سربرگ ‹ لوگو» می‌خونه، دقیقاً مثل header.blade.php.
@@ -813,6 +811,7 @@ var BSC_CART_COUNT = @json($bscCartCount);
 var BSC_SOCIALS = @json(json_decode((string) \App\Models\Setting::get('bootstrap_theme_header_social_networks', '[]'), true) ?: []);
 var BSC_MENUS = @json($bscMenus);
 var BSC_LOGO_URL = @json($bsLiveLogoUrl);
+var BSC_LOGO_FALLBACK_URL = @json($bsLiveLogoFallbackUrl);
 var BSC_LOGO_ALT_URL = @json($bsLiveLogoAltUrl);
 var BSC_SITE_NAME = @json(bs_site_title());
 // پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
@@ -2018,23 +2017,27 @@ window.addEventListener('message', function (event) {
         document.body.className = document.body.className.replace(/\blayout-\S+/g, '').trim();
         document.body.classList.add('layout-' + msg.value);
     } else if (msg.field === 'header_logo_override') {
+        // 🐛 قبلاً با مقدار خالی location.reload() می‌کرد؛ چون بلوک iframe load
+        // (bootstrap-customizer.js) همین پیام رو بعد از هر لود دوباره می‌فرسته،
+        // وقتی override خالی بود پیش‌نمایش در حلقه‌ی reload بی‌پایان می‌افتاد.
+        // حالا fallback واقعی (لوگوی سراسری، وگرنه نام سایت) سمت کلاینت ساخته
+        // می‌شه — دقیقاً همون منطق components/theme/header.blade.php.
+        var logoUrl = msg.value || BSC_LOGO_FALLBACK_URL;
         var brand = document.querySelector('.navbar-brand');
         if (brand) {
-            if (msg.value) {
+            brand.innerHTML = '';
+            if (logoUrl) {
                 var img = document.createElement('img');
-                img.src = msg.value;
+                img.src = logoUrl;
+                img.alt = BSC_SITE_NAME;
                 img.style.maxHeight = '44px';
-                brand.innerHTML = '';
                 brand.appendChild(img);
-                BSC_LOGO_URL = msg.value;
-                bscRerenderTopbarZones();
             } else {
-                // بدون دونستن مقدار واقعیِ لوگوی سراسری/نام سایت سمت
-                // کلاینت، ساده‌ترین و درست‌ترین راه برای برگشت به همون
-                // fallback واقعی، یک رفرش کامل صفحه‌ست.
-                window.location.reload();
+                brand.textContent = BSC_SITE_NAME;
             }
         }
+        BSC_LOGO_URL = logoUrl || null;
+        bscRerenderTopbarZones();
     } else if (msg.field === 'header_logo_alt_image') {
         BSC_LOGO_ALT_URL = msg.value || null;
         bscRerenderTopbarZones();

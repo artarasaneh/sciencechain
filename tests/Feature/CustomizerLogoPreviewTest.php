@@ -1,0 +1,27 @@
+<?php
+
+use App\Models\Setting;
+
+/**
+ * پیش‌نمایش زنده‌ی «سربرگ ‹ لوگو» (override): خالی‌شدن override نباید
+ * location.reload() کنه (حلقه‌ی reload بی‌پایان با بلوک iframe load) —
+ * fallback واقعی از BSC_LOGO_FALLBACK_URL سمت کلاینت ساخته می‌شه.
+ */
+test('the live preview gets the global logo fallback and never reloads on an empty override', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    Setting::set('header_logo', 'global.png');
+    Setting::set('bootstrap_theme_header_logo_override', '/override.png');
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)->toContain('var BSC_LOGO_URL = "\/override.png";')
+        ->toContain('var BSC_LOGO_FALLBACK_URL = ' . json_encode(asset('uploads/branding/global.png')) . ';');
+
+    $start = strpos($html, "msg.field === 'header_logo_override'");
+    $handler = substr($html, $start, strpos($html, '} else if (msg.field', $start) - $start);
+    expect($handler)->not->toContain('location.reload();')->toContain('BSC_LOGO_FALLBACK_URL');
+});
+
+test('without a global logo the fallback is null (site name text)', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    expect($this->get('/')->assertOk()->getContent())->toContain('var BSC_LOGO_FALLBACK_URL = null;');
+});
