@@ -6,6 +6,11 @@
                             (کلیدهای draft + listenerهای ۵ فیلد + ارسال پیش‌نمایش زنده‌ی الگوها + resend بعد از لود آیفریم)
      ③ ذخیره (PHP):         BootstrapCustomizerController — headerPatternDefaults() / headerPatternRules() /
                             applyHeaderPatternSettings() (طبق RULES.md ۴.۸ داخل همون کنترلر — grep: headerPattern)
+     ④ سربرگ چسبان دلخواه روی سایت: app/Support/HeaderCustomSticky.php +
+                            resources/themes/bootstrap-classic/views/frontend/partials/_header_custom_sticky.blade.php
+                            (markup + CSS + رفتار اسکرول؛ @include در انتهای components/theme/header.blade.php قالب)
+     ⑤ پیش‌نمایش زنده‌ی سربرگ چسبان: resources/themes/bootstrap-classic/views/frontend/partials/_header_custom_sticky_preview.blade.php
+                            (@include + شاخه‌ی header_sticky در listener پیام‌های layouts/app.blade.php قالب)
      نقاط اتصال مشترک (چندبخشی — جابه‌جا نشدن، فقط این‌جا ذکر می‌شن):
      - closure `$renderPatternOptions` (گزینه‌های «پیش‌فرض/کتابخانه المنتور/برگه‌ها») درست قبل از @include همین
        فایل در bootstrap-customizer.blade.php — ۸ بخش دیگه هم ازش استفاده می‌کنن (پاورقی ‹ الگوی دلخواه،
@@ -17,9 +22,12 @@
        #bsHdrPatDesk/#bsHdrPatMob/#bsHdrDefault در components/theme/header.blade.php قالب؛
      - پیش‌نمایش سایت: شاخه‌ی مشترک header_pattern/footer_pattern در listener پیام‌های layouts/app.blade.php قالب.
 
-     Honest Gap / یافته‌های audit ۲۰۲۶-۱۰-۰۶ (گزارش، نه رفع): «سربرگ چسبان»/«چسبان هوشمند»/«چسبان دلخواه»
-     هیچ مصرف‌کننده‌ای روی سایت ندارن (فقط UI+ذخیره). (پیش‌نمایش زنده‌ی الگوها که با ناوبری داخل آیفریم
-     گم می‌شد، ۲۰۲۶-۱۰-۰۶ رفع شد — resendHeaderPatternPreview در ②.)
+     رفتار «سربرگ چسبان» (تصمیم کاربر ۲۰۲۶-۱۰-۰۶ — قبلاً فقط UI+ذخیره بود): با روشن‌بودنش، محتوای صفحه‌ی
+     «چسبان دلخواه» یک سربرگ ثابت جدا بالای صفحه‌ست که بعد از اسکرول از زیر کل سربرگ ظاهر می‌شه و جای
+     هدر اصلی رو می‌گیره (هدر اصلی/نوار بالا نامرئی ولی با جای حفظ‌شده — بدون جابه‌جایی)؛ «چسبان هوشمند» =
+     با اسکرول به پائین پنهان، به بالا ظاهر؛ بدون صفحه‌ی انتخاب‌شده کاری نمی‌کنه. مستقل از صفحه‌ی
+     «سربرگ ‹ سربرگ (چسبان)» (sticky_page_*). پیش‌نمایش زنده‌ی الگوها هم که با ناوبری داخل آیفریم گم
+     می‌شد، ۲۰۲۶-۱۰-۰۶ رفع شد (resendHeaderPatternPreview در ②).
 
      هر ۳ دراپ‌داون («انتخاب سربرگ»، «تبلت و موبایل»، «چسبان دلخواه») واقعاً از دیتابیس پر می‌شن؛
      مقدار ذخیره‌شده یا 'default' یا 'page:{id}'.

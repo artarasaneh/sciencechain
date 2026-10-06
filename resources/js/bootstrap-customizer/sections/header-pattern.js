@@ -46,12 +46,15 @@ export function initHeaderPatternSection({ draft, sendPreview }) {
     document.getElementById('pbcHeaderStickyEnabled').addEventListener('change', function () {
         draft.header_sticky_enabled = this.checked;
         headerStickyFields.style.display = this.checked ? '' : 'none';
+        resendHeaderStickyPreview(draft, sendPreview);
     });
     document.getElementById('pbcHeaderStickySmart').addEventListener('change', function () {
         draft.header_sticky_smart = this.checked;
+        resendHeaderStickyPreview(draft, sendPreview);
     });
     document.getElementById('pbcHeaderStickyCustomSelect').addEventListener('change', function () {
         draft.header_sticky_custom_select = this.value;
+        resendHeaderStickyPreview(draft, sendPreview);
     });
     // پیش‌نمایش زنده‌ی «الگوی دلخواه» سربرگ (همون پیام قبلی؛ شاخه‌ی مشترک
     // header_pattern/footer_pattern در listener لایوت قالب)
@@ -67,4 +70,13 @@ export function initHeaderPatternSection({ draft, sendPreview }) {
  */
 export function resendHeaderPatternPreview(draft, sendPreview) {
     sendPreview('header_pattern', { desktop: draft.header_pattern_select, mobile: draft.header_pattern_tablet_mobile });
+    resendHeaderStickyPreview(draft, sendPreview);
+}
+
+/**
+ * پیش‌نمایش زنده‌ی «سربرگ چسبان دلخواه» (سه فیلد «سربرگ چسبان») — با هر تغییر و
+ * بعد از هر لود آیفریم.
+ */
+function resendHeaderStickyPreview(draft, sendPreview) {
+    sendPreview('header_sticky', { enabled: draft.header_sticky_enabled, smart: draft.header_sticky_smart, select: draft.header_sticky_custom_select });
 }

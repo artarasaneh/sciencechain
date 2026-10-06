@@ -296,3 +296,5 @@
         </div>
     </div>
 </div>
+{{-- «سربرگ ‹ سربرگ (الگوی دلخواه)» ‹ سربرگ چسبان دلخواه (App\Support\HeaderCustomSticky) --}}
+@include('frontend.partials._header_custom_sticky')
