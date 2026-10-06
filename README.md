@@ -7,6 +7,24 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## ArtaCMS — همگام‌سازی سیستم لوکال با آخرین نسخه
+
+برای گرفتن **همه‌ی** تغییرات `main` روی سیستم خودتون (ویندوز / XAMPP) فقط این کافیه:
+
+```powershell
+.\sync.bat
+```
+(یا دوبار کلیک روی `sync.bat` در پوشه‌ی پروژه)
+
+اسکریپت `sync.ps1` خودش فقط کارهای لازم رو انجام می‌ده: گرفتن کد از GitHub (remote با هر اسمی)،
+`composer install` / `npm install` فقط اگه پکیج‌ها عوض شدن، `npm run build` فقط اگه فایل‌های
+front عوض شدن، `php artisan migrate --force` و `php artisan optimize:clear`.
+
+- اگه فایلی تغییر ذخیره‌نشده داشته باشه، **هیچ کاری نمی‌کنه** و فقط می‌گه کدوم فایل‌ها — اول commit کنید.
+- اگه commit محلی دارید که روی GitHub نیست، merge معمولی می‌کنه (نه rebase) و در پایان یادآوری می‌کنه که push کنید.
+- پیش‌نیاز: MySQL در XAMPP روشن باشه؛ `git`، `php` و `npm` در PATH باشن؛ composer یا `composer.phar` در پوشه‌ی پروژه.
+- **بار اول** که هنوز `sync.bat` رو ندارید: یک‌بار `git pull <remote> main` (مثلاً `git pull colleague main`)، از اون به بعد فقط `sync.bat`.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
