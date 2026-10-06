@@ -956,15 +956,9 @@ class BootstrapCustomizerController extends Controller
         $settings['custom_codes_js'] = Setting::get('bootstrap_theme_custom_codes_js', '');
         $settings['custom_codes_before_head'] = Setting::get('bootstrap_theme_custom_codes_before_head', '');
         $settings['custom_codes_before_body'] = Setting::get('bootstrap_theme_custom_codes_before_body', '');
-        // «برچسب‌های سئو و عنوان» — طبق عکس کاربر، پیش‌فرض تگ‌ها H1/H4/H6
-        // است و سوییچ «متا تگ‌های سئو» برخلاف اکثر سوییچ‌های این پنل
-        // پیش‌فرضش فعاله.
-        $settings['seo_page_title_tag'] = Setting::get('bootstrap_theme_seo_page_title_tag', 'h1');
-        $settings['seo_widgets_title_tag'] = Setting::get('bootstrap_theme_seo_widgets_title_tag', 'h4');
-        $settings['seo_footer_widgets_title_tag'] = Setting::get('bootstrap_theme_seo_footer_widgets_title_tag', 'h6');
-        $settings['seo_meta_tags_enabled'] = filter_var(Setting::get('bootstrap_theme_seo_meta_tags_enabled', true), FILTER_VALIDATE_BOOLEAN);
-        $settings['seo_short_description'] = Setting::get('bootstrap_theme_seo_short_description', '');
-        $settings['seo_keywords'] = Setting::get('bootstrap_theme_seo_keywords', '');
+        // طبق قانون ۴.۸ RULES.md — منطق «برچسب‌های سئو و عنوان» به
+        // seoLabelsDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->seoLabelsDefaults());
         // «سرعت و عملکرد» — هر ۱۳ سوییچ «اجزای تأخیر رندر» پیش‌فرض
         // خاموش (طبق عکس)، + سوییچ «Cache Widgets» جدا.
         foreach (self::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel) {
@@ -1266,12 +1260,9 @@ class BootstrapCustomizerController extends Controller
         $rules['custom_codes_js'] = ['nullable', 'string', 'max:100000'];
         $rules['custom_codes_before_head'] = ['nullable', 'string', 'max:100000'];
         $rules['custom_codes_before_body'] = ['nullable', 'string', 'max:100000'];
-        $rules['seo_page_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
-        $rules['seo_widgets_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
-        $rules['seo_footer_widgets_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
-        $rules['seo_meta_tags_enabled'] = ['nullable', 'boolean'];
-        $rules['seo_short_description'] = ['nullable', 'string', 'max:2000'];
-        $rules['seo_keywords'] = ['nullable', 'string', 'max:2000'];
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «برچسب‌های سئو و عنوان»
+        // به seoLabelsRules() منتقل شده.
+        $rules = array_merge($rules, $this->seoLabelsRules());
         foreach (self::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel) {
             $rules['speed_delay_' . $sdKey] = ['nullable', 'boolean'];
         }
@@ -1539,24 +1530,11 @@ class BootstrapCustomizerController extends Controller
         if (isset($data['custom_codes_before_body'])) {
             Setting::set('bootstrap_theme_custom_codes_before_body', $data['custom_codes_before_body']);
         }
-        if (!empty($data['seo_page_title_tag'])) {
-            Setting::set('bootstrap_theme_seo_page_title_tag', $data['seo_page_title_tag']);
-        }
-        if (!empty($data['seo_widgets_title_tag'])) {
-            Setting::set('bootstrap_theme_seo_widgets_title_tag', $data['seo_widgets_title_tag']);
-        }
-        if (!empty($data['seo_footer_widgets_title_tag'])) {
-            Setting::set('bootstrap_theme_seo_footer_widgets_title_tag', $data['seo_footer_widgets_title_tag']);
-        }
-        if (isset($data['seo_meta_tags_enabled'])) {
-            Setting::set('bootstrap_theme_seo_meta_tags_enabled', $data['seo_meta_tags_enabled'] ? '1' : '0');
-        }
-        if (isset($data['seo_short_description'])) {
-            Setting::set('bootstrap_theme_seo_short_description', $data['seo_short_description']);
-        }
-        if (isset($data['seo_keywords'])) {
-            Setting::set('bootstrap_theme_seo_keywords', $data['seo_keywords']);
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «برچسب‌های سئو
+        // و عنوان» به applySeoLabelsSettings() منتقل شده (شامل رفع باگ
+        // واقعی خالی‌نشدن «توضیحات کوتاه»/«کلید واژه‌ها» — جزئیات در
+        // خودِ متد).
+        $this->applySeoLabelsSettings($data);
         foreach (self::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel) {
             if (isset($data['speed_delay_' . $sdKey])) {
                 Setting::set('bootstrap_theme_speed_delay_' . $sdKey, $data['speed_delay_' . $sdKey] ? '1' : '0');
@@ -2658,6 +2636,84 @@ class BootstrapCustomizerController extends Controller
     {
         if (!empty($data['cookie_notice_position'])) {
             Setting::set('bootstrap_theme_cookie_notice_position', $data['cookie_notice_position']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق «برچسب‌های سئو و عنوان» در
+     * $settings (هدف edit()) به این متد خصوصی استخراج شده. طبق عکس
+     * کاربر، پیش‌فرض تگ‌ها H1/H4/H6 است و سوییچ «متا تگ‌های سئو» برخلاف
+     * اکثر سوییچ‌های این پنل پیش‌فرضش فعاله.
+     *
+     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): سه فیلد
+     * `seo_page_title_tag`/`seo_widgets_title_tag`/
+     * `seo_footer_widgets_title_tag` فقط UI+ذخیره‌ن — با grep سراسری
+     * پروژه تأیید شد هیچ renderer واقعی‌ای این سه رو نمی‌خونه. در مقابل،
+     * `seo_meta_tags_enabled`/`seo_short_description`/`seo_keywords`
+     * واقعاً meta description/keywords رو در `<head>` تمِ فعال کنترل
+     * می‌کنن (`resources/themes/bootstrap-classic/views/layouts/app.blade.php`)
+     * — تأیید شده با تست end-to-end واقعی + یک تست Pest از قبل موجود
+     * (`tests/Feature/BootstrapThemeRenderTest.php`).
+     */
+    private function seoLabelsDefaults(): array
+    {
+        $settings = [];
+        $settings['seo_page_title_tag'] = Setting::get('bootstrap_theme_seo_page_title_tag', 'h1');
+        $settings['seo_widgets_title_tag'] = Setting::get('bootstrap_theme_seo_widgets_title_tag', 'h4');
+        $settings['seo_footer_widgets_title_tag'] = Setting::get('bootstrap_theme_seo_footer_widgets_title_tag', 'h6');
+        $settings['seo_meta_tags_enabled'] = filter_var(Setting::get('bootstrap_theme_seo_meta_tags_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['seo_short_description'] = Setting::get('bootstrap_theme_seo_short_description', '');
+        $settings['seo_keywords'] = Setting::get('bootstrap_theme_seo_keywords', '');
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «برچسب‌های سئو و عنوان»
+     * (هدف update()).
+     */
+    private function seoLabelsRules(): array
+    {
+        $rules = [];
+        $rules['seo_page_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
+        $rules['seo_widgets_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
+        $rules['seo_footer_widgets_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
+        $rules['seo_meta_tags_enabled'] = ['nullable', 'boolean'];
+        $rules['seo_short_description'] = ['nullable', 'string', 'max:2000'];
+        $rules['seo_keywords'] = ['nullable', 'string', 'max:2000'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «برچسب‌های سئو و
+     * عنوان» در update().
+     *
+     * 🐛 باگ واقعی پیداشده و رفع‌شده در audit ۲۰۲۶-۱۰-۰۶ (تست end-to-end
+     * واقعی): خالی‌کردن «توضیحات کوتاه» یا «کلید واژه‌ها» و ذخیره، مقدار
+     * قدیمی رو از DB پاک نمی‌کرد — دقیقاً همون کلاس باگِ «برچسب سفید»/
+     * «ماوس جادویی» (میدلور سراسری `ConvertEmptyStringsToNull` رشته‌ی
+     * خالی رو قبل از اعتبارسنجی به `null` تبدیل می‌کنه، و
+     * `isset($data[$key])` برای `null` همیشه `false` است). رفع شد با
+     * `array_key_exists` به‌جای `isset`، همون الگوی تأییدشده‌ی قبلی.
+     */
+    private function applySeoLabelsSettings(array $data): void
+    {
+        if (!empty($data['seo_page_title_tag'])) {
+            Setting::set('bootstrap_theme_seo_page_title_tag', $data['seo_page_title_tag']);
+        }
+        if (!empty($data['seo_widgets_title_tag'])) {
+            Setting::set('bootstrap_theme_seo_widgets_title_tag', $data['seo_widgets_title_tag']);
+        }
+        if (!empty($data['seo_footer_widgets_title_tag'])) {
+            Setting::set('bootstrap_theme_seo_footer_widgets_title_tag', $data['seo_footer_widgets_title_tag']);
+        }
+        if (isset($data['seo_meta_tags_enabled'])) {
+            Setting::set('bootstrap_theme_seo_meta_tags_enabled', $data['seo_meta_tags_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('seo_short_description', $data)) {
+            Setting::set('bootstrap_theme_seo_short_description', $data['seo_short_description']);
+        }
+        if (array_key_exists('seo_keywords', $data)) {
+            Setting::set('bootstrap_theme_seo_keywords', $data['seo_keywords']);
         }
     }
 
