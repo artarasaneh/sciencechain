@@ -14580,3 +14580,140 @@ DB + چک رندر واقعی `/blog`) از صفر تکرار شد — همه چ
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `generalColorsDefaults`/`generalColorsRules`/`applyGeneralColorsSettings`)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «صفحه خطا ۴۰۴» (عمومی ‹ صفحه خطا ۴۰۴) — audit کامل + تست end-to-end واقعی هر ۲ فیلد + ۱ باگ واقعی پیش‌نمایش زنده رفع شد + جداسازی طبق RULES.md ۴.۸ (Blade partial + ۳ متد خصوصی PHP، بدون JS جدا چون GSE_TARGETS نداشت) — ۲۰۲۶-۱۰-۰۶
+
+کاربر از یک session ابری (cloud session، نه لوکال) خواست این زیربخش کامل
+audit/تست بشه و حتماً جدا بشه، دقیقاً طبق همون روش کاری همیشگی (RULES.md
+۴.۸/۴.۹، audit اول، یک باگ = یک commit، تست end-to-end واقعی).
+
+### محل دقیق (audit، قبل از هر تغییری)
+- **Blade**: `resources/views/admin/themes/bootstrap-customizer.blade.php`
+  — بلوک `data-page="general-404"` (ذیل `data-goto="general"`، خط ~۳۸۲۷
+  تا ۳۸۶۱)، ۳ فیلد UI: «عنوان» (باکس `disabled`، مقدار ثابت «۴۰۴»، بدون
+  Setting/بدون اثر واقعی — فقط نمایشی)، «توضیحات» (`#pbc404Description`،
+  textarea)، «دکمه» (`#pbc404ButtonText`، input متنی)
+- **JS**: `resources/js/bootstrap-customizer.js` — `draft.page_404_description`/
+  `draft.page_404_button_text` (مقداردهی اولیه از `window.pbcInitialPage404*`
+  که از `$settings` بلید می‌آد)، دو `addEventListener('input', ...)` که
+  `sendPreview()` صدا می‌زنن، + resend این دو مقدار توی `iframe.addEventListener('load', ...)`
+  موجود (برای زنده‌موندن پیش‌نمایش بعد از ناوبری داخل آیفریم). **بدون
+  هیچ `GSE_TARGETS` ای** — این دو فیلد متن ساده‌ان، نه رنگ/تایپوگرافی.
+- **PHP**: `BootstrapCustomizerController@edit()` (مقداردهی `$settings`
+  از `Setting::get('bootstrap_theme_page_404_description'/'_button_text', <پیش‌فرض دقیقاً همون متن قبلاً هاردکدِ errors/404.blade.php>)`)
+  و `@update()` (`$rules` + `Setting::set(...)` واقعی).
+- **رندرر واقعی**: برخلاف بیشتر این پنل (که هنوز فقط UI+ذخیره‌ان)، این
+  دو فیلد از قبل (۲۰۲۶-۰۹-۱۲) واقعاً به
+  `resources/themes/bootstrap-classic/views/errors/404.blade.php` وصل
+  بودن (`$bs404Description`/`$bs404ButtonText` از همون `Setting::get`
+  می‌خونن، با همون پیش‌فرض‌ها) — تأیید شد با `ThemeService::applyToViewFinder()`
+  (کامنت صریح خودِ کد: چون صفحات خطا namespace رو از `config('view.paths')`
+  دوباره می‌سازن، نه فقط finder، این فایل override واقعاً اولویت داره).
+
+### محیط تست (این session)
+چون این یک **cloud session تازه** بود (نه یکی از session های قبلی که
+این فیچر رو اولین‌بار ساختن)، container هیچ dependency/دیتابیس/`.env`
+ای از قبل نداشت — برخلاف همه‌ی ورودی‌های قبلی این فایل که روی یک محیط
+لوکال از پیش آماده انجام شدن. محیط تست کامل از صفر ساخته شد: نصب
+MariaDB (دستی، بدون systemd)، `composer install`، `npm install && npm run build`،
+`.env`/`APP_KEY`، migrate (با دور زدن موقت دو باگ migration کاملاً
+نامرتبط و از قبل موجود در تاریخچه‌ی پروژه — نه چیزی از این کار: یک
+`alter...after('is_downloadable')` با ستون نامعلوم در
+`add_views_count_to_products_table`، و یک `create_products_table` تکراری
+بین `database/migrations` و ماژول `Shop`؛ این دو به کاربر گزارش می‌شن،
+رفع نشدن چون کاملاً خارج از scope این کارن)، فعال‌سازی تم
+`bootstrap-classic`، seed نقش‌ها. تست end-to-end واقعی با **Playwright**
+(از قبل روی پروژه نصب/پیکربندی‌شده برای `e2e/*.spec.mjs`) + یک کاربر
+ادمین موقت (`e2e-404-test@example.test`، نقش `admin`) انجام شد — دقیقاً
+همون الگوی `e2e/customizer-edit-pencils.spec.mjs` موجود (ساخت کاربر با
+tinker، لاگین واقعی از فرم، پاک‌سازی با `forceDelete` در پایان).
+
+### تست end-to-end (رمز موقت ادمین، UI واقعی، DB، پیش‌نمایش زنده، رندر واقعی، لاگ)
+- مقادیر پیش‌فرض هر دو فیلد با UI واقعی تأیید شد (دقیقاً برابر متن
+  قبلاً هاردکدِ `errors/404.blade.php`)؛ فیلد «عنوان» غیرفعال و بدون اثر
+  (طبق طراحی عمدی).
+- تایپ مقدار جدید → کلیک «انتشار» (`fetch` واقعی به `pbcUpdateUrl`) →
+  چک DB (`Setting::get`) → چک رندر واقعی (`curl` به یک URL ناموجود
+  واقعی) — هر سه دقیقاً مقدار تایپ‌شده رو نشون دادن، بدون هیچ خط جدید
+  در `storage/logs/laravel.log`.
+- **۱ باگ واقعی پیدا شد (پیش‌نمایش زنده، قانون ۴.۱ RULES.md)**: وقتی
+  کاربر وارد زیربخش «صفحه خطا ۴۰۴» می‌شه، آیفریم پیش‌نمایش هنوز روی
+  صفحه‌ی اصلی سایته (هیچ ورودی برای `general-404` توی `pvMap` نبود —
+  همون map ای که برای «وبلاگ»/«پروژه‌ها» آیفریم رو خودکار به صفحه‌ی
+  واقعی مربوطه می‌بره). یعنی تایپ توی «توضیحات»/«دکمه» با اینکه
+  `sendPreview()` واقعاً صدا زده می‌شد، هیچ تغییر دیداری‌ای توی آیفریم
+  نداشت — چون صفحه‌ی لودشده (مثلاً صفحه‌ی اصلی) اصلاً المان‌های
+  `#bs404Description`/`#bs404ButtonText` رو نداره. با تست دستی تأیید شد
+  خودِ مکانیزم `sendPreview`/listener درست کار می‌کنه (وقتی آیفریم دستی
+  به یک URL ناموجود برده بشه، مقادیر تایپ‌شده درست نمایش داده می‌شن) —
+  فقط هیچ‌چیزی آیفریم رو به اون‌جا نمی‌برد.
+
+### رفع باگ
+یک شرط جدید به `showPage()` در `bootstrap-customizer.js` اضافه شد —
+دقیقاً همون الگوی موجودِ «فروشگاه ‹ تسویه حساب» (که همین مشکل رو برای
+فیلدهای خودش قبلاً داشت و با همین تکنیک حل شده بود): وقتی
+`name === 'general-404'`، اگه آیفریم از قبل روی مسیر هدف نیست، به یک
+مسیر عمداً ناموجود (`/__bsc-404-preview__`، با الگوی `__..__` دقیقاً
+مثل اسلاگ‌های داخلی رزرو‌شده‌ی `__header__`/`__footer__` همین پروژه)
+می‌ره — که چون هیچ route ای باهاش مچ نمی‌شه، Laravel همیشه ۴۰۴ واقعی
+(همون ویوی تم‌دار با المان‌های لازم) رندر می‌کنه. تست شد: بعد از رفع،
+باز کردن این زیربخش آیفریم رو خودکار به این مسیر می‌بره؛ تایپ در
+«توضیحات»/«دکمه» بلافاصله (قبل از هر «انتشار»ی) توی آیفریم دیده می‌شه —
+با `page.frameLocator()` Playwright (نه `page.frames().find()` دستی که
+در این تست‌ها چندبار رفرنس frame منقضی‌شده/ناپایدار داد) تأیید شد.
+رگرسیون چک شد: `pvMap` قدیمی (مثلاً `blog-archive-settings`) دست‌نخورده
+و هنوز درست کار می‌کنه.
+
+### جداسازی طبق RULES.md ۴.۸
+- **Blade**: بلوک ۳۵خطی به
+  `resources/views/admin/themes/bootstrap-customizer/page-404.blade.php`
+  منتقل شد؛ در فایل اصلی با
+  `@include('admin.themes.bootstrap-customizer.page-404')` جایگزین شد.
+- **JS**: چیزی برای جدا کردن نبود — این بخش هیچ `GSE_TARGETS` ای نداره
+  (قانون ۴.۸ فقط جداسازی `GSE_TARGETS` رو لازم می‌دونه، نه هر خط JS
+  صفحه‌محور؛ شرط تازه‌رفع‌شده‌ی بالا دقیقاً مثل شرط مشابه «تسویه حساب»
+  همون‌جا توی `showPage()` باقی موند).
+- **PHP**: سه متد خصوصی جدید داخل همون `BootstrapCustomizerController`
+  (نه فایل/کلاس جدا، طبق تذکر صریح ۴.۸): `page404Defaults()` (برای
+  `$settings` در `edit()`، صدا زده با
+  `$settings = array_merge($settings, $this->page404Defaults());`)،
+  `page404Rules()` (برای `$rules` در `update()`)،
+  `applyPage404Settings(array $data): void` (برای `Setting::set` واقعی
+  در `update()`).
+
+### تست مجدد بعد از جداسازی (مرحله ۵)
+همان سناریوهای end-to-end بالا (مقادیر پیش‌فرض + پیش‌نمایش زنده‌ی تازه‌رفع‌شده
+با `frameLocator` + انتشار واقعی + چک DB + چک رندر واقعی روی یک URL
+ناموجود دیگر) از صفر تکرار شد — همه چیز دقیقاً مثل قبل از جداسازی کار
+کرد، بدون هیچ خط جدید در `storage/logs/laravel.log` (قبل/بعد از کل این
+دور تست: ۴۸۷ خط، بدون تغییر).
+
+### پاکسازی نهایی
+مقدار هر دو فیلد به پیش‌فرض اولیه‌شان (همون متن اصلی هاردکدِ قدیمی
+`errors/404.blade.php`) بازگردانده شد و با رندر واقعی یک URL ناموجود
+دیگر تأیید شد؛ کاربر ادمین موقت `e2e-404-test@example.test` با
+`forceDelete()` حذف شد؛ فایل‌های اسکریپت تست (`.e2e-scratch/`) از ریشه‌ی
+پروژه حذف شدن (هیچ‌وقت tracked نشدن).
+
+⚠️ کامیت این کار طبق درخواست صریح کاربر در همین session انجام **نشد** —
+فقط working tree تغییر کرده، منتظر تأیید صریح برای commit.
+
+#### یافته‌های خارج از scope (فقط گزارش، رفع نشدن)
+- `database/migrations/2026_06_05_000001_add_views_count_to_products_table.php`:
+  `->after('is_downloadable')` ولی هیچ migration ای این ستون رو
+  نمی‌سازه — `migrate` از صفر روی این فایل fail می‌کنه.
+- `modules/Shop/Database/Migrations/2026_05_29_100000_create_products_table.php`
+  با `database/migrations`ی معادل (جدول `products`) تداخل/تکرار داره —
+  `migrate` روی مسیر ماژول Shop از صفر fail می‌کنه.
+- این دو فقط وقتی دیده می‌شن که دیتابیس کاملاً از صفر (بدون
+  `handoff_database.sql`) migrate بشه — یعنی در محیط واقعی توسعه (که
+  همیشه از یک دامپ دیتابیس واقعی شروع می‌شه، نه migrate خام) تا الان
+  دیده نشده بودن.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer/page-404.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک «صفحه خطا ۴۰۴» با `@include` جایگزین شد)
+- `resources/js/bootstrap-customizer.js` (باگ پیش‌نمایش زنده رفع شد: شرط `general-404` جدید در `showPage()`)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `page404Defaults`/`page404Rules`/`applyPage404Settings`)
+
+---

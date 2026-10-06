@@ -919,13 +919,6 @@ class BootstrapCustomizerController extends Controller
             'page_loading_effect'  => Setting::get('bootstrap_theme_page_loading_effect', 'fade'),
             'page_loading_type'    => Setting::get('bootstrap_theme_page_loading_type', 'image'),
             'page_loading_image'   => Setting::get('bootstrap_theme_page_loading_image', ''),
-            // «صفحه خطا ۴۰۴» (Capture #198) — برخلاف بقیه‌ی این پنل، این
-            // دو فیلد واقعاً به resources/themes/bootstrap-classic/views/
-            // errors/404.blade.php وصل شدن (پیش‌فرض‌ها دقیقاً همون متن
-            // هاردکدِ قبلی همون فایل، تا فعال‌سازی این تنظیم چیزی رو عوض
-            // نکنه مگر کاربر واقعاً چیزی تایپ کنه).
-            'page_404_description' => Setting::get('bootstrap_theme_page_404_description', 'ممکن است آدرس اشتباه باشد یا این صفحه حذف شده باشد.'),
-            'page_404_button_text' => Setting::get('bootstrap_theme_page_404_button_text', 'بازگشت به صفحه اصلی'),
             // «آیکون‌های اشتراک‌گذاری» (Capture #83) — فقط UI+ذخیره؛ اعمال
             // واقعی روی سایت (رندر واقعی آیکون‌های اشتراک‌گذاری) هنوز
             // پیاده‌سازی نشده، چون این پروژه اصلاً چنین ویجت/بلاکی نداره.
@@ -949,6 +942,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «CSS اضافی» به extraCssDefaults()
         // منتقل شده.
         $settings = array_merge($settings, $this->extraCssDefaults());
+        // طبق قانون ۴.۸ RULES.md — منطق «صفحه خطا ۴۰۴» به page404Defaults()
+        // منتقل شده.
+        $settings = array_merge($settings, $this->page404Defaults());
         foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
             $settings['wl_' . $wlKey] = filter_var(Setting::get('bootstrap_theme_wl_' . $wlKey, false), FILTER_VALIDATE_BOOLEAN);
         }
@@ -1279,8 +1275,6 @@ class BootstrapCustomizerController extends Controller
             // داشته می‌شه تا هیچ‌وقت خاموش truncate/fail نشه. برای گرافیک‌های
             // کوچیک بارگذاری (اسپینر/آیکون، نه تصویر بزرگ) کافیه.
             'page_loading_image'   => ['nullable', 'string', 'max:60000'],
-            'page_404_description' => ['nullable', 'string', 'max:1000'],
-            'page_404_button_text' => ['nullable', 'string', 'max:100'],
             'share_post_types'      => ['nullable', 'array'],
             'share_post_types.*'    => ['string', 'in:' . implode(',', self::SHARE_POST_TYPES)],
             'share_icons_enabled'   => ['nullable', 'array'],
@@ -1299,6 +1293,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — معادل $rules «CSS اضافی» به extraCssRules()
         // منتقل شده.
         $rules = array_merge($rules, $this->extraCssRules());
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «صفحه خطا ۴۰۴» به
+        // page404Rules() منتقل شده.
+        $rules = array_merge($rules, $this->page404Rules());
         foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
             $rules['wl_' . $wlKey] = ['nullable', 'boolean'];
         }
@@ -1582,12 +1579,9 @@ class BootstrapCustomizerController extends Controller
         if (isset($data['page_loading_image'])) {
             Setting::set('bootstrap_theme_page_loading_image', $data['page_loading_image']);
         }
-        if (isset($data['page_404_description'])) {
-            Setting::set('bootstrap_theme_page_404_description', $data['page_404_description']);
-        }
-        if (isset($data['page_404_button_text'])) {
-            Setting::set('bootstrap_theme_page_404_button_text', $data['page_404_button_text']);
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «صفحه خطا ۴۰۴» به
+        // applyPage404Settings() منتقل شده.
+        $this->applyPage404Settings($data);
         if (isset($data['share_post_types'])) {
             Setting::set('bootstrap_theme_share_post_types', json_encode(array_values($data['share_post_types']), JSON_UNESCAPED_UNICODE));
         }
@@ -2388,6 +2382,50 @@ class BootstrapCustomizerController extends Controller
     private function applyExtraCssSettings(array $data): void
     {
         Setting::set('bootstrap_theme_custom_css', self::sanitizeCustomCss($data['custom_css'] ?? ''));
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق «صفحه خطا ۴۰۴» (Capture #198) در
+     * $settings (هدف edit()) به این متد خصوصی استخراج شده. برخلاف بقیه‌ی
+     * این پنل، این دو فیلد واقعاً به resources/themes/bootstrap-classic/
+     * views/errors/404.blade.php وصل شدن (پیش‌فرض‌ها دقیقاً همون متن
+     * هاردکدِ قبلی همون فایل، تا فعال‌سازی این تنظیم چیزی رو عوض نکنه
+     * مگر کاربر واقعاً چیزی تایپ کنه). «عنوان» فیلد سومِ UI عمداً اینجا
+     * نیست — غیرقابل‌ویرایش/بدون Setting است (audit کامل + تست
+     * end-to-end واقعی + ۱ باگ واقعی رفع شد: پیش‌نمایش زنده‌ی iframe
+     * هیچ‌وقت روی یک ۴۰۴ واقعی نمی‌رفت — ۲۰۲۶-۱۰-۰۶).
+     */
+    private function page404Defaults(): array
+    {
+        $settings = [];
+        $settings['page_404_description'] = Setting::get('bootstrap_theme_page_404_description', 'ممکن است آدرس اشتباه باشد یا این صفحه حذف شده باشد.');
+        $settings['page_404_button_text'] = Setting::get('bootstrap_theme_page_404_button_text', 'بازگشت به صفحه اصلی');
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «صفحه خطا ۴۰۴» (هدف update()).
+     */
+    private function page404Rules(): array
+    {
+        $rules = [];
+        $rules['page_404_description'] = ['nullable', 'string', 'max:1000'];
+        $rules['page_404_button_text'] = ['nullable', 'string', 'max:100'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «صفحه خطا ۴۰۴» در update().
+     */
+    private function applyPage404Settings(array $data): void
+    {
+        if (isset($data['page_404_description'])) {
+            Setting::set('bootstrap_theme_page_404_description', $data['page_404_description']);
+        }
+        if (isset($data['page_404_button_text'])) {
+            Setting::set('bootstrap_theme_page_404_button_text', $data['page_404_button_text']);
+        }
     }
 
     /**
