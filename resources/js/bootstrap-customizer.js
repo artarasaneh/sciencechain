@@ -31,6 +31,9 @@ import { SHOP_MORE_STYLING_GSE_TARGETS } from './bootstrap-customizer/gse-target
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['menus'|'h1'..'h6'|'paragraphs']
 // (صفحه‌ی «تایپوگرافی») به یک ماژول مستقل منتقل شده.
 import { TYPOGRAPHY_GSE_TARGETS } from './bootstrap-customizer/gse-targets-typography.js';
+// طبق قانون ۴.۸ RULES.md — GSE_TARGETS['page-loading-*'] (صفحه‌ی «عمومی ‹
+// بارگذاری صفحه») به یک ماژول مستقل منتقل شده.
+import { PAGE_LOADING_GSE_TARGETS } from './bootstrap-customizer/gse-targets-page-loading.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -93,9 +96,6 @@ function gseDefaultData() {
 // طبق قانون ۴.۸ RULES.md به یک ماژول مستقل منتقل شده
 // (gse-targets-general-colors.js) و پایین‌تر merge می‌شه.
 const GSE_TARGETS = {
-    // بخش «طرح» صفحه‌ی «عمومی ‹ بارگذاری صفحه» — دو کاشی، هر دو بدون هاور.
-    'page-loading-loader': { label: 'بارگذاری صفحه', hasHover: false, hasDisplay: true, selector: '.bsc-pl-loader', draftKey: 'page_loading_loader_style' },
-    'page-loading-bg':     { label: 'پس‌زمینه',       hasHover: false, hasDisplay: true, selector: '.bsc-pl', draftKey: 'page_loading_bg_style' },
     // بخش «طرح» صفحه‌ی «عمومی ‹ آیکون‌های اشتراک‌گذاری» (Capture #83) —
     // طبق تصریح کاربر: «عنوان»/«کانتینر» بدون هاور، «آیکون‌ها»/«عنوان
     // درون خطی» با هاور.
@@ -407,6 +407,9 @@ Object.assign(GSE_TARGETS, SHOP_MORE_STYLING_GSE_TARGETS);
 // «تایپوگرافی» (منوها/H1..H6/پاراگراف‌ها) — طبق قانون ۴.۸ RULES.md به یک
 // ماژول مستقل منتقل شده (gse-targets-typography.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, TYPOGRAPHY_GSE_TARGETS);
+// «عمومی ‹ بارگذاری صفحه» (بارگذاری صفحه/پس‌زمینه) — طبق قانون ۴.۸ RULES.md
+// به یک ماژول مستقل منتقل شده (gse-targets-page-loading.js) و این‌جا merge می‌شه.
+Object.assign(GSE_TARGETS, PAGE_LOADING_GSE_TARGETS);
 // ادغام سطحی-عمیق مقدار ذخیره‌شده روی پیش‌فرض — تا کلیدهای گم‌شده (مثلاً
 // یک ذخیره‌ی قدیمی‌تر قبل از اضافه‌شدن یک فیلد جدید) کرش نکنن.
 function gseDeepMerge(base, saved) {

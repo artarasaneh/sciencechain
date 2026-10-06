@@ -822,6 +822,15 @@ class BootstrapCustomizerController extends Controller
         'fade', 'bottom', 'top', 'left', 'right', 'circle',
         'center-h', 'center-v', 'polygon-1', 'polygon-2', 'polygon-3', 'polygon-4', 'polygon-5',
     ];
+    /**
+     * ⚠️ Honest Gap (RULES.md ۴.۵، audit «بارگذاری صفحه» — ۲۰۲۶-۱۰-۰۶):
+     * گزینه‌ی `custom` («کل دلخواه») فقط اینجا و توی دراپ‌داون UI وجود
+     * داره — هیچ فیلد محتوایی (HTML/متن دلخواه) براش ساخته نشده، پس
+     * رندرر (`layouts/app.blade.php` قالب فعال) برای این نوع عمداً
+     * هیچ‌چیزی داخل `.bsc-pl-loader` رندر نمی‌کنه (نه یک placeholder
+     * جعلی). ساختن محتوای واقعی دلخواه (مثلاً یک ویرایشگر HTML مینیمال)
+     * خارج از scope این audit است.
+     */
     private const PAGE_LOADING_TYPES = ['image', 'percentage', 'custom'];
 
     private const SHARE_POST_TYPES = ['post', 'product', 'portfolio', 'page', 'download'];
@@ -912,13 +921,6 @@ class BootstrapCustomizerController extends Controller
         $settings = [
             // «سربرگ ‹ ثابت (سمت چسبان)» (Capture256) — فقط انتخاب/ذخیره.
             'header_sticky_side' => Setting::get('bootstrap_theme_header_sticky_side', 'disabled'),
-            // «عمومی ‹ بارگذاری صفحه» (Capture #196/#197) — پیش‌فرض خاموش؛
-            // فقط انتخاب/ذخیره، اعمال واقعی صفحه‌ی لودینگ روی سایت هنوز
-            // پیاده‌سازی نشده (قدم بعدی، مثل بقیه‌ی فیلدهای مشابه این پنل).
-            'page_loading_enabled' => filter_var(Setting::get('bootstrap_theme_page_loading_enabled', false), FILTER_VALIDATE_BOOLEAN),
-            'page_loading_effect'  => Setting::get('bootstrap_theme_page_loading_effect', 'fade'),
-            'page_loading_type'    => Setting::get('bootstrap_theme_page_loading_type', 'image'),
-            'page_loading_image'   => Setting::get('bootstrap_theme_page_loading_image', ''),
             // «آیکون‌های اشتراک‌گذاری» (Capture #83) — فقط UI+ذخیره؛ اعمال
             // واقعی روی سایت (رندر واقعی آیکون‌های اشتراک‌گذاری) هنوز
             // پیاده‌سازی نشده، چون این پروژه اصلاً چنین ویجت/بلاکی نداره.
@@ -945,6 +947,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «صفحه خطا ۴۰۴» به page404Defaults()
         // منتقل شده.
         $settings = array_merge($settings, $this->page404Defaults());
+        // طبق قانون ۴.۸ RULES.md — منطق «بارگذاری صفحه» به pageLoadingDefaults()
+        // منتقل شده.
+        $settings = array_merge($settings, $this->pageLoadingDefaults());
         foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
             $settings['wl_' . $wlKey] = filter_var(Setting::get('bootstrap_theme_wl_' . $wlKey, false), FILTER_VALIDATE_BOOLEAN);
         }
@@ -1266,15 +1271,6 @@ class BootstrapCustomizerController extends Controller
     {
         $rules = [
             'header_sticky_side' => ['nullable', 'string', 'in:disabled,left,right'],
-            'page_loading_enabled' => ['nullable', 'boolean'],
-            'page_loading_effect'  => ['nullable', 'string', 'in:' . implode(',', self::PAGE_LOADING_EFFECTS)],
-            'page_loading_type'    => ['nullable', 'string', 'in:' . implode(',', self::PAGE_LOADING_TYPES)],
-            // data-URI محلی (بدون endpoint آپلود جدا، طبق تصمیم مستندشده) —
-            // ستون `settings.value` از نوع TEXT است (سقف واقعی ~۶۵٬۵۳۵ بایت
-            // در MySQL)؛ ۶۰۰۰۰ کاراکتر با حاشیه‌ی امن زیر همون سقف نگه
-            // داشته می‌شه تا هیچ‌وقت خاموش truncate/fail نشه. برای گرافیک‌های
-            // کوچیک بارگذاری (اسپینر/آیکون، نه تصویر بزرگ) کافیه.
-            'page_loading_image'   => ['nullable', 'string', 'max:60000'],
             'share_post_types'      => ['nullable', 'array'],
             'share_post_types.*'    => ['string', 'in:' . implode(',', self::SHARE_POST_TYPES)],
             'share_icons_enabled'   => ['nullable', 'array'],
@@ -1296,6 +1292,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — معادل $rules «صفحه خطا ۴۰۴» به
         // page404Rules() منتقل شده.
         $rules = array_merge($rules, $this->page404Rules());
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «بارگذاری صفحه» به
+        // pageLoadingRules() منتقل شده.
+        $rules = array_merge($rules, $this->pageLoadingRules());
         foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
             $rules['wl_' . $wlKey] = ['nullable', 'boolean'];
         }
@@ -1567,18 +1566,9 @@ class BootstrapCustomizerController extends Controller
         if (!empty($data['header_sticky_side'])) {
             Setting::set('bootstrap_theme_header_sticky_side', $data['header_sticky_side']);
         }
-        if (isset($data['page_loading_enabled'])) {
-            Setting::set('bootstrap_theme_page_loading_enabled', $data['page_loading_enabled'] ? '1' : '0');
-        }
-        if (!empty($data['page_loading_effect'])) {
-            Setting::set('bootstrap_theme_page_loading_effect', $data['page_loading_effect']);
-        }
-        if (!empty($data['page_loading_type'])) {
-            Setting::set('bootstrap_theme_page_loading_type', $data['page_loading_type']);
-        }
-        if (isset($data['page_loading_image'])) {
-            Setting::set('bootstrap_theme_page_loading_image', $data['page_loading_image']);
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «بارگذاری صفحه» به
+        // applyPageLoadingSettings() منتقل شده.
+        $this->applyPageLoadingSettings($data);
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «صفحه خطا ۴۰۴» به
         // applyPage404Settings() منتقل شده.
         $this->applyPage404Settings($data);
@@ -2425,6 +2415,63 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['page_404_button_text'])) {
             Setting::set('bootstrap_theme_page_404_button_text', $data['page_404_button_text']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق «بارگذاری صفحه» (Capture #196/#197) در
+     * $settings (هدف edit()) به این متد خصوصی استخراج شده. برخلاف کامنت
+     * قدیمیِ این بخش («اعمال واقعی هنوز پیاده‌سازی نشده»)، audit
+     * ۲۰۲۶-۱۰-۰۶ تأیید کرد این چهار فیلد واقعاً روی سایت منتشرشده اعمال
+     * می‌شن (`resources/themes/bootstrap-classic/views/layouts/app.blade.php`،
+     * overlay تمام‌صفحه‌ی `#bscPageLoading`) — کامنت قدیمی صرفاً stale
+     * بوده، نه یک محدودیت واقعی.
+     */
+    private function pageLoadingDefaults(): array
+    {
+        $settings = [];
+        $settings['page_loading_enabled'] = filter_var(Setting::get('bootstrap_theme_page_loading_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['page_loading_effect'] = Setting::get('bootstrap_theme_page_loading_effect', 'fade');
+        $settings['page_loading_type'] = Setting::get('bootstrap_theme_page_loading_type', 'image');
+        $settings['page_loading_image'] = Setting::get('bootstrap_theme_page_loading_image', '');
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «بارگذاری صفحه» (هدف update()).
+     */
+    private function pageLoadingRules(): array
+    {
+        $rules = [];
+        $rules['page_loading_enabled'] = ['nullable', 'boolean'];
+        $rules['page_loading_effect'] = ['nullable', 'string', 'in:' . implode(',', self::PAGE_LOADING_EFFECTS)];
+        $rules['page_loading_type'] = ['nullable', 'string', 'in:' . implode(',', self::PAGE_LOADING_TYPES)];
+        // data-URI محلی (بدون endpoint آپلود جدا، طبق تصمیم مستندشده) —
+        // ستون `settings.value` از نوع TEXT است (سقف واقعی ~۶۵٬۵۳۵ بایت
+        // در MySQL)؛ ۶۰۰۰۰ کاراکتر با حاشیه‌ی امن زیر همون سقف نگه
+        // داشته می‌شه تا هیچ‌وقت خاموش truncate/fail نشه. برای گرافیک‌های
+        // کوچیک بارگذاری (اسپینر/آیکون، نه تصویر بزرگ) کافیه.
+        $rules['page_loading_image'] = ['nullable', 'string', 'max:60000'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «بارگذاری صفحه» در update().
+     */
+    private function applyPageLoadingSettings(array $data): void
+    {
+        if (isset($data['page_loading_enabled'])) {
+            Setting::set('bootstrap_theme_page_loading_enabled', $data['page_loading_enabled'] ? '1' : '0');
+        }
+        if (!empty($data['page_loading_effect'])) {
+            Setting::set('bootstrap_theme_page_loading_effect', $data['page_loading_effect']);
+        }
+        if (!empty($data['page_loading_type'])) {
+            Setting::set('bootstrap_theme_page_loading_type', $data['page_loading_type']);
+        }
+        if (isset($data['page_loading_image'])) {
+            Setting::set('bootstrap_theme_page_loading_image', $data['page_loading_image']);
         }
     }
 
