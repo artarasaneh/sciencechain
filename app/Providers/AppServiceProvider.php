@@ -57,6 +57,8 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(ThemeService::class);
         $this->app->singleton(WidgetManager::class);
+        // حافظه‌ی تنظیمات برای Setting::get() — scoped: بین درخواست‌های Octane/jobهای صف خالی می‌شه
+        $this->app->scoped(\App\Support\SettingsMemo::class);
     }
 
     /**

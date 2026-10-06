@@ -26,18 +26,30 @@ class Setting extends Model
     // -------------------------------------------------------------------------
 
     /**
+     * هر نوشتن (save/delete) حافظه‌ی درخواست‌محور get() رو خالی می‌کنه.
+     */
+    protected static function booted(): void
+    {
+        static::saved(fn () => app(\App\Support\SettingsMemo::class)->flush());
+        static::deleted(fn () => app(\App\Support\SettingsMemo::class)->flush());
+    }
+
+    /**
      * مقدار یک تنظیم را بر اساس کلید برمی‌گرداند
      * نوع داده را بر اساس فیلد type به طور خودکار تبدیل می‌کند
+     *
+     * همه‌ی تنظیمات یک‌بار در هر درخواست با یک کوئری خونده می‌شن
+     * (App\Support\SettingsMemo) — قبلاً هر فراخوانی یک کوئری جدا بود.
      */
     public static function get(string $key, mixed $default = null): mixed
     {
-        $setting = static::where('key', $key)->first();
+        $row = app(\App\Support\SettingsMemo::class)->row($key);
 
-        if ($setting === null) {
+        if ($row === null) {
             return $default;
         }
 
-        return static::castValue($setting->value, $setting->type);
+        return static::castValue($row[0], $row[1]);
     }
 
     /**
