@@ -798,6 +798,7 @@ var BSC_SHAPES_URL = @json(url('/_bsc/shapes'));
 var BSC_CART_URL = @json(\Illuminate\Support\Facades\Route::has('shop.cart.index') ? route('shop.cart.index') : '#');
 var BSC_CART_COUNT = @json($bscCartCount);
 @include('frontend.partials._header_social_preview')
+@include('frontend.partials._header_custom_sticky_preview')
 var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._header_logo_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
@@ -2011,6 +2012,9 @@ window.addEventListener('message', function (event) {
     } else if (msg.field === 'header_social_networks') {
         // «سربرگ ‹ شبکه‌های اجتماعی» — frontend/partials/_header_social_preview.blade.php
         bscHeaderSocialPreview(msg.value);
+    } else if (msg.field === 'header_sticky') {
+        // «سربرگ ‹ سربرگ (الگوی دلخواه)» ‹ سربرگ چسبان دلخواه — frontend/partials/_header_custom_sticky_preview.blade.php
+        bscHeaderStickyPreview(msg.value);
     } else if (msg.field === 'header_social_style') {
         bscHeaderSocialStylePreview(msg.value);
     } else if (/^(topbar|main|bottombar|mobilehdr|foottop|footbtm)_(left|center|right)$/.test(msg.field)) {

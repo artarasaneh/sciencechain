@@ -972,15 +972,11 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — معادل $settings «سربرگ ‹ لوگو» به
         // headerLogoDefaults() منتقل شده.
         $settings = array_merge($settings, $this->headerLogoDefaults());
-        // «سربرگ ‹ سربرگ (الگوی دلخواه)»
-        $settings['header_pattern_select'] = Setting::get('bootstrap_theme_header_pattern_select', 'default');
-        $settings['header_pattern_tablet_mobile'] = Setting::get('bootstrap_theme_header_pattern_tablet_mobile', 'default');
+        // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (الگوی دلخواه)» در headerPatternDefaults().
+        $settings = array_merge($settings, $this->headerPatternDefaults());
         // «پاورقی ‹ الگوی دلخواه» (Capture263).
         $settings['footer_pattern_select'] = Setting::get('bootstrap_theme_footer_pattern_select', 'default');
         $settings['footer_pattern_tablet_mobile'] = Setting::get('bootstrap_theme_footer_pattern_tablet_mobile', 'default');
-        $settings['header_sticky_enabled'] = filter_var(Setting::get('bootstrap_theme_header_sticky_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['header_sticky_smart'] = filter_var(Setting::get('bootstrap_theme_header_sticky_smart', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['header_sticky_custom_select'] = Setting::get('bootstrap_theme_header_sticky_custom_select', 'default');
         // «سربرگ ‹ سربرگ (چسبان)» (Capture245) — یک صفحه‌ی کاملاً مستقل و
         // جدا از توگل «سربرگ چسبان»ی بالا (که قبلاً داخل «الگوی دلخواه»
         // ساخته شده بود)؛ عمداً کلید متفاوت (`sticky_page_*` نه
@@ -1262,17 +1258,11 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — معادل $rules «سربرگ ‹ لوگو» به
         // headerLogoRules() منتقل شده.
         $rules = array_merge($rules, $this->headerLogoRules());
-        // «سربرگ ‹ سربرگ (الگوی دلخواه)» — مقدار یا 'default' یا
-        // 'page:{id}' (شناسه‌ی واقعی یک صفحه، از هر دو گروه «کتابخانه
-        // المنتور»/«برگه‌ها» — چون هر دو در واقع همون جدول `pages`ان،
-        // فقط برای نمایش گروه‌بندی شدن، نیازی به پیشوند جدا نیست).
-        $rules['header_pattern_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
-        $rules['header_pattern_tablet_mobile'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (الگوی دلخواه)» در headerPatternRules().
+        $rules = array_merge($rules, $this->headerPatternRules());
+        // «پاورقی ‹ الگوی دلخواه» — همون قرارداد 'default' یا 'page:{id}'.
         $rules['footer_pattern_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
         $rules['footer_pattern_tablet_mobile'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
-        $rules['header_sticky_enabled'] = ['nullable', 'boolean'];
-        $rules['header_sticky_smart'] = ['nullable', 'boolean'];
-        $rules['header_sticky_custom_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
         $rules['sticky_page_type'] = ['nullable', 'string', 'in:' . implode(',', self::STICKY_PAGE_TYPE_OPTIONS)];
         $rules['sticky_page_smart_enabled'] = ['nullable', 'boolean'];
         $rules['sticky_page_mobile_type'] = ['nullable', 'string', 'in:' . implode(',', self::STICKY_PAGE_MOBILE_TYPE_OPTIONS)];
@@ -1523,26 +1513,13 @@ class BootstrapCustomizerController extends Controller
         // به applyHeaderLogoSettings() منتقل شده (شامل رفع باگ واقعی
         // خالی‌نشدن «لوگو»/«لوگوی جایگزین» — جزئیات در خودِ متد).
         $this->applyHeaderLogoSettings($data);
-        if (isset($data['header_pattern_select'])) {
-            Setting::set('bootstrap_theme_header_pattern_select', $data['header_pattern_select']);
-        }
-        if (isset($data['header_pattern_tablet_mobile'])) {
-            Setting::set('bootstrap_theme_header_pattern_tablet_mobile', $data['header_pattern_tablet_mobile']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ سربرگ (الگوی دلخواه)» در applyHeaderPatternSettings().
+        $this->applyHeaderPatternSettings($data);
         if (isset($data['footer_pattern_select'])) {
             Setting::set('bootstrap_theme_footer_pattern_select', $data['footer_pattern_select']);
         }
         if (isset($data['footer_pattern_tablet_mobile'])) {
             Setting::set('bootstrap_theme_footer_pattern_tablet_mobile', $data['footer_pattern_tablet_mobile']);
-        }
-        if (isset($data['header_sticky_enabled'])) {
-            Setting::set('bootstrap_theme_header_sticky_enabled', $data['header_sticky_enabled'] ? '1' : '0');
-        }
-        if (isset($data['header_sticky_smart'])) {
-            Setting::set('bootstrap_theme_header_sticky_smart', $data['header_sticky_smart'] ? '1' : '0');
-        }
-        if (isset($data['header_sticky_custom_select'])) {
-            Setting::set('bootstrap_theme_header_sticky_custom_select', $data['header_sticky_custom_select']);
         }
         if (isset($data['sticky_page_type'])) {
             Setting::set('bootstrap_theme_sticky_page_type', $data['sticky_page_type']);
@@ -2589,6 +2566,64 @@ class BootstrapCustomizerController extends Controller
     {
         if (!empty($data['cookie_notice_position'])) {
             Setting::set('bootstrap_theme_cookie_notice_position', $data['cookie_notice_position']);
+        }
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (الگوی دلخواه)» — معادل $settings (هدف edit()): دو دراپ‌داون الگو
+     * + «سربرگ چسبان» (سه فیلد). داده‌ی صفحات دراپ‌داون‌ها (header_pattern_pages/
+     * header_pattern_plain_pages) مشترک چند بخشه و در خودِ edit() می‌مونه.
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-pattern.blade.php
+     */
+    private function headerPatternDefaults(): array
+    {
+        $settings = [];
+        $settings['header_pattern_select'] = Setting::get('bootstrap_theme_header_pattern_select', 'default');
+        $settings['header_pattern_tablet_mobile'] = Setting::get('bootstrap_theme_header_pattern_tablet_mobile', 'default');
+        $settings['header_sticky_enabled'] = filter_var(Setting::get('bootstrap_theme_header_sticky_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['header_sticky_smart'] = filter_var(Setting::get('bootstrap_theme_header_sticky_smart', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['header_sticky_custom_select'] = Setting::get('bootstrap_theme_header_sticky_custom_select', 'default');
+        return $settings;
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (الگوی دلخواه)» — معادل $rules (هدف update()). مقدار یا
+     * 'default' یا 'page:{id}' (شناسه‌ی واقعی یک صفحه، از هر دو گروه «کتابخانه
+     * المنتور»/«برگه‌ها» — چون هر دو در واقع همون جدول `pages`ان، فقط برای نمایش
+     * گروه‌بندی شدن، نیازی به پیشوند جدا نیست).
+     */
+    private function headerPatternRules(): array
+    {
+        $rules = [];
+        $rules['header_pattern_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['header_pattern_tablet_mobile'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['header_sticky_enabled'] = ['nullable', 'boolean'];
+        $rules['header_sticky_smart'] = ['nullable', 'boolean'];
+        $rules['header_sticky_custom_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        return $rules;
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (الگوی دلخواه)» — ذخیره‌سازی واقعی در update(). (نوشتن
+     * سه کلید «سربرگ چسبان» حالا قبل از دو کلید پاورقیه، نه بعدش — کلیدها
+     * مستقل‌ان و وضعیت نهایی DB یکسانه، تأیید با dump قبل/بعد.)
+     */
+    private function applyHeaderPatternSettings(array $data): void
+    {
+        if (isset($data['header_pattern_select'])) {
+            Setting::set('bootstrap_theme_header_pattern_select', $data['header_pattern_select']);
+        }
+        if (isset($data['header_pattern_tablet_mobile'])) {
+            Setting::set('bootstrap_theme_header_pattern_tablet_mobile', $data['header_pattern_tablet_mobile']);
+        }
+        if (isset($data['header_sticky_enabled'])) {
+            Setting::set('bootstrap_theme_header_sticky_enabled', $data['header_sticky_enabled'] ? '1' : '0');
+        }
+        if (isset($data['header_sticky_smart'])) {
+            Setting::set('bootstrap_theme_header_sticky_smart', $data['header_sticky_smart'] ? '1' : '0');
+        }
+        if (isset($data['header_sticky_custom_select'])) {
+            Setting::set('bootstrap_theme_header_sticky_custom_select', $data['header_sticky_custom_select']);
         }
     }
 

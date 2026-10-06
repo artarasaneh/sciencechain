@@ -41,6 +41,8 @@ import { SHARE_ICONS_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shar
 import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview } from './bootstrap-customizer/sections/header-logo.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
+// «سربرگ ‹ سربرگ (الگوی دلخواه)» — کل JS این بخش (draft، listenerها، پیش‌نمایش الگوها) در یک ماژول.
+import { headerPatternDraft, headerPatternStickyDraft, initHeaderPatternSection, resendHeaderPatternPreview } from './bootstrap-customizer/sections/header-pattern.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -1403,13 +1405,10 @@ document.addEventListener('DOMContentLoaded', function () {
         typo_wp_editor_font_family: document.getElementById('pbcTypoWpFontFamily').value,
         typo_disable_google_fonts: document.getElementById('pbcTypoDisableGoogleFonts').checked,
         ...headerLogoDraft(), // «سربرگ ‹ لوگو» — sections/header-logo.js
-        header_pattern_select: document.getElementById('pbcHeaderPatternSelect').value,
-        header_pattern_tablet_mobile: document.getElementById('pbcHeaderPatternTabletMobile').value,
+        ...headerPatternDraft(), // «سربرگ ‹ سربرگ (الگوی دلخواه)» — sections/header-pattern.js
         footer_pattern_select: document.getElementById('pbcFooterPatternSelect').value,
         footer_pattern_tablet_mobile: document.getElementById('pbcFooterPatternTabletMobile').value,
-        header_sticky_enabled: document.getElementById('pbcHeaderStickyEnabled').checked,
-        header_sticky_smart: document.getElementById('pbcHeaderStickySmart').checked,
-        header_sticky_custom_select: document.getElementById('pbcHeaderStickyCustomSelect').value,
+        ...headerPatternStickyDraft(), // «سربرگ ‹ سربرگ (الگوی دلخواه)» ‹ سربرگ چسبان — sections/header-pattern.js
         sticky_page_type: document.getElementById('pbcStickyPageType').value,
         sticky_page_smart_enabled: document.getElementById('pbcStickyPageSmartEnabled').classList.contains('is-active'),
         sticky_page_mobile_type: document.getElementById('pbcStickyPageMobileType').value,
@@ -1802,6 +1801,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendLayoutExtrasPreview();
         resendHeaderLogoPreview(draft, sendPreview); // «سربرگ ‹ لوگو» — sections/header-logo.js
         resendHeaderSocialPreview(draft, sendPreview); // «سربرگ ‹ شبکه‌های اجتماعی» — sections/header-social.js
+        resendHeaderPatternPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (الگوی دلخواه)» — sections/header-pattern.js
         sendPreview('custom_codes_css', draft.custom_codes_css);
         sendPreview('page_404_description', draft.page_404_description);
         sendPreview('page_404_button_text', draft.page_404_button_text);
@@ -6740,30 +6740,13 @@ document.addEventListener('DOMContentLoaded', function () {
     initHeaderLogoSection({ draft, sendPreview, wireImageUploadField });
 
     /* ───────────── «سربرگ ‹ سربرگ (الگوی دلخواه)» ─────────────
-       «سربرگ چسبان» پیش‌فرض خاموشه؛ با روشن‌شدنش «چسبان هوشمند»/«چسبان
-       دلخواه» با هم نمایان می‌شن (طبق عکس مرجع، بدون تودرتویی بیشتر). */
-    document.getElementById('pbcHeaderPatternSelect').addEventListener('change', function () {
-        draft.header_pattern_select = this.value;
-    });
-    document.getElementById('pbcHeaderPatternTabletMobile').addEventListener('change', function () {
-        draft.header_pattern_tablet_mobile = this.value;
-    });
+       کل رفتار این بخش در bootstrap-customizer/sections/header-pattern.js. */
+    initHeaderPatternSection({ draft, sendPreview });
     document.getElementById('pbcFooterPatternSelect').addEventListener('change', function () {
         draft.footer_pattern_select = this.value;
     });
     document.getElementById('pbcFooterPatternTabletMobile').addEventListener('change', function () {
         draft.footer_pattern_tablet_mobile = this.value;
-    });
-    const headerStickyFields = document.getElementById('pbcHeaderStickyFields');
-    document.getElementById('pbcHeaderStickyEnabled').addEventListener('change', function () {
-        draft.header_sticky_enabled = this.checked;
-        headerStickyFields.style.display = this.checked ? '' : 'none';
-    });
-    document.getElementById('pbcHeaderStickySmart').addEventListener('change', function () {
-        draft.header_sticky_smart = this.checked;
-    });
-    document.getElementById('pbcHeaderStickyCustomSelect').addEventListener('change', function () {
-        draft.header_sticky_custom_select = this.value;
     });
 
     /* ───────────── «سربرگ ‹ سربرگ (چسبان)» (Capture245) ───────────── */
@@ -6913,8 +6896,8 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('header_banner', { select: draft.header_banner_select, content: draft.header_banner_content, always: draft.header_banner_always_show, icon: draft.header_banner_icon });
     }
     ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="header-extra"]').addEventListener(ev, () => setTimeout(() => { sendMenuEffectsPreview(); sendBannerPreview(); }, 150)));
-    // پیش‌نمایش زنده‌ی «الگوی دلخواه» سربرگ/پاورقی
-    [['pbcHeaderPatternSelect', 'pbcHeaderPatternTabletMobile', 'header_pattern'], ['pbcFooterPatternSelect', 'pbcFooterPatternTabletMobile', 'footer_pattern']].forEach(([a, b, f]) => {
+    // پیش‌نمایش زنده‌ی «الگوی دلخواه» پاورقی (سربرگ: sections/header-pattern.js)
+    [['pbcFooterPatternSelect', 'pbcFooterPatternTabletMobile', 'footer_pattern']].forEach(([a, b, f]) => {
         [a, b].forEach(id => document.getElementById(id).addEventListener('change', () => sendPreview(f, { desktop: document.getElementById(a).value, mobile: document.getElementById(b).value })));
     });
     // پیش‌نمایش زنده‌ی «ثابت (ناوبری موبایل)»
