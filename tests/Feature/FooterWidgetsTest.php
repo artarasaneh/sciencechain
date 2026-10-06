@@ -50,7 +50,7 @@ test('with delay widgets sit inside a template within their column and the hydra
     // ستون (عرض ستون‌ها/پیش‌نمایش زنده) بیرون template، محتوا داخلش
     expect($html)->toMatch('#data-fw-col="0"><template class="bs-fw-tpl">.*class="fw-test".*</template></div>#s')
         ->and(strpos($html, 'bsFooterWidgetsHydrate'))->toBeGreaterThan(strpos($html, 'id="bsFooterRow"'))
-        ->and($html)->toContain('var margin = 400;');
+        ->and($html)->toContain("bsOnNearViewport(document.getElementById('bsFooterRow')");
 });
 
 test('with delay but no footer widgets nothing extra is rendered', function () {

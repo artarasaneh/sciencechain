@@ -615,8 +615,10 @@ if (! function_exists('bs_render_bar')) {
      *
      * @param string $settingBase مثل header_main / header_bottom / footer_top / footer_bottom
      * @param string $zonePrefix  پیشوند کلاس ناحیه‌ها (main / bottombar / foottop / footbtm)
+     * @param bool   $deferZones  محتوای هر ناحیه داخل <template class="bs-fb-tpl"> — فقط
+     *                            از App\Support\FooterBars («سرعت و عملکرد ‹ نوارهای بالا و پایین پاورقی»)
      */
-    function bs_render_bar(string $settingBase, string $zonePrefix): string
+    function bs_render_bar(string $settingBase, string $zonePrefix, bool $deferZones = false): string
     {
         try {
             $logoOverride = \App\Models\Setting::get('bootstrap_theme_header_logo_override', '');
@@ -647,6 +649,9 @@ if (! function_exists('bs_render_bar')) {
         }
         $out = '<div class="bsc-topbar bsc-bar bsc-bar-' . e($zonePrefix) . '" data-bsc-bar="' . e($zonePrefix) . '">';
         foreach ($zones as $z => $html) {
+            if ($deferZones && $html !== '') {
+                $html = '<template class="bs-fb-tpl">' . $html . '</template>';
+            }
             $out .= '<div class="bsc-topbar-zone bsc-' . e($zonePrefix) . '-' . $z . '">' . $html . '</div>';
         }
         return $out . '</div>';

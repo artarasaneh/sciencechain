@@ -1,0 +1,66 @@
+<?php
+
+use App\Models\Setting;
+use App\Support\FooterBars;
+
+/**
+ * «نوارهای بالا و پایین پاورقی» (App\Support\FooterBars) — تأخیر رندر محتوای
+ * ناحیه‌های نوارهای foottop/footbtm تا نزدیک شدن به دید/اولین تعامل.
+ */
+
+function fbBtn(string $text): array
+{
+    return ['id' => 'fb' . $text, 'type' => 'button', 'buttonText' => $text,
+        'gap' => ['top' => '', 'right' => '', 'bottom' => '', 'left' => '', 'unit' => 'px', 'linked' => true]];
+}
+
+test('without delay the footer bar renders live and adds no script', function () {
+    Setting::set('bootstrap_theme_footer_top_left', json_encode([fbBtn('FTOP')]));
+    $html = FooterBars::render('footer_top', 'foottop');
+
+    expect($html)->toBe(bs_render_bar('footer_top', 'foottop'))
+        ->toContain('FTOP')->not->toContain('bs-fb-tpl')->not->toContain('bsOnNearViewport');
+});
+
+test('with delay only non-empty zone contents go into a template and the script follows the bar', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    Setting::set('bootstrap_theme_speed_delay_footer_bars', '1');
+    Setting::set('bootstrap_theme_footer_bottom_right', json_encode([fbBtn('FBTM')]));
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)->toContain('<div class="bsc-topbar bsc-bar bsc-bar-footbtm" data-bsc-bar="footbtm">')
+        ->toContain('<div class="bsc-topbar-zone bsc-footbtm-left"></div>')
+        ->toMatch('#<div class="bsc-topbar-zone bsc-footbtm-right"><template class="bs-fb-tpl">.*FBTM.*</template></div>#s')
+        ->and(strpos($html, 'bsOnNearViewport(bar'))->toBeGreaterThan(strpos($html, 'data-bsc-bar="footbtm"'))
+        ->and($html)->toContain('[data-bsc-bar="footbtm"]')->toContain('bsDelayRefresh();');
+});
+
+test('without the theme assets partial the delay is ignored so content is never lost', function () {
+    Setting::set('bootstrap_theme_speed_delay_footer_bars', '1');
+    Setting::set('bootstrap_theme_footer_top_left', json_encode([fbBtn('FTOP')]));
+    expect(view()->exists('frontend.partials._footer_bars_assets'))->toBeFalse()
+        ->and(FooterBars::render('footer_top', 'foottop'))->toContain('FTOP')->not->toContain('bs-fb-tpl');
+});
+
+test('with delay an empty bar stays empty', function () {
+    Setting::set('bootstrap_theme_speed_delay_footer_bars', '1');
+    expect(FooterBars::render('footer_top', 'foottop'))->toBe('');
+});
+
+test('header bars are never deferred by this switch', function () {
+    Setting::set('bootstrap_theme_speed_delay_footer_bars', '1');
+    Setting::set('bootstrap_theme_header_main_left', json_encode([fbBtn('MAIN')]));
+    expect(bs_render_bar('header_main', 'main'))->not->toContain('bs-fb-tpl');
+});
+
+test('on the live page both footer bars are deferred', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    Setting::set('bootstrap_theme_speed_delay_footer_bars', '1');
+    Setting::set('bootstrap_theme_footer_top_center', json_encode([fbBtn('FTOP')]));
+    Setting::set('bootstrap_theme_footer_bottom_center', json_encode([fbBtn('FBTM')]));
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect(substr_count($html, '<template class="bs-fb-tpl">'))->toBe(2)
+        ->and(substr_count($html, 'bsOnNearViewport(bar'))->toBe(2)
+        ->and($html)->toContain('window.bsDelayRefresh = function');
+});

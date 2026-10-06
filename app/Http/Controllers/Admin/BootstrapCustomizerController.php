@@ -2740,8 +2740,12 @@ class BootstrapCustomizerController extends Controller
      * فوتر پیش‌فرض در <template> تا نزدیک شدن به دید/اولین تعامل، همیشه
      * بیرون از دید ⇒ بدون CLS (App\Support\FooterWidgets).
      *
-     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۸ فیلد باقی‌مانده
-     * (۷ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
+     * ✅ `speed_delay_footer_bars` واقعی است (۲۰۲۶-۱۰-۰۶): محتوای ناحیه‌های
+     * نوارهای foottop/footbtm با همون رفتار (App\Support\FooterBars)؛ جزء‌های
+     * تأخیری المان‌های داخلش با bsDelayRefresh() هسته‌ی مشترک.
+     *
+     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۷ فیلد باقی‌مانده
+     * (۶ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
      * UI+ذخیره‌ن — با grep سراسری پروژه تأیید شد هیچ renderer/middleware/
      * لایوتی آن‌ها را نمی‌خونه. این از ابتدا آگاهانه بوده (ورودی «عمومی ‹
      * سرعت و عملکرد» ساخته شد — ۲۰۲۶-۰۹-۱۲: «اعمال واقعی قدم بعدی»)، نه
