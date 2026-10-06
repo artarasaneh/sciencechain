@@ -391,9 +391,8 @@ if (! function_exists('bs_render_topbar_element')) {
             $inner = $imageUrl
                 ? '<img src="' . e($imageUrl) . '" style="' . e($sizeStyle) . '" alt="' . e($siteName) . '">'
                 : '<span class="' . $textClass . '">' . e($siteName) . '</span>';
-            if ($slogan !== '') {
-                $inner .= '<span class="' . $sloganClass . '">' . e($slogan) . '</span>';
-            }
+            // «شعار لوگو» — منبع واحد رندر + تأخیر «متن راهنمای لوگو»؛ آینه‌ی JS: bsLogoSloganHtml()
+            $inner .= \App\Support\LogoSlogan::render($slogan, $sloganClass);
             return $wrap($wrapClass, $inner);
         }
 

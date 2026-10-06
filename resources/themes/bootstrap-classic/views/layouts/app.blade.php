@@ -711,7 +711,9 @@
     @endif
     @stack('styles')
     {!! $bsCustomCodesBeforeHead !!}
+    @include('frontend.partials._delay_render_core')
     @include('frontend.partials._mega_menu_assets')
+    @include('frontend.partials._logo_slogan_assets')
 </head>
 <body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
@@ -1118,7 +1120,7 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         var textClass = isAlt ? 'bsc-topbar-el-logo-alt-text' : 'bsc-topbar-el-logo-text';
         var sloganClass = isAlt ? 'bsc-topbar-logo-alt-slogan' : 'bsc-topbar-logo-slogan';
         var inner = imageUrl ? '<img src="' + E(imageUrl) + '" style="' + E(sizeStyle) + '" alt="' + E(siteName) + '">' : '<span class="' + textClass + '">' + E(siteName) + '</span>';
-        if (slogan !== '') inner += '<span class="' + sloganClass + '">' + E(slogan) + '</span>';
+        inner += bsLogoSloganHtml(slogan, sloganClass); // «شعار لوگو» — آینه‌ی LogoSlogan::render()
         return wrap(isAlt ? 'bsc-topbar-el-logo-alt' : 'bsc-topbar-el-logo', inner);
     }
     if (type === 'menu') {
