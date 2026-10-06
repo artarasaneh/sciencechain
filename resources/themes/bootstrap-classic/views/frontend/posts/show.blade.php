@@ -70,7 +70,7 @@
 
     {{-- ═══ مطالب مرتبط ═══ --}}
     @if($relatedPosts->isNotEmpty())
-        <div class="mt-5 bs-bsg-related" id="bsSgRelated" @if($bsSgRelCols === 'none') style="display:none" @endif>
+        <div class="mt-5 bs-bsg-related" id="bsSgRelated" @if($bsSgRelCols === 'none') style="display:none" @endif>{!! \App\Support\RelatedPosts::open() !!}
             <h2 class="h5 border-bottom pb-2 mb-4 bs-bsg-related-title" id="bsSgRelatedTitle">{{ $bsSgRelTitle }}</h2>
             <div class="row g-4">
                 @foreach($relatedPosts as $related)
@@ -96,7 +96,11 @@
                     </div>
                 @endforeach
             </div>
-        </div>
+        {!! \App\Support\RelatedPosts::close() !!}</div>
+        {{-- «سرعت و عملکرد ‹ بخش پست‌های مرتبط»: ساخت محتوای template نزدیک دید --}}
+        @if(\App\Support\RelatedPosts::delayEnabled())
+            @include('frontend.partials._related_posts_assets')
+        @endif
     @endif
 
     {{-- ═══ دیدگاه‌ها ═══ --}}

@@ -2756,8 +2756,11 @@ class BootstrapCustomizerController extends Controller
      * با همون رفتار «ابزارک‌های پاورقی» (نزدیک دید/اولین تعامل)، جز وقتی فرم با
      * خطای اعتبارسنجی برگشته (App\Support\PostComments).
      *
-     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۴ فیلد باقی‌مانده
-     * (۳ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
+     * ✅ `speed_delay_related_posts` واقعی است (۲۰۲۶-۱۰-۰۶): بخش «نوشته‌های مرتبط»
+     * تک‌نوشته با همون رفتار (App\Support\RelatedPosts).
+     *
+     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۳ فیلد باقی‌مانده
+     * (۲ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
      * UI+ذخیره‌ن — با grep سراسری پروژه تأیید شد هیچ renderer/middleware/
      * لایوتی آن‌ها را نمی‌خونه. این از ابتدا آگاهانه بوده (ورودی «عمومی ‹
      * سرعت و عملکرد» ساخته شد — ۲۰۲۶-۰۹-۱۲: «اعمال واقعی قدم بعدی»)، نه
