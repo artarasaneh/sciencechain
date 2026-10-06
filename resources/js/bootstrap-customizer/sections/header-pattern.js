@@ -1,0 +1,61 @@
+// «سربرگ ‹ سربرگ (الگوی دلخواه)» (بوت‌استرپ کاستومایزر) — کل JS این بخش در یک فایل:
+// کلیدهای draft، listenerهای ۵ فیلد و ارسال پیش‌نمایش زنده‌ی دو دراپ‌داون الگو.
+// bootstrap-customizer.js فقط import و صدا می‌زنه. این بخش GSE_TARGETS نداره.
+// فهرست همه‌ی فایل‌های این بخش: بالای
+// resources/views/admin/themes/bootstrap-customizer/header-pattern.blade.php
+
+/**
+ * کلیدهای draft دو دراپ‌داون الگو — داخل literal اصلی draft با spread، دقیقاً
+ * همون جای قبلی (قبل از کلیدهای «پاورقی ‹ الگوی دلخواه»).
+ */
+export function headerPatternDraft() {
+    return {
+        header_pattern_select: document.getElementById('pbcHeaderPatternSelect').value,
+        header_pattern_tablet_mobile: document.getElementById('pbcHeaderPatternTabletMobile').value,
+    };
+}
+
+/**
+ * کلیدهای draft «سربرگ چسبان» — با spread دقیقاً همون جای قبلی (بعد از کلیدهای
+ * پاورقی) تا ترتیب payload انتشار عوض نشه.
+ */
+export function headerPatternStickyDraft() {
+    return {
+        header_sticky_enabled: document.getElementById('pbcHeaderStickyEnabled').checked,
+        header_sticky_smart: document.getElementById('pbcHeaderStickySmart').checked,
+        header_sticky_custom_select: document.getElementById('pbcHeaderStickyCustomSelect').value,
+    };
+}
+
+/**
+ * سیم‌کشی رفتار پنل. ترتیب ثبت listenerها روی هر المان همون قبلیه (اول draft،
+ * بعد پیش‌نمایش زنده‌ی الگو).
+ * @param {{draft: Object, sendPreview: Function}} deps
+ */
+export function initHeaderPatternSection({ draft, sendPreview }) {
+    /* «سربرگ چسبان» پیش‌فرض خاموشه؛ با روشن‌شدنش «چسبان هوشمند»/«چسبان
+       دلخواه» با هم نمایان می‌شن (طبق عکس مرجع، بدون تودرتویی بیشتر). */
+    document.getElementById('pbcHeaderPatternSelect').addEventListener('change', function () {
+        draft.header_pattern_select = this.value;
+    });
+    document.getElementById('pbcHeaderPatternTabletMobile').addEventListener('change', function () {
+        draft.header_pattern_tablet_mobile = this.value;
+    });
+    const headerStickyFields = document.getElementById('pbcHeaderStickyFields');
+    document.getElementById('pbcHeaderStickyEnabled').addEventListener('change', function () {
+        draft.header_sticky_enabled = this.checked;
+        headerStickyFields.style.display = this.checked ? '' : 'none';
+    });
+    document.getElementById('pbcHeaderStickySmart').addEventListener('change', function () {
+        draft.header_sticky_smart = this.checked;
+    });
+    document.getElementById('pbcHeaderStickyCustomSelect').addEventListener('change', function () {
+        draft.header_sticky_custom_select = this.value;
+    });
+    // پیش‌نمایش زنده‌ی «الگوی دلخواه» سربرگ (همون پیام قبلی؛ شاخه‌ی مشترک
+    // header_pattern/footer_pattern در listener لایوت قالب)
+    [['pbcHeaderPatternSelect', 'pbcHeaderPatternTabletMobile', 'header_pattern']].forEach(([a, b, f]) => {
+        [a, b].forEach(id => document.getElementById(id).addEventListener('change', () => sendPreview(f, { desktop: document.getElementById(a).value, mobile: document.getElementById(b).value })));
+    });
+}
+

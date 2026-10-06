@@ -2279,51 +2279,9 @@
                     return $html;
                 };
             @endphp
-            <div class="pbc-page" data-page="header-pattern">
-                <div class="pbc-crumb" data-goto="header"><i class="ti ti-arrow-big-right-lines"></i><span>سربرگ - الگوی دلخواه</span></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>انتخاب سربرگ</span>
-                        <select class="pbc-select" id="pbcHeaderPatternSelect">{!! $renderPatternOptions($settings['header_pattern_select']) !!}</select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>تبلت و موبایل</span>
-                        <select class="pbc-select" id="pbcHeaderPatternTabletMobile">{!! $renderPatternOptions($settings['header_pattern_tablet_mobile']) !!}</select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>سربرگ چسبان</span>
-                        <label class="pbc-switch">
-                            <input type="checkbox" id="pbcHeaderStickyEnabled" {{ $settings['header_sticky_enabled'] ? 'checked' : '' }}>
-                            <span class="pbc-switch-track"></span>
-                        </label>
-                    </div>
-                </div>
-
-                <div id="pbcHeaderStickyFields" style="{{ $settings['header_sticky_enabled'] ? '' : 'display:none' }}">
-                    <div class="pbc-field">
-                        <div class="pbc-field-label">
-                            <span>چسبان هوشمند</span>
-                            <label class="pbc-switch">
-                                <input type="checkbox" id="pbcHeaderStickySmart" {{ $settings['header_sticky_smart'] ? 'checked' : '' }}>
-                                <span class="pbc-switch-track"></span>
-                            </label>
-                        </div>
-                    </div>
-                    <div class="pbc-field">
-                        <div class="pbc-field-label">
-                            <span>چسبان دلخواه</span>
-                            <select class="pbc-select" id="pbcHeaderStickyCustomSelect">{!! $renderPatternOptions($settings['header_sticky_custom_select']) !!}</select>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            {{-- طبق قانون ۴.۱۰ RULES.md — صفحه‌ی «سربرگ ‹ سربرگ (الگوی دلخواه)» به یک partial مستقل منتقل شده
+                 (closure بالا مشترکه و همین‌جا می‌مونه؛ @include متغیرهای این scope رو به partial پاس می‌ده). --}}
+            @include('admin.themes.bootstrap-customizer.header-pattern')
 
             {{-- ═══ سطح ۳ — پاورقی ‹ الگوی دلخواه (Capture263) ═══
                  طبق تصریح دقیق کاربر: فقط ۲ دکمه، هر دو عیناً همون
