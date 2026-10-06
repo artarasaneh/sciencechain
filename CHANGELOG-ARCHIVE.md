@@ -16442,3 +16442,104 @@ handler لایوت با مقدار خالی `location.reload()` می‌کنه �
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۲ فیلد باقی‌مانده)
 
 ---
+
+## «عناصر سازنده صفحه بدون سئو» واقعی شد — سوییچ دستی «رندر با تأخیر (بدون سئو)» روی هر کانتینر آرت‌منتور + راه‌اندازی دوباره‌ی ویجت‌های تعاملی، کاملاً جداسازی‌شده — ۲۰۲۶-۱۰-۰۶
+
+### audit
+«عناصر سازنده صفحه» یعنی المان‌های آرت‌منتور. مانع فنی اصلی: کل runtime ویجت‌های
+تعاملی (`render.blade.php`: کاروسل تصویر/حلقه، اسلایدها، تب/آکاردئون، شمارنده،
+شمارش معکوس، ذرات، انیمیشن ورود، پارالاکس، لایت‌باکس، ویدیو...) فقط **یک‌بار** موقع
+لود روی کل `document` اسکن می‌کرد ⇒ محتوایی که دیرتر ساخته بشه هرگز راه‌اندازی
+نمی‌شد. با `AskUserQuestion` کاربر «سوییچ دستی روی هر المان» (همراه بازنویسی
+runtime) رو انتخاب کرد (در مقابل «فقط بخش‌های ساده» و «رد شو»).
+
+### پیاده‌سازی (کاملاً جداسازی‌شده)
+- **داده/UI:** `advanced.lazyRender` (پیش‌فرض false در `defaultContainer()`) +
+  سوییچ تک‌خطی «رندر با تأخیر (بدون سئو)» در تب پیشرفته ‹ «واکنشگرا» (کانتینر).
+- **رندر:** `app/Support/BuilderLazyContainers.php` — `deferred()` (سوییچ کانتینر **و**
+  سوییچ سراسری)؛ `renderContainer()` فقط فرزندان (`.pb-ci` + صفحه‌بندی حلقه) رو در
+  `<template class="pb-lazy-tpl">` می‌ذاره — خودِ `.pb-c` (پس‌زمینه/روکش/ذرات/
+  انیمیشن/پارالاکس خودش) زنده — و درست بعدش اسکریپت ماژول
+  `artmentor::partials._lazy_container_script` (مستقل از تم: با
+  `bsOnNearViewport` هسته‌ی تم، وگرنه فوراً).
+- **runtime (`render.blade.php`):** `pbOnScope(init)` / `pbInitScope(root)` — هر ۱۷ اسکن
+  اولیه‌ی سطح بالا + پارالاکس + `pbSlidesInitAll` + لایت‌باکس گالری ثبت می‌شن: یک‌بار
+  روی سند، بعد فقط روی فرزندان تازه‌ساخته. ضد اجرای تکراری: ریشه‌ی هر محدوده
+  `data-pb-scoped` می‌گیره و اسکن والد عناصر داخل محدوده‌ی تودرتوی زودتر-ساخته رو
+  کنار می‌ذاره. لایت‌باکس `[data-lightbox]` بازنویسی شد: overlay یک‌بار، گروه گالری
+  موقع باز شدن از کل سند. handlerهای resize/scroll/load که هر بار سند رو می‌خونن
+  دست‌نخورده.
+- **بازچینش:** کاروسل‌ها عرض رو با `window load` دوباره حساب می‌کنن که برای محتوای
+  دیرساخته هرگز نمیاد ⇒ بعد از ساخت و بعد از لود تصاویر همون فرزندان یک `resize`
+  (debounce شده) شلیک می‌شه.
+
+### 🐛 باگ واقعی خودِ همین کار که در E2E پیدا و رفع شد
+بدون بازچینش، کاروسلِ ساخته‌شده با عرض اسلاید ۱۶۴٫۵px (به‌جای ۶۸۲px) می‌موند تا
+اولین tick پخش خودکار — رفع با همون `resize` بعد از ساخت (۶۸۲px تأیید شد).
+
+### یافته‌ی خارج از scope (گزارش شد، تسک جدا)
+سوییچ‌های «مخفی در دسکتاپ/تبلت/موبایل» آرت‌منتور فقط در ویرایشگر اثر دارن: UI در
+`advanced.responsive.*` می‌نویسه، رندرر سایت `advanced.hide*` (سطح بالا) رو می‌خونه.
+
+### تست
+**Pest** — `tests/Feature/BuilderLazyContainersTest.php` (۳). کل سوییت: **۲۱۱ سبز**.
+**end-to-end واقعی از ویرایشگر آرت‌منتور** (ساخت ساختار با متدهای خودِ ویرایشگر،
+سوییچ از UI واقعی — تک‌خطی تأیید شد —، ذخیره با Ctrl+S؛ تأخیر سراسری از UI کاستومایزر):
+- لود: فرزندان کانتینر علامت‌خورده در template، **۰ درخواست تصویر**؛ کانتینر بعدی زنده.
+- فقط IO: ۶۰۰px هنوز نه، ۳۰۰px ساخته شد (۵ تصویر)؛ کاروسل راه‌اندازی (موقعیت/عرض
+  درست)، پخش خودکار جلو رفت؛ تب دوم با کلیک باز شد؛ اولین حرکت ماوس ⇒ ساخت.
+- کانتینر تأخیری **تودرتو** با کاروسل (پخش خودکار ۱۰۰۰ms): هم ساخت با اسکرول، هم در
+  دید موقع لود ⇒ دقیقاً **۵ tick در ۵ ثانیه** (یک تایمر — بدون راه‌اندازی تکراری)؛
+  شمارنده‌ی داخلش با ورود به دید انیمیت شد (۱۹۴ ← ۵۷۶ ← ۹۰۰).
+- لایت‌باکس: گالری زنده و گالری داخل کانتینر ساخته‌شده هر دو با یک overlay واحد؛
+  پیمایش با کلید در همون گروه.
+- خاموش (رگرسیون runtime): کاروسل/تب/شمارنده/لایت‌باکس همون نتایج؛ CLS روشن =
+  خاموش (۰٫۰۰۰۳ / ۰٫۰۰۶۵). `laravel.log`: صفر خطا.
+
+### پاکسازی
+صفحه‌های تستی (forceDelete)، همه‌ی `speed_*`؛ رمز ادمین موقت rotate شد.
+
+#### فایل‌ها
+- `app/Support/BuilderLazyContainers.php`, `modules/ArtMentor/Resources/views/partials/_lazy_container_script.blade.php`, `tests/Feature/BuilderLazyContainersTest.php` (جدید)
+- `modules/ArtMentor/Resources/views/partials/_render_functions.blade.php`, `modules/ArtMentor/Resources/views/render.blade.php`
+- `modules/ArtMentor/Resources/views/index.blade.php`, `modules/ArtMentor/Resources/js/pagebuilder.js` (⚠️ `npm run build`)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۱ فیلد باقی‌مانده — Cache Widgets)
+
+---
+
+## 🐛 سوییچ‌های «مخفی در دسکتاپ/تبلت/موبایل» آرت‌منتور روی سایت منتشرشده بی‌اثر بودن — رفع شد — ۲۰۲۶-۱۰-۰۶
+
+### ریشه (دو مشکل جدا)
+پیدا‌شده ضمن «عناصر سازنده صفحه بدون سئو»؛ کاربر رفعش رو خواست.
+1. **کلید داده:** سوییچ‌ها (تب پیشرفته ‹ واکنشگرا) در `advanced.responsive.hide*`
+   ذخیره می‌شن و کانواس ویرایشگر هم همون رو می‌خونه (`container-node.blade.php`)،
+   ولی رندرر سایت (`renderContainer()`/`pbRenderWidget()` در
+   `_render_functions.blade.php`) فقط `advanced.hide*` سطح بالا رو می‌خوند — که
+   `defaultContainer()` همیشه false نگهش می‌داره ⇒ کلاس `pb-hide-*` هرگز تولید نمی‌شد.
+2. **CSS:** قوانین `.pb-hide-*` فقط در `render.blade.php` (صفحه‌های آرت‌منتور) بود ⇒
+   هدر/فوتر‌ساز (`__footer__`/`__header__` که در partialهای تم رندر می‌شن) حتی با
+   کلاس درست هم مخفی نمی‌شدن.
+
+### رفع (منبع واحد)
+- `pbHideClasses($adv)` — هر دو شکل رو می‌خونه (`responsive.*` + سطح بالای قدیمی
+  seedهای هدر/فوتر‌ساز)؛ هر دو مصرف‌کننده (کانتینر و ویجت) ازش استفاده می‌کنن.
+- `pbHideCssOnce()` — همراه اولین المان مخفی‌شونده‌ی هر درخواست یک `<style>` با همون
+  مرزهای `render.blade.php` (≥۱۰۲۵ / ۷۶۸–۱۰۲۴ / ≤۷۶۷) — پرچم درخواست‌محور
+  (`request()->attributes`)، نه static.
+
+### تست
+**Pest** — `tests/Feature/BuilderResponsiveHideTest.php` (۴) — روی کد قدیمی ۲ رد
+(کلید `responsive` + CSS)، روی کد جدید ۴ سبز. کل سوییت: **۲۱۵ سبز**.
+**end-to-end واقعی از ویرایشگر:** صفحه‌ی آرت‌منتور (سوییچ «مخفی در موبایل» از UI) +
+فوتر‌ساز `__footer__` (سوییچ «مخفی در دسکتاپ» از UI)، ذخیره با Ctrl+S:
+- جدید: کانتینر صفحه فقط در ۳۹۰px مخفی؛ کانتینر فوتر فقط در ۱۴۰۰px مخفی؛ کانتینرهای
+  دیگه همه‌جا دیده‌شده (۹۰۰px هر دو دیده‌شده).
+- قدیم (همین داده، کد stash‌شده): هیچ‌کدوم در هیچ عرضی مخفی نشد.
+- `laravel.log`: صفر خطا. پاکسازی: صفحه‌ی تستی و `__footer__` (قبلاً نبود)
+  forceDelete؛ رمز ادمین rotate.
+
+#### فایل‌ها
+- `modules/ArtMentor/Resources/views/partials/_render_functions.blade.php`
+- `tests/Feature/BuilderResponsiveHideTest.php` (جدید)
+
+---

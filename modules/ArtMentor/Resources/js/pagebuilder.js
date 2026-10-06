@@ -3791,6 +3791,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     hideDesktop: false,
                     hideTablet: false,
                     hideMobile: false,
+                    // «سرعت و عملکرد ‹ عناصر سازنده صفحه بدون سئو»: فرزندان این کانتینر روی سایت با تأخیر ساخته می‌شن
+                    lazyRender: false,
                     customAttributes: [],
                     customCss: ''
                 },

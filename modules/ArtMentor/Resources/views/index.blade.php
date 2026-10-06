@@ -17339,6 +17339,12 @@
                                             <label class="pb-label" style="margin:0">مخفی در موبایل</label>
                                             <label class="pb-toggle"><input type="checkbox" x-model="selected.advanced.responsive.hideMobile"><span class="pb-toggle-slider"></span></label>
                                         </div>
+                                        {{-- «سرعت و عملکرد ‹ عناصر سازنده صفحه بدون سئو»: فرزندان این کانتینر
+                                             روی سایت تا نزدیک شدن به دید/اولین تعامل ساخته نمی‌شن (App\Support\BuilderLazyContainers) --}}
+                                        <div class="pb-field pb-row" style="justify-content:space-between;align-items:center" title="فقط وقتی «سرعت و عملکرد ‹ عناصر سازنده صفحه بدون سئو» در سفارشی‌سازی قالب روشنه اثر داره؛ محتوای این بخش تا نزدیک شدن به دید در HTML صفحه نیست">
+                                            <label class="pb-label" style="margin:0">رندر با تأخیر (بدون سئو)</label>
+                                            <label class="pb-toggle"><input type="checkbox" x-model="selected.advanced.lazyRender"><span class="pb-toggle-slider"></span></label>
+                                        </div>
                                         <!-- Breakpoint live indicator -->
                                         <div style="margin-top:10px;display:flex;align-items:center;gap:6px;font-size:11px;color:#6b7280;flex-wrap:wrap">
                                             <span>نمایش فعلی:</span>
