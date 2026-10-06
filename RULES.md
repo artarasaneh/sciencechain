@@ -344,7 +344,10 @@ reuse می‌شه، یک باگ اینجا همه‌جا اثر می‌ذاره 
 2. **پنل (رفتار JS)**: یک ماژول واحد
    `resources/js/bootstrap-customizer/sections/{slug}.js` شامل: GSE_TARGETS
    همون بخش (اگه gse-targets-{slug}.js قبلی داره، داخل همین ماژول ادغام و
-   فایل قدیمی حذف)، تابع `{name}Draft()` (کلیدهای draft، با spread دقیقاً
+   فایل قدیمی حذف — اگه GSE_TARGETS بخش هنوز داخل literal اصلی
+   `GSE_TARGETS` بود، با `...{NAME}_GSE_TARGETS,` در **همون جای قبلی**
+   داخل literal بیار، نه `Object.assign` در انتها، چون ترتیب کلیدهای
+   `*_style` در payload انتشار عوض می‌شه)، تابع `{name}Draft()` (کلیدهای draft، با spread دقیقاً
    همون‌جای قبلی در literal اصلی draft تا ترتیب کلیدها عوض نشه)، تابع
    `init{Name}Section({ draft, sendPreview, ... })` (همه‌ی listenerها/
    توابع پنل؛ وابستگی‌های closure اصلی مثل `wireImageUploadField` به‌صورت

@@ -39,6 +39,8 @@ import { PAGE_LOADING_GSE_TARGETS } from './bootstrap-customizer/gse-targets-pag
 import { SHARE_ICONS_GSE_TARGETS } from './bootstrap-customizer/gse-targets-share-icons.js';
 // «سربرگ ‹ لوگو» — کل JS این بخش (GSE، draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview } from './bootstrap-customizer/sections/header-logo.js';
+// «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
+import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -105,11 +107,10 @@ function gseDefaultData() {
 const GSE_TARGETS = {
     // صفحه‌ی «سربرگ ‹ لوگو» ('logo'/'logo-alt-text') — در
     // bootstrap-customizer/sections/header-logo.js (پایین‌تر merge می‌شه).
-    // صفحه‌ی «سربرگ ‹ شبکه‌های اجتماعی» — بخش «طرح». این پروژه هنوز
-    // مارک‌آپ واقعی‌ای برای این ویجت نداره (مثل «نوار کناری»/«ابزارک‌ها»
-    // قبلی)، پس فقط UI+ذخیره؛ selector:null.
-    'social-icons':     { label: 'آیکون‌ها', hasHover: true,  hasDisplay: true, selector: null, draftKey: 'social_icons_style' },
-    'social-container': { label: 'کانتینر',  hasHover: false, hasDisplay: true, selector: null, draftKey: 'social_container_style' },
+    // صفحه‌ی «سربرگ ‹ شبکه‌های اجتماعی» ('social-icons'/'social-container') — در
+    // bootstrap-customizer/sections/header-social.js؛ با spread همین‌جا (نه
+    // Object.assign در انتها) تا ترتیب کلیدهای GSE و payload انتشار عوض نشه.
+    ...HEADER_SOCIAL_GSE_TARGETS,
     // صفحه‌ی «سربرگ ‹ نوار بالا» — بخش «طرح‌های سطر» (۵ کاشی). فقط
     // «کانتینر» دستور صریح داره (بدون هاور)؛ ۴ تای دیگه (ردیف داخلی/چپ/
     // راست/وسط) بدون اطلاعات مرجع، فعلاً همون پیش‌فرض «بدون هاور» گرفتن —
@@ -1635,10 +1636,7 @@ document.addEventListener('DOMContentLoaded', function () {
         site_identity_title: document.getElementById('pbcSiteIdentityTitle').value,
         site_identity_tagline: document.getElementById('pbcSiteIdentityTagline').value,
         site_identity_icon: document.getElementById('pbcSiteIdentityIconUrl').value,
-        header_social_networks: [],
-        header_social_hover_effect: document.getElementById('pbcSocialHoverEffect').value,
-        header_social_color_mode: document.getElementById('pbcSocialColorMode').value,
-        header_social_hint_position: document.getElementById('pbcSocialHintPosition').value,
+        ...headerSocialDraft(), // «سربرگ ‹ شبکه‌های اجتماعی» — sections/header-social.js
         home_display: document.querySelector('input[name="pbcHomeDisplayRadio"]:checked')?.value || 'static-page',
         home_front_page: document.getElementById('pbcHomeFrontPageSelect').value,
         home_posts_page: document.getElementById('pbcHomePostsPageSelect').value,
@@ -1803,6 +1801,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('layout_mode', draft.layout_mode);
         sendLayoutExtrasPreview();
         resendHeaderLogoPreview(draft, sendPreview); // «سربرگ ‹ لوگو» — sections/header-logo.js
+        resendHeaderSocialPreview(draft, sendPreview); // «سربرگ ‹ شبکه‌های اجتماعی» — sections/header-social.js
         sendPreview('custom_codes_css', draft.custom_codes_css);
         sendPreview('page_404_description', draft.page_404_description);
         sendPreview('page_404_button_text', draft.page_404_button_text);
@@ -7186,27 +7185,6 @@ document.addEventListener('DOMContentLoaded', function () {
     syncMobileNavInnerDraft();
     renderMobileNavInnerList();
 
-    /* ───────────── «سربرگ ‹ شبکه‌های اجتماعی» ─────────────
-       اولین repeater واقعیِ چندآیتمی این پنل (بقیه‌ی کارت‌های «افزودن»
-       این فایل — فونت دلخواه، ویرایشگر وردپرس — عمداً تک‌آیتمی بودن،
-       چون عکس مرجعشون فقط یک کارت نشون می‌داد؛ این‌جا عکس صراحتاً یک
-       لیست با چند آیتم واقعی نشون داد). `open` فقط state نمایشیه، هیچ‌وقت
-       ذخیره نمی‌شه (با هر انتشار از دیتای ارسالی حذف می‌شه). درگ-جابه‌جایی
-       واقعی با SortableJS (`handle:'.pbc-social-drag-handle'`) — چون هر
-       بار `renderSocialList()` کل innerHTML رو از نو می‌سازه، نمونه‌ی
-       Sortable هم باید هر بار بعد از رندر از نو ساخته بشه. */
-    let socialItems = (window.pbcInitialHeaderSocialNetworks || []).map(it => ({
-        id: it.id || ('sn' + Math.random().toString(36).slice(2)),
-        title: it.title || '', type: it.type || 'icon', icon: it.icon || 'fa-brands fa-facebook-f',
-        image: it.image || '', link: it.link || '', open: false,
-    }));
-    const socialListEl = document.getElementById('pbcSocialList');
-    let socialSortable = null;
-
-    function syncSocialDraft() {
-        draft.header_social_networks = socialItems.map(({ open, ...rest }) => rest);
-    }
-
     /* ───────────── انتخاب‌گر عمومی کتابخانه‌ی آیکون (Font Awesome) ─────────────
        طبق درخواست صریح کاربر — عیناً همون FA_ICONS/فیلتر/دسته‌بندیِ
        انتخاب‌گر واقعی آیکون ArtMentor (نه لیست کوچیک ۱۵تایی قبلی)،
@@ -7273,141 +7251,9 @@ document.addEventListener('DOMContentLoaded', function () {
     iconPickerOverlay.addEventListener('click', function (e) { if (e.target === iconPickerOverlay) closeIconPicker(); });
     window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && iconPickerOverlay.classList.contains('is-open')) closeIconPicker(); });
 
-    function socialIconFieldHtml(item, idx) {
-        return `
-            <div class="pbc-field-label" style="margin-bottom:10px">
-                <span>آیکون</span>
-                <div style="display:flex;align-items:center;gap:8px">
-                    <button type="button" class="pbc-social-icon-preview" data-social-icon-open="${idx}"><i class="${item.icon}"></i></button>
-                    <button type="button" class="pbc-btn-small" data-social-icon-open="${idx}">انتخاب</button>
-                </div>
-            </div>`;
-    }
-    function socialImageFieldHtml(item, idx) {
-        return `
-            <div class="pbc-field-label" style="margin-bottom:10px">
-                <span>تصویر</span>
-                <div style="display:flex;align-items:center;gap:6px;flex:1;max-width:190px;margin-right:10px">
-                    <button type="button" class="pbc-btn-small" data-social-image-pick="${idx}">بارگذاری</button>
-                    <input type="file" id="pbcSocialImageFile_${idx}" accept="image/*" style="display:none">
-                    <input type="text" class="pbc-color-hex" style="flex:1;min-width:0" data-social-field="image" value="${escapeHtml(item.image)}" placeholder="فایلی انتخاب نشده">
-                </div>
-            </div>`;
-    }
-    function renderSocialItem(item, idx) {
-        if (!item.open) {
-            const title = item.title.trim() || '(بدون عنوان)';
-            return `
-                <div class="pbc-social-row" data-idx="${idx}">
-                    <button type="button" data-social-remove="${idx}" title="حذف"><i class="fa-solid fa-xmark"></i></button>
-                    <button type="button" data-social-duplicate="${idx}" title="کپی"><i class="fa-regular fa-copy"></i></button>
-                    <span class="pbc-social-row-title" data-social-expand="${idx}" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
-                    <button type="button" data-social-expand="${idx}" title="باز کردن"><i class="fa-solid fa-chevron-left"></i></button>
-                    <button type="button" class="pbc-social-drag-handle" title="جابه‌جایی"><i class="fa-solid fa-bars"></i></button>
-                </div>`;
-        }
-        return `
-            <div class="pbc-font-card" data-idx="${idx}" style="margin:0 0 8px">
-                <div class="pbc-font-card-header">
-                    <span>افزودن</span>
-                    <div class="pbc-font-card-header-icons">
-                        <button type="button" data-social-remove="${idx}" title="حذف"><i class="fa-solid fa-xmark"></i></button>
-                        <button type="button" data-social-duplicate="${idx}" title="کپی"><i class="fa-regular fa-copy"></i></button>
-                        <button type="button" data-social-collapse="${idx}" title="جمع‌کردن"><i class="fa-solid fa-chevron-up"></i></button>
-                        <button type="button" class="pbc-social-drag-handle" title="جابه‌جایی"><i class="fa-solid fa-bars"></i></button>
-                    </div>
-                </div>
-                <div class="pbc-font-card-body">
-                    <div class="pbc-field-label" style="margin-bottom:10px">
-                        <span>عنوان</span>
-                        <input type="text" class="pbc-color-hex" style="flex:1;max-width:160px" data-social-field="title" value="${escapeHtml(item.title)}">
-                    </div>
-                    <div class="pbc-field-label" style="margin-bottom:10px">
-                        <span>نوع</span>
-                        <select class="pbc-select" data-social-field="type">
-                            <option value="icon" ${item.type === 'icon' ? 'selected' : ''}>آیکون</option>
-                            <option value="image" ${item.type === 'image' ? 'selected' : ''}>تصویر</option>
-                        </select>
-                    </div>
-                    ${item.type === 'image' ? socialImageFieldHtml(item, idx) : socialIconFieldHtml(item, idx)}
-                    <div class="pbc-field-label">
-                        <span>لینک</span>
-                        <input type="text" class="pbc-color-hex" style="flex:1;max-width:160px" dir="ltr" data-social-field="link" value="${escapeHtml(item.link)}">
-                    </div>
-                </div>
-            </div>`;
-    }
-    function renderSocialList() {
-        socialListEl.innerHTML = socialItems.map((item, idx) => renderSocialItem(item, idx)).join('');
-        if (socialSortable) socialSortable.destroy();
-        socialSortable = Sortable.create(socialListEl, {
-            handle: '.pbc-social-drag-handle',
-            animation: 150,
-            onEnd: function (evt) {
-                if (evt.oldIndex === evt.newIndex) return;
-                const moved = socialItems.splice(evt.oldIndex, 1)[0];
-                socialItems.splice(evt.newIndex, 0, moved);
-                syncSocialDraft();
-                renderSocialList();
-            },
-        });
-    }
-    socialListEl.addEventListener('click', function (e) {
-        const removeBtn = e.target.closest('[data-social-remove]');
-        if (removeBtn) { socialItems.splice(+removeBtn.dataset.socialRemove, 1); syncSocialDraft(); renderSocialList(); return; }
-        const dupBtn = e.target.closest('[data-social-duplicate]');
-        if (dupBtn) {
-            const i = +dupBtn.dataset.socialDuplicate;
-            socialItems.splice(i + 1, 0, { ...socialItems[i], id: 'sn' + Math.random().toString(36).slice(2) });
-            syncSocialDraft(); renderSocialList(); return;
-        }
-        const expandBtn = e.target.closest('[data-social-expand]');
-        if (expandBtn) { socialItems[+expandBtn.dataset.socialExpand].open = true; renderSocialList(); return; }
-        const collapseBtn = e.target.closest('[data-social-collapse]');
-        if (collapseBtn) { socialItems[+collapseBtn.dataset.socialCollapse].open = false; renderSocialList(); return; }
-        const iconOpenBtn = e.target.closest('[data-social-icon-open]');
-        if (iconOpenBtn) {
-            const i = +iconOpenBtn.dataset.socialIconOpen;
-            openIconPicker(cls => { socialItems[i].icon = cls; syncSocialDraft(); renderSocialList(); });
-            return;
-        }
-        const imgPickBtn = e.target.closest('[data-social-image-pick]');
-        if (imgPickBtn) { document.getElementById('pbcSocialImageFile_' + imgPickBtn.dataset.socialImagePick).click(); return; }
-    });
-    socialListEl.addEventListener('input', function (e) {
-        const field = e.target.closest('[data-social-field]');
-        if (!field || field.tagName === 'SELECT') return;
-        const idx = +field.closest('[data-idx]').dataset.idx;
-        socialItems[idx][field.dataset.socialField] = field.value;
-        syncSocialDraft();
-    });
-    socialListEl.addEventListener('change', function (e) {
-        if (e.target.type === 'file' && e.target.id.startsWith('pbcSocialImageFile_')) {
-            const idx = +e.target.id.split('_')[1];
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => { if (pbcImageTooBig(reader.result)) { e.target.value = ''; return; } socialItems[idx].image = reader.result; syncSocialDraft(); renderSocialList(); };
-            reader.readAsDataURL(file);
-            return;
-        }
-        const field = e.target.closest('[data-social-field]');
-        if (field && field.tagName === 'SELECT') {
-            const idx = +field.closest('[data-idx]').dataset.idx;
-            socialItems[idx][field.dataset.socialField] = field.value;
-            syncSocialDraft(); renderSocialList();
-        }
-    });
-    document.getElementById('pbcSocialAddBtn').addEventListener('click', () => {
-        socialItems.push({ id: 'sn' + Math.random().toString(36).slice(2), title: '', type: 'icon', icon: 'fa-brands fa-facebook-f', image: '', link: '', open: true });
-        syncSocialDraft();
-        renderSocialList();
-    });
-    syncSocialDraft();
-    renderSocialList();
-    document.getElementById('pbcSocialHoverEffect').addEventListener('change', function () { draft.header_social_hover_effect = this.value; });
-    document.getElementById('pbcSocialColorMode').addEventListener('change', function () { draft.header_social_color_mode = this.value; });
-    document.getElementById('pbcSocialHintPosition').addEventListener('change', function () { draft.header_social_hint_position = this.value; });
+    /* ───────────── «سربرگ ‹ شبکه‌های اجتماعی» ─────────────
+       کل رفتار این بخش در bootstrap-customizer/sections/header-social.js. */
+    initHeaderSocialSection({ draft, sendPreview, openIconPicker, escapeHtml, pbcImageTooBig });
 
     /* ───────────── «تنظیمات صفحه خانه» (Capture163) ───────────── */
     document.querySelectorAll('input[name="pbcHomeDisplayRadio"]').forEach(radio => {

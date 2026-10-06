@@ -237,7 +237,7 @@
         $bsMmSocial = filter_var(\App\Models\Setting::get('bootstrap_theme_mobile_below_social_enabled', true), FILTER_VALIDATE_BOOLEAN);
         $bsMmMode = \App\Models\Setting::get('bootstrap_theme_mobile_below_color_mode', 'default');
         $bsMmText = (string) \App\Models\Setting::get('bootstrap_theme_mobile_below_custom_text', '© ' . date('Y'));
-        $bsMmNets = json_decode((string) \App\Models\Setting::get('bootstrap_theme_header_social_networks', '[]'), true);
+        $bsMmNets = \App\Support\HeaderSocial::networks();
         $bsMmModeCls = $bsMmMode !== 'default' && $bsMmMode !== 'disabled' ? $bsMmMode : 'primary-bg';
     @endphp
     <div class="offcanvas-body">

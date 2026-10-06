@@ -445,7 +445,7 @@ if (! function_exists('bs_render_topbar_element')) {
         }
 
         if ($type === 'social') {
-            $nets = json_decode((string) \App\Models\Setting::get('bootstrap_theme_header_social_networks', '[]'), true);
+            $nets = \App\Support\HeaderSocial::networks();
             $links = '';
             foreach (is_array($nets) ? $nets : [] as $n) {
                 $inner = (($n['type'] ?? 'icon') === 'image' && ! empty($n['image']))

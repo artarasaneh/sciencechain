@@ -1176,11 +1176,8 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->shopArchiveSettings());
         // طبق قانون ۴.۸ RULES.md — منطق «هویت سایت» به siteIdentityDefaults() منتقل شده.
         $settings = array_merge($settings, $this->siteIdentityDefaults());
-        // «سربرگ ‹ شبکه‌های اجتماعی»
-        $settings['header_social_networks'] = self::decodeArraySetting('bootstrap_theme_header_social_networks', []);
-        $settings['header_social_hover_effect'] = Setting::get('bootstrap_theme_header_social_hover_effect', 'disabled');
-        $settings['header_social_color_mode'] = Setting::get('bootstrap_theme_header_social_color_mode', 'default');
-        $settings['header_social_hint_position'] = Setting::get('bootstrap_theme_header_social_hint_position', 'default');
+        // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ شبکه‌های اجتماعی» در headerSocialDefaults().
+        $settings = array_merge($settings, $this->headerSocialDefaults());
 
         // طبق قانون ۴.۸ RULES.md — منطق «تنظیمات صفحه خانه» به homeSettingsDefaults() منتقل شده.
         $settings = array_merge($settings, $this->homeSettingsDefaults());
@@ -1441,15 +1438,8 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->shopArchiveRules());
         // طبق قانون ۴.۸ RULES.md — معادل $rules «هویت سایت» به siteIdentityRules() منتقل شده.
         $rules = array_merge($rules, $this->siteIdentityRules());
-        // «سربرگ ‹ شبکه‌های اجتماعی» — لیست آیتم‌ها یک آرایه‌ی آزاد از
-        // آبجکت‌هاست (repeater واقعی، نه یک لیست ساده‌ی رشته‌ای مثل
-        // بقیه‌ی فیلدهای آرایه‌ای این کنترلر)؛ اعتبارسنجی فیلد‌به‌فیلدِ
-        // هر آیتم لازم نیست (دقیقاً مثل GSE_STYLE_KEYS، ساختارش سمت
-        // کلاینت مدیریت می‌شه، سرور فقط یک آرایه‌ی معتبر می‌خواد).
-        $rules['header_social_networks'] = ['nullable', 'array'];
-        $rules['header_social_hover_effect'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_SOCIAL_HOVER_EFFECTS)];
-        $rules['header_social_color_mode'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_SOCIAL_COLOR_MODES)];
-        $rules['header_social_hint_position'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_SOCIAL_HINT_POSITIONS)];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ شبکه‌های اجتماعی» در headerSocialRules().
+        $rules = array_merge($rules, $this->headerSocialRules());
         // طبق قانون ۴.۸ RULES.md — معادل $rules «تنظیمات صفحه خانه» به homeSettingsRules() منتقل شده.
         $rules = array_merge($rules, $this->homeSettingsRules());
         // ساختار داخلی هر هدف سمت کلاینت (bootstrap-customizer.js) ساخته
@@ -1970,18 +1960,8 @@ class BootstrapCustomizerController extends Controller
         $this->applyShopArchiveSettings($data);
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «هویت سایت» به applySiteIdentitySettings() منتقل شده.
         $this->applySiteIdentitySettings($data);
-        if (isset($data['header_social_networks'])) {
-            Setting::set('bootstrap_theme_header_social_networks', json_encode($data['header_social_networks'], JSON_UNESCAPED_UNICODE));
-        }
-        if (isset($data['header_social_hover_effect'])) {
-            Setting::set('bootstrap_theme_header_social_hover_effect', $data['header_social_hover_effect']);
-        }
-        if (isset($data['header_social_color_mode'])) {
-            Setting::set('bootstrap_theme_header_social_color_mode', $data['header_social_color_mode']);
-        }
-        if (isset($data['header_social_hint_position'])) {
-            Setting::set('bootstrap_theme_header_social_hint_position', $data['header_social_hint_position']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ شبکه‌های اجتماعی» در applyHeaderSocialSettings().
+        $this->applyHeaderSocialSettings($data);
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «تنظیمات صفحه خانه» به applyHomeSettings() منتقل شده.
         $this->applyHomeSettings($data);
 
@@ -2609,6 +2589,58 @@ class BootstrapCustomizerController extends Controller
     {
         if (!empty($data['cookie_notice_position'])) {
             Setting::set('bootstrap_theme_cookie_notice_position', $data['cookie_notice_position']);
+        }
+    }
+
+    /**
+     * «سربرگ ‹ شبکه‌های اجتماعی» — معادل $settings (هدف edit()).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-social.blade.php
+     */
+    private function headerSocialDefaults(): array
+    {
+        $settings = [];
+        $settings['header_social_networks'] = self::decodeArraySetting('bootstrap_theme_header_social_networks', []);
+        $settings['header_social_hover_effect'] = Setting::get('bootstrap_theme_header_social_hover_effect', 'disabled');
+        $settings['header_social_color_mode'] = Setting::get('bootstrap_theme_header_social_color_mode', 'default');
+        $settings['header_social_hint_position'] = Setting::get('bootstrap_theme_header_social_hint_position', 'default');
+        return $settings;
+    }
+
+    /**
+     * «سربرگ ‹ شبکه‌های اجتماعی» — معادل $rules (هدف update()). لیست آیتم‌ها
+     * یک آرایه‌ی آزاد از آبجکت‌هاست (repeater واقعی، نه یک لیست ساده‌ی
+     * رشته‌ای مثل بقیه‌ی فیلدهای آرایه‌ای این کنترلر)؛ اعتبارسنجی
+     * فیلد‌به‌فیلدِ هر آیتم لازم نیست (دقیقاً مثل GSE_STYLE_KEYS، ساختارش
+     * سمت کلاینت مدیریت می‌شه، سرور فقط یک آرایه‌ی معتبر می‌خواد).
+     */
+    private function headerSocialRules(): array
+    {
+        $rules = [];
+        $rules['header_social_networks'] = ['nullable', 'array'];
+        $rules['header_social_hover_effect'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_SOCIAL_HOVER_EFFECTS)];
+        $rules['header_social_color_mode'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_SOCIAL_COLOR_MODES)];
+        $rules['header_social_hint_position'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_SOCIAL_HINT_POSITIONS)];
+        return $rules;
+    }
+
+    /**
+     * «سربرگ ‹ شبکه‌های اجتماعی» — ذخیره‌سازی واقعی در update().
+     * (isset برای header_social_networks کافیه: آرایه‌ی خالی [] هم isset
+     * حساب می‌شه — حذف همه‌ی آیتم‌ها درست '[]' ذخیره می‌کنه، تست E2E شد.)
+     */
+    private function applyHeaderSocialSettings(array $data): void
+    {
+        if (isset($data['header_social_networks'])) {
+            Setting::set('bootstrap_theme_header_social_networks', json_encode($data['header_social_networks'], JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['header_social_hover_effect'])) {
+            Setting::set('bootstrap_theme_header_social_hover_effect', $data['header_social_hover_effect']);
+        }
+        if (isset($data['header_social_color_mode'])) {
+            Setting::set('bootstrap_theme_header_social_color_mode', $data['header_social_color_mode']);
+        }
+        if (isset($data['header_social_hint_position'])) {
+            Setting::set('bootstrap_theme_header_social_hint_position', $data['header_social_hint_position']);
         }
     }
 

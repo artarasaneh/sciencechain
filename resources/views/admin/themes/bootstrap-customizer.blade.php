@@ -2250,68 +2250,8 @@
             {{-- طبق قانون ۴.۸ RULES.md — صفحه‌ی «سربرگ ‹ لوگو» به یک partial مستقل منتقل شده. --}}
             @include('admin.themes.bootstrap-customizer.header-logo')
 
-            {{-- ═══ سطح ۳ — سربرگ ‹ شبکه‌های اجتماعی (Capture #217/#218/#219) ═══
-                 اولین repeater واقعیِ چندآیتمی این پنل — لیست کاملاً
-                 داینامیک با JS ساخته می‌شه (`#pbcSocialList` خالی شروع
-                 می‌شه)، نه با یک @foreach سمت سرور، چون add/remove/
-                 duplicate/collapse/drag همه باید بدون رفرش صفحه کار کنن. --}}
-            <div class="pbc-page" data-page="header-social">
-                <div class="pbc-crumb" data-goto="header"><i class="ti ti-arrow-big-right-lines"></i><span>شبکه‌های اجتماعی</span></div>
-
-                <div class="pbc-field">
-                    <div id="pbcSocialList"></div>
-                    <button type="button" class="pbc-btn-add" id="pbcSocialAddBtn"><i class="fa-solid fa-plus"></i> افزودن</button>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>آیکون‌ها در هاور</span>
-                        <select class="pbc-select" id="pbcSocialHoverEffect">
-                            @foreach ([
-                                'disabled' => '~ غیرفعال ~', 'zoom-in' => 'بزرگ نمایی', 'zoom-out' => 'کوچک نمایی',
-                                'bottom-to-top' => 'پائین به بالا', 'top-to-bottom' => 'بالا به پائین',
-                                'right-to-left' => 'راست به چپ', 'left-to-right' => 'چپ به راست', 'rotate' => 'چرخش',
-                                'shake-infinite' => 'لرزش بی‌نهایت', 'blink-infinite' => 'چشمک‌زن بی‌نهایت',
-                                'fast-hit' => 'ضربه سریع', 'rotate-horizontal' => 'چرخیدن افقی', 'rotate-vertical' => 'چرخیدن عمودی',
-                            ] as $hvVal => $hvLabel)
-                                <option value="{{ $hvVal }}" {{ $settings['header_social_hover_effect'] === $hvVal ? 'selected' : '' }}>{{ $hvLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>حالت رنگ</span>
-                        <select class="pbc-select" id="pbcSocialColorMode">
-                            @foreach ([
-                                'default' => '~ پیش‌فرض ~', 'primary' => 'رنگ اصلی', 'primary-hover' => 'رنگ‌های اصلی در هاور',
-                                'primary-bg' => 'رنگ اصلی پس‌زمینه', 'primary-bg-hover' => 'رنگ اصلی پس‌زمینه در هاور',
-                            ] as $cmVal => $cmLabel)
-                                <option value="{{ $cmVal }}" {{ $settings['header_social_color_mode'] === $cmVal ? 'selected' : '' }}>{{ $cmLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>متن راهنما</span>
-                        <select class="pbc-select" id="pbcSocialHintPosition">
-                            @foreach (['default' => '~ پیش‌فرض ~', 'top' => 'بالا', 'bottom' => 'پائین', 'right' => 'راست', 'left' => 'چپ'] as $hpVal => $hpLabel)
-                                <option value="{{ $hpVal }}" {{ $settings['header_social_hint_position'] === $hpVal ? 'selected' : '' }}>{{ $hpLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <p class="pbc-field-hint">در حالت پیش‌فرض، نام شبکه اجتماعی پائین آیکون نوشته می‌شود.</p>
-                </div>
-
-                <div class="pbc-section-bar"><span>طرح</span> <i class="fa-solid fa-pen-nib"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="social-icons"><i class="fa-solid fa-share-nodes"></i><span>آیکون‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="social-container"><i class="fa-regular fa-image"></i><span>کانتینر</span></div>
-                </div>
-            </div>
+            {{-- طبق قانون ۴.۱۰ RULES.md — صفحه‌ی «سربرگ ‹ شبکه‌های اجتماعی» به یک partial مستقل منتقل شده. --}}
+            @include('admin.themes.bootstrap-customizer.header-social')
 
             {{-- ═══ سطح ۳ — سربرگ ‹ سربرگ (الگوی دلخواه) (Capture #220) ═══
                  هر ۳ دراپ‌داون («انتخاب سربرگ»، «تبلت و موبایل»، «چسبان
