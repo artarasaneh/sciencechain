@@ -921,11 +921,6 @@ class BootstrapCustomizerController extends Controller
         $settings = [
             // «سربرگ ‹ ثابت (سمت چسبان)» (Capture256) — فقط انتخاب/ذخیره.
             'header_sticky_side' => Setting::get('bootstrap_theme_header_sticky_side', 'disabled'),
-            // «برچسب سفید» (Capture #83 ادامه) — فقط UI+ذخیره؛ اعمال واقعی
-            // (مخفی‌کردن واقعی منوها/ویدیوها در پنل ادمین) هنوز پیاده نشده،
-            // چون نیازمند تغییر ده‌ها کامپوننت مستقل دیگه‌ی پنل ادمینه —
-            // کاملاً خارج از scope همین کار.
-            'wl_admin_confirmation_enabled' => filter_var(Setting::get('bootstrap_theme_wl_admin_confirmation_enabled', false), FILTER_VALIDATE_BOOLEAN),
         ];
         // طبق قانون ۴.۸ RULES.md — منطق «رنگ‌ها و طرح‌ها» (عمومی ‹ رنگ‌ها و
         // طرح‌ها) به generalColorsDefaults() منتقل شده.
@@ -945,15 +940,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «آیکون‌های اشتراک‌گذاری» به
         // shareIconsDefaults() منتقل شده.
         $settings = array_merge($settings, $this->shareIconsDefaults());
-        foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
-            $settings['wl_' . $wlKey] = filter_var(Setting::get('bootstrap_theme_wl_' . $wlKey, false), FILTER_VALIDATE_BOOLEAN);
-        }
-        foreach (self::WHITE_LABEL_TEXT_FIELDS as $wlKey) {
-            $settings[$wlKey] = Setting::get('bootstrap_theme_' . $wlKey, '');
-        }
-        foreach (self::WHITE_LABEL_IMAGE_FIELDS as $wlKey) {
-            $settings[$wlKey] = Setting::get('bootstrap_theme_' . $wlKey, '');
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق «برچسب سفید» به whiteLabelDefaults()
+        // منتقل شده.
+        $settings = array_merge($settings, $this->whiteLabelDefaults());
         // «ماوس جادویی» — طبق تصریح کاربر فقط «شکل اولیه»: انتخاب/ذخیره‌ی
         // نوع؛ محتوای اختصاصی هر ۷ نوع هنوز مشخص نشده (قدم بعدی).
         $settings['magic_mouse_type'] = Setting::get('bootstrap_theme_magic_mouse_type', 'disabled');
@@ -1266,7 +1255,6 @@ class BootstrapCustomizerController extends Controller
     {
         $rules = [
             'header_sticky_side' => ['nullable', 'string', 'in:disabled,left,right'],
-            'wl_admin_confirmation_enabled' => ['nullable', 'boolean'],
         ];
         // طبق قانون ۴.۸ RULES.md — معادل $rules «رنگ‌ها و طرح‌ها» (عمومی ‹
         // رنگ‌ها و طرح‌ها) به generalColorsRules() منتقل شده.
@@ -1286,15 +1274,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — معادل $rules «آیکون‌های اشتراک‌گذاری» به
         // shareIconsRules() منتقل شده.
         $rules = array_merge($rules, $this->shareIconsRules());
-        foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
-            $rules['wl_' . $wlKey] = ['nullable', 'boolean'];
-        }
-        foreach (self::WHITE_LABEL_TEXT_FIELDS as $wlKey) {
-            $rules[$wlKey] = ['nullable', 'string', 'max:255'];
-        }
-        foreach (self::WHITE_LABEL_IMAGE_FIELDS as $wlKey) {
-            $rules[$wlKey] = ['nullable', 'string', 'max:60000'];
-        }
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «برچسب سفید» به
+        // whiteLabelRules() منتقل شده.
+        $rules = array_merge($rules, $this->whiteLabelRules());
         $rules['magic_mouse_type'] = ['nullable', 'string', 'in:' . implode(',', self::MAGIC_MOUSE_TYPES)];
         $rules['mm1_hide_default_cursor'] = ['nullable', 'boolean'];
         $rules['mm1_inverse_color'] = ['nullable', 'boolean'];
@@ -1566,24 +1548,10 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «آیکون‌های
         // اشتراک‌گذاری» به applyShareIconsSettings() منتقل شده.
         $this->applyShareIconsSettings($data);
-        if (isset($data['wl_admin_confirmation_enabled'])) {
-            Setting::set('bootstrap_theme_wl_admin_confirmation_enabled', $data['wl_admin_confirmation_enabled'] ? '1' : '0');
-        }
-        foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
-            if (isset($data['wl_' . $wlKey])) {
-                Setting::set('bootstrap_theme_wl_' . $wlKey, $data['wl_' . $wlKey] ? '1' : '0');
-            }
-        }
-        foreach (self::WHITE_LABEL_TEXT_FIELDS as $wlKey) {
-            if (isset($data[$wlKey])) {
-                Setting::set('bootstrap_theme_' . $wlKey, $data[$wlKey]);
-            }
-        }
-        foreach (self::WHITE_LABEL_IMAGE_FIELDS as $wlKey) {
-            if (isset($data[$wlKey])) {
-                Setting::set('bootstrap_theme_' . $wlKey, $data[$wlKey]);
-            }
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «برچسب سفید» به
+        // applyWhiteLabelSettings() منتقل شده (شامل رفع باگ واقعی خالی‌نشدن
+        // فیلدهای متنی/تصویری — جزئیات در خودِ متد).
+        $this->applyWhiteLabelSettings($data);
         if (!empty($data['magic_mouse_type'])) {
             Setting::set('bootstrap_theme_magic_mouse_type', $data['magic_mouse_type']);
         }
@@ -2510,6 +2478,96 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['share_inline_title_enabled'])) {
             Setting::set('bootstrap_theme_share_inline_title_enabled', $data['share_inline_title_enabled'] ? '1' : '0');
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق «برچسب سفید» (Capture #83 ادامه) در
+     * $settings (هدف edit()) به این متد خصوصی استخراج شده. برخلاف دو
+     * بخش قبلی (بارگذاری صفحه، آیکون‌های اشتراک‌گذاری)، audit ۲۰۲۶-۱۰-۰۶
+     * با grep سراسری پروژه تأیید کرد این‌جا کامنت «خارج از scope، هنوز
+     * پیاده نشده» واقعاً درسته — هیچ renderer واقعی‌ای (نه در تمِ فعال، نه
+     * جای دیگه‌ای از پروژه) این فیلدها رو نمی‌خونه؛ فقط UI+ذخیره است.
+     */
+    private function whiteLabelDefaults(): array
+    {
+        $settings = [];
+        $settings['wl_admin_confirmation_enabled'] = filter_var(Setting::get('bootstrap_theme_wl_admin_confirmation_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
+            $settings['wl_' . $wlKey] = filter_var(Setting::get('bootstrap_theme_wl_' . $wlKey, false), FILTER_VALIDATE_BOOLEAN);
+        }
+        foreach (self::WHITE_LABEL_TEXT_FIELDS as $wlKey) {
+            $settings[$wlKey] = Setting::get('bootstrap_theme_' . $wlKey, '');
+        }
+        foreach (self::WHITE_LABEL_IMAGE_FIELDS as $wlKey) {
+            $settings[$wlKey] = Setting::get('bootstrap_theme_' . $wlKey, '');
+        }
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «برچسب سفید» (هدف update()).
+     */
+    private function whiteLabelRules(): array
+    {
+        $rules = [];
+        $rules['wl_admin_confirmation_enabled'] = ['nullable', 'boolean'];
+        foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
+            $rules['wl_' . $wlKey] = ['nullable', 'boolean'];
+        }
+        foreach (self::WHITE_LABEL_TEXT_FIELDS as $wlKey) {
+            $rules[$wlKey] = ['nullable', 'string', 'max:255'];
+        }
+        foreach (self::WHITE_LABEL_IMAGE_FIELDS as $wlKey) {
+            $rules[$wlKey] = ['nullable', 'string', 'max:60000'];
+        }
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «برچسب سفید» در update().
+     *
+     * 🐛 باگ واقعی پیداشده و رفع‌شده در audit ۲۰۲۶-۱۰-۰۶ (تست end-to-end
+     * واقعی، نه فقط خوندن کد): فیلدهای متنی/تصویری قبلاً با
+     * `isset($data[$wlKey])` چک می‌شدن. میدلور سراسری لاراول
+     * (`ConvertEmptyStringsToNull`) هر رشته‌ی خالی ارسالی رو قبل از
+     * اعتبارسنجی به `null` تبدیل می‌کنه؛ قانون `nullable` این `null` رو رد
+     * می‌کنه، ولی `isset(null)` همیشه `false` است — یعنی خالی‌کردن هر فیلد
+     * متنی/تصویری در UI و ذخیره، عملاً **هیچ‌وقت** مقدار قدیمی رو از DB
+     * پاک نمی‌کرد (کلید در $data وجود داشت، فقط مقدارش null بود، و شرط
+     * isset رد می‌شد). رفع شد با `array_key_exists` (فقط وجود کلید رو چک
+     * می‌کنه، نه اینکه مقدارش null باشه یا نه)؛ چون `Setting::set()` با
+     * `(string) $value` خودش `null` رو به `''` تبدیل می‌کنه، پاس‌دادن
+     * null مستقیم هم نتیجه‌ی درستی می‌ده. (toggle ها از این باگ مصون
+     * بودن — مقدار boolean false هیچ‌وقت توسط این میدلور به null تبدیل
+     * نمی‌شه، فقط رشته‌ی خالی تبدیل می‌شه.)
+     *
+     * ⚠️ همین دقیقاً الگوی `isset($data[$key])` در ده‌ها جای دیگه‌ی همین
+     * متد (برای فیلدهای رشته‌ایِ nullable بخش‌های دیگه) هم تکرار شده و
+     * احتمالاً همین باگ رو داره — ولی رفع کلی‌شون کاملاً خارج از scope
+     * همین کار (برچسب سفید) است؛ اگه لازم شد، باید یک audit/رفع مستقل
+     * و سراسری برای کل کنترلر انجام بشه.
+     */
+    private function applyWhiteLabelSettings(array $data): void
+    {
+        if (isset($data['wl_admin_confirmation_enabled'])) {
+            Setting::set('bootstrap_theme_wl_admin_confirmation_enabled', $data['wl_admin_confirmation_enabled'] ? '1' : '0');
+        }
+        foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
+            if (isset($data['wl_' . $wlKey])) {
+                Setting::set('bootstrap_theme_wl_' . $wlKey, $data['wl_' . $wlKey] ? '1' : '0');
+            }
+        }
+        foreach (self::WHITE_LABEL_TEXT_FIELDS as $wlKey) {
+            if (array_key_exists($wlKey, $data)) {
+                Setting::set('bootstrap_theme_' . $wlKey, $data[$wlKey]);
+            }
+        }
+        foreach (self::WHITE_LABEL_IMAGE_FIELDS as $wlKey) {
+            if (array_key_exists($wlKey, $data)) {
+                Setting::set('bootstrap_theme_' . $wlKey, $data[$wlKey]);
+            }
         }
     }
 
