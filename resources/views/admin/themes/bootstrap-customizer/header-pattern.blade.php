@@ -3,7 +3,7 @@
      ▓▓ نقشه‌ی کامل فایل‌های این بخش (برای هر تغییری فقط همین‌ها) ▓▓
      ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/header-pattern.blade.php  ← همین فایل
      ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/header-pattern.js
-                            (کلیدهای draft + listenerهای ۵ فیلد + ارسال پیش‌نمایش زنده‌ی الگوها)
+                            (کلیدهای draft + listenerهای ۵ فیلد + ارسال پیش‌نمایش زنده‌ی الگوها + resend بعد از لود آیفریم)
      ③ ذخیره (PHP):         BootstrapCustomizerController — headerPatternDefaults() / headerPatternRules() /
                             applyHeaderPatternSettings() (طبق RULES.md ۴.۸ داخل همون کنترلر — grep: headerPattern)
      نقاط اتصال مشترک (چندبخشی — جابه‌جا نشدن، فقط این‌جا ذکر می‌شن):
@@ -18,8 +18,8 @@
      - پیش‌نمایش سایت: شاخه‌ی مشترک header_pattern/footer_pattern در listener پیام‌های layouts/app.blade.php قالب.
 
      Honest Gap / یافته‌های audit ۲۰۲۶-۱۰-۰۶ (گزارش، نه رفع): «سربرگ چسبان»/«چسبان هوشمند»/«چسبان دلخواه»
-     هیچ مصرف‌کننده‌ای روی سایت ندارن (فقط UI+ذخیره)؛ پیش‌نمایش زنده‌ی دو دراپ‌داون الگو در بلوک iframe load
-     دوباره ارسال نمی‌شه، پس با ناوبری داخل آیفریم گم می‌شه (قانون ۴.۱).
+     هیچ مصرف‌کننده‌ای روی سایت ندارن (فقط UI+ذخیره). (پیش‌نمایش زنده‌ی الگوها که با ناوبری داخل آیفریم
+     گم می‌شد، ۲۰۲۶-۱۰-۰۶ رفع شد — resendHeaderPatternPreview در ②.)
 
      هر ۳ دراپ‌داون («انتخاب سربرگ»، «تبلت و موبایل»، «چسبان دلخواه») واقعاً از دیتابیس پر می‌شن؛
      مقدار ذخیره‌شده یا 'default' یا 'page:{id}'.

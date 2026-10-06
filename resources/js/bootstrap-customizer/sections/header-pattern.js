@@ -1,5 +1,6 @@
 // «سربرگ ‹ سربرگ (الگوی دلخواه)» (بوت‌استرپ کاستومایزر) — کل JS این بخش در یک فایل:
-// کلیدهای draft، listenerهای ۵ فیلد و ارسال پیش‌نمایش زنده‌ی دو دراپ‌داون الگو.
+// کلیدهای draft، listenerهای ۵ فیلد و ارسال پیش‌نمایش زنده‌ی دو دراپ‌داون الگو
+// (با هر تغییر + دوباره بعد از هر لود آیفریم — resendHeaderPatternPreview).
 // bootstrap-customizer.js فقط import و صدا می‌زنه. این بخش GSE_TARGETS نداره.
 // فهرست همه‌ی فایل‌های این بخش: بالای
 // resources/views/admin/themes/bootstrap-customizer/header-pattern.blade.php
@@ -59,3 +60,11 @@ export function initHeaderPatternSection({ draft, sendPreview }) {
     });
 }
 
+/**
+ * 🐛 قانون ۴.۱: پیش‌نمایش زنده‌ی دو دراپ‌داون الگو قبلاً در بلوک iframe load
+ * دوباره ارسال نمی‌شد، پس با ناوبری داخل آیفریم الگوی انتخاب‌شده (منتشرنشده) گم
+ * می‌شد. از داخل بلوک iframe.addEventListener('load', ...) صدا زده می‌شه.
+ */
+export function resendHeaderPatternPreview(draft, sendPreview) {
+    sendPreview('header_pattern', { desktop: draft.header_pattern_select, mobile: draft.header_pattern_tablet_mobile });
+}
