@@ -62,7 +62,7 @@ function toHex(r, g, b, a = 1) {
 // colorPicker سراسری دارد) — با هر بار `open()` روی سواچ متفاوت، دوباره
 // جای‌گذاری و مقداردهی می‌شود.
 export function createColorPicker() {
-    const state = { h: 0, s: 100, v: 100, a: 1, format: 'hex', swatches: [] };
+    const state = { h: 0, s: 100, v: 100, a: 1, format: 'hex', swatches: [], exactRgb: null };
     let onChange = null;
     let dragging = false;
     let gradientRect = null;
@@ -116,12 +116,26 @@ export function createColorPicker() {
     const swatchesEl = el.querySelector('.pbc-cp-swatches');
     makeDraggable(el.querySelector('.pbc-cp-header'), el);
 
+    // 🐛 باگ واقعی پیدا شد (audit «ماوس جادویی»، ۲۰۲۶-۱۰-۰۶): تایپ یک رنگ
+    // دقیق (مثلاً #AA1100) و ذخیره، مقدار کمی جابه‌جا می‌شد (مثلاً
+    // #AB1100) — چون `currentHex()`/`currentDisplayValue()` همیشه RGB رو
+    // از `state.h/s/v` (که s/v به عدد صحیح ۰-۱۰۰ گرد می‌شن) دوباره
+    // می‌ساختن، حتی وقتی ورودی اصلی یک HEX/RGB دقیق بود که از قبل RGB
+    // صحیح رو داشت. رفع شد با نگه‌داشتن RGB دقیق (`state.exactRgb`) هر
+    // وقت از مسیر HEX/RGB مستقیم (تایپ، eyedropper، سواچ ذخیره‌شده) ست
+    // می‌شه؛ فقط وقتی کاربر واقعاً گرادیان/هیو رو با ماوس بکشه (که ذاتاً
+    // محدود به شبکه‌ی HSV صحیح‌عددیه) `exactRgb` باطل می‌شه و به رفت‌وبرگشت
+    // قبلی برمی‌گرده (آلفا مستثناست — تغییر آلفا به‌تنهایی RGB رو خراب
+    // نمی‌کنه، پس exactRgb رو باطل نمی‌کنه).
+    function getRgb() {
+        return state.exactRgb || hsvToRgb(state.h, state.s, state.v);
+    }
     function currentHex() {
-        const { r, g, b } = hsvToRgb(state.h, state.s, state.v);
+        const { r, g, b } = getRgb();
         return toHex(r, g, b, state.a);
     }
     function currentDisplayValue() {
-        const { r, g, b } = hsvToRgb(state.h, state.s, state.v);
+        const { r, g, b } = getRgb();
         if (state.format === 'rgba') {
             return state.a < 1 ? `rgba(${r}, ${g}, ${b}, ${state.a.toFixed(2)})` : `rgb(${r}, ${g}, ${b})`;
         }
@@ -147,14 +161,16 @@ export function createColorPicker() {
         swatchesEl.style.display = state.swatches.length ? 'flex' : 'none';
     }
     function parseColor(val) {
-        if (!val) { state.h = 0; state.s = 0; state.v = 0; state.a = 1; return; }
+        if (!val) { state.h = 0; state.s = 0; state.v = 0; state.a = 1; state.exactRgb = null; return; }
         val = val.trim();
         let r = 0, g = 0, b = 0, a = 1;
+        let hasExactRgb = false;
         if (val.startsWith('#')) {
             const c = hexToRgb(val); r = c.r; g = c.g; b = c.b; a = state.opaque ? 1 : c.a;
+            hasExactRgb = true;
         } else if (val.startsWith('rgb')) {
             const m = val.match(/rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)(?:[, ]+([\d.]+))?\)/);
-            if (m) { r = +m[1]; g = +m[2]; b = +m[3]; a = state.opaque ? 1 : (m[4] !== undefined ? +m[4] : 1); }
+            if (m) { r = +m[1]; g = +m[2]; b = +m[3]; a = state.opaque ? 1 : (m[4] !== undefined ? +m[4] : 1); hasExactRgb = true; }
         } else if (val.startsWith('hsl')) {
             const m = val.match(/hsla?\((\d+)[, ]+(\d+)%[, ]+(\d+)%(?:[, ]+([\d.]+))?\)/);
             if (m) {
@@ -166,11 +182,13 @@ export function createColorPicker() {
                 })();
                 state.h = hsv.h; state.s = hsv.s; state.v = hsv.v;
                 state.a = state.opaque ? 1 : (m[4] !== undefined ? +m[4] : 1);
+                state.exactRgb = null;
                 return;
             }
         }
         const hsv = rgbToHsv(r, g, b);
         state.h = hsv.h; state.s = hsv.s; state.v = hsv.v; state.a = a;
+        state.exactRgb = hasExactRgb ? { r, g, b } : null;
     }
     function commit() {
         render();
@@ -183,6 +201,7 @@ export function createColorPicker() {
         const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
         state.s = Math.round(x * 100);
         state.v = Math.round((1 - y) * 100);
+        state.exactRgb = null; // کاربر دستی گرادیان رو کشیده — دیگه رنگ دقیقِ ورودی معنی نداره
         commit();
     }
 
@@ -195,7 +214,7 @@ export function createColorPicker() {
     window.addEventListener('mousemove', e => { if (dragging) applyGradientEvent(e); });
     window.addEventListener('mouseup', () => { dragging = false; });
 
-    hueEl.addEventListener('input', () => { state.h = +hueEl.value; commit(); });
+    hueEl.addEventListener('input', () => { state.h = +hueEl.value; state.exactRgb = null; commit(); });
     alphaEl.addEventListener('input', () => { state.a = +alphaEl.value / 100; commit(); });
 
     formatTabsEl.addEventListener('click', e => {
