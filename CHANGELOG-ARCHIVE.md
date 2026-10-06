@@ -16076,3 +16076,51 @@ element» هم سبز موند. کل سوییت: **۱۷۷ سبز**.
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۹ فیلد باقی‌مانده)
 
 ---
+
+## «ابزارک‌های پاورقی» واقعی شد (سرعت و عملکرد ‹ اجزای تأخیر رندر) — ساخت نزدیک دید، بدون CLS، کاملاً جداسازی‌شده — ۲۰۲۶-۱۰-۰۶
+
+### audit
+ابزارک‌های ستون‌های فوتر پیش‌فرض قالب (`footer-col-*`، `_footer.blade.php`)
+برخلاف چهار جزء قبلی **مخفی نیستن**: محتوای دیدنی و پرلینک ته صفحه‌ان. الگوی
+«فقط اولین تعامل» در برگه‌های کوتاه (پاورقی دیده‌شده موقع لود) جابه‌جایی صفحه
+می‌ساخت و لینک‌ها رو از رندر گوگل پنهان می‌کرد. با `AskUserQuestion` کاربر
+«نزدیک شدن به دید» رو انتخاب کرد (در مقابل «فقط اولین تعامل» و
+`content-visibility`). فوتر ArtMentor (`__footer__`) خارج از scope موند (اون
+ابزارک نیست).
+
+### پیاده‌سازی (کاملاً جداسازی‌شده)
+- `app/Support/FooterWidgets.php` — `delayEnabled()`، `open()`/`close()`
+  (تگ‌های `<template class="bs-fw-tpl">` دور محتوای هر ستون)، `MARGIN = 400`.
+  خودِ ستون‌ها (`data-fw-col`) بیرون template می‌مونن تا CSS عرض ستون‌ها و
+  پیش‌نمایش زنده‌ش و کاشی‌های GSE دست‌نخورده بمونن.
+- `frontend/partials/_footer_widgets_assets.blade.php` — فقط وقتی تأخیر روشنه و
+  ستونی هست، **درست بعد از `#bsFooterRow`** (نه `<head>`) include می‌شه تا همون
+  لحظه، پیش از نمایش، موقعیت ردیف رو بسنجه: در فاصله‌ی ۴۰۰px از دید (یا آیفریم
+  پیش‌نمایش) ⇒ فوراً؛ وگرنه `IntersectionObserver` (rootMargin ۴۰۰px) یا
+  `bsOnFirstInteraction`، هرکدوم زودتر. پس ساخت همیشه بیرون از دید ⇒ بدون CLS.
+- اسکریپت‌های ابزارک‌ها (گالری/چرخ‌وفلک/ورود — همه event-delegation و
+  idempotent) با clone از template اجرا می‌شن (در E2E تأیید شد).
+
+### تست
+**Pest** — `tests/Feature/FooterWidgetsTest.php` (۴). کل سوییت: **۱۸۵ سبز**.
+**end-to-end واقعی**: ابزارک html با تصویر probe + `<script>` در `footer-col-1`،
+تأخیر از UI «سرعت و عملکرد» روشن/خاموش و انتشار.
+- برگه‌ی بلند (spacer ۳۰۰۰px): template دست‌نخورده، **۰ درخواست تصویر**؛ فقط
+  IntersectionObserver (listenerهای تعامل غیرفعال) ⇒ ساخت وقتی ردیف ۱۲۲۷px
+  پایین‌تر از لبه‌ی دید بود (بیرون از دید)؛ اولین حرکت ماوس/tap ⇒ ساخت؛
+  اسکریپت ابزارک دقیقاً ۱ بار اجرا شد.
+- برگه‌ی کوتاه / viewport بلند (پاورقی دیده‌شده موقع لود) ⇒ ساخت فوری.
+- آیفریم پیش‌نمایش کاستومایزر ⇒ ساخت فوری بدون تعامل.
+- CLS با تأخیر روشن دقیقاً برابر حالت خاموش (۰٫۰۰۰۱ بلند / ۰٫۰۰۲۴ کوتاه —
+  خط پایه‌ی خودِ صفحه) ⇒ صفر جابه‌جایی اضافه. `laravel.log`: صفر بایت.
+
+### پاکسازی
+ابزارک تستی و ناحیه‌ی `footer-col-1` (خط پایه‌ی sandbox هیچ ناحیه‌ی
+`footer-col` نداشت)، همه‌ی کلیدهای `speed_*`؛ رمز ادمین موقت rotate شد.
+
+#### فایل‌ها
+- `app/Support/FooterWidgets.php`, `resources/themes/bootstrap-classic/views/frontend/partials/_footer_widgets_assets.blade.php`, `tests/Feature/FooterWidgetsTest.php` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_footer.blade.php`
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۸ فیلد باقی‌مانده)
+
+---
