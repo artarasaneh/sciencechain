@@ -2892,7 +2892,7 @@
                         <span>تماس سریع</span>
                         <div style="display:flex;gap:6px">
                             <select class="pbc-select" id="pbcFooterExtraQuickContactSelect">{!! $renderPatternOptions($settings['footer_extra_quick_contact_select']) !!}</select>
-                            <button type="button" class="pbc-social-icon-preview" style="text-decoration:none" title="ویرایش تماس سریع (فعلاً تزئینی)"><i class="fa-regular fa-pen-to-square"></i></button>
+                            <button type="button" class="pbc-social-icon-preview" style="text-decoration:none" id="pbcFooterExtraQuickContactEdit" data-edit-url="{{ route('admin.pages.edit', '__ID__') }}" title="ویرایش برگه‌ی تماس سریع"><i class="fa-regular fa-pen-to-square"></i></button>
                         </div>
                     </div>
                 </div>

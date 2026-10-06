@@ -16176,3 +16176,62 @@ document* رو پیدا می‌کنه؛ اگه نوار بعد از اولین �
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۷ فیلد باقی‌مانده)
 
 ---
+
+## «جعبه تماس سریع» واقعی شد — خودِ جعبه («پاورقی ‹ تنظیمات بیشتر ‹ تماس سریع») ساخته شد + تأخیر رندرش (سرعت و عملکرد)، کاملاً جداسازی‌شده — ۲۰۲۶-۱۰-۰۶
+
+### audit
+«جعبه تماس سریع» وجود نداشت: دراپ‌داون «تماس سریع» در «پاورقی ‹ تنظیمات بیشتر»
+(`footer_extra_quick_contact_select`، انتخاب برگه) فقط UI+ذخیره بود (مداد
+کنارش تولتیپ «فعلاً تزئینی» داشت)؛ دکمه‌ی تماس «پاورقی ثابت» فقط به «لینک
+مستقیم» می‌رفت. با `AskUserQuestion` کاربر «اول جعبه بساز» رو انتخاب کرد.
+
+### پیاده‌سازی (کاملاً جداسازی‌شده)
+- `app/Support/QuickContactBox.php` — `content()` (برگه‌ی منتشرشده‌ی انتخاب‌شده،
+  از `bs_pattern_html`)، `render()`: جعبه‌ی `#bsFxQc` (مخفی، `data-qc-on`،
+  دکمه‌ی بستن)؛ با تأخیر ⇒ محتوا در `<template class="bs-qc-tpl">`.
+- `frontend/partials/_quick_contact_assets.blade.php` (از `<head>` لایوت) —
+  CSS جعبه (شناور کنار دکمه‌ها، `min(320px, 100vw-5rem)`)، کلیک روی دکمه‌ی
+  تماس وقتی جعبه هست ⇒ باز/بسته (`preventDefault` به‌جای لینک — اولویت با
+  جعبه)، کلیک بیرون/دکمه‌ی بستن/Escape ⇒ بسته، `aria-expanded`؛ hydrate روی
+  `bsOnFirstInteraction` + قبل از باز شدن؛ آینه‌ی `bsQuickContactPreview()`
+  (fetch از `BSC_PAGE_URL` مثل «محتوای کشویی»).
+- `_footer.blade.php`: دکمه‌ی تماس حالا وقتی «لینک مستقیم» **یا** جعبه هست
+  نمایش داده می‌شه؛ جعبه داخل `.bs-fx`.
+- پیش‌نمایش زنده (قانون ۴.۱): پیام `footer_extra` فیلد `quickContact` گرفت؛
+  تغییر دراپ‌داون پیش‌نمایش رو می‌فرسته؛ `sendFooterExtraPreview()` به بلوک
+  `iframe load` اضافه شد (قبلاً نبود ⇒ کل پیش‌نمایش «پاورقی ‹ تنظیمات بیشتر»
+  با ناوبری داخل آیفریم گم می‌شد — همون کلاس باگ «طرح‌بندی»).
+- مداد «تماس سریع» واقعی شد: برگه‌ی انتخاب‌شده رو در ویرایش برگه (تب جدید) باز می‌کنه.
+
+### یافته‌ی خارج از scope (گزارش شد، رفع نشد)
+**حلقه‌ی reload بی‌پایان پیش‌نمایش کاستومایزر** وقتی «لوگوی جایگزین سربرگ»
+خالیه (پیش‌فرض): بلوک `iframe load` پیام `header_logo_override` رو می‌فرسته و
+handler لایوت با مقدار خالی `location.reload()` می‌کنه ⇒ ۵۹ ناوبری در ۲۰ ثانیه
+روی `main` (از f5293e9، ۲۰۲۶-۰۹-۳۰). برای تست، override موقتاً پر شد. تسک
+جدا پیشنهاد شد.
+
+### تست
+**Pest** — `tests/Feature/QuickContactBoxTest.php` (۴). کل سوییت: **۱۹۵ سبز**.
+**end-to-end واقعی از UI کاستومایزر**: روشن کردن پاورقی ثابت + انتخاب برگه ⇒
+پیش‌نمایش زنده جعبه رو ساخت (۶۱ms)؛ کلیک دکمه‌ی تماس داخل پیش‌نمایش ⇒ باز
+(`aria-expanded=true`)، Escape ⇒ بسته؛ مداد ⇒ `/admin/pages/{id}/edit`؛
+ناوبری داخل آیفریم ⇒ پیش‌نمایش حفظ شد؛ «پیش‌فرض» ⇒ جعبه خاموش، دکمه مخفی
+(بدون لینک)؛ انتشار. سایت واقعی:
+- تأخیر روشن: محتوا در template، **۰ درخواست تصویر**؛ حرکت ماوس ⇒ ساخت (بسته
+  می‌مونه)؛ اولین کلیک/tap روی دکمه ⇒ ساخت + باز؛ toggle/کلیک بیرون/دکمه‌ی بستن
+  ⇒ بسته؛ هیچ تب جدیدی از لینک `_blank` باز نشد.
+- تأخیر خاموش: محتوا زنده، تصویر همون اول دانلود.
+- `laravel.log`: صفر بایت.
+
+### پاکسازی
+برگه‌ی تستی (forceDelete)، همه‌ی کلیدهای `footer_extra_*` به snapshot قبل از
+تست برگشتن (تطابق کامل تأیید شد)، override لوگو حذف (قبلاً نبود)، همه‌ی
+`speed_*`؛ رمز ادمین موقت rotate شد.
+
+#### فایل‌ها
+- `app/Support/QuickContactBox.php`, `resources/themes/bootstrap-classic/views/frontend/partials/_quick_contact_assets.blade.php`, `tests/Feature/QuickContactBoxTest.php` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_footer.blade.php`, `resources/themes/bootstrap-classic/views/layouts/app.blade.php`
+- `resources/js/bootstrap-customizer.js` (⚠️ `npm run build`), `resources/views/admin/themes/bootstrap-customizer.blade.php`
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۶ فیلد باقی‌مانده)
+
+---

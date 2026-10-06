@@ -2744,8 +2744,12 @@ class BootstrapCustomizerController extends Controller
      * نوارهای foottop/footbtm با همون رفتار (App\Support\FooterBars)؛ جزء‌های
      * تأخیری المان‌های داخلش با bsDelayRefresh() هسته‌ی مشترک.
      *
-     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۷ فیلد باقی‌مانده
-     * (۶ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
+     * ✅ `speed_delay_quick_contact_box` واقعی است (۲۰۲۶-۱۰-۰۶): اول خودِ جعبه
+     * ساخته شد («پاورقی ‹ تنظیمات بیشتر ‹ تماس سریع» قبلاً فقط UI+ذخیره بود)؛
+     * محتوای برگه در <template> تا اولین تعامل/باز شدن (App\Support\QuickContactBox).
+     *
+     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۶ فیلد باقی‌مانده
+     * (۵ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
      * UI+ذخیره‌ن — با grep سراسری پروژه تأیید شد هیچ renderer/middleware/
      * لایوتی آن‌ها را نمی‌خونه. این از ابتدا آگاهانه بوده (ورودی «عمومی ‹
      * سرعت و عملکرد» ساخته شد — ۲۰۲۶-۰۹-۱۲: «اعمال واقعی قدم بعدی»)، نه
