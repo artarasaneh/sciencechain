@@ -16543,3 +16543,56 @@ runtime) رو انتخاب کرد (در مقابل «فقط بخش‌های سا
 - `tests/Feature/BuilderResponsiveHideTest.php` (جدید)
 
 ---
+
+## «Cache Widgets» واقعی شد (سرعت و عملکرد ‹ تنظیمات بیشتر) — آخرین فیلد؛ هر ۱۴ فیلد بخش حالا اثر واقعی دارن — ۲۰۲۶-۱۰-۰۶
+
+### audit
+سوییچ «Cache Widgets» فقط UI+ذخیره بود. ابزارک‌ها در سه جا رندر می‌شن:
+`WidgetManager::render()` (directive `@widgetZone` + ابزارک‌های بوم خاموش)، ستون‌های
+پاورقی (`_footer`) و نوار کناری (`_sidebar_col`) تم. دو خطر طراحی (بدون سؤال، با
+طراحی حل شد و در پاسخ اعلام شد): ابزارک‌های **پویا برای هر درخواست** («ورود -
+ثبت‌نام»: توکن CSRF/وضعیت ورود/خطاها ⇒ کش‌شدنش فرم بقیه رو با ۴۱۹ می‌شکست؛ «لیست
+نوشته‌ها» با ترتیب تصادفی) و **کهنه‌شدن**.
+
+### پیاده‌سازی (کاملاً جداسازی‌شده)
+- `app/Support/WidgetCache.php` — `render($unit, $widgets, $render)`:
+  - کلید = نسخه‌ی سراسری + واحد + **اثرانگشت خودِ ابزارک‌ها** (شناسه، نوع، ترتیب،
+    `updated_at` خودشون و آیتم‌هاشون) ⇒ ویرایش/افزودن/حذف/جابه‌جایی/برداشتن از ناحیه
+    (فقط pivot) خودکار کش رو باطل می‌کنه، بدون رویداد pivot.
+  - `registerInvalidation()` (از `AppServiceProvider::boot`): saved/deleted
+    Post/Page/Menu/Category ⇒ عوض شدن نسخه‌ی کل کش؛ + `TTL = 3600`.
+  - `isDynamic()`: login-register و posts-list تصادفی ⇒ کل اون واحد زنده رندر می‌شه.
+  - `@once`: هنگام ساخت کش با حالت `renderedOnce` خالی رندر می‌شه (Reflection،
+    بعد بازگردانی + ادغام) تا اسکریپت‌های مشترک گالری/چرخ‌وفلک داخل HTML کش‌شده
+    باشن؛ تکرارشون بی‌خطره (همه با پرچم window).
+- `resources/views/widgets/list.blade.php` — همون حلقه‌ی inline قبلی پاورقی/نوار کناری،
+  جدا شد تا خروجی رشته‌ای بشه.
+- سیم‌کشی: `WidgetManager::render()`، `_footer` (هر ستون)، `_sidebar_col`.
+
+### یافته‌ی خارج از scope (گزارش شد، تسک جدا)
+**۶۴۱ از ۶۵۵ کوئری** هر درخواست صفحه‌ی اصلی `Setting::get()` است (هر بار یک
+`select ... where key = ?` بدون هیچ حافظه‌ای) — بزرگ‌ترین هزینه‌ی کارایی کل فرانت؛
+Cache Widgets فقط کوئری‌های داخلی ابزارک‌ها رو حذف می‌کنه (در sandbox: ۱ کوئری).
+
+### تست
+**Pest** — `tests/Feature/WidgetCacheTest.php` (۵). کل سوییت: **۲۲۰ سبز** (یک خطای
+خودم — `compact()` داخل arrow function — در اجرای کامل سوییت پیدا و قبل از commit رفع شد).
+**end-to-end واقعی** (پاورقی: «آخرین نوشته‌ها» + HTML در ستون ۱، «ورود - ثبت‌نام» در
+ستون ۲؛ سوییچ از UI کاستومایزر):
+- خاموش: HTML پاورقی کد جدید = کد قبلی (بایت‌به‌بایت، بدون توکن).
+- روشن: درخواست اول و دوم (از کش) = کد قبلی؛ ستون ۱ واقعاً در کش فایل؛ ستون «ورود»
+  کش نشد — دو مهمان توکن CSRF متفاوت گرفتن.
+- باطل شدن: ویرایش ابزارک HTML ⇒ فوراً V2؛ انتشار نوشته‌ی جدید ⇒ فوراً در «آخرین
+  نوشته‌ها»؛ برداشتن ابزارک از ناحیه (فقط pivot) ⇒ فوراً حذف.
+- `laravel.log`: صفر خطا.
+
+### پاکسازی
+ابزارک‌ها/ناحیه‌ها/نوشته‌های تستی، همه‌ی `speed_*`، کش sandbox؛ رمز ادمین rotate.
+
+#### فایل‌ها
+- `app/Support/WidgetCache.php`, `resources/views/widgets/list.blade.php`, `tests/Feature/WidgetCacheTest.php` (جدید)
+- `app/Services/WidgetManager.php`, `app/Providers/AppServiceProvider.php`
+- `resources/themes/bootstrap-classic/views/frontend/partials/_footer.blade.php`, `_sidebar_col.blade.php`
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: صفر — هر ۱۴ فیلد واقعی)
+
+---
