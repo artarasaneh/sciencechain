@@ -1,0 +1,45 @@
+{{-- ═══ سطح ۳ — عمومی ‹ سرعت و عملکرد ═══
+     طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا شده
+     (audit کامل + تست end-to-end واقعی هر ۱۴ فیلد — ۱۳ چک‌باکس «اجزای
+     تأخیر رندر» از `SPEED_DELAY_TOGGLES` + سوییچ «Cache Widgets» — در هر
+     دو جهت ۰→۱ و ۱→۰، بدون باگ کد). منطق PHP در
+     speedPerformanceDefaults()/speedPerformanceRules()/
+     applySpeedPerformanceSettings(). این بخش هیچ کاشی GSE/`.pbc-grid`
+     ندارد، پس نیازی به JS جدا (۴.۹) نبود.
+     ⚠️ Honest Gap: هر ۱۴ فیلد فقط UI+ذخیره‌ن — هیچ renderer واقعی‌ای
+     این Settingها رو نمی‌خونه (جزئیات در speedPerformanceDefaults()).
+     طبق تصریح کاربر: کادر طلایی مرجع در واقع ۳ پاراگراف
+     هشدار داره (نه فقط متن کوتاهی که در عکس دیده می‌شه) —
+     با همون سبک `.pbc-warning-note` که تا الان برای اخطارها
+     استفاده کردیم (نه `.pbc-info-note` آبی). --}}
+<div class="pbc-page" data-page="general-speed">
+    <div class="pbc-crumb" data-goto="general"><i class="ti ti-arrow-big-right-lines"></i><span>سرعت و عملکرد</span></div>
+
+    <p class="pbc-warning-note">
+        با فعال کردن اجزای تأخیر رندر، سرعت وب‌سایت خود را بهبود بخشید. این بهینه‌سازی‌ها از بارگذاری عناصر سنگین DOM تا زمان تعامل کاربر جلوگیری می‌کنند تا حجم صفحه و اندازه DOM مرورگر کاهش یابد.
+        <br><br>
+        ⚠️ توجه: برخی از عناصر سازنده صفحه یا سایر افزونه‌هایی که به رندر استاندارد DOM متکی هستند، ممکن است با قالب‌های تأخیر رندر تداخل داشته باشند. پس از فعال‌سازی، صفحات خود را آزمایش کنید تا از سازگاری کامل آنها اطمینان حاصل شود.
+        <br><br>
+        ⚠️ هشدار: اگر هر عنصری حاوی محتوای مهم سئو (مانند عناوین، متن، فهرست‌ها یا تصاویر) است، آن فیلد گزینه را غیرفعال نگه دارید.
+    </p>
+
+    <div class="pbc-field">
+        <label class="pb-label" style="display:block;margin:0 0 4px;color:#cfd6df;font-size:13px">اجزای تأخیر رندر</label>
+        <p class="pbc-field-hint" style="margin:0 0 8px">برای عملکرد بهینه، همه گزینه‌ها را فعال نگه دارید.</p>
+        @foreach (\App\Http\Controllers\Admin\BootstrapCustomizerController::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel)
+            <label class="pbc-check-row"><span>{{ $sdLabel }}</span><input type="checkbox" class="pbc-checkbox" data-speed-delay-toggle="{{ $sdKey }}" {{ $settings['speed_delay_' . $sdKey] ? 'checked' : '' }}></label>
+        @endforeach
+    </div>
+
+    <div class="pbc-section-bar"><span>تنظیمات بیشتر</span> <i class="fa-solid fa-gauge-high"></i></div>
+
+    <div class="pbc-field">
+        <div class="pbc-field-label">
+            <span>Cache Widgets</span>
+            <label class="pbc-switch">
+                <input type="checkbox" id="pbcSpeedCacheWidgetsEnabled" {{ $settings['speed_cache_widgets_enabled'] ? 'checked' : '' }}>
+                <span class="pbc-switch-track"></span>
+            </label>
+        </div>
+    </div>
+</div>

@@ -15518,3 +15518,106 @@ session است — تا این لحظه فقط working tree تغییر کرده.
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `seoLabelsDefaults`/`seoLabelsRules`/`applySeoLabelsSettings` + رفع باگ `isset`→`array_key_exists` برای ۲ فیلد متنی)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «سرعت و عملکرد» (عمومی ‹ سرعت و عملکرد) — audit کامل + تست end-to-end واقعی هر ۱۴ فیلد در هر دو جهت، بدون باگ کد (فقط Honest Gap مستند شد: هیچ‌کدوم اثر واقعی روی سایت ندارن) + جداسازی طبق RULES.md ۴.۸ (Blade partial + ۳ متد خصوصی PHP، بدون JS جدا چون GSE_TARGETS نداشت) — ۲۰۲۶-۱۰-۰۶
+
+روال همیشگی: audit → تست end-to-end → رفع باگ (در صورت وجود) → جداسازی
+۴.۸ → تست مجدد → مستندسازی.
+
+### محل دقیق (audit، قبل از هر تغییری)
+- **Blade**: بلوک `data-page="general-speed"` در
+  `bootstrap-customizer.blade.php` — کادر هشدار ۳پاراگرافی
+  (`.pbc-warning-note`)، ۱۳ چک‌باکس «اجزای تأخیر رندر» با یک `@foreach`
+  روی `BootstrapCustomizerController::SPEED_DELAY_TOGGLES`
+  (`data-speed-delay-toggle`)، نوار «تنظیمات بیشتر»، سوییچ «Cache Widgets»
+  (`#pbcSpeedCacheWidgetsEnabled`).
+- **فهرست کامل ۱۴ فیلد** (همه بولی، پیش‌فرض خاموش، کلید DB
+  `bootstrap_theme_speed_*`): مگامنو، متن راهنمای لوگو، ابزارک‌های بوم
+  خاموش، فرم جستجوی سربرگ، پنل مخفی سربرگ، ابزارک‌های پاورقی، نوارهای
+  بالا و پایین پاورقی، جعبه تماس سریع، ناوبری ثابت موبایل، بخش نظرات
+  پست‌ها، بخش پست‌های مرتبط، تب‌های مخفی محصولات، عناصر سازنده صفحه بدون
+  سئو (`speed_delay_{key}`) + Cache Widgets (`speed_cache_widgets_enabled`).
+- **JS**: فقط سیم‌کشی `change` → `draft` (بلوک «عمومی ‹ سرعت و عملکرد» در
+  `bootstrap-customizer.js`) + مقدار اولیه‌ی همین ۱۴ کلید در `draft`.
+  هیچ `GSE_TARGETS`، هیچ `sendPreview`.
+- **PHP**: `edit()` (خواندن با `filter_var(..., FILTER_VALIDATE_BOOLEAN)`)،
+  `$rules` (`nullable|boolean`)، `update()` (`isset` → `Setting::set('1'/'0')`).
+
+### ⚠️ Honest Gap (یافته‌ی اصلی این audit — نه باگ، نه رگرسیون)
+با grep سراسری (`resources`, `app`, `modules`, `routes`) تأیید شد **هیچ**
+renderer/middleware/لایوتی این ۱۴ Setting رو نمی‌خونه — تنها خواننده‌ها خودِ
+کنترلر و پنل کاستومایزرن. یعنی روشن/خاموش کردنشون هیچ اثری روی سایت واقعی
+نداره. این از ابتدا آگاهانه بوده: ورودی «عمومی ‹ سرعت و عملکرد» ساخته شد —
+۲۰۲۶-۰۹-۱۲ صریحاً نوشته «اعمال واقعی ... هنوز پیاده نشده — فقط UI+ذخیره،
+اعمال واقعی قدم بعدی». با رندر واقعی هم تأیید شد: HTML صفحه‌ی اصلی با هر
+۱۴ فیلد روشن در مقابل همه خاموش، به‌جز توکن CSRF و متادیتای Debugbar
+(زمان/شناسه‌ی درخواست)، بایت‌به‌بایت یکسانه.
+
+به همین دلیل:
+- پیش‌نمایش زنده (قانون ۴.۱) نداره و نباید داشته باشه — اثری برای
+  شبیه‌سازی وجود نداره.
+- ساخت موتور واقعی «تأخیر رندر» (۱۳ جزء) + «Cache Widgets» یک فیچر جدید و
+  بزرگه، نه رفع باگ — خارج از scope این audit ماند (طبق همون رویه‌ی
+  «برچسب‌های سئو» و «بارگذاری صفحه» که Honest Gap رو فقط مستند کردن). این
+  محدودیت در کامنت `speedPerformanceDefaults()` و هدر partial هم ثبت شده.
+
+### تست end-to-end (قبل از جداسازی)
+محیط: سرور واقعی `php artisan serve` روی `127.0.0.1:8000`، رمز موقت
+ادمین، Playwright با کلیک واقعی روی همون کنترل‌هایی که کاربر می‌بینه
+(چک‌باکس / track سوییچ) و دکمه‌ی واقعی «انتشار».
+1. **پیش‌فرض**: ۱۴ کنترل رندر شدن، لیبل‌ها دقیقاً مطابق
+   `SPEED_DELAY_TOGGLES`، همه خاموش (DB: ۰ کلید `speed_*`).
+2. **روشن کردن ۳ فیلد** (مگامنو، عناصر سازنده صفحه بدون سئو، Cache
+   Widgets) → انتشار (`200`، «منتشر شد ✓») → DB: دقیقاً همون ۳ تا `"1"`،
+   ۱۱ تای دست‌نخورده `"0"`.
+3. **رفرش کامل** → UI دقیقاً همون ۳ تا رو تیک‌خورده از DB رندر کرد.
+4. **هر ۱۴ روشن** → DB: ۱۴×`"1"` → رفرش: ۱۴ تیک.
+5. **هر ۱۴ خاموش** (جهت ۱→۰، همون مسیری که در «برچسب سفید»/«ماوس جادویی»/
+   «برچسب‌های سئو» باگ `isset` داشت) → DB: ۱۴×`"0"` → رفرش: ۰ تیک. اینجا
+   باگی نیست، چون فیلدها بولی‌ان و JS همیشه `true`/`false` واقعیِ JSON
+   می‌فرسته (`isset(false) === true`)؛ هیچ رشته‌ی خالی‌ای وجود نداره که
+   `ConvertEmptyStringsToNull` به `null` تبدیلش کنه.
+6. `storage/logs/laravel.log`: صفر بایت در کل تست. خطاهای کنسول مرورگر
+   فقط مال ریدایرکت لاگین → داشبورد بودن (Chart.js از CDN و
+   `ui-avatars.com` که شبکه‌ی sandbox مسدود می‌کنه)، نه این بخش.
+
+نتیجه: **بدون باگ کد** — رفتار هر ۱۴ فیلد در هر دو جهت درسته.
+
+### جداسازی طبق قانون ۴.۸ RULES.md
+- **Blade**: بلوک کامل به
+  `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php`
+  منتقل و با `@include('admin.themes.bootstrap-customizer.general-speed')`
+  جایگزین شد. تأیید: HTML سرور-رندرشده‌ی این بخش قبل و بعد از جابه‌جایی
+  (با whitespace نرمال‌شده) **بایت‌به‌بایت یکسان** (۴۰۹۸ بایت هر دو).
+- **GSE/JS**: هیچ ماژول جدایی لازم نبود — این بخش هیچ `GSE_TARGETS`
+  ندارد (همون وضعیت «برچسب‌های سئو»). JS دست نخورد، پس `npm run build`
+  لازم نشد.
+- **PHP**: سه متد خصوصی جدید در `BootstrapCustomizerController`:
+  `speedPerformanceDefaults()`, `speedPerformanceRules()`,
+  `applySpeedPerformanceSettings()` — جابه‌جایی عیناً (بدون تغییر رفتار)
+  از `edit()`/`update()`، با کامنت Honest Gap و توضیح اینکه چرا `isset`
+  اینجا عمدی و درسته.
+
+### تست مجدد بعد از جداسازی (مرحله ۵)
+همون پوشش کامل تکرار شد — این‌بار با یک سه‌تاییِ **متفاوت** (متن راهنمای
+لوگو، تب‌های مخفی محصولات، Cache Widgets) برای پوشش بیشتر: پیش‌فرض ← ۳
+روشن (DB دقیق) ← رفرش (UI دقیق) ← ۱۴ روشن ← ۱۴ خاموش — همه دقیقاً مثل قبل.
+`laravel.log` صفر بایت. `php -l` بدون خطا؛ `php artisan view:clear` بدون
+خطا. تست Pest موجود (`tests/Feature/BootstrapThemeRenderTest.php`، شامل
+یک publish واقعی کاستومایزر) سبز: ۲۱ تست، ۱۲۰ assertion.
+
+### پاکسازی نهایی
+فقط همون ۱۴ کلیدی که خود تست ساخته بود حذف شد (`whereIn` روی لیست دقیق،
+نه حذف گروهی — قانون ۱.۴) → ۰ کلید `speed_*`، یعنی برگشت به پیش‌فرض
+اولیه. رمز ادمین موقت به یک مقدار تصادفی ۴۰ کاراکتری rotate شد. اسکریپت
+تست در scratchpad session بود، نه در ریشه‌ی پروژه.
+
+⚠️ کامیت این کار طبق روال همیشگی منتظر تأیید صریح کاربر در همین
+session است — تا این لحظه فقط working tree تغییر کرده.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک «سرعت و عملکرد» با `@include` جایگزین شد)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `speedPerformanceDefaults`/`speedPerformanceRules`/`applySpeedPerformanceSettings`، بدون تغییر رفتار)
+
+---
