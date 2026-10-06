@@ -1,0 +1,122 @@
+{
+ "widget": "read-more",
+ "label": "بیشتر بخوانید",
+ "aliases": [
+  "بیشتر بخوانید",
+  "ادامه مطلب",
+  "بیشتر"
+ ],
+ "fields": {
+  "previewText": {
+   "label": "متن کوتاه",
+   "type": "text",
+   "aliases": [
+    "متن اولیه",
+    "خلاصه"
+   ]
+  },
+  "fullText": {
+   "label": "متن کامل",
+   "type": "text",
+   "aliases": [
+    "متن کامل",
+    "ادامه"
+   ]
+  },
+  "btnText": {
+   "label": "متن دکمه",
+   "type": "text",
+   "aliases": [
+    "نوشته دکمه"
+   ]
+  },
+  "lessText": {
+   "label": "متن دکمه بستن",
+   "type": "text",
+   "aliases": [
+    "کمتر"
+   ]
+  },
+  "btnColor": {
+   "label": "رنگ دکمه",
+   "type": "color",
+   "aliases": [
+    "رنگ دکمه"
+   ]
+  },
+  "btnTextColor": {
+   "label": "رنگ متن دکمه",
+   "type": "color",
+   "aliases": [
+    "رنگ نوشته دکمه"
+   ]
+  },
+  "textColor": {
+   "label": "رنگ متن",
+   "type": "color",
+   "aliases": [
+    "رنگ متن",
+    "رنگ نوشته"
+   ]
+  },
+  "fontSize": {
+   "label": "اندازه متن",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 60,
+   "aliases": [
+    "بزرگ‌تر",
+    "کوچیک‌تر",
+    "سایز"
+   ]
+  },
+  "align": {
+   "label": "تراز متن",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست"
+   ]
+  },
+  "btnAlign": {
+   "label": "تراز دکمه",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "دکمه وسط",
+    "دکمه سمت چپ"
+   ]
+  }
+ }
+}

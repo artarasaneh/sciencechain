@@ -1,0 +1,145 @@
+{
+ "widget": "form",
+ "label": "فرم تماس",
+ "aliases": [
+  "فرم",
+  "فرم تماس",
+  "تماس با ما"
+ ],
+ "fields": {
+  "fields": {
+   "label": "آیتم‌ها",
+   "type": "object",
+   "note": "آرایه‌ی [{id, type: text|email|tel|textarea, label, name, placeholder, required, width}]؛ کل آرایه را با همه‌ی آیتم‌ها بفرست",
+   "aliases": [
+    "آیتم"
+   ]
+  },
+  "submitText": {
+   "label": "متن دکمه ارسال",
+   "type": "text",
+   "aliases": [
+    "نوشته دکمه",
+    "متن دکمه"
+   ]
+  },
+  "submitBg": {
+   "label": "رنگ دکمه ارسال",
+   "type": "color",
+   "aliases": [
+    "رنگ دکمه"
+   ]
+  },
+  "submitColor": {
+   "label": "رنگ متن دکمه",
+   "type": "color",
+   "aliases": [
+    "رنگ نوشته دکمه"
+   ]
+  },
+  "submitAlign": {
+   "label": "تراز دکمه",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "دکمه وسط",
+    "دکمه سمت چپ"
+   ]
+  },
+  "toEmail": {
+   "label": "ایمیل گیرنده",
+   "type": "text",
+   "aliases": [
+    "ایمیل",
+    "آدرس ایمیل"
+   ]
+  },
+  "subject": {
+   "label": "موضوع ایمیل",
+   "type": "text",
+   "aliases": [
+    "موضوع"
+   ]
+  },
+  "successMsg": {
+   "label": "پیام موفقیت",
+   "type": "text",
+   "aliases": [
+    "پیام موفقیت"
+   ]
+  },
+  "errorMsg": {
+   "label": "پیام خطا",
+   "type": "text",
+   "aliases": [
+    "پیام خطا"
+   ]
+  },
+  "labelColor": {
+   "label": "رنگ برچسب فیلدها",
+   "type": "color",
+   "aliases": [
+    "رنگ برچسب"
+   ]
+  },
+  "inputBg": {
+   "label": "رنگ زمینه فیلدها",
+   "type": "color",
+   "aliases": [
+    "رنگ زمینه",
+    "رنگ فیلد"
+   ]
+  },
+  "inputBorderColor": {
+   "label": "رنگ کادر فیلدها",
+   "type": "color",
+   "aliases": [
+    "رنگ کادر",
+    "رنگ حاشیه"
+   ]
+  },
+  "inputRadius": {
+   "label": "گردی فیلدها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 40,
+   "aliases": [
+    "گرد"
+   ]
+  },
+  "labelSize": {
+   "label": "اندازه برچسب",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 40,
+   "aliases": [
+    "برچسب بزرگ‌تر"
+   ]
+  },
+  "inputSize": {
+   "label": "اندازه متن فیلد",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 40,
+   "aliases": [
+    "متن بزرگ‌تر"
+   ]
+  }
+ }
+}

@@ -1,0 +1,99 @@
+{
+ "widget": "image-carousel",
+ "label": "اسلایدر تصویر",
+ "aliases": [
+  "اسلایدر",
+  "کاروسل",
+  "اسلایدر تصویر"
+ ],
+ "fields": {
+  "images": {
+   "label": "آیتم‌ها",
+   "type": "object",
+   "note": "آرایه‌ی [{src, alt}]؛ کل آرایه را با همه‌ی آیتم‌ها بفرست",
+   "aliases": [
+    "آیتم"
+   ]
+  },
+  "height": {
+   "label": "ارتفاع",
+   "type": "number",
+   "unit": "px",
+   "min": 100,
+   "max": 1000,
+   "aliases": [
+    "بلندتر",
+    "کوتاه‌تر",
+    "ارتفاع"
+   ]
+  },
+  "autoplay": {
+   "label": "پخش خودکار",
+   "type": "bool",
+   "aliases": [
+    "خودکار عوض بشه",
+    "اتوپلی"
+   ]
+  },
+  "interval": {
+   "label": "فاصله زمانی تعویض (میلی‌ثانیه)",
+   "type": "number",
+   "unit": "ms",
+   "min": 500,
+   "max": 20000,
+   "aliases": [
+    "سریع‌تر",
+    "آهسته‌تر"
+   ]
+  },
+  "showArrows": {
+   "label": "نمایش فلش‌ها",
+   "type": "bool",
+   "aliases": [
+    "فلش"
+   ]
+  },
+  "showDots": {
+   "label": "نمایش نقطه‌ها",
+   "type": "bool",
+   "aliases": [
+    "نقطه"
+   ]
+  },
+  "borderRadius": {
+   "label": "گردی گوشه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 50,
+   "aliases": [
+    "گرد"
+   ]
+  },
+  "objectFit": {
+   "label": "نحوه پر کردن تصویر",
+   "type": "enum",
+   "options": [
+    {
+     "value": "cover",
+     "label": "پر کردن (برش)"
+    },
+    {
+     "value": "contain",
+     "label": "کامل (بدون برش)"
+    },
+    {
+     "value": "fill",
+     "label": "کشیده"
+    }
+   ]
+  },
+  "_slide": {
+   "label": "اسلاید فعال (فقط داخلی)",
+   "type": "number",
+   "unit": "",
+   "min": 0,
+   "max": 50
+  }
+ }
+}

@@ -1,0 +1,186 @@
+{
+ "widget": "image",
+ "label": "تصویر",
+ "aliases": [
+  "تصویر",
+  "عکس",
+  "تصویر",
+  "بنر"
+ ],
+ "fields": {
+  "src": {
+   "label": "آدرس تصویر",
+   "type": "url",
+   "aliases": [
+    "عکس",
+    "لینک عکس"
+   ],
+   "note": "فقط آدرس واقعی؛ اگر کاربر نداد از او بپرس"
+  },
+  "alt": {
+   "label": "متن جایگزین (Alt)",
+   "type": "text",
+   "aliases": [
+    "آلت",
+    "توضیح عکس",
+    "متن جایگزین",
+    "alt",
+    "توضیح برای عکس",
+    "توضیح بذار",
+    "توضیح تصویر"
+   ],
+   "note": "«توضیح» عمومی درباره‌ی عکس ⇒ alt؛ فقط اگر گفت «زیر عکس/کپشن» ⇒ caption"
+  },
+  "align": {
+   "label": "تراز",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست",
+    "ببر چپ",
+    "ببر راست",
+    "بچسبه به چپ",
+    "بچسبه به راست"
+   ]
+  },
+  "width": {
+   "label": "عرض تصویر",
+   "type": "text",
+   "aliases": [
+    "پهن‌تر",
+    "عرض",
+    "کوچیک‌تر",
+    "بزرگ‌تر"
+   ],
+   "note": "رشته با واحد، مثل \"50%\" یا \"300px\"؛ پیش‌فرض \"100%\""
+  },
+  "link": {
+   "label": "آدرس لینک",
+   "type": "url",
+   "requires": {
+    "linkTo": "custom"
+   },
+   "aliases": [
+    "لینک",
+    "بره به"
+   ]
+  },
+  "linkTo": {
+   "label": "پیوند تصویر",
+   "type": "enum",
+   "options": [
+    {
+     "value": "none",
+     "label": "هیچ"
+    },
+    {
+     "value": "file",
+     "label": "فایل رسانه"
+    },
+    {
+     "value": "custom",
+     "label": "آدرس سفارشی"
+    }
+   ],
+   "note": "برای لینک‌دار کردن به آدرس دلخواه، هم linkTo=custom هم link را ست کن",
+   "aliases": [
+    "لینک بده",
+    "لینک کن",
+    "به آدرس"
+   ]
+  },
+  "linkTarget": {
+   "label": "باز شدن لینک",
+   "type": "enum",
+   "options": [
+    {
+     "value": "_self",
+     "label": "همین صفحه"
+    },
+    {
+     "value": "_blank",
+     "label": "پنجره جدید"
+    }
+   ],
+   "aliases": [
+    "تب جدید"
+   ]
+  },
+  "captionSource": {
+   "label": "منبع کپشن",
+   "type": "enum",
+   "options": [
+    {
+     "value": "none",
+     "label": "هیچ"
+    },
+    {
+     "value": "attachment",
+     "label": "پیوست"
+    },
+    {
+     "value": "custom",
+     "label": "دلخواه"
+    }
+   ],
+   "aliases": [
+    "کپشن",
+    "زیر تصویر",
+    "زیر عکس",
+    "توضیح زیر تصویر"
+   ]
+  },
+  "caption": {
+   "label": "کپشن دلخواه",
+   "type": "text",
+   "requires": {
+    "captionSource": "custom"
+   },
+   "aliases": [
+    "زیرنویس",
+    "توضیح زیر عکس"
+   ]
+  },
+  "nofollow": {
+   "label": "نوفالو",
+   "type": "bool"
+  },
+  "customAttributes": {
+   "label": "خصوصیات سفارشی",
+   "type": "text",
+   "note": "فرمت «key | value»"
+  },
+  "dynamicSource": {
+   "label": "تصویر پویا",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "خاموش"
+    },
+    {
+     "value": "image",
+     "label": "روشن"
+    }
+   ],
+   "note": "فقط داخل «شبکه حلقه» اثر دارد"
+  }
+ }
+}

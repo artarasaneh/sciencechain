@@ -1,0 +1,113 @@
+{
+ "widget": "star-rating",
+ "label": "امتیاز ستاره‌ای",
+ "aliases": [
+  "ستاره",
+  "امتیاز",
+  "رتبه",
+  "امتیاز ستاره"
+ ],
+ "fields": {
+  "rating": {
+   "label": "امتیاز",
+   "type": "number",
+   "unit": "",
+   "min": 0,
+   "max": 10,
+   "note": "عدد بین ۰ و maxStars",
+   "aliases": [
+    "امتیاز",
+    "ستاره"
+   ]
+  },
+  "maxStars": {
+   "label": "تعداد کل ستاره‌ها",
+   "type": "number",
+   "unit": "",
+   "min": 1,
+   "max": 10,
+   "aliases": [
+    "تعداد ستاره"
+   ]
+  },
+  "color": {
+   "label": "رنگ ستاره",
+   "type": "color",
+   "aliases": [
+    "رنگ ستاره",
+    "رنگ"
+   ]
+  },
+  "size": {
+   "label": "اندازه ستاره",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 100,
+   "aliases": [
+    "بزرگ‌تر",
+    "کوچیک‌تر",
+    "سایز"
+   ]
+  },
+  "align": {
+   "label": "تراز",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست",
+    "ببر چپ",
+    "ببر راست",
+    "بچسبه به چپ",
+    "بچسبه به راست"
+   ]
+  },
+  "label": {
+   "label": "برچسب متنی",
+   "type": "text",
+   "aliases": [
+    "متن کنار ستاره",
+    "نوشته"
+   ]
+  },
+  "labelPos": {
+   "label": "محل برچسب",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    },
+    {
+     "value": "top",
+     "label": "بالا"
+    },
+    {
+     "value": "bottom",
+     "label": "پایین"
+    }
+   ]
+  }
+ }
+}

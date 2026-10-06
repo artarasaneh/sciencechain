@@ -1,0 +1,127 @@
+{
+ "widget": "counter",
+ "label": "شمارنده",
+ "aliases": [
+  "شمارنده",
+  "کانتر",
+  "عدد",
+  "آمار"
+ ],
+ "fields": {
+  "number": {
+   "label": "عدد نهایی",
+   "type": "number",
+   "unit": "",
+   "min": 0,
+   "max": 100000000,
+   "aliases": [
+    "عدد",
+    "تعداد"
+   ]
+  },
+  "prefix": {
+   "label": "پیشوند",
+   "type": "text",
+   "aliases": [
+    "قبل عدد"
+   ]
+  },
+  "suffix": {
+   "label": "پسوند",
+   "type": "text",
+   "aliases": [
+    "بعد عدد",
+    "علامت"
+   ]
+  },
+  "title": {
+   "label": "عنوان زیر عدد",
+   "type": "text",
+   "aliases": [
+    "عنوان",
+    "توضیح",
+    "متن"
+   ]
+  },
+  "duration": {
+   "label": "مدت شمارش (میلی‌ثانیه)",
+   "type": "number",
+   "unit": "ms",
+   "min": 100,
+   "max": 20000,
+   "aliases": [
+    "سرعت شمارش",
+    "آهسته‌تر",
+    "سریع‌تر"
+   ]
+  },
+  "color": {
+   "label": "رنگ عدد",
+   "type": "color",
+   "aliases": [
+    "رنگ عدد",
+    "رنگ"
+   ]
+  },
+  "titleColor": {
+   "label": "رنگ عنوان",
+   "type": "color",
+   "aliases": [
+    "رنگ عنوان",
+    "رنگ متن"
+   ]
+  },
+  "fontSize": {
+   "label": "اندازه عدد",
+   "type": "number",
+   "unit": "px",
+   "min": 10,
+   "max": 200,
+   "aliases": [
+    "عدد بزرگ‌تر",
+    "عدد کوچیک‌تر",
+    "سایز"
+   ]
+  },
+  "titleFontSize": {
+   "label": "اندازه عنوان",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 80,
+   "aliases": [
+    "عنوان بزرگ‌تر",
+    "عنوان کوچیک‌تر"
+   ]
+  },
+  "align": {
+   "label": "تراز",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست",
+    "ببر چپ",
+    "ببر راست",
+    "بچسبه به چپ",
+    "بچسبه به راست"
+   ]
+  }
+ }
+}

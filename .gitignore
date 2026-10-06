@@ -36,3 +36,13 @@ yarn-error.log
 # خروجی تست‌های Playwright
 /test-results/
 /playwright-report/
+
+# کپی قدیمی پروژه و پکیج موقت — کد پروژه نیستن
+/scratchpad_pkg/
+
+# دامپ‌های دیتابیس و پکیج محلی — داده‌ی واقعی دارن، نباید وارد گیت بشن
+/txt/*.sql
+/prompt/*.zip
+
+# ماژول تجمعی (Aggregator) — به‌درخواست کاربر روی گیت‌هاب نمی‌ره
+/modules/Aggregator/

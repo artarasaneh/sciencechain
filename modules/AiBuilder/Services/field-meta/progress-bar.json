@@ -1,0 +1,84 @@
+{
+ "widget": "progress-bar",
+ "label": "نوار پیشرفت",
+ "aliases": [
+  "نوار پیشرفت",
+  "پروگرس",
+  "درصد مهارت"
+ ],
+ "fields": {
+  "items": {
+   "label": "آیتم‌ها",
+   "type": "object",
+   "note": "آرایه‌ی [{label, value: 0..100, color}]؛ کل آرایه را با همه‌ی آیتم‌ها بفرست",
+   "aliases": [
+    "آیتم",
+    "مهارت"
+   ]
+  },
+  "height": {
+   "label": "ارتفاع نوار",
+   "type": "number",
+   "unit": "px",
+   "min": 2,
+   "max": 60,
+   "aliases": [
+    "کلفت‌تر",
+    "نازک‌تر"
+   ]
+  },
+  "borderRadius": {
+   "label": "گردی گوشه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 30,
+   "aliases": [
+    "گرد"
+   ]
+  },
+  "bgColor": {
+   "label": "رنگ زمینه نوار",
+   "type": "color",
+   "aliases": [
+    "رنگ زمینه",
+    "رنگ پس‌زمینه"
+   ]
+  },
+  "labelColor": {
+   "label": "رنگ برچسب",
+   "type": "color",
+   "aliases": [
+    "رنگ نوشته",
+    "رنگ متن"
+   ]
+  },
+  "labelSize": {
+   "label": "اندازه برچسب",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 40,
+   "aliases": [
+    "نوشته بزرگ‌تر",
+    "نوشته کوچیک‌تر"
+   ]
+  },
+  "showPercent": {
+   "label": "نمایش درصد",
+   "type": "bool",
+   "aliases": [
+    "عدد درصد",
+    "درصد"
+   ]
+  },
+  "animated": {
+   "label": "انیمیشن",
+   "type": "bool",
+   "aliases": [
+    "متحرک",
+    "انیمیشن پر شدن"
+   ]
+  }
+ }
+}

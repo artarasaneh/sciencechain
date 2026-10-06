@@ -1,0 +1,106 @@
+{
+ "widget": "price-table",
+ "label": "جدول قیمت",
+ "aliases": [
+  "جدول قیمت",
+  "تعرفه",
+  "پلن",
+  "قیمت‌گذاری"
+ ],
+ "fields": {
+  "plans": {
+   "label": "آیتم‌ها",
+   "type": "object",
+   "note": "آرایه‌ی [{name, price, period, desc, features:[{text, ok}], btnText, btnUrl, featured}]؛ کل آرایه را با همه‌ی آیتم‌ها بفرست",
+   "aliases": [
+    "آیتم"
+   ]
+  },
+  "currency": {
+   "label": "واحد پول",
+   "type": "text",
+   "aliases": [
+    "واحد",
+    "تومان"
+   ]
+  },
+  "featuredLabel": {
+   "label": "برچسب پلن ویژه",
+   "type": "text",
+   "aliases": [
+    "پرطرفدار"
+   ]
+  },
+  "featuredBg": {
+   "label": "رنگ زمینه پلن ویژه",
+   "type": "color",
+   "aliases": [
+    "رنگ پلن ویژه"
+   ]
+  },
+  "featuredColor": {
+   "label": "رنگ متن پلن ویژه",
+   "type": "color"
+  },
+  "checkColor": {
+   "label": "رنگ تیک",
+   "type": "color",
+   "aliases": [
+    "رنگ تیک"
+   ]
+  },
+  "crossColor": {
+   "label": "رنگ ضربدر",
+   "type": "color",
+   "aliases": [
+    "رنگ ضربدر"
+   ]
+  },
+  "cardBg": {
+   "label": "رنگ زمینه کارت",
+   "type": "color",
+   "aliases": [
+    "رنگ زمینه",
+    "پس‌زمینه"
+   ]
+  },
+  "cardBorderColor": {
+   "label": "رنگ کادر کارت",
+   "type": "color",
+   "aliases": [
+    "رنگ کادر",
+    "رنگ حاشیه"
+   ]
+  },
+  "borderRadius": {
+   "label": "گردی گوشه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 50,
+   "aliases": [
+    "گرد"
+   ]
+  },
+  "gap": {
+   "label": "فاصله بین کارت‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 80,
+   "aliases": [
+    "فاصله"
+   ]
+  },
+  "columns": {
+   "label": "تعداد ستون",
+   "type": "number",
+   "unit": "",
+   "min": 1,
+   "max": 5,
+   "aliases": [
+    "ستون"
+   ]
+  }
+ }
+}

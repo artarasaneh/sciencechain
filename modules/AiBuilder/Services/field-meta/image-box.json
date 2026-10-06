@@ -1,0 +1,209 @@
+{
+ "widget": "image-box",
+ "label": "جعبه تصویر",
+ "aliases": [
+  "جعبه تصویر",
+  "باکس تصویر",
+  "کارت تصویر"
+ ],
+ "fields": {
+  "src": {
+   "label": "آدرس تصویر",
+   "type": "url",
+   "aliases": [
+    "عکس",
+    "تصویر"
+   ]
+  },
+  "alt": {
+   "label": "متن جایگزین",
+   "type": "text",
+   "aliases": [
+    "توضیح عکس",
+    "آلت"
+   ]
+  },
+  "title": {
+   "label": "عنوان",
+   "type": "text",
+   "aliases": [
+    "عنوان",
+    "تیتر"
+   ]
+  },
+  "text": {
+   "label": "توضیحات",
+   "type": "text",
+   "aliases": [
+    "متن",
+    "توضیح",
+    "نوشته"
+   ]
+  },
+  "titleTag": {
+   "label": "تگ عنوان",
+   "type": "enum",
+   "options": [
+    {
+     "value": "h1",
+     "label": "h1"
+    },
+    {
+     "value": "h2",
+     "label": "h2"
+    },
+    {
+     "value": "h3",
+     "label": "h3"
+    },
+    {
+     "value": "h4",
+     "label": "h4"
+    },
+    {
+     "value": "h5",
+     "label": "h5"
+    },
+    {
+     "value": "h6",
+     "label": "h6"
+    },
+    {
+     "value": "div",
+     "label": "div"
+    },
+    {
+     "value": "span",
+     "label": "span"
+    },
+    {
+     "value": "p",
+     "label": "p"
+    }
+   ]
+  },
+  "imgPos": {
+   "label": "موقعیت تصویر",
+   "type": "enum",
+   "options": [
+    {
+     "value": "top",
+     "label": "بالا"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    },
+    {
+     "value": "right",
+     "label": "راست"
+    }
+   ],
+   "aliases": [
+    "عکس بالا",
+    "عکس کنار"
+   ]
+  },
+  "imgWidth": {
+   "label": "عرض تصویر",
+   "type": "text",
+   "note": "رشته با واحد، مثل \"50%\"",
+   "aliases": [
+    "عکس پهن‌تر",
+    "عکس باریک‌تر"
+   ]
+  },
+  "align": {
+   "label": "تراز",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست",
+    "ببر چپ",
+    "ببر راست",
+    "بچسبه به چپ",
+    "بچسبه به راست"
+   ]
+  },
+  "titleColor": {
+   "label": "رنگ عنوان",
+   "type": "color",
+   "aliases": [
+    "رنگ عنوان",
+    "رنگ تیتر"
+   ]
+  },
+  "textColor": {
+   "label": "رنگ توضیحات",
+   "type": "color",
+   "aliases": [
+    "رنگ متن",
+    "رنگ توضیح"
+   ]
+  },
+  "titleSize": {
+   "label": "اندازه عنوان",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 100,
+   "aliases": [
+    "عنوان بزرگ‌تر",
+    "عنوان کوچیک‌تر"
+   ]
+  },
+  "textSize": {
+   "label": "اندازه توضیحات",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 60,
+   "aliases": [
+    "متن بزرگ‌تر",
+    "متن کوچیک‌تر"
+   ]
+  },
+  "link": {
+   "label": "لینک",
+   "type": "url",
+   "aliases": [
+    "آدرس",
+    "لینک"
+   ]
+  },
+  "linkTarget": {
+   "label": "نحوه باز شدن لینک",
+   "type": "enum",
+   "options": [
+    {
+     "value": "_self",
+     "label": "همین صفحه"
+    },
+    {
+     "value": "_blank",
+     "label": "پنجره جدید"
+    }
+   ],
+   "aliases": [
+    "تب جدید"
+   ]
+  }
+ }
+}

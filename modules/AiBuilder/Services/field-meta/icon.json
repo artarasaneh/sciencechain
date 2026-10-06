@@ -1,0 +1,256 @@
+{
+ "widget": "icon",
+ "label": "آیکون",
+ "aliases": [
+  "آیکون",
+  "نماد"
+ ],
+ "fields": {
+  "icon": {
+   "label": "کلاس آیکون",
+   "type": "text",
+   "note": "کلاس Font Awesome مثل \"fa-solid fa-star\"",
+   "aliases": [
+    "آیکون",
+    "نماد"
+   ]
+  },
+  "view": {
+   "label": "نمای آیکون",
+   "type": "enum",
+   "options": [
+    {
+     "value": "default",
+     "label": "ساده"
+    },
+    {
+     "value": "stacked",
+     "label": "پر (پس‌زمینه رنگی)"
+    },
+    {
+     "value": "framed",
+     "label": "کادردار"
+    }
+   ],
+   "aliases": [
+    "پر",
+    "کادردار"
+   ]
+  },
+  "shape": {
+   "label": "شکل قاب",
+   "type": "enum",
+   "options": [
+    {
+     "value": "circle",
+     "label": "دایره"
+    },
+    {
+     "value": "square",
+     "label": "مربع"
+    }
+   ],
+   "requires": {
+    "view": [
+     "stacked",
+     "framed"
+    ]
+   },
+   "aliases": [
+    "گرد",
+    "مربع"
+   ]
+  },
+  "align": {
+   "label": "تراز",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": ""
+    },
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست",
+    "ببر چپ",
+    "ببر راست",
+    "بچسبه به چپ",
+    "بچسبه به راست"
+   ]
+  },
+  "link": {
+   "label": "لینک",
+   "type": "url",
+   "aliases": [
+    "آدرس",
+    "لینک"
+   ]
+  },
+  "linkTarget": {
+   "label": "نحوه باز شدن لینک",
+   "type": "enum",
+   "options": [
+    {
+     "value": "_self",
+     "label": "همین صفحه"
+    },
+    {
+     "value": "_blank",
+     "label": "پنجره جدید"
+    }
+   ],
+   "aliases": [
+    "صفحه جدید",
+    "تب جدید"
+   ]
+  },
+  "nofollow": {
+   "label": "نوفالو",
+   "type": "bool",
+   "aliases": [
+    "nofollow",
+    "نوفالو"
+   ]
+  },
+  "customAttributes": {
+   "label": "ویژگی‌های دلخواه",
+   "type": "text"
+  },
+  "primaryColor": {
+   "label": "رنگ اصلی آیکون",
+   "type": "color",
+   "aliases": [
+    "رنگ آیکون",
+    "رنگ"
+   ]
+  },
+  "secondaryColor": {
+   "label": "رنگ ثانویه (زمینه/کادر)",
+   "type": "color",
+   "requires": {
+    "view": [
+     "stacked",
+     "framed"
+    ]
+   },
+   "aliases": [
+    "رنگ زمینه",
+    "رنگ کادر"
+   ]
+  },
+  "primaryColorHover": {
+   "label": "رنگ اصلی در هاور",
+   "type": "color",
+   "aliases": [
+    "موس اور",
+    "هاور",
+    "وقتی موس میره روش"
+   ]
+  },
+  "secondaryColorHover": {
+   "label": "رنگ ثانویه در هاور",
+   "type": "color",
+   "requires": {
+    "view": [
+     "stacked",
+     "framed"
+    ]
+   },
+   "aliases": [
+    "موس اور",
+    "هاور",
+    "وقتی موس میره روش"
+   ]
+  },
+  "hoverAnimation": {
+   "label": "انیمیشن هاور",
+   "type": "text",
+   "note": "نام انیمیشن؛ خالی = بدون انیمیشن",
+   "aliases": [
+    "انیمیشن"
+   ]
+  },
+  "size": {
+   "label": "اندازه آیکون",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "note": "مقدار به‌صورت {value, unit}، مثلاً {\"value\":40,\"unit\":\"px\"}",
+   "aliases": [
+    "بزرگ‌تر",
+    "کوچیک‌تر",
+    "سایز",
+    "اندازه"
+   ]
+  },
+  "padding": {
+   "label": "فاصله داخلی قاب",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "note": "مقدار به‌صورت {value, unit}، مثلاً {\"value\":40,\"unit\":\"px\"}",
+   "aliases": [
+    "پدینگ"
+   ]
+  },
+  "rotate": {
+   "label": "چرخش",
+   "type": "size",
+   "units": [
+    "deg"
+   ],
+   "note": "{\"value\":45,\"unit\":\"deg\"}",
+   "aliases": [
+    "بچرخون",
+    "بچرخانید"
+   ]
+  },
+  "borderWidth": {
+   "label": "ضخامت کادر",
+   "type": "object",
+   "note": "{top,right,bottom,left,linked:true} — با linked=true هر چهار ضلع یکسان",
+   "aliases": [
+    "ضخامت کادر"
+   ]
+  },
+  "borderRadius": {
+   "label": "گردی گوشه‌ها",
+   "type": "object",
+   "note": "{tl,tr,br,bl,unit:'px',linked:true}",
+   "aliases": [
+    "گرد",
+    "گوشه"
+   ]
+  }
+ }
+}

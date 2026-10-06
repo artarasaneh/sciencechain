@@ -1,0 +1,95 @@
+{
+ "widget": "image-gallery",
+ "label": "گالری تصویر",
+ "aliases": [
+  "گالری تصویر",
+  "گالری عکس",
+  "آلبوم"
+ ],
+ "fields": {
+  "images": {
+   "label": "آیتم‌ها",
+   "type": "object",
+   "note": "آرایه‌ی [{src, alt}]؛ کل آرایه را با همه‌ی آیتم‌ها بفرست",
+   "aliases": [
+    "آیتم"
+   ]
+  },
+  "columns": {
+   "label": "تعداد ستون",
+   "type": "number",
+   "unit": "",
+   "min": 1,
+   "max": 8,
+   "aliases": [
+    "ستون",
+    "چند ستونه"
+   ]
+  },
+  "gap": {
+   "label": "فاصله بین عکس‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 60,
+   "aliases": [
+    "فاصله"
+   ]
+  },
+  "borderRadius": {
+   "label": "گردی گوشه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 50,
+   "aliases": [
+    "گرد"
+   ]
+  },
+  "imgHeight": {
+   "label": "ارتفاع عکس‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 50,
+   "max": 800,
+   "aliases": [
+    "بلندتر",
+    "کوتاه‌تر",
+    "ارتفاع"
+   ]
+  },
+  "lightbox": {
+   "label": "لایت‌باکس",
+   "type": "bool",
+   "aliases": [
+    "بزرگ بشه"
+   ]
+  },
+  "hoverEffect": {
+   "label": "افکت هاور",
+   "type": "enum",
+   "options": [
+    {
+     "value": "zoom",
+     "label": "زوم"
+    },
+    {
+     "value": "none",
+     "label": "هیچ"
+    },
+    {
+     "value": "fade",
+     "label": "محو"
+    },
+    {
+     "value": "grayscale",
+     "label": "سیاه‌وسفید"
+    }
+   ],
+   "aliases": [
+    "موس اور",
+    "هاور"
+   ]
+  }
+ }
+}

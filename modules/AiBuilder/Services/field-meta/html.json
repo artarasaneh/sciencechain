@@ -1,0 +1,20 @@
+{
+ "widget": "html",
+ "label": "کد HTML",
+ "aliases": [
+  "اچ‌تی‌ام‌ال",
+  "html",
+  "کد"
+ ],
+ "fields": {
+  "html": {
+   "label": "کد HTML",
+   "type": "text",
+   "note": "کد خام HTML",
+   "aliases": [
+    "کد",
+    "اچ‌تی‌ام‌ال"
+   ]
+  }
+ }
+}

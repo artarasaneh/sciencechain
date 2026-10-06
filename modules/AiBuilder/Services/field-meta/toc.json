@@ -1,0 +1,160 @@
+{
+ "widget": "toc",
+ "label": "فهرست مطالب",
+ "aliases": [
+  "فهرست مطالب",
+  "فهرست",
+  "محتوا"
+ ],
+ "fields": {
+  "title": {
+   "label": "عنوان",
+   "type": "text",
+   "aliases": [
+    "عنوان",
+    "تیتر"
+   ]
+  },
+  "showTitle": {
+   "label": "نمایش عنوان",
+   "type": "bool",
+   "aliases": [
+    "عنوان داشته باشه"
+   ]
+  },
+  "levels": {
+   "label": "سطوح عنوان",
+   "type": "object",
+   "note": "آرایه‌ی سطوح مثل [2,3]؛ خالی = همه"
+  },
+  "style": {
+   "label": "سبک لیست",
+   "type": "enum",
+   "options": [
+    {
+     "value": "bullets",
+     "label": "نقطه‌ای"
+    },
+    {
+     "value": "numbers",
+     "label": "شماره‌دار"
+    },
+    {
+     "value": "plain",
+     "label": "ساده"
+    }
+   ]
+  },
+  "indentH3": {
+   "label": "تورفتگی h3",
+   "type": "bool"
+  },
+  "indentH4": {
+   "label": "تورفتگی h4",
+   "type": "bool"
+  },
+  "sticky": {
+   "label": "چسبان",
+   "type": "bool",
+   "aliases": [
+    "ثابت بمونه",
+    "همراه اسکرول"
+   ]
+  },
+  "stickyTop": {
+   "label": "فاصله چسبیدن از بالا",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 300,
+   "requires": {
+    "sticky": true
+   }
+  },
+  "borderLeft": {
+   "label": "خط کناری",
+   "type": "bool",
+   "aliases": [
+    "نوار کناری"
+   ]
+  },
+  "borderColor": {
+   "label": "رنگ کادر/خط",
+   "type": "color",
+   "aliases": [
+    "رنگ خط",
+    "رنگ کادر"
+   ]
+  },
+  "linkColor": {
+   "label": "رنگ لینک‌ها",
+   "type": "color",
+   "aliases": [
+    "رنگ لینک"
+   ]
+  },
+  "activeColor": {
+   "label": "رنگ آیتم فعال",
+   "type": "color",
+   "aliases": [
+    "رنگ فعال"
+   ]
+  },
+  "bgColor": {
+   "label": "رنگ زمینه",
+   "type": "color",
+   "aliases": [
+    "رنگ زمینه",
+    "پس‌زمینه"
+   ]
+  },
+  "titleColor": {
+   "label": "رنگ عنوان",
+   "type": "color",
+   "aliases": [
+    "رنگ عنوان"
+   ]
+  },
+  "titleSize": {
+   "label": "اندازه عنوان",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 80,
+   "aliases": [
+    "عنوان بزرگ‌تر"
+   ]
+  },
+  "borderRadius": {
+   "label": "گردی گوشه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 50,
+   "aliases": [
+    "گرد"
+   ]
+  },
+  "padding": {
+   "label": "فاصله داخلی",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 100,
+   "aliases": [
+    "پدینگ"
+   ]
+  },
+  "collapsible": {
+   "label": "قابل جمع شدن",
+   "type": "bool",
+   "aliases": [
+    "جمع بشه"
+   ]
+  },
+  "collapsedOnMobile": {
+   "label": "بسته در موبایل",
+   "type": "bool"
+  }
+ }
+}

@@ -1,0 +1,134 @@
+{
+ "widget": "testimonial-carousel",
+ "label": "اسلایدر نظرات",
+ "aliases": [
+  "اسلایدر نظرات",
+  "کاروسل نظرات",
+  "نظرات مشتریان"
+ ],
+ "fields": {
+  "items": {
+   "label": "آیتم‌ها",
+   "type": "object",
+   "note": "آرایه‌ی [{name, role, avatar, text, rating}]؛ کل آرایه را با همه‌ی آیتم‌ها بفرست",
+   "aliases": [
+    "آیتم"
+   ]
+  },
+  "autoplay": {
+   "label": "پخش خودکار",
+   "type": "bool",
+   "aliases": [
+    "خودکار عوض بشه"
+   ]
+  },
+  "interval": {
+   "label": "فاصله زمانی تعویض (میلی‌ثانیه)",
+   "type": "number",
+   "unit": "ms",
+   "min": 500,
+   "max": 20000,
+   "aliases": [
+    "سریع‌تر",
+    "آهسته‌تر"
+   ]
+  },
+  "showArrows": {
+   "label": "نمایش فلش‌ها",
+   "type": "bool",
+   "aliases": [
+    "فلش"
+   ]
+  },
+  "showDots": {
+   "label": "نمایش نقطه‌ها",
+   "type": "bool",
+   "aliases": [
+    "نقطه"
+   ]
+  },
+  "showRating": {
+   "label": "نمایش ستاره",
+   "type": "bool",
+   "aliases": [
+    "ستاره"
+   ]
+  },
+  "showAvatar": {
+   "label": "نمایش عکس",
+   "type": "bool",
+   "aliases": [
+    "آواتار",
+    "عکس"
+   ]
+  },
+  "bgColor": {
+   "label": "رنگ زمینه بخش",
+   "type": "color",
+   "aliases": [
+    "رنگ زمینه",
+    "پس‌زمینه"
+   ]
+  },
+  "cardBg": {
+   "label": "رنگ زمینه کارت",
+   "type": "color",
+   "aliases": [
+    "رنگ کارت"
+   ]
+  },
+  "textColor": {
+   "label": "رنگ متن نظر",
+   "type": "color",
+   "aliases": [
+    "رنگ متن",
+    "رنگ نوشته"
+   ]
+  },
+  "nameColor": {
+   "label": "رنگ نام",
+   "type": "color",
+   "aliases": [
+    "رنگ اسم"
+   ]
+  },
+  "roleColor": {
+   "label": "رنگ سمت",
+   "type": "color",
+   "aliases": [
+    "رنگ شغل"
+   ]
+  },
+  "starColor": {
+   "label": "رنگ ستاره",
+   "type": "color",
+   "aliases": [
+    "رنگ ستاره"
+   ]
+  },
+  "borderRadius": {
+   "label": "گردی گوشه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 50,
+   "aliases": [
+    "گرد"
+   ]
+  },
+  "cardShadow": {
+   "label": "سایه کارت",
+   "type": "bool",
+   "aliases": [
+    "سایه"
+   ]
+  },
+  "_slide": {
+   "label": "اسلاید فعال (فقط داخلی)",
+   "type": "number",
+   "unit": "",
+   "min": 0,
+   "max": 50
+  }
+ }
+}

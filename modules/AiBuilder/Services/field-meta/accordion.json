@@ -1,0 +1,88 @@
+{
+ "widget": "accordion",
+ "label": "آکاردئون",
+ "aliases": [
+  "آکاردئون",
+  "سوالات متداول",
+  "پرسش و پاسخ",
+  "فقره"
+ ],
+ "fields": {
+  "items": {
+   "label": "آیتم‌ها",
+   "type": "object",
+   "note": "آرایه‌ی [{title, content, _open}]؛ کل آرایه را با همه‌ی آیتم‌ها بفرست",
+   "aliases": [
+    "آیتم"
+   ]
+  },
+  "iconOpen": {
+   "label": "آیکون حالت باز",
+   "type": "text",
+   "note": "کلاس Font Awesome"
+  },
+  "iconClosed": {
+   "label": "آیکون حالت بسته",
+   "type": "text",
+   "note": "کلاس Font Awesome"
+  },
+  "headerBg": {
+   "label": "رنگ زمینه سربرگ",
+   "type": "color",
+   "aliases": [
+    "رنگ سربرگ",
+    "رنگ زمینه سربرگ"
+   ]
+  },
+  "headerColor": {
+   "label": "رنگ متن سربرگ",
+   "type": "color",
+   "aliases": [
+    "رنگ عنوان",
+    "رنگ نوشته سربرگ"
+   ]
+  },
+  "contentBg": {
+   "label": "رنگ زمینه محتوا",
+   "type": "color",
+   "aliases": [
+    "رنگ زمینه",
+    "پس‌زمینه محتوا"
+   ]
+  },
+  "contentColor": {
+   "label": "رنگ متن محتوا",
+   "type": "color",
+   "aliases": [
+    "رنگ متن",
+    "رنگ نوشته"
+   ]
+  },
+  "borderColor": {
+   "label": "رنگ کادر",
+   "type": "color",
+   "aliases": [
+    "رنگ کادر",
+    "رنگ حاشیه"
+   ]
+  },
+  "borderRadius": {
+   "label": "گردی گوشه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 50,
+   "aliases": [
+    "گرد"
+   ]
+  },
+  "openFirst": {
+   "label": "اولی باز باشد",
+   "type": "bool",
+   "aliases": [
+    "اولین آیتم باز",
+    "اولی باز"
+   ]
+  }
+ }
+}

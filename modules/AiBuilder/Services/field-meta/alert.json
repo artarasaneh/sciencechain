@@ -1,0 +1,66 @@
+{
+ "widget": "alert",
+ "label": "هشدار",
+ "aliases": [
+  "هشدار",
+  "اعلان",
+  "پیام",
+  "آلرت"
+ ],
+ "fields": {
+  "type": {
+   "label": "نوع هشدار",
+   "type": "enum",
+   "options": [
+    {
+     "value": "info",
+     "label": "اطلاعات (آبی)"
+    },
+    {
+     "value": "success",
+     "label": "موفقیت (سبز)"
+    },
+    {
+     "value": "warning",
+     "label": "هشدار (زرد)"
+    },
+    {
+     "value": "danger",
+     "label": "خطا (قرمز)"
+    }
+   ],
+   "aliases": [
+    "رنگ هشدار",
+    "اطلاعات",
+    "موفقیت",
+    "خطا"
+   ]
+  },
+  "title": {
+   "label": "عنوان هشدار",
+   "type": "text",
+   "aliases": [
+    "عنوان",
+    "تیتر"
+   ]
+  },
+  "text": {
+   "label": "متن هشدار",
+   "type": "text",
+   "aliases": [
+    "متن",
+    "پیام",
+    "نوشته"
+   ]
+  },
+  "dismissible": {
+   "label": "قابل بستن",
+   "type": "bool",
+   "aliases": [
+    "دکمه بستن",
+    "ضربدر",
+    "بسته بشه"
+   ]
+  }
+ }
+}

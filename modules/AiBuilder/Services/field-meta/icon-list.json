@@ -1,0 +1,78 @@
+{
+ "widget": "icon-list",
+ "label": "لیست آیکون‌دار",
+ "aliases": [
+  "لیست آیکون",
+  "لیست تیک‌دار",
+  "لیست",
+  "فهرست"
+ ],
+ "fields": {
+  "items": {
+   "label": "آیتم‌ها",
+   "type": "object",
+   "note": "آرایه‌ی [{icon, text, color}]؛ کل آرایه را با همه‌ی آیتم‌ها بفرست",
+   "aliases": [
+    "آیتم"
+   ]
+  },
+  "iconSize": {
+   "label": "اندازه آیکون",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 80,
+   "aliases": [
+    "آیکون بزرگ‌تر",
+    "آیکون کوچیک‌تر"
+   ]
+  },
+  "textColor": {
+   "label": "رنگ متن",
+   "type": "color",
+   "aliases": [
+    "رنگ متن",
+    "رنگ نوشته"
+   ]
+  },
+  "textSize": {
+   "label": "اندازه متن",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 60,
+   "aliases": [
+    "متن بزرگ‌تر",
+    "متن کوچیک‌تر",
+    "سایز"
+   ]
+  },
+  "spacing": {
+   "label": "فاصله بین آیتم‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 60,
+   "aliases": [
+    "فاصله"
+   ]
+  },
+  "divider": {
+   "label": "خط جداکننده",
+   "type": "bool",
+   "aliases": [
+    "خط بین آیتم‌ها"
+   ]
+  },
+  "dividerColor": {
+   "label": "رنگ خط جداکننده",
+   "type": "color",
+   "requires": {
+    "divider": true
+   },
+   "aliases": [
+    "رنگ خط"
+   ]
+  }
+ }
+}

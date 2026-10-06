@@ -1,0 +1,128 @@
+{
+ "widget": "countdown",
+ "label": "شمارش معکوس",
+ "aliases": [
+  "شمارش معکوس",
+  "کانت‌داون",
+  "تایمر"
+ ],
+ "fields": {
+  "targetDate": {
+   "label": "تاریخ هدف",
+   "type": "text",
+   "note": "فرمت YYYY-MM-DD میلادی",
+   "aliases": [
+    "تاریخ",
+    "روز رویداد"
+   ]
+  },
+  "targetTime": {
+   "label": "ساعت هدف",
+   "type": "text",
+   "note": "فرمت HH:MM",
+   "aliases": [
+    "ساعت"
+   ]
+  },
+  "title": {
+   "label": "عنوان",
+   "type": "text",
+   "aliases": [
+    "عنوان",
+    "متن"
+   ]
+  },
+  "showDays": {
+   "label": "نمایش روز",
+   "type": "bool",
+   "aliases": [
+    "روز"
+   ]
+  },
+  "showHours": {
+   "label": "نمایش ساعت",
+   "type": "bool",
+   "aliases": [
+    "ساعت"
+   ]
+  },
+  "showMinutes": {
+   "label": "نمایش دقیقه",
+   "type": "bool",
+   "aliases": [
+    "دقیقه"
+   ]
+  },
+  "showSeconds": {
+   "label": "نمایش ثانیه",
+   "type": "bool",
+   "aliases": [
+    "ثانیه"
+   ]
+  },
+  "bgColor": {
+   "label": "رنگ زمینه",
+   "type": "color",
+   "aliases": [
+    "رنگ زمینه",
+    "رنگ پس‌زمینه"
+   ]
+  },
+  "textColor": {
+   "label": "رنگ اعداد",
+   "type": "color",
+   "aliases": [
+    "رنگ عدد",
+    "رنگ نوشته"
+   ]
+  },
+  "labelColor": {
+   "label": "رنگ برچسب‌ها",
+   "type": "color",
+   "aliases": [
+    "رنگ برچسب"
+   ]
+  },
+  "digitSize": {
+   "label": "اندازه اعداد",
+   "type": "number",
+   "unit": "px",
+   "min": 10,
+   "max": 150,
+   "aliases": [
+    "عدد بزرگ‌تر",
+    "عدد کوچیک‌تر"
+   ]
+  },
+  "labelSize": {
+   "label": "اندازه برچسب‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 40,
+   "aliases": [
+    "برچسب بزرگ‌تر"
+   ]
+  },
+  "gap": {
+   "label": "فاصله بین جعبه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 100,
+   "aliases": [
+    "فاصله"
+   ]
+  },
+  "borderRadius": {
+   "label": "گردی گوشه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 60,
+   "aliases": [
+    "گرد"
+   ]
+  }
+ }
+}

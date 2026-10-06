@@ -1,0 +1,226 @@
+{
+ "widget": "video",
+ "label": "ویدیو",
+ "aliases": [
+  "ویدیو",
+  "فیلم",
+  "ویدئو"
+ ],
+ "fields": {
+  "src": {
+   "label": "آدرس ویدیو",
+   "type": "url",
+   "aliases": [
+    "لینک ویدیو",
+    "آدرس",
+    "فیلم"
+   ]
+  },
+  "type": {
+   "label": "نوع منبع",
+   "type": "enum",
+   "options": [
+    {
+     "value": "url",
+     "label": "لینک مستقیم"
+    },
+    {
+     "value": "youtube",
+     "label": "یوتیوب"
+    },
+    {
+     "value": "vimeo",
+     "label": "ویمئو"
+    },
+    {
+     "value": "aparat",
+     "label": "آپارات"
+    }
+   ]
+  },
+  "align": {
+   "label": "تراز",
+   "type": "enum",
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "سمت چپ",
+    "سمت راست",
+    "ببر چپ",
+    "ببر راست",
+    "بچسبه به چپ",
+    "بچسبه به راست"
+   ]
+  },
+  "autoplay": {
+   "label": "پخش خودکار",
+   "type": "bool",
+   "aliases": [
+    "خودکار پخش بشه",
+    "اتوپلی"
+   ]
+  },
+  "loop": {
+   "label": "تکرار",
+   "type": "bool",
+   "aliases": [
+    "تکرار بشه",
+    "حلقه"
+   ]
+  },
+  "muted": {
+   "label": "بی‌صدا",
+   "type": "bool",
+   "aliases": [
+    "صدا نداشته باشه",
+    "ساکت"
+   ]
+  },
+  "controls": {
+   "label": "نوار کنترل",
+   "type": "bool",
+   "aliases": [
+    "دکمه‌های پخش",
+    "کنترل"
+   ]
+  },
+  "width": {
+   "label": "عرض (درصد)",
+   "type": "number",
+   "unit": "%",
+   "min": 10,
+   "max": 100,
+   "aliases": [
+    "پهن‌تر",
+    "باریک‌تر",
+    "عرض"
+   ]
+  },
+  "aspectRatio": {
+   "label": "نسبت تصویر",
+   "type": "enum",
+   "options": [
+    {
+     "value": "16:9",
+     "label": "16:9"
+    },
+    {
+     "value": "4:3",
+     "label": "4:3"
+    },
+    {
+     "value": "1:1",
+     "label": "1:1"
+    },
+    {
+     "value": "21:9",
+     "label": "21:9"
+    },
+    {
+     "value": "9:16",
+     "label": "9:16"
+    }
+   ]
+  },
+  "poster": {
+   "label": "تصویر پوستر",
+   "type": "url",
+   "aliases": [
+    "کاور",
+    "پوستر"
+   ]
+  },
+  "overlayEnabled": {
+   "label": "روکش تصویری",
+   "type": "bool",
+   "aliases": [
+    "کاور روشن"
+   ]
+  },
+  "overlayImage": {
+   "label": "تصویر روکش",
+   "type": "url",
+   "requires": {
+    "overlayEnabled": true
+   }
+  },
+  "showPlayIcon": {
+   "label": "نمایش آیکون پخش",
+   "type": "bool",
+   "aliases": [
+    "دکمه پلی"
+   ]
+  },
+  "playIconType": {
+   "label": "نوع آیکون پخش",
+   "type": "enum",
+   "options": [
+    {
+     "value": "default",
+     "label": "پیش‌فرض"
+    },
+    {
+     "value": "icon",
+     "label": "آیکون"
+    },
+    {
+     "value": "svg",
+     "label": "SVG"
+    }
+   ]
+  },
+  "playIconClass": {
+   "label": "کلاس آیکون پخش",
+   "type": "text",
+   "requires": {
+    "playIconType": "icon"
+   }
+  },
+  "playIconSvg": {
+   "label": "کد SVG آیکون پخش",
+   "type": "text",
+   "requires": {
+    "playIconType": "svg"
+   }
+  },
+  "playIconColor": {
+   "label": "رنگ آیکون پخش",
+   "type": "color",
+   "aliases": [
+    "رنگ پلی"
+   ]
+  },
+  "playIconSize": {
+   "label": "اندازه آیکون پخش",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "note": "مقدار به‌صورت {value, unit}، مثلاً {\"value\":40,\"unit\":\"px\"}",
+   "aliases": [
+    "پلی بزرگ‌تر"
+   ]
+  }
+ }
+}

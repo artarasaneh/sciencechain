@@ -1,0 +1,65 @@
+{
+ "widget": "audio",
+ "label": "صوت",
+ "aliases": [
+  "صوت",
+  "آهنگ",
+  "پادکست",
+  "موزیک"
+ ],
+ "fields": {
+  "src": {
+   "label": "آدرس فایل صوتی",
+   "type": "url",
+   "aliases": [
+    "لینک",
+    "آدرس",
+    "فایل"
+   ]
+  },
+  "type": {
+   "label": "نوع منبع",
+   "type": "enum",
+   "options": [
+    {
+     "value": "url",
+     "label": "لینک مستقیم"
+    },
+    {
+     "value": "upload",
+     "label": "آپلود"
+    }
+   ]
+  },
+  "controls": {
+   "label": "نوار کنترل",
+   "type": "bool",
+   "aliases": [
+    "دکمه‌های پخش"
+   ]
+  },
+  "autoplay": {
+   "label": "پخش خودکار",
+   "type": "bool",
+   "aliases": [
+    "خودکار پخش بشه"
+   ]
+  },
+  "loop": {
+   "label": "تکرار",
+   "type": "bool",
+   "aliases": [
+    "تکرار بشه"
+   ]
+  },
+  "width": {
+   "label": "عرض",
+   "type": "text",
+   "note": "رشته با واحد، مثل \"100%\"",
+   "aliases": [
+    "پهن‌تر",
+    "باریک‌تر"
+   ]
+  }
+ }
+}

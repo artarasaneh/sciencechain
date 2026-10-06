@@ -1,0 +1,542 @@
+{
+ "widget": "button",
+ "label": "دکمه",
+ "aliases": [
+  "دکمه",
+  "بتن",
+  "کلیک"
+ ],
+ "fields": {
+  "text": {
+   "label": "متن دکمه",
+   "type": "text",
+   "aliases": [
+    "نوشته دکمه",
+    "عنوان دکمه",
+    "متن"
+   ],
+   "note": "اگر کاربر متنی نگفته، دست نزن | اگر کاربر «نوشته/متن» را همراه یک اسم رنگ گفت (مثل «نوشته مشکی باشه»)، منظور رنگ است (content.textColor)، نه تغییر محتوای متن"
+  },
+  "url": {
+   "label": "لینک",
+   "type": "url",
+   "aliases": [
+    "آدرس",
+    "لینک دکمه",
+    "بره به"
+   ]
+  },
+  "target": {
+   "label": "باز شدن لینک",
+   "type": "enum",
+   "options": [
+    {
+     "value": "_self",
+     "label": "همین صفحه"
+    },
+    {
+     "value": "_blank",
+     "label": "پنجره جدید"
+    }
+   ],
+   "aliases": [
+    "تب جدید",
+    "پنجره جدید",
+    "صفحه جدید",
+    "صفحه‌ی جدید",
+    "تو صفحه جدید باز بشه",
+    "تب جدید باز شود",
+    "باز بشه"
+   ]
+  },
+  "nofollow": {
+   "label": "نوفالو",
+   "type": "bool",
+   "aliases": [
+    "nofollow",
+    "نوفالو",
+    "نو فالو",
+    "no follow"
+   ]
+  },
+  "customAttributes": {
+   "label": "خصوصیات سفارشی لینک",
+   "type": "text",
+   "note": "فرمت «key | value»"
+  },
+  "id": {
+   "label": "شناسه دکمه (CSS ID)",
+   "type": "text",
+   "aliases": [
+    "آیدی"
+   ]
+  },
+  "align": {
+   "label": "تراز دکمه",
+   "type": "enum",
+   "responsive": true,
+   "options": [
+    {
+     "value": "right",
+     "label": "راست"
+    },
+    {
+     "value": "center",
+     "label": "وسط"
+    },
+    {
+     "value": "left",
+     "label": "چپ"
+    },
+    {
+     "value": "justify",
+     "label": "تمام‌عرض/کشیده"
+    }
+   ],
+   "aliases": [
+    "وسط‌چین",
+    "راست‌چین",
+    "چپ‌چین",
+    "کشیده",
+    "تمام عرض",
+    "سمت چپ",
+    "سمت راست",
+    "ببر چپ",
+    "ببر راست",
+    "بچسبه به چپ",
+    "بچسبه به راست"
+   ]
+  },
+  "bgColor": {
+   "label": "رنگ پس‌زمینه",
+   "type": "color",
+   "hover": "bgColorHover",
+   "aliases": [
+    "رنگ دکمه",
+    "رنگ زمینه",
+    "پس‌زمینه",
+    "رنگ"
+   ],
+   "requires": {
+    "bgType": "color"
+   }
+  },
+  "bgColorHover": {
+   "label": "رنگ پس‌زمینه در هاور",
+   "type": "color",
+   "aliases": [
+    "موس اور",
+    "هاور",
+    "وقتی موس میره روش",
+    "رنگ هنگام موس"
+   ],
+   "requires": {
+    "bgTypeHover": "color"
+   },
+   "note": "این همان فیلد هاور است؛ اسم دیگری (مثل hoverColor) نساز"
+  },
+  "textColor": {
+   "label": "رنگ متن",
+   "type": "color",
+   "hover": "textColorHover",
+   "aliases": [
+    "رنگ نوشته",
+    "رنگ متن دکمه"
+   ]
+  },
+  "textColorHover": {
+   "label": "رنگ متن در هاور",
+   "type": "color",
+   "aliases": [
+    "رنگ نوشته موس اور",
+    "رنگ متن هاور"
+   ]
+  },
+  "bgType": {
+   "label": "نوع پس‌زمینه",
+   "type": "enum",
+   "options": [
+    {
+     "value": "color",
+     "label": "رنگ ساده"
+    },
+    {
+     "value": "gradient",
+     "label": "گرادیان"
+    }
+   ],
+   "aliases": [
+    "رنگی",
+    "گرادیان",
+    "طیف رنگ"
+   ]
+  },
+  "bgTypeHover": {
+   "label": "نوع پس‌زمینه در هاور",
+   "type": "enum",
+   "options": [
+    {
+     "value": "color",
+     "label": "رنگ ساده"
+    },
+    {
+     "value": "gradient",
+     "label": "گرادیان"
+    }
+   ]
+  },
+  "bgGradient": {
+   "label": "گرادیان پس‌زمینه",
+   "type": "gradient",
+   "note": "{type: linear|radial, angle: 0..360 (فقط linear), stops: [{color, position 0..100}] حداقل ۲}",
+   "requires": {
+    "bgType": "gradient"
+   }
+  },
+  "bgGradientHover": {
+   "label": "گرادیان پس‌زمینه در هاور",
+   "type": "gradient",
+   "requires": {
+    "bgTypeHover": "gradient"
+   }
+  },
+  "colorHoverTransitionDuration": {
+   "label": "مدت انیمیشن تغییر رنگ هاور (میلی‌ثانیه)",
+   "type": "number",
+   "min": 0,
+   "max": 5000,
+   "unit": "ms",
+   "aliases": [
+    "نرم",
+    "سرعت تغییر رنگ",
+    "انیمیشن هاور"
+   ]
+  },
+  "paddingX": {
+   "label": "پدینگ افقی (Padding X)",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 200,
+   "aliases": [
+    "پهن‌تر",
+    "عرض داخلی",
+    "فاصله چپ و راست داخل"
+   ]
+  },
+  "paddingY": {
+   "label": "پدینگ عمودی (Padding Y)",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 200,
+   "aliases": [
+    "بلندتر",
+    "ارتفاع دکمه",
+    "فاصله بالا و پایین داخل"
+   ]
+  },
+  "borderRadius": {
+   "label": "انحنای گوشه‌ها",
+   "type": "number",
+   "unit": "px",
+   "min": 0,
+   "max": 100,
+   "aliases": [
+    "گرد",
+    "گوشه گرد",
+    "گوشه‌ها",
+    "منحنی",
+    "کپسولی"
+   ],
+   "note": "گرد معمولی=12، خیلی گرد/کپسولی=30 تا 50، تیز/بدون گردی=0"
+  },
+  "fontSize": {
+   "label": "اندازه فونت",
+   "type": "number",
+   "unit": "px",
+   "min": 8,
+   "max": 100,
+   "aliases": [
+    "بزرگ‌تر",
+    "کوچیک‌تر",
+    "اندازه نوشته",
+    "سایز متن"
+   ]
+  },
+  "fontFamily": {
+   "label": "فونت",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض (وزیرمتن)"
+    },
+    {
+     "value": "Roboto",
+     "label": "Roboto"
+    },
+    {
+     "value": "Open Sans",
+     "label": "Open Sans"
+    },
+    {
+     "value": "Lato",
+     "label": "Lato"
+    },
+    {
+     "value": "Montserrat",
+     "label": "Montserrat"
+    },
+    {
+     "value": "Poppins",
+     "label": "Poppins"
+    },
+    {
+     "value": "Inter",
+     "label": "Inter"
+    },
+    {
+     "value": "Playfair Display",
+     "label": "Playfair Display"
+    }
+   ],
+   "aliases": [
+    "نوع فونت",
+    "قلم"
+   ]
+  },
+  "fontWeight": {
+   "label": "وزن فونت",
+   "type": "enum",
+   "options": [
+    {
+     "value": 100,
+     "label": "نازک"
+    },
+    {
+     "value": 300,
+     "label": "سبک"
+    },
+    {
+     "value": 400,
+     "label": "معمولی"
+    },
+    {
+     "value": 500,
+     "label": "متوسط"
+    },
+    {
+     "value": 600,
+     "label": "نیمه‌ضخیم"
+    },
+    {
+     "value": 700,
+     "label": "ضخیم/بولد"
+    },
+    {
+     "value": 800,
+     "label": "خیلی‌ضخیم"
+    },
+    {
+     "value": 900,
+     "label": "سیاه"
+    }
+   ],
+   "aliases": [
+    "بولد",
+    "ضخیم",
+    "کلفت",
+    "نازک",
+    "کلفت‌تر",
+    "ضخیم‌تر",
+    "نازک‌تر"
+   ],
+   "note": "عدد بزرگ‌تر = ضخیم‌تر: کلفت‌تر/ضخیم‌تر/بولد ⇒ 700 (یا بالاتر)، نازک‌تر ⇒ 300"
+  },
+  "textTransform": {
+   "label": "تغییر شکل حروف",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض"
+    },
+    {
+     "value": "uppercase",
+     "label": "همه بزرگ"
+    },
+    {
+     "value": "lowercase",
+     "label": "همه کوچک"
+    },
+    {
+     "value": "capitalize",
+     "label": "حرف اول بزرگ"
+    }
+   ],
+   "note": "فقط برای متن لاتین اثر دارد"
+  },
+  "fontStyle": {
+   "label": "استایل فونت",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض"
+    },
+    {
+     "value": "italic",
+     "label": "کج"
+    },
+    {
+     "value": "oblique",
+     "label": "مورب"
+    }
+   ],
+   "aliases": [
+    "ایتالیک",
+    "کج",
+    "کج کن",
+    "خوابیده",
+    "ایتالیک کن",
+    "متن کج"
+   ]
+  },
+  "textDecoration": {
+   "label": "تزئین متن",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "پیش‌فرض"
+    },
+    {
+     "value": "underline",
+     "label": "زیرخط"
+    },
+    {
+     "value": "overline",
+     "label": "روخط"
+    },
+    {
+     "value": "line-through",
+     "label": "خط‌خورده"
+    }
+   ],
+   "aliases": [
+    "خط زیرش",
+    "زیرخط"
+   ]
+  },
+  "lineHeight": {
+   "label": "ارتفاع خط",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "aliases": [
+    "فاصله خطوط"
+   ],
+   "note": "مقدار به‌صورت {value, unit}"
+  },
+  "letterSpacing": {
+   "label": "فاصله حروف",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "aliases": [
+    "فاصله بین حروف"
+   ],
+   "note": "مقدار به‌صورت {value, unit}؛ % روی این فیلد بی‌اثر است"
+  },
+  "wordSpacing": {
+   "label": "فاصله کلمات",
+   "type": "size",
+   "responsive": true,
+   "units": [
+    "px",
+    "%",
+    "em",
+    "rem",
+    "vw",
+    "vh"
+   ],
+   "aliases": [
+    "فاصله بین کلمات"
+   ],
+   "note": "مقدار به‌صورت {value, unit}؛ % روی این فیلد بی‌اثر است"
+  },
+  "textShadow": {
+   "label": "سایه متن",
+   "type": "object",
+   "aliases": [
+    "سایه نوشته"
+   ],
+   "note": "{enabled: bool, color, blur: عدد, offsetX: عدد, offsetY: عدد} — برای دیده شدن حتماً enabled=true"
+  },
+  "dynamicSource": {
+   "label": "منبع پویا (متن)",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "دستی (متن ثابت)"
+    },
+    {
+     "value": "title",
+     "label": "عنوان"
+    },
+    {
+     "value": "excerpt",
+     "label": "خلاصه"
+    },
+    {
+     "value": "date",
+     "label": "تاریخ"
+    },
+    {
+     "value": "author",
+     "label": "نویسنده"
+    },
+    {
+     "value": "category",
+     "label": "دسته‌بندی"
+    },
+    {
+     "value": "price",
+     "label": "قیمت"
+    }
+   ],
+   "note": "فقط داخل «شبکه حلقه» اثر دارد"
+  },
+  "dynamicLink": {
+   "label": "پیوند پویا (به صفحه آیتم)",
+   "type": "enum",
+   "options": [
+    {
+     "value": "",
+     "label": "خاموش"
+    },
+    {
+     "value": "link",
+     "label": "روشن"
+    }
+   ],
+   "note": "فقط داخل «شبکه حلقه» اثر دارد"
+  }
+ }
+}
