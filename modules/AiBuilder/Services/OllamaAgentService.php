@@ -32,12 +32,21 @@ class OllamaAgentService
 
     public function run(string $prompt, array $containers): array
     {
-        ToolExecutor::resetGuards();
-
-        // جمله‌های ساده را بدون مدل (قطعی، فوری، بدون هزینه) انجام بده؛ فقط اگر کل جمله فهمیده شد.
-        if (($fast = IntentParser::tryRun($prompt, $containers)) !== null) {
-            return $fast;
+        $t0 = microtime(true);
+        try {
+            // جمله‌های ساده را بدون مدل (قطعی، فوری، بدون هزینه) انجام بده؛ فقط اگر کل جمله فهمیده شد.
+            $result = IntentParser::tryRun($prompt, $containers) ?? $this->runModel($prompt, $containers);
+        } catch (\Throwable $e) {
+            PromptLog::record($prompt, null, $t0, $e->getMessage());
+            throw $e;
         }
+        PromptLog::record($prompt, $result, $t0);
+        return $result;
+    }
+
+    private function runModel(string $prompt, array $containers): array
+    {
+        ToolExecutor::resetGuards();
 
         $messages = [
             ['role' => 'system', 'content' => ToolSchema::systemPrompt()],
@@ -51,7 +60,7 @@ class OllamaAgentService
         for ($turn = 0; $turn < self::MAX_TURNS; $turn++) {
             // با num_ctx بزرگ‌تر، پردازش اولیه‌ی پرامپت روی CPU این سیستم به‌طور
             // محسوسی کندتر می‌شه — timeout قبلی (۱۸۰ ثانیه) واقعاً کم بود.
-            $response = Http::timeout(600)->post("{$this->baseUrl}/api/chat", [
+            $response = Http::timeout((int) env('AI_BUILDER_OLLAMA_TIMEOUT', 600))->post("{$this->baseUrl}/api/chat", [
                 'model' => $this->model,
                 'messages' => $messages,
                 'tools' => ToolSchema::forOllama(),

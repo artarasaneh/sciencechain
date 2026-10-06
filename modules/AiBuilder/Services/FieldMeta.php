@@ -175,6 +175,13 @@ class FieldMeta
                 }
             }
         }
+        // وقتی صفحه ویجت دارد و جمله قصد «ساختنِ» ویجت تازه ندارد، فیلدهای ویجت‌هایی که فقط اسمشان در جمله آمده
+        // (مثل «دکمه» در «متن دکمه‌ی بنر») فقط نویز است و مدل کوچک را به فیلد ویجتِ اشتباه می‌کشاند.
+        $hasWidgets = (bool) array_diff(array_keys($inTree), ['container']);
+        $creates = (bool) preg_match('/(?<!\p{L})(?:بساز|اضافه|ایجاد|درست کن)(?!\p{L})|(?<!\p{L})(?:یک|یه)\s+\p{L}+/u', $prompt);
+        if ($hasWidgets && !$creates) {
+            $mentionedOnly = [];
+        }
         return implode("\n\n", array_merge($blocks, $mentionedOnly));
     }
 
@@ -239,7 +246,7 @@ class FieldMeta
             case 'color':
                 $c = self::normalizeColor($value);
                 return $c === null
-                    ? ['ok' => false, 'message' => "«{$label}» باید کد رنگ (مثل #EC4899 یا rgba(...)) باشد، نه «" . (is_scalar($value) ? $value : 'ساختار') . '».']
+                    ? ['ok' => false, 'message' => "«{$label}» باید کد رنگ (مثل #EC4899 یا rgba(...)) یا یکی از این اسم‌ها باشد: " . implode('، ', array_keys(ToolSchema::COLORS)) . ' — نه «' . (is_scalar($value) ? $value : 'ساختار') . '».']
                     : ['ok' => true, 'value' => $c];
 
             case 'number':
@@ -350,7 +357,8 @@ class FieldMeta
             $parts[] = 'فقط وقتی ' . implode(' و ', $req);
         }
         if (!empty($f['aliases'])) {
-            $parts[] = 'یعنی: «' . implode('»، «', $f['aliases']) . '»';
+            // فقط ۴ مترادف اول در پرامپت؛ جستجوی فیلد (search) همچنان از همه‌ی مترادف‌ها استفاده می‌کند.
+            $parts[] = 'یعنی: «' . implode('»، «', array_slice($f['aliases'], 0, 4)) . '»';
         }
         if (!empty($f['note'])) {
             $parts[] = $f['note'];

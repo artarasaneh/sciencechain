@@ -129,7 +129,9 @@ it('lists widgets present in the tree before widgets only named in the prompt', 
     $tree = [['id' => 'c_1', 'type' => 'container', 'children' => [
         ['id' => 'w_1', 'type' => 'widget', 'widget' => 'cta', 'content' => []],
     ]]];
-    $out = FieldMeta::relevantFor('متن دکمه‌ی بنر رو عوض کن', $tree);
+    // جمله‌ی «ساختن» لازم است — وگرنه از 2b2a29a ویجتِ فقط‌نام‌برده (button) کلاً حذف می‌شود و ترتیبی برای چک نمی‌ماند
+    $out = FieldMeta::relevantFor('یک دکمه زیر بنر بساز', $tree);
+    expect($out)->toContain('— button]');
     expect(strpos($out, '— cta]'))->toBeLessThan(strpos($out, '— button]'));
 });
 
@@ -213,4 +215,70 @@ it('edits the single existing button but refuses when there are several', functi
         fn ($i) => ['id' => "b{$i}", 'type' => 'widget', 'widget' => 'button', 'content' => []], range(1, $n))]];
     expect(IntentParser::parse('دکمه رو آبی کن', $mk(1))['target'])->toBe('b1');
     expect(IntentParser::parse('دکمه رو آبی کن', $mk(2)))->toBeNull();
+});
+
+it('converts persian color names server-side even for fields without metadata', function () {
+    $t = [['id' => 'c', 'type' => 'container', 'children' => [['id' => 'h', 'type' => 'widget', 'widget' => 'heading', 'content' => ['text' => 'x']]]]];
+    PageTreeService::setField($t, 'h', 'style.border.color', 'قرمز');
+    expect($t[0]['children'][0]['style']['border']['color'])->toBe('#DC2626');
+    PageTreeService::setField($t, 'h', 'content.color', 'سبز');
+    expect($t[0]['children'][0]['content']['color'])->toBe('#16A34A');
+});
+
+it('keeps the model prompt small', function () {
+    $tree = aiTree();
+    $bytes = strlen(\Modules\AiBuilder\Services\ToolSchema::systemPrompt())
+        + strlen(json_encode(\Modules\AiBuilder\Services\ToolSchema::forOllama(), JSON_UNESCAPED_UNICODE))
+        + strlen(\Modules\AiBuilder\Services\ToolSchema::userMessage('دکمه رو آبی کن', $tree));
+    expect($bytes)->toBeLessThan(11000); // قبل از کوچک‌سازی ≈ ۱۷۰۰۰ بود
+});
+
+it('parses simple heading and container sentences deterministically', function () {
+    $tree = [['id' => 'c_1', 'type' => 'container', 'children' => [['id' => 'h_1', 'type' => 'widget', 'widget' => 'heading', 'content' => ['text' => 'x']]]]];
+    $r = IntentParser::tryRun('عنوان رو وسط بچین و آبی کن', $tree);
+    expect($r['containers'][0]['children'][0]['content']['align'])->toBe('center')
+        ->and($r['containers'][0]['children'][0]['content']['color'])->toBe('#2563EB');
+
+    $r = IntentParser::tryRun('فاصله داخلی کانتینر رو ۴۰ کن', $tree);
+    expect($r['containers'][0]['advanced']['padding']['top'])->toBe(40);
+});
+
+it('defers ambiguous or out-of-range heading/container sentences', function () {
+    $tree = [['id' => 'c_1', 'type' => 'container', 'children' => [['id' => 'h_1', 'type' => 'widget', 'widget' => 'heading', 'content' => ['text' => 'x']]]]];
+    foreach (['عنوان رو سبز کن و تیتر رو قرمز', 'پشت عنوان سبز بشه', 'فاصله داخلی کانتینر رو ۹۹۹ کن', 'کانتینر رو عمودی و افقی کن', 'عنوان رو h2 کن و h3'] as $p) {
+        expect(IntentParser::tryRun($p, $tree))->toBeNull($p);
+    }
+});
+
+it('handles button link, new tab, id, nofollow, gradient, caps and round corners without a model', function () {
+    $tree = [['id' => 'c_1', 'type' => 'container', 'children' => [['id' => 'w_1', 'type' => 'widget', 'widget' => 'button', 'content' => ['text' => 'x']]]]];
+    $r = IntentParser::tryRun('لینک دکمه رو به /contact بده و توی تب جدید باز بشه', $tree);
+    $c = $r['containers'][0]['children'][0]['content'];
+    expect($c['url'])->toBe('/contact')->and($c['target'])->toBe('_blank');
+
+    expect(IntentParser::tryRun('شناسه دکمه رو Bt1 بذار', $tree)['containers'][0]['children'][0]['content']['id'])->toBe('Bt1');
+    expect(IntentParser::tryRun('لینک دکمه رو نوفالو کن', $tree)['containers'][0]['children'][0]['content']['nofollow'])->toBeTrue();
+    expect(IntentParser::tryRun('حروف دکمه همه بزرگ بشن', $tree)['containers'][0]['children'][0]['content']['textTransform'])->toBe('uppercase');
+    expect(IntentParser::tryRun('پس‌زمینه دکمه رو گرادیان کن', $tree)['containers'][0]['children'][0]['content']['bgType'])->toBe('gradient');
+});
+
+it('never accepts external or scripted link targets from a sentence', function () {
+    $tree = [['id' => 'c_1', 'type' => 'container', 'children' => [['id' => 'w_1', 'type' => 'widget', 'widget' => 'button', 'content' => ['text' => 'x']]]]];
+    foreach (['لینک دکمه رو به //evil بده', 'لینک دکمه رو به https://evil.com بده', 'لینک دکمه رو به javascript:alert(1) بده', 'حروف دکمه رو بزرگ کن', 'دکمه رو گرادیان آبی کن'] as $p) {
+        expect(IntentParser::tryRun($p, $tree))->toBeNull($p);
+    }
+});
+
+it('treats "نوشته‌ی روی دکمه مشکی" as text color, not background', function () {
+    $tree = [['id' => 'c', 'type' => 'container', 'children' => [['id' => 'w_1', 'type' => 'widget', 'widget' => 'button', 'content' => ['text' => 'x']]]]];
+    $r = IntentParser::tryRun('نوشته‌ی روی دکمه مشکی باشه', $tree);
+    expect($r['containers'][0]['children'][0]['content']['textColor'])->toBe('#000000');
+});
+
+it('does not inject fields of widget types that are only named, when the page already has widgets', function () {
+    $tree = [['id' => 'c', 'type' => 'container', 'children' => [['id' => 'w_1', 'type' => 'widget', 'widget' => 'cta', 'content' => []]]]];
+    $msg = FieldMeta::relevantFor('متن دکمه‌ی بنر رو بذار «تماس بگیرید»', $tree);
+    expect($msg)->toContain('content.btnText')->not->toContain('[دکمه — button]');
+    // ولی وقتی کاربر ساختن می‌خواهد، ویجت نامبرده شده هم می‌آید
+    expect(FieldMeta::relevantFor('یک دکمه اضافه کن', $tree))->toContain('[دکمه — button]');
 });
