@@ -148,7 +148,7 @@
     @endif
     <nav class="navbar navbar-expand-lg bg-body py-3 {{ $bsMobBar !== '' ? 'd-none d-lg-block' : '' }}" @if($bsMainBar !== '') style="display:none" @endif>
         <div class="container">
-            <a class="navbar-brand fw-bold fs-4" href="{{ url('/') }}">
+            <a class="navbar-brand bsc-brand" href="{{ url('/') }}">
                 @if($bsLogoUrl)
                     <img src="{{ $bsLogoUrl }}" alt="{{ bs_site_title() }}" style="max-height:44px;">
                 @else

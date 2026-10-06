@@ -329,6 +329,10 @@
         }
 /* متن کم‌رنگ: به‌جای text-muted (با !important) از opacity استفاده می‌شود تا رنگ کانتینر (GSE) به آن برسد */
 .bs-muted { opacity: .65; }
+/* لوگو (navbar-brand): به‌جای fw-bold/fs-4 (با !important) — همون مقادیر بوت‌استرپ، بدون !important،
+   تا «اندازه/وزن فونت» کاشی GSE «لوگوی جایگزین» (سلکتور .navbar-brand، بعد از این بلوک چاپ می‌شه) غالب بشه */
+.bsc-brand { font-weight: 700; font-size: calc(1.275rem + .3vw); }
+@media (min-width: 1200px) { .bsc-brand { font-size: 1.5rem; } }
 :where(.bs-mutedtxt) { color: var(--bs-secondary-color); } /* مثل text-muted ولی بدون !important تا رنگ «استایل» پنل غالب شود */
 .bs-account-content .card { color: inherit; } /* رنگ «محتوا» از کارت‌ها هم عبور کند */
 .bs-thumb { aspect-ratio: var(--bs-thumb-ratio, auto); object-fit: var(--bs-thumb-fit, contain); width: 100%; height: auto; }

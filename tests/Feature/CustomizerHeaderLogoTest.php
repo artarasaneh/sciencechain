@@ -4,7 +4,7 @@ use App\Models\Setting;
 use App\Models\User;
 
 /**
- * «سربرگ ‹ لوگو» (بوت‌استرپ کاستومایزر) — باگ‌های واقعیِ audit ۲۰۲۶-۱۰-۰۶.
+ * «سربرگ ‹ لوگو» (بوت‌استرپ کاستومایزر) — دو باگ واقعیِ audit ۲۰۲۶-۱۰-۰۶.
  */
 
 /** ادمین واردشده + قالب بوت‌استرپ فعال. */
@@ -41,4 +41,16 @@ test('a publish without the logo keys leaves them untouched', function () {
     Setting::set('bootstrap_theme_header_logo_override', '/keep.png');
     $this->postJson('/admin/themes/bootstrap-classic/customizer', ['primary_color' => '#0d6efd', 'secondary_color' => '#6c757d', 'dark_mode' => false])->assertOk();
     expect(Setting::get('bootstrap_theme_header_logo_override'))->toBe('/keep.png');
+});
+
+test('the brand has no !important font utilities so the GSE «لوگوی جایگزین» font size wins', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    Setting::set('bootstrap_theme_logo_alt_text_style', json_encode(['typography' => ['normal' => ['fontSize' => ['value' => 31, 'unit' => 'px']]]]));
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)->toContain('<a class="navbar-brand bsc-brand"')->not->toMatch('/class="navbar-brand[^"]*\bfs-4\b/');
+    // پیش‌فرض (همون مقادیر fw-bold/fs-4) قبل از CSS کاشی GSE چاپ می‌شه
+    $default = strpos($html, '.bsc-brand { font-weight: 700;');
+    $gse = strpos($html, '.navbar-brand{font-size:31px}');
+    expect($default)->not->toBeFalse()->and($gse)->not->toBeFalse()->and($default)->toBeLessThan($gse);
 });
