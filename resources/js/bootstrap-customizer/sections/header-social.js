@@ -1,18 +1,19 @@
 // «سربرگ ‹ شبکه‌های اجتماعی» (بوت‌استرپ کاستومایزر) — کل JS این بخش در یک فایل:
 // کاشی‌های GSE، کلیدهای draft و repeater پنل (افزودن/کپی/حذف/جمع‌وباز/درگ،
 // آیکون یا تصویر هر آیتم) + سه دراپ‌داون. bootstrap-customizer.js فقط import
-// و صدا می‌زنه. پیش‌نمایش زنده: هر تغییر لیست ← sendPreview('header_social_networks')
-// (frontend/partials/_header_social_preview.blade.php)؛ سه دراپ‌داون اثری روی سایت ندارن.
+// و صدا می‌زنه. پیش‌نمایش زنده: هر تغییر لیست ← sendPreview('header_social_networks')،
+// هر تغییر سه دراپ‌داون ← sendPreview('header_social_style')
+// (frontend/partials/_header_social_preview.blade.php).
 // فهرست همه‌ی فایل‌های این بخش: بالای
 // resources/views/admin/themes/bootstrap-customizer/header-social.blade.php
 import Sortable from 'sortablejs';
 
-// GSE_TARGETS['social-icons'|'social-container'] — بخش «طرح». این پروژه هنوز
-// مارک‌آپ واقعی‌ای برای این ویجت نداره (مثل «نوار کناری»/«ابزارک‌ها»
-// قبلی)، پس فقط UI+ذخیره؛ selector:null.
+// GSE_TARGETS['social-icons'|'social-container'] — بخش «طرح». تصمیم کاربر
+// (۲۰۲۶-۱۰-۰۶): روی المان «شبکه‌های اجتماعی» نوار بالا + آیکون‌های منوی موبایل
+// (قبلاً selector:null بود — بی‌اثر). آینه‌ی PHP/JS در $bsGseSelectors/BSC_GSE_SELECTORS لایوت.
 export const HEADER_SOCIAL_GSE_TARGETS = {
-    'social-icons':     { label: 'آیکون‌ها', hasHover: true,  hasDisplay: true, selector: null, draftKey: 'social_icons_style' },
-    'social-container': { label: 'کانتینر',  hasHover: false, hasDisplay: true, selector: null, draftKey: 'social_container_style' },
+    'social-icons':     { label: 'آیکون‌ها', hasHover: true,  hasDisplay: true, selector: '.bsc-el-social-link, .bs-mm-social .bs-share-icon', draftKey: 'social_icons_style' },
+    'social-container': { label: 'کانتینر',  hasHover: false, hasDisplay: true, selector: '.bsc-el-social, .bs-mm-social', draftKey: 'social_container_style' },
 };
 
 /**
@@ -190,9 +191,9 @@ export function initHeaderSocialSection({ draft, sendPreview, openIconPicker, es
     });
     syncSocialDraft();
     renderSocialList();
-    document.getElementById('pbcSocialHoverEffect').addEventListener('change', function () { draft.header_social_hover_effect = this.value; });
-    document.getElementById('pbcSocialColorMode').addEventListener('change', function () { draft.header_social_color_mode = this.value; });
-    document.getElementById('pbcSocialHintPosition').addEventListener('change', function () { draft.header_social_hint_position = this.value; });
+    document.getElementById('pbcSocialHoverEffect').addEventListener('change', function () { draft.header_social_hover_effect = this.value; resendHeaderSocialStylePreview(draft, sendPreview); });
+    document.getElementById('pbcSocialColorMode').addEventListener('change', function () { draft.header_social_color_mode = this.value; resendHeaderSocialStylePreview(draft, sendPreview); });
+    document.getElementById('pbcSocialHintPosition').addEventListener('change', function () { draft.header_social_hint_position = this.value; resendHeaderSocialStylePreview(draft, sendPreview); });
 }
 
 /**
@@ -201,4 +202,16 @@ export function initHeaderSocialSection({ draft, sendPreview, openIconPicker, es
  */
 export function resendHeaderSocialPreview(draft, sendPreview) {
     sendPreview('header_social_networks', draft.header_social_networks);
+    resendHeaderSocialStylePreview(draft, sendPreview);
+}
+
+/**
+ * پیش‌نمایش زنده‌ی سه دراپ‌داون (افکت هاور، حالت رنگ، متن راهنما) — یک پیام برای هر سه.
+ */
+function resendHeaderSocialStylePreview(draft, sendPreview) {
+    sendPreview('header_social_style', {
+        hoverEffect: draft.header_social_hover_effect,
+        colorMode: draft.header_social_color_mode,
+        hintPosition: draft.header_social_hint_position,
+    });
 }

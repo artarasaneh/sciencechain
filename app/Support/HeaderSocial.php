@@ -26,4 +26,55 @@ class HeaderSocial
     {
         return json_decode((string) Setting::get('bootstrap_theme_header_social_networks', '[]'), true);
     }
+
+    /**
+     * «آیکون‌ها در هاور» — 'disabled' یا یکی از ۱۳ افکت (HEADER_SOCIAL_HOVER_EFFECTS کنترلر).
+     */
+    public static function hoverEffect(): string
+    {
+        return (string) Setting::get('bootstrap_theme_header_social_hover_effect', 'disabled');
+    }
+
+    /**
+     * «حالت رنگ» — 'default' یا یکی از حالت‌های سیستم bs-share-mode-* (آیکون‌های اشتراک‌گذاری).
+     */
+    public static function colorMode(): string
+    {
+        return (string) Setting::get('bootstrap_theme_header_social_color_mode', 'default');
+    }
+
+    /**
+     * «متن راهنما» — موقعیت تولتیپ نام شبکه: 'default' (= پائین) / top / bottom / right / left.
+     */
+    public static function hintPosition(): string
+    {
+        return (string) Setting::get('bootstrap_theme_header_social_hint_position', 'default');
+    }
+
+    /**
+     * کلاس‌های <body> (با فاصله‌ی اول، یا رشته‌ی خالی): bs-sh-{افکت هاور} و
+     * bs-sc-{حالت رنگ}؛ CSS در frontend/partials/_header_social_styles.blade.php.
+     */
+    public static function bodyClasses(): string
+    {
+        $hover = self::hoverEffect();
+        $mode = self::colorMode();
+        return ($hover !== 'disabled' && $hover !== '' ? ' bs-sh-' . $hover : '')
+            . ($mode !== 'default' && $mode !== '' ? ' bs-sc-' . $mode : '');
+    }
+
+    /**
+     * کلاس حالت رنگ آیکون‌های منوی موبایل (bs-share-mode-{این}). تصمیم کاربر
+     * (۲۰۲۶-۱۰-۰۶): تنظیم خودِ موبایل اولویت داره؛ فقط وقتی موبایل روی «پیش‌فرض»
+     * باشه، «حالت رنگ» شبکه‌های اجتماعی (اگه پیش‌فرض نباشه) اعمال می‌شه؛ وگرنه
+     * همون fallback قبلی primary-bg. آینه‌ی JS: bscSocialMobileMode().
+     */
+    public static function mobileModeClass(string $mobileMode): string
+    {
+        if ($mobileMode !== 'default' && $mobileMode !== 'disabled') {
+            return $mobileMode;
+        }
+        $mode = self::colorMode();
+        return $mobileMode === 'default' && $mode !== 'default' && $mode !== '' ? $mode : 'primary-bg';
+    }
 }

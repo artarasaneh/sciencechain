@@ -168,6 +168,9 @@
             'share_title_style' => '.bs-share-title',
             'share_container_style' => '.bs-share',
             'share_icons_style' => '.bs-share-icon',
+            // «سربرگ ‹ شبکه‌های اجتماعی» — نوار بالا + منوی موبایل (تصمیم کاربر ۲۰۲۶-۱۰-۰۶)
+            'social_icons_style' => '.bsc-el-social-link, .bs-mm-social .bs-share-icon',
+            'social_container_style' => '.bsc-el-social, .bs-mm-social',
             'share_inline_title_style' => '.bs-share-inline-title',
             'page_loading_bg_style' => '.bsc-pl',
             'topbar_el_logo_alt_slogan_style' => '.bsc-topbar-logo-alt-slogan',
@@ -443,6 +446,7 @@
         .bsc-bar-mobilehdr { border-bottom: 1px solid var(--bs-border-color); }
         /* المان‌های نوار سربرگ/پاورقی: منو، جستجو، دکمه، شبکه‌های اجتماعی، سبد خرید */
         .bsc-el-social-link { color: inherit; text-decoration: none; }
+@include('frontend.partials._header_social_styles')
         .bsc-el-divider { display: inline-block; background: currentColor; opacity: .35; }
         .bsc-div-default { width: 1px; height: 20px; }
         .bsc-div-full-height { width: 1px; height: 100%; min-height: 32px; align-self: stretch; }
@@ -702,7 +706,7 @@
     @include('frontend.partials._header_hidden_panel_assets')
     @include('frontend.partials._quick_contact_assets')
 </head>
-<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
+<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}{{ \App\Support\HeaderSocial::bodyClasses() }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
 @if($bsPlOn)
     <div id="bscPageLoading" class="bsc-pl bsc-pl-{{ $bsPlEffect }}">
@@ -959,7 +963,7 @@ var BSC_GSE_SELECTORS = {
     h1_style: 'h1', h2_style: 'h2', h3_style: 'h3', h4_style: 'h4', h5_style: 'h5', h6_style: 'h6',
     paragraphs_style: 'p', logo_style: '.navbar-brand img', logo_alt_text_style: '.navbar-brand',
     topbar_el_logo_slogan_style: '.bsc-topbar-logo-slogan',
-    share_title_style: '.bs-share-title', share_container_style: '.bs-share', share_icons_style: '.bs-share-icon', share_inline_title_style: '.bs-share-inline-title',
+    share_title_style: '.bs-share-title', share_container_style: '.bs-share', share_icons_style: '.bs-share-icon', social_icons_style: '.bsc-el-social-link, .bs-mm-social .bs-share-icon', social_container_style: '.bsc-el-social, .bs-mm-social', share_inline_title_style: '.bs-share-inline-title',
     footer_widgets_container_style: '.bs-fw-container', footer_widgets_inner_row_style: '.bs-fw-inner-row', footer_widgets_widgets_style: '.bs-fw-col',
     footer_widgets_titles_style: '.site-footer .pbc-widget-title', footer_widgets_links_style: '.site-footer .bs-fw-col a',
     footer_extra_back_to_top_style: '.bs-fx-backtotop', footer_extra_container_style: '.bs-fx', footer_extra_contact_icon_style: '.bs-fx-contact-icon', footer_extra_contact_style: '.bs-fx-contact',
@@ -1924,7 +1928,7 @@ window.addEventListener('message', function (event) {
         var mSoc = document.querySelector('.bs-mm-social-wrap'); if (mSoc) mSoc.style.display = mv.belowSocial ? '' : 'none';
         var mBelow = document.querySelector('.bs-mm-below'); if (mBelow) {
             var mm = mv.colorMode && mv.colorMode !== 'default' && mv.colorMode !== 'disabled' ? mv.colorMode : '';
-            var mbox = mBelow.querySelector('.bs-mm-social'); if (mbox) { mbox.className = 'bs-mm-social d-flex flex-wrap gap-2 bs-share-mode-' + (mm || 'primary-bg') + (mv.colorMode === 'disabled' ? ' bs-mm-plain' : ''); }
+            var mbox = mBelow.querySelector('.bs-mm-social'); if (mbox) { BSC_MM_COLOR_MODE = mv.colorMode || 'default'; mbox.className = 'bs-mm-social d-flex flex-wrap gap-2 bs-share-mode-' + bscSocialMobileMode(BSC_MM_COLOR_MODE) + (mv.colorMode === 'disabled' ? ' bs-mm-plain' : ''); }
             var mt = mBelow.querySelector('.bs-mm-below-text'); if (mt) mt.textContent = mv.customText || '';
         }
     } else if (msg.field === 'mobile_header_pattern') {
@@ -2007,6 +2011,8 @@ window.addEventListener('message', function (event) {
     } else if (msg.field === 'header_social_networks') {
         // «سربرگ ‹ شبکه‌های اجتماعی» — frontend/partials/_header_social_preview.blade.php
         bscHeaderSocialPreview(msg.value);
+    } else if (msg.field === 'header_social_style') {
+        bscHeaderSocialStylePreview(msg.value);
     } else if (/^(topbar|main|bottombar|mobilehdr|foottop|footbtm)_(left|center|right)$/.test(msg.field)) {
         var zp = msg.field.split('_')[0], zn = msg.field.split('_')[1];
         bscTopbarZoneData[msg.field] = msg.value || [];

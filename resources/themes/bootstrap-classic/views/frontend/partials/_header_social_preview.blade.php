@@ -5,7 +5,9 @@
      bscHeaderSocialPreview() از listener پیام‌های کاستومایزر (فیلد
      header_social_networks) صدا زده می‌شه و هر دو مصرف‌کننده‌ی سایت رو بدون ذخیره
      بازسازی می‌کنه: المان نوار بالا + آیکون‌های پایین منوی موبایل (همون markup
-     components/theme/header.blade.php). --}}
+     components/theme/header.blade.php). bscHeaderSocialStylePreview() (فیلد header_social_style)
+     سه دراپ‌داون رو زنده اعمال می‌کنه: کلاس‌های <body> (CSS در _header_social_styles.blade.php)،
+     حالت رنگ منوی موبایل و موقعیت تولتیپ «متن راهنما» (تولتیپ Bootstrap با delegation روی body). --}}
 var BSC_SOCIALS = @json(\App\Support\HeaderSocial::networks() ?: []);
 function bscHeaderSocialPreview(nets) {
     BSC_SOCIALS = Array.isArray(nets) ? nets : [];
@@ -20,4 +22,38 @@ function bscHeaderSocialPreview(nets) {
             return '<a href="' + esc(n.link ? n.link : '#') + '" target="_blank" rel="noopener" class="bs-share-icon" title="' + esc(n.title || '') + '" style="--bs-share-brand:#6c757d">' + inner + '</a>';
         }).join('');
     }
+}
+var BSC_SOCIAL_COLOR_MODE = @json(\App\Support\HeaderSocial::colorMode());
+var BSC_SOCIAL_HINT = @json(\App\Support\HeaderSocial::hintPosition());
+var BSC_MM_COLOR_MODE = @json((string) \App\Models\Setting::get('bootstrap_theme_mobile_below_color_mode', 'default'));
+// آینه‌ی App\Support\HeaderSocial::mobileModeClass() — «حالت رنگ» موبایل اولویت داره
+function bscSocialMobileMode(mm) {
+    if (mm && mm !== 'default' && mm !== 'disabled') return mm;
+    return mm === 'default' && BSC_SOCIAL_COLOR_MODE && BSC_SOCIAL_COLOR_MODE !== 'default' ? BSC_SOCIAL_COLOR_MODE : 'primary-bg';
+}
+function bscHeaderSocialStylePreview(v) {
+    v = v || {};
+    BSC_SOCIAL_COLOR_MODE = v.colorMode || 'default';
+    BSC_SOCIAL_HINT = v.hintPosition || 'default';
+    var cls = document.body.className.replace(/(^|\s)bs-s[hc]-\S+/g, '').trim();
+    if (v.hoverEffect && v.hoverEffect !== 'disabled') cls += ' bs-sh-' + v.hoverEffect;
+    if (BSC_SOCIAL_COLOR_MODE !== 'default') cls += ' bs-sc-' + BSC_SOCIAL_COLOR_MODE;
+    document.body.className = cls;
+    var box = document.querySelector('.bs-mm-social');
+    if (box) box.className = box.className.replace(/\bbs-share-mode-\S+/, 'bs-share-mode-' + bscSocialMobileMode(BSC_MM_COLOR_MODE));
+    document.querySelectorAll('.bsc-el-social-link, .bs-mm-social .bs-share-icon').forEach(function (el) {
+        var t = window.bootstrap && bootstrap.Tooltip.getInstance(el); if (t) t.dispose();
+    });
+}
+// «متن راهنما» — تولتیپ نام شبکه با هاور؛ «پیش‌فرض» = پائین. در RTL، Bootstrap
+// left/right رو برعکس می‌کنه، پس برای جهت فیزیکی واقعی همین‌جا جابه‌جا می‌شن.
+if (window.bootstrap && bootstrap.Tooltip) {
+    new bootstrap.Tooltip(document.body, {
+        selector: '.bsc-el-social-link[title], .bs-mm-social .bs-share-icon[title]',
+        placement: function () {
+            var p = BSC_SOCIAL_HINT === 'default' || !BSC_SOCIAL_HINT ? 'bottom' : BSC_SOCIAL_HINT;
+            if (document.documentElement.dir === 'rtl' && (p === 'left' || p === 'right')) p = p === 'left' ? 'right' : 'left';
+            return p;
+        },
+    });
 }
