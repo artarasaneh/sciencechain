@@ -6,8 +6,9 @@
        هر تغییر در یکی، باید در دیگری هم اعمال بشه.
      - تأخیر رندر («سرعت و عملکرد ‹ اجزای تأخیر رندر ‹ مگامنو»): وقتی روشنه،
        محتوای پنل داخل <template class="bs-mega-tpl"> می‌مونه (جزو DOM زنده
-       نیست) و با اولین تعامل کاربر — حرکت ماوس، لمس، کیبورد، اسکرول، فوکوس —
-       یا هر حال قبل از باز شدن خودِ پنل (show.bs.dropdown)، یک‌جا ساخته می‌شه.
+       نیست) و با اولین تعامل کاربر (هسته‌ی مشترک bsOnFirstInteraction در
+       _delay_render_core.blade.php) یا هر حال قبل از باز شدن خودِ پنل
+       (show.bs.dropdown)، یک‌جا ساخته می‌شه.
        ⚠️ همون هشدار سئوی خودِ پنل: لینک‌های داخل پنل تا قبل از تعامل در HTML
        زنده نیستن. --}}
 <style>
@@ -48,23 +49,18 @@
             inner += '</div>';
         });
         inner += '</div>';
-        var body = (BSC_MEGA_DELAY && !window.bsMegaHydrated) ? '<template class="bs-mega-tpl">' + inner + '</template>' : inner;
+        var body = (BSC_MEGA_DELAY && !window.bsInteracted) ? '<template class="bs-mega-tpl">' + inner + '</template>' : inner;
         return '<li class="nav-item dropdown bs-mega"><a class="nav-link dropdown-toggle" href="' + E(m.url || '#') + '" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">' + E(m.label) + '</a><div class="dropdown-menu bs-mega-menu">' + body + '</div></li>';
     }
 
-    /* تأخیر رندر — ساخت یک‌بارهٔ همه‌ی پنل‌ها با اولین تعامل */
-    (function () {
-        var events = ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'scroll', 'wheel', 'focusin'];
-        function hydrate() {
-            window.bsMegaHydrated = true;
-            document.querySelectorAll('template.bs-mega-tpl').forEach(function (t) { t.replaceWith(t.content.cloneNode(true)); });
-            events.forEach(function (ev) { window.removeEventListener(ev, hydrate, true); });
-        }
-        events.forEach(function (ev) { window.addEventListener(ev, hydrate, { capture: true, passive: true }); });
-        // ضمانت: حتی بدون رویدادهای بالا، قبل از باز شدن پنل محتوا ساخته می‌شه
-        document.addEventListener('show.bs.dropdown', function (e) {
-            var t = e.target && e.target.parentElement && e.target.parentElement.querySelector('template.bs-mega-tpl');
-            if (t) hydrate();
-        });
-    })();
+    /* تأخیر رندر — ساخت یک‌بارهٔ همه‌ی پنل‌ها (idempotent) */
+    function bsMegaHydrate() {
+        document.querySelectorAll('template.bs-mega-tpl').forEach(function (t) { t.replaceWith(t.content.cloneNode(true)); });
+    }
+    bsOnFirstInteraction(bsMegaHydrate);
+    // ضمانت: حتی بدون هیچ رویداد تعاملی، قبل از باز شدن پنل محتوا ساخته می‌شه
+    document.addEventListener('show.bs.dropdown', function (e) {
+        var t = e.target && e.target.parentElement && e.target.parentElement.querySelector('template.bs-mega-tpl');
+        if (t) bsMegaHydrate();
+    });
 </script>

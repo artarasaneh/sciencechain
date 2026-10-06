@@ -533,7 +533,11 @@
         .bsc-bar .bsc-topbar-zone:nth-child(3) { grid-column: 3; justify-self: end; }
         .bsc-topbar-el { display: flex; align-items: center; gap: 8px; }
         .bsc-topbar-el-logo img { display: block; }
-        .bsc-topbar-logo-slogan { font-size: 12px; color: var(--bs-secondary); }
+        /* شعار «لوگو» و «لوگوی جایگزین» یک فیلد با منطق یکسان‌اند (ر.ک. آرشیو)
+           ⇒ ظاهر پیش‌فرض یکسان؛ قبلاً فقط کلاس اولی این قانون رو داشت و شعار
+           لوگوی جایگزین ۱۳px و تیره رندر می‌شد (باگ پیداشده در audit «متن
+           راهنمای لوگو»، ۲۰۲۶-۱۰-۰۶). */
+        .bsc-topbar-logo-slogan, .bsc-topbar-logo-alt-slogan { font-size: 12px; color: var(--bs-secondary); }
 
         /* «ابزارک‌ها» ‹ تنظیمات مشترک هر نمونه‌ی ویجت (پنل «ابزارک‌ها»ی
            سفارشی‌سازی بوت‌استرپ) — هر ۴ سوییچ (پنهان‌کردن عنوان/حذف
@@ -707,7 +711,9 @@
     @endif
     @stack('styles')
     {!! $bsCustomCodesBeforeHead !!}
+    @include('frontend.partials._delay_render_core')
     @include('frontend.partials._mega_menu_assets')
+    @include('frontend.partials._logo_slogan_assets')
 </head>
 <body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
@@ -1114,7 +1120,7 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         var textClass = isAlt ? 'bsc-topbar-el-logo-alt-text' : 'bsc-topbar-el-logo-text';
         var sloganClass = isAlt ? 'bsc-topbar-logo-alt-slogan' : 'bsc-topbar-logo-slogan';
         var inner = imageUrl ? '<img src="' + E(imageUrl) + '" style="' + E(sizeStyle) + '" alt="' + E(siteName) + '">' : '<span class="' + textClass + '">' + E(siteName) + '</span>';
-        if (slogan !== '') inner += '<span class="' + sloganClass + '">' + E(slogan) + '</span>';
+        inner += bsLogoSloganHtml(slogan, sloganClass); // «شعار لوگو» — آینه‌ی LogoSlogan::render()
         return wrap(isAlt ? 'bsc-topbar-el-logo-alt' : 'bsc-topbar-el-logo', inner);
     }
     if (type === 'menu') {
