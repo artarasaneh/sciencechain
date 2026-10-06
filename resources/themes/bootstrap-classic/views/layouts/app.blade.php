@@ -533,7 +533,11 @@
         .bsc-bar .bsc-topbar-zone:nth-child(3) { grid-column: 3; justify-self: end; }
         .bsc-topbar-el { display: flex; align-items: center; gap: 8px; }
         .bsc-topbar-el-logo img { display: block; }
-        .bsc-topbar-logo-slogan { font-size: 12px; color: var(--bs-secondary); }
+        /* شعار «لوگو» و «لوگوی جایگزین» یک فیلد با منطق یکسان‌اند (ر.ک. آرشیو)
+           ⇒ ظاهر پیش‌فرض یکسان؛ قبلاً فقط کلاس اولی این قانون رو داشت و شعار
+           لوگوی جایگزین ۱۳px و تیره رندر می‌شد (باگ پیداشده در audit «متن
+           راهنمای لوگو»، ۲۰۲۶-۱۰-۰۶). */
+        .bsc-topbar-logo-slogan, .bsc-topbar-logo-alt-slogan { font-size: 12px; color: var(--bs-secondary); }
 
         /* «ابزارک‌ها» ‹ تنظیمات مشترک هر نمونه‌ی ویجت (پنل «ابزارک‌ها»ی
            سفارشی‌سازی بوت‌استرپ) — هر ۴ سوییچ (پنهان‌کردن عنوان/حذف
