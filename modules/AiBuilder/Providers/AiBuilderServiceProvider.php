@@ -9,7 +9,7 @@ class AiBuilderServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->mergeConfigFrom(__DIR__ . '/../Config/config.php', 'ai-builder');
     }
 
     public function boot(): void

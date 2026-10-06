@@ -2,6 +2,8 @@
 
 namespace Modules\AiBuilder\Services;
 
+use Modules\AiBuilder\Support\Settings;
+
 /**
  * تحلیل‌گر قطعی (بدون مدل) جمله‌های ساده‌ی فارسی درباره‌ی «دکمه».
  *
@@ -52,7 +54,7 @@ class IntentParser
 
     public static function enabled(): bool
     {
-        return filter_var(function_exists('env') ? env('AI_BUILDER_PARSER', true) : true, FILTER_VALIDATE_BOOLEAN);
+        return Settings::bool('parser', true);
     }
 
     /**

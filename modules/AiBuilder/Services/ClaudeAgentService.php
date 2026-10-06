@@ -4,6 +4,7 @@ namespace Modules\AiBuilder\Services;
 
 use Anthropic\Client;
 use Anthropic\Messages\ToolUseBlock;
+use Modules\AiBuilder\Support\Settings;
 
 /**
  * حلقه‌ی دستی tool-use روی Claude API — درخواست فارسی کاربر را به
@@ -37,7 +38,7 @@ class ClaudeAgentService
     private function runModel(string $prompt, array $containers): array
     {
         ToolExecutor::resetGuards();
-        $apiKey = env('ANTHROPIC_API_KEY');
+        $apiKey = Settings::get('anthropic_api_key');
         if (empty($apiKey)) {
             throw new \RuntimeException('کلید ANTHROPIC_API_KEY در فایل .env تنظیم نشده است.');
         }

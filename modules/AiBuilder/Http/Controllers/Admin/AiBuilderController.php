@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\AiBuilder\Services\ClaudeAgentService;
 use Modules\AiBuilder\Services\OllamaAgentService;
+use Modules\AiBuilder\Support\Settings;
 
 class AiBuilderController extends Controller
 {
@@ -42,7 +43,7 @@ class AiBuilderController extends Controller
         // کپی عمیق و ایزوله — دیتای واقعی صفحه تا کلیک «اعمال تغییرات» دست‌نخورده می‌ماند
         $working = json_decode(json_encode($containers), true) ?: [];
 
-        $provider = $data['provider'] ?? (env('ANTHROPIC_API_KEY') ? 'claude' : 'ollama');
+        $provider = $data['provider'] ?? (Settings::get('anthropic_api_key') ? 'claude' : 'ollama');
 
         try {
             $agent = $provider === 'ollama' ? app(OllamaAgentService::class) : app(ClaudeAgentService::class);
@@ -77,7 +78,7 @@ class AiBuilderController extends Controller
             'provider' => 'nullable|string|in:claude,ollama',
         ]);
 
-        $provider = $data['provider'] ?? (env('ANTHROPIC_API_KEY') ? 'claude' : 'ollama');
+        $provider = $data['provider'] ?? (Settings::get('anthropic_api_key') ? 'claude' : 'ollama');
 
         try {
             $agent = $provider === 'ollama' ? app(OllamaAgentService::class) : app(ClaudeAgentService::class);
