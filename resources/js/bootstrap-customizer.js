@@ -43,6 +43,8 @@ import { makeDraggable } from './customizer/popup-utils.js';
 import { createColorPicker } from './customizer/color-picker.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ عمومی استایل («GSE»)
 import { initGsePopup } from './customizer/gse-popup.js';
+// «مگامنو» — فیلدهای فرم ویرایش آیتم منو (فقط سطح ۱) در ماژول مستقل.
+import { megaEditFieldsHtml, bindMegaEditFields, applyMegaEditFields } from './customizer/menu-mega.js';
 
 // ───────────────────────── پاپ‌آپ عمومی استایل («GSE») ─────────────────────────
 // پورت مستقیم شکل دیتای newPartStyleDefault()ی ArtMentor — این‌بار عیناً با
@@ -3245,6 +3247,7 @@ document.addEventListener('DOMContentLoaded', function () {
             + (menusPanel.advanced.cssClass ? '<input type="text" class="pb-input" dir="ltr" data-field="_cssClass" placeholder="کلاس CSS (توضیحی، ذخیره نمی‌شود)">' : '')
             + (menusPanel.advanced.xfn ? '<input type="text" class="pb-input" dir="ltr" data-field="_xfn" placeholder="پیوندهای همسو / XFN (توضیحی، ذخیره نمی‌شود)">' : '')
             + (menusPanel.advanced.description ? '<textarea class="pb-input" data-field="_description" placeholder="توضیح (توضیحی، ذخیره نمی‌شود)" rows="2" style="resize:vertical"></textarea>' : '')
+            + megaEditFieldsHtml(node, path.length)
             + '<div style="display:flex;gap:8px"><button type="button" class="pbc-btn-small" data-action="save">ذخیره</button><button type="button" class="pbc-btn-small" data-action="cancel">انصراف</button></div>';
 
         form.querySelector('[data-action="save"]').addEventListener('click', () => {
@@ -3252,10 +3255,12 @@ document.addEventListener('DOMContentLoaded', function () {
             node.url = form.querySelector('[data-field="url"]').value.trim() || null;
             const targetField = form.querySelector('[data-field="target"]');
             if (targetField) node.target = targetField.value;
+            applyMegaEditFields(form, node);
             menusRenderTree();
             menusPersist();
         });
         form.querySelector('[data-action="cancel"]').addEventListener('click', () => { menusPanel.editingPath = null; menusRenderTree(); });
+        bindMegaEditFields(form);
 
         li.appendChild(form);
     }

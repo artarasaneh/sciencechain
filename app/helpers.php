@@ -406,7 +406,10 @@ if (! function_exists('bs_render_topbar_element')) {
             foreach ($items as $m) {
                 $label = e($m['label'] ?? '');
                 $url = e($m['url'] ?? '#');
-                if (! empty($m['children'])) {
+                if (\App\Support\MegaMenu::isMega($m)) {
+                    // «مگامنو» — منبع واحد رندر؛ آینه‌ی JS: bsMegaRenderItem()
+                    $html .= \App\Support\MegaMenu::renderNavItem($m);
+                } elseif (! empty($m['children'])) {
                     $html .= '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' . $url . '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' . $label . '</a><ul class="dropdown-menu">';
                     foreach ($m['children'] as $c) {
                         $html .= '<li><a class="dropdown-item" href="' . e($c['url'] ?? '#') . '">' . e($c['label'] ?? '') . '</a></li>';

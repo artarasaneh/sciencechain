@@ -163,7 +163,10 @@
             <div class="collapse navbar-collapse d-none d-lg-flex">
                 <ul class="navbar-nav mx-auto mb-0">
                     @foreach($mainMenu as $item)
-                        @if(!empty($item['children']))
+                        @if(\App\Support\MegaMenu::isMega($item))
+                            {{-- «مگامنو» — رندر در App\Support\MegaMenu (منبع واحد) --}}
+                            {!! \App\Support\MegaMenu::renderNavItem($item) !!}
+                        @elseif(!empty($item['children']))
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle" href="{{ $item['url'] ?? '#' }}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     {{ $item['label'] ?? '' }}
@@ -287,7 +290,9 @@
             @foreach($bsMobileMenu as $item)
                 <li class="mb-1">
                     <a href="{{ $item['url'] ?? '#' }}" class="d-block py-2 text-decoration-none fw-semibold bs-mm-item">{{ $item['label'] ?? '' }}</a>
-                    @if(!empty($item['children']))
+                    @if(\App\Support\MegaMenu::isMega($item))
+                        {!! \App\Support\MegaMenu::renderMobileChildren($item) !!}
+                    @elseif(!empty($item['children']))
                         <ul class="list-unstyled ps-3">
                             @foreach($item['children'] as $child)
                                 <li><a href="{{ $child['url'] ?? '#' }}" class="d-block py-1 text-decoration-none bs-mm-sub">{{ $child['label'] ?? '' }}</a></li>

@@ -959,12 +959,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «برچسب‌های سئو و عنوان» به
         // seoLabelsDefaults() منتقل شده.
         $settings = array_merge($settings, $this->seoLabelsDefaults());
-        // «سرعت و عملکرد» — هر ۱۳ سوییچ «اجزای تأخیر رندر» پیش‌فرض
-        // خاموش (طبق عکس)، + سوییچ «Cache Widgets» جدا.
-        foreach (self::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel) {
-            $settings['speed_delay_' . $sdKey] = filter_var(Setting::get('bootstrap_theme_speed_delay_' . $sdKey, false), FILTER_VALIDATE_BOOLEAN);
-        }
-        $settings['speed_cache_widgets_enabled'] = filter_var(Setting::get('bootstrap_theme_speed_cache_widgets_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        // طبق قانون ۴.۸ RULES.md — منطق «سرعت و عملکرد» به
+        // speedPerformanceDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->speedPerformanceDefaults());
         // «تایپوگرافی»
         $settings['typo_custom_font_name'] = Setting::get('bootstrap_theme_typo_custom_font_name', '');
         foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
@@ -1263,10 +1260,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — معادل $rules «برچسب‌های سئو و عنوان»
         // به seoLabelsRules() منتقل شده.
         $rules = array_merge($rules, $this->seoLabelsRules());
-        foreach (self::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel) {
-            $rules['speed_delay_' . $sdKey] = ['nullable', 'boolean'];
-        }
-        $rules['speed_cache_widgets_enabled'] = ['nullable', 'boolean'];
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «سرعت و عملکرد» به
+        // speedPerformanceRules() منتقل شده.
+        $rules = array_merge($rules, $this->speedPerformanceRules());
         // طبق قانون ۴.۸ RULES.md — معادل $rules «تایپوگرافی» به typographyRules() منتقل شده.
         $rules = array_merge($rules, $this->typographyRules());
         // «سربرگ ‹ لوگو» — override واقعی (data-URI محلی، همون سقف
@@ -1535,14 +1531,9 @@ class BootstrapCustomizerController extends Controller
         // واقعی خالی‌نشدن «توضیحات کوتاه»/«کلید واژه‌ها» — جزئیات در
         // خودِ متد).
         $this->applySeoLabelsSettings($data);
-        foreach (self::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel) {
-            if (isset($data['speed_delay_' . $sdKey])) {
-                Setting::set('bootstrap_theme_speed_delay_' . $sdKey, $data['speed_delay_' . $sdKey] ? '1' : '0');
-            }
-        }
-        if (isset($data['speed_cache_widgets_enabled'])) {
-            Setting::set('bootstrap_theme_speed_cache_widgets_enabled', $data['speed_cache_widgets_enabled'] ? '1' : '0');
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «سرعت و عملکرد»
+        // به applySpeedPerformanceSettings() منتقل شده.
+        $this->applySpeedPerformanceSettings($data);
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «تایپوگرافی» به applyTypographySettings() منتقل شده.
         $this->applyTypographySettings($data);
         if (isset($data['header_logo_override'])) {
@@ -2714,6 +2705,67 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('seo_keywords', $data)) {
             Setting::set('bootstrap_theme_seo_keywords', $data['seo_keywords']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق «سرعت و عملکرد» در $settings (هدف
+     * edit()) به این متد خصوصی استخراج شده. هر ۱۳ سوییچ «اجزای تأخیر
+     * رندر» (`SPEED_DELAY_TOGGLES`) + سوییچ «Cache Widgets» پیش‌فرض خاموش.
+     *
+     * ✅ `speed_delay_mega_menu` واقعی است (۲۰۲۶-۱۰-۰۶): App\Support\MegaMenu
+     * محتوای پنل هر مگامنو را داخل <template> می‌گذارد و فقط با اولین تعامل
+     * کاربر می‌سازد (frontend/partials/_mega_menu_assets.blade.php). پیش‌نمایش
+     * زنده‌ی جدا (قانون ۴.۱) عمداً ندارد: نتیجه‌ی بصری روشن/خاموش یکسان است
+     * (فقط DOM اولیه کوچک‌تر می‌شود) — چیزی برای دیدن قبل از «انتشار» نیست.
+     *
+     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۱۳ فیلد باقی‌مانده
+     * (۱۲ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
+     * UI+ذخیره‌ن — با grep سراسری پروژه تأیید شد هیچ renderer/middleware/
+     * لایوتی آن‌ها را نمی‌خونه. این از ابتدا آگاهانه بوده (ورودی «عمومی ‹
+     * سرعت و عملکرد» ساخته شد — ۲۰۲۶-۰۹-۱۲: «اعمال واقعی قدم بعدی»)، نه
+     * رگرسیون.
+     */
+    private function speedPerformanceDefaults(): array
+    {
+        $settings = [];
+        foreach (self::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel) {
+            $settings['speed_delay_' . $sdKey] = filter_var(Setting::get('bootstrap_theme_speed_delay_' . $sdKey, false), FILTER_VALIDATE_BOOLEAN);
+        }
+        $settings['speed_cache_widgets_enabled'] = filter_var(Setting::get('bootstrap_theme_speed_cache_widgets_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «سرعت و عملکرد» (هدف
+     * update()).
+     */
+    private function speedPerformanceRules(): array
+    {
+        $rules = [];
+        foreach (self::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel) {
+            $rules['speed_delay_' . $sdKey] = ['nullable', 'boolean'];
+        }
+        $rules['speed_cache_widgets_enabled'] = ['nullable', 'boolean'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «سرعت و عملکرد» در
+     * update(). `isset` (نه `array_key_exists`) اینجا عمدی و درسته: همه‌ی
+     * ۱۴ فیلد بولی‌ان و JS همیشه true/false واقعیِ JSON می‌فرسته (`isset`
+     * برای `false` درسته)؛ `null` فقط یعنی «فرستاده نشده» → مقدار قبلی
+     * دست‌نخورده می‌مونه. تست شد هر دو جهت (۰→۱ و ۱→۰) برای هر ۱۴ فیلد.
+     */
+    private function applySpeedPerformanceSettings(array $data): void
+    {
+        foreach (self::SPEED_DELAY_TOGGLES as $sdKey => $sdLabel) {
+            if (isset($data['speed_delay_' . $sdKey])) {
+                Setting::set('bootstrap_theme_speed_delay_' . $sdKey, $data['speed_delay_' . $sdKey] ? '1' : '0');
+            }
+        }
+        if (isset($data['speed_cache_widgets_enabled'])) {
+            Setting::set('bootstrap_theme_speed_cache_widgets_enabled', $data['speed_cache_widgets_enabled'] ? '1' : '0');
         }
     }
 
