@@ -1808,6 +1808,10 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('custom_codes_css', draft.custom_codes_css);
         sendPreview('page_404_description', draft.page_404_description);
         sendPreview('page_404_button_text', draft.page_404_button_text);
+        // 🐛 قبلاً اینجا نبود — پیش‌نمایش زنده‌ی «پیغام کوکی» بعد از هر
+        // ناوبری داخل آیفریم گم می‌شد (دقیقاً همون کلاس باگِ «طرح‌بندی»،
+        // RULES.md ۴.۱). رفع شد با اضافه‌کردنش به همین بلوک.
+        sendPreview('cookie_notice', { position: draft.cookie_notice_position });
         sendPreview('topbar_left', draft.header_topbar_left);
         sendPreview('topbar_center', draft.header_topbar_center);
         sendPreview('topbar_right', draft.header_topbar_right);
@@ -6460,10 +6464,6 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('pbcPageLoadingEffect').addEventListener('change', () => setTimeout(sendPageLoadingPreview, 0));
     document.getElementById('pbcPageLoadingType').addEventListener('change', () => setTimeout(sendPageLoadingPreview, 0));
     wireImageUploadField('pbcPageLoadingImagePick', 'pbcPageLoadingImageFile', 'pbcPageLoadingImageUrl', 'page_loading_image', () => sendPageLoadingPreview());
-    document.getElementById('pbcCookieNoticePosition').addEventListener('change', function () {
-        draft.cookie_notice_position = this.value;
-        sendPreview('cookie_notice', { position: this.value });
-    });
 
     /* ═════════════════════ «عمومی ‹ صفحه خطا ۴۰۴» (Capture #198) ═════════════════════
        برخلاف بقیه‌ی این پنل، این دو فیلد واقعاً به errors/404.blade.php
@@ -6606,11 +6606,17 @@ document.addEventListener('DOMContentLoaded', function () {
         wireOptionalColorSwatch('pbcMm' + n + 'Color2', 'mm' + n + '_color_2');
     });
 
-    /* ───────────── «عمومی ‹ پیغام کوکی» ───────────── */
+    /* ───────────── «عمومی ‹ پیغام کوکی» ─────────────
+       🐛 قبلاً دو listener جدا روی همین select بودن — یکی اینجا (فقط
+       toggle یادداشت صادقانه)، یکی اشتباهاً وسط بلوک «بارگذاری صفحه»
+       (فقط sendPreview) — احتمالاً از یک راند قدیمی‌تر «پیش‌نمایش زنده
+       برای فیلدهای قبلی» که listener این‌جا رو ندید و یک کپی جدید
+       ساخت. هر دو ادغام شدن تو همین یک listener. */
     const cookieNoticeNote = document.getElementById('pbcCookieNoticeNote');
     document.getElementById('pbcCookieNoticePosition').addEventListener('change', function () {
         draft.cookie_notice_position = this.value;
         cookieNoticeNote.style.display = this.value === 'disabled' ? 'none' : '';
+        sendPreview('cookie_notice', { position: this.value });
     });
 
     /* ───────────── «عمومی ‹ کدهای دلخواه» — ۴ فیلد جدا از «CSS اضافی» ─────────────

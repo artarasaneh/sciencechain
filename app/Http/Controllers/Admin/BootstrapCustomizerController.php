@@ -946,9 +946,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «ماوس جادویی» به
         // magicMouseDefaults() منتقل شده.
         $settings = array_merge($settings, $this->magicMouseDefaults());
-        // «پیغام کوکی» — فقط انتخاب/ذخیره‌ی موقعیت؛ متن/دکمه‌ی واقعی
-        // پیغام هنوز مشخص نشده (قدم بعدی).
-        $settings['cookie_notice_position'] = Setting::get('bootstrap_theme_cookie_notice_position', 'disabled');
+        // طبق قانون ۴.۸ RULES.md — منطق «پیغام کوکی» به
+        // cookieNoticeDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->cookieNoticeDefaults());
         // «کدهای دلخواه» — طبق تأیید صریح کاربر، ۴ Setting کاملاً جدا و
         // مستقل از bootstrap_theme_custom_css («CSS اضافی»)؛ هر دو مستقل
         // روی سایت واقعی اعمال می‌شن.
@@ -1259,7 +1259,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — معادل $rules «ماوس جادویی» به
         // magicMouseRules() منتقل شده.
         $rules = array_merge($rules, $this->magicMouseRules());
-        $rules['cookie_notice_position'] = ['nullable', 'string', 'in:' . implode(',', self::COOKIE_NOTICE_POSITIONS)];
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «پیغام کوکی» به
+        // cookieNoticeRules() منتقل شده.
+        $rules = array_merge($rules, $this->cookieNoticeRules());
         $rules['custom_codes_css'] = ['nullable', 'string', 'max:100000'];
         $rules['custom_codes_js'] = ['nullable', 'string', 'max:100000'];
         $rules['custom_codes_before_head'] = ['nullable', 'string', 'max:100000'];
@@ -1522,9 +1524,9 @@ class BootstrapCustomizerController extends Controller
         // applyMagicMouseSettings() منتقل شده (شامل رفع باگ واقعی خالی‌نشدن
         // باکس‌های رنگ اختیاری — جزئیات در خودِ متد).
         $this->applyMagicMouseSettings($data);
-        if (!empty($data['cookie_notice_position'])) {
-            Setting::set('bootstrap_theme_cookie_notice_position', $data['cookie_notice_position']);
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «پیغام کوکی» به
+        // applyCookieNoticeSettings() منتقل شده.
+        $this->applyCookieNoticeSettings($data);
         if (isset($data['custom_codes_css'])) {
             Setting::set('bootstrap_theme_custom_codes_css', self::sanitizeCustomCss($data['custom_codes_css']));
         }
@@ -2615,6 +2617,47 @@ class BootstrapCustomizerController extends Controller
             if (array_key_exists('mm' . $mmN . '_color_2', $data)) {
                 Setting::set('bootstrap_theme_mm' . $mmN . '_color_2', $data['mm' . $mmN . '_color_2']);
             }
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق «پیغام کوکی» در $settings (هدف
+     * edit()) به این متد خصوصی استخراج شده. طبق عکس کاربر فقط یک
+     * دراپ‌داون موقعیت (غیرفعال + ۵ موقعیت)؛ متن/دکمه‌ی پیغام هنوز
+     * اختصاصی‌سازی نمی‌شن (Honest Gap مستند در خودِ Blade).
+     */
+    private function cookieNoticeDefaults(): array
+    {
+        return ['cookie_notice_position' => Setting::get('bootstrap_theme_cookie_notice_position', 'disabled')];
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «پیغام کوکی» (هدف update()).
+     */
+    private function cookieNoticeRules(): array
+    {
+        return ['cookie_notice_position' => ['nullable', 'string', 'in:' . implode(',', self::COOKIE_NOTICE_POSITIONS)]];
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «پیغام کوکی» در
+     * update().
+     *
+     * 🐛 باگ واقعی پیداشده و رفع‌شده در audit ۲۰۲۶-۱۰-۰۶ (تست end-to-end
+     * واقعی): این فیلد از قبل پیش‌نمایش زنده‌ی واقعی داره (یک کوکی‌بار
+     * واقعی روی سایت منتشرشده هم هست، نه فقط UI+ذخیره)، ولی `sendPreview('cookie_notice', ...)`
+     * به بلوک `iframe.addEventListener('load', ...)` اضافه نشده بود —
+     * دقیقاً همون کلاس باگِ «طرح‌بندی» (پیش‌نمایش زنده با ناوبری داخل
+     * آیفریم گم می‌شد، RULES.md ۴.۱). رفع واقعی‌اش توی
+     * `resources/js/bootstrap-customizer.js` بود (نه اینجا، چون این یک
+     * مشکل سیم‌کشی JS بود). ضمن همین audit، یک `change` listener تکراری
+     * هم روی همون سلکتور پیدا شد (یکی اینجا، یکی اشتباهاً وسط بلوک
+     * «بارگذاری صفحه») و در یک listener واحد ادغام شد.
+     */
+    private function applyCookieNoticeSettings(array $data): void
+    {
+        if (!empty($data['cookie_notice_position'])) {
+            Setting::set('bootstrap_theme_cookie_notice_position', $data['cookie_notice_position']);
         }
     }
 

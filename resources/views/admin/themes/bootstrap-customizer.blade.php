@@ -3779,31 +3779,7 @@
 
             @include('admin.themes.bootstrap-customizer.magic-mouse')
 
-            {{-- ═══ سطح ۳ — عمومی ‹ پیغام کوکی ═══
-                 طبق عکس کاربر: فقط یک دراپ‌داون (غیرفعال + ۵ موقعیت)،
-                 پیش‌فرض غیرفعال. علامت سوال طبق قانون سراسری این پنل حذف
-                 شد. --}}
-            <div class="pbc-page" data-page="general-cookie-notice">
-                <div class="pbc-crumb" data-goto="general"><i class="ti ti-arrow-big-right-lines"></i><span>پیغام کوکی</span></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>پیغام کوکی</span>
-                        <select class="pbc-select" id="pbcCookieNoticePosition">
-                            @foreach([
-                                'disabled' => '~ غیرفعال ~', 'bottom-left' => 'پایین چپ', 'bottom-center' => 'پایین وسط',
-                                'bottom-right' => 'پایین راست', 'top-left' => 'بالا چپ', 'top-right' => 'بالا راست',
-                            ] as $cnVal => $cnLabel)
-                                <option value="{{ $cnVal }}" @selected($settings['cookie_notice_position'] === $cnVal)>{{ $cnLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <p class="pbc-placeholder-note" id="pbcCookieNoticeNote" style="{{ $settings['cookie_notice_position'] === 'disabled' ? 'display:none' : '' }}">
-                    تنظیمات اختصاصی متن/دکمه‌ی پیغام کوکی طبق اسکرین‌شات بعدی شما ساخته می‌شه.
-                </p>
-            </div>
+            @include('admin.themes.bootstrap-customizer.cookie-notice')
 
             {{-- ═══ سطح ۳ — عمومی ‹ کدهای دلخواه ═══
                  ⚠️ طبق تأیید صریح کاربر (چون این پروژه از قبل یک صفحه‌ی

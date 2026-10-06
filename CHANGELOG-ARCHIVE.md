@@ -15274,3 +15274,124 @@ session است — تا این لحظه فقط working tree تغییر کرده.
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `magicMouseDefaults`/`magicMouseRules`/`applyMagicMouseSettings` + رفع باگ ۲ `isset`→`array_key_exists` برای ۹ فیلد رنگ)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «پیغام کوکی» (عمومی ‹ پیغام کوکی) — ۲۰۲۶-۱۰-۰۶
+
+کاربر دوباره همون قالب ۶مرحله‌ای رو، این‌بار برای زیربخش «پیغام کوکی»،
+درخواست کرد — با همون تأکید همیشگی: «اگه جایی مبهم بود، بپرس — حدس نزن».
+
+### محل دقیق (audit — مرحله ۱)
+- Blade: `resources/views/admin/themes/bootstrap-customizer.blade.php`
+  (بلوک `data-page="general-cookie-notice"`، بین «ماوس جادویی» و «کدهای
+  دلخواه»)
+- PHP: `app/Http/Controllers/Admin/BootstrapCustomizerController.php`
+  — ثابت `COOKIE_NOTICE_POSITIONS` (۶ گزینه: `disabled` + ۵ موقعیت)؛
+  سه نقطه‌ی لمس در `edit()`/`update()`
+- JS: `resources/js/bootstrap-customizer.js` — ساخت اولیه‌ی `draft`
+  (خط ۱۳۸۰)، و (قبل از رفع باگ پایین) **دو** `change` listener جدا روی
+  همون سلکتور
+
+**فیلد تنها**: یک دراپ‌داون موقعیت (`cookie_notice_position` — غیرفعال،
+پایین چپ/وسط/راست، بالا چپ/راست). این بخش هیچ کاشی GSE/`.pbc-grid`
+ندارد، پس نیازی به ماژول JS جدا (RULES.md ۴.۹) نبود.
+
+**بررسی دقیق «Honest Gap»**: برخلاف چیزی که ممکنه از متن یادداشت
+زیرش («تنظیمات اختصاصی متن/دکمه‌ی پیغام کوکی طبق اسکرین‌شات بعدی شما
+ساخته می‌شه») برداشت بشه، این بار این یادداشت **stale نبود و گمراه‌کننده
+هم نبود** — با خوندن کامل `resources/themes/bootstrap-classic/views/layouts/app.blade.php`
+تأیید شد: خودِ فیلد موقعیت کاملاً پیاده‌سازی شده (هم رندر واقعی روی
+سایت منتشرشده با کلاس موقعیت درست + دکمه‌ی «متوجه شدم» + دوباره‌نمایش‌
+ندادن بعد از دیسمیس با `localStorage`، هم پیش‌نمایش زنده‌ی کامل در
+آیفریم ادمین)؛ یادداشت فقط درباره‌ی چیزی که واقعاً هنوز نساخته شده صحبت
+می‌کنه (متن/دکمه‌ی قابل‌تغییر پیغام، که فعلاً hardcode است) — دقیقاً
+همون چیزی که ادعا می‌کنه.
+
+### تست end-to-end واقعی (مرحله ۲)
+با کاربر ادمین موقت (`e2e-cookie-test@example.test`)، ورود واقعی، رفتن
+به «عمومی ‹ پیغام کوکی»:
+- دراپ‌داون موقعیت بین هر ۶ گزینه سوییچ شد؛ یادداشت صادقانه درست
+  نمایش/مخفی شد (فقط وقتی `disabled` نیست)
+- **پیش‌نمایش زنده** (قبل از ذخیره): انتخاب یک موقعیت واقعاً یک
+  `#bscCookie` با کلاس `pos-{موقعیت}` توی آیفریم پیش‌نمایش نشون داد —
+  تأیید شد
+- **🐛 دقیقاً همین‌جا باگ واقعی پیدا شد**: بعد از ناوبری داخل آیفریم
+  (کلیک روی یک لینک واقعی توی پیش‌نمایش)، `#bscCookie` کاملاً از صفحه‌ی
+  تازه‌لودشده محو شد — یعنی پیش‌نمایش زنده با اولین ناوبری گم می‌شد
+- انتشار → چک DB (`bootstrap_theme_cookie_notice_position`) → درست
+  ذخیره شد
+- **رندر واقعی** (کاربر عادی، نه آیفریم ادمین): بازدید از صفحه‌ی اصلی
+  سایت → `#bscCookie` با کلاس موقعیت درست نمایان؛ کلیک «متوجه شدم» →
+  مخفی شد؛ reload → با `localStorage` دوباره نمایان نشد (دقیقاً رفتار
+  انتظاری)
+- round-trip بعد از reload پنل ادمین → مقدار ذخیره‌شده درست بازتاب پیدا
+  کرد؛ خالی/غیرفعال‌کردن دوباره → DB درست به `disabled` برگشت
+- `storage/logs/laravel.log` هیچ خط جدیدی در طول کل تست نگرفت
+
+### رفع باگ واقعی (مرحله ۳)
+
+**🐛 پیش‌نمایش زنده با ناوبری داخل آیفریم گم می‌شد (RULES.md ۴.۱):**
+دقیقاً همون کلاس باگی که قبلاً برای «طرح‌بندی» (۲۰۲۶-۱۰-۰۴) پیدا و رفع
+شده بود. ریشه: `sendPreview('cookie_notice', ...)` فقط داخل
+`change` listener خودِ دراپ‌داون صدا زده می‌شد؛ بلوک
+`iframe.addEventListener('load', ...)` (که طبق قانون ۴.۱ باید تمام
+فیلدهای پیش‌نمایش‌دار رو بعد از هر لود/ناوبری دوباره بفرسته تا با
+رفتن به صفحه‌ی دیگه گم نشن) اصلاً `cookie_notice` رو نداشت.
+
+**کشف جانبی در همین audit**: دو `change` listener جدا روی همون
+`#pbcCookieNoticePosition` پیدا شد — یکی در بخش درست‌برچسب‌گذاری‌شده‌ی
+«عمومی ‹ پیغام کوکی» (فقط toggle یادداشت صادقانه)، یکی اشتباهاً وسط
+بلوک «بارگذاری صفحه» (فقط `sendPreview`، بدون toggle یادداشت) — به‌نظر
+از یک راند قدیمی‌تر «پیش‌نمایش زنده برای فیلدهای قبلی» (۲۰۲۶-۰۹-۱۳) که
+listener اصلی رو نادیده گرفته و یک کپی جدید ساخته. هیچ‌کدوم به‌تنهایی
+باعث خطای کاربر نمی‌شد (هر دو هم‌زمان درست اجرا می‌شدن، فقط تکراری)، ولی
+ساختار نادرستی بود که دقیقاً همین‌جا (قبل از جداسازی) باید پاک‌سازی می‌شد.
+
+**رفع**: در `bootstrap-customizer.js`:
+1. `sendPreview('cookie_notice', { position: draft.cookie_notice_position });`
+   به بلوک `iframe.addEventListener('load', ...)` اضافه شد (کنار بقیه‌ی
+   فیلدهای ساده‌ی مشابه مثل `page_404_description`)
+2. دو `change` listener تکراری در یکی ادغام شدن — نسخه‌ی باقی‌مونده
+   (در بخش «پیغام کوکی») هم toggle یادداشت هم `sendPreview` رو داره؛
+   کپی اشتباهی وسط «بارگذاری صفحه» حذف شد
+
+**تست مجدد بعد از رفع**: دقیقاً همون سناریوی باگ (انتخاب موقعیت → کلیک
+لینک داخل آیفریم) دوباره اجرا شد — `#bscCookie` الان بعد از ناوبری هم
+با کلاس موقعیت درست باقی می‌مونه. هیچ خط جدیدی هم در لاگ اضافه نشد.
+
+### جداسازی طبق RULES.md ۴.۸ (مرحله ۴)
+- **Blade**: بلوک کامل `data-page="general-cookie-notice"` به
+  `resources/views/admin/themes/bootstrap-customizer/cookie-notice.blade.php`
+  منتقل شد؛ در فایل اصلی با
+  `@include('admin.themes.bootstrap-customizer.cookie-notice')` جایگزین
+  شد.
+- **GSE/JS**: هیچ ماژول جدایی لازم نبود — این بخش هیچ `GSE_TARGETS`
+  ندارد؛ رفع باگ JS بالا مستقیم توی `bootstrap-customizer.js` انجام شد
+  (جابجایی فایل جدید لازم نبود).
+- **PHP**: سه متد خصوصی جدید در `BootstrapCustomizerController`:
+  `cookieNoticeDefaults()`, `cookieNoticeRules()`,
+  `applyCookieNoticeSettings()` — جایگزین بلوک‌های inline در
+  `edit()`/`update()`، هم‌ردیف با بقیه‌ی بخش‌های قبلاً جداشده.
+
+### تست مجدد بعد از جداسازی (مرحله ۵)
+همون پوشش کامل بالا (پیش‌نمایش زنده + ناوبری آیفریم + ذخیره + چک DB +
+رندر واقعی روی سایت + دیسمیس/localStorage + round-trip + ریست به
+`disabled`) از صفر تکرار شد — همه چیز، از جمله رفع باگ پیش‌نمایش، دقیقاً
+مثل قبل از جداسازی کار کرد. `php -l` روی کنترلر بدون خطا؛
+`npm run build` و `php artisan view:clear` بدون خطا.
+
+### پاکسازی نهایی
+مقدار `cookie_notice_position` به `disabled` (پیش‌فرض اولیه) بازگردانده
+شد؛ کاربر ادمین موقت (`e2e-cookie-test@example.test`) با `forceDelete()`
+حذف شد؛ فایل‌های اسکریپت تست (`.e2e-scratch/`) از ریشه‌ی پروژه حذف شدن
+(هیچ‌وقت tracked نشدن).
+
+⚠️ کامیت این کار طبق روال همیشگی منتظر تأیید صریح کاربر در همین
+session است — تا این لحظه فقط working tree تغییر کرده.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer/cookie-notice.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک «پیغام کوکی» با `@include` جایگزین شد)
+- `resources/js/bootstrap-customizer.js` (رفع باگ: `sendPreview('cookie_notice', ...)` به بلوک `iframe.addEventListener('load', ...)` اضافه شد + دو `change` listener تکراری در یکی ادغام شد)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `cookieNoticeDefaults`/`cookieNoticeRules`/`applyCookieNoticeSettings`)
+
+---
