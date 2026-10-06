@@ -16273,3 +16273,45 @@ handler لایوت با مقدار خالی `location.reload()` می‌کنه �
 - `tests/Feature/CustomizerLogoPreviewTest.php` (جدید)
 
 ---
+
+## «ناوبری ثابت موبایل» واقعی شد (سرعت و عملکرد ‹ اجزای تأخیر رندر) — موبایل فوراً، دسکتاپ هرگز، کاملاً جداسازی‌شده — ۲۰۲۶-۱۰-۰۶
+
+### audit
+نوار `#bsMobNav` («سربرگ ‹ ثابت (ناوبری موبایل)»، `_mobile_nav.blade.php`) روی
+موبایل همیشه-دیده‌شده و ضروریه (خانه/فروشگاه/درباره/تماس...)، ولی روی دسکتاپ با
+`d-lg-none` مخفیه — DOM + تصاویر آیکون‌هاش اونجا هدر می‌رن (img داخل
+`display:none` هم دانلود می‌شه). منوی داخلی «گسترش» تا کلیک مخفیه. با
+`AskUserQuestion` پرسیده شد؛ کاربر به‌جای انتخاب گزینه، شرح داد نوار روی
+موبایل همیشه ثابت پایین صفحه‌ست ⇒ گزینه‌ی سازگار با این شرح («فقط وقتی صفحه
+موبایلیه» — بدون هیچ تأخیر دیدنی روی موبایل) اجرا و در پاسخ صریح اعلام شد.
+
+### پیاده‌سازی (کاملاً جداسازی‌شده)
+- `app/Support/MobileStickyNav.php` — `open()`/`innerOpen()`/`close()`: محتوای
+  نوار در `<template class="bs-mn-tpl">`، لینک‌های منوی داخلی در template تودرتوی
+  `bs-mn-inner-tpl`. خودِ `<nav>` زنده (hidden/کلاس‌ها، آینه‌ی `mobile_nav`).
+- `frontend/partials/_mobile_nav_assets.blade.php` — فقط وقتی نوار روشن و تأخیر
+  روشنه، درست بعد از nav: `matchMedia('(max-width: 991.98px)')` (همون مرز
+  `d-lg-none`) یا آیفریم ⇒ فوراً پیش از نمایش؛ دسکتاپ ⇒ فقط با کوچیک شدن پنجره
+  به عرض موبایل (`change`). منوی داخلی: `bsOnFirstInteraction` (pointerdown/
+  keydown قبل از click دکمه‌ی گسترش ⇒ آماده پیش از باز شدن).
+
+### تست
+**Pest** — `tests/Feature/MobileStickyNavTest.php` (۳). کل سوییت: **۲۰۰ سبز**.
+**end-to-end واقعی** (تأخیر از UI؛ نوار با آیکون + آیتم تصویری probe + گسترش + منوی داخلی):
+- موبایل (۳۹۰×۸۴۴، لمسی): نوار فوراً ساخته و دیده شد، **CLS = ۰**؛ منوی داخلی تا
+  tap روی «گسترش» در template ⇒ tap ⇒ ساخته و دیده شد.
+- دسکتاپ (۱۴۰۰): نوار در template، **۰ درخواست تصویر** (خاموش: ۱ درخواست
+  هدررفته)، حتی بعد از تعامل؛ کوچیک کردن پنجره به ۶۰۰ ⇒ ساخته و دیده شد.
+- آیفریم پیش‌نمایش ⇒ نوار + منوی داخلی فوراً.
+- `laravel.log`: صفر بایت.
+
+### پاکسازی
+همه‌ی کلیدهای `mobile_nav_*` به snapshot قبل از تست برگشتن (تطابق کامل
+تأیید شد)، همه‌ی `speed_*`؛ رمز ادمین موقت rotate شد.
+
+#### فایل‌ها
+- `app/Support/MobileStickyNav.php`, `resources/themes/bootstrap-classic/views/frontend/partials/_mobile_nav_assets.blade.php`, `tests/Feature/MobileStickyNavTest.php` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_mobile_nav.blade.php`
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۵ فیلد باقی‌مانده)
+
+---
