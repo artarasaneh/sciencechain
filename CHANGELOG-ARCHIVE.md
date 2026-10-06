@@ -15864,3 +15864,73 @@ Honest Gap‌ان (کامنت `speedPerformanceDefaults()` و هدر partial ب�
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (به‌روزرسانی کامنت Honest Gap: ۱۲ فیلد باقی‌مانده)
 
 ---
+
+## «ابزارک‌های بوم خاموش» واقعی شد — ناحیه‌ی ابزارک جدید `offcanvas` داخل پنل المان «نوار کناری بوم خاموش» + تأخیر رندرش (سرعت و عملکرد)، کاملاً جداسازی‌شده — ۲۰۲۶-۱۰-۰۶
+
+### audit
+- «ابزارک‌های بوم خاموش» وجود خارجی نداشت: المان سربرگ‌ساز «نوار کناری بوم
+  خاموش» فقط منوی اصلی رو در پنلش نشون می‌داد، در حالی که کادر راهنمای خودش
+  می‌گفت «برای افزودن ابزارک‌ها در ناحیه بوم خاموش، به بخش نمایش ابزارک‌ها
+  بروید» — ولی هیچ ناحیه‌ی ابزارک بوم خاموشی نبود (فقط footer-col-1/2،
+  footer-social، sidebar، header).
+- با `AskUserQuestion` کاربر «اول ناحیه‌ی ابزارک بسازیم» رو انتخاب کرد (همون
+  الگوی مگامنو).
+
+### پیاده‌سازی (کاملاً جداسازی‌شده)
+- **داده**: migration idempotent `2026_10_06_000001_add_offcanvas_widget_zone`
+  (ردیف `offcanvas` / «بوم خاموش» — سایت‌های موجود که seeder اجرا نمی‌کنن،
+  مثل دیپلوی DirectAdmin، هم می‌گیرن) + `WidgetZoneSeeder` برای نصب تازه.
+- **پنل «ابزارک‌ها»ی کاستومایزر**: `WidgetAssignmentController::panelZones()`
+  ناحیه‌ی `offcanvas` رو هم لیست می‌کنه (قبلاً فقط footer-col-* و sidebar).
+  افزودن/ویرایش ابزارک همون رابط موجود؛ ذخیره‌ها از `menusApiFetch` رد می‌شن
+  ⇒ آیفریم پیش‌نمایش خودکار reload (قانون ۴.۱).
+- **رندر**: `app/Support/OffcanvasWidgets.php` (منبع واحد، با کش درون‌درخواستی)
+  — `WidgetManager::render('offcanvas')` (همون رندرر همه‌ی انواع ابزارک) داخل
+  `offcanvas-body` المان، زیر منو، با جداکننده.
+- **فرانت/آینه/تأخیر**: `frontend/partials/_offcanvas_widgets_assets.blade.php`
+  — `bsOffcanvasWidgetsHtml()` (آینه‌ی پیش‌نمایش زنده؛ چون ابزارک‌ها فقط سمت
+  سرور رندر می‌شن، HTML آماده در `BSC_OC_WIDGETS_HTML`)، hydrate روی هسته‌ی
+  مشترک `bsOnFirstInteraction` + ضمانت `show.bs.offcanvas`.
+- `BSC_OC_WIDGETS_HTML` **فقط برای ادمین** پر می‌شه (کاستومایزر فقط-ادمینه و
+  آینه فقط در پیش‌نمایش اجرا می‌شه) — بازدیدکننده HTML تکراری ابزارک‌ها رو در
+  `<head>` نمی‌گیره (وگرنه وزن صفحه دو برابر و هدف «تأخیر رندر» نقض می‌شد).
+- **تأخیر رندر**: پنل تا کلیک مخفیه ⇒ بدون CLS؛ ابزارک‌ها داخل
+  `<template class="bs-oc-tpl">`.
+- `bs_render_topbar_element()` و آینه‌ی JSش فقط یک واگذاری گرفتن.
+
+### تست
+**Pest** — `tests/Feature/OffcanvasWidgetsTest.php` (۷): ناحیه دقیقاً یک‌بار
+(اجرای دوباره‌ی `up()` تکراری نمی‌سازه)، لیست‌شدن در پنل، بدون ابزارک ⇒ بدون
+بلوک، رندر داخل پنل بعد از منو، ابزارک غیرفعال رندر نمی‌شه، تأخیر ⇒ template،
+متغیر آینه فقط برای ادمین. کل سوییت: **۱۷۳ سبز**.
+**end-to-end واقعی (UI)**: ناحیه‌ی «بوم خاموش» در پنل ابزارک‌ها ← افزودن
+«HTML سفارشی» ← عنوان/کد ← «اجرا» (۲۰۰؛ DB + تخصیص `offcanvas`) ← سربرگ ‹
+نوار بالا ← المان «نوار کناری بوم خاموش» ← پیش‌نمایش زنده (آینه) ابزارک رو
+نشون داد ← انتشار. سایت: کلیک آیکون ⇒ پنل با منو + ابزارک زیرش (اسکرین‌شات).
+تأخیر (روشن از UI «سرعت و عملکرد»): HTML سرور با template؛ قبل از تعامل ۰
+ابزارک زنده ⇒ بعد از حرکت ماوس ۱؛ باز کردن برنامه‌ای پنل بدون رویداد ⇒ ۱؛
+اولین کلیک/tap ⇒ ابزارک دیده می‌شه. برابری آینه (جلسه‌ی ادمین، مقایسه‌ی
+DOM نرمال‌شده) قبل و بعد از hydrate: یکسان. مهمان: `BSC_OC_WIDGETS_HTML = ""`.
+`laravel.log`: صفر بایت.
+
+### یافته‌ی جانبی (دست‌نخورده)
+شناسه‌ی پنل المان در PHP از `md5(id)` و در آینه‌ی JS از خودِ id ساخته می‌شه —
+متفاوت، ولی دکمه و پنل در هر رندر با هم جورن ⇒ اثر عملی نداره.
+
+### پاکسازی
+ابزارک تستی (و تخصیصش با cascade)، المان نوار بالا (برگشت به `[]`) و ۱۴ کلید
+`speed_*` حذف/برگردونده شدن؛ خودِ ناحیه‌ی `offcanvas` (داده‌ی واقعی فیچر)
+می‌مونه. رمز ادمین موقت rotate شد.
+
+⚠️ کامیت طبق روال همیشگی منتظر تأیید صریح کاربره.
+
+#### فایل‌های تغییریافته/جدید
+- `app/Support/OffcanvasWidgets.php` (جدید)
+- `database/migrations/2026_10_06_000001_add_offcanvas_widget_zone.php` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_offcanvas_widgets_assets.blade.php` (جدید)
+- `tests/Feature/OffcanvasWidgetsTest.php` (جدید)
+- `database/seeders/WidgetZoneSeeder.php`, `app/Http/Controllers/Admin/WidgetAssignmentController.php`
+- `app/helpers.php`, `resources/themes/bootstrap-classic/views/layouts/app.blade.php`
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (کامنت Honest Gap: ۱۱ فیلد باقی‌مانده)
+
+---

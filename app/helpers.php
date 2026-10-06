@@ -525,7 +525,7 @@ if (! function_exists('bs_render_topbar_element')) {
                 $ul .= '<li class="mb-1"><a href="' . e($m['url'] ?? '#') . '" class="d-block py-2 text-decoration-none fw-semibold">' . e($m['label'] ?? '') . '</a></li>';
             }
             $ul .= '</ul>';
-            return $wrap('bsc-el-offcanvas', '<button type="button" class="btn btn-link p-0 bsc-el-oc-icon" data-bs-toggle="offcanvas" data-bs-target="#' . $oid . '"><i class="' . e($icon) . '"></i></button><div class="offcanvas ' . ($right ? 'offcanvas-end' : 'offcanvas-start') . '" tabindex="-1" id="' . $oid . '"><div class="offcanvas-header border-bottom"><h5 class="offcanvas-title">منو</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="بستن"></button></div><div class="offcanvas-body">' . $ul . '</div></div>');
+            return $wrap('bsc-el-offcanvas', '<button type="button" class="btn btn-link p-0 bsc-el-oc-icon" data-bs-toggle="offcanvas" data-bs-target="#' . $oid . '"><i class="' . e($icon) . '"></i></button><div class="offcanvas ' . ($right ? 'offcanvas-end' : 'offcanvas-start') . '" tabindex="-1" id="' . $oid . '"><div class="offcanvas-header border-bottom"><h5 class="offcanvas-title">منو</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="بستن"></button></div><div class="offcanvas-body">' . $ul . \App\Support\OffcanvasWidgets::render() . '</div></div>'); // «ابزارک‌های بوم خاموش» — منبع واحد؛ آینه‌ی JS: bsOffcanvasWidgetsHtml()
         }
         if ($type === 'logged-in-avatar') {
             if (! auth()->check()) {

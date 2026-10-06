@@ -714,6 +714,7 @@
     @include('frontend.partials._delay_render_core')
     @include('frontend.partials._mega_menu_assets')
     @include('frontend.partials._logo_slogan_assets')
+    @include('frontend.partials._offcanvas_widgets_assets')
 </head>
 <body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
@@ -1195,7 +1196,7 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         var oid = 'bscOc' + String(item.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8);
         var oright = (item.offcanvasSidebarPosition || 'left') === 'right';
         var oul = '<ul class="list-unstyled">'; (BSC_MENUS.main_menu || []).forEach(function (m) { oul += '<li class="mb-1"><a href="' + E(m.url || '#') + '" class="d-block py-2 text-decoration-none fw-semibold">' + E(m.label || '') + '</a></li>'; }); oul += '</ul>';
-        return wrap('bsc-el-offcanvas', '<button type="button" class="btn btn-link p-0 bsc-el-oc-icon" data-bs-toggle="offcanvas" data-bs-target="#' + oid + '"><i class="' + E((item.offcanvasSidebarIcon || '').trim() || 'fa-solid fa-bars') + '"></i></button><div class="offcanvas ' + (oright ? 'offcanvas-end' : 'offcanvas-start') + '" tabindex="-1" id="' + oid + '"><div class="offcanvas-header border-bottom"><h5 class="offcanvas-title">منو</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="بستن"></button></div><div class="offcanvas-body">' + oul + '</div></div>');
+        return wrap('bsc-el-offcanvas', '<button type="button" class="btn btn-link p-0 bsc-el-oc-icon" data-bs-toggle="offcanvas" data-bs-target="#' + oid + '"><i class="' + E((item.offcanvasSidebarIcon || '').trim() || 'fa-solid fa-bars') + '"></i></button><div class="offcanvas ' + (oright ? 'offcanvas-end' : 'offcanvas-start') + '" tabindex="-1" id="' + oid + '"><div class="offcanvas-header border-bottom"><h5 class="offcanvas-title">منو</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="بستن"></button></div><div class="offcanvas-body">' + oul + bsOffcanvasWidgetsHtml() + '</div></div>'); // «ابزارک‌های بوم خاموش» — آینه‌ی OffcanvasWidgets::render()
     }
     if (type === 'logged-in-avatar') {
         if (!BSC_AUTHED) return '';

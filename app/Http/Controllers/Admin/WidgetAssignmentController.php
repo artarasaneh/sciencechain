@@ -31,7 +31,7 @@ class WidgetAssignmentController extends Controller
     public function panelZones(): JsonResponse
     {
         $zones = WidgetZone::with(['widgets' => fn ($q) => $q->orderByPivot('order')])
-            ->where(fn ($q) => $q->where('name', 'like', 'footer-col-%')->orWhere('name', 'sidebar')) // «سایدبار» صفحات وبلاگ هم
+            ->where(fn ($q) => $q->where('name', 'like', 'footer-col-%')->orWhere('name', 'sidebar')->orWhere('name', 'offcanvas')) // «سایدبار» صفحات وبلاگ + «بوم خاموش» هم
             ->orderBy('name')
             ->get()
             ->map(fn (WidgetZone $zone) => [
