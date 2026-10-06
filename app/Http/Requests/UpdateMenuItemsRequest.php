@@ -13,6 +13,13 @@ class UpdateMenuItemsRequest extends FormRequest
      */
     private const MAX_DEPTH = 3;
 
+    /**
+     * «مگامنو» — فقط برای آیتم‌های سطح ۱ معنا دارد (سطح ۲ = عنوان ستون،
+     * سطح ۳ = لینک‌های زیر هر ستون). بازه‌ی مجاز «تعداد ستون».
+     */
+    private const MEGA_COLUMNS_MIN = 2;
+    private const MEGA_COLUMNS_MAX = 6;
+
     public function authorize(): bool { return true; }
 
     /** @return array<string, mixed> */
@@ -72,6 +79,15 @@ class UpdateMenuItemsRequest extends FormRequest
                 $validator->errors()->add("{$nodePath}.is_active", 'مقدار is_active باید true یا false باشد.');
             }
 
+            if (array_key_exists('mega', $node) && ! is_bool($node['mega'])) {
+                $validator->errors()->add("{$nodePath}.mega", 'مقدار mega باید true یا false باشد.');
+            }
+
+            if (array_key_exists('mega_columns', $node)
+                && (! is_int($node['mega_columns']) || $node['mega_columns'] < self::MEGA_COLUMNS_MIN || $node['mega_columns'] > self::MEGA_COLUMNS_MAX)) {
+                $validator->errors()->add("{$nodePath}.mega_columns", 'تعداد ستون مگامنو باید عددی بین ۲ تا ۶ باشد.');
+            }
+
             $children = $node['children'] ?? [];
             if (! is_array($children)) {
                 $validator->errors()->add("{$nodePath}.children", 'ساختار زیرمنو نامعتبر است.');
@@ -101,14 +117,15 @@ class UpdateMenuItemsRequest extends FormRequest
      */
     public function sanitizedItems(): array
     {
-        return $this->sanitizeNodes($this->input('items', []));
+        return $this->sanitizeNodes($this->input('items', []), 1);
     }
 
     /**
      * @param  array<int, mixed>  $nodes
+     * @param  int  $depth  عمق فعلی (۱ = آیتم‌های اصلی) — برای محدود کردن «مگامنو» به سطح ۱
      * @return array<int, array<string, mixed>>
      */
-    private function sanitizeNodes(array $nodes): array
+    private function sanitizeNodes(array $nodes, int $depth): array
     {
         $clean = [];
 
@@ -117,18 +134,27 @@ class UpdateMenuItemsRequest extends FormRequest
                 continue;
             }
 
-            $children = is_array($node['children'] ?? null) ? $this->sanitizeNodes($node['children']) : [];
+            $children = is_array($node['children'] ?? null) ? $this->sanitizeNodes($node['children'], $depth + 1) : [];
 
             $rawUrl = $node['url'] ?? null;
             $rawTarget = $node['target'] ?? '_self';
 
-            $clean[] = [
+            $item = [
                 'label'     => trim(strip_tags((string) ($node['label'] ?? ''))),
                 'url'       => $rawUrl !== null && $rawUrl !== '' ? trim(strip_tags((string) $rawUrl)) : null,
                 'target'    => in_array($rawTarget, ['_self', '_blank'], true) ? $rawTarget : '_self',
                 'is_active' => array_key_exists('is_active', $node) ? (bool) $node['is_active'] : true,
                 'children'  => $children,
             ];
+
+            // «مگامنو» فقط روی سطح ۱ و فقط وقتی روشن است ذخیره می‌شود؛ آیتمی که
+            // با جابه‌جایی به سطح ۲/۳ رفته، این دو کلید را خودکار از دست می‌دهد.
+            if ($depth === 1 && ($node['mega'] ?? false) === true) {
+                $item['mega'] = true;
+                $item['mega_columns'] = max(self::MEGA_COLUMNS_MIN, min(self::MEGA_COLUMNS_MAX, (int) ($node['mega_columns'] ?? self::MEGA_COLUMNS_MIN)));
+            }
+
+            $clean[] = $item;
         }
 
         return $clean;

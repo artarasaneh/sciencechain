@@ -6,8 +6,9 @@
      speedPerformanceDefaults()/speedPerformanceRules()/
      applySpeedPerformanceSettings(). این بخش هیچ کاشی GSE/`.pbc-grid`
      ندارد، پس نیازی به JS جدا (۴.۹) نبود.
-     ⚠️ Honest Gap: هر ۱۴ فیلد فقط UI+ذخیره‌ن — هیچ renderer واقعی‌ای
-     این Settingها رو نمی‌خونه (جزئیات در speedPerformanceDefaults()).
+     ✅ «مگامنو» واقعیه (App\Support\MegaMenu — تأخیر ساخت پنل تا اولین تعامل).
+     ⚠️ Honest Gap: ۱۳ فیلد دیگه هنوز فقط UI+ذخیره‌ن (جزئیات در
+     speedPerformanceDefaults()).
      طبق تصریح کاربر: کادر طلایی مرجع در واقع ۳ پاراگراف
      هشدار داره (نه فقط متن کوتاهی که در عکس دیده می‌شه) —
      با همون سبک `.pbc-warning-note` که تا الان برای اخطارها

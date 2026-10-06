@@ -707,6 +707,7 @@
     @endif
     @stack('styles')
     {!! $bsCustomCodesBeforeHead !!}
+    @include('frontend.partials._mega_menu_assets')
 </head>
 <body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
@@ -1121,7 +1122,8 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         if (!mi.length) mi = BSC_MENUS.main_menu || [];
         var mh = '<ul class="bsc-el-menu navbar-nav flex-row flex-wrap gap-3 mb-0">';
         mi.forEach(function (m) {
-            if (m.children && m.children.length) {
+            if (m.mega === true && m.children && m.children.length) mh += bsMegaRenderItem(m); // «مگامنو» — آینه‌ی MegaMenu::renderNavItem()
+            else if (m.children && m.children.length) {
                 mh += '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' + E(m.url || '#') + '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' + E(m.label || '') + '</a><ul class="dropdown-menu">';
                 m.children.forEach(function (c) { mh += '<li><a class="dropdown-item" href="' + E(c.url || '#') + '">' + E(c.label || '') + '</a></li>'; });
                 mh += '</ul></li>';
