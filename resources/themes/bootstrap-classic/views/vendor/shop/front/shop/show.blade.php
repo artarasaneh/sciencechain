@@ -269,9 +269,9 @@
                     @if($product->description)
                         <div class="tab-pane fade show active" id="bsTabDescription" role="tabpanel">{!! $product->description !!}</div>
                     @endif
-                    <div class="tab-pane fade {{ $bsFirstTab === 'ship' ? 'show active' : '' }}" id="bsTabShipping" role="tabpanel" data-bs-tab-content>{!! $bsShipContent !!}</div>
-                    <div class="tab-pane fade {{ $bsFirstTab === 'size' ? 'show active' : '' }}" id="bsTabSize" role="tabpanel" data-bs-size-content>{!! $bsSizeContent !!}</div>
-                    <div class="tab-pane fade {{ $bsFirstTab === 'brand' ? 'show active' : '' }}" id="bsTabBrand" role="tabpanel">
+                    <div class="tab-pane fade {{ $bsFirstTab === 'ship' ? 'show active' : '' }}" id="bsTabShipping" role="tabpanel" data-bs-tab-content>{!! \App\Support\ProductTabs::open($bsFirstTab === 'ship') !!}{!! $bsShipContent !!}{!! \App\Support\ProductTabs::close($bsFirstTab === 'ship') !!}</div>
+                    <div class="tab-pane fade {{ $bsFirstTab === 'size' ? 'show active' : '' }}" id="bsTabSize" role="tabpanel" data-bs-size-content>{!! \App\Support\ProductTabs::open($bsFirstTab === 'size') !!}{!! $bsSizeContent !!}{!! \App\Support\ProductTabs::close($bsFirstTab === 'size') !!}</div>
+                    <div class="tab-pane fade {{ $bsFirstTab === 'brand' ? 'show active' : '' }}" id="bsTabBrand" role="tabpanel">{!! \App\Support\ProductTabs::open($bsFirstTab === 'brand') !!}
                         @foreach($bsBrands as $bsBr)
                             <div class="d-flex gap-3 align-items-start mb-3">
                                 @if(!empty($bsBr['logo_url']))<img src="{{ $bsBr['logo_url'] }}" alt="{{ $bsBr['name'] }}" style="max-width:110px;max-height:70px;object-fit:contain" class="flex-none">@endif
@@ -282,8 +282,8 @@
                                 </div>
                             </div>
                         @endforeach
-                    </div>
-                    <div class="tab-pane fade {{ $bsFirstTab === 'faq' ? 'show active' : '' }}" id="bsTabFaq" role="tabpanel">
+                    {!! \App\Support\ProductTabs::close($bsFirstTab === 'brand') !!}</div>
+                    <div class="tab-pane fade {{ $bsFirstTab === 'faq' ? 'show active' : '' }}" id="bsTabFaq" role="tabpanel">{!! \App\Support\ProductTabs::open($bsFirstTab === 'faq') !!}
                         {{-- «سوالات»: پرسش و پاسخ واقعی مشتریان (تأییدشده‌ها) + فرم پرسیدن --}}
                         <div data-bs-faq-customer @if($bsFaqContent !== 'questions') style="display:none" @endif>
                             @if(session('bs_question_ok'))<div class="alert alert-success py-2 small">{{ session('bs_question_ok') }}</div>@endif
@@ -315,9 +315,13 @@
                                 </div>
                             @endforeach
                         </div>
-                    </div>
+                    {!! \App\Support\ProductTabs::close($bsFirstTab === 'faq') !!}</div>
                 </div>
             </div>
+            {{-- «سرعت و عملکرد ‹ تب های مخفی محصولات»: ساخت محتوای زبانه‌های غیرفعال --}}
+            @if(\App\Support\ProductTabs::delayEnabled())
+                @include('frontend.partials._product_tabs_assets')
+            @endif
         </div></div>
     @endif
 

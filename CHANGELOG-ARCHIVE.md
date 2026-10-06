@@ -16401,3 +16401,44 @@ handler لایوت با مقدار خالی `location.reload()` می‌کنه �
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۳ فیلد باقی‌مانده)
 
 ---
+
+## «تب‌های مخفی محصولات» واقعی شد (سرعت و عملکرد ‹ اجزای تأخیر رندر) — زبانه‌های غیرفعال صفحه‌ی محصول، کاملاً جداسازی‌شده — ۲۰۲۶-۱۰-۰۶
+
+### audit
+صفحه‌ی محصول (`vendor/shop/front/shop/show.blade.php` تم) زبانه‌های «توضیحات / ارسال و
+بازگشت / راهنمای اندازه / برند / سوالات» داره؛ همه جز اولین زبانه‌ی قابل‌نمایش
+(`$bsFirstTab`) تا کلیک مخفی‌ان ⇒ محتوای مخفی بدون CLS (مثل «پنل مخفی سربرگ»)،
+بدون نیاز به سؤال. ⚠️ مثل مگامنو: محتوای زبانه‌های مخفی تا تعامل در HTML زنده
+نیست (پیش‌فرض گزینه خاموش).
+
+### پیاده‌سازی (کاملاً جداسازی‌شده)
+- `app/Support/ProductTabs.php` — `open($active)`/`close($active)`: فقط pane غیرفعال
+  ⇒ `<template class="bs-pt-tpl">`؛ div هر pane زنده (آینه‌ی پیش‌نمایش `shop_single`
+  روی `data-bs-tab-content`/`data-bs-size-content`/`#bsTabBrand`/`data-bs-faq-list`).
+- `frontend/partials/_product_tabs_assets.blade.php` — hydrate روی
+  `bsOnFirstInteraction` + `show.bs.tab` (کلیک/کیبورد/باز شدن برنامه‌ای، از جمله
+  باز شدن خودکار «سوالات» با `#bsTabFaq` بعد از ثبت پرسش).
+
+### تست
+**Pest** — `tests/Feature/ProductTabsDelayTest.php` (۳: رفتار کلاس + سیم‌کشی ویوی تم؛
+ماژول Shop در RefreshDatabase تست‌ها نصب نیست ⇒ رندر کامل در E2E). کل سوییت: **۲۰۸ سبز**.
+**end-to-end واقعی:** چون Shop در sandbox غیرفعال بود و جداولش با جداول قدیمی اپ
+تداخل داشتن، از `db.sqlite` sandbox نسخه‌ی پشتیبان گرفته شد، Shop موقتاً نصب شد
+(جداول تداخلی + یک ستون جاافتاده‌ی `views_count` فقط در همون دیتابیس موقت) و بعد
+فایل دیتابیس **بایت‌به‌بایت برگردونده شد** (هش یکسان تأیید شد). محصول تستی با
+توضیحات + ارسال/اندازه (هر کدوم تصویر probe) + سوالات؛ تأخیر از UI:
+- لود: توضیحات زنده و فعال، ۴ pane در template، **۰ درخواست تصویر** (خاموش: ۲).
+- `bootstrap.Tab.show()` برنامه‌ای بدون رویداد ورودی ⇒ محتوا ساخته و دیده شد؛
+  کلیک «راهنمای اندازه» / tap «سوالات» / لود با `#bsTabFaq` / حرکت ماوس ⇒ ساخت.
+- پیش‌نمایش کاستومایزر روی همین محصول: ساخته‌شده؛ ویرایش زنده‌ی «محتوای ارسال و
+  بازگشت» اعمال شد. `laravel.log` (جز خطاهای اسکیمای موقت sandbox، پاک شد): خالی.
+
+### پاکسازی
+کل دیتابیس sandbox به نسخه‌ی پیش از نصب Shop برگشت؛ رمز ادمین موقت rotate شد.
+
+#### فایل‌ها
+- `app/Support/ProductTabs.php`, `resources/themes/bootstrap-classic/views/frontend/partials/_product_tabs_assets.blade.php`, `tests/Feature/ProductTabsDelayTest.php` (جدید)
+- `resources/themes/bootstrap-classic/views/vendor/shop/front/shop/show.blade.php`
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۲ فیلد باقی‌مانده)
+
+---
