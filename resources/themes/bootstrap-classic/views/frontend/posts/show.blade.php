@@ -100,7 +100,7 @@
     @endif
 
     {{-- ═══ دیدگاه‌ها ═══ --}}
-    <div class="mt-5 bs-bsg-comments">
+    <div class="mt-5 bs-bsg-comments" id="bsPostComments">{!! \App\Support\PostComments::open() !!}
         <h2 class="h5 border-bottom pb-2 mb-4">دیدگاه‌ها ({{ $post->comments->count() }})</h2>
 
         @forelse($post->comments as $comment)
@@ -150,7 +150,11 @@
                 </div>
             @endauth
         @endif
-    </div>
+    {!! \App\Support\PostComments::close() !!}</div>
+    {{-- «سرعت و عملکرد ‹ بخش نظرات پست‌ها»: ساخت محتوای template نزدیک دید --}}
+    @if(\App\Support\PostComments::deferred())
+        @include('frontend.partials._post_comments_assets')
+    @endif
     </div>
     @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['left'], 'bsSbSide' => 'left'])
     </div>

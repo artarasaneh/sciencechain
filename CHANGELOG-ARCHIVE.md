@@ -16315,3 +16315,44 @@ handler لایوت با مقدار خالی `location.reload()` می‌کنه �
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۵ فیلد باقی‌مانده)
 
 ---
+
+## «بخش نظرات پست‌ها» واقعی شد (سرعت و عملکرد ‹ اجزای تأخیر رندر) — ساخت نزدیک دید، بدون CLS، کاملاً جداسازی‌شده — ۲۰۲۶-۱۰-۰۶
+
+### audit
+بخش «دیدگاه‌ها»ی تک‌نوشته (`posts/show.blade.php` تم، `.bs-bsg-comments`: فهرست
+دیدگاه‌ها + پاسخ‌ها + آواتارها + فرم ارسال) محتوای **دیدنی** پایین صفحه‌ست ⇒ همون
+تصمیم قبلی کاربر برای محتوای دیدنی پایین صفحه («نزدیک شدن به دید» — ابزارک‌ها و
+نوارهای پاورقی) بدون سؤال دوباره اعمال شد. **مورد خاص:** بعد از ارسال فرم با
+خطای اعتبارسنجی (`back()->withErrors`) صفحه از بالا لود می‌شه؛ پیام خطا باید فوراً
+دیده بشه ⇒ در اون درخواست تأخیر عمداً اعمال نمی‌شه.
+
+### پیاده‌سازی (کاملاً جداسازی‌شده)
+- `app/Support/PostComments.php` — `deferred()` (روشن و بدون `session('errors')`)،
+  `open()`/`close()` (`<template class="bs-cm-tpl">`).
+- `frontend/partials/_post_comments_assets.blade.php` — درست بعد از بخش،
+  `bsOnNearViewport` هسته‌ی مشترک.
+- `posts/show.blade.php`: `id="bsPostComments"` + تگ‌های template؛ خودِ
+  `.bs-bsg-comments` زنده (کاشی GSE + مداد ویرایش).
+
+### تست
+**Pest** — `tests/Feature/PostCommentsDelayTest.php` (۳: زنده بدون تأخیر؛ template +
+اسکریپت با تأخیر؛ خطای برگشتی ⇒ بدون تأخیر و خطا نمایش داده می‌شه). کل سوییت: **۲۰۳ سبز**.
+**end-to-end واقعی** (نوشته‌ی بلند + دیدگاه تأییدشده با آواتار probe؛ تأخیر از UI):
+- لود: template، **۰ درخواست آواتار**؛ فقط IO ⇒ در ۶۰۰px هنوز نه، در ۳۰۰px
+  ساخته شد (مرز ۴۰۰px)؛ اولین حرکت ماوس ⇒ ساخت؛ viewport بلند (دیده‌شده موقع لود) ⇒ فوری.
+- CLS روشن = خاموش (۰٫۰۰۴۸ / ۰٫۰۰۰۹ — خط پایه‌ی خودِ صفحه).
+- فرم واقعی (ادمین لاگین): اسکرول ⇒ فرم ساخته شد ⇒ ارسال دیدگاه ۲ حرفی ⇒ صفحه‌ی
+  برگشتی **بدون template** و پیام «دیدگاه باید حداقل ۵ کاراکتر باشد.» بلافاصله
+  دیده شد؛ بازدید عادی بعدی ⇒ دوباره template.
+- آیفریم پیش‌نمایش ⇒ فوری. `laravel.log`: صفر بایت.
+
+### پاکسازی
+نوشته/دیدگاه/کاربر تستی (forceDelete، شمارش‌ها صفر تأیید شد)، همه‌ی `speed_*`؛
+رمز ادمین موقت rotate شد.
+
+#### فایل‌ها
+- `app/Support/PostComments.php`, `resources/themes/bootstrap-classic/views/frontend/partials/_post_comments_assets.blade.php`, `tests/Feature/PostCommentsDelayTest.php` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/posts/show.blade.php`
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۴ فیلد باقی‌مانده)
+
+---
