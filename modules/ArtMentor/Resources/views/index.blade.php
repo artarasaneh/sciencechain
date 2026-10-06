@@ -35,6 +35,30 @@
         .pb-btn-icon { width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; }
         .pb-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+        /* ادامه ۱۸۴ — پنل «تاریخچه» (مطابق Capture342/المنتور اصلی):
+           دراپ‌داون روشن (مثل پنل تنظیمات سمت راست)، زیر آیکون تریگرِ
+           تیره‌ی تولبار. بدون تب «روتوش‌ها» (طبق تصمیم صریح کاربر —
+           این پروژه سیستم revision واقعی نداره). */
+        .pb-history-wrap { position: relative; display: inline-block; }
+        .pb-history-panel {
+            position: absolute; top: 42px; right: 0; width: 260px; max-height: 360px;
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.18); z-index: 2000;
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+        .pb-history-panel-title { padding: 12px 14px 8px; text-align: center; font-weight: 700; font-size: 14px; color: #1a1a1a; border-bottom: 1px solid #e2e8f0; }
+        .pb-history-panel-list { overflow-y: auto; }
+        .pb-history-row {
+            width: 100%; display: flex; align-items: center; gap: 8px; text-align: right;
+            padding: 10px 14px; border: none; border-bottom: 1px solid #eef1f4; background: transparent;
+            cursor: pointer; font-family: inherit; font-size: 13px; color: #334155;
+        }
+        .pb-history-row:last-child { border-bottom: none; }
+        .pb-history-row:hover { background: #f8fafc; }
+        .pb-history-row-check { color: #1967d2; font-size: 12px; width: 12px; flex-shrink: 0; }
+        .pb-history-row-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pb-history-row.current .pb-history-row-label { font-weight: 700; text-decoration: underline; color: #1a1a1a; }
+
         /* RESPONSIVE SWITCHER (Phase 5.1/5.2) — toolbar device radio group */
         #pb-responsive-switcher { display: flex; align-items: center; gap: 2px; background: #12121e; border-radius: 8px; padding: 3px; }
         .pb-rs-btn {
@@ -1213,15 +1237,48 @@
 @endphp
 <script id="pb-config-data" type="application/json">{!! json_encode($builderConfig ?? $page->config ?? ['version'=>'1.0','containers'=>[]]) !!}</script>
 <script>window.PB_MAX_NESTING_DEPTH = {{ (int) config('builder.max_nesting_depth', 10) }};</script>
-<div x-data="pageBuilder(JSON.parse(document.getElementById('pb-config-data').textContent), '{{ $builderSaveUrl ?? route('builder.save', $page->id) }}', '{{ $builderPublishUrl ?? route('builder.publish', $page->id) }}', '{{ csrf_token() }}', @js($pbSiteLogoUrl), @js($builderUpdatedAt ?? optional($page->updated_at ?? null)->toISOString()), @js($pbCurrentPath), @js($builderReturnUrl ?? null), @js($isLoopItemTemplate ?? false), @js($pbSiteName), @js($pbSiteEmail))"
-     @change.window="autoSave()">
+{{-- ادامه ۱۸۱ — @change.window="autoSave()" که این‌جا بود حذف شد: طبق
+     تصمیم صریح کاربر، دیگه هیچ تغییری نباید خودکار توی DB ذخیره بشه، فقط
+     کلیک صریح «ذخیره»/«انتشار» یا Ctrl+S (جزئیات کامل در pagebuilder.js
+     کنار saveLocalDraft()). --}}
+<div x-data="pageBuilder(JSON.parse(document.getElementById('pb-config-data').textContent), '{{ $builderSaveUrl ?? route('builder.save', $page->id) }}', '{{ $builderPublishUrl ?? route('builder.publish', $page->id) }}', '{{ csrf_token() }}', @js($pbSiteLogoUrl), @js($builderUpdatedAt ?? optional($page->updated_at ?? null)->toISOString()), @js($pbCurrentPath), @js($builderReturnUrl ?? null), @js($isLoopItemTemplate ?? false), @js($pbSiteName), @js($pbSiteEmail))">
+
+    {{-- ادامه ۱۸۱ — بنر «پیش‌نویس ذخیره‌نشده پیدا شد»: فقط وقتی یک پیش‌نویس
+         محافظتی (localStorage، از یک crash/بسته‌شدن ناگهانی تب در نشست
+         قبلی) باقی مونده نشون داده می‌شه؛ overlay (نه push کردن محتوا)
+         چون این یک اعلان گذرا و نادره، نه بخشی دائمی از چیدمان. --}}
+    <div x-show="showDraftBanner" x-cloak
+         style="position:fixed;top:56px;left:0;right:0;z-index:999;background:#422006;color:#fde68a;padding:8px 16px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px;border-bottom:1px solid #78350f">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <span>یک پیش‌نویس ذخیره‌نشده از نشست قبلی پیدا شد — ذخیره نشده بود.</span>
+        <button type="button" class="pb-btn pb-btn-ghost" style="border-color:#fde68a;color:#fde68a" @click="restoreLocalDraft()">بازیابی</button>
+        <button type="button" class="pb-btn pb-btn-ghost" style="border-color:#fde68a;color:#fde68a" @click="discardLocalDraft()">دورانداختن</button>
+    </div>
 
     <!-- TOOLBAR -->
     <div id="pb-toolbar">
-        <div class="pb-toolbar-logo">&#9889; ArtMentor</div>
+        <div class="pb-toolbar-logo" title="نام سایت">{{ $pbSiteName }}</div>
         <div class="pb-toolbar-center">
-            <button class="pb-btn pb-btn-ghost pb-btn-icon" @click="undo()" :disabled="historyIndex <= 0" title="واگرد (Ctrl+Z)">&#8617;</button>
-            <button class="pb-btn pb-btn-ghost pb-btn-icon" @click="redo()" :disabled="historyIndex >= history.length - 1" title="تکرار (Ctrl+Y)">&#8618;</button>
+            {{-- ادامه ۱۸۴ — جایگزین دکمه‌های جدای واگرد/تکرار: یک آیکون
+                 «تاریخچه» که پنل Capture342-سبک باز می‌کنه (لیست هر اکشن،
+                 کلیک روی هر ردیف مستقیم به همون نقطه می‌پره — چند قدم
+                 یک‌جا هم ممکنه). Ctrl+Z/Ctrl+Y کیبورد دست‌نخورده موندن. --}}
+            <div class="pb-history-wrap" @click.outside="showHistoryPanel = false">
+                <button class="pb-btn pb-btn-ghost pb-btn-icon" @click="showHistoryPanel = !showHistoryPanel" title="تاریخچه">
+                    <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                </button>
+                <div class="pb-history-panel" x-show="showHistoryPanel" x-cloak>
+                    <div class="pb-history-panel-title">تاریخچه</div>
+                    <div class="pb-history-panel-list">
+                        <template x-for="idx in history.length" :key="history.length - idx">
+                            <button type="button" class="pb-history-row" :class="{ current: (history.length - idx) === historyIndex }" :title="history[history.length - idx].label" @click="jumpToHistory(history.length - idx)">
+                                <span class="pb-history-row-check" x-show="(history.length - idx) === historyIndex">&#10003;</span>
+                                <span class="pb-history-row-label" x-text="history[history.length - idx].label"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </div>
             <button id="pb-open-chooser-btn" class="pb-btn pb-btn-ghost pb-btn-icon" @click="openContainerChooser()" title="{{ __('builder.add_structure') }}" aria-label="{{ __('builder.add_structure') }}">
                 <i class="fa-solid fa-plus" aria-hidden="true"></i>
             </button>
@@ -1275,6 +1332,15 @@
                 </a>
             @endif
             <a href="{{ $builderPreviewUrl ?? '/page/' . $page->slug }}" target="_blank" class="pb-btn pb-btn-ghost" style="text-decoration:none">پیش‌نمایش &#8599;</a>
+
+            {{-- ادامه ۱۸۱ — دو لینک میان‌بر ادمین، هر دو در تب جدید (دقیقاً
+                 مثل «پیش‌نمایش» بالا) تا نشست ویرایش فعلی گم نشه. --}}
+            <a href="{{ route('admin.pages.edit', $page) }}" target="_blank" class="pb-btn pb-btn-ghost" style="text-decoration:none">
+                <i class="fa-solid fa-file-pen" aria-hidden="true"></i> ویرایش برگه
+            </a>
+            <a href="{{ route('admin.themes.bootstrap.customizer') }}" target="_blank" class="pb-btn pb-btn-ghost" style="text-decoration:none">
+                <i class="fa-solid fa-sliders" aria-hidden="true"></i> سفارشی‌سازی
+            </a>
 
             <!-- دکمه ذخیره -->
             <button class="pb-btn"
@@ -1453,7 +1519,14 @@
                      single root element per iteration. syncOrderFromDOM()
                      recurses through .pb-root-fragment so drag-reorder keeps
                      working across this extra wrapper level. -->
-                <template x-for="container in config.containers" :key="container.id">
+                {{-- ادامه ۱۸۵ — پسوند renderGen به کلید: pbMountNode()/
+                     pbNodeScope یک رفرنس یک‌باره از هر node نگه می‌دارن،
+                     پس جایگزینی کامل config (undo/redo/تاریخچه/بازیابی
+                     پیش‌نویس) بدون این پسوند، چون id کانتینرها عوض
+                     نمی‌شه، x-for همون المان قدیمی رو reuse می‌کرد و
+                     کانواس هیچ‌وقت واقعاً remount نمی‌شد (دیتا درست
+                     بود، DOM کهنه می‌موند). --}}
+                <template x-for="container in config.containers" :key="container.id + '-' + renderGen">
                     <div class="pb-root-fragment"
                          :style="container.layout.stretchRows ? 'width:calc(100% + 48px);margin-left:-24px;margin-right:-24px;' : ''">
                         <div class="pb-empty-canvas pb-between-containers"
@@ -1649,9 +1722,6 @@
             <div id="pb-panel-tabs">
                 <button id="pb-tab-elements" class="pb-panel-tab active" onclick="pbSwitchTab('elements')">المان‌ها</button>
                 <button id="pb-tab-edit" class="pb-panel-tab" onclick="pbSwitchTab('edit')">ویرایش</button>
-                @if(function_exists('module_active') && module_active('ai-builder') && Route::has('admin.ai-builder.agent'))
-                <button id="pb-tab-ai" class="pb-panel-tab" onclick="pbSwitchTab('ai')">دستیار</button>
-                @endif
             </div>
 
             <!-- Tab: Elements list -->
@@ -1854,65 +1924,6 @@
                     <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-store" aria-hidden="true"></i></span><span>شبکه محصولات</span>
                 </div>
             </div>
-
-            @if(function_exists('module_active') && module_active('ai-builder') && Route::has('admin.ai-builder.agent'))
-            <!-- Tab: AI assistant (ماژول ai-builder) -->
-            <script>window.PB_AI_AGENT_URL = @js(route('admin.ai-builder.agent'));</script>
-            <div id="pb-panel-ai" class="pb-panel-content" style="display:none;padding:0;gap:0;background:#f8fafc;">
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:linear-gradient(135deg,#1967d2,#6d4aff);color:#fff;flex-shrink:0">
-                    <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600">
-                        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-                        <span>دستیار هوشمند</span>
-                    </div>
-                    <button type="button" @click="aiMessages = []" x-show="aiMessages.length" title="پاک‌کردن گفتگو"
-                            style="background:rgba(255,255,255,.18);border:none;color:#fff;border-radius:6px;height:26px;padding:0 10px;font-size:12px;cursor:pointer">پاک‌کردن</button>
-                </div>
-                <div id="pb-ai-log" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;">
-                    <template x-if="aiMessages.length === 0">
-                        <div style="display:flex;flex-direction:column;gap:10px;padding-top:10px">
-                            <div style="text-align:center;color:#64748b;font-size:13px;line-height:2">
-                                هر تغییری که می‌خواهی را فارسی و ساده بنویس.<br>مثال‌ها را هم می‌توانی با یک کلیک انتخاب کنی:
-                            </div>
-                            <template x-for="ex in ['یک عنوان با متن خوش‌آمدید بالای صفحه بساز', 'رنگ دکمه‌ها را سرمه‌ای کن و گوشه‌هایشان را گرد کن', 'اندازه‌ی متن عنوان را بزرگ‌تر کن']" :key="ex">
-                                <button type="button" @click="aiPrompt = ex" :title="ex"
-                                        style="text-align:right;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:13px;color:#334155;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-family:inherit">
-                                    <i class="fa-regular fa-lightbulb" style="color:#6d4aff;margin-left:6px" aria-hidden="true"></i><span x-text="ex"></span>
-                                </button>
-                            </template>
-                        </div>
-                    </template>
-                    <template x-for="(m, i) in aiMessages" :key="i">
-                        <div :style="'padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.9;word-break:break-word;max-width:92%;flex-shrink:0;' + (m.role === 'user' ? 'background:#1967d2;color:#fff;align-self:flex-start;border-bottom-right-radius:4px' : (m.role === 'error' ? 'background:#fee2e2;color:#b91c1c;' : 'background:#fff;color:#334155;border:1px solid #e2e8f0;align-self:flex-end;border-bottom-left-radius:4px'))">
-                            <span x-text="m.text" style="white-space:pre-wrap"></span>
-                            <template x-if="m.changes && m.changes.length">
-                                <ul style="margin:8px 0 0;padding:0 18px 0 0;color:#64748b;font-size:12px">
-                                    <template x-for="c in m.changes" :key="c"><li x-text="c"></li></template>
-                                </ul>
-                            </template>
-                        </div>
-                    </template>
-                    <template x-if="aiLoading">
-                        <div style="align-self:flex-end;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;font-size:13px;color:#64748b">
-                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> در حال فکرکردن...
-                        </div>
-                    </template>
-                </div>
-                <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border-top:1px solid #e2e8f0;background:#fff;flex-shrink:0">
-                    <textarea x-model="aiPrompt" :disabled="aiLoading" rows="4"
-                              @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); aiSend(); }"
-                              placeholder="درخواستت را اینجا بنویس..."
-                              style="width:100%;min-height:100px;max-height:220px;resize:vertical;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.9;font-family:inherit;outline:none;box-sizing:border-box"
-                              onfocus="this.style.borderColor='#1967d2'" onblur="this.style.borderColor='#cbd5e1'"></textarea>
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                        <span style="font-size:11px;color:#94a3b8">Enter = ارسال · Shift+Enter = خط جدید</span>
-                        <button type="button" @click="aiSend()" :disabled="aiLoading || !aiPrompt.trim()"
-                                :style="'height:36px;padding:0 20px;border:none;border-radius:8px;background:#1967d2;color:#fff;font-size:13px;font-family:inherit;flex-shrink:0;' + ((aiLoading || !aiPrompt.trim()) ? 'opacity:.5;cursor:default' : 'cursor:pointer')">
-                            <i class="fa-solid fa-paper-plane" style="margin-left:6px" aria-hidden="true"></i>ارسال
-                        </button>
-                    </div>
-                </div>
-            </div>
-            @endif
 
             <!-- Tab: Edit panel -->
             <div id="pb-panel-edit" class="pb-panel-content" style="display:none;padding:0;">
@@ -8602,6 +8613,11 @@
                         <!-- ═══ STYLE TAB ═══ -->
                         <template x-if="activeTab === 'style'">
                             <div>
+                                {{-- طبق قانون ۴.۷ RULES.md — پنل استایل این ویجت به فایل
+                                     مستقل منتقل شده (جدا از price-table.blade.php که فقط
+                                     تب محتواست). --}}
+                                @include('artmentor::partials.widget-settings.price-table-style')
+
                                 <!-- Form — اولین آکاردئون «فرم» (۲۰۲۶-۰۹-۲۷). آیکون‌های
                                      «افزودن برچسب پویا» کنار باکس‌های رنگ عمداً بدون
                                      @click ان‌ان — رفتار «درج متن» که برای فیلدهای متنی
@@ -16293,8 +16309,10 @@
                                      اضافه شد (فقط «رنگ لینک‌ها»، «جدا کننده» دست‌نخورده).
                                      ۲۰۲۶-۰۹-۲۶ — «صفحه‌های فروشگاه» (shop-pages) هم اضافه شد
                                      (رجوع کن به کامنت مشابه بالای exclusion «روکش پس‌زمینه»).
-                                     ۲۰۲۶-۰۹-۲۷ — ویجت «فرم» هم اضافه شد (طبق درخواست صریح کاربر). -->
-                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'slides' || selected.widget === 'shop-pages' || selected.widget === 'form'))">
+                                     ۲۰۲۶-۰۹-۲۷ — ویجت «فرم» هم اضافه شد (طبق درخواست صریح کاربر).
+                                     ۲۰۲۶-۱۰-۰۳ — «جدول قیمت» هم اضافه شد (طبق درخواست صریح کاربر؛
+                                     این ویجت الان تب استایل کاملاً اختصاصی خودش رو داره). -->
+                                <template x-if="!(selected.type === 'widget' && (selected.widget === 'video' || selected.widget === 'spacer' || selected.widget === 'google-map' || selected.widget === 'posts-list' || selected.widget === 'toc' || selected.widget === 'nav-menu' || selected.widget === 'html' || selected.widget === 'products-pro' || selected.widget === 'product-categories' || selected.widget === 'add-to-cart' || selected.widget === 'slides' || selected.widget === 'shop-pages' || selected.widget === 'form' || selected.widget === 'price-table'))">
                                 <div>
 
                                 <!-- Global Colors / Kit (Part C — file 03) — ۲۰۲۶-۰۹-۲۰: «اسلاید»
@@ -18584,16 +18602,12 @@
 function pbSwitchTab(tab) {
     const elPanel = document.getElementById('pb-panel-elements');
     const edPanel = document.getElementById('pb-panel-edit');
-    const aiPanel = document.getElementById('pb-panel-ai');
     const elTab   = document.getElementById('pb-tab-elements');
     const edTab   = document.getElementById('pb-tab-edit');
-    const aiTab   = document.getElementById('pb-tab-ai');
     if (elPanel) elPanel.style.display = tab === 'elements' ? 'grid' : 'none';
     if (edPanel) edPanel.style.display = tab === 'edit'     ? 'flex' : 'none';
-    if (aiPanel) aiPanel.style.display = tab === 'ai'       ? 'flex' : 'none';
     if (elTab)   elTab.classList.toggle('active', tab === 'elements');
     if (edTab)   edTab.classList.toggle('active', tab === 'edit');
-    if (aiTab)   aiTab.classList.toggle('active', tab === 'ai');
 }
 window.pbSwitchTab  = pbSwitchTab;
 window.pbOpenEditTab = function() { pbSwitchTab('edit'); };

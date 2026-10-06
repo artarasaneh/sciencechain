@@ -75,6 +75,25 @@
                     </div>
                 @endif
             </div>
+
+            <div class="card mt-4">
+                <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                    علاقه‌مندی‌ها
+                    <a href="{{ route('shop.account.wishlist') }}" class="small">مشاهده همه ({{ $stats['wishlist_count'] }})</a>
+                </div>
+                @if($recentWishlist->isEmpty())
+                    <div class="card-body text-center bs-muted py-4">هنوز محصولی به علاقه‌مندی‌ها اضافه نکرده‌اید.</div>
+                @else
+                    <ul class="list-group list-group-flush">
+                        @foreach($recentWishlist as $item)
+                            <li class="list-group-item d-flex align-items-center gap-2">
+                                <img src="{{ $item->product?->main_image_url }}" alt="" width="44" height="44" style="object-fit:cover;border-radius:4px;">
+                                <a href="{{ $item->product ? route('shop.show', $item->product->slug) : '#' }}" class="small flex-grow-1 text-reset text-decoration-none">{{ $item->product?->title }}</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
         </div>
     </div>
 </div>

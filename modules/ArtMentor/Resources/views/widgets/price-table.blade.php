@@ -103,6 +103,19 @@
     $sf = $st['features'] ?? [];
     $sft = $st['footer'] ?? [];
     $sr = $st['ribbon'] ?? [];
+    $sc = $st['card'] ?? [];
+    // ایمن برای دیتای قدیمی (رنگ ساده‌ی string، قبل از ارتقا به شیء
+    // غنیِ type/color/gradient) — تابع pbPriceTableBgCss فقط array قبول
+    // می‌کند، پس رشته‌ی خام باید اول به همون شکل تبدیل شود.
+    $cardBgRaw = $sc['bg'] ?? [];
+    $cardBg = is_string($cardBgRaw) ? ($cardBgRaw !== '' ? ['type' => 'color', 'color' => $cardBgRaw] : []) : $cardBgRaw;
+
+    $cardStyle = implode(';', array_filter([
+        'position:relative;overflow:hidden;border:1px solid #e5e7eb;border-radius:12px',
+        pbPriceTableBgCss($cardBg) ?: 'background:#fff',
+        pbPriceTableSpacingCss($sc['padding'] ?? [], 'padding') ?: 'padding:24px',
+        'font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl',
+    ]));
 
     $title = $h['title'] ?? '';
     $description = $h['description'] ?? '';
@@ -140,6 +153,8 @@
         (($sp['currencySize']['value'] ?? '') !== '') ? 'font-size:' . $sp['currencySize']['value'] . ($sp['currencySize']['unit'] ?? 'px') : '',
         'align-self:' . ($VALIGN[$sp['currencyVAlign'] ?? 'middle'] ?? 'center'),
     ]));
+    $currencyGapVal = (($sp['currencyGap']['value'] ?? '') !== '') ? $sp['currencyGap']['value'] : 2;
+    $currencyGapUnit = $sp['currencyGap']['unit'] ?? 'px';
     $dotPos = strrpos($priceVal, '.');
     $wholePart = $dotPos !== false ? substr($priceVal, 0, $dotPos) : $priceVal;
     $fractionPart = $dotPos !== false ? substr($priceVal, $dotPos) : '';
@@ -187,12 +202,16 @@
     $btnBgCss = pbPriceTableBgCss($sft['buttonBg'] ?? []) ?: 'background:#1967d2';
     $btnBorderCss = pbPriceTableBorderCss($sft['buttonBorder'] ?? []);
     $btnTextPaddingCss = pbPriceTableSpacingCss($sft['buttonTextPadding'] ?? [], 'padding') ?: 'padding:0 20px';
+    // 🐛 رفع باگ واقعی (۲۰۲۶-۱۰-۰۳، آینه‌ی دقیق price-table.js): قبلاً شعاع
+    // گوشه فقط وقتی نوع حاشیه غیر از «none» بود اعمال می‌شد — مستقل از
+    // نوع حاشیه محاسبه می‌شه تا «حاشیه گرد» همیشه (حتی با نوع none/پیش‌فرض) اثر کند.
+    $btnRadiusCss = pbPriceTableRadiusCss($sft['buttonBorder']['radius'] ?? []) ?: 'border-radius:8px';
     $btnStyle = implode(';', array_filter([
         "display:flex;align-items:center;justify-content:center;height:{$btnHeight}px",
         ($sft['buttonTextColor'] ?? '') !== '' ? 'color:' . $sft['buttonTextColor'] : 'color:#fff',
         pbPriceTableTypographyCss($sft['buttonTypography'] ?? []) ?: 'font-size:14px;font-weight:600',
         $btnBgCss, $btnBorderCss, $btnTextPaddingCss,
-        $btnBorderCss === '' ? 'border-radius:8px' : '',
+        $btnRadiusCss,
         'text-decoration:none',
     ]));
     $extraInfoStyle = implode(';', array_filter([
@@ -206,26 +225,37 @@
         pbPriceTableSpacingCss($sft['padding'] ?? [], 'padding'),
     ]));
 
+    // «فاصله» (sr.spacing) = اندازه‌ی ناحیه‌ی گوشه‌ای (D) که روبان می‌پوشونه
+    // — نه یک آفست خام. طول واقعیِ روبان نسبت به D محاسبه می‌شه (D*1.8،
+    // همیشه بزرگ‌تر از قطر D*۱٫۴۱۴) و حول مرکز همون ناحیه (D/2,D/2) چرخونده
+    // می‌شه تا در هر مقدار D، دو انتهای نوار از کارت بیرون بزنه و با
+    // overflow:hidden کارت دقیقاً هم‌تراز با لبه‌ها بریده بشه — عیناً مطابق
+    // منطق renderHTML در price-table.js (باید همیشه هم‌زمان با هم تغییر کنن).
     $ribbonShow = !empty($r['show']);
     $ribbonTitle = $r['title'] ?? '';
     $ribbonSide = ($r['position'] ?? 'left') === 'right' ? 'right' : 'left';
     $ribbonRotate = $ribbonSide === 'right' ? '45deg' : '-45deg';
-    $ribbonOffset = (($sr['spacing']['value'] ?? '') !== '') ? $sr['spacing']['value'] : -32;
-    $ribbonOffsetUnit = $sr['spacing']['unit'] ?? 'px';
+    $ribbonD = (($sr['spacing']['value'] ?? '') !== '') ? $sr['spacing']['value'] : 70;
+    $ribbonW = $ribbonD * 1.8;
+    $ribbonH = 28;
+    $ribbonInset = -($ribbonW - $ribbonD) / 2;
+    $ribbonTextAlign = $sr['textAlign'] ?? 'center';
     $rsh = $sr['shadow'] ?? [];
     $ribbonShadowCss = !empty($rsh['enabled'])
         ? 'box-shadow:' . ($rsh['x'] ?? 0) . 'px ' . ($rsh['y'] ?? 2) . 'px ' . ($rsh['blur'] ?? 8) . 'px ' . ($rsh['spread'] ?? 0) . 'px ' . ($rsh['color'] ?? 'rgba(0,0,0,0.15)')
         : '';
     $ribbonStyle = implode(';', array_filter([
-        "position:absolute;top:14px;{$ribbonSide}:{$ribbonOffset}{$ribbonOffsetUnit}",
+        "position:absolute;top:" . ($ribbonD / 2 - $ribbonH / 2) . "px;{$ribbonSide}:{$ribbonInset}px",
+        "width:{$ribbonW}px;height:{$ribbonH}px;line-height:{$ribbonH}px;box-sizing:border-box",
         ($sr['bg'] ?? '') !== '' ? 'background:' . $sr['bg'] : 'background:#22c55e',
         ($sr['textColor'] ?? '') !== '' ? 'color:' . $sr['textColor'] : 'color:#fff',
         pbPriceTableTypographyCss($sr['typography'] ?? []) ?: 'font-size:11px;font-weight:700',
-        'padding:4px 36px;transform:rotate(' . $ribbonRotate . ');white-space:nowrap',
+        "text-align:{$ribbonTextAlign}",
+        'transform:rotate(' . $ribbonRotate . ');white-space:nowrap;overflow:hidden',
         $ribbonShadowCss,
     ]));
 @endphp
-<div class="pb-widget-price-table" style="position:relative;overflow:hidden;border:1px solid #e5e7eb;border-radius:12px;padding:24px;background:#fff;font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl">
+<div class="pb-widget-price-table" style="{{ $cardStyle }}">
     @if ($ribbonShow)
         <div style="{{ $ribbonStyle }}">{{ $ribbonTitle }}</div>
     @endif
@@ -238,7 +268,7 @@
     </div>
 
     <div style="{{ $priceWrapStyle }}">
-        <div style="display:flex;align-items:baseline;gap:2px;flex-wrap:wrap">
+        <div style="display:flex;align-items:baseline;gap:{{ $currencyGapVal }}{{ $currencyGapUnit }};flex-wrap:wrap">
             @if ($currencySymbol !== '' && $currencyPosition !== 'after')
                 <span style="{{ $currencyStyle }}">{{ $currencySymbol }}</span>
             @endif

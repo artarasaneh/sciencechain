@@ -30,6 +30,15 @@ class AccountController extends Controller
         $wallet  = Wallet::where('user_id', $user->id)->first();
         $loyalty = LoyaltyPoint::where('user_id', $user->id)->first();
 
+        // پیش‌نمایش زنده‌ی چند مورد اخیر علاقه‌مندی‌ها — طبق استاندارد
+        // رایج (مثل آمازون): داشبورد فقط یک «پیش‌نمایش»، نه کل تعامل
+        // (حذف/افزودن به سبد)، که برای آن باید به صفحه‌ی کامل /wishlist رفت.
+        $recentWishlist = Wishlist::where('user_id', $user->id)
+            ->with('product')
+            ->latest('added_at')
+            ->take(4)
+            ->get();
+
         $stats = [
             'orders_count'     => Order::forUser($user->id)->count(),
             'wishlist_count'   => Wishlist::where('user_id', $user->id)->count(),
@@ -39,7 +48,7 @@ class AccountController extends Controller
                 ->where('status', ReturnRequest::STATUS_PENDING)->count(),
         ];
 
-        return view('shop::front.account.dashboard', compact('recentOrders', 'stats', 'wallet', 'loyalty'));
+        return view('shop::front.account.dashboard', compact('recentOrders', 'stats', 'wallet', 'loyalty', 'recentWishlist'));
     }
 
     /** لیست آدرس‌ها */

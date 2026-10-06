@@ -234,12 +234,18 @@
             border-bottom: 1px solid #2b3542;
             flex: none;
         }
-        .pbc-topbar .pbc-title { font-weight: 700; font-size: 14px; }
-        .pbc-btn-close {
-            background: transparent; border: none; color: #9aa4b2; font-size: 18px;
-            cursor: pointer; line-height: 1; padding: 4px;
+        .pbc-topbar .pbc-title {
+            display: flex; flex-direction: column; align-items: flex-start;
+            text-align: right; line-height: 1.3;
         }
-        .pbc-btn-close:hover { color: #fff; }
+        .pbc-title-sub { font-weight: 500; font-size: 11px; color: #9aa4b2; }
+        .pbc-title-main { font-weight: 700; font-size: 14px; }
+        .pbc-btn-close {
+            background: #dc3545; border: none; color: #fff; font-size: 14px;
+            cursor: pointer; line-height: 1; padding: 4px 9px; border-radius: 6px;
+            text-decoration: none; display: inline-block;
+        }
+        .pbc-btn-close:hover { background: #bb2d3b; }
         .pbc-btn-publish {
             background: #0d6efd; color: #fff; border: none; border-radius: 6px;
             padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
@@ -640,18 +646,37 @@
         .pb-slider { -webkit-appearance:none; appearance:none; width:100%; height:3px; background:#d5d8dc; border-radius:2px; outline:none; cursor:pointer; }
         .pb-slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:14px; height:14px; background:#555555; border-radius:50%; cursor:pointer; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
         .pb-slider::-moz-range-thumb { width:14px; height:14px; background:#555555; border-radius:50%; cursor:pointer; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,0.2); }
+        {{-- باگ ۱ (audit پاپ‌آپ GSE): این دو کلاس قبلاً فقط خط قرمز مورب
+             داشتن، بدون الگوی شطرنجی — طبق قانون ۲.۴ RULES.md و برخلاف
+             نسخه‌ی اصلی `.pb-color-preview` در ArtMentor
+             (modules/ArtMentor/Resources/views/index.blade.php) که هر دو
+             رو با هم داره. عیناً همون ۵ گرادیان از آن‌جا کپی شد. --}}
         .pb-color-preview {
             width: 24px; height: 24px; border-radius: 5px; cursor: pointer;
             flex-shrink: 0; padding: 0; border: 1px solid #e5e7eb;
-            background-color: transparent;
-            background-image: linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px));
+            background-color: #ffffff;
+            background-image:
+                linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px)),
+                linear-gradient(45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(-45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #d1d5db 75%),
+                linear-gradient(-45deg, transparent 75%, #d1d5db 75%);
+            background-size: auto, 8px 8px, 8px 8px, 8px 8px, 8px 8px;
+            background-position: 0 0, 0 0, 0 4px, 4px -4px, -4px 0px;
             position: relative; overflow: hidden;
         }
         .pb-color-preview-sm {
             width: 24px; height: 24px; border-radius: 5px; cursor: pointer;
             flex-shrink: 0; padding: 0; border: 1px solid #e5e7eb;
-            background-color: transparent;
-            background-image: linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px));
+            background-color: #ffffff;
+            background-image:
+                linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px)),
+                linear-gradient(45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(-45deg, #d1d5db 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #d1d5db 75%),
+                linear-gradient(-45deg, transparent 75%, #d1d5db 75%);
+            background-size: auto, 8px 8px, 8px 8px, 8px 8px, 8px 8px;
+            background-position: 0 0, 0 0, 0 4px, 4px -4px, -4px 0px;
             overflow: hidden;
         }
         .pb-link-btn {
@@ -730,7 +755,10 @@
         .pb-part-bp-btn:hover { color:#1967d2; }
         .pb-part-bp-btn.active { color:#1967d2; }
         .pb-state-tabs { display: flex; gap: 4px; }
-        .pb-state-tabs button { flex: 1; padding: 6px; border: 1px solid #e5e7eb; background: #fff; color: #6b7280; border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+        {{-- باگ ۴ (audit پاپ‌آپ GSE): متن دکمه‌های عادی/شناور با برچسب
+             بلندِ هدف (مثلاً «آیکون بعدی چرخ و فلک») به دو خط می‌شکست —
+             طبق قانون ۲.۲، باید ellipsis بشه نه شکستن خط. --}}
+        .pb-state-tabs button { flex: 1; min-width: 0; padding: 6px; border: 1px solid #e5e7eb; background: #fff; color: #6b7280; border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit; transition: all 0.15s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .pb-state-tabs button.active { background: #1967d2; color: #fff; border-color: #1967d2; }
 
         /* ═══ چیدمان داخلی پاپ‌آپ «استایل کلی سایت» (اسکلت overlay/کارت
@@ -898,7 +926,10 @@
     <aside class="pbc-panel">
         <div class="pbc-topbar">
             <a href="{{ route('admin.themes.index') }}" class="pbc-btn-close" title="بازگشت به لیست قالب‌ها">✕</a>
-            <span class="pbc-title">سفارشی‌سازی قالب بوت‌استرپ کلاسیک</span>
+            <span class="pbc-title">
+                <span class="pbc-title-sub">سفارشی‌سازی</span>
+                <span class="pbc-title-main">بوت‌استرپ کلاسیک</span>
+            </span>
             <button type="button" class="pbc-btn-publish" id="pbcPublishBtn">انتشار</button>
         </div>
 
@@ -1852,43 +1883,8 @@
                 </div>
             </div>
 
-            {{-- ═══ سطح ۲ — هویت سایت (Capture277) ═══
-                 طبق پاسخ صریح کاربر به فورک معماری («هر قالب مجزا
-                 است»)، این یک Setting کاملاً مستقل و مخصوص همین قالبه —
-                 **نه** site_name/site_description/site_favicon سراسری
-                 سایت. «نمادک سایت»: عیناً همون الگوی پیش‌نمایش+حذف+
-                 بارگذاریِ «سربرگ ‹ لوگو» reuse شد (باکس پیش‌نمایش +
-                 دکمه‌ی گرد قرمز ✕)، با این تفاوت که **بدون** `sendPreview`
-                 — چون این فیلد (برخلاف لوگوی سربرگ) هیچ اثر واقعی روی
-                 سایت نداره، فقط UI+ذخیره. --}}
-            <div class="pbc-page" data-page="site-identity">
-                <div class="pbc-crumb" data-goto="root"><i class="ti ti-arrow-big-right-lines"></i><span>هویت سایت</span></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:6px"><span>عنوان سایت</span></div>
-                    <input type="text" class="pb-input" style="width:100%" id="pbcSiteIdentityTitle" value="{{ $settings['site_identity_title'] }}">
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:6px"><span>معرفی کوتاه</span></div>
-                    <input type="text" class="pb-input" style="width:100%" id="pbcSiteIdentityTagline" value="{{ $settings['site_identity_tagline'] }}">
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:6px"><span>نمادک سایت</span></div>
-                    <div id="pbcSiteIdentityIconPreview" style="position:relative;margin:0 0 10px;{{ $settings['site_identity_icon'] ? '' : 'display:none' }}">
-                        <img id="pbcSiteIdentityIconPreviewImg" src="{{ $settings['site_identity_icon'] }}" style="max-width:120px;border-radius:6px;display:block">
-                        <button type="button" id="pbcSiteIdentityIconRemove" title="حذف" style="position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:50%;background:#e74c3c;color:#fff;border:none;cursor:pointer;font-size:12px;line-height:1;padding:0">✕</button>
-                    </div>
-                    <div style="display:flex;gap:8px;align-items:center">
-                        <button type="button" class="pbc-btn-small" id="pbcSiteIdentityIconPick">{{ $settings['site_identity_icon'] ? 'تغییر تصویر' : 'انتخاب آیکون سایت' }}</button>
-                        <input type="file" id="pbcSiteIdentityIconFile" accept="image/*" style="display:none">
-                        <input type="text" id="pbcSiteIdentityIconUrl" style="display:none" value="{{ $settings['site_identity_icon'] }}">
-                    </div>
-                </div>
-
-                <p class="pbc-info-note">آیکون سایت همان چیزی است که در برگه‌های مرورگر، نوارهای نشانه‌گذاری و در برنامه‌های موبایل روی صفحه‌ی نمایش مشاهده می‌شود. باید مربع شکل باشد، حداقل ۵۱۲ در ۵۱۲ پیکسل باشد.</p>
-            </div>
+            {{-- «هویت سایت» — طبق قانون ۴.۸ RULES.md جدا شد، ر.ک. partial --}}
+            @include('admin.themes.bootstrap-customizer.site-identity')
 
             {{-- ═══ سطح ۲ — «فهرست‌ها» — روی سیستم واقعی Menu کار می‌کنه ═══
                  طبق تصمیم صریح کاربر («روی همون سیستم واقعی منو کار
@@ -2119,823 +2115,24 @@
                 <div class="pbc-row" data-goto="shop-checkout">تسویه حساب <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
             </div>
 
-            {{-- ═══ سطح ۳ — فروشگاه ‹ تنظیمات بایگانی (Capture299) ═══
-                 «نوع عنوان»/«نوارکناری»: عیناً همون دو آرایه‌ی PHP «وبلاگ ‹
-                 تنظیمات بایگانی» ($bcBlogTitleTypeOptions/
-                 $bcBlogSidebarOptions) reuse شدن — دقیقاً همون کاری که
-                 «پروژه‌ها» هم قبلاً کرده، چون گزینه‌هاشون کلمه‌به‌کلمه
-                 یکسانه. بقیه‌ی ۶ دراپ‌داون طبق مقادیر دقیق کاربر
-                 (Capture299) ساخته شدن. --}}
-            <div class="pbc-page" data-page="shop-archive-settings">
-                <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - تنظیمات بایگانی</span></div>
-
-                @php
-                    $bcShopColumnsOptions = [
-                        '2' => '2 ستونی',
-                        '3' => '3 ستونی',
-                        '4' => '4 ستونی',
-                        '5' => '5 ستونی',
-                        '6' => '6 ستونی',
-                        '8' => '8 ستونی',
-                    ];
-                    $bcShopTitleTagOptions = [
-                        'disabled' => 'غیرفعال',
-                        'h1' => 'H1',
-                        'h2' => 'H2',
-                        'h3' => 'H3',
-                        'h4' => 'H4',
-                    ];
-                    $bcShopCategoryBarOptions = [
-                        'disabled' => 'غیرفعال',
-                        'type-1' => 'نوع 1',
-                        'type-2' => 'نوع 2',
-                        'type-3' => 'نوع 3',
-                        'type-4' => 'نوع 4',
-                        'type-5' => 'نوع 5',
-                    ];
-                    $bcShopImageHoverEffectOptions = [
-                        'default' => 'پیشفرض',
-                        'disabled' => 'غیرفعال',
-                        'zoom-simple' => 'زوم ساده',
-                        'fade-slow' => 'محو شدن کند',
-                        'appear-fast' => 'ظاهر شدن سریع',
-                        'flip-horizontal' => 'چرخیدن افقی',
-                        'flip-vertical' => 'چرخیدن عمودی',
-                        'fade-up' => 'محو شدن به بالا',
-                        'fade-down' => 'محو شدن به پائین',
-                        'fade-left' => 'محو شدن به چپ',
-                        'fade-right' => 'محو شدن به راست',
-                        'zoom-in' => 'بزرگ نمایی',
-                        'zoom-out' => 'کوچک نمایی',
-                        'blur' => 'تار شدن',
-                    ];
-                    $bcShopWidgetToggleBehaviorOptions = [
-                        'default' => '~ پیش‌فرض ~',
-                        'hide-all' => 'همه ویجت‌ها را مخفی کنید',
-                        'open-first' => 'اولین ابزارک را باز کنید',
-                    ];
-                @endphp
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوع عنوان</label>
-                        <button type="button" id="pbcShopTitleTypeBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                            <i class="ti ti-browser" aria-hidden="true"></i>
-                            <span id="pbcShopTitleTypeBtnLabel">{{ $bcBlogTitleTypeOptions[$settings['shop_archive_title_type']] }}</span>
-                        </button>
-                        <div id="pbcShopTitleTypeMenu" class="pbc-layout-menu pbc-menu-centered">
-                            <div class="pbc-sidebar-grid">
-                                @foreach ($bcBlogTitleTypeOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_archive_title_type'] === $bcKey ? 'active' : '' }}" data-shop-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field" id="pbcShopTitleImageField" style="{{ $settings['shop_archive_title_type'] === 'custom-image' ? '' : 'display:none' }}">
-                    <div style="display:flex;align-items:center;gap:8px">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">تصویر</label>
-                        <button type="button" class="pbc-btn-small" id="pbcShopTitleImagePick">بارگذاری</button>
-                        <input type="file" id="pbcShopTitleImageFile" accept="image/*" style="display:none">
-                        <input type="text" class="pbc-color-hex" id="pbcShopTitleImageUrl" style="flex:1" placeholder="آدرس تصویر" value="{{ $settings['shop_archive_title_image'] }}">
-                    </div>
-                    <p class="pbc-field-hint">بارگذاری مستقیم تا حدود ۴۰ کیلوبایت؛ برای تصویر بزرگ‌تر آدرس مستقیم بگذارید.</p>
-                </div>
-
-                <div class="pbc-field" id="pbcShopTitleShortcodeField" style="{{ $settings['shop_archive_title_type'] === 'custom-shortcode' ? '' : 'display:none' }}">
-                    <div style="display:flex;align-items:center;gap:8px">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">کد کوتاه</label>
-                        <input type="text" class="pbc-color-hex" id="pbcShopTitleShortcode" style="flex:1" placeholder="HTML یا کد کوتاه" value="{{ $settings['shop_archive_title_shortcode'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-field" id="pbcShopTitlePageField" style="{{ $settings['shop_archive_title_type'] === 'custom-page-content' ? '' : 'display:none' }}">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">برگه</label>
-                        <select class="pbc-select" id="pbcShopTitlePage">
-                            <option value="">— انتخاب کنید —</option>
-                            @foreach ($settings['home_pages'] as $bcPg)
-                                <option value="{{ $bcPg->id }}" {{ (string) $settings['shop_archive_title_page'] === (string) $bcPg->id ? 'selected' : '' }}>{{ $bcPg->title }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوارکناری</label>
-                        <button type="button" id="pbcShopSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                            <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
-                            <span id="pbcShopSidebarBtnLabel">{{ $bcBlogSidebarOptions[$settings['shop_archive_sidebar']] }}</span>
-                        </button>
-                        <div id="pbcShopSidebarMenu" class="pbc-layout-menu pbc-menu-centered">
-                            <div class="pbc-sidebar-grid">
-                                @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_archive_sidebar'] === $bcKey ? 'active' : '' }}" data-shop-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">تعداد ستون‌های فروشگاه</label>
-                        <button type="button" id="pbcShopColumnsBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                            <i class="ti ti-columns" aria-hidden="true"></i>
-                            <span id="pbcShopColumnsBtnLabel">{{ $bcShopColumnsOptions[$settings['shop_archive_columns']] }}</span>
-                        </button>
-                        <div id="pbcShopColumnsMenu" class="pbc-layout-menu pbc-menu-centered">
-                            <div class="pbc-sidebar-grid">
-                                @foreach ($bcShopColumnsOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_archive_columns'] === $bcKey ? 'active' : '' }}" data-shop-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">تعداد محصولات</label>
-                        <input type="number" class="pb-input" style="width:64px" min="1" max="50" step="1" id="pbcShopProductsPerPageNum" value="{{ $settings['shop_archive_products_per_page'] }}">
-                    </div>
-                    <input type="range" style="width:100%;margin-top:8px" min="1" max="20" step="1" id="pbcShopProductsPerPageRange" value="{{ $settings['shop_archive_products_per_page'] }}">
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>تگ عنوان فروشگاه</span>
-                        <select class="pbc-select" id="pbcShopTitleTag">
-                            @foreach ($bcShopTitleTagOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_archive_title_tag'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>نوار دسته‌بندی‌ها</span>
-                        <select class="pbc-select" id="pbcShopCategoryBar">
-                            @foreach ($bcShopCategoryBarOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_archive_category_bar'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>تصویر شناور</span>
-                        <select class="pbc-select" id="pbcShopImageHoverEffect">
-                            @foreach ($bcShopImageHoverEffectOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_archive_image_hover_effect'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>تغییر وضعیت ابزارک‌ها</span>
-                        <select class="pbc-select" id="pbcShopWidgetToggleBehavior">
-                            @foreach ($bcShopWidgetToggleBehaviorOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_archive_widget_toggle_behavior'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                @php
-                    $bcShopProductSubtitleOptions = [
-                        'disabled' => 'غیرفعال',
-                        'category' => 'دسته‌بندی',
-                        'brand' => 'برند',
-                    ];
-                    $bcShopSaleBadgeOptions = [
-                        'default' => 'پیشفرض',
-                        'percent' => 'درصد',
-                        'text-percent' => 'متن + درصد',
-                    ];
-                    $bcShopCheckoutStepsOptions = [
-                        'disabled' => 'غیرفعال',
-                        'horizontal' => 'افقی',
-                        'vertical' => 'عمودی',
-                    ];
-                @endphp
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>دو ستونه شدن در موبایل</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_mobile_two_col'] ? 'is-active' : '' }}" id="pbcShopMobileTwoCol">{{ $settings['shop_archive_mobile_two_col'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>توضیحات زیر</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_description_below'] ? 'is-active' : '' }}" id="pbcShopDescriptionBelow">{{ $settings['shop_archive_description_below'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>کشویی شمارش</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_accordion_dropdown'] ? 'is-active' : '' }}" id="pbcShopAccordionDropdown">{{ $settings['shop_archive_accordion_dropdown'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>تغییر نمایش به حالت شبکه‌ای</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_grid_display_change'] ? 'is-active' : '' }}" id="pbcShopGridDisplayChange">{{ $settings['shop_archive_grid_display_change'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>نشان جدید</span> <i class="fa-solid fa-certificate"></i></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>نشان جدید</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_new_badge_enabled'] ? 'is-active' : '' }}" id="pbcShopNewBadgeEnabled">{{ $settings['shop_archive_new_badge_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">روزهای نشان جدید</label>
-                        <input type="number" class="pb-input" style="width:64px" min="1" max="365" step="1" id="pbcShopNewBadgeDaysNum" value="{{ $settings['shop_archive_new_badge_days'] }}">
-                    </div>
-                    <input type="range" style="width:100%;margin-top:8px" min="1" max="90" step="1" id="pbcShopNewBadgeDaysRange" value="{{ $settings['shop_archive_new_badge_days'] }}">
-                </div>
-
-                <div class="pbc-section-bar"><span>عنوان و توضیحات</span> <i class="fa-solid fa-heading"></i></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>عنوان کوتاه محصولات؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_short_title_enabled'] ? 'is-active' : '' }}" id="pbcShopShortTitleEnabled">{{ $settings['shop_archive_short_title_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>توضیح کوتاه؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_short_description_enabled'] ? 'is-active' : '' }}" id="pbcShopShortDescriptionEnabled">{{ $settings['shop_archive_short_description_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>اعلان سبد خرید؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_cart_notice_enabled'] ? 'is-active' : '' }}" id="pbcShopCartNoticeEnabled">{{ $settings['shop_archive_cart_notice_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>زیرعنوان محصولات</span>
-                        <select class="pbc-select" id="pbcShopProductSubtitle">
-                            @foreach ($bcShopProductSubtitleOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_archive_product_subtitle'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span class="pbc-label-ellipsis" title="عنوان افزودن به سبد">عنوان افزودن به سبد</span>
-                        <input type="text" class="pb-input" style="width:90px;flex:0 0 90px" id="pbcShopAddToCartTitle" value="{{ $settings['shop_archive_add_to_cart_title'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>آیکون‌های هاور</span> <i class="fa-solid fa-icons"></i></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>علاقه‌مندی‌ها</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_wishlist_icon_enabled'] ? 'is-active' : '' }}" id="pbcShopWishlistIconEnabled">{{ $settings['shop_archive_wishlist_icon_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>مقایسه</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_compare_icon_enabled'] ? 'is-active' : '' }}" id="pbcShopCompareIconEnabled">{{ $settings['shop_archive_compare_icon_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>نمای سریع</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_quickview_icon_enabled'] ? 'is-active' : '' }}" id="pbcShopQuickviewIconEnabled">{{ $settings['shop_archive_quickview_icon_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>حالت وسط چین</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_hover_icons_centered'] ? 'is-active' : '' }}" id="pbcShopHoverIconsCentered">{{ $settings['shop_archive_hover_icons_centered'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>تنظیمات فروش</span> <i class="fa-solid fa-bell"></i></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>متحرک فروش؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_sale_animation_enabled'] ? 'is-active' : '' }}" id="pbcShopSaleAnimationEnabled">{{ $settings['shop_archive_sale_animation_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>متن متحرک</span>
-                        <input type="text" class="pb-input" style="width:160px" id="pbcShopSaleAnimationText" value="{{ $settings['shop_archive_sale_animation_text'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>نشان فروش</span>
-                        <select class="pbc-select" id="pbcShopSaleBadge">
-                            @foreach ($bcShopSaleBadgeOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_archive_sale_badge'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>فروخته شده</span> <i class="fa-solid fa-ban"></i></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>نشان فروخته شده</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_sold_out_badge_enabled'] ? 'is-active' : '' }}" id="pbcShopSoldOutBadgeEnabled">{{ $settings['shop_archive_sold_out_badge_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span class="pbc-label-ellipsis" title="مخفی کردن خرید محصولات فروخته‌شده؟">مخفی کردن خرید محصولات فروخته‌شده؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_hide_sold_out_purchase'] ? 'is-active' : '' }}" id="pbcShopHideSoldOutPurchase">{{ $settings['shop_archive_hide_sold_out_purchase'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>نسخه حساب و پرداخت</span> <i class="fa-solid fa-credit-card"></i></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>نمایش شماره سفارش در سبد خرید</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_cart_order_number_enabled'] ? 'is-active' : '' }}" id="pbcShopCartOrderNumberEnabled">{{ $settings['shop_archive_cart_order_number_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>محصولات مرتبط با سبد خرید؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_cart_related_products_enabled'] ? 'is-active' : '' }}" id="pbcShopCartRelatedProductsEnabled">{{ $settings['shop_archive_cart_related_products_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>نوار ارسال رایگان</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_archive_free_shipping_bar_enabled'] ? 'is-active' : '' }}" id="pbcShopFreeShippingBarEnabled">{{ $settings['shop_archive_free_shipping_bar_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>مراحل پرداخت</span>
-                        <select class="pbc-select" id="pbcShopCheckoutSteps">
-                            @foreach ($bcShopCheckoutStepsOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_archive_checkout_steps'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                {{-- «ترجمه» — طبق تصریح دقیق کاربر، این بخش برخلاف بقیه‌ی
-                     پنل از قانون تک‌خطی پیروی نمی‌کنه؛ عکس مرجع دقیقاً
-                     یک گرید ۲ستونه نشون می‌داد: دو لیبل هم‌ردیف، دو باکس
-                     زیرشون (هم‌ردیف با هم، نه با لیبل‌ها) — دو بار
-                     تکرار. هر ستون داخلی خودش عمودی (لیبل روی باکس)
-                     چیده شده، ولی چون دو ستون کنار همن، از نمای بیرون
-                     دقیقاً «۲ لیبل یک ردیف، ۲ باکس ردیف بعد» دیده می‌شه.
-                     فیلد «فروخته شده (Slug لاتین)» که قبلاً حدسی اضافه
-                     شده بود، چون فقط ۴ آیتم (نه ۵) در عکس بود، حذف شد. --}}
-                <div class="pbc-section-bar"><span>ترجمه</span> <i class="fa-solid fa-language"></i></div>
-
-                <div class="pbc-field">
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-                        <div>
-                            <span style="display:block;font-size:12px;color:#cfd6df;margin-bottom:6px">فروخته شده</span>
-                            <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateSoldOut" value="{{ $settings['shop_archive_translate_sold_out'] }}">
-                        </div>
-                        <div>
-                            <span style="display:block;font-size:12px;color:#cfd6df;margin-bottom:6px">نمای سریع</span>
-                            <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateQuickview" value="{{ $settings['shop_archive_translate_quickview'] }}">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-                        <div>
-                            <span style="display:block;font-size:12px;color:#cfd6df;margin-bottom:6px">ارسال رایگان</span>
-                            <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateFreeShipping" value="{{ $settings['shop_archive_translate_free_shipping'] }}">
-                        </div>
-                        <div>
-                            <span style="display:block;font-size:12px;color:#cfd6df;margin-bottom:6px">تسویه حساب</span>
-                            <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateCheckout" value="{{ $settings['shop_archive_translate_checkout'] }}">
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {{-- ═══ سطح ۳ — فروشگاه ‹ استایل دهی آرشیوی ═══
-                 عیناً معماری «وبلاگ/پروژه‌ها ‹ استایل دهی آرشیو» — هر ۲۴
-                 کاشی از همون پاپ‌آپ عمومی GSE استفاده می‌کنن (چیزی جدید
-                 اختراع نشده، فقط `data-gse-open` با کلید مستقل شوپ)؛
-                 `.pbc-tile span:last-child` خودش (قانون سراسری «ثابت
-                 بودن ارتفاع دکمه‌ها») برچسب‌های بلند رو با ellipsis
-                 مدیریت می‌کنه، برای همین `title` روی هر کاشی گذاشته شد. --}}
-            <div class="pbc-page" data-page="shop-archive-styling">
-                <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - استایل دهی آرشیوی</span></div>
-
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="shop-archive-products" title="محصولات"><i class="fa-solid fa-cube"></i><span>محصولات</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-container" title="کانتینر"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-title" title="عنوان"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-image" title="تصویر"><i class="fa-regular fa-image"></i><span>تصویر</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-sale-badge" title="نشان حراجی"><i class="fa-solid fa-percent"></i><span>نشان حراجی</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-category" title="دسته‌بندی"><i class="fa-solid fa-tag"></i><span>دسته‌بندی</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-short-description" title="توضیحات کوتاه"><i class="fa-regular fa-file-lines"></i><span>توضیحات کوتاه</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-new-badge" title="نشان جدید"><i class="fa-solid fa-certificate"></i><span>نشان جدید</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-price" title="قیمت"><i class="fa-solid fa-dollar-sign"></i><span>قیمت</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-rating" title="ستاره‌ها"><i class="fa-solid fa-star"></i><span>ستاره‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-add-to-cart" title="افزودن به سبد"><i class="fa-solid fa-cart-plus"></i><span>افزودن به سبد</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-sale-price" title="قیمت - حراج"><i class="fa-solid fa-sack-dollar"></i><span>قیمت - حراج</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-view-toggle" title="تغییر نمایش به حالت شبکه‌ای"><i class="fa-solid fa-table-cells-large"></i><span>تغییر نمایش به حالت شبکه‌ای</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-result-count" title="تعداد نتایج"><i class="fa-solid fa-list-ol"></i><span>تعداد نتایج</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-wishlist" title="علاقمندی‌ها"><i class="fa-regular fa-heart"></i><span>علاقمندی‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-icons" title="آیکون‌ها"><i class="fa-solid fa-icons"></i><span>آیکون‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-quickview" title="نمایش سریع"><i class="fa-regular fa-eye"></i><span>نمایش سریع</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-compare" title="مقایسه"><i class="fa-solid fa-code-compare"></i><span>مقایسه</span></div>
-                </div>
-
-                <div class="pbc-section-bar"><span>استایل‌های بیشتر</span> <i class="fa-solid fa-paintbrush"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="shop-archive-category-bar-icon" title="آیکون نوار دسته‌بندی"><i class="fa-solid fa-shapes"></i><span>آیکون نوار دسته‌بندی</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-category-bar-items" title="موارد نوار دسته‌بندی"><i class="fa-solid fa-list"></i><span>موارد نوار دسته‌بندی</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-sale-animation" title="متحرک فروش"><i class="fa-solid fa-bolt"></i><span>متحرک فروش</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-popup" title="پاپ آپ"><i class="fa-solid fa-window-restore"></i><span>پاپ آپ</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-cart-mini-popup" title="سبد خرید کوچک پاپ‌آپ"><i class="fa-solid fa-cart-shopping"></i><span>سبد خرید کوچک پاپ‌آپ</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-cart-notice" title="اعلان سبد خرید"><i class="fa-solid fa-bell"></i><span>اعلان سبد خرید</span></div>
-                </div>
-            </div>
-            {{-- ═══ سطح ۳ — فروشگاه ‹ تنظیمات برای هر نوشته (اولین بخش) ═══
-                 «نوارکناری»: عیناً همون $bcBlogSidebarOptions/معماری
-                 wireTextGridDropdown که برای «فروشگاه ‹ تنظیمات
-                 بایگانی» ساخته شد — طبق تصریح دقیق کاربر («قبلاً ساختیم
-                 و کاملاً شبیه آن»). «تگ عنوان محصول»: عیناً همون
-                 $bcShopTitleTagOptions (تعریف‌شده در بخش «تنظیمات
-                 بایگانی») — مقادیر کلمه‌به‌کلمه یکسانه، بدون تعریف
-                 دوباره. ⚠️ «محصول قیمتی/یعدی؟»: متن عکس مرجع در این
-                 نقطه فشرده/نامفهوم بود («یعدی» کلمه‌ی فارسی معتبری
-                 نیست)؛ به «محصول قیمتی یا عددی؟» تفسیر شد (گزارش می‌شه،
-                 حدس کورکورانه نیست) — منتظر تأیید/تصحیح کاربر. --}}
-            <div class="pbc-page" data-page="shop-single-settings">
-                <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - تنظیمات برای هر نوشته</span></div>
-
-                @php
-                    $bcShopSingleLayoutOptions = [
-                        'default' => 'پیش‌فرض',
-                        'reverse' => 'معکوس',
-                    ];
-                    $bcShopSingleLiveVisitorsOptions = [
-                        'disabled' => 'غیرفعال',
-                        'viewers' => 'تعداد بینندگان محصول را نشان می‌دهد',
-                        'cart-adds' => 'نشان می‌دهد که چند نفر محصول را به سبد خرید خود اضافه کرده‌اند',
-                    ];
-                    $bcShopSingleDisableFeaturesOptions = [
-                        'hover-zoom' => 'غیرفعال بزرگنمایی در هاور',
-                        'lightbox' => 'غیرفعال لایت باکس',
-                        'slider' => 'غیرفعال اسلایدر',
-                    ];
-                @endphp
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوارکناری</label>
-                        <button type="button" id="pbcShopSingleSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                            <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
-                            <span id="pbcShopSingleSidebarBtnLabel">{{ $bcBlogSidebarOptions[$settings['shop_single_sidebar']] }}</span>
-                        </button>
-                        <div id="pbcShopSingleSidebarMenu" class="pbc-layout-menu pbc-menu-centered">
-                            <div class="pbc-sidebar-grid">
-                                @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_single_sidebar'] === $bcKey ? 'active' : '' }}" data-shop-single-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>نوشته تکی</span>
-                        <select class="pbc-select" id="pbcShopSingleLayout">
-                            @foreach ($bcShopSingleLayoutOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_single_layout'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>تگ عنوان محصول</span>
-                        <select class="pbc-select" id="pbcShopSingleTitleTag">
-                            @foreach ($bcShopTitleTagOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_single_title_tag'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span class="pbc-label-ellipsis" title="بازدیدکنندگان زنده">بازدیدکنندگان زنده</span>
-                        <select class="pbc-select" id="pbcShopSingleLiveVisitors" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 0 110px" title="{{ $bcShopSingleLiveVisitorsOptions[$settings['shop_single_live_visitors']] }}">
-                            @foreach ($bcShopSingleLiveVisitorsOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_single_live_visitors'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span class="pbc-label-ellipsis" title="عنوان شمارش معکوس">عنوان شمارش معکوس</span>
-                        <input type="text" class="pb-input" style="width:90px;flex:0 0 90px" id="pbcShopSingleCountdownTitle" value="{{ $settings['shop_single_countdown_title'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <label class="pb-label" style="display:block;margin:0 0 4px;color:#cfd6df;font-size:13px">غیرفعال کردن ویژگی‌های ویژه‌ها</label>
-                    @foreach ($bcShopSingleDisableFeaturesOptions as $bfKey => $bfLabel)
-                        <label class="pbc-check-row"><span>{{ $bfLabel }}</span><input type="checkbox" class="pbc-checkbox" data-shop-single-disable-feature="{{ $bfKey }}" {{ in_array($bfKey, $settings['shop_single_disable_features']) ? 'checked' : '' }}></label>
-                    @endforeach
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>محصول قیمتی یا عددی؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_priced_or_numeric'] ? 'is-active' : '' }}" id="pbcShopSinglePricedOrNumeric">{{ $settings['shop_single_priced_or_numeric'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>افزودن به سبد خرید با فلکس‌باکس</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_flexbox_add_to_cart'] ? 'is-active' : '' }}" id="pbcShopSingleFlexboxAddToCart">{{ $settings['shop_single_flexbox_add_to_cart'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>افزودن به سبد خرید با ای‌جکس</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_ajax_add_to_cart'] ? 'is-active' : '' }}" id="pbcShopSingleAjaxAddToCart">{{ $settings['shop_single_ajax_add_to_cart'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>چسباندن به سبد خرید اضافه شود؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_sticky_add_to_cart'] ? 'is-active' : '' }}" id="pbcShopSingleStickyAddToCart">{{ $settings['shop_single_sticky_add_to_cart'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:6px"><span>محتوای عمومی پس از متای محصول</span></div>
-                    <div class="pbc-textarea-card">
-                        <textarea class="pbc-input" rows="3" style="resize:vertical" id="pbcShopSingleGenericContentAfterMeta">{{ $settings['shop_single_generic_content_after_meta'] }}</textarea>
-                    </div>
-                </div>
-
-                {{-- ادامه‌ی «تنظیمات برای هر نوشته» (Capture۱۴۶). «زبانه‌های
-                     محصول» طبق تصریح دقیق کاربر: پیشفرض/عمودی/وسط‌چین. --}}
-                <div class="pbc-section-bar"><span>بخش اضافی</span> <i class="fa-solid fa-rectangle-list"></i></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>عنوان کارت‌های ایمن</span>
-                        <input type="text" class="pb-input" style="width:90px;flex:0 0 90px" id="pbcShopSingleTrustBadgesTitle" value="{{ $settings['shop_single_trust_badges_title'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <label class="pb-label" style="display:block;margin:0 0 8px;color:#cfd6df;font-size:13px">تصویر کارت‌های ایمن</label>
-                    <div style="display:flex;align-items:center;gap:8px">
-                        <button type="button" class="pbc-btn-small" id="pbcShopSingleTrustBadgesImagePick">بارگذاری</button>
-                        <input type="file" id="pbcShopSingleTrustBadgesImageFile" accept="image/*" style="display:none">
-                        <input type="text" class="pbc-color-hex" id="pbcShopSingleTrustBadgesImageUrl" style="flex:1" placeholder="آدرس تصویر" value="{{ $settings['shop_single_trust_badges_image'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>جعبه کمک تلفنی</span> <i class="fa-solid fa-phone"></i></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>جعبه کمک تلفنی</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_phone_help_box'] ? 'is-active' : '' }}" id="pbcShopSinglePhoneHelpBox">{{ $settings['shop_single_phone_help_box'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>زبانه های محصول</span> <i class="fa-solid fa-table-cells"></i></div>
-
-                @php
-                    $bcShopSingleProductTabsLayoutOptions = [
-                        'default' => '~ پیشفرض ~',
-                        'vertical' => 'عمودی',
-                        'centered' => 'وسط چین',
-                    ];
-                @endphp
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>زبانه های محصول</span>
-                        <select class="pbc-select" id="pbcShopSingleProductTabsLayout">
-                            @foreach ($bcShopSingleProductTabsLayoutOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_single_product_tabs_layout'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>زبانه های چسبان؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_sticky_tabs'] ? 'is-active' : '' }}" id="pbcShopSingleStickyTabs">{{ $settings['shop_single_sticky_tabs'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>تعویض آیکون در تب‌ها؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_tab_icon_toggle'] ? 'is-active' : '' }}" id="pbcShopSingleTabIconToggle">{{ $settings['shop_single_tab_icon_toggle'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>زبانه برند؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_brand_tab'] ? 'is-active' : '' }}" id="pbcShopSingleBrandTab">{{ $settings['shop_single_brand_tab'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>زبانه راهنمای اندازه؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_size_guide_tab'] ? 'is-active' : '' }}" id="pbcShopSingleSizeGuideTab">{{ $settings['shop_single_size_guide_tab'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                {{-- ادامه‌ی «تنظیمات برای هر نوشته» (Capture۳۰۳) — سه زبانه
-                     (راهنمای اندازه/سوالات متداول/ارسال و بازگردانی)،
-                     هرکدوم عنوان+محتوای مستقل. «محتوای زبانه»ی زبانه‌ی
-                     «ارسال و بازگردانی» طبق عکس یک textarea خام (نه
-                     دراپ‌داون) بود — مقدار پیش‌فرضش (یک قطعه HTML فشرده/
-                     نیمه‌ناخوانا در عکس، شامل یک ناهماهنگی تگ h2/h3) عیناً
-                     همون‌طور که خونده شد ثبت شد؛ گزارش می‌شه، ممکنه نیاز
-                     به تصحیح داشته باشه. --}}
-                @php
-                    $bcShopSizeGuideContentOptions = [
-                        'disabled' => 'غیرفعال',
-                        'size-guide-purchase' => 'راهنمای اندازه گیری و خرید',
-                    ];
-                    $bcShopFaqContentOptions = [
-                        'disabled' => 'غیرفعال',
-                        'faq-purchase' => 'سوالات متداول خرید',
-                        'questions' => 'سوالات',
-                    ];
-                    $bcShopRelatedItemsColumnsOptions = [
-                        'disabled' => 'غیرفعال',
-                        'col-2' => '۲ ستونی',
-                        'col-3' => '۳ ستونی',
-                        'col-4' => '۴ ستونی',
-                        'col-5' => '۵ ستونی',
-                        'col-6' => '۶ ستونی',
-                    ];
-                @endphp
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>عنوان زبانه</span>
-                        <input type="text" class="pb-input" style="width:110px;flex:0 0 110px" id="pbcShopSingleSizeGuideTabTitle" value="{{ $settings['shop_single_size_guide_tab_title'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>محتوای اندازه</span>
-                        <select class="pbc-select" id="pbcShopSingleSizeGuideContent">
-                            @foreach ($bcShopSizeGuideContentOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_single_size_guide_content'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:6px"><span>متن راهنمای اندازه (HTML مجاز)</span></div>
-                    <div class="pbc-textarea-card">
-                        <textarea class="pbc-input" rows="5" style="resize:vertical" id="pbcShopSingleSizeGuideHtml">{{ $settings['shop_single_size_guide_html'] }}</textarea>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>زبانه سوالات متداول؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_faq_tab'] ? 'is-active' : '' }}" id="pbcShopSingleFaqTab">{{ $settings['shop_single_faq_tab'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>عنوان زبانه</span>
-                        <input type="text" class="pb-input" style="width:110px;flex:0 0 110px" id="pbcShopSingleFaqTabTitle" value="{{ $settings['shop_single_faq_tab_title'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>محتوای زبانه</span>
-                        <select class="pbc-select" id="pbcShopSingleFaqContent">
-                            @foreach ($bcShopFaqContentOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['shop_single_faq_content'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-hint" style="margin:0 0 6px">پرسش و پاسخ‌ها (در تب نمایش داده می‌شوند):</div>
-                    <div id="pbcShopSingleFaqItems"></div>
-                    <button type="button" class="pbc-btn-small" id="pbcShopSingleFaqAdd" style="width:100%;text-align:center;margin-top:6px">+ افزودن پرسش</button>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>ارسال و بازگردانی؟</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_shipping_returns_tab'] ? 'is-active' : '' }}" id="pbcShopSingleShippingReturnsTab">{{ $settings['shop_single_shipping_returns_tab'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>عنوان زبانه</span>
-                        <input type="text" class="pb-input" style="width:110px;flex:0 0 110px" id="pbcShopSingleShippingReturnsTabTitle" value="{{ $settings['shop_single_shipping_returns_tab_title'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:6px"><span>محتوای زبانه</span></div>
-                    <div class="pbc-textarea-card">
-                        <textarea class="pbc-input" rows="4" style="resize:vertical" id="pbcShopSingleShippingReturnsContent">{{ $settings['shop_single_shipping_returns_content'] }}</textarea>
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>تنظیمات بیشتر</span> <i class="fa-solid fa-gauge-high"></i></div>
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">موارد مرتبط</label>
-                        <button type="button" id="pbcShopSingleRelatedItemsColumnsBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                            <i class="ti ti-columns" aria-hidden="true"></i>
-                            <span id="pbcShopSingleRelatedItemsColumnsBtnLabel">{{ $bcShopRelatedItemsColumnsOptions[$settings['shop_single_related_items_columns']] }}</span>
-                        </button>
-                        <div id="pbcShopSingleRelatedItemsColumnsMenu" class="pbc-layout-menu pbc-menu-centered">
-                            <div class="pbc-sidebar-grid">
-                                @foreach ($bcShopRelatedItemsColumnsOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_single_related_items_columns'] === $bcKey ? 'active' : '' }}" data-shop-single-related-items-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>اخیراً مشاهده شده</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_single_recently_viewed'] ? 'is-active' : '' }}" id="pbcShopSingleRecentlyViewed">{{ $settings['shop_single_recently_viewed'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-            </div>
+            {{-- طبق قانون ۴.۸ RULES.md — بخش «فروشگاه ‹ تنظیمات بایگانی»
+                 و «فروشگاه ‹ استایل دهی آرشیوی» به یک partial مستقل منتقل
+                 شده ($settings در اسکوپ در دسترسه چون @include مستقیم توی
+                 رندر Blade صدا زده می‌شه، نه داخل یک تابع PHP خام).
+                 $bcShopTitleTagOptions این‌جا (نه داخل partial) تعریف شده چون
+                 «فروشگاه ‹ تنظیمات برای هر نوشته» پایین‌تر هم همون مقادیر رو
+                 عیناً دوباره استفاده می‌کنه. --}}
+            @php
+                $bcShopTitleTagOptions = [
+                    'disabled' => 'غیرفعال',
+                    'h1' => 'H1',
+                    'h2' => 'H2',
+                    'h3' => 'H3',
+                    'h4' => 'H4',
+                ];
+            @endphp
+            @include('admin.themes.bootstrap-customizer.shop-archive')
+            @include('admin.themes.bootstrap-customizer.shop-single-settings')
             {{-- ═══ سطح ۳ — فروشگاه ‹ طرح‌ها برای هر نوشته ═══
                  عیناً معماری «فروشگاه ‹ استایل دهی آرشیوی» — هر ۱۹ کاشی
                  از همون پاپ‌آپ عمومی GSE استفاده می‌کنن، با کلیدهای
@@ -2970,263 +2167,22 @@
                     <div class="pbc-tile" data-gse-open="shop-single-sticky-add-to-cart" title="افزودن به سبد خرید"><i class="fa-solid fa-cart-shopping"></i><span>افزودن به سبد خرید</span></div>
                 </div>
             </div>
-            {{-- ═══ سطح ۳ — فروشگاه ‹ صفحه حساب کاربری ═══
-                 عیناً معماری صفحات استایل قبلی، کلیدهای مستقل. «User
-                 info» طبق تصریح کاربر به «اطلاعات کاربر» ترجمه شد. --}}
-            <div class="pbc-page" data-page="shop-account-page">
-                <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - صفحه حساب کاربری</span></div>
-
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="shop-account-content" title="محتوا"><i class="fa-regular fa-file-lines"></i><span>محتوا</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-account-container" title="کانتینر"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-account-user-info" title="اطلاعات کاربر"><i class="fa-regular fa-user"></i><span>اطلاعات کاربر</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-account-pagination" title="صفحه‌بندی"><i class="fa-solid fa-table-cells"></i><span>صفحه‌بندی</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-account-icons" title="آیکون‌ها"><i class="fa-solid fa-icons"></i><span>آیکون‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-account-menus" title="منوها"><i class="fa-solid fa-bars"></i><span>منوها</span></div>
-                </div>
-            </div>
-            {{-- ═══ سطح ۳ — فروشگاه ‹ طرح دهی بیشتر ═══
-                 عیناً معماری صفحات استایل قبلی، کلیدهای مستقل. سه نام
-                 انگلیسی طبق دستور کاربر ترجمه شدن؛ «کوپن پرداخت» تفسیر
-                 گزارش‌شده‌ست (متن فشرده‌ی عکس بین «کوپن»/«کوین» مبهم بود). --}}
-            <div class="pbc-page" data-page="shop-more-styling">
-                <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - طرح دهی بیشتر</span></div>
-
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="shop-more-messages-icon" title="آیکون پیام‌ها"><i class="fa-regular fa-comment-dots"></i><span>آیکون پیام‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-more-message" title="پیغام"><i class="fa-solid fa-message"></i><span>پیغام</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-more-cart-remove" title="حذف از سبد خرید"><i class="fa-solid fa-trash-can"></i><span>حذف از سبد خرید</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-more-payment-coupon" title="کوپن پرداخت"><i class="fa-solid fa-ticket"></i><span>کوپن پرداخت</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-more-cart-images" title="تصاویر سبد خرید"><i class="fa-regular fa-images"></i><span>تصاویر سبد خرید</span></div>
-                </div>
-            </div>
-            <div class="pbc-page" data-page="shop-notice">
-                <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - اطلاعیه فروشگاه</span></div>
-
-                <p class="pbc-info-note"><strong>اعلان فروشگاه</strong><br>اگر فعال شود، این متن در سراسر سایت نمایش داده خواهد شد. می‌توانید از آن برای نشان دادن رویدادها یا تبلیغات به بازدیدکنندگان استفاده کنید.</p>
-
-                <div class="pbc-field">
-                    <div class="pbc-textarea-card">
-                        <textarea class="pbc-input" rows="3" style="resize:vertical" id="pbcShopNoticeText">{{ $settings['shop_notice_text'] }}</textarea>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>اطلاعیه فروشگاه فعال شود</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['shop_notice_enabled'] ? 'is-active' : '' }}" id="pbcShopNoticeEnabled">{{ $settings['shop_notice_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-            </div>
-            <div class="pbc-page" data-page="shop-catalog">
-                <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - کاتالوگ محصول</span></div>
-
-                @php
-                    $bcShopCatalogShopViewOptions = [
-                        'products' => 'نمایش محصولات',
-                        'categories' => 'نمایش دسته‌ها',
-                        'products-categories' => 'نمایش محصولات و دسته‌ها',
-                    ];
-                    $bcShopCatalogCategoryViewOptions = [
-                        'products' => 'نمایش محصولات',
-                        'subcategories' => 'نمایش زیردسته‌ها',
-                        'products-subcategories' => 'نمایش محصولات و زیردسته‌ها',
-                    ];
-                    $bcShopCatalogDefaultSortOptions = [
-                        'default' => 'پیش‌فرض',
-                        'popular' => 'محبوب',
-                        'featured' => 'ویژه',
-                        'top-rated' => 'امتیاز بالا',
-                        'relevance' => 'ارتباط',
-                        'date-desc' => 'مرتب‌سازی بر اساس آخرین',
-                        'date-asc' => 'مرتب‌سازی بر اساس قدیمی‌ترین',
-                        'price-asc' => 'قیمت کم به زیاد',
-                        'price-desc' => 'قیمت زیاد به کم',
-                        'discount-desc' => 'بیشترین تخفیف',
-                        'discount-asc' => 'کمترین تخفیف',
-                        'title-asc' => 'به ترتیب حروف الفبا از اول به آخر',
-                        'title-desc' => 'به ترتیب حروف الفبا از آخر به اول',
-                    ];
-                @endphp
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:2px"><span style="font-weight:700">نمای برگه فروش</span></div>
-                    <p style="margin:0 0 8px;font-size:11.5px;color:#8b96a5;line-height:1.8">انتخاب کنید در برگه اصلی فروشگاه چه مواردی نمایش داده شود.</p>
-                    <div style="position:relative">
-                        <button type="button" id="pbcShopCatalogShopViewBtn" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:8px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                            <span id="pbcShopCatalogShopViewBtnLabel">{{ $bcShopCatalogShopViewOptions[$settings['shop_catalog_shop_view']] }}</span>
-                            <i class="fa-solid fa-chevron-down" style="font-size:10px" aria-hidden="true"></i>
-                        </button>
-                        <div id="pbcShopCatalogShopViewMenu" class="pbc-layout-menu pbc-menu-centered">
-                            <div class="pbc-sidebar-grid">
-                                @foreach ($bcShopCatalogShopViewOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_catalog_shop_view'] === $bcKey ? 'active' : '' }}" data-shop-catalog-shop-view="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:2px"><span style="font-weight:700">نمایش دسته</span></div>
-                    <p style="margin:0 0 8px;font-size:11.5px;color:#8b96a5;line-height:1.8">انتخاب کنید در صفحه دسته‌بندی محصولات چه مواردی نمایش داده شود.</p>
-                    <div style="position:relative">
-                        <button type="button" id="pbcShopCatalogCategoryViewBtn" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:8px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                            <span id="pbcShopCatalogCategoryViewBtnLabel">{{ $bcShopCatalogCategoryViewOptions[$settings['shop_catalog_category_view']] }}</span>
-                            <i class="fa-solid fa-chevron-down" style="font-size:10px" aria-hidden="true"></i>
-                        </button>
-                        <div id="pbcShopCatalogCategoryViewMenu" class="pbc-layout-menu pbc-menu-centered">
-                            <div class="pbc-sidebar-grid">
-                                @foreach ($bcShopCatalogCategoryViewOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_catalog_category_view'] === $bcKey ? 'active' : '' }}" data-shop-catalog-category-view="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:2px"><span style="font-weight:700">مرتب‌سازی پیشفرض محصولات</span></div>
-                    <p style="margin:0 0 8px;font-size:11.5px;color:#8b96a5;line-height:1.8">محصولات به صورت پیشفرض به چه ترتیبی نمایش داده شوند؟</p>
-                    <div style="position:relative">
-                        <button type="button" id="pbcShopCatalogDefaultSortBtn" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:8px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                            <span id="pbcShopCatalogDefaultSortBtnLabel">{{ $bcShopCatalogDefaultSortOptions[$settings['shop_catalog_default_sort']] }}</span>
-                            <i class="fa-solid fa-chevron-down" style="font-size:10px" aria-hidden="true"></i>
-                        </button>
-                        <div id="pbcShopCatalogDefaultSortMenu" class="pbc-layout-menu pbc-menu-centered">
-                            <div class="pbc-sidebar-grid">
-                                @foreach ($bcShopCatalogDefaultSortOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_catalog_default_sort'] === $bcKey ? 'active' : '' }}" data-shop-catalog-default-sort="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="pbc-page" data-page="shop-images">
-                <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - تصاویر محصول</span></div>
-
-                <p class="pbc-info-note">پس از انتشار تغییرات خود، اندازه تصاویر جدید به‌طور خودکار تولید می‌شوند.</p>
-
-                <div class="pbc-section-title">برش خودکار تصاویر بندانگشتی (cropping)</div>
-                <div style="padding:0 16px 12px">
-                    <label class="pbc-home-radio-row">
-                        <span>1:1</span>
-                        <input type="radio" name="pbcShopImagesCropRadio" value="square" id="pbcShopImagesCropSquare" {{ $settings['shop_images_crop_mode'] === 'square' ? 'checked' : '' }}>
-                    </label>
-                    <p class="pbc-radio-desc">به‌صورت مربعی بریده می‌شوند</p>
-
-                    <label class="pbc-home-radio-row">
-                        <span>سفارشی‌سازی</span>
-                        <input type="radio" name="pbcShopImagesCropRadio" value="custom" id="pbcShopImagesCropCustom" {{ $settings['shop_images_crop_mode'] === 'custom' ? 'checked' : '' }}>
-                    </label>
-                    <p class="pbc-radio-desc">تصاویر به ابعاد دلخواه بریده شود</p>
-                    <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:-4px 0 14px">
-                        <input type="number" class="pbc-color-hex" id="pbcShopImagesCropWidth" min="1" max="20" value="{{ $settings['shop_images_crop_ratio_width'] }}" style="width:56px;text-align:center" {{ $settings['shop_images_crop_mode'] === 'custom' ? '' : 'disabled' }}>
-                        <span style="color:#8b96a5;font-size:12px">:</span>
-                        <input type="number" class="pbc-color-hex" id="pbcShopImagesCropHeight" min="1" max="20" value="{{ $settings['shop_images_crop_ratio_height'] }}" style="width:56px;text-align:center" {{ $settings['shop_images_crop_mode'] === 'custom' ? '' : 'disabled' }}>
-                    </div>
-
-                    <label class="pbc-home-radio-row">
-                        <span>باز نشده</span>
-                        <input type="radio" name="pbcShopImagesCropRadio" value="none" id="pbcShopImagesCropNone" {{ $settings['shop_images_crop_mode'] === 'none' ? 'checked' : '' }}>
-                    </label>
-                    <p class="pbc-radio-desc" style="margin-bottom:0">تصاویر به شکل همان ابعادی که آپلود شده‌اند نمایش داده شوند</p>
-                </div>
-            </div>
-            <div class="pbc-page" data-page="shop-checkout">
-                <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - تسویه حساب</span></div>
-
-                <p class="pbc-info-note">این گزینه به شما اجازه می‌دهد ظاهر صفحه تسویه حساب فروشگاه را تغییر دهید</p>
-
-                @php
-                    $bcShopCheckoutFieldOptions = ['hidden' => 'پنهان', 'optional' => 'دلخواه', 'required' => 'الزامی'];
-                @endphp
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">فیلد نام شرکت</label>
-                        <button type="button" id="pbcShopCheckoutCompanyBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                            <i class="fa-solid fa-chevron-down" style="font-size:10px" aria-hidden="true"></i>
-                            <span id="pbcShopCheckoutCompanyBtnLabel">{{ $bcShopCheckoutFieldOptions[$settings['shop_checkout_field_company']] }}</span>
-                        </button>
-                        <div id="pbcShopCheckoutCompanyMenu" class="pbc-layout-menu pbc-menu-centered">
-                            <div class="pbc-sidebar-grid">
-                                @foreach ($bcShopCheckoutFieldOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_checkout_field_company'] === $bcKey ? 'active' : '' }}" data-shop-checkout-company="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">فیلد ادامۀ آدرس</label>
-                        <button type="button" id="pbcShopCheckoutAddress2Btn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                            <i class="fa-solid fa-chevron-down" style="font-size:10px" aria-hidden="true"></i>
-                            <span id="pbcShopCheckoutAddress2BtnLabel">{{ $bcShopCheckoutFieldOptions[$settings['shop_checkout_field_address2']] }}</span>
-                        </button>
-                        <div id="pbcShopCheckoutAddress2Menu" class="pbc-layout-menu pbc-menu-centered">
-                            <div class="pbc-sidebar-grid">
-                                @foreach ($bcShopCheckoutFieldOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_checkout_field_address2'] === $bcKey ? 'active' : '' }}" data-shop-checkout-address2="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">فیلد تلفن</label>
-                        <button type="button" id="pbcShopCheckoutPhoneBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                            <i class="fa-solid fa-chevron-down" style="font-size:10px" aria-hidden="true"></i>
-                            <span id="pbcShopCheckoutPhoneBtnLabel">{{ $bcShopCheckoutFieldOptions[$settings['shop_checkout_field_phone']] }}</span>
-                        </button>
-                        <div id="pbcShopCheckoutPhoneMenu" class="pbc-layout-menu pbc-menu-centered">
-                            <div class="pbc-sidebar-grid">
-                                @foreach ($bcShopCheckoutFieldOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_checkout_field_phone'] === $bcKey ? 'active' : '' }}" data-shop-checkout-phone="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <label class="pbc-check-row" style="cursor:pointer">
-                        <span>برجسته کردن فیلدهای ضروری با ستاره</span>
-                        <input type="checkbox" class="pbc-checkbox" id="pbcShopCheckoutHighlightRequired" {{ $settings['shop_checkout_highlight_required'] ? 'checked' : '' }}>
-                    </label>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:2px"><span style="font-weight:700">سیاست حفظ حریم خصوصی صفحه</span></div>
-                    <select class="pbc-select" style="width:100%" id="pbcShopCheckoutPrivacyPage"></select>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label" style="margin-bottom:2px"><span style="font-weight:700">شرایط و ضوابط صفحه</span></div>
-                    <select class="pbc-select" style="width:100%" id="pbcShopCheckoutTermsPage"></select>
-                </div>
-
-                <div class="pbc-section-title">سیاست حفظ حریم خصوصی</div>
-                <p style="margin:0 16px 8px;font-size:11.5px;color:#8b96a5;line-height:1.8">در صورت تمایل یک متن در مورد سیاست حفظ حریم خصوصی فروشگاه خود برای نمایش در هنگام پرداخت اضافه کنید.</p>
-                <div class="pbc-field">
-                    <div class="pbc-textarea-card">
-                        <textarea class="pbc-input" rows="4" style="resize:vertical" id="pbcShopCheckoutPrivacyText">{{ $settings['shop_checkout_privacy_text'] }}</textarea>
-                    </div>
-                </div>
-
-                <div class="pbc-section-title">شرایط و ضوابط</div>
-                <p style="margin:0 16px 8px;font-size:11.5px;color:#8b96a5;line-height:1.8">به‌صورت دلخواه، متنی را در کادر زیر اضافه کنید تا مشتریان بدانند که باید قوانین سایت شما را بپذیرند.</p>
-                <div class="pbc-field">
-                    <div class="pbc-textarea-card">
-                        <textarea class="pbc-input" rows="3" style="resize:vertical" id="pbcShopCheckoutTermsText">{{ $settings['shop_checkout_terms_text'] }}</textarea>
-                    </div>
-                </div>
-            </div>
+            {{-- طبق قانون ۴.۸ RULES.md — «فروشگاه ‹ صفحه حساب کاربری» به
+                 یک partial مستقل منتقل شده. --}}
+            @include('admin.themes.bootstrap-customizer.shop-account-page')
+            {{-- طبق قانون ۴.۸ RULES.md — «فروشگاه ‹ طرح دهی بیشتر» به یک
+                 partial مستقل منتقل شده. --}}
+            @include('admin.themes.bootstrap-customizer.shop-more-styling')
+            @include('admin.themes.bootstrap-customizer.shop-notice')
+            {{-- طبق قانون ۴.۸ RULES.md — «فروشگاه ‹ کاتالوگ محصول» به یک
+                 partial مستقل منتقل شده. --}}
+            @include('admin.themes.bootstrap-customizer.shop-catalog')
+            {{-- طبق قانون ۴.۸ RULES.md — «فروشگاه ‹ تصاویر محصول» به یک
+                 partial مستقل منتقل شده. --}}
+            @include('admin.themes.bootstrap-customizer.shop-images')
+            {{-- طبق قانون ۴.۸ RULES.md — بخش «فروشگاه ‹ تسویه حساب» به یک
+                 partial مستقل منتقل شده. --}}
+            @include('admin.themes.bootstrap-customizer.shop-checkout')
 
             {{-- ═══ سطح ۲ — ابزارک‌ها ‹ لیست zoneهای واقعی ═══
                  روی همون سیستم واقعیِ Widget/WidgetZone کار می‌کنه (نه
@@ -4790,195 +3746,9 @@
                 <div class="pbc-row" data-goto="general-speed">سرعت و عملکرد <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
             </div>
 
-            {{-- ═══ سطح ۳ — عمومی ‹ طرح‌بندی (Capture #82) ═══
-                 فقط انتخاب‌گر + ذخیره‌ی حالت طرح‌بندی همین‌جا ساخته شد؛
-                 اعمال واقعی این حالت روی HTML/CSS سایت (مثلاً واقعاً
-                 محتوا رو داخل یک قاب جعبه‌ای بپیچه) عمداً به قدم بعدی
-                 همین بخش موکول شد — طبق درخواست صریح کاربر. --}}
-            <div class="pbc-page" data-page="general-layout">
-                <div class="pbc-crumb" data-goto="general"><i class="ti ti-arrow-big-right-lines"></i><span>طرح‌بندی</span></div>
-                @php
-                    $bcLayoutOptions = [
-                        'grid' => 'شبکه',
-                        'full-width' => 'تمام عرض',
-                        'boxed' => 'جعبه‌ای',
-                        'boxed-bordered' => 'جعبه‌ای با حاشیه',
-                    ];
-                    $bcCurrentLayout = $settings['layout_mode'] ?? 'full-width';
-                @endphp
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">طرح‌بندی</label>
-                        <div style="position:relative">
-                            <button type="button" id="pbcLayoutBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-device-imac" aria-hidden="true"></i>
-                                <span id="pbcLayoutBtnLabel">{{ $bcLayoutOptions[$bcCurrentLayout] }}</span>
-                            </button>
-                            <div id="pbcLayoutMenu" class="pbc-layout-menu">
-                                <div class="pbc-layout-grid">
-                                    @foreach ($bcLayoutOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-layout-opt {{ $bcCurrentLayout === $bcKey ? 'active' : '' }}" data-layout="{{ $bcKey }}" data-label="{{ $bcLabel }}">
-                                            <i class="ti ti-device-imac" aria-hidden="true"></i><span>{{ $bcLabel }}</span>
-                                        </button>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            @include('admin.themes.bootstrap-customizer.general-layout')
 
-                {{-- ═══ خط دوم — نوار کناری (Capture #83) ═══
-                     فقط انتخاب‌گر + ذخیره؛ اعمال واقعی روی HTML سایت
-                     (کشیدن واقعی نوار کناری از ماژول ابزارک‌ها) به قدم
-                     بعدی موکول شد. برخلاف «طرح‌بندی» بالا (۴ گزینه، یک
-                     ردیف، آیکون+متن‌زیرش)، این‌جا طبق توضیح صریح کاربر
-                     ۶ گزینه‌ی متن‌خالص، ۳تاـ۳تا در دو ردیف (نه یک ردیف
-                     ۶تایی) — تصمیم آگاهانه‌ی خودِ کاربر، نه نقض قانون
-                     تک‌خطی (که مخصوص هم‌خط‌بودنِ لیبل+کنترلِ خودِ فیلده،
-                     نه شکل داخلی گرید گزینه‌ها). --}}
-                @php
-                    $bcSidebarOptions = [
-                        'none' => 'بدون نوار کناری',
-                        'full-width' => 'عرض کامل',
-                        'centered' => 'حالت وسط‌چین',
-                        'right' => 'نوار کناری راست',
-                        'left' => 'نوار کناری چپ',
-                        'both' => 'نوار کناری دو طرف',
-                    ];
-                    $bcCurrentSidebar = $settings['sidebar_layout'] ?? 'none';
-                @endphp
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوار کناری</label>
-                        <div style="position:relative">
-                            <button type="button" id="pbcSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
-                                <span id="pbcSidebarBtnLabel">{{ $bcSidebarOptions[$bcCurrentSidebar] }}</span>
-                            </button>
-                            <div id="pbcSidebarMenu" class="pbc-layout-menu" style="width:280px">
-                                <div class="pbc-sidebar-grid">
-                                    @foreach ($bcSidebarOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $bcCurrentSidebar === $bcKey ? 'active' : '' }}" data-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- خط سوم — عرض سایت/موبایل/تبلت + دو سوییچ (Capture #83
-                     ادامه). فقط انتخاب/ذخیره؛ اعمال واقعی این عددها روی
-                     breakpoint های واقعی CSS سایت به قدم بعدی موکول شد. --}}
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">عرض سایت</label>
-                        <input type="number" class="pb-input" id="pbcSiteWidthNum" style="width:70px;flex:none" min="0">
-                    </div>
-                    <input type="range" class="pb-slider" id="pbcSiteWidthRange" min="960" max="1920" step="10" style="width:100%;margin-top:8px">
-                </div>
-
-                <div class="pbc-field" style="display:flex;gap:14px">
-                    <div style="flex:1;min-width:0">
-                        <label class="pb-label" style="margin:0 0 6px;font-size:13px;color:#dfe4ea">عرض موبایل</label>
-                        <input type="number" class="pb-input" id="pbcMobileWidthNum" style="width:100%" min="0">
-                        <input type="range" class="pb-slider" id="pbcMobileWidthRange" min="320" max="768" step="1" style="width:100%;margin-top:8px">
-                    </div>
-                    <div style="flex:1;min-width:0">
-                        <label class="pb-label" style="margin:0 0 6px;font-size:13px;color:#dfe4ea">عرض تبلت</label>
-                        <input type="number" class="pb-input" id="pbcTabletWidthNum" style="width:100%" min="0">
-                        <input type="range" class="pb-slider" id="pbcTabletWidthRange" min="768" max="1200" step="1" style="width:100%;margin-top:8px">
-                    </div>
-                </div>
-
-                <div class="pbc-field" style="display:flex;align-items:center;justify-content:space-between">
-                    <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">غیرفعال‌سازی واکنشگرا</label>
-                    <div class="pb-btn-group" id="pbcDisableResponsiveGroup" style="width:auto">
-                        <button type="button" data-val="1">فعال</button>
-                        <button type="button" class="active" data-val="0">غیرفعال</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field" style="display:flex;align-items:center;justify-content:space-between">
-                    <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوار کناری چسبان</label>
-                    <div class="pb-btn-group" id="pbcStickySidebarGroup" style="width:auto">
-                        <button type="button" data-val="1">فعال</button>
-                        <button type="button" class="active" data-val="0">غیرفعال</button>
-                    </div>
-                </div>
-            </div>
-
-            {{-- ═══ سطح ۳ — عمومی ‹ رنگ‌ها و طرح‌ها (تنها بخش واقعاً فعال این فاز) ═══ --}}
-            <div class="pbc-page" data-page="general-colors">
-                <div class="pbc-crumb" data-goto="general"><i class="ti ti-arrow-big-right-lines"></i><span>رنگ‌ها و طرح‌ها</span></div>
-
-                {{-- رنگ پایه — یک‌خطی (لیبل راست، سواچ+هگزا چپ)، عیناً همون
-                     الگوی موجودِ خودِ این پنل (`.pbc-field-label`، مثل
-                     «حالت تیره» زیرش) — نه یک ردیف مشترک با «رنگ دوم».
-                     باکس هگزا با یک عرض ثابت کوچک (نه `flex:1`) تا فضای
-                     خالیِ قبلی حذف بشه، بدون اینکه عرض کلِ پنل (قفل‌شده
-                     روی ۳۰۰px، برابر عرض آرت‌منتور) اصلاً دست بخوره. --}}
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>رنگ پایه</span>
-                        <div style="display:flex;align-items:center;gap:6px">
-                            <button type="button" class="pbc-color-swatch" id="pbcPrimaryPicker" title="انتخاب رنگ پایه"></button>
-                            <input type="text" class="pbc-color-hex" id="pbcPrimaryHex" value="{{ $settings['primary_color'] }}" maxlength="7" style="flex:none;width:76px">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>رنگ دوم</span>
-                        <div style="display:flex;align-items:center;gap:6px">
-                            <button type="button" class="pbc-color-swatch" id="pbcSecondaryPicker" title="انتخاب رنگ دوم"></button>
-                            <input type="text" class="pbc-color-hex" id="pbcSecondaryHex" value="{{ $settings['secondary_color'] }}" maxlength="7" style="flex:none;width:76px">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>حالت تیره</span>
-                        <label class="pbc-switch">
-                            <input type="checkbox" id="pbcDarkMode" {{ $settings['dark_mode'] ? 'checked' : '' }}>
-                            <span class="pbc-switch-track"></span>
-                        </label>
-                    </div>
-                    <div class="pbc-field-hint">فعال‌شدن، کل سایت را برای همه‌ی بازدیدکننده‌ها تیره می‌کند (نه فقط خودتان).</div>
-                </div>
-
-                <div class="pbc-section-bar"><span>استایل کلی سایت</span> <i class="fa-solid fa-palette"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" id="pbcOpenWholeSiteStyle"><i class="ti ti-app-window"></i><span>کل سایت</span></div>
-                    <div class="pbc-tile {{ ($settings['layout_mode'] ?? 'full-width') === 'boxed' ? 'active' : '' }}" id="pbcSetBoxedLayout" title="فعال‌سازی حالت جعبه‌ای (همون گزینه‌ی «جعبه‌ای» در طرح‌بندی)"><i class="fa-regular fa-square"></i><span>جعبه‌ای</span></div>
-                    <div class="pbc-tile" id="pbcOpenButtonsStyle"><i class="fa-regular fa-square-minus"></i><span>دکمه‌ها</span></div>
-                    <div class="pbc-tile" id="pbcOpenImagesStyle"><i class="fa-regular fa-image"></i><span>تصاویر</span></div>
-                    <div class="pbc-tile" id="pbcOpenHintTextStyle"><i class="fa-regular fa-square-check"></i><span>متن راهنماها</span></div>
-                    <div class="pbc-tile" id="pbcOpenInputTextStyle"><i class="fa-solid fa-keyboard"></i><span>متن ورودی</span></div>
-                </div>
-
-                <div class="pbc-section-bar"><span>نوار کناری و ابزارک‌ها</span> <i class="fa-solid fa-palette"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" id="pbcOpenSidebarStyle"><i class="fa-solid fa-table-columns"></i><span>نوارکناری</span></div>
-                    <div class="pbc-tile" id="pbcOpenWidgetsStyle"><i class="fa-solid fa-table-cells-large"></i><span>ابزارک‌ها</span></div>
-                    <div class="pbc-tile" id="pbcOpenHeadingsStyle"><i class="fa-solid fa-heading"></i><span>عنوان‌ها</span></div>
-                    <div class="pbc-tile" id="pbcOpenLinksStyle"><i class="fa-solid fa-link"></i><span>لینک‌ها</span></div>
-                    <div class="pbc-tile" id="pbcOpenHeadingShape1Style"><i class="fa-regular fa-square-check"></i><span>شکل عنوان ۱</span></div>
-                    <div class="pbc-tile" id="pbcOpenHeadingShape2Style"><i class="fa-regular fa-square-check"></i><span>شکل عنوان ۲</span></div>
-                </div>
-
-                <div class="pbc-section-bar"><span>طرح کیت دلخواه</span> <i class="fa-solid fa-palette"></i></div>
-                <div class="pbc-kit-box">
-                    <div class="pbc-field-label">
-                        <span>افزودن طرح کیت دلخواه</span>
-                    </div>
-                    <p class="pbc-field-hint">بعد از افزودن، تنظیمات را ذخیره کنید و صفحه را بارگذاری مجدد کنید.</p>
-                    <button type="button" class="pbc-btn-add" data-goto="placeholder" data-placeholder-title="طرح کیت دلخواه">
-                        <i class="fa-solid fa-plus"></i> افزودن
-                    </button>
-                </div>
-            </div>
+            @include('admin.themes.bootstrap-customizer.general-colors')
 
             {{-- ═══ سطح ۳ — عمومی ‹ بارگذاری صفحه (Capture #196/#197) ═══
                  حالت پیش‌فرض: فقط سوییچ (خاموش) — Capture #196. با فعال
@@ -5559,185 +4329,13 @@
                 </div>
             </div>
 
-            {{-- ═══ سطح ۱ — تایپوگرافی ═══
-                 «کل سایت»/«عنوان‌ها»/«لینک‌ها» همون هدف‌های موجود GSE رو
-                 reuse می‌کنن (روی `data-gse-open`، نه id تکراری —
-                 توضیح در GSE_TARGETS جاوااسکریپت). ۸ کاشی دیگه
-                 (منوها/H1..H6/پاراگراف‌ها) هدف‌های تازه‌ان، هرکدوم با
-                 سلکتور واقعی و بی‌ابهام. دو کارت «افزودن فونت» فقط
-                 UI+ذخیره‌ی یک آیتم تکی هستن (نه repeater چندتایی — عکس
-                 مرجع فقط یک کارت «در حال افزودن» نشون داد). --}}
-            <div class="pbc-page" data-page="typography">
-                <div class="pbc-crumb" data-goto="root"><i class="ti ti-arrow-big-right-lines"></i><span>تایپوگرافی</span></div>
+            {{-- ═══ سطح ۱ — تایپوگرافی ═══ طبق قانون ۴.۸ RULES.md، به یک
+                 partial مستقل منتقل شده (typography.blade.php). --}}
+            @include('admin.themes.bootstrap-customizer.typography')
 
-                <div class="pbc-info-note">در اینجا می‌توانید خانواده فونت و سبک‌ تایپوگرافی را شخصی‌سازی کنید.</div>
+            @include('admin.themes.bootstrap-customizer.home-settings')
 
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="whole-site"><i class="ti ti-app-window"></i><span>کل سایت</span></div>
-                    <div class="pbc-tile" id="pbcOpenMenusStyle"><i class="fa-solid fa-bars"></i><span>منوها</span></div>
-                    <div class="pbc-tile" data-gse-open="headings"><i class="fa-solid fa-heading"></i><span>عنوان‌ها</span></div>
-                    <div class="pbc-tile" id="pbcOpenH1Style"><span class="pbc-tile-htag">H1</span><span>H1</span></div>
-                    <div class="pbc-tile" id="pbcOpenH2Style"><span class="pbc-tile-htag">H2</span><span>H2</span></div>
-                    <div class="pbc-tile" id="pbcOpenH3Style"><span class="pbc-tile-htag">H3</span><span>H3</span></div>
-                    <div class="pbc-tile" id="pbcOpenH4Style"><span class="pbc-tile-htag">H4</span><span>H4</span></div>
-                    <div class="pbc-tile" id="pbcOpenH5Style"><span class="pbc-tile-htag">H5</span><span>H5</span></div>
-                    <div class="pbc-tile" id="pbcOpenH6Style"><span class="pbc-tile-htag">H6</span><span>H6</span></div>
-                    <div class="pbc-tile" id="pbcOpenParagraphsStyle"><i class="fa-solid fa-paragraph"></i><span>پاراگراف‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="links"><i class="fa-solid fa-link"></i><span>لینک‌ها</span></div>
-                </div>
-
-                <div class="pbc-section-bar"><span>افزودن فونت‌های دلخواه</span> <i class="fa-solid fa-pen-nib"></i></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>بارگذاری فونت‌های دلخواه</span>
-                        <button type="button" class="pbc-btn-small" id="pbcTypoAddCustomFontBtn"><i class="fa-solid fa-plus"></i> افزودن</button>
-                    </div>
-                </div>
-                <div class="pbc-font-card" id="pbcTypoCustomFontCard" style="display:none">
-                    <div class="pbc-font-card-header">
-                        <span>در حال افزودن</span>
-                        <div class="pbc-font-card-header-icons">
-                            <button type="button" id="pbcTypoCustomFontClose" title="بستن"><i class="fa-solid fa-xmark"></i></button>
-                            <button type="button" title="کپی"><i class="fa-regular fa-copy"></i></button>
-                            <button type="button" id="pbcTypoCustomFontCollapse" title="جمع‌کردن"><i class="fa-solid fa-chevron-up"></i></button>
-                            <button type="button" title="جابه‌جایی"><i class="fa-solid fa-bars"></i></button>
-                        </div>
-                    </div>
-                    <div class="pbc-font-card-body" id="pbcTypoCustomFontBody">
-                        <div class="pbc-field-label" style="margin-bottom:10px">
-                            <span>نام CSS فونت</span>
-                            <input type="text" class="pbc-color-hex" id="pbcTypoFontName" style="flex:1;max-width:160px" value="{{ $settings['typo_custom_font_name'] }}">
-                        </div>
-                        @foreach ([
-                            ['fmt' => 'otf', 'accept' => '.otf'],
-                            ['fmt' => 'ttf', 'accept' => '.ttf'],
-                            ['fmt' => 'woff', 'accept' => '.woff'],
-                            ['fmt' => 'woff2', 'accept' => '.woff2'],
-                            ['fmt' => 'svg', 'accept' => '.svg'],
-                        ] as $ff)
-                            @php $ffPascal = ucfirst($ff['fmt']); @endphp
-                            <div class="pbc-field-label" style="margin-bottom:10px">
-                                <span>{{ $ff['fmt'] }}</span>
-                                <div style="display:flex;align-items:center;gap:6px;flex:1;max-width:190px;margin-right:10px">
-                                    <button type="button" class="pbc-btn-small" id="pbcTypoFont{{ $ffPascal }}Pick">بارگذاری</button>
-                                    <input type="file" id="pbcTypoFont{{ $ffPascal }}File" accept="{{ $ff['accept'] }}" style="display:none">
-                                    <input type="text" class="pbc-color-hex" id="pbcTypoFont{{ $ffPascal }}Url" style="flex:1;min-width:0" placeholder="فایلی انتخاب نشده" value="{{ $settings['typo_custom_font_' . $ff['fmt']] }}">
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>افزودن فونت به ویرایشگر وردپرس</span>
-                        <button type="button" class="pbc-btn-small" id="pbcTypoAddWpFontBtn"><i class="fa-solid fa-plus"></i> افزودن</button>
-                    </div>
-                </div>
-                <div class="pbc-font-card" id="pbcTypoWpFontCard" style="display:none">
-                    <div class="pbc-font-card-header">
-                        <span>در حال افزودن</span>
-                        <div class="pbc-font-card-header-icons">
-                            <button type="button" id="pbcTypoWpFontClose" title="بستن"><i class="fa-solid fa-xmark"></i></button>
-                            <button type="button" title="کپی"><i class="fa-regular fa-copy"></i></button>
-                            <button type="button" id="pbcTypoWpFontCollapse" title="جمع‌کردن"><i class="fa-solid fa-chevron-up"></i></button>
-                            <button type="button" title="جابه‌جایی"><i class="fa-solid fa-bars"></i></button>
-                        </div>
-                    </div>
-                    <div class="pbc-font-card-body" id="pbcTypoWpFontBody">
-                        <div class="pbc-field-label">
-                            <span>خانواده فونت</span>
-                            <div style="display:flex;align-items:center;gap:6px;flex:1;max-width:190px;margin-right:10px">
-                                <span class="pbc-btn-small" style="cursor:default"><i class="fa-regular fa-folder-open"></i></span>
-                                <input type="text" class="pbc-color-hex" id="pbcTypoWpFontFamily" style="flex:1;min-width:0" value="{{ $settings['typo_wp_editor_font_family'] }}">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>تنظیمات بیشتر</span> <i class="fa-solid fa-font"></i></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>غیرفعال کردن فونت‌های گوگل</span>
-                        <label class="pbc-switch">
-                            <input type="checkbox" id="pbcTypoDisableGoogleFonts" {{ $settings['typo_disable_google_fonts'] ? 'checked' : '' }}>
-                            <span class="pbc-switch-track"></span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            {{-- ═══ سطح ۱ — تنظیمات صفحه خانه (Capture163) ═══
-                 دقیقاً معادل «Reading Settings»ی وردپرس. برخلاف وردپرس
-                 (که با دو برگه‌ی seed‌شده‌ی «خانه»/«وبلاگ» نصب می‌شه)، این
-                 پروژه چنین برگه‌های پیش‌فرضی نداره — پس دو دراپ‌داون
-                 پیش‌فرضشون خالی («~ انتخاب ~») می‌مونه، نه یک برگه‌ی جعلی؛
-                 متن راهنمای بالا هم دقیقاً همین پیش‌نیاز رو توضیح می‌ده
-                 («ابتدا نیاز به ایجاد دو برگه دارید»). --}}
-            @php
-                $renderHomePageOptions = function ($currentValue) use ($settings) {
-                    $html = '<option value=""' . ($currentValue === '' ? ' selected' : '') . '>~ انتخاب ~</option>';
-                    foreach ($settings['home_pages'] as $p) {
-                        $val = 'page:' . $p->id;
-                        $html .= '<option value="' . $val . '"' . ($currentValue === $val ? ' selected' : '') . '>' . e($p->title) . '</option>';
-                    }
-                    return $html;
-                };
-            @endphp
-            <div class="pbc-page" data-page="home-settings">
-                <div class="pbc-crumb" data-goto="root"><i class="ti ti-arrow-big-right-lines"></i><span>تنظیمات صفحه خانه</span></div>
-
-                <p class="pbc-info-note">
-                    می‌توانید انتخاب کنید که چه چیزی در صفحه خانه سایت‌تان نمایش
-                    داده شود. آن می‌تواند نوشته‌ها در ترتیب زمانی معکوس (بلاگ
-                    کلاسیک)، یا برگه ایستا/ثابت باشد. برای تنظیم یک صفحه خانه
-                    ایستا، ابتدا نیاز به ایجاد دو برگه دارید. یکی صفحه خانه
-                    خواهد شد، و دیگری جایی که نوشته‌های شما نمایش داده خواهد شد.
-                </p>
-
-                <div class="pbc-section-title">صفحه اصلی شما نمایش داده می‌شود</div>
-                <div style="padding:0 16px 12px">
-                    <label class="pbc-home-radio-row">
-                        <input type="radio" name="pbcHomeDisplayRadio" value="latest-posts" {{ $settings['home_display'] === 'latest-posts' ? 'checked' : '' }}>
-                        <span>آخرین نوشته‌های شما</span>
-                    </label>
-                    <label class="pbc-home-radio-row">
-                        <input type="radio" name="pbcHomeDisplayRadio" value="static-page" {{ $settings['home_display'] === 'static-page' ? 'checked' : '' }}>
-                        <span>برگه ایستا</span>
-                    </label>
-                </div>
-
-                <div id="pbcHomeStaticFields" style="{{ $settings['home_display'] === 'static-page' ? '' : 'display:none' }}">
-                    <div class="pbc-field">
-                        <div class="pbc-field-label">
-                            <span>صفحه نخست</span>
-                            <select class="pbc-select" id="pbcHomeFrontPageSelect">{!! $renderHomePageOptions($settings['home_front_page']) !!}</select>
-                        </div>
-                        <a href="{{ route('admin.pages.create') }}" target="_blank" rel="noopener" class="pbc-add-page-link">+ افزودن برگه جدید</a>
-                    </div>
-                    <div class="pbc-field">
-                        <div class="pbc-field-label">
-                            <span>برگه نوشته‌ها</span>
-                            <select class="pbc-select" id="pbcHomePostsPageSelect">{!! $renderHomePageOptions($settings['home_posts_page']) !!}</select>
-                        </div>
-                        <a href="{{ route('admin.pages.create') }}" target="_blank" rel="noopener" class="pbc-add-page-link">+ افزودن برگه جدید</a>
-                    </div>
-                </div>
-            </div>
-
-            {{-- ═══ سطح ۱ — CSS اضافی ═══ --}}
-            <div class="pbc-page" data-page="extra-css">
-                <div class="pbc-crumb" data-goto="root"><i class="ti ti-arrow-big-right-lines"></i><span>CSS اضافی</span></div>
-                <p class="pbc-field-hint" style="padding:0 16px 10px">
-                    این کدها مستقیماً به تمام صفحات قالب بوت‌استرپ اضافه می‌شن —
-                    نیازی به تگ &lt;style&gt; نیست، فقط خودِ قوانین CSS رو بنویسید.
-                </p>
-                <div class="pbc-css-editor-wrap">
-                    <textarea id="pbcCustomCssTextarea">{{ $settings['custom_css'] }}</textarea>
-                </div>
-            </div>
+            @include('admin.themes.bootstrap-customizer.extra-css')
 
             {{-- ═══ صفحه‌ی placeholder برای هر بخش هنوز-نساخته ═══ --}}
             <div class="pbc-page" data-page="placeholder">
@@ -5773,7 +4371,7 @@
                      همون جفت‌دکمه‌ی عادی/شناور رو نشون می‌دن — عیناً پاپ‌آپ
                      محصولات حرفه‌ای آرت‌منتور (پاسخ دکمه‌ی «عادی» همیشه اسمِ
                      خودِ هدفه، نه یک متن ثابت). --}}
-                <span id="gseTitle" style="font-size:13px;font-weight:700;color:#1e293b">استایل کلی سایت</span>
+                <span id="gseTitle" title="استایل کلی سایت" style="font-size:13px;font-weight:700;color:#1e293b;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">استایل کلی سایت</span>
                 <div class="pb-state-tabs" id="gseStateTabs" style="display:none;flex:1;max-width:200px;margin-inline-end:12px">
                     <button type="button" data-gse-state-btn="normal" id="gseStateNormalBtn"></button>
                     <button type="button" data-gse-state-btn="hover" id="gseStateHoverBtn">شناور</button>
