@@ -131,12 +131,17 @@
         // پاپ‌آپ عمومی استایل («GSE») — هر هدف یک <style> جدا، قبل از
         // bsCustomCss چاپ می‌شن تا اون همیشه آخرین/بالاترین اولویت رو
         // حفظ کنه (طبق کامنت بالا). فقط هدف‌هایی که واقعاً یک سلکتور CSS
-        // مشخص/بی‌ابهام دارن این‌جا لیست شدن؛ «نوار کناری»/«ابزارک‌ها»/
-        // «شکل عنوان ۱»/«شکل عنوان ۲» عمداً نیستن — این قالب هنوز مارک‌آپ
-        // DOM واقعی‌ای (کلاس .sidebar/.widget یا مشابه) براشون نداره، پس
-        // فقط سمت پنل ذخیره می‌شن (دیتا گم نمی‌شه)، بدون <style> واقعی
-        // روی سایت — دقیقاً همون روش «فقط UI+ذخیره، اعمال واقعی قدم
-        // بعدی» که این پروژه بارها برای فیلدهای مشابه استفاده کرده.
+        // مشخص/بی‌ابهام دارن این‌جا لیست شدن؛ «ابزارک‌ها»/«شکل عنوان ۱»/
+        // «شکل عنوان ۲» عمداً نیستن: «شکل عنوان ۱/۲» هنوز هیچ مارک‌آپ
+        // DOM واقعی‌ای ندارن؛ «ابزارک‌ها» (باکس هر ویجت داخل نوار کناری)
+        // فقط یک کلاس مشترک با فوتر دارد (`.site-footer__widget`) که
+        // قبلاً به‌عنوان selector مستقل «footer_widgets_widgets_style»
+        // استفاده شده — وصل‌کردن «ابزارک‌ها»ی این پاپ‌آپ به همون کلاس
+        // باعث اثر ناخواسته روی ابزارک‌های فوتر هم می‌شد؛ طبق تصمیم صریح
+        // کاربر (۲۰۲۶-۱۰-۰۴) عمداً دست‌نخورده ماند. «نوار کناری» برخلاف
+        // این سه، یک کلاس کاملاً مستقل/بی‌ابهام دارد (`.bs-sbl-col`، خودِ
+        // تگ <aside> نوار کناری وبلاگ/پروژه‌ها/جستجو — همیشه در DOM
+        // هست، فقط با `d-none` مخفی می‌شه)، پس وصل شد.
         $bsGseSelectors = [
             'global_style'      => 'body',
             'buttons_style'     => '.btn',
@@ -145,6 +150,7 @@
             'input_text_style'  => 'input, textarea, select',
             'headings_style'    => 'h1, h2, h3, h4, h5, h6',
             'links_style'       => 'a',
+            'sidebar_style'     => '.bs-sbl-col',
             // «تایپوگرافی» — منوها/H1..H6/پاراگراف‌ها، هرکدوم یک سلکتور
             // واقعی و بی‌ابهام (بدون هیچ ابهامی، برخلاف «نوار کناری»/
             // «ابزارک‌ها» که هنوز مارک‌آپ واقعی ندارن).
@@ -707,6 +713,12 @@
 @if($bsPlOn)
     <div id="bscPageLoading" class="bsc-pl bsc-pl-{{ $bsPlEffect }}">
         <div class="bsc-pl-loader">
+            {{-- ⚠️ Honest Gap (RULES.md ۴.۵، audit «بارگذاری صفحه» —
+                 ۲۰۲۶-۱۰-۰۶): نوع «کل دلخواه» (`custom`) هیچ فیلد محتوایی
+                 در UI نداره (پنل customizer فقط «افکت»/«نوع»/«تصویر» رو
+                 می‌سازه) — پس عمداً هیچی رندر نمی‌شه، نه یک placeholder
+                 جعلی. با این نوع انتخاب‌شده، overlay فقط با پس‌زمینه/افکت
+                 خودش (از GSE «پس‌زمینه») دیده می‌شه، بدون آیکون/متن داخلش. --}}
             @if($bsPlType === 'image' && $bsPlImage !== '')<img src="{{ $bsPlImage }}" alt="">
             @elseif($bsPlType === 'percentage')<span class="bsc-pl-pct">0%</span>
             @elseif($bsPlType === 'image')<span class="bsc-pl-spin"></span>@endif
@@ -792,6 +804,12 @@ var BSC_MENUS = @json($bscMenus);
 var BSC_LOGO_URL = @json($bsLiveLogoUrl);
 var BSC_LOGO_ALT_URL = @json($bsLiveLogoAltUrl);
 var BSC_SITE_NAME = @json(bs_site_title());
+// پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
+// fallback واقعی سمت سرور برگرده (نه به آخرین مقدار نمایش‌داده‌شده) —
+// site_name() برای عنوان (آینه‌ی bs_site_title()) و $bsFaviconUrl برای
+// آیکون (آینه‌ی شرط فال‌بک favicon بالای همین فایل).
+var BSC_GLOBAL_SITE_NAME = @json(site_name());
+var BSC_FALLBACK_FAVICON_URL = @json($bsFaviconUrl ?: '');
 
 /* پورت وانیلای bs_global_style_css()/bs_normalize_style_data() از
    app/helpers.php — عیناً همون منطق، برای اینکه پیش‌نمایش زنده‌ی GSE
@@ -943,6 +961,7 @@ var BSC_GSE_SELECTORS = {
     global_style: 'body', buttons_style: '.btn', images_style: 'img',
     hint_text_style: '::placeholder', input_text_style: 'input, textarea, select',
     headings_style: 'h1, h2, h3, h4, h5, h6', links_style: 'a',
+    sidebar_style: '.bs-sbl-col',
     menus_style: '.navbar-nav .nav-link',
     h1_style: 'h1', h2_style: 'h2', h3_style: 'h3', h4_style: 'h4', h5_style: 'h5', h6_style: 'h6',
     paragraphs_style: 'p', logo_style: '.navbar-brand img', logo_alt_text_style: '.navbar-brand',
@@ -1351,11 +1370,20 @@ window.addEventListener('message', function (event) {
             var chk = tb.querySelector('input'); if (chk) chk.required = !!tt;
             if (lab) {
                 var esc = document.createElement('div'); esc.textContent = tt;
-                var url = tb.getAttribute('data-terms-url') || '#';
+                var url = (ck.termsUrl !== undefined ? ck.termsUrl : tb.getAttribute('data-terms-url')) || '#';
                 lab.innerHTML = esc.innerHTML.replace('[terms]', '<a href="' + url + '" target="_blank" rel="noopener" data-bs-terms-link>قوانین و مقررات</a>');
             }
         }
-        if (pb2 && ck.privacyText !== undefined) { pb2.textContent = ck.privacyText || ''; pb2.style.display = (ck.privacyText || '').trim() ? '' : 'none'; }
+        // «سیاست حفظ حریم خصوصی صفحه»: عیناً همون الگوی بالا برای [terms] —
+        // قبلاً این بلوک فقط متن خام می‌گذاشت، [privacy_policy] هیچ‌وقت به
+        // لینک تبدیل نمی‌شد (باگ واقعی، ر.ک. CHANGELOG-ARCHIVE.md).
+        if (pb2 && ck.privacyText !== undefined) {
+            var pt = String(ck.privacyText || '').trim();
+            pb2.style.display = pt ? '' : 'none';
+            var pEsc = document.createElement('div'); pEsc.textContent = pt;
+            var purl = (ck.privacyUrl !== undefined ? ck.privacyUrl : pb2.getAttribute('data-privacy-url')) || '#';
+            pb2.innerHTML = pEsc.innerHTML.replace('[privacy_policy]', '<a href="' + purl + '" target="_blank" rel="noopener" data-bs-privacy-link>سیاست حفظ حریم خصوصی</a>');
+        }
         Array.prototype.forEach.call(document.querySelectorAll('[data-bs-checkout-label]'), function (a) { a.textContent = ck.trCheckout || 'تسویه حساب'; });
         var cr = document.getElementById('bsCartRelated'); if (cr) cr.style.display = ck.cartRelated ? '' : 'none';
         Array.prototype.forEach.call(document.querySelectorAll('[data-bs-order-number-wrap]'), function (w) { w.style.display = ck.orderNumber ? '' : 'none'; });
@@ -1608,6 +1636,8 @@ window.addEventListener('message', function (event) {
                 dt.style.display = (has && !mo.descBelow) ? '' : 'none';
                 db.style.display = (has && mo.descBelow) ? '' : 'none';
             }
+            var ppWrap = document.getElementById('bsPerPageWrap');
+            if (ppWrap) ppWrap.style.display = mo.accordionDropdown ? '' : 'none';
         }
         if (msg.value.imageHover) {
             var hg = document.getElementById('bsShopGrid');
@@ -1784,15 +1814,31 @@ window.addEventListener('message', function (event) {
         var prt = document.getElementById('bsPsRelatedTitle'); if (prt) prt.textContent = (ps.relatedTitle || '').trim() || 'پروژه های مرتبط';
     } else if (msg.field === 'site_identity') {
         var siv = msg.value || {}, oldName = BSC_SITE_NAME;
-        var newName = (siv.title || '').trim() || oldName;
+        // 🐛 رفع شد: قبلاً وقتی «عنوان سایت» توی پنل خالی می‌شد، به
+        // oldName (آخرین نام نمایش‌داده‌شده) برمی‌گشت، نه به fallback واقعیِ
+        // سمت سرور (site_name()) — یعنی خالی کردن فیلد توی پیش‌نمایش هیچ
+        // اثری نداشت.
+        var newName = (siv.title || '').trim() || BSC_GLOBAL_SITE_NAME;
         if (newName !== oldName) {
             document.title = document.title.split(oldName).join(newName);
             Array.prototype.forEach.call(document.querySelectorAll('.navbar-brand, .bsc-topbar-el-logo-text, .bsc-topbar-el-logo-alt-text'), function (b) { if (!b.querySelector('img') && b.textContent.trim() === oldName) b.textContent = newName; });
             Array.prototype.forEach.call(document.querySelectorAll('h1'), function (h1) { if (h1.textContent.trim() === oldName) h1.textContent = newName; });
             BSC_SITE_NAME = newName;
         }
-        var tg = document.querySelector('.bs-tagline'); if (tg && (siv.tagline || '').trim()) tg.textContent = siv.tagline.trim();
-        if (siv.icon) { var fv = document.getElementById('bsFavicon'); if (!fv) { fv = document.createElement('link'); fv.rel = 'icon'; fv.id = 'bsFavicon'; document.head.appendChild(fv); } fv.href = siv.icon; }
+        // 🐛 رفع شد: قبلاً فقط وقتی tagline غیرخالی بود آپدیت می‌شد — خالی
+        // کردنش توی پنل در پیش‌نمایش گم می‌شد (متن قبلی می‌ماند).
+        var tg = document.querySelector('.bs-tagline'); if (tg) tg.textContent = (siv.tagline || '').trim();
+        // 🐛 رفع شد: قبلاً فقط وقتی icon ست می‌شد favicon آپدیت می‌شد —
+        // حذف آیکون در پنل باعث نمی‌شد پیش‌نمایش به favicon واقعیِ fallback
+        // (لوگوی هدر، یا هیچ‌کدام) برگردد.
+        var fv = document.getElementById('bsFavicon');
+        var faviconUrl = siv.icon || BSC_FALLBACK_FAVICON_URL;
+        if (faviconUrl) {
+            if (!fv) { fv = document.createElement('link'); fv.rel = 'icon'; fv.id = 'bsFavicon'; document.head.appendChild(fv); }
+            fv.href = faviconUrl;
+        } else if (fv) {
+            fv.remove();
+        }
     } else if (msg.field === 'title_bar') {
         var tv = msg.value || {}, tbar = document.getElementById('bsTitleBar');
         var tbody = document.body; tbody.classList.toggle('bs-tb-on', tv.type === 'title-breadcrumb'); tbody.classList.toggle('bs-tb-off', tv.type === 'disabled');

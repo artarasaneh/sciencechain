@@ -4,6 +4,13 @@ import '@fortawesome/fontawesome-free/css/solid.css';
 import '@fortawesome/fontawesome-free/css/regular.css';
 import '@fortawesome/fontawesome-free/css/brands.css';
 
+// Tabler Icons — self-hosted (طبق قانون مطلق پروژه: هیچ CDN برای آیکون/فونت
+// مجاز نیست؛ کاربر یک لینک CDN برای آیکون «چرخ دنده» مدادهای ویرایش
+// خواسته بود، همون پکیج npm از قبل نصب‌شده — resources/js/app.js — این‌جا
+// هم import شد). فقط وزن پایه لازمه (`ti ti-settings` در
+// `_admin_edit_pencils.blade.php`).
+import '@tabler/icons-webfont/dist/tabler-icons.css';
+
 // Vazirmatn — self-hosted. سایت زنده تا این خط این فونت رو فقط از یک لینک
 // قدیمی Google Fonts CDN توی layouts/app.blade.php می‌گرفت (فراموش‌شده از
 // قبل از مهاجرت self-host؛ خودِ لینک دست‌نخورده موند، حذفش یک کار جدا و

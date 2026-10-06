@@ -10,8 +10,8 @@
 @if(auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']))
     <style>
         #bsEditLayer { position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 2500; }
-        .bs-edit-pencil { position: absolute; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #1967d2; color: #fff; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; opacity: .55; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.3); transition: opacity .15s; padding: 0; }
-        .bs-edit-pencil:hover, .bs-edit-pencil.is-open { opacity: 1; }
+        .bs-edit-pencil { position: absolute; width: 24px; height: 24px; border-radius: 50%; border: 1px solid #1967d2; background: #fff; color: #1967d2; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.3); padding: 0; }
+        .bs-edit-pencil.is-hover, .bs-edit-pencil.is-open { opacity: 1; pointer-events: auto; }
         .bs-edit-menu { position: absolute; background: #fff; color: #212529; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.25); padding: 4px; min-width: 130px; display: none; font-size: 12px; }
         .bs-edit-menu.is-open { display: block; }
         .bs-edit-menu a { display: block; padding: 5px 10px; color: inherit; text-decoration: none; border-radius: 4px; white-space: nowrap; }
@@ -51,36 +51,70 @@
                 return CUSTOMIZER + q;
             }
             var pencils = [];
+            var openBtn = null; // مدادی که منوی «تنظیمات/استایل»‌اش الان بازه (باید دیده بمونه)
             MAP.forEach(function (m) {
                 var b = document.createElement('button'); b.type = 'button'; b.className = 'bs-edit-pencil';
-                b.title = 'ویرایش «' + m[1] + '» در سفارشی‌سازی قالب'; b.innerHTML = '<i class="fa-solid fa-pencil"></i>'; b.style.display = 'none';
+                b.title = 'ویرایش «' + m[1] + '» در سفارشی‌سازی قالب'; b.innerHTML = '<i class="ti ti-settings"></i>'; b.style.display = 'none';
+                // بدون تأخیر/افکت: نمایش و پنهان‌شدن کاملاً آنی. چون مداد الان کاملاً
+                // داخل محدوده‌ی خودِ `el` جا می‌گیره، وقتی ماوس از `el` به خودِ مداد
+                // می‌ره، مرورگر همون لحظه (قبل از هر repaint) هم mouseleave روی `el`
+                // هم mouseenter روی مداد رو صدا می‌زنه — پس toggle آنیِ کلاس این‌جا و
+                // توی `place()` هیچ‌وقت باعث چشمک‌زدن نمی‌شه.
+                function show() { b.classList.add('is-hover'); }
+                function hide() { if (b !== openBtn) b.classList.remove('is-hover'); }
+                b.addEventListener('mouseenter', show);
+                b.addEventListener('mouseleave', hide);
                 b.addEventListener('click', function (e) {
                     e.preventDefault(); e.stopPropagation();
                     if (m[2] && m[3]) {
                         menu.innerHTML = '<a href="' + url(m[4] || SETTINGS_PAGE, m[2], null) + '" data-pg="' + (m[4] || SETTINGS_PAGE) + '" data-f="' + m[2] + '">تنظیمات</a><a href="' + url(stylePage(m[3]), null, m[3]) + '" data-pg="' + stylePage(m[3]) + '" data-g="' + m[3] + '">استایل</a>';
                         var r = b.getBoundingClientRect();
                         menu.style.top = (r.bottom + window.scrollY + 4) + 'px'; menu.style.left = (r.left + window.scrollX) + 'px';
-                        menu.classList.toggle('is-open'); return;
+                        var opening = !menu.classList.contains('is-open') || openBtn !== b;
+                        if (openBtn && openBtn !== b) openBtn.classList.remove('is-open');
+                        menu.classList.toggle('is-open', opening);
+                        b.classList.toggle('is-open', opening);
+                        openBtn = opening ? b : null;
+                        return;
                     }
                     if (m[3]) go(stylePage(m[3]), null, m[3]); else go(m[4] || SETTINGS_PAGE, m[2], null);
                 });
-                layer.appendChild(b); pencils.push([b, m[0]]);
+                layer.appendChild(b); pencils.push([b, m[0], { show: show, hide: hide, boundEl: null }]);
             });
             // کلیک روی «تنظیمات/استایل» داخل منو (داخل پنل با پیام، بیرون پنل با لینک)
             menu.addEventListener('click', function (e) {
                 var a = e.target.closest('a'); if (!a) return;
                 e.preventDefault(); e.stopPropagation(); menu.classList.remove('is-open');
+                if (openBtn) { openBtn.classList.remove('is-open'); openBtn = null; }
                 go(a.getAttribute('data-pg'), a.getAttribute('data-f'), a.getAttribute('data-g'));
             });
-            document.addEventListener('click', function () { menu.classList.remove('is-open'); });
+            document.addEventListener('click', function () {
+                menu.classList.remove('is-open');
+                if (openBtn) { openBtn.classList.remove('is-open'); openBtn = null; }
+            });
             function place() {
                 var placed = [];
                 pencils.forEach(function (pe) {
-                    var el = document.querySelector(pe[1]), b = pe[0];
+                    var el = document.querySelector(pe[1]), b = pe[0], state = pe[2];
                     if (!el || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') { b.style.display = 'none'; return; }
                     var r = el.getBoundingClientRect();
                     if (r.width < 8 || r.height < 8) { b.style.display = 'none'; return; }
-                    var top = r.top + window.scrollY - 6, left = r.left + window.scrollX - 6;
+                    // مداد فقط با هاور روی همین فضا (کادر محدوده‌ی المان هدف) ظاهر می‌شود؛
+                    // چون پوزیشنش هم به همین `el` وابسته‌ست، باینداینگ هاور را فقط یک‌بار
+                    // روی هر المان واقعی می‌بندیم (المان‌های پویا ممکنه عوض بشن).
+                    if (state.boundEl !== el) {
+                        state.boundEl = el;
+                        el.addEventListener('mouseenter', state.show);
+                        el.addEventListener('mouseleave', state.hide);
+                    }
+                    // طبق درخواست کاربر: مداد داخلِ خودِ محدوده‌ی المان بشینه (نه
+                    // بیرون از لبه‌اش)، چسبیده به سمت راستِ همون محدوده — با ۴px
+                    // فاصله‌ی داخلی از هر دو لبه‌ی بالا/راست؛ برای المان‌های کوچیک‌تر
+                    // از دکمه (۲۴px)، فاصله‌ی داخلی به صفر می‌رسه تا باز هم بیشترین
+                    // همپوشانی با خودِ محدوده حفظ بشه.
+                    var insetX = Math.max(0, Math.min(4, (r.width - 24) / 2));
+                    var insetY = Math.max(0, Math.min(4, (r.height - 24) / 2));
+                    var top = r.top + window.scrollY + insetY, left = r.right + window.scrollX - 24 - insetX;
                     // مدادهایی که روی هم می‌افتند (چند المان با گوشه‌ی مشترک) به اندازه‌ی ۲۶px پایین‌تر می‌روند
                     var moved = true, guard = 0;
                     while (moved && guard++ < 12) {

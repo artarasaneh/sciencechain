@@ -59,7 +59,6 @@
                                 <table>
                                     <tbody>
                                         <tr><th>تعداد سفارش</th><td>{{ $stats['orders_count'] }}</td></tr>
-                                        <tr><th>علاقه‌مندی‌ها</th><td>{{ $stats['wishlist_count'] }}</td></tr>
                                         <tr>
                                             <th>موجودی کیف پول</th>
                                             <td>{{ number_format($stats['wallet_balance']) }} تومان — <a href="{{ route('shop.account.wallet.charge') }}">شارژ کیف پول</a></td>
@@ -71,6 +70,24 @@
                                     </tbody>
                                 </table>
                             </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard__orders card mt-4">
+                        <div class="card-header d-flex align-items-center justify-content-between">
+                            <h5>علاقه‌مندی‌ها</h5>
+                            <a href="{{ route('shop.account.wishlist') }}" class="small">مشاهده همه ({{ $stats['wishlist_count'] }})</a>
+                        </div>
+                        <div class="card-divider"></div>
+                        <div class="card-body card-body--padding--2">
+                            @forelse($recentWishlist as $item)
+                            <div class="d-flex align-items-center py-2 border-bottom" style="gap:.75rem">
+                                <img src="{{ $item->product?->main_image_url }}" style="width:48px;height:48px;object-fit:cover;border-radius:.25rem;flex-shrink:0">
+                                <a href="{{ $item->product ? route('shop.show', $item->product->slug) : '#' }}" class="small flex-grow-1">{{ $item->product?->title }}</a>
+                            </div>
+                            @empty
+                            <p class="text-center text-muted py-3 mb-0">هنوز محصولی به علاقه‌مندی‌ها اضافه نکرده‌اید.</p>
+                            @endforelse
                         </div>
                     </div>
                 </div>

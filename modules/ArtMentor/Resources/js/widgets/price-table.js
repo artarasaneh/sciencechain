@@ -61,6 +61,17 @@ export function defaultContent() {
         footer: { buttonText: '', link: '#', extraInfo: '' },
         ribbon: { show: false, title: 'محبوب', position: 'left' },
         style: {
+            // «پس‌زمینه» (قبلاً «کارت») — ظاهر کلی خودِ کارت (نه یکی از ۴
+            // زیربخش محتوایی) — قبلاً کاملاً hardcode بود (background:#fff،
+            // padding:24px، بدون هیچ فیلدی)؛ طبق گزارش کاربر (۲۰۲۶-۱۰-۰۳)
+            // این‌جا به یک زیربخش واقعی تبدیل شد، و بعد (همون روز، طبق
+            // دستور صریح کاربر) به‌جای یک رنگ ساده، همون bgDefault() غنی
+            // (رنگ/گرادیانت) که قبلاً برای buttonBg این ویجت استفاده شده
+            // بود، اینجا هم به‌کار رفت — فاصله داخلی (padding) دست‌نخورده
+            // موند (حالت/رفتارش عوض نشد، فقط اسم آکاردئون تغییر کرد).
+            card: {
+                bg: bgDefault(), padding: spacingDefault(),
+            },
             header: {
                 bg: '', padding: spacingDefault(),
                 titleColor: '', titleTypography: typographyDefault(),
@@ -76,6 +87,7 @@ export function defaultContent() {
                 bg: '', padding: spacingDefault(),
                 currencyColor: '', currencyTypography: typographyDefault(),
                 currencySize: { value: '', unit: 'px' },
+                currencyGap: { value: '', unit: 'px' }, // فاصله‌ی علامت ارز با عدد قیمت (قبلاً gap:2px ثابت بود)
                 currencyPosition: 'before', // before|after — قبل/بعد از قیمت
                 currencyVAlign: 'middle', // bottom|middle|top
                 fractionSize: { value: '', unit: 'px' },
@@ -109,8 +121,14 @@ export function defaultContent() {
                 extraInfoMargin: spacingDefault(),
             },
             ribbon: {
-                bg: '', spacing: { value: '', unit: 'px' },
+                bg: '',
+                // «فاصله» = اندازه‌ی ناحیه‌ی گوشه‌ای که روبان می‌پوشونه (نه
+                // یک آفست خامِ CSS) — طول واقعیِ روبان از همین مقدار به‌صورت
+                // نسبی محاسبه می‌شه (renderHTML) تا در هر مقداری، روبان از
+                // هر دو طرف به کارت بچسبه و هیچ‌وقت نصفه/بریده دیده نشه.
+                spacing: { value: '', unit: 'px' },
                 textColor: '', typography: typographyDefault(),
+                textAlign: 'center', // right|center|left — تراز متن داخل روبان
                 // شیء مستقل — نه widget.style.shadow مشترک (که برای تب
                 // «پیشرفته»ی کل ویجته، یک مفهوم متفاوت طبق قانون ۴.۶).
                 shadow: { _open: false, enabled: false, x: 0, y: 2, blur: 8, spread: 0, color: 'rgba(0,0,0,0.15)' },
@@ -184,6 +202,21 @@ export function backfillContent(content) {
 
     const s = (content.style ??= {});
 
+    s.card ??= {};
+    // مهاجرت دیتای قدیمی: نسخه‌ی اول «کارت» یک رنگ ساده (string) بود؛
+    // اگه کاربر قبل از ارتقا به شیء غنی (type/color/gradient) یک رنگ
+    // ذخیره کرده باشه، همون رنگ عیناً به .color شیء جدید منتقل می‌شه —
+    // نه بازنشانی به پیش‌فرض.
+    if (typeof s.card.bg === 'string') {
+        const oldColor = s.card.bg;
+        s.card.bg = bgDefault();
+        s.card.bg.color = oldColor;
+    }
+    s.card.bg ??= bgDefault();
+    backfillBg(s.card.bg);
+    s.card.padding ??= spacingDefault();
+    backfillSpacing(s.card.padding);
+
     s.header ??= {};
     s.header.bg ??= '';
     s.header.padding ??= spacingDefault();
@@ -203,6 +236,7 @@ export function backfillContent(content) {
     s.price.currencyTypography ??= typographyDefault();
     backfillTypography(s.price.currencyTypography);
     s.price.currencySize ??= { value: '', unit: 'px' };
+    s.price.currencyGap ??= { value: '', unit: 'px' };
     s.price.currencyPosition ??= 'before';
     s.price.currencyVAlign ??= 'middle';
     s.price.fractionSize ??= { value: '', unit: 'px' };
@@ -263,6 +297,7 @@ export function backfillContent(content) {
     s.ribbon.textColor ??= '';
     s.ribbon.typography ??= typographyDefault();
     backfillTypography(s.ribbon.typography);
+    s.ribbon.textAlign ??= 'center';
     s.ribbon.shadow ??= { _open: false, enabled: false, x: 0, y: 2, blur: 8, spread: 0, color: 'rgba(0,0,0,0.15)' };
     if (typeof s.ribbon.shadow._open !== 'boolean') s.ribbon.shadow._open = false;
     if (typeof s.ribbon.shadow.enabled !== 'boolean') s.ribbon.shadow.enabled = false;
@@ -357,6 +392,16 @@ export function renderHTML(widget) {
     const r = c.ribbon || {};
     const st = c.style || {};
     const sh = st.header || {}, sp = st.price || {}, sf = st.features || {}, sft = st.footer || {}, sr = st.ribbon || {};
+    const sc = st.card || {};
+    // ایمن برای دیتای قدیمی (رنگ ساده‌ی string، قبل از ارتقا به شیء
+    // غنیِ type/color/gradient) — بدون backfill هم کرش نکنه.
+    const cardBg = typeof sc.bg === 'string' ? (sc.bg ? { type: 'color', color: sc.bg } : null) : sc.bg;
+    const cardStyle = [
+        'position:relative;overflow:hidden;border:1px solid #e5e7eb;border-radius:12px',
+        bgCss(cardBg) || 'background:#fff',
+        spacingCss(sc.padding, 'padding') || 'padding:24px',
+        'font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl',
+    ].filter(Boolean).join(';');
 
     // ── سربرگ ──
     const headerStyle = [sh.bg ? `background:${sh.bg}` : '', spacingCss(sh.padding, 'padding')].filter(Boolean).join(';');
@@ -397,7 +442,9 @@ export function renderHTML(widget) {
     const originalPriceHtml = (p.onSale && p.originalPrice)
         ? `<span style="text-decoration:line-through;color:#9ca3af;font-size:14px;margin-inline-start:8px">${(p.currencySymbol || '')}${p.originalPrice}</span>`
         : '';
-    const priceRowHtml = `<div style="display:flex;align-items:baseline;gap:2px;flex-wrap:wrap">
+    const currencyGapVal = hasVal(sp.currencyGap) ? sp.currencyGap.value : 2;
+    const currencyGapUnit = (sp.currencyGap && sp.currencyGap.unit) || 'px';
+    const priceRowHtml = `<div style="display:flex;align-items:baseline;gap:${currencyGapVal}${currencyGapUnit};flex-wrap:wrap">
         ${sp.currencyPosition !== 'after' ? currencyHtml : ''}
         <span style="${priceStyle}">${wholePart}</span>
         ${fractionPart ? `<span style="${fractionStyle}">${fractionPart}</span>` : ''}
@@ -435,13 +482,21 @@ export function renderHTML(widget) {
     const btnHeight = BUTTON_SIZE_PX[sft.buttonSize] || BUTTON_SIZE_PX.md;
     const btnBgCss = bgCss(sft.buttonBg) || 'background:#1967d2';
     const btnBorderCss = borderCss(sft.buttonBorder);
+    // 🐛 رفع باگ واقعی (۲۰۲۶-۱۰-۰۳): قبلاً انحنای گوشه فقط وقتی نوع حاشیه
+    // غیر از «none» بود اعمال می‌شد (چون radiusCss() داخل borderCss() زندگی
+    // می‌کرد، و borderCss() برای type==='none' یک خروجی خالی برمی‌گردوند —
+    // بدون اینکه حتی radius رو چک کنه)؛ یعنی کاربر هرچی توی «حاشیه گرد»
+    // تایپ می‌کرد (حتی ۰ برای کاملاً مربعی‌کردن)، با نوع حاشیه‌ی پیش‌فرض
+    // (none) بی‌اثر بود و همیشه fallback ثابت ۸px می‌نشست. حالا شعاع کاملاً
+    // مستقل از نوع حاشیه محاسبه می‌شه.
+    const btnRadiusCss = radiusCss(sft.buttonBorder.radius) || 'border-radius:8px';
     const btnStyle = [
         `display:flex;align-items:center;justify-content:center;height:${btnHeight}px`,
         sft.buttonTextColor ? `color:${sft.buttonTextColor}` : 'color:#fff',
         typographyCss(sft.buttonTypography) || 'font-size:14px;font-weight:600',
         btnBgCss, btnBorderCss,
         (spacingCss(sft.buttonTextPadding, 'padding') || 'padding:0 20px'),
-        !btnBorderCss ? 'border-radius:8px' : '',
+        btnRadiusCss,
         'text-decoration:none',
     ].filter(Boolean).join(';');
     const extraInfoStyle = [
@@ -458,25 +513,39 @@ export function renderHTML(widget) {
         : '';
 
     // ── روبان ──
+    // «فاصله» (sr.spacing) = اندازه‌ی ناحیه‌ی گوشه‌ای که روبان می‌پوشونه
+    // (D)، نه یک آفست خام. روبان یک نوار با عرض نسبت به D (D*1.8، همیشه
+    // بزرگ‌تر از قطر D*۱٫۴۱۴) هست که دقیقاً حول مرکز همون ناحیه‌ی
+    // گوشه‌ای (D/2, D/2) چرخونده می‌شه — چون rotate با transform-origin
+    // پیش‌فرض (مرکز خودِ المان) حول همین نقطه‌ی ثابت می‌چرخه، در هر مقدار D
+    // دو انتهای نوار از هر دو طرف (بالا/کنار) از کارت بیرون می‌زنه و با
+    // overflow:hidden کارت دقیقاً هم‌تراز با لبه‌ها بریده می‌شه — یعنی
+    // هیچ‌وقت «نصفه»/جداافتاده از لبه دیده نمی‌شه، و هر چه D بیشتر شه نوار
+    // هم طولانی‌تر می‌شه (دقیقاً خواسته‌ی کاربر).
     const ribbonSide = r.position === 'right' ? 'right' : 'left';
     const ribbonRotate = ribbonSide === 'right' ? '45deg' : '-45deg';
-    const ribbonOffset = hasVal(sr.spacing) ? sr.spacing.value : -32;
-    const ribbonOffsetUnit = (sr.spacing && sr.spacing.unit) || 'px';
+    const ribbonD = hasVal(sr.spacing) ? sr.spacing.value : 70;
+    const ribbonW = ribbonD * 1.8;
+    const ribbonH = 28;
+    const ribbonInset = -(ribbonW - ribbonD) / 2;
+    const ribbonTextAlign = sr.textAlign || 'center';
     const rsh = sr.shadow || {};
     const ribbonShadowCss = rsh.enabled ? `box-shadow:${rsh.x ?? 0}px ${rsh.y ?? 2}px ${rsh.blur ?? 8}px ${rsh.spread ?? 0}px ${rsh.color || 'rgba(0,0,0,0.15)'}` : '';
     const ribbonStyle = [
-        `position:absolute;top:14px;${ribbonSide}:${ribbonOffset}${ribbonOffsetUnit}`,
+        `position:absolute;top:${ribbonD / 2 - ribbonH / 2}px;${ribbonSide}:${ribbonInset}px`,
+        `width:${ribbonW}px;height:${ribbonH}px;line-height:${ribbonH}px;box-sizing:border-box`,
         sr.bg ? `background:${sr.bg}` : 'background:#22c55e',
         sr.textColor ? `color:${sr.textColor}` : 'color:#fff',
         typographyCss(sr.typography) || 'font-size:11px;font-weight:700',
-        `padding:4px 36px;transform:rotate(${ribbonRotate});white-space:nowrap`,
+        `text-align:${ribbonTextAlign}`,
+        `transform:rotate(${ribbonRotate});white-space:nowrap;overflow:hidden`,
         ribbonShadowCss,
     ].filter(Boolean).join(';');
     const ribbonHtml = r.show ? `<div style="${ribbonStyle}">${r.title || ''}</div>` : '';
 
     const tag = ['h2', 'h3', 'h4', 'h5', 'h6'].includes(h.titleTag) ? h.titleTag : 'h3';
 
-    return `<div style="position:relative;overflow:hidden;border:1px solid #e5e7eb;border-radius:12px;padding:24px;background:#fff;font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl">
+    return `<div style="${cardStyle}">
         ${ribbonHtml}
         <div style="${headerStyle}">
             <${tag} style="${titleStyle}">${h.title || 'عنوان خود را وارد کنید'}</${tag}>

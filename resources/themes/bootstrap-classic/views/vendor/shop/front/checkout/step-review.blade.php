@@ -85,10 +85,15 @@
         };
         $bsTermsUrl = $bsPageUrl((string) \App\Models\Setting::get('bootstrap_theme_shop_checkout_terms_page', 'default'));
         $bsTermsHtml = str_replace('[terms]', '<a href="' . e($bsTermsUrl ?? '#') . '" target="_blank" rel="noopener" data-bs-terms-link>قوانین و مقررات</a>', e($bsTermsText));
+        // «سیاست حفظ حریم خصوصی صفحه»: عیناً همون الگوی بالا برای [terms] —
+        // قبلاً این مقدار هیچ‌جا مصرف نمی‌شد و [privacy_policy] به‌صورت
+        // متن خام (بدون جایگزینی) به مشتری نشان داده می‌شد.
+        $bsPrivacyUrl = $bsPageUrl((string) \App\Models\Setting::get('bootstrap_theme_shop_checkout_privacy_page', 'default'));
+        $bsPrivacyHtml = str_replace('[privacy_policy]', '<a href="' . e($bsPrivacyUrl ?? '#') . '" target="_blank" rel="noopener" data-bs-privacy-link>سیاست حفظ حریم خصوصی</a>', e($bsPrivacyText));
     @endphp
     <form action="{{ route('shop.checkout.place-order') }}" method="POST">
         @csrf
-        <div id="bsPrivacyBlock" class="small text-muted mb-3" @if($bsPrivacyText === '') style="display:none" @endif>{{ $bsPrivacyText }}</div>
+        <div id="bsPrivacyBlock" class="small text-muted mb-3" data-privacy-url="{{ $bsPrivacyUrl }}" @if($bsPrivacyText === '') style="display:none" @endif>{!! $bsPrivacyHtml !!}</div>
         <div id="bsTermsBlock" class="form-check mb-3" data-terms-url="{{ $bsTermsUrl }}" @if($bsTermsText === '') style="display:none" @endif>
             <input class="form-check-input" type="checkbox" name="accept_terms" value="1" id="bsAcceptTerms" @if($bsTermsText !== '') required @endif>
             <label class="form-check-label small" for="bsAcceptTerms" data-bs-terms-label>{!! $bsTermsHtml !!}</label>

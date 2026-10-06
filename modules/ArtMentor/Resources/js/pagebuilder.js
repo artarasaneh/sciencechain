@@ -913,27 +913,45 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // server can detect and refuse a write based on stale data,
         // instead of blindly trusting whichever full snapshot arrives last.
         knownUpdatedAt: initialUpdatedAt || null,
+        // ادامه ۱۸۱ — کلید localStorage برای «پیش‌نویس محافظتی» (نه ذخیره‌ی
+        // واقعی DB؛ فقط برای crash/بسته‌شدن ناگهانی تب پیش از رسیدن
+        // beforeunload/pagehide). با saveUrl اسکوپ می‌شه — دقیقاً همون
+        // الگوی _scrollStorageKey (هر سند جدا، بدون تداخل).
+        draftKey: 'pb_draft_' + saveUrl,
+        showDraftBanner: false,
+        draftSaveTimer: null,
         selected: null,
         selectedPath: null,
+        // ادامه ۱۸۴ — پنل «تاریخچه» (جایگزین دکمه‌های جدای واگرد/تکرار،
+        // مطابق Capture342/المنتور اصلی) — فقط UI toggle، دیتای واقعیش
+        // همون history[]/historyIndex موجوده.
+        showHistoryPanel: false,
         history: [],
         historyIndex: -1,
+        // ادامه ۱۸۵ — باگ واقعی گزارش‌شده توسط کاربر: کلیک روی یک ردیف
+        // تاریخچه، دیتای `config` رو درست عوض می‌کنه ولی کانواس بصری
+        // دست‌نخورده می‌مونه (ریشه: pbMountNode()/pbNodeScope یک رفرنس
+        // یک‌باره از هر node رو کش می‌کنه؛ جایگزینی کامل config با یک
+        // JSON.parse تازه، رفرنس‌های cache‌شده رو orphan می‌کنه، و چون
+        // id هر کانتینر عوض نمی‌شه، x-for سطح ریشه همون المان قدیمی رو
+        // reuse می‌کنه بدون re-mount). رفع: این شمارنده به :key سطح ریشه
+        // اضافه می‌شه (پایین همین فایل) تا بعد از هر جایگزینی کامل
+        // config (undo/redo/jumpToHistory/restoreLocalDraft)، x-for
+        // مجبور به unmount+remount واقعی کل درخت بشه — همون چیزی که
+        // pbMountNode/pbNodeScope رو با رفرنس‌های تازه دوباره صدا می‌زنه.
+        renderGen: 0,
         isDirty: false,
         isSaving: false,
         isPublishing: false,
-        // یک ذخیره‌ی دیگه (معمولاً از saveHistory()'s immediate-save، بعد
-        // از یک اکشن ساختاری دومی که درست وسط یک fetch در‌حال‌اجرا اتفاق
-        // افتاده) وقتی یک save() از قبل در حال اجراست، به‌جای بی‌صدا نادیده
-        // گرفته شدن، اینجا صف می‌شه — save() خودش بعد از پایان موفق، این
-        // پرچم رو چک می‌کنه و بلافاصله (نه با ۲ ثانیه صبر) یک دور دیگه با
-        // آخرین config واقعی اجرا می‌کنه. بدون این، یک burst سریع از چند
-        // اکشن پشت‌سرهم (مثلاً افزودن دو ویجت خیلی نزدیک به هم) فقط اولی
-        // رو فوری ذخیره می‌کرد؛ دومی تا رسیدن fallback debounce دو ثانیه‌ای
-        // بی‌محافظ می‌موند — دقیقاً همون کلاس ریسکی که این مکانیزم قراره
-        // حذفش کنه.
+        // ادامه ۱۸۳ — از وقتی saveHistory() دیگه خودکار save() نمی‌زنه، تنها
+        // سناریوی باقی‌مونده‌ای که این صف بهش نیاز داره: یک save() صریح
+        // (کلیک «ذخیره»/Ctrl+S) درست وسط یک save()/publish() قبلی که هنوز
+        // در پروازه — save() خودش بعد از پایان موفق این پرچم رو چک می‌کنه و
+        // بلافاصله یک دور دیگه با آخرین config اجرا می‌کنه، به‌جای بی‌صدا
+        // نادیده گرفتنِ درخواست دوم.
         _saveQueued: false,
         saveStatus: 'idle',   // 'idle' | 'saving' | 'saved' | 'publishing' | 'published'
         _saveStatusTimer: null,
-        saveTimer: null,
         toast: { show: false, message: '', type: 'success' },
         activeTab: 'layout',
         activeBreakpoint: 'desktop',
@@ -1141,7 +1159,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // استایل (۱۰ آکاردئون جمعاً) در یک گروه — طبق قانون «فقط یک
             // آکاردئونی در کل پنل، نه فقط داخل یک تب» (مستند در فرم widget).
             ['ptHeader', 'ptPrice', 'ptFeatures', 'ptFooter', 'ptRibbon',
-             'ptStyleHeader', 'ptStylePrice', 'ptStyleFeatures', 'ptStyleFooter', 'ptStyleRibbon'],
+             'ptStyleBg', 'ptStyleHeader', 'ptStylePrice', 'ptStyleFeatures', 'ptStyleFooter', 'ptStyleRibbon'],
         ],
         // ادامه ۱۶۲ — پنل تایپوگرافی سفارشیِ آکاردئون «موبایل» (pencil-toggle،
         // عیناً الگوی navMenuTypographyOpen خودِ «منوی اصلی»).
@@ -1257,14 +1275,18 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         pbUploadProgress: 0,
         pbUploadTarget: null,
 
-        // ── تب «دستیار» (ماژول ai-builder) ──────────────────────
-        // فقط وقتی تب در Blade رندر شده (ماژول فعاله) استفاده می‌شه.
-        aiMessages: [],
-        aiPrompt: '',
-        aiLoading: false,
-
         // ── INIT ──────────────────────────────────────────────
         init() {
+            // ادامه ۱۸۱ — اگه یک پیش‌نویس محافظتیِ ذخیره‌نشده از یک نشست
+            // قبلی (crash/بسته‌شدن تب پیش از رسیدن beforeunload/pagehide)
+            // توی localStorage مونده، فقط *اطلاع‌رسانی* می‌شه (بنر بالای
+            // تولبار) — خودکار اعمال نمی‌شه. با هر save()/publish() موفق
+            // پاک می‌شه، پس وجودش یعنی دقیقاً «آخرین باری که این صفحه باز
+            // بود، یک تغییر هیچ‌وقت واقعاً ذخیره نشد».
+            try {
+                this.showDraftBanner = !!localStorage.getItem(this.draftKey);
+            } catch (e) { /* localStorage در دسترس نیست (حالت خصوصی/...) */ }
+
             // Clipboard is session-only — intentionally not restored from localStorage.
             // User must explicitly Copy in this session before Paste is enabled.
             this._clipboard = null;
@@ -1389,7 +1411,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 if (pbCanvas) observer.observe(pbCanvas, { childList: true, subtree: true });
                 this.initResize();
                 this.initElementPanelDrag();
-                this.saveHistory();
+                this.saveHistory('آغاز به ویرایش');
                 // ⚠️ تشخیصی موقت و بنیادی‌ترین سطح ممکن (۲۰۲۶-۰۸-۲۶، ادامه
                 // ۱۱۲) — بعد از این‌که toast «درگ شروع شد» با هیچ‌کدوم از
                 // دو تست قبلی کاربر ظاهر نشد (یعنی onStart خودِ SortableJS
@@ -1450,20 +1472,18 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
 
             // beforeunload: shows the browser's native "leave site? changes
             // may not be saved" prompt — a courtesy warning, not a real fix
-            // on its own. autoSave()'s debounce timer resets on EVERY config
-            // mutation (clearTimeout+setTimeout in autoSave()), so a normal
-            // burst of edits (add a widget, type its text, pick a color,
-            // click an align button — all within a couple seconds, exactly
-            // how people actually use this editor) never lets 2s of silence
-            // pass; hitting F5 right after finishing an edit — a completely
-            // ordinary "let me check how it looks" reflex — reloads before
-            // the debounce ever fires, discarding the whole burst, not just
-            // the last field. The prompt above doesn't stop that; a user who
-            // clicks through it (or whose browser doesn't show it at all —
-            // some don't for same-origin reloads) still loses the work.
+            // on its own; a user who clicks through it (or whose browser
+            // doesn't show it at all — some don't for same-origin reloads)
+            // still loses whatever is only in memory.
             //
-            // The actual fix: flush synchronously, bypassing the debounce
-            // entirely, at the moment the page is really being left.
+            // ادامه ۱۸۱ — از این‌جا به بعد (طبق تصمیم صریح کاربر)، دیگه هیچ
+            // debounce خودکاری به سرور نیست که این beacon «جایگزینش» کنه —
+            // تنها راه ذخیره‌ی واقعی DB کلیک صریح «ذخیره»/«انتشار»/Ctrl+S
+            // است. این beacon عمداً به‌عنوان آخرین شبکه‌ی ایمنی باقی موند:
+            // اگه کاربر با تغییرات ذخیره‌نشده تب رو ببنده/رفرش کنه، همینجا
+            // (نه هیچ مسیر دیگه‌ای) مستقیم توی DB می‌نویسه. فلش به‌صورت
+            // synchronous، درست لحظه‌ای که صفحه واقعاً داره ترک می‌شه، انجام
+            // می‌شه.
             // navigator.sendBeacon() is built exactly for this — a fire-
             // and-forget POST guaranteed to be dispatched even as the page
             // unloads, unlike a fetch() started in beforeunload (routinely
@@ -1485,7 +1505,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // advanced after a successful beacon — harmless, since the
                 // page is unloading anyway and a fresh load re-syncs it.
                 const blob = new Blob([JSON.stringify({ config: this.config, _token: csrfToken, known_updated_at: this.knownUpdatedAt })], { type: 'application/json' });
-                if (navigator.sendBeacon(saveUrl, blob)) this.isDirty = false;
+                if (navigator.sendBeacon(saveUrl, blob)) {
+                    this.isDirty = false;
+                    // ادامه ۱۸۱ — beacon موفق یعنی DB همین config رو داره؛
+                    // پیش‌نویس محلی دیگه چیزی برای «بازیابی» نداره، وگرنه
+                    // دفعه‌ی بعد یک بنر کاذب نشون می‌داد با اینکه سرور از
+                    // قبل همین محتوا رو داشت.
+                    try { localStorage.removeItem(this.draftKey); } catch (e) { /* noop */ }
+                }
             };
             window.addEventListener('beforeunload', (e) => {
                 if (!this.isDirty) return;
@@ -1505,26 +1532,17 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // reorder — all of which mutate config.containers in-place).
                 this.isDirty = true;
 
-                // ⚠️ CRITICAL: this is now the ONLY reliable autosave trigger.
-                // The root element also has `@change.window="autoSave()"`,
-                // but native `change` events only fire for <input>/<select>/
-                // <textarea> — never for a plain <button> click. Nearly every
-                // toggle-group in this builder (align, order, flex-size,
-                // position type, the "click-to-activate/click-again-to-
-                // deactivate" pattern used module-wide) is a <button>, and
-                // drag-reorder (syncOrderFromDOM) is pure JS with no DOM
-                // change event at all — none of those ever reached
-                // @change.window, so they silently never autosaved: the edit
-                // was only ever persisted if the user explicitly hit Ctrl+S
-                // or the Save button, and a plain reload (F5/Ctrl+F5) lost it
-                // with zero warning. $watch('config', ...) is deep-reactive
-                // and fires on every mutation regardless of what caused it
-                // (button click, drag, text input, programmatic), so calling
-                // autoSave() here — not just from @change.window — makes
-                // every edit, of every kind, actually reach the debounced
-                // save. autoSave() itself is a plain clearTimeout+setTimeout,
-                // safe to call redundantly from both places.
-                this.autoSave();
+                // ادامه ۱۸۱ — طبق تصمیم صریح کاربر: تنها راه ذخیره‌ی واقعی
+                // توی DB باید کلیک صریح روی «ذخیره»/«انتشار» (یا Ctrl+S)
+                // باشه؛ دیگه هیچ تغییری (نه این $watch، نه @change.window که
+                // از روی root element حذف شد) خودکار POST نمی‌زنه. به‌جاش
+                // فقط یک پیش‌نویس محافظتی (crash-only) توی localStorage
+                // می‌نویسه — flushSaveBeacon (پایین همین فایل، رویداد
+                // beforeunload/pagehide/visibilitychange) عمداً دست‌نخورده
+                // موند و همچنان روی بستن/رفرش واقعیِ تب مستقیم توی DB
+                // می‌نویسه؛ کاربر صریح خواست این مسیر به‌عنوان شبکه‌ی ایمنیِ
+                // نهایی باقی بمونه.
+                this.saveLocalDraft();
 
                 clearTimeout(_motionDebounce);
                 _motionDebounce = setTimeout(() => {
@@ -1603,7 +1621,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 if (this._isTimeTraveling) return;
                 this._historyDirty = true;
                 clearTimeout(this._historyDebounceTimer);
-                this._historyDebounceTimer = setTimeout(() => { this._historyDirty = false; this.saveHistory(); }, 900);
+                this._historyDebounceTimer = setTimeout(() => { this._historyDirty = false; this.saveHistory('تنظیمات ویرایش شد'); }, 900);
             });
             // خودکار سوئیچ پنل: وقتی المان انتخاب می‌شه → تب ویرایش، وقتی دی‌سلکت می‌شه → تب المان‌ها
             this.$watch('selected', (val, oldVal) => {
@@ -2046,7 +2064,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                         // واقعی موس، پس onMove هیچ‌وقت فایر نشد) کاملاً
                         // طبیعیه — نباید خطا لاگ بشه، فقط بی‌صدا هیچ تغییری
                         // اعمال نمی‌شه.
-                        this.saveHistory();
+                        this.saveHistory('جابجایی');
                         this.isDirty = true;
                         this.refreshSortable();
                         // SortableJS normally clears ghostClass/chosenClass/
@@ -2246,7 +2264,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                         const rightC = this.findContainer(h.dataset.rightId);
                         if (leftC) leftC.layout.width = { value: h._pendingLeft, unit: '%' };
                         if (rightC) rightC.layout.width = { value: h._pendingRight, unit: '%' };
-                        this.saveHistory();
+                        this.saveHistory('کانتینر عرض ویرایش‌شده');
                         this.isDirty = true;
                         h._pendingLeft = null; h._pendingRight = null;
                     }
@@ -2279,7 +2297,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // is now the only one whose picker is visible, closing whatever
             // else was open (BUILDER-AUDIT.md defect 1.1).
             this.activeStructurePickerId = newContainer.id;
-            this.saveHistory();
+            this.saveHistory('کانتینر افزوده‌شده');
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newContainer.id));
@@ -2299,7 +2317,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 this.config.containers.push(newGrid);
             }
             this.activeStructurePickerId = newGrid.id;
-            this.saveHistory();
+            this.saveHistory('شبکه (Grid) افزوده‌شده');
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newGrid.id));
@@ -2319,7 +2337,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             } else {
                 this.config.containers.push(newLoopGrid);
             }
-            this.saveHistory();
+            this.saveHistory('شبکه حلقه افزوده‌شده');
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newLoopGrid.id));
@@ -2336,7 +2354,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             } else {
                 this.config.containers.push(newLoopCarousel);
             }
-            this.saveHistory();
+            this.saveHistory('چرخ‌و‌فلک حلقه افزوده‌شده');
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newLoopCarousel.id));
@@ -2453,7 +2471,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             const found = this.findContainerParentArrayAndIndex(this.beforeCanvas.targetId);
             if (found) found.arr.splice(found.idx, 0, newContainer);
             else this.config.containers.unshift(newContainer);
-            this.saveHistory();
+            this.saveHistory('کانتینر افزوده‌شده');
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newContainer.id));
@@ -2468,7 +2486,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             const found = this.findContainerParentArrayAndIndex(this.beforeCanvas.targetId);
             if (found) found.arr.splice(found.idx, 0, newGrid);
             else this.config.containers.unshift(newGrid);
-            this.saveHistory();
+            this.saveHistory('شبکه (Grid) افزوده‌شده');
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newGrid.id));
@@ -2485,7 +2503,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (!isMultiRow) newContainer.layout.direction = this.dropZoneDirection || 'row';
             if (!newContainer.layout.direction) newContainer.layout.direction = 'row';
             this.config.containers.push(newContainer);
-            this.saveHistory();
+            this.saveHistory('کانتینر افزوده‌شده');
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newContainer.id));
@@ -2500,7 +2518,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (preset.fractions) newGrid.layout.gridColTemplate = preset.fractions.join(' ');
             newGrid.structurePickerDismissed = true;
             this.config.containers.push(newGrid);
-            this.saveHistory();
+            this.saveHistory('شبکه (Grid) افزوده‌شده');
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newGrid.id));
@@ -2725,7 +2743,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 this.config.containers.push(newGrid);
             }
             this.gridChooser.open = false;
-            this.saveHistory();
+            this.saveHistory('شبکه (Grid) افزوده‌شده');
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newGrid.id));
@@ -2909,7 +2927,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 this.config.containers.push(newContainer);
             }
             this.chooser.open = false;
-            this.saveHistory();
+            this.saveHistory('کانتینر افزوده‌شده');
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newContainer.id));
@@ -2934,7 +2952,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     c.layout.flexGrow = true;
                 });
             }
-            this.saveHistory();
+            this.saveHistory((original.type === 'widget' ? this.widgetLabel(original) + ' تکرار شد' : 'کانتینر تکرار شد'));
             this.isDirty = true;
             this.$nextTick(() => {
                 this.refreshSortable();
@@ -2976,7 +2994,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (!confirm(msg)) return;
             this.removeFromList(id, this.config.containers);
             if (this.selected && this.selected.id === id) this.selected = null;
-            this.saveHistory();
+            this.saveHistory((targetNode && targetNode.type === 'widget') ? this.widgetLabel(targetNode) + ' حذف شد' : 'کانتینر حذف شد');
             this.isDirty = true;
         },
 
@@ -3150,7 +3168,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             const list = this.findParentList(id);
             const idx = list.findIndex(c => c.id === id);
             list.splice(idx + 1, 0, newC);
-            this.saveHistory();
+            this.saveHistory('کانتینر افزوده‌شده');
             this.isDirty = true;
             this.refreshSortable();
             this.$nextTick(() => this.selectContainer(newC.id));
@@ -3211,7 +3229,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             const clone = JSON.parse(JSON.stringify(this._clipboard));
             this._regenerateIds(clone);
             list.splice(idx + 1, 0, clone);
-            this.saveHistory();
+            this.saveHistory('جایگذاری شد');
             this.isDirty = true;
             this.refreshSortable();
             return clone;
@@ -3239,7 +3257,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 changed = true;
             });
             if (!changed) return;
-            this.saveHistory();
+            this.saveHistory('استایل چسبانده شد');
             this.isDirty = true;
         },
 
@@ -3281,7 +3299,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 if (sp.margin_tablet !== undefined) target.advanced.margin_tablet = sp.margin_tablet;
                 if (sp.margin_mobile !== undefined) target.advanced.margin_mobile = sp.margin_mobile;
             }
-            this.saveHistory();
+            this.saveHistory('استایل چسبانده شد');
             this.isDirty = true;
             this.showToast('استایل چسبانده شد', 'success');
         },
@@ -3313,7 +3331,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (!container) return;
             const defaultStyle = this.defaultContainer().style;
             container.style = JSON.parse(JSON.stringify(defaultStyle));
-            this.saveHistory();
+            this.saveHistory('استایل بازنشانی شد');
             this.isDirty = true;
             this.showToast('استایل بازنشانی شد', 'success');
         },
@@ -3376,7 +3394,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (!widget) return;
             const clip = this._styleClipboard;
             widget.style = JSON.parse(JSON.stringify(clip.style || clip || {}));
-            this.saveHistory();
+            this.saveHistory('استایل چسبانده شد');
             this.isDirty = true;
             this.showToast('استایل المان چسبانده شد', 'success');
         },
@@ -3387,7 +3405,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             const widget = this.findContainer(id);
             if (!widget) return;
             widget.style = {};
-            this.saveHistory();
+            this.saveHistory('استایل بازنشانی شد');
             this.isDirty = true;
             this.showToast('استایل المان بازنشانی شد', 'success');
         },
@@ -3566,7 +3584,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             container.structurePickerDismissed = false;
             this.activeStructurePickerId = container.id;
             this.chooser.open = false;
-            this.saveHistory();
+            this.saveHistory('ساختار کانتینر تغییر کرد');
             this.isDirty = true;
         },
 
@@ -3580,7 +3598,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             }
             this.removeFromList(id, this.config.containers);
             if (this.selected && this.selected.id === id) this.selected = null;
-            this.saveHistory();
+            this.saveHistory('کانتینر حذف شد');
             this.isDirty = true;
         },
 
@@ -6928,47 +6946,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         },
 
         // ── HISTORY ───────────────────────────────────────────
-        /**
-         * ارسال درخواست فارسی کاربر به دستیار هوشمند و اعمال درخت containers
-         * برگشتی روی بوم. تغییر با saveHistory() ثبت می‌شه، پس undo کار می‌کنه.
-         */
-        async aiSend() {
-            const prompt = (this.aiPrompt || '').trim();
-            const url = window.PB_AI_AGENT_URL;
-            if (!prompt || this.aiLoading || !url) return;
-            this.aiMessages.push({ role: 'user', text: prompt });
-            this.aiPrompt = '';
-            this.aiLoading = true;
-            try {
-                const res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf },
-                    body: JSON.stringify({ prompt, containers: this.config.containers }),
-                });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok || !data.ok) {
-                    const msg = data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : 'خطای نامشخص (' + res.status + ')');
-                    this.aiMessages.push({ role: 'error', text: msg });
-                    return;
-                }
-                const changed = Array.isArray(data.changes) && data.changes.length > 0;
-                if (changed) {
-                    this._dedupeIds(data.containers);
-                    this._normalizeContainerDefaults(data.containers);
-                    this.selected = null;
-                    this.config.containers = data.containers;
-                    this.saveHistory();
-                }
-                this.aiMessages.push({ role: 'assistant', text: data.note || (changed ? 'انجام شد.' : 'تغییری اعمال نشد.'), changes: data.changes || [] });
-            } catch (e) {
-                this.aiMessages.push({ role: 'error', text: 'خطا در ارتباط با سرور.' });
-            } finally {
-                this.aiLoading = false;
-                this.$nextTick(() => { const el = document.getElementById('pb-ai-log'); if (el) el.scrollTop = el.scrollHeight; });
-            }
-        },
-
-        saveHistory() {
+        // ادامه ۱۸۴ — `label` (اختیاری، پیش‌فرض «ویرایش شد») متن فارسیِ
+        // نمایش‌داده‌شده توی پنل «تاریخچه» (مطابق Capture342، سطح نوع اکشن —
+        // نه نام تک‌تک فیلد). هر ورودی تاریخچه حالا `{config, label}`ه، نه
+        // فقط یک snapshot خام — undo()/redo()/jumpToHistory() همه از
+        // `.config` می‌خونن.
+        saveHistory(label = 'ویرایش شد') {
             const json = JSON.stringify(this.config);
             // Structural actions (add/delete/duplicate/reorder) call this
             // directly AND immediately, while the debounced config $watch
@@ -6981,12 +6964,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // (not just "did something dispatch a call") is what actually
             // catches this, regardless of which of the two call sites fires
             // second.
-            if (this.history.length && json === JSON.stringify(this.history[this.historyIndex])) {
+            if (this.history.length && json === JSON.stringify(this.history[this.historyIndex].config)) {
                 return;
             }
             const clone = JSON.parse(json);
             this.history = this.history.slice(0, this.historyIndex + 1);
-            this.history.push(clone);
+            this.history.push({ config: clone, label });
             if (this.history.length > 50) this.history.shift();
             this.historyIndex = this.history.length - 1;
             // وقتی تغییر جدیدی ثبت شد، status رو به unsaved برگردون
@@ -6995,29 +6978,24 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 clearTimeout(this._saveStatusTimer);
             }
 
-            // ⚠️ 2026-08-25 — ریشه‌ی واقعی «F5 دکمه‌ی تازه‌ساز رو پاک می‌کنه»:
-            // navigator.sendBeacon() (flushSaveBeacon()، بالای فایل) یک سقف
-            // سخت ~64KB داره — اگه payload بیشتر باشه sendBeacon() بی‌صدا
-            // false برمی‌گردونه و هیچی ارسال نمی‌شه. اندازه‌گیری مستقیم روی
-            // صفحه‌ی واقعی ۱۱۴ (فقط ۹ ویجت معمولی، بدون هیچ ویجت اضافه‌ای)
-            // نشون داد config پایه از قبل ۷۳KB بود — یعنی fallback بیکن
-            // تقریباً همیشه بی‌اثر بود، نه فقط در حالت‌های خاص. fetch با
-            // keepalive:true هم همین محدودیت ۶۴KB رو داره (سهمیه‌ی مشترک
-            // Chromium)، پس جایگزین کردن beacon با keepalive fetch مشکل رو
-            // حل نمی‌کرد. تنها راه واقعاً قابل‌اعتماد: به‌جای تکیه بر
-            // flush در لحظه‌ی خروج از صفحه (که همیشه محدود به همون سقفه)،
-            // یک ذخیره‌ی واقعی (fetch معمولی، بدون محدودیت اندازه) بلافاصله
-            // بعد از هر checkpoint تاریخچه (یعنی هر اکشن ساختاری —
-            // افزودن/حذف/تکرار/جابجایی — + هر ویرایش عمومی که ۹۰۰ms بعد
-            // ثابت مونده) شلیک بشه؛ دیگه لازم نیست منتظر debounce دو
-            // ثانیه‌ای یا لحظه‌ی unload بمونیم. isSaving/isPublishing چک
-            // می‌شن تا با یک fetch ذخیره‌ی دیگه (یا publish) که همین الان
-            // در حال اجراست تصادم نکنه — اون یکی به‌زودی، با آخرین config،
-            // خودش انجام می‌شه.
-            if (!this.isSaving && !this.isPublishing) {
-                clearTimeout(this.saveTimer);
-                this.save();
-            }
+            // ⚠️ ادامه ۱۸۳ — تا امروز، اینجا (بعد از هر checkpoint تاریخچه —
+            // یعنی هر اکشن ساختاری: افزودن/حذف/تکرار/جابجایی) یک `save()`
+            // واقعی و فوری به سرور می‌زد (از ۲۰۲۶-۰۸-۲۵، برای دور زدن سقف
+            // ۶۴KB سندِ beacon). این دقیقاً همون «ذخیره‌ی خودکار» بود که
+            // کاربر گزارش داد هنوز فعاله — با وجود حذف `@change.window`/
+            // `$watch`'s autoSave() در تغییرات قبلی همین session، این مسیر
+            // (که کلاً جدا و نادیده گرفته شده بود) هر ساخت کانتینر/افزودن
+            // ویجت/انتخاب تصویر رو همون لحظه مستقیم DB می‌نوشت — دقیقاً
+            // طبق repro کاربر (کانتینر دوستونه → ذخیره؛ ویجت تصویر → ذخیره؛
+            // انتخاب عکس → ذخیره). طبق تصمیم صریح کاربر («من میخوام هر
+            // کاری که انجام دادم رو مرحله به مرحله به عقب برگردونم») این
+            // فراخوانی کاملاً حذف شد — `saveHistory()` از این به بعد فقط
+            // آرایه‌ی history رو (برای Undo/Redo واقعی) مدیریت می‌کنه، هیچ
+            // درخواستی به سرور نمی‌زنه. محافظت در برابر crash همچنان از
+            // طریق `saveLocalDraft()` (صدا زده‌شده از همون $watch('config')
+            // که این تابع رو هم صدا می‌زنه، نه از داخل خودِ این تابع) انجام
+            // می‌شه؛ ذخیره‌ی واقعی DB فقط با کلیک صریح «ذخیره»/«انتشار»/
+            // Ctrl+S یا flushSaveBeacon (بستن/رفرش تب، طبق تصمیم کاربر).
         },
 
         // If the user is mid-way through the 900ms history debounce (see the
@@ -7032,7 +7010,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (this._historyDirty) {
                 clearTimeout(this._historyDebounceTimer);
                 this._historyDirty = false;
-                this.saveHistory();
+                this.saveHistory('تنظیمات ویرایش شد');
             }
         },
 
@@ -7044,12 +7022,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // یا چیزی رو برمی‌گردونه که خودش از قبل خراب بوده (یعنی چند
             // checkpoint خراب پشت‌سرهم توی history ثبت شده).
             const beforeIndex = this.historyIndex;
-            const beforeOrder = this.history[this.historyIndex] ? this.history[this.historyIndex].containers.map(c => c.id) : null;
+            const beforeOrder = this.history[this.historyIndex] ? this.history[this.historyIndex].config.containers.map(c => c.id) : null;
             this._flushPendingHistory();
             if (this.historyIndex > 0) {
                 this.historyIndex--;
                 this._isTimeTraveling = true;
-                this.config = JSON.parse(JSON.stringify(this.history[this.historyIndex]));
+                this.config = JSON.parse(JSON.stringify(this.history[this.historyIndex].config));
+                this.renderGen++;
                 this.selected = null;
                 console.log('[pb-sortable] undo ' + JSON.stringify({
                     beforeIndex, afterIndex: this.historyIndex, historyLength: this.history.length,
@@ -7074,10 +7053,26 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (this.historyIndex < this.history.length - 1) {
                 this.historyIndex++;
                 this._isTimeTraveling = true;
-                this.config = JSON.parse(JSON.stringify(this.history[this.historyIndex]));
+                this.config = JSON.parse(JSON.stringify(this.history[this.historyIndex].config));
+                this.renderGen++;
                 this.selected = null;
                 this.$nextTick(() => { this._isTimeTraveling = false; this.refreshSortable(); this.refreshResize(); this.clearDragArtifacts(); });
             }
+        },
+
+        // ادامه ۱۸۴ — پرش مستقیم به یک نقطه‌ی مشخص از تاریخچه (کلیک روی
+        // یک ردیف پنل «تاریخچه») — دقیقاً همون undo()/redo()، با این فرق
+        // که می‌تونه چند قدم رو یک‌جا طی کنه (نه فقط یک قدم).
+        jumpToHistory(index) {
+            if (index < 0 || index >= this.history.length || index === this.historyIndex) return;
+            this._flushPendingHistory();
+            this.historyIndex = index;
+            this._isTimeTraveling = true;
+            this.config = JSON.parse(JSON.stringify(this.history[this.historyIndex].config));
+            this.renderGen++;
+            this.selected = null;
+            this.showHistoryPanel = false;
+            this.$nextTick(() => { this._isTimeTraveling = false; this.refreshSortable(); this.refreshResize(); this.clearDragArtifacts(); });
         },
 
         // Native HTML5 drag-and-drop (element panel) and SortableJS
@@ -7154,6 +7149,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 this.isDirty = false;
                 this._setSaveStatus('saved', 3000);
                 this.showToast(data.message || 'ذخیره شد', 'success');
+                // ادامه ۱۸۱ — ذخیره‌ی صریح موفق یعنی DB الان دقیقاً همین
+                // config رو داره؛ پیش‌نویس محلی دیگه لازم نیست (و اگه
+                // بمونه، دفعه‌ی بعد یک بنر «بازیابی» کاذب نشون می‌داد).
+                try { localStorage.removeItem(this.draftKey); } catch (e) { /* noop */ }
                 ok = true;
             } catch (e) {
                 this._setSaveStatus('idle', 0);
@@ -7171,9 +7170,36 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             }
         },
 
-        autoSave() {
-            clearTimeout(this.saveTimer);
-            this.saveTimer = setTimeout(() => this.save(), 2000);
+        // ادامه ۱۸۱ — جایگزین autoSave()ی قدیمی (که هر تغییر رو با ۲ ثانیه
+        // دیبانس مستقیم توی DB می‌نوشت). این سه تابع هیچ‌وقت درخواستی به
+        // سرور نمی‌زنن — فقط localStorage، صرفاً برای محافظت در برابر
+        // crash/بسته‌شدن ناگهانی تب (نه یک مسیر ذخیره‌ی واقعی).
+        saveLocalDraft() {
+            clearTimeout(this.draftSaveTimer);
+            this.draftSaveTimer = setTimeout(() => {
+                try {
+                    localStorage.setItem(this.draftKey, JSON.stringify({ config: this.config, savedAt: Date.now() }));
+                } catch (e) { /* localStorage پر/در دسترس نیست — بی‌خطر، فقط شبکه‌ی ایمنی از دست می‌ره */ }
+            }, 1200);
+        },
+        restoreLocalDraft() {
+            try {
+                const raw = localStorage.getItem(this.draftKey);
+                if (!raw) { this.showDraftBanner = false; return; }
+                const draft = JSON.parse(raw);
+                this.config = draft.config;
+                this.renderGen++;
+                this.saveHistory('پیش‌نویس محلی بازیابی شد');
+                this.isDirty = true;
+            } catch (e) {
+                this.showToast('خطا در بازیابی پیش‌نویس', 'error');
+            } finally {
+                this.showDraftBanner = false;
+            }
+        },
+        discardLocalDraft() {
+            try { localStorage.removeItem(this.draftKey); } catch (e) { /* noop */ }
+            this.showDraftBanner = false;
         },
 
         async publish() {
@@ -7200,6 +7226,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 }
                 if (saveData.updated_at) this.knownUpdatedAt = saveData.updated_at;
                 this.isDirty = false;
+                try { localStorage.removeItem(this.draftKey); } catch (e) { /* noop */ }
 
                 const res = await fetch(publishUrl, {
                     method: 'POST',
@@ -7218,6 +7245,15 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 this.showToast('خطا در انتشار', 'error');
             } finally {
                 this.isPublishing = false;
+                // ادامه ۱۸۲ — همون صفِ `_saveQueued` که save() خودش برای
+                // فراخوانی‌های هم‌زمانش چک می‌کنه؛ اگه حین انتشار یک اکشن
+                // ساختاری (افزودن/حذف/...) پیش اومده بود، saveHistory() به‌جای
+                // گم‌کردنش صفش کرده — اینجا هم باید چک بشه، وگرنه همون‌کلاس
+                // باگ (یک ذخیره‌ی گم‌شده‌ی بی‌صدا) این‌بار بعد از publish رخ می‌داد.
+                if (this._saveQueued && !this.isSaving) {
+                    this._saveQueued = false;
+                    this.save();
+                }
             }
         },
 
@@ -7646,7 +7682,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 if (self.config.containers.length === 0 && type === 'grid') {
                     const newGrid = self.defaultGrid();
                     self.config.containers.push(newGrid);
-                    self.saveHistory();
+                    self.saveHistory('شبکه (Grid) افزوده‌شده');
                     self.isDirty = true;
                     self.refreshSortable();
                     self.$nextTick(() => self.selectContainer(newGrid.id));
@@ -7672,7 +7708,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                         column.children.push(self.defaultWidget(type));
                     }
                     self.config.containers.push(newContainer);
-                    self.saveHistory();
+                    self.saveHistory(type === 'container' ? 'کانتینر افزوده‌شده' : self.widgetLabel({ widget: type }) + ' افزوده‌شده');
                     self.isDirty = true;
                     self.refreshSortable();
                     self.$nextTick(() => self.selectContainer(column.id));
@@ -7758,7 +7794,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 parent.children.push(widget);
             }
             this.widgetPickerFor = null;
-            this.saveHistory();
+            this.saveHistory(this.widgetLabel(widget) + ' افزوده‌شده');
             this.isDirty = true;
             this.$nextTick(() => this.selectContainer(widget.id));
             // ادامه ۱۷۸ — canvas-live-parity: برخلاف loop-grid (که تا وقتی
@@ -10322,7 +10358,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             }
 
             this.isDirty = true;
-            this.saveHistory();
+            this.saveHistory('ساختار کانتینر تغییر کرد');
             this.$nextTick(() => {
                 this.refreshSortable();
                 this.refreshResize();
@@ -10346,7 +10382,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             });
 
             this.isDirty = true;
-            this.saveHistory();
+            this.saveHistory('ستون افزوده‌شده');
             this.$nextTick(() => {
                 this.refreshSortable();
                 this.refreshResize();
@@ -10370,7 +10406,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             }
 
             this.isDirty = true;
-            this.saveHistory();
+            this.saveHistory('ستون حذف شد');
             this.$nextTick(() => {
                 this.refreshSortable();
                 this.refreshResize();

@@ -57,6 +57,13 @@
     $bsSaleAnimText = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_sale_animation_text', ''));
     $bsDescBelow = $bsBool('description_below', false);
     $bsCatDescription = $category?->description ? strip_tags((string) $category->description) : '';
+    // «کشویی شمارش» — وقتی فعاله، یک دراپ‌داون «تعداد نمایش» کنار «مرتب‌سازی»
+    // نشون داده می‌شه تا بازدیدکننده خودش تعداد محصولات هر صفحه رو عوض کنه
+    // (با ?per_page=، آینه‌ی همون الگوی ?sort= موجود). گزینه‌ها همیشه شامل
+    // مقدار پیش‌فرض ادمین («تعداد محصولات») هم هست تا انتخاب فعلی در لیست باشه.
+    $bsPerPageDropdownOn = $bsBool('accordion_dropdown', false);
+    $bsPerPageOptions = array_values(array_unique(array_merge([12, 24, 48, 96], [max(1, min(50, (int) \App\Models\Setting::get('bootstrap_theme_shop_archive_products_per_page', 12)))])));
+    sort($bsPerPageOptions);
     // «کاتالوگ محصول»: نمای برگه‌ی فروش/دسته + مرتب‌سازی پیش‌فرض
     $bsCatShopView = \App\Models\Setting::get('bootstrap_theme_shop_catalog_shop_view', 'products');
     $bsCatShopView = in_array($bsCatShopView, ['products', 'categories', 'products-categories'], true) ? $bsCatShopView : 'products';
@@ -322,7 +329,7 @@
                 </div>
 
                 <form method="GET" action="{{ route('shop.index') }}" class="d-flex align-items-center gap-2">
-                    @foreach(request()->except('sort', 'page') as $key => $value)
+                    @foreach(request()->except('sort', 'page', 'per_page') as $key => $value)
                         @if(is_array($value))
                             @foreach($value as $subKey => $subValue)
                                 @if(is_array($subValue))
@@ -337,6 +344,14 @@
                             <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                         @endif
                     @endforeach
+                    <span id="bsPerPageWrap" class="d-flex align-items-center gap-2" @if(!$bsPerPageDropdownOn) style="display:none" @endif>
+                        <label class="small text-muted mb-0">نمایش:</label>
+                        <select name="per_page" id="bsPerPageSelect" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+                            @foreach($bsPerPageOptions as $pp)
+                                <option value="{{ $pp }}" {{ $products->perPage() === $pp ? 'selected' : '' }}>{{ $pp }} محصول</option>
+                            @endforeach
+                        </select>
+                    </span>
                     <label class="small text-muted mb-0">مرتب‌سازی:</label>
                     <select name="sort" id="bsSortSelect" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
                         @foreach($bsSortOptions as $sk => $sl)
