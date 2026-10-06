@@ -717,6 +717,7 @@
     @include('frontend.partials._offcanvas_widgets_assets')
     @include('frontend.partials._header_search_assets')
     @include('frontend.partials._header_hidden_panel_assets')
+    @include('frontend.partials._quick_contact_assets')
 </head>
 <body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
@@ -1965,6 +1966,8 @@ window.addEventListener('message', function (event) {
         if (fx) {
             fx.hidden = !fxv.enabled;
             var fxc = document.getElementById('bsFxContact'); fxc.hidden = !fxv.link; fxc.setAttribute('href', fxv.link || '#');
+            // «تماس سریع»: آینه‌ی جعبه (_quick_contact_assets) — دکمه وقتی لینک یا جعبه هست
+            bsQuickContactPreview(fxv.quickContact, function (on) { fxc.hidden = !fxv.link && !on; });
             fxc.querySelector('i').className = (fxv.contactIcon || 'fa-brands fa-whatsapp') + ' bs-fx-contact-icon';
             document.querySelector('#bsFxTop i').className = fxv.topIcon || 'fa-solid fa-chevron-up';
         }

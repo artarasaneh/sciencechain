@@ -1814,6 +1814,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // ناوبری داخل آیفریم گم می‌شد (دقیقاً همون کلاس باگِ «طرح‌بندی»،
         // RULES.md ۴.۱). رفع شد با اضافه‌کردنش به همین بلوک.
         sendPreview('cookie_notice', { position: draft.cookie_notice_position });
+        sendFooterExtraPreview();
         sendPreview('topbar_left', draft.header_topbar_left);
         sendPreview('topbar_center', draft.header_topbar_center);
         sendPreview('topbar_right', draft.header_topbar_right);
@@ -2124,10 +2125,11 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('pbcStickyPageType').addEventListener('change', () => setTimeout(sendStickyPreview, 0));
     document.getElementById('pbcStickyPageSmartEnabled').addEventListener('click', () => setTimeout(sendStickyPreview, 0));
     function sendFooterExtraPreview() {
-        sendPreview('footer_extra', { enabled: draft.footer_extra_enabled, link: draft.footer_extra_direct_link, contactIcon: draft.footer_extra_contact_icon, topIcon: draft.footer_extra_back_to_top_icon });
+        sendPreview('footer_extra', { enabled: draft.footer_extra_enabled, link: draft.footer_extra_direct_link, contactIcon: draft.footer_extra_contact_icon, topIcon: draft.footer_extra_back_to_top_icon, quickContact: draft.footer_extra_quick_contact_select });
     }
     ['pbcFooterExtraEnabled', 'pbcFooterExtraBackToTopIconPick', 'pbcFooterExtraContactIconPick'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendFooterExtraPreview, 400)));
     document.getElementById('pbcFooterExtraDirectLink').addEventListener('input', () => setTimeout(sendFooterExtraPreview, 0));
+    document.getElementById('pbcFooterExtraQuickContactSelect').addEventListener('change', () => setTimeout(sendFooterExtraPreview, 0));
 
     /* ═════════════════════ «پاورقی ‹ ابزارک‌ها» (Capture264/105) ═════════════════════
        «ذرات» عیناً پورت‌شده از همون بخش «عنوان و راهنمای مسیر» (رنج‌ها/
@@ -2169,6 +2171,11 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     document.getElementById('pbcFooterExtraQuickContactSelect').addEventListener('change', function () {
         draft.footer_extra_quick_contact_select = this.value;
+    });
+    // مداد «تماس سریع»: ویرایش همون برگه‌ی انتخاب‌شده (تب جدید)
+    document.getElementById('pbcFooterExtraQuickContactEdit').addEventListener('click', function () {
+        const m = /^page:(\d+)$/.exec(draft.footer_extra_quick_contact_select || '');
+        if (m) window.open(this.dataset.editUrl.replace('__ID__', m[1]), '_blank');
     });
     document.getElementById('pbcFooterExtraDirectLink').addEventListener('input', function () {
         draft.footer_extra_direct_link = this.value;
