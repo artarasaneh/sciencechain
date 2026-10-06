@@ -508,7 +508,7 @@ if (! function_exists('bs_render_topbar_element')) {
             }
             if ($isDd) {
                 $icon = trim((string) ($item['dropdownContentIcon'] ?? '')) ?: 'fa-solid fa-chevron-down';
-                return $wrap('bsc-el-dd', '<div class="dropdown"><button type="button" class="btn btn-link p-0 bsc-el-dd-icon" data-bs-toggle="dropdown" aria-expanded="false"><i class="' . e($icon) . '"></i></button><div class="dropdown-menu p-3" style="min-width:260px">' . $content . '</div></div>');
+                return $wrap('bsc-el-dd', '<div class="dropdown"><button type="button" class="btn btn-link p-0 bsc-el-dd-icon" data-bs-toggle="dropdown" aria-expanded="false"><i class="' . e($icon) . '"></i></button><div class="dropdown-menu p-3" style="min-width:260px">' . \App\Support\HeaderHiddenPanel::content($content) . '</div></div>'); // «پنل مخفی سربرگ» — تأخیر رندر
             }
             $w = $item['customTemplateSize']['value'] ?? '';
             return $wrap('bsc-el-template', '<div' . ($w !== '' ? ' style="width:' . e((string) $w) . 'px"' : '') . '>' . $content . '</div>');

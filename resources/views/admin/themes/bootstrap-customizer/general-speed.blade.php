@@ -10,7 +10,8 @@
      ✅ «متن راهنمای لوگو» واقعیه (App\Support\LogoSlogan — شعار لوگو، بدون CLS).
      ✅ «ابزارک‌های بوم خاموش» واقعیه (ناحیه‌ی ابزارک offcanvas — App\Support\OffcanvasWidgets).
      ✅ «فرم جستجوی سربرگ» واقعیه (فقط فرم‌های مخفی — App\Support\HeaderSearchForm).
-     ⚠️ Honest Gap: ۱۰ فیلد دیگه هنوز فقط UI+ذخیره‌ن (جزئیات در
+     ✅ «پنل مخفی سربرگ» واقعیه (المان «محتوای کشویی» — App\Support\HeaderHiddenPanel).
+     ⚠️ Honest Gap: ۹ فیلد دیگه هنوز فقط UI+ذخیره‌ن (جزئیات در
      speedPerformanceDefaults()).
      طبق تصریح کاربر: کادر طلایی مرجع در واقع ۳ پاراگراف
      هشدار داره (نه فقط متن کوتاهی که در عکس دیده می‌شه) —
