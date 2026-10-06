@@ -14824,3 +14824,147 @@ placeholder جعلی — دقیقاً مطابق اصل «هانست گپ»)، �
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `pageLoadingDefaults`/`pageLoadingRules`/`applyPageLoadingSettings` + کامنت Honest Gap کنار `PAGE_LOADING_TYPES` + تصحیح کامنت stale)
 
 ---
+
+## بوت‌استرپ کاستومایزر ‹ «آیکون‌های اشتراک‌گذاری» (عمومی ‹ آیکون‌های اشتراک‌گذاری) — audit کامل + تست end-to-end واقعی هر ۵ فیلد + هر ۴ کاشی GSE، بدون باگ کد واقعی (چند یافته‌ی اولیه همه false positive بودن) + ۲ تغییر ظاهری درخواستی (فونت کوچیک‌تر، فاصله کمتر — scoped) + جداسازی طبق RULES.md ۴.۸/۴.۹ (Blade partial + ماژول JS جدا برای GSE_TARGETS + ۳ متد خصوصی PHP) — ۲۰۲۶-۱۰-۰۶
+
+کاربر سه درخواست UI هم همراه با روال همیشگی داد: «تراز راست/چپ کاملاً
+رعایت بشه»، «فونت کمی کوچیک‌تر»، «فاصله بالا/پایین آیتم‌ها کمتر». قبل از
+پیاده‌سازی، با `AskUserQuestion` دو چیز دقیق شد: (۱) برچسب‌های بلندی که
+جایی برای شکستن طبیعی ندارن باید بشکنن، نه کوتاه با ellipsis بشن؛ (۲)
+تغییرات فونت/فاصله فقط مخصوص همین بخش باشه، نه سراسریِ کل پنل (چون
+`.pbc-check-row`/`.pbc-check-cols` بین ۶ بخش دیگه مشترکن).
+
+### محل دقیق (audit، قبل از هر تغییری)
+- **Blade**: بلوک `data-page="general-share-icons"`، ۵ فیلد واقعی: «نوع
+  پست» (چک‌باکس ۲ستونه: post/product/portfolio/page/download،
+  `share_post_types`)، «آیکون‌های اشتراک‌گذاری» (چک‌باکس گرید ۳ستونه، ۱۵
+  آیکون، `share_icons_enabled`)، «عنوان» (`share_title`)، «حالت رنگ»
+  (۶ گزینه، `share_color_mode`)، «عنوان درون خطی» (توگل،
+  `share_inline_title_enabled`) + بخش «طرح» با ۴ کاشی GSE.
+- **JS**: `GSE_TARGETS['share-title'/'share-container'/'share-icons'/'share-inline-title']`
+  — ۲ تای اول `hasHover:false` (فقط `#gseTitle`)، ۲ تای دوم
+  `hasHover:true` (به‌جاش state-tabs «عادی»/«شناور»، طبق طراحی عمدیِ
+  `gseOpen()` برای اهداف دارای حالت هاور). `draft.share_*` + `sendSharePreview()`.
+- **PHP**: `edit()`/`update()` مقداردهی `$settings`/`$rules`/`Setting::set`
+  واقعی برای هر ۵ فیلد.
+- **رندرر واقعی**: برخلاف کامنت قدیمیِ کنترلر («فقط UI+ذخیره، اعمال
+  واقعی هنوز پیاده‌سازی نشده چون این پروژه چنین بلوکی نداره» — دوباره
+  stale، دقیقاً همون الگوی «بارگذاری صفحه»)، یک partial کامل و واقعی
+  (`resources/themes/bootstrap-classic/views/frontend/partials/_share_icons.blade.php`)
+  از قبل در `posts/show`, `page/show`, `shop/show` واقعاً include می‌شه و
+  نوار اشتراک‌گذاری واقعی (۱۵ شبکه، لینک‌های اشتراک‌گذاری واقعی) می‌سازه.
+
+### چند false positive که در طول تست پیدا و رد شدن (درس روش‌شناسی)
+- **«بیرون‌زدگی متن از پنل»**: اولین اسکرین‌شات با یک ویوپورت باریک
+  (۴۲۰px) گرفته شد که باعث اعوجاج در `getBoundingClientRect` کل پنل شد
+  (پنل واقعی توی یک لایوت ادمین عریض‌تر، نه در x=0، قرار داره). با
+  ویوپورت واقعی ۱۴۰۰px (همون استاندارد بقیه‌ی تست‌های این session)
+  دوباره اندازه‌گیری شد — هیچ متنی از پنل بیرون نمی‌زنه، تراز راست/چپ
+  (لیبل راست، چک‌باکس چپ، ستون‌ها هم‌عرض) از اول درست بوده.
+- **«عنوان GSE اشتباه برای آیکون‌ها/عنوان درون خطی»**: تست اولیه همیشه
+  `#gseTitle` رو چک می‌کرد، ولی برای اهداف `hasHover:true` این المان
+  عمداً `display:none` می‌شه و به‌جاش `#gseStateTabs`/`#gseStateNormalBtn`
+  لیبل درست رو نشون می‌ده (طراحی عمدی `gseOpen()`). با چک کردن المان
+  درست، تأیید شد لیبل کاملاً صحیحه.
+- **«پیش‌نمایش زنده کار نمی‌کنه»**: تست‌های اولیه با `waitForTimeout(500-600ms)`
+  ثابت چک می‌کردن؛ آپدیت واقعی کمی بیشتر طول می‌کشه (رندر کامل HTML نوار
+  اشتراک‌گذاری با آیکون‌ها). با `frameLocator().filter({hasText}).waitFor()`
+  (retry خودکار، نه timeout ثابت) تأیید شد پیش‌نمایش زنده کاملاً درست کار
+  می‌کنه.
+
+### تست end-to-end (رمز موقت ادمین، UI واقعی، DB، پیش‌نمایش زنده، رندر واقعی روی یک پست واقعی، ۴ کاشی GSE، لاگ)
+- هر ۵ فیلد با UI واقعی تغییر داده شدن → انتشار → چک DB → چک رندر واقعی
+  روی یک پست تستی واقعی (`bs-share-mode-color`، کلاس `bs-share-inline-title`،
+  دقیقاً همون ۶ آیکون ذخیره‌شده) — مطابقت کامل.
+- هر ۴ کاشی GSE باز شدن و برچسب درست (طبق توضیح بالا) تأیید شد.
+- `storage/logs/laravel.log`: بدون هیچ خط جدید در کل این تست (۴۸۷ خط،
+  بدون تغییر).
+
+### تغییرات ظاهریِ درخواستی (فقط همین بخش، scoped)
+`.pbc-check-row`/`.pbc-check-cols` بین ۶ بخش دیگه (ویژگی‌های پست/پروژه،
+منوی موبایل، و غیره) مشترکن — طبق قانون ۲.۳ RULES.md به‌جای تغییر خودِ
+کلاس پایه، یک override با selector مختص همین صفحه
+(`.pbc-page[data-page="general-share-icons"] .pbc-check-row`) اضافه شد:
+فونت `12.5px`→`11.5px`، padding بالا/پایین `6px`→`3px` (ارتفاع هر ردیف
+از ۳۶px به ۳۰px). بخش‌های دیگه (که همون کلاس مشترک رو دارن) دست‌نخورده
+موندن — تأیید شد با grep که هیچ selector دیگه‌ای این override رو نمی‌گیره.
+
+### جداسازی طبق RULES.md ۴.۸/۴.۹
+- **Blade**: بلوک ۷۵خطی به
+  `resources/views/admin/themes/bootstrap-customizer/share-icons.blade.php`
+  منتقل شد؛ در فایل اصلی با
+  `@include('admin.themes.bootstrap-customizer.share-icons')` جایگزین شد.
+  CSS override مختص این صفحه (بالا) در `<style>` فایل اصلی باقی موند —
+  طبق همون الگوی قبلی این پنل (CSS همیشه مرکزی، partial ها فقط HTML).
+- **JS (قانون ۴.۸ — GSE_TARGETS)**: هر ۴ کلید از `GSE_TARGETS` داخل
+  `bootstrap-customizer.js` به ماژول مستقل
+  `resources/js/bootstrap-customizer/gse-targets-share-icons.js` منتقل
+  شدند (export به اسم `SHARE_ICONS_GSE_TARGETS`) — دقیقاً همون الگوی
+  `gse-targets-page-loading.js` موجود؛ با
+  `Object.assign(GSE_TARGETS, SHARE_ICONS_GSE_TARGETS)` merge شد.
+- **PHP**: سه متد خصوصی جدید داخل همون `BootstrapCustomizerController`
+  (نه فایل/کلاس جدا، طبق تذکر صریح ۴.۸): `shareIconsDefaults()` (برای
+  `$settings` در `edit()`)، `shareIconsRules()` (برای `$rules` در
+  `update()`)، `applyShareIconsSettings(array $data): void` (برای
+  `Setting::set` واقعی در `update()`) — فقط ۵ فیلد.
+
+### تست مجدد بعد از جداسازی (مرحله ۵)
+همان سناریوهای end-to-end بالا (هر ۵ فیلد + هر ۴ کاشی GSE + پیش‌نمایش
+زنده با `waitFor` + انتشار + چک DB + چک رندر واقعی روی همون پست تستی)
+از صفر تکرار شد — همه چیز دقیقاً مثل قبل از جداسازی کار کرد، بدون هیچ
+خط جدید در `storage/logs/laravel.log`.
+
+### پاکسازی نهایی
+هر ۵ Setting به مقدار پیش‌فرض اولیه بازگردانده شدن؛ پست تستی
+(`e2e-share-test-post`) و کاربر ادمین موقت (`e2e-share-test@example.test`)
+با `forceDelete()` حذف شدن؛ فایل‌های اسکریپت تست (`.e2e-scratch/`) از
+ریشه‌ی پروژه حذف شدن (هیچ‌وقت tracked نشدن).
+
+⚠️ کامیت این کار طبق درخواست صریح کاربر در همین session انجام **نشد** —
+فقط working tree تغییر کرده، منتظر تأیید صریح برای commit.
+
+### ⚠️ تصحیح فوری — گزارش دوم کاربر: نتیجه‌گیری «false positive» بالا اشتباه بود
+
+بلافاصله بعد از تحویل بالا، کاربر توضیح داد که دو برچسبِ «X (توئیتر)»
+و «لینک کوتاه» **هنوز** به ۲ خط می‌شکستن — و دقیقاً همین (نه چیز دیگه‌ای)
+از اول باعث درخواست «فونت کوچیک‌تر» و حس «به‌هم‌ریختگی طرح» شده بود.
+یعنی تفسیر قبلی («کاربر منظورش قانون wrap عادیه، نه ellipsis») اشتباه
+بود — کاربر صریحاً می‌خواست این دو برچسب **الزاماً تک‌خطی** باشن، نه
+اینکه اجازه داشته باشن بشکنن.
+
+**رفع واقعی** طبق قانون ۲.۲ RULES.md (ثابت بودن ارتفاع دکمه‌ها — هیچ‌وقت
+دوخطی نشه، به‌جاش ellipsis + `title` کامل روی خودِ عنصر):
+- `.pbc-icons-grid`: `grid-template-columns: repeat(3, 1fr)` به
+  `repeat(3, minmax(0, 1fr))` تغییر کرد — طبق نکته‌ی فنیِ صریح همون قانون
+  («اگه گرید `1fr` خام باشه، ستون هیچ‌وقت کوچیک‌تر از محتواش نمی‌شه و
+  ellipsis فعال نمی‌شه»). این کلاس فقط همین‌جا استفاده می‌شه، نیازی به
+  scope نبود.
+- یک override جدید scoped
+  (`.pbc-page[data-page="general-share-icons"] .pbc-check-row span`) با
+  `overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0`
+  اضافه شد.
+- هر `<label class="pbc-check-row">` (هم «نوع پست» هم «آیکون‌های
+  اشتراک‌گذاری») یک `title="{{ متن کامل }}"` گرفت — طبق همون قانون، تا
+  هیچ اطلاعاتی گم نشه (هاور = تولتیپ مرورگر).
+
+**تست end-to-end دوباره**: با `getBoundingClientRect`/`scrollWidth` روی
+هر ۱۵ ردیف گرید آیکون‌ها تأیید شد — همه دقیقاً `rowHeight:30` (قبلاً
+«X (توئیتر)»/«لینک کوتاه» و هر ردیفی که این دو توش بودن `42` بود).
+اسکرین‌شات واقعی هم به کاربر فرستاده شد. یک تست رگرسیون سریع (toggle
+«توئیتر» → انتشار → چک DB → چک لاگ) هم بدون مشکل گذشت.
+
+**درس روش‌شناسی**: وقتی کاربر یک توضیح طولانی/غیرمستقیم درباره‌ی یک
+قانون UI می‌ده («جمله باید بشکنه»)، اگه با چیزی که از قبل مستند پروژه
+(اینجا قانون ۲.۲: هیچ‌وقت دوخطی نشه) در تناقضه، قبل از پیاده‌سازیِ
+تفسیر لفظی، باید دقیق‌تر پرسید منظور واقعاً چیه — این بار درست پرسیده
+نشد و به یک رفع ناقص (فقط فونت/فاصله، بدون حل ریشه‌ای مشکل ۲خطی‌شدن)
+منجر شد که کاربر مجبور شد دوباره توضیح بده.
+
+#### فایل‌های تغییریافته/جدید (نسخه‌ی نهایی، شامل تصحیح)
+- `resources/views/admin/themes/bootstrap-customizer/share-icons.blade.php` (جدید + `title` روی هر label)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک «آیکون‌های اشتراک‌گذاری» با `@include` جایگزین شد + CSS override مختص این صفحه برای فونت/فاصله/ellipsis + `.pbc-icons-grid` به `minmax(0,1fr)` تغییر کرد)
+- `resources/js/bootstrap-customizer/gse-targets-share-icons.js` (جدید — ۴ هدف GSE)
+- `resources/js/bootstrap-customizer.js` (۴ هدف از `GSE_TARGETS` حذف و merge جایگزین شد)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید: `shareIconsDefaults`/`shareIconsRules`/`applyShareIconsSettings` + تصحیح کامنت stale)
+
+---

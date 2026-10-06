@@ -394,7 +394,26 @@
         .pbc-check-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 12.5px; color: #dfe4ea; }
         .pbc-check-cols { display: flex; gap: 24px; }
         .pbc-check-cols > div { flex: 1; }
-        .pbc-icons-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 20px; }
+        .pbc-icons-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 20px; }
+        {{-- «آیکون‌های اشتراک‌گذاری» (audit ۲۰۲۶-۱۰-۰۶، درخواست صریح کاربر:
+             فونت کوچیک‌تر + فاصله بالا/پایین کمتر). `.pbc-check-row` بین ۶
+             بخش دیگه (ویژگی‌های پست/پروژه، منوی موبایل، و غیره) مشترکه —
+             طبق قانون ۲.۳ RULES.md به‌جای تغییر خودِ کلاس پایه، فقط برای
+             همین صفحه override شده تا بخش‌های دیگه بی‌صدا تغییر نکنن.
+             تراز راست/چپ (لیبل سمت راست، چک‌باکس سمت چپ، ستون‌ها هم‌عرض)
+             با اندازه‌گیری دقیق تأیید شد از قبل درست بوده.
+             ⚠️ **رفع واقعی بعد از گزارش دوم کاربر**: دو برچسبِ چندکلمه‌ای
+             («X (توئیتر)»، «لینک کوتاه») هنوز به ۲ خط می‌شکستن — همون
+             چیزی که از اول باعث حس «به‌هم‌ریختگی» شده بود، نه چیز دیگه‌ای.
+             طبق قانون ۲.۲ RULES.md (ثابت بودن ارتفاع دکمه‌ها، هیچ‌وقت
+             دوخطی نشه، ellipsis + `title` کامل روی خودِ دکمه) رفع شد —
+             هم روی چک‌لیست «نوع پست» هم «آیکون‌های اشتراک‌گذاری». طبق
+             نکته‌ی فنی همون قانون، چون `.pbc-icons-grid` ستون‌های `1fr`
+             خام داشت (نه `minmax(0, 1fr)`)، ellipsis اصلاً فعال نمی‌شد —
+             این یکی دیگه تغییر کرد (کلاس اختصاصی همین بخش، بدون نیاز به
+             scope چون جای دیگه استفاده نمی‌شه). --}}
+        .pbc-page[data-page="general-share-icons"] .pbc-check-row { padding: 3px 0; font-size: 11.5px; }
+        .pbc-page[data-page="general-share-icons"] .pbc-check-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
         {{-- «تایپوگرافی»: کاشی‌های H1..H6 به‌جای آیکون فونت‌اوسام، یک
              برچسب متنی کوچیک (مثل عکس مرجع) دارن. --}}
         .pbc-tile-htag {
@@ -3754,81 +3773,7 @@
 
             @include('admin.themes.bootstrap-customizer.page-404')
 
-            {{-- ═══ سطح ۳ — عمومی ‹ آیکون‌های اشتراک‌گذاری (Capture #83) ═══ --}}
-            <div class="pbc-page" data-page="general-share-icons">
-                <div class="pbc-crumb" data-goto="general"><i class="ti ti-arrow-big-right-lines"></i><span>آیکون‌های اشتراک‌گذاری</span></div>
-
-                <div class="pbc-field">
-                    <label class="pb-label" style="display:block;margin:0 0 4px;color:#cfd6df;font-size:13px">نوع پست</label>
-                    <div class="pbc-check-cols">
-                        <div>
-                            @foreach(['post' => 'Post', 'product' => 'Product', 'portfolio' => 'Portfolio'] as $ptKey => $ptLabel)
-                                <label class="pbc-check-row"><span>{{ $ptLabel }}</span><input type="checkbox" class="pbc-checkbox" data-share-post-type="{{ $ptKey }}" {{ in_array($ptKey, $settings['share_post_types']) ? 'checked' : '' }}></label>
-                            @endforeach
-                        </div>
-                        <div>
-                            @foreach(['page' => 'Page', 'download' => 'Download'] as $ptKey => $ptLabel)
-                                <label class="pbc-check-row"><span>{{ $ptLabel }}</span><input type="checkbox" class="pbc-checkbox" data-share-post-type="{{ $ptKey }}" {{ in_array($ptKey, $settings['share_post_types']) ? 'checked' : '' }}></label>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <label class="pb-label" style="display:block;margin:0 0 4px;color:#cfd6df;font-size:13px">آیکون‌های اشتراک‌گذاری</label>
-                    <div class="pbc-icons-grid">
-                        @foreach([
-                            'facebook' => 'فیسبوک', 'pinterest' => 'پینترست', 'delicious' => 'دلیشس',
-                            'whatsapp' => 'واتساپ', 'telegram' => 'تلگرام', 'instagram' => 'اینستاگرام',
-                            'tiktok' => 'تیک‌تاک', 'twitter' => 'X (توئیتر)', 'reddit' => 'ردیت',
-                            'linkedin' => 'لینکدین', 'aparat' => 'آپارات', 'youtube' => 'یوتیوب',
-                            'email' => 'ایمیل', 'print' => 'چاپ', 'shortlink' => 'لینک کوتاه',
-                        ] as $iconKey => $iconLabel)
-                            <label class="pbc-check-row"><span>{{ $iconLabel }}</span><input type="checkbox" class="pbc-checkbox" data-share-icon="{{ $iconKey }}" {{ in_array($iconKey, $settings['share_icons_enabled']) ? 'checked' : '' }}></label>
-                        @endforeach
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>عنوان</span>
-                        <input type="text" class="pbc-color-hex" id="pbcShareTitle" style="flex:1;max-width:160px" value="{{ $settings['share_title'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>حالت رنگ</span>
-                        <select class="pbc-select" id="pbcShareColorMode">
-                            @foreach([
-                                'disabled' => 'غیرفعال', 'primary' => 'رنگ اصلی', 'color' => 'رنگ',
-                                'primary-hover' => 'رنگ‌های اصلی در هاور', 'primary-bg' => 'رنگ اصلی پس‌زمینه',
-                                'primary-bg-hover' => 'رنگ اصلی پس‌زمینه در هاور',
-                            ] as $cmVal => $cmLabel)
-                                <option value="{{ $cmVal }}" @selected($settings['share_color_mode'] === $cmVal)>{{ $cmLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>عنوان درون خطی</span>
-                        <label class="pbc-switch">
-                            <input type="checkbox" id="pbcShareInlineTitleEnabled" {{ $settings['share_inline_title_enabled'] ? 'checked' : '' }}>
-                            <span class="pbc-switch-track"></span>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>طرح</span> <i class="fa-solid fa-palette"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" id="pbcOpenShareTitleStyle"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" id="pbcOpenShareContainerStyle"><i class="fa-regular fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" id="pbcOpenShareIconsStyle"><i class="fa-solid fa-share-nodes"></i><span>آیکون‌ها</span></div>
-                    <div class="pbc-tile" id="pbcOpenShareInlineTitleStyle" style="{{ $settings['share_inline_title_enabled'] ? '' : 'display:none' }}"><i class="fa-solid fa-text-width"></i><span>عنوان درون خطی</span></div>
-                </div>
-            </div>
+            @include('admin.themes.bootstrap-customizer.share-icons')
 
             {{-- ═══ سطح ۳ — عمومی ‹ برچسب سفید (Capture #83 ادامه) ═══
                  فقط UI+ذخیره؛ اعمال واقعی (مخفی‌کردن واقعی منوها/ویدیوهای

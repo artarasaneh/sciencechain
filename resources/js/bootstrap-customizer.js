@@ -34,6 +34,9 @@ import { TYPOGRAPHY_GSE_TARGETS } from './bootstrap-customizer/gse-targets-typog
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['page-loading-*'] (صفحه‌ی «عمومی ‹
 // بارگذاری صفحه») به یک ماژول مستقل منتقل شده.
 import { PAGE_LOADING_GSE_TARGETS } from './bootstrap-customizer/gse-targets-page-loading.js';
+// طبق قانون ۴.۸ RULES.md — GSE_TARGETS['share-*'] (صفحه‌ی «عمومی ‹
+// آیکون‌های اشتراک‌گذاری») به یک ماژول مستقل منتقل شده.
+import { SHARE_ICONS_GSE_TARGETS } from './bootstrap-customizer/gse-targets-share-icons.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -96,13 +99,6 @@ function gseDefaultData() {
 // طبق قانون ۴.۸ RULES.md به یک ماژول مستقل منتقل شده
 // (gse-targets-general-colors.js) و پایین‌تر merge می‌شه.
 const GSE_TARGETS = {
-    // بخش «طرح» صفحه‌ی «عمومی ‹ آیکون‌های اشتراک‌گذاری» (Capture #83) —
-    // طبق تصریح کاربر: «عنوان»/«کانتینر» بدون هاور، «آیکون‌ها»/«عنوان
-    // درون خطی» با هاور.
-    'share-title':        { label: 'عنوان',            hasHover: false, hasDisplay: true, selector: '.bs-share-title', draftKey: 'share_title_style' },
-    'share-container':    { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: '.bs-share', draftKey: 'share_container_style' },
-    'share-icons':        { label: 'آیکون‌ها',           hasHover: true,  hasDisplay: true, selector: '.bs-share-icon', draftKey: 'share_icons_style' },
-    'share-inline-title': { label: 'عنوان درون خطی',    hasHover: true,  hasDisplay: true, selector: '.bs-share-inline-title', draftKey: 'share_inline_title_style' },
     // صفحه‌ی «سربرگ ‹ لوگو» — بخش «طرح»، دو کاشی با سلکتور واقعی و
     // بی‌ابهام (تگ <img> واقعی لوگو، و خودِ <a> برای حالت متنیِ جایگزین
     // وقتی تصویری تنظیم نشده).
@@ -410,6 +406,10 @@ Object.assign(GSE_TARGETS, TYPOGRAPHY_GSE_TARGETS);
 // «عمومی ‹ بارگذاری صفحه» (بارگذاری صفحه/پس‌زمینه) — طبق قانون ۴.۸ RULES.md
 // به یک ماژول مستقل منتقل شده (gse-targets-page-loading.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, PAGE_LOADING_GSE_TARGETS);
+// «عمومی ‹ آیکون‌های اشتراک‌گذاری» (عنوان/کانتینر/آیکون‌ها/عنوان درون خطی) —
+// طبق قانون ۴.۸ RULES.md به یک ماژول مستقل منتقل شده
+// (gse-targets-share-icons.js) و این‌جا merge می‌شه.
+Object.assign(GSE_TARGETS, SHARE_ICONS_GSE_TARGETS);
 // ادغام سطحی-عمیق مقدار ذخیره‌شده روی پیش‌فرض — تا کلیدهای گم‌شده (مثلاً
 // یک ذخیره‌ی قدیمی‌تر قبل از اضافه‌شدن یک فیلد جدید) کرش نکنن.
 function gseDeepMerge(base, saved) {
