@@ -1536,11 +1536,16 @@ class BootstrapCustomizerController extends Controller
         $this->applySpeedPerformanceSettings($data);
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «تایپوگرافی» به applyTypographySettings() منتقل شده.
         $this->applyTypographySettings($data);
-        if (isset($data['header_logo_override'])) {
-            Setting::set('bootstrap_theme_header_logo_override', $data['header_logo_override']);
+        // 🐛 array_key_exists نه isset: «حذف» لوگو / خالی‌کردن «لوگوی
+        // جایگزین» رشته‌ی خالی می‌فرسته که ConvertEmptyStringsToNull به
+        // null تبدیلش می‌کنه و isset(null) === false — مقدار قدیمی توی DB
+        // می‌موند. `?? ''` هم لازمه: null ذخیره‌شده، شرط `!== ''` هدر رو
+        // گول می‌زد و حتی لوگوی سراسری هم نشون داده نمی‌شد.
+        if (array_key_exists('header_logo_override', $data)) {
+            Setting::set('bootstrap_theme_header_logo_override', (string) ($data['header_logo_override'] ?? ''));
         }
-        if (isset($data['header_logo_alt_image'])) {
-            Setting::set('bootstrap_theme_header_logo_alt_image', $data['header_logo_alt_image']);
+        if (array_key_exists('header_logo_alt_image', $data)) {
+            Setting::set('bootstrap_theme_header_logo_alt_image', (string) ($data['header_logo_alt_image'] ?? ''));
         }
         if (isset($data['header_logo_shape_effect_enabled'])) {
             Setting::set('bootstrap_theme_header_logo_shape_effect_enabled', $data['header_logo_shape_effect_enabled'] ? '1' : '0');
