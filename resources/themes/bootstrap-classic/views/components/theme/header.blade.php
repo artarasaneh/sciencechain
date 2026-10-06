@@ -238,7 +238,8 @@
         $bsMmMode = \App\Models\Setting::get('bootstrap_theme_mobile_below_color_mode', 'default');
         $bsMmText = (string) \App\Models\Setting::get('bootstrap_theme_mobile_below_custom_text', '© ' . date('Y'));
         $bsMmNets = \App\Support\HeaderSocial::networks();
-        $bsMmModeCls = $bsMmMode !== 'default' && $bsMmMode !== 'disabled' ? $bsMmMode : 'primary-bg';
+        // «حالت رنگ» موبایل اولویت داره؛ روی «پیش‌فرض»، حالت رنگ «شبکه‌های اجتماعی» (App\Support\HeaderSocial)
+        $bsMmModeCls = \App\Support\HeaderSocial::mobileModeClass($bsMmMode);
     @endphp
     <div class="offcanvas-body">
         <div class="bs-mm-above mb-3">

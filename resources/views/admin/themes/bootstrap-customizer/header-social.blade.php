@@ -20,9 +20,15 @@
      @include ⑤ و شاخه‌ی header_social_networks در listener پیام‌های layouts/app.blade.php قالب؛ آیکون‌های پایین منوی موبایل در
      components/theme/header.blade.php قالب.
 
-     Honest Gap (audit ۲۰۲۶-۱۰-۰۶): سه دراپ‌داون «آیکون‌ها در هاور»/«حالت رنگ»/«متن راهنما» و دو
-     کاشی GSE فقط UI+ذخیره‌ن — هیچ اثری روی سایت ندارن. (پیش‌نمایش زنده‌ی لیست که قبلاً نبود،
-     ۲۰۲۶-۱۰-۰۶ اضافه شد — ⑤.)
+     رفتار واقعی (تصمیم کاربر ۲۰۲۶-۱۰-۰۶، همه روی نوار بالا + منوی موبایل، با پیش‌نمایش زنده):
+     «آیکون‌ها در هاور» = کلاس body.bs-sh-* (۱۳ افکت)، «حالت رنگ» = body.bs-sc-* با سیستم
+     bs-share-mode-* (در منوی موبایل، تنظیم خودِ موبایل اولویت داره — فقط روی «پیش‌فرض» این
+     اعمال می‌شه)، «متن راهنما» = تولتیپ Bootstrap نام شبکه (پیش‌فرض = پائین؛ اگه جا نباشه
+     Bootstrap خودکار جهت دیگه‌ای انتخاب می‌کنه)، کاشی‌ها = سلکتور هر دو جا.
+     ⑦ CSS افکت‌ها/حالت رنگ: resources/themes/bootstrap-classic/views/frontend/partials/_header_social_styles.blade.php
+     (@include داخل <style> اصلی layouts/app.blade.php)؛ کلاس‌های body از HeaderSocial::bodyClasses()
+     در تگ <body> همون لایوت؛ کلاس حالت رنگ منوی موبایل از HeaderSocial::mobileModeClass()
+     در header.blade.php و آینه‌ی JS bscSocialMobileMode() در شاخه‌ی mobile_offcanvas لایوت.
 
      اولین repeater واقعیِ چندآیتمی این پنل — لیست کاملاً
      داینامیک با JS ساخته می‌شه (`#pbcSocialList` خالی شروع
