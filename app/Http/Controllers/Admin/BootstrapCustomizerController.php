@@ -969,12 +969,9 @@ class BootstrapCustomizerController extends Controller
         }
         $settings['typo_wp_editor_font_family'] = Setting::get('bootstrap_theme_typo_wp_editor_font_family', '');
         $settings['typo_disable_google_fonts'] = filter_var(Setting::get('bootstrap_theme_typo_disable_google_fonts', false), FILTER_VALIDATE_BOOLEAN);
-        // «سربرگ ‹ لوگو»
-        $settings['header_logo_override'] = Setting::get('bootstrap_theme_header_logo_override', '');
-        $settings['header_logo_alt_image'] = Setting::get('bootstrap_theme_header_logo_alt_image', '');
-        $settings['header_logo_shape_effect_enabled'] = filter_var(Setting::get('bootstrap_theme_header_logo_shape_effect_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['header_logo_shape_resize'] = Setting::get('bootstrap_theme_header_logo_shape_resize', 'disabled');
-        $settings['header_logo_shape_tayesh'] = Setting::get('bootstrap_theme_header_logo_shape_tayesh', 'disabled');
+        // طبق قانون ۴.۸ RULES.md — معادل $settings «سربرگ ‹ لوگو» به
+        // headerLogoDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->headerLogoDefaults());
         // «سربرگ ‹ سربرگ (الگوی دلخواه)»
         $settings['header_pattern_select'] = Setting::get('bootstrap_theme_header_pattern_select', 'default');
         $settings['header_pattern_tablet_mobile'] = Setting::get('bootstrap_theme_header_pattern_tablet_mobile', 'default');
@@ -1265,13 +1262,9 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->speedPerformanceRules());
         // طبق قانون ۴.۸ RULES.md — معادل $rules «تایپوگرافی» به typographyRules() منتقل شده.
         $rules = array_merge($rules, $this->typographyRules());
-        // «سربرگ ‹ لوگو» — override واقعی (data-URI محلی، همون سقف
-        // ۶۰۰۰۰ کاراکتری قبلی؛ لوگوهای بزرگ ممکنه رد بشن).
-        $rules['header_logo_override'] = ['nullable', 'string', 'max:60000'];
-        $rules['header_logo_alt_image'] = ['nullable', 'string', 'max:60000'];
-        $rules['header_logo_shape_effect_enabled'] = ['nullable', 'boolean'];
-        $rules['header_logo_shape_resize'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_LOGO_RESIZE_OPTIONS)];
-        $rules['header_logo_shape_tayesh'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_LOGO_TAYESH_OPTIONS)];
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «سربرگ ‹ لوگو» به
+        // headerLogoRules() منتقل شده.
+        $rules = array_merge($rules, $this->headerLogoRules());
         // «سربرگ ‹ سربرگ (الگوی دلخواه)» — مقدار یا 'default' یا
         // 'page:{id}' (شناسه‌ی واقعی یک صفحه، از هر دو گروه «کتابخانه
         // المنتور»/«برگه‌ها» — چون هر دو در واقع همون جدول `pages`ان،
@@ -1536,21 +1529,10 @@ class BootstrapCustomizerController extends Controller
         $this->applySpeedPerformanceSettings($data);
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «تایپوگرافی» به applyTypographySettings() منتقل شده.
         $this->applyTypographySettings($data);
-        if (isset($data['header_logo_override'])) {
-            Setting::set('bootstrap_theme_header_logo_override', $data['header_logo_override']);
-        }
-        if (isset($data['header_logo_alt_image'])) {
-            Setting::set('bootstrap_theme_header_logo_alt_image', $data['header_logo_alt_image']);
-        }
-        if (isset($data['header_logo_shape_effect_enabled'])) {
-            Setting::set('bootstrap_theme_header_logo_shape_effect_enabled', $data['header_logo_shape_effect_enabled'] ? '1' : '0');
-        }
-        if (isset($data['header_logo_shape_resize'])) {
-            Setting::set('bootstrap_theme_header_logo_shape_resize', $data['header_logo_shape_resize']);
-        }
-        if (isset($data['header_logo_shape_tayesh'])) {
-            Setting::set('bootstrap_theme_header_logo_shape_tayesh', $data['header_logo_shape_tayesh']);
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «سربرگ ‹ لوگو»
+        // به applyHeaderLogoSettings() منتقل شده (شامل رفع باگ واقعی
+        // خالی‌نشدن «لوگو»/«لوگوی جایگزین» — جزئیات در خودِ متد).
+        $this->applyHeaderLogoSettings($data);
         if (isset($data['header_pattern_select'])) {
             Setting::set('bootstrap_theme_header_pattern_select', $data['header_pattern_select']);
         }
@@ -2627,6 +2609,78 @@ class BootstrapCustomizerController extends Controller
     {
         if (!empty($data['cookie_notice_position'])) {
             Setting::set('bootstrap_theme_cookie_notice_position', $data['cookie_notice_position']);
+        }
+    }
+
+    /**
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-logo.blade.php
+     *
+     * طبق قانون ۴.۸ RULES.md — معادل $settings صفحه‌ی «سربرگ ‹ لوگو»
+     * (هدف edit()).
+     *
+     * «لوگو» یک override واقعیه: اگه ست بشه جای لوگوی سراسری سایت
+     * (`header_logo`) روی همین قالب می‌شینه (navbar-brand + المان «لوگو»ی
+     * نوار بالا)؛ «لوگوی جایگزین» تصویر المان «لوگوی جایگزین»ی نوار بالاست
+     * (`bs_render_topbar_element()`). «افکت شیب» (سوییچ + «تغییر اندازه» +
+     * «تایش») فقط UI+ذخیره‌ست — هیچ رندری روی سایت نداره (Honest Gap،
+     * audit ۲۰۲۶-۱۰-۰۶).
+     */
+    private function headerLogoDefaults(): array
+    {
+        $settings = [];
+        $settings['header_logo_override'] = Setting::get('bootstrap_theme_header_logo_override', '');
+        $settings['header_logo_alt_image'] = Setting::get('bootstrap_theme_header_logo_alt_image', '');
+        $settings['header_logo_shape_effect_enabled'] = filter_var(Setting::get('bootstrap_theme_header_logo_shape_effect_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['header_logo_shape_resize'] = Setting::get('bootstrap_theme_header_logo_shape_resize', 'disabled');
+        $settings['header_logo_shape_tayesh'] = Setting::get('bootstrap_theme_header_logo_shape_tayesh', 'disabled');
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «سربرگ ‹ لوگو» (هدف update()).
+     * override واقعی (data-URI محلی، سقف ۶۰۰۰۰ کاراکتری — سمت JS هم
+     * pbcImageTooBig() قبل از ارسال هشدار می‌ده).
+     */
+    private function headerLogoRules(): array
+    {
+        $rules = [];
+        $rules['header_logo_override'] = ['nullable', 'string', 'max:60000'];
+        $rules['header_logo_alt_image'] = ['nullable', 'string', 'max:60000'];
+        $rules['header_logo_shape_effect_enabled'] = ['nullable', 'boolean'];
+        $rules['header_logo_shape_resize'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_LOGO_RESIZE_OPTIONS)];
+        $rules['header_logo_shape_tayesh'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_LOGO_TAYESH_OPTIONS)];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «سربرگ ‹ لوگو» در
+     * update().
+     *
+     * 🐛 باگ واقعی پیداشده و رفع‌شده در audit ۲۰۲۶-۱۰-۰۶ (تست end-to-end
+     * واقعی): «حذف» لوگو (✕) یا خالی‌کردن «لوگوی جایگزین» و انتشار، مقدار
+     * قدیمی رو از DB پاک نمی‌کرد (پیش‌نمایش درست بود، ولی بعد از انتشار
+     * لوگوی قدیمی برمی‌گشت) — همون کلاس باگِ «برچسب سفید»: میدلور
+     * `ConvertEmptyStringsToNull` رشته‌ی خالی رو null می‌کنه و
+     * `isset(null) === false`. رفع با `array_key_exists`؛ `?? ''` هم لازمه
+     * چون null ذخیره‌شده شرط `!== ''` هدر رو گول می‌زد و حتی لوگوی سراسری
+     * هم نشون داده نمی‌شد.
+     */
+    private function applyHeaderLogoSettings(array $data): void
+    {
+        if (array_key_exists('header_logo_override', $data)) {
+            Setting::set('bootstrap_theme_header_logo_override', (string) ($data['header_logo_override'] ?? ''));
+        }
+        if (array_key_exists('header_logo_alt_image', $data)) {
+            Setting::set('bootstrap_theme_header_logo_alt_image', (string) ($data['header_logo_alt_image'] ?? ''));
+        }
+        if (isset($data['header_logo_shape_effect_enabled'])) {
+            Setting::set('bootstrap_theme_header_logo_shape_effect_enabled', $data['header_logo_shape_effect_enabled'] ? '1' : '0');
+        }
+        if (isset($data['header_logo_shape_resize'])) {
+            Setting::set('bootstrap_theme_header_logo_shape_resize', $data['header_logo_shape_resize']);
+        }
+        if (isset($data['header_logo_shape_tayesh'])) {
+            Setting::set('bootstrap_theme_header_logo_shape_tayesh', $data['header_logo_shape_tayesh']);
         }
     }
 

@@ -44,25 +44,6 @@
     $bsTbType0 = \App\Models\Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
     $bsTbHp0 = \App\Models\Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default');
     $bsNoResponsive = filter_var(\App\Models\Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN);
-    // همون لوگوی واقعی هدر (override قالب یا fallback سراسری) — برای
-    // پیش‌نمایش زنده‌ی «نوار بالا ‹ لوگو» لازمه، دقیقاً همون منطق
-    // components/theme/header.blade.php.
-    try {
-        $bsLiveLogoOverride = \App\Models\Setting::get('bootstrap_theme_header_logo_override', '');
-        $bsLiveLogoFile = \App\Models\Setting::get('header_logo');
-        // لوگوی سراسری بدون override — fallback پیش‌نمایش زنده وقتی override خالی می‌شه
-        $bsLiveLogoFallbackUrl = $bsLiveLogoFile ? asset('uploads/branding/' . $bsLiveLogoFile) : null;
-        $bsLiveLogoUrl = $bsLiveLogoOverride !== '' ? $bsLiveLogoOverride : $bsLiveLogoFallbackUrl;
-    } catch (\Throwable $e) {
-        $bsLiveLogoUrl = $bsLiveLogoFallbackUrl = null;
-    }
-    // لوگوی جایگزین (المان «لوگوی جایگزین»ی نوار بالا) — از همون Setting
-    // صفحه‌ی «سربرگ ‹ لوگو» می‌خونه، دقیقاً مثل header.blade.php.
-    try {
-        $bsLiveLogoAltUrl = \App\Models\Setting::get('bootstrap_theme_header_logo_alt_image', '') ?: null;
-    } catch (\Throwable $e) {
-        $bsLiveLogoAltUrl = null;
-    }
 @endphp
 <!DOCTYPE html>
 <html lang="fa" dir="rtl" data-bs-theme="{{ $bsDarkMode ? 'dark' : 'light' }}">
@@ -329,6 +310,10 @@
         }
 /* متن کم‌رنگ: به‌جای text-muted (با !important) از opacity استفاده می‌شود تا رنگ کانتینر (GSE) به آن برسد */
 .bs-muted { opacity: .65; }
+/* لوگو (navbar-brand): به‌جای fw-bold/fs-4 (با !important) — همون مقادیر بوت‌استرپ، بدون !important،
+   تا «اندازه/وزن فونت» کاشی GSE «لوگوی جایگزین» (سلکتور .navbar-brand، بعد از این بلوک چاپ می‌شه) غالب بشه */
+.bsc-brand { font-weight: 700; font-size: calc(1.275rem + .3vw); }
+@media (min-width: 1200px) { .bsc-brand { font-size: 1.5rem; } }
 :where(.bs-mutedtxt) { color: var(--bs-secondary-color); } /* مثل text-muted ولی بدون !important تا رنگ «استایل» پنل غالب شود */
 .bs-account-content .card { color: inherit; } /* رنگ «محتوا» از کارت‌ها هم عبور کند */
 .bs-thumb { aspect-ratio: var(--bs-thumb-ratio, auto); object-fit: var(--bs-thumb-fit, contain); width: 100%; height: auto; }
@@ -810,9 +795,7 @@ var BSC_CART_URL = @json(\Illuminate\Support\Facades\Route::has('shop.cart.index
 var BSC_CART_COUNT = @json($bscCartCount);
 var BSC_SOCIALS = @json(json_decode((string) \App\Models\Setting::get('bootstrap_theme_header_social_networks', '[]'), true) ?: []);
 var BSC_MENUS = @json($bscMenus);
-var BSC_LOGO_URL = @json($bsLiveLogoUrl);
-var BSC_LOGO_FALLBACK_URL = @json($bsLiveLogoFallbackUrl);
-var BSC_LOGO_ALT_URL = @json($bsLiveLogoAltUrl);
+@include('frontend.partials._header_logo_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
 // پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
 // fallback واقعی سمت سرور برگرده (نه به آخرین مقدار نمایش‌داده‌شده) —
@@ -2017,30 +2000,10 @@ window.addEventListener('message', function (event) {
         document.body.className = document.body.className.replace(/\blayout-\S+/g, '').trim();
         document.body.classList.add('layout-' + msg.value);
     } else if (msg.field === 'header_logo_override') {
-        // 🐛 قبلاً با مقدار خالی location.reload() می‌کرد؛ چون بلوک iframe load
-        // (bootstrap-customizer.js) همین پیام رو بعد از هر لود دوباره می‌فرسته،
-        // وقتی override خالی بود پیش‌نمایش در حلقه‌ی reload بی‌پایان می‌افتاد.
-        // حالا fallback واقعی (لوگوی سراسری، وگرنه نام سایت) سمت کلاینت ساخته
-        // می‌شه — دقیقاً همون منطق components/theme/header.blade.php.
-        var logoUrl = msg.value || BSC_LOGO_FALLBACK_URL;
-        var brand = document.querySelector('.navbar-brand');
-        if (brand) {
-            brand.innerHTML = '';
-            if (logoUrl) {
-                var img = document.createElement('img');
-                img.src = logoUrl;
-                img.alt = BSC_SITE_NAME;
-                img.style.maxHeight = '44px';
-                brand.appendChild(img);
-            } else {
-                brand.textContent = BSC_SITE_NAME;
-            }
-        }
-        BSC_LOGO_URL = logoUrl || null;
-        bscRerenderTopbarZones();
+        // «سربرگ ‹ لوگو» — frontend/partials/_header_logo_preview.blade.php
+        bscHeaderLogoPreview(msg.value);
     } else if (msg.field === 'header_logo_alt_image') {
-        BSC_LOGO_ALT_URL = msg.value || null;
-        bscRerenderTopbarZones();
+        bscHeaderLogoAltPreview(msg.value);
     } else if (/^(topbar|main|bottombar|mobilehdr|foottop|footbtm)_(left|center|right)$/.test(msg.field)) {
         var zp = msg.field.split('_')[0], zn = msg.field.split('_')[1];
         bscTopbarZoneData[msg.field] = msg.value || [];
