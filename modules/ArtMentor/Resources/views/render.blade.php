@@ -123,8 +123,32 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
   <!-- Particles + entrance animation runtime (lightweight, public version) -->
   <script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>
   <script>
+    // ── «سرعت و عملکرد ‹ عناصر سازنده صفحه بدون سئو» (۲۰۲۶-۱۰-۰۶) ──────────
+    // هر اسکن اولیه‌ی این runtime (پیدا کردن ویجت‌ها/کانتینرها و بستن
+    // listener/تایمر/موقعیت اولیه) با pbOnScope ثبت می‌شه: یک‌بار همین الان
+    // روی کل سند، و دوباره با pbInitScope(root) فقط روی فرزندان یک کانتینرِ
+    // «رندر با تأخیر» که بعداً از <template> ساخته می‌شن — بدون اجرای دوباره
+    // روی ویجت‌هایی که قبلاً راه‌اندازی شدن (listener/تایمر تکراری).
+    window.pbScopeInits = window.pbScopeInits || [];
+    window.pbOnScope = function (init) {
+      window.pbScopeInits.push(init);
+      init(function (sel) { return document.querySelectorAll(sel); });
+    };
+    window.pbInitScope = function (root) {
+      // کانتینرِ تأخیریِ تودرتو که زودتر از والدش ساخته و راه‌اندازی شده
+      // (data-pb-scoped خودش) از اسکن والد کنار گذاشته می‌شه ⇒ هیچ‌وقت دوبار.
+      root.setAttribute('data-pb-scoped', '');
+      var scan = function (sel) {
+        var list = Array.prototype.filter.call(root.querySelectorAll(sel), function (el) {
+          return el.closest('[data-pb-scoped]') === root;
+        });
+        if (root.matches && root.matches(sel)) list.unshift(root);
+        return list;
+      };
+      window.pbScopeInits.forEach(function (init) { init(scan); });
+    };
     // IntersectionObserver for entrance animations
-    document.querySelectorAll('[data-entrance]').forEach(el => {
+    pbOnScope(function (scan) { scan('[data-entrance]').forEach(el => {
       const obs = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
@@ -139,9 +163,9 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
         });
       }, { threshold: 0.2 });
       obs.observe(el);
-    });
+    }); });
     // Block reveal
-    document.querySelectorAll('[data-reveal]').forEach(el => {
+    pbOnScope(function (scan) { scan('[data-reveal]').forEach(el => {
       const obs = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
@@ -151,9 +175,9 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
         });
       }, { threshold: 0.2 });
       obs.observe(el);
-    });
+    }); });
     // Particles
-    document.querySelectorAll('[data-particles]').forEach(el => {
+    pbOnScope(function (scan) { scan('[data-particles]').forEach(el => {
       const cfg = JSON.parse(el.dataset.particles);
       tsParticles.load(el.id, {
         particles: {
@@ -166,9 +190,10 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
         },
         background: { color: 'transparent' }
       });
-    });
+    }); });
     // Scroll parallax (lightweight)
-    const parallaxEls = document.querySelectorAll('[data-parallax]');
+    pbOnScope(function (scan) {
+    const parallaxEls = scan('[data-parallax]');
     if (parallaxEls.length) {
       window.addEventListener('scroll', () => {
         requestAnimationFrame(() => {
@@ -183,6 +208,7 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
         });
       });
     }
+    });
   </script>
 
   <!-- ── Image Carousel base CSS ──────────────────────────────────────────
@@ -365,15 +391,15 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
         pbImgCarSetPosition(car, current + realCount, false);
       }
     }
-    document.querySelectorAll('.pb-image-carousel-track').forEach(function (track) {
+    pbOnScope(function (scan) { scan('.pb-image-carousel-track').forEach(function (track) {
       track.addEventListener('transitionend', function (e) {
         if (e.target !== track) return;
         pbImgCarSnapIfNeeded(track.closest('.pb-image-carousel'));
       });
-    });
-    document.querySelectorAll('.pb-image-carousel').forEach(function (car) {
+    }); });
+    pbOnScope(function (scan) { scan('.pb-image-carousel').forEach(function (car) {
       pbImgCarSetPosition(car, parseInt(car.dataset.current) || 0, false);
-    });
+    }); });
     window.addEventListener('resize', function () {
       document.querySelectorAll('.pb-image-carousel').forEach(function (car) {
         pbImgCarSetPosition(car, parseInt(car.dataset.current) || 0, false);
@@ -387,14 +413,14 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
         pbImgCarSetPosition(car, parseInt(car.dataset.current) || 0, false);
       });
     });
-    document.querySelectorAll('.pb-image-carousel[data-autoplay="1"]').forEach(function (car) {
+    pbOnScope(function (scan) { scan('.pb-image-carousel[data-autoplay="1"]').forEach(function (car) {
       var speed = parseInt(car.dataset.autoplaySpeed) || 3000;
       var timer = setInterval(function () { pbImgCarAutoTick(car.id); }, speed);
       if (car.dataset.pauseHover === '1') {
         car.addEventListener('mouseenter', function () { clearInterval(timer); });
         car.addEventListener('mouseleave', function () { timer = setInterval(function () { pbImgCarAutoTick(car.id); }, speed); });
       }
-    });
+    }); });
 
     // ── LOOP CAROUSEL (widget «چرخ و فلک حلقه») ─────────────────────────────
     // برخلاف IMAGE CAROUSEL بالا (که یک اسلاید در هر لحظه با فید محو/ظاهر
@@ -648,7 +674,7 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
     // Snap-back بی‌صدا: وقتی ترک وارد ناحیه‌ی کلون (ابتدا/انتهای واقعیِ
     // padding‌شده) شد، بلافاصله بعد از پایان ترنزیشن، بدون هیچ انیمیشنی به
     // موقعیت واقعیِ معادلش می‌پره — از دید کاربر کاملاً بی‌درز/نامرئیه.
-    document.querySelectorAll('.pb-loop-carousel-track').forEach(function(track) {
+    pbOnScope(function (scan) { scan('.pb-loop-carousel-track').forEach(function(track) {
       track.addEventListener('transitionend', function(e) {
         if (e.target !== track) return;
         var car = track.closest('.pb-loop-carousel');
@@ -662,10 +688,10 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
           pbLoopCarSetPosition(car, current + realCount, false);
         }
       });
-    });
+    }); });
     // موقعیت اولیه (بدون انیمیشن) — چون عرض واقعی اسلاید فقط بعد از لود
     // کامل CSS/فونت قابل‌اندازه‌گیریه، نه در لحظه‌ی همین inline script.
-    document.querySelectorAll('.pb-loop-carousel').forEach(function(car) {
+    pbOnScope(function (scan) { scan('.pb-loop-carousel').forEach(function(car) {
       // پانارومای سه‌بعدی نیاز به perspective روی ویوپورت +
       // preserve-3d روی ترک داره وگرنه rotateY/translateZ خودِ اسلایدها
       // مسطح رندر می‌شن (بدون هیچ عمق واقعی) — یک‌بار موقع init ست می‌شه.
@@ -678,7 +704,7 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
       pbLoopCarSyncVerticalHeight(car);
       pbLoopCarSetPosition(car, parseInt(car.dataset.current) || 0, false);
       pbLoopCarBindMouseParallax(car);
-    });
+    }); });
     window.addEventListener('resize', function() {
       document.querySelectorAll('.pb-loop-carousel').forEach(function(car) {
         pbLoopCarSyncVerticalHeight(car);
@@ -688,21 +714,21 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
     });
     window.addEventListener('scroll', pbLoopCarApplyScrollParallax, { passive: true });
     pbLoopCarApplyScrollParallax();
-    document.querySelectorAll('.pb-loop-carousel[data-autoplay="1"]').forEach(function(car) {
+    pbOnScope(function (scan) { scan('.pb-loop-carousel[data-autoplay="1"]').forEach(function(car) {
       var speed = parseInt(car.dataset.autoplaySpeed) || 4000;
       var timer = setInterval(function() { pbLoopCarAutoTick(car.id); }, speed);
       if (car.dataset.pauseHover === '1') {
         car.addEventListener('mouseenter', function() { clearInterval(timer); });
         car.addEventListener('mouseleave', function() { timer = setInterval(function() { pbLoopCarAutoTick(car.id); }, speed); });
       }
-    });
+    }); });
     // ادامه ۱۸۴ — 🐛 رفع «فلش/نقطه با نزدیک‌شدن موس ناپدید می‌شن». به‌جای
     // :hover خام (که با عبور موس از ناحیه‌ی مرده‌ی بین کاروسل و فلش/نقطه‌ی
     // بیرون‌نشسته قطع می‌شد)، کلاس pb-hover-active با یک مهلت کوتاه
     // (300ms) قبل از حذف اضافه/برداشته می‌شه — عبور کوتاه موس از ناحیه‌ی
     // مرده دیگه اصلاً حس نمی‌شه، چون mouseleave واقعی فقط با گذشتن این
     // مهلت (بدون mouseenter دوباره) واقعاً opacity رو صفر می‌کنه.
-    document.querySelectorAll('.pb-loop-carousel[data-arrows-hover="1"], .pb-loop-carousel[data-dots-hover="1"]').forEach(function(car) {
+    pbOnScope(function (scan) { scan('.pb-loop-carousel[data-arrows-hover="1"], .pb-loop-carousel[data-dots-hover="1"]').forEach(function(car) {
       var hideTimer = null;
       car.addEventListener('mouseenter', function() {
         if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
@@ -711,12 +737,12 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
       car.addEventListener('mouseleave', function() {
         hideTimer = setTimeout(function() { car.classList.remove('pb-hover-active'); }, 300);
       });
-    });
+    }); });
     // ادامه ۱۸۵ — «غلطک موس؟»: هر چرخش غلطک روی کاروسل، یک قدمِ
     // pbLoopCarStep واقعی (همون تابعی که فلش‌ها هم صدا می‌زنن) رو صدا
     // می‌زنه؛ یک قفل کوتاه (۷۰۰ms) جلوی چند-قدم-با-یک-چرخش رو می‌گیره —
     // فقط برای data-mouse-wheel="1" (ویجت محصولات حرفه‌ای).
-    document.querySelectorAll('.pb-loop-carousel[data-mouse-wheel="1"]').forEach(function(car) {
+    pbOnScope(function (scan) { scan('.pb-loop-carousel[data-mouse-wheel="1"]').forEach(function(car) {
       var wheelLock = false;
       car.addEventListener('wheel', function(e) {
         e.preventDefault();
@@ -725,7 +751,7 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
         pbLoopCarStep(car, e.deltaY > 0 ? 1 : -1);
         setTimeout(function() { wheelLock = false; }, 700);
       }, { passive: false });
-    });
+    }); });
 
     // ── SLIDES (widget «اسلاید») ────────────────────────────────────────────
     // حالت «لغزشی» عیناً تکنیک اثبات‌شده و رفع‌باگ‌شده‌ی «کاروسل تصویر»
@@ -851,28 +877,30 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
         pbSlidesNext(uid);
       }
     }
-    document.querySelectorAll('.pb-slides-track').forEach(function (track) {
+    pbOnScope(function (scan) { scan('.pb-slides-track').forEach(function (track) {
       track.addEventListener('transitionend', function (e) {
         if (e.target !== track) return;
         pbSlidesSnapIfNeeded(track.closest('.pb-slides'));
       });
-    });
-    function pbSlidesInitAll() {
-      document.querySelectorAll('.pb-slides--slide').forEach(function (car) {
+    }); });
+    function pbSlidesInitAll(scan) {
+      // scan: محدوده‌ی pbOnScope (یا کل سند — مثلاً وقتی از رویداد load صدا زده می‌شه)
+      if (typeof scan !== 'function') scan = function (sel) { return document.querySelectorAll(sel); };
+      scan('.pb-slides--slide').forEach(function (car) {
         pbSlidesSetPosition(car, parseInt(car.dataset.current) || 0, false);
       });
-      document.querySelectorAll('.pb-slides--fade').forEach(function (car) {
+      scan('.pb-slides--fade').forEach(function (car) {
         pbSlidesPlayEntrance(car, parseInt(car.dataset.current) || 0);
       });
     }
-    pbSlidesInitAll();
+    pbOnScope(pbSlidesInitAll);
     window.addEventListener('resize', function () {
       document.querySelectorAll('.pb-slides--slide').forEach(function (car) {
         pbSlidesSetPosition(car, parseInt(car.dataset.current) || 0, false);
       });
     });
     window.addEventListener('load', pbSlidesInitAll);
-    document.querySelectorAll('.pb-slides[data-autoplay="1"]').forEach(function (car) {
+    pbOnScope(function (scan) { scan('.pb-slides[data-autoplay="1"]').forEach(function (car) {
       var speed = parseInt(car.dataset.autoplaySpeed) || 5000;
       car._pbAutoplayTimer = setInterval(function () { pbSlidesAutoTick(car.id); }, speed);
       if (car.dataset.pauseHover === '1') {
@@ -886,7 +914,7 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
           car._pbAutoplayTimer = setInterval(function () { pbSlidesAutoTick(car.id); }, speed);
         });
       }
-    });
+    }); });
 
     // ── IMAGE LIGHTBOX (widget «تصویر»، پیوند = «فایل رسانه») ──────────────
     // کلیک روی عکس، خودِ عکس رو در سایز اصلی به‌صورت پاپ‌آپ نشون می‌ده —
@@ -907,12 +935,12 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
       document.addEventListener('keydown', onEsc);
       document.body.appendChild(overlay);
     }
-    document.querySelectorAll('[data-pb-lightbox]').forEach(function(a) {
+    pbOnScope(function (scan) { scan('[data-pb-lightbox]').forEach(function(a) {
       a.addEventListener('click', function(e) {
         e.preventDefault();
         pbOpenLightbox(a.getAttribute('href'));
       });
-    });
+    }); });
 
     // ── GALLERY FILTER (widget «گالری»، حالت «چندگانه») ─────────────────────
     // نوار فیلتر با onclick مستقیم (نه addEventListener سراسری) صدا زده
@@ -940,7 +968,7 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
     // و خودِ پوشش رو مخفی می‌کنه — بعدش نوار کنترل واقعی ویدیو کاملاً در
     // دسترسه (تا قبل از این، پوشش همیشه روی کنترل‌ها می‌موند و راهی برای
     // پخش وجود نداشت).
-    document.querySelectorAll('[data-pb-video-overlay]').forEach(function(overlay) {
+    pbOnScope(function (scan) { scan('[data-pb-video-overlay]').forEach(function(overlay) {
       overlay.addEventListener('click', function() {
         var wrap  = overlay.parentElement;
         var media = wrap ? wrap.querySelector('video, iframe') : null;
@@ -956,7 +984,7 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
           } catch (e) {}
         }
       });
-    });
+    }); });
 
     // ── READ MORE ─────────────────────────────────────────────────────────
     function pbToggleReadMore(uid) {
@@ -971,7 +999,7 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
     }
 
     // ── COUNTER ANIMATION ─────────────────────────────────────────────────
-    document.querySelectorAll('[data-target][data-duration]').forEach(function(el) {
+    pbOnScope(function (scan) { scan('[data-target][data-duration]').forEach(function(el) {
       var target = parseInt(el.dataset.target) || 0;
       var duration = parseInt(el.dataset.duration) || 2000;
       var prefix = '', suffix = '';
@@ -996,10 +1024,10 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
         });
       }, {threshold: 0.3});
       obs.observe(el);
-    });
+    }); });
 
     // ── COUNTDOWN ─────────────────────────────────────────────────────────
-    document.querySelectorAll('[data-target]').forEach(function(el) {
+    pbOnScope(function (scan) { scan('[data-target]').forEach(function(el) {
       if (!el.id.startsWith('cd_') || !el.dataset.target) return;
       var uid = el.id;
       var targetDate = new Date(el.dataset.target).getTime();
@@ -1020,7 +1048,7 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
         if (diff > 0) setTimeout(update, 1000);
       }
       update();
-    });
+    }); });
 
     // ── FORM SUBMIT (Builder Contact Forms) ──────────────────────────────────
     function pbFormSubmit(e, widgetId) {
@@ -1270,31 +1298,36 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
     }
 
     // ── LIGHTBOX (pure JS, no jQuery) ─────────────────────────────────────
+    // overlay یک‌بار (با اولین لینک) ساخته می‌شه؛ لینک‌ها با pbOnScope بسته
+    // می‌شن تا لینک‌های داخل کانتینرِ «رندر با تأخیر» هم بعد از ساخت کار
+    // کنن. گروه گالری موقع باز شدن از کل سند خونده می‌شه (نه یک‌بار موقع لود)
+    // ⇒ لینک‌های تازه‌ساخته هم جزو همون گالری حساب می‌شن.
     (function() {
-      var links = document.querySelectorAll('[data-lightbox]');
-      if (!links.length) return;
-      // collect galleries
-      var galleries = {};
-      links.forEach(function(a) {
-        var g = a.dataset.lightbox;
-        if (!galleries[g]) galleries[g] = [];
-        galleries[g].push(a);
-      });
-      // build overlay
-      var ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99999;display:none;align-items:center;justify-content:center';
-      var img = document.createElement('img');
-      img.style.cssText = 'max-width:90vw;max-height:88vh;object-fit:contain;border-radius:6px;box-shadow:0 0 40px rgba(0,0,0,.6)';
-      var close = document.createElement('div');
-      close.innerHTML = '&#10005;';
-      close.style.cssText = 'position:absolute;top:16px;left:16px;color:#fff;font-size:28px;cursor:pointer;line-height:1;user-select:none';
-      var cap = document.createElement('div');
-      cap.style.cssText = 'position:absolute;bottom:16px;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;opacity:.8;text-align:center;pointer-events:none';
-      ov.append(img, close, cap);
-      document.body.appendChild(ov);
-      var cur = null, curGroup = null;
+      var ov = null, img, cap, cur = null, curGroup = null;
+      function build() {
+        ov = document.createElement('div');
+        ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99999;display:none;align-items:center;justify-content:center';
+        img = document.createElement('img');
+        img.style.cssText = 'max-width:90vw;max-height:88vh;object-fit:contain;border-radius:6px;box-shadow:0 0 40px rgba(0,0,0,.6)';
+        var close = document.createElement('div');
+        close.innerHTML = '&#10005;';
+        close.style.cssText = 'position:absolute;top:16px;left:16px;color:#fff;font-size:28px;cursor:pointer;line-height:1;user-select:none';
+        cap = document.createElement('div');
+        cap.style.cssText = 'position:absolute;bottom:16px;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;opacity:.8;text-align:center;pointer-events:none';
+        ov.append(img, close, cap);
+        document.body.appendChild(ov);
+        ov.addEventListener('click', function(e) { if (e.target === ov) hide(); });
+        close.addEventListener('click', hide);
+        document.addEventListener('keydown', function(e) {
+          if (ov.style.display === 'none') return;
+          if (e.key === 'Escape') hide();
+          if (e.key === 'ArrowRight') nav(-1);
+          if (e.key === 'ArrowLeft') nav(1);
+        });
+      }
       function show(a) {
-        cur = a; curGroup = galleries[a.dataset.lightbox];
+        cur = a;
+        curGroup = Array.prototype.filter.call(document.querySelectorAll('[data-lightbox]'), function(x) { return x.dataset.lightbox === a.dataset.lightbox; });
         img.src = a.href;
         cap.textContent = a.dataset.title || '';
         ov.style.display = 'flex';
@@ -1311,16 +1344,13 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
         if (i >= curGroup.length) i = 0;
         show(curGroup[i]);
       }
-      ov.addEventListener('click', function(e) { if (e.target === ov) hide(); });
-      close.addEventListener('click', hide);
-      document.addEventListener('keydown', function(e) {
-        if (ov.style.display === 'none') return;
-        if (e.key === 'Escape') hide();
-        if (e.key === 'ArrowRight') nav(-1);
-        if (e.key === 'ArrowLeft') nav(1);
-      });
-      links.forEach(function(a) {
-        a.addEventListener('click', function(e) { e.preventDefault(); show(a); });
+      pbOnScope(function (scan) {
+        var links = scan('[data-lightbox]');
+        if (!links.length) return;
+        if (!ov) build();
+        links.forEach(function(a) {
+          a.addEventListener('click', function(e) { e.preventDefault(); show(a); });
+        });
       });
     })();
   </script>

@@ -5392,6 +5392,10 @@ if (!function_exists('renderContainer')) {
             $maxW = $l['boxedMaxWidth'] ?? 1140;
             $innerStyle .= ";max-width:{$maxW}px;margin-left:auto;margin-right:auto";
         }
+        // «سرعت و عملکرد ‹ عناصر سازنده صفحه بدون سئو»: فرزندان (.pb-ci + صفحه‌بندی)
+        // داخل <template> — خودِ کانتینر بالا زنده می‌مونه (App\Support\BuilderLazyContainers)
+        $lazy = \App\Support\BuilderLazyContainers::deferred($container);
+        if ($lazy) $html .= \App\Support\BuilderLazyContainers::open();
         $html      .= "<div class=\"pb-ci\" style=\"{$innerStyle}\">\n";
         $childCtx = [];
         if (!$isGrid && !$isLoopGrid && !$isLoopCarousel && (($l['direction'] ?? '') ?: 'row') === 'row') {
@@ -5426,7 +5430,9 @@ if (!function_exists('renderContainer')) {
         }
         $html .= "</div>\n";
         if ($loopPaginationHtml !== '') $html .= $loopPaginationHtml;
+        if ($lazy) $html .= \App\Support\BuilderLazyContainers::close();
         $html .= "</{$htmlTag}>\n";
+        if ($lazy) $html .= \App\Support\BuilderLazyContainers::script();
 
         return $html;
     }
