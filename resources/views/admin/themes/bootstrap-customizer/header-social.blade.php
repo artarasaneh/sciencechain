@@ -3,25 +3,26 @@
      ▓▓ نقشه‌ی کامل فایل‌های این بخش (برای هر تغییری فقط همین‌ها) ▓▓
      ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/header-social.blade.php  ← همین فایل
      ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/header-social.js
-                            (کاشی‌های GSE + کلیدهای draft + repeater پنل + سه دراپ‌داون؛ پیش‌نمایش زنده‌ی جدا نداره)
+                            (کاشی‌های GSE + کلیدهای draft + repeater پنل + سه دراپ‌داون + ارسال پیش‌نمایش لیست)
      ③ ذخیره (PHP):         BootstrapCustomizerController — headerSocialDefaults() / headerSocialRules() /
                             applyHeaderSocialSettings() + ثابت‌های HEADER_SOCIAL_HOVER_EFFECTS /
                             HEADER_SOCIAL_COLOR_MODES / HEADER_SOCIAL_HINT_POSITIONS
                             (طبق RULES.md ۴.۸ داخل همون کنترلر — grep: headerSocial)
      ④ داده‌ی شبکه‌ها روی سایت: app/Support/HeaderSocial.php (networks())
-     ⑤ تست:                 tests/Feature/BootstrapThemeRenderTest.php (المان social نوار بالا)
+     ⑤ پیش‌نمایش زنده‌ی سایت: resources/themes/bootstrap-classic/views/frontend/partials/_header_social_preview.blade.php
+     ⑥ تست:                 tests/Feature/BootstrapThemeRenderTest.php (المان social نوار بالا)
      نقاط اتصال مشترک (فقط یک خط، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php؛
      window.pbcInitialHeaderSocialNetworks در <script> بالای bootstrap-customizer.blade.php؛
      import/صدا زدن در bootstrap-customizer.js؛ انتخاب‌گر آیکون مشترک openIconPicker() در
      bootstrap-customizer.js؛ کلیدهای social_icons_style/social_container_style در GSE_STYLE_KEYS کنترلر.
      مصرف‌کننده‌های سایت (متعلق به بخش‌های دیگه، از ④ می‌خونن): المان «شبکه‌های اجتماعی» نوار بالا —
      bs_render_topbar_element() در app/helpers.php + آینه‌ی JS bscRenderTopbarElement() و
-     var BSC_SOCIALS در layouts/app.blade.php قالب؛ آیکون‌های پایین منوی موبایل در
+     @include ⑤ و شاخه‌ی header_social_networks در listener پیام‌های layouts/app.blade.php قالب؛ آیکون‌های پایین منوی موبایل در
      components/theme/header.blade.php قالب.
 
      Honest Gap (audit ۲۰۲۶-۱۰-۰۶): سه دراپ‌داون «آیکون‌ها در هاور»/«حالت رنگ»/«متن راهنما» و دو
-     کاشی GSE فقط UI+ذخیره‌ن — هیچ اثری روی سایت ندارن. تغییر لیست شبکه‌ها پیش‌نمایش زنده نداره
-     (فقط بعد از انتشار و رفرش آیفریم دیده می‌شه).
+     کاشی GSE فقط UI+ذخیره‌ن — هیچ اثری روی سایت ندارن. (پیش‌نمایش زنده‌ی لیست که قبلاً نبود،
+     ۲۰۲۶-۱۰-۰۶ اضافه شد — ⑤.)
 
      اولین repeater واقعیِ چندآیتمی این پنل — لیست کاملاً
      داینامیک با JS ساخته می‌شه (`#pbcSocialList` خالی شروع

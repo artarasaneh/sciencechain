@@ -40,7 +40,7 @@ import { SHARE_ICONS_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shar
 // «سربرگ ‹ لوگو» — کل JS این بخش (GSE، draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview } from './bootstrap-customizer/sections/header-logo.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
-import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection } from './bootstrap-customizer/sections/header-social.js';
+import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -1801,6 +1801,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('layout_mode', draft.layout_mode);
         sendLayoutExtrasPreview();
         resendHeaderLogoPreview(draft, sendPreview); // «سربرگ ‹ لوگو» — sections/header-logo.js
+        resendHeaderSocialPreview(draft, sendPreview); // «سربرگ ‹ شبکه‌های اجتماعی» — sections/header-social.js
         sendPreview('custom_codes_css', draft.custom_codes_css);
         sendPreview('page_404_description', draft.page_404_description);
         sendPreview('page_404_button_text', draft.page_404_button_text);
@@ -7252,7 +7253,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* ───────────── «سربرگ ‹ شبکه‌های اجتماعی» ─────────────
        کل رفتار این بخش در bootstrap-customizer/sections/header-social.js. */
-    initHeaderSocialSection({ draft, openIconPicker, escapeHtml, pbcImageTooBig });
+    initHeaderSocialSection({ draft, sendPreview, openIconPicker, escapeHtml, pbcImageTooBig });
 
     /* ───────────── «تنظیمات صفحه خانه» (Capture163) ───────────── */
     document.querySelectorAll('input[name="pbcHomeDisplayRadio"]').forEach(radio => {

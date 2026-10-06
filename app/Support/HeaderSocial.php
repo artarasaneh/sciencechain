@@ -13,7 +13,7 @@ use App\Models\Setting;
  *
  * مصرف‌کننده‌ها (هرکدوم پس‌پردازش خودش رو نگه داشته — is_array / ?: []):
  * bs_render_topbar_element() (app/helpers.php، المان «شبکه‌های اجتماعی» نوار بالا)،
- * var BSC_SOCIALS (layouts/app.blade.php قالب، آینه‌ی JS همون المان) و آیکون‌های
+ * var BSC_SOCIALS (frontend/partials/_header_social_preview.blade.php قالب، آینه‌ی JS همون المان + پیش‌نمایش زنده) و آیکون‌های
  * پایین منوی موبایل (components/theme/header.blade.php قالب).
  */
 class HeaderSocial

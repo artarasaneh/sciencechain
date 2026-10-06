@@ -793,7 +793,7 @@ var BSC_PARTICLES_URL = @json(\Illuminate\Support\Facades\Vite::asset('resources
 var BSC_SHAPES_URL = @json(url('/_bsc/shapes'));
 var BSC_CART_URL = @json(\Illuminate\Support\Facades\Route::has('shop.cart.index') ? route('shop.cart.index') : '#');
 var BSC_CART_COUNT = @json($bscCartCount);
-var BSC_SOCIALS = @json(\App\Support\HeaderSocial::networks() ?: []);
+@include('frontend.partials._header_social_preview')
 var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._header_logo_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
@@ -2004,6 +2004,9 @@ window.addEventListener('message', function (event) {
         bscHeaderLogoPreview(msg.value);
     } else if (msg.field === 'header_logo_alt_image') {
         bscHeaderLogoAltPreview(msg.value);
+    } else if (msg.field === 'header_social_networks') {
+        // «سربرگ ‹ شبکه‌های اجتماعی» — frontend/partials/_header_social_preview.blade.php
+        bscHeaderSocialPreview(msg.value);
     } else if (/^(topbar|main|bottombar|mobilehdr|foottop|footbtm)_(left|center|right)$/.test(msg.field)) {
         var zp = msg.field.split('_')[0], zn = msg.field.split('_')[1];
         bscTopbarZoneData[msg.field] = msg.value || [];

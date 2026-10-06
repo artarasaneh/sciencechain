@@ -1,7 +1,8 @@
 // «سربرگ ‹ شبکه‌های اجتماعی» (بوت‌استرپ کاستومایزر) — کل JS این بخش در یک فایل:
 // کاشی‌های GSE، کلیدهای draft و repeater پنل (افزودن/کپی/حذف/جمع‌وباز/درگ،
 // آیکون یا تصویر هر آیتم) + سه دراپ‌داون. bootstrap-customizer.js فقط import
-// و صدا می‌زنه. این بخش پیش‌نمایش زنده‌ی جدا (sendPreview) نداره.
+// و صدا می‌زنه. پیش‌نمایش زنده: هر تغییر لیست ← sendPreview('header_social_networks')
+// (frontend/partials/_header_social_preview.blade.php)؛ سه دراپ‌داون اثری روی سایت ندارن.
 // فهرست همه‌ی فایل‌های این بخش: بالای
 // resources/views/admin/themes/bootstrap-customizer/header-social.blade.php
 import Sortable from 'sortablejs';
@@ -31,9 +32,9 @@ export function headerSocialDraft() {
 /**
  * سیم‌کشی رفتار پنل. انتخاب‌گر آیکون (openIconPicker) مشترک بین چند بخشه و
  * در bootstrap-customizer.js می‌مونه؛ این‌جا فقط به‌عنوان وابستگی گرفته می‌شه.
- * @param {{draft: Object, openIconPicker: Function, escapeHtml: Function, pbcImageTooBig: Function}} deps
+ * @param {{draft: Object, sendPreview: Function, openIconPicker: Function, escapeHtml: Function, pbcImageTooBig: Function}} deps
  */
-export function initHeaderSocialSection({ draft, openIconPicker, escapeHtml, pbcImageTooBig }) {
+export function initHeaderSocialSection({ draft, sendPreview, openIconPicker, escapeHtml, pbcImageTooBig }) {
     /* ───────────── «سربرگ ‹ شبکه‌های اجتماعی» ─────────────
        اولین repeater واقعیِ چندآیتمی این پنل (بقیه‌ی کارت‌های «افزودن»
        این فایل — فونت دلخواه، ویرایشگر وردپرس — عمداً تک‌آیتمی بودن،
@@ -53,6 +54,8 @@ export function initHeaderSocialSection({ draft, openIconPicker, escapeHtml, pbc
 
     function syncSocialDraft() {
         draft.header_social_networks = socialItems.map(({ open, ...rest }) => rest);
+        // 🐛 قانون ۴.۱: قبلاً هیچ پیش‌نمایش زنده‌ای نداشت (فقط بعد از انتشار دیده می‌شد)
+        sendPreview('header_social_networks', draft.header_social_networks);
     }
 
     function socialIconFieldHtml(item, idx) {
@@ -190,4 +193,12 @@ export function initHeaderSocialSection({ draft, openIconPicker, escapeHtml, pbc
     document.getElementById('pbcSocialHoverEffect').addEventListener('change', function () { draft.header_social_hover_effect = this.value; });
     document.getElementById('pbcSocialColorMode').addEventListener('change', function () { draft.header_social_color_mode = this.value; });
     document.getElementById('pbcSocialHintPosition').addEventListener('change', function () { draft.header_social_hint_position = this.value; });
+}
+
+/**
+ * پیش‌نمایش زنده‌ی لیست بعد از هر لود آیفریم (قانون ۴.۱ RULES.md) — از داخل
+ * بلوک iframe.addEventListener('load', ...) صدا زده می‌شه.
+ */
+export function resendHeaderSocialPreview(draft, sendPreview) {
+    sendPreview('header_social_networks', draft.header_social_networks);
 }
