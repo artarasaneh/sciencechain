@@ -2736,8 +2736,12 @@ class BootstrapCustomizerController extends Controller
      * کشویی المان «محتوای کشویی» در <template> تا اولین تعامل/باز شدن
      * (App\Support\HeaderHiddenPanel).
      *
-     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۹ فیلد باقی‌مانده
-     * (۸ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
+     * ✅ `speed_delay_footer_widgets` واقعی است (۲۰۲۶-۱۰-۰۶): ابزارک‌های ستون‌های
+     * فوتر پیش‌فرض در <template> تا نزدیک شدن به دید/اولین تعامل، همیشه
+     * بیرون از دید ⇒ بدون CLS (App\Support\FooterWidgets).
+     *
+     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۸ فیلد باقی‌مانده
+     * (۷ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
      * UI+ذخیره‌ن — با grep سراسری پروژه تأیید شد هیچ renderer/middleware/
      * لایوتی آن‌ها را نمی‌خونه. این از ابتدا آگاهانه بوده (ورودی «عمومی ‹
      * سرعت و عملکرد» ساخته شد — ۲۰۲۶-۰۹-۱۲: «اعمال واقعی قدم بعدی»)، نه

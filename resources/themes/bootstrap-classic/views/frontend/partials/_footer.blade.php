@@ -70,17 +70,21 @@ try {
             <style id="bsFooterColsCss">@if($bsFwCss !== '')@media (min-width:992px){ {!! $bsFwCss !!} }@endif</style>
             <div class="row gy-4 bs-fw-inner-row" id="bsFooterRow">
                 @forelse($bsFooterColumns as $column)
-                    <div class="col-12 col-md-6 col-lg-3 bs-fw-col" data-fw-col="{{ $loop->index }}">
+                    <div class="col-12 col-md-6 col-lg-3 bs-fw-col" data-fw-col="{{ $loop->index }}">{!! \App\Support\FooterWidgets::open() !!}
                         @foreach($column['widgets'] as $widget)
                             @includeIf('widgets.types.' . $widget->type, ['widget' => $widget])
                         @endforeach
-                    </div>
+                    {!! \App\Support\FooterWidgets::close() !!}</div>
                 @empty
                     <div class="col-12 text-center bs-fmuted">
                         محتوای فوتر از /admin/widgets قابل تنظیم است.
                     </div>
                 @endforelse
             </div>
+            {{-- «سرعت و عملکرد ‹ ابزارک های پاورقی»: ساخت محتوای template ستون‌ها --}}
+            @if($bsFooterColumns->isNotEmpty() && \App\Support\FooterWidgets::delayEnabled())
+                @include('frontend.partials._footer_widgets_assets')
+            @endif
         </div>
 
         <div class="border-top border-secondary-subtle mt-4">
