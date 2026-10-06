@@ -2724,8 +2724,12 @@ class BootstrapCustomizerController extends Controller
      * `::before` نامرئی رزرو می‌کند (بدون CLS). هر دو جزء از هسته‌ی مشترک
      * frontend/partials/_delay_render_core.blade.php استفاده می‌کنند.
      *
-     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۱۲ فیلد باقی‌مانده
-     * (۱۱ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
+     * ✅ `speed_delay_offcanvas_widgets` واقعی است (۲۰۲۶-۱۰-۰۶): ناحیه‌ی ابزارک
+     * جدید `offcanvas` (App\Support\OffcanvasWidgets) داخل پنل المان «نوار
+     * کناری بوم خاموش»؛ ابزارک‌ها در <template> تا اولین تعامل/باز شدن پنل.
+     *
+     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۱۱ فیلد باقی‌مانده
+     * (۱۰ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
      * UI+ذخیره‌ن — با grep سراسری پروژه تأیید شد هیچ renderer/middleware/
      * لایوتی آن‌ها را نمی‌خونه. این از ابتدا آگاهانه بوده (ورودی «عمومی ‹
      * سرعت و عملکرد» ساخته شد — ۲۰۲۶-۰۹-۱۲: «اعمال واقعی قدم بعدی»)، نه

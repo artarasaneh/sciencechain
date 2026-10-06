@@ -15,6 +15,7 @@ class WidgetZoneSeeder extends Seeder
             ['name' => 'footer-social', 'label' => 'فوتر — شبکه‌های اجتماعی', 'description' => 'جایگاه شبکه‌های اجتماعی در فوتر (جایگزین Newsletter سابق)'],
             ['name' => 'sidebar',      'label' => 'سایدبار',         'description' => 'سایدبار صفحات داخلی'],
             ['name' => 'header',       'label' => 'هدر',             'description' => 'ناحیه هدر سایت'],
+            ['name' => 'offcanvas',    'label' => 'بوم خاموش',       'description' => 'ابزارک‌های پنل «نوار کناری بوم خاموش» در سربرگ'],
         ];
 
         foreach ($zones as $zone) {
