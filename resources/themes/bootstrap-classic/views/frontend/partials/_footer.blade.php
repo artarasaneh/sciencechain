@@ -20,7 +20,7 @@ try {
 <div id="bsFtrPatMob" class="d-lg-none">{!! $bsFpMob !!}</div>
 <div id="bsFtrDefault" class="bs-pat-default {{ bs_pattern_classes($bsFpDesk !== '', $bsFpMob !== '') }}">
 <div id="bsFooterDividerSlot">{!! bs_divider_html('footer_divider') !!}</div>
-{!! bs_render_bar('footer_top', 'foottop') !!}
+{!! \App\Support\FooterBars::render('footer_top', 'foottop') !!}
 @if($hasBuilderFooter)
     @include('artmentor::partials._render_functions')
     @php
@@ -95,7 +95,7 @@ try {
         </div>
     </footer>
 @endif
-{!! bs_render_bar('footer_bottom', 'footbtm') !!}
+{!! \App\Support\FooterBars::render('footer_bottom', 'footbtm') !!}
 </div>
 
 {{-- «پاورقی ‹ تنظیمات بیشتر»: پاورقی ثابت (بازگشت به بالا + تماس سریع با لینک مستقیم) --}}

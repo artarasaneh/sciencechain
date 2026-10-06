@@ -16124,3 +16124,55 @@ element» هم سبز موند. کل سوییت: **۱۷۷ سبز**.
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۸ فیلد باقی‌مانده)
 
 ---
+
+## «نوارهای بالا و پایین پاورقی» واقعی شد (سرعت و عملکرد ‹ اجزای تأخیر رندر) — ساخت نزدیک دید، بدون CLS، کاملاً جداسازی‌شده + دو تابع جدید هسته‌ی مشترک — ۲۰۲۶-۱۰-۰۶
+
+### audit
+نوارهای المان «پاورقی ‹ نوار بالا/پایین» (`bs_render_bar('footer_top'|'footer_bottom')`،
+zonePrefix `foottop`/`footbtm`) مثل ابزارک‌های پاورقی محتوای **دیدنی** پایین
+صفحه‌ان ⇒ همون تصمیم قبلی کاربر («نزدیک شدن به دید») بدون سؤال دوباره اعمال شد.
+**یافته‌ی واقعی:** المان‌های این نوارها خودشون جزء تأخیری دارن (مگامنو، شعار
+لوگو، جستجو، محتوای کشویی، بوم خاموش). hydrate هر جزء فقط templateهای *داخل
+document* رو پیدا می‌کنه؛ اگه نوار بعد از اولین تعامل ساخته می‌شد، اون جزء‌ها
+(مثلاً شعار لوگو — بدون ضمانت `show.bs.*`) **هرگز** ساخته نمی‌شدن.
+
+### پیاده‌سازی (کاملاً جداسازی‌شده)
+- **هسته‌ی مشترک** (`_delay_render_core.blade.php`):
+  - `bsOnNearViewport(el, cb)` + `BS_NEAR_MARGIN = 400` — منطق «ساخت نزدیک دید»
+    از partial ابزارک‌های پاورقی به هسته منتقل شد (ابزارک‌های پاورقی حالا ازش
+    استفاده می‌کنن؛ `FooterWidgets::MARGIN` حذف شد).
+  - `bsDelayRefresh()` — همه‌ی callbackهای ثبت‌شده‌ی `bsOnFirstInteraction`
+    (همه idempotent) رو اگه تعامل رخ داده دوباره اجرا می‌کنه.
+- `app/Support/FooterBars.php` — `render()`: `bs_render_bar(..., $deferZones)` +
+  partial ساخت درست بعد از همون نوار. خودِ نوار و ناحیه‌ها زنده می‌مونن (GSE،
+  `bscEnsureBarZone`/`bscBarVisibility` پیش‌نمایش زنده دست‌نخورده)؛ ناحیه‌ی خالی
+  template نمی‌گیره. اگه partial تم پیدا نشه (تم دیگه)، تأخیر نادیده گرفته
+  می‌شه تا محتوا هرگز گم نشه.
+- `bs_render_bar()` فقط پارامتر اختیاری `$deferZones` گرفت (پیش‌فرض false ⇒
+  نوارهای سربرگ هرگز).
+- `frontend/partials/_footer_bars_assets.blade.php` — hydrate نوار + `bsDelayRefresh()`.
+
+### تست
+**Pest** — `tests/Feature/FooterBarsTest.php` (۶) + به‌روزرسانی FooterWidgetsTest.
+کل سوییت: **۱۹۱ سبز**.
+**end-to-end واقعی** (تأخیر از UI؛ نوار بالا: تصویر probe + لوگو با شعار، نوار
+پایین: تصویر probe؛ «متن راهنمای لوگو» هم روشن):
+- برگه‌ی بلند: هر دو نوار در template، **۰ درخواست تصویر**؛ فقط IO ⇒ نوار بالا
+  ساخته شد و نوار پایین (پایین‌تر) هنوز نه.
+- **اولین حرکت ماوس (تعامل قبل از ساخت نوار) ⇒ شعار لوگوی داخل نوار پاورقی
+  ساخته شد** (`bsDelayRefresh`)؛ tap همین‌طور.
+- برگه‌ی کوتاه ⇒ ساخت فوری؛ آیفریم پیش‌نمایش ⇒ هر دو نوار + شعار فوری.
+- CLS روشن = خاموش (۰٫۰۰۰۱ / ۰٫۰۰۲۶ خط پایه). رگرسیون ابزارک‌های پاورقی بعد از
+  انتقال به هسته: همه‌ی مسیرها سبز. `laravel.log`: صفر بایت.
+
+### پاکسازی
+۶ ناحیه‌ی نوارهای پاورقی `[]`، ابزارک و ناحیه‌ی تستی پاورقی، همه‌ی `speed_*`؛
+رمز ادمین موقت rotate شد.
+
+#### فایل‌ها
+- `app/Support/FooterBars.php`, `resources/themes/bootstrap-classic/views/frontend/partials/_footer_bars_assets.blade.php`, `tests/Feature/FooterBarsTest.php` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_delay_render_core.blade.php`, `_footer.blade.php`, `_footer_widgets_assets.blade.php`
+- `app/helpers.php`, `app/Support/FooterWidgets.php`, `tests/Feature/FooterWidgetsTest.php`
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۷ فیلد باقی‌مانده)
+
+---
