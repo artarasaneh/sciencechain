@@ -129,7 +129,9 @@ it('lists widgets present in the tree before widgets only named in the prompt', 
     $tree = [['id' => 'c_1', 'type' => 'container', 'children' => [
         ['id' => 'w_1', 'type' => 'widget', 'widget' => 'cta', 'content' => []],
     ]]];
-    $out = FieldMeta::relevantFor('متن دکمه‌ی بنر رو عوض کن', $tree);
+    // جمله‌ی «ساختن» لازم است — وگرنه از 2b2a29a ویجتِ فقط‌نام‌برده (button) کلاً حذف می‌شود و ترتیبی برای چک نمی‌ماند
+    $out = FieldMeta::relevantFor('یک دکمه زیر بنر بساز', $tree);
+    expect($out)->toContain('— button]');
     expect(strpos($out, '— cta]'))->toBeLessThan(strpos($out, '— button]'));
 });
 
