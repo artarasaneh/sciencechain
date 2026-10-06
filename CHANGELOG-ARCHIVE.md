@@ -16235,3 +16235,41 @@ handler لایوت با مقدار خالی `location.reload()` می‌کنه �
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۶ فیلد باقی‌مانده)
 
 ---
+
+## 🐛 حلقه‌ی reload بی‌پایان پیش‌نمایش کاستومایزر رفع شد («سربرگ ‹ لوگو» override) — ۲۰۲۶-۱۰-۰۶
+
+### ریشه
+پیدا‌شده ضمن تست «جعبه تماس سریع». بلوک `iframe.addEventListener('load', ...)`
+در `bootstrap-customizer.js` (قانون ۴.۱) بعد از هر لود آیفریم
+`sendPreview('header_logo_override', draft.header_logo_override)` رو می‌فرستاد
+(از f5293e9، ۲۰۲۶-۰۹-۳۰)؛ handler لایوت تم با مقدار خالی
+`window.location.reload()` می‌کرد (چون fallback واقعی رو سمت کلاینت نمی‌دونست).
+⇒ هر سایتی که override لوگو نداشت (پیش‌فرض): لود ← پیام خالی ← reload ← لود ...
+**۵۹ ناوبری آیفریم در ۲۰ ثانیه** بدون هیچ تعاملی روی `main`. همین حلقه با
+پاک‌کردن یک override ذخیره‌شده هم رخ می‌داد (reload دوباره همون override
+ذخیره‌شده رو رندر می‌کرد و پیام خالی دوباره می‌اومد).
+
+### رفع
+`layouts/app.blade.php` (تم bootstrap-classic): متغیر جدید
+`BSC_LOGO_FALLBACK_URL` (لوگوی سراسری `header_logo` بدون override — همون منطق
+`components/theme/header.blade.php`)؛ handler حالا بدون reload، fallback رو
+سمت کلاینت می‌سازه (تصویر لوگوی سراسری، وگرنه متن نام سایت) و
+`BSC_LOGO_URL` + نواحی نوار بالا رو به‌روز می‌کنه. resend بلوک load عمداً
+دست‌نخورده موند (۴.۱ لازمش داره).
+
+### تست
+**Pest** — `tests/Feature/CustomizerLogoPreviewTest.php` (۲) — تأیید شد روی کد
+قدیمی **رد** و روی کد جدید **قبول** می‌شه. کل سوییت: **۱۹۷ سبز**.
+**end-to-end واقعی (کاستومایزر):**
+- بدون override/لوگوی سراسری: **۱ ناوبری در ۲۰ ثانیه** (قبلاً ۵۹)؛ تنظیم
+  override از UI ⇒ تصویر؛ ✕ ⇒ متن نام سایت، ۰ reload؛ ناوبری داخل آیفریم ⇒ حفظ.
+- override ذخیره‌شده + لوگوی سراسری: ۱ ناوبری در ۲۰ ثانیه؛ ✕ ⇒ لوگوی سراسری
+  (نه override ذخیره‌شده)، ۰ reload؛ ناوبری داخل آیفریم ⇒ حفظ.
+- `laravel.log`: صفر بایت. پاکسازی: `header_logo`/override (قبلاً نبودن)؛ رمز
+  ادمین rotate.
+
+#### فایل‌ها
+- `resources/themes/bootstrap-classic/views/layouts/app.blade.php`
+- `tests/Feature/CustomizerLogoPreviewTest.php` (جدید)
+
+---
