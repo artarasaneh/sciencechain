@@ -16030,3 +16030,49 @@ element» هم سبز موند. کل سوییت: **۱۷۷ سبز**.
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۱۰ فیلد باقی‌مانده)
 
 ---
+
+## «پنل مخفی سربرگ» واقعی شد (سرعت و عملکرد ‹ اجزای تأخیر رندر) — پنل کشویی المان «محتوای کشویی»، کاملاً جداسازی‌شده — ۲۰۲۶-۱۰-۰۶
+
+### audit
+«پنل مخفی سربرگ» در پروژه معادلی نداشت (فقط برچسب). المان‌های سربرگ‌ساز با
+محتوای مخفی تا کلیک: «محتوای کشویی» (کشویی‌ای با محتوای کامل یک برگه‌ی
+منتشرشده — سنگین‌ترین محتوای مخفی سربرگ)، «پاپ‌آپ ورود» (مودال)، و
+«جستجو»/«نوار کناری بوم خاموش» (قبلاً انجام‌شده). با `AskUserQuestion`
+کاربر «محتوای کشویی» رو انتخاب کرد.
+
+### پیاده‌سازی (کاملاً جداسازی‌شده)
+- `app/Support/HeaderHiddenPanel.php` — `content()`: محتوای برگه داخل
+  `dropdown-menu`؛ با تأخیر ⇒ `<template class="bs-hp-tpl">` (inert: نه DOM
+  زنده، **نه بارگذاری تصاویر**).
+- `frontend/partials/_header_hidden_panel_assets.blade.php` — hydrate روی
+  هسته‌ی مشترک `bsOnFirstInteraction` + ضمانت `show.bs.dropdown`.
+- `bs_render_topbar_element()` فقط یک واگذاری گرفت. المان «الگوی دلخواه»
+  (همیشه دیده‌شده، همون رندرر) عمداً تأخیر نمی‌گیره.
+- آینه‌ی JS عمداً تأخیر نداره: محتوای برگه رو async با `fetch` در slot
+  `data-bsc-page` پر می‌کنه (داخل template پیدا نمی‌شد) و فقط در آیفریم
+  پیش‌نمایش اجرا می‌شه که هسته‌ی مشترک اونجا از اول «تعامل‌شده»‌ست ⇒
+  نتیجه‌ی عملی یکسان. در کامنت کلاس و آینه ثبت شد.
+
+### تست
+**Pest** — `tests/Feature/HeaderHiddenPanelTest.php` (۴): بدون تأخیر زنده؛ با
+تأخیر محتوا (با `<img>`) داخل template؛ «الگوی دلخواه» هرگز تأخیر نمی‌گیره؛
+بدون برگه/برگه‌ی منتشرنشده ⇒ هیچ. کل سوییت: **۱۸۱ سبز**.
+**end-to-end واقعی**: برگه‌ی تستی منتشرشده با تصویر probe ← افزودن «محتوای
+کشویی» به نوار بالا از UI ← انتخاب برگه در دراپ‌داون ← پیش‌نمایش زنده
+(آینه + fetch) محتوا رو نشون داد ← انتشار. تأخیر از UI «سرعت و عملکرد».
+- خاموش: محتوا زنده؛ **تصویر پنل مخفی همون اول دانلود می‌شه** (۱ درخواست).
+- روشن: محتوا در template؛ **۰ درخواست تصویر قبل از تعامل** ⇒ بعد از حرکت
+  ماوس ساخته و ۱ درخواست؛ باز کردن برنامه‌ای بدون رویداد ⇒ محتوا دیده می‌شه؛
+  اولین کلیک/tap ⇒ محتوا دیده می‌شه.
+- `laravel.log`: صفر بایت.
+
+### پاکسازی
+برگه‌ی تستی (forceDelete)، المان نوار بالا (`[]`)، ۱۴ کلید `speed_*`؛ رمز
+ادمین موقت rotate شد.
+
+#### فایل‌ها
+- `app/Support/HeaderHiddenPanel.php`, `resources/themes/bootstrap-classic/views/frontend/partials/_header_hidden_panel_assets.blade.php`, `tests/Feature/HeaderHiddenPanelTest.php` (جدید)
+- `app/helpers.php`, `resources/themes/bootstrap-classic/views/layouts/app.blade.php`
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۹ فیلد باقی‌مانده)
+
+---

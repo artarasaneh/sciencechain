@@ -716,6 +716,7 @@
     @include('frontend.partials._logo_slogan_assets')
     @include('frontend.partials._offcanvas_widgets_assets')
     @include('frontend.partials._header_search_assets')
+    @include('frontend.partials._header_hidden_panel_assets')
 </head>
 <body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
@@ -1188,6 +1189,7 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         var isDd = type === 'dropdown-content';
         var pid = pageSlot(item[isDd ? 'dropdownContentSelect' : 'customTemplateSelect']); if (!pid) return '';
         // محتوای برگه بعد از رندر با fetch از /_bsc/page/{id} پر می‌شود (data-bsc-page)
+        // «پنل مخفی سربرگ»: این آینه عمداً template/تأخیر نداره (ر.ک. App\Support\HeaderHiddenPanel)
         var slot = '<span data-bsc-page="' + E(pid) + '"></span>';
         if (isDd) return wrap('bsc-el-dd', '<div class="dropdown"><button type="button" class="btn btn-link p-0 bsc-el-dd-icon" data-bs-toggle="dropdown" aria-expanded="false"><i class="' + E((item.dropdownContentIcon || '').trim() || 'fa-solid fa-chevron-down') + '"></i></button><div class="dropdown-menu p-3" style="min-width:260px">' + slot + '</div></div>');
         var tw = item.customTemplateSize && item.customTemplateSize.value !== undefined ? item.customTemplateSize.value : '';
