@@ -15977,3 +15977,56 @@ GitHub، دیتابیس جدا migrate‌شده تا همون commit:
 - `sync.ps1`, `sync.bat` (جدید)، `README.md` (بخش «همگام‌سازی سیستم لوکال»)
 
 ---
+
+## «فرم جستجوی سربرگ» واقعی شد (سرعت و عملکرد ‹ اجزای تأخیر رندر) — فقط فرم‌های مخفی، کاملاً جداسازی‌شده — ۲۰۲۶-۱۰-۰۶
+
+### audit
+سه فرم جستجو در سربرگ قالب bootstrap-classic:
+1. المان «جستجو»ی سربرگ‌ساز، حالت «کشویی» — فرم داخل `dropdown-menu` (مخفی تا کلیک).
+2. المان «جستجو»، حالت «فرم» (`form-1`/`form-2`) و فرم نوار ناوبری پیش‌فرض — **همیشه دیده می‌شن**.
+3. فرم جستجوی منوی موبایل (`#bsMobileMenu`، بوم خاموش) — مخفی تا باز شدن.
+
+با `AskUserQuestion` کاربر «فقط فرم‌های مخفی» رو انتخاب کرد: تأخیر یک input
+کاربردیِ همیشه-دیده‌شده یعنی جای خالی تا اولین تعامل، و لمس همون جای خالی فرم
+رو می‌سازه ولی فوکوسش نمی‌کنه.
+
+### پیاده‌سازی (کاملاً جداسازی‌شده)
+- `app/Support/HeaderSearchForm.php` — منبع واحد: `elementForm()` (markup فرم
+  المان «جستجو»، عیناً همون قبلی)، `hidden()` (فرم مخفی ⇒ `<template class="bs-hs-tpl">`
+  وقتی تأخیر روشنه)، `delayEnabled()`.
+- `frontend/partials/_header_search_assets.blade.php` — آینه‌ی JS
+  `bsHeaderSearchDeferred()` + hydrate روی هسته‌ی مشترک `bsOnFirstInteraction`
+  + ضمانت‌های `show.bs.dropdown` (کشویی المان) و `show.bs.offcanvas` (منوی موبایل).
+- `bs_render_topbar_element()`، آینه‌ی JSش و فرم منوی موبایل در
+  `header.blade.php` هر کدوم فقط یک واگذاری گرفتن. فرم‌های همیشه-دیده‌شده
+  دست‌نخورده.
+
+### تست
+**Pest** — `tests/Feature/HeaderSearchFormTest.php` (۴): markup و placeholder
+فرم المان بدون تغییر، بدون تأخیر چیزی template نمی‌شه، با تأخیر فقط کشویی
+template می‌شه (`form-1`/`form-2` نه)، روی صفحه‌ی واقعی فرم منوی موبایل در
+template ولی فرم ناوبری پیش‌فرض (`width:180px`) بیرونش. تست موجود «search
+element» هم سبز موند. کل سوییت: **۱۷۷ سبز**.
+
+**end-to-end واقعی** (المان «جستجو» حالت کشویی از UI به نوار بالا + پیش‌نمایش
+زنده + انتشار؛ تأخیر از UI «سرعت و عملکرد»):
+- خاموش: هر سه فرم زنده؛ کلیک آیکون ← تایپ ← Enter ⇒ `/search?q=آزمون`؛ tap
+  موبایل ⇒ فرم منوی موبایل دیده می‌شه.
+- روشن: ۲ template (کشویی + موبایل)، فرم ناوبری پیش‌فرض زنده موند؛ حرکت ماوس ⇒
+  هر دو ساخته شدن؛ باز کردن برنامه‌ای کشویی/بوم خاموش بدون هیچ رویداد ⇒ فرم
+  ساخته شد؛ اولین کلیک ← تایپ ← Enter ⇒ جستجوی واقعی؛ اولین tap موبایل ⇒ فرم دیده می‌شه.
+- پیش‌نمایش کاستومایزر با تأخیر روشن: هر دو فرم بدون تعامل در آیفریم ساخته‌ن.
+- برابری آینه‌ی JS با PHP (قبل و بعد از hydrate): یکسان — به‌جز attributeهای
+  `style` که همون یافته‌ی قبلیِ گزارش‌شده‌ست (آینه برای مقدار `null`،
+  `…nullpx` می‌سازه؛ CSS نامعتبر و بی‌اثر؛ در wrapper مشترک همه‌ی المان‌ها).
+- `laravel.log`: صفر بایت.
+
+### پاکسازی
+المان نوار بالا (برگشت به `[]`)، ۱۴ کلید `speed_*`؛ رمز ادمین موقت rotate شد.
+
+#### فایل‌ها
+- `app/Support/HeaderSearchForm.php`, `resources/themes/bootstrap-classic/views/frontend/partials/_header_search_assets.blade.php`, `tests/Feature/HeaderSearchFormTest.php` (جدید)
+- `app/helpers.php`, `resources/themes/bootstrap-classic/views/layouts/app.blade.php`, `resources/themes/bootstrap-classic/views/components/theme/header.blade.php`
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (Honest Gap: ۱۰ فیلد باقی‌مانده)
+
+---
