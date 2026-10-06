@@ -1,5 +1,9 @@
 * text=auto eol=lf
 
+# اسکریپت‌های ویندوز (sync.bat / sync.ps1) باید با CRLF به ویندوز برسن
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
 *.blade.php diff=html
 *.css diff=css
 *.html diff=html

@@ -15934,3 +15934,46 @@ DOM نرمال‌شده) قبل و بعد از hydrate: یکسان. مهمان: 
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` + `resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php` (کامنت Honest Gap: ۱۱ فیلد باقی‌مانده)
 
 ---
+
+## اسکریپت یک‌دستوری همگام‌سازی لوکال (`sync.bat` / `sync.ps1`) — ۲۰۲۶-۱۰-۰۶
+
+درخواست کاربر: «یک کاری کن که این کدها بین من و همکارم بدون هیچ دردسری قابل
+نقل و انتقال باشه؛ اون کد رو بزنه و هرچی تا آخرین لحظه کار شده بره روی لوکال
+سیستمش، منم همینطور».
+
+### چی
+- `sync.ps1` (UTF-8 **با BOM** + CRLF — PowerShell 5.1 ویندوز بدون BOM فارسی
+  رو خراب می‌خونه) + `sync.bat` (اجرا با `-ExecutionPolicy Bypass`، چون اجرای
+  `.ps1` در ویندوز پیش‌فرض بسته‌ست؛ دوبار کلیک کافیه).
+- مراحل: چک `git/php/npm` و `.env` ← پیدا کردن remote متصل به
+  `github.com/artarasaneh/ArtaCMS` با **هر اسمی** (روی سیستم همکار اسمش
+  `colleague`ه) ← توقف اگه فایل tracked تغییر ذخیره‌نشده داره (بدون دست‌زدن)
+  ← رفتن به `main` ← `fetch` + `merge --ff-only`؛ اگه commit محلی هست،
+  merge معمولی (طبق قاعده‌ی merge-نه-rebase پروژه)؛ conflict ⇒ `merge --abort`
+  و توقف ← `composer install` فقط اگه `composer.json/lock` عوض شده یا `vendor`
+  نیست (اول `composer`، بعد `php composer.phar`) ← `npm install` فقط اگه
+  `package*.json` عوض شده یا `node_modules` نیست ← `npm run build` فقط اگه
+  `resources/`، `modules/*/Resources/`، تنظیمات vite/tailwind/postcss یا
+  `package*.json` عوض شده یا manifest نیست (Tailwind کلاس‌های Blade رو هم
+  اسکن می‌کنه، پس Blade هم حساب می‌شه) ← `migrate --force` (همیشه؛ پیام خطای
+  روشن برای MySQL خاموش) ← `optimize:clear` ← اگه commit محلیِ push‌نشده هست،
+  لیستش + دستور دقیق `git push <remote> main`.
+
+### تست واقعی (PowerShell 7 در sandbox، شبیه‌سازی دقیق سیستم همکار)
+کپی جدای پروژه روی `c375e19` (آخرین pull همکار)، remote به اسم `colleague` →
+GitHub، دیتابیس جدا migrate‌شده تا همون commit:
+1. **اجرای اول**: ۸ commit جدید (PR ۱۲ تا ۱۴) گرفته شد؛ composer/npm install
+   به‌درستی skip؛ build اجرا شد؛ migration جدید `offcanvas` اجرا شد؛ کش پاک.
+2. **اجرای دوم** (به‌روز): همه‌چیز skip، فقط migrate/optimize بی‌اثر.
+3. **فایل tracked تغییر‌یافته**: توقف با لیست فایل، فایل دست‌نخورده موند.
+4. **commit محلی، GitHub جلوتر نیست**: هیچ تغییری.
+5. **commit محلی + GitHub جلوتر (واگرا)**: merge commit معمولی، کار محلی حفظ شد.
+6. بعد از ۵: هشدار زرد «۲ کامیت محلی هنوز روی GitHub نیست» + `git push colleague main`.
+
+محدودیت: روی Windows PowerShell 5.1 واقعی اجرا نشده (فقط pwsh 7 روی لینوکس)؛
+موارد شناخته‌شده‌ی 5.1 (BOM، ExecutionPolicy، کدگذاری کنسول) صراحتاً پوشش داده شدن.
+
+#### فایل‌ها
+- `sync.ps1`, `sync.bat` (جدید)، `README.md` (بخش «همگام‌سازی سیستم لوکال»)
+
+---
