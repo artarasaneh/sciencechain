@@ -921,14 +921,6 @@ class BootstrapCustomizerController extends Controller
         $settings = [
             // «سربرگ ‹ ثابت (سمت چسبان)» (Capture256) — فقط انتخاب/ذخیره.
             'header_sticky_side' => Setting::get('bootstrap_theme_header_sticky_side', 'disabled'),
-            // «آیکون‌های اشتراک‌گذاری» (Capture #83) — فقط UI+ذخیره؛ اعمال
-            // واقعی روی سایت (رندر واقعی آیکون‌های اشتراک‌گذاری) هنوز
-            // پیاده‌سازی نشده، چون این پروژه اصلاً چنین ویجت/بلاکی نداره.
-            'share_post_types'         => self::decodeArraySetting('bootstrap_theme_share_post_types', ['post', 'product', 'portfolio']),
-            'share_icons_enabled'      => self::decodeArraySetting('bootstrap_theme_share_icons_enabled', ['facebook', 'pinterest', 'delicious', 'whatsapp', 'email']),
-            'share_title'              => Setting::get('bootstrap_theme_share_title', ''),
-            'share_color_mode'         => Setting::get('bootstrap_theme_share_color_mode', 'primary-bg'),
-            'share_inline_title_enabled' => filter_var(Setting::get('bootstrap_theme_share_inline_title_enabled', false), FILTER_VALIDATE_BOOLEAN),
             // «برچسب سفید» (Capture #83 ادامه) — فقط UI+ذخیره؛ اعمال واقعی
             // (مخفی‌کردن واقعی منوها/ویدیوها در پنل ادمین) هنوز پیاده نشده،
             // چون نیازمند تغییر ده‌ها کامپوننت مستقل دیگه‌ی پنل ادمینه —
@@ -950,6 +942,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «بارگذاری صفحه» به pageLoadingDefaults()
         // منتقل شده.
         $settings = array_merge($settings, $this->pageLoadingDefaults());
+        // طبق قانون ۴.۸ RULES.md — منطق «آیکون‌های اشتراک‌گذاری» به
+        // shareIconsDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->shareIconsDefaults());
         foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
             $settings['wl_' . $wlKey] = filter_var(Setting::get('bootstrap_theme_wl_' . $wlKey, false), FILTER_VALIDATE_BOOLEAN);
         }
@@ -1271,13 +1266,6 @@ class BootstrapCustomizerController extends Controller
     {
         $rules = [
             'header_sticky_side' => ['nullable', 'string', 'in:disabled,left,right'],
-            'share_post_types'      => ['nullable', 'array'],
-            'share_post_types.*'    => ['string', 'in:' . implode(',', self::SHARE_POST_TYPES)],
-            'share_icons_enabled'   => ['nullable', 'array'],
-            'share_icons_enabled.*' => ['string', 'in:' . implode(',', self::SHARE_ICONS)],
-            'share_title'           => ['nullable', 'string', 'max:255'],
-            'share_color_mode'      => ['nullable', 'string', 'in:' . implode(',', self::SHARE_COLOR_MODES)],
-            'share_inline_title_enabled' => ['nullable', 'boolean'],
             'wl_admin_confirmation_enabled' => ['nullable', 'boolean'],
         ];
         // طبق قانون ۴.۸ RULES.md — معادل $rules «رنگ‌ها و طرح‌ها» (عمومی ‹
@@ -1295,6 +1283,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — معادل $rules «بارگذاری صفحه» به
         // pageLoadingRules() منتقل شده.
         $rules = array_merge($rules, $this->pageLoadingRules());
+        // طبق قانون ۴.۸ RULES.md — معادل $rules «آیکون‌های اشتراک‌گذاری» به
+        // shareIconsRules() منتقل شده.
+        $rules = array_merge($rules, $this->shareIconsRules());
         foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
             $rules['wl_' . $wlKey] = ['nullable', 'boolean'];
         }
@@ -1572,21 +1563,9 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «صفحه خطا ۴۰۴» به
         // applyPage404Settings() منتقل شده.
         $this->applyPage404Settings($data);
-        if (isset($data['share_post_types'])) {
-            Setting::set('bootstrap_theme_share_post_types', json_encode(array_values($data['share_post_types']), JSON_UNESCAPED_UNICODE));
-        }
-        if (isset($data['share_icons_enabled'])) {
-            Setting::set('bootstrap_theme_share_icons_enabled', json_encode(array_values($data['share_icons_enabled']), JSON_UNESCAPED_UNICODE));
-        }
-        if (isset($data['share_title'])) {
-            Setting::set('bootstrap_theme_share_title', $data['share_title']);
-        }
-        if (!empty($data['share_color_mode'])) {
-            Setting::set('bootstrap_theme_share_color_mode', $data['share_color_mode']);
-        }
-        if (isset($data['share_inline_title_enabled'])) {
-            Setting::set('bootstrap_theme_share_inline_title_enabled', $data['share_inline_title_enabled'] ? '1' : '0');
-        }
+        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «آیکون‌های
+        // اشتراک‌گذاری» به applyShareIconsSettings() منتقل شده.
+        $this->applyShareIconsSettings($data);
         if (isset($data['wl_admin_confirmation_enabled'])) {
             Setting::set('bootstrap_theme_wl_admin_confirmation_enabled', $data['wl_admin_confirmation_enabled'] ? '1' : '0');
         }
@@ -2472,6 +2451,65 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['page_loading_image'])) {
             Setting::set('bootstrap_theme_page_loading_image', $data['page_loading_image']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق «آیکون‌های اشتراک‌گذاری» (Capture #83)
+     * در $settings (هدف edit()) به این متد خصوصی استخراج شده. برخلاف
+     * کامنت قدیمیِ این بخش («اعمال واقعی هنوز پیاده‌سازی نشده»)، audit
+     * ۲۰۲۶-۱۰-۰۶ تأیید کرد این فیلدها واقعاً روی سایت منتشرشده اعمال
+     * می‌شن (`resources/themes/bootstrap-classic/views/frontend/partials/_share_icons.blade.php`،
+     * include شده در پست/برگه/محصول) — کامنت قدیمی صرفاً stale بوده.
+     */
+    private function shareIconsDefaults(): array
+    {
+        $settings = [];
+        $settings['share_post_types'] = self::decodeArraySetting('bootstrap_theme_share_post_types', ['post', 'product', 'portfolio']);
+        $settings['share_icons_enabled'] = self::decodeArraySetting('bootstrap_theme_share_icons_enabled', ['facebook', 'pinterest', 'delicious', 'whatsapp', 'email']);
+        $settings['share_title'] = Setting::get('bootstrap_theme_share_title', '');
+        $settings['share_color_mode'] = Setting::get('bootstrap_theme_share_color_mode', 'primary-bg');
+        $settings['share_inline_title_enabled'] = filter_var(Setting::get('bootstrap_theme_share_inline_title_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — معادل $rules «آیکون‌های اشتراک‌گذاری» (هدف
+     * update()).
+     */
+    private function shareIconsRules(): array
+    {
+        $rules = [];
+        $rules['share_post_types'] = ['nullable', 'array'];
+        $rules['share_post_types.*'] = ['string', 'in:' . implode(',', self::SHARE_POST_TYPES)];
+        $rules['share_icons_enabled'] = ['nullable', 'array'];
+        $rules['share_icons_enabled.*'] = ['string', 'in:' . implode(',', self::SHARE_ICONS)];
+        $rules['share_title'] = ['nullable', 'string', 'max:255'];
+        $rules['share_color_mode'] = ['nullable', 'string', 'in:' . implode(',', self::SHARE_COLOR_MODES)];
+        $rules['share_inline_title_enabled'] = ['nullable', 'boolean'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
+     * «آیکون‌های اشتراک‌گذاری» در update().
+     */
+    private function applyShareIconsSettings(array $data): void
+    {
+        if (isset($data['share_post_types'])) {
+            Setting::set('bootstrap_theme_share_post_types', json_encode(array_values($data['share_post_types']), JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['share_icons_enabled'])) {
+            Setting::set('bootstrap_theme_share_icons_enabled', json_encode(array_values($data['share_icons_enabled']), JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['share_title'])) {
+            Setting::set('bootstrap_theme_share_title', $data['share_title']);
+        }
+        if (!empty($data['share_color_mode'])) {
+            Setting::set('bootstrap_theme_share_color_mode', $data['share_color_mode']);
+        }
+        if (isset($data['share_inline_title_enabled'])) {
+            Setting::set('bootstrap_theme_share_inline_title_enabled', $data['share_inline_title_enabled'] ? '1' : '0');
         }
     }
 
