@@ -423,17 +423,15 @@ if (! function_exists('bs_render_topbar_element')) {
 
         if ($type === 'search') {
             $icon = trim((string) ($item['searchIcon'] ?? '')) ?: 'fa-solid fa-magnifying-glass';
-            $title = trim((string) ($item['searchTitle'] ?? '')) ?: 'جستجو...';
             $size = $item['iconSize']['value'] ?? '';
-            $form = '<form action="' . e(route('search')) . '" method="GET" class="bsc-el-search-box d-flex align-items-center gap-1" role="search">'
-                . '<span class="bsc-el-search-input-icon"><i class="fa-solid fa-magnifying-glass"></i></span>'
-                . '<input type="search" name="q" class="form-control form-control-sm bsc-el-search-input" placeholder="' . e($title) . '"></form>';
+            // «فرم جستجوی سربرگ» — منبع واحد؛ آینه‌ی JS: bsHeaderSearchDeferred()
+            $form = \App\Support\HeaderSearchForm::elementForm($item);
             $st = $item['searchType'] ?? 'dropdown';
             if ($st === 'form-1' || $st === 'form-2') {
                 return $wrap('bsc-el-search', $form);
             }
             $btn = '<button type="button" class="btn btn-link p-0 bsc-el-search-icon" data-bs-toggle="dropdown" aria-expanded="false"><i class="' . e($icon) . '"' . ($size !== '' ? ' style="font-size:' . e((string) $size) . 'px"' : '') . '></i></button>';
-            return $wrap('bsc-el-search', '<div class="dropdown">' . $btn . '<div class="dropdown-menu p-2" style="min-width:240px">' . $form . '</div></div>');
+            return $wrap('bsc-el-search', '<div class="dropdown">' . $btn . '<div class="dropdown-menu p-2" style="min-width:240px">' . \App\Support\HeaderSearchForm::hidden($form) . '</div></div>');
         }
 
         if ($type === 'button') {

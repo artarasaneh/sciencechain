@@ -715,6 +715,7 @@
     @include('frontend.partials._mega_menu_assets')
     @include('frontend.partials._logo_slogan_assets')
     @include('frontend.partials._offcanvas_widgets_assets')
+    @include('frontend.partials._header_search_assets')
 </head>
 <body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
@@ -1146,7 +1147,7 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         var st = item.searchType || 'dropdown';
         if (st === 'form-1' || st === 'form-2') return wrap('bsc-el-search', form);
         var sbtn = '<button type="button" class="btn btn-link p-0 bsc-el-search-icon" data-bs-toggle="dropdown" aria-expanded="false"><i class="' + E(sicon) + '"' + (ssize !== '' ? ' style="font-size:' + E(ssize) + 'px"' : '') + '></i></button>';
-        return wrap('bsc-el-search', '<div class="dropdown">' + sbtn + '<div class="dropdown-menu p-2" style="min-width:240px">' + form + '</div></div>');
+        return wrap('bsc-el-search', '<div class="dropdown">' + sbtn + '<div class="dropdown-menu p-2" style="min-width:240px">' + bsHeaderSearchDeferred(form) + '</div></div>'); // «فرم جستجوی سربرگ» — آینه‌ی HeaderSearchForm::hidden()
     }
     if (type === 'button') {
         var btext = (item.buttonText || '').trim() || 'دکمه';

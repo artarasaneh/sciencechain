@@ -2728,8 +2728,12 @@ class BootstrapCustomizerController extends Controller
      * جدید `offcanvas` (App\Support\OffcanvasWidgets) داخل پنل المان «نوار
      * کناری بوم خاموش»؛ ابزارک‌ها در <template> تا اولین تعامل/باز شدن پنل.
      *
-     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۱۱ فیلد باقی‌مانده
-     * (۱۰ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
+     * ✅ `speed_delay_header_search_form` واقعی است (۲۰۲۶-۱۰-۰۶): فقط فرم‌های
+     * مخفی جستجو (کشویی المان «جستجو» + منوی موبایل) در <template> تا اولین
+     * تعامل/باز شدن (App\Support\HeaderSearchForm)؛ فرم‌های همیشه-دیده‌شده عمداً نه.
+     *
+     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): ۱۰ فیلد باقی‌مانده
+     * (۹ جزء دیگر «تأخیر رندر» + `speed_cache_widgets_enabled`) هنوز فقط
      * UI+ذخیره‌ن — با grep سراسری پروژه تأیید شد هیچ renderer/middleware/
      * لایوتی آن‌ها را نمی‌خونه. این از ابتدا آگاهانه بوده (ورودی «عمومی ‹
      * سرعت و عملکرد» ساخته شد — ۲۰۲۶-۰۹-۱۲: «اعمال واقعی قدم بعدی»)، نه
