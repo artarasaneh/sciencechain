@@ -37,8 +37,8 @@
 
      یافته‌های audit ۲۰۲۶-۱۰-۰۷ (جزئیات در CHANGELOG-ARCHIVE.md):
      ۱. ✅ رفع شد: resendHeaderMobilePreview() در بلوک iframe load (قبل/بعد از سربرگ + منوی کشویی).
-     ۲. Honest Gap: کاشی «آیکون جستجو» (mobile_above_search_icon_style) نه سلکتوری در bs_bar_gse_selectors()
-        داره نه فرم جستجوی منوی کشویی اصلاً آیکونی داره — فقط ذخیره می‌شه.
+     ۲. ✅ ساخته شد: دکمه‌ی «آیکون جستجو» (.bs-mm-search-icon، ارسال فرم) در _header_mobile_offcanvas_above +
+        سلکتور mobile_above_search_icon_style در bs_bar_gse_selectors().
 
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
      تا HTML پنل بایت‌به‌بایت یکسان بمونه. --}}

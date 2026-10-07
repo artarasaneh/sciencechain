@@ -756,6 +756,7 @@ if (! function_exists('bs_bar_gse_selectors')) {
         $out['mobile_above_container_style'] = '.bs-mm-above';
         $out['mobile_above_account_icon_style'] = '.bs-mm-account-icon';
         $out['mobile_above_search_input_style'] = '.bs-mm-search input';
+        $out['mobile_above_search_icon_style'] = '.bs-mm-search .bs-mm-search-icon';
         $out['mobile_below_container_style'] = '.bs-mm-below';
         $out['mobile_below_text_style'] = '.bs-mm-below-text';
         $out['mobile_below_social_style'] = '.bs-mm-social';

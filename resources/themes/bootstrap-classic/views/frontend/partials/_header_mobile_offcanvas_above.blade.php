@@ -7,6 +7,8 @@
             @if($bsHsDefer)<template class="bs-hs-tpl">@endif
             <form action="{{ route('search') }}" method="GET" class="d-flex mb-3 bs-mm-search" role="search" @if(! $bsMmSearch) style="display:none !important" @endif>
                 <input type="search" name="q" class="form-control" placeholder="جستجو...">
+                {{-- «آیکون جستجو» (کاشی GSE mobile_above_search_icon_style — ۲۰۲۶-۱۰-۰۷) --}}
+                <button type="submit" class="btn btn-outline-secondary flex-shrink-0 ms-2 bs-mm-search-icon" aria-label="جستجو"><i class="fa-solid fa-magnifying-glass"></i></button>
             </form>
             @if($bsHsDefer)</template>@endif
             <div class="bs-mm-account" @if(! $bsMmAccount) style="display:none" @endif>
