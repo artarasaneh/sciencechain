@@ -1,0 +1,157 @@
+{{-- ═══ سطح ۳ — سربرگ ‹ سربرگ (تنظیمات بیشتر) (Capture99) ═══
+     «پیشخوان اضافی سربرگ»/«بنر بالا» عیناً `$renderPatternOptions` (تعریف‌شده در bootstrap-customizer.blade.php،
+     مشترک با «الگوی دلخواه») رو reuse می‌کنن.
+
+     ▓▓ نقشه‌ی کامل فایل‌های این بخش (برای هر تغییری فقط همین‌ها) ▓▓
+     ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/header-extra.blade.php  ← همین فایل
+     ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/header-extra.js
+                            registerHeaderExtraGseTargets() (۳ کاشی؛ همون نقطه‌ی قبلی بعد از «سربرگ (موبایل)»)،
+                            headerExtraDraft() (spread همون جای قبلی draft)، initHeaderExtraSection() (listenerهای پنل —
+                            همون نقطه‌ی قبلی)، initHeaderExtraLivePreview() (پیش‌نمایش زنده — همون نقطه‌ی قبلی).
+     ③ ذخیره (PHP):         BootstrapCustomizerController — headerExtraDefaults() / headerExtraRules() /
+                            applyHeaderExtraSettings() (grep: headerExtra / HeaderExtra)؛ ثابت‌های گزینه‌های سه دراپ‌داون
+                            افکت (MENU_*_EFFECT_OPTIONS) بالای همون کنترلر.
+     ④ رندر سایت:          app/Support/HeaderExtra.php (کلاس‌های body افکت منو + داده‌ی بنر)؛
+                            resources/themes/bootstrap-classic/views/frontend/partials/_header_extra_styles.blade.php (CSS بنر +
+                            افکت‌های منو)، _header_extra_banner.blade.php (بنر بالای سایت + اسکریپت بستنش)،
+                            _header_extra_scripts.blade.php (کلاس bs-mbo-on با باز/بسته‌شدن منوی کشویی)
+     ⑤ پیش‌نمایش سایت:     resources/themes/bootstrap-classic/views/frontend/partials/_header_extra_preview.blade.php
+                            (bscHeaderExtraMenuEffectsPreview / bscHeaderExtraBannerPreview — داخل <script> اصلی لایوت؛
+                            شاخه‌های listener 'menu_effects' / 'header_banner' هر کدوم یک خط).
+     نقاط اتصال مشترک (چندبخشی — جابه‌جا نشدن، فقط این‌جا ذکر می‌شن):
+     - $renderPatternOptions در bootstrap-customizer.blade.php؛ bs_pattern_html() در app/helpers.php؛
+     - bootstrap-customizer.js: wirePillToggle() و openIconPicker() (کمکی‌های مشترک — به‌صورت پارامتر)؛
+     - GSE_STYLE_KEYS کنترلر (header_extra_*_style)؛ bs_bar_gse_selectors() در app/helpers.php (سلکتورهای header_extra_*)؛
+     - رشته‌ی کلاس <body> لایوت (HeaderExtra::bodyClasses() همون جای قبلی)؛ include بنر در components/theme/header.blade.php؛
+       BSC_PAGE_URL پیش‌نمایش.
+
+     یافته‌های باز audit ۲۰۲۶-۱۰-۰۷ (گزارش شد، رفع نشده — جزئیات در CHANGELOG-ARCHIVE.md):
+     ۱. پیش‌نمایش زنده‌ی افکت‌های منو و بنر در بلوک iframe load دوباره ارسال نمی‌شه (با ناوبری آیفریم گم می‌شه).
+     ۲. پیش‌نمایش بنرِ متنی چندخطی رو یک خط نشون می‌ده (textContent)، سایت با <br> (nl2br).
+     ۳. «پیشخوان اضافی سربرگ» فقط ذخیره می‌شه (هیچ رندری روی سایت نداره) و دکمه‌ی مداد «بنر بالا» تزئینیه.
+     ۴. آیکون بنر بعد از انتخاب از پنل قابل حذف نیست (دکمه‌ی ✕ نداره).
+     ۵. CSS «پوشش پس‌زمینه» (body.bs-mbo .bsc-topbar) روی همه‌ی نوارها (پاورقی هم) می‌شینه و اون‌ها رو بالای پوشش نگه می‌داره.
+
+     ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
+     تا HTML پنل بایت‌به‌بایت یکسان بمونه. --}}
+<div class="pbc-page" data-page="header-extra">
+                <div class="pbc-crumb" data-goto="header"><i class="ti ti-arrow-big-right-lines"></i><span>سربرگ - تنظیمات بیشتر</span></div>
+
+                <div class="pbc-field">
+                    <div class="pbc-field-label">
+                        <span>کانتینر سربرگ</span>
+                        <button type="button" class="pbc-social-icon-preview" data-gse-open="header-extra-container" title="کانتینر سربرگ"><i class="fa-regular fa-square"></i></button>
+                    </div>
+                </div>
+
+                <div class="pbc-section-bar"><span>افکت‌های شناور منو</span> <i class="fa-solid fa-wand-magic-sparkles"></i></div>
+
+                <div class="pbc-field">
+                    <div class="pbc-field-label">
+                        <span>پوشش پس‌زمینه برای منوی کشویی</span>
+                        <button type="button" class="pbc-toggle-pill {{ $settings['menu_hover_bg_overlay_enabled'] ? 'is-active' : '' }}" id="pbcMenuHoverBgOverlayEnabled">{{ $settings['menu_hover_bg_overlay_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
+                    </div>
+                </div>
+                <div class="pbc-field">
+                    <div class="pbc-field-label">
+                        <span>شفافیت منوها هنگام هاور</span>
+                        <button type="button" class="pbc-toggle-pill {{ $settings['menu_hover_opacity_enabled'] ? 'is-active' : '' }}" id="pbcMenuHoverOpacityEnabled">{{ $settings['menu_hover_opacity_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
+                    </div>
+                </div>
+                <div class="pbc-field">
+                    <div class="pbc-field-label">
+                        <span>افکت شناور</span>
+                        <select class="pbc-select" id="pbcMenuHoverEffect">
+                            <option value="default" {{ $settings['menu_hover_effect'] === 'default' ? 'selected' : '' }}>پیش‌فرض</option>
+                            <option value="rotate-up-1" {{ $settings['menu_hover_effect'] === 'rotate-up-1' ? 'selected' : '' }}>چرخش به بالا نوع ۱</option>
+                            <option value="rotate-up-2" {{ $settings['menu_hover_effect'] === 'rotate-up-2' ? 'selected' : '' }}>چرخش به بالا نوع ۲</option>
+                            <option value="rotate-down" {{ $settings['menu_hover_effect'] === 'rotate-down' ? 'selected' : '' }}>چرخش به پائین</option>
+                            <option value="rotate-right" {{ $settings['menu_hover_effect'] === 'rotate-right' ? 'selected' : '' }}>چرخش به راست</option>
+                            <option value="rotate-left" {{ $settings['menu_hover_effect'] === 'rotate-left' ? 'selected' : '' }}>چرخش به چپ</option>
+                            <option value="clock-rotate" {{ $settings['menu_hover_effect'] === 'clock-rotate' ? 'selected' : '' }}>چرخش عقربه‌ای</option>
+                            <option value="zoom-in" {{ $settings['menu_hover_effect'] === 'zoom-in' ? 'selected' : '' }}>بزرگ‌نمایی</option>
+                            <option value="zoom-out" {{ $settings['menu_hover_effect'] === 'zoom-out' ? 'selected' : '' }}>کوچک‌نمایی</option>
+                            <option value="glitch" {{ $settings['menu_hover_effect'] === 'glitch' ? 'selected' : '' }}>اختلال فنی</option>
+                            <option value="neon" {{ $settings['menu_hover_effect'] === 'neon' ? 'selected' : '' }}>نئون</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pbc-field">
+                    <div class="pbc-field-label">
+                        <span>افکت کشویی</span>
+                        <select class="pbc-select" id="pbcMenuDropdownEffect">
+                            <option value="default" {{ $settings['menu_dropdown_effect'] === 'default' ? 'selected' : '' }}>پیش‌فرض</option>
+                            <option value="fade-bottom" {{ $settings['menu_dropdown_effect'] === 'fade-bottom' ? 'selected' : '' }}>نمایش تدریجی از پایین</option>
+                            <option value="fade-top" {{ $settings['menu_dropdown_effect'] === 'fade-top' ? 'selected' : '' }}>نمایش تدریجی از بالا</option>
+                            <option value="fade-right" {{ $settings['menu_dropdown_effect'] === 'fade-right' ? 'selected' : '' }}>نمایش تدریجی از راست</option>
+                            <option value="fade-left" {{ $settings['menu_dropdown_effect'] === 'fade-left' ? 'selected' : '' }}>نمایش تدریجی از چپ</option>
+                            <option value="zoom-in" {{ $settings['menu_dropdown_effect'] === 'zoom-in' ? 'selected' : '' }}>بزرگ‌نمایی</option>
+                            <option value="zoom-out" {{ $settings['menu_dropdown_effect'] === 'zoom-out' ? 'selected' : '' }}>کوچک‌نمایی</option>
+                            <option value="diagonal-left" {{ $settings['menu_dropdown_effect'] === 'diagonal-left' ? 'selected' : '' }}>حرکت مورب به چپ</option>
+                            <option value="diagonal-right" {{ $settings['menu_dropdown_effect'] === 'diagonal-right' ? 'selected' : '' }}>حرکت مورب به راست</option>
+                            <option value="open-bottom" {{ $settings['menu_dropdown_effect'] === 'open-bottom' ? 'selected' : '' }}>باز شدن از پائین</option>
+                            <option value="open-left" {{ $settings['menu_dropdown_effect'] === 'open-left' ? 'selected' : '' }}>باز شدن به چپ</option>
+                            <option value="open-right" {{ $settings['menu_dropdown_effect'] === 'open-right' ? 'selected' : '' }}>باز شدن به راست</option>
+                            <option value="fade" {{ $settings['menu_dropdown_effect'] === 'fade' ? 'selected' : '' }}>نمایش تدریجی همراه با محو</option>
+                            <option value="collapse" {{ $settings['menu_dropdown_effect'] === 'collapse' ? 'selected' : '' }}>جمع کردن</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pbc-field">
+                    <div class="pbc-field-label">
+                        <span>افکت منوهای داخلی</span>
+                        <select class="pbc-select" id="pbcMenuInnerEffect">
+                            <option value="default" {{ $settings['menu_inner_effect'] === 'default' ? 'selected' : '' }}>پیش‌فرض</option>
+                            <option value="fade-bottom" {{ $settings['menu_inner_effect'] === 'fade-bottom' ? 'selected' : '' }}>نمایش تدریجی از پایین</option>
+                            <option value="fade-top" {{ $settings['menu_inner_effect'] === 'fade-top' ? 'selected' : '' }}>نمایش تدریجی از بالا</option>
+                            <option value="fade-right" {{ $settings['menu_inner_effect'] === 'fade-right' ? 'selected' : '' }}>نمایش تدریجی از راست</option>
+                            <option value="fade-left" {{ $settings['menu_inner_effect'] === 'fade-left' ? 'selected' : '' }}>نمایش تدریجی از چپ</option>
+                            <option value="zoom-in" {{ $settings['menu_inner_effect'] === 'zoom-in' ? 'selected' : '' }}>بزرگ‌نمایی</option>
+                            <option value="zoom-out" {{ $settings['menu_inner_effect'] === 'zoom-out' ? 'selected' : '' }}>کوچک‌نمایی</option>
+                            <option value="rotate-in" {{ $settings['menu_inner_effect'] === 'rotate-in' ? 'selected' : '' }}>چرخش به داخل</option>
+                            <option value="rotate-in-fade" {{ $settings['menu_inner_effect'] === 'rotate-in-fade' ? 'selected' : '' }}>چرخش به داخل با افکت محو</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pbc-section-bar"><span>پیشخوان اضافی سربرگ</span> <i class="fa-solid fa-table-cells-large"></i></div>
+                <div class="pbc-field">
+                    <div class="pbc-field-label">
+                        <span>پیشخوان اضافی سربرگ</span>
+                        <select class="pbc-select" id="pbcHeaderExtraDashboardSelect">{!! $renderPatternOptions($settings['header_extra_dashboard_select']) !!}</select>
+                    </div>
+                </div>
+
+                <div class="pbc-section-bar"><span>بنر سربرگ</span> <i class="fa-solid fa-rectangle-ad"></i></div>
+                <div class="pbc-field">
+                    <div class="pbc-field-label">
+                        <span>بنر بالا</span>
+                        <div style="display:flex;gap:6px">
+                            <select class="pbc-select" id="pbcHeaderBannerSelect">{!! $renderPatternOptions($settings['header_banner_select']) !!}</select>
+                            <button type="button" class="pbc-social-icon-preview" style="text-decoration:none" title="ویرایش بنر (فعلاً تزئینی)"><i class="fa-regular fa-pen-to-square"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="pbc-field">
+                    <div class="pbc-field-label" style="margin-bottom:6px"><span>محتوا</span></div>
+                    <div class="pbc-textarea-card">
+                        <textarea class="pbc-input" rows="3" style="resize:vertical" id="pbcHeaderBannerContent">{{ $settings['header_banner_content'] }}</textarea>
+                    </div>
+                </div>
+                <div class="pbc-field">
+                    <div class="pbc-field-label">
+                        <span>همیشه نمایش داده شود؟</span>
+                        <button type="button" class="pbc-toggle-pill {{ $settings['header_banner_always_show'] ? 'is-active' : '' }}" id="pbcHeaderBannerAlwaysShow">{{ $settings['header_banner_always_show'] ? 'فعال' : 'غیرفعال' }}</button>
+                    </div>
+                </div>
+                <div class="pbc-field">
+                    <div class="pbc-field-label">
+                        <span>آیکون</span>
+                        <button type="button" class="pbc-social-icon-preview" id="pbcHeaderBannerIconPick" data-icon="{{ $settings['header_banner_icon'] }}"><i class="{{ $settings['header_banner_icon'] ?: 'fa-regular fa-image' }}"></i></button>
+                    </div>
+                </div>
+                <div class="pbc-grid">
+                    <div class="pbc-tile" data-gse-open="header-extra-banner-icon"><i class="fa-regular fa-image"></i><span>آیکون</span></div>
+                    <div class="pbc-tile" data-gse-open="header-extra-banner-top"><i class="fa-solid fa-rectangle-ad"></i><span>بنر بالا</span></div>
+                </div>
+            </div>

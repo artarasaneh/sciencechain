@@ -30,12 +30,7 @@
         try { $bscMenus[$bscLoc] = app(\App\Services\MenuService::class)->getByLocation($bscLoc); } catch (\Throwable $e) { $bscMenus[$bscLoc] = []; }
     }
     if (empty($bscMenus['main_menu'])) { $bscMenus['main_menu'] = app(\App\Services\MenuService::class)->defaultMainMenu(); }
-    // «افکت‌های شناور منو» (سربرگ ‹ تنظیمات بیشتر)
-    $bsMhEff = \App\Models\Setting::get('bootstrap_theme_menu_hover_effect', 'default');
-    $bsMdEff = \App\Models\Setting::get('bootstrap_theme_menu_dropdown_effect', 'default');
-    $bsMiEff = \App\Models\Setting::get('bootstrap_theme_menu_inner_effect', 'default');
-    $bsMo = filter_var(\App\Models\Setting::get('bootstrap_theme_menu_hover_opacity_enabled', false), FILTER_VALIDATE_BOOLEAN);
-    $bsMbo = filter_var(\App\Models\Setting::get('bootstrap_theme_menu_hover_bg_overlay_enabled', false), FILTER_VALIDATE_BOOLEAN);
+    // «افکت‌های شناور منو» (سربرگ ‹ تنظیمات بیشتر): طبق قانون ۴.۱۰ RULES.md — App\Support\HeaderExtra::bodyClasses()
     // «عنوان و راهنمای مسیر»: نوع (نوار/غیرفعال) و موقعیت سربرگ نسبت به نوار
     $bsTbType0 = \App\Models\Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
     $bsTbHp0 = \App\Models\Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default');
@@ -377,47 +372,7 @@
 .bs-pat-default { display: contents; }
         .bs-fw-particles { position: absolute; inset: 0; z-index: 0; pointer-events: none; } .bs-fw-particles[hidden] { display: none; }
         .bs-fdiv { line-height: 0; margin-bottom: -1px; } .bs-fdiv-top { position: relative; z-index: 2; }
-        .bs-banner { background: var(--bs-primary); color: #fff; }
-        .bs-banner[hidden] { display: none !important; }
-        .bs-banner-close { filter: invert(1) grayscale(1) brightness(2); }
-        /* «سربرگ ‹ تنظیمات بیشتر ‹ افکت‌های شناور منو» */
-        :where(.navbar-nav .nav-link, .bsc-el-menu .nav-link) { transition: transform .25s ease, text-shadow .25s ease, opacity .25s ease; }
-        body.bs-mh-rotate-up-1 :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: rotate(-5deg) translateY(-2px); }
-        body.bs-mh-rotate-up-2 :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: rotate(5deg) translateY(-3px); }
-        body.bs-mh-rotate-down :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: rotate(5deg) translateY(2px); }
-        body.bs-mh-rotate-right :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: rotate(8deg); }
-        body.bs-mh-rotate-left :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: rotate(-8deg); }
-        body.bs-mh-clock-rotate :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: rotate(360deg); transition-duration: .7s; }
-        body.bs-mh-zoom-in :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: scale(1.15); }
-        body.bs-mh-zoom-out :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { transform: scale(.9); }
-        body.bs-mh-glitch :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { animation: bsGlitch .35s steps(2) infinite; }
-        body.bs-mh-neon :is(.navbar-nav .nav-link, .bsc-el-menu .nav-link):hover { text-shadow: 0 0 6px currentColor, 0 0 14px var(--bs-primary); }
-        @keyframes bsGlitch { 0% { transform: translate(0); text-shadow: 2px 0 #f0f, -2px 0 #0ff; } 50% { transform: translate(-2px, 1px); text-shadow: -2px 0 #f0f, 2px 0 #0ff; } 100% { transform: translate(2px, -1px); } }
-        body.bs-mo :is(.navbar-nav, .bsc-el-menu):hover .nav-link:not(:hover) { opacity: .45; }
-        body.bs-mbo.bs-mbo-on::after { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 1000; pointer-events: none; }
-        body.bs-mbo .bsc-main-header, body.bs-mbo .bsc-topbar { position: relative; z-index: 1030; }
-        @keyframes bsddFadeBottom { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-        @keyframes bsddFadeTop { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
-        @keyframes bsddFadeRight { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
-        @keyframes bsddFadeLeft { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
-        @keyframes bsddZoomIn { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
-        @keyframes bsddZoomOut { from { opacity: 0; transform: scale(1.2); } to { opacity: 1; transform: none; } }
-        @keyframes bsddDiagL { from { opacity: 0; transform: translate(12px, 12px); } to { opacity: 1; transform: none; } }
-        @keyframes bsddDiagR { from { opacity: 0; transform: translate(-12px, 12px); } to { opacity: 1; transform: none; } }
-        @keyframes bsddOpenBottom { from { opacity: 0; transform: scaleY(0); transform-origin: top; } to { opacity: 1; transform: scaleY(1); transform-origin: top; } }
-        @keyframes bsddOpenLeft { from { opacity: 0; transform: scaleX(0); transform-origin: right; } to { opacity: 1; transform: scaleX(1); transform-origin: right; } }
-        @keyframes bsddOpenRight { from { opacity: 0; transform: scaleX(0); transform-origin: left; } to { opacity: 1; transform: scaleX(1); transform-origin: left; } }
-        @keyframes bsddFade { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes bsddCollapse { from { opacity: 0; max-height: 0; overflow: hidden; } to { opacity: 1; max-height: 600px; } }
-        body.bs-md-fade-bottom .dropdown-menu.show { animation: bsddFadeBottom .25s ease both; } body.bs-md-fade-top .dropdown-menu.show { animation: bsddFadeTop .25s ease both; }
-        body.bs-md-fade-right .dropdown-menu.show { animation: bsddFadeRight .25s ease both; } body.bs-md-fade-left .dropdown-menu.show { animation: bsddFadeLeft .25s ease both; }
-        body.bs-md-zoom-in .dropdown-menu.show { animation: bsddZoomIn .25s ease both; } body.bs-md-zoom-out .dropdown-menu.show { animation: bsddZoomOut .25s ease both; }
-        body.bs-md-diagonal-left .dropdown-menu.show { animation: bsddDiagL .25s ease both; } body.bs-md-diagonal-right .dropdown-menu.show { animation: bsddDiagR .25s ease both; }
-        body.bs-md-open-bottom .dropdown-menu.show { animation: bsddOpenBottom .25s ease both; } body.bs-md-open-left .dropdown-menu.show { animation: bsddOpenLeft .25s ease both; }
-        body.bs-md-open-right .dropdown-menu.show { animation: bsddOpenRight .25s ease both; } body.bs-md-fade .dropdown-menu.show { animation: bsddFade .35s ease both; }
-        body.bs-md-collapse .dropdown-menu.show { animation: bsddCollapse .3s ease both; }
-        body.bs-mi-fade-bottom .dropdown-menu .dropdown-menu.show { animation: bsddFadeBottom .25s ease both; } body.bs-mi-zoom-in .dropdown-menu .dropdown-menu.show { animation: bsddZoomIn .25s ease both; }
-        body.bs-mi-fade .dropdown-menu .dropdown-menu.show { animation: bsddFade .35s ease both; }
+        @include('frontend.partials._header_extra_styles')
         /* «عنوان و راهنمای مسیر» — نوار عنوان */
         body.bs-tb-on .bs-tb-inline, body.bs-tb-off .bs-tb-inline { display: none !important; }
         .bs-tb { position: relative; padding: 2.5rem 0; background: var(--bs-tertiary-bg); text-align: center; overflow: hidden; }
@@ -698,7 +653,7 @@
     @include('frontend.partials._header_hidden_panel_assets')
     @include('frontend.partials._quick_contact_assets')
 </head>
-<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ \App\Support\HeaderSticky::mainClass() }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ \App\Support\HeaderSticky::topClass() }}{{ \App\Support\HeaderSticky::botClass() }}{{ \App\Support\HeaderSticky::smartClass() }}{{ \App\Support\HeaderSticky::mobileClass() }}{{ \App\Support\HeaderSocial::bodyClasses() }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
+<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ \App\Support\HeaderSticky::mainClass() }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ \App\Support\HeaderExtra::bodyClasses() }}{{ \App\Support\HeaderSticky::topClass() }}{{ \App\Support\HeaderSticky::botClass() }}{{ \App\Support\HeaderSticky::smartClass() }}{{ \App\Support\HeaderSticky::mobileClass() }}{{ \App\Support\HeaderSocial::bodyClasses() }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
 @if($bsPlOn)
     <div id="bscPageLoading" class="bsc-pl bsc-pl-{{ $bsPlEffect }}">
@@ -795,6 +750,7 @@ var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._header_logo_preview')
 @include('frontend.partials._header_sticky_preview')
 @include('frontend.partials._header_mobile_preview')
+@include('frontend.partials._header_extra_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
 // پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
 // fallback واقعی سمت سرور برگرده (نه به آخرین مقدار نمایش‌داده‌شده) —
@@ -1872,25 +1828,9 @@ window.addEventListener('message', function (event) {
             fslot.innerHTML = '<div id="' + (isT ? 'bsTitleDivider' : 'bsFooterDivider') + '" class="bs-fdiv' + (fd.priorityTop ? ' bs-fdiv-top' : '') + '" style="height:' + fh + 'px;' + (fd.gap ? 'margin-bottom:8px;' : '') + '"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' + fw + '%;height:100%;display:block;margin:0 auto;' + (tt.length ? 'transform:' + tt.join(' ') + ';' : '') + '" xmlns="http://www.w3.org/2000/svg"><path d="' + bscEscapeHtml(shapes[fd.shape]) + '" fill="' + bscEscapeHtml(fd.color1 || 'var(--bs-body-bg)') + '"/></svg></div>';
         });
     } else if (msg.field === 'menu_effects') {
-        var me = msg.value || {}, mb = document.body;
-        mb.className = mb.className.replace(/\bbs-m[hdi]-\S+/g, '').replace(/\s+/g, ' ').trim();
-        if (me.hover && me.hover !== 'default') mb.classList.add('bs-mh-' + me.hover);
-        if (me.dropdown && me.dropdown !== 'default') mb.classList.add('bs-md-' + me.dropdown);
-        if (me.inner && me.inner !== 'default') mb.classList.add('bs-mi-' + me.inner);
-        mb.classList.toggle('bs-mo', !!me.opacity); mb.classList.toggle('bs-mbo', !!me.overlay);
+        bscHeaderExtraMenuEffectsPreview(msg.value);
     } else if (msg.field === 'header_banner') {
-        var bv2 = msg.value || {}, bn = document.getElementById('bsHdrBanner');
-        if (bn) {
-            var pid2 = String(bv2.select || '').indexOf('page:') === 0 ? String(bv2.select).slice(5) : '', bbody = bn.querySelector('.bs-banner-body');
-            var setBanner = function (html, isHtml) {
-                if (isHtml) bbody.innerHTML = html; else bbody.textContent = html;
-                bn.hidden = !(bbody.textContent.trim() !== '' || (isHtml && html.trim() !== ''));
-            };
-            var bic = bn.querySelector('.bs-banner-icon'); bic.className = 'bs-banner-icon ' + (bv2.icon || ''); bic.hidden = !bv2.icon;
-            bn.querySelector('.bs-banner-close').hidden = !!bv2.always;
-            if (pid2) fetch(BSC_PAGE_URL + '/' + encodeURIComponent(pid2), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { setBanner(t, true); });
-            else setBanner((bv2.content || '').trim(), false);
-        }
+        bscHeaderExtraBannerPreview(msg.value);
     } else if (msg.field === 'header_pattern' || msg.field === 'footer_pattern') {
         var pk = msg.field === 'header_pattern' ? 'bsHdr' : 'bsFtr', pv2 = msg.value || {};
         var pd = document.getElementById(pk + 'PatDesk'), pm = document.getElementById(pk + 'PatMob'), pw = document.getElementById(pk + 'Default');
@@ -2147,10 +2087,7 @@ window.addEventListener('message', function (event) {
 </script>
 
 @include('frontend.partials._header_sticky_scroll')
-<script>
-document.addEventListener('show.bs.dropdown', function () { document.body.classList.add('bs-mbo-on'); });
-document.addEventListener('hidden.bs.dropdown', function () { if (!document.querySelector('.dropdown-menu.show')) document.body.classList.remove('bs-mbo-on'); });
-</script>
+@include('frontend.partials._header_extra_scripts')
 <script>
 // «پاورقی ‹ ابزارک‌ها ‹ ذرات»: کتابخانه‌ی ذرات فقط وقتی فعال است بارگذاری می‌شود
 window.bscLoadParticles = function (cb) {

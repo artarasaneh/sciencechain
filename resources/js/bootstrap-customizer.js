@@ -50,6 +50,8 @@ import { initHeaderBottomSection } from './bootstrap-customizer/sections/header-
 import { HEADER_STICKY_GSE_TARGETS, headerStickyDraft, initHeaderStickyLivePreview, initHeaderStickySection, resendHeaderStickyPreview } from './bootstrap-customizer/sections/header-sticky.js';
 // «سربرگ ‹ سربرگ (موبایل)» — طبق قانون ۴.۱۰ RULES.md، کل JS این بخش در یک ماژول.
 import { registerHeaderMobileGseTargets, headerMobileDraft, initHeaderMobileSection, initHeaderMobileZones, resendHeaderMobilePreview } from './bootstrap-customizer/sections/header-mobile.js';
+// «سربرگ ‹ سربرگ (تنظیمات بیشتر)» — طبق قانون ۴.۱۰ RULES.md، کل JS این بخش در یک ماژول.
+import { registerHeaderExtraGseTargets, headerExtraDraft, initHeaderExtraSection, initHeaderExtraLivePreview } from './bootstrap-customizer/sections/header-extra.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -255,11 +257,8 @@ const GSE_TARGETS = {
 });
 // «سربرگ ‹ سربرگ (موبایل)» — ۳ برچسب «طرح‌های سطر» + ۸ کاشی Offcanvas: sections/header-mobile.js (همین نقطه، همون ترتیب)
 registerHeaderMobileGseTargets(GSE_TARGETS);
-// «سربرگ (تنظیمات بیشتر)» (Capture99) — طبق تصریح دقیق کاربر، فقط
-// «آیکون» (بنر سربرگ) تب شناور داره.
-GSE_TARGETS['header-extra-container']  = { label: 'کانتینر سربرگ', hasHover: false, hasDisplay: true, selector: null, draftKey: 'header_extra_container_style' };
-GSE_TARGETS['header-extra-banner-icon']= { label: 'آیکون',         hasHover: true,  hasDisplay: true, selector: null, draftKey: 'header_extra_banner_icon_style' };
-GSE_TARGETS['header-extra-banner-top'] = { label: 'بنر بالا',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'header_extra_banner_top_style' };
+// «سربرگ ‹ سربرگ (تنظیمات بیشتر)» — ۳ کاشی: sections/header-extra.js (همین نقطه، همون ترتیب)
+registerHeaderExtraGseTargets(GSE_TARGETS);
 // «ثابت (ناوبری موبایل)» (Capture100/101/102) — طبق تصریح دقیق کاربر:
 // «کانتینر» بدون هاور؛ «لینک‌ها»/«آیکون‌ها»/«عنوان» با هاور؛ سه کاشی
 // «منوهای داخلی»: «منو» بدون هاور، «آیکون»/«موارد منو» با هاور.
@@ -1395,16 +1394,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...headerPatternStickyDraft(), // «سربرگ ‹ سربرگ (الگوی دلخواه)» ‹ سربرگ چسبان — sections/header-pattern.js
         ...headerStickyDraft(), // «سربرگ ‹ سربرگ (چسبان)» — sections/header-sticky.js
         ...headerMobileDraft(), // «سربرگ ‹ سربرگ (موبایل)» — sections/header-mobile.js
-        menu_hover_bg_overlay_enabled: document.getElementById('pbcMenuHoverBgOverlayEnabled').classList.contains('is-active'),
-        menu_hover_opacity_enabled: document.getElementById('pbcMenuHoverOpacityEnabled').classList.contains('is-active'),
-        menu_hover_effect: document.getElementById('pbcMenuHoverEffect').value,
-        menu_dropdown_effect: document.getElementById('pbcMenuDropdownEffect').value,
-        menu_inner_effect: document.getElementById('pbcMenuInnerEffect').value,
-        header_extra_dashboard_select: document.getElementById('pbcHeaderExtraDashboardSelect').value,
-        header_banner_select: document.getElementById('pbcHeaderBannerSelect').value,
-        header_banner_content: document.getElementById('pbcHeaderBannerContent').value,
-        header_banner_always_show: document.getElementById('pbcHeaderBannerAlwaysShow').classList.contains('is-active'),
-        header_banner_icon: document.getElementById('pbcHeaderBannerIconPick').dataset.icon || '',
+        ...headerExtraDraft(), // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» — sections/header-extra.js
         mobile_nav_enabled: document.getElementById('pbcMobileNavEnabled').classList.contains('is-active'),
         mobile_nav_items: [],
         mobile_nav_items_title_mode: document.getElementById('pbcMobileNavItemsTitleMode').value,
@@ -6748,35 +6738,8 @@ document.addEventListener('DOMContentLoaded', function () {
     initHeaderMobileSection({ draft, sendPreview, wirePillToggle });
 
     /* ───────────── «سربرگ ‹ سربرگ (تنظیمات بیشتر)» (Capture99) ───────────── */
-    wirePillToggle('pbcMenuHoverBgOverlayEnabled', 'menu_hover_bg_overlay_enabled');
-    wirePillToggle('pbcMenuHoverOpacityEnabled', 'menu_hover_opacity_enabled');
-    document.getElementById('pbcMenuHoverEffect').addEventListener('change', function () {
-        draft.menu_hover_effect = this.value;
-    });
-    document.getElementById('pbcMenuDropdownEffect').addEventListener('change', function () {
-        draft.menu_dropdown_effect = this.value;
-    });
-    document.getElementById('pbcMenuInnerEffect').addEventListener('change', function () {
-        draft.menu_inner_effect = this.value;
-    });
-    document.getElementById('pbcHeaderExtraDashboardSelect').addEventListener('change', function () {
-        draft.header_extra_dashboard_select = this.value;
-    });
-    document.getElementById('pbcHeaderBannerSelect').addEventListener('change', function () {
-        draft.header_banner_select = this.value;
-    });
-    document.getElementById('pbcHeaderBannerContent').addEventListener('input', function () {
-        draft.header_banner_content = this.value;
-    });
-    wirePillToggle('pbcHeaderBannerAlwaysShow', 'header_banner_always_show');
-    document.getElementById('pbcHeaderBannerIconPick').addEventListener('click', function () {
-        const btn = this;
-        openIconPicker(cls => {
-            btn.dataset.icon = cls;
-            btn.innerHTML = '<i class="' + cls + '"></i>';
-            draft.header_banner_icon = cls;
-        });
-    });
+    // طبق قانون ۴.۱۰ RULES.md — sections/header-extra.js (همین نقطه، همون ترتیب listenerها)
+    initHeaderExtraSection({ draft, wirePillToggle, openIconPicker });
 
     /* ───────────── «سربرگ ‹ ثابت (ناوبری موبایل)» (Capture100/101/102) ─────────────
        دو repeater مستقل، هر دو عیناً همون معماری `#pbcSocialList»
@@ -6838,14 +6801,8 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('footer_divider', { shape: draft.footer_divider, transform: draft.footer_divider_transform, width: draft.footer_divider_width, height: draft.footer_divider_height, color1: draft.footer_divider_color_1, gap: draft.footer_divider_gap_enabled, priorityTop: draft.footer_divider_priority_top });
     }
     ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="footer-divider"]').addEventListener(ev, () => setTimeout(sendFooterDividerPreview, 150)));
-    // پیش‌نمایش زنده‌ی «تنظیمات بیشتر سربرگ»: افکت‌های منو + بنر
-    function sendMenuEffectsPreview() {
-        sendPreview('menu_effects', { hover: draft.menu_hover_effect, dropdown: draft.menu_dropdown_effect, inner: draft.menu_inner_effect, opacity: draft.menu_hover_opacity_enabled, overlay: draft.menu_hover_bg_overlay_enabled });
-    }
-    function sendBannerPreview() {
-        sendPreview('header_banner', { select: draft.header_banner_select, content: draft.header_banner_content, always: draft.header_banner_always_show, icon: draft.header_banner_icon });
-    }
-    ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="header-extra"]').addEventListener(ev, () => setTimeout(() => { sendMenuEffectsPreview(); sendBannerPreview(); }, 150)));
+    // پیش‌نمایش زنده‌ی «تنظیمات بیشتر سربرگ»: افکت‌های منو + بنر — sections/header-extra.js (همین نقطه)
+    initHeaderExtraLivePreview({ draft, sendPreview });
     // پیش‌نمایش زنده‌ی «الگوی دلخواه» پاورقی (سربرگ: sections/header-pattern.js)
     [['pbcFooterPatternSelect', 'pbcFooterPatternTabletMobile', 'footer_pattern']].forEach(([a, b, f]) => {
         [a, b].forEach(id => document.getElementById(id).addEventListener('change', () => sendPreview(f, { desktop: document.getElementById(a).value, mobile: document.getElementById(b).value })));
