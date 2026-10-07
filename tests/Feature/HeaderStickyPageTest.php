@@ -90,3 +90,18 @@ test('«ساخت سربرگ چسبان دلخواه» turns on the «الگوی 
     Setting::set('bootstrap_theme_sticky_page_type', 'main-sticky');
     expect($this->get('/')->getContent())->toContain('<div id="bsCustomSticky" class="bsc-cs" data-smart="0" aria-hidden="true" hidden ></div>');
 });
+
+test('«موبایل چسبان» overrides below 992px: empty follows desktop, sticky / smart-sticky header only', function (string $mobile, array $classes) {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    Setting::set('bootstrap_theme_sticky_page_type', 'all-headers');
+    Setting::set('bootstrap_theme_sticky_page_mobile_type', $mobile);
+    $html = $this->get('/')->assertOk()->getContent();
+    expect(array_values(array_filter(explode(' ', preg_match('/<body class="([^"]*)"/', $html, $m) ? $m[1] : ''), fn ($c) => str_starts_with($c, 'bsc-stm-'))))->toBe($classes)
+        ->and($html)->toContain('@media (max-width: 991.98px) {')
+        ->toContain('body.bsc-stm-on .bsc-main-header { position: sticky; top: 0; z-index: 1020; }')
+        ->toContain("sb.classList.toggle('bsc-stm-on', stv.mobile === 'sticky' || stv.mobile === 'smart-sticky');");
+})->with([
+    ['', []],
+    ['sticky', ['bsc-stm-on']],
+    ['smart-sticky', ['bsc-stm-on', 'bsc-stm-smart']],
+]);

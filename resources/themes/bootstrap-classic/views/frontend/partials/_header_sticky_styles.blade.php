@@ -12,3 +12,10 @@
         body.bsc-st-hidden.bsc-st-main .bsc-main-header { transform: translateY(calc(-110% - var(--bsc-st-off-main, 0px))); }
         body.bsc-st-hidden.bsc-st-top .bsc-topbar:not(.bsc-bar) { transform: translateY(-110%); }
         body.bsc-st-hidden.bsc-st-bot .bsc-bar-bottombar { transform: translateY(calc(-110% - var(--bsc-st-off-bot, 0px))); }
+        /* «موبایل چسبان» (زیر ۹۹۲px): جای تنظیم دسکتاپ فقط سربرگ (با نوار موبایل داخلش) چسبانه */
+        @media (max-width: 991.98px) {
+            body.bsc-stm-on .bsc-main-header { position: sticky; top: 0; z-index: 1020; }
+            body.bsc-stm-on[class] .bsc-topbar:not(.bsc-bar), body.bsc-stm-on[class] .bsc-bar-bottombar { position: static; transform: none; }
+            body.bsc-stm-on.bsc-st-hidden .bsc-main-header { transform: translateY(-110%); }
+            body.bsc-stm-smart .bsc-main-header { transition: transform .3s ease; }
+        }

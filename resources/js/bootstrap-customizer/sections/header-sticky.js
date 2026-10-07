@@ -37,6 +37,7 @@ export function initHeaderStickyLivePreview({ draft, sendPreview }) {
     function sendStickyPreview() { resendHeaderStickyPreview(draft, sendPreview); }
     document.getElementById('pbcStickyPageType').addEventListener('change', () => setTimeout(sendStickyPreview, 0));
     document.getElementById('pbcStickyPageSmartEnabled').addEventListener('click', () => setTimeout(sendStickyPreview, 0));
+    document.getElementById('pbcStickyPageMobileType').addEventListener('change', () => setTimeout(sendStickyPreview, 0));
 }
 
 /**
@@ -69,5 +70,5 @@ export function initHeaderStickySection({ draft }) {
  * @param {Function} sendPreview
  */
 export function resendHeaderStickyPreview(draft, sendPreview) {
-    sendPreview('sticky_header', { type: draft.sticky_page_type, smart: draft.sticky_page_smart_enabled });
+    sendPreview('sticky_header', { type: draft.sticky_page_type, smart: draft.sticky_page_smart_enabled, mobile: draft.sticky_page_mobile_type });
 }

@@ -78,6 +78,28 @@ class HeaderSticky
     }
 
     /**
+     * «موبایل چسبان» (زیر ۹۹۲px، تصمیم کاربر ۲۰۲۶-۱۰-۰۷: override موبایل): '' = همون تنظیم دسکتاپ،
+     * 'sticky' = فقط سربرگ (با نوار موبایل داخلش) چسبان بدون هوشمند، 'smart-sticky' = همون + هوشمند.
+     */
+    public static function mobileType(): string
+    {
+        $v = (string) Setting::get('bootstrap_theme_sticky_page_mobile_type', '');
+        return in_array($v, ['sticky', 'smart-sticky'], true) ? $v : '';
+    }
+
+    /**
+     * ' bsc-stm-on' / ' bsc-stm-on bsc-stm-smart' / '' — CSS/اسکریپت فقط زیر ۹۹۲px بهشون نگاه می‌کنن.
+     */
+    public static function mobileClass(): string
+    {
+        return match (self::mobileType()) {
+            'sticky' => ' bsc-stm-on',
+            'smart-sticky' => ' bsc-stm-on bsc-stm-smart',
+            default => '',
+        };
+    }
+
+    /**
      * ' bsc-st-main' یا ''.
      */
     public static function mainClass(): string
