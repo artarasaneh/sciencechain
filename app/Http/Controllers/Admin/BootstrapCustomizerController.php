@@ -989,12 +989,10 @@ class BootstrapCustomizerController extends Controller
         $settings['header_topbar_left'] = self::decodeArraySetting('bootstrap_theme_header_topbar_left', []);
         $settings['header_topbar_center'] = self::decodeArraySetting('bootstrap_theme_header_topbar_center', []);
         $settings['header_topbar_right'] = self::decodeArraySetting('bootstrap_theme_header_topbar_right', []);
-        // «سربرگ ‹ سربرگ (اصلی)»/«سربرگ ‹ سربرگ (نوار پائین)» — طبق
-        // درخواست صریح کاربر، عیناً همون سه ناحیه‌ی «نوار بالا»، با
-        // Setting کاملاً مستقل.
-        $settings['header_main_left'] = self::decodeArraySetting('bootstrap_theme_header_main_left', []);
-        $settings['header_main_center'] = self::decodeArraySetting('bootstrap_theme_header_main_center', []);
-        $settings['header_main_right'] = self::decodeArraySetting('bootstrap_theme_header_main_right', []);
+        // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (اصلی)» در headerMainDefaults().
+        $settings = array_merge($settings, $this->headerMainDefaults());
+        // «سربرگ ‹ سربرگ (نوار پائین)» — طبق درخواست صریح کاربر، عیناً همون
+        // سه ناحیه‌ی «نوار بالا»، با Setting کاملاً مستقل.
         $settings['header_bottom_left'] = self::decodeArraySetting('bootstrap_theme_header_bottom_left', []);
         $settings['header_bottom_center'] = self::decodeArraySetting('bootstrap_theme_header_bottom_center', []);
         $settings['header_bottom_right'] = self::decodeArraySetting('bootstrap_theme_header_bottom_right', []);
@@ -1271,9 +1269,8 @@ class BootstrapCustomizerController extends Controller
         $rules['header_topbar_left'] = ['nullable', 'array'];
         $rules['header_topbar_center'] = ['nullable', 'array'];
         $rules['header_topbar_right'] = ['nullable', 'array'];
-        $rules['header_main_left'] = ['nullable', 'array'];
-        $rules['header_main_center'] = ['nullable', 'array'];
-        $rules['header_main_right'] = ['nullable', 'array'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (اصلی)» در headerMainRules().
+        $rules = array_merge($rules, $this->headerMainRules());
         $rules['header_bottom_left'] = ['nullable', 'array'];
         $rules['header_bottom_center'] = ['nullable', 'array'];
         $rules['header_bottom_right'] = ['nullable', 'array'];
@@ -2567,6 +2564,34 @@ class BootstrapCustomizerController extends Controller
         if (!empty($data['cookie_notice_position'])) {
             Setting::set('bootstrap_theme_cookie_notice_position', $data['cookie_notice_position']);
         }
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (اصلی)» — معادل $settings (هدف edit()): سه ناحیه‌ی چپ/وسط/راست،
+     * طبق درخواست صریح کاربر عیناً همون سه ناحیه‌ی «نوار بالا»، با Setting کاملاً مستقل.
+     * ذخیره‌ی واقعی در حلقه‌ی مشترک ناحیه‌های همه‌ی نوارها در update() (جابه‌جا نشد).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-main.blade.php
+     */
+    private function headerMainDefaults(): array
+    {
+        $settings = [];
+        $settings['header_main_left'] = self::decodeArraySetting('bootstrap_theme_header_main_left', []);
+        $settings['header_main_center'] = self::decodeArraySetting('bootstrap_theme_header_main_center', []);
+        $settings['header_main_right'] = self::decodeArraySetting('bootstrap_theme_header_main_right', []);
+        return $settings;
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (اصلی)» — معادل $rules (هدف update()): هر سه ناحیه یک آرایه‌ی
+     * آزاد از آیتم‌های `{id, type, ...}`؛ اعتبارسنجی فیلد‌به‌فیلد لازم نیست.
+     */
+    private function headerMainRules(): array
+    {
+        $rules = [];
+        $rules['header_main_left'] = ['nullable', 'array'];
+        $rules['header_main_center'] = ['nullable', 'array'];
+        $rules['header_main_right'] = ['nullable', 'array'];
+        return $rules;
     }
 
     /**

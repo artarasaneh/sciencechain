@@ -43,6 +43,8 @@ import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resend
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
 // «سربرگ ‹ سربرگ (الگوی دلخواه)» — کل JS این بخش (draft، listenerها، پیش‌نمایش الگوها) در یک ماژول.
 import { headerPatternDraft, headerPatternStickyDraft, initHeaderPatternSection, resendHeaderPatternPreview } from './bootstrap-customizer/sections/header-pattern.js';
+// «سربرگ ‹ سربرگ (اصلی)» — سه ناحیه‌ی این بخش (نمونه‌ی 'main' موتور مشترک نوارها).
+import { initHeaderMainSection } from './bootstrap-customizer/sections/header-main.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -1813,6 +1815,12 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('topbar_left', draft.header_topbar_left);
         sendPreview('topbar_center', draft.header_topbar_center);
         sendPreview('topbar_right', draft.header_topbar_right);
+        // 🐛 قانون ۴.۱: قبلاً فقط «نوار بالا» این‌جا دوباره ارسال می‌شد؛ ناحیه‌های بقیه‌ی
+        // نوارهای موتور مشترک (اصلی، نوار پائین، موبایل، پاورقی بالا/پائین) با ناوبری داخل
+        // آیفریم تغییرات منتشرنشده‌شون رو از دست می‌دادن. [پیشوند پیش‌نمایش، پایه‌ی کلید draft]
+        [['main', 'header_main'], ['bottombar', 'header_bottom'], ['mobilehdr', 'mobile_header'], ['foottop', 'footer_top'], ['footbtm', 'footer_bottom']].forEach(([zp, base]) => {
+            ['left', 'center', 'right'].forEach(z => { if (draft[base + '_' + z] !== undefined) sendPreview(zp + '_' + z, draft[base + '_' + z]); });
+        });
         sendShopArchivePreview();
         sendShopSinglePreview();
         sendShopCheckoutPreview();
@@ -8364,9 +8372,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // همون سه ناحیه‌ی چپ/وسط/راست، همون ۲۰ نوع المان، فقط با Setting/
     // GSE-key مستقل (`zonePrefix` جدا: 'main'/'bottombar') تا استایل و
     // محتوای هر سه صفحه کاملاً مستقل از هم بمونه.
-    createElementZoneRepeater('pbcHeaderMainLeftList', 'pbcHeaderMainLeftAddBtn', window.pbcInitialHeaderMainLeft, 'افزودن المان به سمت چپ', 'header_main_left', 'main_left', 'main');
-    createElementZoneRepeater('pbcHeaderMainCenterList', 'pbcHeaderMainCenterAddBtn', window.pbcInitialHeaderMainCenter, 'افزودن المان به ناحیه وسط', 'header_main_center', 'main_center', 'main');
-    createElementZoneRepeater('pbcHeaderMainRightList', 'pbcHeaderMainRightAddBtn', window.pbcInitialHeaderMainRight, 'افزودن المان به سمت راست', 'header_main_right', 'main_right', 'main');
+    // «سربرگ ‹ سربرگ (اصلی)» — sections/header-main.js (همین نقطه، همون ترتیب)
+    initHeaderMainSection({ createElementZoneRepeater });
     createElementZoneRepeater('pbcHeaderBottomLeftList', 'pbcHeaderBottomLeftAddBtn', window.pbcInitialHeaderBottomLeft, 'افزودن المان به سمت چپ', 'header_bottom_left', 'bottombar_left', 'bottombar');
     createElementZoneRepeater('pbcHeaderBottomCenterList', 'pbcHeaderBottomCenterAddBtn', window.pbcInitialHeaderBottomCenter, 'افزودن المان به ناحیه وسط', 'header_bottom_center', 'bottombar_center', 'bottombar');
     createElementZoneRepeater('pbcHeaderBottomRightList', 'pbcHeaderBottomRightAddBtn', window.pbcInitialHeaderBottomRight, 'افزودن المان به سمت راست', 'header_bottom_right', 'bottombar_right', 'bottombar');
