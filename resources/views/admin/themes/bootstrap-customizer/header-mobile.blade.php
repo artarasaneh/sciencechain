@@ -10,6 +10,7 @@
                             همون نقطه‌ی قبلی بعد از حلقه‌ی کلون GSE)، headerMobileDraft() (spread همون جای قبلی draft)،
                             initHeaderMobileSection() (listenerهای پنل + پیش‌نمایش زنده — همون نقطه‌ی قبلی)،
                             initHeaderMobileZones() (سه ناحیه با createElementZoneRepeater — همون نقطه‌ی قبلی).
+                            resendHeaderMobilePreview() (قبل/بعد + منوی کشویی — در بلوک iframe load).
      ③ ذخیره (PHP):         BootstrapCustomizerController — headerMobileDefaults() / headerMobileRules() /
                             applyHeaderMobileSettings() (grep: headerMobile / HeaderMobile)؛ ثابت
                             MOBILE_BELOW_COLOR_MODE_OPTIONS بالای همون کنترلر. ذخیره‌ی سه ناحیه در حلقه‌ی مشترک
@@ -34,9 +35,8 @@
        _header_social_preview.blade.php)؛
      - پیش‌نمایش سایت: شاخه‌ی regex مشترک ناحیه‌ها، BSC_PAGE_URL.
 
-     یافته‌های باز audit ۲۰۲۶-۱۰-۰۷ (گزارش شد، رفع نشده — جزئیات در CHANGELOG-ARCHIVE.md):
-     ۱. پیش‌نمایش زنده‌ی «قبل/بعد از سربرگ» و ۵ تنظیم منوی کشویی در بلوک iframe load دوباره ارسال نمی‌شه
-        (با ناوبری داخل آیفریم به وضعیت منتشرشده برمی‌گرده).
+     یافته‌های audit ۲۰۲۶-۱۰-۰۷ (جزئیات در CHANGELOG-ARCHIVE.md):
+     ۱. ✅ رفع شد: resendHeaderMobilePreview() در بلوک iframe load (قبل/بعد از سربرگ + منوی کشویی).
      ۲. Honest Gap: کاشی «آیکون جستجو» (mobile_above_search_icon_style) نه سلکتوری در bs_bar_gse_selectors()
         داره نه فرم جستجوی منوی کشویی اصلاً آیکونی داره — فقط ذخیره می‌شه.
 

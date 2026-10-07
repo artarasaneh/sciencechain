@@ -64,9 +64,7 @@ export function initHeaderMobileSection({ draft, sendPreview, wirePillToggle }) 
     wirePillToggle('pbcMobileAboveAccountEnabled', 'mobile_above_account_enabled');
     wirePillToggle('pbcMobileBelowSocialEnabled', 'mobile_below_social_enabled');
     // پیش‌نمایش زنده‌ی «سربرگ ‹ موبایل» (منوی کشویی بالایی/زیرین + برگه‌ی قبل/بعد)
-    function sendMobileOffcanvasPreview() {
-        sendPreview('mobile_offcanvas', { aboveSearch: draft.mobile_above_search_form_enabled, aboveAccount: draft.mobile_above_account_enabled, belowSocial: draft.mobile_below_social_enabled, colorMode: draft.mobile_below_color_mode, customText: draft.mobile_below_custom_text });
-    }
+    function sendMobileOffcanvasPreview() { sendHeaderMobileOffcanvasPreview(draft, sendPreview); }
     ['pbcMobileAboveSearchFormEnabled', 'pbcMobileAboveAccountEnabled', 'pbcMobileBelowSocialEnabled'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendMobileOffcanvasPreview, 0)));
     document.getElementById('pbcMobileBelowColorMode').addEventListener('change', () => setTimeout(sendMobileOffcanvasPreview, 0));
     document.getElementById('pbcMobileBelowCustomText').addEventListener('input', () => setTimeout(sendMobileOffcanvasPreview, 0));
@@ -90,4 +88,24 @@ export function initHeaderMobileZones({ createElementZoneRepeater }) {
     createElementZoneRepeater('pbcMobileHeaderLeftList', 'pbcMobileHeaderLeftAddBtn', window.pbcInitialMobileHeaderLeft, 'افزودن چپ', 'mobile_header_left', 'mobilehdr_left', 'mobilehdr');
     createElementZoneRepeater('pbcMobileHeaderCenterList', 'pbcMobileHeaderCenterAddBtn', window.pbcInitialMobileHeaderCenter, 'افزودن وسط چین', 'mobile_header_center', 'mobilehdr_center', 'mobilehdr');
     createElementZoneRepeater('pbcMobileHeaderRightList', 'pbcMobileHeaderRightAddBtn', window.pbcInitialMobileHeaderRight, 'افزودن راست', 'mobile_header_right', 'mobilehdr_right', 'mobilehdr');
+}
+
+/**
+ * پیام 'mobile_offcanvas' (۵ تنظیم منوی کشویی) از روی draft.
+ */
+function sendHeaderMobileOffcanvasPreview(draft, sendPreview) {
+    sendPreview('mobile_offcanvas', { aboveSearch: draft.mobile_above_search_form_enabled, aboveAccount: draft.mobile_above_account_enabled, belowSocial: draft.mobile_below_social_enabled, colorMode: draft.mobile_below_color_mode, customText: draft.mobile_below_custom_text });
+}
+
+/**
+ * 🐛 قانون ۴.۱: پیش‌نمایش زنده‌ی «قبل/بعد از سربرگ» و منوی کشویی قبلاً در بلوک iframe load دوباره
+ * ارسال نمی‌شد، پس با ناوبری داخل آیفریم به وضعیت منتشرشده برمی‌گشت. از داخل بلوک
+ * iframe.addEventListener('load', ...) صدا زده می‌شه (سه ناحیه با حلقه‌ی مشترک نوارها از قبل ارسال می‌شدن).
+ * @param {Object} draft
+ * @param {Function} sendPreview
+ */
+export function resendHeaderMobilePreview(draft, sendPreview) {
+    sendPreview('mobile_header_pattern', { slot: 'before', select: draft.mobile_header_before });
+    sendPreview('mobile_header_pattern', { slot: 'after', select: draft.mobile_header_after });
+    sendHeaderMobileOffcanvasPreview(draft, sendPreview);
 }
