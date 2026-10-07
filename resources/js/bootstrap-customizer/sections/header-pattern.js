@@ -45,7 +45,8 @@ export function initHeaderPatternSection({ draft, sendPreview }) {
     const headerStickyFields = document.getElementById('pbcHeaderStickyFields');
     document.getElementById('pbcHeaderStickyEnabled').addEventListener('change', function () {
         draft.header_sticky_enabled = this.checked;
-        headerStickyFields.style.display = this.checked ? '' : 'none';
+        // «سربرگ (چسبان)» ‹ «ساخت سربرگ چسبان دلخواه» هم انتخاب برگه رو لازم داره (sections/header-sticky.js)
+        headerStickyFields.style.display = (this.checked || draft.sticky_page_type === 'custom') ? '' : 'none';
         resendHeaderStickyPreview(draft, sendPreview);
     });
     document.getElementById('pbcHeaderStickySmart').addEventListener('change', function () {

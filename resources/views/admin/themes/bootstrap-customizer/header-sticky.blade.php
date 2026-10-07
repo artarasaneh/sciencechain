@@ -23,12 +23,15 @@
      - رشته‌ی کلاس <body> لایوت (سه فراخوانی HeaderSticky در همون سه جای قبلی)؛
      - GSE_STYLE_KEYS کنترلر (sticky_container_style … sticky_menus_style)؛ GSE مشترک (gse-popup / gseSet)؛
      - کلاس‌های .bsc-main-header / .bsc-topbar (هدر قالب و موتور مشترک نوارها) که CSS این بخش روشون می‌شینه.
+     - «ساخت سربرگ چسبان دلخواه» ↔ بخش «سربرگ (الگوی دلخواه)»: App\Support\HeaderCustomSticky (enabled/smart)،
+       _header_custom_sticky(_preview).blade.php، #pbcHeaderStickyFields در header-pattern.blade.php/.js.
 
      یافته‌های باز audit ۲۰۲۶-۱۰-۰۷ (گزارش شد، رفع نشده — جزئیات در CHANGELOG-ARCHIVE.md):
      ۱. ✅ رفع شد: resendHeaderStickyPreview() در بلوک iframe load (پیش‌نمایش با ناوبری حفظ می‌شه).
      ۲. ✅ رفع شد: CSS چسبان فقط روی نوار بالای واقعی (.bsc-topbar:not(.bsc-bar)) می‌شینه.
      ۳. ✅ ساخته شد: bsc-st-bot (نوار پائین) + چیدن عناصر چسبان روی هم (--bsc-st-off-*، _header_sticky_scroll).
-     ۴. «ساخت سربرگ چسبان دلخواه» فقط سربرگ اصلی رو چسبان می‌کنه (سربرگ چسبان دلخواه واقعی در «الگوی دلخواه»ه).
+     ۴. ✅ ساخته شد: «ساخت سربرگ چسبان دلخواه» موتور سربرگ چسبان دلخواهِ «الگوی دلخواه» رو با برگه‌ی همون‌جا روشن می‌کنه
+        (HeaderSticky::custom() → HeaderCustomSticky؛ راهنما + لینک زیر دراپ‌داون؛ پیش‌نمایش BSC_CS_PAGE/bscCsPage).
      ۵. ✅ رفع شد: گزینه‌ی جدید «سربرگ اصلی چسبان» (main-sticky) = پیش‌فرض ذخیره‌نشده، همون رفتار سایت.
      ۶. Honest Gap: «موبایل چسبان» و هر ۵ کاشی «طرح» فقط ذخیره می‌شن (selector: null، روی سایت بی‌اثر).
 
@@ -52,6 +55,7 @@
                             <option value="custom" {{ $settings['sticky_page_type'] === 'custom' ? 'selected' : '' }}>ساخت سربرگ چسبان دلخواه</option>
                         </select>
                     </div>
+                    <p class="pbc-field-hint" id="pbcStickyPageCustomHint" style="margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis{{ $settings['sticky_page_type'] === 'custom' ? '' : ';display:none' }}" title="برگه‌ی سربرگ چسبان دلخواه در «سربرگ ‹ سربرگ (الگوی دلخواه)» ‹ «چسبان دلخواه» انتخاب می‌شه">برگه از <span data-goto="header-pattern" style="color:#1967d2;cursor:pointer;text-decoration:underline">سربرگ (الگوی دلخواه) ‹ چسبان دلخواه</span></p>
                 </div>
 
                 <div class="pbc-field">

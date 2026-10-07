@@ -46,6 +46,10 @@ export function initHeaderStickyLivePreview({ draft, sendPreview }) {
 export function initHeaderStickySection({ draft }) {
     document.getElementById('pbcStickyPageType').addEventListener('change', function () {
         draft.sticky_page_type = this.value;
+        // «ساخت سربرگ چسبان دلخواه» → برگه‌اش در «الگوی دلخواه» انتخاب می‌شه: راهنما + نمایش فیلدهای اون‌جا
+        const custom = this.value === 'custom';
+        document.getElementById('pbcStickyPageCustomHint').style.display = custom ? '' : 'none';
+        document.getElementById('pbcHeaderStickyFields').style.display = (custom || draft.header_sticky_enabled) ? '' : 'none';
     });
     document.getElementById('pbcStickyPageSmartEnabled').addEventListener('click', function () {
         const active = !this.classList.contains('is-active');

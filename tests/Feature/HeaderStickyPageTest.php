@@ -73,3 +73,20 @@ test('sticky bars stack: offsets script + bottom bar rule', function () {
         ->toContain('window.bscStickyOffsets = offsets;')
         ->toContain("sb.classList.toggle('bsc-st-bot', ['bottombar-sticky', 'all-headers', 'bottombar-plus-main', 'topbar-plus-bottombar']");
 });
+
+test('«ساخت سربرگ چسبان دلخواه» turns on the «الگوی دلخواه» custom sticky header with its page', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $p = \App\Models\Page::create(['title' => 'CS', 'slug' => 'cs-page', 'status' => 'published', 'content' => '<div class="cs-mark">چسبان</div>']);
+    Setting::set('bootstrap_theme_header_sticky_custom_select', 'page:' . $p->id); // سوییچ «سربرگ چسبان» خاموش
+    Setting::set('bootstrap_theme_sticky_page_type', 'custom');
+    Setting::set('bootstrap_theme_sticky_page_smart_enabled', '1');
+
+    $html = $this->get('/')->assertOk()->getContent();
+    expect(hsBodyClasses($html))->toBe([]) // خودِ سربرگ اصلی چسبان نمی‌شه — جاش رو سربرگ دلخواه می‌گیره
+        ->and($html)->toContain('<div id="bsCustomSticky" class="bsc-cs" data-smart="1" aria-hidden="true"><div class="cs-mark">چسبان</div></div>')
+        ->toContain('body.bsc-cs-on .bsc-main-header, body.bsc-cs-on .bsc-topbar:not(.bsc-bar), body.bsc-cs-on .bsc-bar-bottombar { visibility: hidden; }')
+        ->toContain('var BSC_CS_PAGE = {"custom":true,"smart":true};');
+
+    Setting::set('bootstrap_theme_sticky_page_type', 'main-sticky');
+    expect($this->get('/')->getContent())->toContain('<div id="bsCustomSticky" class="bsc-cs" data-smart="0" aria-hidden="true" hidden ></div>');
+});

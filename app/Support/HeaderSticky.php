@@ -30,7 +30,16 @@ class HeaderSticky
     public static function main(): bool
     {
         $type = self::type();
-        return $type === null || in_array($type, ['main-sticky', 'all-headers', 'topbar-plus-main', 'bottombar-plus-main', 'custom'], true);
+        return $type === null || in_array($type, ['main-sticky', 'all-headers', 'topbar-plus-main', 'bottombar-plus-main'], true);
+    }
+
+    /**
+     * «ساخت سربرگ چسبان دلخواه»: موتور سربرگ چسبان دلخواهِ «الگوی دلخواه» (App\Support\HeaderCustomSticky)
+     * با همون برگه‌ی انتخاب‌شده‌ی اون‌جا روشن می‌شه؛ خودِ سربرگ اصلی چسبان نمی‌شه (جاش رو اون می‌گیره).
+     */
+    public static function custom(): bool
+    {
+        return self::type() === 'custom';
     }
 
     /**
@@ -39,6 +48,17 @@ class HeaderSticky
     public static function top(): bool
     {
         return in_array(self::type(), ['topbar-sticky', 'all-headers', 'topbar-plus-main', 'topbar-plus-bottombar'], true);
+    }
+
+    /**
+     * وضعیت اولیه‌ی «ساخت سربرگ چسبان دلخواه» برای پیش‌نمایش زنده (BSC_CS_PAGE در
+     * frontend/partials/_header_sticky_preview.blade.php).
+     *
+     * @return array{custom: bool, smart: bool}
+     */
+    public static function customPreviewState(): array
+    {
+        return ['custom' => self::custom(), 'smart' => self::smart()];
     }
 
     /**
