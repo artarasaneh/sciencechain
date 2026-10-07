@@ -1815,6 +1815,12 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('topbar_left', draft.header_topbar_left);
         sendPreview('topbar_center', draft.header_topbar_center);
         sendPreview('topbar_right', draft.header_topbar_right);
+        // 🐛 قانون ۴.۱: قبلاً فقط «نوار بالا» این‌جا دوباره ارسال می‌شد؛ ناحیه‌های بقیه‌ی
+        // نوارهای موتور مشترک (اصلی، نوار پائین، موبایل، پاورقی بالا/پائین) با ناوبری داخل
+        // آیفریم تغییرات منتشرنشده‌شون رو از دست می‌دادن. [پیشوند پیش‌نمایش، پایه‌ی کلید draft]
+        [['main', 'header_main'], ['bottombar', 'header_bottom'], ['mobilehdr', 'mobile_header'], ['foottop', 'footer_top'], ['footbtm', 'footer_bottom']].forEach(([zp, base]) => {
+            ['left', 'center', 'right'].forEach(z => { if (draft[base + '_' + z] !== undefined) sendPreview(zp + '_' + z, draft[base + '_' + z]); });
+        });
         sendShopArchivePreview();
         sendShopSinglePreview();
         sendShopCheckoutPreview();

@@ -19,10 +19,10 @@
      - پیش‌نمایش سایت: شاخه‌ی regex مشترک (topbar|main|bottombar|mobilehdr|foottop|footbtm)_(left|center|right)،
        bscEnsureBarZone()/bscBarVisibility()/bscRenderTopbarElement() در layouts/app.blade.php قالب.
 
-     یافته‌های audit ۲۰۲۶-۱۰-۰۷ (گزارش، نه رفع): (۱) پیش‌نمایش زنده‌ی سه ناحیه در بلوک iframe load دوباره
-     ارسال نمی‌شه (فقط topbar_* ارسال می‌شه) — با ناوبری داخل آیفریم گم می‌شه (قانون ۴.۱)؛ (۲) bs_render_bar()
-     نام سایت رو از site_name() می‌گیره ولی نوار بالا و پیش‌نمایش زنده از bs_site_title() — لوگوی متنی نوار اصلی
-     روی سایت و در پیش‌نمایش متن متفاوت نشون می‌ده (موتور مشترک).
+     یافته‌ی ۱ audit ۲۰۲۶-۱۰-۰۷ رفع شد: پیش‌نمایش زنده‌ی ناحیه‌های همه‌ی نوارها (نه فقط topbar_*) حالا در
+     بلوک iframe load دوباره ارسال می‌شه (حلقه‌ی موتور مشترک در bootstrap-customizer.js، کنار topbar_*).
+     یافته‌ی ۲: bs_render_bar() نام سایت رو از site_name() می‌گیره ولی نوار بالا و پیش‌نمایش زنده از
+     bs_site_title() (موتور مشترک).
 
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
      تا HTML پنل بایت‌به‌بایت یکسان بمونه. --}}
