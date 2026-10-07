@@ -36,7 +36,7 @@ test('«پیشخوان اضافی سربرگ» renders a closed full-width panel
         ->toContain("} else if (msg.field === 'header_dashboard') {");
 });
 
-test('panel: the banner pencil opens the chosen page in ArtMentor', function () {
+test('panel: the banner pencil opens the chosen page in ArtMentor and the icon has a clear button', function () {
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     $admin = \App\Models\User::factory()->create();
     \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
@@ -44,9 +44,15 @@ test('panel: the banner pencil opens the chosen page in ArtMentor', function () 
     $this->actingAs($admin);
 
     $panel = $this->get('/admin/themes/bootstrap-classic/customizer')->assertOk()->getContent();
-    expect($panel)->toMatch('#id="pbcHeaderBannerEditBtn" data-edit-url="[^"]*/(builder|admin/pages)/__ID__[^"]*" style="text-decoration:none;opacity:.4;cursor:not-allowed" title="ویرایش بنر در آرت‌منتور" aria-disabled="true"#');
+    expect($panel)->toMatch('#id="pbcHeaderBannerEditBtn" data-edit-url="[^"]*/(builder|admin/pages)/__ID__[^"]*" style="text-decoration:none;opacity:.4;cursor:not-allowed" title="ویرایش بنر در آرت‌منتور" aria-disabled="true"#')
+        ->toMatch('#id="pbcHeaderBannerIconClear" title="حذف آیکون" style="[^"]*;display:none"#');
 
     Setting::set('bootstrap_theme_header_banner_select', 'page:5');
+    Setting::set('bootstrap_theme_header_banner_icon', 'fa-solid fa-bell');
     $panel = $this->get('/admin/themes/bootstrap-classic/customizer')->getContent();
-    expect($panel)->toContain('style="text-decoration:none" title="ویرایش بنر در آرت‌منتور" aria-disabled="false"');
+    expect($panel)->toContain('style="text-decoration:none" title="ویرایش بنر در آرت‌منتور" aria-disabled="false"')
+        ->toMatch('#id="pbcHeaderBannerIconClear" title="حذف آیکون" style="[^"]*padding:0">✕#');
+
+    $this->postJson('/admin/themes/bootstrap-classic/customizer', ['primary_color' => '#0d6efd', 'secondary_color' => '#6c757d', 'dark_mode' => false, 'header_banner_icon' => ''])->assertOk();
+    expect(Setting::get('bootstrap_theme_header_banner_icon'))->toBe('');
 });

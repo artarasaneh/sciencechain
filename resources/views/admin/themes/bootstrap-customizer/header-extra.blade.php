@@ -31,7 +31,7 @@
      ۲. ✅ رفع شد: پیش‌نمایش بنر متنی مثل سایت escape + <br> (bscHeaderExtraBannerPreview).
      ۳. ✅ «پیشخوان اضافی سربرگ» ساخته شد: پنل کشویی با زبانه‌ی «پیشخوان» زیر سربرگ (_header_extra_dashboard، پیش‌نمایش
         'header_dashboard'). ✅ دکمه‌ی مداد «بنر بالا» واقعی شد: برگه‌ی انتخاب‌شده در آرت‌منتور (روی «پیش‌فرض» غیرفعال).
-     ۴. آیکون بنر بعد از انتخاب از پنل قابل حذف نیست (دکمه‌ی ✕ نداره).
+     ۴. ✅ رفع شد: دکمه‌ی ✕ حذف آیکون بنر (#pbcHeaderBannerIconClear).
      ۵. ✅ رفع شد: بالای پوشش فقط سربرگ/نوار بالا/نوار پائین سربرگ؛ نوارهای دیگه فقط با منوی کشویی باز خودشون (bs-mbo-raise).
 
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
@@ -151,7 +151,11 @@
                 <div class="pbc-field">
                     <div class="pbc-field-label">
                         <span>آیکون</span>
-                        <button type="button" class="pbc-social-icon-preview" id="pbcHeaderBannerIconPick" data-icon="{{ $settings['header_banner_icon'] }}"><i class="{{ $settings['header_banner_icon'] ?: 'fa-regular fa-image' }}"></i></button>
+                        {{-- ✕ حذف آیکون (۲۰۲۶-۱۰-۰۷) — همون نشان قرمز پیکرهای آیکون ابزارک‌ها؛ فقط وقتی آیکون انتخاب شده --}}
+                        <span style="position:relative;display:inline-flex">
+                            <button type="button" class="pbc-social-icon-preview" id="pbcHeaderBannerIconPick" data-icon="{{ $settings['header_banner_icon'] }}"><i class="{{ $settings['header_banner_icon'] ?: 'fa-regular fa-image' }}"></i></button>
+                            <button type="button" id="pbcHeaderBannerIconClear" title="حذف آیکون" style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#e53935;border:none;color:#fff;font-size:9px;line-height:1;cursor:pointer;padding:0{{ $settings['header_banner_icon'] ? '' : ';display:none' }}">✕</button>
+                        </span>
                     </div>
                 </div>
                 <div class="pbc-grid">

@@ -81,7 +81,17 @@ export function initHeaderExtraSection({ draft, wirePillToggle, openIconPicker }
             btn.dataset.icon = cls;
             btn.innerHTML = '<i class="' + cls + '"></i>';
             draft.header_banner_icon = cls;
+            bannerIconClear.style.display = '';
         });
+    });
+    // ✕ حذف آیکون بنر (پیام پیش‌نمایش رو listener کلیک صفحه می‌فرسته)
+    const bannerIconClear = document.getElementById('pbcHeaderBannerIconClear');
+    bannerIconClear.addEventListener('click', function () {
+        const btn = document.getElementById('pbcHeaderBannerIconPick');
+        btn.dataset.icon = '';
+        btn.innerHTML = '<i class="fa-regular fa-image"></i>';
+        draft.header_banner_icon = '';
+        this.style.display = 'none';
     });
 }
 
