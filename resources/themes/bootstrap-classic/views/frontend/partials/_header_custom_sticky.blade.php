@@ -11,7 +11,7 @@
 <style>
     .bsc-cs { position: fixed; top: 0; left: 0; right: 0; z-index: 1030; background: var(--bs-body-bg); box-shadow: 0 2px 8px rgba(0,0,0,.08); transform: translateY(-110%); transition: transform .3s ease; }
     .bsc-cs.is-shown { transform: none; }
-    body.bsc-cs-on .bsc-main-header, body.bsc-cs-on .bsc-topbar { visibility: hidden; }
+    body.bsc-cs-on .bsc-main-header, body.bsc-cs-on .bsc-topbar:not(.bsc-bar), body.bsc-cs-on .bsc-bar-bottombar { visibility: hidden; }
 </style>
 <script>
 (function () {

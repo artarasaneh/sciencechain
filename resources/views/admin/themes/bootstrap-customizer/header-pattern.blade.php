@@ -60,7 +60,7 @@
                     </div>
                 </div>
 
-                <div id="pbcHeaderStickyFields" style="{{ $settings['header_sticky_enabled'] ? '' : 'display:none' }}">
+                <div id="pbcHeaderStickyFields" style="{{ ($settings['header_sticky_enabled'] || $settings['sticky_page_type'] === 'custom') ? '' : 'display:none' }}">
                     <div class="pbc-field">
                         <div class="pbc-field-label">
                             <span>چسبان هوشمند</span>

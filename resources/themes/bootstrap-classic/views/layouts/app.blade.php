@@ -21,11 +21,7 @@
     $bsPlType = \App\Models\Setting::get('bootstrap_theme_page_loading_type', 'image');
     $bsPlImage = (string) \App\Models\Setting::get('bootstrap_theme_page_loading_image', '');
     $bsCookiePos = \App\Models\Setting::get('bootstrap_theme_cookie_notice_position', 'disabled');
-    // «سربرگ ‹ چسبان»: تنظیم‌نشده = رفتار قبلی (سربرگ اصلی چسبان)
-    $bsStType = \App\Models\Setting::get('bootstrap_theme_sticky_page_type', null);
-    $bsStMain = $bsStType === null || in_array($bsStType, ['all-headers', 'topbar-plus-main', 'bottombar-plus-main', 'custom'], true);
-    $bsStTop = in_array($bsStType, ['topbar-sticky', 'all-headers', 'topbar-plus-main', 'topbar-plus-bottombar'], true);
-    $bsStSmart = filter_var(\App\Models\Setting::get('bootstrap_theme_sticky_page_smart_enabled', false), FILTER_VALIDATE_BOOLEAN);
+    // «سربرگ ‹ چسبان»: طبق قانون ۴.۱۰ RULES.md — App\Support\HeaderSticky (کلاس‌های <body> پایین)
     // داده‌ی المان‌های نوار سربرگ برای آینه‌ی JS (پیش‌نمایش زنده): سبد و منوها
     try { $bscCartCount = module_active('shop') ? (int) app(\Modules\Shop\Services\CartService::class)->count() : 0; } catch (\Throwable $e) { $bscCartCount = 0; }
     try { $bscWishlistCount = (module_active('shop') && auth()->check()) ? (int) \Modules\Shop\Models\Wishlist::where('user_id', auth()->id())->count() : 0; } catch (\Throwable $e) { $bscWishlistCount = 0; }
@@ -267,7 +263,7 @@
             'shop_account_menus_style' => '.bs-account-menu .list-group-item',
             'shop_account_icons_style' => '.bs-account-icon',
         ];
-        $bsGseSelectors = array_merge($bsGseSelectors, bs_bar_gse_selectors());
+        $bsGseSelectors = array_merge($bsGseSelectors, bs_bar_gse_selectors(), \App\Support\HeaderSticky::gseSelectors());
         $bsGseStyles = [];
         foreach ($bsGseSelectors as $bsGseSuffix => $bsGseSelector) {
             $bsGseRaw = \App\Models\Setting::get('bootstrap_theme_' . $bsGseSuffix, '');
@@ -462,11 +458,7 @@
         .bs-fx[hidden], .bs-fx [hidden] { display: none !important; }
         .bs-fx-backtotop, .bs-fx-contact { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--bs-primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer; }
         .bs-fx-contact { background: #25d366; }
-        /* «سربرگ ‹ چسبان» */
-        body.bsc-st-main .bsc-main-header { position: sticky; top: 0; z-index: 1020; }
-        body.bsc-st-top .bsc-topbar { position: sticky; top: 0; z-index: 1021; }
-        body.bsc-st-smart .bsc-main-header, body.bsc-st-smart .bsc-topbar { transition: transform .3s ease; }
-        body.bsc-st-hidden .bsc-main-header, body.bsc-st-hidden .bsc-topbar { transform: translateY(-110%); }
+        @include('frontend.partials._header_sticky_styles')
         /* «بارگذاری صفحه» */
         .bsc-pl { position: fixed; inset: 0; z-index: 99999; background: #fff; display: flex; align-items: center; justify-content: center; transition: opacity .6s ease, transform .6s ease, clip-path .7s ease; }
         [data-bs-theme="dark"] .bsc-pl { background: #212529; }
@@ -706,7 +698,7 @@
     @include('frontend.partials._header_hidden_panel_assets')
     @include('frontend.partials._quick_contact_assets')
 </head>
-<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ $bsStMain ? ' bsc-st-main' : '' }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ $bsStTop ? ' bsc-st-top' : '' }}{{ ($bsStSmart && ($bsStMain || $bsStTop)) ? ' bsc-st-smart' : '' }}{{ \App\Support\HeaderSocial::bodyClasses() }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
+<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ \App\Support\HeaderSticky::mainClass() }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ $bsMhEff !== 'default' ? ' bs-mh-' . $bsMhEff : '' }}{{ $bsMdEff !== 'default' ? ' bs-md-' . $bsMdEff : '' }}{{ $bsMiEff !== 'default' ? ' bs-mi-' . $bsMiEff : '' }}{{ $bsMo ? ' bs-mo' : '' }}{{ $bsMbo ? ' bs-mbo' : '' }}{{ \App\Support\HeaderSticky::topClass() }}{{ \App\Support\HeaderSticky::botClass() }}{{ \App\Support\HeaderSticky::smartClass() }}{{ \App\Support\HeaderSticky::mobileClass() }}{{ \App\Support\HeaderSocial::bodyClasses() }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
 @if($bsPlOn)
     <div id="bscPageLoading" class="bsc-pl bsc-pl-{{ $bsPlEffect }}">
@@ -801,6 +793,7 @@ var BSC_CART_COUNT = @json($bscCartCount);
 @include('frontend.partials._header_custom_sticky_preview')
 var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._header_logo_preview')
+@include('frontend.partials._header_sticky_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
 // پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
 // fallback واقعی سمت سرور برگرده (نه به آخرین مقدار نمایش‌داده‌شده) —
@@ -1060,6 +1053,7 @@ var BSC_GSE_SELECTORS = {
     blog_single_comments_style: '.bs-bsg-comments',
 };
 Object.assign(BSC_GSE_SELECTORS, @json(bs_bar_gse_selectors()));
+Object.assign(BSC_GSE_SELECTORS, @json(\App\Support\HeaderSticky::gseSelectors())); // «سربرگ ‹ سربرگ (چسبان)» ‹ کاشی‌های «طرح»
 /* پورت وانیلای bs_render_topbar_element() از app/helpers.php — فقط
    المان «لوگو» رندر واقعی داره؛ بقیه‌ی انواع فعلاً چیزی برنمی‌گردونن
    (دقیقاً مثل نسخه‌ی PHP). هر تغییری در آینده روی منطق PHP باید این
@@ -1940,11 +1934,7 @@ window.addEventListener('message', function (event) {
             if (!mpId) mpEl.innerHTML = ''; else fetch(BSC_PAGE_URL + '/' + encodeURIComponent(mpId), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { mpEl.innerHTML = t; });
         }
     } else if (msg.field === 'sticky_header') {
-        var stv = msg.value || {}, stT = stv.type, sb = document.body;
-        sb.classList.toggle('bsc-st-main', stT === null || stT === undefined || ['all-headers', 'topbar-plus-main', 'bottombar-plus-main', 'custom'].indexOf(stT) !== -1);
-        sb.classList.toggle('bsc-st-top', ['topbar-sticky', 'all-headers', 'topbar-plus-main', 'topbar-plus-bottombar'].indexOf(stT) !== -1);
-        sb.classList.toggle('bsc-st-smart', !!stv.smart && (sb.classList.contains('bsc-st-main') || sb.classList.contains('bsc-st-top')));
-        if (!sb.classList.contains('bsc-st-smart')) sb.classList.remove('bsc-st-hidden');
+        bscHeaderStickyPagePreview(msg.value);
     } else if (msg.field === 'footer_columns') {
         var FW = (function () { var t = 100 / 3, s = 100 / 6; return { 'full': [100], 'half-half': [50, 50], 'two-third-third': [2 * t, t], 'third-two-third': [t, 2 * t], 'three-quarter-quarter': [75, 25], 'quarter-three-quarter': [25, 75], 'third-third-third': [t, t, t], 'quarter-half-quarter': [25, 50, 25], 'half-quarter-quarter': [50, 25, 25], 'quarter-quarter-half': [25, 25, 50], 'four6-one6-one6': [4 * s, s, s], 'one6-four6-one6': [s, 4 * s, s], 'one6-one6-four6': [s, s, 4 * s], 'quarter-x4': [25, 25, 25, 25], 'fifth-x5': [20, 20, 20, 20, 20], 'one6-one6-one6-three6': [s, s, s, 3 * s], 'three6-one6-one6-one6': [3 * s, s, s, s], 'two6-one6-one6-one6-one6': [2 * s, s, s, s, s], 'one6-one6-one6-one6-two6': [s, s, s, s, 2 * s], 'sixth-x6': [s, s, s, s, s, s] }; })();
         var fwCss = ''; (FW[msg.value] || []).forEach(function (w, i) { fwCss += '#bsFooterRow>[data-fw-col="' + i + '"]{flex:0 0 auto;width:' + (Math.round(w * 1000) / 1000) + '%}'; });
@@ -2167,17 +2157,7 @@ window.addEventListener('message', function (event) {
 }, false);
 </script>
 
-<script>
-(function () {
-    var last = window.scrollY;
-    window.addEventListener('scroll', function () {
-        var b = document.body; if (!b.classList.contains('bsc-st-smart')) return;
-        var y = window.scrollY;
-        b.classList.toggle('bsc-st-hidden', y > last && y > 120);
-        last = y;
-    }, { passive: true });
-})();
-</script>
+@include('frontend.partials._header_sticky_scroll')
 <script>
 document.addEventListener('show.bs.dropdown', function () { document.body.classList.add('bs-mbo-on'); });
 document.addEventListener('hidden.bs.dropdown', function () { if (!document.querySelector('.dropdown-menu.show')) document.body.classList.remove('bs-mbo-on'); });

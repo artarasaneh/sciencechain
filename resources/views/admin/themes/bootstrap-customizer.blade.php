@@ -2638,60 +2638,8 @@
                 </div>
             </div>
 
-            {{-- ═══ سطح ۳ — سربرگ ‹ سربرگ (چسبان) (Capture245) ═══
-                 یک صفحه‌ی کاملاً مستقل و جدا از سه Setting قدیمی‌تر
-                 «سربرگ چسبان»ی داخل «الگوی دلخواه» بالا (`header_sticky_*`)
-                 — عمداً کلید متفاوت (`sticky_page_*`) تا تداخل نکنن. --}}
-            <div class="pbc-page" data-page="header-sticky">
-                <div class="pbc-crumb" data-goto="header"><i class="ti ti-arrow-big-right-lines"></i><span>سربرگ - چسبان</span></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>نوع</span>
-                        <select class="pbc-select" id="pbcStickyPageType">
-                            <option value="disabled" {{ $settings['sticky_page_type'] === 'disabled' ? 'selected' : '' }}>غیرفعال</option>
-                            <option value="topbar-sticky" {{ $settings['sticky_page_type'] === 'topbar-sticky' ? 'selected' : '' }}>نوار بالا چسبان</option>
-                            <option value="bottombar-sticky" {{ $settings['sticky_page_type'] === 'bottombar-sticky' ? 'selected' : '' }}>نوار پائین چسبان</option>
-                            <option value="all-headers" {{ $settings['sticky_page_type'] === 'all-headers' ? 'selected' : '' }}>همه سربرگ‌ها</option>
-                            <option value="topbar-plus-main" {{ $settings['sticky_page_type'] === 'topbar-plus-main' ? 'selected' : '' }}>نوار بالا سربرگ + سربرگ</option>
-                            <option value="bottombar-plus-main" {{ $settings['sticky_page_type'] === 'bottombar-plus-main' ? 'selected' : '' }}>نوار پائین سربرگ + سربرگ</option>
-                            <option value="topbar-plus-bottombar" {{ $settings['sticky_page_type'] === 'topbar-plus-bottombar' ? 'selected' : '' }}>نوار بالا سربرگ + نوار پائین سربرگ</option>
-                            <option value="custom" {{ $settings['sticky_page_type'] === 'custom' ? 'selected' : '' }}>ساخت سربرگ چسبان دلخواه</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>چسبان هوشمند</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['sticky_page_smart_enabled'] ? 'is-active' : '' }}" id="pbcStickyPageSmartEnabled">{{ $settings['sticky_page_smart_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>موبایل چسبان</span>
-                        <select class="pbc-select" id="pbcStickyPageMobileType">
-                            <option value="" {{ $settings['sticky_page_mobile_type'] === '' ? 'selected' : '' }}>~ انتخاب ~</option>
-                            <option value="sticky" {{ $settings['sticky_page_mobile_type'] === 'sticky' ? 'selected' : '' }}>چسبان</option>
-                            <option value="smart-sticky" {{ $settings['sticky_page_mobile_type'] === 'smart-sticky' ? 'selected' : '' }}>چسبان هوشمند</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>طرح</span> <i class="fa-solid fa-pen-nib"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="sticky-inner-row"><i class="fa-solid fa-table-columns"></i><span>ردیف داخلی</span></div>
-                    <div class="pbc-tile" data-gse-open="sticky-container"><i class="fa-regular fa-square"></i><span>کانتینر</span></div>
-                </div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="sticky-mobile-inner-row"><i class="fa-solid fa-mobile-screen"></i><span>ردیف داخلی موبایل</span></div>
-                    <div class="pbc-tile" data-gse-open="sticky-mobile-container"><i class="fa-solid fa-mobile"></i><span>کانتینر موبایل</span></div>
-                </div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="sticky-menus"><i class="fa-solid fa-bars"></i><span>منوها</span></div>
-                </div>
-            </div>
+            {{-- طبق قانون ۴.۱۰ RULES.md — صفحه‌ی «سربرگ ‹ سربرگ (چسبان)» به یک partial مستقل منتقل شده. --}}
+            @include('admin.themes.bootstrap-customizer.header-sticky')
 
             {{-- ═══ سطح ۳ — سربرگ ‹ سربرگ (موبایل) (Capture98) ═══
                  «قبل/بعد از سربرگ» عیناً `$renderPatternOptions` بالا رو
