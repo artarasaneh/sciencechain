@@ -34,7 +34,7 @@ export function headerStickyDraft() {
  * @param {{draft: Object, sendPreview: Function}} deps
  */
 export function initHeaderStickyLivePreview({ draft, sendPreview }) {
-    function sendStickyPreview() { sendPreview('sticky_header', { type: draft.sticky_page_type, smart: draft.sticky_page_smart_enabled }); }
+    function sendStickyPreview() { resendHeaderStickyPreview(draft, sendPreview); }
     document.getElementById('pbcStickyPageType').addEventListener('change', () => setTimeout(sendStickyPreview, 0));
     document.getElementById('pbcStickyPageSmartEnabled').addEventListener('click', () => setTimeout(sendStickyPreview, 0));
 }
@@ -56,4 +56,14 @@ export function initHeaderStickySection({ draft }) {
     document.getElementById('pbcStickyPageMobileType').addEventListener('change', function () {
         draft.sticky_page_mobile_type = this.value;
     });
+}
+
+/**
+ * پیام پیش‌نمایش زنده‌ی 'sticky_header' از روی draft — هم برای تغییر فیلدها، هم در بلوک
+ * iframe load (bootstrap-customizer.js) تا با ناوبری داخل آیفریم گم نشه (قانون ۴.۱).
+ * @param {Object} draft
+ * @param {Function} sendPreview
+ */
+export function resendHeaderStickyPreview(draft, sendPreview) {
+    sendPreview('sticky_header', { type: draft.sticky_page_type, smart: draft.sticky_page_smart_enabled });
 }

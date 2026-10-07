@@ -47,7 +47,7 @@ import { headerPatternDraft, headerPatternStickyDraft, initHeaderPatternSection,
 import { initHeaderMainSection } from './bootstrap-customizer/sections/header-main.js';
 import { initHeaderBottomSection } from './bootstrap-customizer/sections/header-bottom.js';
 // «سربرگ ‹ سربرگ (چسبان)» — طبق قانون ۴.۱۰ RULES.md، کل JS این بخش در یک ماژول.
-import { HEADER_STICKY_GSE_TARGETS, headerStickyDraft, initHeaderStickyLivePreview, initHeaderStickySection } from './bootstrap-customizer/sections/header-sticky.js';
+import { HEADER_STICKY_GSE_TARGETS, headerStickyDraft, initHeaderStickyLivePreview, initHeaderStickySection, resendHeaderStickyPreview } from './bootstrap-customizer/sections/header-sticky.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -1799,6 +1799,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendHeaderLogoPreview(draft, sendPreview); // «سربرگ ‹ لوگو» — sections/header-logo.js
         resendHeaderSocialPreview(draft, sendPreview); // «سربرگ ‹ شبکه‌های اجتماعی» — sections/header-social.js
         resendHeaderPatternPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (الگوی دلخواه)» — sections/header-pattern.js
+        resendHeaderStickyPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (چسبان)» — sections/header-sticky.js
         sendPreview('custom_codes_css', draft.custom_codes_css);
         sendPreview('page_404_description', draft.page_404_description);
         sendPreview('page_404_button_text', draft.page_404_button_text);

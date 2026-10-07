@@ -9,6 +9,7 @@
                             headerStickyDraft() (spread در همون جای قبلی draft)، initHeaderStickyLivePreview()
                             (listenerهای پیش‌نمایش زنده — همون نقطه‌ی قبلی، کنار «پاورقی ‹ تنظیمات بیشتر»)،
                             initHeaderStickySection() (listenerهای draft پنل — همون نقطه‌ی قبلی).
+                            resendHeaderStickyPreview() (پیام 'sticky_header' — در بلوک iframe load هم صدا زده می‌شه).
      ③ ذخیره (PHP):         BootstrapCustomizerController — headerStickyDefaults() / headerStickyRules() /
                             applyHeaderStickySettings() (grep: headerSticky / HeaderSticky)؛ ثابت‌های
                             STICKY_PAGE_TYPE_OPTIONS / STICKY_PAGE_MOBILE_TYPE_OPTIONS بالای همون کنترلر.
@@ -24,7 +25,7 @@
      - کلاس‌های .bsc-main-header / .bsc-topbar (هدر قالب و موتور مشترک نوارها) که CSS این بخش روشون می‌شینه.
 
      یافته‌های باز audit ۲۰۲۶-۱۰-۰۷ (گزارش شد، رفع نشده — جزئیات در CHANGELOG-ARCHIVE.md):
-     ۱. پیش‌نمایش زنده‌ی «نوع»/«چسبان هوشمند» در بلوک iframe load دوباره ارسال نمی‌شه (با ناوبری گم می‌شه).
+     ۱. ✅ رفع شد: resendHeaderStickyPreview() در بلوک iframe load (پیش‌نمایش با ناوبری حفظ می‌شه).
      ۲. CSS «نوار بالا چسبان» روی .bsc-topbar همه‌ی نوارها (نوار پائین، پاورقی بالا/پائین هم) می‌شینه.
      ۳. «نوار پائین چسبان» هیچ اثری نداره؛ «… + نوار پائین سربرگ» فقط نیمه‌ی دیگه رو چسبان می‌کنه.
      ۴. «ساخت سربرگ چسبان دلخواه» فقط سربرگ اصلی رو چسبان می‌کنه (سربرگ چسبان دلخواه واقعی در «الگوی دلخواه»ه).
