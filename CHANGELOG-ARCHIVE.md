@@ -17266,3 +17266,10 @@ baseline دو بار با خودش یکسان (۲۲ خروجی): HTML صفحه�
 `bscHeaderExtraBannerPreview` حالا متن رو مثل سایت (`nl2br(e())`) با `bscEscapeHtml` + `<br>` می‌سازه (قبلاً
 `textContent`). E2E: «سطر یک\nسطر دو <x> & 'q' "d"» ← پیش‌نمایش و سایت بعد از انتشار innerHTML یکسان
 (`سطر یک<br>\nسطر دو &lt;x&gt; &amp; …`) و ارتفاع یکسان (۴۸px)؛ خالی‌کردن ← بنر مخفی. Pest: `HeaderExtraTest`.
+
+### ✅ رفع یافته‌ی ۵ (commit جدا): «پوشش پس‌زمینه» نوارهای پاورقی رو هم بالای پوشش نگه می‌داشت
+CSS حالا فقط `.bsc-main-header`، نوار بالای واقعی (`.bsc-topbar:not(.bsc-bar)`) و `.bsc-bar-bottombar` رو بالای
+پوشش نگه می‌داره؛ هر نوار دیگه (مثلاً پاورقی) فقط وقتی منوی کشویی خودش بازه کلاس `bs-mbo-raise` می‌گیره
+(`_header_extra_scripts`: `show/hidden.bs.dropdown` روی نزدیک‌ترین `.bsc-bar`). تست واقعی با یک منوی کشویی
+واقعی Bootstrap داخل نوار پاورقی: عادی `foottop:auto`، باز ← `foottop:1030` و `bs-mbo-on`، بسته ← دوباره `auto`؛
+با «همه سربرگ‌ها» چسبان، سربرگ‌ها همچنان `sticky` (z ۱۰۱۹–۱۰۲۱، بالای پوشش ۱۰۰۰). Pest: `HeaderExtraTest`.

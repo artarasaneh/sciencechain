@@ -18,7 +18,9 @@
         @keyframes bsGlitch { 0% { transform: translate(0); text-shadow: 2px 0 #f0f, -2px 0 #0ff; } 50% { transform: translate(-2px, 1px); text-shadow: -2px 0 #f0f, 2px 0 #0ff; } 100% { transform: translate(2px, -1px); } }
         body.bs-mo :is(.navbar-nav, .bsc-el-menu):hover .nav-link:not(:hover) { opacity: .45; }
         body.bs-mbo.bs-mbo-on::after { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 1000; pointer-events: none; }
-        body.bs-mbo .bsc-main-header, body.bs-mbo .bsc-topbar { position: relative; z-index: 1030; }
+        /* بالای پوشش: سربرگ + نوار بالا + نوار پائین سربرگ، و هر نوار دیگه‌ای (مثلاً پاورقی) فقط وقتی منوی کشویی خودش بازه
+           (bs-mbo-raise در _header_extra_scripts) — قبلاً .bsc-topbar همه‌ی نوارها رو بالا نگه می‌داشت (۲۰۲۶-۱۰-۰۷). */
+        body.bs-mbo .bsc-main-header, body.bs-mbo .bsc-topbar:not(.bsc-bar), body.bs-mbo .bsc-bar-bottombar, body.bs-mbo .bs-mbo-raise { position: relative; z-index: 1030; }
         @keyframes bsddFadeBottom { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
         @keyframes bsddFadeTop { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
         @keyframes bsddFadeRight { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
