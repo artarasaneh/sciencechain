@@ -17152,3 +17152,47 @@ Pest: `HeaderStickyPageTest`.
 - نکته: اسکریپت سایت `matchMedia('(max-width:991.98px)')` رو عمداً بدون فاصله می‌نویسه، چون
   رشته‌ی با فاصله نشانگر اسکریپت «ناوبری ثابت موبایل» در `MobileStickyNavTest` است (اولین اجرای
   کامل Pest دو شکست از همین برخورد داشت — بدون اثر رفتاری).
+
+---
+
+## بوت‌استرپ کاستومایزر ‹ «سربرگ ‹ سربرگ (موبایل)» — جداسازی کامل طبق RULES.md ۴.۱۰ + ۲ یافته‌ی گزارش‌شده — ۲۰۲۶-۱۰-۰۷
+
+### audit
+- پنل (`data-page="header-mobile"`): «قبل/بعد از سربرگ» (`$renderPatternOptions` مشترک)، سه ناحیه‌ی
+  «اجزای سربرگ موبایل» (نمونه‌ی `mobilehdr` موتور مشترک نوارها)، ۵ کاشی «طرح‌های سطر» + ۱۴ «طرح منو»
+  (کلون خودکار)، «منوی کشویی Offcanvas بالایی» (۲ پیل + ۴ کاشی)، «زیرین» (پیل + حالت رنگ + متن
+  دلخواه + ۴ کاشی).
+- JS: ۳ override برچسب + ۸ هدف GSE (بعد از حلقه‌ی کلون)، ۷ کلید draft، listenerهای پنل/پیش‌نمایش
+  (`mobile_offcanvas` / `mobile_header_pattern`)، سه فراخوانی سازنده‌ی ناحیه. `wirePillToggle` کمکی
+  مشترکه (۵۰+ فراخوانی) و سر جاش موند. **هیچ خطی در بلوک iframe load نداشت** (جز حلقه‌ی مشترک ناحیه‌ها).
+- PHP: ۱۰ کلید edit، ۱۰ rule، ۷ شرط ذخیره (ناحیه‌ها در حلقه‌ی مشترک)؛ ثابت `MOBILE_BELOW_COLOR_MODE_OPTIONS`.
+- سایت (`components/theme/header.blade.php`): closure برگه‌ی قبل/بعد، بلوک php منوی کشویی، markup
+  بخش بالایی/زیرین؛ لایوت: دو شاخه‌ی listener. سلکتورهای GSE در `bs_bar_gse_selectors()` (مشترک).
+
+### جداسازی
+- ① `admin/themes/bootstrap-customizer/header-mobile.blade.php` (نقشه + یافته‌ها).
+- ② `sections/header-mobile.js`: `registerHeaderMobileGseTargets()` (همون نقطه بعد از حلقه‌ی کلون —
+  ترتیب درج کلیدها ثابت)، `headerMobileDraft()` (spread)، `initHeaderMobileSection({ draft, sendPreview,
+  wirePillToggle })` و `initHeaderMobileZones()` هر کدوم در نقطه‌ی قبلی خودش.
+- ③ `headerMobileDefaults()` / `headerMobileRules()` / `applyHeaderMobileSettings()`.
+- ④ `app/Support/HeaderMobile.php` (`pageHtml()` + ۵ getter)؛ بلوک php منوی کشویی سر جاش موند (فقط
+  مقدارها از Support — حذف کامل بلوک فاصله‌ی قبل از `@php` رو از خروجی کم می‌کرد)؛ partialهای
+  `_header_mobile_offcanvas_above` / `_below` (خط `@include` همون ۸ فاصله‌ی تورفتگی رو داره)؛
+  `_header_mobile_preview` (دو تابع؛ شاخه‌ها یک‌خطی).
+- درس فنی: کلمه‌ی `@php` داخل کامنت `{{-- --}}` یک partial کامپایل شد و ۵۰۰ داد (در اجرای اول اثبات
+  دیده شد، کامنت اصلاح و اثبات از نو اجرا شد).
+
+### اثبات «بدون تغییر»
+baseline دو بار با خودش یکسان (۲۲ خروجی): HTML صفحه‌ی اصلی و /blog در ۳ وضعیت (خالی / برگه‌ی قبل و بعد +
+لوگو و دکمه + جستجو خاموش + رنگ اصلی + متن + ۳ استایل GSE / جداکننده + همه خاموش + رنگ غیرفعال + متن
+خالی)؛ outerHTML + هندسه‌ی پنل؛ دو سناریوی E2E (همه‌ی فیلدها + ۳ کاشی GSE + ناوبری آیفریم؛ و
+پاک‌کردن همه) با payload (۹۷۴ کلید)، DB و صفحه‌ی بعد از انتشار. بعد از جداسازی: پنل/هندسه/payload/
+DB/لاگ E2E **بایت‌به‌بایت یکسان**؛ HTML سایت فقط در کد جابه‌جاشده‌ی پیش‌نمایش (دو تابع + دو شاخه‌ی
+یک‌خطی)؛ markup منوی کشویی یکسان؛ `laravel.log` خالی؛ Pest ۲۵۲ سبز.
+
+### یافته‌ها (گزارش، نه رفع)
+1. **[با تست واقعی]** پیش‌نمایش زنده‌ی «قبل/بعد از سربرگ» و ۵ تنظیم منوی کشویی در بلوک iframe load
+   دوباره ارسال نمی‌شه — بعد از ناوبری داخل آیفریم برگه‌های قبل/بعد خالی و پیل‌ها/رنگ/متن به وضعیت
+   منتشرشده برگشتن (ناحیه‌ها و کاشی‌های GSE حفظ شدن).
+2. Honest Gap: کاشی «آیکون جستجو» (`mobile_above_search_icon_style`) هیچ سلکتوری در
+   `bs_bar_gse_selectors()` نداره و فرم جستجوی منوی کشویی اصلاً آیکونی نداره — فقط ذخیره می‌شه.
