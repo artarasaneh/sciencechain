@@ -6,7 +6,8 @@
 #   ۱. چک: .env هست، تغییر ذخیره‌نشده‌ای نیست (وگرنه متوقف می‌شه — هیچ کاری خراب نمی‌شه)
 #   ۲. git: رفتن به main + گرفتن آخرین نسخه از GitHub (remote با هر اسمی)
 #   ۳. composer install  — فقط اگه composer.json/lock عوض شده یا vendor نیست
-#   ۴. npm install       — فقط اگه package.json/lock عوض شده یا node_modules نیست
+#   ۴. npm ci            — فقط اگه package.json/lock عوض شده یا node_modules نیست
+#                          (ci، نه install: دقیقاً همون نسخه‌های package-lock.json و هرگز خودِ lock رو بازنویسی نمی‌کنه)
 #   ۵. npm run build     — فقط اگه فایل‌های front (js/css/blade/vite) عوض شده یا build نیست
 #   ۶. php artisan migrate --force  (همیشه؛ اگه چیزی نباشه کاری نمی‌کنه)
 #   ۷. php artisan optimize:clear   (همیشه)
@@ -43,6 +44,14 @@ if (-not $remote) { Fail 'هیچ remote ای به github.com/artarasaneh/ArtaCMS
 Ok "remote: $remote"
 
 $dirty = git status --porcelain --untracked-files=no
+# فقط package-lock.json عوض شده (و package.json نه) ⇒ اثر جانبی یک npm install قبلی‌ه (نسخه‌ی npm/سیستم‌عامل
+# دیگه lock رو بازنویسی می‌کنه)، نه تغییر عمدی — به نسخه‌ی گیت برمی‌گرده تا همگام‌سازی گیر نکنه.
+if ($dirty -and (@($dirty) -join "`n") -match '^\s*M\s+package-lock\.json$') {
+    git checkout -- package-lock.json
+    if ($LASTEXITCODE -ne 0) { Fail 'برگردوندن package-lock.json نشد.' }
+    Ok 'package-lock.json (بازنویسی‌شده توسط npm) به نسخه‌ی گیت برگشت'
+    $dirty = git status --porcelain --untracked-files=no
+}
 if ($dirty) {
     Write-Host ($dirty -join "`n") -ForegroundColor Yellow
     Fail 'این فایل‌ها تغییر ذخیره‌نشده دارن. اول commit کنید (یا git stash) و دوباره اجرا کنید — اسکریپت عمداً دستشون نمی‌زنه.'
@@ -89,8 +98,8 @@ if (-not (Test-Path 'vendor/autoload.php') -or (Changed '^composer\.(json|lock)$
 # ── ۴ و ۵. npm ───────────────────────────────────────────────────────────
 Step 'پکیج‌های JS (npm)'
 if (-not (Test-Path 'node_modules') -or (Changed '^package(-lock)?\.json$')) {
-    Run 'npm install' { npm install --no-audit --no-fund }
-    Ok 'npm install انجام شد'
+    Run 'npm ci' { npm ci --no-audit --no-fund }
+    Ok 'npm ci انجام شد'
 } else { Skip 'تغییری نداشت' }
 
 Step 'ساخت فایل‌های front (npm run build)'
