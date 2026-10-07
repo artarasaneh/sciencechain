@@ -640,7 +640,10 @@ if (! function_exists('bs_render_bar')) {
             $any = $any || $items !== [];
             $html = '';
             foreach ($items as $it) {
-                $html .= bs_render_topbar_element(is_array($it) ? $it : [], $logoUrl, $logoAltUrl, site_name());
+                // 🐛 قبلاً site_name() بود — ولی نوار بالا (header.blade.php) و پیش‌نمایش زنده
+                // (BSC_SITE_NAME) از bs_site_title() (عنوان «هویت سایت»، وگرنه site_name()) استفاده
+                // می‌کنن؛ لوگوی متنی بقیه‌ی نوارها روی سایت با پیش‌نمایش فرق داشت.
+                $html .= bs_render_topbar_element(is_array($it) ? $it : [], $logoUrl, $logoAltUrl, bs_site_title());
             }
             $zones[$z] = $html;
         }
