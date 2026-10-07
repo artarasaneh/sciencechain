@@ -22,8 +22,8 @@
      - گزینه‌های «نوار پائین» در دراپ‌داون «سربرگ چسبان» (bottombar-sticky / bottombar-plus-main /
        topbar-plus-bottombar) مال بخش «سربرگ (چسبان)»‌اند، نه این بخش.
 
-     یافته‌ی باز audit ۲۰۲۶-۱۰-۰۷ (گزارش شد، رفع نشده — موتور مشترک): bscEnsureBarZone('bottombar') وقتی
-     نوار موقع لود خالی بوده، اون رو قبل از #bsMobAfter می‌سازه؛ رندر واقعی سایت بعد از #bsMobAfter.
+     یافته‌ی audit ۲۰۲۶-۱۰-۰۷ رفع شد: bscEnsureBarZone('bottombar') (موتور مشترک، layouts/app.blade.php قالب)
+     حالا مثل رندر واقعی سایت نوار رو بعد از #bsMobAfter می‌سازه (قبلاً بلافاصله بعد از <header>).
 
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
      تا HTML پنل بایت‌به‌بایت یکسان بمونه. --}}
