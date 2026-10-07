@@ -37,3 +37,14 @@ test('unsaved: the panel shows «سربرگ اصلی چسبان», exactly what 
     $this->postJson('/admin/themes/bootstrap-classic/customizer', ['primary_color' => '#0d6efd', 'secondary_color' => '#6c757d', 'dark_mode' => false, 'sticky_page_type' => 'disabled'])->assertOk();
     expect(hsBodyClasses($this->get('/')->getContent()))->toBe([]);
 });
+
+test('«نوار بالا چسبان» targets only the real top bar, not the shared-engine bars', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    Setting::set('bootstrap_theme_sticky_page_type', 'topbar-sticky');
+    Setting::set('bootstrap_theme_footer_top_center', json_encode([['id' => 'f1', 'type' => 'divider']]));
+    $html = $this->get('/')->assertOk()->getContent();
+    expect(hsBodyClasses($html))->toBe(['bsc-st-top'])
+        ->and($html)->toContain('body.bsc-st-top .bsc-topbar:not(.bsc-bar) { position: sticky;')
+        ->not->toMatch('/body\.bsc-st-[a-z]+ \.bsc-topbar[ ,{]/')
+        ->toContain('<div class="bsc-topbar bsc-bar bsc-bar-foottop"');
+});

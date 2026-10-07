@@ -17081,3 +17081,11 @@ Pest ۲۳۶ سبز.
 load کنار بقیه‌ی resendهای سربرگ صدا زده می‌شه. E2E همون دو سناریوی baseline: `afterNav`
 حالا دقیقاً برابر پیش‌نمایش قبل از ناوبری (`bsc-st-top bsc-st-main bsc-st-smart` / هیچ)؛
 قبلاً به وضعیت منتشرشده برمی‌گشت. خطا صفر، `laravel.log` خالی.
+
+### ✅ رفع یافته‌ی ۲ (commit جدا): «نوار بالا چسبان» همه‌ی نوارها رو چسبان می‌کرد
+همه‌ی نوارهای موتور مشترک کلاس `bsc-topbar` دارن؛ نوار بالای واقعی تنها `.bsc-topbar` بدون
+`.bsc-bar` است (موتور مشترک نوار بالا رو هیچ‌وقت نمی‌سازه — `bscBarVisibility('topbar')`
+برمی‌گرده). سلکتورهای چسبان/هوشمند در `_header_sticky_styles` به `.bsc-topbar:not(.bsc-bar)`
+محدود شدن. تست واقعی (نوار بالا چسبان + نوار پائین + پاورقی بالا/پائین، اسکرول تا ته):
+قبلاً `topbar/bottombar/foottop: sticky@0`، حالا فقط `topbar: sticky@0`، بقیه `static`.
+Pest: `HeaderStickyPageTest`.
