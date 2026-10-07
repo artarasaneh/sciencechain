@@ -742,7 +742,7 @@ class BootstrapCustomizerController extends Controller
     private const SHOP_CHECKOUT_FIELD_OPTIONS = ['hidden', 'optional', 'required'];
 
     private const STICKY_PAGE_TYPE_OPTIONS = [
-        'disabled', 'topbar-sticky', 'bottombar-sticky', 'all-headers',
+        'disabled', 'main-sticky', 'topbar-sticky', 'bottombar-sticky', 'all-headers',
         'topbar-plus-main', 'bottombar-plus-main', 'topbar-plus-bottombar', 'custom',
     ];
     private const STICKY_PAGE_MOBILE_TYPE_OPTIONS = ['', 'sticky', 'smart-sticky'];
@@ -2614,7 +2614,8 @@ class BootstrapCustomizerController extends Controller
     private function headerStickyDefaults(): array
     {
         $settings = [];
-        $settings['sticky_page_type'] = Setting::get('bootstrap_theme_sticky_page_type', 'disabled');
+        // ذخیره‌نشده = «سربرگ اصلی چسبان» — همون رفتار واقعی سایت (App\Support\HeaderSticky::main()).
+        $settings['sticky_page_type'] = Setting::get('bootstrap_theme_sticky_page_type', 'main-sticky');
         $settings['sticky_page_smart_enabled'] = filter_var(Setting::get('bootstrap_theme_sticky_page_smart_enabled', false), FILTER_VALIDATE_BOOLEAN);
         $settings['sticky_page_mobile_type'] = Setting::get('bootstrap_theme_sticky_page_mobile_type', '');
         return $settings;

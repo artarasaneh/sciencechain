@@ -10,7 +10,7 @@ use App\Models\Setting;
  * فهرست کامل فایل‌های این بخش: بالای
  * resources/views/admin/themes/bootstrap-customizer/header-sticky.blade.php
  *
- * «نوع» تنظیم‌نشده (null) = رفتار قبلی (سربرگ اصلی چسبان). سه کلاس در سه جای جدای
+ * «نوع» تنظیم‌نشده (null) = «سربرگ اصلی چسبان» (main-sticky) — پیش‌فرض پنل هم همینه. سه کلاس در سه جای جدای
  * رشته‌ی کلاس <body> لایوت چاپ می‌شن (همون جاهای قبلی، تا HTML بایت‌به‌بایت یکسان بمونه).
  * آینه‌ی JS همین منطق: frontend/partials/_header_sticky_preview.blade.php.
  */
@@ -30,7 +30,7 @@ class HeaderSticky
     public static function main(): bool
     {
         $type = self::type();
-        return $type === null || in_array($type, ['all-headers', 'topbar-plus-main', 'bottombar-plus-main', 'custom'], true);
+        return $type === null || in_array($type, ['main-sticky', 'all-headers', 'topbar-plus-main', 'bottombar-plus-main', 'custom'], true);
     }
 
     /**

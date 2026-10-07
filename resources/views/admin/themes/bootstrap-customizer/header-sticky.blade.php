@@ -28,7 +28,7 @@
      ۲. CSS «نوار بالا چسبان» روی .bsc-topbar همه‌ی نوارها (نوار پائین، پاورقی بالا/پائین هم) می‌شینه.
      ۳. «نوار پائین چسبان» هیچ اثری نداره؛ «… + نوار پائین سربرگ» فقط نیمه‌ی دیگه رو چسبان می‌کنه.
      ۴. «ساخت سربرگ چسبان دلخواه» فقط سربرگ اصلی رو چسبان می‌کنه (سربرگ چسبان دلخواه واقعی در «الگوی دلخواه»ه).
-     ۵. ذخیره‌نشده: پنل «غیرفعال» نشون می‌ده ولی سایت سربرگ اصلی رو چسبان رندر می‌کنه (null = رفتار قبلی).
+     ۵. ✅ رفع شد: گزینه‌ی جدید «سربرگ اصلی چسبان» (main-sticky) = پیش‌فرض ذخیره‌نشده، همون رفتار سایت.
      ۶. Honest Gap: «موبایل چسبان» و هر ۵ کاشی «طرح» فقط ذخیره می‌شن (selector: null، روی سایت بی‌اثر).
 
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
@@ -41,6 +41,7 @@
                         <span>نوع</span>
                         <select class="pbc-select" id="pbcStickyPageType">
                             <option value="disabled" {{ $settings['sticky_page_type'] === 'disabled' ? 'selected' : '' }}>غیرفعال</option>
+                            <option value="main-sticky" {{ $settings['sticky_page_type'] === 'main-sticky' ? 'selected' : '' }}>سربرگ اصلی چسبان</option>
                             <option value="topbar-sticky" {{ $settings['sticky_page_type'] === 'topbar-sticky' ? 'selected' : '' }}>نوار بالا چسبان</option>
                             <option value="bottombar-sticky" {{ $settings['sticky_page_type'] === 'bottombar-sticky' ? 'selected' : '' }}>نوار پائین چسبان</option>
                             <option value="all-headers" {{ $settings['sticky_page_type'] === 'all-headers' ? 'selected' : '' }}>همه سربرگ‌ها</option>
