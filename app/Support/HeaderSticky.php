@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Setting;
+
+/**
+ * «سربرگ ‹ سربرگ (چسبان)» (بوت‌استرپ کاستومایزر) — کلاس‌های <body> سایت.
+ *
+ * فهرست کامل فایل‌های این بخش: بالای
+ * resources/views/admin/themes/bootstrap-customizer/header-sticky.blade.php
+ *
+ * «نوع» تنظیم‌نشده (null) = رفتار قبلی (سربرگ اصلی چسبان). سه کلاس در سه جای جدای
+ * رشته‌ی کلاس <body> لایوت چاپ می‌شن (همون جاهای قبلی، تا HTML بایت‌به‌بایت یکسان بمونه).
+ * آینه‌ی JS همین منطق: frontend/partials/_header_sticky_preview.blade.php.
+ */
+class HeaderSticky
+{
+    /**
+     * مقدار «نوع» (bootstrap_theme_sticky_page_type)؛ null یعنی هرگز ذخیره نشده.
+     */
+    public static function type(): ?string
+    {
+        return Setting::get('bootstrap_theme_sticky_page_type', null);
+    }
+
+    /**
+     * سربرگ اصلی چسبانه؟
+     */
+    public static function main(): bool
+    {
+        $type = self::type();
+        return $type === null || in_array($type, ['all-headers', 'topbar-plus-main', 'bottombar-plus-main', 'custom'], true);
+    }
+
+    /**
+     * نوار بالا چسبانه؟
+     */
+    public static function top(): bool
+    {
+        return in_array(self::type(), ['topbar-sticky', 'all-headers', 'topbar-plus-main', 'topbar-plus-bottombar'], true);
+    }
+
+    /**
+     * «چسبان هوشمند» روشنه؟ (فقط وقتی چیزی چسبان باشه اثر داره — smartClass()).
+     */
+    public static function smart(): bool
+    {
+        return filter_var(Setting::get('bootstrap_theme_sticky_page_smart_enabled', false), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * ' bsc-st-main' یا ''.
+     */
+    public static function mainClass(): string
+    {
+        return self::main() ? ' bsc-st-main' : '';
+    }
+
+    /**
+     * ' bsc-st-top' یا ''.
+     */
+    public static function topClass(): string
+    {
+        return self::top() ? ' bsc-st-top' : '';
+    }
+
+    /**
+     * ' bsc-st-smart' یا ''.
+     */
+    public static function smartClass(): string
+    {
+        return (self::smart() && (self::main() || self::top())) ? ' bsc-st-smart' : '';
+    }
+}

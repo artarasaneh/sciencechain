@@ -977,13 +977,8 @@ class BootstrapCustomizerController extends Controller
         // «پاورقی ‹ الگوی دلخواه» (Capture263).
         $settings['footer_pattern_select'] = Setting::get('bootstrap_theme_footer_pattern_select', 'default');
         $settings['footer_pattern_tablet_mobile'] = Setting::get('bootstrap_theme_footer_pattern_tablet_mobile', 'default');
-        // «سربرگ ‹ سربرگ (چسبان)» (Capture245) — یک صفحه‌ی کاملاً مستقل و
-        // جدا از توگل «سربرگ چسبان»ی بالا (که قبلاً داخل «الگوی دلخواه»
-        // ساخته شده بود)؛ عمداً کلید متفاوت (`sticky_page_*` نه
-        // `header_sticky_*`) تا با اون سه Setting قدیمی تداخل نکنه.
-        $settings['sticky_page_type'] = Setting::get('bootstrap_theme_sticky_page_type', 'disabled');
-        $settings['sticky_page_smart_enabled'] = filter_var(Setting::get('bootstrap_theme_sticky_page_smart_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['sticky_page_mobile_type'] = Setting::get('bootstrap_theme_sticky_page_mobile_type', '');
+        // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (چسبان)» در headerStickyDefaults().
+        $settings = array_merge($settings, $this->headerStickyDefaults());
         // «سربرگ ‹ نوار بالا» — سه ناحیه‌ی کاملاً مستقل (چپ/وسط/راست)،
         // هرکدوم یک repeater آزاد از آیتم‌های `{id, type}`.
         $settings['header_topbar_left'] = self::decodeArraySetting('bootstrap_theme_header_topbar_left', []);
@@ -1258,9 +1253,8 @@ class BootstrapCustomizerController extends Controller
         // «پاورقی ‹ الگوی دلخواه» — همون قرارداد 'default' یا 'page:{id}'.
         $rules['footer_pattern_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
         $rules['footer_pattern_tablet_mobile'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
-        $rules['sticky_page_type'] = ['nullable', 'string', 'in:' . implode(',', self::STICKY_PAGE_TYPE_OPTIONS)];
-        $rules['sticky_page_smart_enabled'] = ['nullable', 'boolean'];
-        $rules['sticky_page_mobile_type'] = ['nullable', 'string', 'in:' . implode(',', self::STICKY_PAGE_MOBILE_TYPE_OPTIONS)];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (چسبان)» در headerStickyRules().
+        $rules = array_merge($rules, $this->headerStickyRules());
         // «سربرگ ‹ نوار بالا» — هر سه ناحیه یک آرایه‌ی آزاد از آیتم‌های
         // `{id, type}`؛ اعتبارسنجی فیلد‌به‌فیلد لازم نیست (مثل GSE_STYLE_KEYS).
         $rules['header_topbar_left'] = ['nullable', 'array'];
@@ -1514,15 +1508,8 @@ class BootstrapCustomizerController extends Controller
         if (isset($data['footer_pattern_tablet_mobile'])) {
             Setting::set('bootstrap_theme_footer_pattern_tablet_mobile', $data['footer_pattern_tablet_mobile']);
         }
-        if (isset($data['sticky_page_type'])) {
-            Setting::set('bootstrap_theme_sticky_page_type', $data['sticky_page_type']);
-        }
-        if (isset($data['sticky_page_smart_enabled'])) {
-            Setting::set('bootstrap_theme_sticky_page_smart_enabled', $data['sticky_page_smart_enabled'] ? '1' : '0');
-        }
-        if (array_key_exists('sticky_page_mobile_type', $data)) {
-            Setting::set('bootstrap_theme_sticky_page_mobile_type', $data['sticky_page_mobile_type']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ سربرگ (چسبان)» در applyHeaderStickySettings().
+        $this->applyHeaderStickySettings($data);
         foreach (['header_topbar_left', 'header_topbar_center', 'header_topbar_right', 'header_main_left', 'header_main_center', 'header_main_right', 'header_bottom_left', 'header_bottom_center', 'header_bottom_right', 'mobile_header_left', 'mobile_header_center', 'mobile_header_right', 'footer_top_left', 'footer_top_center', 'footer_top_right', 'footer_bottom_left', 'footer_bottom_center', 'footer_bottom_right'] as $zoneKey) {
             if (isset($data[$zoneKey])) {
                 Setting::set('bootstrap_theme_' . $zoneKey, json_encode($data[$zoneKey], JSON_UNESCAPED_UNICODE));
@@ -2616,6 +2603,49 @@ class BootstrapCustomizerController extends Controller
         $rules['header_bottom_center'] = ['nullable', 'array'];
         $rules['header_bottom_right'] = ['nullable', 'array'];
         return $rules;
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (چسبان)» (Capture245) — معادل $settings (هدف edit()). یک صفحه‌ی کاملاً مستقل و
+     * جدا از توگل «سربرگ چسبان»ی «الگوی دلخواه»؛ عمداً کلید متفاوت (`sticky_page_*` نه
+     * `header_sticky_*`) تا با اون سه Setting قدیمی تداخل نکنه.
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-sticky.blade.php
+     */
+    private function headerStickyDefaults(): array
+    {
+        $settings = [];
+        $settings['sticky_page_type'] = Setting::get('bootstrap_theme_sticky_page_type', 'disabled');
+        $settings['sticky_page_smart_enabled'] = filter_var(Setting::get('bootstrap_theme_sticky_page_smart_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['sticky_page_mobile_type'] = Setting::get('bootstrap_theme_sticky_page_mobile_type', '');
+        return $settings;
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (چسبان)» — معادل $rules (هدف update()).
+     */
+    private function headerStickyRules(): array
+    {
+        $rules = [];
+        $rules['sticky_page_type'] = ['nullable', 'string', 'in:' . implode(',', self::STICKY_PAGE_TYPE_OPTIONS)];
+        $rules['sticky_page_smart_enabled'] = ['nullable', 'boolean'];
+        $rules['sticky_page_mobile_type'] = ['nullable', 'string', 'in:' . implode(',', self::STICKY_PAGE_MOBILE_TYPE_OPTIONS)];
+        return $rules;
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (چسبان)» — ذخیره (هدف update())؛ عیناً همون شرط‌های قبلی.
+     */
+    private function applyHeaderStickySettings(array $data): void
+    {
+        if (isset($data['sticky_page_type'])) {
+            Setting::set('bootstrap_theme_sticky_page_type', $data['sticky_page_type']);
+        }
+        if (isset($data['sticky_page_smart_enabled'])) {
+            Setting::set('bootstrap_theme_sticky_page_smart_enabled', $data['sticky_page_smart_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('sticky_page_mobile_type', $data)) {
+            Setting::set('bootstrap_theme_sticky_page_mobile_type', $data['sticky_page_mobile_type']);
+        }
     }
 
     /**

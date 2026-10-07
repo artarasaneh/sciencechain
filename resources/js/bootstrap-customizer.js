@@ -46,6 +46,8 @@ import { headerPatternDraft, headerPatternStickyDraft, initHeaderPatternSection,
 // «سربرگ ‹ سربرگ (اصلی)» — سه ناحیه‌ی این بخش (نمونه‌ی 'main' موتور مشترک نوارها).
 import { initHeaderMainSection } from './bootstrap-customizer/sections/header-main.js';
 import { initHeaderBottomSection } from './bootstrap-customizer/sections/header-bottom.js';
+// «سربرگ ‹ سربرگ (چسبان)» — طبق قانون ۴.۱۰ RULES.md، کل JS این بخش در یک ماژول.
+import { HEADER_STICKY_GSE_TARGETS, headerStickyDraft, initHeaderStickyLivePreview, initHeaderStickySection } from './bootstrap-customizer/sections/header-sticky.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -226,13 +228,7 @@ const GSE_TARGETS = {
     // المان «آواتار کاربر وارد شده» (Capture243) — طبق تصریح دقیق کاربر،
     // بدون تب شناور.
     'topbar-el-avatar-style': { label: 'آواتار', hasHover: false, hasDisplay: true, selector: null, draftKey: 'topbar_el_avatar_style' },
-    // «سربرگ (چسبان)» (Capture245) — طبق تصریح دقیق کاربر، فقط «منوها»
-    // تب شناور داره.
-    'sticky-container':         { label: 'کانتینر',            hasHover: false, hasDisplay: true, selector: null, draftKey: 'sticky_container_style' },
-    'sticky-inner-row':         { label: 'ردیف داخلی',         hasHover: false, hasDisplay: true, selector: null, draftKey: 'sticky_inner_row_style' },
-    'sticky-mobile-container':  { label: 'کانتینر موبایل',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'sticky_mobile_container_style' },
-    'sticky-mobile-inner-row':  { label: 'ردیف داخلی موبایل',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'sticky_mobile_inner_row_style' },
-    'sticky-menus':             { label: 'منوها',               hasHover: true,  hasDisplay: true, selector: null, draftKey: 'sticky_menus_style' },
+    ...HEADER_STICKY_GSE_TARGETS, // «سربرگ ‹ سربرگ (چسبان)» — sections/header-sticky.js
 };
 // «سربرگ (اصلی)» و «سربرگ (نوار پائین)» طبق درخواست صریح کاربر باید
 // ۱۰۰٪ همون محتوای «سربرگ (نوار بالا)» رو داشته باشن (فقط دستور کلی/
@@ -1412,9 +1408,7 @@ document.addEventListener('DOMContentLoaded', function () {
         footer_pattern_select: document.getElementById('pbcFooterPatternSelect').value,
         footer_pattern_tablet_mobile: document.getElementById('pbcFooterPatternTabletMobile').value,
         ...headerPatternStickyDraft(), // «سربرگ ‹ سربرگ (الگوی دلخواه)» ‹ سربرگ چسبان — sections/header-pattern.js
-        sticky_page_type: document.getElementById('pbcStickyPageType').value,
-        sticky_page_smart_enabled: document.getElementById('pbcStickyPageSmartEnabled').classList.contains('is-active'),
-        sticky_page_mobile_type: document.getElementById('pbcStickyPageMobileType').value,
+        ...headerStickyDraft(), // «سربرگ ‹ سربرگ (چسبان)» — sections/header-sticky.js
         mobile_header_before: document.getElementById('pbcMobileHeaderBefore').value,
         mobile_header_after: document.getElementById('pbcMobileHeaderAfter').value,
         mobile_above_search_form_enabled: document.getElementById('pbcMobileAboveSearchFormEnabled').classList.contains('is-active'),
@@ -2125,9 +2119,7 @@ document.addEventListener('DOMContentLoaded', function () {
     wireDividerPicker('FooterDivider', 'footer_divider');
 
     // پیش‌نمایش زنده‌ی «چسبان» و «پاورقی ‹ تنظیمات بیشتر»
-    function sendStickyPreview() { sendPreview('sticky_header', { type: draft.sticky_page_type, smart: draft.sticky_page_smart_enabled }); }
-    document.getElementById('pbcStickyPageType').addEventListener('change', () => setTimeout(sendStickyPreview, 0));
-    document.getElementById('pbcStickyPageSmartEnabled').addEventListener('click', () => setTimeout(sendStickyPreview, 0));
+    initHeaderStickyLivePreview({ draft, sendPreview }); // «سربرگ ‹ سربرگ (چسبان)» — sections/header-sticky.js
     function sendFooterExtraPreview() {
         sendPreview('footer_extra', { enabled: draft.footer_extra_enabled, link: draft.footer_extra_direct_link, contactIcon: draft.footer_extra_contact_icon, topIcon: draft.footer_extra_back_to_top_icon, quickContact: draft.footer_extra_quick_contact_select });
     }
@@ -6758,19 +6750,9 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.footer_pattern_tablet_mobile = this.value;
     });
 
-    /* ───────────── «سربرگ ‹ سربرگ (چسبان)» (Capture245) ───────────── */
-    document.getElementById('pbcStickyPageType').addEventListener('change', function () {
-        draft.sticky_page_type = this.value;
-    });
-    document.getElementById('pbcStickyPageSmartEnabled').addEventListener('click', function () {
-        const active = !this.classList.contains('is-active');
-        this.classList.toggle('is-active', active);
-        this.textContent = active ? 'فعال' : 'غیرفعال';
-        draft.sticky_page_smart_enabled = active;
-    });
-    document.getElementById('pbcStickyPageMobileType').addEventListener('change', function () {
-        draft.sticky_page_mobile_type = this.value;
-    });
+    /* ───────────── «سربرگ ‹ سربرگ (چسبان)» (Capture245) ─────────────
+       طبق قانون ۴.۱۰ RULES.md — sections/header-sticky.js (همین نقطه، همون ترتیب). */
+    initHeaderStickySection({ draft });
 
     /* ───────────── «سربرگ ‹ سربرگ (موبایل)» (Capture98) ───────────── */
     function wirePillToggle(id, field) {

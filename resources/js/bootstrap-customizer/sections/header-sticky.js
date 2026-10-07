@@ -1,0 +1,59 @@
+// «سربرگ ‹ سربرگ (چسبان)» (بوت‌استرپ کاستومایزر) — JS مخصوص این بخش.
+// فهرست همه‌ی فایل‌های این بخش: بالای
+// resources/views/admin/themes/bootstrap-customizer/header-sticky.blade.php
+
+/**
+ * پنج کاشی «طرح» این بخش (Capture245) — طبق تصریح دقیق کاربر، فقط «منوها» تب شناور داره.
+ * با spread در همون جای قبلی literal اصلی GSE_TARGETS (ترتیب کلیدهای *_style در payload ثابت).
+ */
+export const HEADER_STICKY_GSE_TARGETS = {
+    // «سربرگ (چسبان)» (Capture245) — طبق تصریح دقیق کاربر، فقط «منوها»
+    // تب شناور داره.
+    'sticky-container':         { label: 'کانتینر',            hasHover: false, hasDisplay: true, selector: null, draftKey: 'sticky_container_style' },
+    'sticky-inner-row':         { label: 'ردیف داخلی',         hasHover: false, hasDisplay: true, selector: null, draftKey: 'sticky_inner_row_style' },
+    'sticky-mobile-container':  { label: 'کانتینر موبایل',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'sticky_mobile_container_style' },
+    'sticky-mobile-inner-row':  { label: 'ردیف داخلی موبایل',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'sticky_mobile_inner_row_style' },
+    'sticky-menus':             { label: 'منوها',               hasHover: true,  hasDisplay: true, selector: null, draftKey: 'sticky_menus_style' },
+};
+
+/**
+ * کلیدهای draft این بخش — با spread در همون جای قبلی literal اصلی draft.
+ * @returns {Object}
+ */
+export function headerStickyDraft() {
+    return {
+        sticky_page_type: document.getElementById('pbcStickyPageType').value,
+        sticky_page_smart_enabled: document.getElementById('pbcStickyPageSmartEnabled').classList.contains('is-active'),
+        sticky_page_mobile_type: document.getElementById('pbcStickyPageMobileType').value,
+    };
+}
+
+/**
+ * پیش‌نمایش زنده‌ی «نوع» و «چسبان هوشمند» (پیام 'sticky_header') — در همون نقطه‌ی قبلی
+ * صدا زده می‌شه (کنار پیش‌نمایش «پاورقی ‹ تنظیمات بیشتر»)، تا ترتیب ثبت listenerها ثابت بمونه.
+ * @param {{draft: Object, sendPreview: Function}} deps
+ */
+export function initHeaderStickyLivePreview({ draft, sendPreview }) {
+    function sendStickyPreview() { sendPreview('sticky_header', { type: draft.sticky_page_type, smart: draft.sticky_page_smart_enabled }); }
+    document.getElementById('pbcStickyPageType').addEventListener('change', () => setTimeout(sendStickyPreview, 0));
+    document.getElementById('pbcStickyPageSmartEnabled').addEventListener('click', () => setTimeout(sendStickyPreview, 0));
+}
+
+/**
+ * listenerهای draft پنل (نوع / چسبان هوشمند / موبایل چسبان).
+ * @param {{draft: Object}} deps
+ */
+export function initHeaderStickySection({ draft }) {
+    document.getElementById('pbcStickyPageType').addEventListener('change', function () {
+        draft.sticky_page_type = this.value;
+    });
+    document.getElementById('pbcStickyPageSmartEnabled').addEventListener('click', function () {
+        const active = !this.classList.contains('is-active');
+        this.classList.toggle('is-active', active);
+        this.textContent = active ? 'فعال' : 'غیرفعال';
+        draft.sticky_page_smart_enabled = active;
+    });
+    document.getElementById('pbcStickyPageMobileType').addEventListener('change', function () {
+        draft.sticky_page_mobile_type = this.value;
+    });
+}
