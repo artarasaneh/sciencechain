@@ -1244,7 +1244,8 @@ function bscEnsureBarZone(prefix, zone) {
         var hdr = document.querySelector('.bsc-main-header'), ft = document.querySelector('footer.site-footer');
         if (prefix === 'main' && hdr) { hdr.insertBefore(bar, hdr.firstChild); }
         else if (prefix === 'mobilehdr' && hdr) { hdr.insertBefore(bar, hdr.firstChild); bar.classList.add('d-lg-none'); }
-        else if (prefix === 'bottombar' && hdr) { hdr.parentNode.insertBefore(bar, hdr.nextSibling); }
+        // همون جای رندر واقعی (components/theme/header.blade.php): بعد از #bsMobAfter، نه بلافاصله بعد از <header>
+        else if (prefix === 'bottombar' && hdr) { var mobAfter = document.getElementById('bsMobAfter'), anchor = mobAfter || hdr; anchor.parentNode.insertBefore(bar, anchor.nextSibling); }
         else if (prefix === 'foottop' && ft) { ft.parentNode.insertBefore(bar, ft); }
         else if (prefix === 'footbtm' && ft) { ft.parentNode.insertBefore(bar, ft.nextSibling); }
         else { document.body.appendChild(bar); }
