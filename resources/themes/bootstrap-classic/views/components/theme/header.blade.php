@@ -107,14 +107,10 @@
 
 @php
     $bsMainBar = bs_render_bar('header_main', 'main');
-    // «سربرگ ‹ موبایل»: نوار المان‌های موبایل + محتوای برگه‌ی قبل/بعد (فقط زیر lg)
+    // «سربرگ ‹ موبایل»: نوار المان‌های موبایل + محتوای برگه‌ی قبل/بعد (فقط زیر lg — App\Support\HeaderMobile::pageHtml())
     $bsMobBar = bs_render_bar('mobile_header', 'mobilehdr');
-    $bsMobPage = function (string $key): string {
-        $v = (string) \App\Models\Setting::get('bootstrap_theme_mobile_header_' . $key, 'default');
-        return str_starts_with($v, 'page:') ? (string) \App\Models\Page::where('id', (int) substr($v, 5))->where('status', 'published')->value('content') : '';
-    };
 @endphp
-<div id="bsMobBefore" class="d-lg-none">{!! $bsMobPage('before') !!}</div>
+<div id="bsMobBefore" class="d-lg-none">{!! \App\Support\HeaderMobile::pageHtml('before') !!}</div>
 <header class="bsc-main-header border-bottom bg-body">
     @if($bsMobBar !== '')
         <div class="d-lg-none d-flex align-items-center">{!! preg_replace('/^<div class="bsc-topbar /', '<div class="flex-grow-1 bsc-topbar ', $bsMobBar, 1) !!}<button class="navbar-toggler m-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#bsMobileMenu" aria-controls="bsMobileMenu" aria-label="باز کردن منو"><span class="navbar-toggler-icon"></span></button></div>
@@ -221,7 +217,7 @@
         </div>
     </nav>
 </header>
-<div id="bsMobAfter" class="d-lg-none">{!! $bsMobPage('after') !!}</div>
+<div id="bsMobAfter" class="d-lg-none">{!! \App\Support\HeaderMobile::pageHtml('after') !!}</div>
 {!! bs_render_bar('header_bottom', 'bottombar') !!}
 </div>
 
@@ -232,32 +228,18 @@
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="بستن"></button>
     </div>
     @php
-        $bsMmSearch = filter_var(\App\Models\Setting::get('bootstrap_theme_mobile_above_search_form_enabled', true), FILTER_VALIDATE_BOOLEAN);
-        $bsMmAccount = filter_var(\App\Models\Setting::get('bootstrap_theme_mobile_above_account_enabled', true), FILTER_VALIDATE_BOOLEAN);
-        $bsMmSocial = filter_var(\App\Models\Setting::get('bootstrap_theme_mobile_below_social_enabled', true), FILTER_VALIDATE_BOOLEAN);
-        $bsMmMode = \App\Models\Setting::get('bootstrap_theme_mobile_below_color_mode', 'default');
-        $bsMmText = (string) \App\Models\Setting::get('bootstrap_theme_mobile_below_custom_text', '© ' . date('Y'));
+        // «سربرگ ‹ سربرگ (موبایل)» — App\Support\HeaderMobile (markup: _header_mobile_offcanvas_above/below)
+        $bsMmSearch = \App\Support\HeaderMobile::searchEnabled();
+        $bsMmAccount = \App\Support\HeaderMobile::accountEnabled();
+        $bsMmSocial = \App\Support\HeaderMobile::socialEnabled();
+        $bsMmMode = \App\Support\HeaderMobile::colorMode();
+        $bsMmText = \App\Support\HeaderMobile::customText();
         $bsMmNets = \App\Support\HeaderSocial::networks();
         // «حالت رنگ» موبایل اولویت داره؛ روی «پیش‌فرض»، حالت رنگ «شبکه‌های اجتماعی» (App\Support\HeaderSocial)
         $bsMmModeCls = \App\Support\HeaderSocial::mobileModeClass($bsMmMode);
     @endphp
     <div class="offcanvas-body">
-        <div class="bs-mm-above mb-3">
-            {{-- «فرم جستجوی سربرگ» — فرم مخفی (داخل بوم خاموش)؛ با تأخیر رندر در template (App\Support\HeaderSearchForm) --}}
-            @php $bsHsDefer = \App\Support\HeaderSearchForm::delayEnabled(); @endphp
-            @if($bsHsDefer)<template class="bs-hs-tpl">@endif
-            <form action="{{ route('search') }}" method="GET" class="d-flex mb-3 bs-mm-search" role="search" @if(! $bsMmSearch) style="display:none !important" @endif>
-                <input type="search" name="q" class="form-control" placeholder="جستجو...">
-            </form>
-            @if($bsHsDefer)</template>@endif
-            <div class="bs-mm-account" @if(! $bsMmAccount) style="display:none" @endif>
-                @auth
-                    <a href="{{ $shopActive && \Illuminate\Support\Facades\Route::has('shop.account.dashboard') ? route('shop.account.dashboard') : '#' }}" class="btn btn-outline-secondary w-100 mb-2"><i class="fa-regular fa-user bs-mm-account-icon"></i> حساب کاربری</a>
-                @else
-                    <a href="{{ route('login') }}" class="btn btn-outline-secondary w-100 mb-2"><i class="fa-regular fa-user bs-mm-account-icon"></i> ورود / ثبت‌نام</a>
-                @endauth
-            </div>
-        </div>
+        @include('frontend.partials._header_mobile_offcanvas_above')
         @php
             // منوی موبایل: فهرست مکان «mobile_menu» اگر ساخته شده باشد، وگرنه منوی اصلی
             $bsMobileMenu = $menuSvc->getByLocation('mobile_menu') ?: $mainMenu;
@@ -282,18 +264,7 @@
         @if($shopActive)
             <a href="{{ route('shop.cart.index') }}" class="btn btn-primary w-100 mb-3">سبد خرید (<span data-bs-cart-count-text>{{ $cartCount }}</span>)</a>
         @endif
-        <div class="bs-mm-below">
-            <div class="bs-mm-social-wrap" @if(! $bsMmSocial) style="display:none" @endif>
-                <div class="bs-mm-social d-flex flex-wrap gap-2 bs-share-mode-{{ $bsMmModeCls }} {{ $bsMmMode === 'disabled' ? 'bs-mm-plain' : '' }}">
-                    @foreach(is_array($bsMmNets) ? $bsMmNets : [] as $n)
-                        <a href="{{ ($n['link'] ?? '') !== '' ? $n['link'] : '#' }}" target="_blank" rel="noopener" class="bs-share-icon" title="{{ $n['title'] ?? '' }}" style="--bs-share-brand:#6c757d">
-                            @if(($n['type'] ?? 'icon') === 'image' && ! empty($n['image']))<img src="{{ $n['image'] }}" alt="" style="height:1.2em">@else<i class="{{ $n['icon'] ?? 'fa-brands fa-facebook-f' }}"></i>@endif
-                        </a>
-                    @endforeach
-                </div>
-            </div>
-            <div class="bs-mm-below-text small text-center mt-3">{{ $bsMmText }}</div>
-        </div>
+        @include('frontend.partials._header_mobile_offcanvas_below')
     </div>
 </div>
 {{-- «سربرگ ‹ سربرگ (الگوی دلخواه)» ‹ سربرگ چسبان دلخواه (App\Support\HeaderCustomSticky) --}}

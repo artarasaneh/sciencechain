@@ -794,6 +794,7 @@ var BSC_CART_COUNT = @json($bscCartCount);
 var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._header_logo_preview')
 @include('frontend.partials._header_sticky_preview')
+@include('frontend.partials._header_mobile_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
 // پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
 // fallback واقعی سمت سرور برگرده (نه به آخرین مقدار نمایش‌داده‌شده) —
@@ -1918,21 +1919,9 @@ window.addEventListener('message', function (event) {
         nh += '<div class="bs-mn-inner" hidden>' + (nv.inner || []).map(function (x) { return '<a href="' + nE((x.link || '') !== '' ? x.link : '#') + '">' + nE(x.title) + '</a>'; }).join('') + '</div>';
         nav.innerHTML = nh;
     } else if (msg.field === 'mobile_offcanvas') {
-        var mv = msg.value || {};
-        var mAbove = document.querySelector('.bs-mm-above');
-        if (mAbove) { var mS = mAbove.querySelector('.bs-mm-search'), mA = mAbove.querySelector('.bs-mm-account'); if (mS) { if (mv.aboveSearch) mS.style.removeProperty('display'); else mS.style.setProperty('display', 'none', 'important'); } if (mA) mA.style.display = mv.aboveAccount ? '' : 'none'; }
-        var mSoc = document.querySelector('.bs-mm-social-wrap'); if (mSoc) mSoc.style.display = mv.belowSocial ? '' : 'none';
-        var mBelow = document.querySelector('.bs-mm-below'); if (mBelow) {
-            var mm = mv.colorMode && mv.colorMode !== 'default' && mv.colorMode !== 'disabled' ? mv.colorMode : '';
-            var mbox = mBelow.querySelector('.bs-mm-social'); if (mbox) { BSC_MM_COLOR_MODE = mv.colorMode || 'default'; mbox.className = 'bs-mm-social d-flex flex-wrap gap-2 bs-share-mode-' + bscSocialMobileMode(BSC_MM_COLOR_MODE) + (mv.colorMode === 'disabled' ? ' bs-mm-plain' : ''); }
-            var mt = mBelow.querySelector('.bs-mm-below-text'); if (mt) mt.textContent = mv.customText || '';
-        }
+        bscHeaderMobileOffcanvasPreview(msg.value);
     } else if (msg.field === 'mobile_header_pattern') {
-        var mpEl = document.getElementById(msg.value.slot === 'after' ? 'bsMobAfter' : 'bsMobBefore');
-        if (mpEl) {
-            var mpId = String(msg.value.select || '').indexOf('page:') === 0 ? String(msg.value.select).slice(5) : '';
-            if (!mpId) mpEl.innerHTML = ''; else fetch(BSC_PAGE_URL + '/' + encodeURIComponent(mpId), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { mpEl.innerHTML = t; });
-        }
+        bscHeaderMobilePatternPreview(msg.value);
     } else if (msg.field === 'sticky_header') {
         bscHeaderStickyPagePreview(msg.value);
     } else if (msg.field === 'footer_columns') {

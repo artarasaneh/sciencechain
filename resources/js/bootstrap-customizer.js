@@ -48,6 +48,8 @@ import { initHeaderMainSection } from './bootstrap-customizer/sections/header-ma
 import { initHeaderBottomSection } from './bootstrap-customizer/sections/header-bottom.js';
 // «سربرگ ‹ سربرگ (چسبان)» — طبق قانون ۴.۱۰ RULES.md، کل JS این بخش در یک ماژول.
 import { HEADER_STICKY_GSE_TARGETS, headerStickyDraft, initHeaderStickyLivePreview, initHeaderStickySection, resendHeaderStickyPreview } from './bootstrap-customizer/sections/header-sticky.js';
+// «سربرگ ‹ سربرگ (موبایل)» — طبق قانون ۴.۱۰ RULES.md، کل JS این بخش در یک ماژول.
+import { registerHeaderMobileGseTargets, headerMobileDraft, initHeaderMobileSection, initHeaderMobileZones, resendHeaderMobilePreview } from './bootstrap-customizer/sections/header-mobile.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -251,25 +253,8 @@ const GSE_TARGETS = {
         GSE_TARGETS[newKey] = { ...orig, draftKey: zonePrefix + '_' + orig.draftKey.slice('topbar_'.length) };
     });
 });
-// «سربرگ (موبایل)» (Capture98) طبق تصریح کاربر بخش «طرح‌های سطر»ش
-// همون ۵ کاشی رو داره ولی ۳ تای «چپ»/«راست»/«وسط» به «چپ‌چین»/
-// «راست‌چین»/«وسط‌چین» تغییر برچسب دادن (کلید/hasHover همون کلونِ
-// خودکار بالا می‌مونه، فقط این ۳ لیبل override می‌شن).
-GSE_TARGETS['mobilehdr-row-left'].label = 'چپ‌چین';
-GSE_TARGETS['mobilehdr-row-right'].label = 'راست‌چین';
-GSE_TARGETS['mobilehdr-row-center'].label = 'وسط‌چین';
-// «سربرگ (موبایل)» ‹ «منوی کشویی Offcanvas بالایی» — طبق تصریح دقیق
-// کاربر، هیچ‌کدوم تب شناور ندارن.
-GSE_TARGETS['mobile-above-container']    = { label: 'کانتینر',                          hasHover: false, hasDisplay: true, selector: null, draftKey: 'mobile_above_container_style' };
-GSE_TARGETS['mobile-above-account-icon'] = { label: 'تصویر یا آیکون حساب کاربری',        hasHover: false, hasDisplay: true, selector: null, draftKey: 'mobile_above_account_icon_style' };
-GSE_TARGETS['mobile-above-search-input'] = { label: 'ورودی جستجو',                       hasHover: false, hasDisplay: true, selector: null, draftKey: 'mobile_above_search_input_style' };
-GSE_TARGETS['mobile-above-search-icon']  = { label: 'آیکون جستجو',                       hasHover: false, hasDisplay: true, selector: null, draftKey: 'mobile_above_search_icon_style' };
-// «سربرگ (موبایل)» ‹ «منوی کشویی Offcanvas زیرین» — طبق تصریح دقیق
-// کاربر، فقط «آیکون‌ها» تب شناور داره.
-GSE_TARGETS['mobile-below-container']  = { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: null, draftKey: 'mobile_below_container_style' };
-GSE_TARGETS['mobile-below-text-style'] = { label: 'طرح متن',           hasHover: false, hasDisplay: true, selector: null, draftKey: 'mobile_below_text_style' };
-GSE_TARGETS['mobile-below-social']     = { label: 'شبکه‌های اجتماعی',  hasHover: false, hasDisplay: true, selector: null, draftKey: 'mobile_below_social_style' };
-GSE_TARGETS['mobile-below-icons']      = { label: 'آیکون‌ها',          hasHover: true,  hasDisplay: true, selector: null, draftKey: 'mobile_below_icons_style' };
+// «سربرگ ‹ سربرگ (موبایل)» — ۳ برچسب «طرح‌های سطر» + ۸ کاشی Offcanvas: sections/header-mobile.js (همین نقطه، همون ترتیب)
+registerHeaderMobileGseTargets(GSE_TARGETS);
 // «سربرگ (تنظیمات بیشتر)» (Capture99) — طبق تصریح دقیق کاربر، فقط
 // «آیکون» (بنر سربرگ) تب شناور داره.
 GSE_TARGETS['header-extra-container']  = { label: 'کانتینر سربرگ', hasHover: false, hasDisplay: true, selector: null, draftKey: 'header_extra_container_style' };
@@ -1409,13 +1394,7 @@ document.addEventListener('DOMContentLoaded', function () {
         footer_pattern_tablet_mobile: document.getElementById('pbcFooterPatternTabletMobile').value,
         ...headerPatternStickyDraft(), // «سربرگ ‹ سربرگ (الگوی دلخواه)» ‹ سربرگ چسبان — sections/header-pattern.js
         ...headerStickyDraft(), // «سربرگ ‹ سربرگ (چسبان)» — sections/header-sticky.js
-        mobile_header_before: document.getElementById('pbcMobileHeaderBefore').value,
-        mobile_header_after: document.getElementById('pbcMobileHeaderAfter').value,
-        mobile_above_search_form_enabled: document.getElementById('pbcMobileAboveSearchFormEnabled').classList.contains('is-active'),
-        mobile_above_account_enabled: document.getElementById('pbcMobileAboveAccountEnabled').classList.contains('is-active'),
-        mobile_below_social_enabled: document.getElementById('pbcMobileBelowSocialEnabled').classList.contains('is-active'),
-        mobile_below_color_mode: document.getElementById('pbcMobileBelowColorMode').value,
-        mobile_below_custom_text: document.getElementById('pbcMobileBelowCustomText').value,
+        ...headerMobileDraft(), // «سربرگ ‹ سربرگ (موبایل)» — sections/header-mobile.js
         menu_hover_bg_overlay_enabled: document.getElementById('pbcMenuHoverBgOverlayEnabled').classList.contains('is-active'),
         menu_hover_opacity_enabled: document.getElementById('pbcMenuHoverOpacityEnabled').classList.contains('is-active'),
         menu_hover_effect: document.getElementById('pbcMenuHoverEffect').value,
@@ -1800,6 +1779,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendHeaderSocialPreview(draft, sendPreview); // «سربرگ ‹ شبکه‌های اجتماعی» — sections/header-social.js
         resendHeaderPatternPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (الگوی دلخواه)» — sections/header-pattern.js
         resendHeaderStickyPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (چسبان)» — sections/header-sticky.js
+        resendHeaderMobilePreview(draft, sendPreview); // «سربرگ ‹ سربرگ (موبایل)» — sections/header-mobile.js
         sendPreview('custom_codes_css', draft.custom_codes_css);
         sendPreview('page_404_description', draft.page_404_description);
         sendPreview('page_404_button_text', draft.page_404_button_text);
@@ -6764,30 +6744,8 @@ document.addEventListener('DOMContentLoaded', function () {
             draft[field] = active;
         });
     }
-    document.getElementById('pbcMobileHeaderBefore').addEventListener('change', function () {
-        draft.mobile_header_before = this.value;
-    });
-    document.getElementById('pbcMobileHeaderAfter').addEventListener('change', function () {
-        draft.mobile_header_after = this.value;
-    });
-    wirePillToggle('pbcMobileAboveSearchFormEnabled', 'mobile_above_search_form_enabled');
-    wirePillToggle('pbcMobileAboveAccountEnabled', 'mobile_above_account_enabled');
-    wirePillToggle('pbcMobileBelowSocialEnabled', 'mobile_below_social_enabled');
-    // پیش‌نمایش زنده‌ی «سربرگ ‹ موبایل» (منوی کشویی بالایی/زیرین + برگه‌ی قبل/بعد)
-    function sendMobileOffcanvasPreview() {
-        sendPreview('mobile_offcanvas', { aboveSearch: draft.mobile_above_search_form_enabled, aboveAccount: draft.mobile_above_account_enabled, belowSocial: draft.mobile_below_social_enabled, colorMode: draft.mobile_below_color_mode, customText: draft.mobile_below_custom_text });
-    }
-    ['pbcMobileAboveSearchFormEnabled', 'pbcMobileAboveAccountEnabled', 'pbcMobileBelowSocialEnabled'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendMobileOffcanvasPreview, 0)));
-    document.getElementById('pbcMobileBelowColorMode').addEventListener('change', () => setTimeout(sendMobileOffcanvasPreview, 0));
-    document.getElementById('pbcMobileBelowCustomText').addEventListener('input', () => setTimeout(sendMobileOffcanvasPreview, 0));
-    document.getElementById('pbcMobileHeaderBefore').addEventListener('change', function () { sendPreview('mobile_header_pattern', { slot: 'before', select: this.value }); });
-    document.getElementById('pbcMobileHeaderAfter').addEventListener('change', function () { sendPreview('mobile_header_pattern', { slot: 'after', select: this.value }); });
-    document.getElementById('pbcMobileBelowColorMode').addEventListener('change', function () {
-        draft.mobile_below_color_mode = this.value;
-    });
-    document.getElementById('pbcMobileBelowCustomText').addEventListener('input', function () {
-        draft.mobile_below_custom_text = this.value;
-    });
+    // طبق قانون ۴.۱۰ RULES.md — sections/header-mobile.js (همین نقطه، همون ترتیب listenerها)
+    initHeaderMobileSection({ draft, sendPreview, wirePillToggle });
 
     /* ───────────── «سربرگ ‹ سربرگ (تنظیمات بیشتر)» (Capture99) ───────────── */
     wirePillToggle('pbcMenuHoverBgOverlayEnabled', 'menu_hover_bg_overlay_enabled');
@@ -8369,13 +8327,8 @@ document.addEventListener('DOMContentLoaded', function () {
     createElementZoneRepeater('pbcFooterBottomLeftList', 'pbcFooterBottomLeftAddBtn', window.pbcInitialFooterBottomLeft, 'افزودن المان به سمت چپ', 'footer_bottom_left', 'footbtm_left', 'footbtm');
     createElementZoneRepeater('pbcFooterBottomCenterList', 'pbcFooterBottomCenterAddBtn', window.pbcInitialFooterBottomCenter, 'افزودن المان به ناحیه وسط', 'footer_bottom_center', 'footbtm_center', 'footbtm');
     createElementZoneRepeater('pbcFooterBottomRightList', 'pbcFooterBottomRightAddBtn', window.pbcInitialFooterBottomRight, 'افزودن المان به سمت راست', 'footer_bottom_right', 'footbtm_right', 'footbtm');
-    // «سربرگ (موبایل)» ‹ «اجزای سربرگ موبایل» — طبق درخواست صریح کاربر
-    // («دقیقا شامل موارد و زیرمجموعه‌های ... در بخش سربرگ»)، عیناً همون
-    // ۲۰ نوع المان، فقط برچسب دکمه‌های افزودن کوتاه‌تره (طبق عکس) و
-    // zonePrefix مستقل `mobilehdr` داره.
-    createElementZoneRepeater('pbcMobileHeaderLeftList', 'pbcMobileHeaderLeftAddBtn', window.pbcInitialMobileHeaderLeft, 'افزودن چپ', 'mobile_header_left', 'mobilehdr_left', 'mobilehdr');
-    createElementZoneRepeater('pbcMobileHeaderCenterList', 'pbcMobileHeaderCenterAddBtn', window.pbcInitialMobileHeaderCenter, 'افزودن وسط چین', 'mobile_header_center', 'mobilehdr_center', 'mobilehdr');
-    createElementZoneRepeater('pbcMobileHeaderRightList', 'pbcMobileHeaderRightAddBtn', window.pbcInitialMobileHeaderRight, 'افزودن راست', 'mobile_header_right', 'mobilehdr_right', 'mobilehdr');
+    // «سربرگ (موبایل)» ‹ «اجزای سربرگ موبایل» — sections/header-mobile.js (همین نقطه، همون ترتیب)
+    initHeaderMobileZones({ createElementZoneRepeater });
 
     /* ═════════════════════ کاشی «جعبه‌ای» (استایل کلی سایت) — رفتارش رو از
        همون «طرح‌بندی» می‌گیره (تصمیم صریح کاربر) — یعنی مستقیم

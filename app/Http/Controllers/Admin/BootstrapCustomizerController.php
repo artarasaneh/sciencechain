@@ -996,23 +996,8 @@ class BootstrapCustomizerController extends Controller
         $settings['footer_bottom_left'] = self::decodeArraySetting('bootstrap_theme_footer_bottom_left', []);
         $settings['footer_bottom_center'] = self::decodeArraySetting('bootstrap_theme_footer_bottom_center', []);
         $settings['footer_bottom_right'] = self::decodeArraySetting('bootstrap_theme_footer_bottom_right', []);
-        // «سربرگ ‹ سربرگ (موبایل)» (Capture98) — دو دراپ‌داون «قبل/بعد
-        // از سربرگ» عیناً همون `$renderPatternOptions` صفحه‌ی «الگوی
-        // دلخواه» رو reuse می‌کنن؛ سه ناحیه‌ی repeater («اجزای سربرگ
-        // موبایل») عیناً کپی «نوار بالا» با zonePrefix مستقل `mobilehdr`.
-        $settings['mobile_header_before'] = Setting::get('bootstrap_theme_mobile_header_before', 'default');
-        $settings['mobile_header_after'] = Setting::get('bootstrap_theme_mobile_header_after', 'default');
-        $settings['mobile_header_left'] = self::decodeArraySetting('bootstrap_theme_mobile_header_left', []);
-        $settings['mobile_header_center'] = self::decodeArraySetting('bootstrap_theme_mobile_header_center', []);
-        $settings['mobile_header_right'] = self::decodeArraySetting('bootstrap_theme_mobile_header_right', []);
-        // «سربرگ (موبایل)» ‹ «منوی کشویی Offcanvas بالایی» — طبق عکس، هر
-        // دو پیل پیش‌فرض فعال.
-        $settings['mobile_above_search_form_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_above_search_form_enabled', true), FILTER_VALIDATE_BOOLEAN);
-        $settings['mobile_above_account_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_above_account_enabled', true), FILTER_VALIDATE_BOOLEAN);
-        // «سربرگ (موبایل)» ‹ «منوی کشویی Offcanvas زیرین».
-        $settings['mobile_below_social_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_below_social_enabled', true), FILTER_VALIDATE_BOOLEAN);
-        $settings['mobile_below_color_mode'] = Setting::get('bootstrap_theme_mobile_below_color_mode', 'default');
-        $settings['mobile_below_custom_text'] = Setting::get('bootstrap_theme_mobile_below_custom_text', '© ' . date('Y'));
+        // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (موبایل)» در headerMobileDefaults().
+        $settings = array_merge($settings, $this->headerMobileDefaults());
         // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» (Capture99).
         $settings['menu_hover_bg_overlay_enabled'] = filter_var(Setting::get('bootstrap_theme_menu_hover_bg_overlay_enabled', false), FILTER_VALIDATE_BOOLEAN);
         $settings['menu_hover_opacity_enabled'] = filter_var(Setting::get('bootstrap_theme_menu_hover_opacity_enabled', false), FILTER_VALIDATE_BOOLEAN);
@@ -1270,16 +1255,8 @@ class BootstrapCustomizerController extends Controller
         $rules['footer_bottom_left'] = ['nullable', 'array'];
         $rules['footer_bottom_center'] = ['nullable', 'array'];
         $rules['footer_bottom_right'] = ['nullable', 'array'];
-        $rules['mobile_header_before'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
-        $rules['mobile_header_after'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
-        $rules['mobile_header_left'] = ['nullable', 'array'];
-        $rules['mobile_header_center'] = ['nullable', 'array'];
-        $rules['mobile_header_right'] = ['nullable', 'array'];
-        $rules['mobile_above_search_form_enabled'] = ['nullable', 'boolean'];
-        $rules['mobile_above_account_enabled'] = ['nullable', 'boolean'];
-        $rules['mobile_below_social_enabled'] = ['nullable', 'boolean'];
-        $rules['mobile_below_color_mode'] = ['nullable', 'string', 'in:' . implode(',', self::MOBILE_BELOW_COLOR_MODE_OPTIONS)];
-        $rules['mobile_below_custom_text'] = ['nullable', 'string', 'max:500'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (موبایل)» در headerMobileRules().
+        $rules = array_merge($rules, $this->headerMobileRules());
         // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» (Capture99).
         $rules['menu_hover_bg_overlay_enabled'] = ['nullable', 'boolean'];
         $rules['menu_hover_opacity_enabled'] = ['nullable', 'boolean'];
@@ -1515,27 +1492,8 @@ class BootstrapCustomizerController extends Controller
                 Setting::set('bootstrap_theme_' . $zoneKey, json_encode($data[$zoneKey], JSON_UNESCAPED_UNICODE));
             }
         }
-        if (isset($data['mobile_header_before'])) {
-            Setting::set('bootstrap_theme_mobile_header_before', $data['mobile_header_before']);
-        }
-        if (isset($data['mobile_header_after'])) {
-            Setting::set('bootstrap_theme_mobile_header_after', $data['mobile_header_after']);
-        }
-        if (isset($data['mobile_above_search_form_enabled'])) {
-            Setting::set('bootstrap_theme_mobile_above_search_form_enabled', $data['mobile_above_search_form_enabled'] ? '1' : '0');
-        }
-        if (isset($data['mobile_above_account_enabled'])) {
-            Setting::set('bootstrap_theme_mobile_above_account_enabled', $data['mobile_above_account_enabled'] ? '1' : '0');
-        }
-        if (isset($data['mobile_below_social_enabled'])) {
-            Setting::set('bootstrap_theme_mobile_below_social_enabled', $data['mobile_below_social_enabled'] ? '1' : '0');
-        }
-        if (isset($data['mobile_below_color_mode'])) {
-            Setting::set('bootstrap_theme_mobile_below_color_mode', $data['mobile_below_color_mode']);
-        }
-        if (array_key_exists('mobile_below_custom_text', $data)) {
-            Setting::set('bootstrap_theme_mobile_below_custom_text', $data['mobile_below_custom_text']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ سربرگ (موبایل)» در applyHeaderMobileSettings().
+        $this->applyHeaderMobileSettings($data);
         if (isset($data['menu_hover_bg_overlay_enabled'])) {
             Setting::set('bootstrap_theme_menu_hover_bg_overlay_enabled', $data['menu_hover_bg_overlay_enabled'] ? '1' : '0');
         }
@@ -2603,6 +2561,82 @@ class BootstrapCustomizerController extends Controller
         $rules['header_bottom_center'] = ['nullable', 'array'];
         $rules['header_bottom_right'] = ['nullable', 'array'];
         return $rules;
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (موبایل)» (Capture98) — معادل $settings (هدف edit()): دو دراپ‌داون «قبل/بعد از سربرگ»،
+     * سه ناحیه‌ی «اجزای سربرگ موبایل» (نمونه‌ی 'mobilehdr' موتور مشترک نوارها) و ۵ تنظیم منوی کشویی.
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-mobile.blade.php
+     */
+    private function headerMobileDefaults(): array
+    {
+        $settings = [];
+        // «سربرگ ‹ سربرگ (موبایل)» (Capture98) — دو دراپ‌داون «قبل/بعد
+        // از سربرگ» عیناً همون `$renderPatternOptions` صفحه‌ی «الگوی
+        // دلخواه» رو reuse می‌کنن؛ سه ناحیه‌ی repeater («اجزای سربرگ
+        // موبایل») عیناً کپی «نوار بالا» با zonePrefix مستقل `mobilehdr`.
+        $settings['mobile_header_before'] = Setting::get('bootstrap_theme_mobile_header_before', 'default');
+        $settings['mobile_header_after'] = Setting::get('bootstrap_theme_mobile_header_after', 'default');
+        $settings['mobile_header_left'] = self::decodeArraySetting('bootstrap_theme_mobile_header_left', []);
+        $settings['mobile_header_center'] = self::decodeArraySetting('bootstrap_theme_mobile_header_center', []);
+        $settings['mobile_header_right'] = self::decodeArraySetting('bootstrap_theme_mobile_header_right', []);
+        // «سربرگ (موبایل)» ‹ «منوی کشویی Offcanvas بالایی» — طبق عکس، هر
+        // دو پیل پیش‌فرض فعال.
+        $settings['mobile_above_search_form_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_above_search_form_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['mobile_above_account_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_above_account_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        // «سربرگ (موبایل)» ‹ «منوی کشویی Offcanvas زیرین».
+        $settings['mobile_below_social_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_below_social_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['mobile_below_color_mode'] = Setting::get('bootstrap_theme_mobile_below_color_mode', 'default');
+        $settings['mobile_below_custom_text'] = Setting::get('bootstrap_theme_mobile_below_custom_text', '© ' . date('Y'));
+        return $settings;
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (موبایل)» — معادل $rules (هدف update()).
+     */
+    private function headerMobileRules(): array
+    {
+        $rules = [];
+        $rules['mobile_header_before'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['mobile_header_after'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['mobile_header_left'] = ['nullable', 'array'];
+        $rules['mobile_header_center'] = ['nullable', 'array'];
+        $rules['mobile_header_right'] = ['nullable', 'array'];
+        $rules['mobile_above_search_form_enabled'] = ['nullable', 'boolean'];
+        $rules['mobile_above_account_enabled'] = ['nullable', 'boolean'];
+        $rules['mobile_below_social_enabled'] = ['nullable', 'boolean'];
+        $rules['mobile_below_color_mode'] = ['nullable', 'string', 'in:' . implode(',', self::MOBILE_BELOW_COLOR_MODE_OPTIONS)];
+        $rules['mobile_below_custom_text'] = ['nullable', 'string', 'max:500'];
+        return $rules;
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (موبایل)» — ذخیره (هدف update())؛ عیناً همون شرط‌های قبلی. سه ناحیه در حلقه‌ی
+     * مشترک ناحیه‌های همه‌ی نوارها ذخیره می‌شن (درست قبل از این متد، مثل قبل).
+     */
+    private function applyHeaderMobileSettings(array $data): void
+    {
+        if (isset($data['mobile_header_before'])) {
+            Setting::set('bootstrap_theme_mobile_header_before', $data['mobile_header_before']);
+        }
+        if (isset($data['mobile_header_after'])) {
+            Setting::set('bootstrap_theme_mobile_header_after', $data['mobile_header_after']);
+        }
+        if (isset($data['mobile_above_search_form_enabled'])) {
+            Setting::set('bootstrap_theme_mobile_above_search_form_enabled', $data['mobile_above_search_form_enabled'] ? '1' : '0');
+        }
+        if (isset($data['mobile_above_account_enabled'])) {
+            Setting::set('bootstrap_theme_mobile_above_account_enabled', $data['mobile_above_account_enabled'] ? '1' : '0');
+        }
+        if (isset($data['mobile_below_social_enabled'])) {
+            Setting::set('bootstrap_theme_mobile_below_social_enabled', $data['mobile_below_social_enabled'] ? '1' : '0');
+        }
+        if (isset($data['mobile_below_color_mode'])) {
+            Setting::set('bootstrap_theme_mobile_below_color_mode', $data['mobile_below_color_mode']);
+        }
+        if (array_key_exists('mobile_below_custom_text', $data)) {
+            Setting::set('bootstrap_theme_mobile_below_custom_text', $data['mobile_below_custom_text']);
+        }
     }
 
     /**
