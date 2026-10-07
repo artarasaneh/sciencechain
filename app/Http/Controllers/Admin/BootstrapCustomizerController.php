@@ -998,17 +998,8 @@ class BootstrapCustomizerController extends Controller
         $settings['footer_bottom_right'] = self::decodeArraySetting('bootstrap_theme_footer_bottom_right', []);
         // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (موبایل)» در headerMobileDefaults().
         $settings = array_merge($settings, $this->headerMobileDefaults());
-        // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» (Capture99).
-        $settings['menu_hover_bg_overlay_enabled'] = filter_var(Setting::get('bootstrap_theme_menu_hover_bg_overlay_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['menu_hover_opacity_enabled'] = filter_var(Setting::get('bootstrap_theme_menu_hover_opacity_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['menu_hover_effect'] = Setting::get('bootstrap_theme_menu_hover_effect', 'default');
-        $settings['menu_dropdown_effect'] = Setting::get('bootstrap_theme_menu_dropdown_effect', 'default');
-        $settings['menu_inner_effect'] = Setting::get('bootstrap_theme_menu_inner_effect', 'default');
-        $settings['header_extra_dashboard_select'] = Setting::get('bootstrap_theme_header_extra_dashboard_select', 'default');
-        $settings['header_banner_select'] = Setting::get('bootstrap_theme_header_banner_select', 'default');
-        $settings['header_banner_content'] = Setting::get('bootstrap_theme_header_banner_content', '');
-        $settings['header_banner_always_show'] = filter_var(Setting::get('bootstrap_theme_header_banner_always_show', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['header_banner_icon'] = Setting::get('bootstrap_theme_header_banner_icon', '');
+        // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (تنظیمات بیشتر)» در headerExtraDefaults().
+        $settings = array_merge($settings, $this->headerExtraDefaults());
         // «سربرگ ‹ ثابت (ناوبری موبایل)» (Capture100/101/102).
         $settings['mobile_nav_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_nav_enabled', false), FILTER_VALIDATE_BOOLEAN);
         $settings['mobile_nav_items'] = self::decodeArraySetting('bootstrap_theme_mobile_nav_items', []);
@@ -1257,17 +1248,8 @@ class BootstrapCustomizerController extends Controller
         $rules['footer_bottom_right'] = ['nullable', 'array'];
         // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (موبایل)» در headerMobileRules().
         $rules = array_merge($rules, $this->headerMobileRules());
-        // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» (Capture99).
-        $rules['menu_hover_bg_overlay_enabled'] = ['nullable', 'boolean'];
-        $rules['menu_hover_opacity_enabled'] = ['nullable', 'boolean'];
-        $rules['menu_hover_effect'] = ['nullable', 'string', 'in:' . implode(',', self::MENU_HOVER_EFFECT_OPTIONS)];
-        $rules['menu_dropdown_effect'] = ['nullable', 'string', 'in:' . implode(',', self::MENU_DROPDOWN_EFFECT_OPTIONS)];
-        $rules['menu_inner_effect'] = ['nullable', 'string', 'in:' . implode(',', self::MENU_INNER_EFFECT_OPTIONS)];
-        $rules['header_extra_dashboard_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
-        $rules['header_banner_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
-        $rules['header_banner_content'] = ['nullable', 'string', 'max:5000'];
-        $rules['header_banner_always_show'] = ['nullable', 'boolean'];
-        $rules['header_banner_icon'] = ['nullable', 'string', 'max:100'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (تنظیمات بیشتر)» در headerExtraRules().
+        $rules = array_merge($rules, $this->headerExtraRules());
         // «سربرگ ‹ ثابت (ناوبری موبایل)» (Capture100/101/102) — «موارد»/
         // «منوهای داخلی» هر دو آرایه‌ی آزاد از آبجکت‌هان (repeater واقعی).
         $rules['mobile_nav_enabled'] = ['nullable', 'boolean'];
@@ -1494,36 +1476,8 @@ class BootstrapCustomizerController extends Controller
         }
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ سربرگ (موبایل)» در applyHeaderMobileSettings().
         $this->applyHeaderMobileSettings($data);
-        if (isset($data['menu_hover_bg_overlay_enabled'])) {
-            Setting::set('bootstrap_theme_menu_hover_bg_overlay_enabled', $data['menu_hover_bg_overlay_enabled'] ? '1' : '0');
-        }
-        if (isset($data['menu_hover_opacity_enabled'])) {
-            Setting::set('bootstrap_theme_menu_hover_opacity_enabled', $data['menu_hover_opacity_enabled'] ? '1' : '0');
-        }
-        if (isset($data['menu_hover_effect'])) {
-            Setting::set('bootstrap_theme_menu_hover_effect', $data['menu_hover_effect']);
-        }
-        if (isset($data['menu_dropdown_effect'])) {
-            Setting::set('bootstrap_theme_menu_dropdown_effect', $data['menu_dropdown_effect']);
-        }
-        if (isset($data['menu_inner_effect'])) {
-            Setting::set('bootstrap_theme_menu_inner_effect', $data['menu_inner_effect']);
-        }
-        if (isset($data['header_extra_dashboard_select'])) {
-            Setting::set('bootstrap_theme_header_extra_dashboard_select', $data['header_extra_dashboard_select']);
-        }
-        if (isset($data['header_banner_select'])) {
-            Setting::set('bootstrap_theme_header_banner_select', $data['header_banner_select']);
-        }
-        if (array_key_exists('header_banner_content', $data)) {
-            Setting::set('bootstrap_theme_header_banner_content', $data['header_banner_content']);
-        }
-        if (isset($data['header_banner_always_show'])) {
-            Setting::set('bootstrap_theme_header_banner_always_show', $data['header_banner_always_show'] ? '1' : '0');
-        }
-        if (array_key_exists('header_banner_icon', $data)) {
-            Setting::set('bootstrap_theme_header_banner_icon', $data['header_banner_icon']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ سربرگ (تنظیمات بیشتر)» در applyHeaderExtraSettings().
+        $this->applyHeaderExtraSettings($data);
         if (isset($data['mobile_nav_enabled'])) {
             Setting::set('bootstrap_theme_mobile_nav_enabled', $data['mobile_nav_enabled'] ? '1' : '0');
         }
@@ -2636,6 +2590,83 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('mobile_below_custom_text', $data)) {
             Setting::set('bootstrap_theme_mobile_below_custom_text', $data['mobile_below_custom_text']);
+        }
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (تنظیمات بیشتر)» (Capture99) — معادل $settings (هدف edit()): افکت‌های شناور منو،
+     * «پیشخوان اضافی سربرگ» و «بنر سربرگ».
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-extra.blade.php
+     */
+    private function headerExtraDefaults(): array
+    {
+        $settings = [];
+        $settings['menu_hover_bg_overlay_enabled'] = filter_var(Setting::get('bootstrap_theme_menu_hover_bg_overlay_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['menu_hover_opacity_enabled'] = filter_var(Setting::get('bootstrap_theme_menu_hover_opacity_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['menu_hover_effect'] = Setting::get('bootstrap_theme_menu_hover_effect', 'default');
+        $settings['menu_dropdown_effect'] = Setting::get('bootstrap_theme_menu_dropdown_effect', 'default');
+        $settings['menu_inner_effect'] = Setting::get('bootstrap_theme_menu_inner_effect', 'default');
+        $settings['header_extra_dashboard_select'] = Setting::get('bootstrap_theme_header_extra_dashboard_select', 'default');
+        $settings['header_banner_select'] = Setting::get('bootstrap_theme_header_banner_select', 'default');
+        $settings['header_banner_content'] = Setting::get('bootstrap_theme_header_banner_content', '');
+        $settings['header_banner_always_show'] = filter_var(Setting::get('bootstrap_theme_header_banner_always_show', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['header_banner_icon'] = Setting::get('bootstrap_theme_header_banner_icon', '');
+        return $settings;
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (تنظیمات بیشتر)» — معادل $rules (هدف update()).
+     */
+    private function headerExtraRules(): array
+    {
+        $rules = [];
+        $rules['menu_hover_bg_overlay_enabled'] = ['nullable', 'boolean'];
+        $rules['menu_hover_opacity_enabled'] = ['nullable', 'boolean'];
+        $rules['menu_hover_effect'] = ['nullable', 'string', 'in:' . implode(',', self::MENU_HOVER_EFFECT_OPTIONS)];
+        $rules['menu_dropdown_effect'] = ['nullable', 'string', 'in:' . implode(',', self::MENU_DROPDOWN_EFFECT_OPTIONS)];
+        $rules['menu_inner_effect'] = ['nullable', 'string', 'in:' . implode(',', self::MENU_INNER_EFFECT_OPTIONS)];
+        $rules['header_extra_dashboard_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['header_banner_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['header_banner_content'] = ['nullable', 'string', 'max:5000'];
+        $rules['header_banner_always_show'] = ['nullable', 'boolean'];
+        $rules['header_banner_icon'] = ['nullable', 'string', 'max:100'];
+        return $rules;
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (تنظیمات بیشتر)» — ذخیره (هدف update())؛ عیناً همون شرط‌های قبلی.
+     */
+    private function applyHeaderExtraSettings(array $data): void
+    {
+        if (isset($data['menu_hover_bg_overlay_enabled'])) {
+            Setting::set('bootstrap_theme_menu_hover_bg_overlay_enabled', $data['menu_hover_bg_overlay_enabled'] ? '1' : '0');
+        }
+        if (isset($data['menu_hover_opacity_enabled'])) {
+            Setting::set('bootstrap_theme_menu_hover_opacity_enabled', $data['menu_hover_opacity_enabled'] ? '1' : '0');
+        }
+        if (isset($data['menu_hover_effect'])) {
+            Setting::set('bootstrap_theme_menu_hover_effect', $data['menu_hover_effect']);
+        }
+        if (isset($data['menu_dropdown_effect'])) {
+            Setting::set('bootstrap_theme_menu_dropdown_effect', $data['menu_dropdown_effect']);
+        }
+        if (isset($data['menu_inner_effect'])) {
+            Setting::set('bootstrap_theme_menu_inner_effect', $data['menu_inner_effect']);
+        }
+        if (isset($data['header_extra_dashboard_select'])) {
+            Setting::set('bootstrap_theme_header_extra_dashboard_select', $data['header_extra_dashboard_select']);
+        }
+        if (isset($data['header_banner_select'])) {
+            Setting::set('bootstrap_theme_header_banner_select', $data['header_banner_select']);
+        }
+        if (array_key_exists('header_banner_content', $data)) {
+            Setting::set('bootstrap_theme_header_banner_content', $data['header_banner_content']);
+        }
+        if (isset($data['header_banner_always_show'])) {
+            Setting::set('bootstrap_theme_header_banner_always_show', $data['header_banner_always_show'] ? '1' : '0');
+        }
+        if (array_key_exists('header_banner_icon', $data)) {
+            Setting::set('bootstrap_theme_header_banner_icon', $data['header_banner_icon']);
         }
     }
 
