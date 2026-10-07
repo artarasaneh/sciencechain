@@ -76,11 +76,16 @@ export function initHeaderExtraSection({ draft, wirePillToggle, openIconPicker }
  * @param {{draft: Object, sendPreview: Function}} deps
  */
 export function initHeaderExtraLivePreview({ draft, sendPreview }) {
-    function sendMenuEffectsPreview() {
-        sendPreview('menu_effects', { hover: draft.menu_hover_effect, dropdown: draft.menu_dropdown_effect, inner: draft.menu_inner_effect, opacity: draft.menu_hover_opacity_enabled, overlay: draft.menu_hover_bg_overlay_enabled });
-    }
-    function sendBannerPreview() {
-        sendPreview('header_banner', { select: draft.header_banner_select, content: draft.header_banner_content, always: draft.header_banner_always_show, icon: draft.header_banner_icon });
-    }
-    ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="header-extra"]').addEventListener(ev, () => setTimeout(() => { sendMenuEffectsPreview(); sendBannerPreview(); }, 150)));
+    ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="header-extra"]').addEventListener(ev, () => setTimeout(() => resendHeaderExtraPreview(draft, sendPreview), 150)));
+}
+
+/**
+ * پیام‌های پیش‌نمایش این بخش از روی draft — هم با هر تغییر پنل، هم در بلوک iframe load
+ * (bootstrap-customizer.js) تا با ناوبری داخل آیفریم گم نشن (قانون ۴.۱).
+ * @param {Object} draft
+ * @param {Function} sendPreview
+ */
+export function resendHeaderExtraPreview(draft, sendPreview) {
+    sendPreview('menu_effects', { hover: draft.menu_hover_effect, dropdown: draft.menu_dropdown_effect, inner: draft.menu_inner_effect, opacity: draft.menu_hover_opacity_enabled, overlay: draft.menu_hover_bg_overlay_enabled });
+    sendPreview('header_banner', { select: draft.header_banner_select, content: draft.header_banner_content, always: draft.header_banner_always_show, icon: draft.header_banner_icon });
 }
