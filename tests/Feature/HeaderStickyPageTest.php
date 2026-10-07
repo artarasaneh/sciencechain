@@ -48,3 +48,28 @@ test('«نوار بالا چسبان» targets only the real top bar, not the sh
         ->not->toMatch('/body\.bsc-st-[a-z]+ \.bsc-topbar[ ,{]/')
         ->toContain('<div class="bsc-topbar bsc-bar bsc-bar-foottop"');
 });
+
+test('every «نوع» makes exactly its bars sticky (bottom bar included)', function (string $type, array $classes) {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    Setting::set('bootstrap_theme_sticky_page_type', $type);
+    Setting::set('bootstrap_theme_sticky_page_smart_enabled', '1');
+    expect(hsBodyClasses($this->get('/')->assertOk()->getContent()))->toBe($classes);
+})->with([
+    ['disabled', []],
+    ['main-sticky', ['bsc-st-main', 'bsc-st-smart']],
+    ['topbar-sticky', ['bsc-st-top', 'bsc-st-smart']],
+    ['bottombar-sticky', ['bsc-st-bot', 'bsc-st-smart']],
+    ['all-headers', ['bsc-st-main', 'bsc-st-top', 'bsc-st-bot', 'bsc-st-smart']],
+    ['topbar-plus-main', ['bsc-st-main', 'bsc-st-top', 'bsc-st-smart']],
+    ['bottombar-plus-main', ['bsc-st-main', 'bsc-st-bot', 'bsc-st-smart']],
+    ['topbar-plus-bottombar', ['bsc-st-top', 'bsc-st-bot', 'bsc-st-smart']],
+]);
+
+test('sticky bars stack: offsets script + bottom bar rule', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $html = $this->get('/')->assertOk()->getContent();
+    expect($html)->toContain('body.bsc-st-bot .bsc-bar-bottombar { position: sticky; top: var(--bsc-st-off-bot, 0px);')
+        ->toContain('body.bsc-st-main .bsc-main-header { position: sticky; top: var(--bsc-st-off-main, 0px);')
+        ->toContain('window.bscStickyOffsets = offsets;')
+        ->toContain("sb.classList.toggle('bsc-st-bot', ['bottombar-sticky', 'all-headers', 'bottombar-plus-main', 'topbar-plus-bottombar']");
+});

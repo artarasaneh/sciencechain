@@ -13,9 +13,9 @@
      ③ ذخیره (PHP):         BootstrapCustomizerController — headerStickyDefaults() / headerStickyRules() /
                             applyHeaderStickySettings() (grep: headerSticky / HeaderSticky)؛ ثابت‌های
                             STICKY_PAGE_TYPE_OPTIONS / STICKY_PAGE_MOBILE_TYPE_OPTIONS بالای همون کنترلر.
-     ④ رندر سایت:          app/Support/HeaderSticky.php (کلاس‌های body: bsc-st-main / bsc-st-top / bsc-st-smart)؛
+     ④ رندر سایت:          app/Support/HeaderSticky.php (کلاس‌های body: bsc-st-main / bsc-st-top / bsc-st-bot / bsc-st-smart)؛
                             CSS → resources/themes/bootstrap-classic/views/frontend/partials/_header_sticky_styles.blade.php؛
-                            اسکریپت «چسبان هوشمند» (مخفی‌شدن با اسکرول) → _header_sticky_scroll.blade.php
+                            اسکریپت سایت (چیدن چسبان‌ها روی هم + «چسبان هوشمند») → _header_sticky_scroll.blade.php
      ⑤ پیش‌نمایش سایت:     resources/themes/bootstrap-classic/views/frontend/partials/_header_sticky_preview.blade.php
                             (bscHeaderStickyPagePreview، داخل <script> اصلی لایوت؛ شاخه‌ی listener 'sticky_header' فقط
                             یک خط صدا زدن).
@@ -27,7 +27,7 @@
      یافته‌های باز audit ۲۰۲۶-۱۰-۰۷ (گزارش شد، رفع نشده — جزئیات در CHANGELOG-ARCHIVE.md):
      ۱. ✅ رفع شد: resendHeaderStickyPreview() در بلوک iframe load (پیش‌نمایش با ناوبری حفظ می‌شه).
      ۲. ✅ رفع شد: CSS چسبان فقط روی نوار بالای واقعی (.bsc-topbar:not(.bsc-bar)) می‌شینه.
-     ۳. «نوار پائین چسبان» هیچ اثری نداره؛ «… + نوار پائین سربرگ» فقط نیمه‌ی دیگه رو چسبان می‌کنه.
+     ۳. ✅ ساخته شد: bsc-st-bot (نوار پائین) + چیدن عناصر چسبان روی هم (--bsc-st-off-*، _header_sticky_scroll).
      ۴. «ساخت سربرگ چسبان دلخواه» فقط سربرگ اصلی رو چسبان می‌کنه (سربرگ چسبان دلخواه واقعی در «الگوی دلخواه»ه).
      ۵. ✅ رفع شد: گزینه‌ی جدید «سربرگ اصلی چسبان» (main-sticky) = پیش‌فرض ذخیره‌نشده، همون رفتار سایت.
      ۶. Honest Gap: «موبایل چسبان» و هر ۵ کاشی «طرح» فقط ذخیره می‌شن (selector: null، روی سایت بی‌اثر).

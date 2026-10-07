@@ -3,8 +3,12 @@
      resources/views/admin/themes/bootstrap-customizer/header-sticky.blade.php
      «نوار بالا» = فقط .bsc-topbar:not(.bsc-bar) — نوارهای موتور مشترک (اصلی/نوار پائین/موبایل/پاورقی)
      هم کلاس bsc-topbar دارن ولی همیشه bsc-bar هم دارن (۲۰۲۶-۱۰-۰۷، یافته‌ی ۲). --}}
-        /* «سربرگ ‹ چسبان» */
-        body.bsc-st-main .bsc-main-header { position: sticky; top: 0; z-index: 1020; }
+        /* «سربرگ ‹ چسبان» — چند عنصر چسبان روی هم چیده می‌شن (نوار بالا ← سربرگ ← نوار پائین)؛
+           فاصله‌ی هر کدوم از بالا (--bsc-st-off-*) رو اسکریپت _header_sticky_scroll حساب می‌کنه. */
+        body.bsc-st-main .bsc-main-header { position: sticky; top: var(--bsc-st-off-main, 0px); z-index: 1020; }
         body.bsc-st-top .bsc-topbar:not(.bsc-bar) { position: sticky; top: 0; z-index: 1021; }
-        body.bsc-st-smart .bsc-main-header, body.bsc-st-smart .bsc-topbar:not(.bsc-bar) { transition: transform .3s ease; }
-        body.bsc-st-hidden .bsc-main-header, body.bsc-st-hidden .bsc-topbar:not(.bsc-bar) { transform: translateY(-110%); }
+        body.bsc-st-bot .bsc-bar-bottombar { position: sticky; top: var(--bsc-st-off-bot, 0px); z-index: 1019; }
+        body.bsc-st-smart .bsc-main-header, body.bsc-st-smart .bsc-topbar:not(.bsc-bar), body.bsc-st-smart .bsc-bar-bottombar { transition: transform .3s ease; }
+        body.bsc-st-hidden.bsc-st-main .bsc-main-header { transform: translateY(calc(-110% - var(--bsc-st-off-main, 0px))); }
+        body.bsc-st-hidden.bsc-st-top .bsc-topbar:not(.bsc-bar) { transform: translateY(-110%); }
+        body.bsc-st-hidden.bsc-st-bot .bsc-bar-bottombar { transform: translateY(calc(-110% - var(--bsc-st-off-bot, 0px))); }

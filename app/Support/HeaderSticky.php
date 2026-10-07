@@ -11,7 +11,7 @@ use App\Models\Setting;
  * resources/views/admin/themes/bootstrap-customizer/header-sticky.blade.php
  *
  * «نوع» تنظیم‌نشده (null) = «سربرگ اصلی چسبان» (main-sticky) — پیش‌فرض پنل هم همینه. سه کلاس در سه جای جدای
- * رشته‌ی کلاس <body> لایوت چاپ می‌شن (همون جاهای قبلی، تا HTML بایت‌به‌بایت یکسان بمونه).
+ * رشته‌ی کلاس <body> لایوت چاپ می‌شن (bsc-st-bot کنار bsc-st-top) (همون جاهای قبلی، تا HTML بایت‌به‌بایت یکسان بمونه).
  * آینه‌ی JS همین منطق: frontend/partials/_header_sticky_preview.blade.php.
  */
 class HeaderSticky
@@ -42,6 +42,14 @@ class HeaderSticky
     }
 
     /**
+     * نوار پائین سربرگ (نوار 'bottombar' موتور مشترک) چسبانه؟
+     */
+    public static function bot(): bool
+    {
+        return in_array(self::type(), ['bottombar-sticky', 'all-headers', 'bottombar-plus-main', 'topbar-plus-bottombar'], true);
+    }
+
+    /**
      * «چسبان هوشمند» روشنه؟ (فقط وقتی چیزی چسبان باشه اثر داره — smartClass()).
      */
     public static function smart(): bool
@@ -66,10 +74,18 @@ class HeaderSticky
     }
 
     /**
+     * ' bsc-st-bot' یا ''.
+     */
+    public static function botClass(): string
+    {
+        return self::bot() ? ' bsc-st-bot' : '';
+    }
+
+    /**
      * ' bsc-st-smart' یا ''.
      */
     public static function smartClass(): string
     {
-        return (self::smart() && (self::main() || self::top())) ? ' bsc-st-smart' : '';
+        return (self::smart() && (self::main() || self::top() || self::bot())) ? ' bsc-st-smart' : '';
     }
 }
