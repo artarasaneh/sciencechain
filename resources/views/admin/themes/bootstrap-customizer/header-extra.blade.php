@@ -30,7 +30,7 @@
      ۱. ✅ رفع شد: resendHeaderExtraPreview() در بلوک iframe load (افکت‌های منو + بنر).
      ۲. ✅ رفع شد: پیش‌نمایش بنر متنی مثل سایت escape + <br> (bscHeaderExtraBannerPreview).
      ۳. ✅ «پیشخوان اضافی سربرگ» ساخته شد: پنل کشویی با زبانه‌ی «پیشخوان» زیر سربرگ (_header_extra_dashboard، پیش‌نمایش
-        'header_dashboard'). دکمه‌ی مداد «بنر بالا» هنوز تزئینیه.
+        'header_dashboard'). ✅ دکمه‌ی مداد «بنر بالا» واقعی شد: برگه‌ی انتخاب‌شده در آرت‌منتور (روی «پیش‌فرض» غیرفعال).
      ۴. آیکون بنر بعد از انتخاب از پنل قابل حذف نیست (دکمه‌ی ✕ نداره).
      ۵. ✅ رفع شد: بالای پوشش فقط سربرگ/نوار بالا/نوار پائین سربرگ؛ نوارهای دیگه فقط با منوی کشویی باز خودشون (bs-mbo-raise).
 
@@ -130,7 +130,9 @@
                         <span>بنر بالا</span>
                         <div style="display:flex;gap:6px">
                             <select class="pbc-select" id="pbcHeaderBannerSelect">{!! $renderPatternOptions($settings['header_banner_select']) !!}</select>
-                            <button type="button" class="pbc-social-icon-preview" style="text-decoration:none" title="ویرایش بنر (فعلاً تزئینی)"><i class="fa-regular fa-pen-to-square"></i></button>
+                            {{-- مداد: برگه‌ی انتخاب‌شده رو در ویرایشگر آرت‌منتور (زبانه‌ی جدید) باز می‌کنه — تصمیم کاربر ۲۰۲۶-۱۰-۰۷؛
+                                 وقتی آرت‌منتور غیرفعاله، صفحه‌ی ویرایش برگه؛ روی «پیش‌فرض» غیرفعال (sections/header-extra.js). --}}
+                            <button type="button" class="pbc-social-icon-preview" id="pbcHeaderBannerEditBtn" data-edit-url="{{ \Illuminate\Support\Facades\Route::has('builder.edit') ? route('builder.edit', ['page' => '__ID__']) : route('admin.pages.edit', ['page' => '__ID__']) }}" style="text-decoration:none{{ str_starts_with((string) $settings['header_banner_select'], 'page:') ? '' : ';opacity:.4;cursor:not-allowed' }}" title="ویرایش بنر در آرت‌منتور" aria-disabled="{{ str_starts_with((string) $settings['header_banner_select'], 'page:') ? 'false' : 'true' }}"><i class="fa-regular fa-pen-to-square"></i></button>
                         </div>
                     </div>
                 </div>

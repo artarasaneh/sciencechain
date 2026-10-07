@@ -56,6 +56,20 @@ export function initHeaderExtraSection({ draft, wirePillToggle, openIconPicker }
     });
     document.getElementById('pbcHeaderBannerSelect').addEventListener('change', function () {
         draft.header_banner_select = this.value;
+        syncBannerEditBtn();
+    });
+    // مداد «بنر بالا»: برگه‌ی انتخاب‌شده در ویرایشگر آرت‌منتور (زبانه‌ی جدید)؛ روی «پیش‌فرض» غیرفعال
+    const bannerEditBtn = document.getElementById('pbcHeaderBannerEditBtn');
+    function syncBannerEditBtn() {
+        const on = String(draft.header_banner_select || '').startsWith('page:');
+        bannerEditBtn.style.opacity = on ? '' : '.4';
+        bannerEditBtn.style.cursor = on ? '' : 'not-allowed';
+        bannerEditBtn.setAttribute('aria-disabled', on ? 'false' : 'true');
+    }
+    bannerEditBtn.addEventListener('click', function () {
+        const sel = String(draft.header_banner_select || '');
+        if (!sel.startsWith('page:')) return;
+        window.open(this.dataset.editUrl.replace('__ID__', encodeURIComponent(sel.slice(5))), '_blank', 'noopener');
     });
     document.getElementById('pbcHeaderBannerContent').addEventListener('input', function () {
         draft.header_banner_content = this.value;

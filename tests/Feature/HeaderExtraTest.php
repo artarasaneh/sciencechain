@@ -35,3 +35,18 @@ test('«پیشخوان اضافی سربرگ» renders a closed full-width panel
         ->toContain('aria-controls="bsHdrDashPanel"')
         ->toContain("} else if (msg.field === 'header_dashboard') {");
 });
+
+test('panel: the banner pencil opens the chosen page in ArtMentor', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $admin = \App\Models\User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+    $this->actingAs($admin);
+
+    $panel = $this->get('/admin/themes/bootstrap-classic/customizer')->assertOk()->getContent();
+    expect($panel)->toMatch('#id="pbcHeaderBannerEditBtn" data-edit-url="[^"]*/(builder|admin/pages)/__ID__[^"]*" style="text-decoration:none;opacity:.4;cursor:not-allowed" title="ویرایش بنر در آرت‌منتور" aria-disabled="true"#');
+
+    Setting::set('bootstrap_theme_header_banner_select', 'page:5');
+    $panel = $this->get('/admin/themes/bootstrap-classic/customizer')->getContent();
+    expect($panel)->toContain('style="text-decoration:none" title="ویرایش بنر در آرت‌منتور" aria-disabled="false"');
+});
