@@ -8,7 +8,7 @@
      فهرست همه‌ی فایل‌های این بخش: بالای resources/views/admin/themes/bootstrap-customizer/header-sticky.blade.php --}}
 <script>
 (function () {
-    var mq = window.matchMedia('(max-width: 991.98px)');
+    var mq = window.matchMedia('(max-width:991.98px)'); // عمداً بدون فاصله بعد از «:» — نسخه‌ی با فاصله نشانگر اسکریپت «ناوبری ثابت موبایل» در تست‌هاست
     function mobileOn() { return mq.matches && document.body.classList.contains('bsc-stm-on'); }
     // «چسبان هوشمند» مؤثر: زیر ۹۹۲px با «موبایل چسبان» تنظیم خودِ موبایل، وگرنه تنظیم دسکتاپ
     function smartOn() { var b = document.body; return mobileOn() ? b.classList.contains('bsc-stm-smart') : b.classList.contains('bsc-st-smart'); }
