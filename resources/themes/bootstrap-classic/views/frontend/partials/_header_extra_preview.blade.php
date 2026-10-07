@@ -20,6 +20,7 @@ function bscHeaderExtraBannerPreview(value) {
             var bic = bn.querySelector('.bs-banner-icon'); bic.className = 'bs-banner-icon ' + (bv2.icon || ''); bic.hidden = !bv2.icon;
             bn.querySelector('.bs-banner-close').hidden = !!bv2.always;
             if (pid2) fetch(BSC_PAGE_URL + '/' + encodeURIComponent(pid2), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { setBanner(t, true); });
-            else setBanner((bv2.content || '').trim(), false);
+            // 🐛 مثل سایت (nl2br(e($bsBnText))): متن escape و هر خط جدید <br> — قبلاً textContent یک‌خطی می‌کرد
+            else setBanner(bscEscapeHtml((bv2.content || '').trim()).replace(/\r?\n/g, '<br>\n'), true);
         }
 }

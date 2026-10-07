@@ -17261,3 +17261,8 @@ baseline دو بار با خودش یکسان (۲۲ خروجی): HTML صفحه�
 `resendHeaderExtraPreview(draft, sendPreview)` (دو پیام `menu_effects` + `header_banner`؛ listener صفحه هم حالا
 همین رو صدا می‌زنه) در بلوک iframe load کنار بقیه‌ی resendهای سربرگ. E2E همون دو سناریو: `afterNav` = پیش‌نمایش
 قبل از ناوبری (کلاس‌های افکت، بنر برگه/آیکون/بستن، و حالت خاموش)؛ خطا صفر.
+
+### ✅ رفع یافته‌ی ۲ (commit جدا): بنر متنی چندخطی در پیش‌نمایش یک‌خطی بود
+`bscHeaderExtraBannerPreview` حالا متن رو مثل سایت (`nl2br(e())`) با `bscEscapeHtml` + `<br>` می‌سازه (قبلاً
+`textContent`). E2E: «سطر یک\nسطر دو <x> & 'q' "d"» ← پیش‌نمایش و سایت بعد از انتشار innerHTML یکسان
+(`سطر یک<br>\nسطر دو &lt;x&gt; &amp; …`) و ارتفاع یکسان (۴۸px)؛ خالی‌کردن ← بنر مخفی. Pest: `HeaderExtraTest`.
