@@ -9,11 +9,13 @@
 export const HEADER_STICKY_GSE_TARGETS = {
     // «سربرگ (چسبان)» (Capture245) — طبق تصریح دقیق کاربر، فقط «منوها»
     // تب شناور داره.
-    'sticky-container':         { label: 'کانتینر',            hasHover: false, hasDisplay: true, selector: null, draftKey: 'sticky_container_style' },
-    'sticky-inner-row':         { label: 'ردیف داخلی',         hasHover: false, hasDisplay: true, selector: null, draftKey: 'sticky_inner_row_style' },
-    'sticky-mobile-container':  { label: 'کانتینر موبایل',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'sticky_mobile_container_style' },
-    'sticky-mobile-inner-row':  { label: 'ردیف داخلی موبایل',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'sticky_mobile_inner_row_style' },
-    'sticky-menus':             { label: 'منوها',               hasHover: true,  hasDisplay: true, selector: null, draftKey: 'sticky_menus_style' },
+    // سلکتورها فقط در حالت «چسبیده» (کلاس‌های body bsc-st-stuck*) — آینه‌ی HeaderSticky::gseSelectors()
+    // (همون منبع رندر سایت و BSC_GSE_SELECTORS پیش‌نمایش)؛ این‌جا فقط برای ارسال پیش‌نمایش زنده (selector ≠ null).
+    'sticky-container':         { label: 'کانتینر',            hasHover: false, hasDisplay: true, selector: 'body.bsc-st-stuck-d .bsc-main-header', draftKey: 'sticky_container_style' },
+    'sticky-inner-row':         { label: 'ردیف داخلی',         hasHover: false, hasDisplay: true, selector: 'body.bsc-st-stuck-d .bsc-main-header > nav.navbar > .container, body.bsc-st-stuck-d .bsc-main-header > .bsc-bar-main', draftKey: 'sticky_inner_row_style' },
+    'sticky-mobile-container':  { label: 'کانتینر موبایل',      hasHover: false, hasDisplay: true, selector: 'body.bsc-st-stuck-m .bsc-main-header', draftKey: 'sticky_mobile_container_style' },
+    'sticky-mobile-inner-row':  { label: 'ردیف داخلی موبایل',   hasHover: false, hasDisplay: true, selector: 'body.bsc-st-stuck-m .bsc-main-header > .d-lg-none.d-flex, body.bsc-st-stuck-m .bsc-main-header > nav.navbar > .container, body.bsc-st-stuck-m .bsc-main-header > .bsc-bar-main', draftKey: 'sticky_mobile_inner_row_style' },
+    'sticky-menus':             { label: 'منوها',               hasHover: true,  hasDisplay: true, selector: 'body.bsc-st-stuck .bsc-main-header .navbar-nav .nav-link', draftKey: 'sticky_menus_style' },
 };
 
 /**

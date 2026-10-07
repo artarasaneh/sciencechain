@@ -263,7 +263,7 @@
             'shop_account_menus_style' => '.bs-account-menu .list-group-item',
             'shop_account_icons_style' => '.bs-account-icon',
         ];
-        $bsGseSelectors = array_merge($bsGseSelectors, bs_bar_gse_selectors());
+        $bsGseSelectors = array_merge($bsGseSelectors, bs_bar_gse_selectors(), \App\Support\HeaderSticky::gseSelectors());
         $bsGseStyles = [];
         foreach ($bsGseSelectors as $bsGseSuffix => $bsGseSelector) {
             $bsGseRaw = \App\Models\Setting::get('bootstrap_theme_' . $bsGseSuffix, '');
@@ -1053,6 +1053,7 @@ var BSC_GSE_SELECTORS = {
     blog_single_comments_style: '.bs-bsg-comments',
 };
 Object.assign(BSC_GSE_SELECTORS, @json(bs_bar_gse_selectors()));
+Object.assign(BSC_GSE_SELECTORS, @json(\App\Support\HeaderSticky::gseSelectors())); // «سربرگ ‹ سربرگ (چسبان)» ‹ کاشی‌های «طرح»
 /* پورت وانیلای bs_render_topbar_element() از app/helpers.php — فقط
    المان «لوگو» رندر واقعی داره؛ بقیه‌ی انواع فعلاً چیزی برنمی‌گردونن
    (دقیقاً مثل نسخه‌ی PHP). هر تغییری در آینده روی منطق PHP باید این

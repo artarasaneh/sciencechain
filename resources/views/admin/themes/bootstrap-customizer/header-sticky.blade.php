@@ -22,6 +22,7 @@
      نقاط اتصال مشترک (چندبخشی — جابه‌جا نشدن، فقط این‌جا ذکر می‌شن):
      - رشته‌ی کلاس <body> لایوت (سه فراخوانی HeaderSticky در همون سه جای قبلی)؛
      - GSE_STYLE_KEYS کنترلر (sticky_container_style … sticky_menus_style)؛ GSE مشترک (gse-popup / gseSet)؛
+       $bsGseSelectors / BSC_GSE_SELECTORS لایوت (HeaderSticky::gseSelectors() در همون array_merge / Object.assign)؛
      - کلاس‌های .bsc-main-header / .bsc-topbar (هدر قالب و موتور مشترک نوارها) که CSS این بخش روشون می‌شینه.
      - «ساخت سربرگ چسبان دلخواه» ↔ بخش «سربرگ (الگوی دلخواه)»: App\Support\HeaderCustomSticky (enabled/smart)،
        _header_custom_sticky(_preview).blade.php، #pbcHeaderStickyFields در header-pattern.blade.php/.js.
@@ -34,7 +35,7 @@
         (HeaderSticky::custom() → HeaderCustomSticky؛ راهنما + لینک زیر دراپ‌داون؛ پیش‌نمایش BSC_CS_PAGE/bscCsPage).
      ۵. ✅ رفع شد: گزینه‌ی جدید «سربرگ اصلی چسبان» (main-sticky) = پیش‌فرض ذخیره‌نشده، همون رفتار سایت.
      ۶. ✅ «موبایل چسبان» ساخته شد: override زیر ۹۹۲px (bsc-stm-on / bsc-stm-smart، HeaderSticky::mobileClass()).
-        ۵ کاشی «طرح» هنوز فقط ذخیره می‌شن (selector: null).
+        ✅ ۵ کاشی «طرح» ساخته شدن: فقط در حالت «چسبیده» (bsc-st-stuck / -d / -m) — HeaderSticky::gseSelectors().
 
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
      تا HTML پنل بایت‌به‌بایت یکسان بمونه. --}}

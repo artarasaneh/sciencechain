@@ -70,7 +70,7 @@ test('sticky bars stack: offsets script + bottom bar rule', function () {
     $html = $this->get('/')->assertOk()->getContent();
     expect($html)->toContain('body.bsc-st-bot .bsc-bar-bottombar { position: sticky; top: var(--bsc-st-off-bot, 0px);')
         ->toContain('body.bsc-st-main .bsc-main-header { position: sticky; top: var(--bsc-st-off-main, 0px);')
-        ->toContain('window.bscStickyOffsets = offsets;')
+        ->toContain('window.bscStickyOffsets = function () { offsets(); stuck(); };')
         ->toContain("sb.classList.toggle('bsc-st-bot', ['bottombar-sticky', 'all-headers', 'bottombar-plus-main', 'topbar-plus-bottombar']");
 });
 
@@ -105,3 +105,19 @@ test('«موبایل چسبان» overrides below 992px: empty follows desktop, 
     ['sticky', ['bsc-stm-on']],
     ['smart-sticky', ['bsc-stm-on', 'bsc-stm-smart']],
 ]);
+
+test('the 5 «طرح» tiles style the header only in the stuck state', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $f = fn (int $n) => json_encode(['typography' => ['normal' => ['fontSize' => ['value' => $n, 'unit' => 'px']]]]);
+    Setting::set('bootstrap_theme_sticky_container_style', $f(21));
+    Setting::set('bootstrap_theme_sticky_mobile_inner_row_style', $f(15));
+    Setting::set('bootstrap_theme_sticky_menus_style', $f(23));
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect(\App\Support\HeaderSticky::gseSelectors())->toHaveKeys(['sticky_container_style', 'sticky_inner_row_style', 'sticky_mobile_container_style', 'sticky_mobile_inner_row_style', 'sticky_menus_style'])
+        ->and($html)->toContain('body.bsc-st-stuck-d .bsc-main-header{font-size:21px}')
+        ->toContain('body.bsc-st-stuck-m .bsc-main-header > .d-lg-none.d-flex, body.bsc-st-stuck-m .bsc-main-header > nav.navbar > .container, body.bsc-st-stuck-m .bsc-main-header > .bsc-bar-main{font-size:15px}')
+        ->toContain('body.bsc-st-stuck .bsc-main-header .navbar-nav .nav-link{font-size:23px}')
+        ->toContain('"sticky_menus_style":"body.bsc-st-stuck .bsc-main-header .navbar-nav .nav-link"')
+        ->toContain("b.classList.toggle('bsc-st-stuck', on);");
+});

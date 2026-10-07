@@ -4,6 +4,7 @@
         و از پیش‌نمایش زنده (window.bscStickyOffsets) دوباره حساب می‌شه.
      ۲) «چسبان هوشمند»: با اسکرول رو به پایین عناصر چسبان مخفی، رو به بالا دوباره نمایان (body.bsc-st-hidden)؛
         زیر ۹۹۲px با «موبایل چسبان» (bsc-stm-on) تنظیم هوشمند خودِ موبایل (bsc-stm-smart) ملاکه.
+     ۳) حالت «چسبیده» (bsc-st-stuck*) برای ۵ کاشی «طرح» (HeaderSticky::gseSelectors()).
      فهرست همه‌ی فایل‌های این بخش: بالای resources/views/admin/themes/bootstrap-customizer/header-sticky.blade.php --}}
 <script>
 (function () {
@@ -20,13 +21,28 @@
         r.setProperty('--bsc-st-off-main', top + 'px');
         r.setProperty('--bsc-st-off-bot', (top + main) + 'px');
     }
-    window.bscStickyOffsets = offsets;
-    offsets();
-    window.addEventListener('load', offsets);
-    window.addEventListener('resize', offsets);
+    // حالت «چسبیده»: نشانگر صفر-ارتفاع درست قبل از سربرگ؛ وقتی سربرگ چسبانه و نشانگر بالاتر از جای
+    // چسبیدنش رفته، کلاس‌های body bsc-st-stuck / -d (۹۹۲px به بالا) / -m (زیرش) — سلکتورهای ۵ کاشی «طرح».
+    var hdr = document.querySelector('.bsc-main-header'), mark = null;
+    if (hdr) { mark = document.createElement('div'); mark.id = 'bsStStuckMark'; mark.style.height = '0'; hdr.parentNode.insertBefore(mark, hdr); }
+    function stuck() {
+        var b = document.body, mob = mobileOn();
+        var on = !!mark && (mob || b.classList.contains('bsc-st-main')) && window.scrollY > 0;
+        if (on) {
+            var off = mob ? 0 : parseFloat(document.documentElement.style.getPropertyValue('--bsc-st-off-main')) || 0;
+            on = mark.getBoundingClientRect().top < off;
+        }
+        b.classList.toggle('bsc-st-stuck', on);
+        b.classList.toggle('bsc-st-stuck-d', on && !mq.matches);
+        b.classList.toggle('bsc-st-stuck-m', on && mq.matches);
+    }
+    window.bscStickyOffsets = function () { offsets(); stuck(); };
+    offsets(); stuck();
+    window.addEventListener('load', window.bscStickyOffsets);
+    window.addEventListener('resize', window.bscStickyOffsets);
     var last = window.scrollY;
     window.addEventListener('scroll', function () {
-        offsets();
+        offsets(); stuck();
         var b = document.body; if (!smartOn()) { b.classList.remove('bsc-st-hidden'); return; }
         var y = window.scrollY;
         b.classList.toggle('bsc-st-hidden', y > last && y > 120);

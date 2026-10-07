@@ -51,6 +51,25 @@ class HeaderSticky
     }
 
     /**
+     * سلکتورهای ۵ کاشی «طرح» (تصمیم کاربر ۲۰۲۶-۱۰-۰۷: «فقط در حالت چسبیده») — فقط وقتی سربرگ
+     * واقعاً چسبیده اعمال می‌شن: کلاس‌های body bsc-st-stuck (هر عرضی) / -d (۹۹۲px به بالا) / -m (زیرش)
+     * رو اسکریپت _header_sticky_scroll با اسکرول می‌ذاره. کلید = پسوند Setting (bootstrap_theme_*)؛
+     * با $bsGseSelectors لایوت ادغام می‌شه (رندر سایت) + BSC_GSE_SELECTORS (پیش‌نمایش زنده).
+     *
+     * @return array<string, string>
+     */
+    public static function gseSelectors(): array
+    {
+        return [
+            'sticky_container_style' => 'body.bsc-st-stuck-d .bsc-main-header',
+            'sticky_inner_row_style' => 'body.bsc-st-stuck-d .bsc-main-header > nav.navbar > .container, body.bsc-st-stuck-d .bsc-main-header > .bsc-bar-main',
+            'sticky_mobile_container_style' => 'body.bsc-st-stuck-m .bsc-main-header',
+            'sticky_mobile_inner_row_style' => 'body.bsc-st-stuck-m .bsc-main-header > .d-lg-none.d-flex, body.bsc-st-stuck-m .bsc-main-header > nav.navbar > .container, body.bsc-st-stuck-m .bsc-main-header > .bsc-bar-main',
+            'sticky_menus_style' => 'body.bsc-st-stuck .bsc-main-header .navbar-nav .nav-link',
+        ];
+    }
+
+    /**
      * وضعیت اولیه‌ی «ساخت سربرگ چسبان دلخواه» برای پیش‌نمایش زنده (BSC_CS_PAGE در
      * frontend/partials/_header_sticky_preview.blade.php).
      *
