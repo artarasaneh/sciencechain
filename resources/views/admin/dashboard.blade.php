@@ -4,7 +4,8 @@
 @section('page-title', 'داشبورد')
 
 @push('styles')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{{-- Chart.js از npm (self-hosted) — قبلاً CDN بود؛ نمودار در resources/js/admin-dashboard.js --}}
+@vite('resources/js/admin-dashboard.js')
 @endpush
 
 @section('content')
@@ -83,7 +84,7 @@
     {{-- نمودار ۳۰ روز --}}
     <div class="xl:col-span-2 bg-white rounded-xl shadow-sm p-5 border border-gray-100">
         <h2 class="text-base font-semibold text-gray-800 mb-4">پست‌های ۳۰ روز اخیر</h2>
-        <canvas id="postsChart" height="100"></canvas>
+        <canvas id="postsChart" height="100" data-chart='@json(["labels" => $postChart["labels"], "data" => $postChart["data"]])'></canvas>
     </div>
 
     {{-- پست‌های پربازدید --}}
@@ -179,33 +180,3 @@
 
 @endsection
 
-@push('scripts')
-<script>
-const ctx = document.getElementById('postsChart').getContext('2d');
-new Chart(ctx, {
-    type: 'line',
-    data: {
-        labels: @json($postChart['labels']),
-        datasets: [{
-            label: 'پست‌های منتشرشده',
-            data: @json($postChart['data']),
-            borderColor: '#2563eb',
-            backgroundColor: 'rgba(37,99,235,0.08)',
-            borderWidth: 2,
-            pointRadius: 3,
-            pointBackgroundColor: '#2563eb',
-            fill: true,
-            tension: 0.4,
-        }]
-    },
-    options: {
-        responsive: true,
-        plugins: { legend: { display: false } },
-        scales: {
-            y: { beginAtZero: true, ticks: { stepSize: 1 } },
-            x: { grid: { display: false } }
-        }
-    }
-});
-</script>
-@endpush

@@ -8,6 +8,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/css/frontend.css',
                 'resources/js/app.js',
+                'resources/js/admin-dashboard.js',
                 'resources/js/frontend.js',
                 'resources/js/bs-particles.js',
                 'resources/js/bootstrap-customizer.js',

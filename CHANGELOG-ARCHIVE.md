@@ -16983,3 +16983,35 @@ payload کامل (۹۷۴ کلید، ترتیب و مقادیر)، DB، صفحه�
 `tests/Feature/BottomBarPreviewOrderTest.php` (بدون رفع شکست می‌خوره؛ جمعاً ۲۳۵ سبز).
 (یادداشت جانبی: خطای `Chart is not defined` در لاگ E2E از داشبورد ادمین بعد از ورود
 بود — اسکریپت chart.js از CDN در sandbox بارگیری نمی‌شه — ربطی به این کار نداره.)
+
+---
+
+## 🐛 نمودار داشبورد ادمین به CDN وابسته بود — Chart.js از npm (self-hosted) شد — ۲۰۲۶-۱۰-۰۷
+
+### مشکل
+`resources/views/admin/dashboard.blade.php` اسکریپت Chart.js رو از
+`cdn.jsdelivr.net` (داخل `@push('styles')`، یعنی بلاک‌کننده در `<head>`) لود می‌کرد. هر جا
+CDN در دسترس نبود (در sandbox تست هم همین بود) نمودار «پست‌های منتشرشده» نمی‌اومد و
+کنسول `Chart is not defined` می‌داد؛ برای محصول ThemeForest و هاست اشتراکی، وابستگی به
+CDN خارجی هم ریسک در دسترس بودنه.
+
+### رفع
+- `npm install --save-exact chart.js@4.4.0` (همون نسخه‌ی CDN؛ npm ترتیب کلیدهای
+  dependencies در package.json رو الفبایی کرد — بدون تغییر محتوا).
+- ورودی Vite جدید `resources/js/admin-dashboard.js` (`import Chart from 'chart.js/auto'`
+  — معادل بسته‌ی umd) با همون تنظیمات نمودار؛ داده‌ها از `data-chart` روی خودِ canvas
+  (`@json`، ایمن برای attribute تک‌کوتیشن). اسکریپت inline قبلی حذف شد، چون ماژول Vite
+  deferred اجرا می‌شه. `vite.config.js` ورودی جدید گرفت.
+
+### تست
+E2E واقعی (ورود ادمین ← `/admin/dashboard`): canvas رسم شد (۷۱۱۶ پیکسل رنگی، اسکرین‌شات
+همون خط آبی/نقطه‌ها)، `pageerror` صفر، هیچ درخواستی به jsdelivr نرفت. Pest:
+`tests/Feature/AdminDashboardChartTest.php`.
+
+### یافته‌های خارج از scope (گزارش شد، رفع نشده)
+وابستگی‌های CDN دیگه: Google Fonts برای Vazirmatn در `admin/layouts/app.blade.php` و
+`resources/views/layouts/app.blade.php` (نقض مستقیم «ممنوعات مطلق»)؛ Jodit 3.24.6 در ویرایش
+نوشته/برگه/محصول؛ ApexCharts **بدون نسخه** در ShopAnalytics/MultiVendor؛ tsParticles در
+`_footer.blade.php` و `render.blade.php` آرت‌منتور؛ Alpine در `frontend/layouts/app.blade.php`؛
+آواتار جایگزین از ui-avatars.com.
+
