@@ -43,3 +43,11 @@
         body.bs-md-collapse .dropdown-menu.show { animation: bsddCollapse .3s ease both; }
         body.bs-mi-fade-bottom .dropdown-menu .dropdown-menu.show { animation: bsddFadeBottom .25s ease both; } body.bs-mi-zoom-in .dropdown-menu .dropdown-menu.show { animation: bsddZoomIn .25s ease both; }
         body.bs-mi-fade .dropdown-menu .dropdown-menu.show { animation: bsddFade .35s ease both; }
+        /* «پیشخوان اضافی سربرگ» — پنل کشویی زیر سربرگ + زبانه‌ی «پیشخوان» (_header_extra_dashboard) */
+        .bs-hdash { position: relative; z-index: 1015; }
+        .bs-hdash[hidden], .bs-hdash-panel[hidden] { display: none !important; }
+        .bs-hdash-panel { background: var(--bs-body-bg); border-bottom: 1px solid var(--bs-border-color); box-shadow: 0 6px 16px rgba(0,0,0,.06); }
+        .bs-hdash-tab-wrap { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); }
+        .bs-hdash-tab { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; padding: .2rem .9rem; font-size: .8rem; line-height: 1.6; color: var(--bs-body-color); background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-top: 0; border-radius: 0 0 .5rem .5rem; box-shadow: 0 4px 8px rgba(0,0,0,.06); cursor: pointer; }
+        .bs-hdash-caret { font-size: .65rem; transition: transform .2s ease; }
+        .bs-hdash.is-open .bs-hdash-caret { transform: rotate(180deg); }

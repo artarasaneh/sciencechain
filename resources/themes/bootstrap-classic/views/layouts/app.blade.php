@@ -1831,6 +1831,8 @@ window.addEventListener('message', function (event) {
         bscHeaderExtraMenuEffectsPreview(msg.value);
     } else if (msg.field === 'header_banner') {
         bscHeaderExtraBannerPreview(msg.value);
+    } else if (msg.field === 'header_dashboard') {
+        bscHeaderExtraDashboardPreview(msg.value);
     } else if (msg.field === 'header_pattern' || msg.field === 'footer_pattern') {
         var pk = msg.field === 'header_pattern' ? 'bsHdr' : 'bsFtr', pv2 = msg.value || {};
         var pd = document.getElementById(pk + 'PatDesk'), pm = document.getElementById(pk + 'PatMob'), pw = document.getElementById(pk + 'Default');

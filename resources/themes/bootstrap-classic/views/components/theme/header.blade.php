@@ -200,6 +200,8 @@
 <div id="bsMobAfter" class="d-lg-none">{!! \App\Support\HeaderMobile::pageHtml('after') !!}</div>
 {!! bs_render_bar('header_bottom', 'bottombar') !!}
 </div>
+{{-- «سربرگ ‹ سربرگ (تنظیمات بیشتر)» ‹ «پیشخوان اضافی سربرگ» (بعد از کل سربرگ پیش‌فرض، مستقل از الگوهای دلخواه) --}}
+@include('frontend.partials._header_extra_dashboard')
 
 {{-- منوی موبایل (Bootstrap Offcanvas) --}}
 <div class="offcanvas offcanvas-end" tabindex="-1" id="bsMobileMenu" aria-labelledby="bsMobileMenuLabel">

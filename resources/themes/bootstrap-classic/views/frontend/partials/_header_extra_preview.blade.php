@@ -9,6 +9,15 @@ function bscHeaderExtraMenuEffectsPreview(value) {
         if (me.inner && me.inner !== 'default') mb.classList.add('bs-mi-' + me.inner);
         mb.classList.toggle('bs-mo', !!me.opacity); mb.classList.toggle('bs-mbo', !!me.overlay);
 }
+function bscHeaderExtraDashboardPreview(value) {
+    var w = document.getElementById('bsHdrDash'); if (!w) return;
+    var body = w.querySelector('.bs-hdash-body');
+    var id = String((value || {}).select || '').indexOf('page:') === 0 ? String(value.select).slice(5) : '';
+    window.bscHdashSeq = (window.bscHdashSeq || 0) + 1; var seq = window.bscHdashSeq;
+    var apply = function (html) { if (window.bscHdashSeq !== seq) return; body.innerHTML = html; w.hidden = html.trim() === ''; };
+    if (!id) { apply(''); return; }
+    fetch(BSC_PAGE_URL + '/' + encodeURIComponent(id), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(apply);
+}
 function bscHeaderExtraBannerPreview(value) {
         var bv2 = value || {}, bn = document.getElementById('bsHdrBanner');
         if (bn) {

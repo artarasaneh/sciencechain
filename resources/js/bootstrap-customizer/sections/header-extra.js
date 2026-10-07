@@ -88,4 +88,5 @@ export function initHeaderExtraLivePreview({ draft, sendPreview }) {
 export function resendHeaderExtraPreview(draft, sendPreview) {
     sendPreview('menu_effects', { hover: draft.menu_hover_effect, dropdown: draft.menu_dropdown_effect, inner: draft.menu_inner_effect, opacity: draft.menu_hover_opacity_enabled, overlay: draft.menu_hover_bg_overlay_enabled });
     sendPreview('header_banner', { select: draft.header_banner_select, content: draft.header_banner_content, always: draft.header_banner_always_show, icon: draft.header_banner_icon });
+    sendPreview('header_dashboard', { select: draft.header_extra_dashboard_select });
 }

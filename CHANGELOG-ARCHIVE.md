@@ -17273,3 +17273,14 @@ CSS حالا فقط `.bsc-main-header`، نوار بالای واقعی (`.bsc-t
 (`_header_extra_scripts`: `show/hidden.bs.dropdown` روی نزدیک‌ترین `.bsc-bar`). تست واقعی با یک منوی کشویی
 واقعی Bootstrap داخل نوار پاورقی: عادی `foottop:auto`، باز ← `foottop:1030` و `bs-mbo-on`، بسته ← دوباره `auto`؛
 با «همه سربرگ‌ها» چسبان، سربرگ‌ها همچنان `sticky` (z ۱۰۱۹–۱۰۲۱، بالای پوشش ۱۰۰۰). Pest: `HeaderExtraTest`.
+
+### ✅ یافته‌ی ۳ (الف) ساخته شد (commit جدا، تصمیم کاربر: «پنل کشویی با دکمه»): «پیشخوان اضافی سربرگ»
+- `HeaderExtra::dashboardHtml()` + partial `_header_extra_dashboard` (بعد از کل سربرگ پیش‌فرض در
+  `components/theme/header.blade.php`): پنل تمام‌عرض بسته (`#bsHdrDashPanel hidden`) با محتوای برگه‌ی انتخابی و یک
+  زبانه‌ی کوچیک «پیشخوان» آویزان زیر لبه‌ی سربرگ (`aria-expanded`/`aria-controls`، فلش می‌چرخه)؛ کلیک ← پنل
+  باز/بسته و محتوا رو هل می‌ده پائین (روی صفحه نمی‌افته). بدون برگه ← کل `#bsHdrDash` مخفی (همیشه رندر می‌شه تا
+  پیش‌نمایش پرش کنه). CSS در `_header_extra_styles`.
+- پیش‌نمایش زنده: پیام `header_dashboard` (`bscHeaderExtraDashboardPreview`، fetch برگه با محافظ پاسخ کهنه) — در
+  `resendHeaderExtraPreview` هم هست پس با ناوبری آیفریم حفظ می‌شه.
+- تست واقعی (۱۴۰۰ و ۳۹۰px): زبانه ۱۱۸px زیر سربرگ؛ باز ← پنل `164..269` تمام‌عرض و `main` از ۱۶۴ به ۲۶۹، بسته ← برگشت؛
+  کاستومایزر: «پیش‌فرض» ← مخفی، برگه ← محتوا، بعد از ناوبری آیفریم حفظ. خطا صفر. Pest: `HeaderExtraTest`.

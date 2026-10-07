@@ -21,3 +21,17 @@ test('the menu overlay keeps only header bars above it; other bars rise only whi
         ->not->toContain('body.bs-mbo .bsc-topbar {')
         ->toContain("if (bar) bar.classList.add('bs-mbo-raise');");
 });
+
+test('«پیشخوان اضافی سربرگ» renders a closed full-width panel with a toggle tab for the chosen page', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $off = $this->get('/')->assertOk()->getContent();
+    expect($off)->toContain('<div id="bsHdrDash" class="bs-hdash" hidden >');
+
+    $p = \App\Models\Page::create(['title' => 'D', 'slug' => 'hdash-test', 'status' => 'published', 'content' => '<p class="hd-mark">پیشخوان</p>']);
+    Setting::set('bootstrap_theme_header_extra_dashboard_select', 'page:' . $p->id);
+    $html = $this->get('/')->assertOk()->getContent();
+    expect($html)->toContain('<div id="bsHdrDash" class="bs-hdash">')
+        ->toContain('<div class="bs-hdash-panel" id="bsHdrDashPanel" hidden><div class="container py-3 bs-hdash-body"><p class="hd-mark">پیشخوان</p></div></div>')
+        ->toContain('aria-controls="bsHdrDashPanel"')
+        ->toContain("} else if (msg.field === 'header_dashboard') {");
+});

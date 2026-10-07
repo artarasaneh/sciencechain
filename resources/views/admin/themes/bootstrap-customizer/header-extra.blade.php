@@ -14,10 +14,11 @@
      ④ رندر سایت:          app/Support/HeaderExtra.php (کلاس‌های body افکت منو + داده‌ی بنر)؛
                             resources/themes/bootstrap-classic/views/frontend/partials/_header_extra_styles.blade.php (CSS بنر +
                             افکت‌های منو)، _header_extra_banner.blade.php (بنر بالای سایت + اسکریپت بستنش)،
-                            _header_extra_scripts.blade.php (کلاس bs-mbo-on با باز/بسته‌شدن منوی کشویی)
+                            _header_extra_scripts.blade.php (کلاس bs-mbo-on / bs-mbo-raise با باز/بسته‌شدن منوی کشویی)،
+                            _header_extra_dashboard.blade.php («پیشخوان اضافی سربرگ» — پنل کشویی + زبانه، بعد از کل سربرگ)
      ⑤ پیش‌نمایش سایت:     resources/themes/bootstrap-classic/views/frontend/partials/_header_extra_preview.blade.php
-                            (bscHeaderExtraMenuEffectsPreview / bscHeaderExtraBannerPreview — داخل <script> اصلی لایوت؛
-                            شاخه‌های listener 'menu_effects' / 'header_banner' هر کدوم یک خط).
+                            (bscHeaderExtraMenuEffectsPreview / bscHeaderExtraBannerPreview / bscHeaderExtraDashboardPreview — داخل <script>
+                            اصلی لایوت؛ شاخه‌های listener 'menu_effects' / 'header_banner' / 'header_dashboard' هر کدوم یک خط).
      نقاط اتصال مشترک (چندبخشی — جابه‌جا نشدن، فقط این‌جا ذکر می‌شن):
      - $renderPatternOptions در bootstrap-customizer.blade.php؛ bs_pattern_html() در app/helpers.php؛
      - bootstrap-customizer.js: wirePillToggle() و openIconPicker() (کمکی‌های مشترک — به‌صورت پارامتر)؛
@@ -28,7 +29,8 @@
      یافته‌های audit ۲۰۲۶-۱۰-۰۷ (جزئیات در CHANGELOG-ARCHIVE.md):
      ۱. ✅ رفع شد: resendHeaderExtraPreview() در بلوک iframe load (افکت‌های منو + بنر).
      ۲. ✅ رفع شد: پیش‌نمایش بنر متنی مثل سایت escape + <br> (bscHeaderExtraBannerPreview).
-     ۳. «پیشخوان اضافی سربرگ» فقط ذخیره می‌شه (هیچ رندری روی سایت نداره) و دکمه‌ی مداد «بنر بالا» تزئینیه.
+     ۳. ✅ «پیشخوان اضافی سربرگ» ساخته شد: پنل کشویی با زبانه‌ی «پیشخوان» زیر سربرگ (_header_extra_dashboard، پیش‌نمایش
+        'header_dashboard'). دکمه‌ی مداد «بنر بالا» هنوز تزئینیه.
      ۴. آیکون بنر بعد از انتخاب از پنل قابل حذف نیست (دکمه‌ی ✕ نداره).
      ۵. ✅ رفع شد: بالای پوشش فقط سربرگ/نوار بالا/نوار پائین سربرگ؛ نوارهای دیگه فقط با منوی کشویی باز خودشون (bs-mbo-raise).
 

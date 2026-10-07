@@ -34,6 +34,15 @@ class HeaderExtra
     }
 
     /**
+     * «پیشخوان اضافی سربرگ» (تصمیم کاربر ۲۰۲۶-۱۰-۰۷: پنل کشویی با دکمه): محتوای برگه‌ی انتخابی، یا '' وقتی
+     * «پیش‌فرض» / برگه منتشر نشده — frontend/partials/_header_extra_dashboard.blade.php.
+     */
+    public static function dashboardHtml(): string
+    {
+        return bs_pattern_html('header_extra_dashboard_select');
+    }
+
+    /**
      * «بنر سربرگ»: محتوای برگه‌ی انتخابی (bs_pattern_html) — اولویت با برگه، وگرنه متن ساده.
      */
     public static function bannerPage(): string
