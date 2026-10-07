@@ -45,6 +45,7 @@ import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, 
 import { headerPatternDraft, headerPatternStickyDraft, initHeaderPatternSection, resendHeaderPatternPreview } from './bootstrap-customizer/sections/header-pattern.js';
 // «سربرگ ‹ سربرگ (اصلی)» — سه ناحیه‌ی این بخش (نمونه‌ی 'main' موتور مشترک نوارها).
 import { initHeaderMainSection } from './bootstrap-customizer/sections/header-main.js';
+import { initHeaderBottomSection } from './bootstrap-customizer/sections/header-bottom.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -8374,9 +8375,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // محتوای هر سه صفحه کاملاً مستقل از هم بمونه.
     // «سربرگ ‹ سربرگ (اصلی)» — sections/header-main.js (همین نقطه، همون ترتیب)
     initHeaderMainSection({ createElementZoneRepeater });
-    createElementZoneRepeater('pbcHeaderBottomLeftList', 'pbcHeaderBottomLeftAddBtn', window.pbcInitialHeaderBottomLeft, 'افزودن المان به سمت چپ', 'header_bottom_left', 'bottombar_left', 'bottombar');
-    createElementZoneRepeater('pbcHeaderBottomCenterList', 'pbcHeaderBottomCenterAddBtn', window.pbcInitialHeaderBottomCenter, 'افزودن المان به ناحیه وسط', 'header_bottom_center', 'bottombar_center', 'bottombar');
-    createElementZoneRepeater('pbcHeaderBottomRightList', 'pbcHeaderBottomRightAddBtn', window.pbcInitialHeaderBottomRight, 'افزودن المان به سمت راست', 'header_bottom_right', 'bottombar_right', 'bottombar');
+    // «سربرگ ‹ سربرگ (نوار پائین)» — sections/header-bottom.js (همین نقطه، همون ترتیب)
+    initHeaderBottomSection({ createElementZoneRepeater });
     // «پاورقی (نوار بالا)»/«پاورقی (نوار پائین)» — طبق تصریح دقیق کاربر
     // ۱۰۰٪ منطبق با «سربرگ (نوار بالا)»، عیناً همون الگوی main/bottombar
     // بالا، با دو zonePrefix تازه (`foottop`/`footbtm`).
