@@ -34,3 +34,8 @@ test('panel: the expand icon has a clear button that resets the site icon to the
     Setting::set('bootstrap_theme_mobile_nav_expand_enabled', '1');
     expect($this->get('/')->assertOk()->getContent())->toContain('<span class="bs-mn-icon bs-mn-expand-icon"><i class="fa-solid fa-bars" style="font-size:28px"></i></span>');
 });
+
+test('picking an expand icon refreshes the live preview right away', function () {
+    $js = file_get_contents(resource_path('js/bootstrap-customizer/sections/header-mobile-nav.js'));
+    expect($js)->toMatch("#draft\\.mobile_nav_expand_icon = cls;\\n\\s+expandIconClear\\.style\\.display = '';\\n(\\s+//[^\\n]*\\n)*\\s+sendMobileNavPreview\\(\\);#");
+});
