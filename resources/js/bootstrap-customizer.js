@@ -49,6 +49,8 @@ import { initHeaderMainSection } from './bootstrap-customizer/sections/header-ma
 import { initHeaderBottomSection } from './bootstrap-customizer/sections/header-bottom.js';
 // طبق قانون ۴.۱۰ RULES.md — «پاورقی ‹ پاورقی (نوار بالا)»: نقشه‌ی فایل‌ها بالای admin/themes/bootstrap-customizer/footer-top.blade.php
 import { initFooterTopSection } from './bootstrap-customizer/sections/footer-top.js';
+// طبق قانون ۴.۱۰ RULES.md — «پاورقی ‹ پاورقی (نوار پائین)»: نقشه‌ی فایل‌ها بالای admin/themes/bootstrap-customizer/footer-bottom.blade.php
+import { initFooterBottomSection } from './bootstrap-customizer/sections/footer-bottom.js';
 // «سربرگ ‹ سربرگ (چسبان)» — طبق قانون ۴.۱۰ RULES.md، کل JS این بخش در یک ماژول.
 import { HEADER_STICKY_GSE_TARGETS, headerStickyDraft, initHeaderStickyLivePreview, initHeaderStickySection, resendHeaderStickyPreview } from './bootstrap-customizer/sections/header-sticky.js';
 // «سربرگ ‹ سربرگ (موبایل)» — طبق قانون ۴.۱۰ RULES.md، کل JS این بخش در یک ماژول.
@@ -7900,11 +7902,8 @@ document.addEventListener('DOMContentLoaded', function () {
     initHeaderBottomSection({ createElementZoneRepeater });
     // «پاورقی ‹ پاورقی (نوار بالا)» — sections/footer-top.js (همین نقطه، همون ترتیب)
     initFooterTopSection({ createElementZoneRepeater });
-    // «پاورقی (نوار پائین)» — طبق تصریح دقیق کاربر ۱۰۰٪ منطبق با «سربرگ (نوار
-    // بالا)»، عیناً همون الگوی main/bottombar بالا، با zonePrefix تازه (`footbtm`).
-    createElementZoneRepeater('pbcFooterBottomLeftList', 'pbcFooterBottomLeftAddBtn', window.pbcInitialFooterBottomLeft, 'افزودن المان به سمت چپ', 'footer_bottom_left', 'footbtm_left', 'footbtm');
-    createElementZoneRepeater('pbcFooterBottomCenterList', 'pbcFooterBottomCenterAddBtn', window.pbcInitialFooterBottomCenter, 'افزودن المان به ناحیه وسط', 'footer_bottom_center', 'footbtm_center', 'footbtm');
-    createElementZoneRepeater('pbcFooterBottomRightList', 'pbcFooterBottomRightAddBtn', window.pbcInitialFooterBottomRight, 'افزودن المان به سمت راست', 'footer_bottom_right', 'footbtm_right', 'footbtm');
+    // «پاورقی ‹ پاورقی (نوار پائین)» — sections/footer-bottom.js (همین نقطه، همون ترتیب)
+    initFooterBottomSection({ createElementZoneRepeater });
     // «سربرگ (موبایل)» ‹ «اجزای سربرگ موبایل» — sections/header-mobile.js (همین نقطه، همون ترتیب)
     initHeaderMobileZones({ createElementZoneRepeater });
 
