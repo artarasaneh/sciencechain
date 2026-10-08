@@ -1684,7 +1684,8 @@ if (!function_exists('pbRenderCartMenuInner')) {
 
             $img       = htmlspecialchars($product->main_image_url ?? '');
             $title     = htmlspecialchars($product->title ?? '');
-            $lineTotal = number_format($item->lineTotal());
+            // 🐛 قبلاً lineTotal() (قیمت × تعداد) بود ⇒ «۲ × ۵۰۰,۰۰۰» برای کالای ۲۵۰,۰۰۰؛ کنار «تعداد ×» قیمت واحد درسته
+            $unitPrice = number_format((int) $item->price);
             $qty       = (int) $item->quantity;
 
             $removeHtml = '';
@@ -1693,7 +1694,7 @@ if (!function_exists('pbRenderCartMenuInner')) {
             }
 
             $priceQtyStyle = 'font-size:12px;color:#64748b' . ($priceQtyPosition === 'bottom' ? ';margin-top:auto' : '');
-            $priceQtyHtml  = '<div class="pb-cart-menu-item-price" style="' . $priceQtyStyle . '">' . $qty . ' × ' . $lineTotal . ' تومان</div>';
+            $priceQtyHtml  = '<div class="pb-cart-menu-item-price" style="' . $priceQtyStyle . '">' . $qty . ' × ' . $unitPrice . ' تومان</div>';
 
             $itemBorder = $cartDivider ? ';border-bottom:1px solid #e6e9ec' : '';
             $itemsHtml .= '<div class="pb-cart-menu-item" style="display:flex;gap:8px;padding:10px 0' . $itemBorder . '">'
