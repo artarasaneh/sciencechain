@@ -2361,60 +2361,8 @@
             @include('admin.themes.bootstrap-customizer.header-bottom')
             {{-- طبق قانون ۴.۱۰ RULES.md — صفحه‌ی «پاورقی ‹ پاورقی (نوار بالا)» به یک partial مستقل منتقل شده. --}}
             @include('admin.themes.bootstrap-customizer.footer-top')
-            <div class="pbc-page" data-page="footer-bottom">
-                <div class="pbc-crumb" data-goto="footer"><i class="ti ti-arrow-big-right-lines"></i><span>پاورقی - نوار پائین</span></div>
-
-                <div class="pbc-section-bar"><span>عناصر</span> <i class="fa-solid fa-table-cells"></i></div>
-
-                <div class="pbc-field">
-                    <div id="pbcFooterBottomLeftList"></div>
-                    <button type="button" class="pbc-btn-add" id="pbcFooterBottomLeftAddBtn"><i class="fa-solid fa-plus"></i> افزودن المان به سمت چپ</button>
-                </div>
-
-                <div class="pbc-field">
-                    <div id="pbcFooterBottomCenterList"></div>
-                    <button type="button" class="pbc-btn-add" id="pbcFooterBottomCenterAddBtn"><i class="fa-solid fa-plus"></i> افزودن المان به ناحیه وسط</button>
-                </div>
-
-                <div class="pbc-field">
-                    <div id="pbcFooterBottomRightList"></div>
-                    <button type="button" class="pbc-btn-add" id="pbcFooterBottomRightAddBtn"><i class="fa-solid fa-plus"></i> افزودن المان به سمت راست</button>
-                </div>
-
-                {{-- ⚠️ فقط «کانتینر» دستور صریح داره (بدون تب شناور)؛ چهار
-                     کاشی دیگه بدون اطلاعات مرجع، پیش‌فرض «بدون هاور»
-                     گرفتن — در پایان این کار از کاربر عکس مرجع خواسته شد. --}}
-                <div class="pbc-section-bar"><span>طرح‌های سطر</span> <i class="fa-solid fa-pen-nib"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="footbtm-row-inner-row"><i class="fa-solid fa-table-columns"></i><span>ردیف داخلی</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-row-container"><i class="fa-regular fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-row-center"><i class="fa-solid fa-align-center"></i><span>وسط چین</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-row-left"><i class="fa-solid fa-align-left"></i><span>چپ</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-row-right"><i class="fa-solid fa-align-right"></i><span>راست</span></div>
-                </div>
-
-                {{-- ⚠️ فقط «منوها»/«زیرنویس»/«آیکون‌ها»/«منوهای داخلی» دستور
-                     صریح «با تب شناور» دارن؛ «شاخص»/«جداکننده منو»/«شاخص
-                     داخلی» بدون اطلاعات مرجع، پیش‌فرض «بدون هاور» گرفتن —
-                     در پایان این کار از کاربر عکس مرجع خواسته شد. --}}
-                <div class="pbc-section-bar"><span>طرح منو</span> <i class="fa-solid fa-pen-nib"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-list"><i class="fa-solid fa-list"></i><span>لیست منوها</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-container"><i class="fa-regular fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-shape"><i class="fa-solid fa-shapes"></i><span>شکل</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-items"><i class="fa-solid fa-bars"></i><span>منوها</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-icons"><i class="fa-regular fa-image"></i><span>آیکون‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-subtitle"><i class="fa-solid fa-heading"></i><span>زیرنویس</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-inner-items"><i class="fa-solid fa-list-ul"></i><span>منوهای داخلی</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-dropdown"><i class="fa-solid fa-caret-down"></i><span>آبشاری</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-divider"><i class="fa-solid fa-grip-lines-vertical"></i><span>جداکننده منو</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-indicator"><i class="fa-solid fa-location-dot"></i><span>شاخص</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-inner-indicator"><i class="fa-solid fa-location-dot"></i><span>شاخص داخلی</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-level3"><i class="fa-solid fa-layer-group"></i><span>سطح سوم</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-megamenu"><i class="fa-solid fa-table-cells-large"></i><span>مگامنو</span></div>
-                    <div class="pbc-tile" data-gse-open="footbtm-menu-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                </div>
-            </div>
+            {{-- طبق قانون ۴.۱۰ RULES.md — صفحه‌ی «پاورقی ‹ پاورقی (نوار پائین)» به یک partial مستقل منتقل شده. --}}
+            @include('admin.themes.bootstrap-customizer.footer-bottom')
 
             {{-- ═══ سطح ۳ — پاورقی ‹ ابزارک‌ها (Capture264/105) ═══
                  «ستون‌ها»: ۲۰ الگوی چیدمان کسری (از عکس ۱۰۵) + پیش‌فرض
