@@ -798,8 +798,11 @@ if (! function_exists('bs_pattern_classes')) {
 
 if (! function_exists('bs_divider_html')) {
     /**
-     * «جداکننده‌ی شکل» (SVG) بالای پاورقی — از تنظیمات «پاورقی ‹ جداکننده». وقتی «غیرفعال» است رشته‌ی خالی.
-     * آینه‌ی JS: پیام footer_divider در layouts/app.blade.php (مسیر شکل‌ها از /_bsc/shapes).
+     * «جداکننده‌ی شکل» (SVG) — موتور مشترک «پاورقی ‹ جداکننده» و «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)».
+     * وقتی «غیرفعال» است رشته‌ی خالی. ارتفاع تبلت/موبایل با @media (max-width:1024px / 767px، همون نقاط شکست GSE)
+     * فقط وقتی با ارتفاعِ اندازه‌ی بزرگ‌تر فرق دارن؛ «رنگ ۲»/«رنگ ۳» = لایه‌های پشتیِ همون شکل (scale عمودی ۰٫۸۵/۰٫۷،
+     * تصمیم کاربر ۲۰۲۶-۱۰-۰۸)، فقط وقتی پر هستن — خالی ⇒ همون خروجی تک‌لایه‌ی قبلی.
+     * آینه‌ی JS: پیام footer_divider/title_divider در layouts/app.blade.php (مسیر شکل‌ها از /_bsc/shapes).
      */
     function bs_divider_html(string $prefix, string $id = 'bsFooterDivider', string $cls = 'bs-fdiv'): string
     {
@@ -813,7 +816,11 @@ if (! function_exists('bs_divider_html')) {
         $tr = (string) $g('transform', 'default');
         $w = max(1, min(300, (int) $g('width', 100)));
         $hh = max(0, (int) $g('height', 100));
+        $ht = max(0, (int) $g('height_tablet', $hh));
+        $hm = max(0, (int) $g('height_mobile', $ht));
         $c1 = trim((string) $g('color_1', ''));
+        $c2 = trim((string) $g('color_2', ''));
+        $c3 = trim((string) $g('color_3', ''));
         $gap = filter_var($g('gap_enabled', false), FILTER_VALIDATE_BOOLEAN);
         $top = filter_var($g('priority_top', false), FILTER_VALIDATE_BOOLEAN);
         $t = [];
@@ -825,7 +832,24 @@ if (! function_exists('bs_divider_html')) {
         }
         return '<div id="' . e($id) . '" class="' . e($cls) . ($top ? ' bs-fdiv-top' : '') . '" style="height:' . $hh . 'px;' . ($gap ? 'margin-bottom:8px;' : '') . '">'
             . '<svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' . $w . '%;height:100%;display:block;margin:0 auto;' . ($t ? 'transform:' . implode(' ', $t) . ';' : '') . '" xmlns="http://www.w3.org/2000/svg">'
-            . '<path d="' . e($shapes[$shape]) . '" fill="' . e($c1 !== '' ? $c1 : 'var(--bs-body-bg)') . '"/></svg></div>';
+            . ($c3 !== '' ? '<path d="' . e($shapes[$shape]) . '" fill="' . e($c3) . '" transform="scale(1,0.7)"/>' : '')
+            . ($c2 !== '' ? '<path d="' . e($shapes[$shape]) . '" fill="' . e($c2) . '" transform="scale(1,0.85)"/>' : '')
+            . '<path d="' . e($shapes[$shape]) . '" fill="' . e($c1 !== '' ? $c1 : 'var(--bs-body-bg)') . '"/></svg></div>'
+            . bs_divider_responsive_css($id, $hh, $ht, $hm);
+    }
+}
+
+if (! function_exists('bs_divider_responsive_css')) {
+    /**
+     * ارتفاع تبلت/موبایل جداکننده — <style> فقط وقتی مقدار با اندازه‌ی بزرگ‌ترِ قبلی فرق داره (!important چون
+     * ارتفاع دسکتاپ inline است). آینه‌ی JS: bscDividerResponsiveCss در layouts/app.blade.php.
+     */
+    function bs_divider_responsive_css(string $id, int $hh, int $ht, int $hm): string
+    {
+        $css = ($ht !== $hh ? '@media (max-width:1024px){#' . $id . '{height:' . $ht . 'px!important}}' : '')
+            . ($hm !== $ht ? '@media (max-width:767px){#' . $id . '{height:' . $hm . 'px!important}}' : '');
+
+        return $css !== '' ? '<style>' . $css . '</style>' : '';
     }
 }
 

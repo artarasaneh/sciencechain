@@ -120,6 +120,29 @@ test('site title uses the identity setting and divider html follows settings', f
     expect(bs_divider_html('footer_divider'))->toContain('<path')->toContain('scaleY(-1) scaleX(-1)');
 });
 
+test('divider tablet/mobile heights and colors 2/3 are real for both dividers', function () {
+    foreach (['footer_divider' => 'bsFooterDivider', 'title_breadcrumb_divider' => 'bsTitleDivider'] as $p => $id) {
+        Setting::set('bootstrap_theme_' . $p, 'sharp-bump');
+        Setting::set('bootstrap_theme_' . $p . '_height', '90');
+        Setting::set('bootstrap_theme_' . $p . '_height_tablet', '90');
+        Setting::set('bootstrap_theme_' . $p . '_height_mobile', '90');
+        // پیش‌فرض‌ها: تک‌لایه، بدون <style> (همون خروجی قبلی)
+        $plain = bs_divider_html($p, $id);
+        expect(substr_count($plain, '<path'))->toBe(1)->and($plain)->not->toContain('<style>');
+
+        Setting::set('bootstrap_theme_' . $p . '_height_tablet', '50');
+        Setting::set('bootstrap_theme_' . $p . '_height_mobile', '20');
+        Setting::set('bootstrap_theme_' . $p . '_color_2', '#ff0000');
+        Setting::set('bootstrap_theme_' . $p . '_color_3', '#00ff00');
+        $html = bs_divider_html($p, $id);
+        expect(substr_count($html, '<path'))->toBe(3)
+            ->and($html)->toContain('fill="#00ff00" transform="scale(1,0.7)"')
+            ->and($html)->toContain('fill="#ff0000" transform="scale(1,0.85)"')
+            ->and($html)->toContain('@media (max-width:1024px){#' . $id . '{height:50px!important}}')
+            ->and($html)->toContain('@media (max-width:767px){#' . $id . '{height:20px!important}}');
+    }
+});
+
 test('home page shows latest posts when configured', function () {
     bsActivateTheme();
     Setting::set('bootstrap_theme_home_display', 'latest-posts');

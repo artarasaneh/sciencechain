@@ -943,7 +943,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     // payload پیام footer_divider («پاورقی ‹ جداکننده») — مشترک بین پیش‌نمایش زنده و resend بلوک iframe load
     function footerDividerPayload() {
-        return { shape: draft.footer_divider, transform: draft.footer_divider_transform, width: draft.footer_divider_width, height: draft.footer_divider_height, color1: draft.footer_divider_color_1, gap: draft.footer_divider_gap_enabled, priorityTop: draft.footer_divider_priority_top };
+        return { shape: draft.footer_divider, transform: draft.footer_divider_transform, width: draft.footer_divider_width, height: draft.footer_divider_height, color1: draft.footer_divider_color_1, color2: draft.footer_divider_color_2, color3: draft.footer_divider_color_3, heightTablet: draft.footer_divider_height_tablet, heightMobile: draft.footer_divider_height_mobile, gap: draft.footer_divider_gap_enabled, priorityTop: draft.footer_divider_priority_top };
     }
     // «فروشگاه ‹ اطلاعیه فروشگاه» — نوار اعلان سراسری (پیش‌نمایش زنده)
     function sendShopNoticePreview() {
