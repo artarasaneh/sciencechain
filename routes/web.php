@@ -300,6 +300,11 @@ Route::get('/_bsc/builder-runtime', function () {
     return response(\App\Support\BuilderRuntime::full());
 })->name('bsc.builder-runtime');
 
+// «سبد خرید کشویی» المان سبد خرید نوارها: محتوای تازه با هر بار باز شدن + پیش‌نمایش زنده (App\Support\BarMiniCart)
+Route::get('/_bsc/mini-cart', function () {
+    return response(\App\Support\BarMiniCart::inner())->header('Cache-Control', 'no-store');
+})->name('bsc.mini-cart');
+
 // شکل‌های جداکننده (پیش‌نمایش زنده‌ی «پاورقی ‹ جداکننده»)
 Route::get('/_bsc/shapes', function () {
     return response()->file(resource_path('data/divider-shapes.json'), ['Content-Type' => 'application/json']);

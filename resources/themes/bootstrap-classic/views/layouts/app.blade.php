@@ -368,6 +368,12 @@
         .bsc-el-social-link { color: inherit; text-decoration: none; }
 @include('frontend.partials._header_social_styles')
         .bsc-el-divider { display: inline-block; background: currentColor; opacity: .35; }
+        /* «سبد خرید کشویی» المان سبد خرید نوارها (App\Support\BarMiniCart) */
+        .bsc-el-cart-dropdown { width: 300px; max-width: 90vw; }
+        .bsc-mc-list { max-height: 320px; overflow-y: auto; }
+        .bsc-mc-item + .bsc-mc-item { border-top: 1px solid rgba(0,0,0,.08); }
+        .bsc-mc-img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; flex: none; background: #f1f5f9; }
+        .bsc-mc-body { min-width: 0; flex: 1; }
         /* «سطح سوم» المان «منو» نوارها (bs_bar_menu_child_html): منوی کناری با هاور/فوکوس، سمت پایان (RTL ⇒ چپ) */
         .bsc-el-sub { position: relative; }
         .bsc-el-sub-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -719,6 +725,18 @@ var BSC_PARTICLES_URL = @json(\Illuminate\Support\Facades\Vite::asset('resources
 var BSC_SHAPES_URL = @json(url('/_bsc/shapes'));
 @include('frontend.partials._builder_runtime_preview')
 var BSC_CART_URL = @json(\Illuminate\Support\Facades\Route::has('shop.cart.index') ? route('shop.cart.index') : '#');
+/* «سبد خرید کشویی» (App\Support\BarMiniCart): محتوای همه‌ی مینی‌سبدهای نوارها رو از سرور تازه کن —
+   با هر بار باز شدن (بعد از «افزودن به سبد» با AJAX کهنه نمونه) و در پیش‌نمایش زنده بعد از ساخت المان */
+var BSC_MINI_CART_URL = @json(route('bsc.mini-cart'));
+function bscMiniCartRefresh() {
+    var boxes = document.querySelectorAll('[data-bsc-mini-cart]');
+    if (!boxes.length) return;
+    fetch(BSC_MINI_CART_URL, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (r) { return r.ok ? r.text() : null; })
+        .then(function (html) { if (html !== null) boxes.forEach(function (b) { b.innerHTML = html; }); })
+        .catch(function () {});
+}
+document.addEventListener('show.bs.dropdown', function (e) { if (e.target.closest && e.target.closest('.bsc-el-cart-dd')) bscMiniCartRefresh(); });
 var BSC_CART_COUNT = @json($bscCartCount);
 @include('frontend.partials._header_social_preview')
 @include('frontend.partials._header_custom_sticky_preview')
@@ -1158,7 +1176,13 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
     var ctitle = (item.shopCartTitle || '').trim();
     var cpos = item.countPosition || 'default';
     var badge = cpos === 'disabled' ? '' : '<span data-bs-cart-count class="bsc-el-cart-count badge rounded-pill bg-primary bsc-cnt-' + E(cpos) + '" style="' + (BSC_CART_COUNT > 0 ? '' : 'display:none') + '">' + BSC_CART_COUNT + '</span>';
-    return wrap('bsc-el-cart-wrap', '<a href="' + E(BSC_CART_URL) + '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' + E(item.shopCartHint || '') + '"><i class="' + E(cicon) + ' bsc-el-cart-icon"></i>' + (ctitle ? '<span class="bsc-el-cart-title">' + E(ctitle) + '</span>' : '') + badge + '</a>');
+    var cinner = '<i class="' + E(cicon) + ' bsc-el-cart-icon"></i>' + (ctitle ? '<span class="bsc-el-cart-title">' + E(ctitle) + '</span>' : '') + badge;
+    if ((item.shopCartDisplay || 'link') === 'dropdown') {
+        // «نمایش: کشویی» — محتوای منو از /_bsc/mini-cart (همون App\Support\BarMiniCart سایت)، با bscMiniCartRefresh
+        setTimeout(bscMiniCartRefresh, 0);
+        return wrap('bsc-el-cart-wrap', '<div class="dropdown bsc-el-cart-dd"><a href="' + E(BSC_CART_URL) + '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' + E(item.shopCartHint || '') + '" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">' + cinner + '</a><div class="dropdown-menu dropdown-menu-end p-3 bsc-el-cart-dropdown" data-bsc-mini-cart></div></div>');
+    }
+    return wrap('bsc-el-cart-wrap', '<a href="' + E(BSC_CART_URL) + '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' + E(item.shopCartHint || '') + '">' + cinner + '</a>');
 }
 function bscRenderTopbarZone(zoneEl, items, logoUrl, logoAltUrl, siteName) {
     if (!zoneEl) return;

@@ -604,7 +604,13 @@ if (! function_exists('bs_render_topbar_element')) {
         $title = trim((string) ($item['shopCartTitle'] ?? ''));
         $pos = $item['countPosition'] ?? 'default';
         $badge = $pos === 'disabled' ? '' : '<span data-bs-cart-count class="bsc-el-cart-count badge rounded-pill bg-primary bsc-cnt-' . e($pos) . '" style="' . ($count > 0 ? '' : 'display:none') . '">' . $count . '</span>';
-        return $wrap('bsc-el-cart-wrap', '<a href="' . e(route('shop.cart.index')) . '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' . e((string) ($item['shopCartHint'] ?? '')) . '"><i class="' . e($icon) . ' bsc-el-cart-icon"></i>' . ($title !== '' ? '<span class="bsc-el-cart-title">' . e($title) . '</span>' : '') . $badge . '</a>');
+        $inner = '<i class="' . e($icon) . ' bsc-el-cart-icon"></i>' . ($title !== '' ? '<span class="bsc-el-cart-title">' . e($title) . '</span>' : '') . $badge;
+        $hint = e((string) ($item['shopCartHint'] ?? ''));
+        if (($item['shopCartDisplay'] ?? 'link') === 'dropdown') {
+            // «نمایش: کشویی» — مینی‌سبد (App\Support\BarMiniCart)؛ آینه‌ی JS در bscRenderTopbarElement
+            return $wrap('bsc-el-cart-wrap', '<div class="dropdown bsc-el-cart-dd"><a href="' . e(route('shop.cart.index')) . '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' . $hint . '" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">' . $inner . '</a><div class="dropdown-menu dropdown-menu-end p-3 bsc-el-cart-dropdown" data-bsc-mini-cart>' . \App\Support\BarMiniCart::inner() . '</div></div>');
+        }
+        return $wrap('bsc-el-cart-wrap', '<a href="' . e(route('shop.cart.index')) . '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' . $hint . '">' . $inner . '</a>');
     }
 }
 
@@ -711,7 +717,7 @@ if (! function_exists('bs_bar_gse_selectors')) {
             'el_icon_subtitle_container_style' => ' .bsc-el-icontext', 'el_icon_subtitle_title_style' => ' .bsc-el-it-title',
             'el_icon_subtitle_subtitle_style' => ' .bsc-el-it-sub', 'el_icon_subtitle_icon_style' => ' .bsc-el-it-icon',
             'el_shop_cart_container_style' => ' .bsc-el-cart-wrap .bsc-el-cart', 'el_shop_cart_icon_style' => ' .bsc-el-cart-wrap .bsc-el-cart-icon',
-            'el_shop_cart_title_style' => ' .bsc-el-cart-wrap .bsc-el-cart-title', 'el_shop_cart_count_style' => ' .bsc-el-cart-wrap .bsc-el-cart-count',
+            'el_shop_cart_title_style' => ' .bsc-el-cart-wrap .bsc-el-cart-title', 'el_shop_cart_dropdown_style' => ' .bsc-el-cart-wrap .bsc-el-cart-dropdown', 'el_shop_cart_count_style' => ' .bsc-el-cart-wrap .bsc-el-cart-count',
             'el_shop_wishlist_container_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart', 'el_shop_wishlist_icon_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart-icon',
             'el_shop_wishlist_title_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart-title', 'el_shop_wishlist_count_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart-count',
             'el_shop_compare_container_style' => ' .bsc-el-compare-wrap .bsc-el-cart', 'el_shop_compare_icon_style' => ' .bsc-el-compare-wrap .bsc-el-cart-icon',
