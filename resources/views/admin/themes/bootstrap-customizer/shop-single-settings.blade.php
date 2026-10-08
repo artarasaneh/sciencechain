@@ -40,7 +40,7 @@
                         <div id="pbcShopSingleSidebarMenu" class="pbc-layout-menu pbc-menu-centered">
                             <div class="pbc-sidebar-grid">
                                 @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_single_sidebar'] === $bcKey ? 'active' : '' }}" data-shop-single-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_single_sidebar'] === $bcKey ? 'active' : '' }}" data-shop-single-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                 @endforeach
                             </div>
                         </div>
@@ -319,7 +319,7 @@
                         <div id="pbcShopSingleRelatedItemsColumnsMenu" class="pbc-layout-menu pbc-menu-centered">
                             <div class="pbc-sidebar-grid">
                                 @foreach ($bcShopRelatedItemsColumnsOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_single_related_items_columns'] === $bcKey ? 'active' : '' }}" data-shop-single-related-items-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_single_related_items_columns'] === $bcKey ? 'active' : '' }}" data-shop-single-related-items-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                 @endforeach
                             </div>
                         </div>

@@ -24,7 +24,7 @@
                         <div id="pbcShopCheckoutCompanyMenu" class="pbc-layout-menu pbc-menu-centered">
                             <div class="pbc-sidebar-grid">
                                 @foreach ($bcShopCheckoutFieldOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_checkout_field_company'] === $bcKey ? 'active' : '' }}" data-shop-checkout-company="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_checkout_field_company'] === $bcKey ? 'active' : '' }}" data-shop-checkout-company="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                 @endforeach
                             </div>
                         </div>
@@ -41,7 +41,7 @@
                         <div id="pbcShopCheckoutAddress2Menu" class="pbc-layout-menu pbc-menu-centered">
                             <div class="pbc-sidebar-grid">
                                 @foreach ($bcShopCheckoutFieldOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_checkout_field_address2'] === $bcKey ? 'active' : '' }}" data-shop-checkout-address2="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_checkout_field_address2'] === $bcKey ? 'active' : '' }}" data-shop-checkout-address2="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                 @endforeach
                             </div>
                         </div>
@@ -58,7 +58,7 @@
                         <div id="pbcShopCheckoutPhoneMenu" class="pbc-layout-menu pbc-menu-centered">
                             <div class="pbc-sidebar-grid">
                                 @foreach ($bcShopCheckoutFieldOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_checkout_field_phone'] === $bcKey ? 'active' : '' }}" data-shop-checkout-phone="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_checkout_field_phone'] === $bcKey ? 'active' : '' }}" data-shop-checkout-phone="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                 @endforeach
                             </div>
                         </div>

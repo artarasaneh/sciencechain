@@ -66,3 +66,18 @@ test('location «breadcrumb + post title above» shows only the breadcrumb in th
     Setting::set('bootstrap_theme_title_breadcrumb_location', 'breadcrumb-title-above-content');
     expect($this->get('/blog')->getContent())->not->toContain('bs-tb-keep-title"');
 });
+
+test('text-grid dropdown options never wrap: single-line ellipsis span + full text in title (RULES.md 2.2)', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $admin = \App\Models\User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+    $this->actingAs($admin);
+    $panel = $this->get('/admin/themes/bootstrap-classic/customizer')->assertOk()->getContent();
+    preg_match_all('#<button type="button" class="pbc-sidebar-opt[^>]*>#', $panel, $all);
+    preg_match_all('#<button type="button" class="pbc-sidebar-opt[^>]*data-label="([^"]*)" title="\1"><span class="pbc-sidebar-opt-text">\1</span></button>#', $panel, $ok);
+    expect(count($all[0]))->toBeGreaterThan(100)->toBe(count($ok[0]))
+        ->and($panel)->toContain('.pbc-sidebar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }')
+        ->toContain('.pbc-sidebar-opt-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }')
+        ->toContain('<span id="pbcTitleHeaderPosBtnLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">');
+});

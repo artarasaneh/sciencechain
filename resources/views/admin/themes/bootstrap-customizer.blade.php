@@ -814,11 +814,15 @@
            در دو ردیف با تراز ستونی (CSS grid خودش این تراز رو تضمین
            می‌کنه)، نه یک ردیف تک مثل «طرح‌بندی» بالا — طبق توضیح صریح
            کاربر برای این فیلد به‌خصوص. ═══ */
-        .pbc-sidebar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        /* RULES.md ۲.۲ (۲۰۲۶-۱۰-۰۸): ارتفاع گزینه‌ها ثابت، متن تک‌خطی با «…» روی span و متن کامل در title دکمه؛
+           minmax(0, 1fr) لازمه وگرنه ستون از محتوا کوچیک‌تر نمی‌شه و ellipsis فعال نمی‌شه. */
+        .pbc-sidebar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
         .pbc-sidebar-opt {
             background: #1b2430; border: 2px solid transparent; border-radius: 8px;
             padding: 10px 6px; cursor: pointer; color: #cfd6df; font-size: 11px; text-align: center;
+            min-width: 0;
         }
+        .pbc-sidebar-opt-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
         .pbc-sidebar-opt:hover { background: #2b3644; color: #fff; }
         .pbc-sidebar-opt.active { border-color: #1967d2; color: #fff; }
 
@@ -1088,7 +1092,7 @@
                             <div id="pbcBlogTitleTypeMenu" class="pbc-layout-menu" style="width:280px">
                                 <div class="pbc-sidebar-grid">
                                     @foreach ($bcBlogTitleTypeOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_archive_title_type'] === $bcKey ? 'active' : '' }}" data-blog-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_archive_title_type'] === $bcKey ? 'active' : '' }}" data-blog-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                     @endforeach
                                 </div>
                             </div>
@@ -1136,7 +1140,7 @@
                             <div id="pbcBlogSidebarMenu" class="pbc-layout-menu" style="width:300px">
                                 <div class="pbc-sidebar-grid">
                                     @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_archive_sidebar'] === $bcKey ? 'active' : '' }}" data-blog-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_archive_sidebar'] === $bcKey ? 'active' : '' }}" data-blog-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                     @endforeach
                                 </div>
                             </div>
@@ -1310,7 +1314,7 @@
                             <div id="pbcBlogSingleSidebarMenu" class="pbc-layout-menu" style="width:300px">
                                 <div class="pbc-sidebar-grid">
                                     @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_single_sidebar'] === $bcKey ? 'active' : '' }}" data-blog-single-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_single_sidebar'] === $bcKey ? 'active' : '' }}" data-blog-single-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                     @endforeach
                                 </div>
                             </div>
@@ -1361,7 +1365,7 @@
                             <div id="pbcBlogSingleRelatedColumnsMenu" class="pbc-layout-menu" style="width:220px">
                                 <div class="pbc-sidebar-grid">
                                     @foreach ($bcBlogSingleRelatedColumnsOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_single_related_columns'] === $bcKey ? 'active' : '' }}" data-blog-single-related-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_single_related_columns'] === $bcKey ? 'active' : '' }}" data-blog-single-related-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                     @endforeach
                                 </div>
                             </div>
@@ -1449,7 +1453,7 @@
                             <div id="pbcBlogSearchSidebarMenu" class="pbc-layout-menu" style="width:300px">
                                 <div class="pbc-sidebar-grid">
                                     @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_search_sidebar'] === $bcKey ? 'active' : '' }}" data-blog-search-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_search_sidebar'] === $bcKey ? 'active' : '' }}" data-blog-search-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                     @endforeach
                                 </div>
                             </div>
@@ -1591,7 +1595,7 @@
                             <div id="pbcProjectTitleTypeMenu" class="pbc-layout-menu" style="width:280px">
                                 <div class="pbc-sidebar-grid">
                                     @foreach ($bcBlogTitleTypeOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['project_title_type'] === $bcKey ? 'active' : '' }}" data-project-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                        <button type="button" class="pbc-sidebar-opt {{ $settings['project_title_type'] === $bcKey ? 'active' : '' }}" data-project-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                     @endforeach
                                 </div>
                             </div>
@@ -1610,7 +1614,7 @@
                             <div id="pbcProjectSidebarMenu" class="pbc-layout-menu" style="width:300px">
                                 <div class="pbc-sidebar-grid">
                                     @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['project_sidebar'] === $bcKey ? 'active' : '' }}" data-project-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                        <button type="button" class="pbc-sidebar-opt {{ $settings['project_sidebar'] === $bcKey ? 'active' : '' }}" data-project-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                     @endforeach
                                 </div>
                             </div>
@@ -1783,7 +1787,7 @@
                             <div id="pbcProjectSingleSidebarMenu" class="pbc-layout-menu" style="width:300px">
                                 <div class="pbc-sidebar-grid">
                                     @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['project_single_sidebar'] === $bcKey ? 'active' : '' }}" data-project-single-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                        <button type="button" class="pbc-sidebar-opt {{ $settings['project_single_sidebar'] === $bcKey ? 'active' : '' }}" data-project-single-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                     @endforeach
                                 </div>
                             </div>
@@ -1834,7 +1838,7 @@
                             <div id="pbcProjectSingleRelatedColumnsMenu" class="pbc-layout-menu" style="width:220px">
                                 <div class="pbc-sidebar-grid">
                                     @foreach ($bcBlogSingleRelatedColumnsOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['project_single_related_columns'] === $bcKey ? 'active' : '' }}" data-project-single-related-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                        <button type="button" class="pbc-sidebar-opt {{ $settings['project_single_related_columns'] === $bcKey ? 'active' : '' }}" data-project-single-related-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                     @endforeach
                                 </div>
                             </div>

@@ -68,7 +68,7 @@
                             <div id="pbcSidebarMenu" class="pbc-layout-menu" style="width:280px">
                                 <div class="pbc-sidebar-grid">
                                     @foreach ($bcSidebarOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $bcCurrentSidebar === $bcKey ? 'active' : '' }}" data-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                        <button type="button" class="pbc-sidebar-opt {{ $bcCurrentSidebar === $bcKey ? 'active' : '' }}" data-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                     @endforeach
                                 </div>
                             </div>

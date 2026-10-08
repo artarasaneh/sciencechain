@@ -51,6 +51,12 @@ export function headerTitleBreadcrumbDraft() {
 export function initHeaderTitleBreadcrumbSection({ draft, sendPreview, wirePillToggle, openIconPicker, wireOptionalColorSwatch, wireTextGridDropdown, wireNumRangePair }) {
     wireTextGridDropdown('pbcTitleHeaderPosBtn', 'pbcTitleHeaderPosMenu', 'pbcTitleHeaderPosBtnLabel', 'title-header-pos', 'title_breadcrumb_header_position');
     wireTextGridDropdown('pbcTitleTypeBtn', 'pbcTitleTypeMenu', 'pbcTitleTypeBtnLabel', 'title-type', 'title_breadcrumb_type');
+    // RULES.md ۲.۲: متن تریگر با «…» کوتاه می‌شه، پس متن کامل گزینه‌ی انتخابی همیشه در title دکمه می‌مونه.
+    [['pbcTitleHeaderPosBtn', 'pbcTitleHeaderPosMenu'], ['pbcTitleTypeBtn', 'pbcTitleTypeMenu']].forEach(([btnId, menuId]) => {
+        document.querySelectorAll('#' + menuId + ' .pbc-sidebar-opt').forEach(opt => opt.addEventListener('click', () => {
+            document.getElementById(btnId).title = opt.dataset.label;
+        }));
+    });
 
     document.getElementById('pbcTitleLocation').addEventListener('change', function () {
         draft.title_breadcrumb_location = this.value;
