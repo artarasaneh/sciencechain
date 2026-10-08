@@ -1753,6 +1753,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    /* ───────────── جمع/باز کردن پنل ───────────── */
+    document.getElementById('pbcPanelToggle').addEventListener('click', function () {
+        const panel = this.closest('.pbc-panel');
+        panel.classList.toggle('collapsed');
+        this.querySelector('i').style.transform = panel.classList.contains('collapsed') ? 'rotate(0deg)' : 'rotate(180deg)';
+    });
+
     /* ───────────── دستگاه پیش‌نمایش ───────────── */
     const previewWrap = document.getElementById('pbcPreviewWrap');
     document.querySelectorAll('.pbc-device-btn').forEach(function (btn) {
