@@ -411,7 +411,7 @@ if (! function_exists('bs_render_topbar_element')) {
                 } elseif (! empty($m['children'])) {
                     $html .= '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' . $url . '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' . $label . '</a><ul class="dropdown-menu">';
                     foreach ($m['children'] as $c) {
-                        $html .= '<li><a class="dropdown-item" href="' . e($c['url'] ?? '#') . '">' . e($c['label'] ?? '') . '</a></li>';
+                        $html .= bs_bar_menu_child_html(is_array($c) ? $c : []);
                     }
                     $html .= '</ul></li>';
                 } else {
@@ -608,6 +608,29 @@ if (! function_exists('bs_render_topbar_element')) {
     }
 }
 
+if (! function_exists('bs_bar_menu_child_html')) {
+    /**
+     * یک آیتم زیرمنوی المان «منو» نوارها. آیتمی که خودش زیرمنو داره «سطح سوم» رو به‌صورت منوی کناری
+     * (.bsc-el-level3، باز با هاور/فوکوس) با «شاخص داخلی» (.bsc-el-sub-toggle) می‌سازه؛ آیتم ساده عیناً همون
+     * خروجی قبلی. آینه‌ی JS: bscBarMenuChildHtml() در layouts/app.blade.php قالب.
+     *
+     * @param  array<string, mixed>  $c
+     */
+    function bs_bar_menu_child_html(array $c): string
+    {
+        $link = '<a class="dropdown-item" href="' . e($c['url'] ?? '#') . '">' . e($c['label'] ?? '') . '</a>';
+        if (empty($c['children']) || ! is_array($c['children'])) {
+            return '<li>' . $link . '</li>';
+        }
+        $html = '<li class="bsc-el-sub"><a class="dropdown-item dropdown-toggle bsc-el-sub-toggle" href="' . e($c['url'] ?? '#') . '">' . e($c['label'] ?? '') . '</a><ul class="dropdown-menu bsc-el-level3">';
+        foreach ($c['children'] as $g) {
+            $html .= '<li><a class="dropdown-item" href="' . e(is_array($g) ? ($g['url'] ?? '#') : '#') . '">' . e(is_array($g) ? ($g['label'] ?? '') : '') . '</a></li>';
+        }
+
+        return $html . '</ul></li>';
+    }
+}
+
 if (! function_exists('bs_render_bar')) {
     /**
      * نوار المان‌ها (سه ناحیه‌ی چپ/وسط/راست) برای «سربرگ (اصلی/نوار پائین)» و «پاورقی (بالا/پائین)».
@@ -702,7 +725,9 @@ if (! function_exists('bs_bar_gse_selectors')) {
             // فقط کاشی‌هایی که عنصر واقعی در منوی المان دارن: «مگامنو» = پنل مگامنو (App\Support\MegaMenu)،
             // «عنوان» = عنوان ستون‌های مگامنو (تنها عنوانِ داخل منو)، «شاخص» = فلش آبشاری آیتم‌های والد.
             'menu_megamenu_style' => ' .bsc-el-menu .bs-mega-menu', 'menu_title_style' => ' .bsc-el-menu .bs-mega-title',
-            'menu_indicator_style' => ' .bsc-el-menu .dropdown-toggle::after',
+            'menu_indicator_style' => ' .bsc-el-menu .nav-link.dropdown-toggle::after',
+            // «سطح سوم» = منوی کناری زیرمنوها، «شاخص داخلی» = فلش آیتم‌های زیرمنویی که سطح سوم دارن (bs_bar_menu_child_html)
+            'menu_level3_style' => ' .bsc-el-menu .bsc-el-level3', 'menu_inner_indicator_style' => ' .bsc-el-menu .bsc-el-sub-toggle::after',
         ];
         $out = [];
         foreach (['topbar', 'main', 'bottombar', 'mobilehdr', 'foottop', 'footbtm'] as $p) {
