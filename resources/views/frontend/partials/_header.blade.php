@@ -31,11 +31,12 @@ $hbContainers = $headerBuilderPage->config['containers'];
 $hbRespCss    = pbBuildResponsiveCss($hbContainers);
 $hbCustomCss  = pbBuildCustomCss($hbContainers);
 @endphp
+{!! \App\Support\BuilderRuntime::open() !!}{{-- runtime تعاملی ویجت‌ها (app/Support/BuilderRuntime.php) --}}
 <style>
     {!! $hbRespCss !!}
     {!! $hbCustomCss !!}
 </style>
-<header class="site__header site__header--builder" style="position:relative;z-index:100">
+<header class="site__header site__header--builder" style="position:relative;z-index:100" data-pb-page="{{ $headerBuilderPage->id }}">
     @foreach($hbContainers as $container)
         {!! renderContainer($container) !!}
     @endforeach

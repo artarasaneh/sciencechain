@@ -30,11 +30,12 @@ try {
         $fbRespCss    = pbBuildResponsiveCss($fbContainers);
         $fbCustomCss  = pbBuildCustomCss($fbContainers);
     @endphp
+    {!! \App\Support\BuilderRuntime::open() !!}{{-- runtime تعاملی ویجت‌ها (app/Support/BuilderRuntime.php) --}}
     <style>
         {!! $fbRespCss !!}
         {!! $fbCustomCss !!}
     </style>
-    <footer class="site-footer">
+    <footer class="site-footer" data-pb-page="{{ $footerBuilderPage->id }}">
         @foreach($fbContainers as $container)
             {!! renderContainer($container) !!}
         @endforeach

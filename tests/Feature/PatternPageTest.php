@@ -58,3 +58,34 @@ test('an ArtMentor page falls back to its content when the module is inactive', 
 
     expect(PatternPage::html($page->id))->toBe('');
 });
+
+test('an ArtMentor pattern brings the interactive runtime once, wrapped with its page id', function () {
+    ppActivateArtMentor();
+    $page = ppBuilderPage();
+
+    expect(\App\Support\BuilderRuntime::tail())->toBe(''); // هنوز بلوکی رندر نشده
+
+    $first = PatternPage::html($page->id);
+    $second = PatternPage::html($page->id);
+    expect($first)->toContain('id="pb-runtime-css"')->toContain('<div data-pb-page="' . $page->id . '">')
+        ->and($second)->not->toContain('id="pb-runtime-css"')->toContain('data-pb-page="' . $page->id . '"');
+
+    $tail = \App\Support\BuilderRuntime::tail();
+    expect($tail)->toContain('window.pbInitScope = function (root)')->toContain('window.pbWidgetPageUrl')
+        ->toContain('new MutationObserver')->toContain('PB_DEFAULT_PAGE = null');
+});
+
+test('a full ArtMentor page keeps its own runtime and gets no duplicate', function () {
+    ppActivateArtMentor();
+    $page = ppBuilderPage();
+
+    \App\Support\BuilderRuntime::markPageRuntime();
+    expect(PatternPage::html($page->id))->not->toContain('pb-runtime-css')
+        ->and(\App\Support\BuilderRuntime::tail())->toBe('');
+});
+
+test('the live preview runtime endpoint serves the full runtime only with the module active', function () {
+    $this->get('/_bsc/builder-runtime')->assertNotFound();
+    ppActivateArtMentor();
+    $this->get('/_bsc/builder-runtime')->assertOk()->assertSee('window.pbInitScope', false);
+});

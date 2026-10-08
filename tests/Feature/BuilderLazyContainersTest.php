@@ -39,7 +39,8 @@ test('with the global switch only flagged containers defer their children, the c
 });
 
 test('the render runtime registers every initial scan with pbOnScope', function () {
-    $runtime = file_get_contents(base_path('modules/ArtMentor/Resources/views/render.blade.php'));
+    // runtime از render.blade.php به partial مشترک منتقل شد (همون فایلی که App\Support\BuilderRuntime هم می‌ده)
+    $runtime = file_get_contents(base_path('modules/ArtMentor/Resources/views/partials/_runtime_scripts.blade.php'));
     // هیچ اسکن اولیه‌ی سطح بالایی (۴ فاصله) مستقیم روی document نمونده
     expect(preg_match('/^    document\.querySelectorAll\(/m', $runtime))->toBe(0)
         ->and($runtime)->toContain('window.pbInitScope = function (root)')->toContain('pbOnScope(pbSlidesInitAll)');
