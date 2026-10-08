@@ -224,6 +224,9 @@
             background: #1b2430;
             color: #e6e9ee;
             height: 100%;
+            /* Capture346: ناحیه‌ی اسکرول هم‌رنگ پنل (قبلاً سفید و شبیه نقص منو)؛ میله و فلش‌ها کمی روشن‌تر.
+               scrollbar-color ارث‌بری می‌شه، پس همه‌ی اسکرول‌های داخل پنل رو پوشش می‌ده. */
+            scrollbar-color: #8f9aa8 #1b2430;
         }
         @media (max-width: 1024px) { .pbc-panel { flex: 0 0 260px; } }
         .pbc-topbar {
@@ -560,11 +563,11 @@
 
         .pbc-devices {
             flex: none; display: flex; align-items: center; justify-content: center; gap: 6px;
-            padding: 10px; border-top: 1px solid #2b3542;
+            padding: 4px 10px; border-top: 1px solid #2b3542; /* Capture346: ارتفاع ⅔ (۶۲ ← ۴۱px) */
         }
         .pbc-device-btn {
             background: transparent; border: none; color: #8a94a3; font-size: 16px;
-            padding: 8px 14px; border-radius: 6px; cursor: pointer;
+            padding: 4px 14px; border-radius: 6px; cursor: pointer;
         }
         .pbc-device-btn:hover { color: #fff; }
         .pbc-device-btn.is-active { background: #232d3a; color: #fff; }
