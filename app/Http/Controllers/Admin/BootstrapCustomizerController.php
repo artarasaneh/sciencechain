@@ -918,10 +918,8 @@ class BootstrapCustomizerController extends Controller
 
     public function edit(): View
     {
-        $settings = [
-            // «سربرگ ‹ ثابت (سمت چسبان)» (Capture256) — فقط انتخاب/ذخیره.
-            'header_sticky_side' => Setting::get('bootstrap_theme_header_sticky_side', 'disabled'),
-        ];
+        // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ ثابت (سمت چسبان)» در headerStickySideDefaults().
+        $settings = $this->headerStickySideDefaults();
         // طبق قانون ۴.۸ RULES.md — منطق «رنگ‌ها و طرح‌ها» (عمومی ‹ رنگ‌ها و
         // طرح‌ها) به generalColorsDefaults() منتقل شده.
         $settings = array_merge($settings, $this->generalColorsDefaults());
@@ -1171,9 +1169,8 @@ class BootstrapCustomizerController extends Controller
 
     public function update(Request $request): JsonResponse
     {
-        $rules = [
-            'header_sticky_side' => ['nullable', 'string', 'in:disabled,left,right'],
-        ];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ ثابت (سمت چسبان)» در headerStickySideRules().
+        $rules = $this->headerStickySideRules();
         // طبق قانون ۴.۸ RULES.md — معادل $rules «رنگ‌ها و طرح‌ها» (عمومی ‹
         // رنگ‌ها و طرح‌ها) به generalColorsRules() منتقل شده.
         $rules = array_merge($rules, $this->generalColorsRules());
@@ -1393,9 +1390,8 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «طرح‌بندی» (عمومی ‹
         // طرح‌بندی) به applyGeneralLayoutSettings() منتقل شده.
         $this->applyGeneralLayoutSettings($data);
-        if (!empty($data['header_sticky_side'])) {
-            Setting::set('bootstrap_theme_header_sticky_side', $data['header_sticky_side']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ ثابت (سمت چسبان)» در applyHeaderStickySideSettings().
+        $this->applyHeaderStickySideSettings($data);
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «بارگذاری صفحه» به
         // applyPageLoadingSettings() منتقل شده.
         $this->applyPageLoadingSettings($data);
@@ -2697,6 +2693,38 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['mobile_nav_inner_menus'])) {
             Setting::set('bootstrap_theme_mobile_nav_inner_menus', json_encode($data['mobile_nav_inner_menus'], JSON_UNESCAPED_UNICODE));
+        }
+    }
+
+    /**
+     * «سربرگ ‹ ثابت (سمت چسبان)» (Capture256) — معادل $settings (هدف edit()): فقط انتخاب/ذخیره (Honest Gap —
+     * هیچ رندری روی سایت نداره). فهرست همه‌ی فایل‌های این بخش: بالای
+     * admin/themes/bootstrap-customizer/header-sticky-side.blade.php
+     */
+    private function headerStickySideDefaults(): array
+    {
+        return [
+            'header_sticky_side' => Setting::get('bootstrap_theme_header_sticky_side', 'disabled'),
+        ];
+    }
+
+    /**
+     * «سربرگ ‹ ثابت (سمت چسبان)» — معادل $rules (هدف update()).
+     */
+    private function headerStickySideRules(): array
+    {
+        return [
+            'header_sticky_side' => ['nullable', 'string', 'in:disabled,left,right'],
+        ];
+    }
+
+    /**
+     * «سربرگ ‹ ثابت (سمت چسبان)» — ذخیره (هدف update())؛ عیناً همون شرط قبلی (!empty).
+     */
+    private function applyHeaderStickySideSettings(array $data): void
+    {
+        if (!empty($data['header_sticky_side'])) {
+            Setting::set('bootstrap_theme_header_sticky_side', $data['header_sticky_side']);
         }
     }
 

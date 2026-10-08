@@ -54,6 +54,8 @@ import { registerHeaderMobileGseTargets, headerMobileDraft, initHeaderMobileSect
 import { registerHeaderExtraGseTargets, headerExtraDraft, initHeaderExtraSection, initHeaderExtraLivePreview, resendHeaderExtraPreview } from './bootstrap-customizer/sections/header-extra.js';
 // «سربرگ ‹ ثابت (ناوبری موبایل)» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-mobile-nav.blade.php)
 import { registerHeaderMobileNavGseTargets, headerMobileNavDraft, initHeaderMobileNavSection, initHeaderMobileNavPreviewAndLists, resendHeaderMobileNavPreview } from './bootstrap-customizer/sections/header-mobile-nav.js';
+// «سربرگ ‹ ثابت (سمت چسبان)» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-sticky-side.blade.php)
+import { headerStickySideDraft, initHeaderStickySideSection } from './bootstrap-customizer/sections/header-sticky-side.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -1317,7 +1319,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...Object.fromEntries(Object.entries(GSE_TARGETS).map(([key, cfg]) => [cfg.draftKey, gse.dataByTarget[key]])),
         layout_mode: window.pbcInitialLayoutMode || 'full-width',
         sidebar_layout: window.pbcInitialSidebarLayout || 'none',
-        header_sticky_side: window.pbcInitialHeaderStickySide || 'disabled',
+        ...headerStickySideDraft(), // «سربرگ ‹ ثابت (سمت چسبان)» — sections/header-sticky-side.js
         site_width: window.pbcInitialSiteWidth || 1140,
         mobile_width: window.pbcInitialMobileWidth || 767,
         tablet_width: window.pbcInitialTabletWidth || 1024,
@@ -1892,30 +1894,8 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     /* ═════════════════════ «سربرگ ‹ ثابت (سمت چسبان)» — دراپ‌داون ۳گزینه‌ای (Capture256) ═════════════════════
-       عیناً همون معماری «طرح‌بندی»/«نوار کناری» بالا، با این تفاوت که
-       این‌یکی روی خودِ دکمه‌ی تریگر هم آیکون (نه فقط متن) عوض می‌کنه. */
-    const stickySideBtn = document.getElementById('pbcStickySideBtn');
-    const stickySideMenu = document.getElementById('pbcStickySideMenu');
-    const stickySideBtnLabel = document.getElementById('pbcStickySideBtnLabel');
-    const stickySideBtnIcon = document.getElementById('pbcStickySideBtnIcon');
-    stickySideBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        stickySideMenu.classList.toggle('is-open');
-    });
-    stickySideMenu.querySelectorAll('[data-sticky-side]').forEach(opt => {
-        opt.addEventListener('click', () => {
-            draft.header_sticky_side = opt.dataset.stickySide;
-            stickySideBtnLabel.textContent = opt.dataset.label;
-            stickySideBtnIcon.className = opt.dataset.icon;
-            stickySideMenu.querySelectorAll('[data-sticky-side]').forEach(o => o.classList.toggle('active', o === opt));
-            stickySideMenu.classList.remove('is-open');
-        });
-    });
-    document.addEventListener('click', (e) => {
-        if (!stickySideMenu.contains(e.target) && e.target !== stickySideBtn && !stickySideBtn.contains(e.target)) {
-            stickySideMenu.classList.remove('is-open');
-        }
-    });
+       طبق قانون ۴.۱۰ RULES.md — sections/header-sticky-side.js (همین نقطه، همون ترتیب listenerها) */
+    initHeaderStickySideSection({ draft });
 
     /* ═════════════════════ «سربرگ ‹ عنوان و راهنمای مسیر» (Capture103) ═════════════════════
        دو دراپ‌داون متن‌محور، عیناً همون معماری «نوار کناری» بالا. */
