@@ -103,7 +103,17 @@ export function initHeaderMobileNavPreviewAndLists({ draft, sendPreview, wireWid
             btn.dataset.icon = cls;
             btn.innerHTML = '<i class="' + cls + '"></i>';
             draft.mobile_nav_expand_icon = cls;
+            expandIconClear.style.display = '';
         });
+    });
+    // ✕ حذف آیکون «باز شدن» ⇒ برگشت به پیش‌فرض سایت (fa-solid fa-bars)؛ پیام پیش‌نمایش رو listener کلیک صفحه می‌فرسته
+    const expandIconClear = document.getElementById('pbcMobileNavExpandIconClear');
+    expandIconClear.addEventListener('click', function () {
+        const btn = document.getElementById('pbcMobileNavExpandIconPick');
+        btn.dataset.icon = '';
+        btn.innerHTML = '<i class="fa-regular fa-image"></i>';
+        draft.mobile_nav_expand_icon = '';
+        this.style.display = 'none';
     });
     document.getElementById('pbcMobileNavExpandIconPosition').addEventListener('change', function () {
         draft.mobile_nav_expand_icon_position = this.value;

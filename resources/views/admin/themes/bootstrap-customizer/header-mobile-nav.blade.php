@@ -27,6 +27,7 @@
 
      یافته‌های audit ۲۰۲۶-۱۰-۰۷ رفع شد:
      ۱. ✅ پیش‌نمایش زنده در بلوک iframe load دوباره ارسال می‌شه (resendHeaderMobileNavPreview) — با ناوبری آیفریم گم نمی‌شه.
+     ۲. ✅ دکمه‌ی ✕ حذف آیکون «باز شدن» (#pbcMobileNavExpandIconClear) — برگشت به پیش‌فرض fa-solid fa-bars.
 
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
      تا HTML پنل بایت‌به‌بایت یکسان بمونه. --}}
@@ -84,7 +85,10 @@
                         <div class="pbc-field">
                             <div class="pbc-field-label">
                                 <span>آیکون</span>
-                                <button type="button" class="pbc-social-icon-preview" id="pbcMobileNavExpandIconPick" data-icon="{{ $settings['mobile_nav_expand_icon'] }}"><i class="{{ $settings['mobile_nav_expand_icon'] ?: 'fa-regular fa-image' }}"></i></button>
+                                <span style="position:relative;display:inline-flex">
+                                    <button type="button" class="pbc-social-icon-preview" id="pbcMobileNavExpandIconPick" data-icon="{{ $settings['mobile_nav_expand_icon'] }}"><i class="{{ $settings['mobile_nav_expand_icon'] ?: 'fa-regular fa-image' }}"></i></button>
+                                    <button type="button" id="pbcMobileNavExpandIconClear" title="حذف آیکون (برگشت به پیش‌فرض)" style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#e53935;border:none;color:#fff;font-size:9px;line-height:1;cursor:pointer;padding:0{{ $settings['mobile_nav_expand_icon'] ? '' : ';display:none' }}">✕</button>
+                                </span>
                             </div>
                         </div>
                         <div class="pbc-field">
