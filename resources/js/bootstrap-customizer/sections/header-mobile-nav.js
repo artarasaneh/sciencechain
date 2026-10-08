@@ -61,13 +61,32 @@ export function initHeaderMobileNavSection({ draft, wirePillToggle }) {
 }
 
 /**
+ * payload پیام پیش‌نمایش 'mobile_nav' (مشترک بین ارسال زنده و resend بلوک iframe load).
+ * @param {Object} draft
+ * @returns {Object}
+ */
+function mobileNavPreviewPayload(draft) {
+    return { enabled: draft.mobile_nav_enabled, items: draft.mobile_nav_items, titleMode: draft.mobile_nav_items_title_mode, activeShape: draft.mobile_nav_active_style_enabled, expand: draft.mobile_nav_expand_enabled, expandIcon: draft.mobile_nav_expand_icon, expandPos: draft.mobile_nav_expand_icon_position, expandSize: draft.mobile_nav_expand_icon_size, inner: draft.mobile_nav_inner_menus };
+}
+
+/**
+ * 🐛 یافته‌ی audit ۲۰۲۶-۱۰-۰۷ (RULES.md ۴.۱): پیش‌نمایش این بخش در بلوک iframe load دوباره ارسال نمی‌شد،
+ * پس با ناوبری داخل آیفریم نوار به وضعیت منتشرشده برمی‌گشت. از بلوک iframe load صدا زده می‌شه.
+ * @param {Object} draft
+ * @param {Function} sendPreview
+ */
+export function resendHeaderMobileNavPreview(draft, sendPreview) {
+    sendPreview('mobile_nav', mobileNavPreviewPayload(draft));
+}
+
+/**
  * پیش‌نمایش زنده + «باز شدن» (آیکون/موقعیت/اندازه) + دو repeater «موارد»/«منوهای داخلی» — همون ترتیب قبلی.
  * @param {{draft: Object, sendPreview: Function, wireWidthPair: Function, openIconPicker: Function, escapeHtml: Function, pbcImageTooBig: Function}} deps
  */
 export function initHeaderMobileNavPreviewAndLists({ draft, sendPreview, wireWidthPair, openIconPicker, escapeHtml, pbcImageTooBig }) {
     // پیش‌نمایش زنده‌ی «ثابت (ناوبری موبایل)»
     function sendMobileNavPreview() {
-        sendPreview('mobile_nav', { enabled: draft.mobile_nav_enabled, items: draft.mobile_nav_items, titleMode: draft.mobile_nav_items_title_mode, activeShape: draft.mobile_nav_active_style_enabled, expand: draft.mobile_nav_expand_enabled, expandIcon: draft.mobile_nav_expand_icon, expandPos: draft.mobile_nav_expand_icon_position, expandSize: draft.mobile_nav_expand_icon_size, inner: draft.mobile_nav_inner_menus });
+        sendPreview('mobile_nav', mobileNavPreviewPayload(draft));
     }
     window.sendMobileNavPreview = sendMobileNavPreview;
     ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="header-fixed-mobile-nav"]').addEventListener(ev, () => setTimeout(sendMobileNavPreview, 120)));

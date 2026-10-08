@@ -25,6 +25,9 @@
      - GSE_STYLE_KEYS کنترلر (mobile_nav_*_style)؛ bs_bar_gse_selectors() در app/helpers.php (سلکتورهای mobile_nav_*)؛
      - include `_mobile_nav` در layouts/app.blade.php؛ bscEscapeHtml پیش‌نمایش.
 
+     یافته‌های audit ۲۰۲۶-۱۰-۰۷ رفع شد:
+     ۱. ✅ پیش‌نمایش زنده در بلوک iframe load دوباره ارسال می‌شه (resendHeaderMobileNavPreview) — با ناوبری آیفریم گم نمی‌شه.
+
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
      تا HTML پنل بایت‌به‌بایت یکسان بمونه. --}}
 <div class="pbc-page" data-page="header-fixed-mobile-nav">

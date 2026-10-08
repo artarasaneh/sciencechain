@@ -53,7 +53,7 @@ import { registerHeaderMobileGseTargets, headerMobileDraft, initHeaderMobileSect
 // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» — طبق قانون ۴.۱۰ RULES.md، کل JS این بخش در یک ماژول.
 import { registerHeaderExtraGseTargets, headerExtraDraft, initHeaderExtraSection, initHeaderExtraLivePreview, resendHeaderExtraPreview } from './bootstrap-customizer/sections/header-extra.js';
 // «سربرگ ‹ ثابت (ناوبری موبایل)» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-mobile-nav.blade.php)
-import { registerHeaderMobileNavGseTargets, headerMobileNavDraft, initHeaderMobileNavSection, initHeaderMobileNavPreviewAndLists } from './bootstrap-customizer/sections/header-mobile-nav.js';
+import { registerHeaderMobileNavGseTargets, headerMobileNavDraft, initHeaderMobileNavSection, initHeaderMobileNavPreviewAndLists, resendHeaderMobileNavPreview } from './bootstrap-customizer/sections/header-mobile-nav.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -1757,6 +1757,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendHeaderStickyPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (چسبان)» — sections/header-sticky.js
         resendHeaderMobilePreview(draft, sendPreview); // «سربرگ ‹ سربرگ (موبایل)» — sections/header-mobile.js
         resendHeaderExtraPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» — sections/header-extra.js
+        resendHeaderMobileNavPreview(draft, sendPreview); // «سربرگ ‹ ثابت (ناوبری موبایل)» — sections/header-mobile-nav.js
         sendPreview('custom_codes_css', draft.custom_codes_css);
         sendPreview('page_404_description', draft.page_404_description);
         sendPreview('page_404_button_text', draft.page_404_button_text);
