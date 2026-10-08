@@ -49,9 +49,27 @@ export function initHeaderTitleDividerSection({ wireDividerPicker }) {
  */
 export function initHeaderTitleDividerLivePreview({ draft, sendPreview }) {
     function sendTitleDividerPreview() {
-        sendPreview('title_divider', { shape: draft.title_breadcrumb_divider, transform: draft.title_breadcrumb_divider_transform, width: draft.title_breadcrumb_divider_width, height: draft.title_breadcrumb_divider_height, color1: draft.title_breadcrumb_divider_color_1, gap: draft.title_breadcrumb_divider_gap_enabled, priorityTop: draft.title_breadcrumb_divider_priority_top });
+        sendPreview('title_divider', titleDividerPayload(draft));
     }
     ['click', 'input', 'change'].forEach(ev => {
         document.querySelector('[data-page="header-title-breadcrumb-divider"]').addEventListener(ev, () => setTimeout(sendTitleDividerPreview, 150));
     });
+}
+
+/**
+ * payload پیام title_divider (مشترک بین پیش‌نمایش زنده و resend).
+ * @param {Object} draft
+ * @returns {Object}
+ */
+function titleDividerPayload(draft) {
+    return { shape: draft.title_breadcrumb_divider, transform: draft.title_breadcrumb_divider_transform, width: draft.title_breadcrumb_divider_width, height: draft.title_breadcrumb_divider_height, color1: draft.title_breadcrumb_divider_color_1, gap: draft.title_breadcrumb_divider_gap_enabled, priorityTop: draft.title_breadcrumb_divider_priority_top };
+}
+
+/**
+ * resend پیش‌نمایش جداکننده در بلوک iframe load (RULES.md ۴.۱) — وگرنه با ناوبری داخل آیفریم به حالت منتشرشده برمی‌گرده.
+ * @param {Object} draft
+ * @param {Function} sendPreview
+ */
+export function resendHeaderTitleDividerPreview(draft, sendPreview) {
+    sendPreview('title_divider', titleDividerPayload(draft));
 }
