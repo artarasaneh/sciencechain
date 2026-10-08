@@ -20,29 +20,16 @@ $fbContainers = $footerBuilderPage->config['containers'];
 $fbRespCss    = pbBuildResponsiveCss($fbContainers);
 $fbCustomCss  = pbBuildCustomCss($fbContainers);
 @endphp
+{!! \App\Support\BuilderRuntime::open() !!}{{-- runtime تعاملی ویجت‌ها (app/Support/BuilderRuntime.php) — جای نسخه‌ی ناقص قبلی (فقط ذرات/انیمیشن ورود/تب/آکاردئون) --}}
 <style>
     {!! $fbRespCss !!}
     {!! $fbCustomCss !!}
 </style>
-<footer class="site__footer">
+<footer class="site__footer" data-pb-page="{{ $footerBuilderPage->id }}">
     @foreach($fbContainers as $container)
         {!! renderContainer($container) !!}
     @endforeach
 </footer>
-<script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>
-<script>
-/* Builder animations runtime (footer) */
-document.querySelectorAll('[data-entrance]').forEach(function(el){
-    var obs=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){el.style.animationDuration=(el.dataset.entranceDuration||1000)+'ms';el.style.animationDelay=(el.dataset.entranceDelay||0)+'ms';el.classList.add('pb-anim-'+el.dataset.entrance);obs.disconnect();}});},{threshold:0.2});
-    obs.observe(el);
-});
-document.querySelectorAll('[data-particles]').forEach(function(el){
-    var cfg=JSON.parse(el.dataset.particles);
-    tsParticles.load(el.id,{particles:{number:{value:cfg.density},color:{value:cfg.color},move:{speed:cfg.speed},opacity:{value:cfg.opacity??1},shape:{type:cfg.shape||'circle'},size:{value:{min:cfg.sizeMin??2,max:cfg.sizeMax??5}}},background:{color:'transparent'}});
-});
-function pbSwitchTab(uid,idx,btn){var tc=btn.parentElement,cw=tc.nextElementSibling;if(!cw)return;tc.querySelectorAll('button[data-tab]').forEach(function(b){b.style.fontWeight=b.dataset.inactiveWeight||'500';b.style.background=b.dataset.inactiveBg||'#f1f5f9';b.style.color=b.dataset.inactiveColor||'#374151';});btn.style.fontWeight=btn.dataset.activeWeight||'700';btn.style.background=btn.dataset.activeBg||'#6366f1';btn.style.color=btn.dataset.activeColor||'#ffffff';cw.querySelectorAll('[id^="'+uid+'_content_"]').forEach(function(el){el.style.display='none';});var a=document.getElementById(uid+'_content_'+idx);if(a)a.style.display='block';}
-function pbToggleAcc(id,h){var c=document.getElementById(id);if(!c)return;var o=c.style.display!=='none';c.style.display=o?'none':'block';var i=h.querySelector('i[data-icon-open]');if(i)i.className=o?i.dataset.iconClose:i.dataset.iconOpen;}
-</script>
 @else
     <!-- site__footer -->
     {{--
@@ -1496,6 +1483,7 @@ function pbToggleAcc(id,h){var c=document.getElementById(id);if(!c)return;var o=
         });
     })();
     </script>
+    {!! \App\Support\BuilderRuntime::tail() !!}{{-- runtime آرت‌منتور برای سربرگ/پاورقی آرت‌منتوری (فقط وقتی لازمه) --}}
     @stack('scripts')
 </body>
 </html>

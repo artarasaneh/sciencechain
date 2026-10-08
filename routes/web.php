@@ -294,6 +294,12 @@ Route::get('/_bsc/page/{id}', function (int $id) {
     return response(\App\Support\PatternPage::html($id)); // همون HTML سایت (برگه‌ی ساده یا آرت‌منتوری)
 })->whereNumber('id')->name('bsc.page');
 
+// runtime تعاملی آرت‌منتور برای پیش‌نمایش زنده‌ی الگوهای آرت‌منتوری (frontend/partials/_builder_runtime_preview)
+Route::get('/_bsc/builder-runtime', function () {
+    abort_unless(module_active('art-mentor'), 404);
+    return response(\App\Support\BuilderRuntime::full());
+})->name('bsc.builder-runtime');
+
 // شکل‌های جداکننده (پیش‌نمایش زنده‌ی «پاورقی ‹ جداکننده»)
 Route::get('/_bsc/shapes', function () {
     return response()->file(resource_path('data/divider-shapes.json'), ['Content-Type' => 'application/json']);

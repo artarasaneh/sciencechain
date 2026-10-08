@@ -711,6 +711,7 @@ var BSC_WISHLIST_COUNT = @json($bscWishlistCount);
 var BSC_PAGE_URL = @json(url('/_bsc/page'));
 var BSC_PARTICLES_URL = @json(\Illuminate\Support\Facades\Vite::asset('resources/js/bs-particles.js'));
 var BSC_SHAPES_URL = @json(url('/_bsc/shapes'));
+@include('frontend.partials._builder_runtime_preview')
 var BSC_CART_URL = @json(\Illuminate\Support\Facades\Route::has('shop.cart.index') ? route('shop.cart.index') : '#');
 var BSC_CART_COUNT = @json($bscCartCount);
 @include('frontend.partials._header_social_preview')
@@ -2051,6 +2052,8 @@ window.bscLoadParticles = function (cb) {
 </script>
 @include('frontend.partials._mobile_nav')
 @include('frontend.partials._header_mobile_nav_scripts')
+{{-- runtime تعاملی آرت‌منتور برای الگوها/پاورقی آرت‌منتوری این صفحه (فقط وقتی لازمه) — app/Support/BuilderRuntime.php --}}
+{!! \App\Support\BuilderRuntime::tail() !!}
 @stack('scripts')
 @if($bsCustomCodesJs !== '')
     <script id="bsc-custom-codes-js">{!! $bsCustomCodesJs !!}</script>

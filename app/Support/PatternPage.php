@@ -12,7 +12,8 @@ use App\Models\Page;
  * 🐛 قبلاً همه‌جا فقط ستون `content` خونده می‌شد؛ ولی برگه‌های گروه «کتابخانه المنتور» (ساخته‌شده با آرت‌منتور)
  * محتوای واقعی‌شون رو در `config` دارن و آرت‌منتور هرگز `content` رو پر نمی‌کنه ⇒ انتخابشون هیچی نشون نمی‌داد.
  * حالا برگه‌ی آرت‌منتوری دقیقاً مثل پاورقی آرت‌منتوری (`__footer__` در frontend/partials/_footer.blade.php)
- * رندر می‌شه: CSS واکنشگرا/دلخواه + کانتینرها. برگه‌ی ساده (بدون config) همون `content` قبلی، بایت‌به‌بایت.
+ * رندر می‌شه: CSS واکنشگرا/دلخواه + کانتینرها + runtime تعاملی (BuilderRuntime). برگه‌ی ساده (بدون config) همون
+ * `content` قبلی، بایت‌به‌بایت.
  */
 class PatternPage
 {
@@ -30,7 +31,7 @@ class PatternPage
         }
         $containers = $builder && is_array($page->config) ? ($page->config['containers'] ?? []) : [];
         if (! empty($containers)) {
-            return self::builderHtml($containers);
+            return self::builderHtml($page->id, $containers);
         }
 
         return (string) $page->content;
@@ -46,9 +47,9 @@ class PatternPage
 
     /**
      * رندر کانتینرهای آرت‌منتور — همون روش پاورقی آرت‌منتوری (توابع رندر با function_exists محافظت شدن،
-     * پس لود دوباره‌شون بی‌خطره).
+     * پس لود دوباره‌شون بی‌خطره) + runtime تعاملی ویجت‌ها (App\Support\BuilderRuntime).
      */
-    private static function builderHtml(array $containers): string
+    private static function builderHtml(int $pageId, array $containers): string
     {
         view('artmentor::partials._render_functions')->render();
         $css = pbBuildResponsiveCss($containers) . pbBuildCustomCss($containers);
@@ -57,6 +58,6 @@ class PatternPage
             $html .= renderContainer($container);
         }
 
-        return ($css !== '' ? '<style>' . $css . '</style>' : '') . $html;
+        return BuilderRuntime::block($pageId, ($css !== '' ? '<style>' . $css . '</style>' : '') . $html);
     }
 }
