@@ -6851,10 +6851,10 @@ document.addEventListener('DOMContentLoaded', function () {
     // `defaultShopCartFields()` روی هر آیتمی از قبل حاضره (این سه المان
     // هیچ‌وقت هم‌زمان روی یک آیتم فعال نیستن، پس اشتراک بی‌خطره).
     function defaultShopWishlistFields() {
-        return { shopWishlistIcon: '', shopWishlistTitle: '', shopWishlistHint: '' };
+        return { shopWishlistIcon: '', shopWishlistTitle: '', shopWishlistHint: '', shopWishlistDisplay: 'link' };
     }
     function defaultShopCompareFields() {
-        return { shopCompareIcon: '', shopCompareTitle: '', shopCompareHint: '' };
+        return { shopCompareIcon: '', shopCompareTitle: '', shopCompareHint: '', shopCompareDisplay: 'link' };
     }
     // مقدار پیش‌فرض فیلدهای اختصاصیِ المان «محتوای کشویی» (Capture239).
     function defaultDropdownContentFields() {
@@ -7479,6 +7479,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 ${gseTile((zonePrefix + '-el-shop-wishlist-title'), 'عنوان', 'fa-solid fa-font', true)}
             </div>
             <div class="pbc-field-label" style="margin-bottom:12px">
+                <span>نمایش</span>
+                <select class="pbc-select" data-tb-field="shopWishlistDisplay">
+                    <option value="link" ${(item.shopWishlistDisplay || 'link') === 'link' ? 'selected' : ''}>لینک به علاقمندی‌ها</option>
+                    <option value="dropdown" ${item.shopWishlistDisplay === 'dropdown' ? 'selected' : ''}>کشویی (لیست کوتاه)</option>
+                </select>
+            </div>
+            <div class="pbc-field-label" style="margin-bottom:12px">
                 <span>علاقمندی‌های کشویی</span>
                 <button type="button" class="pbc-social-icon-preview" data-gse-open="${zonePrefix}-el-shop-wishlist-dropdown" title="علاقمندی‌های کشویی"><i class="fa-regular fa-heart"></i></button>
             </div>
@@ -7511,6 +7518,13 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="pbc-grid" style="padding:0 0 12px">
                 ${gseTile((zonePrefix + '-el-shop-compare-count'), 'تعداد', 'fa-solid fa-hashtag', true)}
                 ${gseTile((zonePrefix + '-el-shop-compare-title'), 'عنوان', 'fa-solid fa-font', true)}
+            </div>
+            <div class="pbc-field-label" style="margin-bottom:12px">
+                <span>نمایش</span>
+                <select class="pbc-select" data-tb-field="shopCompareDisplay">
+                    <option value="link" ${(item.shopCompareDisplay || 'link') === 'link' ? 'selected' : ''}>لینک به مقایسه</option>
+                    <option value="dropdown" ${item.shopCompareDisplay === 'dropdown' ? 'selected' : ''}>کشویی (لیست کوتاه)</option>
+                </select>
             </div>
             <div class="pbc-field-label" style="margin-bottom:12px">
                 <span>مقایسه کشویی</span>

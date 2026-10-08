@@ -720,6 +720,7 @@ var BSC_AVATAR_URL = @json(auth()->check() ? (string) (auth()->user()->avatar_ur
 var BSC_WISHLIST_URL = @json(\Illuminate\Support\Facades\Route::has('shop.account.wishlist') ? route('shop.account.wishlist') : '#');
 var BSC_COMPARE_URL = @json(\Illuminate\Support\Facades\Route::has('shop.compare.index') ? route('shop.compare.index') : '#');
 var BSC_WISHLIST_COUNT = @json($bscWishlistCount);
+var BSC_COMPARE_COUNT = @json(\App\Support\BarMiniCart::compareCount()); // 🐛 قبلاً شمارنده‌ی «مقایسه» همیشه ۰ بود
 var BSC_PAGE_URL = @json(url('/_bsc/page'));
 var BSC_PARTICLES_URL = @json(\Illuminate\Support\Facades\Vite::asset('resources/js/bs-particles.js'));
 var BSC_SHAPES_URL = @json(url('/_bsc/shapes'));
@@ -729,12 +730,15 @@ var BSC_CART_URL = @json(\Illuminate\Support\Facades\Route::has('shop.cart.index
    با هر بار باز شدن (بعد از «افزودن به سبد» با AJAX کهنه نمونه) و در پیش‌نمایش زنده بعد از ساخت المان */
 var BSC_MINI_CART_URL = @json(route('bsc.mini-cart'));
 function bscMiniCartRefresh() {
-    var boxes = document.querySelectorAll('[data-bsc-mini-cart]');
-    if (!boxes.length) return;
-    fetch(BSC_MINI_CART_URL, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-        .then(function (r) { return r.ok ? r.text() : null; })
-        .then(function (html) { if (html !== null) boxes.forEach(function (b) { b.innerHTML = html; }); })
-        .catch(function () {});
+    // هر نوع (cart / wishlist / compare) یک درخواست، همه‌ی جعبه‌های همون نوع با هم
+    var kinds = {};
+    document.querySelectorAll('[data-bsc-mini-cart]').forEach(function (b) { var k = b.getAttribute('data-bsc-mini-cart') || 'cart'; (kinds[k] = kinds[k] || []).push(b); });
+    Object.keys(kinds).forEach(function (k) {
+        fetch(BSC_MINI_CART_URL + '?kind=' + encodeURIComponent(k), { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.ok ? r.text() : null; })
+            .then(function (html) { if (html !== null) kinds[k].forEach(function (b) { b.innerHTML = html; }); })
+            .catch(function () {});
+    });
 }
 document.addEventListener('show.bs.dropdown', function (e) { if (e.target.closest && e.target.closest('.bsc-el-cart-dd')) bscMiniCartRefresh(); });
 var BSC_CART_COUNT = @json($bscCartCount);
@@ -1166,9 +1170,16 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         var wl = type === 'shop-wishlist';
         var wic = (item[wl ? 'shopWishlistIcon' : 'shopCompareIcon'] || '').trim() || (wl ? 'fa-regular fa-heart' : 'fa-solid fa-scale-balanced');
         var wt = (item[wl ? 'shopWishlistTitle' : 'shopCompareTitle'] || '').trim();
-        var wpos = item.countPosition || 'default', wcnt = wl ? BSC_WISHLIST_COUNT : 0;
+        var wpos = item.countPosition || 'default', wcnt = wl ? BSC_WISHLIST_COUNT : BSC_COMPARE_COUNT;
         var wb = wpos === 'disabled' ? '' : '<span class="bsc-el-cart-count badge rounded-pill bg-primary bsc-cnt-' + E(wpos) + '" style="' + (wcnt > 0 ? '' : 'display:none') + '">' + wcnt + '</span>';
-        return wrap(wl ? 'bsc-el-wishlist-wrap' : 'bsc-el-compare-wrap', '<a href="' + E(wl ? BSC_WISHLIST_URL : BSC_COMPARE_URL) + '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' + E(item[wl ? 'shopWishlistHint' : 'shopCompareHint'] || '') + '"><i class="' + E(wic) + ' bsc-el-cart-icon"></i>' + (wt ? '<span class="bsc-el-cart-title">' + E(wt) + '</span>' : '') + wb + '</a>');
+        var whref = E(wl ? BSC_WISHLIST_URL : BSC_COMPARE_URL), whint = E(item[wl ? 'shopWishlistHint' : 'shopCompareHint'] || '');
+        var winner = '<i class="' + E(wic) + ' bsc-el-cart-icon"></i>' + (wt ? '<span class="bsc-el-cart-title">' + E(wt) + '</span>' : '') + wb;
+        if ((item[wl ? 'shopWishlistDisplay' : 'shopCompareDisplay'] || 'link') === 'dropdown') {
+            // «نمایش: کشویی» — محتوا از /_bsc/mini-cart?kind=… (همون App\Support\BarMiniCart سایت)
+            setTimeout(bscMiniCartRefresh, 0);
+            return wrap(wl ? 'bsc-el-wishlist-wrap' : 'bsc-el-compare-wrap', '<div class="dropdown bsc-el-cart-dd"><a href="' + whref + '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' + whint + '" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">' + winner + '</a><div class="dropdown-menu dropdown-menu-end p-3 bsc-el-cart-dropdown" data-bsc-mini-cart="' + (wl ? 'wishlist' : 'compare') + '"></div></div>');
+        }
+        return wrap(wl ? 'bsc-el-wishlist-wrap' : 'bsc-el-compare-wrap', '<a href="' + whref + '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' + whint + '">' + winner + '</a>');
     }
     // shop-cart
     if (!BSC_SHOP_ACTIVE) return '';

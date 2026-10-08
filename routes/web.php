@@ -302,7 +302,7 @@ Route::get('/_bsc/builder-runtime', function () {
 
 // «سبد خرید کشویی» المان سبد خرید نوارها: محتوای تازه با هر بار باز شدن + پیش‌نمایش زنده (App\Support\BarMiniCart)
 Route::get('/_bsc/mini-cart', function () {
-    return response(\App\Support\BarMiniCart::inner())->header('Cache-Control', 'no-store');
+    return response(\App\Support\BarMiniCart::html((string) request()->query('kind', 'cart')))->header('Cache-Control', 'no-store');
 })->name('bsc.mini-cart');
 
 // شکل‌های جداکننده (پیش‌نمایش زنده‌ی «پاورقی ‹ جداکننده»)
