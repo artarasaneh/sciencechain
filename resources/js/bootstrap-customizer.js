@@ -6843,7 +6843,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // مقدار پیش‌فرض فیلدهای اختصاصیِ المان «فروشگاه (سبد خرید)»
     // (Capture238).
     function defaultShopCartFields() {
-        return { shopCartIcon: '', shopCartTitle: '', shopCartHint: '', countPosition: 'default' };
+        return { shopCartIcon: '', shopCartTitle: '', shopCartHint: '', countPosition: 'default', shopCartDisplay: 'link' };
     }
     // مقدار پیش‌فرض فیلدهای اختصاصیِ المان‌های «فروشگاه (علاقمندی‌ها)»/
     // «فروشگاه (مقایسه)» — طبق درخواست صریح کاربر، عیناً مطابق «فروشگاه
@@ -7433,6 +7433,13 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="pbc-grid" style="padding:0 0 12px">
                 ${gseTile((zonePrefix + '-el-shop-cart-count'), 'تعداد', 'fa-solid fa-hashtag', true)}
                 ${gseTile((zonePrefix + '-el-shop-cart-title'), 'عنوان', 'fa-solid fa-font', true)}
+            </div>
+            <div class="pbc-field-label" style="margin-bottom:12px">
+                <span>نمایش</span>
+                <select class="pbc-select" data-tb-field="shopCartDisplay">
+                    <option value="link" ${(item.shopCartDisplay || 'link') === 'link' ? 'selected' : ''}>لینک به سبد خرید</option>
+                    <option value="dropdown" ${item.shopCartDisplay === 'dropdown' ? 'selected' : ''}>کشویی (مینی‌سبد)</option>
+                </select>
             </div>
             <div class="pbc-field-label" style="margin-bottom:12px">
                 <span>سبد خرید کشویی</span>
