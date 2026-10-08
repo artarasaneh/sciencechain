@@ -17493,3 +17493,36 @@ baseline دو بار با خودش یکسان (۳۲ خروجی): HTML `/`، `/bl
    یکسان و تک‌خط، title == label؛ تریگرها برای هر مقدار ۳۲px و داخل ردیف (قبلاً «پوشش در صفحات دسکتاپ و تبلت» ۵۰px).
 - Pest: `tests/Feature/TitleBreadcrumbTest.php` (۶ تست)؛ کل ۲۶۷ سبز؛ `laravel.log` خالی در همه‌ی E2Eها.
 
+
+---
+
+## بوت‌استرپ کاستومایزر ‹ «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۰۸
+
+### Audit (read-only، قبل از هر تغییر)
+پنل یک کاشی GSE (`title-breadcrumb-divider-style`) + انتخاب‌گر شکل جداکننده با ۱۱ کلید
+`bootstrap_theme_title_breadcrumb_divider_*` (شکل، عرض، ارتفاع دسکتاپ/تبلت/موبایل، رنگ ۱/۲/۳،
+وارونگی افقی، روی محتوا، موقعیت). کلِ UI با موتور مشترک `wireDividerPicker('TitleDivider', ...)`
+ساخته می‌شه (همون موتور «پاورقی ‹ جداکننده»)؛ رندر سایت مال `bs_divider_html()` مشترک +
+`#bsTbDividerSlot` در `_title_bar` است — **این بخش رندر سایت اختصاصی نداره**.
+
+### جداسازی
+- پنل: `resources/views/admin/themes/bootstrap-customizer/header-title-breadcrumb-divider.blade.php`
+  (نقشه‌ی فایل‌ها بالاش؛ کدهای مشترک فقط ذکر شدن: `wireDividerPicker`، `TITLE_DIVIDER_SHAPES/NAMES`،
+  `TITLE_DIVIDER_*_OPTIONS`، `bs_divider_html()` + `resources/data/divider-shapes.json` + `/_bsc/shapes`،
+  شاخه‌ی مشترک `footer_divider || title_divider` لیسنر پیش‌نمایش، `.bs-tb .bs-fdiv`، `window.pbcInitialTitleDivider*`)
+- JS: `resources/js/bootstrap-customizer/sections/header-title-breadcrumb-divider.js` —
+  `registerHeaderTitleDividerGseTargets` (همون جای قبلی، قبل از `footer-divider-style`)،
+  `headerTitleDividerDraft` (spread همون جا)، `initHeaderTitleDividerSection({ wireDividerPicker })`
+  (قبل از `wireDividerPicker('FooterDivider', ...)`)، `initHeaderTitleDividerLivePreview({ draft, sendPreview })`
+- PHP: `headerTitleDividerDefaults()` / `headerTitleDividerRules()` / `applyHeaderTitleDividerSettings()`
+
+### اثبات
+۳۴/۳۴ فایل (پنل، payload، DB بعد از ذخیره‌ی ۴ حالت، E2E ویرایش/پاک‌کردن، HTML سایت) بایت‌به‌بایت
+یکسان با baseline؛ Pest ۲۶۷ سبز؛ لاگ خالی. DB تست از backup برگشت، رمز ادمین موقت چرخید.
+
+### یافته‌های واقعی (گزارش شد، داخل جداسازی رفع نشد)
+1. **[قطعی، E2E]** پیش‌نمایش `title_divider` در بلوک `iframe load` resend نمی‌شه — بعد از ناوبری
+   داخل آیفریم، جداکننده به حالت منتشرشده برمی‌گرده (نقض RULES.md ۴.۱).
+2. **[قطعی، تست واقعی]** «ارتفاع در تبلت»/«ارتفاع در موبایل» و «رنگ ۲»/«رنگ ۳» هیچ اثری روی سایت
+   ندارن (HTML سایت بعد از تغییرشون یکسانه؛ `bs_divider_html` فقط height/color_1 می‌خونه و payload
+   پیش‌نمایش هم نمی‌فرسته). همین برای «پاورقی ‹ جداکننده» هم صادقه (موتور مشترک، از روی کد).
