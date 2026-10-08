@@ -52,3 +52,17 @@ test('panel: both breadcrumb icons have a clear button that resets the site icon
     expect(\App\Support\TitleBreadcrumb::homeIcon())->toBe('fa-solid fa-house')
         ->and(\App\Support\TitleBreadcrumb::separatorIcon())->toBe('fa-solid fa-angle-left');
 });
+
+test('location «breadcrumb + post title above» shows only the breadcrumb in the bar and keeps the page title', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    Setting::set('bootstrap_theme_title_breadcrumb_type', 'title-breadcrumb');
+    Setting::set('bootstrap_theme_title_breadcrumb_location', 'breadcrumb-plus-title-above');
+    $html = $this->get('/blog')->assertOk()->getContent();
+    expect($html)->toMatch('#<body class="[^"]* bs-tb-on[^"]* bs-tb-keep-title#')
+        ->toContain('<div class="bs-tb-row"  hidden ><h1 class="bs-tb-title">')
+        ->toContain('body.bs-tb-on:not(.bs-tb-keep-title) .bs-tb-inline, body.bs-tb-on.bs-tb-keep-title nav.bs-tb-inline, body.bs-tb-off .bs-tb-inline { display: none !important; }')
+        ->toContain("'breadcrumb-plus-title-above': [0, 1, 'stack']");
+
+    Setting::set('bootstrap_theme_title_breadcrumb_location', 'breadcrumb-title-above-content');
+    expect($this->get('/blog')->getContent())->not->toContain('bs-tb-keep-title"');
+});

@@ -8,9 +8,10 @@ function bscTitleBarPreview(value) {
         var tbody = document.body; tbody.classList.toggle('bs-tb-on', tv.type === 'title-breadcrumb'); tbody.classList.toggle('bs-tb-off', tv.type === 'disabled');
         tbody.className = tbody.className.replace(/\bbs-hp-\S+/g, '').replace(/\s+/g, ' ').trim();
         if (tv.type === 'title-breadcrumb' && String(tv.headerPos || '').indexOf('overlay') === 0) tbody.classList.add('bs-hp-' + tv.headerPos);
+        tbody.classList.toggle('bs-tb-keep-title', tv.type === 'title-breadcrumb' && tv.location === 'breadcrumb-plus-title-above');
         if (!tbar) return;
         tbar.hidden = tv.type !== 'title-breadcrumb';
-        var LM = { 'default': [1, 1, 'stack'], 'breadcrumb-and-title': [1, 1, 'stack'], 'title-only': [1, 0, 'stack'], 'breadcrumb-only': [0, 1, 'stack'], 'title-above-content': [1, 0, 'start'], 'title-right-breadcrumb-left': [1, 1, 'row'], 'breadcrumb-left': [1, 1, 'bcleft'], 'breadcrumb-title-above-content': [1, 1, 'start'] };
+        var LM = { 'default': [1, 1, 'stack'], 'breadcrumb-and-title': [1, 1, 'stack'], 'title-only': [1, 0, 'stack'], 'breadcrumb-only': [0, 1, 'stack'], 'title-above-content': [1, 0, 'start'], 'title-right-breadcrumb-left': [1, 1, 'row'], 'breadcrumb-left': [1, 1, 'bcleft'], 'breadcrumb-title-above-content': [1, 1, 'start'], 'breadcrumb-plus-title-above': [0, 1, 'stack'] };
         var lm = LM[tv.location] || LM['default'];
         tbar.className = 'bs-tb bs-tb-l-' + lm[2];
         tbar.querySelector('.bs-tb-row').hidden = !lm[0]; tbar.querySelector('.bs-tb-br').hidden = !(lm[1] && !tv.hideBreadcrumb);

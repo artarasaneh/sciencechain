@@ -24,11 +24,15 @@ class TitleBreadcrumb
         'breadcrumb-only' => [false, true, 'stack'], 'title-above-content' => [true, false, 'start'],
         'title-right-breadcrumb-left' => [true, true, 'row'], 'breadcrumb-left' => [true, true, 'bcleft'],
         'breadcrumb-title-above-content' => [true, true, 'start'],
+        // «راهنمای مسیر + عنوان مطالب در بالا» (تصمیم کاربر ۲۰۲۶-۱۰-۰۸): نوار فقط راهنمای مسیر، عنوانِ خودِ صفحه
+        // (h1.bs-tb-inline) بالای محتوا می‌مونه — کلاس body bs-tb-keep-title.
+        'breadcrumb-plus-title-above' => [false, true, 'stack'],
     ];
 
     /**
-     * کلاس‌های body: bs-tb-on / bs-tb-off (پنهان‌کردن عنوان/راهنمای مسیرِ خودِ صفحه) و bs-hp-overlay-* (سربرگ روی
-     * نوار) — همون ترتیب و همون جای قبلی رشته‌ی کلاس <body> لایوت.
+     * کلاس‌های body: bs-tb-on / bs-tb-off (پنهان‌کردن عنوان/راهنمای مسیرِ خودِ صفحه)، bs-hp-overlay-* (سربرگ روی
+     * نوار) و bs-tb-keep-title (مکان «راهنمای مسیر + عنوان مطالب در بالا»: عنوانِ خودِ صفحه پنهان نمی‌شه) — همون
+     * جای قبلی رشته‌ی کلاس <body> لایوت.
      */
     public static function bodyClasses(): string
     {
@@ -37,7 +41,8 @@ class TitleBreadcrumb
 
         return ($type === 'title-breadcrumb' ? ' bs-tb-on' : '')
             . ($type === 'disabled' ? ' bs-tb-off' : '')
-            . ($type === 'title-breadcrumb' && str_starts_with($headerPos, 'overlay') ? ' bs-hp-' . $headerPos : '');
+            . ($type === 'title-breadcrumb' && str_starts_with($headerPos, 'overlay') ? ' bs-hp-' . $headerPos : '')
+            . ($type === 'title-breadcrumb' && self::location() === 'breadcrumb-plus-title-above' ? ' bs-tb-keep-title' : '');
     }
 
     /**

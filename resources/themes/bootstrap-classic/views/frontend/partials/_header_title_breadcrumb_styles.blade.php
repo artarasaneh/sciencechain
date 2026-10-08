@@ -3,7 +3,7 @@
      قانون `.bs-tb .bs-fdiv` جایگاه جداکننده‌ی بخش «(جداکننده)» داخل نوارِ همین بخشه. فهرست همه‌ی فایل‌های این بخش: بالای
      resources/views/admin/themes/bootstrap-customizer/header-title-breadcrumb.blade.php --}}
         /* «عنوان و راهنمای مسیر» — نوار عنوان */
-        body.bs-tb-on .bs-tb-inline, body.bs-tb-off .bs-tb-inline { display: none !important; }
+        body.bs-tb-on:not(.bs-tb-keep-title) .bs-tb-inline, body.bs-tb-on.bs-tb-keep-title nav.bs-tb-inline, body.bs-tb-off .bs-tb-inline { display: none !important; }
         .bs-tb { position: relative; padding: 2.5rem 0; background: var(--bs-tertiary-bg); text-align: center; overflow: hidden; }
         .bs-tb[hidden], .bs-tb [hidden] { display: none !important; }
         .bs-tb-particles { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
