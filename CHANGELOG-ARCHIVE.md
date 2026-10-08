@@ -17423,3 +17423,73 @@ HTML سایت هم کاملاً یکسانه)؛ `laravel.log` خالی؛ Pest ۲
 - **[با تست واقعی]** «سمت ثابت» هیچ اثری روی سایت نداره (Honest Gap قدیمی). **تصمیم کاربر (۲۰۲۶-۱۰-۰۸): نیازی نیست
   روی سایت ساخته بشه** — همون انتخاب + ذخیره می‌مونه.
 
+## بوت‌استرپ کاستومایزر ‹ «سربرگ ‹ عنوان و راهنمای مسیر» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۰۸
+
+### audit
+- پنل (`data-page="header-title-breadcrumb"`): دو دراپ‌داون متن‌محور (`.pbc-sidebar-grid`: «موقعیت سربرگ» ۶ گزینه،
+  «نوع عنوان» ۶ گزینه)، «مکان» (select ۹ گزینه)، «مخفی کردن راهنمای مسیر» (پیل)، «نوع صفحه اصلی» (select)، دو پیکر
+  آیکون (صفحه‌ی اصلی / جداکننده منو)، ۶ کاشی GSE «طرح‌ها»، و «ذرات» (پیل + رنگ اختیاری + شکل + اندازه‌ی حداقل/حداکثر +
+  تراکم/سرعت/شفافیت عدد+میله)؛ آرایه‌های گزینه‌ها در بلوک `@php` همون partial.
+- JS: ۶ هدف GSE، ۱۵ کلید draft، listenerهای پنل (کمکی‌های مشترک `wireTextGridDropdown`/`wireNumRangePair` که
+  تعریفشون وسط همین بلوک بود ولی وبلاگ/پروژه/فروشگاه/پاورقی هم ازشون استفاده می‌کنن + `wirePillToggle`/
+  `openIconPicker`/`wireOptionalColorSwatch`)، پیش‌نمایش `title_bar`/`title_particles` با هر click/input/change صفحه
+  (در یک `forEach` مشترک با listener صفحه‌ی «(جداکننده)»). **هیچ خطی در بلوک iframe load نداشت.**
+- PHP: ۱۵ کلید، ۱۵ rule (ثابت‌های `TITLE_*_OPTIONS`؛ `TITLE_PARTICLES_SHAPE_OPTIONS` مشترک با پاورقی)، ۱۵ شرط ذخیره.
+- سایت: دو متغیر `$bsTbType0`/`$bsTbHp0` + سه تکه‌ی پشت‌سرهم در کلاس `<body>` لایوت، CSS نوار + «پوشش» (۱۸ خط)،
+  دو شاخه‌ی listener، بلوک php `frontend/partials/_title_bar.blade.php` (با `@include` در ۷ ویو)، سلکتورهای GSE در
+  `bs_bar_gse_selectors()` (مشترک)، حلقه‌ی ذرات `['bsFwParticles', 'bsTbParticles']` (مشترک).
+
+### جداسازی
+- ① `admin/themes/bootstrap-customizer/header-title-breadcrumb.blade.php` (نقشه).
+- ② `sections/header-title-breadcrumb.js`: `registerHeaderTitleBreadcrumbGseTargets()`، `headerTitleBreadcrumbDraft()`
+  (spread)، `initHeaderTitleBreadcrumbSection({ draft, wirePillToggle, openIconPicker, wireOptionalColorSwatch,
+  wireTextGridDropdown, wireNumRangePair })` (تعریف دو کمکی مشترک سر جاشون موندن — function declaration، hoist‌شده)،
+  `initHeaderTitleBreadcrumbLivePreview({ draft, sendPreview })` (listener صفحه‌ی این بخش از `forEach` مشترک جدا شد؛
+  listener «(جداکننده)» همون‌جا موند — روی المان‌های جدا، بدون اثر ترتیبی). متن کد عیناً کپی.
+- ③ `headerTitleBreadcrumbDefaults()` / `headerTitleBreadcrumbRules()` / `applyHeaderTitleBreadcrumbSettings()`.
+- ④ `app/Support/TitleBreadcrumb.php`: `bodyClasses()` (همون سه تکه به همون ترتیب، جای همون‌جای رشته‌ی کلاس)، ۷ getter
+  برای بلوک php `_title_bar` (بلوک سر جاش موند؛ `particles()` همون کلیدها/ترتیب برای `@json`)، `locationLayout()` (نقشه‌ی
+  «مکان»). partialهای `_header_title_breadcrumb_styles` (خط `@include` با ۸ فاصله) و `_header_title_breadcrumb_preview`
+  (دو تابع؛ شاخه‌ها یک‌خطی). `_title_bar.blade.php` اسم قبلیش رو نگه داشت (۷ ویو صداش می‌زنن).
+
+### اثبات «بدون تغییر»
+baseline دو بار با خودش یکسان (۳۲ خروجی): HTML `/`، `/blog`، `/projects` در ۴ وضعیت (پیش‌فرض / نوار + پوشش دسکتاپ +
+ردیفی + آیکون‌ها + ذرات کامل + ۲ استایل GSE / پوشش همه + راهنمای مسیر چپ + خانه‌ی متنی / غیرفعال)؛ outerHTML + هندسه‌ی
+پنل (اولیه / دراپ‌داون باز / نهایی) + ellipsis؛ دو سناریوی E2E (ویرایش همه‌ی فیلدها + ۲ آیکون + ۲ کاشی + ذرات + ناوبری
+آیفریم روی /blog؛ و خاموش/پیش‌فرض کردن از وضعیت کامل) با payload (۹۷۴ کلید)، DB و صفحه‌های بعد از انتشار. بعد از
+جداسازی: پنل/هندسه/payload/DB/لاگ E2E **بایت‌به‌بایت یکسان**؛ HTML سایت در هر ۱۶ صفحه فقط در کد جابه‌جاشده‌ی پیش‌نمایش
+(محتوای diff بدون شماره‌ی خط در هر ۱۶ یکسان)؛ `laravel.log` خالی؛ Pest ۲۶۱ سبز.
+
+### یافته‌ها (گزارش‌شده در audit)
+1. **[با تست واقعی]** پیش‌نمایش `title_bar`/`title_particles` در بلوک iframe load دوباره ارسال نمی‌شه — بعد از ناوبری
+   آیفریم نوار/کلاس‌های body/ذرات به وضعیت منتشرشده برگشتن (کاشی‌های GSE حفظ شدن). همون کلاس RULES.md ۴.۱.
+2. **[با تست واقعی]** انتخاب آیکون «صفحه اصلی» و «جداکننده منو» از پیکر، پیش‌نمایش رو تا تعامل بعدی به‌روز نمی‌کنه
+   (همون علت ناوبری موبایل: listener صفحه قبل از انتخاب می‌فرسته).
+3. **[از روی کد]** دو آیکون بعد از انتخاب قابل حذف نیستن (پیکر گزینه‌ی خالی نداره، ✕ هم نیست).
+4. **[از روی کد]** پیش‌فرض نمایشی «جداکننده منو» در پنل `fa-solid fa-chevron-left` است ولی سایت و پیش‌نمایش با مقدار
+   خالی `fa-solid fa-angle-left` رندر می‌کنن — پنل آیکونی نشون می‌ده که روی سایت نیست.
+5. **[از روی کد]** گزینه‌ی «راهنمای مسیر + عنوان مطالب در بالا» (`breadcrumb-plus-title-above`) در نقشه‌ی «مکان» نه سمت
+   PHP هست نه JS ⇒ عیناً مثل «پیش‌فرض» رفتار می‌کنه (Honest Gap مستندنشده).
+6. **[اندازه‌گیری‌شده]** نقض RULES.md ۲.۲ در دراپ‌داون‌های متن‌محور (`.pbc-sidebar-opt`، کامپوننت مشترک با وبلاگ/پروژه/
+   فروشگاه): متن گزینه‌ها تا ۴ خط می‌شکنه و ارتفاع دکمه‌ها نابرابره (۵۸ و ۹۲px؛ مثلاً «پوشش در صفحات دسکتاپ و تبلت» ۴ خط).
+
+### رفع یافته‌ها (دستور کاربر: هر ۶ کامل رفع بشه) — هر کدوم commit جدا
+1. **resend**: `resendHeaderTitleBreadcrumbPreview()` (payloadهای مشترک `titleBarPayload`/`titleParticlesPayload`) در بلوک
+   iframe load. E2E: بعد از ویرایش همه‌ی فیلدها و ناوبری آیفریم، نوار/کلاس‌های body/آیکون‌ها/ذرات همون پیش‌نویس موندن.
+2. **پیش‌نمایش انتخاب آیکون**: callback هر دو پیکر خودش `title_bar` رو می‌فرسته (`sendPreview` پارامتر
+   `initHeaderTitleBreadcrumbSection` شد). E2E: `fa-solid fa-heart` / `fa-solid fa-check` بلافاصله.
+3. **✕ حذف آیکون‌ها**: `#pbcTitleHomeIconClear` / `#pbcTitleSeparatorIconClear` (الگوی ✕ بنر). E2E: ✕ فقط با آیکون، پیش‌نمایش
+   فوری پیش‌فرض‌ها (با ناوبری هم موند)، انتشار `""`، سایت `fa-house`/`fa-angle-left`، انتخاب دوباره ⇒ ✕ برگشت.
+4. **پیش‌فرض نمایشی جداکننده**: fallback پنل `fa-solid fa-angle-left` (همون سایت/پیش‌نمایش).
+5. **«راهنمای مسیر + عنوان مطالب در بالا»** — تصمیم کاربر (AskUserQuestion): نوار فقط راهنمای مسیر، عنوانِ خودِ صفحه بالای
+   محتوا. `LOCATION_MAP`/`LM` ⇐ `[false, true, 'stack']` + کلاس body `bs-tb-keep-title` (Support + پیش‌نمایش)؛ قانون پنهان‌سازی
+   به `body.bs-tb-on:not(.bs-tb-keep-title) .bs-tb-inline, body.bs-tb-on.bs-tb-keep-title nav.bs-tb-inline, …` تغییر کرد
+   (بدون `!important` اجباری روی h1 تا `display:none` درون‌خطی «عنوان خاموش» وبلاگ/پروژه حفظ بشه). E2E: پیش‌نمایش، بعد از
+   ناوبری و سایت منتشرشده — عنوان نوار مخفی، راهنمای مسیر نوار + h1 صفحه نمایان، راهنمای مسیر درون‌خطی مخفی؛ گزینه‌ی دیگه ⇒
+   رفتار قبلی.
+6. **RULES.md ۲.۲ (مشترک)**: هر ۲۳ دراپ‌داون `.pbc-sidebar-opt` (عمومی/وبلاگ/پروژه/فروشگاه/سربرگ): متن در
+   `span.pbc-sidebar-opt-text` تک‌خط با «…» + `title` کامل روی دکمه؛ گرید `repeat(3, minmax(0, 1fr))`. دکمه‌های تریگر «موقعیت
+   سربرگ»/«نوع عنوان» هم تک‌خط (ellipsis + title همگام با انتخاب). اندازه‌گیری در مرورگر: هر ۲۳ دراپ‌داون گزینه‌های ۴۱px
+   یکسان و تک‌خط، title == label؛ تریگرها برای هر مقدار ۳۲px و داخل ردیف (قبلاً «پوشش در صفحات دسکتاپ و تبلت» ۵۰px).
+- Pest: `tests/Feature/TitleBreadcrumbTest.php` (۶ تست)؛ کل ۲۶۷ سبز؛ `laravel.log` خالی در همه‌ی E2Eها.
+

@@ -1000,22 +1000,8 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->headerExtraDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ ثابت (ناوبری موبایل)» در headerMobileNavDefaults().
         $settings = array_merge($settings, $this->headerMobileNavDefaults());
-        // «سربرگ ‹ عنوان و راهنمای مسیر» (Capture103).
-        $settings['title_breadcrumb_header_position'] = Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default');
-        $settings['title_breadcrumb_type'] = Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
-        $settings['title_breadcrumb_location'] = Setting::get('bootstrap_theme_title_breadcrumb_location', 'default');
-        $settings['title_breadcrumb_hide'] = filter_var(Setting::get('bootstrap_theme_title_breadcrumb_hide', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['title_breadcrumb_home_type'] = Setting::get('bootstrap_theme_title_breadcrumb_home_type', 'icon');
-        $settings['title_breadcrumb_home_icon'] = Setting::get('bootstrap_theme_title_breadcrumb_home_icon', '');
-        $settings['title_breadcrumb_separator_icon'] = Setting::get('bootstrap_theme_title_breadcrumb_separator_icon', '');
-        $settings['title_breadcrumb_particles_enabled'] = filter_var(Setting::get('bootstrap_theme_title_breadcrumb_particles_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['title_breadcrumb_particles_color'] = Setting::get('bootstrap_theme_title_breadcrumb_particles_color', '');
-        $settings['title_breadcrumb_particles_shape'] = Setting::get('bootstrap_theme_title_breadcrumb_particles_shape', 'circle');
-        $settings['title_breadcrumb_particles_size_min'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_particles_size_min', 2);
-        $settings['title_breadcrumb_particles_size_max'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_particles_size_max', 5);
-        $settings['title_breadcrumb_particles_density'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_particles_density', 80);
-        $settings['title_breadcrumb_particles_speed'] = (float) Setting::get('bootstrap_theme_title_breadcrumb_particles_speed', 1);
-        $settings['title_breadcrumb_particles_opacity'] = (float) Setting::get('bootstrap_theme_title_breadcrumb_particles_opacity', 1);
+        // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ عنوان و راهنمای مسیر» در headerTitleBreadcrumbDefaults().
+        $settings = array_merge($settings, $this->headerTitleBreadcrumbDefaults());
         // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» (Capture259).
         $settings['title_breadcrumb_divider'] = Setting::get('bootstrap_theme_title_breadcrumb_divider', 'disabled');
         $settings['title_breadcrumb_divider_transform'] = Setting::get('bootstrap_theme_title_breadcrumb_divider_transform', 'default');
@@ -1241,22 +1227,8 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->headerExtraRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ ثابت (ناوبری موبایل)» در headerMobileNavRules().
         $rules = array_merge($rules, $this->headerMobileNavRules());
-        // «سربرگ ‹ عنوان و راهنمای مسیر» (Capture103).
-        $rules['title_breadcrumb_header_position'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_HEADER_POSITION_OPTIONS)];
-        $rules['title_breadcrumb_type'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_TYPE_OPTIONS)];
-        $rules['title_breadcrumb_location'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_LOCATION_OPTIONS)];
-        $rules['title_breadcrumb_hide'] = ['nullable', 'boolean'];
-        $rules['title_breadcrumb_home_type'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_HOME_TYPE_OPTIONS)];
-        $rules['title_breadcrumb_home_icon'] = ['nullable', 'string', 'max:100'];
-        $rules['title_breadcrumb_separator_icon'] = ['nullable', 'string', 'max:100'];
-        $rules['title_breadcrumb_particles_enabled'] = ['nullable', 'boolean'];
-        $rules['title_breadcrumb_particles_color'] = ['nullable', 'string', 'max:50'];
-        $rules['title_breadcrumb_particles_shape'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_PARTICLES_SHAPE_OPTIONS)];
-        $rules['title_breadcrumb_particles_size_min'] = ['nullable', 'integer', 'min:1', 'max:50'];
-        $rules['title_breadcrumb_particles_size_max'] = ['nullable', 'integer', 'min:1', 'max:50'];
-        $rules['title_breadcrumb_particles_density'] = ['nullable', 'integer', 'min:20', 'max:200'];
-        $rules['title_breadcrumb_particles_speed'] = ['nullable', 'numeric', 'min:0.5', 'max:5'];
-        $rules['title_breadcrumb_particles_opacity'] = ['nullable', 'numeric', 'min:0.1', 'max:1'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ عنوان و راهنمای مسیر» در headerTitleBreadcrumbRules().
+        $rules = array_merge($rules, $this->headerTitleBreadcrumbRules());
         $rules['title_breadcrumb_divider'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_DIVIDER_OPTIONS)];
         $rules['title_breadcrumb_divider_transform'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_DIVIDER_TRANSFORM_OPTIONS)];
         $rules['title_breadcrumb_divider_width'] = ['nullable', 'integer', 'min:10', 'max:200'];
@@ -1459,51 +1431,8 @@ class BootstrapCustomizerController extends Controller
         $this->applyHeaderExtraSettings($data);
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ ثابت (ناوبری موبایل)» در applyHeaderMobileNavSettings().
         $this->applyHeaderMobileNavSettings($data);
-        if (isset($data['title_breadcrumb_header_position'])) {
-            Setting::set('bootstrap_theme_title_breadcrumb_header_position', $data['title_breadcrumb_header_position']);
-        }
-        if (isset($data['title_breadcrumb_type'])) {
-            Setting::set('bootstrap_theme_title_breadcrumb_type', $data['title_breadcrumb_type']);
-        }
-        if (isset($data['title_breadcrumb_location'])) {
-            Setting::set('bootstrap_theme_title_breadcrumb_location', $data['title_breadcrumb_location']);
-        }
-        if (isset($data['title_breadcrumb_hide'])) {
-            Setting::set('bootstrap_theme_title_breadcrumb_hide', $data['title_breadcrumb_hide'] ? '1' : '0');
-        }
-        if (isset($data['title_breadcrumb_home_type'])) {
-            Setting::set('bootstrap_theme_title_breadcrumb_home_type', $data['title_breadcrumb_home_type']);
-        }
-        if (array_key_exists('title_breadcrumb_home_icon', $data)) {
-            Setting::set('bootstrap_theme_title_breadcrumb_home_icon', $data['title_breadcrumb_home_icon']);
-        }
-        if (array_key_exists('title_breadcrumb_separator_icon', $data)) {
-            Setting::set('bootstrap_theme_title_breadcrumb_separator_icon', $data['title_breadcrumb_separator_icon']);
-        }
-        if (isset($data['title_breadcrumb_particles_enabled'])) {
-            Setting::set('bootstrap_theme_title_breadcrumb_particles_enabled', $data['title_breadcrumb_particles_enabled'] ? '1' : '0');
-        }
-        if (array_key_exists('title_breadcrumb_particles_color', $data)) {
-            Setting::set('bootstrap_theme_title_breadcrumb_particles_color', $data['title_breadcrumb_particles_color']);
-        }
-        if (isset($data['title_breadcrumb_particles_shape'])) {
-            Setting::set('bootstrap_theme_title_breadcrumb_particles_shape', $data['title_breadcrumb_particles_shape']);
-        }
-        if (isset($data['title_breadcrumb_particles_size_min'])) {
-            Setting::set('bootstrap_theme_title_breadcrumb_particles_size_min', (string) $data['title_breadcrumb_particles_size_min']);
-        }
-        if (isset($data['title_breadcrumb_particles_size_max'])) {
-            Setting::set('bootstrap_theme_title_breadcrumb_particles_size_max', (string) $data['title_breadcrumb_particles_size_max']);
-        }
-        if (isset($data['title_breadcrumb_particles_density'])) {
-            Setting::set('bootstrap_theme_title_breadcrumb_particles_density', (string) $data['title_breadcrumb_particles_density']);
-        }
-        if (isset($data['title_breadcrumb_particles_speed'])) {
-            Setting::set('bootstrap_theme_title_breadcrumb_particles_speed', (string) $data['title_breadcrumb_particles_speed']);
-        }
-        if (isset($data['title_breadcrumb_particles_opacity'])) {
-            Setting::set('bootstrap_theme_title_breadcrumb_particles_opacity', (string) $data['title_breadcrumb_particles_opacity']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ عنوان و راهنمای مسیر» در applyHeaderTitleBreadcrumbSettings().
+        $this->applyHeaderTitleBreadcrumbSettings($data);
         if (isset($data['title_breadcrumb_divider'])) {
             Setting::set('bootstrap_theme_title_breadcrumb_divider', $data['title_breadcrumb_divider']);
         }
@@ -2725,6 +2654,107 @@ class BootstrapCustomizerController extends Controller
     {
         if (!empty($data['header_sticky_side'])) {
             Setting::set('bootstrap_theme_header_sticky_side', $data['header_sticky_side']);
+        }
+    }
+
+    /**
+     * «سربرگ ‹ عنوان و راهنمای مسیر» (Capture103) — معادل $settings (هدف edit()).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-title-breadcrumb.blade.php
+     */
+    private function headerTitleBreadcrumbDefaults(): array
+    {
+        $settings = [];
+        $settings['title_breadcrumb_header_position'] = Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default');
+        $settings['title_breadcrumb_type'] = Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
+        $settings['title_breadcrumb_location'] = Setting::get('bootstrap_theme_title_breadcrumb_location', 'default');
+        $settings['title_breadcrumb_hide'] = filter_var(Setting::get('bootstrap_theme_title_breadcrumb_hide', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['title_breadcrumb_home_type'] = Setting::get('bootstrap_theme_title_breadcrumb_home_type', 'icon');
+        $settings['title_breadcrumb_home_icon'] = Setting::get('bootstrap_theme_title_breadcrumb_home_icon', '');
+        $settings['title_breadcrumb_separator_icon'] = Setting::get('bootstrap_theme_title_breadcrumb_separator_icon', '');
+        $settings['title_breadcrumb_particles_enabled'] = filter_var(Setting::get('bootstrap_theme_title_breadcrumb_particles_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['title_breadcrumb_particles_color'] = Setting::get('bootstrap_theme_title_breadcrumb_particles_color', '');
+        $settings['title_breadcrumb_particles_shape'] = Setting::get('bootstrap_theme_title_breadcrumb_particles_shape', 'circle');
+        $settings['title_breadcrumb_particles_size_min'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_particles_size_min', 2);
+        $settings['title_breadcrumb_particles_size_max'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_particles_size_max', 5);
+        $settings['title_breadcrumb_particles_density'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_particles_density', 80);
+        $settings['title_breadcrumb_particles_speed'] = (float) Setting::get('bootstrap_theme_title_breadcrumb_particles_speed', 1);
+        $settings['title_breadcrumb_particles_opacity'] = (float) Setting::get('bootstrap_theme_title_breadcrumb_particles_opacity', 1);
+        return $settings;
+    }
+
+    /**
+     * «سربرگ ‹ عنوان و راهنمای مسیر» — معادل $rules (هدف update()).
+     */
+    private function headerTitleBreadcrumbRules(): array
+    {
+        $rules = [];
+        $rules['title_breadcrumb_header_position'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_HEADER_POSITION_OPTIONS)];
+        $rules['title_breadcrumb_type'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_TYPE_OPTIONS)];
+        $rules['title_breadcrumb_location'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_LOCATION_OPTIONS)];
+        $rules['title_breadcrumb_hide'] = ['nullable', 'boolean'];
+        $rules['title_breadcrumb_home_type'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_HOME_TYPE_OPTIONS)];
+        $rules['title_breadcrumb_home_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['title_breadcrumb_separator_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['title_breadcrumb_particles_enabled'] = ['nullable', 'boolean'];
+        $rules['title_breadcrumb_particles_color'] = ['nullable', 'string', 'max:50'];
+        $rules['title_breadcrumb_particles_shape'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_PARTICLES_SHAPE_OPTIONS)];
+        $rules['title_breadcrumb_particles_size_min'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['title_breadcrumb_particles_size_max'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['title_breadcrumb_particles_density'] = ['nullable', 'integer', 'min:20', 'max:200'];
+        $rules['title_breadcrumb_particles_speed'] = ['nullable', 'numeric', 'min:0.5', 'max:5'];
+        $rules['title_breadcrumb_particles_opacity'] = ['nullable', 'numeric', 'min:0.1', 'max:1'];
+        return $rules;
+    }
+
+    /**
+     * «سربرگ ‹ عنوان و راهنمای مسیر» — ذخیره (هدف update())؛ عیناً همون شرط‌های قبلی.
+     */
+    private function applyHeaderTitleBreadcrumbSettings(array $data): void
+    {
+        if (isset($data['title_breadcrumb_header_position'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_header_position', $data['title_breadcrumb_header_position']);
+        }
+        if (isset($data['title_breadcrumb_type'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_type', $data['title_breadcrumb_type']);
+        }
+        if (isset($data['title_breadcrumb_location'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_location', $data['title_breadcrumb_location']);
+        }
+        if (isset($data['title_breadcrumb_hide'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_hide', $data['title_breadcrumb_hide'] ? '1' : '0');
+        }
+        if (isset($data['title_breadcrumb_home_type'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_home_type', $data['title_breadcrumb_home_type']);
+        }
+        if (array_key_exists('title_breadcrumb_home_icon', $data)) {
+            Setting::set('bootstrap_theme_title_breadcrumb_home_icon', $data['title_breadcrumb_home_icon']);
+        }
+        if (array_key_exists('title_breadcrumb_separator_icon', $data)) {
+            Setting::set('bootstrap_theme_title_breadcrumb_separator_icon', $data['title_breadcrumb_separator_icon']);
+        }
+        if (isset($data['title_breadcrumb_particles_enabled'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_enabled', $data['title_breadcrumb_particles_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('title_breadcrumb_particles_color', $data)) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_color', $data['title_breadcrumb_particles_color']);
+        }
+        if (isset($data['title_breadcrumb_particles_shape'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_shape', $data['title_breadcrumb_particles_shape']);
+        }
+        if (isset($data['title_breadcrumb_particles_size_min'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_size_min', (string) $data['title_breadcrumb_particles_size_min']);
+        }
+        if (isset($data['title_breadcrumb_particles_size_max'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_size_max', (string) $data['title_breadcrumb_particles_size_max']);
+        }
+        if (isset($data['title_breadcrumb_particles_density'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_density', (string) $data['title_breadcrumb_particles_density']);
+        }
+        if (isset($data['title_breadcrumb_particles_speed'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_speed', (string) $data['title_breadcrumb_particles_speed']);
+        }
+        if (isset($data['title_breadcrumb_particles_opacity'])) {
+            Setting::set('bootstrap_theme_title_breadcrumb_particles_opacity', (string) $data['title_breadcrumb_particles_opacity']);
         }
     }
 

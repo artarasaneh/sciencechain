@@ -48,7 +48,7 @@
                         <div id="pbcShopCatalogShopViewMenu" class="pbc-layout-menu pbc-menu-centered">
                             <div class="pbc-sidebar-grid">
                                 @foreach ($bcShopCatalogShopViewOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_catalog_shop_view'] === $bcKey ? 'active' : '' }}" data-shop-catalog-shop-view="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_catalog_shop_view'] === $bcKey ? 'active' : '' }}" data-shop-catalog-shop-view="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                 @endforeach
                             </div>
                         </div>
@@ -66,7 +66,7 @@
                         <div id="pbcShopCatalogCategoryViewMenu" class="pbc-layout-menu pbc-menu-centered">
                             <div class="pbc-sidebar-grid">
                                 @foreach ($bcShopCatalogCategoryViewOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_catalog_category_view'] === $bcKey ? 'active' : '' }}" data-shop-catalog-category-view="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_catalog_category_view'] === $bcKey ? 'active' : '' }}" data-shop-catalog-category-view="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                 @endforeach
                             </div>
                         </div>
@@ -84,7 +84,7 @@
                         <div id="pbcShopCatalogDefaultSortMenu" class="pbc-layout-menu pbc-menu-centered">
                             <div class="pbc-sidebar-grid">
                                 @foreach ($bcShopCatalogDefaultSortOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_catalog_default_sort'] === $bcKey ? 'active' : '' }}" data-shop-catalog-default-sort="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_catalog_default_sort'] === $bcKey ? 'active' : '' }}" data-shop-catalog-default-sort="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                 @endforeach
                             </div>
                         </div>

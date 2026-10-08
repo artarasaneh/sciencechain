@@ -63,7 +63,7 @@
                         <div id="pbcShopTitleTypeMenu" class="pbc-layout-menu pbc-menu-centered">
                             <div class="pbc-sidebar-grid">
                                 @foreach ($bcBlogTitleTypeOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_archive_title_type'] === $bcKey ? 'active' : '' }}" data-shop-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_archive_title_type'] === $bcKey ? 'active' : '' }}" data-shop-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                 @endforeach
                             </div>
                         </div>
@@ -109,7 +109,7 @@
                         <div id="pbcShopSidebarMenu" class="pbc-layout-menu pbc-menu-centered">
                             <div class="pbc-sidebar-grid">
                                 @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_archive_sidebar'] === $bcKey ? 'active' : '' }}" data-shop-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_archive_sidebar'] === $bcKey ? 'active' : '' }}" data-shop-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                 @endforeach
                             </div>
                         </div>
@@ -126,7 +126,7 @@
                         <div id="pbcShopColumnsMenu" class="pbc-layout-menu pbc-menu-centered">
                             <div class="pbc-sidebar-grid">
                                 @foreach ($bcShopColumnsOptions as $bcKey => $bcLabel)
-                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_archive_columns'] === $bcKey ? 'active' : '' }}" data-shop-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}">{{ $bcLabel }}</button>
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['shop_archive_columns'] === $bcKey ? 'active' : '' }}" data-shop-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
                                 @endforeach
                             </div>
                         </div>
