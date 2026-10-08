@@ -104,6 +104,9 @@ export function initHeaderMobileNavPreviewAndLists({ draft, sendPreview, wireWid
             btn.innerHTML = '<i class="' + cls + '"></i>';
             draft.mobile_nav_expand_icon = cls;
             expandIconClear.style.display = '';
+            // 🐛 ۲۰۲۶-۱۰-۰۸: listener صفحه پیش‌نمایش رو ۱۲۰ms بعد از کلیک روی همین دکمه می‌فرسته (قبل از انتخاب آیکون)،
+            // پس انتخاب پیکر (بیرون از صفحه‌ی بخش) تا تعامل بعدی دیده نمی‌شد — بعد از انتخاب خودمون می‌فرستیم.
+            sendMobileNavPreview();
         });
     });
     // ✕ حذف آیکون «باز شدن» ⇒ برگشت به پیش‌فرض سایت (fa-solid fa-bars)؛ پیام پیش‌نمایش رو listener کلیک صفحه می‌فرسته
@@ -229,7 +232,8 @@ export function initHeaderMobileNavPreviewAndLists({ draft, sendPreview, wireWid
         const iconOpenBtn = e.target.closest('[data-mni-icon-open]');
         if (iconOpenBtn) {
             const i = +iconOpenBtn.dataset.mniIconOpen;
-            openIconPicker(cls => { mobileNavItems[i].icon = cls; syncMobileNavItemsDraft(); renderMobileNavItemsList(); });
+            // 🐛 ۲۰۲۶-۱۰-۰۸: همون علت آیکون «باز شدن» — پیکر بیرون از صفحه‌ی بخشه، پس بعد از انتخاب خودمون می‌فرستیم.
+            openIconPicker(cls => { mobileNavItems[i].icon = cls; syncMobileNavItemsDraft(); renderMobileNavItemsList(); sendMobileNavPreview(); });
             return;
         }
         const imgPickBtn = e.target.closest('[data-mni-image-pick]');
