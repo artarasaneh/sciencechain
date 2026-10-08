@@ -17666,3 +17666,38 @@ runtime (CSS پایه‌ی ویجت‌ها + ~۱۲۰۰ خط JS تب/آکاردئ
   هندسه‌ی پنل/لاگ پیش‌نمایش یکسان؛ قالب پیش‌فرض با رندر مستقیم فایل بررسی شد (بلوک + runtime، کپی قدیمی حذف).
 - Pest: ۳ تست جدید در PatternPageTest + مسیر `BuilderLazyContainersTest` به partial جدید؛ ۲۷۴ سبز؛ لاگ خالی.
 
+---
+
+## بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (جداکننده)» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۰۸
+
+### Audit (read-only)
+۱۱ فیلد `footer_divider*` (شکل، تبدیل، عرض، ارتفاع دسکتاپ/تبلت/موبایل، رنگ ۱/۲/۳، «با فاصله؟»، «اولویت بالا؟») + کاشی
+GSE `footer-divider-style`؛ ۱۰۰٪ هم‌ساختار با «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» (همون موتور). کد قبل از جداسازی:
+- **پنل**: بلوک `data-page="footer-divider"` در `bootstrap-customizer.blade.php` + `window.pbcInitialFooterDivider*` بالای همون فایل؛
+- **JS**: `GSE_TARGETS['footer-divider-style']` (بعد از کاشی جداکننده‌ی عنوان)، تابع `footerDividerPayload()` کنار
+  `sendPreview`، ۱۱ کلید draft (بعد از spread جداکننده‌ی عنوان)، خط resend در بلوک iframe load،
+  `wireDividerPicker('FooterDivider', 'footer_divider')`، بلوک پیش‌نمایش زنده‌ی صفحه؛
+- **PHP**: ۱۱ خط `$settings`، ۱۱ خط `$rules`، ۱۱ `if` ذخیره؛ `footer_divider_style` در آرایه‌ی مشترک GSE_STYLE_KEYS؛
+- **سایت**: `#bsFooterDividerSlot` + `bs_divider_html('footer_divider')` بالای `_footer.blade.php` (موتور مشترک)؛ پیش‌نمایش:
+  شاخه‌ی مشترک `footer_divider || title_divider` در listener لایوت.
+
+### جداسازی
+- پنل → `bootstrap-customizer/footer-divider.blade.php` (نقشه بالاش، تورفتگی همون قبلی).
+- JS → `sections/footer-divider.js`: `registerFooterDividerGseTargets` / `footerDividerDraft` / `initFooterDividerSection`
+  (`wireDividerPicker` پارامتر) / `initFooterDividerLivePreview` / `resendFooterDividerPreview` — هر کدوم همون نقطه‌ی قبلی؛
+  `footerDividerPayload(draft)` داخل ماژول (قبلاً closure کنار sendPreview).
+- PHP → `footerDividerDefaults()` / `footerDividerRules()` / `applyFooterDividerSettings()` (قبل از متدهای headerTitleDivider)،
+  صدا زده‌شده در همون نقاط قبلی.
+- رندر/پیش‌نمایش سایت: موتور مشترک دو جداکننده ⇒ جابه‌جا نشد، فقط در نقشه (همون تصمیم جداسازی جداکننده‌ی عنوان).
+
+### اثبات
+baseline دو بار پشت‌هم ۳۴/۳۴ یکسان؛ بعد از جداسازی ۳۴/۳۴ بایت‌به‌بایت یکسان (HTML `/`، `/blog`، `/projects` در ۴ وضعیت،
+outerHTML + هندسه‌ی پنل، payload ۹۷۴ کلید، لاگ پیش‌نمایش زنده/afterNav، DB بعد از E2E)؛ HTML کامل کاستومایزر (baseline از
+`git stash`) یکسان جز hash باندل JS؛ `laravel.log` خالی؛ Pest ۲۷۴ سبز.
+
+### یافته‌ی واقعی (گزارش شد، رفع نشد)
+1. **[قطعی، داده‌ی واقعی]** کاشی GSE «جداکننده»ی این بخش (`footer_divider_style`) هیچ اثری روی سایت/پیش‌نمایش نداره: مقدار در
+   DB ذخیره می‌شه ولی هیچ selector سایتی براش تعریف نشده (برخلاف جداکننده‌ی عنوان که `#bsTitleDivider` در
+   `bs_bar_gse_selectors()` داره) — HTML سایت با استایل ذخیره‌شده (فونت ۱۲px) هیچ CSSی برای `#bsFooterDivider` جز
+   ارتفاع‌های واکنشگرا نداشت؛ پیش‌نمایش زنده هم style GSE نساخت.
+

@@ -1003,19 +1003,8 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->headerTitleBreadcrumbDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» در headerTitleDividerDefaults().
         $settings = array_merge($settings, $this->headerTitleDividerDefaults());
-        // «پاورقی ‹ جداکننده» — ۱۰۰٪ منطبق با «عنوان و راهنمای مسیر
-        // (جداکننده)»، فقط Setting namespace مستقل.
-        $settings['footer_divider'] = Setting::get('bootstrap_theme_footer_divider', 'disabled');
-        $settings['footer_divider_transform'] = Setting::get('bootstrap_theme_footer_divider_transform', 'default');
-        $settings['footer_divider_width'] = (int) Setting::get('bootstrap_theme_footer_divider_width', 100);
-        $settings['footer_divider_height'] = (int) Setting::get('bootstrap_theme_footer_divider_height', 100);
-        $settings['footer_divider_height_tablet'] = (int) Setting::get('bootstrap_theme_footer_divider_height_tablet', 100);
-        $settings['footer_divider_height_mobile'] = (int) Setting::get('bootstrap_theme_footer_divider_height_mobile', 100);
-        $settings['footer_divider_color_1'] = Setting::get('bootstrap_theme_footer_divider_color_1', '');
-        $settings['footer_divider_color_2'] = Setting::get('bootstrap_theme_footer_divider_color_2', '');
-        $settings['footer_divider_color_3'] = Setting::get('bootstrap_theme_footer_divider_color_3', '');
-        $settings['footer_divider_gap_enabled'] = filter_var(Setting::get('bootstrap_theme_footer_divider_gap_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['footer_divider_priority_top'] = filter_var(Setting::get('bootstrap_theme_footer_divider_priority_top', false), FILTER_VALIDATE_BOOLEAN);
+        // طبق قانون ۴.۱۰ RULES.md — $settings «پاورقی ‹ پاورقی (جداکننده)» در footerDividerDefaults().
+        $settings = array_merge($settings, $this->footerDividerDefaults());
         // «پاورقی ‹ ابزارک‌ها» (Capture264/105).
         $settings['footer_widgets_columns'] = Setting::get('bootstrap_theme_footer_widgets_columns', '');
         $settings['footer_widgets_particles_enabled'] = filter_var(Setting::get('bootstrap_theme_footer_widgets_particles_enabled', false), FILTER_VALIDATE_BOOLEAN);
@@ -1219,17 +1208,8 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->headerTitleBreadcrumbRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» در headerTitleDividerRules().
         $rules = array_merge($rules, $this->headerTitleDividerRules());
-        $rules['footer_divider'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_DIVIDER_OPTIONS)];
-        $rules['footer_divider_transform'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_DIVIDER_TRANSFORM_OPTIONS)];
-        $rules['footer_divider_width'] = ['nullable', 'integer', 'min:10', 'max:200'];
-        $rules['footer_divider_height'] = ['nullable', 'integer', 'min:10', 'max:500'];
-        $rules['footer_divider_height_tablet'] = ['nullable', 'integer', 'min:10', 'max:500'];
-        $rules['footer_divider_height_mobile'] = ['nullable', 'integer', 'min:10', 'max:500'];
-        $rules['footer_divider_color_1'] = ['nullable', 'string', 'max:50'];
-        $rules['footer_divider_color_2'] = ['nullable', 'string', 'max:50'];
-        $rules['footer_divider_color_3'] = ['nullable', 'string', 'max:50'];
-        $rules['footer_divider_gap_enabled'] = ['nullable', 'boolean'];
-        $rules['footer_divider_priority_top'] = ['nullable', 'boolean'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «پاورقی ‹ پاورقی (جداکننده)» در footerDividerRules().
+        $rules = array_merge($rules, $this->footerDividerRules());
         $rules['footer_widgets_columns'] = ['nullable', 'string', 'in:' . implode(',', self::FOOTER_WIDGETS_COLUMNS_OPTIONS)];
         $rules['footer_widgets_particles_enabled'] = ['nullable', 'boolean'];
         $rules['footer_widgets_particles_color'] = ['nullable', 'string', 'max:50'];
@@ -1410,39 +1390,8 @@ class BootstrapCustomizerController extends Controller
         $this->applyHeaderTitleBreadcrumbSettings($data);
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» در applyHeaderTitleDividerSettings().
         $this->applyHeaderTitleDividerSettings($data);
-        if (isset($data['footer_divider'])) {
-            Setting::set('bootstrap_theme_footer_divider', $data['footer_divider']);
-        }
-        if (isset($data['footer_divider_transform'])) {
-            Setting::set('bootstrap_theme_footer_divider_transform', $data['footer_divider_transform']);
-        }
-        if (isset($data['footer_divider_width'])) {
-            Setting::set('bootstrap_theme_footer_divider_width', (string) $data['footer_divider_width']);
-        }
-        if (isset($data['footer_divider_height'])) {
-            Setting::set('bootstrap_theme_footer_divider_height', (string) $data['footer_divider_height']);
-        }
-        if (isset($data['footer_divider_height_tablet'])) {
-            Setting::set('bootstrap_theme_footer_divider_height_tablet', (string) $data['footer_divider_height_tablet']);
-        }
-        if (isset($data['footer_divider_height_mobile'])) {
-            Setting::set('bootstrap_theme_footer_divider_height_mobile', (string) $data['footer_divider_height_mobile']);
-        }
-        if (array_key_exists('footer_divider_color_1', $data)) {
-            Setting::set('bootstrap_theme_footer_divider_color_1', $data['footer_divider_color_1']);
-        }
-        if (array_key_exists('footer_divider_color_2', $data)) {
-            Setting::set('bootstrap_theme_footer_divider_color_2', $data['footer_divider_color_2']);
-        }
-        if (array_key_exists('footer_divider_color_3', $data)) {
-            Setting::set('bootstrap_theme_footer_divider_color_3', $data['footer_divider_color_3']);
-        }
-        if (isset($data['footer_divider_gap_enabled'])) {
-            Setting::set('bootstrap_theme_footer_divider_gap_enabled', $data['footer_divider_gap_enabled'] ? '1' : '0');
-        }
-        if (isset($data['footer_divider_priority_top'])) {
-            Setting::set('bootstrap_theme_footer_divider_priority_top', $data['footer_divider_priority_top'] ? '1' : '0');
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «پاورقی ‹ پاورقی (جداکننده)» در applyFooterDividerSettings().
+        $this->applyFooterDividerSettings($data);
         if (array_key_exists('footer_widgets_columns', $data)) {
             Setting::set('bootstrap_theme_footer_widgets_columns', $data['footer_widgets_columns']);
         }
@@ -2699,6 +2648,88 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['title_breadcrumb_particles_opacity'])) {
             Setting::set('bootstrap_theme_title_breadcrumb_particles_opacity', (string) $data['title_breadcrumb_particles_opacity']);
+        }
+    }
+
+    /**
+     * «پاورقی ‹ پاورقی (جداکننده)» — معادل $settings (هدف edit()): ۱۰۰٪ منطبق با «عنوان و راهنمای مسیر
+     * (جداکننده)»، فقط Setting namespace مستقل.
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/footer-divider.blade.php
+     */
+    private function footerDividerDefaults(): array
+    {
+        $settings = [];
+        $settings['footer_divider'] = Setting::get('bootstrap_theme_footer_divider', 'disabled');
+        $settings['footer_divider_transform'] = Setting::get('bootstrap_theme_footer_divider_transform', 'default');
+        $settings['footer_divider_width'] = (int) Setting::get('bootstrap_theme_footer_divider_width', 100);
+        $settings['footer_divider_height'] = (int) Setting::get('bootstrap_theme_footer_divider_height', 100);
+        $settings['footer_divider_height_tablet'] = (int) Setting::get('bootstrap_theme_footer_divider_height_tablet', 100);
+        $settings['footer_divider_height_mobile'] = (int) Setting::get('bootstrap_theme_footer_divider_height_mobile', 100);
+        $settings['footer_divider_color_1'] = Setting::get('bootstrap_theme_footer_divider_color_1', '');
+        $settings['footer_divider_color_2'] = Setting::get('bootstrap_theme_footer_divider_color_2', '');
+        $settings['footer_divider_color_3'] = Setting::get('bootstrap_theme_footer_divider_color_3', '');
+        $settings['footer_divider_gap_enabled'] = filter_var(Setting::get('bootstrap_theme_footer_divider_gap_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['footer_divider_priority_top'] = filter_var(Setting::get('bootstrap_theme_footer_divider_priority_top', false), FILTER_VALIDATE_BOOLEAN);
+        return $settings;
+    }
+
+    /**
+     * «پاورقی ‹ پاورقی (جداکننده)» — معادل $rules (هدف update()); همون فهرست‌های مشترک TITLE_DIVIDER_*.
+     */
+    private function footerDividerRules(): array
+    {
+        $rules = [];
+        $rules['footer_divider'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_DIVIDER_OPTIONS)];
+        $rules['footer_divider_transform'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_DIVIDER_TRANSFORM_OPTIONS)];
+        $rules['footer_divider_width'] = ['nullable', 'integer', 'min:10', 'max:200'];
+        $rules['footer_divider_height'] = ['nullable', 'integer', 'min:10', 'max:500'];
+        $rules['footer_divider_height_tablet'] = ['nullable', 'integer', 'min:10', 'max:500'];
+        $rules['footer_divider_height_mobile'] = ['nullable', 'integer', 'min:10', 'max:500'];
+        $rules['footer_divider_color_1'] = ['nullable', 'string', 'max:50'];
+        $rules['footer_divider_color_2'] = ['nullable', 'string', 'max:50'];
+        $rules['footer_divider_color_3'] = ['nullable', 'string', 'max:50'];
+        $rules['footer_divider_gap_enabled'] = ['nullable', 'boolean'];
+        $rules['footer_divider_priority_top'] = ['nullable', 'boolean'];
+        return $rules;
+    }
+
+    /**
+     * «پاورقی ‹ پاورقی (جداکننده)» — ذخیره‌سازی واقعی در update() (همون نقطه‌ی قبلی).
+     */
+    private function applyFooterDividerSettings(array $data): void
+    {
+        if (isset($data['footer_divider'])) {
+            Setting::set('bootstrap_theme_footer_divider', $data['footer_divider']);
+        }
+        if (isset($data['footer_divider_transform'])) {
+            Setting::set('bootstrap_theme_footer_divider_transform', $data['footer_divider_transform']);
+        }
+        if (isset($data['footer_divider_width'])) {
+            Setting::set('bootstrap_theme_footer_divider_width', (string) $data['footer_divider_width']);
+        }
+        if (isset($data['footer_divider_height'])) {
+            Setting::set('bootstrap_theme_footer_divider_height', (string) $data['footer_divider_height']);
+        }
+        if (isset($data['footer_divider_height_tablet'])) {
+            Setting::set('bootstrap_theme_footer_divider_height_tablet', (string) $data['footer_divider_height_tablet']);
+        }
+        if (isset($data['footer_divider_height_mobile'])) {
+            Setting::set('bootstrap_theme_footer_divider_height_mobile', (string) $data['footer_divider_height_mobile']);
+        }
+        if (array_key_exists('footer_divider_color_1', $data)) {
+            Setting::set('bootstrap_theme_footer_divider_color_1', $data['footer_divider_color_1']);
+        }
+        if (array_key_exists('footer_divider_color_2', $data)) {
+            Setting::set('bootstrap_theme_footer_divider_color_2', $data['footer_divider_color_2']);
+        }
+        if (array_key_exists('footer_divider_color_3', $data)) {
+            Setting::set('bootstrap_theme_footer_divider_color_3', $data['footer_divider_color_3']);
+        }
+        if (isset($data['footer_divider_gap_enabled'])) {
+            Setting::set('bootstrap_theme_footer_divider_gap_enabled', $data['footer_divider_gap_enabled'] ? '1' : '0');
+        }
+        if (isset($data['footer_divider_priority_top'])) {
+            Setting::set('bootstrap_theme_footer_divider_priority_top', $data['footer_divider_priority_top'] ? '1' : '0');
         }
     }
 
