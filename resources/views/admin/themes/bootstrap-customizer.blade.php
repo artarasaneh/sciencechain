@@ -224,11 +224,26 @@
             background: #1b2430;
             color: #e6e9ee;
             height: 100%;
+            position: relative;
             /* Capture346: ناحیه‌ی اسکرول هم‌رنگ پنل (قبلاً سفید و شبیه نقص منو)؛ میله و فلش‌ها کمی روشن‌تر.
                scrollbar-color ارث‌بری می‌شه، پس همه‌ی اسکرول‌های داخل پنل رو پوشش می‌ده. */
             scrollbar-color: #8f9aa8 #1b2430;
         }
         @media (max-width: 1024px) { .pbc-panel { flex: 0 0 260px; } }
+
+        {{-- جمع/باز کردن پنل — همون الگوی دقیق #pb-panel-toggle در ArtMentor
+             (modules/ArtMentor/Resources/views/index.blade.php) با تأیید
+             صریح کاربر: دستگیره‌ی کوچک وسط لبه‌ی پنل (سمت چپِ پنل، چون
+             پیش‌نمایش سمت چپ پنل می‌شینه — ر.ک. کامنت بالای .pbc-preview-wrap)،
+             کلیک روش کل .pbc-panel رو به ۱۴px جمع می‌کنه و فلش معکوس می‌شه. --}}
+        .pbc-panel.collapsed { flex: 0 0 14px; min-width: 14px; overflow: hidden; }
+        .pbc-panel-toggle {
+            position: absolute; left: -14px; top: 50%; transform: translateY(-50%);
+            width: 14px; height: 48px; background: #f5f5f5; border: 1px solid #e6e9ec; border-right: none;
+            border-radius: 6px 0 0 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            color: #9b9b9b; font-size: 10px; z-index: 10;
+        }
+        .pbc-panel.collapsed .pbc-panel-toggle { left: 0 !important; }
         .pbc-topbar {
             display: flex;
             align-items: center;
@@ -950,6 +965,9 @@
 <body>
 
     <aside class="pbc-panel">
+        <button type="button" class="pbc-panel-toggle" id="pbcPanelToggle" title="بستن/باز کردن پنل">
+            <i class="fa-solid fa-chevron-left" style="transition:transform .2s;transform:rotate(180deg)" aria-hidden="true"></i>
+        </button>
         <div class="pbc-topbar">
             <a href="{{ route('admin.themes.index') }}" class="pbc-btn-close" title="بازگشت به لیست قالب‌ها">✕</a>
             <span class="pbc-title">
