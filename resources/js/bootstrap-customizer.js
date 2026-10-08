@@ -47,6 +47,8 @@ import { footerPatternDraft, initFooterPatternSection, initFooterPatternLivePrev
 // «سربرگ ‹ سربرگ (اصلی)» — سه ناحیه‌ی این بخش (نمونه‌ی 'main' موتور مشترک نوارها).
 import { initHeaderMainSection } from './bootstrap-customizer/sections/header-main.js';
 import { initHeaderBottomSection } from './bootstrap-customizer/sections/header-bottom.js';
+// طبق قانون ۴.۱۰ RULES.md — «پاورقی ‹ پاورقی (نوار بالا)»: نقشه‌ی فایل‌ها بالای admin/themes/bootstrap-customizer/footer-top.blade.php
+import { initFooterTopSection } from './bootstrap-customizer/sections/footer-top.js';
 // «سربرگ ‹ سربرگ (چسبان)» — طبق قانون ۴.۱۰ RULES.md، کل JS این بخش در یک ماژول.
 import { HEADER_STICKY_GSE_TARGETS, headerStickyDraft, initHeaderStickyLivePreview, initHeaderStickySection, resendHeaderStickyPreview } from './bootstrap-customizer/sections/header-sticky.js';
 // «سربرگ ‹ سربرگ (موبایل)» — طبق قانون ۴.۱۰ RULES.md، کل JS این بخش در یک ماژول.
@@ -7875,12 +7877,10 @@ document.addEventListener('DOMContentLoaded', function () {
     initHeaderMainSection({ createElementZoneRepeater });
     // «سربرگ ‹ سربرگ (نوار پائین)» — sections/header-bottom.js (همین نقطه، همون ترتیب)
     initHeaderBottomSection({ createElementZoneRepeater });
-    // «پاورقی (نوار بالا)»/«پاورقی (نوار پائین)» — طبق تصریح دقیق کاربر
-    // ۱۰۰٪ منطبق با «سربرگ (نوار بالا)»، عیناً همون الگوی main/bottombar
-    // بالا، با دو zonePrefix تازه (`foottop`/`footbtm`).
-    createElementZoneRepeater('pbcFooterTopLeftList', 'pbcFooterTopLeftAddBtn', window.pbcInitialFooterTopLeft, 'افزودن المان به سمت چپ', 'footer_top_left', 'foottop_left', 'foottop');
-    createElementZoneRepeater('pbcFooterTopCenterList', 'pbcFooterTopCenterAddBtn', window.pbcInitialFooterTopCenter, 'افزودن المان به ناحیه وسط', 'footer_top_center', 'foottop_center', 'foottop');
-    createElementZoneRepeater('pbcFooterTopRightList', 'pbcFooterTopRightAddBtn', window.pbcInitialFooterTopRight, 'افزودن المان به سمت راست', 'footer_top_right', 'foottop_right', 'foottop');
+    // «پاورقی ‹ پاورقی (نوار بالا)» — sections/footer-top.js (همین نقطه، همون ترتیب)
+    initFooterTopSection({ createElementZoneRepeater });
+    // «پاورقی (نوار پائین)» — طبق تصریح دقیق کاربر ۱۰۰٪ منطبق با «سربرگ (نوار
+    // بالا)»، عیناً همون الگوی main/bottombar بالا، با zonePrefix تازه (`footbtm`).
     createElementZoneRepeater('pbcFooterBottomLeftList', 'pbcFooterBottomLeftAddBtn', window.pbcInitialFooterBottomLeft, 'افزودن المان به سمت چپ', 'footer_bottom_left', 'footbtm_left', 'footbtm');
     createElementZoneRepeater('pbcFooterBottomCenterList', 'pbcFooterBottomCenterAddBtn', window.pbcInitialFooterBottomCenter, 'افزودن المان به ناحیه وسط', 'footer_bottom_center', 'footbtm_center', 'footbtm');
     createElementZoneRepeater('pbcFooterBottomRightList', 'pbcFooterBottomRightAddBtn', window.pbcInitialFooterBottomRight, 'افزودن المان به سمت راست', 'footer_bottom_right', 'footbtm_right', 'footbtm');

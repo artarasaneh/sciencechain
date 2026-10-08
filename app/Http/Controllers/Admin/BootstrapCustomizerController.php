@@ -985,11 +985,9 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->headerMainDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (نوار پائین)» در headerBottomDefaults().
         $settings = array_merge($settings, $this->headerBottomDefaults());
-        // «پاورقی (نوار بالا)»/«پاورقی (نوار پائین)» — ۱۰۰٪ منطبق با
-        // «سربرگ (نوار بالا)»، Setting کاملاً مستقل.
-        $settings['footer_top_left'] = self::decodeArraySetting('bootstrap_theme_footer_top_left', []);
-        $settings['footer_top_center'] = self::decodeArraySetting('bootstrap_theme_footer_top_center', []);
-        $settings['footer_top_right'] = self::decodeArraySetting('bootstrap_theme_footer_top_right', []);
+        // طبق قانون ۴.۱۰ RULES.md — $settings «پاورقی ‹ پاورقی (نوار بالا)» در footerTopDefaults().
+        $settings = array_merge($settings, $this->footerTopDefaults());
+        // «پاورقی (نوار پائین)» — ۱۰۰٪ منطبق با «سربرگ (نوار بالا)»، Setting کاملاً مستقل.
         $settings['footer_bottom_left'] = self::decodeArraySetting('bootstrap_theme_footer_bottom_left', []);
         $settings['footer_bottom_center'] = self::decodeArraySetting('bootstrap_theme_footer_bottom_center', []);
         $settings['footer_bottom_right'] = self::decodeArraySetting('bootstrap_theme_footer_bottom_right', []);
@@ -1192,9 +1190,8 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->headerMainRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (نوار پائین)» در headerBottomRules().
         $rules = array_merge($rules, $this->headerBottomRules());
-        $rules['footer_top_left'] = ['nullable', 'array'];
-        $rules['footer_top_center'] = ['nullable', 'array'];
-        $rules['footer_top_right'] = ['nullable', 'array'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «پاورقی ‹ پاورقی (نوار بالا)» در footerTopRules().
+        $rules = array_merge($rules, $this->footerTopRules());
         $rules['footer_bottom_left'] = ['nullable', 'array'];
         $rules['footer_bottom_center'] = ['nullable', 'array'];
         $rules['footer_bottom_right'] = ['nullable', 'array'];
@@ -2290,6 +2287,34 @@ class BootstrapCustomizerController extends Controller
         $rules['header_bottom_left'] = ['nullable', 'array'];
         $rules['header_bottom_center'] = ['nullable', 'array'];
         $rules['header_bottom_right'] = ['nullable', 'array'];
+        return $rules;
+    }
+
+    /**
+     * «پاورقی ‹ پاورقی (نوار بالا)» — معادل $settings (هدف edit()): سه ناحیه‌ی چپ/وسط/راست،
+     * طبق تصریح کاربر ۱۰۰٪ منطبق با «سربرگ (نوار بالا)»، با Setting کاملاً مستقل.
+     * ذخیره‌ی واقعی در حلقه‌ی مشترک ناحیه‌های همه‌ی نوارها در update() (جابه‌جا نشد).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/footer-top.blade.php
+     */
+    private function footerTopDefaults(): array
+    {
+        $settings = [];
+        $settings['footer_top_left'] = self::decodeArraySetting('bootstrap_theme_footer_top_left', []);
+        $settings['footer_top_center'] = self::decodeArraySetting('bootstrap_theme_footer_top_center', []);
+        $settings['footer_top_right'] = self::decodeArraySetting('bootstrap_theme_footer_top_right', []);
+        return $settings;
+    }
+
+    /**
+     * «پاورقی ‹ پاورقی (نوار بالا)» — معادل $rules (هدف update()): هر سه ناحیه یک آرایه‌ی
+     * آزاد از آیتم‌های `{id, type, ...}`؛ اعتبارسنجی فیلد‌به‌فیلد لازم نیست.
+     */
+    private function footerTopRules(): array
+    {
+        $rules = [];
+        $rules['footer_top_left'] = ['nullable', 'array'];
+        $rules['footer_top_center'] = ['nullable', 'array'];
+        $rules['footer_top_right'] = ['nullable', 'array'];
         return $rules;
     }
 
