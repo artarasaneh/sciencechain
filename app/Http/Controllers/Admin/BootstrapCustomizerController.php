@@ -1011,12 +1011,8 @@ class BootstrapCustomizerController extends Controller
         $settings['footer_widgets_particles_density'] = (int) Setting::get('bootstrap_theme_footer_widgets_particles_density', 80);
         $settings['footer_widgets_particles_speed'] = (float) Setting::get('bootstrap_theme_footer_widgets_particles_speed', 1);
         $settings['footer_widgets_particles_opacity'] = (float) Setting::get('bootstrap_theme_footer_widgets_particles_opacity', 1);
-        // «پاورقی ‹ تنظیمات بیشتر» (Capture265).
-        $settings['footer_extra_enabled'] = filter_var(Setting::get('bootstrap_theme_footer_extra_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['footer_extra_back_to_top_icon'] = Setting::get('bootstrap_theme_footer_extra_back_to_top_icon', '');
-        $settings['footer_extra_quick_contact_select'] = Setting::get('bootstrap_theme_footer_extra_quick_contact_select', 'default');
-        $settings['footer_extra_direct_link'] = Setting::get('bootstrap_theme_footer_extra_direct_link', '');
-        $settings['footer_extra_contact_icon'] = Setting::get('bootstrap_theme_footer_extra_contact_icon', '');
+        // طبق قانون ۴.۱۰ RULES.md — $settings «پاورقی ‹ پاورقی (تنظیمات بیشتر)» در footerExtraDefaults().
+        $settings = array_merge($settings, $this->footerExtraDefaults());
         // «وبلاگ ‹ تنظیمات بایگانی».
         $settings['blog_archive_title_type'] = Setting::get('bootstrap_theme_blog_archive_title_type', 'default');
         $settings['blog_archive_sidebar'] = Setting::get('bootstrap_theme_blog_archive_sidebar', 'default');
@@ -1213,11 +1209,8 @@ class BootstrapCustomizerController extends Controller
         $rules['footer_widgets_particles_density'] = ['nullable', 'integer', 'min:20', 'max:200'];
         $rules['footer_widgets_particles_speed'] = ['nullable', 'numeric', 'min:0.5', 'max:5'];
         $rules['footer_widgets_particles_opacity'] = ['nullable', 'numeric', 'min:0.1', 'max:1'];
-        $rules['footer_extra_enabled'] = ['nullable', 'boolean'];
-        $rules['footer_extra_back_to_top_icon'] = ['nullable', 'string', 'max:100'];
-        $rules['footer_extra_quick_contact_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
-        $rules['footer_extra_direct_link'] = ['nullable', 'string', 'max:500'];
-        $rules['footer_extra_contact_icon'] = ['nullable', 'string', 'max:100'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «پاورقی ‹ پاورقی (تنظیمات بیشتر)» در footerExtraRules().
+        $rules = array_merge($rules, $this->footerExtraRules());
         $rules['blog_archive_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
         $rules['blog_archive_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
         $rules['blog_archive_title_image'] = ['nullable', 'string', 'max:60000'];
@@ -1413,21 +1406,8 @@ class BootstrapCustomizerController extends Controller
         if (isset($data['footer_widgets_particles_opacity'])) {
             Setting::set('bootstrap_theme_footer_widgets_particles_opacity', (string) $data['footer_widgets_particles_opacity']);
         }
-        if (isset($data['footer_extra_enabled'])) {
-            Setting::set('bootstrap_theme_footer_extra_enabled', $data['footer_extra_enabled'] ? '1' : '0');
-        }
-        if (array_key_exists('footer_extra_back_to_top_icon', $data)) {
-            Setting::set('bootstrap_theme_footer_extra_back_to_top_icon', $data['footer_extra_back_to_top_icon']);
-        }
-        if (isset($data['footer_extra_quick_contact_select'])) {
-            Setting::set('bootstrap_theme_footer_extra_quick_contact_select', $data['footer_extra_quick_contact_select']);
-        }
-        if (array_key_exists('footer_extra_direct_link', $data)) {
-            Setting::set('bootstrap_theme_footer_extra_direct_link', $data['footer_extra_direct_link']);
-        }
-        if (array_key_exists('footer_extra_contact_icon', $data)) {
-            Setting::set('bootstrap_theme_footer_extra_contact_icon', $data['footer_extra_contact_icon']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «پاورقی ‹ پاورقی (تنظیمات بیشتر)» در applyFooterExtraSettings().
+        $this->applyFooterExtraSettings($data);
         if (isset($data['blog_archive_title_type'])) {
             Setting::set('bootstrap_theme_blog_archive_title_type', $data['blog_archive_title_type']);
         }
@@ -2341,6 +2321,58 @@ class BootstrapCustomizerController extends Controller
         $rules['footer_bottom_center'] = ['nullable', 'array'];
         $rules['footer_bottom_right'] = ['nullable', 'array'];
         return $rules;
+    }
+
+    /**
+     * «پاورقی ‹ پاورقی (تنظیمات بیشتر)» (Capture265) — معادل $settings (هدف edit()): پاورقی ثابت
+     * (بازگشت به بالا + تماس سریع با لینک مستقیم). فهرست همه‌ی فایل‌های این بخش: بالای
+     * admin/themes/bootstrap-customizer/footer-extra.blade.php
+     */
+    private function footerExtraDefaults(): array
+    {
+        $settings = [];
+        $settings['footer_extra_enabled'] = filter_var(Setting::get('bootstrap_theme_footer_extra_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['footer_extra_back_to_top_icon'] = Setting::get('bootstrap_theme_footer_extra_back_to_top_icon', '');
+        $settings['footer_extra_quick_contact_select'] = Setting::get('bootstrap_theme_footer_extra_quick_contact_select', 'default');
+        $settings['footer_extra_direct_link'] = Setting::get('bootstrap_theme_footer_extra_direct_link', '');
+        $settings['footer_extra_contact_icon'] = Setting::get('bootstrap_theme_footer_extra_contact_icon', '');
+        return $settings;
+    }
+
+    /**
+     * «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — معادل $rules (هدف update()).
+     */
+    private function footerExtraRules(): array
+    {
+        $rules = [];
+        $rules['footer_extra_enabled'] = ['nullable', 'boolean'];
+        $rules['footer_extra_back_to_top_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['footer_extra_quick_contact_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['footer_extra_direct_link'] = ['nullable', 'string', 'max:500'];
+        $rules['footer_extra_contact_icon'] = ['nullable', 'string', 'max:100'];
+        return $rules;
+    }
+
+    /**
+     * «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — ذخیره‌ی واقعی (هدف update()).
+     */
+    private function applyFooterExtraSettings(array $data): void
+    {
+        if (isset($data['footer_extra_enabled'])) {
+            Setting::set('bootstrap_theme_footer_extra_enabled', $data['footer_extra_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('footer_extra_back_to_top_icon', $data)) {
+            Setting::set('bootstrap_theme_footer_extra_back_to_top_icon', $data['footer_extra_back_to_top_icon']);
+        }
+        if (isset($data['footer_extra_quick_contact_select'])) {
+            Setting::set('bootstrap_theme_footer_extra_quick_contact_select', $data['footer_extra_quick_contact_select']);
+        }
+        if (array_key_exists('footer_extra_direct_link', $data)) {
+            Setting::set('bootstrap_theme_footer_extra_direct_link', $data['footer_extra_direct_link']);
+        }
+        if (array_key_exists('footer_extra_contact_icon', $data)) {
+            Setting::set('bootstrap_theme_footer_extra_contact_icon', $data['footer_extra_contact_icon']);
+        }
     }
 
     /**

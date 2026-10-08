@@ -66,6 +66,7 @@ import { registerHeaderTitleBreadcrumbGseTargets, headerTitleBreadcrumbDraft, in
 // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-title-breadcrumb-divider.blade.php)
 import { registerHeaderTitleDividerGseTargets, headerTitleDividerDraft, initHeaderTitleDividerSection, initHeaderTitleDividerLivePreview, resendHeaderTitleDividerPreview } from './bootstrap-customizer/sections/header-title-breadcrumb-divider.js';
 import { registerFooterDividerGseTargets, footerDividerDraft, initFooterDividerSection, initFooterDividerLivePreview, resendFooterDividerPreview } from './bootstrap-customizer/sections/footer-divider.js';
+import { registerFooterExtraGseTargets, footerExtraDraft, initFooterExtraSection, initFooterExtraLivePreview, resendFooterExtraPreview } from './bootstrap-customizer/sections/footer-extra.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -289,12 +290,8 @@ GSE_TARGETS['footer-widgets-titles']          = { label: 'عنوان‌ها',   
 GSE_TARGETS['footer-widgets-heading-shape-1'] = { label: 'شکل عنوان ۱',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_heading_shape_1_style' };
 GSE_TARGETS['footer-widgets-heading-shape-2'] = { label: 'شکل عنوان ۲',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_heading_shape_2_style' };
 GSE_TARGETS['footer-widgets-links']           = { label: 'لینک‌ها',        hasHover: true,  hasDisplay: true, selector: '.site-footer .bs-fw-col a', draftKey: 'footer_widgets_links_style' };
-// «پاورقی ‹ تنظیمات بیشتر» (Capture265) — طبق تصریح دقیق کاربر، «بازگشت
-// به بالا»/«آیکون تماس» با تب شناور، «پاورقی»/«تماس» بدون هاور.
-GSE_TARGETS['footer-extra-back-to-top'] = { label: 'بازگشت به بالا', hasHover: true,  hasDisplay: true, selector: '.bs-fx-backtotop', draftKey: 'footer_extra_back_to_top_style' };
-GSE_TARGETS['footer-extra-container']   = { label: 'پاورقی',         hasHover: false, hasDisplay: true, selector: '.bs-fx', draftKey: 'footer_extra_container_style' };
-GSE_TARGETS['footer-extra-contact-icon']= { label: 'آیکون تماس',     hasHover: true,  hasDisplay: true, selector: '.bs-fx-contact-icon', draftKey: 'footer_extra_contact_icon_style' };
-GSE_TARGETS['footer-extra-contact']     = { label: 'تماس',           hasHover: false, hasDisplay: true, selector: '.bs-fx-contact', draftKey: 'footer_extra_contact_style' };
+// «پاورقی ‹ تنظیمات بیشتر» (Capture265) — ۴ کاشی: sections/footer-extra.js (همین نقطه، همون ترتیب)
+registerFooterExtraGseTargets(GSE_TARGETS);
 // «وبلاگ ‹ استایل دهی به آرشیو» — طبق تصریح دقیق کاربر، «کانتینر»/
 // «چکیده» (گروه اصلی) و هر ۴ کاشی «متا نوشته‌ها» بدون تب شناور؛
 // بقیه‌ی گروه اصلی با تب شناور.
@@ -1406,11 +1403,7 @@ document.addEventListener('DOMContentLoaded', function () {
         footer_widgets_particles_density: +document.getElementById('pbcFooterWidgetsParticlesDensityNum').value,
         footer_widgets_particles_speed: +document.getElementById('pbcFooterWidgetsParticlesSpeedNum').value,
         footer_widgets_particles_opacity: +document.getElementById('pbcFooterWidgetsParticlesOpacityNum').value,
-        footer_extra_enabled: document.getElementById('pbcFooterExtraEnabled').classList.contains('is-active'),
-        footer_extra_back_to_top_icon: document.getElementById('pbcFooterExtraBackToTopIconPick').dataset.icon || '',
-        footer_extra_quick_contact_select: document.getElementById('pbcFooterExtraQuickContactSelect').value,
-        footer_extra_direct_link: document.getElementById('pbcFooterExtraDirectLink').value,
-        footer_extra_contact_icon: document.getElementById('pbcFooterExtraContactIconPick').dataset.icon || '',
+        ...footerExtraDraft(), // «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — sections/footer-extra.js
         blog_archive_title_type: window.pbcInitialBlogTitleType || 'default',
         blog_archive_sidebar: window.pbcInitialBlogSidebar || 'default',
         blog_archive_title_image: document.getElementById('pbcBlogTitleImageUrl').value,
@@ -1739,7 +1732,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // ناوبری داخل آیفریم گم می‌شد (دقیقاً همون کلاس باگِ «طرح‌بندی»،
         // RULES.md ۴.۱). رفع شد با اضافه‌کردنش به همین بلوک.
         sendPreview('cookie_notice', { position: draft.cookie_notice_position });
-        sendFooterExtraPreview();
+        resendFooterExtraPreview(draft, sendPreview); // «پاورقی ‹ تنظیمات بیشتر» — sections/footer-extra.js
         sendPreview('topbar_left', draft.header_topbar_left);
         sendPreview('topbar_center', draft.header_topbar_center);
         sendPreview('topbar_right', draft.header_topbar_right);
@@ -1985,14 +1978,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // «پاورقی ‹ پاورقی (جداکننده)» — طبق قانون ۴.۱۰ RULES.md در sections/footer-divider.js (همین نقطه)
     initFooterDividerSection({ wireDividerPicker });
 
-    // پیش‌نمایش زنده‌ی «چسبان» و «پاورقی ‹ تنظیمات بیشتر»
+    // پیش‌نمایش زنده‌ی «چسبان»
     initHeaderStickyLivePreview({ draft, sendPreview }); // «سربرگ ‹ سربرگ (چسبان)» — sections/header-sticky.js
-    function sendFooterExtraPreview() {
-        sendPreview('footer_extra', { enabled: draft.footer_extra_enabled, link: draft.footer_extra_direct_link, contactIcon: draft.footer_extra_contact_icon, topIcon: draft.footer_extra_back_to_top_icon, quickContact: draft.footer_extra_quick_contact_select });
-    }
-    ['pbcFooterExtraEnabled', 'pbcFooterExtraBackToTopIconPick', 'pbcFooterExtraContactIconPick'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendFooterExtraPreview, 400)));
-    document.getElementById('pbcFooterExtraDirectLink').addEventListener('input', () => setTimeout(sendFooterExtraPreview, 0));
-    document.getElementById('pbcFooterExtraQuickContactSelect').addEventListener('change', () => setTimeout(sendFooterExtraPreview, 0));
+    initFooterExtraLivePreview({ draft, sendPreview }); // «پاورقی ‹ تنظیمات بیشتر» — sections/footer-extra.js
 
     /* ═════════════════════ «پاورقی ‹ ابزارک‌ها» (Capture264/105) ═════════════════════
        «ذرات» عیناً پورت‌شده از همون بخش «عنوان و راهنمای مسیر» (رنج‌ها/
@@ -2022,35 +2010,9 @@ document.addEventListener('DOMContentLoaded', function () {
     wireNumRangePair('pbcFooterWidgetsParticlesSpeedNum', 'pbcFooterWidgetsParticlesSpeedRange', 'footer_widgets_particles_speed');
     wireNumRangePair('pbcFooterWidgetsParticlesOpacityNum', 'pbcFooterWidgetsParticlesOpacityRange', 'footer_widgets_particles_opacity');
 
-    /* ═════════════════════ «پاورقی ‹ تنظیمات بیشتر» (Capture265) ═════════════════════ */
-    wirePillToggle('pbcFooterExtraEnabled', 'footer_extra_enabled');
-    document.getElementById('pbcFooterExtraBackToTopIconPick').addEventListener('click', function () {
-        const btn = this;
-        openIconPicker(cls => {
-            btn.dataset.icon = cls;
-            btn.innerHTML = '<i class="' + cls + '"></i>';
-            draft.footer_extra_back_to_top_icon = cls;
-        });
-    });
-    document.getElementById('pbcFooterExtraQuickContactSelect').addEventListener('change', function () {
-        draft.footer_extra_quick_contact_select = this.value;
-    });
-    // مداد «تماس سریع»: ویرایش همون برگه‌ی انتخاب‌شده (تب جدید)
-    document.getElementById('pbcFooterExtraQuickContactEdit').addEventListener('click', function () {
-        const m = /^page:(\d+)$/.exec(draft.footer_extra_quick_contact_select || '');
-        if (m) window.open(this.dataset.editUrl.replace('__ID__', m[1]), '_blank');
-    });
-    document.getElementById('pbcFooterExtraDirectLink').addEventListener('input', function () {
-        draft.footer_extra_direct_link = this.value;
-    });
-    document.getElementById('pbcFooterExtraContactIconPick').addEventListener('click', function () {
-        const btn = this;
-        openIconPicker(cls => {
-            btn.dataset.icon = cls;
-            btn.innerHTML = '<i class="' + cls + '"></i>';
-            draft.footer_extra_contact_icon = cls;
-        });
-    });
+    /* ───────────── «پاورقی ‹ پاورقی (تنظیمات بیشتر)» ─────────────
+       کل رفتار این بخش در bootstrap-customizer/sections/footer-extra.js. */
+    initFooterExtraSection({ draft, wirePillToggle, openIconPicker });
 
     /* ═════════════════════ «وبلاگ ‹ تنظیمات بایگانی» ═════════════════════
        «نوع عنوان»/«نوارکناری»: عیناً همون تابع عمومی `wireTextGridDropdown`

@@ -2474,56 +2474,9 @@
                 </div>
             </div>
 
-            {{-- ═══ سطح ۳ — پاورقی ‹ تنظیمات بیشتر (Capture265) ═══ --}}
-            <div class="pbc-page" data-page="footer-extra">
-                <div class="pbc-crumb" data-goto="footer"><i class="ti ti-arrow-big-right-lines"></i><span>پاورقی - تنظیمات بیشتر</span></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>پاورقی ثابت</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['footer_extra_enabled'] ? 'is-active' : '' }}" id="pbcFooterExtraEnabled">{{ $settings['footer_extra_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>بازگشت به بالا</span>
-                        <button type="button" class="pbc-social-icon-preview" id="pbcFooterExtraBackToTopIconPick" data-icon="{{ $settings['footer_extra_back_to_top_icon'] }}"><i class="{{ $settings['footer_extra_back_to_top_icon'] ?: 'fa-solid fa-chevron-up' }}"></i></button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>تماس سریع</span>
-                        <div style="display:flex;gap:6px">
-                            <select class="pbc-select" id="pbcFooterExtraQuickContactSelect">{!! $renderPatternOptions($settings['footer_extra_quick_contact_select']) !!}</select>
-                            <button type="button" class="pbc-social-icon-preview" style="text-decoration:none" id="pbcFooterExtraQuickContactEdit" data-edit-url="{{ route('admin.pages.edit', '__ID__') }}" title="ویرایش برگه‌ی تماس سریع"><i class="fa-regular fa-pen-to-square"></i></button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>لینک مستقیم</span>
-                        <input type="text" class="pbc-color-hex" id="pbcFooterExtraDirectLink" dir="ltr" placeholder="#" value="{{ $settings['footer_extra_direct_link'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>آیکون تماس</span>
-                        <button type="button" class="pbc-social-icon-preview" id="pbcFooterExtraContactIconPick" data-icon="{{ $settings['footer_extra_contact_icon'] }}"><i class="{{ $settings['footer_extra_contact_icon'] ?: 'fa-brands fa-whatsapp' }}"></i></button>
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>طرح</span> <i class="fa-solid fa-swatchbook"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="footer-extra-back-to-top"><i class="fa-solid fa-chevron-up"></i><span>بازگشت به بالا</span></div>
-                    <div class="pbc-tile" data-gse-open="footer-extra-container"><i class="fa-regular fa-square"></i><span>پاورقی</span></div>
-                    <div class="pbc-tile" data-gse-open="footer-extra-contact-icon"><i class="fa-brands fa-whatsapp"></i><span>آیکون تماس</span></div>
-                    <div class="pbc-tile" data-gse-open="footer-extra-contact"><i class="fa-solid fa-phone"></i><span>تماس</span></div>
-                </div>
-            </div>
+            {{-- طبق قانون ۴.۱۰ RULES.md — صفحه‌ی «پاورقی ‹ پاورقی (تنظیمات بیشتر)» به یک partial مستقل منتقل شده
+                 (closure `$renderPatternOptions` بالا مشترکه و همین‌جا می‌مونه). --}}
+            @include('admin.themes.bootstrap-customizer.footer-extra')
 
             {{-- طبق قانون ۴.۱۰ RULES.md — صفحه‌ی «سربرگ ‹ سربرگ (چسبان)» به یک partial مستقل منتقل شده. --}}
             @include('admin.themes.bootstrap-customizer.header-sticky')
