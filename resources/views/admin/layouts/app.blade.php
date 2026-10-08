@@ -625,8 +625,10 @@
                 <img src="{{ auth()->user()->avatar_url }}" alt="avatar"
                      class="w-9 h-9 rounded-full object-cover flex-shrink-0">
                 <div class="flex-1 min-w-0">
-                    <p class="text-sm font-medium truncate">{{ auth()->user()->display_name ?? auth()->user()->name }}</p>
-                    <p class="text-xs text-blue-300 truncate">{{ auth()->user()->roles->first()?->name }}</p>
+                    <p class="truncate">
+                        <span class="text-sm font-medium">{{ auth()->user()->display_name ?? auth()->user()->name }}</span>
+                        <span class="text-xs text-blue-300">: ({{ auth()->user()->roles->first()?->name }})</span>
+                    </p>
                 </div>
             </div>
         </div>
