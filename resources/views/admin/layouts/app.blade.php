@@ -17,6 +17,29 @@
         body { font-family: 'Vazirmatn', sans-serif; }
         .sidebar-link.active { background-color: #1e40af; color: #fff; }
         .sidebar-link:hover:not(.active) { background-color: #1e3a8a; }
+
+        /* ناحیه‌ی اسکرول سایدبار: هم‌رنگ پنل (آبی) به‌جای سفید پیش‌فرض مرورگر،
+           با میله/فلش روشن‌تر تا روی پس‌زمینه‌ی آبی مشخص باشند */
+        #sidebar nav {
+            scrollbar-width: thin;
+            scrollbar-color: #60a5fa #1e3a8a;
+        }
+        #sidebar nav::-webkit-scrollbar {
+            width: 8px;
+        }
+        #sidebar nav::-webkit-scrollbar-track {
+            background: #1e3a8a;
+        }
+        #sidebar nav::-webkit-scrollbar-thumb {
+            background: #60a5fa;
+            border-radius: 4px;
+        }
+        #sidebar nav::-webkit-scrollbar-thumb:hover {
+            background: #93c5fd;
+        }
+        #sidebar nav::-webkit-scrollbar-button {
+            background-color: #60a5fa;
+        }
     </style>
 
     @stack('styles')
@@ -597,7 +620,7 @@
         </nav>
 
         {{-- User info bottom --}}
-        <div class="p-4 border-t border-blue-800">
+        <div class="px-4 py-[4.5px] border-t border-blue-800">
             <div class="flex items-center gap-3">
                 <img src="{{ auth()->user()->avatar_url }}" alt="avatar"
                      class="w-9 h-9 rounded-full object-cover flex-shrink-0">
