@@ -266,3 +266,10 @@ test('customizer publish rejects oversized image data and accepts small images',
         ->assertStatus(422)->assertJsonValidationErrors('mobile_nav_items');
     expect(Setting::get('bootstrap_theme_mobile_nav_items'))->toBe($before);
 });
+
+test('both shape dividers have a GSE selector so their style tile reaches the site', function () {
+    // 🐛 «پاورقی ‹ جداکننده» ‹ کاشی «جداکننده» قبلاً selector نداشت ⇒ فقط UI+ذخیره بود
+    expect(bs_bar_gse_selectors())
+        ->toHaveKey('title_breadcrumb_divider_style', '#bsTitleDivider')
+        ->toHaveKey('footer_divider_style', '#bsFooterDivider');
+});

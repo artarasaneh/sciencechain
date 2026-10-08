@@ -726,6 +726,8 @@ if (! function_exists('bs_bar_gse_selectors')) {
         $out['title_breadcrumb_inner_row_br_style'] = '.bs-tb-br-row';
         $out['title_breadcrumb_path_style'] = '.bs-tb-path';
         $out['title_breadcrumb_divider_style'] = '#bsTitleDivider';
+        // 🐛 «پاورقی ‹ پاورقی (جداکننده)» ‹ کاشی «جداکننده»: قبلاً selector نداشت ⇒ فقط UI+ذخیره بود (همتای بالا).
+        $out['footer_divider_style'] = '#bsFooterDivider';
         $out['header_extra_container_style'] = '.bsc-main-header';
         $out['header_extra_banner_icon_style'] = '.bs-banner-icon';
         $out['header_extra_banner_top_style'] = '.bs-banner';

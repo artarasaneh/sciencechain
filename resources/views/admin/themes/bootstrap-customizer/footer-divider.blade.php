@@ -18,7 +18,8 @@
      - bootstrap-customizer.js: wireDividerPicker() (موتور انتخاب‌گر + پنل تنظیمات)، TITLE_DIVIDER_SHAPES / TITLE_DIVIDER_NAMES،
        wireWidthPair() / wireOptionalColorSwatch() / wirePillToggle()؛ CSS `.pbc-divider-*` همین فایل بلید اصلی؛
      - کنترلر: TITLE_DIVIDER_OPTIONS / TITLE_DIVIDER_TRANSFORM_OPTIONS، GSE_STYLE_KEYS (footer_divider_style)؛
-     - سایت: bs_divider_html() / bs_divider_responsive_css() در app/helpers.php (+ resources/data/divider-shapes.json و
+     - سایت: selector کاشی GSE (`footer_divider_style` ⇒ #bsFooterDivider) در bs_bar_gse_selectors()؛
+       bs_divider_html() / bs_divider_responsive_css() در app/helpers.php (+ resources/data/divider-shapes.json و
        مسیر /_bsc/shapes)، CSS `.bs-fdiv` در layouts/app.blade.php، شاخه‌ی مشترک listener `footer_divider || title_divider`
        در layouts/app.blade.php قالب.
 

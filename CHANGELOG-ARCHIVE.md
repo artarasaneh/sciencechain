@@ -17701,3 +17701,13 @@ outerHTML + هندسه‌ی پنل، payload ۹۷۴ کلید، لاگ پیش‌�
    `bs_bar_gse_selectors()` داره) — HTML سایت با استایل ذخیره‌شده (فونت ۱۲px) هیچ CSSی برای `#bsFooterDivider` جز
    ارتفاع‌های واکنشگرا نداشت؛ پیش‌نمایش زنده هم style GSE نساخت.
 
+### رفع یافته (تصمیم کاربر: «باگ رو رفع کن و سلکتور رو اضافه کن») — commit جدا
+`$out['footer_divider_style'] = '#bsFooterDivider';` در `bs_bar_gse_selectors()` (app/helpers.php، کنار همتای
+`#bsTitleDivider`) — همین آرایه هم CSS سایت (`$bsGseSelectors` لایوت) و هم پیش‌نمایش زنده (`BSC_GSE_SELECTORS`) رو
+تغذیه می‌کنه، پس یک خط هر دو رو درست کرد.
+- E2E از مسیر UI واقعی: شکل «sharp-bump» ⇒ کاشی «جداکننده» ⇒ فاصله‌ی خارجی بالا ۲۵ ⇒ پیش‌نمایش زنده `margin-top:25px`،
+  بعد از ناوبری آیفریم همون، بعد از انتشار روی سایت همون (چهار سمت ۲۵ چون linked پیش‌فرضه)؛ بدون خطا، لاگ خالی.
+- رگرسیون: تنها تفاوت‌ها با baseline اثر مستقیم رفع‌ان — خط `Object.assign(BSC_GSE_SELECTORS, …)` همه‌ی صفحه‌ها (کلید
+  جدید)، `<style id="bsc-footer-divider-style">` در وضعیت‌هایی که استایل ذخیره‌شده دارن، و style زنده‌ی GSE در لاگ E2E.
+- تست Pest جدید در BootstrapThemeRenderTest (هر دو selector جداکننده)؛ ۲۷۵ سبز.
+
