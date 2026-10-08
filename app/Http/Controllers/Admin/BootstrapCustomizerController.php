@@ -1000,16 +1000,8 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->headerMobileDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (تنظیمات بیشتر)» در headerExtraDefaults().
         $settings = array_merge($settings, $this->headerExtraDefaults());
-        // «سربرگ ‹ ثابت (ناوبری موبایل)» (Capture100/101/102).
-        $settings['mobile_nav_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_nav_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['mobile_nav_items'] = self::decodeArraySetting('bootstrap_theme_mobile_nav_items', []);
-        $settings['mobile_nav_items_title_mode'] = Setting::get('bootstrap_theme_mobile_nav_items_title_mode', 'disabled');
-        $settings['mobile_nav_active_style_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_nav_active_style_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['mobile_nav_expand_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_nav_expand_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['mobile_nav_expand_icon'] = Setting::get('bootstrap_theme_mobile_nav_expand_icon', '');
-        $settings['mobile_nav_expand_icon_position'] = Setting::get('bootstrap_theme_mobile_nav_expand_icon_position', '1');
-        $settings['mobile_nav_expand_icon_size'] = (int) Setting::get('bootstrap_theme_mobile_nav_expand_icon_size', 28);
-        $settings['mobile_nav_inner_menus'] = self::decodeArraySetting('bootstrap_theme_mobile_nav_inner_menus', []);
+        // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ ثابت (ناوبری موبایل)» در headerMobileNavDefaults().
+        $settings = array_merge($settings, $this->headerMobileNavDefaults());
         // «سربرگ ‹ عنوان و راهنمای مسیر» (Capture103).
         $settings['title_breadcrumb_header_position'] = Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default');
         $settings['title_breadcrumb_type'] = Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
@@ -1250,17 +1242,8 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->headerMobileRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (تنظیمات بیشتر)» در headerExtraRules().
         $rules = array_merge($rules, $this->headerExtraRules());
-        // «سربرگ ‹ ثابت (ناوبری موبایل)» (Capture100/101/102) — «موارد»/
-        // «منوهای داخلی» هر دو آرایه‌ی آزاد از آبجکت‌هان (repeater واقعی).
-        $rules['mobile_nav_enabled'] = ['nullable', 'boolean'];
-        $rules['mobile_nav_items'] = ['nullable', 'array'];
-        $rules['mobile_nav_items_title_mode'] = ['nullable', 'string', 'in:' . implode(',', self::MOBILE_NAV_ITEMS_TITLE_MODE_OPTIONS)];
-        $rules['mobile_nav_active_style_enabled'] = ['nullable', 'boolean'];
-        $rules['mobile_nav_expand_enabled'] = ['nullable', 'boolean'];
-        $rules['mobile_nav_expand_icon'] = ['nullable', 'string', 'max:100'];
-        $rules['mobile_nav_expand_icon_position'] = ['nullable', 'string', 'in:' . implode(',', self::MOBILE_NAV_EXPAND_ICON_POSITION_OPTIONS)];
-        $rules['mobile_nav_expand_icon_size'] = ['nullable', 'integer', 'min:8', 'max:200'];
-        $rules['mobile_nav_inner_menus'] = ['nullable', 'array'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ ثابت (ناوبری موبایل)» در headerMobileNavRules().
+        $rules = array_merge($rules, $this->headerMobileNavRules());
         // «سربرگ ‹ عنوان و راهنمای مسیر» (Capture103).
         $rules['title_breadcrumb_header_position'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_HEADER_POSITION_OPTIONS)];
         $rules['title_breadcrumb_type'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_TYPE_OPTIONS)];
@@ -1478,33 +1461,8 @@ class BootstrapCustomizerController extends Controller
         $this->applyHeaderMobileSettings($data);
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ سربرگ (تنظیمات بیشتر)» در applyHeaderExtraSettings().
         $this->applyHeaderExtraSettings($data);
-        if (isset($data['mobile_nav_enabled'])) {
-            Setting::set('bootstrap_theme_mobile_nav_enabled', $data['mobile_nav_enabled'] ? '1' : '0');
-        }
-        if (isset($data['mobile_nav_items'])) {
-            Setting::set('bootstrap_theme_mobile_nav_items', json_encode($data['mobile_nav_items'], JSON_UNESCAPED_UNICODE));
-        }
-        if (isset($data['mobile_nav_items_title_mode'])) {
-            Setting::set('bootstrap_theme_mobile_nav_items_title_mode', $data['mobile_nav_items_title_mode']);
-        }
-        if (isset($data['mobile_nav_active_style_enabled'])) {
-            Setting::set('bootstrap_theme_mobile_nav_active_style_enabled', $data['mobile_nav_active_style_enabled'] ? '1' : '0');
-        }
-        if (isset($data['mobile_nav_expand_enabled'])) {
-            Setting::set('bootstrap_theme_mobile_nav_expand_enabled', $data['mobile_nav_expand_enabled'] ? '1' : '0');
-        }
-        if (array_key_exists('mobile_nav_expand_icon', $data)) {
-            Setting::set('bootstrap_theme_mobile_nav_expand_icon', $data['mobile_nav_expand_icon']);
-        }
-        if (isset($data['mobile_nav_expand_icon_position'])) {
-            Setting::set('bootstrap_theme_mobile_nav_expand_icon_position', $data['mobile_nav_expand_icon_position']);
-        }
-        if (isset($data['mobile_nav_expand_icon_size'])) {
-            Setting::set('bootstrap_theme_mobile_nav_expand_icon_size', (string) $data['mobile_nav_expand_icon_size']);
-        }
-        if (isset($data['mobile_nav_inner_menus'])) {
-            Setting::set('bootstrap_theme_mobile_nav_inner_menus', json_encode($data['mobile_nav_inner_menus'], JSON_UNESCAPED_UNICODE));
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ ثابت (ناوبری موبایل)» در applyHeaderMobileNavSettings().
+        $this->applyHeaderMobileNavSettings($data);
         if (isset($data['title_breadcrumb_header_position'])) {
             Setting::set('bootstrap_theme_title_breadcrumb_header_position', $data['title_breadcrumb_header_position']);
         }
@@ -2667,6 +2625,78 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('header_banner_icon', $data)) {
             Setting::set('bootstrap_theme_header_banner_icon', $data['header_banner_icon']);
+        }
+    }
+
+    /**
+     * «سربرگ ‹ ثابت (ناوبری موبایل)» (Capture100/101/102) — معادل $settings (هدف edit()).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-mobile-nav.blade.php
+     */
+    private function headerMobileNavDefaults(): array
+    {
+        $settings = [];
+        $settings['mobile_nav_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_nav_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['mobile_nav_items'] = self::decodeArraySetting('bootstrap_theme_mobile_nav_items', []);
+        $settings['mobile_nav_items_title_mode'] = Setting::get('bootstrap_theme_mobile_nav_items_title_mode', 'disabled');
+        $settings['mobile_nav_active_style_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_nav_active_style_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['mobile_nav_expand_enabled'] = filter_var(Setting::get('bootstrap_theme_mobile_nav_expand_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['mobile_nav_expand_icon'] = Setting::get('bootstrap_theme_mobile_nav_expand_icon', '');
+        $settings['mobile_nav_expand_icon_position'] = Setting::get('bootstrap_theme_mobile_nav_expand_icon_position', '1');
+        $settings['mobile_nav_expand_icon_size'] = (int) Setting::get('bootstrap_theme_mobile_nav_expand_icon_size', 28);
+        $settings['mobile_nav_inner_menus'] = self::decodeArraySetting('bootstrap_theme_mobile_nav_inner_menus', []);
+        return $settings;
+    }
+
+    /**
+     * «سربرگ ‹ ثابت (ناوبری موبایل)» — معادل $rules (هدف update()): «موارد»/«منوهای داخلی» هر دو آرایه‌ی آزاد
+     * از آبجکت‌هان (repeater واقعی).
+     */
+    private function headerMobileNavRules(): array
+    {
+        $rules = [];
+        $rules['mobile_nav_enabled'] = ['nullable', 'boolean'];
+        $rules['mobile_nav_items'] = ['nullable', 'array'];
+        $rules['mobile_nav_items_title_mode'] = ['nullable', 'string', 'in:' . implode(',', self::MOBILE_NAV_ITEMS_TITLE_MODE_OPTIONS)];
+        $rules['mobile_nav_active_style_enabled'] = ['nullable', 'boolean'];
+        $rules['mobile_nav_expand_enabled'] = ['nullable', 'boolean'];
+        $rules['mobile_nav_expand_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['mobile_nav_expand_icon_position'] = ['nullable', 'string', 'in:' . implode(',', self::MOBILE_NAV_EXPAND_ICON_POSITION_OPTIONS)];
+        $rules['mobile_nav_expand_icon_size'] = ['nullable', 'integer', 'min:8', 'max:200'];
+        $rules['mobile_nav_inner_menus'] = ['nullable', 'array'];
+        return $rules;
+    }
+
+    /**
+     * «سربرگ ‹ ثابت (ناوبری موبایل)» — ذخیره (هدف update())؛ عیناً همون شرط‌های قبلی.
+     */
+    private function applyHeaderMobileNavSettings(array $data): void
+    {
+        if (isset($data['mobile_nav_enabled'])) {
+            Setting::set('bootstrap_theme_mobile_nav_enabled', $data['mobile_nav_enabled'] ? '1' : '0');
+        }
+        if (isset($data['mobile_nav_items'])) {
+            Setting::set('bootstrap_theme_mobile_nav_items', json_encode($data['mobile_nav_items'], JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['mobile_nav_items_title_mode'])) {
+            Setting::set('bootstrap_theme_mobile_nav_items_title_mode', $data['mobile_nav_items_title_mode']);
+        }
+        if (isset($data['mobile_nav_active_style_enabled'])) {
+            Setting::set('bootstrap_theme_mobile_nav_active_style_enabled', $data['mobile_nav_active_style_enabled'] ? '1' : '0');
+        }
+        if (isset($data['mobile_nav_expand_enabled'])) {
+            Setting::set('bootstrap_theme_mobile_nav_expand_enabled', $data['mobile_nav_expand_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('mobile_nav_expand_icon', $data)) {
+            Setting::set('bootstrap_theme_mobile_nav_expand_icon', $data['mobile_nav_expand_icon']);
+        }
+        if (isset($data['mobile_nav_expand_icon_position'])) {
+            Setting::set('bootstrap_theme_mobile_nav_expand_icon_position', $data['mobile_nav_expand_icon_position']);
+        }
+        if (isset($data['mobile_nav_expand_icon_size'])) {
+            Setting::set('bootstrap_theme_mobile_nav_expand_icon_size', (string) $data['mobile_nav_expand_icon_size']);
+        }
+        if (isset($data['mobile_nav_inner_menus'])) {
+            Setting::set('bootstrap_theme_mobile_nav_inner_menus', json_encode($data['mobile_nav_inner_menus'], JSON_UNESCAPED_UNICODE));
         }
     }
 

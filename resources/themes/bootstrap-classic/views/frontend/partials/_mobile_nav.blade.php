@@ -1,19 +1,19 @@
 {{--
     «سربرگ ‹ ثابت (ناوبری موبایل)» — نوار ثابت پایین صفحه‌ی موبایل (زیر lg).
-    آینه‌ی JS: پیام mobile_nav در layouts/app.blade.php — هر دو باید هم‌زمان تغییر کنند.
+    آینه‌ی JS: frontend/partials/_header_mobile_nav_preview.blade.php — هر دو باید هم‌زمان تغییر کنند.
+    مقادیر: App\Support\HeaderMobileNav (طبق قانون ۴.۱۰ RULES.md). فهرست همه‌ی فایل‌های این بخش: بالای
+    resources/views/admin/themes/bootstrap-customizer/header-mobile-nav.blade.php
 --}}
 @php
-    $bsMnOn = filter_var(\App\Models\Setting::get('bootstrap_theme_mobile_nav_enabled', false), FILTER_VALIDATE_BOOLEAN);
-    $bsMnItems = json_decode((string) \App\Models\Setting::get('bootstrap_theme_mobile_nav_items', '[]'), true);
-    $bsMnItems = is_array($bsMnItems) ? $bsMnItems : [];
-    $bsMnTitleMode = \App\Models\Setting::get('bootstrap_theme_mobile_nav_items_title_mode', 'disabled');
-    $bsMnActiveShape = filter_var(\App\Models\Setting::get('bootstrap_theme_mobile_nav_active_style_enabled', false), FILTER_VALIDATE_BOOLEAN);
-    $bsMnExpand = filter_var(\App\Models\Setting::get('bootstrap_theme_mobile_nav_expand_enabled', false), FILTER_VALIDATE_BOOLEAN);
-    $bsMnExpandIcon = trim((string) \App\Models\Setting::get('bootstrap_theme_mobile_nav_expand_icon', '')) ?: 'fa-solid fa-bars';
-    $bsMnExpandPos = max(1, (int) \App\Models\Setting::get('bootstrap_theme_mobile_nav_expand_icon_position', 1));
-    $bsMnExpandSize = max(8, (int) \App\Models\Setting::get('bootstrap_theme_mobile_nav_expand_icon_size', 28));
-    $bsMnInner = json_decode((string) \App\Models\Setting::get('bootstrap_theme_mobile_nav_inner_menus', '[]'), true);
-    $bsMnInner = is_array($bsMnInner) ? $bsMnInner : [];
+    $bsMnOn = \App\Support\HeaderMobileNav::enabled();
+    $bsMnItems = \App\Support\HeaderMobileNav::items();
+    $bsMnTitleMode = \App\Support\HeaderMobileNav::titleMode();
+    $bsMnActiveShape = \App\Support\HeaderMobileNav::activeShape();
+    $bsMnExpand = \App\Support\HeaderMobileNav::expandEnabled();
+    $bsMnExpandIcon = \App\Support\HeaderMobileNav::expandIcon();
+    $bsMnExpandPos = \App\Support\HeaderMobileNav::expandPosition();
+    $bsMnExpandSize = \App\Support\HeaderMobileNav::expandSize();
+    $bsMnInner = \App\Support\HeaderMobileNav::innerMenus();
     $bsMnPath = '/' . ltrim(request()->path(), '/');
 @endphp
 <nav id="bsMobNav" class="bs-mn d-lg-none {{ $bsMnActiveShape ? 'bs-mn-shape' : '' }}" @if(! $bsMnOn) hidden @endif>{!! \App\Support\MobileStickyNav::open() !!}
