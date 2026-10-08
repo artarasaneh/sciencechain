@@ -17604,3 +17604,24 @@ baseline دو بار با خودش یکسان (۳۲ خروجی): HTML `/`، `/bl
    (`afterNav`) الگوی انتخاب‌شده‌ی منتشرنشده گم می‌شه و پاورقی به حالت منتشرشده برمی‌گرده (نقض RULES.md ۴.۱) —
    همون کلاس باگی که برای «سربرگ ‹ الگوی دلخواه» با `resendHeaderPatternPreview` رفع شده بود.
 
+### رفع‌ها (تصمیم کاربر: «باگ رو رفع کن و هر خطای دیگری هم که می‌بینی») — commitهای جدا
+1. **resend پیش‌نمایش**: `resendFooterPatternPreview(draft, sendPreview)` در `sections/footer-pattern.js` + یک خط در
+   بلوک iframe load (کنار `resendHeaderPatternPreview`). E2E: `afterNav` حالا با پیش‌نمایش زنده یکسانه (قبلاً خالی).
+   اثر جانبی بی‌ضرر: `live0` کلاس `#bsFtrDefault` رو `bs-pat-default` می‌بینه نه `bs-pat-default ` (فاصله‌ی انتهایی)،
+   چون resend لحظه‌ی لود از classList عبور می‌کنه.
+2. **🐛 یافته‌ی جدید حین audit — برگه‌های آرت‌منتوری در همه‌ی دراپ‌داون‌های الگو خالی بودن** (تست واقعی: برگه‌ی منتشرشده
+   با config آرت‌منتور ⇒ `#bsFtrPatDesk` خالی و `/_bsc/page/{id}` خالی). ریشه: همه‌جا فقط `pages.content` خونده
+   می‌شد، ولی `save()`/`publish()` آرت‌منتور فقط `config`/`status` رو می‌نویسن. موتور مشترک ۷ نقطه بود ⇒ با تصمیم کاربر
+   (AskUserQuestion: «رفع مرکزی همه‌جا») کلاس جدید `app/Support/PatternPage.php` (`html(int $id)`، `fromValue($v)`):
+   برگه‌ی آرت‌منتوری مثل پاورقی آرت‌منتوری `__footer__` رندر می‌شه (`pbBuildResponsiveCss` + `pbBuildCustomCss` در
+   `<style>` + `renderContainer`)؛ برگه‌ی ساده دقیقاً همون `content` قبلی. جایگزین شد در: `bs_pattern_html()` (سربرگ/
+   پاورقی/چسبان/بنر/پیشخوان/تماس سریع)، `$pageHtml` المان «الگوی دلخواه» نوار بالا در `bs_render_topbar_element()`،
+   `HeaderMobile::pageHtml()`، محتوای «برگه‌ی دلخواه» آرشیو وبلاگ و فروشگاه، و route `/_bsc/page/{id}`.
+   - ⚠️ ستون `pages.config` رو migration خودِ ماژول آرت‌منتور می‌سازه ⇒ `config` فقط وقتی ماژول فعاله کوئری می‌شه
+     (این مورد رو تست Pest پیدا کرد؛ بدون این محافظ، روی MySQL بدون ماژول خطا می‌داد).
+   - محدودیت همسان با پاورقی آرت‌منتوری فعلی (Honest Gap، نه رگرسیون): runtime اسکریپتی ویجت‌های تعاملی آرت‌منتور
+     (اسلایدر/تب و ...) روی صفحات قالب لود نمی‌شه.
+   - تست: رگرسیون برگه‌ی ساده — همون ۱۲ HTML سایت + DB/payload/هندسه بایت‌به‌بایت یکسان با baseline؛ برگه‌ی آرت‌منتوری —
+     سایت (کانتینر رندر شد، پاورقی پیش‌فرض روی دسکتاپ پنهان)، endpoint، E2E کاستومایزر (گزینه زیر «کتابخانه المنتور»،
+     پیش‌نمایش زنده + بعد از ناوبری آیفریم) و اسکرین‌شات؛ `tests/Feature/PatternPageTest.php` (۳ تست)؛ Pest ۲۷۱ سبز.
+

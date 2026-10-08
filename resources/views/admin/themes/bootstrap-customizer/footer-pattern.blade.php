@@ -3,7 +3,7 @@
      ▓▓ نقشه‌ی کامل فایل‌های این بخش (برای هر تغییری فقط همین‌ها) ▓▓
      ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/footer-pattern.blade.php  ← همین فایل
      ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/footer-pattern.js
-                            (کلیدهای draft + listenerهای ۲ دراپ‌داون + ارسال پیش‌نمایش زنده‌ی الگو)
+                            (کلیدهای draft + listenerهای ۲ دراپ‌داون + ارسال پیش‌نمایش زنده‌ی الگو + resend بعد از لود آیفریم)
      ③ ذخیره (PHP):         BootstrapCustomizerController — footerPatternDefaults() / footerPatternRules() /
                             applyFooterPatternSettings() (طبق RULES.md ۴.۸ داخل همون کنترلر — grep: footerPattern)
      این بخش GSE_TARGETS، کلاس Support و partial رندر/پیش‌نمایش اختصاصی نداره: رندر سایت فقط دو صدا زدنِ
@@ -13,6 +13,7 @@
        «سربرگ ‹ الگوی دلخواه» در bootstrap-customizer.blade.php (همین فایل ازش استفاده می‌کنه)؛
      - داده‌ی صفحات `header_pattern_pages`/`header_pattern_plain_pages` در edit() کنترلر؛
      - import/صدا زدن در bootstrap-customizer.js (spread draft + initFooterPatternSection + initFooterPatternLivePreview)؛
+     - محتوای برگه‌ی انتخابی (ساده یا آرت‌منتوری): app/Support/PatternPage.php (مشترک همه‌ی دراپ‌داون‌های الگو)؛
      - رندر سایت: bs_pattern_html()/bs_pattern_classes() در app/helpers.php (مشترک با سربرگ/موبایل) و
        #bsFtrPatDesk/#bsFtrPatMob/#bsFtrDefault بالای frontend/partials/_footer.blade.php قالب
        (#bsFtrDefault کل پاورقی پیش‌فرض رو می‌پیچه و تا انتهای همون فایل بسته نمی‌شه)؛
