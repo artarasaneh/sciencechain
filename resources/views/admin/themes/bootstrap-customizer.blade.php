@@ -239,9 +239,9 @@
         .pbc-panel.collapsed { flex: 0 0 14px; min-width: 14px; overflow: hidden; }
         .pbc-panel-toggle {
             position: absolute; left: -14px; top: 50%; transform: translateY(-50%);
-            width: 14px; height: 48px; background: #f5f5f5; border: 1px solid #e6e9ec; border-right: none;
+            width: 14px; height: 48px; background: #1b2430; border: 1px solid #e6e9ec; border-right: none;
             border-radius: 6px 0 0 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-            color: #9b9b9b; font-size: 10px; z-index: 10;
+            color: #e6e9ee; font-size: 10px; z-index: 10;
         }
         .pbc-panel.collapsed .pbc-panel-toggle { left: 0 !important; }
         .pbc-topbar {
