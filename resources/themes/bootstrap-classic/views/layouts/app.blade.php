@@ -31,9 +31,7 @@
     }
     if (empty($bscMenus['main_menu'])) { $bscMenus['main_menu'] = app(\App\Services\MenuService::class)->defaultMainMenu(); }
     // «افکت‌های شناور منو» (سربرگ ‹ تنظیمات بیشتر): طبق قانون ۴.۱۰ RULES.md — App\Support\HeaderExtra::bodyClasses()
-    // «عنوان و راهنمای مسیر»: نوع (نوار/غیرفعال) و موقعیت سربرگ نسبت به نوار
-    $bsTbType0 = \App\Models\Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
-    $bsTbHp0 = \App\Models\Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default');
+    // «عنوان و راهنمای مسیر»: نوع (نوار/غیرفعال) و موقعیت سربرگ نسبت به نوار — طبق قانون ۴.۱۰ RULES.md در App\Support\TitleBreadcrumb::bodyClasses()
     $bsNoResponsive = filter_var(\App\Models\Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN);
 @endphp
 <!DOCTYPE html>
@@ -361,24 +359,7 @@
         .bs-fw-particles { position: absolute; inset: 0; z-index: 0; pointer-events: none; } .bs-fw-particles[hidden] { display: none; }
         .bs-fdiv { line-height: 0; margin-bottom: -1px; } .bs-fdiv-top { position: relative; z-index: 2; }
         @include('frontend.partials._header_extra_styles')
-        /* «عنوان و راهنمای مسیر» — نوار عنوان */
-        body.bs-tb-on .bs-tb-inline, body.bs-tb-off .bs-tb-inline { display: none !important; }
-        .bs-tb { position: relative; padding: 2.5rem 0; background: var(--bs-tertiary-bg); text-align: center; overflow: hidden; }
-        .bs-tb[hidden], .bs-tb [hidden] { display: none !important; }
-        .bs-tb-particles { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-        .bs-tb-inner { position: relative; z-index: 1; }
-        .bs-tb-title { font-size: 1.75rem; margin: 0 0 .5rem; }
-        .bs-tb-br .breadcrumb { justify-content: center; background: none; padding: 0; margin: 0; }
-        .bs-tb-sep { padding: 0 .5rem; font-size: .7em; opacity: .7; display: inline-flex; align-items: center; }
-        .bs-tb .breadcrumb-item::before { display: none; } .bs-tb .breadcrumb-item + .breadcrumb-item { padding: 0; }
-        .bs-tb-l-row .bs-tb-inner { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-        .bs-tb-l-row .bs-tb-title { margin: 0; } .bs-tb-l-row .bs-tb-br .breadcrumb { justify-content: flex-end; }
-        .bs-tb-l-start { text-align: start; } .bs-tb-l-start .bs-tb-br .breadcrumb { justify-content: flex-start; }
-        .bs-tb-l-bcleft .bs-tb-br .breadcrumb { justify-content: flex-start; direction: ltr; }
-        .bs-tb .bs-fdiv { position: absolute; left: 0; right: 0; bottom: -1px; margin: 0; }
-        @media (min-width: 992px) { body.bs-hp-overlay-desktop .bsc-main-header, body.bs-hp-overlay-desktop .bsc-topbar, body.bs-hp-overlay-desktop-tablet .bsc-main-header, body.bs-hp-overlay-desktop-tablet .bsc-topbar { position: absolute !important; left: 0; right: 0; z-index: 1030; background: transparent !important; } body.bs-hp-overlay-desktop .bs-tb, body.bs-hp-overlay-desktop-tablet .bs-tb { padding-top: 7rem; } }
-        @media (min-width: 768px) and (max-width: 991.98px) { body.bs-hp-overlay-desktop-tablet .bsc-main-header, body.bs-hp-overlay-desktop-tablet .bsc-topbar { position: absolute !important; left: 0; right: 0; z-index: 1030; background: transparent !important; } body.bs-hp-overlay-desktop-tablet .bs-tb { padding-top: 7rem; } }
-        body.bs-hp-overlay-all .bsc-main-header, body.bs-hp-overlay-all .bsc-topbar { position: absolute !important; left: 0; right: 0; z-index: 1030; background: transparent !important; } body.bs-hp-overlay-all .bs-tb { padding-top: 7rem; }
+        @include('frontend.partials._header_title_breadcrumb_styles')
         /* «سربرگ ‹ موبایل» و منوی کشویی موبایل */
         :where(.bs-mm-item) { color: var(--bs-body-color); } :where(.bs-mm-sub) { color: var(--bs-secondary-color); }
         .bs-mm-plain .bs-share-icon { border-color: transparent; }
@@ -641,7 +622,7 @@
     @include('frontend.partials._header_hidden_panel_assets')
     @include('frontend.partials._quick_contact_assets')
 </head>
-<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ \App\Support\HeaderSticky::mainClass() }}{{ $bsTbType0 === 'title-breadcrumb' ? ' bs-tb-on' : '' }}{{ $bsTbType0 === 'disabled' ? ' bs-tb-off' : '' }}{{ $bsTbType0 === 'title-breadcrumb' && str_starts_with($bsTbHp0, 'overlay') ? ' bs-hp-' . $bsTbHp0 : '' }}{{ \App\Support\HeaderExtra::bodyClasses() }}{{ \App\Support\HeaderSticky::topClass() }}{{ \App\Support\HeaderSticky::botClass() }}{{ \App\Support\HeaderSticky::smartClass() }}{{ \App\Support\HeaderSticky::mobileClass() }}{{ \App\Support\HeaderSocial::bodyClasses() }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
+<body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ \App\Support\HeaderSticky::mainClass() }}{{ \App\Support\TitleBreadcrumb::bodyClasses() }}{{ \App\Support\HeaderExtra::bodyClasses() }}{{ \App\Support\HeaderSticky::topClass() }}{{ \App\Support\HeaderSticky::botClass() }}{{ \App\Support\HeaderSticky::smartClass() }}{{ \App\Support\HeaderSticky::mobileClass() }}{{ \App\Support\HeaderSocial::bodyClasses() }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
 @if($bsPlOn)
     <div id="bscPageLoading" class="bsc-pl bsc-pl-{{ $bsPlEffect }}">
@@ -740,6 +721,7 @@ var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._header_mobile_preview')
 @include('frontend.partials._header_extra_preview')
 @include('frontend.partials._header_mobile_nav_preview')
+@include('frontend.partials._header_title_breadcrumb_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
 // پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
 // fallback واقعی سمت سرور برگرده (نه به آخرین مقدار نمایش‌داده‌شده) —
@@ -1781,27 +1763,9 @@ window.addEventListener('message', function (event) {
             fv.remove();
         }
     } else if (msg.field === 'title_bar') {
-        var tv = msg.value || {}, tbar = document.getElementById('bsTitleBar');
-        var tbody = document.body; tbody.classList.toggle('bs-tb-on', tv.type === 'title-breadcrumb'); tbody.classList.toggle('bs-tb-off', tv.type === 'disabled');
-        tbody.className = tbody.className.replace(/\bbs-hp-\S+/g, '').replace(/\s+/g, ' ').trim();
-        if (tv.type === 'title-breadcrumb' && String(tv.headerPos || '').indexOf('overlay') === 0) tbody.classList.add('bs-hp-' + tv.headerPos);
-        if (!tbar) return;
-        tbar.hidden = tv.type !== 'title-breadcrumb';
-        var LM = { 'default': [1, 1, 'stack'], 'breadcrumb-and-title': [1, 1, 'stack'], 'title-only': [1, 0, 'stack'], 'breadcrumb-only': [0, 1, 'stack'], 'title-above-content': [1, 0, 'start'], 'title-right-breadcrumb-left': [1, 1, 'row'], 'breadcrumb-left': [1, 1, 'bcleft'], 'breadcrumb-title-above-content': [1, 1, 'start'] };
-        var lm = LM[tv.location] || LM['default'];
-        tbar.className = 'bs-tb bs-tb-l-' + lm[2];
-        tbar.querySelector('.bs-tb-row').hidden = !lm[0]; tbar.querySelector('.bs-tb-br').hidden = !(lm[1] && !tv.hideBreadcrumb);
-        var tcr = []; try { tcr = JSON.parse(tbar.getAttribute('data-crumbs')); } catch (e) {}
-        var thi = (tv.homeIcon || '').trim() || 'fa-solid fa-house', tsi = (tv.sepIcon || '').trim() || 'fa-solid fa-angle-left', th = '';
-        tcr.forEach(function (c, i) {
-            th += '<li class="breadcrumb-item">' + (i === 0 && tv.homeType === 'icon' ? '<a href="' + bscEscapeHtml(c[1] || '#') + '" class="text-decoration-none"><i class="' + bscEscapeHtml(thi) + '"></i></a>' : (c[1] ? '<a href="' + bscEscapeHtml(c[1]) + '" class="text-decoration-none">' + bscEscapeHtml(c[0]) + '</a>' : '<span>' + bscEscapeHtml(c[0]) + '</span>')) + '</li>';
-            if (i < tcr.length - 1) th += '<li class="bs-tb-sep" aria-hidden="true"><i class="' + bscEscapeHtml(tsi) + '"></i></li>';
-        });
-        tbar.querySelector('.bs-tb-path ol').innerHTML = th;
+        bscTitleBarPreview(msg.value);
     } else if (msg.field === 'title_particles') {
-        var tpe = document.getElementById('bsTbParticles'); if (!tpe) return;
-        var tpv = msg.value || {}; tpe.hidden = !tpv.enabled;
-        if (tpv.enabled) window.bscLoadParticles(function () { window.bsParticlesInit(tpe, tpv); });
+        bscTitleParticlesPreview(msg.value);
     } else if (msg.field === 'footer_particles') {
         var pel = document.getElementById('bsFwParticles'); if (!pel) return;
         var pcv = msg.value || {};
