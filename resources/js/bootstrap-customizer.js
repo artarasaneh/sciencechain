@@ -43,7 +43,7 @@ import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resend
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
 // «سربرگ ‹ سربرگ (الگوی دلخواه)» — کل JS این بخش (draft، listenerها، پیش‌نمایش الگوها) در یک ماژول.
 import { headerPatternDraft, headerPatternStickyDraft, initHeaderPatternSection, resendHeaderPatternPreview } from './bootstrap-customizer/sections/header-pattern.js';
-import { footerPatternDraft, initFooterPatternSection, initFooterPatternLivePreview } from './bootstrap-customizer/sections/footer-pattern.js';
+import { footerPatternDraft, initFooterPatternSection, initFooterPatternLivePreview, resendFooterPatternPreview } from './bootstrap-customizer/sections/footer-pattern.js';
 // «سربرگ ‹ سربرگ (اصلی)» — سه ناحیه‌ی این بخش (نمونه‌ی 'main' موتور مشترک نوارها).
 import { initHeaderMainSection } from './bootstrap-customizer/sections/header-main.js';
 import { initHeaderBottomSection } from './bootstrap-customizer/sections/header-bottom.js';
@@ -1733,6 +1733,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendHeaderLogoPreview(draft, sendPreview); // «سربرگ ‹ لوگو» — sections/header-logo.js
         resendHeaderSocialPreview(draft, sendPreview); // «سربرگ ‹ شبکه‌های اجتماعی» — sections/header-social.js
         resendHeaderPatternPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (الگوی دلخواه)» — sections/header-pattern.js
+        resendFooterPatternPreview(draft, sendPreview); // «پاورقی ‹ پاورقی (الگوی دلخواه)» — sections/footer-pattern.js
         resendHeaderStickyPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (چسبان)» — sections/header-sticky.js
         resendHeaderMobilePreview(draft, sendPreview); // «سربرگ ‹ سربرگ (موبایل)» — sections/header-mobile.js
         resendHeaderExtraPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» — sections/header-extra.js

@@ -1,5 +1,5 @@
 // «پاورقی ‹ پاورقی (الگوی دلخواه)» (بوت‌استرپ کاستومایزر) — کل JS این بخش در یک فایل:
-// کلیدهای draft، listenerهای ۲ دراپ‌داون و ارسال پیش‌نمایش زنده‌ی الگو.
+// کلیدهای draft، listenerهای ۲ دراپ‌داون، ارسال پیش‌نمایش زنده‌ی الگو و resend بعد از هر لود آیفریم.
 // bootstrap-customizer.js فقط import و صدا می‌زنه (هر تابع دقیقاً در نقطه‌ی قبلیِ خودش،
 // تا ترتیب ثبت listenerها عوض نشه). این بخش GSE_TARGETS نداره.
 // فهرست همه‌ی فایل‌های این بخش: بالای
@@ -39,4 +39,14 @@ export function initFooterPatternLivePreview({ sendPreview }) {
     [['pbcFooterPatternSelect', 'pbcFooterPatternTabletMobile', 'footer_pattern']].forEach(([a, b, f]) => {
         [a, b].forEach(id => document.getElementById(id).addEventListener('change', () => sendPreview(f, { desktop: document.getElementById(a).value, mobile: document.getElementById(b).value })));
     });
+}
+
+/**
+ * 🐛 قانون ۴.۱: پیش‌نمایش زنده‌ی دو دراپ‌داون قبلاً در بلوک iframe load دوباره ارسال نمی‌شد، پس با ناوبری
+ * داخل آیفریم الگوی انتخاب‌شده‌ی منتشرنشده گم می‌شد. از داخل بلوک iframe.addEventListener('load', ...) صدا زده می‌شه.
+ * @param {Object} draft
+ * @param {Function} sendPreview
+ */
+export function resendFooterPatternPreview(draft, sendPreview) {
+    sendPreview('footer_pattern', { desktop: draft.footer_pattern_select, mobile: draft.footer_pattern_tablet_mobile });
 }
