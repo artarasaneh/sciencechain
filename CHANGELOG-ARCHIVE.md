@@ -17321,3 +17321,58 @@ CSS حالا فقط `.bsc-main-header`، نوار بالای واقعی (`.bsc-t
 با `pwsh` در یک clone جدا (بخش چک): فقط lock ← برگشت و ادامه؛ lock + package.json ← توقف؛ فایل دیگه ← توقف؛ تمیز ← عادی.
 `npm ci` روی lock فعلی (شامل `@rollup/rollup-win32-x64-msvc` / `@esbuild/win32-x64`) بی‌خطا، `npm run build` موفق، lock
 دست‌نخورده. راه‌حل فوری همکار (بدون این تغییر): `git checkout -- package-lock.json` و بعد `.\sync.bat`.
+
+## بوت‌استرپ کاستومایزر ‹ «سربرگ ‹ ثابت (ناوبری موبایل)» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۰۷
+
+### audit
+- پنل (`data-page="header-fixed-mobile-nav"`): سوییچ «منو ثابت موبایل» (+ بدنه‌ی شرطی `#pbcMobileNavBody`)،
+  repeater «موارد» (عنوان + نوع آیکون/تصویر + آیکون یا آپلود تصویر + لینک + زبانه‌ی جدید؛ درگ با Sortable)،
+  «عنوان موارد» (دراپ‌داون)، «شکل منوی فعال» (پیل)، «باز شدن» (پیل + آیکون + موقعیت + اندازه با عدد/میله)،
+  repeater «منوهای داخلی» (عنوان + لینک) + ۷ کاشی GSE (کانتینر/لینک‌ها/آیکون‌ها/عنوان + آیکون/منو/موارد منو).
+- JS: ۷ هدف GSE، ۹ کلید draft، listenerهای پنل در دو نقطه‌ی جدا، پیش‌نمایش `mobile_nav` با هر
+  click/input/change صفحه (`window.sendMobileNavPreview` سراسری). **هیچ خطی در بلوک iframe load نداشت.**
+- PHP: ۹ کلید، rules (ثابت‌های `MOBILE_NAV_*_OPTIONS`)، ذخیره (دو آرایه با `json_encode`).
+- سایت: بلوک php ۹ متغیر + markup در `frontend/partials/_mobile_nav.blade.php` قالب، CSS (۱۳ خط) در `<style>`
+  اصلی لایوت، اسکریپت باز/بسته‌شدن منوی داخلی بعد از include، شاخه‌ی listener `mobile_nav` (آینه‌ی JS markup).
+  سلکتورهای GSE در `bs_bar_gse_selectors()` (مشترک)؛ تأخیر رندر = بخش «سرعت و عملکرد» (`MobileStickyNav`).
+
+### جداسازی
+- ① `admin/themes/bootstrap-customizer/header-mobile-nav.blade.php` (نقشه‌ی فایل‌ها).
+- ② `sections/header-mobile-nav.js`: `registerHeaderMobileNavGseTargets()`، `headerMobileNavDraft()` (spread)،
+  `initHeaderMobileNavSection({ draft, wirePillToggle })`، `initHeaderMobileNavPreviewAndLists({ draft,
+  sendPreview, wireWidthPair, openIconPicker, escapeHtml, pbcImageTooBig })` — هر کدوم در نقطه‌ی قبلی خودش،
+  متن کد عیناً کپی (با اسکریپت مقایسه‌ی رشته‌ای تأیید شد)؛ `Sortable` خود ماژول import می‌کنه.
+- ③ `headerMobileNavDefaults()` / `headerMobileNavRules()` / `applyHeaderMobileNavSettings()`.
+- ④ `app/Support/HeaderMobileNav.php` (۹ getter؛ بلوک `@php` بالای `_mobile_nav` سر جاش موند، فقط مقادیرش از
+  getterها)؛ partialهای `_header_mobile_nav_styles` (خط `@include` با ۸ فاصله)، `_header_mobile_nav_scripts`،
+  `_header_mobile_nav_preview` (`bscHeaderMobileNavPreview(value)`؛ شاخه یک‌خطی).
+
+### اثبات «بدون تغییر»
+baseline دو بار با خودش یکسان (۲۴ خروجی): HTML صفحه‌ی اصلی و /blog در ۳ وضعیت (خالی / ۲ مورد + inline + شکل فعال
++ گسترش با آیکون/موقعیت ۲/اندازه + منوی داخلی + ۲ استایل GSE / یک مورد + block + گسترش با موقعیت بیشتر از
+تعداد)؛ outerHTML + هندسه‌ی پنل؛ دو سناریوی E2E (ویرایش همه‌ی فیلدها/repeaterها + ناوبری آیفریم؛ و خاموش/خالی
+کردن همه) با payload (۹۷۴ کلید)، DB و صفحه‌ی بعد از انتشار. بعد از جداسازی: پنل/هندسه/payload/DB/لاگ E2E
+**بایت‌به‌بایت یکسان**؛ HTML سایت در هر ۸ صفحه فقط در کد جابه‌جاشده‌ی پیش‌نمایش (محتوای diff بدون شماره‌ی
+خط در هر ۸ یکسان)؛ `laravel.log` خالی؛ Pest ۲۵۷ سبز.
+
+### یافته‌ها (گزارش‌شده در audit)
+1. **[با تست واقعی]** پیش‌نمایش زنده‌ی `mobile_nav` در بلوک iframe load دوباره ارسال نمی‌شه — بعد از ناوبری
+   داخل آیفریم نوار به وضعیت منتشرشده برمی‌گرده (همون کلاس باگ RULES.md ۴.۱).
+2. **[از روی کد]** آیکون «باز شدن» بعد از انتخاب قابل حذف نیست (پیکر گزینه‌ی خالی نداره، دکمه‌ی ✕ هم نیست)؛
+   برگشت به پیش‌فرض `fa-solid fa-bars` از پنل ممکن نیست — همون یافته‌ی آیکون بنر «تنظیمات بیشتر».
+
+### رفع یافته‌ها (تصمیم کاربر: هر دو رفع بشن) — هر کدوم commit جدا
+1. **resend پیش‌نمایش**: `resendHeaderMobileNavPreview(draft, sendPreview)` در `sections/header-mobile-nav.js`
+   (payload مشترک `mobileNavPreviewPayload()` با ارسال زنده) + یک خط در بلوک iframe load، کنار resend بقیه‌ی
+   بخش‌های سربرگ. E2E: بعد از ویرایش همه‌ی فیلدها و ناوبری آیفریم به /blog، نوار همون پیش‌نویس رو نگه داشت
+   (قبل: hidden و خالی)؛ نشانگر «فعال» درست روی /blog جابه‌جا شد.
+2. **✕ حذف آیکون «باز شدن»**: `#pbcMobileNavExpandIconClear` (همون الگوی `#pbcHeaderBannerIconClear`)، فقط
+   وقتی آیکون انتخاب شده دیده می‌شه. ذخیره از قبل با `array_key_exists` مقدار `''` رو می‌نوشت. E2E: کلیک ✕ ⇒
+   پیش‌نمایش `fa-solid fa-bars` (با ناوبری آیفریم هم موند)، انتشار `""`، DB خالی، سایت `fa-solid fa-bars`؛
+   انتخاب دوباره ⇒ ✕ برگشت.
+- Pest: `tests/Feature/HeaderMobileNavTest.php` (۲ تست)؛ کل ۲۵۹ سبز؛ `laravel.log` خالی.
+
+### یافته‌ی جدید حین تست (گزارش، نه رفع)
+- **[با تست واقعی]** انتخاب آیکون «باز شدن» از پیکر، پیش‌نمایش آیفریم رو تا تعامل بعدی با پنل به‌روز نمی‌کنه
+  (listener صفحه ۱۲۰ms بعد از کلیک روی دکمه‌ی پیکر می‌فرسته، قبل از انتخاب؛ callback پیکر خودش ارسال نمی‌کنه).
+  از قبل از جداسازی وجود داشت. احتمالاً آیکون بنر «تنظیمات بیشتر» هم همین الگو رو داره (از روی کد، تست نشده).
