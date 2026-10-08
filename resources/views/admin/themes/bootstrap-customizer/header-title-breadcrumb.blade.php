@@ -29,6 +29,9 @@
      - بخش جدای «عنوان و راهنمای مسیر (جداکننده)»: #bsTbDividerSlot داخل _title_bar و قانون CSS `.bs-tb .bs-fdiv`
        (جایگاه جداکننده داخل نوار، داخل _header_title_breadcrumb_styles) مال اون بخشن.
 
+     یافته‌های audit ۲۰۲۶-۱۰-۰۸ رفع شد:
+     ۴. ✅ آیکون پیش‌فرض «جداکننده منو» در پنل همون آیکون سایت/پیش‌نمایش شد (fa-solid fa-angle-left، قبلاً fa-chevron-left).
+
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
      تا HTML پنل بایت‌به‌بایت یکسان بمونه. --}}
 <div class="pbc-page" data-page="header-title-breadcrumb">
@@ -141,7 +144,7 @@
                 <div class="pbc-field">
                     <div class="pbc-field-label">
                         <span>جداکننده منو</span>
-                        <button type="button" class="pbc-social-icon-preview" id="pbcTitleSeparatorIconPick" data-icon="{{ $settings['title_breadcrumb_separator_icon'] }}"><i class="{{ $settings['title_breadcrumb_separator_icon'] ?: 'fa-solid fa-chevron-left' }}"></i></button>
+                        <button type="button" class="pbc-social-icon-preview" id="pbcTitleSeparatorIconPick" data-icon="{{ $settings['title_breadcrumb_separator_icon'] }}"><i class="{{ $settings['title_breadcrumb_separator_icon'] ?: 'fa-solid fa-angle-left' }}"></i></button>
                     </div>
                 </div>
 

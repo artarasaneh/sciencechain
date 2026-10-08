@@ -19,3 +19,14 @@ test('picking the home or separator icon refreshes the title bar preview right a
         expect($js)->toMatch("#draft\\.title_breadcrumb_{$k} = cls;\\n(\\s+//[^\\n]*\\n)*\\s+sendPreview\\('title_bar', titleBarPayload\\(draft\\)\\);#");
     }
 });
+
+test('panel: an empty separator icon shows the same default icon the site renders', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $admin = \App\Models\User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+    $this->actingAs($admin);
+    $panel = $this->get('/admin/themes/bootstrap-classic/customizer')->assertOk()->getContent();
+    expect($panel)->toContain('id="pbcTitleSeparatorIconPick" data-icon=""><i class="fa-solid fa-angle-left"></i></button>')
+        ->and(\App\Support\TitleBreadcrumb::separatorIcon())->toBe('fa-solid fa-angle-left');
+});
