@@ -368,6 +368,12 @@
         .bsc-el-social-link { color: inherit; text-decoration: none; }
 @include('frontend.partials._header_social_styles')
         .bsc-el-divider { display: inline-block; background: currentColor; opacity: .35; }
+        /* «سطح سوم» المان «منو» نوارها (bs_bar_menu_child_html): منوی کناری با هاور/فوکوس، سمت پایان (RTL ⇒ چپ) */
+        .bsc-el-sub { position: relative; }
+        .bsc-el-sub-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .bsc-el-sub-toggle::after { transform: rotate(90deg); }
+        .bsc-el-menu .bsc-el-level3 { position: absolute; top: 0; inset-inline-start: 100%; margin: 0; } /* navbar-nav منوی آبشاری رو static می‌کنه */
+        .bsc-el-sub:hover > .bsc-el-level3, .bsc-el-sub:focus-within > .bsc-el-level3 { display: block; }
         .bsc-div-default { width: 1px; height: 20px; }
         .bsc-div-full-height { width: 1px; height: 100%; min-height: 32px; align-self: stretch; }
         .bsc-div-slash { background: none; opacity: .5; }
@@ -1013,6 +1019,15 @@ function bscMenuLocation(choice) {
     return 'main_menu';
 }
 /* آینه‌ی JS تابع PHP‌ی bs_render_topbar_element() — هر دو باید هم‌زمان تغییر کنند. */
+/* آینه‌ی bs_bar_menu_child_html() (app/helpers.php): زیرمنوی المان «منو» + «سطح سوم» و «شاخص داخلی» */
+function bscBarMenuChildHtml(c) {
+    var E = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); };
+    var a = '<a class="dropdown-item" href="' + E(c.url || '#') + '">' + E(c.label || '') + '</a>';
+    if (!c.children || !c.children.length) return '<li>' + a + '</li>';
+    var h = '<li class="bsc-el-sub"><a class="dropdown-item dropdown-toggle bsc-el-sub-toggle" href="' + E(c.url || '#') + '">' + E(c.label || '') + '</a><ul class="dropdown-menu bsc-el-level3">';
+    c.children.forEach(function (g) { g = g || {}; h += '<li><a class="dropdown-item" href="' + E(g.url || '#') + '">' + E(g.label || '') + '</a></li>'; });
+    return h + '</ul></li>';
+}
 function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
     var E = bscEscapeHtml;
     if (!item || ['logo', 'logo-alt', 'menu', 'search', 'button', 'social', 'shop-cart', 'image', 'divider', 'login-popup', 'icon-text', 'icon-subtitle', 'shop-wishlist', 'shop-compare', 'dropdown-content', 'offcanvas-sidebar', 'custom-template', 'custom-shortcode', 'logged-in-avatar', 'language-switcher'].indexOf(item.type) === -1) return '';
@@ -1045,7 +1060,7 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
             if (m.mega === true && m.children && m.children.length) mh += bsMegaRenderItem(m); // «مگامنو» — آینه‌ی MegaMenu::renderNavItem()
             else if (m.children && m.children.length) {
                 mh += '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' + E(m.url || '#') + '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' + E(m.label || '') + '</a><ul class="dropdown-menu">';
-                m.children.forEach(function (c) { mh += '<li><a class="dropdown-item" href="' + E(c.url || '#') + '">' + E(c.label || '') + '</a></li>'; });
+                m.children.forEach(function (c) { mh += bscBarMenuChildHtml(c || {}); });
                 mh += '</ul></li>';
             } else mh += '<li class="nav-item"><a class="nav-link" href="' + E(m.url || '#') + '">' + E(m.label || '') + '</a></li>';
         });

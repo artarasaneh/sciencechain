@@ -12,7 +12,9 @@ test('the megamenu, title and indicator menu tiles target real elements in every
     foreach (['main', 'bottombar', 'foottop', 'footbtm'] as $p) {
         expect($sel)->toHaveKey($p . '_menu_megamenu_style', '.bsc-bar-' . $p . ' .bsc-el-menu .bs-mega-menu')
             ->toHaveKey($p . '_menu_title_style', '.bsc-bar-' . $p . ' .bsc-el-menu .bs-mega-title')
-            ->toHaveKey($p . '_menu_indicator_style', '.bsc-bar-' . $p . ' .bsc-el-menu .dropdown-toggle::after');
+            ->toHaveKey($p . '_menu_indicator_style', '.bsc-bar-' . $p . ' .bsc-el-menu .nav-link.dropdown-toggle::after')
+            ->toHaveKey($p . '_menu_level3_style', '.bsc-bar-' . $p . ' .bsc-el-menu .bsc-el-level3')
+            ->toHaveKey($p . '_menu_inner_indicator_style', '.bsc-bar-' . $p . ' .bsc-el-menu .bsc-el-sub-toggle::after');
     }
     expect($sel)->toHaveKey('topbar_menu_megamenu_style', '.bsc-topbar:not(.bsc-bar) .bsc-el-menu .bs-mega-menu')
         // «سربرگ ‹ موبایل»: «طرح منو» = منوی کشویی Offcanvas
@@ -27,6 +29,20 @@ test('a footer top bar menu tile style reaches the site scoped to that bar', fun
     Setting::set('bootstrap_theme_foottop_menu_title_style', json_encode(['typography' => ['normal' => ['color' => '#c41234']]]));
 
     $this->get('/')->assertOk()
-        ->assertSee('.bsc-bar-foottop .bsc-el-menu .dropdown-toggle::after{color:#12c456}', false)
+        ->assertSee('.bsc-bar-foottop .bsc-el-menu .nav-link.dropdown-toggle::after{color:#12c456}', false)
         ->assertSee('.bsc-bar-foottop .bsc-el-menu .bs-mega-title{color:#c41234}', false);
+});
+
+test('a bar menu renders third level items as a side menu with an inner indicator', function () {
+    \App\Models\Menu::updateOrCreate(['location' => 'main_menu'], ['name' => 'main', 'items' => [
+        ['label' => 'خدمات', 'url' => '/s', 'children' => [
+            ['label' => 'ساده', 'url' => '/a', 'children' => []],
+            ['label' => 'والد', 'url' => '/p', 'children' => [['label' => 'نوه', 'url' => '/g', 'children' => []]]],
+        ]],
+    ]]);
+    \Illuminate\Support\Facades\Cache::flush();
+    $html = bs_render_topbar_element(['type' => 'menu'], null, null, 'سایت');
+
+    expect($html)->toContain('<li><a class="dropdown-item" href="/a">ساده</a></li>')
+        ->toContain('<li class="bsc-el-sub"><a class="dropdown-item dropdown-toggle bsc-el-sub-toggle" href="/p">والد</a><ul class="dropdown-menu bsc-el-level3"><li><a class="dropdown-item" href="/g">نوه</a></li></ul></li>');
 });
