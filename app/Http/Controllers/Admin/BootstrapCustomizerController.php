@@ -972,9 +972,8 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->headerLogoDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (الگوی دلخواه)» در headerPatternDefaults().
         $settings = array_merge($settings, $this->headerPatternDefaults());
-        // «پاورقی ‹ الگوی دلخواه» (Capture263).
-        $settings['footer_pattern_select'] = Setting::get('bootstrap_theme_footer_pattern_select', 'default');
-        $settings['footer_pattern_tablet_mobile'] = Setting::get('bootstrap_theme_footer_pattern_tablet_mobile', 'default');
+        // طبق قانون ۴.۱۰ RULES.md — $settings «پاورقی ‹ پاورقی (الگوی دلخواه)» در footerPatternDefaults().
+        $settings = array_merge($settings, $this->footerPatternDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (چسبان)» در headerStickyDefaults().
         $settings = array_merge($settings, $this->headerStickyDefaults());
         // «سربرگ ‹ نوار بالا» — سه ناحیه‌ی کاملاً مستقل (چپ/وسط/راست)،
@@ -1191,9 +1190,8 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->headerLogoRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (الگوی دلخواه)» در headerPatternRules().
         $rules = array_merge($rules, $this->headerPatternRules());
-        // «پاورقی ‹ الگوی دلخواه» — همون قرارداد 'default' یا 'page:{id}'.
-        $rules['footer_pattern_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
-        $rules['footer_pattern_tablet_mobile'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «پاورقی ‹ پاورقی (الگوی دلخواه)» در footerPatternRules().
+        $rules = array_merge($rules, $this->footerPatternRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (چسبان)» در headerStickyRules().
         $rules = array_merge($rules, $this->headerStickyRules());
         // «سربرگ ‹ نوار بالا» — هر سه ناحیه یک آرایه‌ی آزاد از آیتم‌های
@@ -1393,12 +1391,8 @@ class BootstrapCustomizerController extends Controller
         $this->applyHeaderLogoSettings($data);
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ سربرگ (الگوی دلخواه)» در applyHeaderPatternSettings().
         $this->applyHeaderPatternSettings($data);
-        if (isset($data['footer_pattern_select'])) {
-            Setting::set('bootstrap_theme_footer_pattern_select', $data['footer_pattern_select']);
-        }
-        if (isset($data['footer_pattern_tablet_mobile'])) {
-            Setting::set('bootstrap_theme_footer_pattern_tablet_mobile', $data['footer_pattern_tablet_mobile']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «پاورقی ‹ پاورقی (الگوی دلخواه)» در applyFooterPatternSettings().
+        $this->applyFooterPatternSettings($data);
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «سربرگ ‹ سربرگ (چسبان)» در applyHeaderStickySettings().
         $this->applyHeaderStickySettings($data);
         foreach (['header_topbar_left', 'header_topbar_center', 'header_topbar_right', 'header_main_left', 'header_main_center', 'header_main_right', 'header_bottom_left', 'header_bottom_center', 'header_bottom_right', 'mobile_header_left', 'mobile_header_center', 'mobile_header_right', 'footer_top_left', 'footer_top_center', 'footer_top_right', 'footer_bottom_left', 'footer_bottom_center', 'footer_bottom_right'] as $zoneKey) {
@@ -2889,6 +2883,43 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['header_sticky_custom_select'])) {
             Setting::set('bootstrap_theme_header_sticky_custom_select', $data['header_sticky_custom_select']);
+        }
+    }
+
+    /**
+     * «پاورقی ‹ پاورقی (الگوی دلخواه)» (Capture263) — معادل $settings (هدف edit()): دو دراپ‌داون الگو.
+     * داده‌ی صفحات دراپ‌داون‌ها (header_pattern_pages/header_pattern_plain_pages) مشترکه و در edit() می‌مونه.
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/footer-pattern.blade.php
+     */
+    private function footerPatternDefaults(): array
+    {
+        $settings = [];
+        $settings['footer_pattern_select'] = Setting::get('bootstrap_theme_footer_pattern_select', 'default');
+        $settings['footer_pattern_tablet_mobile'] = Setting::get('bootstrap_theme_footer_pattern_tablet_mobile', 'default');
+        return $settings;
+    }
+
+    /**
+     * «پاورقی ‹ پاورقی (الگوی دلخواه)» — معادل $rules (هدف update()): همون قرارداد 'default' یا 'page:{id}'.
+     */
+    private function footerPatternRules(): array
+    {
+        $rules = [];
+        $rules['footer_pattern_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        $rules['footer_pattern_tablet_mobile'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
+        return $rules;
+    }
+
+    /**
+     * «پاورقی ‹ پاورقی (الگوی دلخواه)» — ذخیره‌سازی واقعی در update() (همون نقطه‌ی قبلی، بعد از سربرگ).
+     */
+    private function applyFooterPatternSettings(array $data): void
+    {
+        if (isset($data['footer_pattern_select'])) {
+            Setting::set('bootstrap_theme_footer_pattern_select', $data['footer_pattern_select']);
+        }
+        if (isset($data['footer_pattern_tablet_mobile'])) {
+            Setting::set('bootstrap_theme_footer_pattern_tablet_mobile', $data['footer_pattern_tablet_mobile']);
         }
     }
 

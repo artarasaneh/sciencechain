@@ -43,6 +43,7 @@ import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resend
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
 // «سربرگ ‹ سربرگ (الگوی دلخواه)» — کل JS این بخش (draft، listenerها، پیش‌نمایش الگوها) در یک ماژول.
 import { headerPatternDraft, headerPatternStickyDraft, initHeaderPatternSection, resendHeaderPatternPreview } from './bootstrap-customizer/sections/header-pattern.js';
+import { footerPatternDraft, initFooterPatternSection, initFooterPatternLivePreview } from './bootstrap-customizer/sections/footer-pattern.js';
 // «سربرگ ‹ سربرگ (اصلی)» — سه ناحیه‌ی این بخش (نمونه‌ی 'main' موتور مشترک نوارها).
 import { initHeaderMainSection } from './bootstrap-customizer/sections/header-main.js';
 import { initHeaderBottomSection } from './bootstrap-customizer/sections/header-bottom.js';
@@ -1386,8 +1387,7 @@ document.addEventListener('DOMContentLoaded', function () {
         typo_disable_google_fonts: document.getElementById('pbcTypoDisableGoogleFonts').checked,
         ...headerLogoDraft(), // «سربرگ ‹ لوگو» — sections/header-logo.js
         ...headerPatternDraft(), // «سربرگ ‹ سربرگ (الگوی دلخواه)» — sections/header-pattern.js
-        footer_pattern_select: document.getElementById('pbcFooterPatternSelect').value,
-        footer_pattern_tablet_mobile: document.getElementById('pbcFooterPatternTabletMobile').value,
+        ...footerPatternDraft(), // «پاورقی ‹ پاورقی (الگوی دلخواه)» — sections/footer-pattern.js
         ...headerPatternStickyDraft(), // «سربرگ ‹ سربرگ (الگوی دلخواه)» ‹ سربرگ چسبان — sections/header-pattern.js
         ...headerStickyDraft(), // «سربرگ ‹ سربرگ (چسبان)» — sections/header-sticky.js
         ...headerMobileDraft(), // «سربرگ ‹ سربرگ (موبایل)» — sections/header-mobile.js
@@ -6617,12 +6617,8 @@ document.addEventListener('DOMContentLoaded', function () {
     /* ───────────── «سربرگ ‹ سربرگ (الگوی دلخواه)» ─────────────
        کل رفتار این بخش در bootstrap-customizer/sections/header-pattern.js. */
     initHeaderPatternSection({ draft, sendPreview });
-    document.getElementById('pbcFooterPatternSelect').addEventListener('change', function () {
-        draft.footer_pattern_select = this.value;
-    });
-    document.getElementById('pbcFooterPatternTabletMobile').addEventListener('change', function () {
-        draft.footer_pattern_tablet_mobile = this.value;
-    });
+    // «پاورقی ‹ پاورقی (الگوی دلخواه)» — طبق قانون ۴.۱۰ RULES.md در sections/footer-pattern.js (همین نقطه)
+    initFooterPatternSection({ draft });
 
     /* ───────────── «سربرگ ‹ سربرگ (چسبان)» (Capture245) ─────────────
        طبق قانون ۴.۱۰ RULES.md — sections/header-sticky.js (همین نقطه، همون ترتیب). */
@@ -6688,10 +6684,8 @@ document.addEventListener('DOMContentLoaded', function () {
     ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="footer-divider"]').addEventListener(ev, () => setTimeout(sendFooterDividerPreview, 150)));
     // پیش‌نمایش زنده‌ی «تنظیمات بیشتر سربرگ»: افکت‌های منو + بنر — sections/header-extra.js (همین نقطه)
     initHeaderExtraLivePreview({ draft, sendPreview });
-    // پیش‌نمایش زنده‌ی «الگوی دلخواه» پاورقی (سربرگ: sections/header-pattern.js)
-    [['pbcFooterPatternSelect', 'pbcFooterPatternTabletMobile', 'footer_pattern']].forEach(([a, b, f]) => {
-        [a, b].forEach(id => document.getElementById(id).addEventListener('change', () => sendPreview(f, { desktop: document.getElementById(a).value, mobile: document.getElementById(b).value })));
-    });
+    // پیش‌نمایش زنده‌ی «الگوی دلخواه» پاورقی — sections/footer-pattern.js (همین نقطه؛ سربرگ: sections/header-pattern.js)
+    initFooterPatternLivePreview({ sendPreview });
     // پیش‌نمایش زنده‌ی «ثابت (ناوبری موبایل)» + دو repeater «موارد»/«منوهای داخلی» — sections/header-mobile-nav.js (همین نقطه)
     initHeaderMobileNavPreviewAndLists({ draft, sendPreview, wireWidthPair, openIconPicker, escapeHtml, pbcImageTooBig });
 
