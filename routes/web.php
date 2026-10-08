@@ -291,7 +291,7 @@ if (Permalinks::postBase() === '') {
 
 // پیش‌نمایش زنده‌ی المان‌های «الگوی دلخواه»/«محتوای کشویی» نوار سربرگ: محتوای عمومی یک برگه‌ی منتشرشده
 Route::get('/_bsc/page/{id}', function (int $id) {
-    return response((string) \App\Models\Page::where('id', $id)->where('status', 'published')->value('content'));
+    return response(\App\Support\PatternPage::html($id)); // همون HTML سایت (برگه‌ی ساده یا آرت‌منتوری)
 })->whereNumber('id')->name('bsc.page');
 
 // شکل‌های جداکننده (پیش‌نمایش زنده‌ی «پاورقی ‹ جداکننده»)

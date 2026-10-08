@@ -89,7 +89,7 @@
             return $shortcode;
         }
         if ($type === 'custom-page-content' && is_numeric($pageId)) {
-            return (string) \App\Models\Page::where('id', (int) $pageId)->where('status', 'published')->value('content');
+            return \App\Support\PatternPage::html((int) $pageId);
         }
         return '';
     };

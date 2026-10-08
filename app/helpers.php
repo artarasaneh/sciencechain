@@ -468,7 +468,7 @@ if (! function_exists('bs_render_topbar_element')) {
             if (! str_starts_with($sel, 'page:')) {
                 return '';
             }
-            return (string) \App\Models\Page::where('id', (int) substr($sel, 5))->where('status', 'published')->value('content');
+            return \App\Support\PatternPage::html((int) substr($sel, 5)); // برگه‌ی ساده یا آرت‌منتوری
         };
 
         if ($type === 'image') {
@@ -773,9 +773,7 @@ if (! function_exists('bs_pattern_html')) {
     function bs_pattern_html(string $settingKey): string
     {
         $v = (string) \App\Models\Setting::get('bootstrap_theme_' . $settingKey, 'default');
-        return str_starts_with($v, 'page:')
-            ? (string) \App\Models\Page::where('id', (int) substr($v, 5))->where('status', 'published')->value('content')
-            : '';
+        return \App\Support\PatternPage::fromValue($v); // برگه‌ی ساده یا آرت‌منتوری
     }
 }
 

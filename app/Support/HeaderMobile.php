@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\Page;
 use App\Models\Setting;
 
 /**
@@ -23,7 +22,7 @@ class HeaderMobile
     public static function pageHtml(string $key): string
     {
         $v = (string) Setting::get('bootstrap_theme_mobile_header_' . $key, 'default');
-        return str_starts_with($v, 'page:') ? (string) Page::where('id', (int) substr($v, 5))->where('status', 'published')->value('content') : '';
+        return PatternPage::fromValue($v); // برگه‌ی ساده یا آرت‌منتوری
     }
 
     /**
