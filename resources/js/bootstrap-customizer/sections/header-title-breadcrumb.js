@@ -46,9 +46,9 @@ export function headerTitleBreadcrumbDraft() {
 /**
  * listenerهای پنل (همون ترتیب قبلی): دو دراپ‌داون متن‌محور (موقعیت سربرگ / نوع عنوان)، مکان، مخفی کردن راهنمای مسیر،
  * نوع صفحه اصلی، دو آیکون، و «ذرات» (عیناً پورت‌شده از «ذرات پس‌زمینه»ی تب پیشرفته‌ی کانتینر آرت‌منتور).
- * @param {{draft: Object, wirePillToggle: Function, openIconPicker: Function, wireOptionalColorSwatch: Function, wireTextGridDropdown: Function, wireNumRangePair: Function}} deps
+ * @param {{draft: Object, sendPreview: Function, wirePillToggle: Function, openIconPicker: Function, wireOptionalColorSwatch: Function, wireTextGridDropdown: Function, wireNumRangePair: Function}} deps
  */
-export function initHeaderTitleBreadcrumbSection({ draft, wirePillToggle, openIconPicker, wireOptionalColorSwatch, wireTextGridDropdown, wireNumRangePair }) {
+export function initHeaderTitleBreadcrumbSection({ draft, sendPreview, wirePillToggle, openIconPicker, wireOptionalColorSwatch, wireTextGridDropdown, wireNumRangePair }) {
     wireTextGridDropdown('pbcTitleHeaderPosBtn', 'pbcTitleHeaderPosMenu', 'pbcTitleHeaderPosBtnLabel', 'title-header-pos', 'title_breadcrumb_header_position');
     wireTextGridDropdown('pbcTitleTypeBtn', 'pbcTitleTypeMenu', 'pbcTitleTypeBtnLabel', 'title-type', 'title_breadcrumb_type');
 
@@ -65,6 +65,8 @@ export function initHeaderTitleBreadcrumbSection({ draft, wirePillToggle, openIc
             btn.dataset.icon = cls;
             btn.innerHTML = '<i class="' + cls + '"></i>';
             draft.title_breadcrumb_home_icon = cls;
+            // 🐛 ۲۰۲۶-۱۰-۰۸: پیکر بیرون از صفحه‌ی بخشه و listener صفحه قبل از انتخاب می‌فرسته — بعد از انتخاب خودمون می‌فرستیم.
+            sendPreview('title_bar', titleBarPayload(draft));
         });
     });
     document.getElementById('pbcTitleSeparatorIconPick').addEventListener('click', function () {
@@ -73,6 +75,8 @@ export function initHeaderTitleBreadcrumbSection({ draft, wirePillToggle, openIc
             btn.dataset.icon = cls;
             btn.innerHTML = '<i class="' + cls + '"></i>';
             draft.title_breadcrumb_separator_icon = cls;
+            // 🐛 ۲۰۲۶-۱۰-۰۸: پیکر بیرون از صفحه‌ی بخشه و listener صفحه قبل از انتخاب می‌فرسته — بعد از انتخاب خودمون می‌فرستیم.
+            sendPreview('title_bar', titleBarPayload(draft));
         });
     });
 

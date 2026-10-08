@@ -1906,7 +1906,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     // طبق قانون ۴.۱۰ RULES.md — sections/header-title-breadcrumb.js (همین نقطه، همون ترتیب listenerها).
     // wireTextGridDropdown (بالا) و wireNumRangePair (پایین) کمکی‌های مشترک چندبخشی‌ان و همین‌جا می‌مونن.
-    initHeaderTitleBreadcrumbSection({ draft, wirePillToggle, openIconPicker, wireOptionalColorSwatch, wireTextGridDropdown, wireNumRangePair });
+    initHeaderTitleBreadcrumbSection({ draft, sendPreview, wirePillToggle, openIconPicker, wireOptionalColorSwatch, wireTextGridDropdown, wireNumRangePair });
     function wireNumRangePair(numId, rangeId, field) {
         const num = document.getElementById(numId);
         const range = document.getElementById(rangeId);
