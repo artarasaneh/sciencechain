@@ -698,6 +698,11 @@ if (! function_exists('bs_bar_gse_selectors')) {
             'el_avatar_style' => ' .bsc-el-avatar',
             'menu_container_style' => ' .bsc-el-menu-wrap', 'menu_list_style' => ' .bsc-el-menu', 'menu_items_style' => ' .bsc-el-menu .nav-link',
             'menu_dropdown_style' => ' .bsc-el-menu .dropdown-menu', 'menu_inner_items_style' => ' .bsc-el-menu .dropdown-item',
+            // 🐛 این سه کاشی «طرح منو» قبلاً selector نداشتن ⇒ فقط UI+ذخیره بودن (نه سایت، نه پیش‌نمایش زنده).
+            // فقط کاشی‌هایی که عنصر واقعی در منوی المان دارن: «مگامنو» = پنل مگامنو (App\Support\MegaMenu)،
+            // «عنوان» = عنوان ستون‌های مگامنو (تنها عنوانِ داخل منو)، «شاخص» = فلش آبشاری آیتم‌های والد.
+            'menu_megamenu_style' => ' .bsc-el-menu .bs-mega-menu', 'menu_title_style' => ' .bsc-el-menu .bs-mega-title',
+            'menu_indicator_style' => ' .bsc-el-menu .dropdown-toggle::after',
         ];
         $out = [];
         foreach (['topbar', 'main', 'bottombar', 'mobilehdr', 'foottop', 'footbtm'] as $p) {
@@ -719,6 +724,7 @@ if (! function_exists('bs_bar_gse_selectors')) {
         $out['mobilehdr_menu_items_style'] = '#bsMobileMenu .bs-mm-item';
         $out['mobilehdr_menu_inner_items_style'] = '#bsMobileMenu .bs-mm-sub';
         $out['mobilehdr_menu_title_style'] = '#bsMobileMenu .offcanvas-title';
+        $out['mobilehdr_menu_megamenu_style'] = '#bsMobileMenu .bs-mm-mega';
         $out['title_breadcrumb_container_style'] = '.bs-tb';
         $out['title_breadcrumb_inner_row_style'] = '.bs-tb-row';
         $out['title_breadcrumb_title_style'] = '.bs-tb-title';
