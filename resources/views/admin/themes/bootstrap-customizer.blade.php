@@ -2290,25 +2290,9 @@
                  (closure بالا مشترکه و همین‌جا می‌مونه؛ @include متغیرهای این scope رو به partial پاس می‌ده). --}}
             @include('admin.themes.bootstrap-customizer.header-pattern')
 
-            {{-- ═══ سطح ۳ — پاورقی ‹ الگوی دلخواه (Capture263) ═══
-                 طبق تصریح دقیق کاربر: فقط ۲ دکمه، هر دو عیناً همون
-                 closure `$renderPatternOptions`ی «سربرگ ‹ الگوی دلخواه»
-                 رو reuse می‌کنن — بدون بخش «سربرگ چسبان» که اونجا بود. --}}
-            <div class="pbc-page" data-page="footer-pattern">
-                <div class="pbc-crumb" data-goto="footer"><i class="ti ti-arrow-big-right-lines"></i><span>پاورقی - الگوی دلخواه</span></div>
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>انتخاب پاورقی</span>
-                        <select class="pbc-select" id="pbcFooterPatternSelect">{!! $renderPatternOptions($settings['footer_pattern_select']) !!}</select>
-                    </div>
-                </div>
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>تبلت و موبایل</span>
-                        <select class="pbc-select" id="pbcFooterPatternTabletMobile">{!! $renderPatternOptions($settings['footer_pattern_tablet_mobile']) !!}</select>
-                    </div>
-                </div>
-            </div>
+            {{-- طبق قانون ۴.۱۰ RULES.md — صفحه‌ی «پاورقی ‹ پاورقی (الگوی دلخواه)» به یک partial مستقل منتقل شده
+                 (closure `$renderPatternOptions` بالا مشترکه و همین‌جا می‌مونه). --}}
+            @include('admin.themes.bootstrap-customizer.footer-pattern')
 
             {{-- ═══ سطح ۳ — سربرگ ‹ نوار بالا (Capture #93/#94) ═══
                  سه ناحیه‌ی کاملاً مستقل (چپ/وسط/راست)، هرکدوم یک

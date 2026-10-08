@@ -17562,3 +17562,66 @@ baseline دو بار با خودش یکسان (۳۲ خروجی): HTML `/`، `/bl
 - **تست:** Playwright واقعی روی کاستومایزر (با اسکرول‌بارهای قابل‌دیدن، `--hide-scrollbars` حذف شد) — ارتفاع قبل/بعد
   اندازه‌گیری شد، `getComputedStyle(.pbc-body).scrollbarColor` = رنگ‌های جدید، اسکرین‌شات تأیید شد.
 
+---
+
+## بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (الگوی دلخواه)» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۰۸
+
+### Audit (read-only، قبل از هر تغییر)
+بخش فقط ۲ دراپ‌داون داره («انتخاب پاورقی» `footer_pattern_select`، «تبلت و موبایل»
+`footer_pattern_tablet_mobile`؛ مقدار 'default' یا 'page:{id}')، بدون GSE_TARGETS. کد قبل از جداسازی:
+- **پنل**: بلوک `data-page="footer-pattern"` در `bootstrap-customizer.blade.php` (closure مشترک `$renderPatternOptions`)؛
+- **JS**: ۲ کلید draft (بین spread «سربرگ ‹ الگوی دلخواه» و «سربرگ چسبان»)، ۲ listener draft (بلافاصله بعد از
+  `initHeaderPatternSection`)، ۱ بلوک پیش‌نمایش زنده‌ی `footer_pattern` (کنار پیش‌نمایش‌های پاورقی)؛ **هیچ خطی در
+  بلوک iframe load نداشت**؛
+- **PHP**: ۲ خط `$settings`، ۲ خط `$rules`، ۲ `if` ذخیره در کنترلر؛
+- **سایت**: `bs_pattern_html()`/`bs_pattern_classes()` (helper مشترک با سربرگ/موبایل) + `#bsFtrPatDesk`/`#bsFtrPatMob`/
+  `#bsFtrDefault` بالای `_footer.blade.php` (`#bsFtrDefault` کل پاورقی پیش‌فرض رو می‌پیچه و تا انتهای همون فایل
+  بسته نمی‌شه)؛ پیش‌نمایش: شاخه‌ی مشترک `header_pattern || footer_pattern` در listener لایوت.
+
+### جداسازی
+- پنل → `resources/views/admin/themes/bootstrap-customizer/footer-pattern.blade.php` (نقشه‌ی کامل بالاش؛ تورفتگی خطوط
+  همون قبلی؛ کامنت قدیمی جاش یک کامنت ارجاع‌دهنده + `@include`).
+- JS → `resources/js/bootstrap-customizer/sections/footer-pattern.js`: `footerPatternDraft()` (spread همون جای قبلی)،
+  `initFooterPatternSection({ draft })` و `initFooterPatternLivePreview({ sendPreview })` — هر کدوم دقیقاً در نقطه‌ی
+  قبلیِ خودش (دو نقطه‌ی جدا، تا ترتیب ثبت listenerها عوض نشه).
+- PHP → `footerPatternDefaults()` / `footerPatternRules()` / `applyFooterPatternSettings()` بعد از متدهای
+  headerPattern، صدا زده‌شده با `array_merge`/`$this->apply…` در همون نقاط قبلی.
+- **رندر/پیش‌نمایش سایت جابه‌جا نشد** — همون تصمیم جداسازی «سربرگ ‹ الگوی دلخواه»: منطق اختصاصی‌ای جز دو صدا زدن
+  helper مشترک نیست، و `#bsFtrDefault` نمی‌تونه بدون شکستن تعادل div بین دو فایل به partial بره؛ فقط در نقشه ذکر
+  شدن + یک کامنت PHP (بدون خروجی) داخل بلوک `@php` همون‌جا که به نقشه ارجاع می‌ده.
+
+### اثبات «بدون تغییر»
+- داده‌ی تست: دیتابیس تست هیچ برگه‌ای نداشت (دراپ‌داون‌ها خالی بودن) ⇒ دو برگه‌ی منتشرشده‌ی تستی (id ۷/۸) فقط در
+  DB موقت ساخته و از همون نقطه backup گرفته شد؛ در پایان DB به قبل از این برگه‌ها برگشت.
+- baseline دو بار پشت‌هم ۲۸/۲۸ یکسان (قطعی‌بودن خودِ اندازه‌گیری). بعد از جداسازی ۲۸/۲۸ بایت‌به‌بایت یکسان: HTML
+  `/`، `/blog`، `/projects` در ۴ وضعیت (هیچ/هر دو/فقط دسکتاپ/فقط موبایل)، outerHTML + هندسه‌ی پنل، payload انتشار
+  (۹۷۴ کلید)، لاگ پیش‌نمایش زنده، DB بعد از E2E؛ `laravel.log` خالی.
+- اضافه: HTML کامل صفحه‌ی کاستومایزر (۲٫۹MB) قبل/بعد — یکسان جز hash باندل JS (به‌خاطر جابه‌جایی خودِ کد).
+- Pest: ۲۶۸ سبز.
+
+### یافته‌ی واقعی (گزارش شد، داخل جداسازی رفع نشد)
+1. **[قطعی، E2E]** پیش‌نمایش `footer_pattern` در بلوک iframe load resend نمی‌شه: بعد از ناوبری داخل آیفریم
+   (`afterNav`) الگوی انتخاب‌شده‌ی منتشرنشده گم می‌شه و پاورقی به حالت منتشرشده برمی‌گرده (نقض RULES.md ۴.۱) —
+   همون کلاس باگی که برای «سربرگ ‹ الگوی دلخواه» با `resendHeaderPatternPreview` رفع شده بود.
+
+### رفع‌ها (تصمیم کاربر: «باگ رو رفع کن و هر خطای دیگری هم که می‌بینی») — commitهای جدا
+1. **resend پیش‌نمایش**: `resendFooterPatternPreview(draft, sendPreview)` در `sections/footer-pattern.js` + یک خط در
+   بلوک iframe load (کنار `resendHeaderPatternPreview`). E2E: `afterNav` حالا با پیش‌نمایش زنده یکسانه (قبلاً خالی).
+   اثر جانبی بی‌ضرر: `live0` کلاس `#bsFtrDefault` رو `bs-pat-default` می‌بینه نه `bs-pat-default ` (فاصله‌ی انتهایی)،
+   چون resend لحظه‌ی لود از classList عبور می‌کنه.
+2. **🐛 یافته‌ی جدید حین audit — برگه‌های آرت‌منتوری در همه‌ی دراپ‌داون‌های الگو خالی بودن** (تست واقعی: برگه‌ی منتشرشده
+   با config آرت‌منتور ⇒ `#bsFtrPatDesk` خالی و `/_bsc/page/{id}` خالی). ریشه: همه‌جا فقط `pages.content` خونده
+   می‌شد، ولی `save()`/`publish()` آرت‌منتور فقط `config`/`status` رو می‌نویسن. موتور مشترک ۷ نقطه بود ⇒ با تصمیم کاربر
+   (AskUserQuestion: «رفع مرکزی همه‌جا») کلاس جدید `app/Support/PatternPage.php` (`html(int $id)`، `fromValue($v)`):
+   برگه‌ی آرت‌منتوری مثل پاورقی آرت‌منتوری `__footer__` رندر می‌شه (`pbBuildResponsiveCss` + `pbBuildCustomCss` در
+   `<style>` + `renderContainer`)؛ برگه‌ی ساده دقیقاً همون `content` قبلی. جایگزین شد در: `bs_pattern_html()` (سربرگ/
+   پاورقی/چسبان/بنر/پیشخوان/تماس سریع)، `$pageHtml` المان «الگوی دلخواه» نوار بالا در `bs_render_topbar_element()`،
+   `HeaderMobile::pageHtml()`، محتوای «برگه‌ی دلخواه» آرشیو وبلاگ و فروشگاه، و route `/_bsc/page/{id}`.
+   - ⚠️ ستون `pages.config` رو migration خودِ ماژول آرت‌منتور می‌سازه ⇒ `config` فقط وقتی ماژول فعاله کوئری می‌شه
+     (این مورد رو تست Pest پیدا کرد؛ بدون این محافظ، روی MySQL بدون ماژول خطا می‌داد).
+   - محدودیت همسان با پاورقی آرت‌منتوری فعلی (Honest Gap، نه رگرسیون): runtime اسکریپتی ویجت‌های تعاملی آرت‌منتور
+     (اسلایدر/تب و ...) روی صفحات قالب لود نمی‌شه.
+   - تست: رگرسیون برگه‌ی ساده — همون ۱۲ HTML سایت + DB/payload/هندسه بایت‌به‌بایت یکسان با baseline؛ برگه‌ی آرت‌منتوری —
+     سایت (کانتینر رندر شد، پاورقی پیش‌فرض روی دسکتاپ پنهان)، endpoint، E2E کاستومایزر (گزینه زیر «کتابخانه المنتور»،
+     پیش‌نمایش زنده + بعد از ناوبری آیفریم) و اسکرین‌شات؛ `tests/Feature/PatternPageTest.php` (۳ تست)؛ Pest ۲۷۱ سبز.
+

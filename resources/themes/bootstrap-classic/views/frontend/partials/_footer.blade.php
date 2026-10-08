@@ -13,6 +13,8 @@ try {
 @endphp
 
 @php
+    // «پاورقی ‹ پاورقی (الگوی دلخواه)» — فهرست همه‌ی فایل‌های این بخش: بالای
+    // resources/views/admin/themes/bootstrap-customizer/footer-pattern.blade.php
     $bsFpDesk = bs_pattern_html('footer_pattern_select');
     $bsFpMob = bs_pattern_html('footer_pattern_tablet_mobile');
 @endphp
