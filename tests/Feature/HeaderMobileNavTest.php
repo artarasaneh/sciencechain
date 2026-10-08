@@ -39,3 +39,8 @@ test('picking an expand icon refreshes the live preview right away', function ()
     $js = file_get_contents(resource_path('js/bootstrap-customizer/sections/header-mobile-nav.js'));
     expect($js)->toMatch("#draft\\.mobile_nav_expand_icon = cls;\\n\\s+expandIconClear\\.style\\.display = '';\\n(\\s+//[^\\n]*\\n)*\\s+sendMobileNavPreview\\(\\);#");
 });
+
+test('picking an item icon refreshes the live preview right away', function () {
+    $js = file_get_contents(resource_path('js/bootstrap-customizer/sections/header-mobile-nav.js'));
+    expect($js)->toContain('openIconPicker(cls => { mobileNavItems[i].icon = cls; syncMobileNavItemsDraft(); renderMobileNavItemsList(); sendMobileNavPreview(); });');
+});

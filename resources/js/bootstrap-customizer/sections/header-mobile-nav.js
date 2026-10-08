@@ -232,7 +232,8 @@ export function initHeaderMobileNavPreviewAndLists({ draft, sendPreview, wireWid
         const iconOpenBtn = e.target.closest('[data-mni-icon-open]');
         if (iconOpenBtn) {
             const i = +iconOpenBtn.dataset.mniIconOpen;
-            openIconPicker(cls => { mobileNavItems[i].icon = cls; syncMobileNavItemsDraft(); renderMobileNavItemsList(); });
+            // 🐛 ۲۰۲۶-۱۰-۰۸: همون علت آیکون «باز شدن» — پیکر بیرون از صفحه‌ی بخشه، پس بعد از انتخاب خودمون می‌فرستیم.
+            openIconPicker(cls => { mobileNavItems[i].icon = cls; syncMobileNavItemsDraft(); renderMobileNavItemsList(); sendMobileNavPreview(); });
             return;
         }
         const imgPickBtn = e.target.closest('[data-mni-image-pick]');
