@@ -17916,3 +17916,69 @@ assertion، بدون تست موقت اثبات).
 test-client گرفته شد، که چون جداسازی هیچ CSS/markup/attribute‌ای رو عوض نکرده، هندسه‌ی پنل هم
 به‌صورت قطعی (نه نمونه‌برداری‌شده) حفظ می‌مونه. هیچ ادمین/رمز واقعی موجودی هم در این محیط
 نبود که رمزش rotate بشه (کاربر تست Pest با `RefreshDatabase`، بعد از هر تست خودکار پاک می‌شه).
+
+---
+
+## بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۰۸
+
+### audit
+بخش «پاورقی ثابت» (بازگشت به بالا + دکمه‌ی تماس + جعبه‌ی «تماس سریع») — برخلاف `footer-top`/
+`footer-bottom` (نمونه‌ی موتور مشترک نوارها)، این بخش کاملاً مستقل است و رندر واقعی روی سایت دارد.
+الگوی ساختاری نزدیک‌تر از `header-logo`ی مرجع: **`header-extra`** (ترکیب pill-toggle + دو
+icon-picker + select).
+- پنل: کرامب + ۵ فیلد + گرید «طرح» (۴ کاشی GSE) — `data-page="footer-extra"`.
+- JS: `GSE_TARGETS['footer-extra-*']` (۴ کاشی) standalone assignment بعد از بسته‌شدن literal اصلی
+  (مثل `header-extra`، نه مثل بخش‌هایی که با spread داخل literal بودن)؛ کلیدهای draft هنوز inline
+  (نه از طریق تابع)؛ closure `sendFooterExtraPreview()` + ۳ listener؛ resend در بلوک iframe load.
+- PHP: `edit()`/`update()` rules مستقل، **و `update()` apply هم مستقل بود (نه داخل حلقه‌ی مشترک)**
+  — برخلاف `footer-bottom`، اینجا واقعاً به `applyFooterExtraSettings()` نیاز بود.
+- رندر سایت: markup inline در `_footer.blade.php` (بدون partial مستقل)؛ منطق محاسبه‌ای (۳
+  `Setting::get` + fallback) بدون کلاس Support مستقل؛ شاخه‌ی پیش‌نمایش زنده‌ی `footer_extra` در
+  `layouts/app.blade.php` کامل inline (نه در یک partial مثل `header-logo`/`header-extra`).
+- خارج از scope (دست‌نخورده، فقط در نقشه ذکر شد): `App\Support\QuickContactBox` +
+  `_quick_contact_assets.blade.php` (موتور جعبه‌ی تماس سریع، از قبل جدا بود)، closure مشترک
+  `$renderPatternOptions`، `GSE_STYLE_KEYS`، نقشه‌ی PHP سلکتورهای پاپ‌آپ GSE و `BSC_GSE_SELECTORS`
+  در لایوت قالب.
+- تست مستقل: `tests/Feature/QuickContactBoxTest.php` از قبل منطق `QuickContactBox` را پوشش
+  می‌دهد؛ تستی برای خودِ پنل/کنترلر وجود نداشت (مثل `footer-bottom`) — تست جدید لازم نشد.
+
+### جداسازی
+- ① `resources/views/admin/themes/bootstrap-customizer/footer-extra.blade.php` (partial جدید، نقشه
+  بالای فایل، تورفتگی قبلی حفظ شد).
+- ② `resources/js/bootstrap-customizer/sections/footer-extra.js` — `registerFooterExtraGseTargets()`
+  (کاشی‌ها، همون نقطه‌ی قبلی بعد از literal اصلی)، `footerExtraDraft()` (spread همون جای قبلی)،
+  `initFooterExtraSection()` (رفتار پنل)، `initFooterExtraLivePreview()`/`resendFooterExtraPreview()`
+  (پیش‌نمایش زنده + resend بلوک iframe load، همون تأخیرهای setTimeout قبلی).
+- ③ `footerExtraDefaults()` / `footerExtraRules()` / `applyFooterExtraSettings()` در
+  `BootstrapCustomizerController` (grep: footerExtra).
+- ④ منطق محاسبه‌ای → `app/Support/FooterExtra.php` (چهار متد ساده: enabled/topIcon/link/contactIcon)؛
+  markup → `resources/themes/bootstrap-classic/views/frontend/partials/_footer_extra.blade.php`
+  (شامل `@include` به‌جای بلوک inline قبلی در `_footer.blade.php`).
+- ⑤ پیش‌نمایش زنده‌ی سایت → `resources/themes/bootstrap-classic/views/frontend/partials/_footer_extra_preview.blade.php`
+  (تابع `bscFooterExtraPreview`، دقیقاً الگوی `header-logo`/`header-extra`: شرط/فراخوانی یک‌خطی در
+  listener اصلی `layouts/app.blade.php` می‌مونه، فقط بدنه‌ی تابع به partial منتقل شد).
+
+### اثبات «بدون تغییر»
+همون روش جداسازی قبلی (کانتینر بدون session مرورگر/ادمین زنده‌ی موجود؛ تست Pest موقت
+`_FooterExtraSeparationProof.php`، commit نشد و در پایان حذف شد): با یک برگه‌ی واقعی برای «تماس
+سریع» (`Page::create`)، ۱۰ خروجی قبل/بعد از جداسازی (با swap فایل‌های اصلی/جداشده و `npm run build`
+بین هر دو اجرا) ضبط و دیف شد — HTML کامل صفحه‌ی ادمین، بلوک دقیق `data-page="footer-extra"`،
+HTML صفحه‌ی اصلی در ۶ وضعیت (خاموش؛ روشن+لینک+آیکون دلخواه؛ با جعبه‌ی تماس سریع واقعی؛ با تأخیر
+رندر جعبه؛ بعد از یک انتشار واقعی؛ بعد از یک انتشار خالی‌کننده‌ی همه‌ی فیلدها)، payload/پاسخ/
+وضعیت انتشار (هم پر کردن هم خالی‌کردن کامل)، و DB بعد از هر دو انتشار.
+
+نتیجه: **۴ از ۱۰ خروجی بایت‌به‌بایت کاملاً یکسان** (بلوک دقیق پنل، payload/پاسخ انتشار، DB بعد از
+هر دو انتشار). ۶ خروجیِ HTML صفحه‌ی اصلی هر کدوم دقیقاً همون یک تفاوت ۲۵ خطی داشتن: چون شاخه‌ی
+پیش‌نمایش `footer_extra` داخل همون `<script>` اصلی لایوتی بود که در **هر** صفحه‌ی سایت (نه فقط
+ادمین) تعبیه می‌شه، انتقال بدنه‌ش به یک partial جدا (الگوی دقیق `header-logo`) باعث شد متن اسکریپت
+بازآرایی بشه — تابع `bscFooterExtraPreview` زودتر تعریف می‌شه، شاخه‌ی listener از ۹ خط به ۲ خط
+(فراخوانی) کوچیک می‌شه؛ **رفتار واقعی عوض نشد** (JS function hoisting، ترتیب تعریف تابع در یک
+اسکریپت تأثیری روی فراخوانیش نداره) — این دقیقاً همون کلاس تفاوتی‌ست که قبلاً برای `header-logo`/
+`header-extra` با عبارت «HTML سایت فقط در کد جابه‌جاشده‌ی پیش‌نمایش» مستند شده. HTML کامل صفحه‌ی
+ادمین هم فقط ۲ تفاوت داشت: هش باندل JS کاستومایزر (فایل واقعاً تغییر کرد) و یک تفاوت در
+`slug` تست (`uniqid()` در هِلپر تست من، که بین دو اجرای جدا از هم همیشه فرق می‌کنه — خودِ محدودیت
+تست، نه کد). `laravel.log` خالی ماند؛ کل Pest سبز (۲۸۱ تست، ۲۲۰۸ assertion).
+
+⚠️ محدودیت صادقانه (همون محدودیت کار قبلی): بدون session مرورگر/ادمین زنده‌ی از قبل موجود،
+هندسه‌ی پنل با کلیک واقعی/screenshot تأیید نشد؛ هم‌ارزی دقیق‌تر (HTML رندرشده‌ی بایت‌به‌بایت، نه
+فقط اندازه‌گیری) جایگزینش شد. هیچ ادمین/رمز واقعی موجودی هم نبود که rotate بشه.

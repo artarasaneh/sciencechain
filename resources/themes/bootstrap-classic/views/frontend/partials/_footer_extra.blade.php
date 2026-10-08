@@ -1,0 +1,17 @@
+{{-- «پاورقی ‹ پاورقی (تنظیمات بیشتر)»: پاورقی ثابت (بازگشت به بالا + تماس سریع با لینک مستقیم).
+     منطق محاسبه‌ای: App\Support\FooterExtra. جعبه‌ی تماس سریع: App\Support\QuickContactBox
+     (+ frontend/partials/_quick_contact_assets.blade.php، مشترک/دست‌نخورده).
+     فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/footer-extra.blade.php --}}
+@php
+    $bsFxOn = \App\Support\FooterExtra::enabled();
+    $bsFxTopIcon = \App\Support\FooterExtra::topIcon();
+    $bsFxLink = \App\Support\FooterExtra::link();
+    $bsFxContactIcon = \App\Support\FooterExtra::contactIcon();
+    // «تماس سریع»: جعبه‌ی برگه‌ی انتخاب‌شده (اولویت با جعبه، وگرنه لینک مستقیم)
+    $bsFxQc = \App\Support\QuickContactBox::render();
+@endphp
+<div class="bs-fx" id="bsFooterExtra" @if(! $bsFxOn) hidden @endif>
+    <a href="{{ $bsFxLink !== '' ? $bsFxLink : '#' }}" class="bs-fx-contact" id="bsFxContact" target="_blank" rel="noopener" aria-controls="bsFxQc" aria-expanded="false" @if($bsFxLink === '' && $bsFxQc === '') hidden @endif><i class="{{ $bsFxContactIcon }} bs-fx-contact-icon"></i></a>
+    <button type="button" class="bs-fx-backtotop" id="bsFxTop" title="بازگشت به بالا" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="{{ $bsFxTopIcon }}"></i></button>
+    {!! $bsFxQc !!}
+</div>

@@ -751,6 +751,7 @@ var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._header_extra_preview')
 @include('frontend.partials._header_mobile_nav_preview')
 @include('frontend.partials._header_title_breadcrumb_preview')
+@include('frontend.partials._footer_extra_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
 // پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
 // fallback واقعی سمت سرور برگرده (نه به آخرین مقدار نمایش‌داده‌شده) —
@@ -1866,15 +1867,8 @@ window.addEventListener('message', function (event) {
         var fwCss = ''; (FW[msg.value] || []).forEach(function (w, i) { fwCss += '#bsFooterRow>[data-fw-col="' + i + '"]{flex:0 0 auto;width:' + (Math.round(w * 1000) / 1000) + '%}'; });
         var fwTag = document.getElementById('bsFooterColsCss'); if (fwTag) fwTag.textContent = fwCss ? '@media (min-width:992px){' + fwCss + '}' : '';
     } else if (msg.field === 'footer_extra') {
-        var fxv = msg.value || {}, fx = document.getElementById('bsFooterExtra');
-        if (fx) {
-            fx.hidden = !fxv.enabled;
-            var fxc = document.getElementById('bsFxContact'); fxc.hidden = !fxv.link; fxc.setAttribute('href', fxv.link || '#');
-            // «تماس سریع»: آینه‌ی جعبه (_quick_contact_assets) — دکمه وقتی لینک یا جعبه هست
-            bsQuickContactPreview(fxv.quickContact, function (on) { fxc.hidden = !fxv.link && !on; });
-            fxc.querySelector('i').className = (fxv.contactIcon || 'fa-brands fa-whatsapp') + ' bs-fx-contact-icon';
-            document.querySelector('#bsFxTop i').className = fxv.topIcon || 'fa-solid fa-chevron-up';
-        }
+        // «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — frontend/partials/_footer_extra_preview.blade.php
+        bscFooterExtraPreview(msg.value);
     } else if (msg.field === 'share_icons') {
         var sv2 = msg.value || {}, slot = document.getElementById('bsShareSlot');
         if (!slot) return;
