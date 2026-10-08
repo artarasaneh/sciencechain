@@ -577,7 +577,8 @@ if (! function_exists('bs_render_topbar_element')) {
             $icon = trim((string) ($item[$wl ? 'shopWishlistIcon' : 'shopCompareIcon'] ?? '')) ?: ($wl ? 'fa-regular fa-heart' : 'fa-solid fa-scale-balanced');
             $title = trim((string) ($item[$wl ? 'shopWishlistTitle' : 'shopCompareTitle'] ?? ''));
             $hint = (string) ($item[$wl ? 'shopWishlistHint' : 'shopCompareHint'] ?? '');
-            $cnt = 0;
+            // 🐛 شمارنده‌ی «مقایسه» قبلاً همیشه ۰ بود (فقط علاقمندی‌ها شمرده می‌شد) ⇒ تعداد لیست مقایسه‌ی نشست
+            $cnt = $wl ? 0 : \App\Support\BarMiniCart::compareCount();
             if ($wl && auth()->check()) {
                 try {
                     $cnt = (int) \Modules\Shop\Models\Wishlist::where('user_id', auth()->id())->count();
@@ -588,7 +589,13 @@ if (! function_exists('bs_render_topbar_element')) {
             $pos = $item['countPosition'] ?? 'default';
             $badge = $pos === 'disabled' ? '' : '<span class="bsc-el-cart-count badge rounded-pill bg-primary bsc-cnt-' . e($pos) . '" style="' . ($cnt > 0 ? '' : 'display:none') . '">' . $cnt . '</span>';
             $href = $wl ? route('shop.account.wishlist') : route('shop.compare.index');
-            return $wrap($wl ? 'bsc-el-wishlist-wrap' : 'bsc-el-compare-wrap', '<a href="' . e($href) . '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' . e($hint) . '"><i class="' . e($icon) . ' bsc-el-cart-icon"></i>' . ($title !== '' ? '<span class="bsc-el-cart-title">' . e($title) . '</span>' : '') . $badge . '</a>');
+            $inner = '<i class="' . e($icon) . ' bsc-el-cart-icon"></i>' . ($title !== '' ? '<span class="bsc-el-cart-title">' . e($title) . '</span>' : '') . $badge;
+            if (($item[$wl ? 'shopWishlistDisplay' : 'shopCompareDisplay'] ?? 'link') === 'dropdown') {
+                // «نمایش: کشویی» — همون موتور مینی‌سبد (App\Support\BarMiniCart)؛ آینه‌ی JS در bscRenderTopbarElement
+                $kind = $wl ? 'wishlist' : 'compare';
+                return $wrap($wl ? 'bsc-el-wishlist-wrap' : 'bsc-el-compare-wrap', '<div class="dropdown bsc-el-cart-dd"><a href="' . e($href) . '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' . e($hint) . '" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">' . $inner . '</a><div class="dropdown-menu dropdown-menu-end p-3 bsc-el-cart-dropdown" data-bsc-mini-cart="' . $kind . '">' . \App\Support\BarMiniCart::html($kind) . '</div></div>');
+            }
+            return $wrap($wl ? 'bsc-el-wishlist-wrap' : 'bsc-el-compare-wrap', '<a href="' . e($href) . '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' . e($hint) . '">' . $inner . '</a>');
         }
 
         // shop-cart
@@ -719,9 +726,9 @@ if (! function_exists('bs_bar_gse_selectors')) {
             'el_shop_cart_container_style' => ' .bsc-el-cart-wrap .bsc-el-cart', 'el_shop_cart_icon_style' => ' .bsc-el-cart-wrap .bsc-el-cart-icon',
             'el_shop_cart_title_style' => ' .bsc-el-cart-wrap .bsc-el-cart-title', 'el_shop_cart_dropdown_style' => ' .bsc-el-cart-wrap .bsc-el-cart-dropdown', 'el_shop_cart_count_style' => ' .bsc-el-cart-wrap .bsc-el-cart-count',
             'el_shop_wishlist_container_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart', 'el_shop_wishlist_icon_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart-icon',
-            'el_shop_wishlist_title_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart-title', 'el_shop_wishlist_count_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart-count',
+            'el_shop_wishlist_title_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart-title', 'el_shop_wishlist_dropdown_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart-dropdown', 'el_shop_wishlist_count_style' => ' .bsc-el-wishlist-wrap .bsc-el-cart-count',
             'el_shop_compare_container_style' => ' .bsc-el-compare-wrap .bsc-el-cart', 'el_shop_compare_icon_style' => ' .bsc-el-compare-wrap .bsc-el-cart-icon',
-            'el_shop_compare_title_style' => ' .bsc-el-compare-wrap .bsc-el-cart-title', 'el_shop_compare_count_style' => ' .bsc-el-compare-wrap .bsc-el-cart-count',
+            'el_shop_compare_title_style' => ' .bsc-el-compare-wrap .bsc-el-cart-title', 'el_shop_compare_dropdown_style' => ' .bsc-el-compare-wrap .bsc-el-cart-dropdown', 'el_shop_compare_count_style' => ' .bsc-el-compare-wrap .bsc-el-cart-count',
             'el_dropdown_content_cascade_style' => ' .bsc-el-dd .dropdown-menu', 'el_dropdown_content_icon_style' => ' .bsc-el-dd-icon',
             'el_offcanvas_sidebar_hidden_style' => ' .bsc-el-offcanvas .offcanvas', 'el_offcanvas_sidebar_icon_style' => ' .bsc-el-oc-icon',
             'el_avatar_style' => ' .bsc-el-avatar',
