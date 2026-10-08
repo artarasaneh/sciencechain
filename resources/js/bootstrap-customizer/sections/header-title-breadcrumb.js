@@ -101,15 +101,44 @@ export function initHeaderTitleBreadcrumbSection({ draft, wirePillToggle, openIc
 }
 
 /**
+ * payload پیام 'title_bar' (مشترک بین ارسال زنده، انتخاب آیکون و resend بلوک iframe load).
+ * @param {Object} draft
+ * @returns {Object}
+ */
+function titleBarPayload(draft) {
+    return { type: draft.title_breadcrumb_type, location: draft.title_breadcrumb_location, hideBreadcrumb: draft.title_breadcrumb_hide, homeType: draft.title_breadcrumb_home_type, homeIcon: draft.title_breadcrumb_home_icon, sepIcon: draft.title_breadcrumb_separator_icon, headerPos: draft.title_breadcrumb_header_position };
+}
+
+/**
+ * payload پیام 'title_particles'.
+ * @param {Object} draft
+ * @returns {Object}
+ */
+function titleParticlesPayload(draft) {
+    return { enabled: draft.title_breadcrumb_particles_enabled, color: draft.title_breadcrumb_particles_color, shape: draft.title_breadcrumb_particles_shape, sizeMin: draft.title_breadcrumb_particles_size_min, sizeMax: draft.title_breadcrumb_particles_size_max, density: draft.title_breadcrumb_particles_density, speed: draft.title_breadcrumb_particles_speed, opacity: draft.title_breadcrumb_particles_opacity };
+}
+
+/**
+ * 🐛 یافته‌ی audit ۲۰۲۶-۱۰-۰۸ (RULES.md ۴.۱): پیش‌نمایش این بخش در بلوک iframe load دوباره ارسال نمی‌شد، پس با
+ * ناوبری داخل آیفریم نوار/کلاس‌های body/ذرات به وضعیت منتشرشده برمی‌گشتن. از بلوک iframe load صدا زده می‌شه.
+ * @param {Object} draft
+ * @param {Function} sendPreview
+ */
+export function resendHeaderTitleBreadcrumbPreview(draft, sendPreview) {
+    sendPreview('title_bar', titleBarPayload(draft));
+    sendPreview('title_particles', titleParticlesPayload(draft));
+}
+
+/**
  * پیش‌نمایش زنده‌ی نوار + ذرات (با هر click/input/change در صفحه‌ی این بخش) — همون نقطه‌ی قبلی.
  * @param {{draft: Object, sendPreview: Function}} deps
  */
 export function initHeaderTitleBreadcrumbLivePreview({ draft, sendPreview }) {
     function sendTitleBarPreview() {
-        sendPreview('title_bar', { type: draft.title_breadcrumb_type, location: draft.title_breadcrumb_location, hideBreadcrumb: draft.title_breadcrumb_hide, homeType: draft.title_breadcrumb_home_type, homeIcon: draft.title_breadcrumb_home_icon, sepIcon: draft.title_breadcrumb_separator_icon, headerPos: draft.title_breadcrumb_header_position });
+        sendPreview('title_bar', titleBarPayload(draft));
     }
     function sendTitleParticlesPreview() {
-        sendPreview('title_particles', { enabled: draft.title_breadcrumb_particles_enabled, color: draft.title_breadcrumb_particles_color, shape: draft.title_breadcrumb_particles_shape, sizeMin: draft.title_breadcrumb_particles_size_min, sizeMax: draft.title_breadcrumb_particles_size_max, density: draft.title_breadcrumb_particles_density, speed: draft.title_breadcrumb_particles_speed, opacity: draft.title_breadcrumb_particles_opacity });
+        sendPreview('title_particles', titleParticlesPayload(draft));
     }
     ['click', 'input', 'change'].forEach(ev => {
         document.querySelector('[data-page="header-title-breadcrumb"]').addEventListener(ev, () => setTimeout(() => { sendTitleBarPreview(); sendTitleParticlesPreview(); }, 200));
