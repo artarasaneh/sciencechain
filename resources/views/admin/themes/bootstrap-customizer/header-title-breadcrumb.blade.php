@@ -30,6 +30,7 @@
        (جایگاه جداکننده داخل نوار، داخل _header_title_breadcrumb_styles) مال اون بخشن.
 
      یافته‌های audit ۲۰۲۶-۱۰-۰۸ رفع شد:
+     ۳. ✅ دکمه‌ی ✕ حذف هر دو آیکون (#pbcTitleHomeIconClear / #pbcTitleSeparatorIconClear) — برگشت به پیش‌فرض سایت.
      ۴. ✅ آیکون پیش‌فرض «جداکننده منو» در پنل همون آیکون سایت/پیش‌نمایش شد (fa-solid fa-angle-left، قبلاً fa-chevron-left).
 
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
@@ -137,14 +138,20 @@
                 <div class="pbc-field">
                     <div class="pbc-field-label">
                         <span>آیکون</span>
-                        <button type="button" class="pbc-social-icon-preview" id="pbcTitleHomeIconPick" data-icon="{{ $settings['title_breadcrumb_home_icon'] }}"><i class="{{ $settings['title_breadcrumb_home_icon'] ?: 'fa-solid fa-house' }}"></i></button>
+                        <span style="position:relative;display:inline-flex">
+                            <button type="button" class="pbc-social-icon-preview" id="pbcTitleHomeIconPick" data-icon="{{ $settings['title_breadcrumb_home_icon'] }}"><i class="{{ $settings['title_breadcrumb_home_icon'] ?: 'fa-solid fa-house' }}"></i></button>
+                            <button type="button" id="pbcTitleHomeIconClear" title="حذف آیکون (برگشت به پیش‌فرض)" style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#e53935;border:none;color:#fff;font-size:9px;line-height:1;cursor:pointer;padding:0{{ $settings['title_breadcrumb_home_icon'] ? '' : ';display:none' }}">✕</button>
+                        </span>
                     </div>
                 </div>
 
                 <div class="pbc-field">
                     <div class="pbc-field-label">
                         <span>جداکننده منو</span>
-                        <button type="button" class="pbc-social-icon-preview" id="pbcTitleSeparatorIconPick" data-icon="{{ $settings['title_breadcrumb_separator_icon'] }}"><i class="{{ $settings['title_breadcrumb_separator_icon'] ?: 'fa-solid fa-angle-left' }}"></i></button>
+                        <span style="position:relative;display:inline-flex">
+                            <button type="button" class="pbc-social-icon-preview" id="pbcTitleSeparatorIconPick" data-icon="{{ $settings['title_breadcrumb_separator_icon'] }}"><i class="{{ $settings['title_breadcrumb_separator_icon'] ?: 'fa-solid fa-angle-left' }}"></i></button>
+                            <button type="button" id="pbcTitleSeparatorIconClear" title="حذف آیکون (برگشت به پیش‌فرض)" style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#e53935;border:none;color:#fff;font-size:9px;line-height:1;cursor:pointer;padding:0{{ $settings['title_breadcrumb_separator_icon'] ? '' : ';display:none' }}">✕</button>
+                        </span>
                     </div>
                 </div>
 

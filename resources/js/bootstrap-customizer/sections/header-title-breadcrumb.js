@@ -65,9 +65,18 @@ export function initHeaderTitleBreadcrumbSection({ draft, sendPreview, wirePillT
             btn.dataset.icon = cls;
             btn.innerHTML = '<i class="' + cls + '"></i>';
             draft.title_breadcrumb_home_icon = cls;
+            document.getElementById('pbcTitleHomeIconClear').style.display = '';
             // 🐛 ۲۰۲۶-۱۰-۰۸: پیکر بیرون از صفحه‌ی بخشه و listener صفحه قبل از انتخاب می‌فرسته — بعد از انتخاب خودمون می‌فرستیم.
             sendPreview('title_bar', titleBarPayload(draft));
         });
+    });
+    // ✕ حذف آیکون ⇒ برگشت به پیش‌فرض سایت (fa-solid fa-house)؛ پیام پیش‌نمایش رو listener کلیک صفحه می‌فرسته
+    document.getElementById('pbcTitleHomeIconClear').addEventListener('click', function () {
+        const btn = document.getElementById('pbcTitleHomeIconPick');
+        btn.dataset.icon = '';
+        btn.innerHTML = '<i class="fa-solid fa-house"></i>';
+        draft.title_breadcrumb_home_icon = '';
+        this.style.display = 'none';
     });
     document.getElementById('pbcTitleSeparatorIconPick').addEventListener('click', function () {
         const btn = this;
@@ -75,9 +84,18 @@ export function initHeaderTitleBreadcrumbSection({ draft, sendPreview, wirePillT
             btn.dataset.icon = cls;
             btn.innerHTML = '<i class="' + cls + '"></i>';
             draft.title_breadcrumb_separator_icon = cls;
+            document.getElementById('pbcTitleSeparatorIconClear').style.display = '';
             // 🐛 ۲۰۲۶-۱۰-۰۸: پیکر بیرون از صفحه‌ی بخشه و listener صفحه قبل از انتخاب می‌فرسته — بعد از انتخاب خودمون می‌فرستیم.
             sendPreview('title_bar', titleBarPayload(draft));
         });
+    });
+    // ✕ حذف آیکون ⇒ برگشت به پیش‌فرض سایت (fa-solid fa-angle-left)؛ پیام پیش‌نمایش رو listener کلیک صفحه می‌فرسته
+    document.getElementById('pbcTitleSeparatorIconClear').addEventListener('click', function () {
+        const btn = document.getElementById('pbcTitleSeparatorIconPick');
+        btn.dataset.icon = '';
+        btn.innerHTML = '<i class="fa-solid fa-angle-left"></i>';
+        draft.title_breadcrumb_separator_icon = '';
+        this.style.display = 'none';
     });
 
     /* ذرات — عیناً پورت‌شده از «ذرات پس‌زمینه»ی تب پیشرفته‌ی کانتینر
