@@ -17493,3 +17493,57 @@ baseline دو بار با خودش یکسان (۳۲ خروجی): HTML `/`، `/bl
    یکسان و تک‌خط، title == label؛ تریگرها برای هر مقدار ۳۲px و داخل ردیف (قبلاً «پوشش در صفحات دسکتاپ و تبلت» ۵۰px).
 - Pest: `tests/Feature/TitleBreadcrumbTest.php` (۶ تست)؛ کل ۲۶۷ سبز؛ `laravel.log` خالی در همه‌ی E2Eها.
 
+
+---
+
+## بوت‌استرپ کاستومایزر ‹ «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۰۸
+
+### Audit (read-only، قبل از هر تغییر)
+پنل یک کاشی GSE (`title-breadcrumb-divider-style`) + انتخاب‌گر شکل جداکننده با ۱۱ کلید
+`bootstrap_theme_title_breadcrumb_divider_*` (شکل، عرض، ارتفاع دسکتاپ/تبلت/موبایل، رنگ ۱/۲/۳،
+وارونگی افقی، روی محتوا، موقعیت). کلِ UI با موتور مشترک `wireDividerPicker('TitleDivider', ...)`
+ساخته می‌شه (همون موتور «پاورقی ‹ جداکننده»)؛ رندر سایت مال `bs_divider_html()` مشترک +
+`#bsTbDividerSlot` در `_title_bar` است — **این بخش رندر سایت اختصاصی نداره**.
+
+### جداسازی
+- پنل: `resources/views/admin/themes/bootstrap-customizer/header-title-breadcrumb-divider.blade.php`
+  (نقشه‌ی فایل‌ها بالاش؛ کدهای مشترک فقط ذکر شدن: `wireDividerPicker`، `TITLE_DIVIDER_SHAPES/NAMES`،
+  `TITLE_DIVIDER_*_OPTIONS`، `bs_divider_html()` + `resources/data/divider-shapes.json` + `/_bsc/shapes`،
+  شاخه‌ی مشترک `footer_divider || title_divider` لیسنر پیش‌نمایش، `.bs-tb .bs-fdiv`، `window.pbcInitialTitleDivider*`)
+- JS: `resources/js/bootstrap-customizer/sections/header-title-breadcrumb-divider.js` —
+  `registerHeaderTitleDividerGseTargets` (همون جای قبلی، قبل از `footer-divider-style`)،
+  `headerTitleDividerDraft` (spread همون جا)، `initHeaderTitleDividerSection({ wireDividerPicker })`
+  (قبل از `wireDividerPicker('FooterDivider', ...)`)، `initHeaderTitleDividerLivePreview({ draft, sendPreview })`
+- PHP: `headerTitleDividerDefaults()` / `headerTitleDividerRules()` / `applyHeaderTitleDividerSettings()`
+
+### اثبات
+۳۴/۳۴ فایل (پنل، payload، DB بعد از ذخیره‌ی ۴ حالت، E2E ویرایش/پاک‌کردن، HTML سایت) بایت‌به‌بایت
+یکسان با baseline؛ Pest ۲۶۷ سبز؛ لاگ خالی. DB تست از backup برگشت، رمز ادمین موقت چرخید.
+
+### یافته‌های واقعی (گزارش شد، داخل جداسازی رفع نشد)
+1. **[قطعی، E2E]** پیش‌نمایش `title_divider` در بلوک `iframe load` resend نمی‌شه — بعد از ناوبری
+   داخل آیفریم، جداکننده به حالت منتشرشده برمی‌گرده (نقض RULES.md ۴.۱).
+2. **[قطعی، تست واقعی]** «ارتفاع در تبلت»/«ارتفاع در موبایل» و «رنگ ۲»/«رنگ ۳» هیچ اثری روی سایت
+   ندارن (HTML سایت بعد از تغییرشون یکسانه؛ `bs_divider_html` فقط height/color_1 می‌خونه و payload
+   پیش‌نمایش هم نمی‌فرسته). همین برای «پاورقی ‹ جداکننده» هم صادقه (موتور مشترک، از روی کد).
+
+### رفع هر ۲ یافته (تصمیم کاربر: هر دو رفع، روی «پاورقی ‹ جداکننده» هم) — ۳ commit جدا
+- **commit جداسازی** (بالا) جدا از رفع‌ها.
+- **یافته‌ی ۱ — resend:** `resendHeaderTitleDividerPreview` (با `titleDividerPayload` مشترک بین پیش‌نمایش زنده و
+  resend) در بلوک iframe load. «پاورقی ‹ جداکننده» هم دقیقاً همین کمبود رو داشت (`footer_divider` اصلاً در بلوک
+  load نبود) — `footerDividerPayload()` (declaration hoisted کنار `sendPreview`) + resend همون‌جا. تست E2E: بعد از
+  ناوبری داخل آیفریم، اسلات هر دو جداکننده با پیش‌نمایش زنده یکسانه (ویرایش و پاک‌کردن)، قبلاً به حالت منتشرشده برمی‌گشت.
+- **یافته‌ی ۲ — موتور مشترک** (`bs_divider_html` + آینه‌ی JS پیام `footer_divider || title_divider`):
+  - ارتفاع تبلت/موبایل: `bs_divider_responsive_css()` — یک `<style>` بعد از div با
+    `@media (max-width:1024px)`/`(max-width:767px)` (همون نقاط شکست GSE) و `!important` (ارتفاع دسکتاپ inline است)؛
+    فقط وقتی مقدار با اندازه‌ی بزرگ‌ترِ قبلی فرق داره ⇒ مقادیر برابر = همون خروجی قبلی.
+  - «رنگ ۲»/«رنگ ۳» (فورک معماری، AskUserQuestion — کاربر «لایه‌های پشتی» رو انتخاب کرد، نه گرادیانت): هر ۶۵ شکل
+    تک‌لایه‌ان، پس همون path با `transform="scale(1,0.85)"` (رنگ ۲) و `scale(1,0.7)` (رنگ ۳) پشت لایه‌ی اصلی کشیده
+    می‌شه — scale حول y=0 شکل رو بالا می‌بره بدون اینکه از viewBox بیرون بزنه؛ پایینِ لایه‌ی پشتی (۸۵/۷۰) زیر لایه‌ی
+    اصلی پنهانه. خالی ⇒ تک‌لایه مثل قبل.
+  - payload پیش‌نمایش هر دو بخش `color2/color3/heightTablet/heightMobile` گرفت.
+  - ⚠️ اثر روی داده‌ی موجود: سایتی که ارتفاع دسکتاپ رو عوض کرده ولی تبلت/موبایل رو نه، حالا روی تبلت/موبایل همون
+    مقدار ذخیره‌شده (پیش‌فرض ۱۰۰ که پنل هم نشون می‌داد) رو می‌گیره — یعنی دقیقاً چیزی که پنل همیشه نمایش می‌داد.
+- **تست:** E2E واقعی با مقادیر DB در عرض‌های ۱۳۰۰/۹۰۰/۴۰۰ ⇒ ۹۰/۵۰/۲۰px و ۳ لایه برای هر دو جداکننده (مقادیر برابر ⇒
+  ۹۰px همه‌جا، ۱ لایه)؛ HTML پیش‌نمایش (postMessage) با HTML سرور یکسان؛ اسکرین‌شات لایه‌ها تأیید شد؛ تست Pest جدید
+  در BootstrapThemeRenderTest؛ ۲۶۸ سبز؛ لاگ خالی.

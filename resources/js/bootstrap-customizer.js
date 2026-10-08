@@ -58,6 +58,8 @@ import { registerHeaderMobileNavGseTargets, headerMobileNavDraft, initHeaderMobi
 import { headerStickySideDraft, initHeaderStickySideSection } from './bootstrap-customizer/sections/header-sticky-side.js';
 // «سربرگ ‹ عنوان و راهنمای مسیر» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-title-breadcrumb.blade.php)
 import { registerHeaderTitleBreadcrumbGseTargets, headerTitleBreadcrumbDraft, initHeaderTitleBreadcrumbSection, initHeaderTitleBreadcrumbLivePreview, resendHeaderTitleBreadcrumbPreview } from './bootstrap-customizer/sections/header-title-breadcrumb.js';
+// «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-title-breadcrumb-divider.blade.php)
+import { registerHeaderTitleDividerGseTargets, headerTitleDividerDraft, initHeaderTitleDividerSection, initHeaderTitleDividerLivePreview, resendHeaderTitleDividerPreview } from './bootstrap-customizer/sections/header-title-breadcrumb-divider.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -269,9 +271,8 @@ registerHeaderExtraGseTargets(GSE_TARGETS);
 registerHeaderMobileNavGseTargets(GSE_TARGETS);
 // «سربرگ ‹ عنوان و راهنمای مسیر» — ۶ کاشی: sections/header-title-breadcrumb.js (همین نقطه، همون ترتیب)
 registerHeaderTitleBreadcrumbGseTargets(GSE_TARGETS);
-// «عنوان و راهنمای مسیر (جداکننده)» ‹ پنل تنظیمات همون یک جداکننده‌ی
-// انتخاب‌شده (Capture104) — دکمه‌ی «جداکننده» پایین پنل، بدون هاور.
-GSE_TARGETS['title-breadcrumb-divider-style'] = { label: 'جداکننده', hasHover: false, hasDisplay: true, selector: null, draftKey: 'title_breadcrumb_divider_style' };
+// «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — کاشی «جداکننده»: sections/header-title-breadcrumb-divider.js (همین نقطه)
+registerHeaderTitleDividerGseTargets(GSE_TARGETS);
 // «پاورقی ‹ جداکننده» — ۱۰۰٪ منطبق با بالا، طبق تصریح کاربر.
 GSE_TARGETS['footer-divider-style'] = { label: 'جداکننده', hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_divider_style' };
 // «پاورقی ‹ ابزارک‌ها» (Capture264) — طبق تصریح دقیق کاربر، فقط «لینک‌ها» تب شناور داره.
@@ -940,6 +941,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!iframe.contentWindow) return;
         iframe.contentWindow.postMessage({ source: 'pb-customizer', field, value }, window.location.origin);
     }
+    // payload پیام footer_divider («پاورقی ‹ جداکننده») — مشترک بین پیش‌نمایش زنده و resend بلوک iframe load
+    function footerDividerPayload() {
+        return { shape: draft.footer_divider, transform: draft.footer_divider_transform, width: draft.footer_divider_width, height: draft.footer_divider_height, color1: draft.footer_divider_color_1, color2: draft.footer_divider_color_2, color3: draft.footer_divider_color_3, heightTablet: draft.footer_divider_height_tablet, heightMobile: draft.footer_divider_height_mobile, gap: draft.footer_divider_gap_enabled, priorityTop: draft.footer_divider_priority_top };
+    }
     // «فروشگاه ‹ اطلاعیه فروشگاه» — نوار اعلان سراسری (پیش‌نمایش زنده)
     function sendShopNoticePreview() {
         sendPreview('shop_notice', { enabled: draft.shop_notice_enabled, text: draft.shop_notice_text });
@@ -1389,17 +1394,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...headerExtraDraft(), // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» — sections/header-extra.js
         ...headerMobileNavDraft(), // «سربرگ ‹ ثابت (ناوبری موبایل)» — sections/header-mobile-nav.js
         ...headerTitleBreadcrumbDraft(), // «سربرگ ‹ عنوان و راهنمای مسیر» — sections/header-title-breadcrumb.js
-        title_breadcrumb_divider: window.pbcInitialTitleDivider || 'disabled',
-        title_breadcrumb_divider_transform: document.getElementById('pbcTitleDividerTransform').value,
-        title_breadcrumb_divider_width: window.pbcInitialTitleDividerWidth || 100,
-        title_breadcrumb_divider_height: window.pbcInitialTitleDividerHeight || 100,
-        title_breadcrumb_divider_height_tablet: window.pbcInitialTitleDividerHeightTablet || 100,
-        title_breadcrumb_divider_height_mobile: window.pbcInitialTitleDividerHeightMobile || 100,
-        title_breadcrumb_divider_color_1: window.pbcInitialTitleDividerColor1 || '',
-        title_breadcrumb_divider_color_2: window.pbcInitialTitleDividerColor2 || '',
-        title_breadcrumb_divider_color_3: window.pbcInitialTitleDividerColor3 || '',
-        title_breadcrumb_divider_gap_enabled: document.getElementById('pbcTitleDividerGapEnabled').classList.contains('is-active'),
-        title_breadcrumb_divider_priority_top: document.getElementById('pbcTitleDividerPriorityTop').classList.contains('is-active'),
+        ...headerTitleDividerDraft(), // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — sections/header-title-breadcrumb-divider.js
         footer_divider: window.pbcInitialFooterDivider || 'disabled',
         footer_divider_transform: document.getElementById('pbcFooterDividerTransform').value,
         footer_divider_width: window.pbcInitialFooterDividerWidth || 100,
@@ -1743,6 +1738,8 @@ document.addEventListener('DOMContentLoaded', function () {
         resendHeaderExtraPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (تنظیمات بیشتر)» — sections/header-extra.js
         resendHeaderMobileNavPreview(draft, sendPreview); // «سربرگ ‹ ثابت (ناوبری موبایل)» — sections/header-mobile-nav.js
         resendHeaderTitleBreadcrumbPreview(draft, sendPreview); // «سربرگ ‹ عنوان و راهنمای مسیر» — sections/header-title-breadcrumb.js
+        resendHeaderTitleDividerPreview(draft, sendPreview); // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — sections/header-title-breadcrumb-divider.js
+        sendPreview('footer_divider', footerDividerPayload()); // «پاورقی ‹ جداکننده»
         sendPreview('custom_codes_css', draft.custom_codes_css);
         sendPreview('page_404_description', draft.page_404_description);
         sendPreview('page_404_button_text', draft.page_404_button_text);
@@ -1991,7 +1988,8 @@ document.addEventListener('DOMContentLoaded', function () {
             wirePillToggle('pbc' + idPrefix + 'PriorityTop', draftPrefix + '_priority_top');
         }
     }
-    wireDividerPicker('TitleDivider', 'title_breadcrumb_divider');
+    // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — طبق قانون ۴.۱۰ RULES.md در sections/header-title-breadcrumb-divider.js (همین نقطه)
+    initHeaderTitleDividerSection({ wireDividerPicker });
     wireDividerPicker('FooterDivider', 'footer_divider');
 
     // پیش‌نمایش زنده‌ی «چسبان» و «پاورقی ‹ تنظیمات بیشتر»
@@ -6674,14 +6672,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="site-identity"]').addEventListener(ev, () => setTimeout(sendSiteIdentityPreview, 200)));
     // پیش‌نمایش زنده‌ی «عنوان و راهنمای مسیر»: نوار + ذرات طبق قانون ۴.۱۰ RULES.md در sections/header-title-breadcrumb.js
-    // (همین نقطه)؛ جداکننده (بخش جدای «عنوان و راهنمای مسیر (جداکننده)») همین‌جا موند.
+    // (همین نقطه)؛ جداکننده (بخش جدای «عنوان و راهنمای مسیر (جداکننده)») درست پایینش.
     initHeaderTitleBreadcrumbLivePreview({ draft, sendPreview });
-    function sendTitleDividerPreview() {
-        sendPreview('title_divider', { shape: draft.title_breadcrumb_divider, transform: draft.title_breadcrumb_divider_transform, width: draft.title_breadcrumb_divider_width, height: draft.title_breadcrumb_divider_height, color1: draft.title_breadcrumb_divider_color_1, gap: draft.title_breadcrumb_divider_gap_enabled, priorityTop: draft.title_breadcrumb_divider_priority_top });
-    }
-    ['click', 'input', 'change'].forEach(ev => {
-        document.querySelector('[data-page="header-title-breadcrumb-divider"]').addEventListener(ev, () => setTimeout(sendTitleDividerPreview, 150));
-    });
+    // جداکننده: طبق قانون ۴.۱۰ RULES.md در sections/header-title-breadcrumb-divider.js (همین نقطه)
+    initHeaderTitleDividerLivePreview({ draft, sendPreview });
     // پیش‌نمایش زنده‌ی «پاورقی ‹ ابزارک‌ها ‹ ذرات»
     function sendFooterParticlesPreview() {
         sendPreview('footer_particles', { enabled: draft.footer_widgets_particles_enabled, color: draft.footer_widgets_particles_color, shape: draft.footer_widgets_particles_shape, sizeMin: draft.footer_widgets_particles_size_min, sizeMax: draft.footer_widgets_particles_size_max, density: draft.footer_widgets_particles_density, speed: draft.footer_widgets_particles_speed, opacity: draft.footer_widgets_particles_opacity });
@@ -6689,7 +6683,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="footer-widgets"]').addEventListener(ev, () => setTimeout(sendFooterParticlesPreview, 200)));
     // پیش‌نمایش زنده‌ی «پاورقی ‹ جداکننده»
     function sendFooterDividerPreview() {
-        sendPreview('footer_divider', { shape: draft.footer_divider, transform: draft.footer_divider_transform, width: draft.footer_divider_width, height: draft.footer_divider_height, color1: draft.footer_divider_color_1, gap: draft.footer_divider_gap_enabled, priorityTop: draft.footer_divider_priority_top });
+        sendPreview('footer_divider', footerDividerPayload());
     }
     ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="footer-divider"]').addEventListener(ev, () => setTimeout(sendFooterDividerPreview, 150)));
     // پیش‌نمایش زنده‌ی «تنظیمات بیشتر سربرگ»: افکت‌های منو + بنر — sections/header-extra.js (همین نقطه)

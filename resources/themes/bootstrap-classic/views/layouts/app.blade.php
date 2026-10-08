@@ -1778,7 +1778,12 @@ window.addEventListener('message', function (event) {
             var tt = [], tr2 = fd.transform || 'default';
             if (tr2.indexOf('top') === 0) tt.push('scaleY(-1)'); if (/flip$/.test(tr2)) tt.push('scaleX(-1)');
             var fw = Math.max(1, Math.min(300, parseInt(fd.width, 10) || 100)), fh = Math.max(0, parseInt(fd.height, 10) || 0);
-            fslot.innerHTML = '<div id="' + (isT ? 'bsTitleDivider' : 'bsFooterDivider') + '" class="bs-fdiv' + (fd.priorityTop ? ' bs-fdiv-top' : '') + '" style="height:' + fh + 'px;' + (fd.gap ? 'margin-bottom:8px;' : '') + '"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' + fw + '%;height:100%;display:block;margin:0 auto;' + (tt.length ? 'transform:' + tt.join(' ') + ';' : '') + '" xmlns="http://www.w3.org/2000/svg"><path d="' + bscEscapeHtml(shapes[fd.shape]) + '" fill="' + bscEscapeHtml(fd.color1 || 'var(--bs-body-bg)') + '"/></svg></div>';
+            // ارتفاع تبلت/موبایل + لایه‌های پشتیِ «رنگ ۲»/«رنگ ۳» — آینه‌ی bs_divider_html/bs_divider_responsive_css (app/helpers.php)
+            var fht = fd.heightTablet == null ? fh : Math.max(0, parseInt(fd.heightTablet, 10) || 0), fhm = fd.heightMobile == null ? fht : Math.max(0, parseInt(fd.heightMobile, 10) || 0);
+            var fid = isT ? 'bsTitleDivider' : 'bsFooterDivider', fpath = bscEscapeHtml(shapes[fd.shape]);
+            var flayer = function (c, k) { return c ? '<path d="' + fpath + '" fill="' + bscEscapeHtml(c) + '" transform="scale(1,' + k + ')"/>' : ''; };
+            var fcss = (fht !== fh ? '@media (max-width:1024px){#' + fid + '{height:' + fht + 'px!important}}' : '') + (fhm !== fht ? '@media (max-width:767px){#' + fid + '{height:' + fhm + 'px!important}}' : '');
+            fslot.innerHTML = '<div id="' + fid + '" class="bs-fdiv' + (fd.priorityTop ? ' bs-fdiv-top' : '') + '" style="height:' + fh + 'px;' + (fd.gap ? 'margin-bottom:8px;' : '') + '"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' + fw + '%;height:100%;display:block;margin:0 auto;' + (tt.length ? 'transform:' + tt.join(' ') + ';' : '') + '" xmlns="http://www.w3.org/2000/svg">' + flayer(fd.color3, '0.7') + flayer(fd.color2, '0.85') + '<path d="' + fpath + '" fill="' + bscEscapeHtml(fd.color1 || 'var(--bs-body-bg)') + '"/></svg></div>' + (fcss ? '<style>' + fcss + '</style>' : '');
         });
     } else if (msg.field === 'menu_effects') {
         bscHeaderExtraMenuEffectsPreview(msg.value);
