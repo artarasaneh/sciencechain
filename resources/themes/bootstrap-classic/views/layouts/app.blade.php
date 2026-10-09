@@ -799,6 +799,7 @@ var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._header_extra_preview')
 @include('frontend.partials._header_mobile_nav_preview')
 @include('frontend.partials._header_title_breadcrumb_preview')
+@include('frontend.partials._footer_widgets_preview')
 @include('frontend.partials._footer_extra_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
 // پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
@@ -1927,10 +1928,7 @@ window.addEventListener('message', function (event) {
     } else if (msg.field === 'title_particles') {
         bscTitleParticlesPreview(msg.value);
     } else if (msg.field === 'footer_particles') {
-        var pel = document.getElementById('bsFwParticles'); if (!pel) return;
-        var pcv = msg.value || {};
-        pel.hidden = !pcv.enabled;
-        if (pcv.enabled) window.bscLoadParticles(function () { window.bsParticlesInit(pel, pcv); });
+        bscFooterWidgetsParticlesPreview(msg.value);
     } else if (msg.field === 'footer_divider' || msg.field === 'title_divider') {
         var fd = msg.value || {}, isT = msg.field === 'title_divider', fslot = document.getElementById(isT ? 'bsTbDividerSlot' : 'bsFooterDividerSlot'); if (!fslot) return;
         fetch(BSC_SHAPES_URL, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (shapes) {
@@ -1971,9 +1969,7 @@ window.addEventListener('message', function (event) {
     } else if (msg.field === 'sticky_header') {
         bscHeaderStickyPagePreview(msg.value);
     } else if (msg.field === 'footer_columns') {
-        var FW = (function () { var t = 100 / 3, s = 100 / 6; return { 'full': [100], 'half-half': [50, 50], 'two-third-third': [2 * t, t], 'third-two-third': [t, 2 * t], 'three-quarter-quarter': [75, 25], 'quarter-three-quarter': [25, 75], 'third-third-third': [t, t, t], 'quarter-half-quarter': [25, 50, 25], 'half-quarter-quarter': [50, 25, 25], 'quarter-quarter-half': [25, 25, 50], 'four6-one6-one6': [4 * s, s, s], 'one6-four6-one6': [s, 4 * s, s], 'one6-one6-four6': [s, s, 4 * s], 'quarter-x4': [25, 25, 25, 25], 'fifth-x5': [20, 20, 20, 20, 20], 'one6-one6-one6-three6': [s, s, s, 3 * s], 'three6-one6-one6-one6': [3 * s, s, s, s], 'two6-one6-one6-one6-one6': [2 * s, s, s, s, s], 'one6-one6-one6-one6-two6': [s, s, s, s, 2 * s], 'sixth-x6': [s, s, s, s, s, s] }; })();
-        var fwCss = ''; (FW[msg.value] || []).forEach(function (w, i) { fwCss += '#bsFooterRow>[data-fw-col="' + i + '"]{flex:0 0 auto;width:' + (Math.round(w * 1000) / 1000) + '%}'; });
-        var fwTag = document.getElementById('bsFooterColsCss'); if (fwTag) fwTag.textContent = fwCss ? '@media (min-width:992px){' + fwCss + '}' : '';
+        bscFooterWidgetsColumnsPreview(msg.value);
     } else if (msg.field === 'footer_extra') {
         // «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — frontend/partials/_footer_extra_preview.blade.php
         bscFooterExtraPreview(msg.value);

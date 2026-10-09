@@ -66,6 +66,7 @@ import { registerHeaderTitleBreadcrumbGseTargets, headerTitleBreadcrumbDraft, in
 // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-title-breadcrumb-divider.blade.php)
 import { registerHeaderTitleDividerGseTargets, headerTitleDividerDraft, initHeaderTitleDividerSection, initHeaderTitleDividerLivePreview, resendHeaderTitleDividerPreview } from './bootstrap-customizer/sections/header-title-breadcrumb-divider.js';
 import { registerFooterDividerGseTargets, footerDividerDraft, initFooterDividerSection, initFooterDividerLivePreview, resendFooterDividerPreview } from './bootstrap-customizer/sections/footer-divider.js';
+import { FOOTER_WIDGETS_GSE_TARGETS, footerWidgetsDraft, initFooterWidgetsSection, initFooterWidgetsLivePreview } from './bootstrap-customizer/sections/footer-widgets.js';
 import { registerFooterExtraGseTargets, footerExtraDraft, initFooterExtraSection, initFooterExtraLivePreview, resendFooterExtraPreview } from './bootstrap-customizer/sections/footer-extra.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
@@ -282,14 +283,8 @@ registerHeaderTitleBreadcrumbGseTargets(GSE_TARGETS);
 registerHeaderTitleDividerGseTargets(GSE_TARGETS);
 // «پاورقی ‹ پاورقی (جداکننده)» — کاشی «جداکننده»: sections/footer-divider.js (همین نقطه)
 registerFooterDividerGseTargets(GSE_TARGETS);
-// «پاورقی ‹ ابزارک‌ها» (Capture264) — طبق تصریح دقیق کاربر، فقط «لینک‌ها» تب شناور داره.
-GSE_TARGETS['footer-widgets-container']       = { label: 'کانتینر',        hasHover: false, hasDisplay: true, selector: '.bs-fw-container', draftKey: 'footer_widgets_container_style' };
-GSE_TARGETS['footer-widgets-inner-row']       = { label: 'ردیف داخلی',     hasHover: false, hasDisplay: true, selector: '.bs-fw-inner-row', draftKey: 'footer_widgets_inner_row_style' };
-GSE_TARGETS['footer-widgets-widgets']         = { label: 'ابزارک‌ها',      hasHover: false, hasDisplay: true, selector: '.bs-fw-col', draftKey: 'footer_widgets_widgets_style' };
-GSE_TARGETS['footer-widgets-titles']          = { label: 'عنوان‌ها',       hasHover: false, hasDisplay: true, selector: '.site-footer .pbc-widget-title', draftKey: 'footer_widgets_titles_style' };
-GSE_TARGETS['footer-widgets-heading-shape-1'] = { label: 'شکل عنوان ۱',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_heading_shape_1_style' };
-GSE_TARGETS['footer-widgets-heading-shape-2'] = { label: 'شکل عنوان ۲',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_heading_shape_2_style' };
-GSE_TARGETS['footer-widgets-links']           = { label: 'لینک‌ها',        hasHover: true,  hasDisplay: true, selector: '.site-footer .bs-fw-col a', draftKey: 'footer_widgets_links_style' };
+// «پاورقی ‹ ابزارک‌ها» — طبق قانون ۴.۱۰ RULES.md در sections/footer-widgets.js (همین نقطه)
+Object.assign(GSE_TARGETS, FOOTER_WIDGETS_GSE_TARGETS);
 // «پاورقی ‹ تنظیمات بیشتر» (Capture265) — ۴ کاشی: sections/footer-extra.js (همین نقطه، همون ترتیب)
 registerFooterExtraGseTargets(GSE_TARGETS);
 // «وبلاگ ‹ استایل دهی به آرشیو» — طبق تصریح دقیق کاربر، «کانتینر»/
@@ -1394,15 +1389,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...headerTitleBreadcrumbDraft(), // «سربرگ ‹ عنوان و راهنمای مسیر» — sections/header-title-breadcrumb.js
         ...headerTitleDividerDraft(), // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — sections/header-title-breadcrumb-divider.js
         ...footerDividerDraft(), // «پاورقی ‹ پاورقی (جداکننده)» — sections/footer-divider.js
-        footer_widgets_columns: document.getElementById('pbcFooterWidgetsColumns').value,
-        footer_widgets_particles_enabled: document.getElementById('pbcFooterWidgetsParticlesEnabled').classList.contains('is-active'),
-        footer_widgets_particles_color: window.pbcInitialFooterWidgetsParticlesColor || '',
-        footer_widgets_particles_shape: document.getElementById('pbcFooterWidgetsParticlesShape').value,
-        footer_widgets_particles_size_min: +document.getElementById('pbcFooterWidgetsParticlesSizeMin').value,
-        footer_widgets_particles_size_max: +document.getElementById('pbcFooterWidgetsParticlesSizeMax').value,
-        footer_widgets_particles_density: +document.getElementById('pbcFooterWidgetsParticlesDensityNum').value,
-        footer_widgets_particles_speed: +document.getElementById('pbcFooterWidgetsParticlesSpeedNum').value,
-        footer_widgets_particles_opacity: +document.getElementById('pbcFooterWidgetsParticlesOpacityNum').value,
+        ...footerWidgetsDraft(), // «پاورقی ‹ ابزارک‌ها» — sections/footer-widgets.js
         ...footerExtraDraft(), // «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — sections/footer-extra.js
         blog_archive_title_type: window.pbcInitialBlogTitleType || 'default',
         blog_archive_sidebar: window.pbcInitialBlogSidebar || 'default',
@@ -1989,33 +1976,9 @@ document.addEventListener('DOMContentLoaded', function () {
     initHeaderStickyLivePreview({ draft, sendPreview }); // «سربرگ ‹ سربرگ (چسبان)» — sections/header-sticky.js
     initFooterExtraLivePreview({ draft, sendPreview }); // «پاورقی ‹ تنظیمات بیشتر» — sections/footer-extra.js
 
-    /* ═════════════════════ «پاورقی ‹ ابزارک‌ها» (Capture264/105) ═════════════════════
-       «ذرات» عیناً پورت‌شده از همون بخش «عنوان و راهنمای مسیر» (رنج‌ها/
-       پیش‌فرض‌های یکسان)، این‌بار یک فیلد مستقل صفحه‌ی جداگانه. */
-    document.getElementById('pbcFooterWidgetsColumns').addEventListener('change', function () {
-        draft.footer_widgets_columns = this.value;
-        sendPreview('footer_columns', this.value);
-    });
-    document.getElementById('pbcFooterWidgetsParticlesEnabled').addEventListener('click', function () {
-        const active = !this.classList.contains('is-active');
-        this.classList.toggle('is-active', active);
-        this.textContent = active ? 'فعال' : 'غیرفعال';
-        draft.footer_widgets_particles_enabled = active;
-        document.getElementById('pbcFooterWidgetsParticlesBody').style.display = active ? '' : 'none';
-    });
-    wireOptionalColorSwatch('pbcFooterWidgetsParticlesColorSwatch', 'footer_widgets_particles_color');
-    document.getElementById('pbcFooterWidgetsParticlesShape').addEventListener('change', function () {
-        draft.footer_widgets_particles_shape = this.value;
-    });
-    document.getElementById('pbcFooterWidgetsParticlesSizeMin').addEventListener('input', function () {
-        draft.footer_widgets_particles_size_min = +this.value;
-    });
-    document.getElementById('pbcFooterWidgetsParticlesSizeMax').addEventListener('input', function () {
-        draft.footer_widgets_particles_size_max = +this.value;
-    });
-    wireNumRangePair('pbcFooterWidgetsParticlesDensityNum', 'pbcFooterWidgetsParticlesDensityRange', 'footer_widgets_particles_density');
-    wireNumRangePair('pbcFooterWidgetsParticlesSpeedNum', 'pbcFooterWidgetsParticlesSpeedRange', 'footer_widgets_particles_speed');
-    wireNumRangePair('pbcFooterWidgetsParticlesOpacityNum', 'pbcFooterWidgetsParticlesOpacityRange', 'footer_widgets_particles_opacity');
+    /* ───────────── «پاورقی ‹ ابزارک‌ها» ─────────────
+       کل رفتار این بخش در bootstrap-customizer/sections/footer-widgets.js. */
+    initFooterWidgetsSection({ draft, sendPreview, wireOptionalColorSwatch, wireNumRangePair });
 
     /* ───────────── «پاورقی ‹ پاورقی (تنظیمات بیشتر)» ─────────────
        کل رفتار این بخش در bootstrap-customizer/sections/footer-extra.js. */
@@ -6654,11 +6617,8 @@ document.addEventListener('DOMContentLoaded', function () {
     initHeaderTitleBreadcrumbLivePreview({ draft, sendPreview });
     // جداکننده: طبق قانون ۴.۱۰ RULES.md در sections/header-title-breadcrumb-divider.js (همین نقطه)
     initHeaderTitleDividerLivePreview({ draft, sendPreview });
-    // پیش‌نمایش زنده‌ی «پاورقی ‹ ابزارک‌ها ‹ ذرات»
-    function sendFooterParticlesPreview() {
-        sendPreview('footer_particles', { enabled: draft.footer_widgets_particles_enabled, color: draft.footer_widgets_particles_color, shape: draft.footer_widgets_particles_shape, sizeMin: draft.footer_widgets_particles_size_min, sizeMax: draft.footer_widgets_particles_size_max, density: draft.footer_widgets_particles_density, speed: draft.footer_widgets_particles_speed, opacity: draft.footer_widgets_particles_opacity });
-    }
-    ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="footer-widgets"]').addEventListener(ev, () => setTimeout(sendFooterParticlesPreview, 200)));
+    // پیش‌نمایش زنده‌ی «پاورقی ‹ ابزارک‌ها ‹ ذرات» — sections/footer-widgets.js (همین نقطه)
+    initFooterWidgetsLivePreview({ draft, sendPreview });
     // پیش‌نمایش زنده‌ی «پاورقی ‹ پاورقی (جداکننده)» — sections/footer-divider.js (همین نقطه)
     initFooterDividerLivePreview({ draft, sendPreview });
     // پیش‌نمایش زنده‌ی «تنظیمات بیشتر سربرگ»: افکت‌های منو + بنر — sections/header-extra.js (همین نقطه)

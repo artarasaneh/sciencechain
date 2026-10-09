@@ -7,11 +7,19 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * ساخت جدول محصولات فروشگاه
+     * ساخت جدول محصولات ساده‌ی قدیمی (پیش از ماژول Shop).
+     *
+     * ⚠️ این جدول را با جدول `products` واقعیِ ماژول Shop
+     * (`modules/Shop/Database/Migrations/..._create_products_table.php`) اشتباه نگیر —
+     * آن جدول دیگری با همین اسم و schema کاملاً متفاوت (seller_id/title/is_downloadable/...)
+     * است که `App\Models\Product`/33+ فایل ماژول Shop واقعاً از آن استفاده می‌کنند.
+     * قبلاً هر دو اسم `products` می‌گرفتند و روی DB تازه با هم تداخل می‌کردند
+     * (migrate ریشه‌ای fail می‌شد، نصب ماژول Shop هم fail می‌شد). اینجا فقط به `legacy_products`
+     * تغییر نام گرفت تا تداخل نکنه — هیچ رفتار/دیتای فعلی تغییر نکرد.
      */
     public function up(): void
     {
-        Schema::create('products', function (Blueprint $table) {
+        Schema::create('legacy_products', function (Blueprint $table) {
             $table->id();
             $table->string('name')->comment('نام محصول');
             $table->string('slug')->unique()->comment('اسلاگ یکتا');
@@ -22,7 +30,7 @@ return new class extends Migration
             $table->string('image')->nullable()->comment('تصویر اصلی محصول');
             $table->foreignId('category_id')
                 ->nullable()
-                ->constrained('product_categories')
+                ->constrained('legacy_product_categories')
                 ->nullOnDelete()
                 ->comment('دسته‌بندی محصول');
             $table->enum('badge', ['new', 'sale', 'hot'])->nullable()->comment('برچسب محصول');
@@ -39,6 +47,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('products');
+        Schema::dropIfExists('legacy_products');
     }
 };

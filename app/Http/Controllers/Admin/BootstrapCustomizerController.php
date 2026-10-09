@@ -1001,16 +1001,8 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->headerTitleDividerDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «پاورقی ‹ پاورقی (جداکننده)» در footerDividerDefaults().
         $settings = array_merge($settings, $this->footerDividerDefaults());
-        // «پاورقی ‹ ابزارک‌ها» (Capture264/105).
-        $settings['footer_widgets_columns'] = Setting::get('bootstrap_theme_footer_widgets_columns', '');
-        $settings['footer_widgets_particles_enabled'] = filter_var(Setting::get('bootstrap_theme_footer_widgets_particles_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['footer_widgets_particles_color'] = Setting::get('bootstrap_theme_footer_widgets_particles_color', '');
-        $settings['footer_widgets_particles_shape'] = Setting::get('bootstrap_theme_footer_widgets_particles_shape', 'circle');
-        $settings['footer_widgets_particles_size_min'] = (int) Setting::get('bootstrap_theme_footer_widgets_particles_size_min', 2);
-        $settings['footer_widgets_particles_size_max'] = (int) Setting::get('bootstrap_theme_footer_widgets_particles_size_max', 5);
-        $settings['footer_widgets_particles_density'] = (int) Setting::get('bootstrap_theme_footer_widgets_particles_density', 80);
-        $settings['footer_widgets_particles_speed'] = (float) Setting::get('bootstrap_theme_footer_widgets_particles_speed', 1);
-        $settings['footer_widgets_particles_opacity'] = (float) Setting::get('bootstrap_theme_footer_widgets_particles_opacity', 1);
+        // طبق قانون ۴.۱۰ RULES.md — $settings «پاورقی ‹ ابزارک‌ها» در footerWidgetsDefaults().
+        $settings = array_merge($settings, $this->footerWidgetsDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «پاورقی ‹ پاورقی (تنظیمات بیشتر)» در footerExtraDefaults().
         $settings = array_merge($settings, $this->footerExtraDefaults());
         // «وبلاگ ‹ تنظیمات بایگانی».
@@ -1200,15 +1192,8 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->headerTitleDividerRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «پاورقی ‹ پاورقی (جداکننده)» در footerDividerRules().
         $rules = array_merge($rules, $this->footerDividerRules());
-        $rules['footer_widgets_columns'] = ['nullable', 'string', 'in:' . implode(',', self::FOOTER_WIDGETS_COLUMNS_OPTIONS)];
-        $rules['footer_widgets_particles_enabled'] = ['nullable', 'boolean'];
-        $rules['footer_widgets_particles_color'] = ['nullable', 'string', 'max:50'];
-        $rules['footer_widgets_particles_shape'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_PARTICLES_SHAPE_OPTIONS)];
-        $rules['footer_widgets_particles_size_min'] = ['nullable', 'integer', 'min:1', 'max:50'];
-        $rules['footer_widgets_particles_size_max'] = ['nullable', 'integer', 'min:1', 'max:50'];
-        $rules['footer_widgets_particles_density'] = ['nullable', 'integer', 'min:20', 'max:200'];
-        $rules['footer_widgets_particles_speed'] = ['nullable', 'numeric', 'min:0.5', 'max:5'];
-        $rules['footer_widgets_particles_opacity'] = ['nullable', 'numeric', 'min:0.1', 'max:1'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «پاورقی ‹ ابزارک‌ها» در footerWidgetsRules().
+        $rules = array_merge($rules, $this->footerWidgetsRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «پاورقی ‹ پاورقی (تنظیمات بیشتر)» در footerExtraRules().
         $rules = array_merge($rules, $this->footerExtraRules());
         $rules['blog_archive_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
@@ -1379,33 +1364,8 @@ class BootstrapCustomizerController extends Controller
         $this->applyHeaderTitleDividerSettings($data);
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «پاورقی ‹ پاورقی (جداکننده)» در applyFooterDividerSettings().
         $this->applyFooterDividerSettings($data);
-        if (array_key_exists('footer_widgets_columns', $data)) {
-            Setting::set('bootstrap_theme_footer_widgets_columns', $data['footer_widgets_columns']);
-        }
-        if (isset($data['footer_widgets_particles_enabled'])) {
-            Setting::set('bootstrap_theme_footer_widgets_particles_enabled', $data['footer_widgets_particles_enabled'] ? '1' : '0');
-        }
-        if (array_key_exists('footer_widgets_particles_color', $data)) {
-            Setting::set('bootstrap_theme_footer_widgets_particles_color', $data['footer_widgets_particles_color']);
-        }
-        if (isset($data['footer_widgets_particles_shape'])) {
-            Setting::set('bootstrap_theme_footer_widgets_particles_shape', $data['footer_widgets_particles_shape']);
-        }
-        if (isset($data['footer_widgets_particles_size_min'])) {
-            Setting::set('bootstrap_theme_footer_widgets_particles_size_min', (string) $data['footer_widgets_particles_size_min']);
-        }
-        if (isset($data['footer_widgets_particles_size_max'])) {
-            Setting::set('bootstrap_theme_footer_widgets_particles_size_max', (string) $data['footer_widgets_particles_size_max']);
-        }
-        if (isset($data['footer_widgets_particles_density'])) {
-            Setting::set('bootstrap_theme_footer_widgets_particles_density', (string) $data['footer_widgets_particles_density']);
-        }
-        if (isset($data['footer_widgets_particles_speed'])) {
-            Setting::set('bootstrap_theme_footer_widgets_particles_speed', (string) $data['footer_widgets_particles_speed']);
-        }
-        if (isset($data['footer_widgets_particles_opacity'])) {
-            Setting::set('bootstrap_theme_footer_widgets_particles_opacity', (string) $data['footer_widgets_particles_opacity']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «پاورقی ‹ ابزارک‌ها» در applyFooterWidgetsSettings().
+        $this->applyFooterWidgetsSettings($data);
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «پاورقی ‹ پاورقی (تنظیمات بیشتر)» در applyFooterExtraSettings().
         $this->applyFooterExtraSettings($data);
         if (isset($data['blog_archive_title_type'])) {
@@ -2321,6 +2281,80 @@ class BootstrapCustomizerController extends Controller
         $rules['footer_bottom_center'] = ['nullable', 'array'];
         $rules['footer_bottom_right'] = ['nullable', 'array'];
         return $rules;
+    }
+
+    /**
+     * «پاورقی ‹ ابزارک‌ها» (Capture264/105) — معادل $settings (هدف edit()): ستون‌بندی + ذرات
+     * پس‌زمینه‌ی ستون‌های فوتر پیش‌فرض. فهرست همه‌ی فایل‌های این بخش: بالای
+     * admin/themes/bootstrap-customizer/footer-widgets.blade.php (grep: footerWidgets)
+     */
+    private function footerWidgetsDefaults(): array
+    {
+        $settings = [];
+        $settings['footer_widgets_columns'] = Setting::get('bootstrap_theme_footer_widgets_columns', '');
+        $settings['footer_widgets_particles_enabled'] = filter_var(Setting::get('bootstrap_theme_footer_widgets_particles_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['footer_widgets_particles_color'] = Setting::get('bootstrap_theme_footer_widgets_particles_color', '');
+        $settings['footer_widgets_particles_shape'] = Setting::get('bootstrap_theme_footer_widgets_particles_shape', 'circle');
+        $settings['footer_widgets_particles_size_min'] = (int) Setting::get('bootstrap_theme_footer_widgets_particles_size_min', 2);
+        $settings['footer_widgets_particles_size_max'] = (int) Setting::get('bootstrap_theme_footer_widgets_particles_size_max', 5);
+        $settings['footer_widgets_particles_density'] = (int) Setting::get('bootstrap_theme_footer_widgets_particles_density', 80);
+        $settings['footer_widgets_particles_speed'] = (float) Setting::get('bootstrap_theme_footer_widgets_particles_speed', 1);
+        $settings['footer_widgets_particles_opacity'] = (float) Setting::get('bootstrap_theme_footer_widgets_particles_opacity', 1);
+        return $settings;
+    }
+
+    /**
+     * «پاورقی ‹ ابزارک‌ها» — معادل $rules (هدف update()). `FOOTER_WIDGETS_COLUMNS_OPTIONS`
+     * منحصر به همین بخش (همون‌جا می‌ماند)؛ `TITLE_PARTICLES_SHAPE_OPTIONS` بین این بخش و
+     * «عنوان و راهنمای مسیر» مشترک است.
+     */
+    private function footerWidgetsRules(): array
+    {
+        $rules = [];
+        $rules['footer_widgets_columns'] = ['nullable', 'string', 'in:' . implode(',', self::FOOTER_WIDGETS_COLUMNS_OPTIONS)];
+        $rules['footer_widgets_particles_enabled'] = ['nullable', 'boolean'];
+        $rules['footer_widgets_particles_color'] = ['nullable', 'string', 'max:50'];
+        $rules['footer_widgets_particles_shape'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_PARTICLES_SHAPE_OPTIONS)];
+        $rules['footer_widgets_particles_size_min'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['footer_widgets_particles_size_max'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['footer_widgets_particles_density'] = ['nullable', 'integer', 'min:20', 'max:200'];
+        $rules['footer_widgets_particles_speed'] = ['nullable', 'numeric', 'min:0.5', 'max:5'];
+        $rules['footer_widgets_particles_opacity'] = ['nullable', 'numeric', 'min:0.1', 'max:1'];
+        return $rules;
+    }
+
+    /**
+     * «پاورقی ‹ ابزارک‌ها» — ذخیره‌ی واقعی (هدف update()).
+     */
+    private function applyFooterWidgetsSettings(array $data): void
+    {
+        if (array_key_exists('footer_widgets_columns', $data)) {
+            Setting::set('bootstrap_theme_footer_widgets_columns', $data['footer_widgets_columns']);
+        }
+        if (isset($data['footer_widgets_particles_enabled'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_enabled', $data['footer_widgets_particles_enabled'] ? '1' : '0');
+        }
+        if (array_key_exists('footer_widgets_particles_color', $data)) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_color', $data['footer_widgets_particles_color']);
+        }
+        if (isset($data['footer_widgets_particles_shape'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_shape', $data['footer_widgets_particles_shape']);
+        }
+        if (isset($data['footer_widgets_particles_size_min'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_size_min', (string) $data['footer_widgets_particles_size_min']);
+        }
+        if (isset($data['footer_widgets_particles_size_max'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_size_max', (string) $data['footer_widgets_particles_size_max']);
+        }
+        if (isset($data['footer_widgets_particles_density'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_density', (string) $data['footer_widgets_particles_density']);
+        }
+        if (isset($data['footer_widgets_particles_speed'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_speed', (string) $data['footer_widgets_particles_speed']);
+        }
+        if (isset($data['footer_widgets_particles_opacity'])) {
+            Setting::set('bootstrap_theme_footer_widgets_particles_opacity', (string) $data['footer_widgets_particles_opacity']);
+        }
     }
 
     /**

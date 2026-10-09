@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Page;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class PageSeeder extends Seeder
 {
@@ -56,12 +57,14 @@ class PageSeeder extends Seeder
             Page::updateOrCreate(['slug' => $pageData['slug']], $pageData);
         }
 
-        // صفحه تست page builder
-        Page::firstOrCreate(['slug' => 'test-page'], [
-            'title'   => 'صفحه تست',
-            'config'  => ['version' => '1.0', 'containers' => []],
-            'content' => '',
-            'status'  => 'draft',
-        ]);
+        // صفحه تست page builder — فقط وقتی ستون config وجود داره (ماژول ArtMentor نصب شده)
+        if (Schema::hasColumn('pages', 'config')) {
+            Page::firstOrCreate(['slug' => 'test-page'], [
+                'title'   => 'صفحه تست',
+                'config'  => ['version' => '1.0', 'containers' => []],
+                'content' => '',
+                'status'  => 'draft',
+            ]);
+        }
     }
 }
