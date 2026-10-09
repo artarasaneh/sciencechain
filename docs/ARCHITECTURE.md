@@ -1,0 +1,151 @@
+# معماری و نکات فنی ArtaCMS (منتقل‌شده از CLAUDE.md، ۲۰۲۶-۱۰-۰۹)
+
+این فایل خودکار لود نمی‌شه. خلاصه‌ی «هرگز»ها در `CLAUDE.md` بخش «قوانین حیاتی معماری» هست؛
+متن زیر عیناً همون بخش‌های قبلی `CLAUDE.md` است، بدون ویرایش.
+
+## زنجیره لایه‌ها (نهایی — تغییر نده)
+
+```
+layouts.app  (master — full HTML, header, footer)
+    ├── frontend.layouts.app  (extends layouts.app — SEO stack + Alpine.js + @yield('page-content'))
+    │       └── صفحات: posts/index, posts/show, shop/index (app), category/show, page/show, search/index, tag/show
+    │           section name: @section('page-content')
+    │
+    └── frontend.layouts.theme  (extends layouts.app — thin wrapper)
+            └── صفحات: home, Modules/Shop/front/shop/index, Modules/Shop/front/shop/show
+                section name: @section('content')
+```
+
+**قوانین layout — هرگز تغییر نده:**
+- `layouts/app.blade.php` — مستر layout است؛ `<x-theme.header />` و `@include('frontend.partials._footer')` دارد
+- `frontend/layouts/theme.blade.php` — فقط `@extends('layouts.app')` است؛ HTML اضافه نگذار
+- `_footer.blade.php` — خودش `</div></body></html>` دارد؛ بعدش هیچ‌چیز نگذار
+- **هرگز** `<div class="site__body">` داخل `@section('content')` یا `@section('page-content')` نگذار — layout خودش این wrapper را دارد
+
+---
+
+## فایل‌های کلیدی (نهایی)
+
+| فایل | وضعیت | توضیح |
+|------|--------|-------|
+| `resources/views/layouts/app.blade.php` | ✅ نهایی | مستر layout — تغییر نده |
+| `resources/views/frontend/layouts/app.blade.php` | ✅ نهایی | extends layouts.app + SEO |
+| `resources/views/frontend/layouts/theme.blade.php` | ✅ نهایی | فقط @extends('layouts.app') |
+| `resources/views/components/theme/header.blade.php` | ✅ نهایی | هدر داینامیک |
+| `resources/views/frontend/partials/_footer.blade.php` | ✅ Footer Builder | اگر `__footer__` builder config دارد آن را رندر می‌کند؛ وگرنه فوتر استاتیک |
+| `app/Http/Controllers/Admin/FooterBuilderController.php` | ✅ نهایی | صفحه `__footer__` را می‌سازد و به builder redirect می‌کند |
+| `app/Http/Controllers/PostBuilderController.php` | ✅ نهایی | builder برای نوشته‌ها — save/publish روی `builder_data` |
+| `resources/views/frontend/posts/index.blade.php` | ✅ نهایی | blog listing |
+| `resources/views/frontend/posts/show.blade.php` | ✅ نهایی | single post |
+| `resources/views/frontend/shop/index.blade.php` | ✅ نهایی | app shop listing |
+| `Modules/Shop/Resources/views/front/shop/index.blade.php` | ✅ نهایی | module shop listing |
+| `Modules/Shop/Resources/views/front/shop/show.blade.php` | ✅ نهایی | product detail |
+| `app/Services/MenuService.php` | ✅ نهایی | منوی داینامیک از DB |
+| `app/Services/ThemeService.php` | ✅ موجود | theme resolver |
+| `public/themes/default-shop/css/style.rtl.css` | ✅ override اضافه شد | image fixes در انتهای فایل |
+
+---
+
+## CSS Fixes تأییدشده — دست‌نخورده بماند
+
+### انتهای `public/themes/default-shop/css/style.rtl.css` (override با !important):
+- `.image--type--product .image__body` → `padding-bottom:100%; overflow:hidden` — مربعی اجباری
+- `.image--type--product .image__tag` → `object-fit:cover` — crop بدون کشیدگی
+- `.product-gallery__thumbnails-item img` → `80×80` مربعی
+
+### `@push('styles')` در `posts/index.blade.php` و `posts/show.blade.php`:
+- `.widget-posts__image` → `70×70` مربعی + `object-fit:cover` (sidebar آخرین مقالات)
+- `.post-card__image a` → `padding-bottom:66.67%` (نسبت ۳:۲)
+- `.post-card__image img` → absolute + `object-fit:cover`
+
+### `@push('styles')` در `posts/show.blade.php` (اضافی):
+- `.post-header--has-image` → `min-height:300px`
+- `.post-header__image` → `opacity:0.55` (تم پیش‌فرض 0.22 بود — تقریباً نامرئی)
+- `.post__author-avatar` → `70×70` مربعی
+- `.post-navigation__item-image` → `80×80` مربعی
+- `.comment__avatar` → `38×38` مربعی
+
+---
+
+## نکات فنی مهم (هرگز تغییر نده)
+
+- **Route فروشگاه**: `shop.category` وجود ندارد — همیشه از `route('shop.index', ['category'=>$slug])` استفاده کن
+- **Cart**: `Modules\Shop\Services\CartService` — متدها: `count()` و `getCart()`
+- **Asset**: `theme_asset($path)` در همه view‌ها
+- **منو DB**: location=`main_menu` (seeded)
+- **ProductCategory**: جدول `product_categories` فقط `id, name, slug, description, parent_id` دارد — بدون `order_column` (آن مربوط به `categories` است)
+- **Active theme slug (فعلاً)**: `bootstrap-classic` — تأیید شد با تست زنده (۲۰۲۶-۱۰-۰۴)؛
+  یادداشت قبلی این خط («default-shop») مربوط به فاز قدیمی‌تر پروژه بود، قبل از
+  ساخته‌شدن تم بوت‌استرپ (`قالب پیش‌فرض بوت‌استرپ`، ۲۰۲۶-۰۹-۰۹)
+- **⚠️ Theme view override برای صفحات فروشگاه/حساب کاربری**: ماژول `Shop`
+  یک نسخه‌ی پیش‌فرض از هر ویو دارد
+  (`modules/Shop/Resources/views/front/account/*.blade.php`)، ولی تمِ فعال
+  (`bootstrap-classic`) یک کپیِ کامل و موازی از همین ویوها را override کرده
+  (`resources/themes/bootstrap-classic/views/vendor/shop/front/account/*.blade.php`
+  — namespace یکسان `shop::front.account.*`، مسیر override طبق convention
+  انتشار ویوی پکیج لاراول). **وقتی override وجود دارد، ویرایش نسخه‌ی پیش‌فرض
+  ماژول هیچ اثری روی سایت واقعی ندارد** — قبل از هر ادیت روی یک ویوی
+  `shop::front.*`، حتماً چک کن که آیا توی
+  `resources/themes/{active-theme}/views/vendor/shop/front/...` هم یک کپی
+  override‌شده وجود دارد یا نه؛ اگر دارد، همون فایل باید ادیت شود (کنترلر PHP
+  override نمی‌شود، فقط ویوها — پس تغییر دیتای controller هنوز لازم و کافیه،
+  فقط ویو باید توی مسیر درست پیدا/ادیت شود). این الگو حداقل برای
+  `account/*`, `cart/*`, `checkout/*`, `compare/*`, `orders/*`, `payment/*`,
+  `shop/*`, `track-order/*` تکرار شده — پیش از ادیت هر ویوی دیگری از این
+  لیست هم اول چک کن.
+- **⚠️ Theme override برای خودِ master layout**: `resources/views/layouts/app.blade.php`
+  (فایل «رسمی»/مستند در همین CLAUDE.md به‌عنوان مستر layout) هم override
+  داره — تمِ فعال (`bootstrap-classic`) یک کپیِ کامل و کاملاً مستقل
+  (۲۰۰۰+ خط، نه یک extends ساده) داره:
+  `resources/themes/bootstrap-classic/views/layouts/app.blade.php`. این
+  فایل override، **نه** فایل مستند در `resources/views/`، چیزیه که
+  واقعاً روی هر صفحه‌ی فرانت‌اند رندر می‌شه (تأیید شد با تست زنده،
+  ۲۰۲۶-۱۰-۰۴ — یک `@include` که فقط به نسخه‌ی resources/views/ اضافه شده
+  بود، هیچ اثری روی سایت واقعی نداشت تا وقتی که به این فایل override هم
+  اضافه شد). **قبل از هر تغییری که قراره روی همه‌ی صفحات فرانت‌اند اثر
+  بذاره (نه فقط هدر/فوتر که از قبل override داشتن)، حتماً این فایل رو
+  هم چک/ادیت کن** — دقیقاً همون کلاس باگِ «Theme view override» بالا،
+  این‌بار برای خودِ لایه‌ی بیرونی‌ترین HTML (`<body>`/`<html>`)، نه یک
+  ویوی تو در تو. ⚠️ برای چیزی که واقعاً باید **مستقل از تم** روی همه‌ی
+  صفحات اثر بذاره (نه فقط تمِ فعلاً فعال)، راه‌حل قابل‌اعتمادتر از
+  ادیت/`@include`کردن تک‌تک فایل‌های layout هر تم، یک middleware توی
+  گروه `web` است که مستقیم توی خروجی HTML نهایی تزریق می‌کنه — نمونه‌ی
+  واقعی: `app/Http/Middleware/InjectAdminToolbar.php` (نوار ادمین
+  سراسری).
+- **Module Shop**: route `/shop` توسط `Modules\Shop\Http\Controllers\Front\ShopController` رندر می‌شود (نه App controller)
+- **تصویر محصول**: `App\Models\Product` → ستون `image` (string path) — با `Storage::disk('public')->url($path)` نمایش بده
+- **تصویر پست**: `App\Models\Post` → ستون `featured_image` — با `asset('storage/' . $path)` نمایش بده
+- **⚠️ ماژول‌ها و route‌ها**: `ServiceProvider::loadRoutesFrom($path)` معادل یک `require`
+  خام است — گروه middleware `web` را **خودکار اضافه نمی‌کند** (برخلاف
+  `routes/web.php` که توسط `withRouting(web: ...)` در `bootstrap/app.php` با
+  `Route::middleware('web')->group(...)` پوشانده می‌شود). بدون این گروه،
+  `StartSession`/`SubstituteBindings`/CSRF اجرا نمی‌شوند — implicit route model
+  binding (مثل `Page $page`) به یک مدل خالی (id=null) bind می‌شود، نه رکورد
+  واقعی. هر ماژول جدیدی که از `loadRoutesFrom` استفاده می‌کند **باید** آن را
+  داخل `Route::middleware('web')->group(function () { $this->loadRoutesFrom(...); })`
+  بپیچد (نمونه: `modules/ArtMentor/Providers/ArtMentorServiceProvider.php`).
+  **هشدار:** `modules/Shop/Providers/ShopServiceProvider.php` (و بقیه ماژول‌ها:
+  Aggregator, MultiVendor, FlashSale, ShopAnalytics, Slideshow) همین الگوی
+  بدون-wrap را دارند و ممکن است همین باگ نهفته را داشته باشند — هنوز audit
+  نشده‌اند.
+
+
+---
+
+## باگ‌های حل‌شده (Arta Builder)
+
+
+| باگ | کامیت | توضیح |
+|-----|-------|-------|
+| BUG-01 | `96b7254` | capture-phase listener برای context menu close |
+| BUG-02 | `141f43b` | clipboard فقط session-only (بدون restore از localStorage) |
+| BUG-03a | `d166a14` | Shape divider top orientation (`scaleY(-1)` برای موقعیت top) |
+| BUG-04 | `e834f0c` | `fullScreen:false` تا particles به کانتینر محدود بمانند |
+| BUG-05 | `07989a2` | `.pb-container-wrapper.pb-depth-n{margin:4px}` با `align-items:stretch` تداخل داشت و فاصله بالا/پایین کانتینرهای تودرتو با کانتینر مادر رو نامتقارن می‌کرد (۱۵px بالا / ۷px پایین به‌جای ۱۱px/۱۱px) — قانون حذف شد |
+| BUG-06 | `f187319` | کانتینرهای Grid روی سایت منتشرشده اصلاً رندر Grid نمی‌شدن (`display:contents` به‌جای `display:grid` در `_render_functions.blade.php`) — کاملاً رفع شد، جزئیات پایین |
+| BUG-07 | `f187319` | سوییچ به Grid از دراپ‌داون «چیدمان کانتینر»، `gridCols` رو مقداردهی نمی‌کرد → accordion «موارد» کامل محو می‌شد، و بعد از فعال شدن هم دراپ‌داون به یک badge غیرقابل‌تغییر تبدیل می‌شد (راه برگشتی به Flex نبود) — کاملاً رفع شد |
+| BUG-08 | `f187319` | لایه‌ی «روکش پس‌زمینه» (overlay) توی خودِ ویرایشگر واقعاً position:absolute نداشت (تداخل کلاسیک `:style`+`style` مثل BUG قبلی‌های مشابه) — کاملاً رفع شد |
+| BUG-09 | `a80c181` | `.pb-drop-active`/`.pb-ghost`/`.pb-chosen`/`.pb-dragging` گاهی بعد از drop+Undo می‌موندن — رفع درست بود ولی **این ریشه‌ی واقعی گزارش کاربر نبود** (ریشه‌ی واقعی = BUG-11) |
+| BUG-11 | `6e0d105` | ریشه‌ی واقعیِ «کانتینر رنگ می‌گیره»: `x-show` جدا روی لایه‌ی overlay بعد از `undo()`/`redo()` stale می‌موند و لایه رو حتی با `enabled:false` نشون می‌داد — با ادغام تو `:style` واحد کاملاً رفع شد |
+
+> جزئیات کامل BUG-06/07/08 و BUG-09 → `CHANGELOG-ARCHIVE.md` زیر «[منتقل‌شده ۲۰۲۶-۱۰-۰۹] جزئیات BUG-06/07/08 و BUG-09».
