@@ -525,7 +525,7 @@
             color: #555555; border-bottom: 1px solid #e6e9ec; background: #f9f9f9;
             user-select: none;
         }
-        .pb-accordion-header:hover { background: rgba(25,103,210,0.08); }
+        .pb-accordion-header:hover { background: #126bfd; }
         .pb-accordion-body { padding: 12px 16px; border-bottom: 1px solid #e6e9ec; background: #ffffff; }
         .pb-field { margin-bottom: 12px; }
         .pb-label { display: block; font-size: 11px; color: #555555; margin-bottom: 4px; font-weight: 500; }
@@ -17969,7 +17969,7 @@
                             <button type="button" class="pb-part-bp-btn" :class="{active: activeBreakpoint==='tablet'}" @click="activeBreakpoint='tablet'" title="تبلت"><i class="ti ti-device-ipad-horizontal" aria-hidden="true"></i></button>
                             <button type="button" class="pb-part-bp-btn" :class="{active: activeBreakpoint==='mobile'}" @click="activeBreakpoint='mobile'" title="موبایل"><i class="ti ti-device-mobile" aria-hidden="true"></i></button>
                         </div>
-                        <button @click="closePartStyleEditor()" style="background:none;border:none;cursor:pointer;padding:6px;color:#6b7280;border-radius:6px;line-height:1" title="بستن">
+                        <button @click="closePartStyleEditor()" style="background:#ef4444;border:none;cursor:pointer;padding:6px;color:#fff;border-radius:6px;line-height:1" title="بستن">
                             <i class="fa-solid fa-xmark" style="font-size:18px" aria-hidden="true"></i>
                         </button>
                     </div>
