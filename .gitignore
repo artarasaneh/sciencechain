@@ -1,6 +1,11 @@
 /.phpunit.cache
 .DS_Store
-.claude/
+# Claude Code: تنظیمات تیمی commit می‌شن، تنظیمات شخصی/لوکال نه
+/.claude/*
+!/.claude/settings.json
+!/.claude/skills/
+!/.claude/commands/
+!/.claude/agents/
 /node_modules
 /public/build
 /public/hot
