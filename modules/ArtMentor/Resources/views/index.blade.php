@@ -525,8 +525,8 @@
             color: #555555; border-bottom: 1px solid #e6e9ec; background: #f9f9f9;
             user-select: none;
         }
-        .pb-accordion-header:hover { background: #126bfd; color: #fff; }
-        .pb-accordion-body { padding: 12px 16px; border-bottom: 1px solid #e6e9ec; background: #ffffff; }
+        .pb-accordion-header:hover, .pb-accordion-header.is-open { background: #126bfd; color: #fff; }
+        .pb-accordion-body { padding: 12px 16px; border-bottom: 1px solid #e6e9ec; background: #e7e7e7; }
         .pb-field { margin-bottom: 12px; }
         .pb-label { display: block; font-size: 11px; color: #555555; margin-bottom: 4px; font-weight: 500; }
         .pb-input {
@@ -17979,7 +17979,7 @@
                 <div style="flex:1;overflow-y:auto;padding:6px 18px 18px">
 
                     <!-- ۱. تایپوگرافی -->
-                    <div class="pb-accordion-header" @click="toggleSection('partStyleTypography')">
+                    <div class="pb-accordion-header" :class="{'is-open': activeSidebarSections.partStyleTypography}" @click="toggleSection('partStyleTypography')">
                         <span>تایپوگرافی</span>
                         <span x-text="activeSidebarSections.partStyleTypography ? '▲' : '▼'"></span>
                     </div>
@@ -18137,7 +18137,7 @@
                          واقعی کدوم لایه (گرادیانت یا تصویر) روی اون یکی
                          می‌شینه (نه یک انتخاب انحصاری — هر دو با هم لایه‌بندی
                          می‌شن). --}}
-                    <div class="pb-accordion-header" @click="toggleSection('partStyleBg')" style="margin-top:8px">
+                    <div class="pb-accordion-header" :class="{'is-open': activeSidebarSections.partStyleBg}" @click="toggleSection('partStyleBg')" style="margin-top:8px">
                         <span>پس‌زمینه</span>
                         <span x-text="activeSidebarSections.partStyleBg ? '▲' : '▼'"></span>
                     </div>
@@ -18272,7 +18272,7 @@
                     </template>
 
                     <!-- ۳. اندازه‌ها -->
-                    <div class="pb-accordion-header" @click="toggleSection('partStyleSizes')" style="margin-top:8px">
+                    <div class="pb-accordion-header" :class="{'is-open': activeSidebarSections.partStyleSizes}" @click="toggleSection('partStyleSizes')" style="margin-top:8px">
                         <span>اندازه‌ها</span>
                         <span x-text="activeSidebarSections.partStyleSizes ? '▲' : '▼'"></span>
                     </div>
@@ -18309,7 +18309,7 @@
                     </template>
 
                     <!-- ۴. فضای فاصله (Padding + Margin) -->
-                    <div class="pb-accordion-header" @click="toggleSection('partStyleSpacing')" style="margin-top:8px">
+                    <div class="pb-accordion-header" :class="{'is-open': activeSidebarSections.partStyleSpacing}" @click="toggleSection('partStyleSpacing')" style="margin-top:8px">
                         <span>فضای فاصله</span>
                         <span x-text="activeSidebarSections.partStyleSpacing ? '▲' : '▼'"></span>
                     </div>
@@ -18378,7 +18378,7 @@
                          (شعاع/ضخامت) توی هر ردیف در offset متفاوتی شروع می‌شد
                          و ستون‌بندی عمودی بین دو ردیف می‌شکست (تأیید مستقیم با
                          اندازه‌گیری DOM قبل از رفع: ۱۷۰px در برابر ۷۶px). -->
-                    <div class="pb-accordion-header" @click="toggleSection('partStyleBorder')" style="margin-top:8px">
+                    <div class="pb-accordion-header" :class="{'is-open': activeSidebarSections.partStyleBorder}" @click="toggleSection('partStyleBorder')" style="margin-top:8px">
                         <span>حاشیه</span>
                         <span x-text="activeSidebarSections.partStyleBorder ? '▲' : '▼'"></span>
                     </div>
@@ -18439,7 +18439,7 @@
                          عیناً الگوی ردیف اصلیِ «تایپوگرافی» (لیبل ریز بالا،
                          کنترل پایین، همه روی یک خط)؛ Inset یک چک‌باکس ساده،
                          نه toggle-switch، دقیقاً مطابق عکس. -->
-                    <div class="pb-accordion-header" @click="toggleSection('partStyleShadow')" style="margin-top:8px">
+                    <div class="pb-accordion-header" :class="{'is-open': activeSidebarSections.partStyleShadow}" @click="toggleSection('partStyleShadow')" style="margin-top:8px">
                         <span>سایه جعبه</span>
                         <span x-text="activeSidebarSections.partStyleShadow ? '▲' : '▼'"></span>
                     </div>
@@ -18484,7 +18484,7 @@
                          «شفافیت» (0 تا 1، گام 0.01 — دقیقاً بازه‌ی واقعی CSS
                          opacity) چون مرجع رنج دقیقی نشون نمی‌داد، انتخاب
                          منطقی خودم بود؛ به کاربر شفاف گزارش می‌شه. -->
-                    <div class="pb-accordion-header" @click="toggleSection('partStyleDisplay')" style="margin-top:8px">
+                    <div class="pb-accordion-header" :class="{'is-open': activeSidebarSections.partStyleDisplay}" @click="toggleSection('partStyleDisplay')" style="margin-top:8px">
                         <span>نمایش و موقعیت</span>
                         <span x-text="activeSidebarSections.partStyleDisplay ? '▲' : '▼'"></span>
                     </div>
@@ -18575,7 +18575,7 @@
                          partStylePath/getResponsiveField (که فرض state رو
                          توی مسیر می‌بافن)، مستقیم x-model روی خودِ
                          content.partStyles.{part}.customCss بسته شده. -->
-                    <div class="pb-accordion-header" @click="toggleSection('partStyleCustomCss')" style="margin-top:8px">
+                    <div class="pb-accordion-header" :class="{'is-open': activeSidebarSections.partStyleCustomCss}" @click="toggleSection('partStyleCustomCss')" style="margin-top:8px">
                         <span>CSS دلخواه</span>
                         <span x-text="activeSidebarSections.partStyleCustomCss ? '▲' : '▼'"></span>
                     </div>

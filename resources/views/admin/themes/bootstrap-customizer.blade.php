@@ -663,8 +663,8 @@
             color: #555555; border-bottom: 1px solid #e6e9ec; background: #f9f9f9;
             user-select: none;
         }
-        .pb-accordion-header:hover { background: #126bfd; color: #fff; }
-        .pb-accordion-body { padding: 12px 16px; border-bottom: 1px solid #e6e9ec; background: #ffffff; }
+        .pb-accordion-header:hover, .pb-accordion-header.is-open { background: #126bfd; color: #fff; }
+        .pb-accordion-body { padding: 12px 16px; border-bottom: 1px solid #e6e9ec; background: #e7e7e7; }
         .pb-label { display: block; font-size: 11px; color: #555555; margin-bottom: 4px; font-weight: 500; }
         .pb-input {
             width: 100%; height: 25px; padding: 0 10px; border: 1px solid #d5d8dc; border-radius: 6px;
