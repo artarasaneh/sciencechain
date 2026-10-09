@@ -265,6 +265,13 @@ export function initGsePopup({ gseGet, gseSet, gse, GSE_TARGETS, colorPicker, op
     // ساده‌ی «پاپ‌آپ ID» (۲ آکاردئون «تغییرپذیری»/«فضا و فاصله» داخل
     // gseIdSimplePanel) طبق تصمیم صریح کاربر یک گروه جدا و مستثناست —
     // هر دو عمداً هم‌زمان پیش‌فرض بازن و با کلیک بسته نمی‌شن.
+    // همگام‌سازی اولیه‌ی کلاس is-open با وضعیت واقعی نمایش بدنه — برای
+    // آکاردئون‌هایی که پیش‌فرض باز هستن (idPopupCustomize/idPopupSpacing)
+    // قبل از اولین کلیک هم رنگ هدر درست باشه.
+    document.querySelectorAll('[data-gse-accordion]').forEach(header => {
+        const body = gseCard.querySelector('[data-gse-body="' + header.dataset.gseAccordion + '"]');
+        if (body) header.classList.toggle('is-open', body.style.display !== 'none');
+    });
     const gseMainAccordionHeaders = Array.from(document.getElementById('gseAccordionsWrap').querySelectorAll('[data-gse-accordion]'));
     gseMainAccordionHeaders.forEach(header => {
         header.addEventListener('click', () => {
@@ -274,10 +281,12 @@ export function initGsePopup({ gseGet, gseSet, gse, GSE_TARGETS, colorPicker, op
             gseMainAccordionHeaders.forEach(h => {
                 gseCard.querySelector('[data-gse-body="' + h.dataset.gseAccordion + '"]').style.display = 'none';
                 h.querySelector('.gse-chevron').textContent = '▼';
+                h.classList.remove('is-open');
             });
             if (!wasOpen) {
                 body.style.display = 'block';
                 header.querySelector('.gse-chevron').textContent = '▲';
+                header.classList.add('is-open');
             }
         });
     });
@@ -289,6 +298,7 @@ export function initGsePopup({ gseGet, gseSet, gse, GSE_TARGETS, colorPicker, op
             const open = body.style.display !== 'none';
             body.style.display = open ? 'none' : 'block';
             header.querySelector('.gse-chevron').textContent = open ? '▼' : '▲';
+            header.classList.toggle('is-open', !open);
         });
     });
 
