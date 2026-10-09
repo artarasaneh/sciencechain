@@ -3086,6 +3086,13 @@ document.addEventListener('DOMContentLoaded', function () {
             + (menusPanel.advanced.cssClass ? '<input type="text" class="pb-input" dir="ltr" data-field="_cssClass" placeholder="کلاس CSS (توضیحی، ذخیره نمی‌شود)">' : '')
             + (menusPanel.advanced.xfn ? '<input type="text" class="pb-input" dir="ltr" data-field="_xfn" placeholder="پیوندهای همسو / XFN (توضیحی، ذخیره نمی‌شود)">' : '')
             + (menusPanel.advanced.description ? '<textarea class="pb-input" data-field="_description" placeholder="توضیح (توضیحی، ذخیره نمی‌شود)" rows="2" style="resize:vertical"></textarea>' : '')
+            // «آیکون»/«زیرنویس» خودِ آیتم (هر سطح) — رندر: bs_menu_label_html(); هر دو طبق «قانون تک‌خطی»
+            + '<div class="pbc-field-label" style="margin:0"><span>آیکون</span><span style="display:flex;align-items:center;gap:6px">'
+            + '<i data-menu-icon-preview class="' + menusEscapeHtml(node.icon || '') + '" style="font-size:16px;min-width:16px"></i>'
+            + '<input type="hidden" data-field="icon" value="' + menusEscapeHtml(node.icon || '') + '">'
+            + '<button type="button" class="pbc-btn-small" data-action="pick-icon">انتخاب</button>'
+            + '<button type="button" class="pbc-btn-small" data-action="clear-icon" title="حذف آیکون"><i class="fa-solid fa-xmark"></i></button></span></div>'
+            + '<div class="pbc-field-label" style="margin:0"><span>زیرنویس</span><input type="text" class="pb-input" data-field="subtitle" style="flex:1;margin-right:10px" placeholder="اختیاری" value="' + menusEscapeHtml(node.subtitle || '') + '"></div>'
             + megaEditFieldsHtml(node, path.length)
             + '<div style="display:flex;gap:8px"><button type="button" class="pbc-btn-small" data-action="save">ذخیره</button><button type="button" class="pbc-btn-small" data-action="cancel">انصراف</button></div>';
 
@@ -3094,10 +3101,20 @@ document.addEventListener('DOMContentLoaded', function () {
             node.url = form.querySelector('[data-field="url"]').value.trim() || null;
             const targetField = form.querySelector('[data-field="target"]');
             if (targetField) node.target = targetField.value;
+            const iconVal = form.querySelector('[data-field="icon"]').value.trim();
+            const subVal = form.querySelector('[data-field="subtitle"]').value.trim();
+            if (iconVal) node.icon = iconVal; else delete node.icon;
+            if (subVal) node.subtitle = subVal; else delete node.subtitle;
             applyMegaEditFields(form, node);
             menusRenderTree();
             menusPersist();
         });
+        const setMenuIcon = cls => {
+            form.querySelector('[data-field="icon"]').value = cls;
+            form.querySelector('[data-menu-icon-preview]').className = cls;
+        };
+        form.querySelector('[data-action="pick-icon"]').addEventListener('click', () => openIconPicker(setMenuIcon));
+        form.querySelector('[data-action="clear-icon"]').addEventListener('click', () => setMenuIcon(''));
         form.querySelector('[data-action="cancel"]').addEventListener('click', () => { menusPanel.editingPath = null; menusRenderTree(); });
         bindMegaEditFields(form);
 
@@ -3168,6 +3185,9 @@ document.addEventListener('DOMContentLoaded', function () {
             alert('ذخیره‌سازی با خطا مواجه شد.' + (menusApiErrorMessage(data, '') ? '\n' + menusApiErrorMessage(data, '') : ''));
         } else {
             menusPanel.currentMenu.items = data.items;
+            // منوها مستقیم در DB ذخیره می‌شن (نه پیش‌نویس) ⇒ پیش‌نمایش رو تازه کن تا تغییر همون لحظه دیده بشه؛
+            // پیش‌نویس بقیه‌ی بخش‌ها با resend بلوک iframe load حفظ می‌شه
+            if (iframe && iframe.contentWindow) iframe.contentWindow.location.reload();
         }
         savingEl.style.display = 'none';
         await menusLoadPanelData();
