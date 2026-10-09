@@ -300,6 +300,13 @@ Route::get('/_bsc/builder-runtime', function () {
     return response(\App\Support\BuilderRuntime::full());
 })->name('bsc.builder-runtime');
 
+// «جستجو ایجکس؟» المان جستجوی نوارها: نتایج زنده (App\Support\HeaderSearchForm::results)
+Route::get('/_bsc/search', function () {
+    $r = request();
+    return response(\App\Support\HeaderSearchForm::results((string) $r->query('q', ''), $r->query('p') === '1', (int) $r->query('n', 5), $r->query('ni') === '1', (string) preg_replace('/[^A-Za-z0-9 _-]/', '', (string) $r->query('ph', '')), (string) $r->query('category', '')))
+        ->header('Cache-Control', 'no-store');
+})->middleware('throttle:60,1')->name('bsc.search');
+
 // «سبد خرید کشویی» المان سبد خرید نوارها: محتوای تازه با هر بار باز شدن + پیش‌نمایش زنده (App\Support\BarMiniCart)
 Route::get('/_bsc/mini-cart', function () {
     return response(\App\Support\BarMiniCart::html((string) request()->query('kind', 'cart')))->header('Cache-Control', 'no-store');

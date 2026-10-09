@@ -379,6 +379,15 @@
         .bs-menu-sub { font-size: .72em; font-weight: 400; opacity: .7; }
         /* منوی نوارها: «جداکننده منو» دلخواه، «شاخص»/«شاخص داخلی» دلخواه به‌جای فلش، «شکل» پشت آیتم هاور/صفحه‌ی فعلی */
         .bsc-el-menu-sep { display: flex; align-items: center; opacity: .5; }
+        /* المان «جستجو»: دسته‌ها، نتایج زنده، تمام صفحه (App\Support\HeaderSearchForm) */
+        .bsc-el-search-box { position: relative; }
+        .bsc-el-search-cat { width: auto; max-width: 150px; flex: none; }
+        .bsc-el-search-results { top: 100%; inset-inline-start: 0; width: 100%; min-width: 280px; max-height: 360px; overflow-y: auto; margin-top: 4px; }
+        .bsc-el-search-results .bsc-el-search-result { white-space: normal; }
+        .bsc-el-search-thumb { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; flex: none; }
+        .bsc-el-search-post-icon { width: 36px; text-align: center; font-size: 18px; opacity: .6; flex: none; }
+        .bsc-el-search-full-inner { max-width: 720px; }
+        .bsc-el-search-full .bsc-el-search-input { font-size: 1.25rem; padding: .6rem 1rem; }
         .bsc-el-menu.bsc-ind-custom .nav-link.dropdown-toggle::after, .bsc-el-menu.bsc-inner-ind-custom .bsc-el-sub-toggle::after { display: none; }
         .bsc-el-menu .bs-menu-ind { margin-inline-start: .35em; font-size: .8em; }
         .bsc-el-menu > .nav-item > .nav-link { position: relative; z-index: 0; }
@@ -726,6 +735,10 @@
 var BSC_AUTHED = @json(auth()->check());
 var BSC_SHOP_ACTIVE = @json(module_active('shop'));
 var BSC_SEARCH_URL = @json(route('search'));
+/* المان «جستجو» نوارها — آینه‌ی App\Support\HeaderSearchForm (فقط محصولات/دسته‌ها/ایجکس/پرطرفدارها) */
+var BSC_SHOP_SEARCH_URL = @json(function_exists('module_active') && module_active('shop') && \Illuminate\Support\Facades\Route::has('shop.index') ? route('shop.index') : '');
+var BSC_SEARCH_CATS = @json(\App\Support\HeaderSearchForm::categories());
+var BSC_SEARCH_LIVE_URL = @json(route('bsc.search'));
 var BSC_CSRF = @json(csrf_token());
 var BSC_LOGIN_URL = @json(route('login'));
 var BSC_REGISTER_URL = @json(route('register'));
@@ -757,6 +770,25 @@ function bscMiniCartRefresh() {
     });
 }
 document.addEventListener('show.bs.dropdown', function (e) { if (e.target.closest && e.target.closest('.bsc-el-cart-dd')) bscMiniCartRefresh(); });
+/* «جستجو ایجکس؟» المان جستجوی نوارها — نتایج زنده زیر ورودی (App\Support\HeaderSearchForm::results، /_bsc/search) */
+(function () {
+    var timer = null, seq = 0;
+    function liveForm(el) { return el && el.closest ? el.closest('form[data-bsc-live]') : null; }
+    function run(form) {
+        var box = form.querySelector('.bsc-el-search-results'), q = (form.querySelector('input[name="q"]').value || '').trim();
+        if (!box) return;
+        if (q.length < 2) { box.classList.remove('show'); box.innerHTML = ''; return; }
+        var cat = form.querySelector('select[name="category"]'), my = ++seq;
+        var url = BSC_SEARCH_LIVE_URL + '?q=' + encodeURIComponent(q) + '&p=' + form.getAttribute('data-products') + '&n=' + form.getAttribute('data-count') + '&ni=' + form.getAttribute('data-noimg') + '&ph=' + encodeURIComponent(form.getAttribute('data-ph') || '') + (cat && cat.value ? '&category=' + encodeURIComponent(cat.value) : '');
+        fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.ok ? r.text() : ''; })
+            .then(function (html) { if (my !== seq) return; box.innerHTML = html; box.classList.toggle('show', html !== ''); })
+            .catch(function () {});
+    }
+    document.addEventListener('input', function (e) { var f = liveForm(e.target); if (!f || e.target.name !== 'q') return; clearTimeout(timer); timer = setTimeout(function () { run(f); }, 250); });
+    document.addEventListener('change', function (e) { var f = liveForm(e.target); if (f && e.target.name === 'category') run(f); });
+    document.addEventListener('click', function (e) { document.querySelectorAll('.bsc-el-search-results.show').forEach(function (b) { if (!b.closest('form').contains(e.target)) b.classList.remove('show'); }); });
+})();
 var BSC_CART_COUNT = @json($bscCartCount);
 @include('frontend.partials._header_social_preview')
 @include('frontend.partials._header_custom_sticky_preview')
@@ -1138,11 +1170,39 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         var sicon = (item.searchIcon || '').trim() || 'fa-solid fa-magnifying-glass';
         var stitle = (item.searchTitle || '').trim() || 'جستجو...';
         var ssize = item.iconSize && item.iconSize.value !== undefined ? item.iconSize.value : '';
-        var form = '<form action="' + E(BSC_SEARCH_URL) + '" method="GET" class="bsc-el-search-box d-flex align-items-center gap-1" role="search"><span class="bsc-el-search-input-icon"><i class="fa-solid fa-magnifying-glass"></i></span><input type="search" name="q" class="form-control form-control-sm bsc-el-search-input" placeholder="' + E(stitle) + '"></form>';
+        // آینه‌ی HeaderSearchForm::elementForm()/trending()
+        var sProd = (item.onlyProducts === undefined || item.onlyProducts === null ? true : !!item.onlyProducts) && !!BSC_SHOP_SEARCH_URL;
+        var sAjax = item.ajaxSearch === undefined || item.ajaxSearch === null ? true : !!item.ajaxSearch;
+        var sAction = sProd ? BSC_SHOP_SEARCH_URL : BSC_SEARCH_URL;
+        var sCat = '';
+        if (sProd && (item.categorySelect === undefined || item.categorySelect === null ? true : !!item.categorySelect) && BSC_SEARCH_CATS.length) {
+            sCat = '<select name="category" class="form-select form-select-sm bsc-el-search-cat" aria-label="دسته‌بندی"><option value="">همه‌ی دسته‌ها</option>';
+            BSC_SEARCH_CATS.forEach(function (c) { sCat += '<option value="' + E(c.slug) + '">' + E(c.name) + '</option>'; });
+            sCat += '</select>';
+        }
+        var sCount = parseInt(item.ajaxCount, 10) || 0; sCount = sCount > 0 ? Math.min(sCount, 20) : 5;
+        var sLive = sAjax ? ' data-bsc-live="1" data-products="' + (sProd ? '1' : '0') + '" data-count="' + sCount + '" data-noimg="' + (item.noImage ? '1' : '0') + '" data-ph="' + E(String(item.placeholderIcon || '').trim()) + '"' : '';
+        var form = '<form action="' + E(sAction) + '" method="GET" class="bsc-el-search-box d-flex align-items-center gap-1" role="search"' + sLive + '><span class="bsc-el-search-input-icon"><i class="fa-solid fa-magnifying-glass"></i></span>' + sCat + '<input type="search" name="q" class="form-control form-control-sm bsc-el-search-input" placeholder="' + E(stitle) + '"' + (sAjax ? ' autocomplete="off"' : '') + '>' + (sAjax ? '<div class="dropdown-menu bsc-el-search-results"></div>' : '') + '</form>';
         var st = item.searchType || 'dropdown';
         if (st === 'form-1' || st === 'form-2') return wrap('bsc-el-search', form);
-        var sbtn = '<button type="button" class="btn btn-link p-0 bsc-el-search-icon" data-bs-toggle="dropdown" aria-expanded="false"><i class="' + E(sicon) + '"' + (ssize !== '' ? ' style="font-size:' + E(ssize) + 'px"' : '') + '></i></button>';
-        return wrap('bsc-el-search', '<div class="dropdown">' + sbtn + '<div class="dropdown-menu p-2" style="min-width:240px">' + bsHeaderSearchDeferred(form) + '</div></div>'); // «فرم جستجوی سربرگ» — آینه‌ی HeaderSearchForm::hidden()
+        var sTerms = String(item.trendItems || '').replace(/،/g, ',').split(',').map(function (t) { return t.trim(); }).filter(Boolean), sTrend = '';
+        if (sTerms.length) {
+            var rawEnc = function (v) { return encodeURIComponent(v).replace(/[!'()*]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); }); };
+            sTrend = '<div class="bsc-el-search-trend d-flex flex-wrap align-items-center gap-2 mt-2"><span class="bsc-el-search-trend-title small text-muted">' + E(String(item.trendTitle || '').trim() || 'جستجوهای پرطرفدار') + '</span>';
+            sTerms.forEach(function (t) { sTrend += '<a class="bsc-el-search-trend-item ' + (item.trendingStyling ? 'btn btn-sm btn-light rounded-pill' : 'small') + '" href="' + E(sAction + '?q=' + rawEnc(t)) + '">' + E(t) + '</a>'; });
+            sTrend += '</div>';
+        }
+        var sIconHtml = '<i class="' + E(sicon) + '"' + (ssize !== '' ? ' style="font-size:' + E(ssize) + 'px"' : '') + '></i>';
+        if (st === 'fullscreen') {
+            var mid = 'bscSearchFull-' + String(item.id || 'x').replace(/[^A-Za-z0-9_-]/g, '');
+            return wrap('bsc-el-search', '<button type="button" class="btn btn-link p-0 bsc-el-search-icon" data-bs-toggle="modal" data-bs-target="#' + mid + '">' + sIconHtml + '</button>'
+                + '<div class="modal fade bsc-el-search-full" id="' + mid + '" tabindex="-1" aria-label="جستجو" aria-hidden="true"><div class="modal-dialog modal-fullscreen"><div class="modal-content">'
+                + '<div class="modal-header border-0"><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button></div>'
+                + '<div class="modal-body d-flex align-items-center justify-content-center"><div class="bsc-el-search-full-inner w-100">' + bsHeaderSearchDeferred(form + sTrend) + '</div></div>'
+                + '</div></div></div>');
+        }
+        var sbtn = '<button type="button" class="btn btn-link p-0 bsc-el-search-icon" data-bs-toggle="dropdown" aria-expanded="false">' + sIconHtml + '</button>';
+        return wrap('bsc-el-search', '<div class="dropdown">' + sbtn + '<div class="dropdown-menu p-2" style="min-width:240px">' + bsHeaderSearchDeferred(form + sTrend) + '</div></div>'); // «فرم جستجوی سربرگ» — آینه‌ی HeaderSearchForm::hidden()
     }
     if (type === 'button') {
         var btext = (item.buttonText || '').trim() || 'دکمه';
