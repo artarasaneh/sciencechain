@@ -663,7 +663,7 @@
             color: #555555; border-bottom: 1px solid #e6e9ec; background: #f9f9f9;
             user-select: none;
         }
-        .pb-accordion-header:hover { background: rgba(25,103,210,0.08); }
+        .pb-accordion-header:hover { background: #126bfd; }
         .pb-accordion-body { padding: 12px 16px; border-bottom: 1px solid #e6e9ec; background: #ffffff; }
         .pb-label { display: block; font-size: 11px; color: #555555; margin-bottom: 4px; font-weight: 500; }
         .pb-input {
@@ -2653,7 +2653,7 @@
                             <i class="fa-regular fa-eye" style="font-size:15px" aria-hidden="true"></i>
                         </button>
                     </div>
-                    <button type="button" id="gseCloseBtn" style="background:none;border:none;cursor:pointer;padding:6px;color:#6b7280;border-radius:6px;line-height:1" title="بستن">
+                    <button type="button" id="gseCloseBtn" style="background:#ef4444;border:none;cursor:pointer;padding:6px;color:#fff;border-radius:6px;line-height:1" title="بستن">
                         <i class="fa-solid fa-xmark" style="font-size:18px" aria-hidden="true"></i>
                     </button>
                 </div>
