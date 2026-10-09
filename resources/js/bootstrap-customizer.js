@@ -39,6 +39,7 @@ import { PAGE_LOADING_GSE_TARGETS } from './bootstrap-customizer/gse-targets-pag
 import { SHARE_ICONS_GSE_TARGETS } from './bootstrap-customizer/gse-targets-share-icons.js';
 // «سربرگ ‹ لوگو» — کل JS این بخش (GSE، draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview } from './bootstrap-customizer/sections/header-logo.js';
+import { blogArchiveSettingsDraft, initBlogArchiveSettingsSection, resendBlogArchiveSettingsPreview } from './bootstrap-customizer/sections/blog-archive-settings.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
 // «سربرگ ‹ سربرگ (الگوی دلخواه)» — کل JS این بخش (draft، listenerها، پیش‌نمایش الگوها) در یک ماژول.
@@ -1023,23 +1024,6 @@ document.addEventListener('DOMContentLoaded', function () {
             },
         });
     }
-    // «وبلاگ ‹ تنظیمات بایگانی» — عنوان/نوارکناری/تعداد/چکیده/ادامه مطلب/آیکون‌ها (پیش‌نمایش زنده)
-    function sendBlogArchivePreview() {
-        sendPreview('blog_archive', {
-            titleType: draft.blog_archive_title_type,
-            titleImage: draft.blog_archive_title_image,
-            titleShortcode: draft.blog_archive_title_shortcode,
-            titlePage: draft.blog_archive_title_page,
-            sidebar: draft.blog_archive_sidebar,
-            perPage: draft.blog_archive_posts_per_page,
-            placeholder: draft.blog_archive_placeholder_enabled,
-            excerptBy: draft.blog_archive_excerpt_by,
-            excerptLen: draft.blog_archive_excerpt_length,
-            readmoreText: draft.blog_archive_readmore_text,
-            readmoreIcon: draft.blog_archive_readmore_icon,
-            hoverIcon: draft.blog_archive_hover_icon,
-        });
-    }
     // «وبلاگ ‹ تنظیمات برای هر نوشته» — نوارکناری/ویژگی‌ها/نوشته‌های مرتبط (پیش‌نمایش زنده)
     function sendBlogSinglePreview() {
         sendPreview('blog_single', {
@@ -1391,22 +1375,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...footerDividerDraft(), // «پاورقی ‹ پاورقی (جداکننده)» — sections/footer-divider.js
         ...footerWidgetsDraft(), // «پاورقی ‹ ابزارک‌ها» — sections/footer-widgets.js
         ...footerExtraDraft(), // «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — sections/footer-extra.js
-        blog_archive_title_type: window.pbcInitialBlogTitleType || 'default',
-        blog_archive_sidebar: window.pbcInitialBlogSidebar || 'default',
-        blog_archive_title_image: document.getElementById('pbcBlogTitleImageUrl').value,
-        blog_archive_title_shortcode: document.getElementById('pbcBlogTitleShortcode').value,
-        blog_archive_title_page: document.getElementById('pbcBlogTitlePage').value,
-        blog_archive_pattern: window.pbcInitialBlogPattern || '',
-        blog_archive_description_after: document.getElementById('pbcBlogDescriptionAfter').classList.contains('is-active'),
-        blog_archive_placeholder_enabled: document.getElementById('pbcBlogPlaceholderEnabled').classList.contains('is-active'),
-        blog_archive_dual_image_height: document.getElementById('pbcBlogDualImageHeight').classList.contains('is-active'),
-        blog_archive_image_size: document.getElementById('pbcBlogImageSize').value,
-        blog_archive_posts_per_page: +document.getElementById('pbcBlogPostsPerPageNum').value,
-        blog_archive_excerpt_by: document.getElementById('pbcBlogExcerptBy').value,
-        blog_archive_excerpt_length: +document.getElementById('pbcBlogExcerptLengthNum').value,
-        blog_archive_readmore_text: document.getElementById('pbcBlogReadmoreText').value,
-        blog_archive_readmore_icon: document.getElementById('pbcBlogReadmoreIconPick').dataset.icon || '',
-        blog_archive_hover_icon: document.getElementById('pbcBlogHoverIconPick').dataset.icon || '',
+        ...blogArchiveSettingsDraft(), // «وبلاگ ‹ تنظیمات بایگانی» — sections/blog-archive-settings.js
         blog_single_sidebar: window.pbcInitialBlogSingleSidebar || 'default',
         blog_single_features: Array.from(document.querySelectorAll('[data-blog-single-feature]:checked')).map(el => el.dataset.blogSingleFeature),
         blog_single_title_meta_enabled: document.getElementById('pbcBlogSingleTitleMetaEnabled').classList.contains('is-active'),
@@ -1695,7 +1664,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('primary_color', draft.primary_color);
         sendPreview('secondary_color', draft.secondary_color);
         sendPreview('dark_mode', draft.dark_mode);
-        sendBlogArchivePreview();
+        resendBlogArchiveSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات بایگانی» — sections/blog-archive-settings.js
         sendBlogSinglePreview();
         sendBlogSearchPreview();
         sendPreview('custom_css', draft.custom_css);
@@ -1984,17 +1953,10 @@ document.addEventListener('DOMContentLoaded', function () {
        کل رفتار این بخش در bootstrap-customizer/sections/footer-extra.js. */
     initFooterExtraSection({ draft, wirePillToggle, openIconPicker });
 
-    /* ═════════════════════ «وبلاگ ‹ تنظیمات بایگانی» ═════════════════════
-       «نوع عنوان»/«نوارکناری»: عیناً همون تابع عمومی `wireTextGridDropdown`
-       (سربرگ ‹ عنوان و راهنمای مسیر) — دو Setting کاملاً مستقل، فقط
-       صدا زدن دوباره‌ی همون تابع.
-       «الگو»: انتخاب‌گر ۱۵کاشیِ جدید — mockup صفحه‌ی ژنریک (بدون معنای
-       معنایی خاص هرکدوم، عکس مرجع هیچ اسمی نداد)، با یک تابع کمکی
-       `bcGridRects()` که مستطیل‌های هم‌فاصله‌ی هر تعداد ستون×ردیف رو
-       محاسبه می‌کنه — به‌جای مختصات دستی برای هر کاشی. */
-    wireTextGridDropdown('pbcBlogTitleTypeBtn', 'pbcBlogTitleTypeMenu', 'pbcBlogTitleTypeBtnLabel', 'blog-title-type', 'blog_archive_title_type');
-    wireTextGridDropdown('pbcBlogSidebarBtn', 'pbcBlogSidebarMenu', 'pbcBlogSidebarBtnLabel', 'blog-sidebar', 'blog_archive_sidebar');
-
+    /* ───────────── «وبلاگ ‹ تنظیمات بایگانی» ─────────────
+       کل رفتار این بخش در bootstrap-customizer/sections/blog-archive-settings.js.
+       bcGridRects/BLOG_ARCHIVE_PATTERNS/blogPatternLabel/renderBlogPatternTile این‌جا
+       می‌مونن چون «پروژه‌ها» (پایین‌تر) عیناً همین‌ها رو reuse می‌کنه. */
     function bcGridRects(cols, rows, x0, y0, w, h, gap) {
         gap = gap === undefined ? 4 : gap;
         const cw = (w - gap * (cols - 1)) / cols;
@@ -2038,88 +2000,7 @@ document.addEventListener('DOMContentLoaded', function () {
             + svgRects
             + '</svg><span>' + label + '</span></button>';
     }
-    const blogPatternGrid = document.getElementById('pbcBlogPatternGrid');
-    Object.keys(BLOG_ARCHIVE_PATTERNS).forEach(key => {
-        blogPatternGrid.insertAdjacentHTML('beforeend', renderBlogPatternTile(key));
-    });
-    function applyBlogPatternSelection(key) {
-        draft.blog_archive_pattern = key;
-        document.getElementById('pbcBlogPatternBtnLabel').textContent = blogPatternLabel(key);
-        blogPatternGrid.querySelectorAll('[data-blog-pattern]').forEach(t => t.classList.toggle('active', t.dataset.blogPattern === key));
-    }
-    blogPatternGrid.querySelectorAll('[data-blog-pattern]').forEach(tile => {
-        tile.addEventListener('click', () => {
-            applyBlogPatternSelection(tile.dataset.blogPattern);
-            document.getElementById('pbcBlogPatternMenu').classList.remove('is-open');
-        });
-    });
-    applyBlogPatternSelection(window.pbcInitialBlogPattern || '');
-    document.getElementById('pbcBlogPatternBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        document.getElementById('pbcBlogPatternMenu').classList.toggle('is-open');
-    });
-    document.addEventListener('click', (e) => {
-        const menu = document.getElementById('pbcBlogPatternMenu');
-        const btn = document.getElementById('pbcBlogPatternBtn');
-        if (!menu.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
-            menu.classList.remove('is-open');
-        }
-    });
-
-    wirePillToggle('pbcBlogDescriptionAfter', 'blog_archive_description_after');
-    wirePillToggle('pbcBlogPlaceholderEnabled', 'blog_archive_placeholder_enabled');
-    wirePillToggle('pbcBlogDualImageHeight', 'blog_archive_dual_image_height');
-    document.getElementById('pbcBlogImageSize').addEventListener('change', function () {
-        draft.blog_archive_image_size = this.value;
-    });
-    wireNumRangePair('pbcBlogPostsPerPageNum', 'pbcBlogPostsPerPageRange', 'blog_archive_posts_per_page');
-    document.getElementById('pbcBlogExcerptBy').addEventListener('change', function () {
-        draft.blog_archive_excerpt_by = this.value;
-    });
-    wireNumRangePair('pbcBlogExcerptLengthNum', 'pbcBlogExcerptLengthRange', 'blog_archive_excerpt_length');
-    document.getElementById('pbcBlogReadmoreText').addEventListener('input', function () {
-        draft.blog_archive_readmore_text = this.value;
-    });
-    document.getElementById('pbcBlogReadmoreIconPick').addEventListener('click', function () {
-        const btn = this;
-        openIconPicker(cls => {
-            btn.dataset.icon = cls;
-            btn.innerHTML = '<i class="' + cls + '"></i>';
-            draft.blog_archive_readmore_icon = cls;
-            sendBlogArchivePreview();
-        });
-    });
-    document.getElementById('pbcBlogHoverIconPick').addEventListener('click', function () {
-        const btn = this;
-        openIconPicker(cls => {
-            btn.dataset.icon = cls;
-            btn.innerHTML = '<i class="' + cls + '"></i>';
-            draft.blog_archive_hover_icon = cls;
-            sendBlogArchivePreview();
-        });
-    });
-    // پیش‌نمایش زنده‌ی «وبلاگ ‹ تنظیمات بایگانی» (draft قبلاً توسط wire* به‌روز شده)
-    ['pbcBlogTitleTypeMenu', 'pbcBlogSidebarMenu', 'pbcBlogPlaceholderEnabled'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendBlogArchivePreview, 0)));
-    // فیلدهای «نوع عنوان» سفارشی: نمایش فقط برای گزینه‌ی مربوطه + پیش‌نمایش زنده
-    function syncBlogTitleFields() {
-        const t = draft.blog_archive_title_type;
-        document.getElementById('pbcBlogTitleImageField').style.display = t === 'custom-image' ? '' : 'none';
-        document.getElementById('pbcBlogTitleShortcodeField').style.display = t === 'custom-shortcode' ? '' : 'none';
-        document.getElementById('pbcBlogTitlePageField').style.display = t === 'custom-page-content' ? '' : 'none';
-    }
-    document.getElementById('pbcBlogTitleTypeMenu').addEventListener('click', () => setTimeout(syncBlogTitleFields, 0));
-    wireImageUploadField('pbcBlogTitleImagePick', 'pbcBlogTitleImageFile', 'pbcBlogTitleImageUrl', 'blog_archive_title_image', () => sendBlogArchivePreview());
-    document.getElementById('pbcBlogTitleShortcode').addEventListener('input', function () {
-        draft.blog_archive_title_shortcode = this.value;
-        sendBlogArchivePreview();
-    });
-    document.getElementById('pbcBlogTitlePage').addEventListener('change', function () {
-        draft.blog_archive_title_page = this.value;
-        sendBlogArchivePreview();
-    });
-    ['pbcBlogPostsPerPageNum', 'pbcBlogPostsPerPageRange', 'pbcBlogExcerptLengthNum', 'pbcBlogExcerptLengthRange', 'pbcBlogReadmoreText'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendBlogArchivePreview, 0)));
-    document.getElementById('pbcBlogExcerptBy').addEventListener('change', () => setTimeout(sendBlogArchivePreview, 0));
-    document.getElementById('pbcBlogReadmoreIconPick').addEventListener('click', () => setTimeout(sendBlogArchivePreview, 400));
+    initBlogArchiveSettingsSection({ draft, sendPreview, wireTextGridDropdown, wireNumRangePair, wirePillToggle, wireImageUploadField, openIconPicker, BLOG_ARCHIVE_PATTERNS, renderBlogPatternTile, blogPatternLabel });
 
     /* ═════════════════════ «وبلاگ ‹ تنظیمات برای هر نوشته» ═════════════════════
        «نوارکناری»/«نوشته‌های مرتبط»: دوباره از `wireTextGridDropdown`
