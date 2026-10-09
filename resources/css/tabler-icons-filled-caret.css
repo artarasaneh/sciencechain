@@ -1,0 +1,20 @@
+/* فقط فونت توپر (filled) Tabler Icons برای آیکون فلش «caret-left» ردیف‌های
+   پنل «سفارشی‌سازی قالب» (.pbc-chevron در bootstrap-customizer.blade.php).
+   عمداً کل tabler-icons-filled.css از پکیج import نشده — آن فایل خودش
+   کلاس .ti را به‌صورت global با !important به فونت توپر عوض می‌کند و همه‌ی
+   آیکون‌های خطی Tabler باقی سایت (ti-app-window/ti-shopping-cart/...) را
+   می‌شکند. این‌جا فقط font-face + یک override دقیقاً‌scoped به همین فلش
+   اضافه می‌شود. */
+@font-face {
+    font-family: 'tabler-icons-filled';
+    font-style: normal;
+    font-weight: 400;
+    src: url('../../node_modules/@tabler/icons-webfont/dist/fonts/tabler-icons-filled.woff2') format('woff2');
+}
+
+.pbc-chevron .ti-caret-left {
+    font-family: 'tabler-icons-filled' !important;
+}
+.pbc-chevron .ti-caret-left:before {
+    content: '\fb2b' !important;
+}

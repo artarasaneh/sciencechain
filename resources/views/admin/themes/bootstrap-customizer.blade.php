@@ -302,7 +302,7 @@
             font-size: 13.5px; color: #dfe4ea;
         }
         .pbc-row:hover { background: #222d3b; }
-        .pbc-row .pbc-chevron { color: #6b7686; font-size: 12px; }
+        .pbc-row .pbc-chevron { color: #6b7686; font-size: 14px; }
         .pbc-row.is-disabled { color: #6b7686; cursor: default; }
         .pbc-row.is-disabled:hover { background: transparent; }
 
