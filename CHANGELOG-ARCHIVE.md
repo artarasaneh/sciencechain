@@ -18844,12 +18844,121 @@ pictogrammers.com پیدا بشه).
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (ابزارک ها)» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۰۹
+
+### audit
+بخش «ابزارک‌ها» هنوز حتی ۴.۸ هم جدا نشده بود — کاملاً inline در `bootstrap-customizer.blade.php`
+(کرامب + دراپ‌داون «ستون‌ها» با ۲۱ گزینه + گرید ۷ کاشی GSE + بخش «ذرات» کامل). الگوی مرجع: `header-logo`.
+- ⚠️ **دام اسم مشابه پیدا شد**: `App\Support\FooterWidgets` + `_footer_widgets_assets.blade.php` +
+  `tests/Feature/FooterWidgetsTest.php` از قبل وجود داشتن ولی مربوط به فیچر کاملاً جدای «سرعت و
+  عملکرد ‹ تأخیر رندر ابزارک‌های پاورقی» (lazy-hydration محتوای ستون‌ها، ۲۰۲۶-۱۰-۰۶) بودن، نه
+  استایل/چیدمان این بخش. کلاس Support جدید این بخش `FooterWidgetsLayout` نام گرفت (تأیید کاربر) تا
+  تداخل نکنه.
+- JS: `GSE_TARGETS['footer-widgets-*']` (۷ کاشی، standalone assignment بعد از literal اصلی، مثل
+  `header-extra`/`footer-extra`)؛ کلیدهای draft inline؛ رفتار پنل inline؛ `sendFooterParticlesPreview`
+  با listener سطح-صفحه (`[data-page="footer-widgets"]`، نه per-field) — **بدون** resend در بلوک
+  iframe load (برخلاف `footer-pattern`؛ این یک gap از قبل موجود است، جدا گزارش شد، فیکس نشد چون خارج
+  از scope این prompt بود).
+- PHP: `footer_widgets_*_style` (۷ کلید) در `GSE_STYLE_KEYS` مشترک (دست نخورد)؛ `TITLE_PARTICLES_SHAPE_OPTIONS`
+  بین این بخش و «عنوان و راهنمای مسیر» مشترک (دست نخورد)؛ `FOOTER_WIDGETS_COLUMNS_OPTIONS` منحصر.
+- رندر سایت: markup inline در `_footer.blade.php` (particles div + container + style ستون‌ها + row +
+  forelse ویجت‌ها + include تأخیر رندر)؛ `bs_footer_column_widths()` تابع سراسری تست‌شده‌ی مستقل
+  (`tests/Feature/BootstrapThemeRenderTest.php`) — **دست نخورد**، فقط از کلاس جدید صدا زده می‌شه؛
+  آینه‌ی JS کلیدِ `footer_columns` در `layouts/app.blade.php` یک کپی مستقل از همون جدول عرض‌ها داره
+  (از قبل همینطوری دوتا بود، تغییر نکرد).
+- خارج از scope (دست‌نخورده، فقط در نقشه ذکر شد): `$bsGseSelectors`/`BSC_GSE_SELECTORS`، `GSE_STYLE_KEYS`،
+  `TITLE_PARTICLES_SHAPE_OPTIONS`، CSS تک‌خطی `.bs-fw-particles`، init مشترک ذرات
+  (`['bsFwParticles','bsTbParticles'].forEach`)، `window.pbcInitialFooterWidgetsParticlesColor`.
+
+### جداسازی
+- ① `resources/views/admin/themes/bootstrap-customizer/footer-widgets.blade.php` (partial جدید، نقشه
+  بالای فایل، تورفتگی قبلی حفظ شد).
+- ② `resources/js/bootstrap-customizer/sections/footer-widgets.js` — `FOOTER_WIDGETS_GSE_TARGETS`
+  (`Object.assign` همون نقطه‌ی قبلی، نه انتهای فایل)، `footerWidgetsDraft()`، `initFooterWidgetsSection()`
+  (ستون‌ها + ذرات)، `initFooterWidgetsLivePreview()` (ارسال پیش‌نمایش ذرات).
+- ③ `footerWidgetsDefaults()` / `footerWidgetsRules()` / `applyFooterWidgetsSettings()` در
+  `BootstrapCustomizerController` (grep: footerWidgets).
+- ④ منطق محاسبه‌ای → `app/Support/FooterWidgetsLayout.php` (`particlesEnabled`/`particlesConfig`/
+  `columnsCssRule` — دور خودِ `bs_footer_column_widths()` تابع سراسری، بدون تکرارش).
+- ⑤ markup → `resources/themes/bootstrap-classic/views/frontend/partials/_footer_widgets.blade.php`.
+- ⑥ پیش‌نمایش زنده‌ی سایت → `_footer_widgets_preview.blade.php` (دو تابع:
+  `bscFooterWidgetsParticlesPreview`/`bscFooterWidgetsColumnsPreview`؛ دو شاخه‌ی listener اصلی به
+  فراخوانی یک‌خطی کوچیک شدن، الگوی دقیق `header-logo`).
+
+### 🐛 کشف جانبی (نامربوط به «ابزارک‌های پاورقی» — به دستور کاربر همون پرامپت رفع شد)
+1. **ترتیب migration خراب + تداخل `products`/`product_categories`**: `database/migrations/2026_06_05_000001_add_views_count_to_products_table.php`
+   به ستون `is_downloadable` ارجاع می‌ده که **هیچ migration ریشه‌ای اون رو نمی‌سازه** — فقط در
+   `modules/Shop/Database/Migrations/2026_05_29_100000_create_products_table.php` هست. با کمی کندوکاو
+   بیشتر، تداخل عمیق‌تر بود: دو جدول ریشه‌ی قدیمی (`App\Models\Product`/`ProductCategory`، با همون
+   اسم `products`/`product_categories`) از یک دوره‌ی قبل از ماژولار شدن فروشگاه باقی مونده بودن و با
+   جدول‌های هم‌نام ماژول Shop (schema کاملاً متفاوت، فعلاً واقعی/فعال — ۳۳+ فایل از
+   `Modules\Shop\Models\Product` استفاده می‌کنن در برابر فقط ۳ فایل مُرده از `App\Models\Product`؛
+   تأیید شد با `route:list` که `/shop` همیشه کنترلر ماژول رو برمی‌گردونه، نه ریشه‌ای) تناقض مستقیم
+   داشتن. روی یک DB کاملاً تازه، `php artisan migrate` fail می‌شد؛ نصب ماژول Shop هم با
+   «table products/product_categories already exists» fail می‌شد.
+   **رفع**: دو جدول ریشه‌ی قدیمی به `legacy_products`/`legacy_product_categories` تغییر نام گرفتن
+   (`App\Models\Product`/`ProductCategory` هم با `protected $table` همراهش آپدیت شد؛ FK داخلی
+   `category_id`/`parent_id` هم اصلاح شد) — **صفر تغییر رفتار/دیتا** برای هر DB موجودی (فایل‌های
+   migration که قبلاً اجرا شدن، ردیابی Laravel بر اساس اسم فایله نه محتواش، پس دوباره اجرا نمی‌شن).
+   `2026_06_05_000001_add_views_count_to_products_table.php` با `git mv` به
+   `modules/Shop/Database/Migrations/` منتقل شد (ستونی که اضافه می‌کنه فقط توسط
+   `Modules\Shop\Models\Product` استفاده می‌شه).
+   ⚠️ باقی‌مانده (عمداً رفع نشد): `App\Models\Product::scopeActive()` و
+   `App\Http\Controllers\Front\ShopController` به ستون‌های `status`/`title` ارجاع می‌دن که در
+   `legacy_products` وجود ندارن (از قبل هم همینطور بود، چون این کنترلر کاملاً مرده بوده — رفعش یعنی
+   تصمیم گرفتن که این کد مرده باید زنده بشه یا پاک بشه، که خارج از scope این دستور بود).
+2. **`PageSeeder` به `pages.config` وابسته‌ست** بدون این‌که ماژول ArtMentor رو نصب کنه — روی DB تازه
+   fail می‌شد («Unknown column config»)، چون آن ستون فقط با نصب ماژول ArtMentor
+   (`modules/ArtMentor/Database/Migrations/2026_06_13_120143_add_config_to_pages_table.php`) ساخته می‌شه.
+   **رفع**: بلوک ساخت «صفحه تست» با `Schema::hasColumn('pages', 'config')` محافظت شد — اگه ماژول
+   نصب نباشه، فقط همون صفحه ساخته نمی‌شه (Honest Gap)، نه fail کامل seeder.
+
+### اثبات رفع (چرخه‌ی کامل migrate+seed+نصب ماژول روی DB کاملاً تازه، چند بار تکرار شد)
+- `php artisan migrate --force` از صفر: **کامل، بدون خطا، بدون دورزدن دستی** (برخلاف اولین بار).
+- `php artisan db:seed --force`: همه‌ی ۱۱ seeder (از جمله `PageSeeder`/`ProductSeeder`) **کامل سبز**.
+- نصب هر دو ماژول (`art-mentor` و `shop`) پشت‌سرهم: **هر دو activated، بدون خطا**.
+- ستون `views_count` روی جدول واقعی `products` تأیید شد (`SHOW COLUMNS`)؛ `legacy_products`/
+  `legacy_product_categories` با schema قدیمی سالم موجودن.
+- `/` و `/shop` (بعد از فعال‌سازی Shop) هر دو HTTP 200، `laravel.log` خالی.
+- کل Pest سبز: ۲۹۱ تست، ۲۲۶۳ assertion.
+
+### اثبات «بدون تغییر» — محیط واقعاً راه‌اندازی شد (نه محدودیت قبلی)
+برخلاف جداسازی‌های قبلی («بدون session مرورگر/ادمین زنده‌ی موجود») این بار MySQL 8 + Redis + کل
+composer/npm از صفر نصب شد، DB migrate+seed شد (با دورزدن موقت و محلی ۲ باگ بالا، بدون commit)،
+ماژول art-mentor فعال شد، یک کاربر ادمین واقعی لاگین شد، و `php artisan serve` روی `127.0.0.1:8000`
+اجرا شد.
+- **(الف) HTML سایت در ۴ وضعیت** (پیش‌فرض خالی؛ با ویجت واقعی + ذرات فعال + ستون دلخواه؛ با تأخیر
+  رندر فعال؛ ستون/ذرات خاموش پیش‌فرض) — هر ۴ تا **بایت‌به‌بایت یکسان** با baseline قبل از جداسازی.
+- **(ب) HTML کامل صفحه‌ی کاستومایزر ادمین** (کرامب+بلوک کامل `data-page="footer-widgets"` از جمله
+  مقادیر پرشده‌ی واقعی) — بایت‌به‌بایت یکسان جز hash باندل JS و مقدار csrf/debugbar (حذف‌شده قبل از
+  دیف). هندسه‌ی پنل مستقیماً از همین تساوی HTML نتیجه می‌شه (DOM+CSS یکسان ⇒ layout یکسان).
+- **(ج) payload انتشار واقعی** (POST با توکن واقعی، ۹ فیلد این بخش + ۳ فیلد اجباری سراسری) — پاسخ
+  `{"success":true}` و مقادیر DB بعد از انتشار دقیقاً برابر مقادیر ارسالی، هم قبل و هم بعد از
+  جداسازی.
+- **(د) E2E واقعی با مرورگر (Playwright/Chromium headless)**: لاگین واقعی → ناوبری تا صفحه‌ی
+  «ابزارک‌ها» → تغییر دراپ‌داون «ستون‌ها» (half-half) ⇒ تأیید شد `#bsFooterColsCss` داخل آیفریم
+  پیش‌نمایش درست ۵۰٪/۵۰٪ گرفت؛ toggle «ذرات» خاموش/روشن ⇒ تأیید شد `#bsFwParticles` داخل آیفریم
+  `hidden` می‌گیره/می‌بازه؛ کلیک کاشی GSE «ابزارک‌ها» ⇒ پاپ‌آپ `#gseOverlay` باز شد. تنها خطای کنسول
+  `ERR_TUNNEL_CONNECTION_FAILED` بود (بلاک شبکه‌ی sandbox، نامربوط به کد). `laravel.log` خالی ماند.
+- **(ه) کل Pest سبز**: ۲۹۱ تست، ۲۲۶۳ assertion — هم قبل هم بعد از جداسازی، عدد یکسان.
+
+نتیجه: صفر تفاوت واقعی. تنها تفاوت‌های مجاز (hash باندل JS، جابه‌جایی متن تابع پیش‌نمایش داخل
+`<script>` اصلی لایوت) دقیقاً همون کلاسی‌ان که برای `header-logo`/`header-extra`/`footer-extra` قبلاً
+مستند شده.
+
+### پایان کار
+ابزارک تستی و Settingهای تستی حذف شدن (برگشت به پیش‌فرض/خالی)؛ رمز ادمین تستی rotate شد (مقدار
+تصادفی ۳۲ کاراکتری، جایی ثبت/افشا نشد چون کل DB فقط برای همین session ساخته شده بود).
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
 عناوین فهرست تاریخچه‌ی `CLAUDE.md` با تاریخ قبل از ۲۰۲۶-۱۰-۰۴ — عیناً، با همون ترتیب (جدیدترین به قدیمی‌ترین)؛ منتقل‌شده در ۲۰۲۶-۱۰-۰۹ برای سبک‌کردن `CLAUDE.md`. روایت کامل هر عنوان جای دیگه‌ی همین فایله — با grep روی متن عنوان پیداش کن.
 
 (۲۰۲۶-۱۰-۰۹، دور دوم) ۵۹ عنوانِ ۲۰۲۶-۱۰-۰۴ تا ۲۰۲۶-۱۰-۰۸ هم عیناً به بالای این فهرست منتقل شدن؛ `CLAUDE.md` حالا فقط ۸ عنوان آخر رو نگه می‌داره.
 
+- 🐛 ویجت‌های تعاملی آرت‌منتور (تب/آکاردئون/اسلایدر/شمارنده/ذرات/سبد منو/...) بیرون از صفحه‌ی کامل آرت‌منتور کار نمی‌کردن (الگوهای دلخواه + پاورقی آرت‌منتوری؛ «pbSwitchTab is not defined») ⇒ runtime مشترک (`partials/_runtime_head|_runtime_scripts` آرت‌منتور، منبع واحد با render.blade.php) + `App\Support\BuilderRuntime` (یک‌بار در صفحه، MutationObserver برای <template>های تأخیری، endpoint پیش‌نمایش زنده) — هر دو قالب — ۲۰۲۶-۱۰-۰۸
 - المان‌های «فروشگاه (علاقمندی‌ها)/(مقایسه)» نوارها: «نمایش: کشویی» روی همون موتور `BarMiniCart` (مهمان ⇒ دعوت به ورود) + 🐛 شمارنده‌ی «مقایسه» همیشه ۰ بود — ۲۰۲۶-۱۰-۰۸
 - 🐛 ویجت «سبد خرید منو» آرت‌منتور: قیمت ردیف «تعداد × جمع ردیف» بود (دوبار ضرب) ⇒ «تعداد × قیمت واحد» — ۲۰۲۶-۱۰-۰۸
 - المان «فروشگاه (سبد خرید)» نوارها: گزینه‌ی «نمایش: کشویی» (مینی‌سبد، `App\Support\BarMiniCart` + `/_bsc/mini-cart`، تازه‌سازی با هر باز شدن، پیش‌نمایش زنده) — ویجت آرت‌منتور دست‌نخورده + یافته: قیمت ردیف ویجت «سبد خرید منو» آرت‌منتور دوبار در تعداد ضرب می‌شه (گزارش شد) — ۲۰۲۶-۱۰-۰۸

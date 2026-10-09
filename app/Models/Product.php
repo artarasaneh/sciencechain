@@ -8,7 +8,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * مدل محصول فروشگاه (جدول products از Shop Module)
+ * مدل محصول فروشگاه ساده‌ی قدیمی (جدول legacy_products، نه products ماژول Shop).
+ *
+ * ⚠️ این مدل جدا از `Modules\Shop\Models\Product` است (آن مدل واقعیِ ماژول فروشگاه با
+ * جدول `products` است، ۳۳+ فایل از آن استفاده می‌کنن). قبلاً هر دو مدل روی جدول هم‌نام
+ * `products` تداخل داشتن (migrate ریشه‌ای + نصب ماژول Shop هر دو fail می‌شدن)؛ این مدل به
+ * `legacy_products` منتقل شد تا تداخل نکنه. فیلدهای پایین (seller_id/title/is_downloadable/...)
+ * عمداً دست‌نخورده ماندن چون `ProductSeeder`/`MenuController::productsSearch` با همین shape کار
+ * می‌کنن (even though $fillable با ستون‌های واقعی legacy_products — name/badge/rating/... —
+ * یکی نیست؛ این mismatch از قبل بوده، خارج از scope همین رفع باگ).
  *
  * @property int         $id
  * @property int|null    $seller_id
@@ -30,6 +38,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Product extends Model
 {
     use SoftDeletes;
+
+    protected $table = 'legacy_products';
 
     /** @var list<string> */
     protected $fillable = [

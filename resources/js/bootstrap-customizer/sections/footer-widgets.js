@@ -1,0 +1,83 @@
+// «پاورقی ‹ ابزارک‌ها» (بوت‌استرپ کاستومایزر) — کل JS این بخش در یک فایل:
+// کاشی‌های GSE، کلیدهای draft، رفتار پنل (ستون‌ها + ذرات) و پیش‌نمایش زنده‌ی
+// ذرات. bootstrap-customizer.js فقط import و صدا می‌زنه.
+// فهرست همه‌ی فایل‌های این بخش: بالای
+// resources/views/admin/themes/bootstrap-customizer/footer-widgets.blade.php
+//
+// «ذرات» عیناً پورت‌شده از همون بخش «عنوان و راهنمای مسیر» (رنج‌ها/پیش‌فرض‌های
+// یکسان)، این‌بار یک فیلد مستقل صفحه‌ی جداگانه.
+
+// GSE_TARGETS['footer-widgets-*'] — طبق تصریح دقیق کاربر، فقط «لینک‌ها» تب
+// شناور داره. «شکل عنوان ۱/۲» عمداً selector:null هستن (Honest Gap — هنوز
+// مارک‌آپ واقعی ندارن).
+export const FOOTER_WIDGETS_GSE_TARGETS = {
+    'footer-widgets-container':       { label: 'کانتینر',        hasHover: false, hasDisplay: true, selector: '.bs-fw-container', draftKey: 'footer_widgets_container_style' },
+    'footer-widgets-inner-row':       { label: 'ردیف داخلی',     hasHover: false, hasDisplay: true, selector: '.bs-fw-inner-row', draftKey: 'footer_widgets_inner_row_style' },
+    'footer-widgets-widgets':         { label: 'ابزارک‌ها',      hasHover: false, hasDisplay: true, selector: '.bs-fw-col', draftKey: 'footer_widgets_widgets_style' },
+    'footer-widgets-titles':          { label: 'عنوان‌ها',       hasHover: false, hasDisplay: true, selector: '.site-footer .pbc-widget-title', draftKey: 'footer_widgets_titles_style' },
+    'footer-widgets-heading-shape-1': { label: 'شکل عنوان ۱',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_heading_shape_1_style' },
+    'footer-widgets-heading-shape-2': { label: 'شکل عنوان ۲',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_heading_shape_2_style' },
+    'footer-widgets-links':           { label: 'لینک‌ها',        hasHover: true,  hasDisplay: true, selector: '.site-footer .bs-fw-col a', draftKey: 'footer_widgets_links_style' },
+};
+
+/**
+ * کلیدهای draft این بخش (مقدار اولیه از DOM پنل) — داخل literal اصلی draft
+ * با spread، دقیقاً همون جای قبلی.
+ */
+export function footerWidgetsDraft() {
+    return {
+        footer_widgets_columns: document.getElementById('pbcFooterWidgetsColumns').value,
+        footer_widgets_particles_enabled: document.getElementById('pbcFooterWidgetsParticlesEnabled').classList.contains('is-active'),
+        footer_widgets_particles_color: window.pbcInitialFooterWidgetsParticlesColor || '',
+        footer_widgets_particles_shape: document.getElementById('pbcFooterWidgetsParticlesShape').value,
+        footer_widgets_particles_size_min: +document.getElementById('pbcFooterWidgetsParticlesSizeMin').value,
+        footer_widgets_particles_size_max: +document.getElementById('pbcFooterWidgetsParticlesSizeMax').value,
+        footer_widgets_particles_density: +document.getElementById('pbcFooterWidgetsParticlesDensityNum').value,
+        footer_widgets_particles_speed: +document.getElementById('pbcFooterWidgetsParticlesSpeedNum').value,
+        footer_widgets_particles_opacity: +document.getElementById('pbcFooterWidgetsParticlesOpacityNum').value,
+    };
+}
+
+/**
+ * سیم‌کشی رفتار پنل («ستون‌ها» + بخش «ذرات»).
+ * @param {{draft: Object, sendPreview: Function, wireOptionalColorSwatch: Function, wireNumRangePair: Function}} deps
+ */
+export function initFooterWidgetsSection({ draft, sendPreview, wireOptionalColorSwatch, wireNumRangePair }) {
+    document.getElementById('pbcFooterWidgetsColumns').addEventListener('change', function () {
+        draft.footer_widgets_columns = this.value;
+        sendPreview('footer_columns', this.value);
+    });
+    document.getElementById('pbcFooterWidgetsParticlesEnabled').addEventListener('click', function () {
+        const active = !this.classList.contains('is-active');
+        this.classList.toggle('is-active', active);
+        this.textContent = active ? 'فعال' : 'غیرفعال';
+        draft.footer_widgets_particles_enabled = active;
+        document.getElementById('pbcFooterWidgetsParticlesBody').style.display = active ? '' : 'none';
+    });
+    wireOptionalColorSwatch('pbcFooterWidgetsParticlesColorSwatch', 'footer_widgets_particles_color');
+    document.getElementById('pbcFooterWidgetsParticlesShape').addEventListener('change', function () {
+        draft.footer_widgets_particles_shape = this.value;
+    });
+    document.getElementById('pbcFooterWidgetsParticlesSizeMin').addEventListener('input', function () {
+        draft.footer_widgets_particles_size_min = +this.value;
+    });
+    document.getElementById('pbcFooterWidgetsParticlesSizeMax').addEventListener('input', function () {
+        draft.footer_widgets_particles_size_max = +this.value;
+    });
+    wireNumRangePair('pbcFooterWidgetsParticlesDensityNum', 'pbcFooterWidgetsParticlesDensityRange', 'footer_widgets_particles_density');
+    wireNumRangePair('pbcFooterWidgetsParticlesSpeedNum', 'pbcFooterWidgetsParticlesSpeedRange', 'footer_widgets_particles_speed');
+    wireNumRangePair('pbcFooterWidgetsParticlesOpacityNum', 'pbcFooterWidgetsParticlesOpacityRange', 'footer_widgets_particles_opacity');
+}
+
+/**
+ * پیش‌نمایش زنده‌ی «پاورقی ‹ ابزارک‌ها ‹ ذرات» — همون نقطه‌ی قبلی (بعد از
+ * initFooterExtraLivePreview). «ستون‌ها» پیام جدایش (`footer_columns`) مستقیم
+ * از داخل initFooterWidgetsSection ارسال می‌شه، نه از اینجا.
+ * @param {{draft: Object, sendPreview: Function}} deps
+ */
+export function initFooterWidgetsLivePreview({ draft, sendPreview }) {
+    function sendFooterParticlesPreview() {
+        sendPreview('footer_particles', { enabled: draft.footer_widgets_particles_enabled, color: draft.footer_widgets_particles_color, shape: draft.footer_widgets_particles_shape, sizeMin: draft.footer_widgets_particles_size_min, sizeMax: draft.footer_widgets_particles_size_max, density: draft.footer_widgets_particles_density, speed: draft.footer_widgets_particles_speed, opacity: draft.footer_widgets_particles_opacity });
+    }
+    ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="footer-widgets"]').addEventListener(ev, () => setTimeout(sendFooterParticlesPreview, 200)));
+}

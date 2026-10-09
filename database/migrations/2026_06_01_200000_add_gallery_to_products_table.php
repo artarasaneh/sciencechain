@@ -11,13 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('products', function (Blueprint $table) {
+        // طبق تغییر 2026_06_01_100001: جدول قدیمی به legacy_products تغییر نام گرفت (grep همون فایل).
+        Schema::table('legacy_products', function (Blueprint $table) {
             // عکس شاخص — اگر ستون image وجود نداشت اضافه کن
-            if (! Schema::hasColumn('products', 'image')) {
+            if (! Schema::hasColumn('legacy_products', 'image')) {
                 $table->string('image')->nullable()->comment('مسیر تصویر شاخص');
             }
             // گالری تصاویر
-            if (! Schema::hasColumn('products', 'gallery')) {
+            if (! Schema::hasColumn('legacy_products', 'gallery')) {
                 $table->json('gallery')->nullable()->comment('آرایه JSON مسیر تصاویر گالری');
             }
         });
@@ -28,7 +29,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('products', function (Blueprint $table) {
+        Schema::table('legacy_products', function (Blueprint $table) {
             $table->dropColumn(['image', 'gallery']);
         });
     }
