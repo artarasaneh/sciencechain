@@ -6972,7 +6972,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 const res = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf },
-                    body: JSON.stringify({ prompt, containers: this.config.containers }),
+                    // همیشه مدل لوکال Ollama — حتی اگه ANTHROPIC_API_KEY در .env باشه
+                    // (بدون این، کنترلر با وجود کلید خودکار سراغ Claude می‌ره).
+                    body: JSON.stringify({ prompt, containers: this.config.containers, provider: 'ollama' }),
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok || !data.ok) {
