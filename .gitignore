@@ -6,6 +6,7 @@
 !/.claude/skills/
 !/.claude/commands/
 !/.claude/agents/
+!/.claude/hooks/
 /node_modules
 /public/build
 /public/hot
