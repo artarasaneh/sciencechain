@@ -440,8 +440,19 @@ if (! function_exists('bs_render_topbar_element')) {
             if ($st === 'form-1' || $st === 'form-2') {
                 return $wrap('bsc-el-search', $form);
             }
-            $btn = '<button type="button" class="btn btn-link p-0 bsc-el-search-icon" data-bs-toggle="dropdown" aria-expanded="false"><i class="' . e($icon) . '"' . ($size !== '' ? ' style="font-size:' . e((string) $size) . 'px"' : '') . '></i></button>';
-            return $wrap('bsc-el-search', '<div class="dropdown">' . $btn . '<div class="dropdown-menu p-2" style="min-width:240px">' . \App\Support\HeaderSearchForm::hidden($form) . '</div></div>');
+            $trend = \App\Support\HeaderSearchForm::trending($item);
+            $iconHtml = '<i class="' . e($icon) . '"' . ($size !== '' ? ' style="font-size:' . e((string) $size) . 'px"' : '') . '></i>';
+            if ($st === 'fullscreen') {
+                // «تمام صفحه» — قبلاً مثل «آبشاری» رندر می‌شد؛ حالا مودال تمام‌صفحه‌ی بوت‌استرپ
+                $mid = 'bscSearchFull-' . preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($item['id'] ?? 'x'));
+                return $wrap('bsc-el-search', '<button type="button" class="btn btn-link p-0 bsc-el-search-icon" data-bs-toggle="modal" data-bs-target="#' . $mid . '">' . $iconHtml . '</button>'
+                    . '<div class="modal fade bsc-el-search-full" id="' . $mid . '" tabindex="-1" aria-label="جستجو" aria-hidden="true"><div class="modal-dialog modal-fullscreen"><div class="modal-content">'
+                    . '<div class="modal-header border-0"><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button></div>'
+                    . '<div class="modal-body d-flex align-items-center justify-content-center"><div class="bsc-el-search-full-inner w-100">' . \App\Support\HeaderSearchForm::hidden($form . $trend) . '</div></div>'
+                    . '</div></div></div>');
+            }
+            $btn = '<button type="button" class="btn btn-link p-0 bsc-el-search-icon" data-bs-toggle="dropdown" aria-expanded="false">' . $iconHtml . '</button>';
+            return $wrap('bsc-el-search', '<div class="dropdown">' . $btn . '<div class="dropdown-menu p-2" style="min-width:240px">' . \App\Support\HeaderSearchForm::hidden($form . $trend) . '</div></div>');
         }
 
         if ($type === 'button') {
@@ -782,6 +793,9 @@ if (! function_exists('bs_bar_gse_selectors')) {
             'el_search_icon_style' => ' .bsc-el-search-icon', 'el_search_box_style' => ' .bsc-el-search-box',
             'el_search_input_icon_style' => ' .bsc-el-search-input-icon', 'el_search_input_style' => ' .bsc-el-search-input',
             'el_search_container_style' => ' .bsc-el-search',
+            // «انتخاب دسته‌بندی»/«فهرست دسته‌بندی‌ها»/«آیکون پست‌ها» (HeaderSearchForm؛ قبلاً بدون عنصر)
+            'el_search_category_select_style' => ' .bsc-el-search-cat', 'el_search_category_list_style' => ' .bsc-el-search-cat option',
+            'el_search_post_icon_style' => ' .bsc-el-search-post-icon',
             'el_button_icon_style' => ' .bsc-el-button-icon', 'el_button_box_style' => ' .bsc-el-button',
             'el_divider_style' => ' .bsc-el-divider',
             'el_login_button_style' => ' .bsc-el-login-btn', 'el_login_icon_style' => ' .bsc-el-login-btn i',
