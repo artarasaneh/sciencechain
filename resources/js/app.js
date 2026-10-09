@@ -14,6 +14,10 @@ import '@fortawesome/fontawesome-free/css/brands.css';
 // که در صفحات ادمین (نه فقط خودِ ویرایشگر) استفاده می‌شن.
 import '@tabler/icons-webfont/dist/tabler-icons.css';
 
+// فونت توپر Tabler فقط برای فلش caret-left پنل «سفارشی‌سازی قالب»
+// (ر.ک. توضیح کامل در خودِ فایل — چرا کل tabler-icons-filled.css import نشد)
+import '../css/tabler-icons-filled-caret.css';
+
 // Material Design Icons — self-hosted، برای پاپ‌آپ «استایل کلی سایت»ی
 // bootstrap-customizer.blade.php (پورت از پاپ‌آپ عمومی partStyleEditor
 // در ArtMentor، که از همین آیکون‌ست استفاده می‌کنه: chevron/vector-link/
