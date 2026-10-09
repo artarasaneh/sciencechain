@@ -1722,6 +1722,9 @@
             <div id="pb-panel-tabs">
                 <button id="pb-tab-elements" class="pb-panel-tab active" onclick="pbSwitchTab('elements')">المان‌ها</button>
                 <button id="pb-tab-edit" class="pb-panel-tab" onclick="pbSwitchTab('edit')">ویرایش</button>
+                @if(function_exists('module_active') && module_active('ai-builder') && Route::has('admin.ai-builder.agent'))
+                <button id="pb-tab-ai" class="pb-panel-tab" onclick="pbSwitchTab('ai')">دستیار</button>
+                @endif
             </div>
 
             <!-- Tab: Elements list -->
@@ -1924,6 +1927,65 @@
                     <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-store" aria-hidden="true"></i></span><span>شبکه محصولات</span>
                 </div>
             </div>
+
+            @if(function_exists('module_active') && module_active('ai-builder') && Route::has('admin.ai-builder.agent'))
+            <!-- Tab: AI assistant (ماژول ai-builder) -->
+            <script>window.PB_AI_AGENT_URL = @js(route('admin.ai-builder.agent'));</script>
+            <div id="pb-panel-ai" class="pb-panel-content" style="display:none;padding:0;gap:0;background:#f8fafc;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:linear-gradient(135deg,#1967d2,#6d4aff);color:#fff;flex-shrink:0">
+                    <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600">
+                        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                        <span>دستیار هوشمند</span>
+                    </div>
+                    <button type="button" @click="aiMessages = []" x-show="aiMessages.length" title="پاک‌کردن گفتگو"
+                            style="background:rgba(255,255,255,.18);border:none;color:#fff;border-radius:6px;height:26px;padding:0 10px;font-size:12px;cursor:pointer">پاک‌کردن</button>
+                </div>
+                <div id="pb-ai-log" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;">
+                    <template x-if="aiMessages.length === 0">
+                        <div style="display:flex;flex-direction:column;gap:10px;padding-top:10px">
+                            <div style="text-align:center;color:#64748b;font-size:13px;line-height:2">
+                                هر تغییری که می‌خواهی را فارسی و ساده بنویس.<br>مثال‌ها را هم می‌توانی با یک کلیک انتخاب کنی:
+                            </div>
+                            <template x-for="ex in ['یک عنوان با متن خوش‌آمدید بالای صفحه بساز', 'رنگ دکمه‌ها را سرمه‌ای کن و گوشه‌هایشان را گرد کن', 'اندازه‌ی متن عنوان را بزرگ‌تر کن']" :key="ex">
+                                <button type="button" @click="aiPrompt = ex" :title="ex"
+                                        style="text-align:right;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:13px;color:#334155;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-family:inherit">
+                                    <i class="fa-regular fa-lightbulb" style="color:#6d4aff;margin-left:6px" aria-hidden="true"></i><span x-text="ex"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+                    <template x-for="(m, i) in aiMessages" :key="i">
+                        <div :style="'padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.9;word-break:break-word;max-width:92%;flex-shrink:0;' + (m.role === 'user' ? 'background:#1967d2;color:#fff;align-self:flex-start;border-bottom-right-radius:4px' : (m.role === 'error' ? 'background:#fee2e2;color:#b91c1c;' : 'background:#fff;color:#334155;border:1px solid #e2e8f0;align-self:flex-end;border-bottom-left-radius:4px'))">
+                            <span x-text="m.text" style="white-space:pre-wrap"></span>
+                            <template x-if="m.changes && m.changes.length">
+                                <ul style="margin:8px 0 0;padding:0 18px 0 0;color:#64748b;font-size:12px">
+                                    <template x-for="c in m.changes" :key="c"><li x-text="c"></li></template>
+                                </ul>
+                            </template>
+                        </div>
+                    </template>
+                    <template x-if="aiLoading">
+                        <div style="align-self:flex-end;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;font-size:13px;color:#64748b">
+                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> در حال فکرکردن...
+                        </div>
+                    </template>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border-top:1px solid #e2e8f0;background:#fff;flex-shrink:0">
+                    <textarea x-model="aiPrompt" :disabled="aiLoading" rows="4"
+                              @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); aiSend(); }"
+                              placeholder="درخواستت را اینجا بنویس..."
+                              style="width:100%;min-height:100px;max-height:220px;resize:vertical;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.9;font-family:inherit;outline:none;box-sizing:border-box"
+                              onfocus="this.style.borderColor='#1967d2'" onblur="this.style.borderColor='#cbd5e1'"></textarea>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                        <span style="font-size:11px;color:#94a3b8">Enter = ارسال · Shift+Enter = خط جدید</span>
+                        <button type="button" @click="aiSend()" :disabled="aiLoading || !aiPrompt.trim()"
+                                :style="'height:36px;padding:0 20px;border:none;border-radius:8px;background:#1967d2;color:#fff;font-size:13px;font-family:inherit;flex-shrink:0;' + ((aiLoading || !aiPrompt.trim()) ? 'opacity:.5;cursor:default' : 'cursor:pointer')">
+                            <i class="fa-solid fa-paper-plane" style="margin-left:6px" aria-hidden="true"></i>ارسال
+                        </button>
+                    </div>
+                </div>
+            </div>
+            @endif
 
             <!-- Tab: Edit panel -->
             <div id="pb-panel-edit" class="pb-panel-content" style="display:none;padding:0;">
@@ -18608,12 +18670,16 @@
 function pbSwitchTab(tab) {
     const elPanel = document.getElementById('pb-panel-elements');
     const edPanel = document.getElementById('pb-panel-edit');
+    const aiPanel = document.getElementById('pb-panel-ai');
     const elTab   = document.getElementById('pb-tab-elements');
     const edTab   = document.getElementById('pb-tab-edit');
+    const aiTab   = document.getElementById('pb-tab-ai');
     if (elPanel) elPanel.style.display = tab === 'elements' ? 'grid' : 'none';
     if (edPanel) edPanel.style.display = tab === 'edit'     ? 'flex' : 'none';
+    if (aiPanel) aiPanel.style.display = tab === 'ai'       ? 'flex' : 'none';
     if (elTab)   elTab.classList.toggle('active', tab === 'elements');
     if (edTab)   edTab.classList.toggle('active', tab === 'edit');
+    if (aiTab)   aiTab.classList.toggle('active', tab === 'ai');
 }
 window.pbSwitchTab  = pbSwitchTab;
 window.pbOpenEditTab = function() { pbSwitchTab('edit'); };
