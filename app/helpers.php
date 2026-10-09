@@ -353,7 +353,7 @@ if (! function_exists('bs_render_topbar_element')) {
      *
      * @param array<string,mixed> $item
      */
-    function bs_render_topbar_element(array $item, ?string $logoUrl, ?string $logoAltUrl, string $siteName): string
+    function bs_render_topbar_element(array $item, ?string $logoUrl, ?string $logoAltUrl, string $siteName, string $zonePrefix = 'topbar'): string
     {
         $type = $item['type'] ?? '';
         if (! in_array($type, ['logo', 'logo-alt', 'menu', 'search', 'button', 'social', 'shop-cart', 'image', 'divider', 'login-popup', 'icon-text', 'icon-subtitle', 'shop-wishlist', 'shop-compare', 'dropdown-content', 'offcanvas-sidebar', 'custom-template', 'custom-shortcode', 'logged-in-avatar', 'language-switcher'], true)) {
@@ -401,20 +401,31 @@ if (! function_exists('bs_render_topbar_element')) {
             if (empty($items)) {
                 $items = app(\App\Services\MenuService::class)->defaultMainMenu();
             }
-            $html = '<ul class="bsc-el-menu navbar-nav flex-row flex-wrap gap-3 mb-0">';
+            // «جداکننده منو»/«شاخص»/«شاخص داخلی» با متن/آیکون دلخواه پاپ‌آپ ID همین نوار (bs_bar_menu_extras)؛
+            // آینه‌ی JS: bscApplyBarMenuExtras() در layouts/app.blade.php قالب (همون ساختار روی DOM)
+            $x = bs_bar_menu_extras($zonePrefix);
+            $ind = $x['indicator'] !== '' ? '<span class="bs-menu-ind">' . $x['indicator'] . '</span>' : '';
+            $html = '<ul class="bsc-el-menu navbar-nav flex-row flex-wrap gap-3 mb-0' . ($ind !== '' ? ' bsc-ind-custom' : '') . ($x['inner'] !== '' ? ' bsc-inner-ind-custom' : '') . '">';
+            $first = true;
             foreach ($items as $m) {
+                if (! $first && $x['divider'] !== '') {
+                    $html .= '<li class="bsc-el-menu-sep" aria-hidden="true">' . $x['divider'] . '</li>';
+                }
+                $first = false;
                 $url = e($m['url'] ?? '#');
                 if (\App\Support\MegaMenu::isMega($m)) {
                     // «مگامنو» — منبع واحد رندر؛ آینه‌ی JS: bsMegaRenderItem()
-                    $html .= \App\Support\MegaMenu::renderNavItem($m);
+                    $mega = \App\Support\MegaMenu::renderNavItem($m);
+                    $html .= $ind !== '' ? (string) preg_replace('~</a>~', $ind . '</a>', $mega, 1) : $mega;
                 } elseif (! empty($m['children'])) {
-                    $html .= '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' . $url . '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' . bs_menu_label_html($m) . '</a><ul class="dropdown-menu">';
+                    $html .= '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' . $url . '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' . bs_menu_label_html($m) . $ind . '</a><ul class="dropdown-menu">';
                     foreach ($m['children'] as $c) {
-                        $html .= bs_bar_menu_child_html(is_array($c) ? $c : []);
+                        $html .= bs_bar_menu_child_html(is_array($c) ? $c : [], $x['inner']);
                     }
                     $html .= '</ul></li>';
                 } else {
-                    $html .= '<li class="nav-item"><a class="nav-link" href="' . $url . '">' . bs_menu_label_html($m) . '</a></li>';
+                    // «شکل» — آیتم صفحه‌ی فعلی aria-current می‌گیره (شکلش مثل هاور دیده می‌شه)
+                    $html .= '<li class="nav-item"><a class="nav-link" href="' . $url . '"' . (bs_menu_is_current($m['url'] ?? null) ? ' aria-current="page"' : '') . '>' . bs_menu_label_html($m) . '</a></li>';
                 }
             }
             return $wrap('bsc-el-menu-wrap', $html . '</ul>');
@@ -640,6 +651,45 @@ if (! function_exists('bs_menu_label_html')) {
     }
 }
 
+if (! function_exists('bs_bar_menu_extras')) {
+    /**
+     * متن/آیکون دلخواه «پاپ‌آپ ID» کاشی‌های «جداکننده منو»/«شاخص»/«شاخص داخلی» یک نوار (customText/customIcon
+     * ذخیره‌شده در همون کلید GSE)؛ HTML امن هر کدوم یا '' (پیش‌فرض: بدون جداکننده، فلش پیش‌فرض بوت‌استرپ).
+     *
+     * @return array{divider: string, indicator: string, inner: string}
+     */
+    function bs_bar_menu_extras(string $zonePrefix): array
+    {
+        $out = [];
+        foreach (['divider' => 'divider', 'indicator' => 'indicator', 'inner' => 'inner_indicator'] as $k => $suffix) {
+            $d = json_decode((string) \App\Models\Setting::get('bootstrap_theme_' . $zonePrefix . '_menu_' . $suffix . '_style', ''), true);
+            $icon = is_array($d) ? trim((string) ($d['customIcon'] ?? '')) : '';
+            $text = is_array($d) ? trim((string) ($d['customText'] ?? '')) : '';
+            $out[$k] = ($icon !== '' ? '<i class="' . e($icon) . '" aria-hidden="true"></i>' : '') . e($text);
+        }
+
+        return $out;
+    }
+}
+
+if (! function_exists('bs_menu_is_current')) {
+    /**
+     * آیا آدرس آیتم منو همون صفحه‌ی فعلیه (مسیر، بدون دامنه/کوئری) — برای «شکل» آیتم فعال (aria-current).
+     */
+    function bs_menu_is_current(?string $url): bool
+    {
+        if ($url === null || $url === '' || $url === '#') {
+            return false;
+        }
+        $host = parse_url($url, PHP_URL_HOST);
+        if ($host !== null && $host !== request()->getHost()) {
+            return false;
+        }
+
+        return trim((string) parse_url($url, PHP_URL_PATH), '/') === trim(request()->getPathInfo(), '/');
+    }
+}
+
 if (! function_exists('bs_bar_menu_child_html')) {
     /**
      * یک آیتم زیرمنوی المان «منو» نوارها. آیتمی که خودش زیرمنو داره «سطح سوم» رو به‌صورت منوی کناری
@@ -648,13 +698,13 @@ if (! function_exists('bs_bar_menu_child_html')) {
      *
      * @param  array<string, mixed>  $c
      */
-    function bs_bar_menu_child_html(array $c): string
+    function bs_bar_menu_child_html(array $c, string $innerInd = ''): string
     {
         $link = '<a class="dropdown-item" href="' . e($c['url'] ?? '#') . '">' . bs_menu_label_html($c) . '</a>';
         if (empty($c['children']) || ! is_array($c['children'])) {
             return '<li>' . $link . '</li>';
         }
-        $html = '<li class="bsc-el-sub"><a class="dropdown-item dropdown-toggle bsc-el-sub-toggle" href="' . e($c['url'] ?? '#') . '">' . bs_menu_label_html($c) . '</a><ul class="dropdown-menu bsc-el-level3">';
+        $html = '<li class="bsc-el-sub"><a class="dropdown-item dropdown-toggle bsc-el-sub-toggle" href="' . e($c['url'] ?? '#') . '">' . bs_menu_label_html($c) . ($innerInd !== '' ? '<span class="bs-menu-ind">' . $innerInd . '</span>' : '') . '</a><ul class="dropdown-menu bsc-el-level3">';
         foreach ($c['children'] as $g) {
             $html .= '<li><a class="dropdown-item" href="' . e(is_array($g) ? ($g['url'] ?? '#') : '#') . '">' . bs_menu_label_html(is_array($g) ? $g : []) . '</a></li>';
         }
@@ -698,7 +748,7 @@ if (! function_exists('bs_render_bar')) {
                 // 🐛 قبلاً site_name() بود — ولی نوار بالا (header.blade.php) و پیش‌نمایش زنده
                 // (BSC_SITE_NAME) از bs_site_title() (عنوان «هویت سایت»، وگرنه site_name()) استفاده
                 // می‌کنن؛ لوگوی متنی بقیه‌ی نوارها روی سایت با پیش‌نمایش فرق داشت.
-                $html .= bs_render_topbar_element(is_array($it) ? $it : [], $logoUrl, $logoAltUrl, bs_site_title());
+                $html .= bs_render_topbar_element(is_array($it) ? $it : [], $logoUrl, $logoAltUrl, bs_site_title(), $zonePrefix);
             }
             $zones[$z] = $html;
         }
@@ -757,11 +807,14 @@ if (! function_exists('bs_bar_gse_selectors')) {
             // فقط کاشی‌هایی که عنصر واقعی در منوی المان دارن: «مگامنو» = پنل مگامنو (App\Support\MegaMenu)،
             // «عنوان» = عنوان ستون‌های مگامنو (تنها عنوانِ داخل منو)، «شاخص» = فلش آبشاری آیتم‌های والد.
             'menu_megamenu_style' => ' .bsc-el-menu .bs-mega-menu', 'menu_title_style' => ' .bsc-el-menu .bs-mega-title',
-            'menu_indicator_style' => ' .bsc-el-menu .nav-link.dropdown-toggle::after',
+            'menu_indicator_style' => ' .bsc-el-menu .nav-link.dropdown-toggle::after, {SCOPE} .bsc-el-menu .nav-link.dropdown-toggle .bs-menu-ind',
+            // «جداکننده منو» = جداکننده‌ی بین آیتم‌های سطح ۱ (فقط وقتی متن/آیکون دلخواه داره)؛ «شکل» = لایه‌ی پشت آیتم‌ها
+            // که روی هاور و آیتم صفحه‌ی فعلی دیده می‌شه
+            'menu_divider_style' => ' .bsc-el-menu .bsc-el-menu-sep', 'menu_shape_style' => ' .bsc-el-menu > .nav-item > .nav-link::before',
             // «سطح سوم» = منوی کناری زیرمنوها، «شاخص داخلی» = فلش آیتم‌های زیرمنویی که سطح سوم دارن (bs_bar_menu_child_html)
             // «آیکون‌ها»/«زیرنویس» = آیکون و زیرنویس خودِ آیتم‌های منو (bs_menu_label_html)
             'menu_icons_style' => ' .bsc-el-menu .bs-menu-icon', 'menu_subtitle_style' => ' .bsc-el-menu .bs-menu-sub',
-            'menu_level3_style' => ' .bsc-el-menu .bsc-el-level3', 'menu_inner_indicator_style' => ' .bsc-el-menu .bsc-el-sub-toggle::after',
+            'menu_level3_style' => ' .bsc-el-menu .bsc-el-level3', 'menu_inner_indicator_style' => ' .bsc-el-menu .bsc-el-sub-toggle::after, {SCOPE} .bsc-el-menu .bsc-el-sub-toggle .bs-menu-ind',
         ];
         $out = [];
         foreach (['topbar', 'main', 'bottombar', 'mobilehdr', 'foottop', 'footbtm'] as $p) {
@@ -773,7 +826,8 @@ if (! function_exists('bs_bar_gse_selectors')) {
             $out[$p . '_row_center_style'] = $zone('center');
             $out[$p . '_row_right_style'] = $zone('right');
             foreach ($rel as $k => $sel) {
-                $out[$p . '_' . $k] = $scope . $sel;
+                // {SCOPE}: سلکتورهای چندتایی (با کاما) هر بخش هم به همون نوار محدود بشن
+                $out[$p . '_' . $k] = $scope . str_replace('{SCOPE}', $scope, $sel);
             }
         }
         // «سربرگ ‹ موبایل»: «طرح منو» = منوی کشویی Offcanvas موبایل؛ «منوی کشویی بالایی/زیرین» = بخش‌های داخل همان Offcanvas
