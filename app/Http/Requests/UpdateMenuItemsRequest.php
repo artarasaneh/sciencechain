@@ -147,6 +147,17 @@ class UpdateMenuItemsRequest extends FormRequest
                 'children'  => $children,
             ];
 
+            // «آیکون» (کلاس فونت‌آیکون self-hosted، مثل «fa-solid fa-house») و «زیرنویس» هر آیتم (هر سطح) —
+            // فقط وقتی پر هستن ذخیره می‌شن تا آیتم‌های قبلی بایت‌به‌بایت دست‌نخورده بمونن. رندر: bs_menu_label_html().
+            $icon = trim((string) preg_replace('/\s+/', ' ', (string) preg_replace('/[^A-Za-z0-9 _-]/', '', (string) ($node['icon'] ?? ''))));
+            if ($icon !== '') {
+                $item['icon'] = mb_substr($icon, 0, 100);
+            }
+            $subtitle = trim(strip_tags((string) ($node['subtitle'] ?? '')));
+            if ($subtitle !== '') {
+                $item['subtitle'] = mb_substr($subtitle, 0, 100);
+            }
+
             // «مگامنو» فقط روی سطح ۱ و فقط وقتی روشن است ذخیره می‌شود؛ آیتمی که
             // با جابه‌جایی به سطح ۲/۳ رفته، این دو کلید را خودکار از دست می‌دهد.
             if ($depth === 1 && ($node['mega'] ?? false) === true) {

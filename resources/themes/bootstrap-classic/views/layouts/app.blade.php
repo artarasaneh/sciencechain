@@ -368,6 +368,10 @@
         .bsc-el-social-link { color: inherit; text-decoration: none; }
 @include('frontend.partials._header_social_styles')
         .bsc-el-divider { display: inline-block; background: currentColor; opacity: .35; }
+        /* «آیکون»/«زیرنویس» آیتم‌های منو (bs_menu_label_html) */
+        .bs-menu-icon { margin-inline-end: .4em; }
+        .bs-menu-label { display: inline-flex; flex-direction: column; vertical-align: middle; line-height: 1.25; }
+        .bs-menu-sub { font-size: .72em; font-weight: 400; opacity: .7; }
         /* «سبد خرید کشویی» المان سبد خرید نوارها (App\Support\BarMiniCart) */
         .bsc-el-cart-dropdown { width: 300px; max-width: 90vw; }
         .bsc-mc-list { max-height: 320px; overflow-y: auto; }
@@ -1042,13 +1046,19 @@ function bscMenuLocation(choice) {
     return 'main_menu';
 }
 /* آینه‌ی JS تابع PHP‌ی bs_render_topbar_element() — هر دو باید هم‌زمان تغییر کنند. */
+/* آینه‌ی bs_menu_label_html() (app/helpers.php): برچسب آیتم منو + «آیکون»/«زیرنویس» اختیاری خودِ آیتم */
+function bscMenuLabelHtml(m) {
+    var E = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); };
+    var icon = String(m.icon || '').trim(), sub = String(m.subtitle || '').trim();
+    return (icon ? '<i class="' + E(icon) + ' bs-menu-icon" aria-hidden="true"></i>' : '') + (sub ? '<span class="bs-menu-label">' + E(m.label || '') + '<small class="bs-menu-sub">' + E(sub) + '</small></span>' : E(m.label || ''));
+}
 /* آینه‌ی bs_bar_menu_child_html() (app/helpers.php): زیرمنوی المان «منو» + «سطح سوم» و «شاخص داخلی» */
 function bscBarMenuChildHtml(c) {
     var E = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); };
-    var a = '<a class="dropdown-item" href="' + E(c.url || '#') + '">' + E(c.label || '') + '</a>';
+    var a = '<a class="dropdown-item" href="' + E(c.url || '#') + '">' + bscMenuLabelHtml(c) + '</a>';
     if (!c.children || !c.children.length) return '<li>' + a + '</li>';
-    var h = '<li class="bsc-el-sub"><a class="dropdown-item dropdown-toggle bsc-el-sub-toggle" href="' + E(c.url || '#') + '">' + E(c.label || '') + '</a><ul class="dropdown-menu bsc-el-level3">';
-    c.children.forEach(function (g) { g = g || {}; h += '<li><a class="dropdown-item" href="' + E(g.url || '#') + '">' + E(g.label || '') + '</a></li>'; });
+    var h = '<li class="bsc-el-sub"><a class="dropdown-item dropdown-toggle bsc-el-sub-toggle" href="' + E(c.url || '#') + '">' + bscMenuLabelHtml(c) + '</a><ul class="dropdown-menu bsc-el-level3">';
+    c.children.forEach(function (g) { g = g || {}; h += '<li><a class="dropdown-item" href="' + E(g.url || '#') + '">' + bscMenuLabelHtml(g) + '</a></li>'; });
     return h + '</ul></li>';
 }
 function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
@@ -1082,10 +1092,10 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         mi.forEach(function (m) {
             if (m.mega === true && m.children && m.children.length) mh += bsMegaRenderItem(m); // «مگامنو» — آینه‌ی MegaMenu::renderNavItem()
             else if (m.children && m.children.length) {
-                mh += '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' + E(m.url || '#') + '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' + E(m.label || '') + '</a><ul class="dropdown-menu">';
+                mh += '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' + E(m.url || '#') + '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' + bscMenuLabelHtml(m) + '</a><ul class="dropdown-menu">';
                 m.children.forEach(function (c) { mh += bscBarMenuChildHtml(c || {}); });
                 mh += '</ul></li>';
-            } else mh += '<li class="nav-item"><a class="nav-link" href="' + E(m.url || '#') + '">' + E(m.label || '') + '</a></li>';
+            } else mh += '<li class="nav-item"><a class="nav-link" href="' + E(m.url || '#') + '">' + bscMenuLabelHtml(m) + '</a></li>';
         });
         return wrap('bsc-el-menu-wrap', mh + '</ul>');
     }

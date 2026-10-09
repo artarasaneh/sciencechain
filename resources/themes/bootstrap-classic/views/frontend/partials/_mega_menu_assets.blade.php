@@ -50,7 +50,7 @@
         });
         inner += '</div>';
         var body = (BSC_MEGA_DELAY && !window.bsInteracted) ? '<template class="bs-mega-tpl">' + inner + '</template>' : inner;
-        return '<li class="nav-item dropdown bs-mega"><a class="nav-link dropdown-toggle" href="' + E(m.url || '#') + '" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">' + E(m.label) + '</a><div class="dropdown-menu bs-mega-menu">' + body + '</div></li>';
+        return '<li class="nav-item dropdown bs-mega"><a class="nav-link dropdown-toggle" href="' + E(m.url || '#') + '" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">' + (typeof bscMenuLabelHtml === 'function' ? bscMenuLabelHtml(m) : E(m.label)) + '</a><div class="dropdown-menu bs-mega-menu">' + body + '</div></li>';
     }
 
     /* تأخیر رندر — ساخت یک‌بارهٔ همه‌ی پنل‌ها (idempotent) */

@@ -102,6 +102,15 @@
                         </template>
                     </select>
 
+                    {{-- «آیکون» (کلاس فونت‌آیکون self-hosted) و «زیرنویس» آیتم — اختیاری؛ رندر: bs_menu_label_html() --}}
+                    <div class="flex items-center gap-2">
+                        <i :class="form.icon" class="w-5 text-center text-gray-600"></i>
+                        <input type="text" x-model="form.icon" dir="ltr" placeholder="آیکون — مثلاً fa-solid fa-house یا mdi mdi-home" data-testid="menu-item-icon"
+                               class="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+                    </div>
+                    <input type="text" x-model="form.subtitle" placeholder="زیرنویس (اختیاری)" data-testid="menu-item-subtitle"
+                           class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+
                     <div class="flex items-center gap-4">
                         <select x-model="form.target" class="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
                             <option value="_self">همان تب</option>
@@ -149,7 +158,7 @@ function menuItemsManager(menuId, initialItems, routeOptions, categoryOptions) {
         showForm: false,
         editingPath: null,
         addingParentPath: null,
-        form: { label: '', linkType: 'custom', url: '', routeKey: '', categoryUrl: '', target: '_self', is_active: true },
+        form: { label: '', linkType: 'custom', url: '', routeKey: '', categoryUrl: '', target: '_self', is_active: true, icon: '', subtitle: '' },
 
         init() {
             this.render();
@@ -328,7 +337,7 @@ function menuItemsManager(menuId, initialItems, routeOptions, categoryOptions) {
         },
 
         resetForm() {
-            this.form = { label: '', linkType: 'custom', url: '', routeKey: '', categoryUrl: '', target: '_self', is_active: true };
+            this.form = { label: '', linkType: 'custom', url: '', routeKey: '', categoryUrl: '', target: '_self', is_active: true, icon: '', subtitle: '' };
         },
 
         openAddForm(parentPath) {
@@ -354,6 +363,8 @@ function menuItemsManager(menuId, initialItems, routeOptions, categoryOptions) {
                 categoryUrl: categoryMatch ? categoryMatch.url : '',
                 target: node.target ?? '_self',
                 is_active: node.is_active !== false,
+                icon: node.icon ?? '',
+                subtitle: node.subtitle ?? '',
             };
             this.showForm = true;
         },
@@ -385,8 +396,15 @@ function menuItemsManager(menuId, initialItems, routeOptions, categoryOptions) {
                 is_active: this.form.is_active,
             };
 
+            // «آیکون»/«زیرنویس» فقط وقتی پر هستن (خالی ⇒ کلید حذف می‌شه)
+            const icon = (this.form.icon || '').trim(), subtitle = (this.form.subtitle || '').trim();
+            if (icon) nodeData.icon = icon;
+            if (subtitle) nodeData.subtitle = subtitle;
+
             if (this.editingPath) {
                 const node = this.getNodeByPath(this.editingPath);
+                if (!icon) delete node.icon;
+                if (!subtitle) delete node.subtitle;
                 Object.assign(node, nodeData);
             } else {
                 nodeData.children = [];

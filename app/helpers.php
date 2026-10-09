@@ -403,19 +403,18 @@ if (! function_exists('bs_render_topbar_element')) {
             }
             $html = '<ul class="bsc-el-menu navbar-nav flex-row flex-wrap gap-3 mb-0">';
             foreach ($items as $m) {
-                $label = e($m['label'] ?? '');
                 $url = e($m['url'] ?? '#');
                 if (\App\Support\MegaMenu::isMega($m)) {
                     // «مگامنو» — منبع واحد رندر؛ آینه‌ی JS: bsMegaRenderItem()
                     $html .= \App\Support\MegaMenu::renderNavItem($m);
                 } elseif (! empty($m['children'])) {
-                    $html .= '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' . $url . '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' . $label . '</a><ul class="dropdown-menu">';
+                    $html .= '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' . $url . '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' . bs_menu_label_html($m) . '</a><ul class="dropdown-menu">';
                     foreach ($m['children'] as $c) {
                         $html .= bs_bar_menu_child_html(is_array($c) ? $c : []);
                     }
                     $html .= '</ul></li>';
                 } else {
-                    $html .= '<li class="nav-item"><a class="nav-link" href="' . $url . '">' . $label . '</a></li>';
+                    $html .= '<li class="nav-item"><a class="nav-link" href="' . $url . '">' . bs_menu_label_html($m) . '</a></li>';
                 }
             }
             return $wrap('bsc-el-menu-wrap', $html . '</ul>');
@@ -621,6 +620,26 @@ if (! function_exists('bs_render_topbar_element')) {
     }
 }
 
+if (! function_exists('bs_menu_label_html')) {
+    /**
+     * برچسب یک آیتم منو با «آیکون» و «زیرنویس» اختیاریِ خودِ آیتم (ویرایشگر «فهرست‌ها»/ادمین منوها).
+     * بدون آیکون/زیرنویس دقیقاً همون e(label) قبلی (خروجی منوهای فعلی بایت‌به‌بایت یکسان).
+     * مصرف: المان «منو» نوارها، منوی اصلی و منوی کشویی موبایل سربرگ، دکمه‌ی مگامنو.
+     * آینه‌ی JS: bscMenuLabelHtml() در layouts/app.blade.php قالب.
+     *
+     * @param  array<string, mixed>  $m
+     */
+    function bs_menu_label_html(array $m): string
+    {
+        $label = e((string) ($m['label'] ?? ''));
+        $icon = trim((string) ($m['icon'] ?? ''));
+        $sub = trim((string) ($m['subtitle'] ?? ''));
+        $html = $icon !== '' ? '<i class="' . e($icon) . ' bs-menu-icon" aria-hidden="true"></i>' : '';
+
+        return $html . ($sub !== '' ? '<span class="bs-menu-label">' . $label . '<small class="bs-menu-sub">' . e($sub) . '</small></span>' : $label);
+    }
+}
+
 if (! function_exists('bs_bar_menu_child_html')) {
     /**
      * یک آیتم زیرمنوی المان «منو» نوارها. آیتمی که خودش زیرمنو داره «سطح سوم» رو به‌صورت منوی کناری
@@ -631,13 +650,13 @@ if (! function_exists('bs_bar_menu_child_html')) {
      */
     function bs_bar_menu_child_html(array $c): string
     {
-        $link = '<a class="dropdown-item" href="' . e($c['url'] ?? '#') . '">' . e($c['label'] ?? '') . '</a>';
+        $link = '<a class="dropdown-item" href="' . e($c['url'] ?? '#') . '">' . bs_menu_label_html($c) . '</a>';
         if (empty($c['children']) || ! is_array($c['children'])) {
             return '<li>' . $link . '</li>';
         }
-        $html = '<li class="bsc-el-sub"><a class="dropdown-item dropdown-toggle bsc-el-sub-toggle" href="' . e($c['url'] ?? '#') . '">' . e($c['label'] ?? '') . '</a><ul class="dropdown-menu bsc-el-level3">';
+        $html = '<li class="bsc-el-sub"><a class="dropdown-item dropdown-toggle bsc-el-sub-toggle" href="' . e($c['url'] ?? '#') . '">' . bs_menu_label_html($c) . '</a><ul class="dropdown-menu bsc-el-level3">';
         foreach ($c['children'] as $g) {
-            $html .= '<li><a class="dropdown-item" href="' . e(is_array($g) ? ($g['url'] ?? '#') : '#') . '">' . e(is_array($g) ? ($g['label'] ?? '') : '') . '</a></li>';
+            $html .= '<li><a class="dropdown-item" href="' . e(is_array($g) ? ($g['url'] ?? '#') : '#') . '">' . bs_menu_label_html(is_array($g) ? $g : []) . '</a></li>';
         }
 
         return $html . '</ul></li>';
@@ -740,6 +759,8 @@ if (! function_exists('bs_bar_gse_selectors')) {
             'menu_megamenu_style' => ' .bsc-el-menu .bs-mega-menu', 'menu_title_style' => ' .bsc-el-menu .bs-mega-title',
             'menu_indicator_style' => ' .bsc-el-menu .nav-link.dropdown-toggle::after',
             // «سطح سوم» = منوی کناری زیرمنوها، «شاخص داخلی» = فلش آیتم‌های زیرمنویی که سطح سوم دارن (bs_bar_menu_child_html)
+            // «آیکون‌ها»/«زیرنویس» = آیکون و زیرنویس خودِ آیتم‌های منو (bs_menu_label_html)
+            'menu_icons_style' => ' .bsc-el-menu .bs-menu-icon', 'menu_subtitle_style' => ' .bsc-el-menu .bs-menu-sub',
             'menu_level3_style' => ' .bsc-el-menu .bsc-el-level3', 'menu_inner_indicator_style' => ' .bsc-el-menu .bsc-el-sub-toggle::after',
         ];
         $out = [];

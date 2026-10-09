@@ -76,7 +76,7 @@ class MegaMenu
 
         return '<li class="nav-item dropdown bs-mega">'
             . '<a class="nav-link dropdown-toggle" href="' . e($item['url'] ?? '#') . '" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">'
-            . e($item['label'] ?? '') . '</a>'
+            . bs_menu_label_html($item) . '</a>'
             . '<div class="dropdown-menu bs-mega-menu">' . $body . '</div>'
             . '</li>';
     }
