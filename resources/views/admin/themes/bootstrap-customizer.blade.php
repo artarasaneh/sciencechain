@@ -1049,222 +1049,52 @@
                 <div class="pbc-row" data-goto="blog-search">صفحه جستجو <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
             </div>
 
-            {{-- ═══ سطح ۳ — وبلاگ ‹ تنظیمات بایگانی ═══
-                 «نوع عنوان»/«نوارکناری»: عیناً همون معماری متن‌محور
-                 `wireTextGridDropdown` (سربرگ ‹ عنوان و راهنمای مسیر) —
-                 دو Setting کاملاً جدا و مستقل، فقط همون تابع دوباره صدا
-                 زده می‌شه. «الگو»: انتخاب‌گر ۱۵کاشی‌ی جدید (mockup
-                 صفحه‌ی ژنریک، بدون معنای معنایی خاص هرکدوم — عکس مرجع
-                 هیچ اسمی نداد، شماره‌گذاری «الگو ۱..۱۵» گزارش می‌شه).
-                 «اندازه تصویر»: لیست دقیق Capture109 با ترجمه‌های
-                 صریح کاربر. --}}
-            <div class="pbc-page" data-page="blog-archive-settings">
-                <div class="pbc-crumb" data-goto="blog"><i class="ti ti-arrow-big-right-lines"></i><span>وبلاگ - تنظیمات بایگانی</span></div>
-
-                @php
-                    $bcBlogTitleTypeOptions = [
-                        'default' => '~ پیش‌فرض ~',
-                        'disabled' => 'غیرفعال',
-                        'title-breadcrumb' => 'عنوان و راهنمای مسیر',
-                        'custom-image' => 'تصویر دلخواه',
-                        'custom-shortcode' => 'کد کوتاه دلخواه',
-                        'custom-page-content' => 'محتوای برگه دلخواه',
-                    ];
-                    $bcBlogSidebarOptions = [
-                        'default' => '~ پیش‌فرض ~',
-                        'none' => 'بدون نوار کناری',
-                        'full-width' => 'عرض کامل',
-                        'centered' => 'وسط چین',
-                        'right' => 'نوار کناری راست',
-                        'left' => 'نوار کناری چپ',
-                        'right-narrow' => 'نوار کناری کوچک راست',
-                        'left-narrow' => 'نوار کناری کوچک چپ',
-                        'both' => 'نوار کناری دو طرف',
-                        'both-narrow' => 'نوار کناری کوچک دو طرف',
-                    ];
-                    $bcBlogImageSizeOptions = [
-                        'default' => '~ پیش‌فرض ~',
-                        'thumbnail' => 'تصویر بند انگشتی',
-                        'medium' => 'متوسط',
-                        'medium_large' => 'متوسط، بزرگ',
-                        'large' => 'بزرگ',
-                        '1536x1536' => '1536x1536',
-                        '2048x2048' => '2048x2048',
-                        'codevz_360_320' => 'codevz_360_320',
-                        'codevz_600_600' => 'codevz_600_600',
-                        'codevz_1200_200' => 'codevz_1200_200',
-                        'codevz_1200_500' => 'codevz_1200_500',
-                        'codevz_600_1000' => 'codevz_600_1000',
-                        'codevz_600_9999' => 'codevz_600_9999',
-                        'woocommerce_thumbnail' => 'تصویر بندانگشتی art-shop',
-                        'woocommerce_single' => 'تک محصول art-shop',
-                        'woocommerce_gallery_thumbnail' => 'تصویر بندانگشتی گالری art-shop',
-                    ];
-                @endphp
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوع عنوان</label>
-                        <div style="position:relative">
-                            <button type="button" id="pbcBlogTitleTypeBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-browser" aria-hidden="true"></i>
-                                <span id="pbcBlogTitleTypeBtnLabel">{{ $bcBlogTitleTypeOptions[$settings['blog_archive_title_type']] }}</span>
-                            </button>
-                            <div id="pbcBlogTitleTypeMenu" class="pbc-layout-menu" style="width:280px">
-                                <div class="pbc-sidebar-grid">
-                                    @foreach ($bcBlogTitleTypeOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_archive_title_type'] === $bcKey ? 'active' : '' }}" data-blog-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field" id="pbcBlogTitleImageField" style="{{ $settings['blog_archive_title_type'] === 'custom-image' ? '' : 'display:none' }}">
-                    <div style="display:flex;align-items:center;gap:8px">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">تصویر</label>
-                        <button type="button" class="pbc-btn-small" id="pbcBlogTitleImagePick">بارگذاری</button>
-                        <input type="file" id="pbcBlogTitleImageFile" accept="image/*" style="display:none">
-                        <input type="text" class="pbc-color-hex" id="pbcBlogTitleImageUrl" style="flex:1" placeholder="آدرس تصویر" value="{{ $settings['blog_archive_title_image'] }}">
-                    </div>
-                    <p class="pbc-field-hint">بارگذاری مستقیم تا حدود ۴۰ کیلوبایت؛ برای تصویر بزرگ‌تر آدرس مستقیم بگذارید.</p>
-                </div>
-
-                <div class="pbc-field" id="pbcBlogTitleShortcodeField" style="{{ $settings['blog_archive_title_type'] === 'custom-shortcode' ? '' : 'display:none' }}">
-                    <div style="display:flex;align-items:center;gap:8px">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">کد کوتاه</label>
-                        <input type="text" class="pbc-color-hex" id="pbcBlogTitleShortcode" style="flex:1" placeholder="HTML یا کد کوتاه" value="{{ $settings['blog_archive_title_shortcode'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-field" id="pbcBlogTitlePageField" style="{{ $settings['blog_archive_title_type'] === 'custom-page-content' ? '' : 'display:none' }}">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">برگه</label>
-                        <select class="pbc-select" id="pbcBlogTitlePage">
-                            <option value="">— انتخاب کنید —</option>
-                            @foreach ($settings['home_pages'] as $bcPg)
-                                <option value="{{ $bcPg->id }}" {{ (string) $settings['blog_archive_title_page'] === (string) $bcPg->id ? 'selected' : '' }}>{{ $bcPg->title }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوارکناری</label>
-                        <div style="position:relative">
-                            <button type="button" id="pbcBlogSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
-                                <span id="pbcBlogSidebarBtnLabel">{{ $bcBlogSidebarOptions[$settings['blog_archive_sidebar']] }}</span>
-                            </button>
-                            <div id="pbcBlogSidebarMenu" class="pbc-layout-menu" style="width:300px">
-                                <div class="pbc-sidebar-grid">
-                                    @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_archive_sidebar'] === $bcKey ? 'active' : '' }}" data-blog-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">الگو</label>
-                        <div style="position:relative">
-                            <button type="button" id="pbcBlogPatternBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-layout-grid" aria-hidden="true"></i>
-                                <span id="pbcBlogPatternBtnLabel">~ انتخاب ~</span>
-                            </button>
-                            <div id="pbcBlogPatternMenu" class="pbc-layout-menu pbc-divider-menu" style="width:300px">
-                                <div class="pbc-divider-scroll">
-                                    <div class="pbc-pattern-grid" id="pbcBlogPatternGrid"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>توضیحات بعدی</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['blog_archive_description_after'] ? 'is-active' : '' }}" id="pbcBlogDescriptionAfter">{{ $settings['blog_archive_description_after'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>نگهدارنده</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['blog_archive_placeholder_enabled'] ? 'is-active' : '' }}" id="pbcBlogPlaceholderEnabled">{{ $settings['blog_archive_placeholder_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>ارتفاع تصاویر دوتایی</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['blog_archive_dual_image_height'] ? 'is-active' : '' }}" id="pbcBlogDualImageHeight">{{ $settings['blog_archive_dual_image_height'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>اندازه تصویر</span>
-                        <select class="pbc-select" id="pbcBlogImageSize">
-                            @foreach ($bcBlogImageSizeOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['blog_archive_image_size'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">تعداد پست ها در هر صفحه</label>
-                        <input type="number" class="pb-input" style="width:64px" min="1" max="50" step="1" id="pbcBlogPostsPerPageNum" value="{{ $settings['blog_archive_posts_per_page'] }}">
-                    </div>
-                    <input type="range" style="width:100%;margin-top:8px" min="1" max="20" step="1" id="pbcBlogPostsPerPageRange" value="{{ $settings['blog_archive_posts_per_page'] }}">
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>گزیده ای توسط</span>
-                        <select class="pbc-select" id="pbcBlogExcerptBy">
-                            <option value="words" {{ $settings['blog_archive_excerpt_by'] === 'words' ? 'selected' : '' }}>کلمات</option>
-                            <option value="chars" {{ $settings['blog_archive_excerpt_by'] === 'chars' ? 'selected' : '' }}>حروف</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">چکیده</label>
-                        <input type="number" class="pb-input" style="width:64px" min="0" max="200" step="1" id="pbcBlogExcerptLengthNum" value="{{ $settings['blog_archive_excerpt_length'] }}">
-                    </div>
-                    <input type="range" style="width:100%;margin-top:8px" min="0" max="100" step="1" id="pbcBlogExcerptLengthRange" value="{{ $settings['blog_archive_excerpt_length'] }}">
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>ادامه مطلب</span>
-                        <input type="text" class="pb-input" style="width:160px" id="pbcBlogReadmoreText" value="{{ $settings['blog_archive_readmore_text'] }}">
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>ادامه مطلب</span>
-                        <button type="button" class="pbc-social-icon-preview" id="pbcBlogReadmoreIconPick" data-icon="{{ $settings['blog_archive_readmore_icon'] }}"><i class="{{ $settings['blog_archive_readmore_icon'] ?: 'fa-solid fa-arrow-left' }}"></i></button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>آیکون هاور</span>
-                        <button type="button" class="pbc-social-icon-preview" id="pbcBlogHoverIconPick" data-icon="{{ $settings['blog_archive_hover_icon'] }}"><i class="{{ $settings['blog_archive_hover_icon'] ?: 'fa-solid fa-link' }}"></i></button>
-                    </div>
-                </div>
-            </div>
+            {{-- ⚠️ $bcBlogTitleTypeOptions/$bcBlogSidebarOptions/$bcBlogImageSizeOptions این‌جا (نه داخل
+                 partial جدا) تعریف می‌مونن چون «وبلاگ ‹ تنظیمات برای هر نوشته»/«وبلاگ ‹ صفحه جستجو»/
+                 «پروژه‌ها» پایین‌تر در همین فایل عیناً همین متغیرها رو دوباره استفاده می‌کنن — @include
+                 محدوده‌ی متغیر رو فقط به داخل می‌فرسته، نه برعکس (RULES.md ۴.۱۰.۶). --}}
+            @php
+                $bcBlogTitleTypeOptions = [
+                    'default' => '~ پیش‌فرض ~',
+                    'disabled' => 'غیرفعال',
+                    'title-breadcrumb' => 'عنوان و راهنمای مسیر',
+                    'custom-image' => 'تصویر دلخواه',
+                    'custom-shortcode' => 'کد کوتاه دلخواه',
+                    'custom-page-content' => 'محتوای برگه دلخواه',
+                ];
+                $bcBlogSidebarOptions = [
+                    'default' => '~ پیش‌فرض ~',
+                    'none' => 'بدون نوار کناری',
+                    'full-width' => 'عرض کامل',
+                    'centered' => 'وسط چین',
+                    'right' => 'نوار کناری راست',
+                    'left' => 'نوار کناری چپ',
+                    'right-narrow' => 'نوار کناری کوچک راست',
+                    'left-narrow' => 'نوار کناری کوچک چپ',
+                    'both' => 'نوار کناری دو طرف',
+                    'both-narrow' => 'نوار کناری کوچک دو طرف',
+                ];
+                $bcBlogImageSizeOptions = [
+                    'default' => '~ پیش‌فرض ~',
+                    'thumbnail' => 'تصویر بند انگشتی',
+                    'medium' => 'متوسط',
+                    'medium_large' => 'متوسط، بزرگ',
+                    'large' => 'بزرگ',
+                    '1536x1536' => '1536x1536',
+                    '2048x2048' => '2048x2048',
+                    'codevz_360_320' => 'codevz_360_320',
+                    'codevz_600_600' => 'codevz_600_600',
+                    'codevz_1200_200' => 'codevz_1200_200',
+                    'codevz_1200_500' => 'codevz_1200_500',
+                    'codevz_600_1000' => 'codevz_600_1000',
+                    'codevz_600_9999' => 'codevz_600_9999',
+                    'woocommerce_thumbnail' => 'تصویر بندانگشتی art-shop',
+                    'woocommerce_single' => 'تک محصول art-shop',
+                    'woocommerce_gallery_thumbnail' => 'تصویر بندانگشتی گالری art-shop',
+                ];
+            @endphp
+            {{-- «وبلاگ ‹ تنظیمات بایگانی» — طبق RULES.md ۴.۱۰، نقشه‌ی کامل بالای فایل جدا --}}
+            @include('admin.themes.bootstrap-customizer.blog-archive-settings')
 
             {{-- ═══ سطح ۳ — وبلاگ ‹ استایل دهی به آرشیو (Capture269) ═══
                  ۱۰ کاشی گروه اصلی + ۴ کاشی گروه «متا نوشته‌ها». طبق

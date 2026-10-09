@@ -1005,23 +1005,8 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->footerWidgetsDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «پاورقی ‹ پاورقی (تنظیمات بیشتر)» در footerExtraDefaults().
         $settings = array_merge($settings, $this->footerExtraDefaults());
-        // «وبلاگ ‹ تنظیمات بایگانی».
-        $settings['blog_archive_title_type'] = Setting::get('bootstrap_theme_blog_archive_title_type', 'default');
-        $settings['blog_archive_sidebar'] = Setting::get('bootstrap_theme_blog_archive_sidebar', 'default');
-        $settings['blog_archive_title_image'] = Setting::get('bootstrap_theme_blog_archive_title_image', '');
-        $settings['blog_archive_title_shortcode'] = Setting::get('bootstrap_theme_blog_archive_title_shortcode', '');
-        $settings['blog_archive_title_page'] = Setting::get('bootstrap_theme_blog_archive_title_page', '');
-        $settings['blog_archive_pattern'] = Setting::get('bootstrap_theme_blog_archive_pattern', '');
-        $settings['blog_archive_description_after'] = filter_var(Setting::get('bootstrap_theme_blog_archive_description_after', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['blog_archive_placeholder_enabled'] = filter_var(Setting::get('bootstrap_theme_blog_archive_placeholder_enabled', true), FILTER_VALIDATE_BOOLEAN);
-        $settings['blog_archive_dual_image_height'] = filter_var(Setting::get('bootstrap_theme_blog_archive_dual_image_height', true), FILTER_VALIDATE_BOOLEAN);
-        $settings['blog_archive_image_size'] = Setting::get('bootstrap_theme_blog_archive_image_size', 'default');
-        $settings['blog_archive_posts_per_page'] = (int) Setting::get('bootstrap_theme_blog_archive_posts_per_page', 4);
-        $settings['blog_archive_excerpt_by'] = Setting::get('bootstrap_theme_blog_archive_excerpt_by', 'words');
-        $settings['blog_archive_excerpt_length'] = (int) Setting::get('bootstrap_theme_blog_archive_excerpt_length', 20);
-        $settings['blog_archive_readmore_text'] = Setting::get('bootstrap_theme_blog_archive_readmore_text', 'ادامه مطلب');
-        $settings['blog_archive_readmore_icon'] = Setting::get('bootstrap_theme_blog_archive_readmore_icon', '');
-        $settings['blog_archive_hover_icon'] = Setting::get('bootstrap_theme_blog_archive_hover_icon', '');
+        // طبق قانون ۴.۱۰ RULES.md — $settings «وبلاگ ‹ تنظیمات بایگانی» در blogArchiveDefaults().
+        $settings = array_merge($settings, $this->blogArchiveDefaults());
         // «وبلاگ ‹ تنظیمات برای هر نوشته».
         $settings['blog_single_sidebar'] = Setting::get('bootstrap_theme_blog_single_sidebar', 'default');
         $settings['blog_single_features'] = self::decodeArraySetting('bootstrap_theme_blog_single_features', ['featured-image', 'author', 'date', 'categories', 'tags', 'prev-next']);
@@ -1196,22 +1181,8 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->footerWidgetsRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «پاورقی ‹ پاورقی (تنظیمات بیشتر)» در footerExtraRules().
         $rules = array_merge($rules, $this->footerExtraRules());
-        $rules['blog_archive_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
-        $rules['blog_archive_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
-        $rules['blog_archive_title_image'] = ['nullable', 'string', 'max:60000'];
-        $rules['blog_archive_title_shortcode'] = ['nullable', 'string', 'max:20000'];
-        $rules['blog_archive_title_page'] = ['nullable', 'string', 'max:20'];
-        $rules['blog_archive_pattern'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_PATTERN_OPTIONS)];
-        $rules['blog_archive_description_after'] = ['nullable', 'boolean'];
-        $rules['blog_archive_placeholder_enabled'] = ['nullable', 'boolean'];
-        $rules['blog_archive_dual_image_height'] = ['nullable', 'boolean'];
-        $rules['blog_archive_image_size'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_IMAGE_SIZE_OPTIONS)];
-        $rules['blog_archive_posts_per_page'] = ['nullable', 'integer', 'min:1', 'max:50'];
-        $rules['blog_archive_excerpt_by'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_EXCERPT_BY_OPTIONS)];
-        $rules['blog_archive_excerpt_length'] = ['nullable', 'integer', 'min:0', 'max:200'];
-        $rules['blog_archive_readmore_text'] = ['nullable', 'string', 'max:100'];
-        $rules['blog_archive_readmore_icon'] = ['nullable', 'string', 'max:100'];
-        $rules['blog_archive_hover_icon'] = ['nullable', 'string', 'max:100'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «وبلاگ ‹ تنظیمات بایگانی» در blogArchiveRules().
+        $rules = array_merge($rules, $this->blogArchiveRules());
         $rules['blog_single_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
         $rules['blog_single_features'] = ['nullable', 'array'];
         $rules['blog_single_title_meta_enabled'] = ['nullable', 'boolean'];
@@ -1368,50 +1339,8 @@ class BootstrapCustomizerController extends Controller
         $this->applyFooterWidgetsSettings($data);
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «پاورقی ‹ پاورقی (تنظیمات بیشتر)» در applyFooterExtraSettings().
         $this->applyFooterExtraSettings($data);
-        if (isset($data['blog_archive_title_type'])) {
-            Setting::set('bootstrap_theme_blog_archive_title_type', $data['blog_archive_title_type']);
-        }
-        foreach (['image', 'shortcode', 'page'] as $bcBlogTitleKey) {
-            if (array_key_exists('blog_archive_title_' . $bcBlogTitleKey, $data)) {
-                Setting::set('bootstrap_theme_blog_archive_title_' . $bcBlogTitleKey, (string) $data['blog_archive_title_' . $bcBlogTitleKey]);
-            }
-        }
-        if (isset($data['blog_archive_sidebar'])) {
-            Setting::set('bootstrap_theme_blog_archive_sidebar', $data['blog_archive_sidebar']);
-        }
-        if (array_key_exists('blog_archive_pattern', $data)) {
-            Setting::set('bootstrap_theme_blog_archive_pattern', $data['blog_archive_pattern']);
-        }
-        if (isset($data['blog_archive_description_after'])) {
-            Setting::set('bootstrap_theme_blog_archive_description_after', $data['blog_archive_description_after'] ? '1' : '0');
-        }
-        if (isset($data['blog_archive_placeholder_enabled'])) {
-            Setting::set('bootstrap_theme_blog_archive_placeholder_enabled', $data['blog_archive_placeholder_enabled'] ? '1' : '0');
-        }
-        if (isset($data['blog_archive_dual_image_height'])) {
-            Setting::set('bootstrap_theme_blog_archive_dual_image_height', $data['blog_archive_dual_image_height'] ? '1' : '0');
-        }
-        if (isset($data['blog_archive_image_size'])) {
-            Setting::set('bootstrap_theme_blog_archive_image_size', $data['blog_archive_image_size']);
-        }
-        if (isset($data['blog_archive_posts_per_page'])) {
-            Setting::set('bootstrap_theme_blog_archive_posts_per_page', (string) $data['blog_archive_posts_per_page']);
-        }
-        if (isset($data['blog_archive_excerpt_by'])) {
-            Setting::set('bootstrap_theme_blog_archive_excerpt_by', $data['blog_archive_excerpt_by']);
-        }
-        if (isset($data['blog_archive_excerpt_length'])) {
-            Setting::set('bootstrap_theme_blog_archive_excerpt_length', (string) $data['blog_archive_excerpt_length']);
-        }
-        if (array_key_exists('blog_archive_readmore_text', $data)) {
-            Setting::set('bootstrap_theme_blog_archive_readmore_text', $data['blog_archive_readmore_text']);
-        }
-        if (array_key_exists('blog_archive_readmore_icon', $data)) {
-            Setting::set('bootstrap_theme_blog_archive_readmore_icon', $data['blog_archive_readmore_icon']);
-        }
-        if (array_key_exists('blog_archive_hover_icon', $data)) {
-            Setting::set('bootstrap_theme_blog_archive_hover_icon', $data['blog_archive_hover_icon']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «وبلاگ ‹ تنظیمات بایگانی» در applyBlogArchiveSettings().
+        $this->applyBlogArchiveSettings($data);
         if (isset($data['blog_single_sidebar'])) {
             Setting::set('bootstrap_theme_blog_single_sidebar', $data['blog_single_sidebar']);
         }
@@ -4196,6 +4125,113 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('shop_checkout_terms_text', $data)) {
             Setting::set('bootstrap_theme_shop_checkout_terms_text', $data['shop_checkout_terms_text']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — معادل $settings «وبلاگ ‹ تنظیمات بایگانی» (هدف edit()).
+     * فهرست کامل فایل‌های این بخش: بالای
+     * resources/views/admin/themes/bootstrap-customizer/blog-archive-settings.blade.php
+     */
+    private function blogArchiveDefaults(): array
+    {
+        $settings = [];
+        $settings['blog_archive_title_type'] = Setting::get('bootstrap_theme_blog_archive_title_type', 'default');
+        $settings['blog_archive_sidebar'] = Setting::get('bootstrap_theme_blog_archive_sidebar', 'default');
+        $settings['blog_archive_title_image'] = Setting::get('bootstrap_theme_blog_archive_title_image', '');
+        $settings['blog_archive_title_shortcode'] = Setting::get('bootstrap_theme_blog_archive_title_shortcode', '');
+        $settings['blog_archive_title_page'] = Setting::get('bootstrap_theme_blog_archive_title_page', '');
+        $settings['blog_archive_pattern'] = Setting::get('bootstrap_theme_blog_archive_pattern', '');
+        $settings['blog_archive_description_after'] = filter_var(Setting::get('bootstrap_theme_blog_archive_description_after', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['blog_archive_placeholder_enabled'] = filter_var(Setting::get('bootstrap_theme_blog_archive_placeholder_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['blog_archive_dual_image_height'] = filter_var(Setting::get('bootstrap_theme_blog_archive_dual_image_height', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['blog_archive_image_size'] = Setting::get('bootstrap_theme_blog_archive_image_size', 'default');
+        $settings['blog_archive_posts_per_page'] = (int) Setting::get('bootstrap_theme_blog_archive_posts_per_page', 4);
+        $settings['blog_archive_excerpt_by'] = Setting::get('bootstrap_theme_blog_archive_excerpt_by', 'words');
+        $settings['blog_archive_excerpt_length'] = (int) Setting::get('bootstrap_theme_blog_archive_excerpt_length', 20);
+        $settings['blog_archive_readmore_text'] = Setting::get('bootstrap_theme_blog_archive_readmore_text', 'ادامه مطلب');
+        $settings['blog_archive_readmore_icon'] = Setting::get('bootstrap_theme_blog_archive_readmore_icon', '');
+        $settings['blog_archive_hover_icon'] = Setting::get('bootstrap_theme_blog_archive_hover_icon', '');
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — معادل $rules «وبلاگ ‹ تنظیمات بایگانی» (هدف update()).
+     * BLOG_ARCHIVE_TITLE_TYPE_OPTIONS/BLOG_ARCHIVE_SIDEBAR_OPTIONS/BLOG_ARCHIVE_PATTERN_OPTIONS/
+     * BLOG_ARCHIVE_IMAGE_SIZE_OPTIONS/BLOG_ARCHIVE_EXCERPT_BY_OPTIONS بین این بخش و «وبلاگ ‹ تنظیمات
+     * برای هر نوشته»/«وبلاگ ‹ صفحه جستجو»/«پروژه‌ها»/«فروشگاه ‹ تنظیمات بایگانی» مشترک‌اند — طبق RULES.md
+     * ۴.۱۰.۶ دست‌نخورده می‌مونن (همون‌جای قبلی، بالای کلاس).
+     */
+    private function blogArchiveRules(): array
+    {
+        $rules = [];
+        $rules['blog_archive_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
+        $rules['blog_archive_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
+        $rules['blog_archive_title_image'] = ['nullable', 'string', 'max:60000'];
+        $rules['blog_archive_title_shortcode'] = ['nullable', 'string', 'max:20000'];
+        $rules['blog_archive_title_page'] = ['nullable', 'string', 'max:20'];
+        $rules['blog_archive_pattern'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_PATTERN_OPTIONS)];
+        $rules['blog_archive_description_after'] = ['nullable', 'boolean'];
+        $rules['blog_archive_placeholder_enabled'] = ['nullable', 'boolean'];
+        $rules['blog_archive_dual_image_height'] = ['nullable', 'boolean'];
+        $rules['blog_archive_image_size'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_IMAGE_SIZE_OPTIONS)];
+        $rules['blog_archive_posts_per_page'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['blog_archive_excerpt_by'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_EXCERPT_BY_OPTIONS)];
+        $rules['blog_archive_excerpt_length'] = ['nullable', 'integer', 'min:0', 'max:200'];
+        $rules['blog_archive_readmore_text'] = ['nullable', 'string', 'max:100'];
+        $rules['blog_archive_readmore_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['blog_archive_hover_icon'] = ['nullable', 'string', 'max:100'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — منطق واقعیِ ذخیره‌سازی «وبلاگ ‹ تنظیمات بایگانی» در update().
+     */
+    private function applyBlogArchiveSettings(array $data): void
+    {
+        if (isset($data['blog_archive_title_type'])) {
+            Setting::set('bootstrap_theme_blog_archive_title_type', $data['blog_archive_title_type']);
+        }
+        foreach (['image', 'shortcode', 'page'] as $bcBlogTitleKey) {
+            if (array_key_exists('blog_archive_title_' . $bcBlogTitleKey, $data)) {
+                Setting::set('bootstrap_theme_blog_archive_title_' . $bcBlogTitleKey, (string) $data['blog_archive_title_' . $bcBlogTitleKey]);
+            }
+        }
+        if (isset($data['blog_archive_sidebar'])) {
+            Setting::set('bootstrap_theme_blog_archive_sidebar', $data['blog_archive_sidebar']);
+        }
+        if (array_key_exists('blog_archive_pattern', $data)) {
+            Setting::set('bootstrap_theme_blog_archive_pattern', $data['blog_archive_pattern']);
+        }
+        if (isset($data['blog_archive_description_after'])) {
+            Setting::set('bootstrap_theme_blog_archive_description_after', $data['blog_archive_description_after'] ? '1' : '0');
+        }
+        if (isset($data['blog_archive_placeholder_enabled'])) {
+            Setting::set('bootstrap_theme_blog_archive_placeholder_enabled', $data['blog_archive_placeholder_enabled'] ? '1' : '0');
+        }
+        if (isset($data['blog_archive_dual_image_height'])) {
+            Setting::set('bootstrap_theme_blog_archive_dual_image_height', $data['blog_archive_dual_image_height'] ? '1' : '0');
+        }
+        if (isset($data['blog_archive_image_size'])) {
+            Setting::set('bootstrap_theme_blog_archive_image_size', $data['blog_archive_image_size']);
+        }
+        if (isset($data['blog_archive_posts_per_page'])) {
+            Setting::set('bootstrap_theme_blog_archive_posts_per_page', (string) $data['blog_archive_posts_per_page']);
+        }
+        if (isset($data['blog_archive_excerpt_by'])) {
+            Setting::set('bootstrap_theme_blog_archive_excerpt_by', $data['blog_archive_excerpt_by']);
+        }
+        if (isset($data['blog_archive_excerpt_length'])) {
+            Setting::set('bootstrap_theme_blog_archive_excerpt_length', (string) $data['blog_archive_excerpt_length']);
+        }
+        if (array_key_exists('blog_archive_readmore_text', $data)) {
+            Setting::set('bootstrap_theme_blog_archive_readmore_text', $data['blog_archive_readmore_text']);
+        }
+        if (array_key_exists('blog_archive_readmore_icon', $data)) {
+            Setting::set('bootstrap_theme_blog_archive_readmore_icon', $data['blog_archive_readmore_icon']);
+        }
+        if (array_key_exists('blog_archive_hover_icon', $data)) {
+            Setting::set('bootstrap_theme_blog_archive_hover_icon', $data['blog_archive_hover_icon']);
         }
     }
 }

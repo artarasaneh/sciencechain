@@ -5,46 +5,25 @@
 @section('page-content')
 @include('frontend.partials._title_bar', ['bsTbTitle' => 'وبلاگ', 'bsTbCrumbs' => [['خانه', url('/')], ['وبلاگ', null]]])
 @php
-    // تنظیمات «وبلاگ ‹ تنظیمات بایگانی» (پنل Customizer)
-    $bsBlogGet = fn (string $k, $d = null) => \App\Models\Setting::get('bootstrap_theme_blog_archive_' . $k, $d);
-    $bsBlogTitleType = $bsBlogGet('title_type', 'default');
+    // تنظیمات «وبلاگ ‹ تنظیمات بایگانی» (پنل Customizer) — app/Support/BlogArchiveSettings.php
+    $bsBlogTitleType = \App\Support\BlogArchiveSettings::titleType();
     $bsBlogTitleOff = $bsBlogTitleType === 'disabled';
-    // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛ محتوای خالی = پیش‌فرض
-    $bsTitleContentFor = function (string $type, ?string $image, ?string $shortcode, $pageId): string {
-        if ($type === 'custom-image' && $image) {
-            return '<img src="' . e($image) . '" alt="" class="img-fluid w-100 rounded">';
-        }
-        if ($type === 'custom-shortcode' && $shortcode) {
-            return $shortcode;
-        }
-        if ($type === 'custom-page-content' && is_numeric($pageId)) {
-            return \App\Support\PatternPage::html((int) $pageId);
-        }
-        return '';
-    };
-    $bsBlogTitleCustom = $bsTitleContentFor($bsBlogTitleType, (string) $bsBlogGet('title_image', ''), (string) $bsBlogGet('title_shortcode', ''), $bsBlogGet('title_page', ''));
+    $bsBlogTitleCustom = \App\Support\BlogArchiveSettings::titleContentFor($bsBlogTitleType, \App\Support\BlogArchiveSettings::titleImage(), \App\Support\BlogArchiveSettings::titleShortcode(), \App\Support\BlogArchiveSettings::titlePage());
     // درخواست پیش‌نمایش زنده‌ی پنل برای انتخاب برگه
     if (request()->filled('bs_preview_title_page')) {
-        $bsBlogTitleCustom = $bsTitleContentFor('custom-page-content', null, null, request('bs_preview_title_page'));
+        $bsBlogTitleCustom = \App\Support\BlogArchiveSettings::titleContentFor('custom-page-content', null, null, request('bs_preview_title_page'));
     }
     if ($bsBlogTitleCustom !== '') { $bsBlogTitleOff = true; }
-    $bsBlogSb = $bsBlogGet('sidebar', 'default');
+    $bsBlogSb = \App\Support\BlogArchiveSettings::sidebar();
     $bsBlogContainer = $bsBlogSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
     $bsBlogContainerStyle = $bsBlogSb === 'centered' ? 'max-width:960px;' : '';
-    $bsBlogExcerptBy = $bsBlogGet('excerpt_by', 'words') === 'chars' ? 'chars' : 'words';
-    $bsBlogExcerptLen = max(0, min(200, (int) $bsBlogGet('excerpt_length', 20)));
-    $bsBlogReadmore = trim((string) $bsBlogGet('readmore_text', 'ادامه مطلب')) ?: 'ادامه مطلب';
-    $bsBlogReadmoreIcon = trim((string) $bsBlogGet('readmore_icon', '')) ?: 'fa-solid fa-arrow-left';
-    $bsBlogHoverIcon = trim((string) $bsBlogGet('hover_icon', '')) ?: 'fa-solid fa-link';
-    $bsBlogPlaceholder = filter_var($bsBlogGet('placeholder_enabled', true), FILTER_VALIDATE_BOOLEAN);
-    // چکیده: خلاصه‌ی دستی نوشته، وگرنه متن محتوا بدون تگ
-    $bsBlogExcerpt = function ($post) use ($bsBlogExcerptBy, $bsBlogExcerptLen): string {
-        $src = trim((string) ($post->excerpt ?: strip_tags((string) $post->content)));
-        $src = trim(preg_replace('/\s+/u', ' ', $src));
-        return $bsBlogExcerptBy === 'chars'
-            ? \Illuminate\Support\Str::limit($src, $bsBlogExcerptLen)
-            : \Illuminate\Support\Str::words($src, $bsBlogExcerptLen);
-    };
+    $bsBlogExcerptBy = \App\Support\BlogArchiveSettings::excerptBy();
+    $bsBlogExcerptLen = \App\Support\BlogArchiveSettings::excerptLength();
+    $bsBlogReadmore = \App\Support\BlogArchiveSettings::readmoreText();
+    $bsBlogReadmoreIcon = \App\Support\BlogArchiveSettings::readmoreIcon();
+    $bsBlogHoverIcon = \App\Support\BlogArchiveSettings::hoverIcon();
+    $bsBlogPlaceholder = \App\Support\BlogArchiveSettings::placeholderEnabled();
+    $bsBlogExcerpt = fn ($post) => \App\Support\BlogArchiveSettings::excerptFor($post, $bsBlogExcerptBy, $bsBlogExcerptLen);
 @endphp
 <div class="{{ $bsBlogContainer }} bs-blog-container" id="bsBlogContainer" style="{{ $bsBlogContainerStyle }}">
     <div id="bsBlogTitleBlock" class="mb-3" @if($bsBlogTitleCustom === '') style="display:none" @endif>{!! $bsBlogTitleCustom !!}</div>

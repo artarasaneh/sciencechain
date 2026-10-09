@@ -18952,7 +18952,98 @@ composer/npm از صفر نصب شد، DB migrate+seed شد (با دورزدن �
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ تنظیمات بایگانی» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۰۹
+
+### پیش‌چک
+`git log`/grep روی `CHANGELOG-ARCHIVE.md` نشون داد این زیربخش (داده‌پیج `blog-archive-settings`،
+۱۶ فیلد: نوع عنوان + ۳ فیلد محتوای دلخواه، نوارکناری، الگو، توضیحات بعدی، نگهدارنده، ارتفاع تصاویر
+دوتایی، اندازه تصویر، تعداد پست در صفحه، گزیده (توسط/طول)، ادامه مطلب (متن/آیکون)، آیکون هاور) تا
+این لحظه هیچ‌وقت جدا نشده بود — نه حتی طبق ۴.۸/۴.۹ قدیمی، چه برسه به ۴.۱۰ کامل. سیبلینگ‌هاش («وبلاگ ‹
+استایل دهی به آرشیو»، «تنظیمات برای هر نوشته»، «صفحه جستجو») هم عمداً خارج از scope این دستور مونن.
+
+### محیط
+این container از صفر هیچی نداشت (نه `vendor`/`node_modules`، نه `.env`، نه MySQL/Redis واقعی).
+SessionStart hook موجود بود ولی ناتمام مونده بود (نصف `composer install` رها شده، کلید `.env` ساخته
+نشده). دستی کامل شد: `composer install`، `npm install`، MySQL 8.0 + Redis **واقعی** از `apt` نصب
+شدن (طبق Stack اصلی پروژه، نه fallback SQLite هوک — چون یک query واقعی این بخش
+(`HAVING` روی alias غیر-aggregate در سایدبار «پرطرفدارها») فقط روی SQLite خطا می‌داد، یک
+ناسازگاری دیالکت واقعی، نه باگ کد)، migrate+seed شد، ماژول‌های ArtMentor/Shop/... نصب+فعال شدن
+(`pages.config` بدون ماژول ArtMentor وجود نداره — دقیقاً همون کلاس مشکلی که قبلاً با `Shop`/
+`PageSeeder` افتاده بود)، تم bootstrap-classic فعال شد (پیش‌فرض seed شده غیرفعاله).
+
+### audit (فقط خواندن)
+`bootstrap-customizer.blade.php` (بلوک `data-page="blog-archive-settings"`، ۱۶ فیلد + ۳ دراپ‌داون
+متن‌محور + گرید ۱۵کاشی‌ی الگو)، `bootstrap-customizer.js` (تابع `sendBlogArchivePreview`، کلیدهای
+draft، بلوک wiring، شاخه‌ی resend داخل `iframe.addEventListener('load', ...)`)،
+`BootstrapCustomizerController.php` (۱۶ خط `$settings[...]`/`$rules[...]`/`if(isset...)` پخش‌شده
+مستقیم داخل `edit()`/`update()`، بدون هیچ متد خصوصی قبلی)، `layouts/app.blade.php` قالب (شاخه‌ی
+`msg.field === 'blog_archive'`، ~۵۰ خط JS خام مستقیم داخل `<script>` اصلی)،
+`frontend/posts/index.blade.php` (رندر واقعی + `@php` محاسباتی).
+
+⚠️ **کشف مهم ضمن audit** (قبل از جداسازی، جلوی یک باگ واقعی گرفته شد): دیکشنری/توابع رندر الگوی
+۱۵کاشی‌ای (`BLOG_ARCHIVE_PATTERNS`/`renderBlogPatternTile`/`blogPatternLabel`/`bcGridRects`) و سه
+آرایه‌ی گزینه‌ی PHP (`$bcBlogTitleTypeOptions`/`$bcBlogSidebarOptions`/`$bcBlogImageSizeOptions`)
+با «پروژه‌ها» (و دوتای دوم با «تنظیمات برای هر نوشته»/«صفحه جستجو» هم) **مشترک‌ان** — تصمیم صریح
+قبلی کاربر بوده («توضیحات کافی در قسمت وبلاگ گفته شده»). این‌ها طبق RULES.md ۴.۱۰.۶ دست‌نخورده در
+فایل اصلی موندن؛ فقط به‌عنوان پارامتر به ماژول/تابع جدید پاس داده می‌شن.
+
+### باسلاین واقعی (قبل از هر تغییر کد)
+- دیتابیس: `mysqldump` کامل گرفته شد (برای restore در پایان).
+- (الف) HTML `/blog` در ۹ وضعیت داده (پیش‌فرض؛ ترکیب فیلدها عوض‌شده؛ ۴ حالت «نوع عنوان»؛ ۳ حالت
+  «نوارکناری») — csrf/debugbar حذف شد.
+- (ب) E2E واقعی با Playwright (الگوی مرجع `e2e/customizer-edit-pencils.spec.mjs`، تست موجود
+  «وبلاگ ‹ بایگانی» — هر ۱۴ مداد این صفحه رو تک‌تک کلیک می‌کنه و ناوبری/هایلایت/پاپ‌آپ GSE رو تأیید
+  می‌کنه): ۲ تست (وبلاگ + پروژه‌ها، چون پروژه‌ها از همون کد الگو استفاده می‌کنه) سبز.
+- (ج/د) تست Pest جدید و اختصاصی (`tests/Feature/CustomizerBlogArchiveSettingsTest.php`) نوشته شد:
+  POST واقعی هر ۱۶ فیلد → مقدار دقیق در DB؛ «انتشار بدون این کلیدها دست‌نخورده می‌مونه»؛ خالی‌کردن
+  فیلدهای متنی واقعاً پاک می‌کنه (کلاس باگ «برچسب سفید»)؛ رندر واقعی سایت (نوع عنوان غیرفعال/تصویر/
+  کد کوتاه/محتوای برگه، نوارکناری، تعداد پست، چکیده، ادامه مطلب، آیکون هاور) — ۵ تست، ۴۱ assertion،
+  همه سبز روی کد قبل از جداسازی.
+- (ه) کل Pest: ۲۹۶ تست، ۲۳۰۴ assertion، سبز.
+
+### جداسازی (الگوی مرجع: `header-logo`)
+۱) پنل → `blog-archive-settings.blade.php` با `@include`. ۲) JS → یک ماژول واحد
+`sections/blog-archive-settings.js` (`blogArchiveSettingsDraft()`/`initBlogArchiveSettingsSection()`/
+`resendBlogArchiveSettingsPreview()`؛ سه وابستگی مشترک با «پروژه‌ها» — `BLOG_ARCHIVE_PATTERNS`،
+`renderBlogPatternTile`، `blogPatternLabel` — به‌صورت پارامتر پاس داده می‌شن، نه کپی). ۳) PHP → سه
+متد خصوصی **داخل همون کنترلر** (`blogArchiveDefaults()`/`blogArchiveRules()`/
+`applyBlogArchiveSettings()`؛ ثابت‌های کلاس `BLOG_ARCHIVE_*_OPTIONS` چندبخشی‌ان، دست‌نخورده موندن).
+۴) رندر سایت → منطق محاسباتی به کلاس جدید `app/Support/BlogArchiveSettings.php` منتقل شد (۱۰ متد
+استاتیک، همون مقادیر/همون نام متغیر در Blade)؛ **مارک‌آپ خودِ `posts/index.blade.php` جدا نشد** —
+این فایل از قبل مستقل/تک‌منظوره‌ست (نه مثل `header.blade.php` که ۲۰+ المان مختلف رو مخلوط می‌کند)،
+پس جدا کردنش به یک partial دیگه هیچ سودی نداشت؛ این یک تفسیر گزارش‌شده است، نه حدس. ۵) پیش‌نمایش
+زنده‌ی سایت → `_blog_archive_settings_preview.blade.php` (بدون تگ `<script>`، تابع
+`bscBlogArchiveSettingsPreview`)، شاخه‌ی listener فقط یک خط صدا زدن. ۶) نقشه‌ی کامل فایل‌ها بالای
+Blade پنل (و Support class) نوشته شد. ۷) تست دائمی (`CustomizerBlogArchiveSettingsTest.php`) به
+نقشه اضافه شد — معادل `CustomizerHeaderLogoTest.php`.
+
+### اثبات «بدون تغییر» (بعد از جداسازی، با همون DB restore‌شده)
+- کل Pest: **۲۹۶ تست، ۲۳۰۴ assertion** — عدد کاملاً یکسان با قبل.
+- تست اختصاصی: هر ۵ کیس سبز، بدون تغییر.
+- E2E Playwright: همون ۲ تست (وبلاگ+پروژه‌ها) سبز.
+- HTML هر ۹ وضعیت: **بایت‌به‌بایت یکسان** جز csrf/token (نرمال) و جابه‌جایی خودِ تابع پیش‌نمایش داخل
+  `<script>` اصلی layout (دقیقاً همون کلاس تفاوت مجازِ مستندشده برای `header-logo`/`footer-widgets`).
+- `laravel.log` خالی در کل مسیر (قبل، وسط، بعد).
+
+نتیجه: صفر تفاوت رفتاری واقعی.
+
+### عیب‌یابی فعال (ضمن audit، گزارش نه رفع — خارج از scope این بخش)
+- `blog_archive_pattern` و `blog_archive_image_size`: ذخیره می‌شن، در پنل گزینه دارن، ولی هیچ‌جای
+  `posts/index.blade.php` خونده نمی‌شن (Honest Gap از قبل موجود، نه رگرسیون جدید — همون الگوی
+  `shop_archive_pattern`/`image_size`).
+- سایدبار «پرطرفدارها»ی وبلاگ یک کوئری `HAVING` روی alias غیر-aggregate داره که فقط روی MySQL درست
+  کار می‌کنه (SQLite fallback هوک رو می‌شکند) — این یک محدودیت دیالکت است، باگ کد نیست؛ گزارش شد تا
+  اگه یک روز هدف واقعاً SQLite شد، لازمه بازنویسی شود.
+
+### پایان کار
+DB به baseline (قبل از هر تغییر) برگردوندم؛ رمز ادمین تستی rotate شد (مقدار تصادفی، جایی
+ثبت/افشا نشد).
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
+
+- بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (جداکننده)» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP؛ ۳۴/۳۴ بایت‌به‌بایت یکسان + HTML کامل کاستومایزر یکسان جز hash باندل JS؛ رندر/پیش‌نمایش سایت = موتور مشترک جداکننده، فقط در نقشه) + 🐛 کاشی GSE «جداکننده» پاورقی selector نداشت (فقط UI+ذخیره) ⇒ `#bsFooterDivider` در bs_bar_gse_selectors() اضافه شد، سایت + پیش‌نمایش زنده — ۲۰۲۶-۱۰-۰۸
 
 عناوین فهرست تاریخچه‌ی `CLAUDE.md` با تاریخ قبل از ۲۰۲۶-۱۰-۰۴ — عیناً، با همون ترتیب (جدیدترین به قدیمی‌ترین)؛ منتقل‌شده در ۲۰۲۶-۱۰-۰۹ برای سبک‌کردن `CLAUDE.md`. روایت کامل هر عنوان جای دیگه‌ی همین فایله — با grep روی متن عنوان پیداش کن.
 
