@@ -40,6 +40,15 @@
         #sidebar nav::-webkit-scrollbar-button {
             background-color: #60a5fa;
         }
+
+        /* نازک‌تر کردن آیکون‌ها و فونت منوی سایدبار (درخواست کاربر) —
+           stroke-width روی svg presentation attribute را override می‌کند */
+        #sidebar nav svg {
+            stroke-width: 1.5;
+        }
+        #sidebar nav .sidebar-link {
+            font-weight: 400;
+        }
     </style>
 
     @stack('styles')
