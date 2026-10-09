@@ -25,6 +25,11 @@
     // داده‌ی المان‌های نوار سربرگ برای آینه‌ی JS (پیش‌نمایش زنده): سبد و منوها
     try { $bscCartCount = module_active('shop') ? (int) app(\Modules\Shop\Services\CartService::class)->count() : 0; } catch (\Throwable $e) { $bscCartCount = 0; }
     try { $bscWishlistCount = (module_active('shop') && auth()->check()) ? (int) \Modules\Shop\Models\Wishlist::where('user_id', auth()->id())->count() : 0; } catch (\Throwable $e) { $bscWishlistCount = 0; }
+    // متن/آیکون دلخواه «جداکننده منو»/«شاخص»/«شاخص داخلی» هر نوار (آینه‌ی پیش‌نمایش؛ bs_bar_menu_extras)
+    $bscBarMenuExtras = [];
+    foreach (['topbar', 'main', 'bottombar', 'mobilehdr', 'foottop', 'footbtm'] as $bscBp) {
+        $bscBarMenuExtras[$bscBp] = bs_bar_menu_extras($bscBp);
+    }
     $bscMenus = [];
     foreach (['main_menu', 'second_menu', 'single_page_menu', 'footer', 'mobile_menu', 'custom_menu_2', 'custom_menu_3', 'custom_menu_4', 'custom_menu_5', 'custom_menu_6', 'custom_menu_7', 'custom_menu_8'] as $bscLoc) {
         try { $bscMenus[$bscLoc] = app(\App\Services\MenuService::class)->getByLocation($bscLoc); } catch (\Throwable $e) { $bscMenus[$bscLoc] = []; }
@@ -372,6 +377,13 @@
         .bs-menu-icon { margin-inline-end: .4em; }
         .bs-menu-label { display: inline-flex; flex-direction: column; vertical-align: middle; line-height: 1.25; }
         .bs-menu-sub { font-size: .72em; font-weight: 400; opacity: .7; }
+        /* منوی نوارها: «جداکننده منو» دلخواه، «شاخص»/«شاخص داخلی» دلخواه به‌جای فلش، «شکل» پشت آیتم هاور/صفحه‌ی فعلی */
+        .bsc-el-menu-sep { display: flex; align-items: center; opacity: .5; }
+        .bsc-el-menu.bsc-ind-custom .nav-link.dropdown-toggle::after, .bsc-el-menu.bsc-inner-ind-custom .bsc-el-sub-toggle::after { display: none; }
+        .bsc-el-menu .bs-menu-ind { margin-inline-start: .35em; font-size: .8em; }
+        .bsc-el-menu > .nav-item > .nav-link { position: relative; z-index: 0; }
+        .bsc-el-menu > .nav-item > .nav-link::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .2s; pointer-events: none; }
+        .bsc-el-menu > .nav-item > .nav-link:hover::before, .bsc-el-menu > .nav-item > .nav-link[aria-current="page"]::before, .bsc-el-menu > .nav-item > .nav-link.show::before { opacity: 1; }
         /* «سبد خرید کشویی» المان سبد خرید نوارها (App\Support\BarMiniCart) */
         .bsc-el-cart-dropdown { width: 300px; max-width: 90vw; }
         .bsc-mc-list { max-height: 320px; overflow-y: auto; }
@@ -1046,6 +1058,29 @@ function bscMenuLocation(choice) {
     return 'main_menu';
 }
 /* آینه‌ی JS تابع PHP‌ی bs_render_topbar_element() — هر دو باید هم‌زمان تغییر کنند. */
+/* آینه‌ی bs_bar_menu_extras() + همون ساختار رندر PHP منوی نوارها: جداکننده بین آیتم‌های سطح ۱، متن/آیکون
+   دلخواه «شاخص» (دکمه‌های آبشاری و مگامنو) و «شاخص داخلی» (زیرمنوهای دارای سطح سوم) — روی DOM موجود */
+var BSC_BAR_MENU_EXTRAS = @json($bscBarMenuExtras);
+function bscApplyBarMenuExtras(prefix, root) {
+    var x = BSC_BAR_MENU_EXTRAS[prefix] || { divider: '', indicator: '', inner: '' };
+    var scope = root || (prefix === 'topbar' ? document.querySelector('.bsc-topbar:not(.bsc-bar)') : document.querySelector('[data-bsc-bar="' + prefix + '"]'));
+    if (!scope) return;
+    scope.querySelectorAll('ul.bsc-el-menu').forEach(function (ul) {
+        ul.querySelectorAll('.bsc-el-menu-sep, .bs-menu-ind').forEach(function (n) { n.remove(); });
+        ul.classList.remove('bsc-ind-custom', 'bsc-inner-ind-custom');
+        if (x.indicator) ul.classList.add('bsc-ind-custom');
+        if (x.inner) ul.classList.add('bsc-inner-ind-custom');
+        var tops = Array.prototype.filter.call(ul.children, function (li) { return li.tagName === 'LI'; });
+        if (x.divider) tops.slice(1).forEach(function (li) { li.insertAdjacentHTML('beforebegin', '<li class="bsc-el-menu-sep" aria-hidden="true">' + x.divider + '</li>'); });
+        if (x.indicator) tops.forEach(function (li) { var a = li.querySelector(':scope > a.nav-link.dropdown-toggle'); if (a) a.insertAdjacentHTML('beforeend', '<span class="bs-menu-ind">' + x.indicator + '</span>'); });
+        if (x.inner) ul.querySelectorAll('a.bsc-el-sub-toggle').forEach(function (a) { a.insertAdjacentHTML('beforeend', '<span class="bs-menu-ind">' + x.inner + '</span>'); });
+    });
+}
+/* آینه‌ی bs_menu_is_current(): آیتم صفحه‌ی فعلی (برای «شکل» آیتم فعال) */
+function bscMenuIsCurrent(url) {
+    if (!url || url === '#') return false;
+    try { var u = new URL(url, location.href); return u.host === location.host && u.pathname.replace(/^\/+|\/+$/g, '') === location.pathname.replace(/^\/+|\/+$/g, ''); } catch (e) { return false; }
+}
 /* آینه‌ی bs_menu_label_html() (app/helpers.php): برچسب آیتم منو + «آیکون»/«زیرنویس» اختیاری خودِ آیتم */
 function bscMenuLabelHtml(m) {
     var E = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); };
@@ -1095,7 +1130,7 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
                 mh += '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' + E(m.url || '#') + '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' + bscMenuLabelHtml(m) + '</a><ul class="dropdown-menu">';
                 m.children.forEach(function (c) { mh += bscBarMenuChildHtml(c || {}); });
                 mh += '</ul></li>';
-            } else mh += '<li class="nav-item"><a class="nav-link" href="' + E(m.url || '#') + '">' + bscMenuLabelHtml(m) + '</a></li>';
+            } else mh += '<li class="nav-item"><a class="nav-link" href="' + E(m.url || '#') + '"' + (bscMenuIsCurrent(m.url) ? ' aria-current="page"' : '') + '>' + bscMenuLabelHtml(m) + '</a></li>';
         });
         return wrap('bsc-el-menu-wrap', mh + '</ul>');
     }
@@ -1213,6 +1248,9 @@ function bscRenderTopbarZone(zoneEl, items, logoUrl, logoAltUrl, siteName) {
         html += bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName);
     });
     zoneEl.innerHTML = html;
+    // «جداکننده منو»/«شاخص»/«شاخص داخلی» دلخواه همین نوار — آینه‌ی رندر PHP (bs_bar_menu_extras)
+    var zBar = zoneEl.closest('[data-bsc-bar]');
+    bscApplyBarMenuExtras(zBar ? zBar.getAttribute('data-bsc-bar') : 'topbar', zoneEl);
     // محتوای برگه‌ی «الگوی دلخواه/محتوای کشویی» (پیش‌نمایش زنده)
     Array.prototype.forEach.call(zoneEl.querySelectorAll('[data-bsc-page]'), function (slot) {
         fetch(BSC_PAGE_URL + '/' + encodeURIComponent(slot.getAttribute('data-bsc-page')), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { slot.innerHTML = t; });
@@ -2025,6 +2063,15 @@ window.addEventListener('message', function (event) {
             sel = BSC_GSE_SELECTORS[msg.value.key];
         }
         if (sel) bscEnsureLiveStyleTag('pbc-live-gse-' + msg.value.key, null).textContent = bsGlobalStyleCssJs(msg.value.data, sel);
+        // متن/آیکون دلخواه پاپ‌آپ ID «جداکننده منو»/«شاخص»/«شاخص داخلی» ⇒ همون لحظه روی منوهای همون نوار
+        var bmx = /^(topbar|main|bottombar|mobilehdr|foottop|footbtm)_menu_(divider|indicator|inner_indicator)_style$/.exec(msg.value.key);
+        if (bmx) {
+            var bd = msg.value.data || {}, bE = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); };
+            var bIcon = String(bd.customIcon || '').trim(), bText = String(bd.customText || '').trim();
+            BSC_BAR_MENU_EXTRAS[bmx[1]] = BSC_BAR_MENU_EXTRAS[bmx[1]] || { divider: '', indicator: '', inner: '' };
+            BSC_BAR_MENU_EXTRAS[bmx[1]][bmx[2] === 'inner_indicator' ? 'inner' : bmx[2]] = (bIcon ? '<i class="' + bE(bIcon) + '" aria-hidden="true"></i>' : '') + bE(bText);
+            bscApplyBarMenuExtras(bmx[1]);
+        }
     } else if (msg.field === 'widget_title') {
         var wt = document.querySelector('[data-widget-id="' + msg.value.id + '"] .pbc-widget-title');
         if (wt) wt.textContent = msg.value.text || '';

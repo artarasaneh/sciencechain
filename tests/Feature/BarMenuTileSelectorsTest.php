@@ -12,9 +12,9 @@ test('the megamenu, title and indicator menu tiles target real elements in every
     foreach (['main', 'bottombar', 'foottop', 'footbtm'] as $p) {
         expect($sel)->toHaveKey($p . '_menu_megamenu_style', '.bsc-bar-' . $p . ' .bsc-el-menu .bs-mega-menu')
             ->toHaveKey($p . '_menu_title_style', '.bsc-bar-' . $p . ' .bsc-el-menu .bs-mega-title')
-            ->toHaveKey($p . '_menu_indicator_style', '.bsc-bar-' . $p . ' .bsc-el-menu .nav-link.dropdown-toggle::after')
+            ->toHaveKey($p . '_menu_indicator_style', '.bsc-bar-' . $p . ' .bsc-el-menu .nav-link.dropdown-toggle::after, .bsc-bar-' . $p . ' .bsc-el-menu .nav-link.dropdown-toggle .bs-menu-ind')
             ->toHaveKey($p . '_menu_level3_style', '.bsc-bar-' . $p . ' .bsc-el-menu .bsc-el-level3')
-            ->toHaveKey($p . '_menu_inner_indicator_style', '.bsc-bar-' . $p . ' .bsc-el-menu .bsc-el-sub-toggle::after');
+            ->toHaveKey($p . '_menu_inner_indicator_style', '.bsc-bar-' . $p . ' .bsc-el-menu .bsc-el-sub-toggle::after, .bsc-bar-' . $p . ' .bsc-el-menu .bsc-el-sub-toggle .bs-menu-ind');
     }
     expect($sel)->toHaveKey('topbar_menu_megamenu_style', '.bsc-topbar:not(.bsc-bar) .bsc-el-menu .bs-mega-menu')
         // «سربرگ ‹ موبایل»: «طرح منو» = منوی کشویی Offcanvas
@@ -29,7 +29,7 @@ test('a footer top bar menu tile style reaches the site scoped to that bar', fun
     Setting::set('bootstrap_theme_foottop_menu_title_style', json_encode(['typography' => ['normal' => ['color' => '#c41234']]]));
 
     $this->get('/')->assertOk()
-        ->assertSee('.bsc-bar-foottop .bsc-el-menu .nav-link.dropdown-toggle::after{color:#12c456}', false)
+        ->assertSee('.bsc-bar-foottop .bsc-el-menu .nav-link.dropdown-toggle::after, .bsc-bar-foottop .bsc-el-menu .nav-link.dropdown-toggle .bs-menu-ind{color:#12c456}', false)
         ->assertSee('.bsc-bar-foottop .bsc-el-menu .bs-mega-title{color:#c41234}', false);
 });
 
