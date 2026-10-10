@@ -75,6 +75,7 @@ import { FOOTER_WIDGETS_GSE_TARGETS, footerWidgetsDraft, initFooterWidgetsSectio
 import { registerFooterExtraGseTargets, footerExtraDraft, initFooterExtraSection, initFooterExtraLivePreview, resendFooterExtraPreview } from './bootstrap-customizer/sections/footer-extra.js';
 // طبق قانون ۴.۱۰ RULES.md — «وبلاگ ‹ استایل دهی به آرشیو» در sections/blog-archive-styling.js (همین نقطه)
 import { BLOG_ARCHIVE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/blog-archive-styling.js';
+import { PROJECT_ARCHIVE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/project-archive-styling.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -319,19 +320,8 @@ GSE_TARGETS['blog-single-related-titles']          = { label: 'عنوان‌ها
 GSE_TARGETS['blog-single-related-meta']            = { label: 'متا',          hasHover: false, hasDisplay: true, selector: '.bs-bsg-rel-meta', draftKey: 'blog_single_related_meta_style' };
 GSE_TARGETS['blog-single-related-meta-links']      = { label: 'لینک‌های متا',  hasHover: true,  hasDisplay: true, selector: '.bs-bsg-rel-meta-link', draftKey: 'blog_single_related_meta_links_style' };
 GSE_TARGETS['blog-single-comments']                = { label: 'دیدگاه‌ها',     hasHover: false, hasDisplay: true, selector: '.bs-bsg-comments', draftKey: 'blog_single_comments_style' };
-// «پروژه‌ها ‹ استایل دهی آرشیو» (Capture276).
-GSE_TARGETS['project-archive-container']     = { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_container_style' };
-GSE_TARGETS['project-archive-posts']         = { label: 'نوشته‌ها',          hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_posts_style' };
-GSE_TARGETS['project-archive-icon']          = { label: 'آیکون',             hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_icon_style' };
-GSE_TARGETS['project-archive-image']         = { label: 'تصویر',             hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_image_style' };
-GSE_TARGETS['project-archive-title']         = { label: 'عنوان',             hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_title_style' };
-GSE_TARGETS['project-archive-meta']          = { label: 'متا',               hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_meta_style' };
-GSE_TARGETS['project-archive-readmore']      = { label: 'ادامه مطلب',        hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_readmore_style' };
-GSE_TARGETS['project-archive-readmore-icon'] = { label: 'آیکون ادامه مطلب',  hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_readmore_icon_style' };
-GSE_TARGETS['project-archive-meta-avatar']   = { label: 'آواتار',            hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_meta_avatar_style' };
-GSE_TARGETS['project-archive-meta-author']   = { label: 'نویسنده',           hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_meta_author_style' };
-GSE_TARGETS['project-archive-meta-date']     = { label: 'تاریخ',             hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_meta_date_style' };
-GSE_TARGETS['project-archive-excerpt']       = { label: 'چکیده',             hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_excerpt_style' };
+// «پروژه‌ها ‹ استایل دهی آرشیو» — طبق قانون ۴.۱۰ RULES.md در sections/project-archive-styling.js (همین نقطه)
+Object.assign(GSE_TARGETS, PROJECT_ARCHIVE_STYLING_GSE_TARGETS);
 // «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — گروه اصلی (بدون هدر).
 GSE_TARGETS['project-single-container']  = { label: 'کانتینر',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_container_style' };
 GSE_TARGETS['project-single-title']      = { label: 'عنوان',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_title_style' };

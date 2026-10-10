@@ -1179,31 +1179,7 @@
 
             @include('admin.themes.bootstrap-customizer.project-archive-settings')
 
-            {{-- ═══ سطح ۳ — پروژه‌ها ‹ استایل دهی آرشیو (Capture276) ═══
-                 ۱۲ کاشی GSE، طبق تصریح دقیق کاربر برای هر کدوم. دومین
-                 «آیکون» (بلافاصله بعد از «ادامه مطلب») طبق همون قرارداد
-                 پیش‌ترِ «وبلاگ ‹ استایل دهی به آرشیو» به «آیکون ادامه
-                 مطلب» نام‌گذاری شد (نه یک «آیکون» دوم گنگ) — گزارش‌شده،
-                 نه حدس کورکورانه، چون این پروژه دقیقاً همون جفت
-                 «ادامه‌مطلب»/«آیکون‌ادامه‌مطلب» رو قبلاً برای وبلاگ داشت. --}}
-            <div class="pbc-page" data-page="project-archive-styling">
-                <div class="pbc-crumb" data-goto="project"><i class="ti ti-arrow-big-right-lines"></i><span>پروژه‌ها - استایل دهی آرشیو</span></div>
-
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="project-archive-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-posts"><i class="fa-regular fa-file-lines"></i><span>نوشته ها</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-icon"><i class="fa-regular fa-star"></i><span>آیکون</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-image"><i class="fa-regular fa-image"></i><span>تصویر</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-meta"><i class="fa-solid fa-table-cells"></i><span>متا</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-readmore"><i class="fa-solid fa-angle-left"></i><span>ادامه مطلب</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-readmore-icon"><i class="fa-regular fa-hand-pointer"></i><span>آیکون ادامه مطلب</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-meta-avatar"><i class="fa-regular fa-user"></i><span>آواتار</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-meta-author"><i class="fa-regular fa-user"></i><span>نویسنده</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-meta-date"><i class="fa-regular fa-calendar"></i><span>تاریخ</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-excerpt"><i class="fa-regular fa-file-word"></i><span>چکیده</span></div>
-                </div>
-            </div>
+            @include('admin.themes.bootstrap-customizer.project-archive-styling')
 
             {{-- ═══ سطح ۳ — پروژه‌ها ‹ تنظیمات برای هر نوشته (Capture113) ═══
                  عیناً معماری «وبلاگ ‹ تنظیمات برای هر نوشته» — همون
