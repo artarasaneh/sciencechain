@@ -1604,6 +1604,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendBlogSingleSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات برای هر نوشته» — sections/blog-single-settings.js
         resendBlogSearchPreview(draft, sendPreview); // «وبلاگ ‹ صفحه جستجو» — sections/blog-search.js
         resendProjectArchiveSettingsPreview(draft, sendPreview); // «پروژه‌ها ‹ تنظیمات بایگانی» — sections/project-archive-settings.js (🐛 رفع شد: قبلاً نبود)
+        resendProjectSingleSettingsPreview(draft, sendPreview); // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — sections/project-single-settings.js (🐛 رفع شد: قبلاً نبود)
         sendPreview('custom_css', draft.custom_css);
         sendPreview('layout_mode', draft.layout_mode);
         sendLayoutExtrasPreview();
