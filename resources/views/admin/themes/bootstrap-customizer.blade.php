@@ -435,6 +435,10 @@
         {{-- «وبلاگ ‹ تنظیمات برای هر نوشته»: عیناً همون باگ/رفع بالا (عرض ستون چک‌باکس‌ها ۲px از نیاز
              واقعیِ «مطالب قبلی و بعدی» کمتر بود، بدون nowrap به ۲خط می‌شکست) — ۲۰۲۶-۱۰-۱۰. --}}
         .pbc-page[data-page="blog-single-settings"] .pbc-check-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        {{-- «پروژه‌ها ‹ تنظیمات برای هر نوشته»: عیناً همون باگ/رفع بالا («مطالب قبلی و بعدی» بدون
+             nowrap به ۲خط می‌شکست) — این override موقع جداسازی ۲۰۲۶-۱۰-۱۰ از قلم افتاده بود،
+             همین‌جا رفع شد. --}}
+        .pbc-page[data-page="project-single-settings"] .pbc-check-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
         {{-- «تایپوگرافی»: کاشی‌های H1..H6 به‌جای آیکون فونت‌اوسام، یک
              برچسب متنی کوچیک (مثل عکس مرجع) دارن. --}}
         .pbc-tile-htag {
