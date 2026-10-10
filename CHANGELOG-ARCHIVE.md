@@ -19537,7 +19537,95 @@ rename فاز قبلی) — این query همیشه با `Column not found: 1054
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ استایل دهی آرشیو» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۱۰
+
+### پیش‌چک
+`git log`/grep روی CHANGELOG-ARCHIVE.md اول یک تطابق پیدا کرد (`0c89a8c ... project-archive-settings
+isolation`) که ممکن بود یعنی این زیربخش تکراریه — ولی بررسی دقیق‌تر نشون داد اون commit مربوط به
+زیربخش **خواهر** «پروژه‌ها ‹ تنظیمات بایگانی» (`project-archive-settings`، همون روز زودتر ایزوله شده)
+است، نه این زیربخش («پروژه‌ها ‹ استایل دهی آرشیو»، `data-page="project-archive-styling"`) — دقیقاً مثل
+الگوی وبلاگ که «تنظیمات بایگانی» و «استایل دهی به آرشیو» دو پنل کاملاً جدا و جداسازی‌شده‌ی مجزا دارند.
+هیچ commit «جداسازی کامل» برای `project-archive-styling` وجود نداشت؛ ادامه داده شد.
+
+### محیط اجرا (راه‌اندازی دستی — SessionStart hook فعال نبود/commit نشده بود)
+این container از صفر هیچی نداشت (`.env`، `node_modules`، `public/build`، MySQL/Redis واقعی). دستی کامل
+شد: `.env` از `.env.example`؛ `mariadb-server` (معادل MySQL در apt این ایمیج) + `redis-server` نصب و
+دستی راه‌اندازی شدن (`mysqld_safe` + روت با `mysql_native_password` چون auth_socket پیش‌فرض اتصال TCP
+رو رد می‌کرد)؛ `my_cms`/`my_cms_test` ساخته شدن؛ `composer install` + `npm install` + `npm run build`؛
+`storage:link`؛ migrate + seed کامل؛ تم `bootstrap-classic` فعال شد.
+⚠️ یک خطای ۵۰۰ موقت در `BootstrapCustomizerController@edit` («Unknown column 'config'» روی جدول
+`pages`) در حین baseline گرفتن دیده شد — ریشه‌یابی شد که باگ کد **نبود**: migration واقعی ستون
+(`modules/ArtMentor/Database/Migrations/2026_06_13_120143_add_config_to_pages_table.php`) از قبل در
+ریپو موجوده، ولی چون ماژول‌ها (در این container تازه) نصب/فعال نشده بودن، migration ماژول هیچ‌وقت اجرا
+نشده بود. با نصب+فعال‌سازی هر ۸ ماژول (`ModuleManager::install()`/`activate()` برای هرکدوم؛ `multi-vendor`
+به `shop` وابسته بود، بعد از فعال‌شدن `shop` دوباره تلاش شد) ستون درست ظاهر شد — یافته‌ی محیطی/راه‌اندازی،
+نه رگرسیون کد؛ هیچ migration جدیدی لازم/ساخته نشد.
+
+### audit (فقط خواندن)
+`bootstrap-customizer.blade.php` (بلوک `data-page="project-archive-styling"` — فقط ۱۲ کاشی GSE، بدون
+هیچ فیلد متنی/دراپ‌داون مستقل)، `bootstrap-customizer.js` (۱۲ خط `GSE_TARGETS['project-archive-*'] = ...`
+با `selector: null` ثابت — عمداً، چون سلکتور واقعی در runtime از سمت سرور پر می‌شه، نه باگ)، `app/helpers.php`
+(`bs_bar_gse_selectors()` — سلکتورهای واقعی `project_archive_*_style` → `.bs-proj-container`/`.bs-proj-post`/...،
+از قبل کامل و درست)، `BootstrapCustomizerController.php` (هر ۱۲ کلید از قبل در `GSE_STYLE_KEYS` مشترک —
+متد/کلاس جدا لازم نیست)، `frontend/projects/index.blade.php` (کلاس‌های `.bs-proj-*` از قبل موجودن، دست
+نخورد)، `layouts/app.blade.php` (ادغام `bs_bar_gse_selectors()` در `$bsGseSelectors`، دست نخورد).
+
+⚠️ یک نگرانی کاذب در حین audit: چون `GSE_TARGETS['project-archive-*'].selector` همیشه `null` بود،
+در نگاه اول به نظر می‌رسید این ۱۲ کاشی اثر واقعی روی سایت ندارن (شبیه الگوی «Honest Gap» مستندشده‌ی
+قبلی‌ها). بررسی دقیق‌تر (`bootstrap-customizer.js` خط ۱۰۷۰ به بعد: `GSE_TARGETS[k].selector = window.pbcBarGseSelectors[...]`)
+نشون داد این `null`ها عمدی‌ان — سلکتور واقعی از `bs_bar_gse_selectors()` سمت سرور در runtime پر می‌شه،
+دقیقاً همون الگوی کاشی‌های نوارها. **تفسیر گزارش‌شده، نه حدس** — این یافته باعث نشد کاری در کد تغییر کنه.
+
+⚠️ **تطبیق دقیق وابستگی‌های مشترک مستندشده**:
+- `bs_bar_gse_selectors()` (`app/helpers.php`) — تابع مشترک چندبخشی که سلکتورهای واقعی CSS نوارها/پروژه‌ها/
+  وبلاگ رو برمی‌گردونه؛ ۱۲ کلید `project_archive_*_style` داخلش از قبل تعریف شده، فقط مصرف شد، دست نخورد.
+- `GSE_STYLE_KEYS` (ثابت کلاس کنترلر) — هر ۱۲ کلید از قبل داخلش هستن (ذخیره/بازخوانی عمومی)، دست نخورد.
+- کلاس‌های `.bs-proj-*` در `frontend/projects/index.blade.php` — از قبل موجودن (فیچر «پروژه‌ها» از
+  `dfd83c1`)، دست نخوردن.
+
+### جداسازی طبق RULES.md ۴.۱۰ (الگوی مرجع: `blog-archive-styling` — اولین GSE-only این پروژه)
+این صفحه مثل خواهرش «وبلاگ ‹ استایل دهی به آرشیو» کاملاً GSE-only است (بدون فیلد/رفتار پنل جدا از پاپ‌آپ
+GSE عمومی) — پس هیچ `draft()`/`init{Name}Section()`/متد PHP/کلاس `Support`/partial سایت جدید لازم نبود:
+- **پنل (ظاهر)**: `resources/views/admin/themes/bootstrap-customizer/project-archive-styling.blade.php`
+  (جدید، با `@include` در فایل اصلی + نقشه‌ی کامل فایل‌های بخش بالای فایل).
+- **پنل (رفتار JS)**: `resources/js/bootstrap-customizer/sections/project-archive-styling.js` (جدید —
+  فقط `PROJECT_ARCHIVE_STYLING_GSE_TARGETS`)؛ `bootstrap-customizer.js` با `import` + `Object.assign(GSE_TARGETS, ...)`
+  در همون نقطه‌ی قبلی (جایگزین ۱۲ خط `GSE_TARGETS['project-archive-*'] = ...` مستقیم).
+- **ذخیره (PHP)** و **رندر روی سایت**: بدون تغییر — هر دو از قبل مشترک/عمومی بودن (طبق audit بالا).
+
+### اثبات «بدون تغییر»
+baseline قبل از جداسازی و دوباره بعدش گرفته شد (همون container/DB، بدون rollback چون هیچ داده‌ای
+تغییر نکرد):
+- `php artisan test --parallel`: **۳۱۲/۳۱۲ Pest** قبل و بعد، بدون تغییر (شامل `CustomizerBlogArchiveSettingsTest.php`
+  و تست‌های «وبلاگ ‹ صفحه جستجو» که مصرف‌کننده‌ی همون وابستگی‌های مشترکن).
+- `npm run test:pencils` (Playwright واقعی، `e2e/customizer-edit-pencils.spec.mjs`): **۶/۶** قبل و بعد
+  — شامل «پروژه‌ها ‹ بایگانی» که دقیقاً مدادهای استایل این بخش رو کلیک می‌کنه و `data-page="project-archive-styling"`
+  + باز شدن پاپ‌آپ GSE رو تأیید می‌کنه.
+- outerHTML + هندسه‌ی (x/y/عرض/ارتفاع) هر ۱۲ کاشی پنل (اسکریپت Playwright مستقل، لاگین ادمین واقعی):
+  **بایت‌به‌بایت یکسان** قبل/بعد.
+- HTML صفحه‌ی عمومی `/projects`: **بایت‌به‌بایت یکسان** جز csrf-token و دیتاست debugbar (هر دو انتظار).
+- `storage/logs/laravel.log`: بدون خطای جدید بعد از رفع یافته‌ی محیطی بالا.
+- payload انتشار: به‌صورت جداگانه capture نشد (چون این صفحه `draft()` ندارد — مقادیر `project_archive_*_style`
+  در زمان اجرا با `gseSet()` بر اساس `draftKey` نوشته می‌شن، نه از یک کلید ثابت در literal اصلی `draft`؛
+  ترتیب `GSE_TARGETS` هم هیچ اثری روی ترتیب payload ندارد) — Honest Gap مستندشده، نه تست انجام‌نشده‌ی پنهان.
+
+### یافته‌ها
+هیچ باگ کد واقعی در scope این زیربخش پیدا نشد (فقط یافته‌ی محیطی بالا، که راه‌حلش نصب/فعال‌سازی ماژول‌ها
+بود، نه تغییر کد ریپو).
+
+#### فایل‌های جدید (جداسازی)
+- `resources/views/admin/themes/bootstrap-customizer/project-archive-styling.blade.php`
+- `resources/js/bootstrap-customizer/sections/project-archive-styling.js`
+
+#### فایل‌های تغییریافته (جداسازی)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک inline → یک خط `@include`)
+- `resources/js/bootstrap-customizer.js` (۱۲ خط `GSE_TARGETS[...] = ...` → `import` + یک خط `Object.assign`)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
+
+- 🐛 تب «دستیار» (ماژول ai-builder) در پنل آرت‌منتور در ادغام تاریخچه‌ها گم شده بود (ماژول فعال ولی بدون UI) — کد `cdb625a`/`061a106` بازگردانی شد — ۲۰۲۶-۱۰-۰۹
 
 - المان «جستجو» نوارها: «فقط محصولات»، «انتخاب دسته‌بندی» (دسته‌های محصول)، «جستجو ایجکس» (نتایج زنده، تعداد/بدون تصویر/نگهدارنده = کاشی «آیکون پست‌ها»)، پرطرفدارها و نوع «تمام صفحه» (مودال) واقعی شدن — قبلاً فقط UI+ذخیره — ۲۰۲۶-۱۰-۰۹
 
