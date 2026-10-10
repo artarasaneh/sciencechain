@@ -132,6 +132,11 @@ async function exerciseSite(page, previewPath, mapFile, minVisible) {
         await pencil.evaluate((b) => b.click());
         if (both) {
             await expect(frame.locator('.bs-edit-menu.is-open')).toHaveCount(1);
+            // جهت‌دار بودن منو (RULES.md ۲.۱ + درخواست صریح کاربر ۲۰۲۶-۱۰-۱۰): توی RTL فعلی باید
+            // کامل داخل عرض iframe بمونه (نه از لبه‌ی راست بیرون بزنه) — باگ واقعی که قبلاً بود.
+            const menuBox = await frame.locator('.bs-edit-menu.is-open').evaluate((m) => ({ left: m.getBoundingClientRect().left, right: m.getBoundingClientRect().right, vw: document.documentElement.clientWidth }));
+            expect(menuBox.left, `${row.title}: menu left edge within viewport`).toBeGreaterThanOrEqual(0);
+            expect(menuBox.right, `${row.title}: menu right edge within viewport`).toBeLessThanOrEqual(menuBox.vw);
             await frame.locator('.bs-edit-menu.is-open a', { hasText: 'تنظیمات' }).evaluate((a) => a.click());
             await checkSettings();
             await closePopup(); await clear();
