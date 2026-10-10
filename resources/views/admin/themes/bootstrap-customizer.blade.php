@@ -1107,108 +1107,18 @@
                  پست» ساخته شده. «نوشته‌های مرتبط» (تعداد ستون): چون فقط
                  ۴ گزینه‌ی متنی ساده‌ست، دوباره از `wireTextGridDropdown`
                  استفاده شد. --}}
-            <div class="pbc-page" data-page="blog-single-settings">
-                <div class="pbc-crumb" data-goto="blog"><i class="ti ti-arrow-big-right-lines"></i><span>وبلاگ - تنظیمات برای هر نوشته</span></div>
-
-                @php
-                    $bcBlogSingleRelatedColumnsOptions = [
-                        'none' => 'هیچکدام',
-                        '2' => '۲ ستون',
-                        '3' => '۳ ستون',
-                        '4' => '۴ ستون',
-                    ];
-                    $bcBlogSingleFeaturesCol1 = ['featured-image' => 'تصویر نوشته', 'author' => 'نویسنده', 'categories' => 'دسته بندی ها', 'prev-next' => 'مطالب قبلی و بعدی'];
-                    $bcBlogSingleFeaturesCol2 = ['source' => 'منبع', 'date' => 'تاریخ', 'tags' => 'برچسب ها', 'views' => 'بازدید پست'];
-                @endphp
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوارکناری</label>
-                        <div style="position:relative">
-                            <button type="button" id="pbcBlogSingleSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
-                                <span id="pbcBlogSingleSidebarBtnLabel">{{ $bcBlogSidebarOptions[$settings['blog_single_sidebar']] }}</span>
-                            </button>
-                            <div id="pbcBlogSingleSidebarMenu" class="pbc-layout-menu" style="width:300px">
-                                <div class="pbc-sidebar-grid">
-                                    @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_single_sidebar'] === $bcKey ? 'active' : '' }}" data-blog-single-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <label class="pb-label" style="display:block;margin:0 0 4px;color:#cfd6df;font-size:13px">ویژگی ها</label>
-                    <div class="pbc-check-cols">
-                        <div>
-                            @foreach($bcBlogSingleFeaturesCol1 as $bfKey => $bfLabel)
-                                <label class="pbc-check-row"><span>{{ $bfLabel }}</span><input type="checkbox" class="pbc-checkbox" data-blog-single-feature="{{ $bfKey }}" {{ in_array($bfKey, $settings['blog_single_features']) ? 'checked' : '' }}></label>
-                            @endforeach
-                        </div>
-                        <div>
-                            @foreach($bcBlogSingleFeaturesCol2 as $bfKey => $bfLabel)
-                                <label class="pbc-check-row"><span>{{ $bfLabel }}</span><input type="checkbox" class="pbc-checkbox" data-blog-single-feature="{{ $bfKey }}" {{ in_array($bfKey, $settings['blog_single_features']) ? 'checked' : '' }}></label>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>عنوان متا پست</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['blog_single_title_meta_enabled'] ? 'is-active' : '' }}" id="pbcBlogSingleTitleMetaEnabled">{{ $settings['blog_single_title_meta_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>بلوک متا پست</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['blog_single_meta_block_enabled'] ? 'is-active' : '' }}" id="pbcBlogSingleMetaBlockEnabled">{{ $settings['blog_single_meta_block_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div class="pbc-section-bar"><span>نوشته های مرتبط</span> <i class="fa-solid fa-link"></i></div>
-
-                <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
-                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوشته های مرتبط</label>
-                        <div style="position:relative">
-                            <button type="button" id="pbcBlogSingleRelatedColumnsBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-columns" aria-hidden="true"></i>
-                                <span id="pbcBlogSingleRelatedColumnsBtnLabel">{{ $bcBlogSingleRelatedColumnsOptions[$settings['blog_single_related_columns']] }}</span>
-                            </button>
-                            <div id="pbcBlogSingleRelatedColumnsMenu" class="pbc-layout-menu" style="width:220px">
-                                <div class="pbc-sidebar-grid">
-                                    @foreach ($bcBlogSingleRelatedColumnsOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_single_related_columns'] === $bcKey ? 'active' : '' }}" data-blog-single-related-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>اندازه تصاویر مرتبط</span>
-                        <select class="pbc-select" id="pbcBlogSingleRelatedImageSize">
-                            @foreach ($bcBlogImageSizeOptions as $bcKey => $bcLabel)
-                                <option value="{{ $bcKey }}" {{ $settings['blog_single_related_image_size'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>عنوان نوشته های مرتبط</span>
-                        <input type="text" class="pb-input" style="width:160px" id="pbcBlogSingleRelatedTitle" value="{{ $settings['blog_single_related_title'] }}">
-                    </div>
-                </div>
-            </div>
+            @php
+                // ⚠️ عمداً اینجا مونده، نه داخل partial — طبق RULES.md ۴.۱۰.۶: project-single-settings
+                // (پایین‌تر در همین فایل) هم عیناً همین آرایه رو reuse می‌کنه. جزئیات کامل در نقشه‌ی
+                // بالای blog-single-settings.blade.php.
+                $bcBlogSingleRelatedColumnsOptions = [
+                    'none' => 'هیچکدام',
+                    '2' => '۲ ستون',
+                    '3' => '۳ ستون',
+                    '4' => '۴ ستون',
+                ];
+            @endphp
+            @include('admin.themes.bootstrap-customizer.blog-single-settings')
 
             {{-- ═══ سطح ۳ — وبلاگ ‹ طرح‌ها برای هر نوشته (Capture111) ═══
                  ۲۰ کاشی GSE در ۳ گروه — گروه اصلی بدون هدر (۶ کاشی)،

@@ -5,15 +5,15 @@
 @section('page-content')
 @include('frontend.partials._title_bar', ['bsTbTitle' => $post->title, 'bsTbCrumbs' => array_values(array_filter([['خانه', url('/')], ['وبلاگ', route('blog.index')], $post->category ? [$post->category->name, route('category.show', $post->category->slug)] : null, [$post->title, null]]))])
 @php
-    // تنظیمات «وبلاگ ‹ تنظیمات برای هر نوشته» (پنل Customizer)
-    $bsSg = fn (string $k, $d = null) => \App\Models\Setting::get('bootstrap_theme_blog_single_' . $k, $d);
-    $bsSgFeat = json_decode((string) $bsSg('features', ''), true);
-    $bsSgFeat = is_array($bsSgFeat) ? $bsSgFeat : ['featured-image', 'author', 'date', 'categories', 'tags', 'prev-next'];
-    $bsSgOn = fn (string $f) => in_array($f, $bsSgFeat, true);
-    $bsSgSb = $bsSg('sidebar', 'default');
-    $bsSgRelCols = $bsSg('related_columns', '3');
-    $bsSgRelCls = ['2' => 'col-md-6', '3' => 'col-md-4', '4' => 'col-md-3'][$bsSgRelCols] ?? 'col-md-4';
-    $bsSgRelTitle = trim((string) $bsSg('related_title', 'نوشته های مرتبط')) ?: 'نوشته های مرتبط';
+    // تنظیمات «وبلاگ ‹ تنظیمات برای هر نوشته» (پنل Customizer) — app/Support/BlogSingleSettings.php
+    $bsSgFeat = \App\Support\BlogSingleSettings::features();
+    $bsSgOn = fn (string $f) => \App\Support\BlogSingleSettings::isFeatureOn($f, $bsSgFeat);
+    $bsSgSb = \App\Support\BlogSingleSettings::sidebar();
+    $bsSgRelCols = \App\Support\BlogSingleSettings::relatedColumns();
+    $bsSgRelCls = \App\Support\BlogSingleSettings::relatedColumnClass($bsSgRelCols);
+    $bsSgRelTitle = \App\Support\BlogSingleSettings::relatedTitle();
+    $bsSgTitleMeta = \App\Support\BlogSingleSettings::titleMetaEnabled();
+    $bsSgMetaBlock = \App\Support\BlogSingleSettings::metaBlockEnabled();
 @endphp
 <div id="bsBlogSingle" class="bs-blog-single {{ $bsSgSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ ($bsSgSb === 'full-width' || bs_sidebar_classes((string) $bsSgSb)['active']) ? '' : 'max-width:900px;' }}">
     <nav aria-label="breadcrumb" class="mb-3 bs-tb-inline">
@@ -34,9 +34,9 @@
     <article>
         <h1 class="h3 mb-3 bs-bsg-title bs-tb-inline">{{ $post->title }}</h1>
 
-        <div class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-bsg-title-meta">
-            <span class="bs-bsg-meta" data-bs-sg="author" @if(!$bsSgOn('author')) style="display:none" @endif><i class="fa-regular fa-user me-1 bs-bsg-meta-icon"></i>{{ $post->user->display_name ?? $post->user->name ?? '' }}</span>
-            <span class="bs-bsg-meta" data-bs-sg="date" @if(!$bsSgOn('date')) style="display:none" @endif><i class="fa-regular fa-calendar me-1 bs-bsg-meta-icon"></i>{{ $post->published_at?->format('Y/m/d') }}</span>
+        <div id="bsBsgTitleMeta" class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-bsg-title-meta{{ $bsSgMetaBlock ? ' bs-bsg-meta-block' : '' }}">
+            <span class="bs-bsg-meta" data-bs-sg="author" @if(!$bsSgOn('author')) style="display:none" @endif><i class="fa-regular fa-user me-1 bs-bsg-meta-icon"></i><span class="bs-bsg-meta-label" @if(!$bsSgTitleMeta) style="display:none" @endif>منتشر شده توسط </span>{{ $post->user->display_name ?? $post->user->name ?? '' }}</span>
+            <span class="bs-bsg-meta" data-bs-sg="date" @if(!$bsSgOn('date')) style="display:none" @endif><i class="fa-regular fa-calendar me-1 bs-bsg-meta-icon"></i><span class="bs-bsg-meta-label" @if(!$bsSgTitleMeta) style="display:none" @endif>منتشر شده در </span>{{ $post->published_at?->format('Y/m/d') }}</span>
             <span class="bs-bsg-meta" data-bs-sg="views" @if(!$bsSgOn('views')) style="display:none" @endif><i class="fa-regular fa-eye me-1 bs-bsg-meta-icon"></i>{{ number_format($post->view_count) }} بازدید</span>
             @if($post->category)
                 <a class="bs-bsg-meta" data-bs-sg="categories" @if(!$bsSgOn('categories')) style="display:none" @endif href="{{ route('category.show', $post->category->slug) }}" class="badge bg-primary-subtle text-primary text-decoration-none">{{ $post->category->name }}</a>

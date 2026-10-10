@@ -40,6 +40,8 @@ import { SHARE_ICONS_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shar
 // «سربرگ ‹ لوگو» — کل JS این بخش (GSE، draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview } from './bootstrap-customizer/sections/header-logo.js';
 import { blogArchiveSettingsDraft, initBlogArchiveSettingsSection, resendBlogArchiveSettingsPreview } from './bootstrap-customizer/sections/blog-archive-settings.js';
+// «وبلاگ ‹ تنظیمات برای هر نوشته» — کل JS این بخش (draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
+import { blogSingleSettingsDraft, initBlogSingleSettingsSection, resendBlogSingleSettingsPreview } from './bootstrap-customizer/sections/blog-single-settings.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
 // «سربرگ ‹ سربرگ (الگوی دلخواه)» — کل JS این بخش (draft، listenerها، پیش‌نمایش الگوها) در یک ماژول.
@@ -1011,15 +1013,6 @@ document.addEventListener('DOMContentLoaded', function () {
             },
         });
     }
-    // «وبلاگ ‹ تنظیمات برای هر نوشته» — نوارکناری/ویژگی‌ها/نوشته‌های مرتبط (پیش‌نمایش زنده)
-    function sendBlogSinglePreview() {
-        sendPreview('blog_single', {
-            sidebar: draft.blog_single_sidebar,
-            features: draft.blog_single_features,
-            relCols: draft.blog_single_related_columns,
-            relTitle: draft.blog_single_related_title,
-        });
-    }
     // «وبلاگ ‹ صفحه جستجو» — پیشوند عنوان/نوارکناری (پیش‌نمایش زنده؛ ترتیب و تعداد نیاز به کوئری دارند، بعد از «انتشار» اعمال می‌شوند)
     function sendBlogSearchPreview() {
         sendPreview('blog_search', { sidebar: draft.blog_search_sidebar, prefix: draft.blog_search_title_prefix });
@@ -1363,13 +1356,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...footerWidgetsDraft(), // «پاورقی ‹ ابزارک‌ها» — sections/footer-widgets.js
         ...footerExtraDraft(), // «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — sections/footer-extra.js
         ...blogArchiveSettingsDraft(), // «وبلاگ ‹ تنظیمات بایگانی» — sections/blog-archive-settings.js
-        blog_single_sidebar: window.pbcInitialBlogSingleSidebar || 'default',
-        blog_single_features: Array.from(document.querySelectorAll('[data-blog-single-feature]:checked')).map(el => el.dataset.blogSingleFeature),
-        blog_single_title_meta_enabled: document.getElementById('pbcBlogSingleTitleMetaEnabled').classList.contains('is-active'),
-        blog_single_meta_block_enabled: document.getElementById('pbcBlogSingleMetaBlockEnabled').classList.contains('is-active'),
-        blog_single_related_columns: window.pbcInitialBlogSingleRelatedColumns || '3',
-        blog_single_related_image_size: document.getElementById('pbcBlogSingleRelatedImageSize').value,
-        blog_single_related_title: document.getElementById('pbcBlogSingleRelatedTitle').value,
+        ...blogSingleSettingsDraft(), // «وبلاگ ‹ تنظیمات برای هر نوشته» — sections/blog-single-settings.js
         blog_search_sidebar: window.pbcInitialBlogSearchSidebar || 'default',
         blog_search_title_prefix: document.getElementById('pbcBlogSearchTitlePrefix').value,
         blog_search_post_types: document.getElementById('pbcBlogSearchPostTypes').value,
@@ -1652,7 +1639,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('secondary_color', draft.secondary_color);
         sendPreview('dark_mode', draft.dark_mode);
         resendBlogArchiveSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات بایگانی» — sections/blog-archive-settings.js
-        sendBlogSinglePreview();
+        resendBlogSingleSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات برای هر نوشته» — sections/blog-single-settings.js
         sendBlogSearchPreview();
         sendPreview('custom_css', draft.custom_css);
         sendPreview('layout_mode', draft.layout_mode);
@@ -1989,30 +1976,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     initBlogArchiveSettingsSection({ draft, sendPreview, wireTextGridDropdown, wireNumRangePair, wirePillToggle, wireImageUploadField, openIconPicker, BLOG_ARCHIVE_PATTERNS, renderBlogPatternTile, blogPatternLabel });
 
-    /* ═════════════════════ «وبلاگ ‹ تنظیمات برای هر نوشته» ═════════════════════
-       «نوارکناری»/«نوشته‌های مرتبط»: دوباره از `wireTextGridDropdown`
-       (بدون تغییر تابع) با Settingهای کاملاً مستقل. «ویژگی‌ها»: عیناً
-       الگوی `data-share-post-type` که برای «آیکون‌های اشتراک‌گذاری»
-       ساخته شده بود. */
-    wireTextGridDropdown('pbcBlogSingleSidebarBtn', 'pbcBlogSingleSidebarMenu', 'pbcBlogSingleSidebarBtnLabel', 'blog-single-sidebar', 'blog_single_sidebar');
-    wireTextGridDropdown('pbcBlogSingleRelatedColumnsBtn', 'pbcBlogSingleRelatedColumnsMenu', 'pbcBlogSingleRelatedColumnsBtnLabel', 'blog-single-related-columns', 'blog_single_related_columns');
-    document.querySelectorAll('[data-blog-single-feature]').forEach(el => {
-        el.addEventListener('change', () => {
-            draft.blog_single_features = Array.from(document.querySelectorAll('[data-blog-single-feature]:checked')).map(e => e.dataset.blogSingleFeature);
-        });
-    });
-    wirePillToggle('pbcBlogSingleTitleMetaEnabled', 'blog_single_title_meta_enabled');
-    wirePillToggle('pbcBlogSingleMetaBlockEnabled', 'blog_single_meta_block_enabled');
-    document.getElementById('pbcBlogSingleRelatedImageSize').addEventListener('change', function () {
-        draft.blog_single_related_image_size = this.value;
-    });
-    document.getElementById('pbcBlogSingleRelatedTitle').addEventListener('input', function () {
-        draft.blog_single_related_title = this.value;
-    });
-    // پیش‌نمایش زنده‌ی «تنظیمات برای هر نوشته» (draft قبلاً توسط wire* به‌روز شده)
-    ['pbcBlogSingleSidebarMenu', 'pbcBlogSingleRelatedColumnsMenu'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendBlogSinglePreview, 0)));
-    document.querySelectorAll('[data-blog-single-feature]').forEach(el => el.addEventListener('change', () => setTimeout(sendBlogSinglePreview, 0)));
-    document.getElementById('pbcBlogSingleRelatedTitle').addEventListener('input', () => setTimeout(sendBlogSinglePreview, 0));
+    // طبق قانون ۴.۱۰ RULES.md — sections/blog-single-settings.js (همین نقطه، همون ترتیب listenerها)
+    initBlogSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle });
 
     /* ═════════════════════ «وبلاگ ‹ صفحه جستجو» ═════════════════════ */
     wireTextGridDropdown('pbcBlogSearchSidebarBtn', 'pbcBlogSearchSidebarMenu', 'pbcBlogSearchSidebarBtnLabel', 'blog-search-sidebar', 'blog_search_sidebar');
