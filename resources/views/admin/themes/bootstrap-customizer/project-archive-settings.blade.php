@@ -122,17 +122,15 @@
     </div>
 
     <div class="pbc-field">
-        <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
             <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">الگو</label>
-            <div style="position:relative">
-                <button type="button" id="pbcProjectPatternBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                    <i class="ti ti-layout-grid" aria-hidden="true"></i>
-                    <span id="pbcProjectPatternBtnLabel">~ انتخاب ~</span>
-                </button>
-                <div id="pbcProjectPatternMenu" class="pbc-layout-menu pbc-divider-menu" style="width:300px">
-                    <div class="pbc-divider-scroll">
-                        <div class="pbc-pattern-grid" id="pbcProjectPatternGrid"></div>
-                    </div>
+            <button type="button" id="pbcProjectPatternBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                <i class="ti ti-layout-grid" aria-hidden="true"></i>
+                <span id="pbcProjectPatternBtnLabel">~ انتخاب ~</span>
+            </button>
+            <div id="pbcProjectPatternMenu" class="pbc-layout-menu pbc-divider-menu">
+                <div class="pbc-divider-scroll">
+                    <div class="pbc-pattern-grid" id="pbcProjectPatternGrid"></div>
                 </div>
             </div>
         </div>

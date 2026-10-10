@@ -39,19 +39,17 @@
     <div class="pbc-crumb" data-goto="blog"><i class="ti ti-arrow-big-right-lines"></i><span>وبلاگ - تنظیمات بایگانی</span></div>
 
     <div class="pbc-field">
-        <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
             <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوع عنوان</label>
-            <div style="position:relative">
-                <button type="button" id="pbcBlogTitleTypeBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                    <i class="ti ti-browser" aria-hidden="true"></i>
-                    <span id="pbcBlogTitleTypeBtnLabel">{{ $bcBlogTitleTypeOptions[$settings['blog_archive_title_type']] }}</span>
-                </button>
-                <div id="pbcBlogTitleTypeMenu" class="pbc-layout-menu" style="width:280px">
-                    <div class="pbc-sidebar-grid">
-                        @foreach ($bcBlogTitleTypeOptions as $bcKey => $bcLabel)
-                            <button type="button" class="pbc-sidebar-opt {{ $settings['blog_archive_title_type'] === $bcKey ? 'active' : '' }}" data-blog-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                        @endforeach
-                    </div>
+            <button type="button" id="pbcBlogTitleTypeBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                <i class="ti ti-browser" aria-hidden="true"></i>
+                <span id="pbcBlogTitleTypeBtnLabel">{{ $bcBlogTitleTypeOptions[$settings['blog_archive_title_type']] }}</span>
+            </button>
+            <div id="pbcBlogTitleTypeMenu" class="pbc-layout-menu pbc-menu-centered">
+                <div class="pbc-sidebar-grid">
+                    @foreach ($bcBlogTitleTypeOptions as $bcKey => $bcLabel)
+                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_archive_title_type'] === $bcKey ? 'active' : '' }}" data-blog-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
+                    @endforeach
                 </div>
             </div>
         </div>
@@ -106,17 +104,15 @@
     </div>
 
     <div class="pbc-field">
-        <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
             <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">الگو</label>
-            <div style="position:relative">
-                <button type="button" id="pbcBlogPatternBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                    <i class="ti ti-layout-grid" aria-hidden="true"></i>
-                    <span id="pbcBlogPatternBtnLabel">~ انتخاب ~</span>
-                </button>
-                <div id="pbcBlogPatternMenu" class="pbc-layout-menu pbc-divider-menu" style="width:300px">
-                    <div class="pbc-divider-scroll">
-                        <div class="pbc-pattern-grid" id="pbcBlogPatternGrid"></div>
-                    </div>
+            <button type="button" id="pbcBlogPatternBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                <i class="ti ti-layout-grid" aria-hidden="true"></i>
+                <span id="pbcBlogPatternBtnLabel">~ انتخاب ~</span>
+            </button>
+            <div id="pbcBlogPatternMenu" class="pbc-layout-menu pbc-divider-menu">
+                <div class="pbc-divider-scroll">
+                    <div class="pbc-pattern-grid" id="pbcBlogPatternGrid"></div>
                 </div>
             </div>
         </div>
