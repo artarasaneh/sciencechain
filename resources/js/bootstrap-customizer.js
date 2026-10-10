@@ -42,6 +42,7 @@ import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resend
 import { blogArchiveSettingsDraft, initBlogArchiveSettingsSection, resendBlogArchiveSettingsPreview } from './bootstrap-customizer/sections/blog-archive-settings.js';
 // «وبلاگ ‹ تنظیمات برای هر نوشته» — کل JS این بخش (draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { blogSingleSettingsDraft, initBlogSingleSettingsSection, resendBlogSingleSettingsPreview } from './bootstrap-customizer/sections/blog-single-settings.js';
+import { blogSearchDraft, initBlogSearchSection, resendBlogSearchPreview } from './bootstrap-customizer/sections/blog-search.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
 // «سربرگ ‹ سربرگ (الگوی دلخواه)» — کل JS این بخش (draft، listenerها، پیش‌نمایش الگوها) در یک ماژول.
@@ -1013,10 +1014,6 @@ document.addEventListener('DOMContentLoaded', function () {
             },
         });
     }
-    // «وبلاگ ‹ صفحه جستجو» — پیشوند عنوان/نوارکناری (پیش‌نمایش زنده؛ ترتیب و تعداد نیاز به کوئری دارند، بعد از «انتشار» اعمال می‌شوند)
-    function sendBlogSearchPreview() {
-        sendPreview('blog_search', { sidebar: draft.blog_search_sidebar, prefix: draft.blog_search_title_prefix });
-    }
     // «فروشگاه ‹ تنظیمات بایگانی» — ستون‌ها/تعداد در صفحه/تگ عنوان (پیش‌نمایش زنده)
     function sendShopArchivePreview() {
         sendPreview('shop_archive', {
@@ -1357,12 +1354,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...footerExtraDraft(), // «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — sections/footer-extra.js
         ...blogArchiveSettingsDraft(), // «وبلاگ ‹ تنظیمات بایگانی» — sections/blog-archive-settings.js
         ...blogSingleSettingsDraft(), // «وبلاگ ‹ تنظیمات برای هر نوشته» — sections/blog-single-settings.js
-        blog_search_sidebar: window.pbcInitialBlogSearchSidebar || 'default',
-        blog_search_title_prefix: document.getElementById('pbcBlogSearchTitlePrefix').value,
-        blog_search_post_types: document.getElementById('pbcBlogSearchPostTypes').value,
-        blog_search_posts_per_page: +document.getElementById('pbcBlogSearchPostsPerPageNum').value,
-        blog_search_sort_order: document.getElementById('pbcBlogSearchSortOrder').value,
-        blog_search_sort_by: document.getElementById('pbcBlogSearchSortBy').value,
+        ...blogSearchDraft(), // «وبلاگ ‹ صفحه جستجو» — sections/blog-search.js
         project_module_disabled: document.getElementById('pbcProjectModuleDisabled').classList.contains('is-active'),
         project_slug: document.getElementById('pbcProjectSlug').value,
         project_archive_title: document.getElementById('pbcProjectArchiveTitle').value,
@@ -1640,7 +1632,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendPreview('dark_mode', draft.dark_mode);
         resendBlogArchiveSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات بایگانی» — sections/blog-archive-settings.js
         resendBlogSingleSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات برای هر نوشته» — sections/blog-single-settings.js
-        sendBlogSearchPreview();
+        resendBlogSearchPreview(draft, sendPreview); // «وبلاگ ‹ صفحه جستجو» — sections/blog-search.js
         sendPreview('custom_css', draft.custom_css);
         sendPreview('layout_mode', draft.layout_mode);
         sendLayoutExtrasPreview();
@@ -1979,23 +1971,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // طبق قانون ۴.۱۰ RULES.md — sections/blog-single-settings.js (همین نقطه، همون ترتیب listenerها)
     initBlogSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle });
 
-    /* ═════════════════════ «وبلاگ ‹ صفحه جستجو» ═════════════════════ */
-    wireTextGridDropdown('pbcBlogSearchSidebarBtn', 'pbcBlogSearchSidebarMenu', 'pbcBlogSearchSidebarBtnLabel', 'blog-search-sidebar', 'blog_search_sidebar');
-    document.getElementById('pbcBlogSearchTitlePrefix').addEventListener('input', function () {
-        draft.blog_search_title_prefix = this.value;
-        sendBlogSearchPreview();
-    });
-    document.getElementById('pbcBlogSearchSidebarMenu').addEventListener('click', () => setTimeout(sendBlogSearchPreview, 0));
-    document.getElementById('pbcBlogSearchPostTypes').addEventListener('input', function () {
-        draft.blog_search_post_types = this.value;
-    });
-    wireNumRangePair('pbcBlogSearchPostsPerPageNum', 'pbcBlogSearchPostsPerPageRange', 'blog_search_posts_per_page');
-    document.getElementById('pbcBlogSearchSortOrder').addEventListener('change', function () {
-        draft.blog_search_sort_order = this.value;
-    });
-    document.getElementById('pbcBlogSearchSortBy').addEventListener('change', function () {
-        draft.blog_search_sort_by = this.value;
-    });
+    // طبق قانون ۴.۱۰ RULES.md — sections/blog-search.js (همین نقطه، همون ترتیب listenerها)
+    initBlogSearchSection({ draft, sendPreview, wireTextGridDropdown, wireNumRangePair });
 
     /* ═════════════════════ «پروژه‌ها» (Archive Settings) ═════════════════════
        بخش بالایی (نامک/عنوان‌ها): input های ساده. بخش پایینی سنگین از

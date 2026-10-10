@@ -1009,13 +1009,8 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->blogArchiveDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «وبلاگ ‹ تنظیمات برای هر نوشته» در blogSingleSettingsDefaults().
         $settings = array_merge($settings, $this->blogSingleSettingsDefaults());
-        // «وبلاگ ‹ صفحه جستجو».
-        $settings['blog_search_sidebar'] = Setting::get('bootstrap_theme_blog_search_sidebar', 'default');
-        $settings['blog_search_title_prefix'] = Setting::get('bootstrap_theme_blog_search_title_prefix', 'نتایج جستجو برای');
-        $settings['blog_search_post_types'] = Setting::get('bootstrap_theme_blog_search_post_types', '');
-        $settings['blog_search_posts_per_page'] = (int) Setting::get('bootstrap_theme_blog_search_posts_per_page', 4);
-        $settings['blog_search_sort_order'] = Setting::get('bootstrap_theme_blog_search_sort_order', 'default');
-        $settings['blog_search_sort_by'] = Setting::get('bootstrap_theme_blog_search_sort_by', 'default');
+        // طبق قانون ۴.۱۰ RULES.md — $settings «وبلاگ ‹ صفحه جستجو» در blogSearchDefaults().
+        $settings = array_merge($settings, $this->blogSearchDefaults());
         // «پروژه‌ها» (Archive Settings) — بخش بالایی (slug/title) + بخش
         // پایینی که سنگین از فیلدهای «وبلاگ ‹ تنظیمات بایگانی»/«صفحه
         // جستجو» reuse می‌کنه (همون آپشن‌ها، Setting مستقل).
@@ -1179,12 +1174,8 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->blogArchiveRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «وبلاگ ‹ تنظیمات برای هر نوشته» در blogSingleSettingsRules().
         $rules = array_merge($rules, $this->blogSingleSettingsRules());
-        $rules['blog_search_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
-        $rules['blog_search_title_prefix'] = ['nullable', 'string', 'max:200'];
-        $rules['blog_search_post_types'] = ['nullable', 'string', 'max:500'];
-        $rules['blog_search_posts_per_page'] = ['nullable', 'integer', 'min:1', 'max:50'];
-        $rules['blog_search_sort_order'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_ORDER_OPTIONS)];
-        $rules['blog_search_sort_by'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_BY_OPTIONS)];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «وبلاگ ‹ صفحه جستجو» در blogSearchRules().
+        $rules = array_merge($rules, $this->blogSearchRules());
         $rules['project_module_disabled'] = ['nullable', 'boolean'];
         $rules['project_slug'] = ['nullable', 'string', 'max:200'];
         $rules['project_archive_title'] = ['nullable', 'string', 'max:200'];
@@ -1332,24 +1323,8 @@ class BootstrapCustomizerController extends Controller
         $this->applyBlogArchiveSettings($data);
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «وبلاگ ‹ تنظیمات برای هر نوشته» در applyBlogSingleSettings().
         $this->applyBlogSingleSettings($data);
-        if (isset($data['blog_search_sidebar'])) {
-            Setting::set('bootstrap_theme_blog_search_sidebar', $data['blog_search_sidebar']);
-        }
-        if (array_key_exists('blog_search_title_prefix', $data)) {
-            Setting::set('bootstrap_theme_blog_search_title_prefix', $data['blog_search_title_prefix']);
-        }
-        if (array_key_exists('blog_search_post_types', $data)) {
-            Setting::set('bootstrap_theme_blog_search_post_types', $data['blog_search_post_types']);
-        }
-        if (isset($data['blog_search_posts_per_page'])) {
-            Setting::set('bootstrap_theme_blog_search_posts_per_page', (string) $data['blog_search_posts_per_page']);
-        }
-        if (isset($data['blog_search_sort_order'])) {
-            Setting::set('bootstrap_theme_blog_search_sort_order', $data['blog_search_sort_order']);
-        }
-        if (isset($data['blog_search_sort_by'])) {
-            Setting::set('bootstrap_theme_blog_search_sort_by', $data['blog_search_sort_by']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «وبلاگ ‹ صفحه جستجو» در applyBlogSearchSettings().
+        $this->applyBlogSearchSettings($data);
         if (isset($data['project_module_disabled'])) {
             Setting::set('bootstrap_theme_project_module_disabled', $data['project_module_disabled'] ? '1' : '0');
         }
@@ -4267,6 +4242,66 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('blog_single_related_title', $data)) {
             Setting::set('bootstrap_theme_blog_single_related_title', $data['blog_single_related_title']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — معادل $settings «وبلاگ ‹ صفحه جستجو» (هدف edit()).
+     * فهرست کامل فایل‌های این بخش: بالای
+     * resources/views/admin/themes/bootstrap-customizer/blog-search.blade.php
+     */
+    private function blogSearchDefaults(): array
+    {
+        $settings = [];
+        $settings['blog_search_sidebar'] = Setting::get('bootstrap_theme_blog_search_sidebar', 'default');
+        $settings['blog_search_title_prefix'] = Setting::get('bootstrap_theme_blog_search_title_prefix', 'نتایج جستجو برای');
+        $settings['blog_search_post_types'] = Setting::get('bootstrap_theme_blog_search_post_types', '');
+        $settings['blog_search_posts_per_page'] = (int) Setting::get('bootstrap_theme_blog_search_posts_per_page', 4);
+        $settings['blog_search_sort_order'] = Setting::get('bootstrap_theme_blog_search_sort_order', 'default');
+        $settings['blog_search_sort_by'] = Setting::get('bootstrap_theme_blog_search_sort_by', 'default');
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — معادل $rules «وبلاگ ‹ صفحه جستجو» (هدف update()).
+     * BLOG_ARCHIVE_SIDEBAR_OPTIONS با «وبلاگ ‹ تنظیمات بایگانی»/«وبلاگ ‹ تنظیمات برای هر نوشته»/
+     * «پروژه‌ها»/«فروشگاه ‹ تنظیمات بایگانی» مشترک است — طبق RULES.md ۴.۱۰.۶ دست‌نخورده می‌ماند
+     * (همون‌جای قبلی، بالای کلاس).
+     */
+    private function blogSearchRules(): array
+    {
+        $rules = [];
+        $rules['blog_search_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
+        $rules['blog_search_title_prefix'] = ['nullable', 'string', 'max:200'];
+        $rules['blog_search_post_types'] = ['nullable', 'string', 'max:500'];
+        $rules['blog_search_posts_per_page'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['blog_search_sort_order'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_ORDER_OPTIONS)];
+        $rules['blog_search_sort_by'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_BY_OPTIONS)];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — منطق واقعیِ ذخیره‌سازی «وبلاگ ‹ صفحه جستجو» در update().
+     */
+    private function applyBlogSearchSettings(array $data): void
+    {
+        if (isset($data['blog_search_sidebar'])) {
+            Setting::set('bootstrap_theme_blog_search_sidebar', $data['blog_search_sidebar']);
+        }
+        if (array_key_exists('blog_search_title_prefix', $data)) {
+            Setting::set('bootstrap_theme_blog_search_title_prefix', $data['blog_search_title_prefix']);
+        }
+        if (array_key_exists('blog_search_post_types', $data)) {
+            Setting::set('bootstrap_theme_blog_search_post_types', $data['blog_search_post_types']);
+        }
+        if (isset($data['blog_search_posts_per_page'])) {
+            Setting::set('bootstrap_theme_blog_search_posts_per_page', (string) $data['blog_search_posts_per_page']);
+        }
+        if (isset($data['blog_search_sort_order'])) {
+            Setting::set('bootstrap_theme_blog_search_sort_order', $data['blog_search_sort_order']);
+        }
+        if (isset($data['blog_search_sort_by'])) {
+            Setting::set('bootstrap_theme_blog_search_sort_by', $data['blog_search_sort_by']);
         }
     }
 }

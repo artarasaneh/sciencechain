@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
-use App\Models\Setting;
 use App\Repositories\Contracts\PostRepositoryInterface;
+use App\Support\BlogSearchSettings;
 use Artesaos\SEOTools\Facades\SEOMeta;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,16 +23,15 @@ class SearchController extends Controller
 
         if (mb_strlen($keyword) >= 2) {
             // تنظیمات «وبلاگ ‹ صفحه جستجو» (پنل Customizer)
-            $perPage = max(1, min(50, (int) Setting::get('bootstrap_theme_blog_search_posts_per_page', 4)));
             $posts = $this->postRepository->search(
                 $keyword,
-                $perPage,
-                (string) Setting::get('bootstrap_theme_blog_search_sort_by', 'default'),
-                (string) Setting::get('bootstrap_theme_blog_search_sort_order', 'default')
+                BlogSearchSettings::postsPerPage(),
+                BlogSearchSettings::sortBy(),
+                BlogSearchSettings::sortOrder()
             );
         }
 
-        $prefix = trim((string) Setting::get('bootstrap_theme_blog_search_title_prefix', 'نتایج جستجو برای')) ?: 'نتایج جستجو برای';
+        $prefix = BlogSearchSettings::titlePrefix();
         SEOMeta::setTitle($keyword ? "{$prefix}: {$keyword}" : 'جستجو');
         SEOMeta::setDescription("نتایج جستجو برای {$keyword}");
         // صفحات جستجو نباید ایندکس شوند
