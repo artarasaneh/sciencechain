@@ -1,14 +1,14 @@
 @extends('frontend.layouts.app')
 
-@section('title', ($keyword ? (trim((string) \App\Models\Setting::get('bootstrap_theme_blog_search_title_prefix', 'نتایج جستجو برای')) ?: 'نتایج جستجو برای') . ': ' . $keyword : 'جستجو') . ' | ' . bs_site_title())
+@section('title', ($keyword ? \App\Support\BlogSearchSettings::titlePrefix() . ': ' . $keyword : 'جستجو') . ' | ' . bs_site_title())
 
 @section('page-content')
 @php
     // تنظیمات «وبلاگ ‹ صفحه جستجو» (پنل Customizer)
-    $bsSrPrefix = trim((string) \App\Models\Setting::get('bootstrap_theme_blog_search_title_prefix', 'نتایج جستجو برای')) ?: 'نتایج جستجو برای';
-    $bsSrFull = \App\Models\Setting::get('bootstrap_theme_blog_search_sidebar', 'default') === 'full-width';
+    $bsSrPrefix = \App\Support\BlogSearchSettings::titlePrefix();
+    $bsSrFull = \App\Support\BlogSearchSettings::sidebar() === 'full-width';
 @endphp
-<div id="bsBlogSearch" class="{{ $bsSrFull ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ ($bsSrFull || bs_sidebar_classes((string) \App\Models\Setting::get('bootstrap_theme_blog_search_sidebar', 'default'))['active']) ? '' : 'max-width:800px;' }}">
+<div id="bsBlogSearch" class="{{ $bsSrFull ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ ($bsSrFull || bs_sidebar_classes(\App\Support\BlogSearchSettings::sidebar())['active']) ? '' : 'max-width:800px;' }}">
     <h1 class="h5 mb-4">
         @if($keyword)
             <span id="bsBlogSearchPrefix">{{ $bsSrPrefix }}</span>: «{{ $keyword }}»
@@ -17,7 +17,7 @@
         @endif
     </h1>
 
-    @php $bsSbc = bs_sidebar_classes((string) \App\Models\Setting::get('bootstrap_theme_blog_search_sidebar', 'default')); @endphp
+    @php $bsSbc = bs_sidebar_classes(\App\Support\BlogSearchSettings::sidebar()); @endphp
     <div class="row g-4 bs-sbl-row" id="bsBlogRow">
     @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['right'], 'bsSbSide' => 'right'])
     <div class="{{ $bsSbc['main'] }} bs-sbl-main">

@@ -19287,8 +19287,95 @@ DB به baseline برگردوندم؛ رمز ادمین rotate شد.
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ صفحه جستجو» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۱۰
+
+### پیش‌چک
+`git log`/grep روی CHANGELOG-ARCHIVE.md نشون داد این بخش قبلاً فقط **ساخته** شده بود
+(«منوی «وبلاگ» تکمیل شد» — ۲۰۲۶-۰۹-۱۶، با توضیح صریح «اعمال واقعی این ۳ صفحه روی سایت
+هنوز درخواست نشده — فقط UI+ذخیره»)؛ هیچ commit «جداسازی کامل» برای این زیربخش وجود نداشت.
+**⚠️ تناقض با مستندات پیدا شد و گزارش می‌شه (نه یک رگرسیون، فقط مستندات قدیمی شده):**
+برخلاف اون توضیح ۰۹-۱۶، audit این جلسه نشون داد `SearchController.php`/`search/index.blade.php`
+از مدت‌ها قبل واقعاً از این تنظیمات مصرف می‌کنن (نوارکناری/پیشوند عنوان/تعداد/ترتیب/مرتب‌با رندر
+واقعی دارن، نه فقط UI+ذخیره) — یک جلسه‌ی دیگه این رو واقعی کرده بدون ثبت در آرشیو. این جلسه فقط
+جداسازی کد انجام داد، بدون تغییر رفتار.
+
+### محیط اجرا (راه‌اندازی دستی — SessionStart hook فعال نبود/commit نشده بود)
+`.env` از `.env.example` ساخته شد؛ MySQL 8.0 + Redis از صفر نصب و راه‌اندازی شدن (`apt-get install
+mysql-server redis-server`، کاربر `root` با `mysql_native_password`)؛ `my_cms` ساخته و migrate شد؛
+`npm install` (node_modules ناقص بود، `vite` گم بود) + `npm run build`؛ `storage:link`؛ همه‌ی ۸ ماژول
+(`aggregator`, `ai-builder`, `art-mentor`, `flash-sale`, `multi-vendor`, `shop`, `shop-analytics`,
+`slideshow`) نصب+فعال شدن (`ModuleManager::install()/activate()` از تینکر، چون جدول `pages.config`
+فقط با migration ماژول ArtMentor ساخته می‌شه)؛ theme فعال `bootstrap-classic` (جدول `themes` بعد از
+migrate تازه هیچ ردیف فعالی نداشت) فعال شد؛ seed کامل (`php artisan db:seed`، کاربر ادمین
+`admin@example.com`). بعد از این راه‌اندازی: ۳۰۴/۳۰۴ Pest + ۶/۶ `customizer-edit-pencils.spec.mjs`
+سبز، `laravel.log` خالی — این baseline سالم بود، نه رگرسیون موجود.
+
+### audit (فقط خواندن)
+`bootstrap-customizer.blade.php` (بلوک `data-page="blog-search"`، ۶ فیلد ساده، **بدون کاشی GSE**)،
+`bootstrap-customizer.js` (`sendBlogSearchPreview()`، کلیدهای draft مستقیم، wiring مستقیم، صدا زدن
+در iframe-load)، `BootstrapCustomizerController.php` (`edit()`/`update()` — کد inline، نه متد خصوصی)،
+`SearchController.php` + `search/index.blade.php` (مصرف‌کننده‌ی واقعی: `posts_per_page`/`sort_by`/
+`sort_order`/`title_prefix`/`sidebar`؛ `post_types` هیچ‌جا مصرف نمی‌شه). مشترک‌های چندبخشی شناسایی‌شده
+(طبق RULES.md ۴.۱۰.۶ دست‌نخورده ماندن): `$bcBlogSidebarOptions` (Blade، با «تنظیمات برای هر نوشته»/
+«پروژه‌ها» مشترک)، ثابت کلاس `BLOG_ARCHIVE_SIDEBAR_OPTIONS`، و تابع JS `bscApplyBlogSidebar()` در
+`layouts/app.blade.php` قالب (با پیش‌نمایش زنده‌ی «پروژه‌ها» مشترک).
+
+### baseline واقعی (قبل از هر تغییر کد)
+اسکریپت Playwright مستقل (نه در `e2e/`، در اسکرچ‌پد — موقت، commit نشد) ساخته شد که capture می‌کند:
+الف) HTML `/search` در ۴+۲ حالت (بدون q، q کوتاه، بی‌نتیجه، با نتیجه، + یک بار با تنظیمات تغییریافته)؛
+ب) outerHTML کامل پنل `blog-search` + هندسه‌ی x/y/width/height هر ۸ عنصر فیلد (Playwright واقعی،
+لاگین ادمین)؛ ج) payload کامل JSON «انتشار» (کلیدهای `blog_search_*` + ترتیب کامل ۹۷۴ کلید)؛ د)
+DB بعد از انتشار + رندر واقعی سایت بعد از انتشار؛ ه) `php artisan test` کامل. برای گرفتن baseline
+واقعی (نه آلوده به کد جداشده)، تغییرات موقتاً `git stash` شدن، DB به حالت seed-شده‌ی پیش‌فرض برگشت،
+و capture دوباره روی کد اصلی گرفته شد؛ سپس `git stash pop` + build مجدد.
+
+### جداسازی (الگوی `header-logo`)
+۱) **پنل**: بلوک کامل به `resources/views/admin/themes/bootstrap-customizer/blog-search.blade.php`
+با `@include` در جای قبلی. ۲) **JS**: `resources/js/bootstrap-customizer/sections/blog-search.js`
+(`blogSearchDraft()`/`initBlogSearchSection()`/`resendBlogSearchPreview()`)؛ `bootstrap-customizer.js`
+فقط import + صدا زدن در همون نقطه‌ی قبلی (بعد از `initBlogSingleSettingsSection`). ۳) **PHP**: سه متد
+خصوصی `blogSearchDefaults()`/`blogSearchRules()`/`applyBlogSearchSettings()` داخل همون کنترلر (طبق
+RULES.md ۴.۸). ۴) **رندر سایت**: `app/Support/BlogSearchSettings.php` (۶ گتر static، منبع واحد) —
+`SearchController.php` و `search/index.blade.php` حالا از این کلاس می‌خونن به‌جای `Setting::get()`
+مستقیم؛ markup خودِ `search/index.blade.php` جدا نشد (قبلاً هم تک‌منظوره بود، طبق RULES.md ۴.۱۰.۶ —
+دقیقاً همون استثنایی که برای `blog-archive-settings`/`posts/index.blade.php` قبلاً اعمال شده بود).
+این صفحه هیچ کاشی GSE نداره، پس بخش ۴.۱۰.۲ (GSE_TARGETS) این‌جا موضوعیت نداشت.
+
+### اثبات «بدون تغییر» (قبل/بعد، baseline واقعی به روش بالا)
+- HTML صفحه‌ی `/search` در هر ۴+۲ حالت: **بایت‌به‌بایت یکسان** (بعد از نرمال‌سازی csrf/`_token`/
+  `BSC_CSRF` — توکن‌های تصادفی هر ریکوئست، نه محتوای واقعی).
+- outerHTML پنل: فقط تورفتگی (indentation) فرق داره (partial جدید از ستون ۰ شروع می‌شه، دقیقاً مثل
+  الگوی `header-logo`) — بعد از نرمال‌سازی whitespace **کاملاً یکسان**؛ هندسه‌ی هر ۸ فیلد (x/y/width/
+  height) **بایت‌به‌بایت یکسان**.
+- پیش‌نمایش زنده («نوارکناری»/«پیشوند عنوان» در iframe): یکسان.
+- payload انتشار: هر ۶ کلید `blog_search_*` + ترتیب کامل تمام ۹۷۴ کلید draft **بایت‌به‌بایت یکسان**.
+- DB بعد از انتشار + رندر واقعی سایت بعد از انتشار: یکسان.
+- کل Pest: ۳۰۴/۳۰۴ سبز؛ `e2e/customizer-edit-pencils.spec.mjs`: ۶/۶ سبز («وبلاگ ‹ جستجو: دو مداد»
+  هم جزوشون)؛ `laravel.log` خالی.
+
+### Honest Gap باقی‌مانده (قبل و بعد یکسان — رفع نشد، خارج از scope جداسازی)
+«پست تایپ‌ها» (`blog_search_post_types`) هیچ اثر واقعی روی سایت ندارد — این پروژه سیستم post-type
+متعدد ندارد (فقط «نوشته»)؛ فقط UI+ذخیره، طبق اصل «هانست گپ» (RULES.md ۴.۵) در کلاس `BlogSearchSettings`
+صریح کامنت شد.
+
+### پایان کار
+DB به baseline برگردوندم؛ رمز ادمین rotate شد؛ `php artisan serve` متوقف شد.
+
+#### فایل‌های تغییریافته
+- `resources/views/admin/themes/bootstrap-customizer/blog-search.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک قدیمی → `@include`)
+- `resources/js/bootstrap-customizer/sections/blog-search.js` (جدید)
+- `resources/js/bootstrap-customizer.js` (import + صدا زدن + حذف کد قدیمی)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید + حذف کد inline)
+- `app/Support/BlogSearchSettings.php` (جدید)
+- `app/Http/Controllers/Front/SearchController.php` (مصرف از کلاس Support)
+- `resources/themes/bootstrap-classic/views/frontend/search/index.blade.php` (مصرف از کلاس Support)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- منوی نوارها: «جداکننده منو» و متن/آیکون دلخواه «شاخص»/«شاخص داخلی» (پاپ‌آپ ID، قبلاً بی‌اثر) + «شکل» پشت آیتم هاور/صفحه‌ی فعلی (aria-current) — سایت + پیش‌نمایش زنده، هر ۶ نوار — ۲۰۲۶-۱۰-۰۹
 - «آیکون» و «زیرنویس» برای آیتم‌های منو (هر دو ویرایشگر منو، رندر مشترک `bs_menu_label_html()` در نوارها/منوی اصلی/موبایل/مگامنو + آینه‌ی پیش‌نمایش؛ کاشی‌های «آیکون‌ها»/«زیرنویس» واقعی شدن) + 🐛 پیش‌نمایش «فهرست‌ها» با ذخیره تازه نمی‌شد — ۲۰۲۶-۱۰-۰۹
 - بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP/`app/Support/FooterExtra.php`/۲ partial سایت؛ بخش مستقل با رندر واقعی، نه موتور مشترک نوارها؛ ۴ از ۱۰ خروجی بایت‌به‌بایت یکسان + HTML سایت فقط در کد جابه‌جاشده‌ی پیش‌نمایش (مثل header-logo) + hash باندل JS) — ۲۰۲۶-۱۰-۰۸
 - بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (نوار پائین)» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP؛ نمونه‌ی 'footbtm' موتور مشترک نوارها؛ ۹ از ۱۰ خروجی بایت‌به‌بایت یکسان + HTML کامل کاستومایزر یکسان جز hash باندل JS و یک خط فقط-فاصله) — ۲۰۲۶-۱۰-۰۸

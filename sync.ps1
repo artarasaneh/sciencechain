@@ -12,9 +12,16 @@
 #   ۶. php artisan migrate --force  (همیشه؛ اگه چیزی نباشه کاری نمی‌کنه)
 #   ۷. php artisan optimize:clear   (همیشه)
 # ═══════════════════════════════════════════════════════════════════════
-$ErrorActionPreference = 'Stop'
+# عمداً Continue (نه Stop): این اسکریپت پر از native command هاست (git/composer/npm/php) که
+# هر کدوم ممکنه موفق exit بشن ولی چیزی هم به stderr نوشته باشن (warning/hint/progress) — با
+# $ErrorActionPreference='Stop'، PowerShell (مخصوصاً 5.1 ویندوزی) این stderr رو به یک exception
+# خام غیرقابل‌فهم تبدیل می‌کنه و اسکریپت رو قبل از رسیدن به چک دستی $LASTEXITCODE می‌ترکونه —
+# یعنی دقیقاً همون پیام‌های تمیز فارسی (Fail) که برای این‌ها نوشته شده هیچ‌وقت دیده نمی‌شن.
+# همه‌جای این فایل خطا با چک صریح $LASTEXITCODE تشخیص داده می‌شه (نه با تکیه به exception)،
+# پس Continue امن است؛ تنها جایی که واقعاً باید throw کنه (Set-Location) صریحاً -ErrorAction Stop گرفته.
+$ErrorActionPreference = 'Continue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
-Set-Location -LiteralPath $PSScriptRoot
+Set-Location -LiteralPath $PSScriptRoot -ErrorAction Stop
 
 $RepoPattern = 'github\.com[:/]artarasaneh/ArtaCMS(\.git)?$'
 $Branch = 'main'
