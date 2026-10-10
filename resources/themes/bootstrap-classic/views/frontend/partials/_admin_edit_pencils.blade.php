@@ -67,12 +67,24 @@
                 b.addEventListener('click', function (e) {
                     e.preventDefault(); e.stopPropagation();
                     if (m[2] && m[3]) {
-                        menu.innerHTML = '<a href="' + url(m[4] || SETTINGS_PAGE, m[2], null) + '" data-pg="' + (m[4] || SETTINGS_PAGE) + '" data-f="' + m[2] + '">تنظیمات</a><a href="' + url(stylePage(m[3]), null, m[3]) + '" data-pg="' + stylePage(m[3]) + '" data-g="' + m[3] + '">استایل</a>';
-                        var r = b.getBoundingClientRect();
-                        menu.style.top = (r.bottom + window.scrollY + 4) + 'px'; menu.style.left = (r.left + window.scrollX) + 'px';
                         var opening = !menu.classList.contains('is-open') || openBtn !== b;
                         if (openBtn && openBtn !== b) openBtn.classList.remove('is-open');
-                        menu.classList.toggle('is-open', opening);
+                        if (opening) {
+                            menu.innerHTML = '<a href="' + url(m[4] || SETTINGS_PAGE, m[2], null) + '" data-pg="' + (m[4] || SETTINGS_PAGE) + '" data-f="' + m[2] + '">تنظیمات</a><a href="' + url(stylePage(m[3]), null, m[3]) + '" data-pg="' + stylePage(m[3]) + '" data-g="' + m[3] + '">استایل</a>';
+                            // اول باز کن تا عرض واقعی منو قابل اندازه‌گیری باشه (قبل از این، display:none یعنی offsetWidth صفره)
+                            menu.classList.add('is-open');
+                            var r = b.getBoundingClientRect();
+                            // جهت صفحه از خودِ <html dir="..."> خونده می‌شه — نه یک فرض ثابت RTL — تا
+                            // اگه بعداً زبان/لوکیل LTR (مثل انگلیسی) اضافه شد، خودکار سمت درست رو بگیره:
+                            // RTL ⇒ لبه‌ی راست منو به لبه‌ی راست چرخ‌دنده می‌چسبه (منو به چپ باز می‌شه)؛
+                            // LTR ⇒ لبه‌ی چپ منو به لبه‌ی چپ چرخ‌دنده می‌چسبه (منو به راست باز می‌شه).
+                            var isRTL = document.documentElement.dir === 'rtl';
+                            var menuW = menu.offsetWidth;
+                            menu.style.top = (r.bottom + window.scrollY + 4) + 'px';
+                            menu.style.left = (isRTL ? (r.right + window.scrollX - menuW) : (r.left + window.scrollX)) + 'px';
+                        } else {
+                            menu.classList.remove('is-open');
+                        }
                         b.classList.toggle('is-open', opening);
                         openBtn = opening ? b : null;
                         return;
