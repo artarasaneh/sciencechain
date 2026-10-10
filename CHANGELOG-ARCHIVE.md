@@ -19854,7 +19854,163 @@ DB به baseline برگردوندم (پروژه‌ی تستی که featured_imag
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۱۰
+
+### پیش‌چک — همون ناهماهنگی عنوان/متن prompt تکرار شد
+دوباره عنوان prompt («پروژه‌ها ‹ طرح‌ها برای هر نوشته») با متنش («data-page="project-archive-settings"
+یا معادل»، توصیف فیلدهای «آرشیو-دسته‌بندی-برچسب») فرق داشت. بر خلاف دفعه‌ی قبل، این بار بدون توقف برای
+تأیید کاربر مستقیم ادامه داده شد، چون شواهد یکتا و بدون ابهام بود: grep مستقیم کد نشون داد تنها
+زیربخش «پروژه‌ها» که هنوز data-page جداگانه‌ی inline دارد و دقیقاً با عنوان prompt (نه متنش) یکی است
+`project-single-styling` است (توگل «طرح نوشته‌های تکی» + ۲۰ کاشی GSE) — `project-archive-settings`
+(متن prompt) و `project-archive-styling` هر دو از قبل («۲۰۲۶-۱۰-۱۰»، ورودی‌های بالاتر همین فایل)
+جداسازی کامل شده بودن.
+
+### محیط اجرا
+Container از session قبلی resume شد ولی MySQL/Redis خاموش بودن (معمول بعد از resume) — با
+`service mysql start`/`service redis-server start` دوباره بالا آورده شدن؛ DB/کد از session قبلی
+دست‌نخورده موند (۳ پروژه‌ی تست، ۱۶ ردیف settings). ۳۲۱/۳۲۱ Pest سبز، سالم، نه رگرسیون موجود.
+
+### audit (فقط خواندن)
+`bootstrap-customizer.blade.php` (بلوک `data-page="project-single-styling"` — توگل مادر «طرح
+نوشته‌های تکی» + ۲۰ کاشی GSE در ۳ گروه)، `bootstrap-customizer.js` (۲۰ خط `GSE_TARGETS['project-single-*']
+= {...}`، یک listener click برای توگل مادر، کلید draft)، `BootstrapCustomizerController.php`
+(`project_single_style_enabled` به‌صورت inline پخش‌شده در `edit()`/`update()`، جدا از سه متد
+`projectSingleSettings*` که قبلاً این‌جا موندن)، `layouts/app.blade.php` قالب (هیچ شاخه‌ی
+`msg.field`ای برای این بخش نیست — توگل مادر فقط UI پنل، بدون اثر سایت)، `projects/show.blade.php`
+(کلاس‌های `bs-proj-s-*` که قبلاً هم برای «تنظیمات برای هر نوشته» هم برای این بخش مصرف می‌شن).
+
+⚠️ **تطبیق دقیق وابستگی‌های مشترک مستندشده**:
+- `GSE_STYLE_KEYS` (ثابت کلاس کنترلر): هر ۲۰ کلید `project_single_*_style` از قبل اینجان (خط
+  ۵۷۲-۵۹۳) — در حلقه‌ی عمومی `edit()`/`update()` (خط ۱۰۴۰) ذخیره/بازخوانی می‌شن؛ دست‌نخورده ماند.
+- `$bsGseSelectors`/`bs_bar_gse_selectors()` (مشترک چندبخشی) — فقط در نقشه ذکر شد، دست‌نخورده.
+
+⚠️ **یافته‌ی audit جدید، تأییدشده با grep دقیق سه‌جایی** (از قبل موجود، پراثر/فیچر واقعی — رفع نشد):
+هیچ‌کدوم از ۲۰ کلید `project_single_*_style` سلکتور CSS واقعی ندارند — نه در `GSE_TARGETS` (سمت JS،
+همه `selector: null`)، نه در `$bsGseSelectors` (`layouts/app.blade.php`)، نه در `bs_bar_gse_selectors()`
+(`app/helpers.php`). یعنی تنظیمات استایل این بخش در DB درست ذخیره/بازخوانی می‌شن ولی هیچ CSS واقعی
+روی سایت منتشرشده تولید نمی‌کنن و پیش‌نمایش زنده‌شون هم بی‌اثره. عیناً همون الگوی مستندشده برای
+«پروژه‌ها ‹ استایل دهی آرشیو» (ورودی بالاتر همین فایل) — نه رگرسیون این جداسازی، یک فیچر ناتمام از
+قبل؛ رفعش یعنی طراحی/پیاده‌سازی ۲۰ سلکتور CSS واقعی، خارج از scope یک جداسازی.
+
+### باسلاین واقعی
+چون این بخش **هیچ فایل رندر سایت**ی را لمس نمی‌کند (کلاس‌های `bs-proj-s-*` در `projects/show.blade.php`
+از قبل برای «تنظیمات برای هر نوشته» هم مصرف می‌شن و این‌جا دست‌نخورده موندن)، HTML صفحه‌ی عمومی
+`/projects/{slug}` قرار بود دقیقاً بدون تغییر بمونه — به‌جای capture/مقایسه‌ی چندحالته، با `git stash`
+(کد اصلی) در برابر کد جداسازی‌شده مستقیم تست شد. E2E واقعی (`customizer-edit-pencils.spec.mjs`،
+«پروژه‌ها ‹ تک‌پروژه» — شامل کلیک مدادهای «استایل» همین بخش) + کل Pest (۳۲۱/۳۲۱) به‌عنوان باسلاین اجرا شد.
+
+⚠️ **احتیاط عمدی**: برخلاف جلسه‌ی قبلی (که کلیک واقعی دکمه‌ی «انتشار» حتی با `route.abort()` یک‌بار
+دیگه هم باعث overwrite واقعی تنظیمات سراسری سایت شد)، این‌بار از کلیک دکمه‌ی انتشار برای capture
+payload **پرهیز شد**. به‌جاش: (۱) موقعیت دقیق `...projectSingleStylingDraft()` در literal اصلی draft
+عیناً همون جای قبلیِ خط تکی `project_single_style_enabled: ...` است (ترتیب کلید حفظ شد، فقط نحوه‌ی
+محاسبه تغییر کرد)؛ (۲) E2E + Pest به‌عنوان اثبات رفتاری استفاده شدن.
+
+### جداسازی (الگوی مرجع: `project-archive-styling` — نزدیک‌ترین پیشینه‌ی GSE-only، نه `project-single-settings`)
+۱) **پنل**: `project-single-styling.blade.php` با `@include` در جای قبلی. ۲) **JS**: ماژول واحد
+`sections/project-single-styling.js` (`PROJECT_SINGLE_STYLING_GSE_TARGETS` + `projectSingleStylingDraft()`/
+`initProjectSingleStylingSection()` — برخلاف `project-archive-styling.js` که فقط GSE_TARGETS دارد،
+این بخش یک فیلد غیر-GSE هم دارد: توگل مادر)؛ `bootstrap-customizer.js` فقط import +
+`Object.assign(GSE_TARGETS, ...)` + یک خط `initProjectSingleStylingSection({ draft })` در همون نقاط
+قبلی. ۳) **PHP**: سه متد خصوصی `projectSingleStylingDefaults()`/`projectSingleStylingRules()`/
+`applyProjectSingleStyling()` داخل همون کنترلر (RULES.md ۴.۸؛ فقط توگل مادر، ۲۰ کلید GSE در
+`GSE_STYLE_KEYS` دست‌نخورده موندن). ۴) **رندر سایت**: فایل/کلاس جدید لازم نبود (طبق RULES.md ۴.۱۰.۶).
+۵) **پیش‌نمایش زنده**: ندارد (توگل مادر فقط UI پنل است، RULES.md ۴.۱ موضوعیت نداشت).
+
+### اثبات «بدون تغییر»
+- HTML صفحه‌ی عمومی `/projects/project-test-one`: با `git stash`/pop مستقیم مقایسه شد —
+  **md5 کاملاً یکسان** (`8f95b2f1...`)، صفر تفاوت (نه حتی کد جابه‌جاشده، چون هیچ فایل رندری تغییر نکرد).
+- E2E Playwright: همون ۶ تست (شامل «پروژه‌ها ‹ تک‌پروژه») سبز؛ geometry واقعی: ۲۰ کاشی با
+  `data-gse-open` درست رندر شدن، کلیک روی یک کاشی پاپ‌آپ GSE را باز کرد (تأیید شد با Playwright، نه فقط خوندن کد).
+- کل Pest: **۳۲۱ → ۳۲۴** (۳ تست جدید، نه رگرسیون). `laravel.log` خالی.
+- تست‌های «پروژه‌ها ‹ تنظیمات برای هر نوشته»/«وبلاگ ‹ تنظیمات بایگانی»/«وبلاگ ‹ صفحه جستجو» (مصرف‌کننده‌ی
+  وابستگی‌های مشترک قبلی): همچنان سبز.
+
+نتیجه: صفر تفاوت رفتاری واقعی.
+
+### تست اختصاصی جدید
+`tests/Feature/CustomizerProjectSingleStylingTest.php` (۳ تست): انتشار واقعی توگل مادر → مقدار دقیق
+در DB؛ انتشار بدون این کلید دست‌نخورده می‌مونه؛ صفحه‌ی پنل با ۲۰ کاشی GSE + توگل مادر لود می‌شه.
+
+### یافته‌ها
+هیچ باگ کد تازه‌ای در scope این جداسازی پیدا نشد؛ فقط یافته‌ی از‌قبل‌موجودِ «سلکتور واقعی ندارند» بالا
+(عیناً همون الگوی `project-archive-styling`، رفع نشد، فقط گزارش شد).
+
+### پایان کار
+DB به baseline برگردوندم (هیچ تغییری نداشت چون هیچ `Setting` واقعی توی این سشن ذخیره نشد)؛ رمز ادمین
+دوباره rotate شد.
+
+#### فایل‌های جدید
+- `resources/views/admin/themes/bootstrap-customizer/project-single-styling.blade.php`
+- `resources/js/bootstrap-customizer/sections/project-single-styling.js`
+- `tests/Feature/CustomizerProjectSingleStylingTest.php`
+
+#### فایل‌های تغییریافته
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک inline → یک خط `@include`)
+- `resources/js/bootstrap-customizer.js` (import + `Object.assign` + یک خط صدا زدن init، ~۲۵ خط
+  inline حذف)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (سه متد خصوصی جدید، ۳ تکه‌ی inline حذف)
+
+---
+
+## بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ طرح‌ها برای هر نوشته» ‹ رفع واقعی ۱۶ از ۲۰ سلکتور GSE — ۲۰۲۶-۱۰-۱۰
+
+### زمینه
+یافته‌ی بالا («هیچ‌کدوم از ۲۰ کلید سلکتور واقعی ندارن») به‌عنوان یک فیچر ناتمام گزارش شده بود. کاربر
+صریحاً خواست برای هر ۲۰ تا «رفتار درست، منطقی و حقیقی» ساخته بشه و پرسید اگه قرار بود بی‌اثر بمونن
+چرا اصلاً ساخته شدن.
+
+### تحلیل و تصمیم
+`bsEditMap` در خودِ `projects/show.blade.php` (برای فیچر «مداد ویرایش ادمین») از قبل دقیقاً ۱۶ سلکتور
+واقعی برای همین ۲۰ هدف را مستند کرده بود (ground truth بدون نیاز به حدس). با مقایسه‌ی دقیق با معادل
+کاملاً سیم‌کشی‌شده‌ی وبلاگی‌اش (`posts/show.blade.php` + `$bsGseSelectors`)، مشخص شد ۴ کلید واقعاً
+markup/داده‌ی پشتیبان ندارند (نه فقط «فراموش‌شده»):
+- `related_heading_shape_1/2`: حتی **خودِ وبلاگ هم** این دو را هیچ‌وقت مارک‌آپ نکرده (در
+  `GSE_TARGETS`ی وبلاگ هم `selector: null`) — یک گپ platform-wide، نه مخصوص پروژه‌ها.
+- `related_meta_links`: معادل وبلاگی‌اش لینک دسته‌بندی پست مرتبط است؛ مدل `Project` اصلاً ستون/رابطه‌ی
+  دسته‌بندی ندارد (تأیید شد با خوندن مستقیم مدل/migration، قبلاً هم در جداسازی «تنظیمات برای هر نوشته»
+  به‌عنوان Honest Gap مستند شده بود).
+- `comments`: مدل `Project` هیچ سیستم دیدگاهی ندارد (برخلاف `Post` که `app/Support/PostComments.php`
+  دارد) — ساختن این یکی یعنی یک فیچر کاملاً جدید (migration + مدل + کنترلر + ویو)، نه یک سلکتور CSS؛
+  تصمیم محصولی جداست، طبق RULES.md ۱.۱ حدس زده نشد.
+
+طبق RULES.md ۴.۵ (هیچ‌وقت خروجی جعلی نساز)، این ۴ مورد عمداً `selector: null` موندن — رفع «منطقی و
+حقیقی» یعنی وصل‌کردن چیزی که واقعاً وجود داره، نه ساختن مارک‌آپ ساختگی برای چیزی که وجود نداره.
+
+### رفع (۱۶ از ۲۰)
+۱) `sections/project-single-styling.js`: `selector: null` → سلکتور واقعی (عیناً از `bsEditMap`) برای
+۱۶ کلید. ۲) `layouts/app.blade.php`: همون ۱۶ سلکتور به `$bsGseSelectors` (PHP، منبع واقعی CSS رویِ
+سایت منتشرشده) و `BSC_GSE_SELECTORS` (آینه‌ی JS، برای پیش‌نمایش زنده‌ی داخل iframe) اضافه شد — دقیقاً
+همون الگوی قبلاً تأییدشده‌ی بخش‌های وبلاگی.
+
+### اثبات
+- تست مستقیم: `project_single_title_style` با `color:#ff0000` ست شد → `<style
+  id="bsc-project-single-title-style">.bs-proj-s-title{color:#ff0000}` واقعاً روی HTML صفحه‌ی
+  منتشرشده‌ی `/projects/{slug}` ظاهر شد (نه فقط در DB).
+- اسکرین‌شات واقعی با Playwright: عنوان پروژه واقعاً قرمز رندر شد.
+- بدون تنظیم (مقدار پیش‌فرض/خالی): هیچ CSS اضافه‌ای تولید نمی‌شه (رفتار بقیه‌ی سایت دست‌نخورده) —
+  تأیید شد با `git stash`/مقایسه‌ی مستقیم؛ تنها دیف واقعی، اضافه‌شدن ۱۶ خط `BSC_GSE_SELECTORS` به
+  `<script>` مشترک لایوت (که روی همه‌ی صفحات سایت چاپ می‌شه، نه فقط پروژه‌ها) بود.
+- کل Pest: **۳۲۴ → ۳۲۶** (۲ تست جدید: CSS واقعی برای کلید سیم‌کشی‌شده + صفر اثر برای ۴ کلید
+  Honest-Gap). E2E (`پروژه‌ها ‹ تک‌پروژه`) همچنان سبز.
+
+### پایان کار
+Setting تستی (`project_single_title_style`) پاک شد؛ DB به baseline برگردوندم؛ رمز ادمین دوباره
+rotate شد.
+
+#### فایل‌های تغییریافته
+- `resources/js/bootstrap-customizer/sections/project-single-styling.js` (۱۶ سلکتور واقعی + توضیح
+  کامل ۴ مورد Honest Gap)
+- `resources/themes/bootstrap-classic/views/layouts/app.blade.php` (۱۶ خط در `$bsGseSelectors` +
+  ۱۶ خط در `BSC_GSE_SELECTORS`)
+- `resources/views/admin/themes/bootstrap-customizer/project-single-styling.blade.php` (به‌روزرسانی
+  نقشه‌ی بالای فایل)
+- `tests/Feature/CustomizerProjectSingleStylingTest.php` (۲ تست جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
+
+- بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ تنظیمات بایگانی» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP/`app/Support/BlogArchiveSettings.php`/۲ partial سایت؛ محیط کامل composer+npm+MySQL+Redis از صفر راه‌اندازی شد؛ ۳ وابستگی مشترک با «پروژه‌ها» دست‌نخورده موند، طبق RULES.md ۴.۱۰.۶؛ ۲۹۶/۲۹۶ Pest + ۹ وضعیت HTML بایت‌به‌بایت یکسان؛ ۱ ناسازگاری دیالکت SQLite/MySQL گزارش شد، رفع نه) — ۲۰۲۶-۱۰-۰۹
 
 - بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ ابزارک‌ها» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP/`app/Support/FooterWidgetsLayout.php`/۲ partial سایت؛ محیط کامل MySQL+Redis از صفر راه‌اندازی شد، E2E واقعی با Playwright؛ ۲ باگ migration نامربوط پیدا شد، گزارش نه رفع) — ۲۰۲۶-۱۰-۰۹
 

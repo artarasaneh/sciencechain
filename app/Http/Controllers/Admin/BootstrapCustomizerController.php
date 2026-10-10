@@ -1015,10 +1015,8 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->projectArchiveSettingsDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «پروژه‌ها ‹ تنظیمات برای هر نوشته» در projectSingleSettingsDefaults().
         $settings = array_merge($settings, $this->projectSingleSettingsDefaults());
-        // ⚠️ project_single_style_enabled به زیربخش خواهر «پروژه‌ها ‹ طرح‌ها برای هر
-        // نوشته» (data-page="project-single-styling"، خارج از scope همین جداسازی) تعلق
-        // دارد — عمداً همین‌جا، جدا از projectSingleSettingsDefaults() ماند.
-        $settings['project_single_style_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_style_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        // طبق قانون ۴.۱۰ RULES.md — $settings «پروژه‌ها ‹ طرح‌ها برای هر نوشته» در projectSingleStylingDefaults().
+        $settings = array_merge($settings, $this->projectSingleStylingDefaults());
         // طبق قانون ۴.۸ RULES.md — منطق فروشگاه به shopArchiveSettings() منتقل شده.
         $settings = array_merge($settings, $this->shopArchiveSettings());
         // طبق قانون ۴.۸ RULES.md — منطق «هویت سایت» به siteIdentityDefaults() منتقل شده.
@@ -1153,9 +1151,8 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->projectArchiveSettingsRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «پروژه‌ها ‹ تنظیمات برای هر نوشته» در projectSingleSettingsRules().
         $rules = array_merge($rules, $this->projectSingleSettingsRules());
-        // ⚠️ project_single_style_enabled به زیربخش خواهر «پروژه‌ها ‹ طرح‌ها برای هر
-        // نوشته» تعلق دارد (توضیح کامل بالای edit()) — عمداً همین‌جا ماند.
-        $rules['project_single_style_enabled'] = ['nullable', 'boolean'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «پروژه‌ها ‹ طرح‌ها برای هر نوشته» در projectSingleStylingRules().
+        $rules = array_merge($rules, $this->projectSingleStylingRules());
         // طبق قانون ۴.۸ RULES.md — منطق فروشگاه به shopArchiveRules() منتقل شده.
         $rules = array_merge($rules, $this->shopArchiveRules());
         // طبق قانون ۴.۸ RULES.md — معادل $rules «هویت سایت» به siteIdentityRules() منتقل شده.
@@ -1281,11 +1278,8 @@ class BootstrapCustomizerController extends Controller
         $this->applyProjectArchiveSettingsSettings($data);
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «پروژه‌ها ‹ تنظیمات برای هر نوشته» در applyProjectSingleSettings().
         $this->applyProjectSingleSettings($data);
-        // ⚠️ project_single_style_enabled به زیربخش خواهر «پروژه‌ها ‹ طرح‌ها برای هر
-        // نوشته» تعلق دارد (توضیح کامل بالای edit()) — عمداً همین‌جا ماند.
-        if (isset($data['project_single_style_enabled'])) {
-            Setting::set('bootstrap_theme_project_single_style_enabled', $data['project_single_style_enabled'] ? '1' : '0');
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «پروژه‌ها ‹ طرح‌ها برای هر نوشته» در applyProjectSingleStyling().
+        $this->applyProjectSingleStyling($data);
         // طبق قانون ۴.۸ RULES.md — منطق فروشگاه به applyShopArchiveSettings() منتقل شده.
         $this->applyShopArchiveSettings($data);
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «هویت سایت» به applySiteIdentitySettings() منتقل شده.
@@ -4318,6 +4312,39 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('project_single_related_title', $data)) {
             Setting::set('bootstrap_theme_project_single_related_title', $data['project_single_related_title']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — معادل $settings «پروژه‌ها ‹ طرح‌ها برای هر نوشته» (هدف edit()).
+     * فقط توگل مادر «طرح نوشته‌های تکی»؛ ۲۰ کلید project_single_*_style از قبل در GSE_STYLE_KEYS
+     * مشترک کنترلر ذخیره/بازخوانی می‌شن (طبق RULES.md ۴.۱۰.۶ دست‌نخورده موندن). فهرست کامل فایل‌های
+     * این بخش: بالای resources/views/admin/themes/bootstrap-customizer/project-single-styling.blade.php
+     */
+    private function projectSingleStylingDefaults(): array
+    {
+        $settings = [];
+        $settings['project_single_style_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_style_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — معادل $rules «پروژه‌ها ‹ طرح‌ها برای هر نوشته» (هدف update()).
+     */
+    private function projectSingleStylingRules(): array
+    {
+        $rules = [];
+        $rules['project_single_style_enabled'] = ['nullable', 'boolean'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — منطق واقعیِ ذخیره‌سازی «پروژه‌ها ‹ طرح‌ها برای هر نوشته» در update().
+     */
+    private function applyProjectSingleStyling(array $data): void
+    {
+        if (isset($data['project_single_style_enabled'])) {
+            Setting::set('bootstrap_theme_project_single_style_enabled', $data['project_single_style_enabled'] ? '1' : '0');
         }
     }
 
