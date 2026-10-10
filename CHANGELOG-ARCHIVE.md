@@ -19373,7 +19373,173 @@ DB به baseline برگردوندم؛ رمز ادمین rotate شد؛ `php artis
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ تنظیمات بایگانی» — جداسازی کامل طبق RULES.md ۴.۱۰ + ۱ باگ رفع شد — ۲۰۲۶-۱۰-۱۰
+
+### پیش‌چک
+`git log`/grep روی CHANGELOG-ARCHIVE.md نشون داد این زیربخش قبلاً فقط **ساخته** شده بود (commitهای
+`dfd83c1`/`1b2417d`/۶۰bc40b و غیره — مدل/migration/admin CRUD/front archive-single/customizer
+settings/GSE/sidebar/edit pencils)؛ هیچ commit «جداسازی کامل» برای همین زیربخش وجود نداشت.
+
+### محیط اجرا (راه‌اندازی دستی — SessionStart hook فعال نبود/commit نشده بود)
+این container از صفر هیچی نداشت (`.env`، `public/build`، MySQL/Redis واقعی). دستی کامل شد: `.env` از
+`.env.example`؛ MySQL 8.0 + Redis از `apt` نصب و راه‌اندازی شدن (root با `mysql_native_password`، چون
+auth_socket پیش‌فرض Ubuntu اتصال TCP را رد می‌کرد)؛ `my_cms` ساخته و migrate شد؛ `npm install`
+(node_modules ناقص بود، `vite` گم بود) + `npm run build`؛ `storage:link`؛ همه‌ی ۸ ماژول نصب+فعال شدن؛
+theme `bootstrap-classic` فعال شد؛ seed کامل. بعد از این راه‌اندازی: ۳۰۴/۳۰۴ Pest سبز، سالم بود، نه
+رگرسیون موجود.
+⚠️ **یافته‌ی محیطی جداگانه (نه کد پروژه) — رفع کامل، نه دورزدن**: پکیج npm `@tabler/icons-webfont@3.46.0`
+در این sandbox بدون فونت‌های باینری (`dist/fonts/*.woff2`/`.woff`/`.ttf`) نصب شد — باعث 404 در مرورگر و
+(چون آیکون فلش `.pbc-chevron` پنل همیشه رندر می‌شه) به‌طور غیرمستقیم E2E رو مسدود می‌کرد. ریشه‌یابی شد:
+`package-lock.json` یک integrity hash (`sha512-aQouIx...`) درست و کامل برای این پکیج داره — با دانلود
+مستقیم تاربال از `registry.npmjs.org` و مقایسه‌ی `openssl dgst -sha512 -binary | base64` با همون هش
+تأیید شد که **خودِ lockfile کاملاً درسته**؛ فقط اجرای `npm install` در این container یک‌بار ناقص (بدون
+فونت‌های باینری) استخراج کرده بود — یک حادثه‌ی یک‌باره‌ی همین sandbox، نه مشکل repo. رفع واقعی: فایل‌های
+باینری واقعی (نه استاب) مستقیماً از همون تاربال رسمی/تأییدشده استخراج و در `node_modules/@tabler/icons-webfont/dist/fonts/`
+جای‌گزین شدن؛ بعد از `rm -rf public/build && npm run build` ویت خودش این فونت‌ها رو هش‌دار کرد (قبلاً چون
+فایل مبدا وجود نداشت، Vite مسیر نسبی خام `../../node_modules/...` رو دست‌نخورده می‌گذاشت). هیچ فایل ردیابی‌شده
+(`package.json`/`package-lock.json`/کد) تغییر نکرد — چون `node_modules`/`public/build` هر دو gitignoredن،
+این رفع هیچ اثری روی diff/commit نداره؛ فقط وضعیت محلی همین container اصلاح شد.
+
+### audit (فقط خواندن)
+`bootstrap-customizer.blade.php` (بلوک `data-page="project-archive-settings"` — توگل غیرفعال‌سازی +
+۶ باکس متنی نامک/عنوان دسته‌بندی/برچسب + ۳ دراپ‌داون متن‌محور + گرید ۱۵کاشی «الگو» + فیلدهای چکیده/ادامه
+مطلب/آیکون‌ها)، `bootstrap-customizer.js` (کلیدهای draft، بلوک wiring، `sendProjectArchivePreview`،
+دراپ‌داون‌ها پاتر‌ن‌گرید)، `BootstrapCustomizerController.php` (کد inline مستقیم در `edit()`/`update()`،
+بدون متد خصوصی قبلی)، `layouts/app.blade.php` قالب (شاخه‌ی `msg.field === 'project_archive'`، ~۱۸ خط JS
+خام مستقیم داخل `<script>` اصلی)، `frontend/projects/index.blade.php` (رندر واقعی + `@php` محاسباتی).
+
+⚠️ **تطبیق دقیق وابستگی‌های مستندشده با «پروژه‌ها» از دو جداسازی قبلی وبلاگ** (هر دو RULES.md ۴.۱۰.۶ —
+هیچ‌کدوم جابه‌جا/کپی نشدن، فقط به‌عنوان پارامتر مصرف شدن):
+- از جداسازی «وبلاگ ‹ تنظیمات بایگانی»: `BLOG_ARCHIVE_PATTERNS`/`renderBlogPatternTile`/`blogPatternLabel`/
+  `bcGridRects` (JS، در `bootstrap-customizer.js` می‌مونن) — این بخش برای دراپ‌داون «الگو» عیناً همین‌ها را
+  reuse می‌کند؛ و ثابت‌های کلاس PHP `BLOG_ARCHIVE_TITLE_TYPE_OPTIONS`/`BLOG_ARCHIVE_SIDEBAR_OPTIONS`/
+  `BLOG_ARCHIVE_PATTERN_OPTIONS`/`BLOG_ARCHIVE_EXCERPT_BY_OPTIONS` (قوانین `in:` اعتبارسنجی).
+- از جداسازی «وبلاگ ‹ صفحه جستجو»: ثابت کلاس `BLOG_SEARCH_SORT_ORDER_OPTIONS`/`BLOG_SEARCH_SORT_BY_OPTIONS`
+  (برای فیلدهای «ترتیب»/«ترتیب نمایش» این بخش).
+- $bcBlogTitleTypeOptions/$bcBlogSidebarOptions (Blade، تعریف‌شده در بالای `bootstrap-customizer.blade.php`
+  به‌خاطر forward-reference چندبخشی، طبق همون الگوی قبلاً پیداشده برای «پروژه‌ها ‹ تنظیمات برای هر نوشته»).
+هیچ‌کدوم تغییر نکردن؛ فقط در نقشه‌ی بالای فایل جدید ذکر شدن.
+
+### باسلاین واقعی (قبل از هر تغییر کد)
+`mysqldump` کامل گرفته شد. اسکریپت Playwright مستقل (در اسکرچ‌پد، نه `e2e/` — موقت، commit نشد) ساخته
+شد که روی یک کاربر ادمین واقعی لاگین می‌کند، HTML `/projects` را در دو وضعیت (پیش‌فرض/تغییریافته) capture
+می‌کند، تمام ۲۱ فیلد پنل را با تعامل واقعی مرورگر (کلیک/تایپ/دراپ‌داون/گرید الگو/رنج‌اسلایدر) تغییر می‌دهد،
+دکمه‌ی «انتشار» را می‌زند، payload کامل JSON را capture می‌کند (کلیدهای `project_*` در اندیس ۸۳۲ تا ۸۵۲ از
+مجموع ۹۷۴ کلید)، outerHTML+هندسه‌ی هر ۲۲ عنصر پنل را ثبت می‌کند، و مقادیر واقعی را از DB می‌خواند. چون
+جدول `projects` کاملاً خالی بود (بدون `ProjectSeeder`)، ۴ پروژه‌ی تست موقت ساخته شدن. برای اثبات «بدون
+تغییر» واقعی (نه آلوده به DB پراکنده از تست‌های قبلی)، این capture یک بار قبل از جداسازی (با `git stash`
+روی کد اصلی) و یک بار دقیقاً از همون DB بازگردانی‌شده بعد از جداسازی تکرار شد.
+
+### جداسازی (الگوی `header-logo`)
+۱) **پنل**: بلوک کامل (۲۰۵ خط) به `resources/views/admin/themes/bootstrap-customizer/project-archive-settings.blade.php`
+با `@include` در جای قبلی. ۲) **JS**: `resources/js/bootstrap-customizer/sections/project-archive-settings.js`
+(`projectArchiveSettingsDraft()`/`initProjectArchiveSettingsSection()`)؛ `bootstrap-customizer.js` فقط
+import + یک خط صدا زدن در همون نقطه‌ی قبلی. ۳) **PHP**: سه متد خصوصی `projectArchiveSettingsDefaults()`/
+`projectArchiveSettingsRules()`/`applyProjectArchiveSettingsSettings()` داخل همون کنترلر (طبق RULES.md
+۴.۸)، دقیقاً بعد از گروه متدهای `blogArchive*`. ۴) **رندر سایت**: `app/Support/ProjectArchiveSettings.php`
+(۹ گتر static + `excerptFor()`، منبع واحد) — `frontend/projects/index.blade.php` حالا از این کلاس می‌خونه
+به‌جای `Setting::get()` مستقیم؛ markup خودِ `index.blade.php` جدا نشد (قبلاً هم تک‌منظوره بود، طبق RULES.md
+۴.۱۰.۶ — همون استثنایی که برای `blog-archive-settings`/`posts/index.blade.php` قبلاً اعمال شده بود). ۵)
+**پیش‌نمایش زنده‌ی سایت**: `_project_archive_settings_preview.blade.php` (تابع `bscProjectArchiveSettingsPreview()`،
+بدون تگ `<script>`) — شاخه‌ی `msg.field === 'project_archive'` در `layouts/app.blade.php` قالب حالا فقط
+یک خط صدا می‌زنه. این صفحه کاشی GSE ندارد (مثل «وبلاگ ‹ تنظیمات بایگانی»، گرید الگو یک دراپ‌داون mockup
+است، نه کاشی GSE)، پس بخش ۴.۱۰.۲ موضوعیت نداشت.
+
+### اثبات «بدون تغییر» (قبل/بعد، دقیقاً از همون DB بازگردانی‌شده)
+- outerHTML پنل (بعد از نرمال‌سازی whitespace) و هندسه‌ی هر ۲۲ فیلد: **کاملاً یکسان**.
+- payload انتشار: کلیدهای `project_archive_*` (اندیس ۸۳۲-۸۵۲) و کل ترتیب ۹۷۴ کلید: **کاملاً یکسان**.
+- مقادیر DB بعد از انتشار (هر ۲۱ کلید): **کاملاً یکسان**.
+- HTML سایت (حالت پیش‌فرض و حالت تغییریافته، بعد از نرمال‌سازی csrf/hash باندل): **کاملاً یکسان** جز
+  جابه‌جایی کد پیش‌نمایش (دقیقاً همون کلاس تفاوت مستندشده برای `header-logo`/`blog-archive-settings`).
+- کل Pest: **۳۰۴/۳۰۴ → ۳۰۹/۳۰۹** (۵ تست جدید اختصاصی اضافه شد، نه رگرسیون).
+- E2E Playwright (`customizer-edit-pencils.spec.mjs`): «پروژه‌ها ‹ بایگانی» سبز، قبل و بعد یکسان؛
+  «پروژه‌ها ‹ تک‌پروژه» هم قبل هم بعد (با `git stash` تأیید شد) به یک 500 از پیش‌موجود (زیر) برمی‌خورد —
+  رگرسیون این جداسازی نیست.
+
+### تست اختصاصی جدید
+`tests/Feature/CustomizerProjectArchiveSettingsTest.php` (۵ تست، به الگوی `CustomizerBlogArchiveSettingsTest.php`):
+انتشار واقعی هر ۲۱ فیلد → مقدار دقیق در DB؛ «انتشار بدون این کلیدها دست‌نخورده می‌مونه»؛ خالی‌کردن فیلدهای
+متنی واقعاً پاک می‌کند؛ رندر واقعی سایت (نوع عنوان غیرفعال/نوارکناری/تعداد/چکیده/ادامه‌مطلب/آیکون‌ها/
+جایگزین تصویر)؛ عنوان و توضیحات بایگانی از Setting رندر می‌شن.
+
+### 🐛 یافته رفع شد (commit جدا از جداسازی، نه مخلوط با آن)
+«پروژه‌ها ‹ تنظیمات بایگانی» بر خلاف «وبلاگ ‹ تنظیمات بایگانی» (که `resendBlogArchiveSettingsPreview` را
+در `iframe.addEventListener('load', ...)` اصلی صدا می‌زند)، پیش‌نمایش را فقط با تعامل مستقیم با فیلدهای
+همین صفحه دوباره می‌فرستاد — نه با ناوبری داخلی iframe، یعنی برخلاف RULES.md ۴.۱ («حتماً به
+iframe.addEventListener('load', ...) هم اضافه بشه»). نتیجه: تغییرات پیش‌نویس‌شده (مثلاً «نوع عنوان: غیرفعال»)
+بعد از کلیک روی یک لینک داخل پیش‌نمایش گم می‌شدن. `resendProjectArchiveSettingsPreview()` اضافه شد و در
+همون نقطه‌ی بقیه‌ی `resendX` ها صدا زده می‌شود؛ با یک اسکریپت Playwright مستقل (ناوبری iframe به `/blog`
+و برگشت) تأیید شد که حالت «غیرفعال» حالا درست حفظ می‌شود.
+
+### ⚠️ Honest Gapهای گزارش‌شده (پراثر/مبهم، رفع نشد — نیاز به تصمیم کاربر)
+۱. **«نوع عنوان» برای پروژه‌ها فقط ۲ گزینه از ۶ را واقعاً پیاده می‌کند**: دراپ‌داون همون ۶ گزینه‌ی وبلاگ
+   را نشون می‌دهد (`default`/`disabled`/`title-breadcrumb`/`custom-image`/`custom-shortcode`/
+   `custom-page-content`) اما رندر سایت (`index.blade.php`/پیش‌نمایش) فقط `disabled` را جدا می‌کند — ۴
+   گزینه‌ی دیگر دقیقاً مثل `default` رفتار می‌کنند. در وبلاگ همین ۴ گزینه کاملاً پیاده‌سازی شده‌اند
+   (`BlogArchiveSettings::titleContentFor()`). رفع واقعی یعنی همون منطق را برای پروژه‌ها هم پیاده کردن —
+   یک فیچر واقعی، نه یک باگ کوچک، پس فقط گزارش شد.
+۲. **عنوان/توضیحات بایگانی در پیش‌نمایش زنده آپدیت نمی‌شن**: payload پیش‌نمایش (`sendPreview('project_archive', ...)`)
+   اصلاً `title`/`description` را حمل نمی‌کند؛ تایپ در «عنوان بایگانی ها»/«توضیحات بایگانی» توی iframe دیده
+   نمی‌شود (فقط بعد از ذخیره‌ی واقعی). برخلاف یافته‌ی بالا، رفعش کوچک به‌نظر می‌رسد، اما برای «توضیحات» یک
+   تصمیم طراحی لازم دارد: چون `<p class="bs-proj-desc">` فقط وقتی توضیحات غیرخالی باشد در DOM وجود دارد
+   (شرط `@if`)، خالی→غیرخالی شدن در پیش‌نمایش بدون همیشه-رندر-کردن این پاراگراف (مخفی با `style="display:none"`)
+   ممکن نیست — طبق RULES.md ۱.۱ («هرگز حدس نزن») حدس زده نشد، فقط گزارش شد.
+۳. **۴ فیلد بدون هیچ مصرف‌کننده‌ی واقعی**: `project_category_slug`/`project_category_title`/
+   `project_tag_slug`/`project_tag_title` — نه در `routes/web.php` نه در `index.blade.php` مصرف می‌شن
+   (هیچ route واقعی `projects.category`/`projects.tag` وجود ندارد؛ این ۴ فیلد حتی در معادل وبلاگ هم نبودن
+   — منحصر به پروژه‌هاست). `project_dual_image_height` هم هیچ اثر رندری ندارد (توگل UI+ذخیره-فقط). هر
+   چهار مورد صرفاً گزارش شدن (RULES.md ۴.۵ — خروجی جعلی ساخته نشد).
+
+### 🐛 باگ نامرتبط و از‌پیش‌موجود پیدا شد — به دستور صریح کاربر رفع کامل شد (commit جدا، خارج از scope جداسازی)
+`resources/views/components/theme/headers/classic-1.blade.php` (کامپوننت پایه‌ی `<x-theme.header />`،
+قبل از override تم فعال) منوی «دپارتمان‌ها» را با
+`App\Models\ProductCategory::whereNull('parent_id')->with('children')->orderBy('order_column')->limit(12)`
+می‌سازد؛ `legacy_product_categories` هرگز ستون `order_column` نداشته (نه در migration اصلی‌اش، نه در
+rename فاز قبلی) — این query همیشه با `Column not found: 1054` کرش می‌کرد. با `git stash` روی کد اصلی
+(بدون هیچ تغییر این جلسه) ابتدا تأیید شد که این کرش از قبل هم دقیقاً همین‌طور وجود داشته (رگرسیون این
+جداسازی نبود)؛ ⚠️ در بررسی عمیق‌تر بعدی مشخص شد تمِ فعال `bootstrap-classic` خودش این کامپوننت را با
+`resources/themes/bootstrap-classic/views/components/theme/header.blade.php` override می‌کند (الگوی
+دقیقاً مشابه «shop::front.*» که در بخش «قوانین حیاتی معماری» بالاتر مستند شده) و آن فایل اصلاً به
+`ProductCategory`/`order_column` ارجاع نمی‌دهد — یعنی روی سایت واقعی/زنده این query هیچ‌وقت صدا زده
+نمی‌شد (مشابه کلاس «کد مرده»ی قبلاً مستندشده‌ی `App\Models\Product::scopeActive()`). تناقض ظاهری اولیه
+(چرا با `curl` مستقیم گاهی ۵۰۰ می‌گرفتم، گاهی نه) ناشی از cache view کامپایل‌شده‌ی Laravel بود که بین
+اجراهای `php artisan view:clear` موقتاً resolve قدیمی/override را برمی‌گرداند.
+**رفع کامل** (نه صرفاً مستند کردن کد مرده، چون کاربر صریحاً خواسته رفع کامل شود و این query در صورت
+حذف override یا صدازدن مستقیم کامپوننت ریشه هنوز واقعاً کرش می‌کند): migration
+`2026_10_10_000001_add_order_column_to_legacy_product_categories_table.php` ستون `order_column`
+(`integer`, `default(0)`, دقیقاً مثل `categories`/`pages`) را اضافه کرد؛ `App\Models\ProductCategory`
+با `order_column` در `$fillable`/`casts()` و `children()` اکنون `->orderBy('order_column')` به‌روزرسانی
+شد (مثل `App\Models\Category::children()`). تست جدید `tests/Feature/ProductCategoryOrderColumnTest.php`
+(۳ تست: ستون وجود دارد، ترتیب واقعی سطح بالا، ترتیب رابطه‌ی `children()`) + کل Pest (۳۰۹→۳۱۲) سبز.
+
+#### فایل‌های تغییریافته/جدید (جداسازی)
+- `resources/views/admin/themes/bootstrap-customizer/project-archive-settings.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک قدیمی → `@include`)
+- `resources/js/bootstrap-customizer/sections/project-archive-settings.js` (جدید)
+- `resources/js/bootstrap-customizer.js` (import + صدا زدن + حذف کد قدیمی inline)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۳ متد خصوصی جدید + حذف کد inline)
+- `app/Support/ProjectArchiveSettings.php` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/projects/index.blade.php` (مصرف از کلاس Support)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_project_archive_settings_preview.blade.php` (جدید)
+- `resources/themes/bootstrap-classic/views/layouts/app.blade.php` (شاخه‌ی listener → یک خط + `@include`)
+
+#### فایل‌های تغییریافته (باگ‌فیکس resend-on-iframe-load، commit جدا)
+- `resources/js/bootstrap-customizer/sections/project-archive-settings.js` (تابع `resendProjectArchiveSettingsPreview` جدید)
+- `resources/js/bootstrap-customizer.js` (import + یک خط صدا زدن در `iframe.addEventListener('load', ...)`)
+
+#### فایل‌های تغییریافته/جدید (باگ‌فیکس `order_column`، commit جدا)
+- `database/migrations/2026_10_10_000001_add_order_column_to_legacy_product_categories_table.php` (جدید)
+- `app/Models/ProductCategory.php` (`order_column` در fillable/casts + `children()` مرتب‌شده)
+- `tests/Feature/ProductCategoryOrderColumnTest.php` (جدید)
+
+#### تست جدید (در کدام commit جا بگیرد با کاربر هماهنگ می‌شود)
+- `tests/Feature/CustomizerProjectArchiveSettingsTest.php`
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
+
+- المان «جستجو» نوارها: «فقط محصولات»، «انتخاب دسته‌بندی» (دسته‌های محصول)، «جستجو ایجکس» (نتایج زنده، تعداد/بدون تصویر/نگهدارنده = کاشی «آیکون پست‌ها»)، پرطرفدارها و نوع «تمام صفحه» (مودال) واقعی شدن — قبلاً فقط UI+ذخیره — ۲۰۲۶-۱۰-۰۹
 
 - منوی نوارها: «جداکننده منو» و متن/آیکون دلخواه «شاخص»/«شاخص داخلی» (پاپ‌آپ ID، قبلاً بی‌اثر) + «شکل» پشت آیتم هاور/صفحه‌ی فعلی (aria-current) — سایت + پیش‌نمایش زنده، هر ۶ نوار — ۲۰۲۶-۱۰-۰۹
 - «آیکون» و «زیرنویس» برای آیتم‌های منو (هر دو ویرایشگر منو، رندر مشترک `bs_menu_label_html()` در نوارها/منوی اصلی/موبایل/مگامنو + آینه‌ی پیش‌نمایش؛ کاشی‌های «آیکون‌ها»/«زیرنویس» واقعی شدن) + 🐛 پیش‌نمایش «فهرست‌ها» با ذخیره تازه نمی‌شد — ۲۰۲۶-۱۰-۰۹
