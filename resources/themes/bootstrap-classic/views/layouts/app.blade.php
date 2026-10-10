@@ -227,6 +227,26 @@
             'blog_single_related_meta_style' => '.bs-bsg-rel-meta',
             'blog_single_related_meta_links_style' => '.bs-bsg-rel-meta-link',
             'blog_single_comments_style' => '.bs-bsg-comments',
+            // «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — سلکتورها عیناً از bsEditMap همون صفحه در
+            // projects/show.blade.php (ground truth موجود). ۴ کلید عمداً اینجا نیستن (شکل عنوان
+            // ۱/۲: عیناً همون گپ platform-wide خواهر وبلاگی‌اش؛ لینک‌های متا/دیدگاه‌ها: مدل
+            // Project اصلاً دسته‌بندی/سیستم دیدگاه ندارد) — جزئیات کامل در sections/project-single-styling.js
+            'project_single_container_style' => '#bsProjSingle',
+            'project_single_title_style' => '.bs-proj-s-title',
+            'project_single_date_style' => '.bs-proj-s-date',
+            'project_single_image_style' => '.bs-proj-s-image',
+            'project_single_meta_style' => '.bs-proj-s-meta',
+            'project_single_meta_icon_style' => '.bs-proj-s-meta-icon',
+            'project_single_nav_container_style' => '.bs-proj-s-nav',
+            'project_single_nav_icons_style' => '.bs-proj-s-nav-icon',
+            'project_single_nav_titles_style' => '.bs-proj-s-nav-title',
+            'project_single_nav_subtitle_style' => '.bs-proj-s-nav-subtitle',
+            'project_single_related_container_style' => '#bsPsRelated',
+            'project_single_related_title_style' => '#bsPsRelatedTitle',
+            'project_single_related_posts_style' => '.bs-proj-s-rel-post',
+            'project_single_related_images_style' => '.bs-proj-s-rel-image',
+            'project_single_related_titles_style' => '.bs-proj-s-rel-title',
+            'project_single_related_meta_style' => '.bs-proj-s-rel-meta',
             // «فروشگاه ‹ طرح‌ها برای هر نوشته» (صفحه‌ی تک محصول)
             'shop_single_inner_column_style' => '.bs-single-info',
             'shop_single_style_container_style' => '.bs-single-container',
@@ -1064,6 +1084,22 @@ var BSC_GSE_SELECTORS = {
     blog_single_related_meta_style: '.bs-bsg-rel-meta',
     blog_single_related_meta_links_style: '.bs-bsg-rel-meta-link',
     blog_single_comments_style: '.bs-bsg-comments',
+    project_single_container_style: '#bsProjSingle',
+    project_single_title_style: '.bs-proj-s-title',
+    project_single_date_style: '.bs-proj-s-date',
+    project_single_image_style: '.bs-proj-s-image',
+    project_single_meta_style: '.bs-proj-s-meta',
+    project_single_meta_icon_style: '.bs-proj-s-meta-icon',
+    project_single_nav_container_style: '.bs-proj-s-nav',
+    project_single_nav_icons_style: '.bs-proj-s-nav-icon',
+    project_single_nav_titles_style: '.bs-proj-s-nav-title',
+    project_single_nav_subtitle_style: '.bs-proj-s-nav-subtitle',
+    project_single_related_container_style: '#bsPsRelated',
+    project_single_related_title_style: '#bsPsRelatedTitle',
+    project_single_related_posts_style: '.bs-proj-s-rel-post',
+    project_single_related_images_style: '.bs-proj-s-rel-image',
+    project_single_related_titles_style: '.bs-proj-s-rel-title',
+    project_single_related_meta_style: '.bs-proj-s-rel-meta',
 };
 Object.assign(BSC_GSE_SELECTORS, @json(bs_bar_gse_selectors()));
 Object.assign(BSC_GSE_SELECTORS, @json(\App\Support\HeaderSticky::gseSelectors())); // «سربرگ ‹ سربرگ (چسبان)» ‹ کاشی‌های «طرح»

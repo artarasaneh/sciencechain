@@ -46,6 +46,7 @@ import { blogSearchDraft, initBlogSearchSection, resendBlogSearchPreview } from 
 import { projectArchiveSettingsDraft, initProjectArchiveSettingsSection, resendProjectArchiveSettingsPreview } from './bootstrap-customizer/sections/project-archive-settings.js';
 // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — کل JS این بخش (draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { projectSingleSettingsDraft, initProjectSingleSettingsSection, resendProjectSingleSettingsPreview } from './bootstrap-customizer/sections/project-single-settings.js';
+import { PROJECT_SINGLE_STYLING_GSE_TARGETS, projectSingleStylingDraft, initProjectSingleStylingSection } from './bootstrap-customizer/sections/project-single-styling.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
 // «سربرگ ‹ سربرگ (الگوی دلخواه)» — کل JS این بخش (draft، listenerها، پیش‌نمایش الگوها) در یک ماژول.
@@ -324,29 +325,8 @@ GSE_TARGETS['blog-single-related-meta-links']      = { label: 'لینک‌های
 GSE_TARGETS['blog-single-comments']                = { label: 'دیدگاه‌ها',     hasHover: false, hasDisplay: true, selector: '.bs-bsg-comments', draftKey: 'blog_single_comments_style' };
 // «پروژه‌ها ‹ استایل دهی آرشیو» — طبق قانون ۴.۱۰ RULES.md در sections/project-archive-styling.js (همین نقطه)
 Object.assign(GSE_TARGETS, PROJECT_ARCHIVE_STYLING_GSE_TARGETS);
-// «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — گروه اصلی (بدون هدر).
-GSE_TARGETS['project-single-container']  = { label: 'کانتینر',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_container_style' };
-GSE_TARGETS['project-single-title']      = { label: 'عنوان',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_title_style' };
-GSE_TARGETS['project-single-date']       = { label: 'تاریخ',      hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_single_date_style' };
-GSE_TARGETS['project-single-image']      = { label: 'تصویر',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_image_style' };
-GSE_TARGETS['project-single-meta']       = { label: 'متا',        hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_single_meta_style' };
-GSE_TARGETS['project-single-meta-icon']  = { label: 'آیکون متا',  hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_meta_icon_style' };
-// «مطالب قبلی و بعدی».
-GSE_TARGETS['project-single-nav-container'] = { label: 'کانتینر',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_nav_container_style' };
-GSE_TARGETS['project-single-nav-icons']     = { label: 'آیکون‌ها',     hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_single_nav_icons_style' };
-GSE_TARGETS['project-single-nav-titles']    = { label: 'عنوان‌ها',     hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_single_nav_titles_style' };
-GSE_TARGETS['project-single-nav-subtitle']  = { label: 'عنوان فرعی',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_nav_subtitle_style' };
-// «نوشته‌های مرتبط و دیدگاه‌ها».
-GSE_TARGETS['project-single-related-container']       = { label: 'کانتینر',       hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_related_container_style' };
-GSE_TARGETS['project-single-related-title']           = { label: 'عنوان',         hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_related_title_style' };
-GSE_TARGETS['project-single-related-heading-shape-1'] = { label: 'شکل عنوان ۱',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_related_heading_shape_1_style' };
-GSE_TARGETS['project-single-related-heading-shape-2'] = { label: 'شکل عنوان ۲',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_related_heading_shape_2_style' };
-GSE_TARGETS['project-single-related-posts']           = { label: 'نوشته‌ها',      hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_single_related_posts_style' };
-GSE_TARGETS['project-single-related-images']          = { label: 'تصاویر',       hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_single_related_images_style' };
-GSE_TARGETS['project-single-related-titles']          = { label: 'عنوان‌ها',      hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_single_related_titles_style' };
-GSE_TARGETS['project-single-related-meta']            = { label: 'متا',          hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_related_meta_style' };
-GSE_TARGETS['project-single-related-meta-links']      = { label: 'لینک‌های متا',  hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_single_related_meta_links_style' };
-GSE_TARGETS['project-single-comments']                = { label: 'دیدگاه‌ها',     hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_comments_style' };
+// «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — طبق قانون ۴.۱۰ RULES.md در sections/project-single-styling.js (همین نقطه)
+Object.assign(GSE_TARGETS, PROJECT_SINGLE_STYLING_GSE_TARGETS);
 // «عمومی ‹ رنگ‌ها و طرح‌ها» — طبق قانون ۴.۸ RULES.md به یک ماژول مستقل
 // منتقل شده (gse-targets-general-colors.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, GENERAL_COLORS_GSE_TARGETS);
@@ -1350,9 +1330,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...blogSearchDraft(), // «وبلاگ ‹ صفحه جستجو» — sections/blog-search.js
         ...projectArchiveSettingsDraft(), // «پروژه‌ها ‹ تنظیمات بایگانی» — sections/project-archive-settings.js
         ...projectSingleSettingsDraft(), // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — sections/project-single-settings.js
-        // ⚠️ project_single_style_enabled به زیربخش خواهر «طرح‌ها برای هر نوشته» تعلق دارد
-        // (خارج از scope جداسازی بالا) — عمداً همین‌جا، جدا از آن ماژول، ماند.
-        project_single_style_enabled: document.getElementById('pbcProjectSingleStyleEnabled').classList.contains('is-active'),
+        ...projectSingleStylingDraft(), // «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — sections/project-single-styling.js
         shop_archive_title_type: window.pbcInitialShopTitleType || 'default',
         shop_archive_sidebar: window.pbcInitialShopSidebar || 'default',
         shop_archive_title_image: document.getElementById('pbcShopTitleImageUrl').value,
@@ -1953,17 +1931,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // listenerها؛ تریگر پیش‌نمایش دلگیشنیِ قبلاً جداافتاده‌ی این بخش هم همین‌جا ادغام شد)
     initProjectSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle });
 
-    /* ═════════════════════ «پروژه‌ها ‹ طرح‌ها برای هر نوشته» ═════════════════════
-       عیناً معماری «وبلاگ ‹ طرح‌ها برای هر نوشته»، با یک توگل مادر
-       جدید («طرح نوشته‌های تکی») که کل بدنه‌ی ۲۰کاشی رو نمایان/پنهان
-       می‌کنه — همون الگوی `pbcMobileNavEnabled`/`pbcMobileNavBody». */
-    document.getElementById('pbcProjectSingleStyleEnabled').addEventListener('click', function () {
-        const active = !this.classList.contains('is-active');
-        this.classList.toggle('is-active', active);
-        this.textContent = active ? 'فعال' : 'غیرفعال';
-        draft.project_single_style_enabled = active;
-        document.getElementById('pbcProjectSingleStyleBody').style.display = active ? '' : 'none';
-    });
+    // طبق قانون ۴.۱۰ RULES.md — sections/project-single-styling.js (همین نقطه، همون ترتیب listenerها)
+    initProjectSingleStylingSection({ draft });
 
     /* ═════════════════════ «فروشگاه ‹ تنظیمات بایگانی» (Capture299) ═════════════════════
        «نوع عنوان»/«نوارکناری» عیناً همون wireTextGridDropdown سایر

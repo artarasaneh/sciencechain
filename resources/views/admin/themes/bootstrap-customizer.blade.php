@@ -1187,57 +1187,7 @@
 
             @include('admin.themes.bootstrap-customizer.project-single-settings')
 
-            {{-- ═══ سطح ۳ — پروژه‌ها ‹ طرح‌ها برای هر نوشته (Capture114) ═══
-                 عیناً معماری «وبلاگ ‹ طرح‌ها برای هر نوشته» (۳ گروه، ۲۰
-                 کاشی)، با یک تفاوت: کل بدنه پشت یک توگل مادر («طرح
-                 نوشته‌های تکی») مخفی/نمایانه — طبق تصریح کاربر («در
-                 صورت فعال بودن، گزینه‌ها را نمایش می‌دهد»)، عیناً همون
-                 الگوی توگل-مادرِ «سربرگ ‹ ثابت (ناوبری موبایل)».
-                 گروه اصلی نسبت به وبلاگ یک تفاوت داره: «متای عنوان»
-                 با «تاریخ» جایگزین شده (طبق عکس/متن مرجع این پیام). --}}
-            <div class="pbc-page" data-page="project-single-styling">
-                <div class="pbc-crumb" data-goto="project"><i class="ti ti-arrow-big-right-lines"></i><span>پروژه‌ها - طرح‌ها برای هر نوشته</span></div>
-
-                <div class="pbc-field">
-                    <div class="pbc-field-label">
-                        <span>طرح نوشته های تکی</span>
-                        <button type="button" class="pbc-toggle-pill {{ $settings['project_single_style_enabled'] ? 'is-active' : '' }}" id="pbcProjectSingleStyleEnabled">{{ $settings['project_single_style_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
-                    </div>
-                </div>
-
-                <div id="pbcProjectSingleStyleBody" style="{{ $settings['project_single_style_enabled'] ? '' : 'display:none' }}">
-                    <div class="pbc-grid">
-                        <div class="pbc-tile" data-gse-open="project-single-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-date"><i class="fa-regular fa-calendar"></i><span>تاریخ</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-image"><i class="fa-regular fa-image"></i><span>تصویر</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-meta"><i class="fa-solid fa-table-cells"></i><span>متا</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-meta-icon"><i class="fa-regular fa-hand-pointer"></i><span>آیکون متا</span></div>
-                    </div>
-
-                    <div class="pbc-section-bar"><span>مطالب قبلی و بعدی</span> <i class="fa-solid fa-arrows-left-right"></i></div>
-                    <div class="pbc-grid">
-                        <div class="pbc-tile" data-gse-open="project-single-nav-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-nav-icons"><i class="fa-solid fa-arrows-left-right"></i><span>آیکون ها</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-nav-titles"><i class="fa-solid fa-heading"></i><span>عنوان ها</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-nav-subtitle"><i class="fa-solid fa-grip-lines"></i><span>عنوان فرعی</span></div>
-                    </div>
-
-                    <div class="pbc-section-bar"><span>نوشته های مرتبط و دیدگاه ها</span> <i class="fa-solid fa-comments"></i></div>
-                    <div class="pbc-grid">
-                        <div class="pbc-tile" data-gse-open="project-single-related-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-related-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-related-heading-shape-1"><i class="fa-solid fa-shapes"></i><span>شکل عنوان ۱</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-related-heading-shape-2"><i class="fa-solid fa-shapes"></i><span>شکل عنوان ۲</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-related-posts"><i class="fa-regular fa-file-lines"></i><span>نوشته ها</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-related-images"><i class="fa-regular fa-image"></i><span>تصاویر</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-related-titles"><i class="fa-solid fa-heading"></i><span>عنوان ها</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-related-meta"><i class="fa-solid fa-table-cells"></i><span>متا</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-related-meta-links"><i class="fa-solid fa-link"></i><span>لینک های متا</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-comments"><i class="fa-solid fa-comments"></i><span>دیدگاه ها</span></div>
-                    </div>
-                </div>
-            </div>
+            @include('admin.themes.bootstrap-customizer.project-single-styling')
 
             {{-- «هویت سایت» — طبق قانون ۴.۸ RULES.md جدا شد، ر.ک. partial --}}
             @include('admin.themes.bootstrap-customizer.site-identity')
