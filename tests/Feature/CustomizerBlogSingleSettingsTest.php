@@ -120,22 +120,62 @@ test('related_columns=none hides the related-posts block entirely', function () 
 });
 
 /**
- * «هانست گپ» از قبل موجود (نه رگرسیون این جداسازی): این سه کلید ذخیره/بازخوانی
- * می‌شوند و در پنل گزینه دارند، ولی هیچ‌جای posts/show.blade.php خوانده نمی‌شوند —
- * دقیقاً همان الگوی blog_archive_pattern/blog_archive_image_size. گزارش شد، رفع نه.
+ * «هانست گپ» باقی‌مانده (از قبل موجود، نه رگرسیون): related_image_size ذخیره/بازخوانی
+ * می‌شود و در پنل گزینه دارد، ولی هیچ‌جای posts/show.blade.php خوانده نمی‌شود — دقیقاً
+ * همان الگوی blog_archive_pattern/blog_archive_image_size. گزارش شد، رفع نه.
  */
-test('title_meta_enabled, meta_block_enabled and related_image_size have zero effect on render (honest gap)', function () {
+test('related_image_size has zero effect on render (honest gap)', function () {
     bssActingAdmin($this);
     bssCreatePublishedPosts(1);
     $target = Post::first();
 
     $before = $this->get('/' . $target->slug)->assertOk()->getContent();
 
-    Setting::set('bootstrap_theme_blog_single_title_meta_enabled', '1');
-    Setting::set('bootstrap_theme_blog_single_meta_block_enabled', '1');
     Setting::set('bootstrap_theme_blog_single_related_image_size', 'large');
 
     $after = $this->get('/' . $target->slug)->assertOk()->getContent();
 
     expect($after)->toBe($before);
+});
+
+/**
+ * «عنوان متا پست»: پیشوند متنی توصیفی («منتشر شده توسط»/«منتشر شده در») فقط جلوی
+ * نویسنده/تاریخ ظاهر می‌شود — نه جلوی دسته‌بندی/بازدید. طبق مرجع تصویری کاربر (۲۰۲۶-۱۰-۱۰).
+ */
+test('title_meta_enabled prefixes author and date with descriptive labels, not category', function () {
+    bssActingAdmin($this);
+    bssCreatePublishedPosts(1);
+    $target = Post::first();
+
+    // برچسب‌ها همیشه در DOM هستن (پیش‌نمایش زنده‌ی JS بدون ری‌لود صفحه قابل toggle باشه)،
+    // پس تفاوت واقعی «display:none» روی خودِ <span class="bs-bsg-meta-label"> است.
+    $withoutLabel = $this->get('/' . $target->slug)->assertOk()->getContent();
+    expect($withoutLabel)->toMatch('/bs-bsg-meta-label"\s+style="display:none"\s*>منتشر شده توسط/')
+        ->and($withoutLabel)->toMatch('/bs-bsg-meta-label"\s+style="display:none"\s*>منتشر شده در/');
+
+    Setting::set('bootstrap_theme_blog_single_title_meta_enabled', '1');
+    $withLabel = $this->get('/' . $target->slug)->assertOk()->getContent();
+
+    expect($withLabel)->toMatch('/bs-bsg-meta-label"\s*>منتشر شده توسط/')
+        ->and($withLabel)->toMatch('/bs-bsg-meta-label"\s*>منتشر شده در/')
+        ->and($withLabel)->not->toContain('bs-bsg-meta-label" style="display:none"');
+});
+
+/**
+ * «بلوک متا پست»: چیدمان ردیف افقی → ستون عمودی (کلاس bs-bsg-meta-block روی کانتینر).
+ */
+test('meta_block_enabled switches the meta row to a vertical block layout', function () {
+    bssActingAdmin($this);
+    bssCreatePublishedPosts(1);
+    $target = Post::first();
+
+    // توجه: کلاس «bs-bsg-meta-block» به‌عنوان رشته همیشه توی <style> لایوت هست (تعریف CSS)؛
+    // پس باید دقیقاً خودِ attribute class روی #bsBsgTitleMeta رو چک کنیم، نه substring خام.
+    $row = $this->get('/' . $target->slug)->assertOk()->getContent();
+    expect($row)->toContain('id="bsBsgTitleMeta" class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-bsg-title-meta"');
+
+    Setting::set('bootstrap_theme_blog_single_meta_block_enabled', '1');
+    $block = $this->get('/' . $target->slug)->assertOk()->getContent();
+
+    expect($block)->toContain('id="bsBsgTitleMeta" class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-bsg-title-meta bs-bsg-meta-block"');
 });

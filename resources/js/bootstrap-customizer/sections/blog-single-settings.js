@@ -9,10 +9,10 @@
 // با Settingهای کاملاً مستقل. «ویژگی‌ها»: عیناً الگوی `data-blog-single-feature`.
 // ⚠️ GSE_TARGETS['blog-single-*'] سمت PHP/JS به «وبلاگ ‹ طرح‌ها برای هر نوشته»
 // (زیربخش خواهر GSE-only، خارج از scope همین جداسازی) تعلق دارن — اینجا منتقل نشدن.
-// ⚠️ «هانست گپ» (از قبل موجود): title_meta_enabled/meta_block_enabled/related_image_size
-// در draft ذخیره می‌شن (برای «انتشار») ولی در sendBlogSinglePreview ارسال نمی‌شن — چون
-// posts/show.blade.php اصلاً این سه کلید رو نمی‌خونه، پیش‌نمایش زنده‌ای برای شبیه‌سازی
-// وجود ندارد (رفتار دقیقاً همونیه که قبل از جداسازی بود).
+// ⚠️ «هانست گپ» باقی‌مانده (از قبل موجود): related_image_size در draft ذخیره می‌شه (برای
+// «انتشار») ولی در sendBlogSingleSettingsPreview ارسال نمی‌شه — posts/show.blade.php این کلید
+// رو نمی‌خونه. title_meta_enabled/meta_block_enabled در ۲۰۲۶-۱۰-۱۰ پیاده‌سازی و به پیش‌نمایش
+// زنده وصل شدن (طبق RULES.md ۴.۱، مرجع اسکرین‌شات کاربر).
 
 /**
  * کلیدهای draft این بخش (مقدار اولیه از DOM پنل) — داخل literal اصلی draft
@@ -37,6 +37,8 @@ function sendBlogSingleSettingsPreview(draft, sendPreview) {
         features: draft.blog_single_features,
         relCols: draft.blog_single_related_columns,
         relTitle: draft.blog_single_related_title,
+        titleMeta: draft.blog_single_title_meta_enabled,
+        metaBlock: draft.blog_single_meta_block_enabled,
     });
 }
 
@@ -63,7 +65,7 @@ export function initBlogSingleSettingsSection({ draft, sendPreview, wireTextGrid
         draft.blog_single_related_title = this.value;
     });
     // پیش‌نمایش زنده‌ی «تنظیمات برای هر نوشته» (draft قبلاً توسط wire* به‌روز شده)
-    ['pbcBlogSingleSidebarMenu', 'pbcBlogSingleRelatedColumnsMenu'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendBlogSinglePreview, 0)));
+    ['pbcBlogSingleSidebarMenu', 'pbcBlogSingleRelatedColumnsMenu', 'pbcBlogSingleTitleMetaEnabled', 'pbcBlogSingleMetaBlockEnabled'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendBlogSinglePreview, 0)));
     document.querySelectorAll('[data-blog-single-feature]').forEach(el => el.addEventListener('change', () => setTimeout(sendBlogSinglePreview, 0)));
     document.getElementById('pbcBlogSingleRelatedTitle').addEventListener('input', () => setTimeout(sendBlogSinglePreview, 0));
 }

@@ -13,8 +13,11 @@ namespace App\Support;
  * (مارک‌آپ خودش همین‌جا نمی‌ماند — آن فایل قبلاً خودش مستقل/تک‌منظوره است،
  * طبق RULES.md ۴.۱۰.۶ جابه‌جا نشد).
  *
- * ⚠️ «هانست گپ» (از قبل موجود): title_meta_enabled/meta_block_enabled/related_image_size
- * عمداً اینجا متد ندارند — در render واقعی خوانده نمی‌شوند (RULES.md ۴.۵).
+ * ⚠️ «هانست گپ» باقی‌مانده (از قبل موجود): related_image_size عمداً اینجا متد ندارد — در
+ * render واقعی خوانده نمی‌شود (RULES.md ۴.۵). title_meta_enabled/meta_block_enabled در
+ * ۲۰۲۶-۱۰-۱۰ طبق مرجع تصویری کاربر (پنل کاستومایزر وردپرسی codevz) پیاده‌سازی شدن — رفتار
+ * دقیق: «عنوان متا پست» = پیشوند متنی توصیفی («منتشر شده توسط»/«منتشر شده در») فقط جلوی
+ * نویسنده/تاریخ (نه دسته‌بندی/بازدید)؛ «بلوک متا پست» = چیدمان ردیف افقی ← ستون عمودی.
  */
 class BlogSingleSettings
 {
@@ -56,5 +59,15 @@ class BlogSingleSettings
     public static function relatedTitle(): string
     {
         return trim((string) self::get('related_title', 'نوشته های مرتبط')) ?: 'نوشته های مرتبط';
+    }
+
+    public static function titleMetaEnabled(): bool
+    {
+        return filter_var(self::get('title_meta_enabled', false), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    public static function metaBlockEnabled(): bool
+    {
+        return filter_var(self::get('meta_block_enabled', false), FILTER_VALIDATE_BOOLEAN);
     }
 }

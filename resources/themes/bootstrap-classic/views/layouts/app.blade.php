@@ -314,6 +314,8 @@
 :where(.bs-mutedtxt) { color: var(--bs-secondary-color); } /* مثل text-muted ولی بدون !important تا رنگ «استایل» پنل غالب شود */
 .bs-account-content .card { color: inherit; } /* رنگ «محتوا» از کارت‌ها هم عبور کند */
 .bs-thumb { aspect-ratio: var(--bs-thumb-ratio, auto); object-fit: var(--bs-thumb-fit, contain); width: 100%; height: auto; }
+/* «وبلاگ ‹ تنظیمات برای هر نوشته» ‹ «بلوک متا پست»: ردیف افقی → ستون عمودی، طبق اسکرین‌شات مرجع کاربر (۲۰۲۶-۱۰-۱۰) */
+.bs-bsg-meta-block { flex-direction: column; align-items: flex-start !important; }
         .btn-primary { --bs-btn-bg: var(--bs-primary); --bs-btn-border-color: var(--bs-primary); --bs-btn-hover-bg: var(--bs-primary); --bs-btn-hover-border-color: var(--bs-primary); }
         .btn-secondary { --bs-btn-bg: var(--bs-secondary); --bs-btn-border-color: var(--bs-secondary); --bs-btn-hover-bg: var(--bs-secondary); --bs-btn-hover-border-color: var(--bs-secondary); }
         .text-primary { color: var(--bs-primary) !important; }

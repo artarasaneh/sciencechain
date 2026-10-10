@@ -20,4 +20,12 @@ function bscBlogSinglePreview(sv) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-bs-sg-relcol]'), function (e) { e.className = relCls; });
     var sRt = document.getElementById('bsSgRelatedTitle');
     if (sRt) sRt.textContent = (sv.relTitle || '').trim() || 'نوشته های مرتبط';
+    // «عنوان متا پست»/«بلوک متا پست» — آینه‌ی شرط‌های bs-bsg-meta-label/bs-bsg-meta-block
+    var sTm = document.getElementById('bsBsgTitleMeta');
+    if (sTm) {
+        sTm.classList.toggle('bs-bsg-meta-block', !!sv.metaBlock);
+        Array.prototype.forEach.call(sTm.querySelectorAll('.bs-bsg-meta-label'), function (e) {
+            e.style.display = sv.titleMeta ? '' : 'none';
+        });
+    }
 }
