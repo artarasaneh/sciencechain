@@ -43,7 +43,7 @@ import { blogArchiveSettingsDraft, initBlogArchiveSettingsSection, resendBlogArc
 // «وبلاگ ‹ تنظیمات برای هر نوشته» — کل JS این بخش (draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { blogSingleSettingsDraft, initBlogSingleSettingsSection, resendBlogSingleSettingsPreview } from './bootstrap-customizer/sections/blog-single-settings.js';
 import { blogSearchDraft, initBlogSearchSection, resendBlogSearchPreview } from './bootstrap-customizer/sections/blog-search.js';
-import { projectArchiveSettingsDraft, initProjectArchiveSettingsSection } from './bootstrap-customizer/sections/project-archive-settings.js';
+import { projectArchiveSettingsDraft, initProjectArchiveSettingsSection, resendProjectArchiveSettingsPreview } from './bootstrap-customizer/sections/project-archive-settings.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
 // «سربرگ ‹ سربرگ (الگوی دلخواه)» — کل JS این بخش (draft، listenerها، پیش‌نمایش الگوها) در یک ماژول.
@@ -1614,6 +1614,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendBlogArchiveSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات بایگانی» — sections/blog-archive-settings.js
         resendBlogSingleSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات برای هر نوشته» — sections/blog-single-settings.js
         resendBlogSearchPreview(draft, sendPreview); // «وبلاگ ‹ صفحه جستجو» — sections/blog-search.js
+        resendProjectArchiveSettingsPreview(draft, sendPreview); // «پروژه‌ها ‹ تنظیمات بایگانی» — sections/project-archive-settings.js (🐛 رفع شد: قبلاً نبود)
         sendPreview('custom_css', draft.custom_css);
         sendPreview('layout_mode', draft.layout_mode);
         sendLayoutExtrasPreview();

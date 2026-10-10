@@ -12,13 +12,15 @@
 // renderBlogPatternTile/blogPatternLabel) به‌صورت پارامتر از bootstrap-customizer.js
 // می‌رسن (طبق RULES.md ۴.۱۰.۶ — همون‌جا تعریف می‌مونن، کپی نمی‌شن).
 //
-// ⚠️ مغایرت موجود با RULES.md ۴.۱ (از قبل، نه در این جداسازی ساخته شده):
-// بر خلاف «وبلاگ ‹ تنظیمات بایگانی» (resendBlogArchiveSettingsPreview در
-// iframe.addEventListener('load', ...) اصلی)، پیش‌نمایش این بخش فقط با
-// تعامل مستقیم با فیلدهای همین صفحه (رویدادهای click/input/change روی
-// [data-page="project-archive-settings"]) دوباره فرستاده می‌شه — نه با
-// ناوبری داخلی iframe. این مغایرت عیناً حفظ شده (جداسازی = صفر تغییر
-// رفتار)؛ رفع آن در commit جدا گزارش شده است.
+// 🐛 رفع شد (commit جدا از جداسازی): بر خلاف «وبلاگ ‹ تنظیمات بایگانی»
+// (resendBlogArchiveSettingsPreview در iframe.addEventListener('load', ...)
+// اصلی)، پیش‌نمایش این بخش قبلاً فقط با تعامل مستقیم با فیلدهای همین صفحه
+// دوباره فرستاده می‌شد — نه با ناوبری داخلی iframe، یعنی برخلاف RULES.md ۴.۱
+// ("حتماً به iframe.addEventListener('load', ...) هم اضافه بشه تا با
+// ناوبری داخل iframe گم نشه")، تغییرات پیش‌نویس‌شده‌ی این صفحه بعد از کلیک
+// روی یک لینک داخل پیش‌نمایش گم می‌شدن. resendProjectArchiveSettingsPreview()
+// پایین همین فایل حالا همون صدا زدن رو فراهم می‌کنه؛ bootstrap-customizer.js
+// آن را در iframe.addEventListener('load', ...) اصلی صدا می‌زند (مثل بقیه).
 
 /**
  * کلیدهای draft این بخش (مقدار اولیه از DOM پنل) — داخل literal اصلی draft
@@ -163,4 +165,13 @@ export function initProjectArchiveSettingsSection({ draft, sendPreview, wireText
     ['click', 'input', 'change'].forEach(ev => {
         document.querySelector('[data-page="project-archive-settings"]').addEventListener(ev, () => setTimeout(sendProjectArchivePreview, 250));
     });
+}
+
+/**
+ * پیش‌نمایش زنده‌ی این بخش بعد از هر لود آیفریم (قانون ۴.۱ RULES.md) — از
+ * داخل بلوک iframe.addEventListener('load', ...) صدا زده می‌شه. (🐛 رفع شد:
+ * قبلاً این تابع وجود نداشت، پس ناوبری داخلی iframe پیش‌نمایش رو گم می‌کرد.)
+ */
+export function resendProjectArchiveSettingsPreview(draft, sendPreview) {
+    sendProjectArchiveSettingsPreview(draft, sendPreview);
 }
