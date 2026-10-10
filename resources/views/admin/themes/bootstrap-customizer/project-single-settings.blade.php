@@ -39,7 +39,17 @@
      «نویسنده»/«تصویر نوشته»/«مطالب قبلی و بعدی» در چک‌باکس «ویژگی‌ها» واقعاً داده دارند (user/
      featured_image/prev-next) ولی روی رندر واقعی سایت هیچ اثری نداشتند — «نویسنده» attribute
      data-bs-ps داشت ولی هیچ @if حذفی نداشت، «تصویر»/«مطالب قبلی و بعدی» حتی attribute هم نداشتند.
-     رفع: عیناً الگوی قبلاً تأییدشده‌ی «وبلاگ ‹ تنظیمات برای هر نوشته» (posts/show.blade.php) کپی شد. --}}
+     رفع: عیناً الگوی قبلاً تأییدشده‌ی «وبلاگ ‹ تنظیمات برای هر نوشته» (posts/show.blade.php) کپی شد؛
+     چون پیش‌فرض سمت سرور این سه را شامل نمی‌شد، projectSingleSettingsDefaults()/
+     ProjectSingleSettings::features() هم به‌روزرسانی شدن تا نصب‌های بدون Setting ذخیره‌شده دقیقاً
+     همون ظاهر قبلی (این سه همیشه نمایان) را حفظ کنن — صفر تغییر بصری روی نصب‌های تازه.
+     ⚠️ ۲ باگ قانون تک‌خطی (RULES.md ۲.۱) — از قبل در این بخش بودن (موقع جداسازی عیناً کپی شدن، چون
+     override مربوط به blog-single-settings موقع جداسازی برای این بخش کپی نشده بود)، رفع شدن: چک‌باکس‌های
+     «ویژگی‌ها» (بدون ellipsis/title، می‌توانستن ۲خطی بشکنن) → همون override CSS
+     `.pbc-page[data-page="project-single-settings"] .pbc-check-row span` (بالای bootstrap-customizer.blade.php)
+     + `title="{{ $bfLabel }}"` روی `.pbc-check-row` اضافه شد؛ «عنوان نوشته های مرتبط» (input ثابت
+     ۱۶۰px، لیبل ۴کلمه‌ای جا نمی‌شد) → عرض input به ۱۳۰px کم شد (عیناً الگوی blog-single-settings)،
+     لیبل nowrap شد. --}}
 <div class="pbc-page" data-page="project-single-settings">
     <div class="pbc-crumb" data-goto="project"><i class="ti ti-arrow-big-right-lines"></i><span>پروژه‌ها - تنظیمات برای هر نوشته</span></div>
 
@@ -70,12 +80,12 @@
         <div class="pbc-check-cols">
             <div>
                 @foreach($bcProjectSingleFeaturesCol1 as $bfKey => $bfLabel)
-                    <label class="pbc-check-row"><span>{{ $bfLabel }}</span><input type="checkbox" class="pbc-checkbox" data-project-single-feature="{{ $bfKey }}" {{ in_array($bfKey, $settings['project_single_features']) ? 'checked' : '' }}></label>
+                    <label class="pbc-check-row" title="{{ $bfLabel }}"><span>{{ $bfLabel }}</span><input type="checkbox" class="pbc-checkbox" data-project-single-feature="{{ $bfKey }}" {{ in_array($bfKey, $settings['project_single_features']) ? 'checked' : '' }}></label>
                 @endforeach
             </div>
             <div>
                 @foreach($bcProjectSingleFeaturesCol2 as $bfKey => $bfLabel)
-                    <label class="pbc-check-row"><span>{{ $bfLabel }}</span><input type="checkbox" class="pbc-checkbox" data-project-single-feature="{{ $bfKey }}" {{ in_array($bfKey, $settings['project_single_features']) ? 'checked' : '' }}></label>
+                    <label class="pbc-check-row" title="{{ $bfLabel }}"><span>{{ $bfLabel }}</span><input type="checkbox" class="pbc-checkbox" data-project-single-feature="{{ $bfKey }}" {{ in_array($bfKey, $settings['project_single_features']) ? 'checked' : '' }}></label>
                 @endforeach
             </div>
         </div>
@@ -116,8 +126,8 @@
 
     <div class="pbc-field">
         <div class="pbc-field-label">
-            <span>عنوان نوشته های مرتبط</span>
-            <input type="text" class="pb-input" style="width:160px" id="pbcProjectSingleRelatedTitle" value="{{ $settings['project_single_related_title'] }}">
+            <span style="white-space:nowrap">عنوان نوشته های مرتبط</span>
+            <input type="text" class="pb-input" style="width:130px" id="pbcProjectSingleRelatedTitle" value="{{ $settings['project_single_related_title'] }}">
         </div>
     </div>
 </div>

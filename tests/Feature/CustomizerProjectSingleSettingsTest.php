@@ -131,11 +131,8 @@ test('related_columns=none hides the related-projects block entirely', function 
 /**
  * «هانست گپ»‌های از قبل موجود (نه رگرسیون این جداسازی، RULES.md ۴.۵/۱.۱):
  * title_meta_enabled/meta_block_enabled ذخیره می‌شن ولی رندر ندارن (برخلاف «وبلاگ»، اینجا
- * اسکرین‌شات/تصریح مرجعی برای تفسیر رفتارشان داده نشده). «نویسنده»/«تصویر نوشته»/«مطالب قبلی
- * و بعدی» در چک‌باکس «ویژگی‌ها» واقعاً داده دارند ولی toggle کردنشان روی رندر واقعی هیچ اثری
- * ندارد (یافته‌ی audit، عمداً رفع نشد — پراثر، نیاز به تصمیم کاربر دربارهٔ لیست feature
- * پیش‌فرض؛ جزئیات در گزارش پایانی). «دسته‌بندی‌ها»/«برچسب‌ها»/«بازدید پست» اصلاً مدل Project
- * ستون/رابطه‌ی معادل ندارند.
+ * اسکرین‌شات/تصریح مرجعی برای تفسیر رفتارشان داده نشده). «دسته‌بندی‌ها»/«برچسب‌ها»/«بازدید پست»
+ * اصلاً مدل Project ستون/رابطه‌ی معادل ندارند.
  */
 test('title_meta_enabled/meta_block_enabled are stored but have zero effect on the real page (honest gap)', function () {
     pssActingAdmin($this);
@@ -151,7 +148,12 @@ test('title_meta_enabled/meta_block_enabled are stored but have zero effect on t
     expect($without)->toBe($with);
 });
 
-test('toggling author/featured-image/prev-next in the features setting has zero effect on the real page (audit finding, not fixed)', function () {
+/**
+ * 🐛 رفع شد: «نویسنده»/«تصویر نوشته»/«مطالب قبلی و بعدی» قبلاً هیچ اثری روی رندر واقعی
+ * نداشتند (همیشه نشون داده می‌شدن، مستقل از این Setting). پیش‌فرض سرور هم این سه را شامل
+ * می‌شود تا نصب‌های بدون Setting ذخیره‌شده دقیقاً همون ظاهر قبلی (این سه همیشه نمایان) را ببینند.
+ */
+test('author/featured-image/prev-next toggles in the features setting now actually hide the real page content', function () {
     pssActingAdmin($this);
     $user = User::first() ?? User::create(['name' => 'pss2', 'email' => 'pss2@example.test', 'password' => bcrypt('x')]);
     $projects = collect([1, 2, 3])->map(fn ($i) => Project::create([
@@ -163,9 +165,36 @@ test('toggling author/featured-image/prev-next in the features setting has zero 
 
     Setting::set('bootstrap_theme_project_single_features', json_encode([], JSON_UNESCAPED_UNICODE));
     $withoutAll = $this->get('/projects/' . $target->slug)->assertOk()->getContent();
+    expect($withoutAll)->toMatch('/data-bs-ps="author"\s+style="display:none"/')
+        ->and($withoutAll)->toContain('object-fit:cover;display:none;')
+        ->and($withoutAll)->toMatch('/bs-proj-s-nav"\s+data-bs-ps="prev-next"\s+style="display:none !important"/');
 
     Setting::set('bootstrap_theme_project_single_features', json_encode(['author', 'featured-image', 'prev-next'], JSON_UNESCAPED_UNICODE));
     $withAll = $this->get('/projects/' . $target->slug)->assertOk()->getContent();
+    expect($withAll)->toMatch('/data-bs-ps="author"\s*>/')
+        ->and($withAll)->not->toMatch('/data-bs-ps="author"\s+style="display:none"/')
+        ->and($withAll)->not->toContain('object-fit:cover;display:none;')
+        ->and($withAll)->not->toMatch('/bs-proj-s-nav"\s+data-bs-ps="prev-next"\s+style="display:none !important"/');
+});
 
-    expect($withoutAll)->toBe($withAll);
+/**
+ * نصب تازه/بدون هیچ Setting ذخیره‌شده‌ای باید دقیقاً همون ظاهر قبل از این باگ‌فیکس را ببیند:
+ * نویسنده/تصویر/مطالب قبلی‌بعدی همیشه نمایان.
+ */
+test('a fresh install with no saved features setting still shows author/image/prev-next by default', function () {
+    pssActingAdmin($this);
+    $user = User::first() ?? User::create(['name' => 'pss3', 'email' => 'pss3@example.test', 'password' => bcrypt('x')]);
+    $projects = collect([1, 2])->map(fn ($i) => Project::create([
+        'user_id' => $user->id, 'title' => 'پروژه تازه ' . $i, 'slug' => 'pss-fresh-' . $i . '-' . uniqid(),
+        'content' => '<p>x</p>', 'featured_image' => 'projects/pss-fresh.png', 'status' => 'published',
+        'published_at' => now()->subMinutes($i), 'sort_order' => $i,
+    ]));
+    $target = $projects->first();
+
+    $html = $this->get('/projects/' . $target->slug)->assertOk()->getContent();
+
+    expect($html)->toMatch('/data-bs-ps="author"\s*>/')
+        ->and($html)->not->toMatch('/data-bs-ps="author"\s+style="display:none"/')
+        ->and($html)->not->toContain('object-fit:cover;display:none;')
+        ->and($html)->not->toMatch('/bs-proj-s-nav"\s+data-bs-ps="prev-next"\s+style="display:none !important"/');
 });
