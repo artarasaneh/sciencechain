@@ -9,10 +9,14 @@
 // با Settingهای کاملاً مستقل. «ویژگی‌ها»: عیناً الگوی `data-blog-single-feature`.
 // ⚠️ GSE_TARGETS['blog-single-*'] سمت PHP/JS به «وبلاگ ‹ طرح‌ها برای هر نوشته»
 // (زیربخش خواهر GSE-only، خارج از scope همین جداسازی) تعلق دارن — اینجا منتقل نشدن.
-// ⚠️ «هانست گپ» باقی‌مانده (از قبل موجود): related_image_size در draft ذخیره می‌شه (برای
-// «انتشار») ولی در sendBlogSingleSettingsPreview ارسال نمی‌شه — posts/show.blade.php این کلید
-// رو نمی‌خونه. title_meta_enabled/meta_block_enabled در ۲۰۲۶-۱۰-۱۰ پیاده‌سازی و به پیش‌نمایش
-// زنده وصل شدن (طبق RULES.md ۴.۱، مرجع اسکرین‌شات کاربر).
+// title_meta_enabled/meta_block_enabled/related_image_size همه به پیش‌نمایش زنده وصل شدن (RULES.md ۴.۱).
+// ⚠️ relatedImageAspectRatio() اینجا آینه‌ی دقیق app/Support/BlogSingleSettings::relatedImageAspectRatio()
+// است (RULES.md ۴.۲) — هر تغییری اونجا باید اینجا هم اعمال بشه، وگرنه پیش‌نمایش با سایت واقعی فرق می‌کنه.
+export function relatedImageAspectRatio(size) {
+    const wh = /^(\d+)x(\d+)$/.exec(size) || /^codevz_(\d+)_(\d+)$/.exec(size);
+    if (wh) return wh[1] + '/' + wh[2];
+    return { thumbnail: '150/150', medium: '300/300', large: '1024/1024', woocommerce_thumbnail: '300/300', woocommerce_single: '600/600', woocommerce_gallery_thumbnail: '100/100' }[size] || null;
+}
 
 /**
  * کلیدهای draft این بخش (مقدار اولیه از DOM پنل) — داخل literal اصلی draft
@@ -39,6 +43,7 @@ function sendBlogSingleSettingsPreview(draft, sendPreview) {
         relTitle: draft.blog_single_related_title,
         titleMeta: draft.blog_single_title_meta_enabled,
         metaBlock: draft.blog_single_meta_block_enabled,
+        relImgRatio: relatedImageAspectRatio(draft.blog_single_related_image_size),
     });
 }
 
@@ -60,6 +65,7 @@ export function initBlogSingleSettingsSection({ draft, sendPreview, wireTextGrid
     wirePillToggle('pbcBlogSingleMetaBlockEnabled', 'blog_single_meta_block_enabled');
     document.getElementById('pbcBlogSingleRelatedImageSize').addEventListener('change', function () {
         draft.blog_single_related_image_size = this.value;
+        sendBlogSinglePreview();
     });
     document.getElementById('pbcBlogSingleRelatedTitle').addEventListener('input', function () {
         draft.blog_single_related_title = this.value;

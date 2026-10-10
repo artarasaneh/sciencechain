@@ -120,22 +120,32 @@ test('related_columns=none hides the related-posts block entirely', function () 
 });
 
 /**
- * «هانست گپ» باقی‌مانده (از قبل موجود، نه رگرسیون): related_image_size ذخیره/بازخوانی
- * می‌شود و در پنل گزینه دارد، ولی هیچ‌جای posts/show.blade.php خوانده نمی‌شود — دقیقاً
- * همان الگوی blog_archive_pattern/blog_archive_image_size. گزارش شد، رفع نه.
+ * «اندازه تصاویر مرتبط»: چون این پروژه pipeline واقعی تغییر-اندازه‌ی تصویر نداره، به‌عنوان
+ * نسبت ابعاد (aspect-ratio) روی تصویر کارت اعمال می‌شه، نه عرض پیکسلی قطعی — تفسیر گزارش‌شده
+ * (طبق تأیید صریح کاربر، ۲۰۲۶-۱۰-۱۰). اعداد توی اسم گزینه مستقیم parse می‌شن؛ اسم‌های وردپرسی/
+ * ووکامرسی بدون عدد (thumbnail/medium/large/woocommerce_*) با مقادیر پیش‌فرض رسمی همون پلتفرم‌ها.
  */
-test('related_image_size has zero effect on render (honest gap)', function () {
+test('related_image_size sets the related-post thumbnail aspect-ratio', function () {
     bssActingAdmin($this);
-    bssCreatePublishedPosts(1);
+    bssCreatePublishedPosts(3);
     $target = Post::first();
+    Post::query()->update(['featured_image' => 'posts/bss-featured.png']);
 
-    $before = $this->get('/' . $target->slug)->assertOk()->getContent();
+    $default = $this->get('/' . $target->slug)->assertOk()->getContent();
+    expect($default)->toContain('aspect-ratio:16/9;object-fit:cover;');
 
-    Setting::set('bootstrap_theme_blog_single_related_image_size', 'large');
+    Setting::set('bootstrap_theme_blog_single_related_image_size', 'codevz_600_1000');
+    $parsed = $this->get('/' . $target->slug)->assertOk()->getContent();
+    expect($parsed)->toContain('aspect-ratio:600/1000;object-fit:cover;');
 
-    $after = $this->get('/' . $target->slug)->assertOk()->getContent();
+    Setting::set('bootstrap_theme_blog_single_related_image_size', 'thumbnail');
+    $named = $this->get('/' . $target->slug)->assertOk()->getContent();
+    expect($named)->toContain('aspect-ratio:150/150;object-fit:cover;');
 
-    expect($after)->toBe($before);
+    // medium_large در خودِ وردپرس هم ارتفاع ثابت نداره — نسبت پیش‌فرض ۱۶/۹ دست‌نخورده می‌مونه.
+    Setting::set('bootstrap_theme_blog_single_related_image_size', 'medium_large');
+    $noRatio = $this->get('/' . $target->slug)->assertOk()->getContent();
+    expect($noRatio)->toContain('aspect-ratio:16/9;object-fit:cover;');
 });
 
 /**

@@ -28,4 +28,8 @@ function bscBlogSinglePreview(sv) {
             e.style.display = sv.titleMeta ? '' : 'none';
         });
     }
+    // «اندازه تصاویر مرتبط» — نسبت ابعاد (آینه‌ی App\Support\BlogSingleSettings::relatedImageAspectRatio())
+    Array.prototype.forEach.call(document.querySelectorAll('.bs-bsg-rel-image'), function (e) {
+        e.style.aspectRatio = sv.relImgRatio || '16/9';
+    });
 }
