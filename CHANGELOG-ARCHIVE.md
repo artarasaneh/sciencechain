@@ -19791,6 +19791,69 @@ DB به baseline (قبل از هر تغییر) برگردوندم؛ رمز اد�
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ تنظیمات برای هر نوشته» ‹ رفع یافته‌ی پراثر «نویسنده/تصویر/قبلی‌بعدی» + ۲ باگ قانون تک‌خطی — ۲۰۲۶-۱۰-۱۰
+
+### زمینه
+در پاس اول جداسازی (ورودی بالاتر همین فایل)، دو مورد عمداً گزارش‌شده ولی رفع‌نشده باقی مانده بودن:
+(۱) یافته‌ی پراثر «نویسنده/تصویر نوشته/مطالب قبلی و بعدی بی‌اثر» (پیاده‌سازی اولیه تست شد، چون
+پیش‌فرض سمت سرور این سه را شامل نمی‌شد و E2E از ۱۵ به ۱۱ مداد افت کرد، revert و فقط گزارش شد).
+(۲) دو باگ قانون تک‌خطی (RULES.md ۲.۱) که اصلاً در این پاس audit نشده بودن. کاربر هر دو را صریحاً
+خواست رفع بشن، بدون سؤال بیشتر — با اشاره‌ی درست به اینکه این دقیقاً همون کلاس باگی است که قبلاً
+برای «وبلاگ ‹ تنظیمات برای هر نوشته» (همون روز) حل شده بود.
+
+### یافته‌ی ۱ — ۲ باگ قانون تک‌خطی (از قلم‌افتاده‌ی موقع جداسازی اول)
+مقایسه‌ی خط‌به‌خط `project-single-settings.blade.php` با معادل تازه‌رفع‌شده‌ی `blog-single-settings.blade.php`
+نشون داد override CSS مخصوص ellipsis (`.pbc-page[data-page="..."] .pbc-check-row span`) و اصلاح
+عرض/nowrap فیلد «عنوان نوشته های مرتبط» — هر دو که برای «وبلاگ» در ۲۰۲۶-۱۰-۱۰ (همون روز، چند سشن
+زودتر) اضافه شده بودن — موقع جداسازی «پروژه‌ها» کپی نشده بودن (چون آن بخش از همون قبل، پیش از هر
+جداسازی، همین دو باگ رو داشت و audit زنده‌ای مثل وبلاگ رویش انجام نشده بود). رفع:
+۱) `bootstrap-customizer.blade.php`: یک خط CSS جدید
+`.pbc-page[data-page="project-single-settings"] .pbc-check-row span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }`
+(عیناً کپی از نمونه‌ی blog-single-settings). ۲) `project-single-settings.blade.php`: `title="{{ $bfLabel }}"`
+به هر دو `<label class="pbc-check-row">` اضافه شد؛ «عنوان نوشته های مرتبط»: عرض input از ۱۶۰px به
+۱۳۰px کم شد، span لیبل `white-space:nowrap` گرفت (عیناً عدد/الگوی blog-single-settings).
+**اثبات**: geometry واقعی با Playwright — هر ۷ ردیف چک‌باکس دقیقاً ۳۶px ارتفاع (تک‌خط)، لیبل «عنوان
+نوشته های مرتبط» ۲۰px ارتفاع (تک‌خط)؛ اسکرین‌شات پنل تأیید بصری.
+
+### یافته‌ی ۲ — رفع «نویسنده/تصویر نوشته/مطالب قبلی و بعدی بی‌اثر» (این بار با پیش‌فرض سازگار)
+عیناً همون الگوی `data-bs-ps`/`@if` که در `posts/show.blade.php` (وبلاگ) از قبل تأیید شده بود، روی
+`projects/show.blade.php` اعمال شد: «نویسنده» `@if(! $bsPsOn('author'))`، «تصویر نوشته»
+`data-bs-ps="featured-image"` + شرط inline در `style`، «مطالب قبلی و بعدی»
+`data-bs-ps="prev-next"` + `@if(! $bsPsOn('prev-next')) style="display:none !important"` (مثل وبلاگ،
+`!important` چون کانتینر `d-flex` است).
+
+**تفاوت کلیدی با تلاش اول (که E2E را خراب کرده بود)**: این بار پیش‌فرض سمت سرور هم هم‌زمان به‌روزرسانی
+شد — `projectSingleSettingsDefaults()` (کنترلر) و `ProjectSingleSettings::features()` هر دو از
+`['date', 'categories', 'tags']` به `['date', 'categories', 'tags', 'author', 'featured-image', 'prev-next']`
+تغییر کردن. نتیجه: روی هر نصبی که تا امروز هیچ `Setting` ذخیره‌شده‌ای برای این فیلد نداشته (یعنی همه‌ی
+نصب‌های موجود، چون toggle تا امروز بی‌اثر بود)، ظاهر بصری صفر تغییر می‌کنه — این سه مورد همونطور که
+همیشه بودن، نمایان می‌مونن. فقط از این به بعد toggle واقعاً کار می‌کنه.
+
+### اثبات
+- E2E (`customizer-edit-pencils.spec.mjs`، «پروژه‌ها ‹ تک‌پروژه»): با تلاش اول، تعداد مداد نمایان از
+  ۱۵ به ۱۱ افتاده بود؛ با این رفع (+ پیش‌فرض جدید)، دوباره **۶/۶ سبز** (۱۵ مداد).
+- رندر واقعی: روی یک پروژه‌ی تازه‌ساخته‌شده (بدون هیچ `Setting` ذخیره‌شده)، «نویسنده»/«تصویر نوشته»/
+  «مطالب قبلی و بعدی» هر سه بدون `display:none` رندر می‌شن — دقیقاً مثل قبل از این رفع.
+- toggle واقعی: خالی‌کردن `project_single_features` → هر سه `display:none`/`display:none !important`
+  می‌گیرن؛ اضافه‌کردنشون → دوباره نمایان می‌شن (چک با regex دقیق روی HTML واقعی، نه فقط DOM کانواس).
+- کل Pest: **۳۱۲ → ۳۲۱** (۱ تست جدید: «نصب تازه بدون Setting دقیقاً همون ظاهر قبلی را می‌بینه» +
+  تست موجود «بی‌اثر» به تست رفتاری واقعی بازنویسی شد). `laravel.log` خالی.
+
+### پایان کار
+DB به baseline برگردوندم (پروژه‌ی تستی که featured_image موقت گرفته بود، دوباره null شد)؛ رمز ادمین
+دوباره rotate شد.
+
+#### فایل‌های تغییریافته
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (پیش‌فرض `project_single_features`)
+- `app/Support/ProjectSingleSettings.php` (پیش‌فرض `features()`)
+- `resources/themes/bootstrap-classic/views/frontend/projects/show.blade.php` (۳ attribute/شرط جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (۱ خط CSS ellipsis جدید)
+- `resources/views/admin/themes/bootstrap-customizer/project-single-settings.blade.php` (`title` روی
+  چک‌باکس‌ها، عرض/nowrap فیلد عنوان مرتبط، به‌روزرسانی نقشه‌ی بالای فایل)
+- `tests/Feature/CustomizerProjectSingleSettingsTest.php` (۲ تست بازنویسی/اضافه شد)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
 - بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ ابزارک‌ها» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP/`app/Support/FooterWidgetsLayout.php`/۲ partial سایت؛ محیط کامل MySQL+Redis از صفر راه‌اندازی شد، E2E واقعی با Playwright؛ ۲ باگ migration نامربوط پیدا شد، گزارش نه رفع) — ۲۰۲۶-۱۰-۰۹

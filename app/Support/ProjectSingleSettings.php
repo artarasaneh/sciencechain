@@ -38,7 +38,7 @@ class ProjectSingleSettings
     {
         $decoded = json_decode((string) self::get('features', ''), true);
 
-        return is_array($decoded) ? $decoded : ['date', 'categories', 'tags'];
+        return is_array($decoded) ? $decoded : ['date', 'categories', 'tags', 'author', 'featured-image', 'prev-next'];
     }
 
     public static function isFeatureOn(string $feature, array $features): bool

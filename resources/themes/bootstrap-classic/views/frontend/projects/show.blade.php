@@ -31,15 +31,15 @@
         <h1 class="h3 mb-3 bs-proj-s-title bs-tb-inline">{{ $project->title }}</h1>
         <div class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-proj-s-meta">
             <span class="bs-proj-s-date" data-bs-ps="date" @if(! $bsPsOn('date')) style="display:none" @endif><i class="fa-regular fa-calendar me-1 bs-proj-s-meta-icon"></i>{{ $project->published_at?->format('Y/m/d') }}</span>
-            <span class="bs-proj-s-author" data-bs-ps="author"><i class="fa-regular fa-user me-1 bs-proj-s-meta-icon"></i>{{ $project->user->display_name ?? $project->user->name ?? '' }}</span>
+            <span class="bs-proj-s-author" data-bs-ps="author" @if(! $bsPsOn('author')) style="display:none" @endif><i class="fa-regular fa-user me-1 bs-proj-s-meta-icon"></i>{{ $project->user->display_name ?? $project->user->name ?? '' }}</span>
         </div>
         @if($project->featured_image)
-            <img src="{{ asset('storage/' . $project->featured_image) }}" class="img-fluid rounded mb-4 w-100 bs-proj-s-image" alt="{{ $project->title }}" style="aspect-ratio:16/8;object-fit:cover;">
+            <img data-bs-ps="featured-image" src="{{ asset('storage/' . $project->featured_image) }}" class="img-fluid rounded mb-4 w-100 bs-proj-s-image" alt="{{ $project->title }}" style="aspect-ratio:16/8;object-fit:cover;{{ $bsPsOn('featured-image') ? '' : 'display:none;' }}">
         @endif
         <div class="fs-6 lh-lg">{!! $project->content !!}</div>
     </article>
     @if($prev || $next)
-        <div class="d-flex justify-content-between gap-3 mt-4 pt-3 border-top bs-proj-s-nav">
+        <div class="d-flex justify-content-between gap-3 mt-4 pt-3 border-top bs-proj-s-nav" data-bs-ps="prev-next" @if(! $bsPsOn('prev-next')) style="display:none !important" @endif>
             <div>@if($prev)<small class="d-block bs-mutedtxt bs-proj-s-nav-subtitle">پروژه قبلی</small><a href="{{ route('projects.show', $prev->slug) }}" class="text-decoration-none small bs-proj-s-nav-title"><i class="fa-solid fa-arrow-right ms-1 bs-proj-s-nav-icon"></i> {{ $prev->title }}</a>@endif</div>
             <div>@if($next)<small class="d-block bs-mutedtxt bs-proj-s-nav-subtitle">پروژه بعدی</small><a href="{{ route('projects.show', $next->slug) }}" class="text-decoration-none small bs-proj-s-nav-title">{{ $next->title }} <i class="fa-solid fa-arrow-left me-1 bs-proj-s-nav-icon"></i></a>@endif</div>
         </div>

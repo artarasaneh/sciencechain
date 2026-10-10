@@ -4265,7 +4265,12 @@ class BootstrapCustomizerController extends Controller
     {
         $settings = [];
         $settings['project_single_sidebar'] = Setting::get('bootstrap_theme_project_single_sidebar', 'default');
-        $settings['project_single_features'] = self::decodeArraySetting('bootstrap_theme_project_single_features', ['date', 'categories', 'tags']);
+        // 🐛 رفع شد: پیش‌فرض قبلاً فقط ['date', 'categories', 'tags'] بود، ولی 'author'/'featured-image'/
+        // 'prev-next' در رندر واقعی (projects/show.blade.php) هیچ‌وقت toggle نمی‌شدن — همیشه نشون داده
+        // می‌شدن، مستقل از این پیش‌فرض. با رفع آن باگ (فعال‌سازی toggle واقعی برای این سه مورد)، این
+        // پیش‌فرض هم باید همین سه را شامل شود تا رفتار بصری نصب‌های بدون Setting ذخیره‌شده دقیقاً مثل
+        // قبل بماند (RULES.md ۴.۱۰: جداسازی/باگ‌فیکس رفتار موجود را عوض نمی‌کند).
+        $settings['project_single_features'] = self::decodeArraySetting('bootstrap_theme_project_single_features', ['date', 'categories', 'tags', 'author', 'featured-image', 'prev-next']);
         $settings['project_single_title_meta_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_title_meta_enabled', false), FILTER_VALIDATE_BOOLEAN);
         $settings['project_single_meta_block_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_meta_block_enabled', false), FILTER_VALIDATE_BOOLEAN);
         $settings['project_single_related_columns'] = Setting::get('bootstrap_theme_project_single_related_columns', '3');
