@@ -1,14 +1,14 @@
 @extends('frontend.layouts.app')
 
 @php
-    // تنظیمات «پروژه‌ها ‹ تنظیمات برای هر نوشته»
-    $bsPs = fn (string $k, $d = null) => \App\Models\Setting::get('bootstrap_theme_project_single_' . $k, $d);
-    $bsPsFeat = json_decode((string) $bsPs('features', ''), true);
-    $bsPsFeat = is_array($bsPsFeat) ? $bsPsFeat : ['date', 'categories', 'tags'];
-    $bsPsSb = (string) $bsPs('sidebar', 'default');
-    $bsPsRelCols = (string) $bsPs('related_columns', '3');
-    $bsPsRelCls = ['2' => 'col-md-6', '3' => 'col-md-4', '4' => 'col-md-3'][$bsPsRelCols] ?? 'col-md-4';
-    $bsPsRelTitle = trim((string) $bsPs('related_title', 'پروژه های مرتبط')) ?: 'پروژه های مرتبط';
+    // تنظیمات «پروژه‌ها ‹ تنظیمات برای هر نوشته» — app/Support/ProjectSingleSettings.php
+    // (نقشه‌ی کامل فایل‌های این بخش: بالای project-single-settings.blade.php)
+    $bsPsFeat = \App\Support\ProjectSingleSettings::features();
+    $bsPsOn = fn (string $f) => \App\Support\ProjectSingleSettings::isFeatureOn($f, $bsPsFeat);
+    $bsPsSb = \App\Support\ProjectSingleSettings::sidebar();
+    $bsPsRelCols = \App\Support\ProjectSingleSettings::relatedColumns();
+    $bsPsRelCls = \App\Support\ProjectSingleSettings::relatedColumnClass($bsPsRelCols);
+    $bsPsRelTitle = \App\Support\ProjectSingleSettings::relatedTitle();
     $bsPjArchive = trim((string) \App\Models\Setting::get('bootstrap_theme_project_archive_title', 'پروژه ها')) ?: 'پروژه ها';
 @endphp
 @section('title', $project->title . ' | ' . bs_site_title())
@@ -30,7 +30,7 @@
     <article>
         <h1 class="h3 mb-3 bs-proj-s-title bs-tb-inline">{{ $project->title }}</h1>
         <div class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-proj-s-meta">
-            <span class="bs-proj-s-date" data-bs-ps="date" @if(! in_array('date', $bsPsFeat, true)) style="display:none" @endif><i class="fa-regular fa-calendar me-1 bs-proj-s-meta-icon"></i>{{ $project->published_at?->format('Y/m/d') }}</span>
+            <span class="bs-proj-s-date" data-bs-ps="date" @if(! $bsPsOn('date')) style="display:none" @endif><i class="fa-regular fa-calendar me-1 bs-proj-s-meta-icon"></i>{{ $project->published_at?->format('Y/m/d') }}</span>
             <span class="bs-proj-s-author" data-bs-ps="author"><i class="fa-regular fa-user me-1 bs-proj-s-meta-icon"></i>{{ $project->user->display_name ?? $project->user->name ?? '' }}</span>
         </div>
         @if($project->featured_image)
