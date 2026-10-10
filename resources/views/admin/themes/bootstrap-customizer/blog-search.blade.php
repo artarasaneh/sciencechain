@@ -33,19 +33,17 @@
     <div class="pbc-crumb" data-goto="blog"><i class="ti ti-arrow-big-right-lines"></i><span>وبلاگ - صفحه جستجو</span></div>
 
     <div class="pbc-field">
-        <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
             <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوارکناری</label>
-            <div style="position:relative">
-                <button type="button" id="pbcBlogSearchSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                    <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
-                    <span id="pbcBlogSearchSidebarBtnLabel">{{ $bcBlogSidebarOptions[$settings['blog_search_sidebar']] }}</span>
-                </button>
-                <div id="pbcBlogSearchSidebarMenu" class="pbc-layout-menu" style="width:300px">
-                    <div class="pbc-sidebar-grid">
-                        @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                            <button type="button" class="pbc-sidebar-opt {{ $settings['blog_search_sidebar'] === $bcKey ? 'active' : '' }}" data-blog-search-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                        @endforeach
-                    </div>
+            <button type="button" id="pbcBlogSearchSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
+                <span id="pbcBlogSearchSidebarBtnLabel">{{ $bcBlogSidebarOptions[$settings['blog_search_sidebar']] }}</span>
+            </button>
+            <div id="pbcBlogSearchSidebarMenu" class="pbc-layout-menu pbc-menu-centered">
+                <div class="pbc-sidebar-grid">
+                    @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
+                        <button type="button" class="pbc-sidebar-opt {{ $settings['blog_search_sidebar'] === $bcKey ? 'active' : '' }}" data-blog-search-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
+                    @endforeach
                 </div>
             </div>
         </div>

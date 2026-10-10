@@ -76,38 +76,34 @@
                 @endphp
 
                 <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
+                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative;min-width:0">
                         <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">موقعیت سربرگ</label>
-                        <div style="position:relative;min-width:0">
-                            <button type="button" id="pbcTitleHeaderPosBtn" title="{{ $bcTitleHeaderPosOptions[$bcCurrentTitleHeaderPos] }}" style="max-width:100%;display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-browser" aria-hidden="true"></i>
-                                <span id="pbcTitleHeaderPosBtnLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">{{ $bcTitleHeaderPosOptions[$bcCurrentTitleHeaderPos] }}</span>
-                            </button>
-                            <div id="pbcTitleHeaderPosMenu" class="pbc-layout-menu" style="width:280px">
-                                <div class="pbc-sidebar-grid">
-                                    @foreach ($bcTitleHeaderPosOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $bcCurrentTitleHeaderPos === $bcKey ? 'active' : '' }}" data-title-header-pos="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                                    @endforeach
-                                </div>
+                        <button type="button" id="pbcTitleHeaderPosBtn" title="{{ $bcTitleHeaderPosOptions[$bcCurrentTitleHeaderPos] }}" style="max-width:100%;display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                            <i class="ti ti-browser" aria-hidden="true"></i>
+                            <span id="pbcTitleHeaderPosBtnLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">{{ $bcTitleHeaderPosOptions[$bcCurrentTitleHeaderPos] }}</span>
+                        </button>
+                        <div id="pbcTitleHeaderPosMenu" class="pbc-layout-menu pbc-menu-centered">
+                            <div class="pbc-sidebar-grid">
+                                @foreach ($bcTitleHeaderPosOptions as $bcKey => $bcLabel)
+                                    <button type="button" class="pbc-sidebar-opt {{ $bcCurrentTitleHeaderPos === $bcKey ? 'active' : '' }}" data-title-header-pos="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
+                                @endforeach
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
+                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative;min-width:0">
                         <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوع عنوان</label>
-                        <div style="position:relative;min-width:0">
-                            <button type="button" id="pbcTitleTypeBtn" title="{{ $bcTitleTypeOptions[$bcCurrentTitleType] }}" style="max-width:100%;display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-heading" aria-hidden="true"></i>
-                                <span id="pbcTitleTypeBtnLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">{{ $bcTitleTypeOptions[$bcCurrentTitleType] }}</span>
-                            </button>
-                            <div id="pbcTitleTypeMenu" class="pbc-layout-menu" style="width:280px">
-                                <div class="pbc-sidebar-grid">
-                                    @foreach ($bcTitleTypeOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $bcCurrentTitleType === $bcKey ? 'active' : '' }}" data-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                                    @endforeach
-                                </div>
+                        <button type="button" id="pbcTitleTypeBtn" title="{{ $bcTitleTypeOptions[$bcCurrentTitleType] }}" style="max-width:100%;display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                            <i class="ti ti-heading" aria-hidden="true"></i>
+                            <span id="pbcTitleTypeBtnLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">{{ $bcTitleTypeOptions[$bcCurrentTitleType] }}</span>
+                        </button>
+                        <div id="pbcTitleTypeMenu" class="pbc-layout-menu pbc-menu-centered">
+                            <div class="pbc-sidebar-grid">
+                                @foreach ($bcTitleTypeOptions as $bcKey => $bcLabel)
+                                    <button type="button" class="pbc-sidebar-opt {{ $bcCurrentTitleType === $bcKey ? 'active' : '' }}" data-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
+                                @endforeach
                             </div>
                         </div>
                     </div>

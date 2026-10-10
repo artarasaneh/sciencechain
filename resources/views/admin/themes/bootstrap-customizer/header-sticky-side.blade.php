@@ -30,21 +30,19 @@
                     $bcCurrentStickySide = $settings['header_sticky_side'] ?? 'disabled';
                 @endphp
                 <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
+                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
                         <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">سمت ثابت</label>
-                        <div style="position:relative">
-                            <button type="button" id="pbcStickySideBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="{{ $bcStickySideOptions[$bcCurrentStickySide]['icon'] }}" id="pbcStickySideBtnIcon" aria-hidden="true"></i>
-                                <span id="pbcStickySideBtnLabel">{{ $bcStickySideOptions[$bcCurrentStickySide]['label'] }}</span>
-                            </button>
-                            <div id="pbcStickySideMenu" class="pbc-layout-menu">
-                                <div class="pbc-layout-grid">
-                                    @foreach ($bcStickySideOptions as $bcKey => $bcOpt)
-                                        <button type="button" class="pbc-layout-opt {{ $bcCurrentStickySide === $bcKey ? 'active' : '' }}" data-sticky-side="{{ $bcKey }}" data-icon="{{ $bcOpt['icon'] }}" data-label="{{ $bcOpt['label'] }}">
-                                            <i class="{{ $bcOpt['icon'] }}" aria-hidden="true"></i><span>{{ $bcOpt['label'] }}</span>
-                                        </button>
-                                    @endforeach
-                                </div>
+                        <button type="button" id="pbcStickySideBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                            <i class="{{ $bcStickySideOptions[$bcCurrentStickySide]['icon'] }}" id="pbcStickySideBtnIcon" aria-hidden="true"></i>
+                            <span id="pbcStickySideBtnLabel">{{ $bcStickySideOptions[$bcCurrentStickySide]['label'] }}</span>
+                        </button>
+                        <div id="pbcStickySideMenu" class="pbc-layout-menu pbc-menu-centered">
+                            <div class="pbc-layout-grid">
+                                @foreach ($bcStickySideOptions as $bcKey => $bcOpt)
+                                    <button type="button" class="pbc-layout-opt {{ $bcCurrentStickySide === $bcKey ? 'active' : '' }}" data-sticky-side="{{ $bcKey }}" data-icon="{{ $bcOpt['icon'] }}" data-label="{{ $bcOpt['label'] }}">
+                                        <i class="{{ $bcOpt['icon'] }}" aria-hidden="true"></i><span>{{ $bcOpt['label'] }}</span>
+                                    </button>
+                                @endforeach
                             </div>
                         </div>
                     </div>

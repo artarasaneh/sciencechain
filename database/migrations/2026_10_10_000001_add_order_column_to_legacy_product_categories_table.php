@@ -17,6 +17,12 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // محافظت دوم (علاوه بر migration قبلی که rename رو انجام می‌ده): روی یک DB که به هر
+        // دلیل دیگه‌ای هنوز legacy_product_categories نداره، این migration به‌جای fail فقط
+        // بی‌اثر skip می‌شه — همون الگوی Schema::hasColumn محافظتیِ PageSeeder در این پروژه.
+        if (! Schema::hasTable('legacy_product_categories') || Schema::hasColumn('legacy_product_categories', 'order_column')) {
+            return;
+        }
         Schema::table('legacy_product_categories', function (Blueprint $table) {
             $table->integer('order_column')->default(0)->comment('ترتیب نمایش');
         });
@@ -24,6 +30,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasTable('legacy_product_categories') || ! Schema::hasColumn('legacy_product_categories', 'order_column')) {
+            return;
+        }
         Schema::table('legacy_product_categories', function (Blueprint $table) {
             $table->dropColumn('order_column');
         });
