@@ -17,21 +17,19 @@
                     $bcCurrentLayout = $settings['layout_mode'] ?? 'full-width';
                 @endphp
                 <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
+                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
                         <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">طرح‌بندی</label>
-                        <div style="position:relative">
-                            <button type="button" id="pbcLayoutBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-device-imac" aria-hidden="true"></i>
-                                <span id="pbcLayoutBtnLabel">{{ $bcLayoutOptions[$bcCurrentLayout] }}</span>
-                            </button>
-                            <div id="pbcLayoutMenu" class="pbc-layout-menu">
-                                <div class="pbc-layout-grid">
-                                    @foreach ($bcLayoutOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-layout-opt {{ $bcCurrentLayout === $bcKey ? 'active' : '' }}" data-layout="{{ $bcKey }}" data-label="{{ $bcLabel }}">
-                                            <i class="ti ti-device-imac" aria-hidden="true"></i><span>{{ $bcLabel }}</span>
-                                        </button>
-                                    @endforeach
-                                </div>
+                        <button type="button" id="pbcLayoutBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                            <i class="ti ti-device-imac" aria-hidden="true"></i>
+                            <span id="pbcLayoutBtnLabel">{{ $bcLayoutOptions[$bcCurrentLayout] }}</span>
+                        </button>
+                        <div id="pbcLayoutMenu" class="pbc-layout-menu pbc-menu-centered">
+                            <div class="pbc-layout-grid">
+                                @foreach ($bcLayoutOptions as $bcKey => $bcLabel)
+                                    <button type="button" class="pbc-layout-opt {{ $bcCurrentLayout === $bcKey ? 'active' : '' }}" data-layout="{{ $bcKey }}" data-label="{{ $bcLabel }}">
+                                        <i class="ti ti-device-imac" aria-hidden="true"></i><span>{{ $bcLabel }}</span>
+                                    </button>
+                                @endforeach
                             </div>
                         </div>
                     </div>
@@ -58,19 +56,17 @@
                     $bcCurrentSidebar = $settings['sidebar_layout'] ?? 'none';
                 @endphp
                 <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
+                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
                         <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوار کناری</label>
-                        <div style="position:relative">
-                            <button type="button" id="pbcSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
-                                <span id="pbcSidebarBtnLabel">{{ $bcSidebarOptions[$bcCurrentSidebar] }}</span>
-                            </button>
-                            <div id="pbcSidebarMenu" class="pbc-layout-menu" style="width:280px">
-                                <div class="pbc-sidebar-grid">
-                                    @foreach ($bcSidebarOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $bcCurrentSidebar === $bcKey ? 'active' : '' }}" data-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                                    @endforeach
-                                </div>
+                        <button type="button" id="pbcSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                            <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
+                            <span id="pbcSidebarBtnLabel">{{ $bcSidebarOptions[$bcCurrentSidebar] }}</span>
+                        </button>
+                        <div id="pbcSidebarMenu" class="pbc-layout-menu pbc-menu-centered">
+                            <div class="pbc-sidebar-grid">
+                                @foreach ($bcSidebarOptions as $bcKey => $bcLabel)
+                                    <button type="button" class="pbc-sidebar-opt {{ $bcCurrentSidebar === $bcKey ? 'active' : '' }}" data-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
+                                @endforeach
                             </div>
                         </div>
                     </div>

@@ -1222,19 +1222,17 @@
                 @endphp
 
                 <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
+                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
                         <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوارکناری</label>
-                        <div style="position:relative">
-                            <button type="button" id="pbcProjectSingleSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
-                                <span id="pbcProjectSingleSidebarBtnLabel">{{ $bcBlogSidebarOptions[$settings['project_single_sidebar']] }}</span>
-                            </button>
-                            <div id="pbcProjectSingleSidebarMenu" class="pbc-layout-menu" style="width:300px">
-                                <div class="pbc-sidebar-grid">
-                                    @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['project_single_sidebar'] === $bcKey ? 'active' : '' }}" data-project-single-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                                    @endforeach
-                                </div>
+                        <button type="button" id="pbcProjectSingleSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                            <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
+                            <span id="pbcProjectSingleSidebarBtnLabel">{{ $bcBlogSidebarOptions[$settings['project_single_sidebar']] }}</span>
+                        </button>
+                        <div id="pbcProjectSingleSidebarMenu" class="pbc-layout-menu pbc-menu-centered">
+                            <div class="pbc-sidebar-grid">
+                                @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['project_single_sidebar'] === $bcKey ? 'active' : '' }}" data-project-single-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
+                                @endforeach
                             </div>
                         </div>
                     </div>
@@ -1273,19 +1271,17 @@
                 <div class="pbc-section-bar"><span>نوشته های مرتبط</span> <i class="fa-solid fa-link"></i></div>
 
                 <div class="pbc-field">
-                    <div style="display:flex;align-items:center;justify-content:space-between">
+                    <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
                         <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوشته های مرتبط</label>
-                        <div style="position:relative">
-                            <button type="button" id="pbcProjectSingleRelatedColumnsBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                                <i class="ti ti-columns" aria-hidden="true"></i>
-                                <span id="pbcProjectSingleRelatedColumnsBtnLabel">{{ $bcBlogSingleRelatedColumnsOptions[$settings['project_single_related_columns']] }}</span>
-                            </button>
-                            <div id="pbcProjectSingleRelatedColumnsMenu" class="pbc-layout-menu" style="width:220px">
-                                <div class="pbc-sidebar-grid">
-                                    @foreach ($bcBlogSingleRelatedColumnsOptions as $bcKey => $bcLabel)
-                                        <button type="button" class="pbc-sidebar-opt {{ $settings['project_single_related_columns'] === $bcKey ? 'active' : '' }}" data-project-single-related-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                                    @endforeach
-                                </div>
+                        <button type="button" id="pbcProjectSingleRelatedColumnsBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                            <i class="ti ti-columns" aria-hidden="true"></i>
+                            <span id="pbcProjectSingleRelatedColumnsBtnLabel">{{ $bcBlogSingleRelatedColumnsOptions[$settings['project_single_related_columns']] }}</span>
+                        </button>
+                        <div id="pbcProjectSingleRelatedColumnsMenu" class="pbc-layout-menu pbc-menu-centered">
+                            <div class="pbc-sidebar-grid">
+                                @foreach ($bcBlogSingleRelatedColumnsOptions as $bcKey => $bcLabel)
+                                    <button type="button" class="pbc-sidebar-opt {{ $settings['project_single_related_columns'] === $bcKey ? 'active' : '' }}" data-project-single-related-columns="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
+                                @endforeach
                             </div>
                         </div>
                     </div>
