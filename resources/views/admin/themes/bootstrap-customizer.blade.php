@@ -1096,40 +1096,7 @@
             {{-- «وبلاگ ‹ تنظیمات بایگانی» — طبق RULES.md ۴.۱۰، نقشه‌ی کامل بالای فایل جدا --}}
             @include('admin.themes.bootstrap-customizer.blog-archive-settings')
 
-            {{-- ═══ سطح ۳ — وبلاگ ‹ استایل دهی به آرشیو (Capture269) ═══
-                 ۱۰ کاشی گروه اصلی + ۴ کاشی گروه «متا نوشته‌ها». طبق
-                 تصریح دقیق کاربر، «کانتینر»/«چکیده» (گروه اصلی) و هر ۴
-                 کاشی «متا نوشته‌ها» بدون تب شناور؛ بقیه با تب شناور.
-                 ⚠️ یک تفسیر گزارش‌شده: متن کاربر «آیکون تماس» رو در
-                 لیست ۱۰تایی گروه اصلی آورد — این پایین‌تر هیچ فیلد
-                 «تماس»ی توی همین صفحه نداره (کپی‌پیستِ اسم از پیام
-                 قبلی «پاورقی ‹ تنظیمات بیشتر»)؛ چون خودِ این صفحه یک
-                 فیلد واقعی «آیکون هاور» داره که تا این لحظه بدون کاشی
-                 استایل مونده بود، جایگزین منطقی همون شد. --}}
-            <div class="pbc-page" data-page="blog-archive-styling">
-                <div class="pbc-crumb" data-goto="blog"><i class="ti ti-arrow-big-right-lines"></i><span>وبلاگ - استایل دهی به آرشیو</span></div>
-
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="blog-archive-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-posts"><i class="fa-regular fa-file-lines"></i><span>نوشته‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-image"><i class="fa-regular fa-image"></i><span>تصویر</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-hover-icon"><i class="fa-solid fa-link"></i><span>آیکون هاور</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-package"><i class="fa-solid fa-box"></i><span>بسته بندی</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-pagination"><i class="fa-solid fa-table-cells"></i><span>صفحه بندی</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-readmore"><i class="fa-solid fa-arrow-left"></i><span>ادامه مطلب</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-readmore-icon"><i class="fa-regular fa-hand-pointer"></i><span>آیکون ادامه مطلب</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-excerpt"><i class="fa-regular fa-file-word"></i><span>چکیده</span></div>
-                </div>
-
-                <div class="pbc-section-bar"><span>متا نوشته‌ها</span> <i class="fa-solid fa-tag"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="blog-archive-meta-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-meta-avatar"><i class="fa-regular fa-user"></i><span>آواتار</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-meta-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-meta-date"><i class="fa-regular fa-calendar"></i><span>تاریخ</span></div>
-                </div>
-            </div>
+            @include('admin.themes.bootstrap-customizer.blog-archive-styling')
 
             {{-- ═══ سطح ۳ — وبلاگ ‹ تنظیمات برای هر نوشته (Capture110) ═══
                  «نوارکناری»: عیناً همون تابع `wireTextGridDropdown` و ۱۰

@@ -19041,8 +19041,84 @@ DB به baseline (قبل از هر تغییر) برگردوندم؛ رمز اد�
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ استایل دهی به آرشیو» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۰۹
+
+### پیش‌چک
+`git log`/grep روی `CHANGELOG-ARCHIVE.md` نشون داد همون روز، کمی زودتر، «وبلاگ ‹ تنظیمات بایگانی»
+(زیربخش خواهر، منوی سطح۲ جدا) جداسازی کامل شده بود (commit `7066ab0`، ورودی بالاتر همین فایل) — ولی
+«استایل دهی به آرشیو» (منوی سطح۲ دیگه، ۱۴ کاشی GSE) دست‌نخورده بود؛ با grep تأیید شد: نه partial
+مستقل، نه فایل JS مستقل، نه متد PHP اختصاصی برای این زیربخش وجود داشت.
+
+### audit
+- پنل: بلوک `data-page="blog-archive-styling"` (کرامب + ۱۰ کاشی گروه اصلی + نوار بخش «متا نوشته‌ها» +
+  ۴ کاشی) inline در `bootstrap-customizer.blade.php`، بدون هیچ فیلد متنی/دراپ‌داون — فقط کاشی GSE.
+- JS: ۱۴ خط `GSE_TARGETS['blog-archive-*'] = {...}` تخت/پشت‌سرهم در `bootstrap-customizer.js` (قبل از
+  بخش «وبلاگ ‹ تنظیمات برای هر نوشته»)، بدون هیچ draft/listener اختصاصی.
+- PHP: هیچ متد `blogArchiveStyl*`ی در کنترلر نبود — هر ۱۴ کلید (`blog_archive_*_style`) از قبل در
+  `GSE_STYLE_KEYS` مشترک کنترلر (ذخیره/بازخوانی عمومی) بودن.
+- رندر سایت: کلاس‌های `.bs-blog-*` از قبل در `posts/index.blade.php` (طبق RULES.md ۴.۱۰.۶ قبلاً مستقل/
+  تک‌منظوره اعلام شده، سر جداسازی «تنظیمات بایگانی»)؛ CSS واقعی از حلقه‌ی عمومی
+  `$bsGseSelectors`/`BSC_GSE_SELECTORS` در `layouts/app.blade.php` (مشترک چندبخشی، RULES.md ۴.۱۰.۶).
+- نتیجه: کل منطق section-specific فقط در ۲ فایل بود (Blade markup + GSE_TARGETS) — بدون نیاز به
+  `app/Support/*.php` یا متد PHP جدید؛ اولین صفحه‌ی «استایل دهی» در این پروژه که کاملاً GSE-only بوده
+  (بدون حتی یک فیلد عادی) و این الگوی سبک‌تر رو نشون داد.
+
+### baseline (قبل از تغییر)
+- محیط از قبل توسط SessionStart hook آماده نشده بود — دستی انجام شد: `php artisan key:generate`
+  (APP_KEY خالی بود)، `npm run build` (manifest نبود)، `php artisan storage:link`، فعال‌سازی تمِ
+  `bootstrap-classic` (هیچ تمی active نبود، به‌خاطرش `/blog` و پنل ۵۰۰ می‌دادن)، `db:seed` (DB خالی بود).
+- `database.sqlite` بک‌آپ گرفته شد (فایل‌سیستمی، محلی).
+- `php artisan test`: ۲۹۶/۲۹۶ سبز.
+- `e2e/customizer-edit-pencils.spec.mjs -g "وبلاگ ‹ بایگانی"` (تست موجود؛ هر ۱۴ مداد استایل + مدادهای
+  «تنظیمات» صفحه‌ی `/blog` واقعی، کلیک واقعی روی هر مداد): سبز.
+- اسکریپت Playwright موقت (خارج از `e2e/`، فقط این session): outerHTML کامل بلوک پنل، هندسه‌ی هر ۱۴
+  کاشی، ترتیب کلیدهای payload «انتشار» (۱۴ کلید `blog_archive_*_style`)، و HTML کامل صفحه‌ی `/blog`
+  ذخیره شدن.
+
+### جداسازی
+- ① `resources/views/admin/themes/bootstrap-customizer/blog-archive-styling.blade.php` (partial جدید،
+  نقشه بالای فایل طبق RULES.md ۴.۱۰.۵، markup عیناً با همون تورفتگی منتقل شد).
+- ② `resources/js/bootstrap-customizer/sections/blog-archive-styling.js`
+  (`BLOG_ARCHIVE_STYLING_GSE_TARGETS`، همون ۱۴ کلید/ترتیب قبلی) — در `bootstrap-customizer.js` با
+  `Object.assign(GSE_TARGETS, BLOG_ARCHIVE_STYLING_GSE_TARGETS)` در همون نقطه‌ی قبلی (بعد از
+  `FOOTER_WIDGETS_GSE_TARGETS`، الگوی مشابه آن بخش) جای ۱۴ خط inline قبلی نشست.
+- ③ PHP/رندر سایت: دست‌نخورده (طبق audit بالا) — `GSE_STYLE_KEYS`، `$bsGseSelectors`/
+  `BSC_GSE_SELECTORS`، و `posts/index.blade.php` فقط در نقشه‌ی بالای partial جدید ارجاع داده شدن.
+
+### اثبات «بدون تغییر» (بعد از تغییر، با همون baseline)
+- `npm run build` موفق (حجم باندل customizer عملاً یکسان) + `php artisan view:clear`.
+- outerHTML بلوک پنل: بایت‌به‌بایت یکسان. هندسه‌ی هر ۱۴ کاشی (x/y/عرض/ارتفاع): یکسان.
+- ترتیب کلیدهای payload «انتشار»: یکسان (۱۴ کلید، همون ترتیب).
+- HTML صفحه‌ی `/blog`: بعد از حذف توکن CSRF و متادیتای Debugbar (نویز per-request، طبق دستور کاربر)،
+  **بایت‌به‌بایت یکسان** — تفاوت طول خام فقط همین دو مورد بود.
+- `e2e/customizer-edit-pencils.spec.mjs -g "وبلاگ ‹ بایگانی"`: دوباره سبز.
+- `php artisan test`: دوباره ۲۹۶/۲۹۶ سبز.
+- `storage/logs/laravel.log`: تعداد خطا قبل/بعد یکسان (۹ خطای قدیمی، همه از قبل از env setup — بدون
+  خطای جدید).
+
+نتیجه: صفر تفاوت رفتاری واقعی.
+
+### عیب‌یابی فعال
+هیچ باگ واقعی‌ای توی همین زیربخش پیدا نشد — کار صرفاً جابه‌جایی کد بود، بدون اثر رفتاری. (یادآوری: باگ
+دیالکت SQLite/HAVING سایدبار «پرطرفدارها»ی وبلاگ که همون روز، در جداسازی «تنظیمات بایگانی»، گزارش شده
+بود هنوز رفع نشده — همین session هم به همون محدودیت برخورد؛ تکراریه، نه یافته‌ی جدید.)
+
+### پایان کار
+DB به baseline برگردوندم (۱۴ ردیف `Setting` که با کلیک‌های تستِ «انتشار» ساخته شده بود حذف شد؛ تمِ
+`bootstrap-classic` دوباره فعال شد چون جزو محیطه، نه نتیجه‌ی تست)؛ رمز ادمین seed‌شده
+(`admin@example.com`) به یک مقدار تصادفی rotate شد، جایی ثبت/افشا نشد.
+
+#### فایل‌های تغییریافته
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک inline حذف، `@include` جایگزین)
+- `resources/views/admin/themes/bootstrap-customizer/blog-archive-styling.blade.php` (جدید)
+- `resources/js/bootstrap-customizer.js` (import + `Object.assign`، ۱۴ خط inline حذف)
+- `resources/js/bootstrap-customizer/sections/blog-archive-styling.js` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (نوار پائین)» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP؛ نمونه‌ی 'footbtm' موتور مشترک نوارها؛ ۹ از ۱۰ خروجی بایت‌به‌بایت یکسان + HTML کامل کاستومایزر یکسان جز hash باندل JS و یک خط فقط-فاصله) — ۲۰۲۶-۱۰-۰۸
 - بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (جداکننده)» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP؛ ۳۴/۳۴ بایت‌به‌بایت یکسان + HTML کامل کاستومایزر یکسان جز hash باندل JS؛ رندر/پیش‌نمایش سایت = موتور مشترک جداکننده، فقط در نقشه) + 🐛 کاشی GSE «جداکننده» پاورقی selector نداشت (فقط UI+ذخیره) ⇒ `#bsFooterDivider` در bs_bar_gse_selectors() اضافه شد، سایت + پیش‌نمایش زنده — ۲۰۲۶-۱۰-۰۸
 
 عناوین فهرست تاریخچه‌ی `CLAUDE.md` با تاریخ قبل از ۲۰۲۶-۱۰-۰۴ — عیناً، با همون ترتیب (جدیدترین به قدیمی‌ترین)؛ منتقل‌شده در ۲۰۲۶-۱۰-۰۹ برای سبک‌کردن `CLAUDE.md`. روایت کامل هر عنوان جای دیگه‌ی همین فایله — با grep روی متن عنوان پیداش کن.

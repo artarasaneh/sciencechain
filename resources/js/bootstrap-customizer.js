@@ -69,6 +69,8 @@ import { registerHeaderTitleDividerGseTargets, headerTitleDividerDraft, initHead
 import { registerFooterDividerGseTargets, footerDividerDraft, initFooterDividerSection, initFooterDividerLivePreview, resendFooterDividerPreview } from './bootstrap-customizer/sections/footer-divider.js';
 import { FOOTER_WIDGETS_GSE_TARGETS, footerWidgetsDraft, initFooterWidgetsSection, initFooterWidgetsLivePreview } from './bootstrap-customizer/sections/footer-widgets.js';
 import { registerFooterExtraGseTargets, footerExtraDraft, initFooterExtraSection, initFooterExtraLivePreview, resendFooterExtraPreview } from './bootstrap-customizer/sections/footer-extra.js';
+// طبق قانون ۴.۱۰ RULES.md — «وبلاگ ‹ استایل دهی به آرشیو» در sections/blog-archive-styling.js (همین نقطه)
+import { BLOG_ARCHIVE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/blog-archive-styling.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -288,23 +290,8 @@ registerFooterDividerGseTargets(GSE_TARGETS);
 Object.assign(GSE_TARGETS, FOOTER_WIDGETS_GSE_TARGETS);
 // «پاورقی ‹ تنظیمات بیشتر» (Capture265) — ۴ کاشی: sections/footer-extra.js (همین نقطه، همون ترتیب)
 registerFooterExtraGseTargets(GSE_TARGETS);
-// «وبلاگ ‹ استایل دهی به آرشیو» — طبق تصریح دقیق کاربر، «کانتینر»/
-// «چکیده» (گروه اصلی) و هر ۴ کاشی «متا نوشته‌ها» بدون تب شناور؛
-// بقیه‌ی گروه اصلی با تب شناور.
-GSE_TARGETS['blog-archive-container']     = { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: '.bs-blog-container', draftKey: 'blog_archive_container_style' };
-GSE_TARGETS['blog-archive-posts']         = { label: 'نوشته‌ها',           hasHover: true,  hasDisplay: true, selector: '.bs-blog-post', draftKey: 'blog_archive_posts_style' };
-GSE_TARGETS['blog-archive-image']         = { label: 'تصویر',             hasHover: true,  hasDisplay: true, selector: '.bs-blog-image', draftKey: 'blog_archive_image_style' };
-GSE_TARGETS['blog-archive-hover-icon']    = { label: 'آیکون هاور',        hasHover: true,  hasDisplay: true, selector: '.bs-blog-hover-icon', draftKey: 'blog_archive_hover_icon_style' };
-GSE_TARGETS['blog-archive-package']       = { label: 'بسته بندی',         hasHover: true,  hasDisplay: true, selector: '.bs-blog-package', draftKey: 'blog_archive_package_style' };
-GSE_TARGETS['blog-archive-title']         = { label: 'عنوان',             hasHover: true,  hasDisplay: true, selector: '.bs-blog-title', draftKey: 'blog_archive_title_style' };
-GSE_TARGETS['blog-archive-pagination']    = { label: 'صفحه بندی',         hasHover: true,  hasDisplay: true, selector: '.bs-blog-pagination .page-link', draftKey: 'blog_archive_pagination_style' };
-GSE_TARGETS['blog-archive-readmore']      = { label: 'ادامه مطلب',        hasHover: true,  hasDisplay: true, selector: '.bs-blog-readmore', draftKey: 'blog_archive_readmore_style' };
-GSE_TARGETS['blog-archive-readmore-icon'] = { label: 'آیکون ادامه مطلب',  hasHover: true,  hasDisplay: true, selector: '.bs-blog-readmore-icon', draftKey: 'blog_archive_readmore_icon_style' };
-GSE_TARGETS['blog-archive-excerpt']       = { label: 'چکیده',             hasHover: false, hasDisplay: true, selector: '.bs-blog-excerpt', draftKey: 'blog_archive_excerpt_style' };
-GSE_TARGETS['blog-archive-meta-container']= { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: '.bs-blog-meta', draftKey: 'blog_archive_meta_container_style' };
-GSE_TARGETS['blog-archive-meta-avatar']   = { label: 'آواتار',            hasHover: false, hasDisplay: true, selector: '.bs-blog-meta-avatar', draftKey: 'blog_archive_meta_avatar_style' };
-GSE_TARGETS['blog-archive-meta-title']    = { label: 'عنوان',             hasHover: false, hasDisplay: true, selector: '.bs-blog-meta-title', draftKey: 'blog_archive_meta_title_style' };
-GSE_TARGETS['blog-archive-meta-date']     = { label: 'تاریخ',             hasHover: false, hasDisplay: true, selector: '.bs-blog-meta-date', draftKey: 'blog_archive_meta_date_style' };
+// «وبلاگ ‹ استایل دهی به آرشیو» — طبق قانون ۴.۱۰ RULES.md در sections/blog-archive-styling.js (همین نقطه)
+Object.assign(GSE_TARGETS, BLOG_ARCHIVE_STYLING_GSE_TARGETS);
 // «وبلاگ ‹ طرح‌ها برای هر نوشته» — گروه اصلی (بدون هدر).
 GSE_TARGETS['blog-single-container']  = { label: 'کانتینر',    hasHover: false, hasDisplay: true, selector: '.bs-blog-single', draftKey: 'blog_single_container_style' };
 GSE_TARGETS['blog-single-title']      = { label: 'عنوان',      hasHover: false, hasDisplay: true, selector: '.bs-bsg-title', draftKey: 'blog_single_title_style' };
