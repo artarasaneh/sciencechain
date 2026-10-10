@@ -40,7 +40,14 @@
      ذخیره/بازخوانی می‌شن و در پنل گزینه دارن، ولی هیچ‌جای posts/show.blade.php خونده نمی‌شن —
      دقیقاً همون الگوی blog_archive_pattern/blog_archive_image_size. به همین دلیل app/Support/BlogSingleSettings.php
      برای این سه متد ندارد (رندر واقعی وجود ندارد که محاسبه کند) و پیش‌نمایش زنده‌ی سایت هم برایشان
-     چیزی اعمال نمی‌کند — خودِ سایت هم هیچ اثری ندارد. --}}
+     چیزی اعمال نمی‌کند — خودِ سایت هم هیچ اثری ندارد.
+     ⚠️ ۳ باگ قانون تک‌خطی (RULES.md ۲.۱) — از قبل در این بخش بودن (موقع جداسازی عیناً کپی شدن)،
+     ضمن audit زنده‌ی کاربر پیدا و در ۲۰۲۶-۱۰-۱۰ رفع شدن: «مطالب قبلی و بعدی» (چک‌باکس، ۲خطی چون
+     عرض ستون ۲px از نیاز واقعی کمتر بود) → الگوی ellipsis+title عیناً از general-share-icons کپی شد؛
+     «اندازه تصاویر مرتبط» (select عرض auto، با طولانی‌ترین option یعنی «تصویر بندانگشتی گالری
+     art-shop» تا ۲۰۱px عریض می‌شد و لیبل رو به ۲خط می‌شکوند) → عرض select عیناً الگوی ۱۱۰px
+     pbcShopSingleLiveVisitors (shop-single-settings.blade.php) کپی شد؛ «عنوان نوشته های مرتبط»
+     (input ثابت ۱۶۰px، لیبل ۴کلمه‌ای جا نمی‌شد) → عرض input به ۱۳۰px کم شد، لیبل nowrap شد. --}}
 <div class="pbc-page" data-page="blog-single-settings">
     <div class="pbc-crumb" data-goto="blog"><i class="ti ti-arrow-big-right-lines"></i><span>وبلاگ - تنظیمات برای هر نوشته</span></div>
 
@@ -73,12 +80,12 @@
         <div class="pbc-check-cols">
             <div>
                 @foreach($bcBlogSingleFeaturesCol1 as $bfKey => $bfLabel)
-                    <label class="pbc-check-row"><span>{{ $bfLabel }}</span><input type="checkbox" class="pbc-checkbox" data-blog-single-feature="{{ $bfKey }}" {{ in_array($bfKey, $settings['blog_single_features']) ? 'checked' : '' }}></label>
+                    <label class="pbc-check-row" title="{{ $bfLabel }}"><span>{{ $bfLabel }}</span><input type="checkbox" class="pbc-checkbox" data-blog-single-feature="{{ $bfKey }}" {{ in_array($bfKey, $settings['blog_single_features']) ? 'checked' : '' }}></label>
                 @endforeach
             </div>
             <div>
                 @foreach($bcBlogSingleFeaturesCol2 as $bfKey => $bfLabel)
-                    <label class="pbc-check-row"><span>{{ $bfLabel }}</span><input type="checkbox" class="pbc-checkbox" data-blog-single-feature="{{ $bfKey }}" {{ in_array($bfKey, $settings['blog_single_features']) ? 'checked' : '' }}></label>
+                    <label class="pbc-check-row" title="{{ $bfLabel }}"><span>{{ $bfLabel }}</span><input type="checkbox" class="pbc-checkbox" data-blog-single-feature="{{ $bfKey }}" {{ in_array($bfKey, $settings['blog_single_features']) ? 'checked' : '' }}></label>
                 @endforeach
             </div>
         </div>
@@ -121,8 +128,8 @@
 
     <div class="pbc-field">
         <div class="pbc-field-label">
-            <span>اندازه تصاویر مرتبط</span>
-            <select class="pbc-select" id="pbcBlogSingleRelatedImageSize">
+            <span style="white-space:nowrap">اندازه تصاویر مرتبط</span>
+            <select class="pbc-select" id="pbcBlogSingleRelatedImageSize" style="max-width:110px;flex:0 0 110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ $bcBlogImageSizeOptions[$settings['blog_single_related_image_size']] }}">
                 @foreach ($bcBlogImageSizeOptions as $bcKey => $bcLabel)
                     <option value="{{ $bcKey }}" {{ $settings['blog_single_related_image_size'] === $bcKey ? 'selected' : '' }}>{{ $bcLabel }}</option>
                 @endforeach
@@ -132,8 +139,8 @@
 
     <div class="pbc-field">
         <div class="pbc-field-label">
-            <span>عنوان نوشته های مرتبط</span>
-            <input type="text" class="pb-input" style="width:160px" id="pbcBlogSingleRelatedTitle" value="{{ $settings['blog_single_related_title'] }}">
+            <span style="white-space:nowrap">عنوان نوشته های مرتبط</span>
+            <input type="text" class="pb-input" style="width:130px" id="pbcBlogSingleRelatedTitle" value="{{ $settings['blog_single_related_title'] }}">
         </div>
     </div>
 </div>

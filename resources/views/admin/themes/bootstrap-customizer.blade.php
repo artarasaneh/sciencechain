@@ -432,6 +432,9 @@
              scope چون جای دیگه استفاده نمی‌شه). --}}
         .pbc-page[data-page="general-share-icons"] .pbc-check-row { padding: 3px 0; font-size: 11.5px; }
         .pbc-page[data-page="general-share-icons"] .pbc-check-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        {{-- «وبلاگ ‹ تنظیمات برای هر نوشته»: عیناً همون باگ/رفع بالا (عرض ستون چک‌باکس‌ها ۲px از نیاز
+             واقعیِ «مطالب قبلی و بعدی» کمتر بود، بدون nowrap به ۲خط می‌شکست) — ۲۰۲۶-۱۰-۱۰. --}}
+        .pbc-page[data-page="blog-single-settings"] .pbc-check-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
         {{-- «تایپوگرافی»: کاشی‌های H1..H6 به‌جای آیکون فونت‌اوسام، یک
              برچسب متنی کوچیک (مثل عکس مرجع) دارن. --}}
         .pbc-tile-htag {
