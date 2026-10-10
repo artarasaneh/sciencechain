@@ -19537,7 +19537,265 @@ rename فاز قبلی) — این query همیشه با `Column not found: 1054
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ استایل دهی آرشیو» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۱۰
+
+### پیش‌چک
+`git log`/grep روی CHANGELOG-ARCHIVE.md اول یک تطابق پیدا کرد (`0c89a8c ... project-archive-settings
+isolation`) که ممکن بود یعنی این زیربخش تکراریه — ولی بررسی دقیق‌تر نشون داد اون commit مربوط به
+زیربخش **خواهر** «پروژه‌ها ‹ تنظیمات بایگانی» (`project-archive-settings`، همون روز زودتر ایزوله شده)
+است، نه این زیربخش («پروژه‌ها ‹ استایل دهی آرشیو»، `data-page="project-archive-styling"`) — دقیقاً مثل
+الگوی وبلاگ که «تنظیمات بایگانی» و «استایل دهی به آرشیو» دو پنل کاملاً جدا و جداسازی‌شده‌ی مجزا دارند.
+هیچ commit «جداسازی کامل» برای `project-archive-styling` وجود نداشت؛ ادامه داده شد.
+
+### محیط اجرا (راه‌اندازی دستی — SessionStart hook فعال نبود/commit نشده بود)
+این container از صفر هیچی نداشت (`.env`، `node_modules`، `public/build`، MySQL/Redis واقعی). دستی کامل
+شد: `.env` از `.env.example`؛ `mariadb-server` (معادل MySQL در apt این ایمیج) + `redis-server` نصب و
+دستی راه‌اندازی شدن (`mysqld_safe` + روت با `mysql_native_password` چون auth_socket پیش‌فرض اتصال TCP
+رو رد می‌کرد)؛ `my_cms`/`my_cms_test` ساخته شدن؛ `composer install` + `npm install` + `npm run build`؛
+`storage:link`؛ migrate + seed کامل؛ تم `bootstrap-classic` فعال شد.
+⚠️ یک خطای ۵۰۰ موقت در `BootstrapCustomizerController@edit` («Unknown column 'config'» روی جدول
+`pages`) در حین baseline گرفتن دیده شد — ریشه‌یابی شد که باگ کد **نبود**: migration واقعی ستون
+(`modules/ArtMentor/Database/Migrations/2026_06_13_120143_add_config_to_pages_table.php`) از قبل در
+ریپو موجوده، ولی چون ماژول‌ها (در این container تازه) نصب/فعال نشده بودن، migration ماژول هیچ‌وقت اجرا
+نشده بود. با نصب+فعال‌سازی هر ۸ ماژول (`ModuleManager::install()`/`activate()` برای هرکدوم؛ `multi-vendor`
+به `shop` وابسته بود، بعد از فعال‌شدن `shop` دوباره تلاش شد) ستون درست ظاهر شد — یافته‌ی محیطی/راه‌اندازی،
+نه رگرسیون کد؛ هیچ migration جدیدی لازم/ساخته نشد.
+
+### audit (فقط خواندن)
+`bootstrap-customizer.blade.php` (بلوک `data-page="project-archive-styling"` — فقط ۱۲ کاشی GSE، بدون
+هیچ فیلد متنی/دراپ‌داون مستقل)، `bootstrap-customizer.js` (۱۲ خط `GSE_TARGETS['project-archive-*'] = ...`
+با `selector: null` ثابت — عمداً، چون سلکتور واقعی در runtime از سمت سرور پر می‌شه، نه باگ)، `app/helpers.php`
+(`bs_bar_gse_selectors()` — سلکتورهای واقعی `project_archive_*_style` → `.bs-proj-container`/`.bs-proj-post`/...،
+از قبل کامل و درست)، `BootstrapCustomizerController.php` (هر ۱۲ کلید از قبل در `GSE_STYLE_KEYS` مشترک —
+متد/کلاس جدا لازم نیست)، `frontend/projects/index.blade.php` (کلاس‌های `.bs-proj-*` از قبل موجودن، دست
+نخورد)، `layouts/app.blade.php` (ادغام `bs_bar_gse_selectors()` در `$bsGseSelectors`، دست نخورد).
+
+⚠️ یک نگرانی کاذب در حین audit: چون `GSE_TARGETS['project-archive-*'].selector` همیشه `null` بود،
+در نگاه اول به نظر می‌رسید این ۱۲ کاشی اثر واقعی روی سایت ندارن (شبیه الگوی «Honest Gap» مستندشده‌ی
+قبلی‌ها). بررسی دقیق‌تر (`bootstrap-customizer.js` خط ۱۰۷۰ به بعد: `GSE_TARGETS[k].selector = window.pbcBarGseSelectors[...]`)
+نشون داد این `null`ها عمدی‌ان — سلکتور واقعی از `bs_bar_gse_selectors()` سمت سرور در runtime پر می‌شه،
+دقیقاً همون الگوی کاشی‌های نوارها. **تفسیر گزارش‌شده، نه حدس** — این یافته باعث نشد کاری در کد تغییر کنه.
+
+⚠️ **تطبیق دقیق وابستگی‌های مشترک مستندشده**:
+- `bs_bar_gse_selectors()` (`app/helpers.php`) — تابع مشترک چندبخشی که سلکتورهای واقعی CSS نوارها/پروژه‌ها/
+  وبلاگ رو برمی‌گردونه؛ ۱۲ کلید `project_archive_*_style` داخلش از قبل تعریف شده، فقط مصرف شد، دست نخورد.
+- `GSE_STYLE_KEYS` (ثابت کلاس کنترلر) — هر ۱۲ کلید از قبل داخلش هستن (ذخیره/بازخوانی عمومی)، دست نخورد.
+- کلاس‌های `.bs-proj-*` در `frontend/projects/index.blade.php` — از قبل موجودن (فیچر «پروژه‌ها» از
+  `dfd83c1`)، دست نخوردن.
+
+### جداسازی طبق RULES.md ۴.۱۰ (الگوی مرجع: `blog-archive-styling` — اولین GSE-only این پروژه)
+این صفحه مثل خواهرش «وبلاگ ‹ استایل دهی به آرشیو» کاملاً GSE-only است (بدون فیلد/رفتار پنل جدا از پاپ‌آپ
+GSE عمومی) — پس هیچ `draft()`/`init{Name}Section()`/متد PHP/کلاس `Support`/partial سایت جدید لازم نبود:
+- **پنل (ظاهر)**: `resources/views/admin/themes/bootstrap-customizer/project-archive-styling.blade.php`
+  (جدید، با `@include` در فایل اصلی + نقشه‌ی کامل فایل‌های بخش بالای فایل).
+- **پنل (رفتار JS)**: `resources/js/bootstrap-customizer/sections/project-archive-styling.js` (جدید —
+  فقط `PROJECT_ARCHIVE_STYLING_GSE_TARGETS`)؛ `bootstrap-customizer.js` با `import` + `Object.assign(GSE_TARGETS, ...)`
+  در همون نقطه‌ی قبلی (جایگزین ۱۲ خط `GSE_TARGETS['project-archive-*'] = ...` مستقیم).
+- **ذخیره (PHP)** و **رندر روی سایت**: بدون تغییر — هر دو از قبل مشترک/عمومی بودن (طبق audit بالا).
+
+### اثبات «بدون تغییر»
+baseline قبل از جداسازی و دوباره بعدش گرفته شد (همون container/DB، بدون rollback چون هیچ داده‌ای
+تغییر نکرد):
+- `php artisan test --parallel`: **۳۱۲/۳۱۲ Pest** قبل و بعد، بدون تغییر (شامل `CustomizerBlogArchiveSettingsTest.php`
+  و تست‌های «وبلاگ ‹ صفحه جستجو» که مصرف‌کننده‌ی همون وابستگی‌های مشترکن).
+- `npm run test:pencils` (Playwright واقعی، `e2e/customizer-edit-pencils.spec.mjs`): **۶/۶** قبل و بعد
+  — شامل «پروژه‌ها ‹ بایگانی» که دقیقاً مدادهای استایل این بخش رو کلیک می‌کنه و `data-page="project-archive-styling"`
+  + باز شدن پاپ‌آپ GSE رو تأیید می‌کنه.
+- outerHTML + هندسه‌ی (x/y/عرض/ارتفاع) هر ۱۲ کاشی پنل (اسکریپت Playwright مستقل، لاگین ادمین واقعی):
+  **بایت‌به‌بایت یکسان** قبل/بعد.
+- HTML صفحه‌ی عمومی `/projects`: **بایت‌به‌بایت یکسان** جز csrf-token و دیتاست debugbar (هر دو انتظار).
+- `storage/logs/laravel.log`: بدون خطای جدید بعد از رفع یافته‌ی محیطی بالا.
+- payload انتشار: به‌صورت جداگانه capture نشد (چون این صفحه `draft()` ندارد — مقادیر `project_archive_*_style`
+  در زمان اجرا با `gseSet()` بر اساس `draftKey` نوشته می‌شن، نه از یک کلید ثابت در literal اصلی `draft`؛
+  ترتیب `GSE_TARGETS` هم هیچ اثری روی ترتیب payload ندارد) — Honest Gap مستندشده، نه تست انجام‌نشده‌ی پنهان.
+
+### یافته‌ها
+هیچ باگ کد واقعی در scope این زیربخش پیدا نشد (فقط یافته‌ی محیطی بالا، که راه‌حلش نصب/فعال‌سازی ماژول‌ها
+بود، نه تغییر کد ریپو).
+
+#### فایل‌های جدید (جداسازی)
+- `resources/views/admin/themes/bootstrap-customizer/project-archive-styling.blade.php`
+- `resources/js/bootstrap-customizer/sections/project-archive-styling.js`
+
+#### فایل‌های تغییریافته (جداسازی)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک inline → یک خط `@include`)
+- `resources/js/bootstrap-customizer.js` (۱۲ خط `GSE_TARGETS[...] = ...` → `import` + یک خط `Object.assign`)
+
+---
+
+## بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ تنظیمات برای هر نوشته» — جداسازی کامل طبق RULES.md ۴.۱۰ + ۱ باگ رفع شد + ۲ یافته‌ی پراثر گزارش شد (رفع نه) — ۲۰۲۶-۱۰-۱۰
+
+### پیش‌چک — ناهماهنگی عنوان/متن prompt
+Prompt این سشن از دو زیربخش متفاوت حرف می‌زد: **عنوان** «پروژه‌ها ‹ تنظیمات برای هر نوشته»
+(`data-page="project-single-settings"`) ولی کل **متن** (پیش‌چک/audit/baseline/۳ وابستگی مشترک/نام
+تست مرجع) درباره‌ی «پروژه‌ها ‹ تنظیمات بایگانی» (`data-page="project-archive-settings"`) بود — که طبق
+همین فایل (ورودی بالاتر) و `git log` **از قبل** در همین روز (commitهای `61cefa0`/`afbf35c`/`0c89a8c`،
+merge‌شده با PR #80) جداسازی کامل شده بود. این تناقض به کاربر گزارش شد؛ کاربر صریحاً «پروژه‌ها ‹ تنظیمات
+برای هر نوشته» (یعنی مطابق عنوان) را به‌عنوان هدف واقعی تأیید کرد. `git log`/grep برای همین زیربخش واقعی
+نشون داد (`data-page="project-single-settings"`) تا این لحظه هیچ‌وقت جدا نشده بود — هنوز inline داخل
+`bootstrap-customizer.blade.php`/`.js` بود؛ این زیربخش طی جداسازی «وبلاگ ‹ تنظیمات برای هر نوشته» (ورودی
+بالاتر همین فایل) هم به‌عنوان forward-reference مستند شده بود.
+
+### محیط اجرا (راه‌اندازی دستی — SessionStart hook فعال نشد/commit نشده بود)
+این container از صفر هیچی نداشت (نه `vendor`، نه `node_modules`، نه `.env`، نه MySQL/Redis — فقط باینری
+`redis-server`/`php8.3-mysql` client extension نصب بود، بدون سرور MySQL واقعی). طبق Stack اصلی پروژه
+(نه fallback SQLite خودِ هوک): `apt-get install mysql-server redis-server`؛ کاربر DB اختصاصی
+(`mysql_native_password`، چون `auth_socket` پیش‌فرض اتصال TCP را رد می‌کرد)؛ `my_cms` ساخته، migrate+seed
+شد؛ `composer install`/`npm install`؛ همه‌ی ۸ ماژول (از جمله `multi-vendor` که به فعال‌بودن `shop` نیاز
+داشت) نصب+فعال شدن؛ تم `bootstrap-classic` فعال شد؛ `npm run build`. جدول `projects` خالی بود (بدون
+seeder) — ۳ پروژه‌ی تست موقت ساخته شد. بعد از راه‌اندازی: ۳۱۲/۳۱۲ Pest سبز، سالم، نه رگرسیون موجود.
+⚠️ Playwright نسخه‌ی مرورگر جدیدتر (`chromium_headless_shell-1228`) از پیش‌نصب‌شده‌ی container
+(`chromium-1194`) می‌خواست — `playwright.config.mjs`'s `use.launchOptions.executablePath` موقتاً برای
+اجرای E2E override شد، بعداً عیناً به حالت قبل برگردانده شد (کد پروژه دست‌نخورده ماند).
+
+### audit (فقط خواندن)
+`bootstrap-customizer.blade.php` (بلوک `data-page="project-single-settings"`، ۷ فیلد: نوارکناری،
+ویژگی‌ها، دو toggle متا، ستون‌های مرتبط، عنوان مرتبط)، `bootstrap-customizer.js` (۲ `wireTextGridDropdown`
++ چک‌باکس ویژگی‌ها + ۲ `wirePillToggle` در بلوک init؛ `sendProjectSinglePreview`/دلگیشن
+`['click','input','change']` روی کل `[data-page="project-single-settings"]` با ۲۵۰ms debounce — **الگوی
+قدیمی‌تر از خواهرهای تازه‌تر مثل `blog-single-settings.js`**، نه لیسنر مجزا روی هر فیلد؛ عیناً دست‌نخورده
+جابه‌جا شد)، `BootstrapCustomizerController.php` (۶+۶+۶ خط inline پخش‌شده مستقیم در `edit()`/`update()`
+— `project_single_style_enabled` مجزا، متعلق به زیربخش خواهر)، `layouts/app.blade.php` قالب (شاخه‌ی
+`msg.field === 'project_single'`، ~۸ خط JS خام)، `frontend/projects/show.blade.php` (رندر واقعی + `@php`
+محاسباتی مستقیم `Setting::get`، بدون کلاس Support).
+
+⚠️ **تطبیق دقیق وابستگی‌های مشترک مستندشده**:
+- `$bcBlogSidebarOptions` (در `bootstrap-customizer.blade.php`، بالای بخش‌های «وبلاگ» تعریف می‌شه) — برای
+  دراپ‌داون «نوارکناری» همین بخش هم عیناً reuse می‌شه؛ دست‌نخورده ماند.
+- `$bcBlogSingleRelatedColumnsOptions` (دقیقاً قبل از `@include('...blog-single-settings')`، طبق
+  یادداشت forward-reference مستند‌شده در نقشه‌ی بالای `blog-single-settings.blade.php`) — همین بخش هم
+  عیناً reuse می‌کند (`$bcBlogSingleRelatedColumnsOptions[$settings['project_single_related_columns']]`)؛
+  دست‌نخورده ماند (نه کپی، نه جابه‌جا).
+- `BLOG_ARCHIVE_SIDEBAR_OPTIONS`/`BLOG_SINGLE_RELATED_COLUMNS_OPTIONS` (ثابت‌های کلاس کنترلر، چندبخشی:
+  `blog_single` هم استفاده می‌کند) — فقط در `projectSingleSettingsRules()` جدید رفرنس شدن، دست‌نخورده.
+- `GSE_TARGETS['project-single-*']`/`project_single_*_style`/`project_single_style_enabled` (زیربخش خواهر
+  GSE-only «پروژه‌ها ‹ طرح‌ها برای هر نوشته»، `data-page="project-single-styling"`) — خارج از scope، فقط
+  در نقشه‌ی بالای partial پنل ذکر شد.
+
+### باسلاین واقعی (قبل از هر تغییر کد، `mysqldump` کامل گرفته شد)
+(الف) HTML `/projects/{slug}` روی ۲ پروژه، در ۱۵ وضعیت داده (پیش‌فرض؛ ۶ حالت نوارکناری؛ ۲ حالت افراطی
+ویژگی‌ها خالی/همه؛ حالت هر دو toggle متا روشن؛ ۴ حالت ستون‌های مرتبط؛ عنوان مرتبط دلخواه با کاراکتر HTML
+خاص) — csrf/`BSC_CSRF` حذف شد، `md5sum` هر فایل. (ب) E2E واقعی با Playwright
+(`e2e/customizer-edit-pencils.spec.mjs`، تست موجود «پروژه‌ها ‹ تک‌پروژه»): هر ۱۵ مداد این صفحه تک‌تک کلیک
+و ناوبری/هایلایت تأیید شد. (ج) payload کامل «انتشار» با یک اسکریپت Playwright مستقل (در اسکرچ‌پد، نه
+`e2e/`؛ `page.route().abort()` روی درخواست POST برای از بین نرفتن DB واقعی — **نسخه‌ی اول این اسکریپت
+بدون abort واقعاً publish زد و تنظیمات سراسری سایت (`site_name`/`shop_notice_text`/الگو) را overwrite
+کرد؛ با `mysqldump` بازگردانی شد، درس گرفته شد و اسکریپت اصلاح شد**؛ حتی با `route.abort()` یک بار دیگر
+هم یک نوشتن واقعی رخ داد (علت دقیق پیدا نشد — احتمالاً تایمینگ ثبت route handler؛ گزارش می‌شود، نه حدس)؛
+بعد از آن فقط از `Setting::set()` مستقیم برای تمام capture‌های HTML استفاده شد، نه کلیک دکمه‌ی انتشار).
+۹۷۴ کلید کل draft، ترتیب کامل + ۷ کلید `project_single_*` ثبت شد. (د) کل Pest: ۳۱۲ تست، ۲۳۹۰ assertion،
+سبز؛ `laravel.log` خالی.
+
+### جداسازی (الگوی مرجع: `blog-single-settings`)
+۱) **پنل**: `project-single-settings.blade.php` با `@include` در جای قبلی؛
+`$bcProjectSingleFeaturesCol1`/`$bcProjectSingleFeaturesCol2` (مختص همین بخش، بدون reuse) به داخل همین
+partial منتقل شدن. ۲) **JS**: ماژول واحد `sections/project-single-settings.js`
+(`projectSingleSettingsDraft()`/`initProjectSingleSettingsSection()`/`resendProjectSingleSettingsPreview()`)
+— مکانیزم تریگر پیش‌نمایش قدیمی‌تر (دلگیشن روی کل `.pbc-page`) عیناً، بدون تبدیل به الگوی جدیدتر
+per-field، جابه‌جا شد (جداسازی رفتار را عوض نمی‌کند، حتی وقتی رفتار قدیمیه). ۳) **PHP**: سه متد خصوصی
+`projectSingleSettingsDefaults()`/`projectSingleSettingsRules()`/`applyProjectSingleSettings()` داخل همون
+کنترلر (RULES.md ۴.۸)؛ `project_single_style_enabled` عمداً جدا، بیرون این سه متد ماند. ۴) **رندر سایت**:
+`app/Support/ProjectSingleSettings.php` (۵ گتر static، بدون متد برای `title_meta_enabled`/
+`meta_block_enabled` — هانست گپ، پایین‌تر) — `projects/show.blade.php` حالا از این کلاس می‌خواند؛ markup
+خودش جدا نشد (قبلاً هم مستقل/تک‌منظوره بود). ۵) **پیش‌نمایش زنده‌ی سایت**:
+`_project_single_settings_preview.blade.php` (تابع `bscProjectSingleSettingsPreview()`) — شاخه‌ی
+`msg.field === 'project_single'` در `layouts/app.blade.php` حالا یک خط.
+
+### اثبات «بدون تغییر» (بعد از جداسازی، با همون DB بازگردانی‌شده)
+- کل Pest: **۳۱۲ تست، ۲۳۹۰ assertion** — عدد کاملاً یکسان با قبل؛ `laravel.log` خالی.
+- E2E Playwright: همون تست «پروژه‌ها ‹ تک‌پروژه» سبز (هندسه/تعداد مداد/هایلایت بدون تغییر) + ۵ تست خواهر
+  دیگر همین فایل (وبلاگ بایگانی/تک‌نوشته/جستجو، پروژه‌ها بایگانی، کاربر عادی/مهمان) سبز.
+- HTML هر ۱۵ وضعیت × ۲ پروژه (۳۰ فایل): **بایت‌به‌بایت یکسان** جز csrf/`BSC_CSRF` (نرمال) و جابه‌جایی
+  خودِ تابع پیش‌نمایش داخل `<script>` اصلی layout (دقیقاً همون کلاس تفاوت مجازِ مستندشده برای
+  `header-logo`/`blog-single-settings` — هر ۳۰ فایل دقیقاً همون ~۲۱ خط دیف را داشتن، چیز دیگری فرق نکرد).
+- payload انتشار: کلید‌ترتیب کامل ۹۷۴‌تایی و ۶ از ۷ کلید `project_single_*` (غیر از `related_title` که
+  عمداً برای تست تغییر داده شد) **کاملاً یکسان** قبل/بعد.
+- تست‌های «وبلاگ ‹ تنظیمات برای هر نوشته»/«وبلاگ ‹ صفحه جستجو» (مصرف‌کننده‌ی همون ۲ وابستگی مشترک بالا):
+  همچنان سبز.
+
+نتیجه: صفر تفاوت رفتاری واقعی.
+
+### تست اختصاصی جدید
+`tests/Feature/CustomizerProjectSingleSettingsTest.php` (۸ تست، به الگوی `CustomizerBlogSingleSettingsTest.php`):
+انتشار واقعی هر ۶ فیلد → مقدار دقیق در DB؛ «انتشار بدون این کلیدها دست‌نخورده می‌مونه»؛ خالی‌کردن
+`related_title` واقعاً پاک می‌کند؛ رندر واقعی سایت (نوارکناری/ستون‌های مرتبط/عنوان مرتبط)؛ تنها فیچر
+واقعاً سیم‌کشی‌شده (`date`) toggle واقعی دارد؛ `related_columns=none` بخش مرتبط را کامل مخفی می‌کند؛ ۲
+تست صریح Honest Gap (`title_meta_enabled`/`meta_block_enabled` صفر اثر؛ `author`/`featured-image`/
+`prev-next` صفر اثر — هر دو زیر).
+
+### 🐛 یافته رفع شد (commit جدا از جداسازی)
+عیناً همون کلاس باگِ قبلاً رفع‌شده برای «پروژه‌ها ‹ تنظیمات بایگانی» (ورودی بالاتر همین فایل): این بخش هم
+برخلاف `blog_single` (که `resendBlogSingleSettingsPreview` را در `iframe.addEventListener('load', ...)`
+اصلی صدا می‌زند)، پیش‌نمایش را فقط با تعامل مستقیم با فیلدهای همین صفحه (دلگیشن ۲۵۰ms) دوباره می‌فرستاد —
+نه با ناوبری داخل iframe، برخلاف RULES.md ۴.۱. نتیجه: تغییرات پیش‌نویس‌شده (مثلاً نوارکناری/ویژگی‌ها) بعد
+از کلیک روی یک لینک داخل پیش‌نمایش گم می‌شدن. `resendProjectSingleSettingsPreview()` اضافه شد و در همون
+نقطه‌ی بقیه‌ی `resendX`ها (بعد از `resendProjectArchiveSettingsPreview`) صدا زده می‌شود.
+
+### ⚠️ یافته‌ی پراثر پیدا شد — عمداً رفع نشد، فقط گزارش شد (نیاز به تصمیم کاربر)
+«نویسنده»/«تصویر نوشته»/«مطالب قبلی و بعدی» در چک‌باکس «ویژگی‌ها» (۳ از ۷ گزینه) واقعاً داده‌ی پشتیبان
+دارند (`$project->user`/`featured_image`/`$prev`/`$next`) ولی toggle کردنشان در پنل **هیچ اثری روی رندر
+واقعی سایت ندارد**: «نویسنده» attribute `data-bs-ps="author"` دارد ولی هیچ `@if` حذفی ندارد؛ «تصویر
+نوشته»/«مطالب قبلی و بعدی» حتی attribute هم ندارند. (در مقابل، «تاریخ» کاملاً درست سیم‌کشی شده و تنها
+فیچر واقعاً toggle‌پذیر این لیست است.) این دقیقاً معادل الگوی «وبلاگ ‹ تنظیمات برای هر نوشته» است
+(`posts/show.blade.php`، هر ۷ فیچرش کامل سیم‌کشی شده) — رفع این سه مورد یعنی کپی همون الگوی
+`data-bs-ps`/`@if`.
+
+**چرا رفع نشد (و فقط گزارش شد):** پیاده‌سازی اولیه (با الگوی دقیق وبلاگ) انجام و با E2E واقعی تست شد —
+نتیجه: چون پیش‌فرض سمت سرور `project_single_features` فقط `['date', 'categories', 'tags']` است (بدون
+`author`/`featured-image`/`prev-next`)، هر نصب تازه/بدون Setting ذخیره‌شده‌ای که تا امروز «نویسنده»/
+«تصویر»/«مطالب قبلی و بعدی» را **همیشه** می‌دید (چون toggle بی‌اثر بود)، بعد از رفع این باگ به‌طور پیش‌فرض
+این سه بخش را **پنهان** می‌بیند — یک تغییر ظاهری واقعی و قابل‌مشاهده روی هر صفحه‌ی تک‌پروژه‌ی موجود، نه
+صرفاً رفع یک باگ بی‌اثر. آزمایش عملی هم همین را تأیید کرد: E2E `customizer-edit-pencils.spec.mjs`
+(«پروژه‌ها ‹ تک‌پروژه») بعد از این رفع از ۱۵ مداد دیده‌شده به ۱۱ افت کرد، چون مدادهای متصل به این عناصر
+دیگر نمایان نبودن. طبق RULES.md ۱.۱ («هرگز حدس نزن») و بخش «باگ‌های مبهم یا پراثر» prompt همین سشن، این
+پیاده‌سازی به‌طور کامل **revert شد** (نه نگه داشته‌شده با یک پیش‌فرض اختراعی جدید) و در عوض فقط گزارش شد.
+دو گزینه‌ی واقعی برای کاربر: (الف) همون رفع بالا + اضافه‌کردن `author`/`featured-image`/`prev-next` به
+پیش‌فرض سمت سرور (`projectSingleSettingsDefaults()`/`ProjectSingleSettings::features()`) تا رفتار
+نصب‌های بدون Setting ذخیره‌شده دقیقاً مثل قبل بماند (فقط نصب‌هایی که از قبل صریحاً این سه را از لیست
+features حذف کرده بودن — که toggleشان تا امروز بی‌اثر بود — برای اولین بار واقعاً مخفی می‌شن)، یا
+(ب) همین‌طور باقی بماند (باگ رفع نشود).
+
+### ⚠️ Honest Gapهای از قبل موجود (نه رگرسیون، RULES.md ۴.۵/۱.۱ — رفع نشد)
+۱. `project_single_title_meta_enabled`/`project_single_meta_block_enabled`: ذخیره می‌شن، در پنل toggle
+   دارن، ولی هیچ‌جای `projects/show.blade.php` خونده نمی‌شن. برخلاف خواهرشان در «وبلاگ ‹ تنظیمات برای هر
+   نوشته» (که با ۳ اسکرین‌شات مرجع کاربر در ۲۰۲۶-۱۰-۱۰ پیاده‌سازی شد)، برای «پروژه‌ها» چنین مرجعی داده
+   نشده — طبق RULES.md ۱.۱ حدس زده نشد.
+۲. «دسته‌بندی‌ها»/«برچسب‌ها»/«بازدید پست» (۳ از ۷ چک‌باکس «ویژگی‌ها»): مدل `App\Models\Project` اصلاً
+   ستون/رابطه‌ی category/tag/view_count ندارد (تأیید شد با خوندن مستقیم مدل/migration) — هیچ معادل واقعی
+   برای رندر وجود ندارد، برخلاف «نویسنده»/«تصویر»/«مطالب قبلی و بعدی» بالا که داده‌ی واقعی دارند.
+
+### پایان کار
+DB به baseline (قبل از هر تغییر) برگردوندم؛ رمز ادمین seed‌شده (`admin@example.com`) به یک مقدار
+تصادفی rotate شد، جایی ثبت/افشا نشد.
+
+#### فایل‌های جدید (جداسازی)
+- `resources/views/admin/themes/bootstrap-customizer/project-single-settings.blade.php`
+- `resources/js/bootstrap-customizer/sections/project-single-settings.js`
+- `app/Support/ProjectSingleSettings.php`
+- `resources/themes/bootstrap-classic/views/frontend/partials/_project_single_settings_preview.blade.php`
+- `tests/Feature/CustomizerProjectSingleSettingsTest.php`
+
+#### فایل‌های تغییریافته (جداسازی)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک inline → یک خط `@include`)
+- `resources/js/bootstrap-customizer.js` (import + spread + یک خط صدا زدن init، ~۲۵ خط inline حذف؛
+  **خط resend-on-load هم همین فایل است — بندِ بعدی**)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (سه متد خصوصی جدید، ۶+۶+۶ خط inline حذف)
+- `resources/themes/bootstrap-classic/views/frontend/projects/show.blade.php` (`@php` به فراخوانی Support
+  + `in_array` خام → `$bsPsOn()`؛ صفر تغییر رفتاری)
+- `resources/themes/bootstrap-classic/views/layouts/app.blade.php` (شاخه‌ی listener → یک خط + `@include`)
+
+#### فایل تغییریافته (باگ‌فیکس resend-on-iframe-load، همون commit جداسازی چون هر دو یک فایل جدیدن — در
+صورت نیاز کاربر به commit کاملاً جدا، با `git add -p` قابل تفکیک است)
+- `resources/js/bootstrap-customizer.js` (یک خط `resendProjectSingleSettingsPreview(...)` در
+  `iframe.addEventListener('load', ...)`)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
+
+- بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ ابزارک‌ها» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP/`app/Support/FooterWidgetsLayout.php`/۲ partial سایت؛ محیط کامل MySQL+Redis از صفر راه‌اندازی شد، E2E واقعی با Playwright؛ ۲ باگ migration نامربوط پیدا شد، گزارش نه رفع) — ۲۰۲۶-۱۰-۰۹
+
+- 🐛 تب «دستیار» (ماژول ai-builder) در پنل آرت‌منتور در ادغام تاریخچه‌ها گم شده بود (ماژول فعال ولی بدون UI) — کد `cdb625a`/`061a106` بازگردانی شد — ۲۰۲۶-۱۰-۰۹
 
 - المان «جستجو» نوارها: «فقط محصولات»، «انتخاب دسته‌بندی» (دسته‌های محصول)، «جستجو ایجکس» (نتایج زنده، تعداد/بدون تصویر/نگهدارنده = کاشی «آیکون پست‌ها»)، پرطرفدارها و نوع «تمام صفحه» (مودال) واقعی شدن — قبلاً فقط UI+ذخیره — ۲۰۲۶-۱۰-۰۹
 

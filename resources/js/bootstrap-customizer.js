@@ -44,6 +44,8 @@ import { blogArchiveSettingsDraft, initBlogArchiveSettingsSection, resendBlogArc
 import { blogSingleSettingsDraft, initBlogSingleSettingsSection, resendBlogSingleSettingsPreview } from './bootstrap-customizer/sections/blog-single-settings.js';
 import { blogSearchDraft, initBlogSearchSection, resendBlogSearchPreview } from './bootstrap-customizer/sections/blog-search.js';
 import { projectArchiveSettingsDraft, initProjectArchiveSettingsSection, resendProjectArchiveSettingsPreview } from './bootstrap-customizer/sections/project-archive-settings.js';
+// «پروژه‌ها ‹ تنظیمات برای هر نوشته» — کل JS این بخش (draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
+import { projectSingleSettingsDraft, initProjectSingleSettingsSection, resendProjectSingleSettingsPreview } from './bootstrap-customizer/sections/project-single-settings.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
 // «سربرگ ‹ سربرگ (الگوی دلخواه)» — کل JS این بخش (draft، listenerها، پیش‌نمایش الگوها) در یک ماژول.
@@ -75,6 +77,7 @@ import { FOOTER_WIDGETS_GSE_TARGETS, footerWidgetsDraft, initFooterWidgetsSectio
 import { registerFooterExtraGseTargets, footerExtraDraft, initFooterExtraSection, initFooterExtraLivePreview, resendFooterExtraPreview } from './bootstrap-customizer/sections/footer-extra.js';
 // طبق قانون ۴.۱۰ RULES.md — «وبلاگ ‹ استایل دهی به آرشیو» در sections/blog-archive-styling.js (همین نقطه)
 import { BLOG_ARCHIVE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/blog-archive-styling.js';
+import { PROJECT_ARCHIVE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/project-archive-styling.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -319,19 +322,8 @@ GSE_TARGETS['blog-single-related-titles']          = { label: 'عنوان‌ها
 GSE_TARGETS['blog-single-related-meta']            = { label: 'متا',          hasHover: false, hasDisplay: true, selector: '.bs-bsg-rel-meta', draftKey: 'blog_single_related_meta_style' };
 GSE_TARGETS['blog-single-related-meta-links']      = { label: 'لینک‌های متا',  hasHover: true,  hasDisplay: true, selector: '.bs-bsg-rel-meta-link', draftKey: 'blog_single_related_meta_links_style' };
 GSE_TARGETS['blog-single-comments']                = { label: 'دیدگاه‌ها',     hasHover: false, hasDisplay: true, selector: '.bs-bsg-comments', draftKey: 'blog_single_comments_style' };
-// «پروژه‌ها ‹ استایل دهی آرشیو» (Capture276).
-GSE_TARGETS['project-archive-container']     = { label: 'کانتینر',           hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_container_style' };
-GSE_TARGETS['project-archive-posts']         = { label: 'نوشته‌ها',          hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_posts_style' };
-GSE_TARGETS['project-archive-icon']          = { label: 'آیکون',             hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_icon_style' };
-GSE_TARGETS['project-archive-image']         = { label: 'تصویر',             hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_image_style' };
-GSE_TARGETS['project-archive-title']         = { label: 'عنوان',             hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_title_style' };
-GSE_TARGETS['project-archive-meta']          = { label: 'متا',               hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_meta_style' };
-GSE_TARGETS['project-archive-readmore']      = { label: 'ادامه مطلب',        hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_readmore_style' };
-GSE_TARGETS['project-archive-readmore-icon'] = { label: 'آیکون ادامه مطلب',  hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_archive_readmore_icon_style' };
-GSE_TARGETS['project-archive-meta-avatar']   = { label: 'آواتار',            hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_meta_avatar_style' };
-GSE_TARGETS['project-archive-meta-author']   = { label: 'نویسنده',           hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_meta_author_style' };
-GSE_TARGETS['project-archive-meta-date']     = { label: 'تاریخ',             hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_meta_date_style' };
-GSE_TARGETS['project-archive-excerpt']       = { label: 'چکیده',             hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_archive_excerpt_style' };
+// «پروژه‌ها ‹ استایل دهی آرشیو» — طبق قانون ۴.۱۰ RULES.md در sections/project-archive-styling.js (همین نقطه)
+Object.assign(GSE_TARGETS, PROJECT_ARCHIVE_STYLING_GSE_TARGETS);
 // «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — گروه اصلی (بدون هدر).
 GSE_TARGETS['project-single-container']  = { label: 'کانتینر',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_container_style' };
 GSE_TARGETS['project-single-title']      = { label: 'عنوان',      hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_title_style' };
@@ -1357,12 +1349,9 @@ document.addEventListener('DOMContentLoaded', function () {
         ...blogSingleSettingsDraft(), // «وبلاگ ‹ تنظیمات برای هر نوشته» — sections/blog-single-settings.js
         ...blogSearchDraft(), // «وبلاگ ‹ صفحه جستجو» — sections/blog-search.js
         ...projectArchiveSettingsDraft(), // «پروژه‌ها ‹ تنظیمات بایگانی» — sections/project-archive-settings.js
-        project_single_sidebar: window.pbcInitialProjectSingleSidebar || 'default',
-        project_single_features: Array.from(document.querySelectorAll('[data-project-single-feature]:checked')).map(el => el.dataset.projectSingleFeature),
-        project_single_title_meta_enabled: document.getElementById('pbcProjectSingleTitleMetaEnabled').classList.contains('is-active'),
-        project_single_meta_block_enabled: document.getElementById('pbcProjectSingleMetaBlockEnabled').classList.contains('is-active'),
-        project_single_related_columns: window.pbcInitialProjectSingleRelatedColumns || '3',
-        project_single_related_title: document.getElementById('pbcProjectSingleRelatedTitle').value,
+        ...projectSingleSettingsDraft(), // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — sections/project-single-settings.js
+        // ⚠️ project_single_style_enabled به زیربخش خواهر «طرح‌ها برای هر نوشته» تعلق دارد
+        // (خارج از scope جداسازی بالا) — عمداً همین‌جا، جدا از آن ماژول، ماند.
         project_single_style_enabled: document.getElementById('pbcProjectSingleStyleEnabled').classList.contains('is-active'),
         shop_archive_title_type: window.pbcInitialShopTitleType || 'default',
         shop_archive_sidebar: window.pbcInitialShopSidebar || 'default',
@@ -1615,6 +1604,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendBlogSingleSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات برای هر نوشته» — sections/blog-single-settings.js
         resendBlogSearchPreview(draft, sendPreview); // «وبلاگ ‹ صفحه جستجو» — sections/blog-search.js
         resendProjectArchiveSettingsPreview(draft, sendPreview); // «پروژه‌ها ‹ تنظیمات بایگانی» — sections/project-archive-settings.js (🐛 رفع شد: قبلاً نبود)
+        resendProjectSingleSettingsPreview(draft, sendPreview); // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — sections/project-single-settings.js (🐛 رفع شد: قبلاً نبود)
         sendPreview('custom_css', draft.custom_css);
         sendPreview('layout_mode', draft.layout_mode);
         sendLayoutExtrasPreview();
@@ -1959,22 +1949,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // طبق قانون ۴.۱۰ RULES.md — sections/project-archive-settings.js (همین نقطه، همون ترتیب listenerها)
     initProjectArchiveSettingsSection({ draft, sendPreview, wireTextGridDropdown, wireNumRangePair, wirePillToggle, openIconPicker, BLOG_ARCHIVE_PATTERNS, renderBlogPatternTile, blogPatternLabel });
 
-    /* ═════════════════════ «پروژه‌ها ‹ تنظیمات برای هر نوشته» ═════════════════════
-       عیناً معماری «وبلاگ ‹ تنظیمات برای هر نوشته» — همون
-       `wireTextGridDropdown`/`data-*-feature` checkbox، فقط با
-       IDهای/Settingهای مستقل. */
-    wireTextGridDropdown('pbcProjectSingleSidebarBtn', 'pbcProjectSingleSidebarMenu', 'pbcProjectSingleSidebarBtnLabel', 'project-single-sidebar', 'project_single_sidebar');
-    wireTextGridDropdown('pbcProjectSingleRelatedColumnsBtn', 'pbcProjectSingleRelatedColumnsMenu', 'pbcProjectSingleRelatedColumnsBtnLabel', 'project-single-related-columns', 'project_single_related_columns');
-    document.querySelectorAll('[data-project-single-feature]').forEach(el => {
-        el.addEventListener('change', () => {
-            draft.project_single_features = Array.from(document.querySelectorAll('[data-project-single-feature]:checked')).map(e => e.dataset.projectSingleFeature);
-        });
-    });
-    wirePillToggle('pbcProjectSingleTitleMetaEnabled', 'project_single_title_meta_enabled');
-    wirePillToggle('pbcProjectSingleMetaBlockEnabled', 'project_single_meta_block_enabled');
-    document.getElementById('pbcProjectSingleRelatedTitle').addEventListener('input', function () {
-        draft.project_single_related_title = this.value;
-    });
+    // طبق قانون ۴.۱۰ RULES.md — sections/project-single-settings.js (همین نقطه، همون ترتیب
+    // listenerها؛ تریگر پیش‌نمایش دلگیشنیِ قبلاً جداافتاده‌ی این بخش هم همین‌جا ادغام شد)
+    initProjectSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle });
 
     /* ═════════════════════ «پروژه‌ها ‹ طرح‌ها برای هر نوشته» ═════════════════════
        عیناً معماری «وبلاگ ‹ طرح‌ها برای هر نوشته»، با یک توگل مادر
@@ -6297,13 +6274,6 @@ document.addEventListener('DOMContentLoaded', function () {
     ['change', 'click'].forEach(ev => document.querySelector('[data-page="home-settings"]').addEventListener(ev, () => setTimeout(() => {
         iframe.src = '/?bs_pv_display=' + encodeURIComponent(draft.home_display || 'static-page') + '&bs_pv_front=' + encodeURIComponent(draft.home_front_page || '');
     }, 200)));
-    // پیش‌نمایش زنده‌ی «پروژه‌ها ‹ تنظیمات برای هر نوشته» («تنظیمات بایگانی» در sections/project-archive-settings.js)
-    function sendProjectSinglePreview() {
-        sendPreview('project_single', { sidebar: draft.project_single_sidebar, features: draft.project_single_features, relatedColumns: draft.project_single_related_columns, relatedTitle: draft.project_single_related_title });
-    }
-    ['click', 'input', 'change'].forEach(ev => {
-        document.querySelector('[data-page="project-single-settings"]').addEventListener(ev, () => setTimeout(sendProjectSinglePreview, 250));
-    });
     // پیش‌نمایش زنده‌ی «هویت سایت»
     function sendSiteIdentityPreview() {
         sendPreview('site_identity', { title: draft.site_identity_title, tagline: draft.site_identity_tagline, icon: draft.site_identity_icon });

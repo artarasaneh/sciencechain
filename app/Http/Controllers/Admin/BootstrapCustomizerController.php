@@ -1013,16 +1013,11 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->blogSearchDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «پروژه‌ها ‹ تنظیمات بایگانی» در projectArchiveSettingsDefaults().
         $settings = array_merge($settings, $this->projectArchiveSettingsDefaults());
-        // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — عیناً معماری «وبلاگ ‹
-        // تنظیمات برای هر نوشته»، با ۲ تفاوت طبق عکس مرجع: «منبع» از
-        // لیست ویژگی‌ها حذفه (۷ نه ۸ آیتم)، و بخش «نوشته‌های مرتبط»
-        // فیلد «اندازه تصاویر» نداره.
-        $settings['project_single_sidebar'] = Setting::get('bootstrap_theme_project_single_sidebar', 'default');
-        $settings['project_single_features'] = self::decodeArraySetting('bootstrap_theme_project_single_features', ['date', 'categories', 'tags']);
-        $settings['project_single_title_meta_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_title_meta_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['project_single_meta_block_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_meta_block_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['project_single_related_columns'] = Setting::get('bootstrap_theme_project_single_related_columns', '3');
-        $settings['project_single_related_title'] = Setting::get('bootstrap_theme_project_single_related_title', 'پروژه های مرتبط');
+        // طبق قانون ۴.۱۰ RULES.md — $settings «پروژه‌ها ‹ تنظیمات برای هر نوشته» در projectSingleSettingsDefaults().
+        $settings = array_merge($settings, $this->projectSingleSettingsDefaults());
+        // ⚠️ project_single_style_enabled به زیربخش خواهر «پروژه‌ها ‹ طرح‌ها برای هر
+        // نوشته» (data-page="project-single-styling"، خارج از scope همین جداسازی) تعلق
+        // دارد — عمداً همین‌جا، جدا از projectSingleSettingsDefaults() ماند.
         $settings['project_single_style_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_style_enabled', false), FILTER_VALIDATE_BOOLEAN);
         // طبق قانون ۴.۸ RULES.md — منطق فروشگاه به shopArchiveSettings() منتقل شده.
         $settings = array_merge($settings, $this->shopArchiveSettings());
@@ -1156,12 +1151,10 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->blogSearchRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «پروژه‌ها ‹ تنظیمات بایگانی» در projectArchiveSettingsRules().
         $rules = array_merge($rules, $this->projectArchiveSettingsRules());
-        $rules['project_single_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
-        $rules['project_single_features'] = ['nullable', 'array'];
-        $rules['project_single_title_meta_enabled'] = ['nullable', 'boolean'];
-        $rules['project_single_meta_block_enabled'] = ['nullable', 'boolean'];
-        $rules['project_single_related_columns'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SINGLE_RELATED_COLUMNS_OPTIONS)];
-        $rules['project_single_related_title'] = ['nullable', 'string', 'max:200'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «پروژه‌ها ‹ تنظیمات برای هر نوشته» در projectSingleSettingsRules().
+        $rules = array_merge($rules, $this->projectSingleSettingsRules());
+        // ⚠️ project_single_style_enabled به زیربخش خواهر «پروژه‌ها ‹ طرح‌ها برای هر
+        // نوشته» تعلق دارد (توضیح کامل بالای edit()) — عمداً همین‌جا ماند.
         $rules['project_single_style_enabled'] = ['nullable', 'boolean'];
         // طبق قانون ۴.۸ RULES.md — منطق فروشگاه به shopArchiveRules() منتقل شده.
         $rules = array_merge($rules, $this->shopArchiveRules());
@@ -1286,24 +1279,10 @@ class BootstrapCustomizerController extends Controller
         $this->applyBlogSearchSettings($data);
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «پروژه‌ها ‹ تنظیمات بایگانی» در applyProjectArchiveSettingsSettings().
         $this->applyProjectArchiveSettingsSettings($data);
-        if (isset($data['project_single_sidebar'])) {
-            Setting::set('bootstrap_theme_project_single_sidebar', $data['project_single_sidebar']);
-        }
-        if (isset($data['project_single_features'])) {
-            Setting::set('bootstrap_theme_project_single_features', json_encode(array_values($data['project_single_features']), JSON_UNESCAPED_UNICODE));
-        }
-        if (isset($data['project_single_title_meta_enabled'])) {
-            Setting::set('bootstrap_theme_project_single_title_meta_enabled', $data['project_single_title_meta_enabled'] ? '1' : '0');
-        }
-        if (isset($data['project_single_meta_block_enabled'])) {
-            Setting::set('bootstrap_theme_project_single_meta_block_enabled', $data['project_single_meta_block_enabled'] ? '1' : '0');
-        }
-        if (isset($data['project_single_related_columns'])) {
-            Setting::set('bootstrap_theme_project_single_related_columns', $data['project_single_related_columns']);
-        }
-        if (array_key_exists('project_single_related_title', $data)) {
-            Setting::set('bootstrap_theme_project_single_related_title', $data['project_single_related_title']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «پروژه‌ها ‹ تنظیمات برای هر نوشته» در applyProjectSingleSettings().
+        $this->applyProjectSingleSettings($data);
+        // ⚠️ project_single_style_enabled به زیربخش خواهر «پروژه‌ها ‹ طرح‌ها برای هر
+        // نوشته» تعلق دارد (توضیح کامل بالای edit()) — عمداً همین‌جا ماند.
         if (isset($data['project_single_style_enabled'])) {
             Setting::set('bootstrap_theme_project_single_style_enabled', $data['project_single_style_enabled'] ? '1' : '0');
         }
@@ -4272,6 +4251,68 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('blog_single_related_title', $data)) {
             Setting::set('bootstrap_theme_blog_single_related_title', $data['blog_single_related_title']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — معادل $settings «پروژه‌ها ‹ تنظیمات برای هر نوشته» (هدف edit()).
+     * عیناً معماری «وبلاگ ‹ تنظیمات برای هر نوشته»، با ۲ تفاوت طبق عکس مرجع کاربر: «منبع» از
+     * لیست ویژگی‌ها حذفه (۷ نه ۸ آیتم)، و بخش «نوشته‌های مرتبط» فیلد «اندازه تصاویر» نداره.
+     * فهرست کامل فایل‌های این بخش: بالای
+     * resources/views/admin/themes/bootstrap-customizer/project-single-settings.blade.php
+     */
+    private function projectSingleSettingsDefaults(): array
+    {
+        $settings = [];
+        $settings['project_single_sidebar'] = Setting::get('bootstrap_theme_project_single_sidebar', 'default');
+        $settings['project_single_features'] = self::decodeArraySetting('bootstrap_theme_project_single_features', ['date', 'categories', 'tags']);
+        $settings['project_single_title_meta_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_title_meta_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['project_single_meta_block_enabled'] = filter_var(Setting::get('bootstrap_theme_project_single_meta_block_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['project_single_related_columns'] = Setting::get('bootstrap_theme_project_single_related_columns', '3');
+        $settings['project_single_related_title'] = Setting::get('bootstrap_theme_project_single_related_title', 'پروژه های مرتبط');
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — معادل $rules «پروژه‌ها ‹ تنظیمات برای هر نوشته» (هدف update()).
+     * BLOG_ARCHIVE_SIDEBAR_OPTIONS/BLOG_SINGLE_RELATED_COLUMNS_OPTIONS چندبخشی‌اند («وبلاگ ‹
+     * تنظیمات برای هر نوشته» هم استفاده می‌کنه) — طبق RULES.md ۴.۱۰.۶ دست‌نخورده می‌مونن
+     * (همون‌جای قبلی، بالای کلاس).
+     */
+    private function projectSingleSettingsRules(): array
+    {
+        $rules = [];
+        $rules['project_single_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
+        $rules['project_single_features'] = ['nullable', 'array'];
+        $rules['project_single_title_meta_enabled'] = ['nullable', 'boolean'];
+        $rules['project_single_meta_block_enabled'] = ['nullable', 'boolean'];
+        $rules['project_single_related_columns'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SINGLE_RELATED_COLUMNS_OPTIONS)];
+        $rules['project_single_related_title'] = ['nullable', 'string', 'max:200'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — منطق واقعیِ ذخیره‌سازی «پروژه‌ها ‹ تنظیمات برای هر نوشته» در update().
+     */
+    private function applyProjectSingleSettings(array $data): void
+    {
+        if (isset($data['project_single_sidebar'])) {
+            Setting::set('bootstrap_theme_project_single_sidebar', $data['project_single_sidebar']);
+        }
+        if (isset($data['project_single_features'])) {
+            Setting::set('bootstrap_theme_project_single_features', json_encode(array_values($data['project_single_features']), JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['project_single_title_meta_enabled'])) {
+            Setting::set('bootstrap_theme_project_single_title_meta_enabled', $data['project_single_title_meta_enabled'] ? '1' : '0');
+        }
+        if (isset($data['project_single_meta_block_enabled'])) {
+            Setting::set('bootstrap_theme_project_single_meta_block_enabled', $data['project_single_meta_block_enabled'] ? '1' : '0');
+        }
+        if (isset($data['project_single_related_columns'])) {
+            Setting::set('bootstrap_theme_project_single_related_columns', $data['project_single_related_columns']);
+        }
+        if (array_key_exists('project_single_related_title', $data)) {
+            Setting::set('bootstrap_theme_project_single_related_title', $data['project_single_related_title']);
         }
     }
 
