@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string      $slug
  * @property string|null $description
  * @property int|null    $parent_id
+ * @property int         $order_column
  */
 class ProductCategory extends Model
 {
@@ -35,7 +36,18 @@ class ProductCategory extends Model
         'slug',
         'description',
         'parent_id',
+        'order_column',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'order_column' => 'integer',
+        ];
+    }
 
     // -------------------------------------------------------------------------
     // روابط (Relationships)
@@ -62,6 +74,7 @@ class ProductCategory extends Model
      */
     public function children(): HasMany
     {
-        return $this->hasMany(ProductCategory::class, 'parent_id');
+        return $this->hasMany(ProductCategory::class, 'parent_id')
+                    ->orderBy('order_column');
     }
 }
