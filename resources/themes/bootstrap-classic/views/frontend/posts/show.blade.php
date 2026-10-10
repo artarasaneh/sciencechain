@@ -14,6 +14,7 @@
     $bsSgRelTitle = \App\Support\BlogSingleSettings::relatedTitle();
     $bsSgTitleMeta = \App\Support\BlogSingleSettings::titleMetaEnabled();
     $bsSgMetaBlock = \App\Support\BlogSingleSettings::metaBlockEnabled();
+    $bsSgRelImgRatio = \App\Support\BlogSingleSettings::relatedImageAspectRatio(\App\Support\BlogSingleSettings::relatedImageSize());
 @endphp
 <div id="bsBlogSingle" class="bs-blog-single {{ $bsSgSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ ($bsSgSb === 'full-width' || bs_sidebar_classes((string) $bsSgSb)['active']) ? '' : 'max-width:900px;' }}">
     <nav aria-label="breadcrumb" class="mb-3 bs-tb-inline">
@@ -78,7 +79,7 @@
                         <div class="card h-100 border-0 shadow-sm bs-bsg-rel-post">
                             @if($related->featured_image)
                                 <a href="{{ route('blog.show', $related->slug) }}">
-                                    <img src="{{ asset('storage/' . $related->featured_image) }}" class="card-img-top bs-bsg-rel-image" alt="{{ $related->title }}" style="aspect-ratio:16/9;object-fit:cover;">
+                                    <img src="{{ asset('storage/' . $related->featured_image) }}" class="card-img-top bs-bsg-rel-image" alt="{{ $related->title }}" style="aspect-ratio:{{ $bsSgRelImgRatio ?? '16/9' }};object-fit:cover;">
                                 </a>
                             @endif
                             <div class="card-body">

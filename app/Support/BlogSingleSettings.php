@@ -13,11 +13,22 @@ namespace App\Support;
  * (مارک‌آپ خودش همین‌جا نمی‌ماند — آن فایل قبلاً خودش مستقل/تک‌منظوره است،
  * طبق RULES.md ۴.۱۰.۶ جابه‌جا نشد).
  *
- * ⚠️ «هانست گپ» باقی‌مانده (از قبل موجود): related_image_size عمداً اینجا متد ندارد — در
- * render واقعی خوانده نمی‌شود (RULES.md ۴.۵). title_meta_enabled/meta_block_enabled در
- * ۲۰۲۶-۱۰-۱۰ طبق مرجع تصویری کاربر (پنل کاستومایزر وردپرسی codevz) پیاده‌سازی شدن — رفتار
- * دقیق: «عنوان متا پست» = پیشوند متنی توصیفی («منتشر شده توسط»/«منتشر شده در») فقط جلوی
- * نویسنده/تاریخ (نه دسته‌بندی/بازدید)؛ «بلوک متا پست» = چیدمان ردیف افقی ← ستون عمودی.
+ * title_meta_enabled/meta_block_enabled/related_image_size همه در ۲۰۲۶-۱۰-۱۰ پیاده‌سازی شدن.
+ * «عنوان متا پست» = پیشوند متنی توصیفی («منتشر شده توسط»/«منتشر شده در») فقط جلوی نویسنده/تاریخ
+ * (نه دسته‌بندی/بازدید)؛ «بلوک متا پست» = چیدمان ردیف افقی ← ستون عمودی؛ هر دو طبق مرجع تصویری
+ * کاربر (پنل کاستومایزر وردپرسی codevz).
+ * «اندازه تصاویر مرتبط» (related_image_size): ۱۶ گزینه‌ی این دراپ‌داون عیناً اسلاگ‌های اندازه‌ی
+ * تصویر وردپرس/ووکامرسن؛ چون این پروژه (Laravel، بدون pipeline واقعی تغییر-اندازه‌ی تصویر مثل
+ * Intervention) معادل واقعی «فایل تصویر با این اندازه» نداره، این مقادیر به‌عنوان **نسبت ابعاد
+ * نمایشی** (aspect-ratio، نه عرض پیکسلی قطعی) روی کارت تصویر «نوشته‌های مرتبط» اعمال می‌شن — تفسیر
+ * گزارش‌شده (نه حدس کورکورانه)، چون عرض پیکسلی ثابت با گرید ریسپانسیو Bootstrap تداخل می‌کرد.
+ * ۸ گزینه‌ای که عدد توی اسمشونه (1536x1536، codevz_۶۰۰_۱۰۰۰ و...) مستقیم parse شدن؛ ۷ گزینه‌ی
+ * نام‌دار (thumbnail/medium/large/woocommerce_*) با مقادیر پیش‌فرض رسمی وردپرس/ووکامرس
+ * (thumbnail=۱۵۰×۱۵۰, medium=۳۰۰×۳۰۰, large=۱۰۲۴×۱۰۲۴, woocommerce_thumbnail=۳۰۰×۳۰۰,
+ * woocommerce_single=۶۰۰×۶۰۰, woocommerce_gallery_thumbnail=۱۰۰×۱۰۰). `medium_large` در خودِ
+ * وردپرس هم ارتفاع ثابت نداره (فقط عرض=۷۶۸، بدون کراپ) — نسبت ثابتی نداره، مثل `default` دست‌نخورده
+ * می‌مونه (همون ۱۶/۹ فعلی). آینه‌ی دقیق این نگاشت سمت JS: resources/js/bootstrap-customizer/sections/blog-single-settings.js
+ * (برای پیش‌نمایش زنده، RULES.md ۴.۱) — هر تغییری اینجا باید اونجا هم اعمال بشه.
  */
 class BlogSingleSettings
 {
@@ -69,5 +80,34 @@ class BlogSingleSettings
     public static function metaBlockEnabled(): bool
     {
         return filter_var(self::get('meta_block_enabled', false), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    public static function relatedImageSize(): string
+    {
+        return (string) self::get('related_image_size', 'default');
+    }
+
+    /**
+     * نسبت ابعاد (مثل "۳۰۰/۳۰۰") برای کلید اندازه‌ی داده‌شده، یا null اگر این اندازه نسبت ثابتی
+     * ندارد (`default`/`medium_large`) — یعنی نسبت پیش‌فرض ۱۶/۹ فعلی سایت دست‌نخورده می‌مونه.
+     */
+    public static function relatedImageAspectRatio(string $size): ?string
+    {
+        if (preg_match('/^(\d+)x(\d+)$/', $size, $m)) {
+            return $m[1] . '/' . $m[2];
+        }
+        if (preg_match('/^codevz_(\d+)_(\d+)$/', $size, $m)) {
+            return $m[1] . '/' . $m[2];
+        }
+
+        return match ($size) {
+            'thumbnail' => '150/150',
+            'medium' => '300/300',
+            'large' => '1024/1024',
+            'woocommerce_thumbnail' => '300/300',
+            'woocommerce_single' => '600/600',
+            'woocommerce_gallery_thumbnail' => '100/100',
+            default => null,
+        };
     }
 }
