@@ -806,6 +806,7 @@ var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._blog_archive_settings_preview')
 @include('frontend.partials._blog_single_settings_preview')
 @include('frontend.partials._project_archive_settings_preview')
+@include('frontend.partials._project_single_settings_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
 // پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
 // fallback واقعی سمت سرور برگرده (نه به آخرین مقدار نمایش‌داده‌شده) —
@@ -1815,13 +1816,8 @@ window.addEventListener('message', function (event) {
         // «پروژه‌ها ‹ تنظیمات بایگانی» — frontend/partials/_project_archive_settings_preview.blade.php
         bscProjectArchiveSettingsPreview(msg.value);
     } else if (msg.field === 'project_single') {
-        var ps = msg.value || {}, psc = document.getElementById('bsProjSingle');
-        if (psc && ps.sidebar) { psc.className = (ps.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4') + ' bs-proj-single'; bscApplyBlogSidebar(ps.sidebar); }
-        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-ps]'), function (e) { if ((ps.features || []).indexOf(e.getAttribute('data-bs-ps')) === -1) e.style.setProperty('display', 'none', 'important'); else e.style.removeProperty('display'); });
-        var prel = document.getElementById('bsPsRelated'); if (prel) prel.style.display = ps.relatedColumns === 'none' ? 'none' : '';
-        var rcls = { '2': 'col-md-6', '3': 'col-md-4', '4': 'col-md-3' }[ps.relatedColumns] || 'col-md-4';
-        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-ps-relcol]'), function (c) { c.className = rcls; });
-        var prt = document.getElementById('bsPsRelatedTitle'); if (prt) prt.textContent = (ps.relatedTitle || '').trim() || 'پروژه های مرتبط';
+        // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — frontend/partials/_project_single_settings_preview.blade.php
+        bscProjectSingleSettingsPreview(msg.value);
     } else if (msg.field === 'site_identity') {
         var siv = msg.value || {}, oldName = BSC_SITE_NAME;
         // 🐛 رفع شد: قبلاً وقتی «عنوان سایت» توی پنل خالی می‌شد، به
