@@ -5,15 +5,13 @@
 @section('page-content')
 @include('frontend.partials._title_bar', ['bsTbTitle' => $post->title, 'bsTbCrumbs' => array_values(array_filter([['خانه', url('/')], ['وبلاگ', route('blog.index')], $post->category ? [$post->category->name, route('category.show', $post->category->slug)] : null, [$post->title, null]]))])
 @php
-    // تنظیمات «وبلاگ ‹ تنظیمات برای هر نوشته» (پنل Customizer)
-    $bsSg = fn (string $k, $d = null) => \App\Models\Setting::get('bootstrap_theme_blog_single_' . $k, $d);
-    $bsSgFeat = json_decode((string) $bsSg('features', ''), true);
-    $bsSgFeat = is_array($bsSgFeat) ? $bsSgFeat : ['featured-image', 'author', 'date', 'categories', 'tags', 'prev-next'];
-    $bsSgOn = fn (string $f) => in_array($f, $bsSgFeat, true);
-    $bsSgSb = $bsSg('sidebar', 'default');
-    $bsSgRelCols = $bsSg('related_columns', '3');
-    $bsSgRelCls = ['2' => 'col-md-6', '3' => 'col-md-4', '4' => 'col-md-3'][$bsSgRelCols] ?? 'col-md-4';
-    $bsSgRelTitle = trim((string) $bsSg('related_title', 'نوشته های مرتبط')) ?: 'نوشته های مرتبط';
+    // تنظیمات «وبلاگ ‹ تنظیمات برای هر نوشته» (پنل Customizer) — app/Support/BlogSingleSettings.php
+    $bsSgFeat = \App\Support\BlogSingleSettings::features();
+    $bsSgOn = fn (string $f) => \App\Support\BlogSingleSettings::isFeatureOn($f, $bsSgFeat);
+    $bsSgSb = \App\Support\BlogSingleSettings::sidebar();
+    $bsSgRelCols = \App\Support\BlogSingleSettings::relatedColumns();
+    $bsSgRelCls = \App\Support\BlogSingleSettings::relatedColumnClass($bsSgRelCols);
+    $bsSgRelTitle = \App\Support\BlogSingleSettings::relatedTitle();
 @endphp
 <div id="bsBlogSingle" class="bs-blog-single {{ $bsSgSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ ($bsSgSb === 'full-width' || bs_sidebar_classes((string) $bsSgSb)['active']) ? '' : 'max-width:900px;' }}">
     <nav aria-label="breadcrumb" class="mb-3 bs-tb-inline">

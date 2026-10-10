@@ -802,6 +802,7 @@ var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._footer_widgets_preview')
 @include('frontend.partials._footer_extra_preview')
 @include('frontend.partials._blog_archive_settings_preview')
+@include('frontend.partials._blog_single_settings_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
 // پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
 // fallback واقعی سمت سرور برگرده (نه به آخرین مقدار نمایش‌داده‌شده) —
@@ -1785,23 +1786,8 @@ window.addEventListener('message', function (event) {
         // «وبلاگ ‹ تنظیمات بایگانی» — frontend/partials/_blog_archive_settings_preview.blade.php
         bscBlogArchiveSettingsPreview(msg.value);
     } else if (msg.field === 'blog_single') {
-        // «وبلاگ ‹ تنظیمات برای هر نوشته» — آینه‌ی JS منطق posts/show.blade.php (بدون ذخیره)
-        var sv = msg.value, feats = sv.features || [];
-        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-sg]'), function (e) {
-            if (feats.indexOf(e.getAttribute('data-bs-sg')) === -1) e.style.setProperty('display', 'none', 'important'); else e.style.removeProperty('display');
-        });
-        var sCt = document.getElementById('bsBlogSingle');
-        if (sCt && sv.sidebar) {
-            sCt.className = (sv.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4') + ' bs-blog-single';
-            bscApplyBlogSidebar(sv.sidebar);
-            sCt.style.maxWidth = sv.sidebar === 'full-width' ? '' : '900px';
-        }
-        var sRel = document.getElementById('bsSgRelated');
-        if (sRel) sRel.style.display = sv.relCols === 'none' ? 'none' : '';
-        var relCls = { '2': 'col-md-6', '3': 'col-md-4', '4': 'col-md-3' }[sv.relCols] || 'col-md-4';
-        Array.prototype.forEach.call(document.querySelectorAll('[data-bs-sg-relcol]'), function (e) { e.className = relCls; });
-        var sRt = document.getElementById('bsSgRelatedTitle');
-        if (sRt) sRt.textContent = (sv.relTitle || '').trim() || 'نوشته های مرتبط';
+        // «وبلاگ ‹ تنظیمات برای هر نوشته» — frontend/partials/_blog_single_settings_preview.blade.php
+        bscBlogSinglePreview(msg.value);
     } else if (msg.field === 'blog_search') {
         // «وبلاگ ‹ صفحه جستجو» — آینه‌ی JS منطق search/index.blade.php (بدون ذخیره)
         var srCt = document.getElementById('bsBlogSearch'), srPf = document.getElementById('bsBlogSearchPrefix');

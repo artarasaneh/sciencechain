@@ -19116,8 +19116,125 @@ DB به baseline برگردوندم (۱۴ ردیف `Setting` که با کلیک�
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ تنظیمات برای هر نوشته» — جداسازی کامل طبق RULES.md ۴.۱۰ — ۲۰۲۶-۱۰-۱۰
+
+### پیش‌چک
+`git log`/grep روی `CHANGELOG-ARCHIVE.md` نشون داد این زیربخش (داده‌پیج `blog-single-settings`، ۷ فیلد:
+نوارکناری، ویژگی‌ها، عنوان متا پست، بلوک متا پست، ستون‌های مرتبط، اندازه تصاویر مرتبط، عنوان مرتبط) تا
+این لحظه هیچ‌وقت جدا نشده بود — ورودی «وبلاگ ‹ تنظیمات بایگانی»/«استایل دهی به آرشیو» (همون روز قبل، دو
+سشن قبل‌تر) صریحاً این زیربخش رو خارج از scope خودشون اعلام کرده بودن.
+
+### محیط
+این container از صفر هیچی نداشت (نه `vendor` کامل — autoload.php نبود، نه `node_modules`، نه `.env`،
+نه MySQL/Redis واقعی). SessionStart hook فقط fallback SQLite می‌سازه؛ طبق Stack اصلی پروژه (نه
+fallback هوک) MySQL 8.0 + Redis **واقعی** از `apt` نصب شدن، `composer install`/`npm install` کامل
+شدن، دیتابیس `my_cms` ساخته شد، migrate+seed شد، همه‌ی ماژول‌ها (از جمله Shop — پیش‌نیاز PageSeeder)
+نصب+فعال شدن، تم `bootstrap-classic` فعال شد، `npm run build` اجرا شد. Debugbar موقتاً خاموش شد
+(`DEBUGBAR_ENABLED=false` در `.env`) تا HTML baseline نویز per-request (datetime/request-id) نداشته
+باشه.
+
+### audit (فقط خواندن)
+`bootstrap-customizer.blade.php` (بلوک `data-page="blog-single-settings"`، ۷ فیلد)،
+`bootstrap-customizer.js` (تابع `sendBlogSinglePreview`، کلیدهای draft، بلوک wiring، شاخه‌ی resend
+داخل `iframe.addEventListener('load', ...)`)، `BootstrapCustomizerController.php` (۷ خط
+`$settings[...]`/`$rules[...]`/`if(isset...)` پخش‌شده مستقیم داخل `edit()`/`update()`)،
+`layouts/app.blade.php` قالب (شاخه‌ی `msg.field === 'blog_single'`، ~۱۷ خط JS خام مستقیم داخل
+`<script>` اصلی)، `posts/show.blade.php` (رندر واقعی + `@php` محاسباتی).
+
+⚠️ **کشف مهم ضمن audit** (قبل از جداسازی، جلوی یک رگرسیون واقعی گرفته شد): `$bcBlogSingleRelatedColumnsOptions`
+(آرایه‌ی ۴ گزینه‌ی ستون‌های مرتبط) داخل خودِ بلوک `data-page="blog-single-settings"` تعریف شده بود، ولی
+«پروژه‌ها ‹ تنظیمات برای هر نوشته» (`project-single-settings`، پایین‌تر در همون فایل) هم عیناً همین
+آرایه رو forward-reference می‌کرد. اگه این `@php` به داخل partial منتقل می‌شد، چون Blade مقادیر تعریف‌شده‌ی
+داخل یک `@include` رو به scope والد برنمی‌گردونه، بخش «پروژه‌ها» با یک undefined-variable واقعی (طبق
+قانون ۴.۳ RULES.md یعنی ۵۰۰ واقعی روی پنل) خراب می‌شد. راه‌حل: این آرایه عمداً **در فایل اصلی**
+(بلافاصله قبل از `@include`) باقی ماند، نه داخل partial — طبق RULES.md ۴.۱۰.۶. این یک وابستگی ضمنیِ
+forward-reference بود، نه یک آرایه‌ی از قبل مستند مثل `$bcBlogSidebarOptions`/`BLOG_SINGLE_RELATED_COLUMNS_OPTIONS`
+(که این دو از قبل چندبخشی مستند بودن).
+
+⚠️ **باگ در حین نوشتن partial (رفع شد، پیش از commit)**: کامنت توضیحی بالای partial جدید به‌طور تصادفی
+کلمات لغوی `@php`/`@include` رو در متن فارسی (داخل بک‌تیک، به‌عنوان اشاره به خودِ دایرکتیو) داشت. چون
+Blade در `compileString()` ابتدا `storeUncompiledBlocks()` (جفت‌کردن `@php`/`@endphp`) رو اجرا می‌کنه و
+بعد `compileComments()`، این mention لغوی `@php` با `@endphp` واقعیِ بعد از کامنت جفت شد و کل کامنت رو
+خراب کرد (ارور: `syntax error, unexpected identifier "سطح"`). رفع: کلمات دایرکتیو از متن کامنت حذف شدن
+(«php-block»/«include» به‌جای `@php`/`@include`). درس کلی: **هیچ‌وقت کلمات `@php`/`@endphp`/`@include`
+رو عیناً داخل کامنت Blade ننویس** — حتی داخل بک‌تیک، چون کامنت‌زدایی آخرین مرحله نیست.
+
+### باسلاین واقعی (قبل از هر تغییر کد)
+- دیتابیس: `mysqldump` کامل گرفته شد (برای restore در پایان).
+- (الف) HTML `/laravel-11-complete-guide` (نوشته‌ی واقعی seed‌شده) در ۱۴ وضعیت داده (پیش‌فرض؛ ۳ حالت
+  «نوارکناری»؛ ۲ حالت «ویژگی‌ها»؛ ۳ حالت «ستون‌های مرتبط»؛ ۳ حالت هانست‌گپ: `title_meta_enabled`/
+  `meta_block_enabled`/`related_image_size`؛ ۲ حالت «عنوان مرتبط») — csrf/Debugbar حذف شد، `md5sum`
+  هر فایل گرفته شد.
+- (ب) E2E واقعی با Playwright (الگوی مرجع `e2e/customizer-edit-pencils.spec.mjs`، تست موجود «وبلاگ ‹
+  تک‌نوشته»: هر مداد این صفحه رو تک‌تک کلیک می‌کنه و ناوبری/هایلایت رو تأیید می‌کنه؛ Playwright بسته‌ی
+  npm نسخه‌ی مرورگر جدیدتر از پیش‌نصب‌شده‌ی container می‌خواست — `launchOptions.executablePath` موقتاً
+  override شد، بعداً حذف شد، کد پروژه دست‌نخورده ماند): ۶ تست (وبلاگ بایگانی/تک‌نوشته/جستجو، پروژه‌ها
+  بایگانی/تک‌پروژه، کاربر عادی/مهمان) سبز.
+- (ج/د) تست Pest جدید و اختصاصی (`tests/Feature/CustomizerBlogSingleSettingsTest.php`) نوشته شد: POST
+  واقعی هر ۷ فیلد → مقدار دقیق در DB؛ «انتشار بدون این کلیدها دست‌نخورده می‌مونه»؛ خالی‌کردن
+  `related_title` واقعاً پاک می‌کنه؛ رندر واقعی سایت (نوارکناری/ویژگی‌ها/ستون‌های مرتبط/عنوان مرتبط)؛
+  `related_columns=none` بخش مرتبط رو کامل مخفی می‌کنه؛ و یک تست صریح برای هانست‌گپ (سه فیلد
+  `title_meta_enabled`/`meta_block_enabled`/`related_image_size` صفر اثر روی HTML دارن) — ۶ تست، ۲۵
+  assertion، همه سبز روی کد قبل از جداسازی.
+- (ه) کل Pest: ۳۰۲ تست، ۲۳۲۹ assertion، سبز؛ `laravel.log` خالی.
+
+### جداسازی (الگوی مرجع: `header-logo`/`blog-archive-settings`)
+۱) پنل → `blog-single-settings.blade.php` با `@include` (`$bcBlogSingleRelatedColumnsOptions` عمداً در
+فایل اصلی ماند، جزئیات بالا). ۲) JS → یک ماژول واحد `sections/blog-single-settings.js`
+(`blogSingleSettingsDraft()`/`initBlogSingleSettingsSection()`/`resendBlogSingleSettingsPreview()`،
+بدون GSE_TARGETS چون این بخش فقط فیلد معمولی دارد، بدون کاشی استایل). ۳) PHP → سه متد خصوصی **داخل
+همون کنترلر** (`blogSingleSettingsDefaults()`/`blogSingleSettingsRules()`/`applyBlogSingleSettings()`؛
+ثابت‌های کلاس `BLOG_ARCHIVE_SIDEBAR_OPTIONS`/`BLOG_ARCHIVE_IMAGE_SIZE_OPTIONS`/
+`BLOG_SINGLE_RELATED_COLUMNS_OPTIONS` چندبخشی‌ان، دست‌نخورده موندن). ۴) رندر سایت → منطق محاسباتی به
+کلاس جدید `app/Support/BlogSingleSettings.php` منتقل شد (۵ متد استاتیک؛ **عمداً متدی برای**
+`title_meta_enabled`/`meta_block_enabled`/`related_image_size` **ندارد** — هانست‌گپ از قبل موجود،
+جزئیات پایین‌تر)؛ **مارک‌آپ خودِ `posts/show.blade.php` جدا نشد** — مستقل/تک‌منظوره‌ست، کلاس‌های
+`bs-bsg-*` به سیبلینگ «طرح‌ها برای هر نوشته» (GSE-only) هم تعلق دارن. ۵) پیش‌نمایش زنده‌ی سایت →
+`_blog_single_settings_preview.blade.php` (بدون تگ `<script>`، تابع `bscBlogSinglePreview`)، شاخه‌ی
+listener فقط یک خط صدا زدن. ۶) نقشه‌ی کامل فایل‌ها بالای Blade پنل نوشته شد. ۷) تست دائمی
+(`CustomizerBlogSingleSettingsTest.php`) به نقشه اضافه شد.
+
+### اثبات «بدون تغییر» (بعد از جداسازی، با همون DB restore‌شده)
+- کل Pest: **۳۰۲ تست، ۲۳۲۹ assertion** — عدد کاملاً یکسان با قبل. `laravel.log` خالی در کل مسیر.
+- تست اختصاصی: هر ۶ کیس سبز، بدون تغییر (هانست‌گپ هم دوباره تأیید شد).
+- E2E Playwright: همون ۶ تست سبز (مهم‌تر از همه: «پروژه‌ها ‹ تک‌پروژه» هم سبز ماند — تأیید می‌کنه
+  `$bcBlogSingleRelatedColumnsOptions` دست‌نخورده درست کار می‌کنه).
+- HTML هر ۱۴ وضعیت: **بایت‌به‌بایت یکسان** جز csrf/token (نرمال) و جابه‌جایی خودِ تابع پیش‌نمایش داخل
+  `<script>` اصلی layout (دقیقاً همون کلاس تفاوت مجازِ مستندشده برای `header-logo`/`blog-archive-settings`؛
+  هر ۱۴ وضعیت دقیقاً همون ۴۰ خط دیف رو داشتن، چیز دیگه‌ای فرق نکرد).
+
+نتیجه: صفر تفاوت رفتاری واقعی.
+
+### عیب‌یابی فعال (ضمن audit، گزارش نه رفع — خارج از scope این بخش)
+- `blog_single_title_meta_enabled`/`blog_single_meta_block_enabled`/`blog_single_related_image_size`:
+  ذخیره می‌شن، در پنل گزینه دارن، ولی هیچ‌جای `posts/show.blade.php` خونده نمی‌شن (Honest Gap از قبل
+  موجود، نه رگرسیون جدید — همون الگوی `blog_archive_pattern`/`blog_archive_image_size`). رفع این سه
+  نیازمند تصمیم دیزاینی/معنایی غیرقطعی است که RULES.md ۱.۱ اجازه‌ی حدس نمی‌ده (مثلاً «بلوک متا پست»
+  دقیقاً کدوم المان DOM رو باید toggle کنه؟ «اندازه تصاویر مرتبط» باید چه مقدار px/aspect-ratio واقعی
+  اعمال کنه؟) — گزارش شد، منتظر تصمیم کاربر.
+
+### پایان کار
+DB به baseline (قبل از هر تغییر) برگردوندم؛ رمز ادمین seed‌شده (`admin@example.com`) به یک مقدار
+تصادفی rotate شد، جایی ثبت/افشا نشد.
+
+#### فایل‌های تغییریافته
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (بلوک inline حذف، `@include` جایگزین؛
+  `$bcBlogSingleRelatedColumnsOptions` دست‌نخورده ماند)
+- `resources/views/admin/themes/bootstrap-customizer/blog-single-settings.blade.php` (جدید)
+- `resources/js/bootstrap-customizer.js` (import + spread + یک خط صدا زدن init/resend، ~۳۰ خط inline حذف)
+- `resources/js/bootstrap-customizer/sections/blog-single-settings.js` (جدید)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (سه متد خصوصی جدید، ۷+۷+۷ خط inline حذف)
+- `app/Support/BlogSingleSettings.php` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/posts/show.blade.php` (بلوک `@php` به فراخوانی Support)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_blog_single_settings_preview.blade.php` (جدید)
+- `resources/themes/bootstrap-classic/views/layouts/app.blade.php` (۱۷ خط inline حذف، `@include` + یک خط صدا زدن)
+- `tests/Feature/CustomizerBlogSingleSettingsTest.php` (جدید، تست دائمی)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP/`app/Support/FooterExtra.php`/۲ partial سایت؛ بخش مستقل با رندر واقعی، نه موتور مشترک نوارها؛ ۴ از ۱۰ خروجی بایت‌به‌بایت یکسان + HTML سایت فقط در کد جابه‌جاشده‌ی پیش‌نمایش (مثل header-logo) + hash باندل JS) — ۲۰۲۶-۱۰-۰۸
 - بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (نوار پائین)» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP؛ نمونه‌ی 'footbtm' موتور مشترک نوارها؛ ۹ از ۱۰ خروجی بایت‌به‌بایت یکسان + HTML کامل کاستومایزر یکسان جز hash باندل JS و یک خط فقط-فاصله) — ۲۰۲۶-۱۰-۰۸
 - بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (جداکننده)» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP؛ ۳۴/۳۴ بایت‌به‌بایت یکسان + HTML کامل کاستومایزر یکسان جز hash باندل JS؛ رندر/پیش‌نمایش سایت = موتور مشترک جداکننده، فقط در نقشه) + 🐛 کاشی GSE «جداکننده» پاورقی selector نداشت (فقط UI+ذخیره) ⇒ `#bsFooterDivider` در bs_bar_gse_selectors() اضافه شد، سایت + پیش‌نمایش زنده — ۲۰۲۶-۱۰-۰۸
 
