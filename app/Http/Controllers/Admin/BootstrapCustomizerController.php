@@ -1011,30 +1011,8 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->blogSingleSettingsDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «وبلاگ ‹ صفحه جستجو» در blogSearchDefaults().
         $settings = array_merge($settings, $this->blogSearchDefaults());
-        // «پروژه‌ها» (Archive Settings) — بخش بالایی (slug/title) + بخش
-        // پایینی که سنگین از فیلدهای «وبلاگ ‹ تنظیمات بایگانی»/«صفحه
-        // جستجو» reuse می‌کنه (همون آپشن‌ها، Setting مستقل).
-        $settings['project_module_disabled'] = filter_var(Setting::get('bootstrap_theme_project_module_disabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['project_slug'] = Setting::get('bootstrap_theme_project_slug', 'projects');
-        $settings['project_archive_title'] = Setting::get('bootstrap_theme_project_archive_title', 'پروژه ها');
-        $settings['project_category_slug'] = Setting::get('bootstrap_theme_project_category_slug', 'projects/cat');
-        $settings['project_category_title'] = Setting::get('bootstrap_theme_project_category_title', 'دسته بندی ها');
-        $settings['project_tag_slug'] = Setting::get('bootstrap_theme_project_tag_slug', 'projects/tags');
-        $settings['project_tag_title'] = Setting::get('bootstrap_theme_project_tag_title', 'برچسب ها');
-        $settings['project_title_type'] = Setting::get('bootstrap_theme_project_title_type', 'default');
-        $settings['project_sidebar'] = Setting::get('bootstrap_theme_project_sidebar', 'default');
-        $settings['project_pattern'] = Setting::get('bootstrap_theme_project_pattern', '');
-        $settings['project_archive_description'] = Setting::get('bootstrap_theme_project_archive_description', '');
-        $settings['project_placeholder_enabled'] = filter_var(Setting::get('bootstrap_theme_project_placeholder_enabled', true), FILTER_VALIDATE_BOOLEAN);
-        $settings['project_dual_image_height'] = filter_var(Setting::get('bootstrap_theme_project_dual_image_height', true), FILTER_VALIDATE_BOOLEAN);
-        $settings['project_posts_per_page'] = (int) Setting::get('bootstrap_theme_project_posts_per_page', 6);
-        $settings['project_order'] = Setting::get('bootstrap_theme_project_order', 'default');
-        $settings['project_orderby'] = Setting::get('bootstrap_theme_project_orderby', 'default');
-        $settings['project_excerpt_length'] = (int) Setting::get('bootstrap_theme_project_excerpt_length', 20);
-        $settings['project_excerpt_by'] = Setting::get('bootstrap_theme_project_excerpt_by', 'words');
-        $settings['project_readmore_text'] = Setting::get('bootstrap_theme_project_readmore_text', 'اطلاعات بیشتر');
-        $settings['project_readmore_icon'] = Setting::get('bootstrap_theme_project_readmore_icon', '');
-        $settings['project_hover_icon'] = Setting::get('bootstrap_theme_project_hover_icon', '');
+        // طبق قانون ۴.۱۰ RULES.md — $settings «پروژه‌ها ‹ تنظیمات بایگانی» در projectArchiveSettingsDefaults().
+        $settings = array_merge($settings, $this->projectArchiveSettingsDefaults());
         // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — عیناً معماری «وبلاگ ‹
         // تنظیمات برای هر نوشته»، با ۲ تفاوت طبق عکس مرجع: «منبع» از
         // لیست ویژگی‌ها حذفه (۷ نه ۸ آیتم)، و بخش «نوشته‌های مرتبط»
@@ -1176,27 +1154,8 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->blogSingleSettingsRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «وبلاگ ‹ صفحه جستجو» در blogSearchRules().
         $rules = array_merge($rules, $this->blogSearchRules());
-        $rules['project_module_disabled'] = ['nullable', 'boolean'];
-        $rules['project_slug'] = ['nullable', 'string', 'max:200'];
-        $rules['project_archive_title'] = ['nullable', 'string', 'max:200'];
-        $rules['project_category_slug'] = ['nullable', 'string', 'max:200'];
-        $rules['project_category_title'] = ['nullable', 'string', 'max:200'];
-        $rules['project_tag_slug'] = ['nullable', 'string', 'max:200'];
-        $rules['project_tag_title'] = ['nullable', 'string', 'max:200'];
-        $rules['project_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
-        $rules['project_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
-        $rules['project_pattern'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_PATTERN_OPTIONS)];
-        $rules['project_archive_description'] = ['nullable', 'string', 'max:2000'];
-        $rules['project_placeholder_enabled'] = ['nullable', 'boolean'];
-        $rules['project_dual_image_height'] = ['nullable', 'boolean'];
-        $rules['project_posts_per_page'] = ['nullable', 'integer', 'min:1', 'max:50'];
-        $rules['project_order'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_ORDER_OPTIONS)];
-        $rules['project_orderby'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_BY_OPTIONS)];
-        $rules['project_excerpt_length'] = ['nullable', 'integer', 'min:0', 'max:200'];
-        $rules['project_excerpt_by'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_EXCERPT_BY_OPTIONS)];
-        $rules['project_readmore_text'] = ['nullable', 'string', 'max:100'];
-        $rules['project_readmore_icon'] = ['nullable', 'string', 'max:100'];
-        $rules['project_hover_icon'] = ['nullable', 'string', 'max:100'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «پروژه‌ها ‹ تنظیمات بایگانی» در projectArchiveSettingsRules().
+        $rules = array_merge($rules, $this->projectArchiveSettingsRules());
         $rules['project_single_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
         $rules['project_single_features'] = ['nullable', 'array'];
         $rules['project_single_title_meta_enabled'] = ['nullable', 'boolean'];
@@ -1325,69 +1284,8 @@ class BootstrapCustomizerController extends Controller
         $this->applyBlogSingleSettings($data);
         // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «وبلاگ ‹ صفحه جستجو» در applyBlogSearchSettings().
         $this->applyBlogSearchSettings($data);
-        if (isset($data['project_module_disabled'])) {
-            Setting::set('bootstrap_theme_project_module_disabled', $data['project_module_disabled'] ? '1' : '0');
-        }
-        if (array_key_exists('project_slug', $data)) {
-            Setting::set('bootstrap_theme_project_slug', $data['project_slug']);
-        }
-        if (array_key_exists('project_archive_title', $data)) {
-            Setting::set('bootstrap_theme_project_archive_title', $data['project_archive_title']);
-        }
-        if (array_key_exists('project_category_slug', $data)) {
-            Setting::set('bootstrap_theme_project_category_slug', $data['project_category_slug']);
-        }
-        if (array_key_exists('project_category_title', $data)) {
-            Setting::set('bootstrap_theme_project_category_title', $data['project_category_title']);
-        }
-        if (array_key_exists('project_tag_slug', $data)) {
-            Setting::set('bootstrap_theme_project_tag_slug', $data['project_tag_slug']);
-        }
-        if (array_key_exists('project_tag_title', $data)) {
-            Setting::set('bootstrap_theme_project_tag_title', $data['project_tag_title']);
-        }
-        if (isset($data['project_title_type'])) {
-            Setting::set('bootstrap_theme_project_title_type', $data['project_title_type']);
-        }
-        if (isset($data['project_sidebar'])) {
-            Setting::set('bootstrap_theme_project_sidebar', $data['project_sidebar']);
-        }
-        if (array_key_exists('project_pattern', $data)) {
-            Setting::set('bootstrap_theme_project_pattern', $data['project_pattern']);
-        }
-        if (array_key_exists('project_archive_description', $data)) {
-            Setting::set('bootstrap_theme_project_archive_description', $data['project_archive_description']);
-        }
-        if (isset($data['project_placeholder_enabled'])) {
-            Setting::set('bootstrap_theme_project_placeholder_enabled', $data['project_placeholder_enabled'] ? '1' : '0');
-        }
-        if (isset($data['project_dual_image_height'])) {
-            Setting::set('bootstrap_theme_project_dual_image_height', $data['project_dual_image_height'] ? '1' : '0');
-        }
-        if (isset($data['project_posts_per_page'])) {
-            Setting::set('bootstrap_theme_project_posts_per_page', (string) $data['project_posts_per_page']);
-        }
-        if (isset($data['project_order'])) {
-            Setting::set('bootstrap_theme_project_order', $data['project_order']);
-        }
-        if (isset($data['project_orderby'])) {
-            Setting::set('bootstrap_theme_project_orderby', $data['project_orderby']);
-        }
-        if (isset($data['project_excerpt_length'])) {
-            Setting::set('bootstrap_theme_project_excerpt_length', (string) $data['project_excerpt_length']);
-        }
-        if (isset($data['project_excerpt_by'])) {
-            Setting::set('bootstrap_theme_project_excerpt_by', $data['project_excerpt_by']);
-        }
-        if (array_key_exists('project_readmore_text', $data)) {
-            Setting::set('bootstrap_theme_project_readmore_text', $data['project_readmore_text']);
-        }
-        if (array_key_exists('project_readmore_icon', $data)) {
-            Setting::set('bootstrap_theme_project_readmore_icon', $data['project_readmore_icon']);
-        }
-        if (array_key_exists('project_hover_icon', $data)) {
-            Setting::set('bootstrap_theme_project_hover_icon', $data['project_hover_icon']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — ذخیره‌ی «پروژه‌ها ‹ تنظیمات بایگانی» در applyProjectArchiveSettingsSettings().
+        $this->applyProjectArchiveSettingsSettings($data);
         if (isset($data['project_single_sidebar'])) {
             Setting::set('bootstrap_theme_project_single_sidebar', $data['project_single_sidebar']);
         }
@@ -4177,6 +4075,138 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('blog_archive_hover_icon', $data)) {
             Setting::set('bootstrap_theme_blog_archive_hover_icon', $data['blog_archive_hover_icon']);
+        }
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — معادل $settings «پروژه‌ها ‹ تنظیمات بایگانی» (هدف edit()).
+     * فهرست کامل فایل‌های این بخش: بالای
+     * resources/views/admin/themes/bootstrap-customizer/project-archive-settings.blade.php
+     */
+    private function projectArchiveSettingsDefaults(): array
+    {
+        $settings = [];
+        $settings['project_module_disabled'] = filter_var(Setting::get('bootstrap_theme_project_module_disabled', false), FILTER_VALIDATE_BOOLEAN);
+        $settings['project_slug'] = Setting::get('bootstrap_theme_project_slug', 'projects');
+        $settings['project_archive_title'] = Setting::get('bootstrap_theme_project_archive_title', 'پروژه ها');
+        $settings['project_category_slug'] = Setting::get('bootstrap_theme_project_category_slug', 'projects/cat');
+        $settings['project_category_title'] = Setting::get('bootstrap_theme_project_category_title', 'دسته بندی ها');
+        $settings['project_tag_slug'] = Setting::get('bootstrap_theme_project_tag_slug', 'projects/tags');
+        $settings['project_tag_title'] = Setting::get('bootstrap_theme_project_tag_title', 'برچسب ها');
+        $settings['project_title_type'] = Setting::get('bootstrap_theme_project_title_type', 'default');
+        $settings['project_sidebar'] = Setting::get('bootstrap_theme_project_sidebar', 'default');
+        $settings['project_pattern'] = Setting::get('bootstrap_theme_project_pattern', '');
+        $settings['project_archive_description'] = Setting::get('bootstrap_theme_project_archive_description', '');
+        $settings['project_placeholder_enabled'] = filter_var(Setting::get('bootstrap_theme_project_placeholder_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['project_dual_image_height'] = filter_var(Setting::get('bootstrap_theme_project_dual_image_height', true), FILTER_VALIDATE_BOOLEAN);
+        $settings['project_posts_per_page'] = (int) Setting::get('bootstrap_theme_project_posts_per_page', 6);
+        $settings['project_order'] = Setting::get('bootstrap_theme_project_order', 'default');
+        $settings['project_orderby'] = Setting::get('bootstrap_theme_project_orderby', 'default');
+        $settings['project_excerpt_length'] = (int) Setting::get('bootstrap_theme_project_excerpt_length', 20);
+        $settings['project_excerpt_by'] = Setting::get('bootstrap_theme_project_excerpt_by', 'words');
+        $settings['project_readmore_text'] = Setting::get('bootstrap_theme_project_readmore_text', 'اطلاعات بیشتر');
+        $settings['project_readmore_icon'] = Setting::get('bootstrap_theme_project_readmore_icon', '');
+        $settings['project_hover_icon'] = Setting::get('bootstrap_theme_project_hover_icon', '');
+        return $settings;
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — معادل $rules «پروژه‌ها ‹ تنظیمات بایگانی» (هدف update()).
+     */
+    private function projectArchiveSettingsRules(): array
+    {
+        $rules = [];
+        $rules['project_module_disabled'] = ['nullable', 'boolean'];
+        $rules['project_slug'] = ['nullable', 'string', 'max:200'];
+        $rules['project_archive_title'] = ['nullable', 'string', 'max:200'];
+        $rules['project_category_slug'] = ['nullable', 'string', 'max:200'];
+        $rules['project_category_title'] = ['nullable', 'string', 'max:200'];
+        $rules['project_tag_slug'] = ['nullable', 'string', 'max:200'];
+        $rules['project_tag_title'] = ['nullable', 'string', 'max:200'];
+        $rules['project_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
+        $rules['project_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
+        $rules['project_pattern'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_PATTERN_OPTIONS)];
+        $rules['project_archive_description'] = ['nullable', 'string', 'max:2000'];
+        $rules['project_placeholder_enabled'] = ['nullable', 'boolean'];
+        $rules['project_dual_image_height'] = ['nullable', 'boolean'];
+        $rules['project_posts_per_page'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        $rules['project_order'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_ORDER_OPTIONS)];
+        $rules['project_orderby'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_BY_OPTIONS)];
+        $rules['project_excerpt_length'] = ['nullable', 'integer', 'min:0', 'max:200'];
+        $rules['project_excerpt_by'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_EXCERPT_BY_OPTIONS)];
+        $rules['project_readmore_text'] = ['nullable', 'string', 'max:100'];
+        $rules['project_readmore_icon'] = ['nullable', 'string', 'max:100'];
+        $rules['project_hover_icon'] = ['nullable', 'string', 'max:100'];
+        return $rules;
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — منطق واقعیِ ذخیره‌سازی «پروژه‌ها ‹ تنظیمات بایگانی» در update().
+     */
+    private function applyProjectArchiveSettingsSettings(array $data): void
+    {
+        if (isset($data['project_module_disabled'])) {
+            Setting::set('bootstrap_theme_project_module_disabled', $data['project_module_disabled'] ? '1' : '0');
+        }
+        if (array_key_exists('project_slug', $data)) {
+            Setting::set('bootstrap_theme_project_slug', $data['project_slug']);
+        }
+        if (array_key_exists('project_archive_title', $data)) {
+            Setting::set('bootstrap_theme_project_archive_title', $data['project_archive_title']);
+        }
+        if (array_key_exists('project_category_slug', $data)) {
+            Setting::set('bootstrap_theme_project_category_slug', $data['project_category_slug']);
+        }
+        if (array_key_exists('project_category_title', $data)) {
+            Setting::set('bootstrap_theme_project_category_title', $data['project_category_title']);
+        }
+        if (array_key_exists('project_tag_slug', $data)) {
+            Setting::set('bootstrap_theme_project_tag_slug', $data['project_tag_slug']);
+        }
+        if (array_key_exists('project_tag_title', $data)) {
+            Setting::set('bootstrap_theme_project_tag_title', $data['project_tag_title']);
+        }
+        if (isset($data['project_title_type'])) {
+            Setting::set('bootstrap_theme_project_title_type', $data['project_title_type']);
+        }
+        if (isset($data['project_sidebar'])) {
+            Setting::set('bootstrap_theme_project_sidebar', $data['project_sidebar']);
+        }
+        if (array_key_exists('project_pattern', $data)) {
+            Setting::set('bootstrap_theme_project_pattern', $data['project_pattern']);
+        }
+        if (array_key_exists('project_archive_description', $data)) {
+            Setting::set('bootstrap_theme_project_archive_description', $data['project_archive_description']);
+        }
+        if (isset($data['project_placeholder_enabled'])) {
+            Setting::set('bootstrap_theme_project_placeholder_enabled', $data['project_placeholder_enabled'] ? '1' : '0');
+        }
+        if (isset($data['project_dual_image_height'])) {
+            Setting::set('bootstrap_theme_project_dual_image_height', $data['project_dual_image_height'] ? '1' : '0');
+        }
+        if (isset($data['project_posts_per_page'])) {
+            Setting::set('bootstrap_theme_project_posts_per_page', (string) $data['project_posts_per_page']);
+        }
+        if (isset($data['project_order'])) {
+            Setting::set('bootstrap_theme_project_order', $data['project_order']);
+        }
+        if (isset($data['project_orderby'])) {
+            Setting::set('bootstrap_theme_project_orderby', $data['project_orderby']);
+        }
+        if (isset($data['project_excerpt_length'])) {
+            Setting::set('bootstrap_theme_project_excerpt_length', (string) $data['project_excerpt_length']);
+        }
+        if (isset($data['project_excerpt_by'])) {
+            Setting::set('bootstrap_theme_project_excerpt_by', $data['project_excerpt_by']);
+        }
+        if (array_key_exists('project_readmore_text', $data)) {
+            Setting::set('bootstrap_theme_project_readmore_text', $data['project_readmore_text']);
+        }
+        if (array_key_exists('project_readmore_icon', $data)) {
+            Setting::set('bootstrap_theme_project_readmore_icon', $data['project_readmore_icon']);
+        }
+        if (array_key_exists('project_hover_icon', $data)) {
+            Setting::set('bootstrap_theme_project_hover_icon', $data['project_hover_icon']);
         }
     }
 

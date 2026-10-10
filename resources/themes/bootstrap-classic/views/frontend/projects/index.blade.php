@@ -1,24 +1,20 @@
 @extends('frontend.layouts.app')
 
 @php
-    // تنظیمات «پروژه‌ها ‹ تنظیمات بایگانی» (پنل Customizer)
-    $bsPjGet = fn (string $k, $d = null) => \App\Models\Setting::get('bootstrap_theme_project_' . $k, $d);
-    $bsPjTitle = trim((string) $bsPjGet('archive_title', 'پروژه ها')) ?: 'پروژه ها';
-    $bsPjTitleOff = $bsPjGet('title_type', 'default') === 'disabled';
-    $bsPjSb = (string) $bsPjGet('sidebar', 'default');
+    // تنظیمات «پروژه‌ها ‹ تنظیمات بایگانی» (پنل Customizer) — app/Support/ProjectArchiveSettings.php
+    $bsPjTitle = \App\Support\ProjectArchiveSettings::archiveTitle();
+    $bsPjTitleOff = \App\Support\ProjectArchiveSettings::titleType() === 'disabled';
+    $bsPjSb = \App\Support\ProjectArchiveSettings::sidebar();
     $bsPjContainer = $bsPjSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
     $bsPjContainerStyle = $bsPjSb === 'centered' ? 'max-width:960px;' : '';
-    $bsPjExcerptBy = $bsPjGet('excerpt_by', 'words') === 'chars' ? 'chars' : 'words';
-    $bsPjExcerptLen = max(0, min(200, (int) $bsPjGet('excerpt_length', 20)));
-    $bsPjReadmore = trim((string) $bsPjGet('readmore_text', 'اطلاعات بیشتر')) ?: 'اطلاعات بیشتر';
-    $bsPjReadmoreIcon = trim((string) $bsPjGet('readmore_icon', '')) ?: 'fa-solid fa-arrow-left';
-    $bsPjHoverIcon = trim((string) $bsPjGet('hover_icon', '')) ?: 'fa-solid fa-link';
-    $bsPjPlaceholder = filter_var($bsPjGet('placeholder_enabled', true), FILTER_VALIDATE_BOOLEAN);
-    $bsPjDesc = trim((string) $bsPjGet('archive_description', ''));
-    $bsPjExcerpt = function ($p) use ($bsPjExcerptBy, $bsPjExcerptLen): string {
-        $src = trim(preg_replace('/\s+/u', ' ', (string) ($p->excerpt ?: strip_tags((string) $p->content))));
-        return $bsPjExcerptBy === 'chars' ? \Illuminate\Support\Str::limit($src, $bsPjExcerptLen) : \Illuminate\Support\Str::words($src, $bsPjExcerptLen);
-    };
+    $bsPjExcerptBy = \App\Support\ProjectArchiveSettings::excerptBy();
+    $bsPjExcerptLen = \App\Support\ProjectArchiveSettings::excerptLength();
+    $bsPjReadmore = \App\Support\ProjectArchiveSettings::readmoreText();
+    $bsPjReadmoreIcon = \App\Support\ProjectArchiveSettings::readmoreIcon();
+    $bsPjHoverIcon = \App\Support\ProjectArchiveSettings::hoverIcon();
+    $bsPjPlaceholder = \App\Support\ProjectArchiveSettings::placeholderEnabled();
+    $bsPjDesc = \App\Support\ProjectArchiveSettings::archiveDescription();
+    $bsPjExcerpt = fn ($p) => \App\Support\ProjectArchiveSettings::excerptFor($p, $bsPjExcerptBy, $bsPjExcerptLen);
 @endphp
 @section('title', $bsPjTitle . ' | ' . bs_site_title())
 
