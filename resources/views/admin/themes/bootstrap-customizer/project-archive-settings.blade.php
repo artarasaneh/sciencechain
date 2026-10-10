@@ -84,38 +84,34 @@
     <div class="pbc-section-bar"><span>پروژه ها تنظیمات</span> <i class="fa-solid fa-sliders"></i></div>
 
     <div class="pbc-field">
-        <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
             <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوع عنوان</label>
-            <div style="position:relative">
-                <button type="button" id="pbcProjectTitleTypeBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                    <i class="ti ti-browser" aria-hidden="true"></i>
-                    <span id="pbcProjectTitleTypeBtnLabel">{{ $bcBlogTitleTypeOptions[$settings['project_title_type']] }}</span>
-                </button>
-                <div id="pbcProjectTitleTypeMenu" class="pbc-layout-menu" style="width:280px">
-                    <div class="pbc-sidebar-grid">
-                        @foreach ($bcBlogTitleTypeOptions as $bcKey => $bcLabel)
-                            <button type="button" class="pbc-sidebar-opt {{ $settings['project_title_type'] === $bcKey ? 'active' : '' }}" data-project-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                        @endforeach
-                    </div>
+            <button type="button" id="pbcProjectTitleTypeBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                <i class="ti ti-browser" aria-hidden="true"></i>
+                <span id="pbcProjectTitleTypeBtnLabel">{{ $bcBlogTitleTypeOptions[$settings['project_title_type']] }}</span>
+            </button>
+            <div id="pbcProjectTitleTypeMenu" class="pbc-layout-menu pbc-menu-centered">
+                <div class="pbc-sidebar-grid">
+                    @foreach ($bcBlogTitleTypeOptions as $bcKey => $bcLabel)
+                        <button type="button" class="pbc-sidebar-opt {{ $settings['project_title_type'] === $bcKey ? 'active' : '' }}" data-project-title-type="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
+                    @endforeach
                 </div>
             </div>
         </div>
     </div>
 
     <div class="pbc-field">
-        <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
             <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوارکناری</label>
-            <div style="position:relative">
-                <button type="button" id="pbcProjectSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
-                    <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
-                    <span id="pbcProjectSidebarBtnLabel">{{ $bcBlogSidebarOptions[$settings['project_sidebar']] }}</span>
-                </button>
-                <div id="pbcProjectSidebarMenu" class="pbc-layout-menu" style="width:300px">
-                    <div class="pbc-sidebar-grid">
-                        @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
-                            <button type="button" class="pbc-sidebar-opt {{ $settings['project_sidebar'] === $bcKey ? 'active' : '' }}" data-project-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
-                        @endforeach
-                    </div>
+            <button type="button" id="pbcProjectSidebarBtn" style="display:flex;align-items:center;gap:6px;background:#232d3a;border:1px solid #333e4d;border-radius:6px;padding:6px 10px;color:#dfe4ea;cursor:pointer;font-size:12px">
+                <i class="ti ti-layout-sidebar" aria-hidden="true"></i>
+                <span id="pbcProjectSidebarBtnLabel">{{ $bcBlogSidebarOptions[$settings['project_sidebar']] }}</span>
+            </button>
+            <div id="pbcProjectSidebarMenu" class="pbc-layout-menu pbc-menu-centered">
+                <div class="pbc-sidebar-grid">
+                    @foreach ($bcBlogSidebarOptions as $bcKey => $bcLabel)
+                        <button type="button" class="pbc-sidebar-opt {{ $settings['project_sidebar'] === $bcKey ? 'active' : '' }}" data-project-sidebar="{{ $bcKey }}" data-label="{{ $bcLabel }}" title="{{ $bcLabel }}"><span class="pbc-sidebar-opt-text">{{ $bcLabel }}</span></button>
+                    @endforeach
                 </div>
             </div>
         </div>
