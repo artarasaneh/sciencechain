@@ -43,6 +43,7 @@ import { blogArchiveSettingsDraft, initBlogArchiveSettingsSection, resendBlogArc
 // «وبلاگ ‹ تنظیمات برای هر نوشته» — کل JS این بخش (draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { blogSingleSettingsDraft, initBlogSingleSettingsSection, resendBlogSingleSettingsPreview } from './bootstrap-customizer/sections/blog-single-settings.js';
 import { blogSearchDraft, initBlogSearchSection, resendBlogSearchPreview } from './bootstrap-customizer/sections/blog-search.js';
+import { projectArchiveSettingsDraft, initProjectArchiveSettingsSection, resendProjectArchiveSettingsPreview } from './bootstrap-customizer/sections/project-archive-settings.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
 // «سربرگ ‹ سربرگ (الگوی دلخواه)» — کل JS این بخش (draft، listenerها، پیش‌نمایش الگوها) در یک ماژول.
@@ -1355,27 +1356,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...blogArchiveSettingsDraft(), // «وبلاگ ‹ تنظیمات بایگانی» — sections/blog-archive-settings.js
         ...blogSingleSettingsDraft(), // «وبلاگ ‹ تنظیمات برای هر نوشته» — sections/blog-single-settings.js
         ...blogSearchDraft(), // «وبلاگ ‹ صفحه جستجو» — sections/blog-search.js
-        project_module_disabled: document.getElementById('pbcProjectModuleDisabled').classList.contains('is-active'),
-        project_slug: document.getElementById('pbcProjectSlug').value,
-        project_archive_title: document.getElementById('pbcProjectArchiveTitle').value,
-        project_category_slug: document.getElementById('pbcProjectCategorySlug').value,
-        project_category_title: document.getElementById('pbcProjectCategoryTitle').value,
-        project_tag_slug: document.getElementById('pbcProjectTagSlug').value,
-        project_tag_title: document.getElementById('pbcProjectTagTitle').value,
-        project_title_type: window.pbcInitialProjectTitleType || 'default',
-        project_sidebar: window.pbcInitialProjectSidebar || 'default',
-        project_pattern: window.pbcInitialProjectPattern || '',
-        project_archive_description: document.getElementById('pbcProjectArchiveDescription').value,
-        project_placeholder_enabled: document.getElementById('pbcProjectPlaceholderEnabled').classList.contains('is-active'),
-        project_dual_image_height: document.getElementById('pbcProjectDualImageHeight').classList.contains('is-active'),
-        project_posts_per_page: +document.getElementById('pbcProjectPostsPerPageNum').value,
-        project_order: document.getElementById('pbcProjectOrder').value,
-        project_orderby: document.getElementById('pbcProjectOrderby').value,
-        project_excerpt_length: +document.getElementById('pbcProjectExcerptLengthNum').value,
-        project_excerpt_by: document.getElementById('pbcProjectExcerptBy').value,
-        project_readmore_text: document.getElementById('pbcProjectReadmoreText').value,
-        project_readmore_icon: document.getElementById('pbcProjectReadmoreIconPick').dataset.icon || '',
-        project_hover_icon: document.getElementById('pbcProjectHoverIconPick').dataset.icon || '',
+        ...projectArchiveSettingsDraft(), // «پروژه‌ها ‹ تنظیمات بایگانی» — sections/project-archive-settings.js
         project_single_sidebar: window.pbcInitialProjectSingleSidebar || 'default',
         project_single_features: Array.from(document.querySelectorAll('[data-project-single-feature]:checked')).map(el => el.dataset.projectSingleFeature),
         project_single_title_meta_enabled: document.getElementById('pbcProjectSingleTitleMetaEnabled').classList.contains('is-active'),
@@ -1633,6 +1614,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendBlogArchiveSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات بایگانی» — sections/blog-archive-settings.js
         resendBlogSingleSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات برای هر نوشته» — sections/blog-single-settings.js
         resendBlogSearchPreview(draft, sendPreview); // «وبلاگ ‹ صفحه جستجو» — sections/blog-search.js
+        resendProjectArchiveSettingsPreview(draft, sendPreview); // «پروژه‌ها ‹ تنظیمات بایگانی» — sections/project-archive-settings.js (🐛 رفع شد: قبلاً نبود)
         sendPreview('custom_css', draft.custom_css);
         sendPreview('layout_mode', draft.layout_mode);
         sendLayoutExtrasPreview();
@@ -1974,99 +1956,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // طبق قانون ۴.۱۰ RULES.md — sections/blog-search.js (همین نقطه، همون ترتیب listenerها)
     initBlogSearchSection({ draft, sendPreview, wireTextGridDropdown, wireNumRangePair });
 
-    /* ═════════════════════ «پروژه‌ها» (Archive Settings) ═════════════════════
-       بخش بالایی (نامک/عنوان‌ها): input های ساده. بخش پایینی سنگین از
-       فیلدهای «وبلاگ» reuse می‌کنه: `wireTextGridDropdown` دوباره برای
-       نوع‌عنوان/نوارکناری، و یک نسخه‌ی مستقل (ولی reuse-کننده‌ی همون
-       دیکشنری/تابع رندر `BLOG_ARCHIVE_PATTERNS`/`renderBlogPatternTile`/
-       `blogPatternLabel`) برای «الگو» — چون کاربر صریح گفت «توضیحات
-       کافی آن در قسمت وبلاگ گفته شده»، یعنی همون ۱۵ mockup، نه چیز
-       جدید. */
-    wirePillToggle('pbcProjectModuleDisabled', 'project_module_disabled');
-    document.getElementById('pbcProjectSlug').addEventListener('input', function () {
-        draft.project_slug = this.value;
-    });
-    document.getElementById('pbcProjectArchiveTitle').addEventListener('input', function () {
-        draft.project_archive_title = this.value;
-    });
-    document.getElementById('pbcProjectCategorySlug').addEventListener('input', function () {
-        draft.project_category_slug = this.value;
-    });
-    document.getElementById('pbcProjectCategoryTitle').addEventListener('input', function () {
-        draft.project_category_title = this.value;
-    });
-    document.getElementById('pbcProjectTagSlug').addEventListener('input', function () {
-        draft.project_tag_slug = this.value;
-    });
-    document.getElementById('pbcProjectTagTitle').addEventListener('input', function () {
-        draft.project_tag_title = this.value;
-    });
-    wireTextGridDropdown('pbcProjectTitleTypeBtn', 'pbcProjectTitleTypeMenu', 'pbcProjectTitleTypeBtnLabel', 'project-title-type', 'project_title_type');
-    wireTextGridDropdown('pbcProjectSidebarBtn', 'pbcProjectSidebarMenu', 'pbcProjectSidebarBtnLabel', 'project-sidebar', 'project_sidebar');
-
-    const projectPatternGrid = document.getElementById('pbcProjectPatternGrid');
-    Object.keys(BLOG_ARCHIVE_PATTERNS).forEach(key => {
-        projectPatternGrid.insertAdjacentHTML('beforeend', renderBlogPatternTile(key));
-    });
-    function applyProjectPatternSelection(key) {
-        draft.project_pattern = key;
-        document.getElementById('pbcProjectPatternBtnLabel').textContent = blogPatternLabel(key);
-        projectPatternGrid.querySelectorAll('[data-blog-pattern]').forEach(t => t.classList.toggle('active', t.dataset.blogPattern === key));
-    }
-    projectPatternGrid.querySelectorAll('[data-blog-pattern]').forEach(tile => {
-        tile.addEventListener('click', () => {
-            applyProjectPatternSelection(tile.dataset.blogPattern);
-            document.getElementById('pbcProjectPatternMenu').classList.remove('is-open');
-        });
-    });
-    applyProjectPatternSelection(window.pbcInitialProjectPattern || '');
-    document.getElementById('pbcProjectPatternBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        document.getElementById('pbcProjectPatternMenu').classList.toggle('is-open');
-    });
-    document.addEventListener('click', (e) => {
-        const menu = document.getElementById('pbcProjectPatternMenu');
-        const btn = document.getElementById('pbcProjectPatternBtn');
-        if (!menu.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
-            menu.classList.remove('is-open');
-        }
-    });
-
-    document.getElementById('pbcProjectArchiveDescription').addEventListener('input', function () {
-        draft.project_archive_description = this.value;
-    });
-    wirePillToggle('pbcProjectPlaceholderEnabled', 'project_placeholder_enabled');
-    wirePillToggle('pbcProjectDualImageHeight', 'project_dual_image_height');
-    wireNumRangePair('pbcProjectPostsPerPageNum', 'pbcProjectPostsPerPageRange', 'project_posts_per_page');
-    document.getElementById('pbcProjectOrder').addEventListener('change', function () {
-        draft.project_order = this.value;
-    });
-    document.getElementById('pbcProjectOrderby').addEventListener('change', function () {
-        draft.project_orderby = this.value;
-    });
-    wireNumRangePair('pbcProjectExcerptLengthNum', 'pbcProjectExcerptLengthRange', 'project_excerpt_length');
-    document.getElementById('pbcProjectExcerptBy').addEventListener('change', function () {
-        draft.project_excerpt_by = this.value;
-    });
-    document.getElementById('pbcProjectReadmoreText').addEventListener('input', function () {
-        draft.project_readmore_text = this.value;
-    });
-    document.getElementById('pbcProjectReadmoreIconPick').addEventListener('click', function () {
-        const btn = this;
-        openIconPicker(cls => {
-            btn.dataset.icon = cls;
-            btn.innerHTML = '<i class="' + cls + '"></i>';
-            draft.project_readmore_icon = cls;
-        });
-    });
-    document.getElementById('pbcProjectHoverIconPick').addEventListener('click', function () {
-        const btn = this;
-        openIconPicker(cls => {
-            btn.dataset.icon = cls;
-            btn.innerHTML = '<i class="' + cls + '"></i>';
-            draft.project_hover_icon = cls;
-        });
-    });
+    // طبق قانون ۴.۱۰ RULES.md — sections/project-archive-settings.js (همین نقطه، همون ترتیب listenerها)
+    initProjectArchiveSettingsSection({ draft, sendPreview, wireTextGridDropdown, wireNumRangePair, wirePillToggle, openIconPicker, BLOG_ARCHIVE_PATTERNS, renderBlogPatternTile, blogPatternLabel });
 
     /* ═════════════════════ «پروژه‌ها ‹ تنظیمات برای هر نوشته» ═════════════════════
        عیناً معماری «وبلاگ ‹ تنظیمات برای هر نوشته» — همون
@@ -2420,8 +2311,8 @@ document.addEventListener('DOMContentLoaded', function () {
        «بدون sendPreview»ان چون هیچ اثر واقعی روی سایت ندارن — این دیگه
        درست نیست؛ از کامیت ۷e62d1d (۲۰۲۶-۰۹-۳۰) هر سه فیلد (عنوان/معرفی/
        آیکون) اثر واقعی روی سایت منتشرشده دارن (`<title>`, `.bs-tagline`,
-       favicon) و `sendSiteIdentityPreview()` پایین همین فایل (نزدیک
-       sendProjectArchivePreview) پیش‌نمایش زنده‌شون رو می‌فرسته. */
+       favicon) و `sendSiteIdentityPreview()` پایین همین فایل پیش‌نمایش
+       زنده‌شون رو می‌فرسته. */
     document.getElementById('pbcSiteIdentityTitle').addEventListener('input', function () {
         draft.site_identity_title = this.value;
     });
@@ -6406,15 +6297,11 @@ document.addEventListener('DOMContentLoaded', function () {
     ['change', 'click'].forEach(ev => document.querySelector('[data-page="home-settings"]').addEventListener(ev, () => setTimeout(() => {
         iframe.src = '/?bs_pv_display=' + encodeURIComponent(draft.home_display || 'static-page') + '&bs_pv_front=' + encodeURIComponent(draft.home_front_page || '');
     }, 200)));
-    // پیش‌نمایش زنده‌ی «پروژه‌ها» (بایگانی + تک‌پروژه)
-    function sendProjectArchivePreview() {
-        sendPreview('project_archive', { titleType: draft.project_title_type, sidebar: draft.project_sidebar, perPage: draft.project_posts_per_page, placeholder: draft.project_placeholder_enabled, excerptBy: draft.project_excerpt_by, excerptLen: draft.project_excerpt_length, readmoreText: draft.project_readmore_text, readmoreIcon: draft.project_readmore_icon, hoverIcon: draft.project_hover_icon });
-    }
+    // پیش‌نمایش زنده‌ی «پروژه‌ها ‹ تنظیمات برای هر نوشته» («تنظیمات بایگانی» در sections/project-archive-settings.js)
     function sendProjectSinglePreview() {
         sendPreview('project_single', { sidebar: draft.project_single_sidebar, features: draft.project_single_features, relatedColumns: draft.project_single_related_columns, relatedTitle: draft.project_single_related_title });
     }
     ['click', 'input', 'change'].forEach(ev => {
-        document.querySelector('[data-page="project-archive-settings"]').addEventListener(ev, () => setTimeout(sendProjectArchivePreview, 250));
         document.querySelector('[data-page="project-single-settings"]').addEventListener(ev, () => setTimeout(sendProjectSinglePreview, 250));
     });
     // پیش‌نمایش زنده‌ی «هویت سایت»
