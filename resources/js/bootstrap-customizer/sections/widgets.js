@@ -51,6 +51,9 @@ import { widgetsRenderArchivesFields, widgetsWireArchivesEvents } from './widget
 // طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک
 // «برگه‌ها» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
 import { widgetsRenderPagesFields, widgetsWirePagesEvents } from './widgets/pages.js';
+// طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک
+// «تصویر» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
+import { widgetsRenderImageFields, widgetsWireImageEvents } from './widgets/image.js';
 
 /**
  * سیم‌کشی کامل پنل «ابزارک‌ها».
@@ -119,7 +122,7 @@ export function initWidgetsSection({
         { label: 'برگه ها', type: 'pages' },
         { label: 'بلوک', type: null },
         { label: 'بندانگشتی برند آرت شاپ', type: null },
-        { label: 'تصویر', type: null },
+        { label: 'تصویر', type: 'image' },
         { label: 'تقویم', type: null },
         { label: 'توضیحات برند آرت شاپ', type: null },
         { label: 'جستجو', type: null },
@@ -143,7 +146,7 @@ export function initWidgetsSection({
         { label: 'نوشته های تازه', type: 'recent_posts' },
         { label: 'کتابخانه آرت منتور', type: null },
     ];
-    const WIDGET_TYPE_LABELS = { menu: 'منو', social: 'شبکه اجتماعی', html: 'HTML', text: 'متن', recent_posts: 'نوشته‌های تازه', links: 'پیوندها', about: 'درباره ما', ads: 'تبلیغات ساده', hours: 'ساعات کاری', 'fancy-list': 'لیست شیک', 'custom-menu-list': 'لیست منوی دلخواه', 'posts-list': 'لیست نوشته ها', 'page-content': 'محتوای صفحه', 'custom-menu': 'منوی دلخواه', portfolio: 'نمونه کارها', 'login-register': 'ورود-ثبت نام', 'post-carousel': 'پست ها و چرخ و فلک', gallery: 'گالری', rss: 'RSS', recent_comments: 'آخرین دیدگاه‌ها', tag_cloud: 'ابر برچسب', info: 'اطلاعات', archives: 'بایگانی‌ها', pages: 'برگه‌ها' };
+    const WIDGET_TYPE_LABELS = { menu: 'منو', social: 'شبکه اجتماعی', html: 'HTML', text: 'متن', recent_posts: 'نوشته‌های تازه', links: 'پیوندها', about: 'درباره ما', ads: 'تبلیغات ساده', hours: 'ساعات کاری', 'fancy-list': 'لیست شیک', 'custom-menu-list': 'لیست منوی دلخواه', 'posts-list': 'لیست نوشته ها', 'page-content': 'محتوای صفحه', 'custom-menu': 'منوی دلخواه', portfolio: 'نمونه کارها', 'login-register': 'ورود-ثبت نام', 'post-carousel': 'پست ها و چرخ و فلک', gallery: 'گالری', rss: 'RSS', recent_comments: 'آخرین دیدگاه‌ها', tag_cloud: 'ابر برچسب', info: 'اطلاعات', archives: 'بایگانی‌ها', pages: 'برگه‌ها', image: 'تصویر' };
 
     // «درباره ما» — گزینه‌های ۳ دراپ‌داون، دقیقاً طبق متن دقیق کاربر
     const ABOUT_LOCATION_OPTIONS = [['left', 'چپ'], ['right', 'راست'], ['center', 'وسط']];
@@ -455,6 +458,10 @@ export function initWidgetsSection({
         if (w.type === 'pages' && (typeof w.content !== 'object' || w.content === null)) {
             try { w.content = w.content ? JSON.parse(w.content) : {}; } catch (e) { w.content = {}; }
         }
+        // «تصویر» — همون الگوی content-JSON (فقط image).
+        if (w.type === 'image' && (typeof w.content !== 'object' || w.content === null)) {
+            try { w.content = w.content ? JSON.parse(w.content) : {}; } catch (e) { w.content = {}; }
+        }
         // «شبکه‌های اجتماعی» — نوع واقعی از قبل موجود (social.blade.php
         // قدیمی یک آرایه‌ی خامِ {url,label,icon} بود؛ الان شکل کامل‌تری
         // می‌گیره: {icons:[...], location, hintTextPosition, ...}). چون
@@ -485,6 +492,7 @@ export function initWidgetsSection({
             : w.type === 'info' ? widgetsRenderInfoFields(w)
             : w.type === 'archives' ? widgetsRenderArchivesFields(w)
             : w.type === 'pages' ? widgetsRenderPagesFields(w)
+            : w.type === 'image' ? widgetsRenderImageFields(w)
             : '<p class="pbc-info-note">ویرایشگر این نوع ابزارک هنوز ساخته نشده — این بخش از امور ناتمام باقی‌مونده.</p>';
         return '<li class="pbc-widget-editor-node" data-widget-editor-id="' + w.id + '">'
             + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'
@@ -2477,7 +2485,7 @@ export function initWidgetsSection({
         // برای type=about، content سمت کلاینت یک آبجکته (بعد از parse-
         // on-open) — دقیقاً مثل social، باید موقع ارسال دوباره به رشته‌ی
         // JSON تبدیل بشه؛ column واقعی content همیشه فقط string می‌پذیره.
-        const contentPayload = (w.type === 'about' || w.type === 'ads' || w.type === 'hours' || w.type === 'social' || w.type === 'fancy-list' || w.type === 'custom-menu-list' || w.type === 'posts-list' || w.type === 'page-content' || w.type === 'custom-menu' || w.type === 'portfolio' || w.type === 'login-register' || w.type === 'post-carousel' || w.type === 'gallery' || w.type === 'rss' || w.type === 'recent_comments' || w.type === 'tag_cloud' || w.type === 'archives' || w.type === 'pages') ? JSON.stringify(w.content || {}) : w.content;
+        const contentPayload = (w.type === 'about' || w.type === 'ads' || w.type === 'hours' || w.type === 'social' || w.type === 'fancy-list' || w.type === 'custom-menu-list' || w.type === 'posts-list' || w.type === 'page-content' || w.type === 'custom-menu' || w.type === 'portfolio' || w.type === 'login-register' || w.type === 'post-carousel' || w.type === 'gallery' || w.type === 'rss' || w.type === 'recent_comments' || w.type === 'tag_cloud' || w.type === 'archives' || w.type === 'pages' || w.type === 'image') ? JSON.stringify(w.content || {}) : w.content;
         const { ok, data } = await menusApiFetch(window.pbcWidgetsUpdateUrlTemplate.replace('__ID__', id), {
             method: 'PUT',
             body: JSON.stringify({ title: w.title, type: w.type, content: contentPayload, settings: w.settings, is_active: w.is_active }),
@@ -2531,6 +2539,7 @@ export function initWidgetsSection({
         if (w.type === 'tag_cloud') widgetsWireTagCloudEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'archives') widgetsWireArchivesEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'pages') widgetsWirePagesEvents(w, node, { widgetsMarkDirty });
+        if (w.type === 'image') widgetsWireImageEvents(w, node, { widgetsMarkDirty });
 
         node.querySelectorAll('[data-widget-toggle]').forEach(btn => {
             btn.addEventListener('click', () => {
