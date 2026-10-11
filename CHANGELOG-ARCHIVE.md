@@ -20088,7 +20088,95 @@ rotate شد.
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «ابزارک‌ها» (سطح ۲ منو) — audit + جداسازی کامل + رفع باگ menusApiFetch — ۲۰۲۶-۱۰-۱۱
+
+### درخواست کاربر
+«قالب‌ها ‹ سفارشی‌سازی ‹ ابزارک‌ها» (سطح ۲ منوی کاستومایزر، روی سیستم واقعی
+Widget/WidgetZone — **نه** «پاورقی ‹ ابزارک‌ها» که فقط استایل ستون‌بندی/ذرات
+پاورقیه): اول بررسی کدام بخش‌ها بی‌اثر/ظاهری‌اند و کدام جداسازی نشده، بعد
+یک‌به‌یک کاربردی/جداسازی بشن.
+
+### نتیجه‌ی audit (read-only)
+- از ۵۲ نوع کاتالوگ «افزودن ابزارک» (`WIDGET_CATALOG` در bootstrap-customizer.js)،
+  **۳۳ تا `type: null`** دارن — کاملاً ظاهری؛ کلیک «+» فقط
+  `alert('«...» هنوز پیاده‌سازی نشده')` می‌زنه و هیچ ردیفی در DB ساخته نمی‌شه
+  (کد صادقه، دیتای جعلی نمی‌سازه؛ تأیید شد با خوندن `widgetsAddFromCatalog`).
+  لیست کامل ۳۳ اسم در گفتگوی همین تاریخ ثبت شده.
+- **۱۹ نوع واقعی‌ان** (منو/html×۴ آلیاس/ads/about/hours/social/fancy-list/
+  custom-menu/custom-menu-list/posts-list/page-content/portfolio/
+  login-register/post-carousel/gallery/recent_posts) — رندر واقعی دارن
+  (`resources/views/widgets/types/*.blade.php`).
+- از این ۱۹، **سه‌تا (posts-list/portfolio/post-carousel) فقط برای دراپ‌داون
+  «نوع پست» = `post`** کوئری واقعی می‌زنن؛ بقیه‌ی گزینه‌های همون دراپ‌داون
+  (رسانه‌ها/پروژه‌ها/...) چیزی رندر نمی‌کنن چون مدل معادل نیست — محدودیت
+  صادقانه‌ی از قبل مستند‌شده در کامنت‌های خود کد، نه باگ کشف‌شده.
+- کل پنل سطح ۲/۳ («ابزارک‌ها»/«ابزارک‌ها ‹ zone») + پاپ‌آپ کاتالوگ + رندرر/
+  وایرینگ هر ۱۹ نوع — حدود **۲۶۵۰ خط (~۴۰٪ کل bootstrap-customizer.js)** —
+  مستقیم inline در `bootstrap-customizer.blade.php`/`.js` بود، جداسازی نشده،
+  برخلاف الگوی RULES.md ۴.۱۰ که مثلاً «فهرست‌ها» (منوها) ازش پیروی کرده.
+
+کاربر دستور داد اول همین جداسازی انجام شود.
+
+### 🐛 رفع باگ واقعی (commit جدا، قبل از جداسازی)
+در حین استخراج وابستگی‌های خارجی بخش ابزارک‌ها، معلوم شد `menusApiFetch`/
+`menusApiErrorMessage` فقط closure خصوصیِ داخل `initMenusSection()`
+(`sections/menus.js`) بودن — **export نشده بودن**، برخلاف `menusEscapeHtml`
+که از قبل دقیقاً برای همین مصرف (کامنت بالای همون export: «چون بخش
+ابزارک‌های همین فایل اصلی... ازش reuse می‌کنه») export شده بود. کد ابزارک‌ها
+این دو تابع رو مستقیم (بدون import) صدا می‌زد. یعنی **هر AJAX واقعی** توی
+پنل ابزارک‌ها (بارگذاری لیست zoneها با کلیک روی «ابزارک‌ها»، افزودن/کپی/
+حذف/ذخیره‌ی هر ابزارک) با `ReferenceError: menusApiFetch is not defined`
+می‌شکست — کل چیزی که در تاریخچه به‌عنوان «۱۵ ویرایشگر واقعیِ E2E-تست‌شده»
+ثبت شده بود، در مرورگر غیرقابل‌اجرا بود.
+رفع: `initMenusSection()` حالا `{ menusApiFetch, menusApiErrorMessage }` را
+return می‌کند؛ `bootstrap-customizer.js` آن را می‌گیرد و به `initWidgetsSection`
+پاس می‌دهد.
+
+### جداسازی (بدون تغییر رفتار)
+- پنل (ظاهر): سطح ۲/۳ + پاپ‌آپ کاتالوگ از `bootstrap-customizer.blade.php`
+  به `resources/views/admin/themes/bootstrap-customizer/widgets.blade.php`
+  (partial جدید، با نقشه‌ی فایل‌ها بالای فایل).
+- پنل (رفتار JS): کل بلوک (کاتالوگ + `widgetsPanel` + تمام تابع‌های
+  `widgets*`/`WIDGET_*` — متن کاملاً بدون تغییر، فقط جای کد عوض شد) به
+  `resources/js/bootstrap-customizer/sections/widgets.js` (ماژول جدید،
+  export شده با نام `initWidgetsSection`).
+- طبق RULES.md ۴.۱۰.۶ («دست نزن»): `WIDGET_GSE_SUBTARGETS`/
+  `widgetsGseTargetKey`/`widgetsGseParseTarget`/`gseWidgetInstances` در
+  `bootstrap-customizer.js` ماندن، چون داخل موتور مشترک GSE نمونه‌محور
+  (`initGsePopup`) تنیده شده‌اند، نه مخصوص همین بخش — فقط به‌عنوان
+  dependency (`widgetsGseTargetKey`) به ماژول پاس داده شدن.
+- ذخیره (PHP): از اول جدا بود — سیستم Widget/WidgetZone کنترلر/مدل اختصاصی
+  خودش رو داره (`WidgetController`/`WidgetZoneController`/
+  `WidgetAssignmentController`/`WidgetManager`)، نه `BootstrapCustomizerController`؛
+  پس مرحله‌ی ۳ قانون ۴.۱۰ از اول اینجا صدق نمی‌کرد.
+
+### اثبات
+محیط کامل composer+npm از صفر نصب شد؛ DB با sqlite migrate+seed شد (کاربر
+ادمین موقت، بعد از تست حذف شد)؛ `php artisan serve` روی `127.0.0.1:8000`؛
+Playwright واقعی (نه فقط build) — لاگین واقعی → باز کردن کاستومایزر → کلیک
+«ابزارک‌ها» → لیست zoneها لود شد (۵۵۴ کاراکتر HTML، **قبل/بعد از جداسازی
+یکسان**) → باز کردن zone «فوتر ستون اول» → پاپ‌آپ «افزودن ابزارک» →
+افزودن واقعیِ «HTML ساده» با چرخه‌ی کامل AJAX (store+assign+reload) →
+**صفر خطای JS مرتبط با widgets/menusApiFetch**. کل Pest سبز: ۳۳۲/۳۳۲.
+
+### فایل‌های تغییریافته
+- `resources/js/bootstrap-customizer/sections/menus.js` (🐛 رفع export، commit جدا)
+- `resources/js/bootstrap-customizer/sections/widgets.js` (جدید، جداسازی)
+- `resources/js/bootstrap-customizer.js` → `import initWidgetsSection` +
+  گرفتن return از `initMenusSection` به‌جای کد inline
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` → `@include` به partial جدید
+- `resources/views/admin/themes/bootstrap-customizer/widgets.blade.php` (جدید، جداسازی)
+
+### باقی‌مانده (خارج از scope همین کار)
+واقعی‌سازی ۳۳ نوع ظاهری کاتالوگ — کار جدا، یک‌به‌یک طبق درخواست کاربر
+(ر.ک. گفتگوی ۲۰۲۶-۱۰-۱۱ برای لیست کامل اسامی و اولویت‌بندی پیشنهادی بر
+اساس مدل‌های موجود ماژول Shop).
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
+
+- بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ تنظیمات برای هر نوشته» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP/`app/Support/BlogSingleSettings.php`/partial پیش‌نمایش سایت؛ وابستگی ضمنی forward-reference با «پروژه‌ها» پیدا و عمداً دست‌نخورده نگه داشته شد؛ ۳۰۲/۳۰۲ Pest + HTML/E2E یکسان؛ ۳ فیلد Honest Gap بی‌اثر گزارش شد، رفع نه) — ۲۰۲۶-۱۰-۱۰
 
 - بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ استایل دهی به آرشیو» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS، ۱۴ کاشی GSE؛ PHP/رندر سایت دست‌نخورده چون از قبل کاملاً مشترک/عمومی بود — اولین صفحه‌ی «استایل دهی» GSE-only این پروژه؛ ۲۹۶/۲۹۶ Pest + HTML/outerHTML/هندسه/payload بایت‌به‌بایت یکسان) — ۲۰۲۶-۱۰-۰۹
 

@@ -891,4 +891,12 @@ export function initMenusSection({ iframe, showPage, openIconPicker }) {
     // فهرست خاص) — چرخ‌دنده‌ش الان روی صفحه‌ی اول «فهرست‌ها» نشسته، پس
     // فقط یک‌بار همین‌جا رندر می‌شه، نه هر بار که یک فهرست خاص باز می‌شه.
     menusRenderAdvancedToggles();
+
+    // 🐛 menusApiFetch/menusApiErrorMessage هم (عیناً مثل menusEscapeHtml
+    // بالا) باید در دسترس بخش «ابزارک‌ها» باشن — ازشون برای هر عملیات
+    // AJAX واقعی (بارگذاری zoneها، افزودن/کپی/حذف/ذخیره‌ی ابزارک) استفاده
+    // می‌کنه؛ قبلاً فقط menusEscapeHtml export شده بود، این دو تا از قلم
+    // افتاده بودن — یعنی هر فراخوانی AJAX ابزارک‌ها با
+    // «menusApiFetch is not defined» می‌شکست.
+    return { menusApiFetch, menusApiErrorMessage };
 }
