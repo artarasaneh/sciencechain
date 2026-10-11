@@ -4,6 +4,10 @@
 // bootstrap-customizer.js فقط import و initWidgetsSection() رو صدا می‌زنه،
 // بلافاصله بعد از initMenusSection() (ترتیب اجرای قبلی حفظ شده).
 //
+// از ۲۰۲۶-۱۰-۱۱، به دستور صریح کاربر، نوع «HTML» طبق RULES.md ۴.۱۰ (الگوی
+// مرجع: header-logo) به `./widgets/html.js` منتقل شده — اولین زیرفایلِ
+// per-type (نقشه‌ی کامل همون فایل). بقیه‌ی ۱۸ نوع هنوز همین‌جا هستن؛
+// الگوی مشابه برای هرکدوم، هروقت لمس شدن.
 // نقشه‌ی کامل فایل‌های این بخش:
 // ① پنل (ظاهر):     resources/views/admin/themes/bootstrap-customizer/widgets.blade.php
 // ② پنل (رفتار JS): همین فایل
@@ -23,6 +27,12 @@
 // defined» می‌شکست. حالا initMenusSection هر دو را return می‌کند.
 
 import { menusEscapeHtml } from './menus.js';
+// طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک «HTML»
+// به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
+import {
+    widgetsRenderHtmlFields, widgetsRenderPlainHtmlFields,
+    widgetsWireHtmlEvents, widgetsWirePlainHtmlEvents,
+} from './widgets/html.js';
 
 /**
  * سیم‌کشی کامل پنل «ابزارک‌ها».
@@ -452,59 +462,6 @@ export function initWidgetsSection({
             + '<button type="button" class="pbc-btn-small" data-widget-run="' + w.id + '" style="display:' + (w.dirty ? '' : 'none') + '">اجرا</button>'
             + '</div></li>';
     }
-    /* «بدون جعبه» (Capture127) — ساده‌ترین ویرایشگر: فقط یک باکس متنی
-       ساده (بدون عنوان، بدون تب دیداری/کد/رسانه) + ۴ سوییچ مشترک. */
-    function widgetsRenderPlainHtmlFields(w) {
-        const s = w.settings;
-        const toggle = (field, label) => (
-            '<div class="pbc-widget-toggle-row">'
-            + '<label style="margin:0;font-size:11px;color:#dfe4ea">' + label + '</label>'
-            + '<button type="button" class="pbc-toggle-pill pbc-toggle-pill-sm' + (s[field] ? ' is-active' : '') + '" data-widget-toggle="' + field + '">' + (s[field] ? 'فعال' : 'غیرفعال') + '</button>'
-            + '</div>'
-        );
-        return '<div class="pbc-field" style="padding:10px 0">'
-            + '<label style="display:block;margin:0 0 6px;font-size:11px;color:#dfe4ea">محتوا</label>'
-            + '<textarea class="pbc-input" data-widget-plain-content style="width:100%;min-height:90px;resize:vertical" rows="4">' + menusEscapeHtml(w.content || '') + '</textarea>'
-            + '</div>'
-            + toggle('hideTitle', 'عنوان پنهان شود؟')
-            + toggle('removeContainer', 'کانتینر حذف شود؟')
-            + toggle('centerMobile', 'وسط چین شدن در موبایل؟')
-            + toggle('hideMobile', 'در موبایل مخفی شود؟');
-    }
-    function widgetsRenderHtmlFields(w) {
-        const s = w.settings;
-        const toggle = (field, label) => (
-            '<div class="pbc-widget-toggle-row">'
-            + '<label style="margin:0;font-size:11px;color:#dfe4ea">' + label + '</label>'
-            + '<button type="button" class="pbc-toggle-pill pbc-toggle-pill-sm' + (s[field] ? ' is-active' : '') + '" data-widget-toggle="' + field + '">' + (s[field] ? 'فعال' : 'غیرفعال') + '</button>'
-            + '</div>'
-        );
-        return '<div class="pbc-widget-toggle-row">'
-            + '<label style="margin:0;font-size:11px;color:#dfe4ea">عنوان:</label>'
-            + '<input type="text" class="pbc-input" data-widget-field="title" value="' + menusEscapeHtml(w.title || '') + '" style="flex:1;margin-right:8px">'
-            + '</div>'
-            + '<div class="pbc-field" style="padding:10px 0">'
-            + '<div style="display:flex;align-items:center;gap:6px;margin-bottom:0">'
-            + '<button type="button" class="pbc-rt-tab is-active" data-rt-tab="visual">دیداری</button>'
-            + '<button type="button" class="pbc-rt-tab" data-rt-tab="code">کد</button>'
-            + '<button type="button" class="pbc-btn-small" data-widget-media="' + w.id + '" style="margin-right:auto"><i class="fa-solid fa-photo-film"></i> افزودن رسانه</button>'
-            + '</div>'
-            + '<div class="pbc-rt-toolbar">'
-            + '<button type="button" data-rt-cmd="createLink" title="لینک"><i class="fa-solid fa-link"></i></button>'
-            + '<button type="button" data-rt-cmd="insertOrderedList" title="لیست شماره‌دار"><i class="fa-solid fa-list-ol"></i></button>'
-            + '<button type="button" data-rt-cmd="insertUnorderedList" title="لیست"><i class="fa-solid fa-list-ul"></i></button>'
-            + '<button type="button" data-rt-cmd="italic" title="ایتالیک"><i class="fa-solid fa-italic"></i></button>'
-            + '<button type="button" data-rt-cmd="bold" title="ضخیم"><i class="fa-solid fa-bold"></i></button>'
-            + '</div>'
-            + '<div class="pbc-rt-visual" contenteditable="true" data-rt-visual>' + (w.content || '') + '</div>'
-            + '<textarea class="pbc-rt-code" data-rt-code style="display:none">' + menusEscapeHtml(w.content || '') + '</textarea>'
-            + '</div>'
-            + toggle('hideTitle', 'عنوان پنهان شود؟')
-            + toggle('removeContainer', 'کانتینر حذف شود؟')
-            + toggle('centerMobile', 'وسط چین شدن در موبایل؟')
-            + toggle('hideMobile', 'در موبایل مخفی شود؟');
-    }
-
     /* ───────────── ابزارک «درباره ما» (Capture125/126) ───────────── */
     function widgetsAboutDropdown(field, label, options, value) {
         return '<div class="pbc-widget-toggle-row">'
@@ -2506,76 +2463,10 @@ export function initWidgetsSection({
             });
         }
 
-        // «بدون جعبه» — باکس متنی ساده، بدون تب دیداری/کد. رندرر واقعی
-        // (type=html) این محتوا رو بدون escape چاپ می‌کنه، پس پیش‌نمایش
-        // زنده هم باید دقیقاً همون رفتار رو داشته باشه (نه escape‌شده).
-        const plainContentEl = node.querySelector('[data-widget-plain-content]');
-        if (plainContentEl) {
-            plainContentEl.addEventListener('input', () => {
-                w.content = plainContentEl.value;
-                sendPreview('widget_content', { id: w.id, html: w.content });
-                widgetsMarkDirty(w.id);
-            });
-        }
-
-        // دیداری/کد — دو نمای مستقل از یک محتوای واحد؛ سوییچ تب فقط
-        // نمایش/عدم‌نمایش رو عوض می‌کنه، هر دو همیشه sync هستن.
-        const visualEl = node.querySelector('[data-rt-visual]');
-        const codeEl = node.querySelector('[data-rt-code]');
-        const tabButtons = node.querySelectorAll('[data-rt-tab]');
-        if (visualEl && codeEl) {
-            tabButtons.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    tabButtons.forEach(b => b.classList.toggle('is-active', b === btn));
-                    const isVisual = btn.dataset.rtTab === 'visual';
-                    visualEl.style.display = isVisual ? '' : 'none';
-                    codeEl.style.display = isVisual ? 'none' : '';
-                });
-            });
-            const onContentChange = (html) => {
-                w.content = html;
-                sendPreview('widget_content', { id: w.id, html: w.content });
-                widgetsMarkDirty(w.id);
-            };
-            visualEl.addEventListener('input', () => {
-                codeEl.value = visualEl.innerHTML;
-                onContentChange(visualEl.innerHTML);
-            });
-            codeEl.addEventListener('input', () => {
-                visualEl.innerHTML = codeEl.value;
-                onContentChange(codeEl.value);
-            });
-            node.querySelectorAll('[data-rt-cmd]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    visualEl.focus();
-                    const cmd = btn.dataset.rtCmd;
-                    if (cmd === 'createLink') {
-                        const url = prompt('آدرس لینک؟', 'https://');
-                        if (!url) return;
-                        document.execCommand('createLink', false, url);
-                    } else {
-                        document.execCommand(cmd, false, null);
-                    }
-                    codeEl.value = visualEl.innerHTML;
-                    onContentChange(visualEl.innerHTML);
-                });
-            });
-            const mediaBtn = node.querySelector('[data-widget-media]');
-            if (mediaBtn) {
-                mediaBtn.addEventListener('click', () => {
-                    window.openMediaPicker({
-                        folder: 'widgets',
-                        multiple: false,
-                        onSelect: (file) => {
-                            visualEl.focus();
-                            visualEl.innerHTML += '<img src="' + file.url + '" alt="' + menusEscapeHtml(file.name || '') + '" style="max-width:100%">';
-                            codeEl.value = visualEl.innerHTML;
-                            onContentChange(visualEl.innerHTML);
-                        },
-                    });
-                });
-            }
-        }
+        // طبق قانون ۴.۱۰ RULES.md — سیم‌کشی نوع «HTML» (هم «بدون جعبه» هم
+        // «HTML سفارشی»ی CodeMirror) به widgets/html.js منتقل شده.
+        if (w.type === 'html' && w.settings.editorVariant === 'plain') widgetsWirePlainHtmlEvents(w, node, { sendPreview, widgetsMarkDirty });
+        if (w.type === 'html' && w.settings.editorVariant !== 'plain') widgetsWireHtmlEvents(w, node, { sendPreview, widgetsMarkDirty });
 
         if (w.type === 'about') widgetsWireAboutEvents(w, node);
         if (w.type === 'ads') widgetsWireAdsEvents(w, node);

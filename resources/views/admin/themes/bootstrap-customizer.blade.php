@@ -399,6 +399,16 @@
             background: #232d3a; border: 1px solid #333e4d; color: #fff;
             border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-family: inherit;
         }
+        {{-- 🐛 رفع باگ واقعی: کلاس `.pbc-input` (استفاده‌شده توی تقریباً
+             همه‌ی فیلدهای عنوان/محتوای پنل «ابزارک‌ها» — تایپوی `pb-input`ی
+             قدیمی آرت‌منتور) هیچ‌جای این فایل تعریف نشده بود — همون الگوی
+             دقیقاً مشابه باگِ قبلاً مستندشده‌ی `#pbcMobileBelowCustomText`
+             (ر.ک. کامنت «.pbc-textarea-card» بالاتر). رنگ‌ها عیناً از
+             `.pbc-select`/`.pbc-color-hex` گرفته شده، نه حدس. --}}
+        .pbc-input {
+            background: #232d3a; border: 1px solid #333e4d; color: #fff;
+            border-radius: 6px; padding: 6px 10px; font-size: 12px;
+        }
         .pbc-btn-small {
             flex-shrink: 0; background: #2b3644; border: 1px solid #445064; color: #cfd6df;
             border-radius: 6px; padding: 6px 14px; font-size: 12px; cursor: pointer; font-family: inherit;
@@ -752,18 +762,15 @@
             background: #4b5563; font-family: inherit;
         }
         .pbc-toggle-pill.is-active { background: #1967d2; }
-        {{-- «ابزارک‌ها» ‹ ویرایشگر متن/HTML (Capture124) — تب دیداری/کد
-             تک‌بندی، عیناً هم‌رنگ بقیه‌ی پنل. --}}
-        .pbc-rt-tab { background:#232d3a;border:1px solid #333e4d;color:#9aa4b2;font-size:11px;padding:4px 12px;border-radius:6px;cursor:pointer;font-family:inherit; }
-        .pbc-rt-tab.is-active { background:#1967d2;color:#fff;border-color:#1967d2; }
-        .pbc-rt-toolbar { display:flex;align-items:center;gap:2px;background:#182029;border:1px solid #333e4d;border-radius:6px 6px 0 0;padding:6px 8px; }
-        .pbc-rt-toolbar button { background:none;border:none;color:#9aa4b2;cursor:pointer;font-size:13px;padding:4px 7px;border-radius:4px; }
-        .pbc-rt-toolbar button:hover { background:#232d3a;color:#dfe4ea; }
-        .pbc-rt-visual, .pbc-rt-code {
-            width:100%; min-height:130px; background:#141a22; border:1px solid #333e4d; border-top:none;
-            border-radius:0 0 6px 6px; color:#dfe4ea; font-size:12.5px; padding:10px; box-sizing:border-box;
+        {{-- «ابزارک‌ها» ‹ ویرایشگر «HTML سفارشی» (عکس ۱۴۴) — جایگزین قبلیِ
+             تب «دیداری/کد» (کلاس‌های pbc-rt-* قدیمی طبق دستور صریح کاربر
+             حذف شدن، چون نوع html دیگه ازشون استفاده نمی‌کنه). wrapper
+             قابل‌تغییر‌اندازه، عیناً هم‌رنگ `.pbc-css-editor-wrap`. --}}
+        .pbc-html-editor-wrap {
+            border: 1px solid #333e4d; border-radius: 8px; overflow: hidden;
+            resize: vertical; height: 160px; min-height: 80px;
         }
-        .pbc-rt-code { font-family:monospace; resize:vertical; }
+        .pbc-html-editor-wrap .CodeMirror { height: 100%; font-size: 13px; direction: ltr; }
         .pbc-widget-editor-node { background:#1b232f; border:1px solid #2a3444; border-radius:8px; padding:12px; margin-bottom:6px; }
         {{-- ردیف‌های سوییچ/کانتینرِ ویرایشگر ابزارک — عمداً بدون padding
              افقیِ خودشون (`.pbc-widget-editor-node` این‌رو از قبل داره)
