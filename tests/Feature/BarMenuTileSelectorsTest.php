@@ -43,6 +43,6 @@ test('a bar menu renders third level items as a side menu with an inner indicato
     \Illuminate\Support\Facades\Cache::flush();
     $html = bs_render_topbar_element(['type' => 'menu'], null, null, 'سایت');
 
-    expect($html)->toContain('<li><a class="dropdown-item" href="/a">ساده</a></li>')
-        ->toContain('<li class="bsc-el-sub"><a class="dropdown-item dropdown-toggle bsc-el-sub-toggle" href="/p">والد</a><ul class="dropdown-menu bsc-el-level3"><li><a class="dropdown-item" href="/g">نوه</a></li></ul></li>');
+    expect($html)->toContain('<li><a href="/a" class="dropdown-item">ساده</a></li>')
+        ->toContain('<li class="bsc-el-sub"><a href="/p" class="dropdown-item dropdown-toggle bsc-el-sub-toggle">والد</a><ul class="dropdown-menu bsc-el-level3"><li><a href="/g" class="dropdown-item">نوه</a></li></ul></li>');
 });

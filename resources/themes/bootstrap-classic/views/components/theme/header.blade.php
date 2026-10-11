@@ -115,18 +115,18 @@
                             {!! \App\Support\MegaMenu::renderNavItem($item) !!}
                         @elseif(!empty($item['children']))
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle" href="{{ $item['url'] ?? '#' }}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <a href="{{ $item['url'] ?? '#' }}"{!! bs_menu_link_attrs($item, 'nav-link dropdown-toggle') !!} role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     {!! bs_menu_label_html($item) !!}
                                 </a>
                                 <ul class="dropdown-menu">
                                     @foreach($item['children'] as $child)
-                                        <li><a class="dropdown-item" href="{{ $child['url'] ?? '#' }}">{!! bs_menu_label_html($child) !!}</a></li>
+                                        <li><a href="{{ $child['url'] ?? '#' }}"{!! bs_menu_link_attrs($child, 'dropdown-item') !!}>{!! bs_menu_label_html($child) !!}</a></li>
                                     @endforeach
                                 </ul>
                             </li>
                         @else
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ $item['url'] ?? '#' }}">{!! bs_menu_label_html($item) !!}</a>
+                                <a href="{{ $item['url'] ?? '#' }}"{!! bs_menu_link_attrs($item, 'nav-link') !!}>{!! bs_menu_label_html($item) !!}</a>
                             </li>
                         @endif
                     @endforeach
@@ -229,13 +229,13 @@
         <ul class="list-unstyled bs-mm-list">
             @foreach($bsMobileMenu as $item)
                 <li class="mb-1">
-                    <a href="{{ $item['url'] ?? '#' }}" class="d-block py-2 text-decoration-none fw-semibold bs-mm-item">{!! bs_menu_label_html($item) !!}</a>
+                    <a href="{{ $item['url'] ?? '#' }}"{!! bs_menu_link_attrs($item, 'd-block py-2 text-decoration-none fw-semibold bs-mm-item') !!}>{!! bs_menu_label_html($item) !!}</a>
                     @if(\App\Support\MegaMenu::isMega($item))
                         {!! \App\Support\MegaMenu::renderMobileChildren($item) !!}
                     @elseif(!empty($item['children']))
                         <ul class="list-unstyled ps-3">
                             @foreach($item['children'] as $child)
-                                <li><a href="{{ $child['url'] ?? '#' }}" class="d-block py-1 text-decoration-none bs-mm-sub">{!! bs_menu_label_html($child) !!}</a></li>
+                                <li><a href="{{ $child['url'] ?? '#' }}"{!! bs_menu_link_attrs($child, 'd-block py-1 text-decoration-none bs-mm-sub') !!}>{!! bs_menu_label_html($child) !!}</a></li>
                             @endforeach
                         </ul>
                     @endif

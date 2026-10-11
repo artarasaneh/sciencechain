@@ -20008,7 +20008,89 @@ rotate شد.
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «فهرست‌ها» — جداسازی کامل + رفع باگ target + واقعی‌سازی title_attr/css_class — ۲۰۲۶-۱۰-۱۱
+
+### جداسازی (بدون تغییر رفتار)
+برخلاف بخش‌هایی مثل «پروژه‌ها»/«وبلاگ»، «فهرست‌ها» از اول هیچ لایه‌ی PHP تنظیماتی در
+`BootstrapCustomizerController` نداشت — مستقیم AJAX روی `MenuController`/`Menu` واقعی کار
+می‌کنه (تصمیم صریح کاربر قبلی). پس جداسازی فقط Blade + JS بود، بدون هیچ متد خصوصی جدید در
+کنترلر:
+- پنل (ظاهر): سه `data-page` (`menus`/`menus-locations`/`menus-editor`) + پاپ‌آپ «افزودن موارد»
+  (۱۹۸ خط) از `bootstrap-customizer.blade.php` به
+  `resources/views/admin/themes/bootstrap-customizer/menus.blade.php` منتقل شد (`@include`).
+- پنل (رفتار JS): `menusPanel` + همه‌ی توابع `menus*` (۸۷۸ خط) از `bootstrap-customizer.js` به
+  `resources/js/bootstrap-customizer/sections/menus.js` منتقل شد (`initMenusSection({ iframe,
+  showPage, openIconPicker })`)؛ `menusEscapeHtml` export جدا شد چون بخش «ابزارک‌ها» (هنوز جدا
+  نشده) هم ازش استفاده می‌کنه. `menu-mega.js` از قبل مستقل بود، دست نخورد.
+- اثبات بدون-تغییر: کل Pest (۳۳۱/۳۳۱) قبل و بعد سبز؛ `npm run build` سبز.
+
+### 🐛 باگ واقعی: «هدف پیوند» (target) ذخیره می‌شد، هیچ‌جا رندر نمی‌شد
+در حین audit مشخص شد `target` به‌درستی اعتبارسنجی/ذخیره می‌شد (`UpdateMenuItemsRequest`) ولی
+هیچ‌کدام از ۷ نقطه‌ی رندر PHP/JS منوی سایت بهش نگاه نمی‌کردن — کاربر «تب جدید» رو انتخاب
+می‌کرد، ذخیره موفق بود، ولی لینک همیشه در همون تب باز می‌شد. منبع واحد جدید
+`bs_menu_link_attrs(array $m, string $baseClass = '')` در `app/helpers.php` (کنار
+`bs_menu_label_html`) ساخته شد که `class` پایه + کلاس دلخواه + `target`/`rel` + `title` رو یک‌جا
+می‌سازه، و در هر ۷ نقطه جایگزین شد: `header.blade.php` (نوار اصلی دسکتاپ + موبایل آفکانواس،
+۴ تگ)، `App\Support\MegaMenu` (`renderNavItem`/`panelInner`/`columnTitle`/`renderMobileChildren`)،
+`app/helpers.php` (`bs_bar_menu_child_html` + `bs_render_topbar_element` نوع `menu`). آینه‌ی JS
+`bscMenuLinkAttrs()` در `layouts/app.blade.php` قالب (+ fallback محلی در
+`_mega_menu_assets.blade.php` برای صفحاتی که لایوت کامل لود نمی‌شه) برای پیش‌نمایش زنده‌ی
+المان «منو» نوارهای سربرگ/پاورقی ساخته شد.
+
+⚠️ تغییر جانبی مهم: چون `class` حالا همیشه *بعد از* `href` درج می‌شه (نه قبلش، طبق قرارداد
+یکتای این تابع)، دو تست موجود که ترتیب دقیق attributeها رو assert می‌کردن
+(`MegaMenuTest.php`، `BarMenuTileSelectorsTest.php`) به‌روزرسانی شدن — فقط ترتیب رشته، بدون
+تغییر رفتار واقعی.
+
+### فیچر واقعی: «صفت عنوان» (title_attr) و «کلاس CSS» (css_class)
+به دستور صریح کاربر، این دو فیلد (قبلاً کاملاً دکوراتیو — placeholder «ذخیره نمی‌شود») واقعی
+شدن: `UpdateMenuItemsRequest::sanitizeNodes()` این دو کلید رو (عیناً الگوی `icon`/`subtitle`
+موجود — `strip_tags`+طول محدود برای `title_attr`، کاراکترهای امن کلاس CSS برای `css_class`)
+پاک‌سازی و ذخیره می‌کنه؛ همون `bs_menu_link_attrs()` رندرشون می‌کنه. در پنل JS، فیلدهای
+`data-field="title_attr"`/`data-field="css_class"` بدون پیشوند `_` و بدون disclaimer، واقعاً در
+`data-action="save"` خونده و روی `node` ست می‌شن.
+
+### 🗑️ حذف شد (به دستور صریح کاربر): «XFN» و «توضیح»
+این دو فیلد نه معادل داده‌ای واقعی در `Menu.items` داشتن نه مصرف دیگه‌ای در پروژه (XFN یک
+استاندارد قدیمی وبلاگی بی‌ربط به این CMS؛ «توضیح» دقیقاً هم‌کار فیلد «زیرنویس» موجود بود) —
+کاربر گفت حذف شه، نه Honest-Gap مستند بمونن. از `MENUS_ADVANCED_TOGGLES`،
+`menusPanel.advanced` و فرم ویرایش آیتم حذف شدن.
+
+### تست
+- Pest جدید: `tests/Feature/MenuItemLinkAttrsTest.php` (۵ تست — sanitize، `bs_menu_link_attrs`
+  مستقیم، المان «منو» نوارها، مگامنو هر ۳ سطح، صفحه‌ی اصلی زنده).
+- کل Pest پروژه: ۳۳۱/۳۳۱ سبز (شامل تست‌های به‌روزشده‌ی بالا).
+- E2E واقعی با Playwright روی `php artisan serve` + SQLite واقعی (نه in-memory) + Redis: لاگین
+  ادمین واقعی → کاستومایزر → «فهرست‌ها» → سه توگل پیشرفته (باید ۳ تا باشه، نه ۵، تأیید شد) →
+  ساخت «منوی تست موقت» روی مکان `mobile_menu` → افزودن لینک دلخواه → ست کردن
+  `target=_blank`+`title_attr`+`css_class` → ذخیره → تأیید در DB واقعی (`Menu::find()->items`)
+  → تأیید رندر واقعی روی صفحه‌ی اصلی (`curl` مستقیم، نه فقط DOM کانواس) → حذف کامل فهرست تست
+  (برگشت به ۳ منوی seed‌شده‌ی اولیه).
+- یافته‌ی محیطی (نه کد): این sandbox از صفر نه MySQL نه ماژول Shop نصب داشت؛
+  `GET /admin/menus-panel/{id}` با ۵۰۰ (`no such table: product_categories`) fail می‌شد چون
+  `MenuController::panelShow()` برای پاپ‌آپ «افزودن موارد» دسته‌بندی محصولات واقعی Shop رو
+  eager لود می‌کنه. با `ModuleManager::install('shop')`+`activate('shop')` رفع شد — ربطی به کد
+  این تغییر نداشت.
+
+### فایل‌های تغییریافته/جدید
+- `app/helpers.php` (`bs_menu_link_attrs` جدید + ۲ محل رندر)
+- `app/Support/MegaMenu.php` (۴ محل رندر)
+- `app/Http/Requests/UpdateMenuItemsRequest.php` (`title_attr`/`css_class` در `sanitizeNodes`)
+- `resources/themes/bootstrap-classic/views/components/theme/header.blade.php` (۲ محل رندر)
+- `resources/themes/bootstrap-classic/views/layouts/app.blade.php` (`bscMenuLinkAttrs` + ۲ محل)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_mega_menu_assets.blade.php`
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` → `@include` به partial جدید
+- `resources/views/admin/themes/bootstrap-customizer/menus.blade.php` (جدید، جداسازی)
+- `resources/js/bootstrap-customizer.js` → `import initMenusSection` به‌جای کد inline
+- `resources/js/bootstrap-customizer/sections/menus.js` (جدید، جداسازی + ۲ فیلد واقعی + حذف ۲ فیلد)
+- `tests/Feature/MenuItemLinkAttrsTest.php` (جدید) + `MegaMenuTest.php`/`BarMenuTileSelectorsTest.php`
+  (به‌روزرسانی ترتیب attribute)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
+
+- بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ استایل دهی به آرشیو» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS، ۱۴ کاشی GSE؛ PHP/رندر سایت دست‌نخورده چون از قبل کاملاً مشترک/عمومی بود — اولین صفحه‌ی «استایل دهی» GSE-only این پروژه؛ ۲۹۶/۲۹۶ Pest + HTML/outerHTML/هندسه/payload بایت‌به‌بایت یکسان) — ۲۰۲۶-۱۰-۰۹
 
 - بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ تنظیمات بایگانی» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP/`app/Support/BlogArchiveSettings.php`/۲ partial سایت؛ محیط کامل composer+npm+MySQL+Redis از صفر راه‌اندازی شد؛ ۳ وابستگی مشترک با «پروژه‌ها» دست‌نخورده موند، طبق RULES.md ۴.۱۰.۶؛ ۲۹۶/۲۹۶ Pest + ۹ وضعیت HTML بایت‌به‌بایت یکسان؛ ۱ ناسازگاری دیالکت SQLite/MySQL گزارش شد، رفع نه) — ۲۰۲۶-۱۰-۰۹
 
