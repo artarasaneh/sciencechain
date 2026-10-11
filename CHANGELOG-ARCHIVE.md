@@ -20328,7 +20328,67 @@ strip‌شده) درست رندر شدن. کل Pest سبز: ۳۳۹/۳۳۹ (۳۳�
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «ابزارک‌ها ‹ آخرین دیدگاه‌ها» — دومین نوع ظاهری واقعی شد + کشف جانبی recent_posts — ۲۰۲۶-۱۰-۱۱
+
+### درخواست کاربر
+سومین مورد از ۳۳+۱۹ نوع ابزارک: «آخرین دیدگاه‌ها» (قبلاً `type: null`).
+با عکس ۱۴۶. کاربر صریحاً خواست:
+- جداسازی طبق RULES.md ۴.۱۰، الگوی مرجع header-logo.
+- هر باگ دیده‌شده رفع بشه، بدون نیاز به سؤال.
+- عکس ۱۴۶: فقط ۲ فیلد — «عنوان» و «تعداد دیدگاه‌ها برای نمایش» — هر دو
+  صریحاً «در یک خط» (هم‌خط، نه استک‌شده‌ی posts-list/RSS)؛ ۴ سوییچ
+  مشترک؛ کانتینر/حذف/انجام‌شد/اجرا. بدون چک‌باکس اضافه (برخلاف RSS که
+  ۳ چک‌باکس محتوا/نویسنده/تاریخ داشت).
+
+### پیاده‌سازی (روی App\Models\Comment واقعی)
+`resources/views/widgets/types/recent_comments.blade.php`:
+`Comment::approved()->whereHas('post')->with('post:id,title,slug')->latest()->limit($count)->get(...)`
+— هر آیتم «{author_name} در {عنوان پست (کوتاه‌شده)}» با لینک واقعی به
+پست (`route('blog.show', ...)`). طبق RULES.md ۴.۵ (Honest Gap): دیدگاه‌
+هایی که پستشون soft-delete شده با `whereHas('post')` کنار گذاشته
+می‌شن (لینک شکسته بهتر از این نیست که اصلاً نشون داده نشه). `author_name`
+همیشه در لحظه‌ی ثبت دیدگاه پر می‌شه (حتی برای کاربر لاگین‌شده —
+`Front\CommentController::store()`)، پس نیازی به fallback روی
+`$comment->user` نبود.
+
+### 🐛 کشف جانبی (گزارش شد، رفع نه — خارج از scope همین کار)
+حین بررسی کاتالوگ معلوم شد نوع `recent_posts` («نوشته‌های تازه») که
+از قبل جزو ۱۹ نوع «واقعی» این پروژه حساب می‌شه و رندر واقعی داره
+(`recent_posts.blade.php`، `Post::published()->latest()->take(5)`)
+هیچ‌وقت در dispatcher `widgetsRenderEditor`/`widgetsWireEditorEvents`
+یک تابع رندرر مخصوص خودش نگرفته — یعنی باز کردن این ویجت توی پنل فقط
+همون پیام عمومی «ویرایشگر این نوع ابزارک هنوز ساخته نشده» رو نشون
+می‌ده، حتی فیلد «عنوان» هم نداره، و تعداد «۵» هم hardcode توی Blade
+است (نه قابل تنظیم). این یک نوع ابزارک کاملاً جدا از «آخرین دیدگاه‌ها»ست
+(ارتباطی به scope همین prompt نداره)، برای تصمیم کاربر گزارش می‌شه، نه
+خودسرانه رفع.
+
+### جداسازی (از همون اول، طبق RULES.md ۴.۱۰، الگوی header-logo)
+`resources/js/bootstrap-customizer/sections/widgets/recent-comments.js`
+— سومین زیرفایل per-type بعد از `html.js`/`rss.js`.
+
+### اثبات
+`npm run build` سبز؛ محیط sqlite reuse شد؛ Playwright واقعی: افزودن
+«آخرین دیدگاه‌ها» → فیلدهای عنوان/تعداد هر دو هم‌خط تأیید شد (۴ toggle،
+بدون چک‌باکس اضافه) → پر کردن «آخرین دیدگاه‌ها»/۳ → «انجام شد» → DB چک
+شد (`content: {"count":3}`) → `curl` صفحه‌ی اصلی واقعی (با ۲۰ دیدگاه
+seed‌شده‌ی واقعی) نشون داد دقیقاً ۳ آیتم، هرکدوم «نویسنده در عنوان پست»
+با لینک درست به پست واقعی. کل Pest سبز: ۳۳۹/۳۳۹ (بدون تست جدید — طبق
+الگوی از قبل پذیرفته‌شده‌ی بقیه‌ی رندررهای widget-type که فقط با E2E
+تأیید می‌شن، نه Pest، چون این‌جا هیچ منطق پردازشیِ جدا-از-Blade‌ای مثل
+RssFeed نبود).
+
+### فایل‌های تغییریافته
+- `resources/views/widgets/types/recent_comments.blade.php` (جدید)
+- `resources/js/bootstrap-customizer/sections/widgets/recent-comments.js` (جدید)
+- `resources/js/bootstrap-customizer/sections/widgets.js` (۴ نقطه‌ی dispatch + contentPayload)
+- `app/Http/Requests/StoreWidgetRequest.php` / `UpdateWidgetRequest.php` (whitelist نوع)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
+
+- بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ تنظیمات بایگانی» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP/`app/Support/ProjectArchiveSettings.php`/partial پیش‌نمایش سایت؛ وابستگی مشترک با دو جداسازی قبلی وبلاگ (`BLOG_ARCHIVE_PATTERNS` و غیره) دست‌نخورده موند، طبق RULES.md ۴.۱۰.۶؛ ۳۰۴/۳۰۴→۳۱۲/۳۱۲ Pest + outerHTML/هندسه/payload/DB بایت‌به‌بایت یکسان؛ 🐛 نبود resend-on-iframe-load رفع شد + 🐛 `order_column` گم‌شده در `legacy_product_categories` با migration رفع شد (هر دو commit جدا)؛ ۳ Honest Gap گزارش شد رفع نه) — ۲۰۲۶-۱۰-۱۰
 
 - بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ صفحه جستجو» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP/`app/Support/BlogSearchSettings.php`؛ ۶ فیلد ساده، بدون کاشی GSE؛ محیط کامل MySQL+Redis+ماژول‌ها از صفر راه‌اندازی شد؛ تناقض با مستندات قبلی (۰۹-۱۶ گفته بود «فقط UI+ذخیره» ولی رندر واقعی از قبل وجود داشت) گزارش شد؛ ۳۰۴/۳۰۴ Pest + ۶/۶ E2E + HTML/payload بایت‌به‌بایت یکسان؛ Honest Gap «پست تایپ‌ها» بی‌اثر، رفع نه) — ۲۰۲۶-۱۰-۱۰
 
