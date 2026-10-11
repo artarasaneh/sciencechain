@@ -42,6 +42,9 @@ import { widgetsRenderRecentCommentsFields, widgetsWireRecentCommentsEvents } fr
 // طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک «ابر
 // برچسب» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
 import { widgetsRenderTagCloudFields, widgetsWireTagCloudEvents } from './widgets/tag-cloud.js';
+// طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک
+// «اطلاعات» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
+import { widgetsRenderInfoFields } from './widgets/info.js';
 
 /**
  * سیم‌کشی کامل پنل «ابزارک‌ها».
@@ -105,7 +108,7 @@ export function initWidgetsSection({
         { label: 'آخرین دیدگاه ها', type: 'recent_comments' },
         { label: 'ابر برچسب', type: 'tag_cloud' },
         { label: 'ابرچسب محصول', type: null },
-        { label: 'اطلاعات', type: null },
+        { label: 'اطلاعات', type: 'info' },
         { label: 'بایگانی ها', type: null },
         { label: 'برگه ها', type: null },
         { label: 'بلوک', type: null },
@@ -134,7 +137,7 @@ export function initWidgetsSection({
         { label: 'نوشته های تازه', type: 'recent_posts' },
         { label: 'کتابخانه آرت منتور', type: null },
     ];
-    const WIDGET_TYPE_LABELS = { menu: 'منو', social: 'شبکه اجتماعی', html: 'HTML', text: 'متن', recent_posts: 'نوشته‌های تازه', links: 'پیوندها', about: 'درباره ما', ads: 'تبلیغات ساده', hours: 'ساعات کاری', 'fancy-list': 'لیست شیک', 'custom-menu-list': 'لیست منوی دلخواه', 'posts-list': 'لیست نوشته ها', 'page-content': 'محتوای صفحه', 'custom-menu': 'منوی دلخواه', portfolio: 'نمونه کارها', 'login-register': 'ورود-ثبت نام', 'post-carousel': 'پست ها و چرخ و فلک', gallery: 'گالری', rss: 'RSS', recent_comments: 'آخرین دیدگاه‌ها', tag_cloud: 'ابر برچسب' };
+    const WIDGET_TYPE_LABELS = { menu: 'منو', social: 'شبکه اجتماعی', html: 'HTML', text: 'متن', recent_posts: 'نوشته‌های تازه', links: 'پیوندها', about: 'درباره ما', ads: 'تبلیغات ساده', hours: 'ساعات کاری', 'fancy-list': 'لیست شیک', 'custom-menu-list': 'لیست منوی دلخواه', 'posts-list': 'لیست نوشته ها', 'page-content': 'محتوای صفحه', 'custom-menu': 'منوی دلخواه', portfolio: 'نمونه کارها', 'login-register': 'ورود-ثبت نام', 'post-carousel': 'پست ها و چرخ و فلک', gallery: 'گالری', rss: 'RSS', recent_comments: 'آخرین دیدگاه‌ها', tag_cloud: 'ابر برچسب', info: 'اطلاعات' };
 
     // «درباره ما» — گزینه‌های ۳ دراپ‌داون، دقیقاً طبق متن دقیق کاربر
     const ABOUT_LOCATION_OPTIONS = [['left', 'چپ'], ['right', 'راست'], ['center', 'وسط']];
@@ -465,6 +468,7 @@ export function initWidgetsSection({
             : w.type === 'rss' ? widgetsRenderRssFields(w)
             : w.type === 'recent_comments' ? widgetsRenderRecentCommentsFields(w)
             : w.type === 'tag_cloud' ? widgetsRenderTagCloudFields(w)
+            : w.type === 'info' ? widgetsRenderInfoFields(w)
             : '<p class="pbc-info-note">ویرایشگر این نوع ابزارک هنوز ساخته نشده — این بخش از امور ناتمام باقی‌مونده.</p>';
         return '<li class="pbc-widget-editor-node" data-widget-editor-id="' + w.id + '">'
             + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'
