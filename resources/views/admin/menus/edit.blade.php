@@ -111,6 +111,12 @@
                     <input type="text" x-model="form.subtitle" placeholder="زیرنویس (اختیاری)" data-testid="menu-item-subtitle"
                            class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
 
+                    {{-- «صفت عنوان» (title) و «کلاس CSS» دلخواه آیتم — اختیاری؛ رندر: bs_menu_link_attrs() --}}
+                    <input type="text" x-model="form.title_attr" placeholder="صفت عنوان (title — در هاور لینک دیده می‌شود)" data-testid="menu-item-title-attr"
+                           class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+                    <input type="text" x-model="form.css_class" dir="ltr" placeholder="کلاس CSS (روی لینک این آیتم اضافه می‌شود)" data-testid="menu-item-css-class"
+                           class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+
                     <div class="flex items-center gap-4">
                         <select x-model="form.target" class="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
                             <option value="_self">همان تب</option>
@@ -158,7 +164,7 @@ function menuItemsManager(menuId, initialItems, routeOptions, categoryOptions) {
         showForm: false,
         editingPath: null,
         addingParentPath: null,
-        form: { label: '', linkType: 'custom', url: '', routeKey: '', categoryUrl: '', target: '_self', is_active: true, icon: '', subtitle: '' },
+        form: { label: '', linkType: 'custom', url: '', routeKey: '', categoryUrl: '', target: '_self', is_active: true, icon: '', subtitle: '', title_attr: '', css_class: '' },
 
         init() {
             this.render();
@@ -337,7 +343,7 @@ function menuItemsManager(menuId, initialItems, routeOptions, categoryOptions) {
         },
 
         resetForm() {
-            this.form = { label: '', linkType: 'custom', url: '', routeKey: '', categoryUrl: '', target: '_self', is_active: true, icon: '', subtitle: '' };
+            this.form = { label: '', linkType: 'custom', url: '', routeKey: '', categoryUrl: '', target: '_self', is_active: true, icon: '', subtitle: '', title_attr: '', css_class: '' };
         },
 
         openAddForm(parentPath) {
@@ -365,6 +371,8 @@ function menuItemsManager(menuId, initialItems, routeOptions, categoryOptions) {
                 is_active: node.is_active !== false,
                 icon: node.icon ?? '',
                 subtitle: node.subtitle ?? '',
+                title_attr: node.title_attr ?? '',
+                css_class: node.css_class ?? '',
             };
             this.showForm = true;
         },
@@ -396,15 +404,20 @@ function menuItemsManager(menuId, initialItems, routeOptions, categoryOptions) {
                 is_active: this.form.is_active,
             };
 
-            // «آیکون»/«زیرنویس» فقط وقتی پر هستن (خالی ⇒ کلید حذف می‌شه)
+            // «آیکون»/«زیرنویس»/«صفت عنوان»/«کلاس CSS» فقط وقتی پر هستن (خالی ⇒ کلید حذف می‌شه)
             const icon = (this.form.icon || '').trim(), subtitle = (this.form.subtitle || '').trim();
+            const titleAttr = (this.form.title_attr || '').trim(), cssClass = (this.form.css_class || '').trim();
             if (icon) nodeData.icon = icon;
             if (subtitle) nodeData.subtitle = subtitle;
+            if (titleAttr) nodeData.title_attr = titleAttr;
+            if (cssClass) nodeData.css_class = cssClass;
 
             if (this.editingPath) {
                 const node = this.getNodeByPath(this.editingPath);
                 if (!icon) delete node.icon;
                 if (!subtitle) delete node.subtitle;
+                if (!titleAttr) delete node.title_attr;
+                if (!cssClass) delete node.css_class;
                 Object.assign(node, nodeData);
             } else {
                 nodeData.children = [];
