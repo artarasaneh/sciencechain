@@ -399,6 +399,16 @@
             background: #232d3a; border: 1px solid #333e4d; color: #fff;
             border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-family: inherit;
         }
+        {{-- 🐛 رفع باگ واقعی: کلاس `.pbc-input` (استفاده‌شده توی تقریباً
+             همه‌ی فیلدهای عنوان/محتوای پنل «ابزارک‌ها» — تایپوی `pb-input`ی
+             قدیمی آرت‌منتور) هیچ‌جای این فایل تعریف نشده بود — همون الگوی
+             دقیقاً مشابه باگِ قبلاً مستندشده‌ی `#pbcMobileBelowCustomText`
+             (ر.ک. کامنت «.pbc-textarea-card» بالاتر). رنگ‌ها عیناً از
+             `.pbc-select`/`.pbc-color-hex` گرفته شده، نه حدس. --}}
+        .pbc-input {
+            background: #232d3a; border: 1px solid #333e4d; color: #fff;
+            border-radius: 6px; padding: 6px 10px; font-size: 12px;
+        }
         .pbc-btn-small {
             flex-shrink: 0; background: #2b3644; border: 1px solid #445064; color: #cfd6df;
             border-radius: 6px; padding: 6px 14px; font-size: 12px; cursor: pointer; font-family: inherit;
