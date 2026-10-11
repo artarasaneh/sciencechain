@@ -78,6 +78,22 @@ test('mega menu nav item, column titles and links all go through bs_menu_link_at
         ->and(MegaMenu::renderMobileChildren($item))->toContain('<a href="/c/mobile" class="d-block py-1 text-decoration-none fw-semibold bs-mm-sub" target="_blank" rel="noopener noreferrer">موبایل</a>');
 });
 
+test('the standalone admin/menus edit page exposes title_attr and css_class inputs and saves them through the same route', function () {
+    $menu = Menu::create(['name' => 'm', 'location' => 'main_menu', 'items' => []]);
+
+    $this->actingAs(mlaAdmin())->get(route('admin.menus.edit', $menu))->assertOk()
+        ->assertSee('data-testid="menu-item-title-attr"', false)
+        ->assertSee('data-testid="menu-item-css-class"', false);
+
+    // همون AJAX که menuItemsManager()ی Alpine این صفحه صدا می‌زنه — طبق تست‌های
+    // بالا، UpdateMenuItemsRequest یکسانه، پس این صفحه هم واقعی ذخیره می‌کنه.
+    $this->actingAs(mlaAdmin())->putJson(route('admin.menus.items.update', $menu), ['items' => [
+        ['label' => 'آیتم', 'url' => '/x', 'title_attr' => 'راهنما', 'css_class' => 'vip', 'children' => []],
+    ]])->assertOk();
+
+    expect($menu->fresh()->items[0])->toMatchArray(['title_attr' => 'راهنما', 'css_class' => 'vip']);
+});
+
 test('the live homepage opens a target=_blank menu item in a new tab', function () {
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     Menu::create(['name' => 'اصلی', 'location' => 'main_menu', 'items' => [
