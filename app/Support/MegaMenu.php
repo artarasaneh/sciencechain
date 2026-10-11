@@ -75,7 +75,7 @@ class MegaMenu
             : $inner;
 
         return '<li class="nav-item dropdown bs-mega">'
-            . '<a class="nav-link dropdown-toggle" href="' . e($item['url'] ?? '#') . '" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">'
+            . '<a href="' . e($item['url'] ?? '#') . '"' . bs_menu_link_attrs($item, 'nav-link dropdown-toggle') . ' role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">'
             . bs_menu_label_html($item) . '</a>'
             . '<div class="dropdown-menu bs-mega-menu">' . $body . '</div>'
             . '</li>';
@@ -94,7 +94,7 @@ class MegaMenu
             if (! empty($col['children'])) {
                 $html .= '<ul class="bs-mega-links list-unstyled mb-0">';
                 foreach ($col['children'] as $link) {
-                    $html .= '<li><a class="dropdown-item bs-mega-link" href="' . e($link['url'] ?? '#') . '">' . e($link['label'] ?? '') . '</a></li>';
+                    $html .= '<li><a href="' . e($link['url'] ?? '#') . '"' . bs_menu_link_attrs($link, 'dropdown-item bs-mega-link') . '>' . e($link['label'] ?? '') . '</a></li>';
                 }
                 $html .= '</ul>';
             }
@@ -117,12 +117,12 @@ class MegaMenu
         foreach ($item['children'] ?? [] as $col) {
             $colUrl = $col['url'] ?? null;
             $html .= $colUrl !== null && $colUrl !== ''
-                ? '<li><a href="' . e($colUrl) . '" class="d-block py-1 text-decoration-none fw-semibold bs-mm-sub">' . e($col['label'] ?? '') . '</a>'
+                ? '<li><a href="' . e($colUrl) . '"' . bs_menu_link_attrs($col, 'd-block py-1 text-decoration-none fw-semibold bs-mm-sub') . '>' . e($col['label'] ?? '') . '</a>'
                 : '<li><span class="d-block py-1 fw-semibold bs-mm-sub">' . e($col['label'] ?? '') . '</span>';
             if (! empty($col['children'])) {
                 $html .= '<ul class="list-unstyled ps-3">';
                 foreach ($col['children'] as $link) {
-                    $html .= '<li><a href="' . e($link['url'] ?? '#') . '" class="d-block py-1 text-decoration-none bs-mm-sub">' . e($link['label'] ?? '') . '</a></li>';
+                    $html .= '<li><a href="' . e($link['url'] ?? '#') . '"' . bs_menu_link_attrs($link, 'd-block py-1 text-decoration-none bs-mm-sub') . '>' . e($link['label'] ?? '') . '</a></li>';
                 }
                 $html .= '</ul>';
             }
@@ -143,7 +143,7 @@ class MegaMenu
         $url = $col['url'] ?? null;
 
         return $url !== null && $url !== ''
-            ? '<a class="bs-mega-title" href="' . e($url) . '">' . $label . '</a>'
+            ? '<a href="' . e($url) . '"' . bs_menu_link_attrs($col, 'bs-mega-title') . '>' . $label . '</a>'
             : '<span class="bs-mega-title">' . $label . '</span>';
     }
 }

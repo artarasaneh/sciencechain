@@ -1162,13 +1162,24 @@ function bscMenuLabelHtml(m) {
     var icon = String(m.icon || '').trim(), sub = String(m.subtitle || '').trim();
     return (icon ? '<i class="' + E(icon) + ' bs-menu-icon" aria-hidden="true"></i>' : '') + (sub ? '<span class="bs-menu-label">' + E(m.label || '') + '<small class="bs-menu-sub">' + E(sub) + '</small></span>' : E(m.label || ''));
 }
+/* آینه‌ی bs_menu_link_attrs() (app/helpers.php): target/rel + صفت عنوان + کلاس CSS دلخواه آیتم منو */
+function bscMenuLinkAttrs(m, baseClass) {
+    var E = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); };
+    var custom = String((m && m.css_class) || '').trim();
+    var cls = (String(baseClass || '').trim() + (custom !== '' ? ' ' + custom : '')).trim();
+    var html = cls !== '' ? ' class="' + E(cls) + '"' : '';
+    if (m && m.target === '_blank') html += ' target="_blank" rel="noopener noreferrer"';
+    var title = String((m && m.title_attr) || '').trim();
+    if (title !== '') html += ' title="' + E(title) + '"';
+    return html;
+}
 /* آینه‌ی bs_bar_menu_child_html() (app/helpers.php): زیرمنوی المان «منو» + «سطح سوم» و «شاخص داخلی» */
 function bscBarMenuChildHtml(c) {
     var E = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); };
-    var a = '<a class="dropdown-item" href="' + E(c.url || '#') + '">' + bscMenuLabelHtml(c) + '</a>';
+    var a = '<a href="' + E(c.url || '#') + '"' + bscMenuLinkAttrs(c, 'dropdown-item') + '>' + bscMenuLabelHtml(c) + '</a>';
     if (!c.children || !c.children.length) return '<li>' + a + '</li>';
-    var h = '<li class="bsc-el-sub"><a class="dropdown-item dropdown-toggle bsc-el-sub-toggle" href="' + E(c.url || '#') + '">' + bscMenuLabelHtml(c) + '</a><ul class="dropdown-menu bsc-el-level3">';
-    c.children.forEach(function (g) { g = g || {}; h += '<li><a class="dropdown-item" href="' + E(g.url || '#') + '">' + bscMenuLabelHtml(g) + '</a></li>'; });
+    var h = '<li class="bsc-el-sub"><a href="' + E(c.url || '#') + '"' + bscMenuLinkAttrs(c, 'dropdown-item dropdown-toggle bsc-el-sub-toggle') + '>' + bscMenuLabelHtml(c) + '</a><ul class="dropdown-menu bsc-el-level3">';
+    c.children.forEach(function (g) { g = g || {}; h += '<li><a href="' + E(g.url || '#') + '"' + bscMenuLinkAttrs(g, 'dropdown-item') + '>' + bscMenuLabelHtml(g) + '</a></li>'; });
     return h + '</ul></li>';
 }
 function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
@@ -1202,10 +1213,10 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         mi.forEach(function (m) {
             if (m.mega === true && m.children && m.children.length) mh += bsMegaRenderItem(m); // «مگامنو» — آینه‌ی MegaMenu::renderNavItem()
             else if (m.children && m.children.length) {
-                mh += '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' + E(m.url || '#') + '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' + bscMenuLabelHtml(m) + '</a><ul class="dropdown-menu">';
+                mh += '<li class="nav-item dropdown"><a href="' + E(m.url || '#') + '"' + bscMenuLinkAttrs(m, 'nav-link dropdown-toggle') + ' role="button" data-bs-toggle="dropdown" aria-expanded="false">' + bscMenuLabelHtml(m) + '</a><ul class="dropdown-menu">';
                 m.children.forEach(function (c) { mh += bscBarMenuChildHtml(c || {}); });
                 mh += '</ul></li>';
-            } else mh += '<li class="nav-item"><a class="nav-link" href="' + E(m.url || '#') + '"' + (bscMenuIsCurrent(m.url) ? ' aria-current="page"' : '') + '>' + bscMenuLabelHtml(m) + '</a></li>';
+            } else mh += '<li class="nav-item"><a href="' + E(m.url || '#') + '"' + bscMenuLinkAttrs(m, 'nav-link') + (bscMenuIsCurrent(m.url) ? ' aria-current="page"' : '') + '>' + bscMenuLabelHtml(m) + '</a></li>';
         });
         return wrap('bsc-el-menu-wrap', mh + '</ul>');
     }

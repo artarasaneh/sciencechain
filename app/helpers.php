@@ -418,14 +418,14 @@ if (! function_exists('bs_render_topbar_element')) {
                     $mega = \App\Support\MegaMenu::renderNavItem($m);
                     $html .= $ind !== '' ? (string) preg_replace('~</a>~', $ind . '</a>', $mega, 1) : $mega;
                 } elseif (! empty($m['children'])) {
-                    $html .= '<li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="' . $url . '" role="button" data-bs-toggle="dropdown" aria-expanded="false">' . bs_menu_label_html($m) . $ind . '</a><ul class="dropdown-menu">';
+                    $html .= '<li class="nav-item dropdown"><a href="' . $url . '"' . bs_menu_link_attrs($m, 'nav-link dropdown-toggle') . ' role="button" data-bs-toggle="dropdown" aria-expanded="false">' . bs_menu_label_html($m) . $ind . '</a><ul class="dropdown-menu">';
                     foreach ($m['children'] as $c) {
                         $html .= bs_bar_menu_child_html(is_array($c) ? $c : [], $x['inner']);
                     }
                     $html .= '</ul></li>';
                 } else {
                     // «شکل» — آیتم صفحه‌ی فعلی aria-current می‌گیره (شکلش مثل هاور دیده می‌شه)
-                    $html .= '<li class="nav-item"><a class="nav-link" href="' . $url . '"' . (bs_menu_is_current($m['url'] ?? null) ? ' aria-current="page"' : '') . '>' . bs_menu_label_html($m) . '</a></li>';
+                    $html .= '<li class="nav-item"><a href="' . $url . '"' . bs_menu_link_attrs($m, 'nav-link') . (bs_menu_is_current($m['url'] ?? null) ? ' aria-current="page"' : '') . '>' . bs_menu_label_html($m) . '</a></li>';
                 }
             }
             return $wrap('bsc-el-menu-wrap', $html . '</ul>');
@@ -662,6 +662,36 @@ if (! function_exists('bs_menu_label_html')) {
     }
 }
 
+if (! function_exists('bs_menu_link_attrs')) {
+    /**
+     * attributeهای <a> یک آیتم منو: کلاس پایه + «کلاس CSS» دلخواه آیتم
+     * (ادغام‌شده)، «هدف پیوند: تب جدید» (target/rel)، «صفت عنوان» دلخواه —
+     * نقطه‌ی واحد برای همه‌ی رندررهای منو (نوار اصلی/موبایل سربرگ، مگامنو،
+     * المان «منو» نوارهای سربرگ/پاورقی). همیشه بعد از href درج می‌شود (نه
+     * قبلش) — بدون هیچ‌کدوم از سه فیلد دلخواه، خروجی دقیقاً class="$baseClass"
+     * (بدون target/title). آینه‌ی JS: bscMenuLinkAttrs() در layouts/app.blade.php قالب.
+     *
+     * @param  array<string, mixed>  $m
+     */
+    function bs_menu_link_attrs(array $m, string $baseClass = ''): string
+    {
+        $custom = trim((string) ($m['css_class'] ?? ''));
+        $class = trim($baseClass . ($custom !== '' ? ' ' . $custom : ''));
+        $html = $class !== '' ? ' class="' . e($class) . '"' : '';
+
+        if (($m['target'] ?? '_self') === '_blank') {
+            $html .= ' target="_blank" rel="noopener noreferrer"';
+        }
+
+        $title = trim((string) ($m['title_attr'] ?? ''));
+        if ($title !== '') {
+            $html .= ' title="' . e($title) . '"';
+        }
+
+        return $html;
+    }
+}
+
 if (! function_exists('bs_bar_menu_extras')) {
     /**
      * متن/آیکون دلخواه «پاپ‌آپ ID» کاشی‌های «جداکننده منو»/«شاخص»/«شاخص داخلی» یک نوار (customText/customIcon
@@ -711,13 +741,14 @@ if (! function_exists('bs_bar_menu_child_html')) {
      */
     function bs_bar_menu_child_html(array $c, string $innerInd = ''): string
     {
-        $link = '<a class="dropdown-item" href="' . e($c['url'] ?? '#') . '">' . bs_menu_label_html($c) . '</a>';
+        $link = '<a href="' . e($c['url'] ?? '#') . '"' . bs_menu_link_attrs($c, 'dropdown-item') . '>' . bs_menu_label_html($c) . '</a>';
         if (empty($c['children']) || ! is_array($c['children'])) {
             return '<li>' . $link . '</li>';
         }
-        $html = '<li class="bsc-el-sub"><a class="dropdown-item dropdown-toggle bsc-el-sub-toggle" href="' . e($c['url'] ?? '#') . '">' . bs_menu_label_html($c) . ($innerInd !== '' ? '<span class="bs-menu-ind">' . $innerInd . '</span>' : '') . '</a><ul class="dropdown-menu bsc-el-level3">';
+        $html = '<li class="bsc-el-sub"><a href="' . e($c['url'] ?? '#') . '"' . bs_menu_link_attrs($c, 'dropdown-item dropdown-toggle bsc-el-sub-toggle') . '>' . bs_menu_label_html($c) . ($innerInd !== '' ? '<span class="bs-menu-ind">' . $innerInd . '</span>' : '') . '</a><ul class="dropdown-menu bsc-el-level3">';
         foreach ($c['children'] as $g) {
-            $html .= '<li><a class="dropdown-item" href="' . e(is_array($g) ? ($g['url'] ?? '#') : '#') . '">' . bs_menu_label_html(is_array($g) ? $g : []) . '</a></li>';
+            $gArr = is_array($g) ? $g : [];
+            $html .= '<li><a href="' . e($gArr['url'] ?? '#') . '"' . bs_menu_link_attrs($gArr, 'dropdown-item') . '>' . bs_menu_label_html($gArr) . '</a></li>';
         }
 
         return $html . '</ul></li>';

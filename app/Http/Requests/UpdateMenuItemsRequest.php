@@ -158,6 +158,16 @@ class UpdateMenuItemsRequest extends FormRequest
                 $item['subtitle'] = mb_substr($subtitle, 0, 100);
             }
 
+            // «صفت عنوان» (title) و «کلاس CSS» دلخواه هر آیتم (هر سطح) — رندر: bs_menu_link_attrs().
+            $titleAttr = trim(strip_tags((string) ($node['title_attr'] ?? '')));
+            if ($titleAttr !== '') {
+                $item['title_attr'] = mb_substr($titleAttr, 0, 255);
+            }
+            $cssClass = trim((string) preg_replace('/\s+/', ' ', (string) preg_replace('/[^A-Za-z0-9 _-]/', '', (string) ($node['css_class'] ?? ''))));
+            if ($cssClass !== '') {
+                $item['css_class'] = mb_substr($cssClass, 0, 150);
+            }
+
             // «مگامنو» فقط روی سطح ۱ و فقط وقتی روشن است ذخیره می‌شود؛ آیتمی که
             // با جابه‌جایی به سطح ۲/۳ رفته، این دو کلید را خودکار از دست می‌دهد.
             if ($depth === 1 && ($node['mega'] ?? false) === true) {

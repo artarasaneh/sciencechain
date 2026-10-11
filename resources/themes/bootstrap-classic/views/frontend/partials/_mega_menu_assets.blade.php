@@ -38,19 +38,29 @@
     function bsMegaRenderItem(m) {
         var E = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]; }); };
         var cols = Math.max(2, Math.min(6, parseInt(m.mega_columns, 10) || 2));
+        // آینه‌ی bs_menu_link_attrs() — ممکنه روی صفحاتی که layouts/app.blade.php کامل لود نمی‌شه bscMenuLinkAttrs تعریف نشده باشه
+        var linkAttrs = typeof bscMenuLinkAttrs === 'function' ? bscMenuLinkAttrs : function (it, base) {
+            var custom = String((it && it.css_class) || '').trim();
+            var cls = (String(base || '').trim() + (custom !== '' ? ' ' + custom : '')).trim();
+            var h = cls !== '' ? ' class="' + E(cls) + '"' : '';
+            if (it && it.target === '_blank') h += ' target="_blank" rel="noopener noreferrer"';
+            var title = String((it && it.title_attr) || '').trim();
+            if (title !== '') h += ' title="' + E(title) + '"';
+            return h;
+        };
         var inner = '<div class="bs-mega-grid" style="--bs-mega-cols:' + cols + '">';
         (m.children || []).forEach(function (c) {
-            inner += '<div class="bs-mega-col">' + (c.url ? '<a class="bs-mega-title" href="' + E(c.url) + '">' + E(c.label) + '</a>' : '<span class="bs-mega-title">' + E(c.label) + '</span>');
+            inner += '<div class="bs-mega-col">' + (c.url ? '<a href="' + E(c.url) + '"' + linkAttrs(c, 'bs-mega-title') + '>' + E(c.label) + '</a>' : '<span class="bs-mega-title">' + E(c.label) + '</span>');
             if (c.children && c.children.length) {
                 inner += '<ul class="bs-mega-links list-unstyled mb-0">';
-                c.children.forEach(function (l) { inner += '<li><a class="dropdown-item bs-mega-link" href="' + E(l.url || '#') + '">' + E(l.label) + '</a></li>'; });
+                c.children.forEach(function (l) { inner += '<li><a href="' + E(l.url || '#') + '"' + linkAttrs(l, 'dropdown-item bs-mega-link') + '>' + E(l.label) + '</a></li>'; });
                 inner += '</ul>';
             }
             inner += '</div>';
         });
         inner += '</div>';
         var body = (BSC_MEGA_DELAY && !window.bsInteracted) ? '<template class="bs-mega-tpl">' + inner + '</template>' : inner;
-        return '<li class="nav-item dropdown bs-mega"><a class="nav-link dropdown-toggle" href="' + E(m.url || '#') + '" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">' + (typeof bscMenuLabelHtml === 'function' ? bscMenuLabelHtml(m) : E(m.label)) + '</a><div class="dropdown-menu bs-mega-menu">' + body + '</div></li>';
+        return '<li class="nav-item dropdown bs-mega"><a href="' + E(m.url || '#') + '"' + linkAttrs(m, 'nav-link dropdown-toggle') + ' role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">' + (typeof bscMenuLabelHtml === 'function' ? bscMenuLabelHtml(m) : E(m.label)) + '</a><div class="dropdown-menu bs-mega-menu">' + body + '</div></li>';
     }
 
     /* تأخیر رندر — ساخت یک‌بارهٔ همه‌ی پنل‌ها (idempotent) */

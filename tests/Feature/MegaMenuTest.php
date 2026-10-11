@@ -89,9 +89,9 @@ test('panel renders columns, linked and plain titles and level-3 links', functio
         ->toContain('data-bs-display="static"')
         ->toContain('<div class="dropdown-menu bs-mega-menu">')
         ->toContain('--bs-mega-cols:3')
-        ->toContain('<a class="bs-mega-title" href="/c/mobile">موبایل</a>')
+        ->toContain('<a href="/c/mobile" class="bs-mega-title">موبایل</a>')
         ->toContain('<span class="bs-mega-title">لپ‌تاپ</span>')
-        ->toContain('href="/c/asus">ایسوس</a>')
+        ->toContain('href="/c/asus" class="dropdown-item bs-mega-link">ایسوس</a>')
         ->not->toContain('bs-mega-tpl'); // تأخیر خاموش (پیش‌فرض)
 });
 
