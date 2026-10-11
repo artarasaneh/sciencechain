@@ -27,10 +27,16 @@ class SitemapController extends Controller
             ->orderBy('order_column')
             ->get();
 
+        // 🐛 رفع باگ واقعی: having() روی یک ستون withCount (ساب‌کوئری، نه
+        // GROUP BY واقعی) توی SQLite خطای «HAVING clause on a non-aggregate
+        // query» می‌داد (کل sitemap.xml رو ۵۰۰ می‌کرد) — همون کلاس باگی که
+        // در posts/index.blade.php، posts/show.blade.php و ابزارک «ابر
+        // برچسب» رفع شد؛ فیلتر صفرها با Collection بعد از get() انجام می‌شه.
         $tags = Tag::withCount('posts')
-            ->having('posts_count', '>', 0)
             ->select('slug', 'updated_at')
-            ->get();
+            ->get()
+            ->filter(fn ($t) => $t->posts_count > 0)
+            ->values();
 
         $pages = Page::published()
             ->select('slug', 'updated_at')

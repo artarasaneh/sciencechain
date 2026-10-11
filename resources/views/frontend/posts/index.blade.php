@@ -59,14 +59,19 @@
                             </div>
 
                             @php
-                                $sidebarCategories = \App\Models\Category::withCount('posts')
-                                    ->having('posts_count', '>', 0)
-                                    ->orderByDesc('posts_count')->limit(10)->get();
+                                // 🐛 رفع باگ واقعی: having() روی یک ستون withCount (ساب‌کوئری،
+                                // نه GROUP BY واقعی) توی SQLite خطای «HAVING clause on a
+                                // non-aggregate query» می‌داد (باعث ۵۰۰ کامل صفحه‌ی /blog
+                                // می‌شد) — دقیقاً همون کلاس باگی که در ابزارک «ابر برچسب»
+                                // رفع شد؛ فیلتر صفرها با Collection بعد از get() انجام می‌شه.
+                                $sidebarCategories = \App\Models\Category::withCount('posts')->get()
+                                    ->filter(fn ($c) => $c->posts_count > 0)
+                                    ->sortByDesc('posts_count')->take(10)->values();
                                 $sidebarLatestPosts = \App\Models\Post::published()
                                     ->with('category')->latest('published_at')->limit(5)->get();
-                                $sidebarTags = \App\Models\Tag::withCount('posts')
-                                    ->having('posts_count', '>', 0)
-                                    ->orderByDesc('posts_count')->limit(20)->get();
+                                $sidebarTags = \App\Models\Tag::withCount('posts')->get()
+                                    ->filter(fn ($t) => $t->posts_count > 0)
+                                    ->sortByDesc('posts_count')->take(20)->values();
                             @endphp
 
                             {{-- دسته‌بندی‌ها --}}

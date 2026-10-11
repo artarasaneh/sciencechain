@@ -26,6 +26,15 @@ class PostController extends Controller
             $filters['category_id'] = (int) $request->get('category');
         }
 
+        // ابزارک «بایگانی‌ها» ‹ لینک هر ماه (?month=YYYY-MM). ⚠️ عمداً
+        // date_from/date_to موجود در EloquentPostRepository استفاده نشد —
+        // آن‌ها روی created_at فیلتر می‌کنن (برای جستجوی ادمین درسته)، ولی
+        // یک «بایگانی» باید بر اساس published_at باشه (چون همون چیزیه که
+        // لینک‌های ماه نشونش می‌دن)، پس اینجا مستقیم فیلتر جدا اضافه شد.
+        if ($request->filled('month') && preg_match('/^\d{4}-\d{2}$/', (string) $request->get('month'))) {
+            $filters['published_month'] = $request->get('month');
+        }
+
         // «تعداد پست‌ها در هر صفحه» از تنظیمات «وبلاگ ‹ تنظیمات بایگانی» (پنل Customizer)
         $perPage = max(1, min(50, (int) Setting::get('bootstrap_theme_blog_archive_posts_per_page', 4)));
         $posts = $this->postRepository->getAll($filters, $perPage);

@@ -66,6 +66,14 @@ class EloquentPostRepository implements PostRepositoryInterface
             $query->whereDate('created_at', '<=', $filters['date_to']);
         }
 
+        // ابزارک «بایگانی‌ها» ‹ یک ماه خاص (مثلاً 'published_month' => '2026-10')
+        // — بر اساس published_at (نه created_at؛ آن دوتای بالا برای جستجوی
+        // ادمینه)، چون این فیلتر همون چیزیه که لینک‌های ماه نشون می‌دن.
+        if (! empty($filters['published_month'])) {
+            $month = \Illuminate\Support\Carbon::createFromFormat('Y-m', $filters['published_month'])->startOfMonth();
+            $query->whereBetween('published_at', [$month, $month->copy()->endOfMonth()]);
+        }
+
         return $query->paginate($perPage);
     }
 
