@@ -414,6 +414,18 @@
             border-radius: 6px; padding: 6px 14px; font-size: 12px; cursor: pointer; font-family: inherit;
         }
         .pbc-btn-small:hover { background: #333f4f; color: #fff; }
+        {{-- «ابزارک‌ها ‹ تصویر» (عکس ۱۵۱): دکمه‌ی «افزودن تصویر» عمداً
+             روشن/سفید است (بر خلاف بقیه‌ی دکمه‌های تیره‌ی این پنل) — عیناً
+             طبق مرجع، یک مستطیل تمام‌عرض با متن وسط‌چین. تصویر انتخاب‌شده
+             بالای همین دکمه (نه جایگزینش) نمایش داده می‌شه. --}}
+        .pbc-image-upload-btn {
+            width: 100%; background: #eceff1; border: 1px solid #d4d8dc; color: #1a1a1a;
+            border-radius: 6px; padding: 10px 14px; font-size: 12.5px; text-align: center;
+            cursor: pointer; font-family: inherit;
+        }
+        .pbc-image-upload-btn:hover { background: #dfe3e6; }
+        .pbc-image-widget-preview { margin-bottom: 8px; border-radius: 6px; overflow: hidden; background: #141a22; }
+        .pbc-image-widget-preview img { width: 100%; display: block; }
         {{-- «آیکون‌های اشتراک‌گذاری» (Capture #83): چک‌باکس ساده با رنگ
              تِم (accent-color نیتیو مرورگر، بدون نیاز به مارک‌آپ سفارشی)
              + ردیف label+چک‌باکس یک‌خطی (لیبل راست، چک‌باکس چپ) که در
