@@ -45,6 +45,9 @@ import { widgetsRenderTagCloudFields, widgetsWireTagCloudEvents } from './widget
 // طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک
 // «اطلاعات» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
 import { widgetsRenderInfoFields } from './widgets/info.js';
+// طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک
+// «بایگانی‌ها» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
+import { widgetsRenderArchivesFields, widgetsWireArchivesEvents } from './widgets/archives.js';
 
 /**
  * سیم‌کشی کامل پنل «ابزارک‌ها».
@@ -109,7 +112,7 @@ export function initWidgetsSection({
         { label: 'ابر برچسب', type: 'tag_cloud' },
         { label: 'ابرچسب محصول', type: null },
         { label: 'اطلاعات', type: 'info' },
-        { label: 'بایگانی ها', type: null },
+        { label: 'بایگانی ها', type: 'archives' },
         { label: 'برگه ها', type: null },
         { label: 'بلوک', type: null },
         { label: 'بندانگشتی برند آرت شاپ', type: null },
@@ -137,7 +140,7 @@ export function initWidgetsSection({
         { label: 'نوشته های تازه', type: 'recent_posts' },
         { label: 'کتابخانه آرت منتور', type: null },
     ];
-    const WIDGET_TYPE_LABELS = { menu: 'منو', social: 'شبکه اجتماعی', html: 'HTML', text: 'متن', recent_posts: 'نوشته‌های تازه', links: 'پیوندها', about: 'درباره ما', ads: 'تبلیغات ساده', hours: 'ساعات کاری', 'fancy-list': 'لیست شیک', 'custom-menu-list': 'لیست منوی دلخواه', 'posts-list': 'لیست نوشته ها', 'page-content': 'محتوای صفحه', 'custom-menu': 'منوی دلخواه', portfolio: 'نمونه کارها', 'login-register': 'ورود-ثبت نام', 'post-carousel': 'پست ها و چرخ و فلک', gallery: 'گالری', rss: 'RSS', recent_comments: 'آخرین دیدگاه‌ها', tag_cloud: 'ابر برچسب', info: 'اطلاعات' };
+    const WIDGET_TYPE_LABELS = { menu: 'منو', social: 'شبکه اجتماعی', html: 'HTML', text: 'متن', recent_posts: 'نوشته‌های تازه', links: 'پیوندها', about: 'درباره ما', ads: 'تبلیغات ساده', hours: 'ساعات کاری', 'fancy-list': 'لیست شیک', 'custom-menu-list': 'لیست منوی دلخواه', 'posts-list': 'لیست نوشته ها', 'page-content': 'محتوای صفحه', 'custom-menu': 'منوی دلخواه', portfolio: 'نمونه کارها', 'login-register': 'ورود-ثبت نام', 'post-carousel': 'پست ها و چرخ و فلک', gallery: 'گالری', rss: 'RSS', recent_comments: 'آخرین دیدگاه‌ها', tag_cloud: 'ابر برچسب', info: 'اطلاعات', archives: 'بایگانی‌ها' };
 
     // «درباره ما» — گزینه‌های ۳ دراپ‌داون، دقیقاً طبق متن دقیق کاربر
     const ABOUT_LOCATION_OPTIONS = [['left', 'چپ'], ['right', 'راست'], ['center', 'وسط']];
@@ -441,6 +444,10 @@ export function initWidgetsSection({
         if (w.type === 'tag_cloud' && (typeof w.content !== 'object' || w.content === null)) {
             try { w.content = w.content ? JSON.parse(w.content) : {}; } catch (e) { w.content = {}; }
         }
+        // «بایگانی‌ها» — همون الگوی content-JSON (showAsDropdown/showCount).
+        if (w.type === 'archives' && (typeof w.content !== 'object' || w.content === null)) {
+            try { w.content = w.content ? JSON.parse(w.content) : {}; } catch (e) { w.content = {}; }
+        }
         // «شبکه‌های اجتماعی» — نوع واقعی از قبل موجود (social.blade.php
         // قدیمی یک آرایه‌ی خامِ {url,label,icon} بود؛ الان شکل کامل‌تری
         // می‌گیره: {icons:[...], location, hintTextPosition, ...}). چون
@@ -469,6 +476,7 @@ export function initWidgetsSection({
             : w.type === 'recent_comments' ? widgetsRenderRecentCommentsFields(w)
             : w.type === 'tag_cloud' ? widgetsRenderTagCloudFields(w)
             : w.type === 'info' ? widgetsRenderInfoFields(w)
+            : w.type === 'archives' ? widgetsRenderArchivesFields(w)
             : '<p class="pbc-info-note">ویرایشگر این نوع ابزارک هنوز ساخته نشده — این بخش از امور ناتمام باقی‌مونده.</p>';
         return '<li class="pbc-widget-editor-node" data-widget-editor-id="' + w.id + '">'
             + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'
@@ -2461,7 +2469,7 @@ export function initWidgetsSection({
         // برای type=about، content سمت کلاینت یک آبجکته (بعد از parse-
         // on-open) — دقیقاً مثل social، باید موقع ارسال دوباره به رشته‌ی
         // JSON تبدیل بشه؛ column واقعی content همیشه فقط string می‌پذیره.
-        const contentPayload = (w.type === 'about' || w.type === 'ads' || w.type === 'hours' || w.type === 'social' || w.type === 'fancy-list' || w.type === 'custom-menu-list' || w.type === 'posts-list' || w.type === 'page-content' || w.type === 'custom-menu' || w.type === 'portfolio' || w.type === 'login-register' || w.type === 'post-carousel' || w.type === 'gallery' || w.type === 'rss' || w.type === 'recent_comments' || w.type === 'tag_cloud') ? JSON.stringify(w.content || {}) : w.content;
+        const contentPayload = (w.type === 'about' || w.type === 'ads' || w.type === 'hours' || w.type === 'social' || w.type === 'fancy-list' || w.type === 'custom-menu-list' || w.type === 'posts-list' || w.type === 'page-content' || w.type === 'custom-menu' || w.type === 'portfolio' || w.type === 'login-register' || w.type === 'post-carousel' || w.type === 'gallery' || w.type === 'rss' || w.type === 'recent_comments' || w.type === 'tag_cloud' || w.type === 'archives') ? JSON.stringify(w.content || {}) : w.content;
         const { ok, data } = await menusApiFetch(window.pbcWidgetsUpdateUrlTemplate.replace('__ID__', id), {
             method: 'PUT',
             body: JSON.stringify({ title: w.title, type: w.type, content: contentPayload, settings: w.settings, is_active: w.is_active }),
@@ -2513,6 +2521,7 @@ export function initWidgetsSection({
         if (w.type === 'rss') widgetsWireRssEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'recent_comments') widgetsWireRecentCommentsEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'tag_cloud') widgetsWireTagCloudEvents(w, node, { widgetsMarkDirty });
+        if (w.type === 'archives') widgetsWireArchivesEvents(w, node, { widgetsMarkDirty });
 
         node.querySelectorAll('[data-widget-toggle]').forEach(btn => {
             btn.addEventListener('click', () => {

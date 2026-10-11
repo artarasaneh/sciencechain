@@ -20502,7 +20502,70 @@ Honest Gap) هیچی رندر نکرد. کل Pest سبز: ۳۳۹/۳۳۹.
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «ابزارک‌ها ‹ بایگانی‌ها» — ششمین نوع ظاهری واقعی شد + ۳ جای دیگه باگ having() پیدا شد — ۲۰۲۶-۱۰-۱۱
+
+### درخواست کاربر
+ششمین مورد از ۳۳+۱۹ نوع ابزارک: «بایگانی‌ها» (قبلاً `type: null`). با
+عکس ۱۴۹. کاربر صریحاً خواست:
+- جداسازی طبق RULES.md ۴.۱۰، الگوی مرجع header-logo.
+- هر باگ دیده‌شده رفع بشه، بدون نیاز به سؤال.
+- عکس ۱۴۹: «عنوان» هم‌خط؛ ۲ چک‌باکس هم‌خط («نمایش به عنوان فهرست
+  بازشو؟»/«نمایش تعداد نوشته‌ها؟»)؛ ۴ سوییچ مشترک.
+
+### پیاده‌سازی — بایگانی ماهانه‌ی واقعی
+این پروژه معادل WordPress's Archives widget (بایگانی ماهانه) رو نداشت —
+هیچ route/فیلتر date-based‌ای برای وبلاگ وجود نداشت. ساخته شد:
+- **گروه‌بندی**: `Post::where('status','published')->pluck('published_at')`
+  بعد `Collection::groupBy(fn($d)=>$d->format('Y-m'))` — عمداً توی PHP،
+  نه `DATE_FORMAT`/`strftime` توی SQL، چون این دو تابع بین MySQL
+  (تولید) و SQLite (تست) دیالکت متفاوت دارن.
+- **لینک هر ماه**: `route('blog.index', ['month' => 'YYYY-MM'])`. یک
+  فیلتر جدید `published_month` به `EloquentPostRepository::getAll()`
+  و `PostController::index()` اضافه شد — عمداً **جدا** از
+  `date_from`/`date_to` موجود (که در ریپازیتوری از قبل بودن ولی هیچ‌جا
+  استفاده نمی‌شدن)، چون آن‌ها روی `created_at` فیلتر می‌کنن (برای
+  جستجوی ادمین درسته) و یک «بایگانی» باید بر اساس `published_at` باشه
+  (همون چیزی که لینک‌های ماه نشونش می‌دن).
+
+### 🐛 رفع باگ واقعی (commit جدا، قبل از فیچر): همون کلاس باگِ having() در ۳ جای دیگه
+حین تست E2E (برای تأیید این‌که لینک هر ماه واقعاً صفحه‌ی `/blog` رو
+فیلتر می‌کنه، صفحه رو واقعاً لود کردم)، معلوم شد صفحه‌ی `/blog` کامل
+۵۰۰ می‌داد — نه به‌خاطر کد خودِ ابزارک، بلکه یک باگ کاملاً جدا و
+preexisting: `resources/views/frontend/posts/index.blade.php` (سایدبار
+وبلاگ)، `resources/views/frontend/posts/show.blade.php` (سایدبار هر
+پست) و `app/Http/Controllers/Front/SitemapController.php`
+(`sitemap.xml`) هر سه همون الگوی باگِ `having()` روی ستون `withCount`
+(قبلاً در ابزارک «ابر برچسب» پیدا و رفع شده بود) رو داشتن. هر سه با
+همون رفع (فیلتر Collection بعد از `get()`) در یک **commit کاملاً جدا**
+از فیچر خودِ ابزارک رفع شدن.
+
+### جداسازی (از همون اول، طبق RULES.md ۴.۱۰، الگوی header-logo)
+`resources/js/bootstrap-customizer/sections/widgets/archives.js` —
+ششمین زیرفایل per-type بعد از `html.js`/`rss.js`/`recent-comments.js`/
+`tag-cloud.js`/`info.js`.
+
+### اثبات
+`npm run build` سبز؛ Playwright واقعی: افزودن «بایگانی‌ها» → ۲ چک‌باکس
++ ۴ toggle تأیید شد → ذخیره → DB چک شد → روی هوم‌پیج هم حالت «فهرست»
+هم «دراپ‌داون» با ماه‌های واقعی (seed شامل ۲۰۲۶-۰۹ با ۱۱ پست،
+۲۰۲۶-۱۰ با ۴ پست) و شمارش درست تأیید شد؛ مهم‌تر: یک تست ناوبری واقعی
+در مرورگر — انتخاب یک ماه از دراپ‌داون روی هوم‌پیج واقعاً به
+`/blog?month=2026-10` می‌ره و دقیقاً همون ۴ پست (با لینک‌های متفاوت از
+ماه دیگه) رو نشون می‌ده. کل Pest سبز: ۳۳۹/۳۳۹.
+
+### فایل‌های تغییریافته
+- `resources/views/widgets/types/archives.blade.php` (جدید)
+- `resources/js/bootstrap-customizer/sections/widgets/archives.js` (جدید)
+- `resources/js/bootstrap-customizer/sections/widgets.js` (۴ نقطه‌ی dispatch + contentPayload)
+- `app/Http/Requests/StoreWidgetRequest.php` / `UpdateWidgetRequest.php` (whitelist نوع)
+- `app/Http/Controllers/Front/PostController.php` (فیلتر `?month=`)
+- `app/Repositories/EloquentPostRepository.php` (فیلتر `published_month`)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
+
+- بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP؛ توگل مادر + ۲۰ کاشی GSE؛ ۳۲۱/۳۲۱→۳۲۴/۳۲۴ Pest + ۶/۶ E2E + HTML با git stash مستقیم md5 یکسان) ‹ به دستور صریح کاربر: 🐛 ۱۶ از ۲۰ کلید سلکتور CSS واقعی گرفتن (عیناً از bsEditMap موجود، $bsGseSelectors/BSC_GSE_SELECTORS)؛ CSS واقعی روی سایت + اسکرین‌شات تأیید شد؛ ۴ تای باقی‌مانده عمداً بی‌اثر موندن (RULES.md ۴.۵ — ۲تا گپ platform-wide مثل وبلاگ، ۲تا چون مدل Project دسته‌بندی/دیدگاه ندارد) — ۳۲۴/۳۲۴→۳۲۶/۳۲۶ Pest — ۲۰۲۶-۱۰-۱۰
 
 - بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ تنظیمات برای هر نوشته» — جداسازی کامل طبق RULES.md ۴.۱۰ (پنل/JS/PHP/`app/Support/ProjectSingleSettings.php`/partial پیش‌نمایش سایت؛ ۳ وابستگی مشترک با «وبلاگ ‹ تنظیمات برای هر نوشته» دست‌نخورده موند؛ ۳۱۲/۳۱۲ Pest + ۶/۶ E2E + HTML/payload بایت‌به‌بایت یکسان؛ 🐛 نبود resend-on-iframe-load رفع شد) ‹ به دستور صریح کاربر، در یک پاس دوم: 🐛 «نویسنده»/«تصویر نوشته»/«مطالب قبلی و بعدی» بی‌اثر رفع شد (+ پیش‌فرض سرور برای حفظ ظاهر نصب‌های تازه)؛ 🐛 ۲ باگ قانون تک‌خطی (RULES.md ۲.۱، چک‌باکس‌های بدون ellipsis + «عنوان نوشته های مرتبط» ۱۶۰px) که موقع جداسازی اول از قلم افتاده بودن رفع شدن — ۳۲۱/۳۲۱ Pest + ۶/۶ E2E — ۲۰۲۶-۱۰-۱۰
 
