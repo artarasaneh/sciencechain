@@ -20795,7 +20795,70 @@ Search خودِ وردپرس که هیچ تنظیمی جز عنوان نداره
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «ابزارک‌ها ‹ جستجوی محصول» — یازدهمین نوع ظاهری واقعی شد — ۲۰۲۶-۱۰-۱۱
+
+### درخواست کاربر
+یازدهمین مورد از ۳۳+۱۹ نوع ابزارک: «جستجوی محصول» (قبلاً `type: null`).
+بدون عکس مرجع («به دلیل سادگی بیش از حد» — متن صریح کاربر). متن دقیق
+کاربر عیناً همون اسپک «جستجو»/«اطلاعات»/«تقویم»: فقط «عنوان» (تک‌خطی) +
+۴ سوییچ مشترک.
+
+### تفسیر گزارش‌شده، نه حدس
+همون منطق «جستجو» (type=search): این پروژه از قبل یک سیستم جستجوی واقعی
+محصول داشت — `Modules\Shop\Http\Controllers\Front\ShopController::index()`
+وقتی `?q=` پر باشه، در `title`/`short_description`/`sku` جستجو می‌کنه و
+با relevance (اول تطابق عنوان) مرتب می‌کنه — پس فرم واقعی همون سیستم
+استفاده شد، نه Honest Gap.
+
+### پیاده‌سازی — بدون مارک‌آپ جدید
+مارک‌آپ/کلاس‌ها عیناً از ابزارک «جستجو» کپی شد (`.widget-search__*`، همون
+SVG آیکون ذره‌بین) — فقط مقصد فرم عوض شد: `route('shop.index')` به‌جای
+`route('search')`.
+
+### 🐛 یافته‌ی جانبی سراسری (گزارش‌شده، رفع نه — خارج از scope)
+حین تست E2E متوجه شدم کنسول مرورگر روی **همه‌ی** صفحات سایت (نه فقط این
+ابزارک، حتی روی خود هوم‌پیج بدون هیچ تعاملی) خطای `$ is not defined`
+می‌ده. ریشه: `resources/views/frontend/partials/_footer.blade.php` این
+اسکریپت‌ها رو با `theme_asset()` لود می‌کنه: `vendor/jquery/jquery.min.js`،
+`vendor/bootstrap/js/bootstrap.bundle.min.js`، `vendor/owl-carousel/...`،
+`vendor/nouislider/...`، `vendor/photoswipe/...`، `vendor/select2/...`.
+ولی `public/themes/bootstrap-classic/vendor/` (تم فعال) فقط پوشه‌ی
+`bootstrap/` رو داره — هیچ‌کدوم از بقیه (از جمله خودِ jQuery) اونجا
+منتشر نشدن؛ فقط توی `public/themes/default-shop/vendor/` (تم غیرفعال)
+موجودن. نتیجه: تقریباً هیچ اسکریپت jQuery-محور تم فعال کار نمی‌کنه
+(کاروسل Owl، اسلایدر nouislider، گالری photoswipe، select2، `js/main.js`).
+**رفع نشد**: فیکس واقعی یعنی کپی/پابلیش چند پوشه‌ی vendor باینری کامل
+(نه چند خط کد) — طبق RULES.md ۶ (hard limit خط دیف هر prompt) این خارج
+از scope همین prompt بود؛ به عنوان آیتم جدید در «باگ‌های باز (اولویت
+بالا)»ی CLAUDE.md ثبت شد. فرم این ابزارک HTML خالصه (بدون وابستگی به
+jQuery)، پس خودش تحت تأثیر این باگ قرار نگرفت و کامل تست شد.
+
+### جداسازی (از همون اول، طبق RULES.md ۴.۱۰، الگوی header-logo)
+`resources/js/bootstrap-customizer/sections/widgets/product-search.js` —
+یازدهمین زیرفایل per-type؛ بدون تابع wiring مستقل (عیناً الگوی
+`search.js`/`info.js`/`calendar.js`).
+
+### اثبات
+`npm run build` سبز؛ کل Pest سبز (۳۴۷/۳۴۷، بدون تست جدید)؛ محیط کامل با
+ماژول Shop فعال‌شده و یک محصول واقعی seed‌شده؛ Playwright واقعی: جریان
+«+ اضافه کردن ابزارک» → جستجوی «جستجوی محصول» در کاتالوگ (منحصربه‌فرد،
+بدون تداخل substring با «جستجو») → اسکرین‌شات پنل فقط عنوان+۴سوییچ →
+ذخیره‌ی واقعی DB → روی هوم‌پیج واقعی: اسکرین‌شات فرم فوتر (استایل درست،
+بدون نیاز به CSS اضافه) → تایپ «آلفا» → submit واقعی →
+`/shop?q=آلفا` → محصول واقعی seed‌شده («گوشی هوشمند آلفا») در نتایج
+پیدا شد.
+
+### فایل‌های تغییریافته
+- `resources/views/widgets/types/product_search.blade.php` (جدید)
+- `resources/js/bootstrap-customizer/sections/widgets/product-search.js` (جدید)
+- `resources/js/bootstrap-customizer/sections/widgets.js` (۳ نقطه‌ی dispatch + کاتالوگ + لیبل)
+- `app/Http/Requests/StoreWidgetRequest.php` / `UpdateWidgetRequest.php` (whitelist نوع)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
+
+- بوت‌استرپ کاستومایزر ‹ «ابزارک‌ها ‹ آخرین دیدگاه‌ها» — دومین نوع ظاهری واقعی شد: `recent_comments.blade.php` روی `Comment::approved()->whereHas('post')` واقعی («{نویسنده} در {عنوان پست}»، لینک به پست؛ کامنت‌های پست حذف‌شده کنار گذاشته می‌شن، RULES.md ۴.۵)؛ طبق عکس ۱۴۶ فقط ۲ فیلد («عنوان»/«تعداد») هر دو هم‌خط (نه استک‌شده مثل RSS/لیست نوشته‌ها) ‹ 🐛 جانبی گزارش‌شده (رفع نه، خارج از scope): نوع `recent_posts` از قبل واقعی بود ولی هیچ‌وقت editor نگرفته بود (کلیک باز کردنش فقط پیام «ساخته نشده» می‌ده، حتی فیلد عنوان هم نداره) ‹ طبق RULES.md ۴.۱۰ از اول در `sections/widgets/recent-comments.js` جدا ساخته شد — ۳۳۹/۳۳۹ Pest + E2E واقعی (Playwright + seed واقعی ۲۰ دیدگاه + رندر واقعی روی هوم‌پیج) — ۲۰۲۶-۱۰-۱۱
 
 - بوت‌استرپ کاستومایزر ‹ «ابزارک‌ها ‹ RSS» — اولین نوع ظاهری (از ۳۳ تا) واقعی شد: `app/Support/RssFeed.php` واقعاً خوراک RSS2/Atom رو با Http واکشی و با simplexml پارس می‌کنه (کش مستقل ۱۵دقیقه‌ای، جدا از WidgetCache؛ شکست/XML نامعتبر = Collection خالی، نه خطا)؛ محتوای خارجی هرگز raw رندر نمی‌شه (strip_tags، ریسک XSS) ‹ طبق عکس ۱۴۵: URL/نام/تعداد (۱-۲۰) استک‌شده مثل «لیست نوشته‌ها»، ۳ چک‌باکس محتوا/نویسنده/تاریخ؛ «نام خوراک» مستقیم روی `title` سراسری می‌شینه (الگوی RSS خودِ وردپرس) ‹ طبق RULES.md ۴.۱۰ (الگوی header-logo) از اول در `sections/widgets/rss.js` جدا ساخته شد؛ validation (`Store/UpdateWidgetRequest`) و contentPayload-stringify هم به‌روز شدن — ۳۳۹/۳۳۹ Pest (۷ تست جدید RssFeed با Http::fake) + E2E واقعی (Playwright + route محلی RSS نمونه + رندر واقعی روی هوم‌پیج) — ۲۰۲۶-۱۰-۱۱
 
