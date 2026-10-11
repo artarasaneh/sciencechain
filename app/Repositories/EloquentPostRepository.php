@@ -74,6 +74,13 @@ class EloquentPostRepository implements PostRepositoryInterface
             $query->whereBetween('published_at', [$month, $month->copy()->endOfMonth()]);
         }
 
+        // ابزارک «تقویم» ‹ یک روز خاص (مثلاً 'published_day' => '2026-10-15')
+        // — همون منطق published_month بالا، بر اساس published_at.
+        if (! empty($filters['published_day'])) {
+            $day = \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $filters['published_day'])->startOfDay();
+            $query->whereBetween('published_at', [$day, $day->copy()->endOfDay()]);
+        }
+
         return $query->paginate($perPage);
     }
 

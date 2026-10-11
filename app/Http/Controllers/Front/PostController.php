@@ -35,6 +35,12 @@ class PostController extends Controller
             $filters['published_month'] = $request->get('month');
         }
 
+        // ابزارک «تقویم» ‹ لینک هر روزِ دارای نوشته (?day=YYYY-MM-DD) —
+        // همون منطق published_month بالا، فقط دقیق‌تر در حد یک روز.
+        if ($request->filled('day') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->get('day'))) {
+            $filters['published_day'] = $request->get('day');
+        }
+
         // «تعداد پست‌ها در هر صفحه» از تنظیمات «وبلاگ ‹ تنظیمات بایگانی» (پنل Customizer)
         $perPage = max(1, min(50, (int) Setting::get('bootstrap_theme_blog_archive_posts_per_page', 4)));
         $posts = $this->postRepository->getAll($filters, $perPage);
