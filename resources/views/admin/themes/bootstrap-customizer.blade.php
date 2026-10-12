@@ -426,6 +426,17 @@
         .pbc-image-upload-btn:hover { background: #dfe3e6; }
         .pbc-image-widget-preview { margin-bottom: 8px; border-radius: 6px; overflow: hidden; background: #141a22; }
         .pbc-image-widget-preview img { width: 100%; display: block; }
+        {{-- ابزارک «صوت»: عیناً همون دکمه‌ی روشن/سفید تمام‌عرض «تصویر»
+             (دستور صریح کاربر: «دکمه افزودن تصویر... به افزودن صوت تبدیل
+             می‌شود»)، فایل صوتی انتخاب‌شده بالای همین دکمه نمایش داده می‌شه. --}}
+        .pbc-audio-upload-btn {
+            width: 100%; background: #eceff1; border: 1px solid #d4d8dc; color: #1a1a1a;
+            border-radius: 6px; padding: 10px 14px; font-size: 12.5px; text-align: center;
+            cursor: pointer; font-family: inherit;
+        }
+        .pbc-audio-upload-btn:hover { background: #dfe3e6; }
+        .pbc-audio-widget-preview { margin-bottom: 8px; }
+        .pbc-audio-widget-preview audio { width: 100%; display: block; }
         {{-- «آیکون‌های اشتراک‌گذاری» (Capture #83): چک‌باکس ساده با رنگ
              تِم (accent-color نیتیو مرورگر، بدون نیاز به مارک‌آپ سفارشی)
              + ردیف label+چک‌باکس یک‌خطی (لیبل راست، چک‌باکس چپ) که در

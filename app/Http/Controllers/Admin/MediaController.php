@@ -95,16 +95,25 @@ class MediaController extends Controller
      * (چه قدیمی چه حتی گاهی جدید، بسته به حجم) از پیکر پیش‌فرض غایب بود.
      * الان مثل رسانه‌ی وردپرس، با اسکرول/دکمه‌ی «بارگذاری بیشتر» می‌شه به
      * همه‌ی فایل‌ها رسید.
+     *
+     * پارامتر `type` (additive، پیش‌فرض 'image' — رفتار قبلی بدون تغییر):
+     * ابزارک «صوت» بوت‌استرپ کاستومایزر با `type: 'audio'` همین پیکر
+     * مشترک رو برای فایل‌های صوتی هم صدا می‌زنه (RULES.md ۴.۱، پیکر مشترک
+     * رسانه به‌جای رندرر موازی).
      */
     public function picker(Request $request): JsonResponse
     {
-        $disk    = Storage::disk('public');
-        $search  = trim((string) $request->get('search', ''));
-        $page    = max(1, (int) $request->get('page', 1));
-        $perPage = 60;
+        $disk       = Storage::disk('public');
+        $search     = trim((string) $request->get('search', ''));
+        $page       = max(1, (int) $request->get('page', 1));
+        $perPage    = 60;
+        $type       = $request->get('type', 'image');
+        $extensions = $type === 'audio'
+            ? ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac']
+            : ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'];
 
         $all = collect($disk->allFiles('uploads'))
-            ->filter(fn ($p) => in_array(strtolower(pathinfo($p, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'], true))
+            ->filter(fn ($p) => in_array(strtolower(pathinfo($p, PATHINFO_EXTENSION)), $extensions, true))
             ->filter(fn ($p) => ! preg_match('/_(thumb|medium)\.[a-z]+$/i', basename($p)))
             ->when($search !== '', fn ($c) => $c->filter(fn ($p) => mb_stripos(basename($p), $search) !== false))
             ->sortByDesc(fn ($p) => $disk->lastModified($p))
@@ -142,9 +151,17 @@ class MediaController extends Controller
     /**
      * آپلود تصویر از طریق MediaService
      * همیشه JSON برمی‌گرداند (برای استفاده در AJAX و ویرایشگر متن)
+     *
+     * با `type: 'audio'` در بدنه‌ی درخواست (additive — پیش‌فرض 'image' و
+     * رفتار/اعتبارسنجی/پاسخ تصویر عیناً دست‌نخورده) آپلود فایل صوتی
+     * می‌کنه، به دستور ابزارک «صوت» بوت‌استرپ کاستومایزر.
      */
     public function store(Request $request): JsonResponse
     {
+        if ($request->input('type') === 'audio') {
+            return $this->storeAudio($request);
+        }
+
         $request->validate([
             'file'   => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
             'folder' => ['nullable', 'string', 'max:50', 'regex:/^[a-z0-9_-]+$/'],
@@ -167,6 +184,40 @@ class MediaController extends Controller
                 'medium_url'    => $result['medium_url'],
                 'path'          => $result['original'],
                 'message'       => 'تصویر با موفقیت آپلود شد.',
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * آپلود فایل صوتی از طریق MediaService::uploadAudio — همون pattern
+     * store() ولی قوانین/پیام‌های مخصوص صدا، بدون thumbnail/medium.
+     */
+    private function storeAudio(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file'   => ['required', 'file', 'mimes:mp3,wav,ogg,m4a,flac,aac', 'max:20480'],
+            'folder' => ['nullable', 'string', 'max:50', 'regex:/^[a-z0-9_-]+$/'],
+        ], [
+            'file.required' => 'فایلی انتخاب نشده است.',
+            'file.mimes'    => 'فرمت فایل صوتی باید mp3، wav، ogg، m4a، flac یا aac باشد.',
+            'file.max'      => 'حجم فایل صوتی نباید بیشتر از ۲۰ مگابایت باشد.',
+            'folder.regex'  => 'نام پوشه فقط می‌تواند شامل حروف کوچک، اعداد، - و _ باشد.',
+        ]);
+
+        try {
+            $folder = $request->input('folder', 'general');
+            $result = $this->mediaService->uploadAudio($request->file('file'), $folder);
+
+            return response()->json([
+                'success' => true,
+                'url'     => $result['url'],
+                'path'    => $result['original'],
+                'message' => 'فایل صوتی با موفقیت آپلود شد.',
             ]);
         } catch (\InvalidArgumentException $e) {
             return response()->json([

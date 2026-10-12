@@ -21028,7 +21028,89 @@ context مرورگر کاملاً مهمان و تازه (بدون هیچ کوک
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «ابزارک‌ها ‹ صوت» — پانزدهمین نوع ظاهری واقعی شد — ۲۰۲۶-۱۰-۱۲
+
+### درخواست کاربر
+پانزدهمین مورد: «صوت» (قبلاً `type: null`). کاربر گفت عکس ۱۵۱ (مرجع
+ابزارک «تصویر») به نوعی راهنمای همین ابزارک هم هست؛ عیناً همون الگو:
+«عنوان» تک‌خطی؛ دکمه‌ی «افزودن تصویر» عکس ۱۵۱ اینجا به «افزودن صوت»
+تبدیل می‌شه و فایل صوتی انتخاب‌شده **بالای همین دکمه** نمایش داده
+می‌شه (نه جایگزینش)؛ ۴ سوییچ مشترک.
+
+### تصمیم معماری — گسترش پیکر مشترک رسانه (نه یک رندرر/پیکر موازی)
+`window.openMediaPicker` (مودال مشترک `_media-picker.blade.php` +
+`MediaController::picker()`/`store()`) که «تصویر» ازش استفاده می‌کنه،
+قبل از این تغییر کاملاً مخصوص تصویر بود — هم UI (گرید `<img>`، عنوان
+ثابت «انتخاب تصویر») هم بک‌اند (`picker()` فقط jpg/png/gif/webp/svg
+لیست می‌کرد؛ `store()`/`MediaService::uploadImage()` فقط
+`mimes:jpg,jpeg,png,gif,webp` قبول می‌کرد). چون این یک فورک معماری
+واقعی بود (نه یک جزئیات دیزاینی قابل‌حدس)، طبق RULES.md ۱.۱ از کاربر
+پرسیده شد: پیکر مشترک رو additive گسترش بدیم یا یک پیکر کاملاً جدا
+بسازیم؟ کاربر گزینه‌ی گسترش پیکر مشترک رو انتخاب کرد.
+
+پیاده‌سازی، همه‌جا additive (پیش‌فرض بدون پارامتر = رفتار قبلیِ تصویر
+دقیقاً دست‌نخورده):
+- `MediaService::uploadAudio()`/`validateAudio()` جدید (بدون
+  thumbnail/medium — برای صدا بی‌معنیه)؛ mp3/wav/ogg/m4a/flac/aac،
+  حداکثر ۲۰ مگابایت (صدا معمولاً از تصویر بزرگ‌تره؛ تصمیم عملیاتی
+  مستقل، نه دیزاین).
+- `MediaController::picker()`: پارامتر `type` (پیش‌فرض `'image'`)
+  لیست پسوندهای مجاز رو سوییچ می‌کنه.
+- `MediaController::store()`: با `type=audio` به متد خصوصی جدید
+  `storeAudio()` می‌ره (اعتبارسنجی/پیام‌های مخصوص صدا، صدا زدن
+  `uploadAudio()`)؛ مسیر `type=image`/پیش‌فرض عیناً دست‌نخورده.
+- `_media-picker.blade.php`: state جدید `type` (`openFor`/`loadFiles`/
+  `handleUpload` همگی این پارامتر رو پاس می‌دن)؛ عنوان مودال، hint
+  آپلود، و `accept` اینپوت فایل دیتابایند روی `type`؛ چون صدا thumbnail
+  تصویری نداره، هر تایل کتابخانه/پیش‌نمایش چندتایی برای `type=audio`
+  به‌جای `<img>` یک آیکون `fa-music` + نام فایل (ellipsis، طبق RULES.md
+  ۲.۲) نشون می‌ده.
+
+### پیاده‌سازی ابزارک
+عیناً کپی الگوی «تصویر» (`content.audio` به‌جای `content.image`)؛
+دکمه‌ی «افزودن صوت» با `window.openMediaPicker({ folder:'widgets',
+multiple:false, type:'audio', onSelect: ... })`؛ پیش‌نمایش بالای دکمه
+با تگ بومی `<audio controls>` (تفسیر گزارش‌شده، نه حدس دیزاینی — همون
+نقشی که `<img>` برای «تصویر» داره: نمایش مستقیم فایل انتخاب‌شده، بدون
+پلیر سفارشی). `audio.blade.php` طبق RULES.md ۴.۵ فقط وقتی `content.audio`
+واقعاً ست شده `<audio>` رندر می‌کنه، نه placeholder جعلی.
+
+### جداسازی (از همون اول، طبق RULES.md ۴.۱۰، الگوی header-logo)
+`resources/js/bootstrap-customizer/sections/widgets/audio.js` —
+پانزدهمین زیرفایل per-type. CSS دکمه/پیش‌نمایش
+(`.pbc-audio-upload-btn`/`.pbc-audio-widget-preview`) عیناً کنار
+نمونه‌ی تصویر در `bootstrap-customizer.blade.php` اضافه شد (همون محل
+مشترکی که CSS دکمه‌ی «تصویر» هم توشه).
+
+### اثبات
+`npm run build` سبز؛ کل Pest سبز (۳۶۷/۳۶۷، بدون تست جدید — عیناً سبد
+خرید/تصویر، چون منطق صرفاً آپلود فایل مشابه الگوی از‌قبل‌موجود تصویره،
+نه query/منطق تازه‌ی قابل‌unit-test)؛ Playwright واقعی روی سرور/DB
+واقعی: ورود ادمین → جریان «+ اضافه کردن ابزارک» (جستجوی «صوت» در
+پیکر، افزودن واقعی با API) → باز کردن ردیف → اسکرین‌شات پنل منطبق با
+الگوی «تصویر» → کلیک «افزودن صوت» → مودال با عنوان «انتخاب صوت» باز شد
+(تأیید `type=audio` درست مسیر شد) → آپلود واقعی یک فایل mp3 از طریق
+تب «آپلود جدید» → پیش‌نمایش `<audio controls>` بالای دکمه ظاهر شد با
+src واقعی آپلودشده → تغییر عنوان، dirty شدن، دکمه «اجرا» ظاهر شد →
+ذخیره‌ی واقعی با «انجام شد» (PUT واقعی ۲۰۰) → رندر واقعی روی هوم‌پیج
+منتشرشده تأیید شد (`<audio>` با src درست + عنوان درست). هیچ باگ جدیدی
+پیدا نشد.
+
+### فایل‌های تغییریافته
+- `resources/views/widgets/types/audio.blade.php` (جدید)
+- `resources/js/bootstrap-customizer/sections/widgets/audio.js` (جدید)
+- `resources/js/bootstrap-customizer/sections/widgets.js` (۵ نقطه‌ی dispatch + contentPayload + کاتالوگ + لیبل)
+- `app/Http/Requests/StoreWidgetRequest.php` / `UpdateWidgetRequest.php` (whitelist نوع)
+- `app/Services/MediaService.php` (`uploadAudio`/`validateAudio` جدید، additive)
+- `app/Http/Controllers/Admin/MediaController.php` (`picker()`/`store()` با پارامتر `type`، additive)
+- `resources/views/admin/partials/_media-picker.blade.php` (پیکر مشترک، additive برای `type=audio`)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (CSS `.pbc-audio-*`)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
+
+- بوت‌استرپ کاستومایزر ‹ «ابزارک‌ها ‹ برگه‌ها» — هفتمین نوع ظاهری واقعی شد: فهرست واقعی `Page::published()` با «چینش بر اساس» (عنوان ⇒ `title`، چینش برگه ⇒ ستون واقعی `order_column`، شناسه ⇒ `id`) و «استثناها» (شناسهٔ برگه‌ها، کاما-جدا، `whereNotIn`) ‹ طبق عکس ۱۵۰ + متن دقیق کاربر: «عنوان» تک‌خطی، «چینش بر اساس»/«استثناها» استک‌شده (عیناً الگوی «لیست نوشته‌ها»)، متن راهنمای کوچک زیر «استثناها» با کلاس موجود `.pbc-field-hint`، ۴ سوییچ مشترک ‹ طبق RULES.md ۴.۱۰ از اول در `sections/widgets/pages.js` جدا ساخته شد؛ لینک هر برگه `route('page.show', slug)` — ۳۳۹/۳۳۹ Pest + E2E واقعی (Playwright: اسکرین‌شات پنل منطبق با عکس مرجع + ذخیره‌ی واقعی DB + هر ۳ حالت چینش/استثنا روی هوم‌پیج تأیید شد) — ۲۰۲۶-۱۰-۱۱
 
 - بوت‌استرپ کاستومایزر ‹ «ابزارک‌ها ‹ بایگانی‌ها» — پنجمین نوع ظاهری واقعی شد: بایگانی ماهانه‌ی واقعی بر اساس `Post::published_at` (گروه‌بندی توی PHP/Collection، نه DATE_FORMAT/strftime چون بین MySQL/SQLite دیالکت فرق داره)؛ لینک هر ماه (`?month=YYYY-MM`) یک فیلتر جدید `published_month` در `EloquentPostRepository`/`PostController::index` می‌خواد (عمداً جدا از `date_from`/`date_to` موجود چون آن‌ها created_at هستن، نه published_at) ‹ طبق عکس ۱۴۹: «عنوان» هم‌خط + ۲ چک‌باکس هم‌خط (فهرست بازشو/تعداد نوشته‌ها) + ۴ سوییچ ‹ 🐛 در commit جدا: همون کلاس باگِ `having()` روی withCount (قبلاً در «ابر برچسب» رفع شده) توی ۳ فایل دیگه هم بود (سایدبار `/blog`، سایدبار هر پست، `sitemap.xml`) — کل این صفحات روی SQLite ۵۰۰ می‌دادن، با Collection filter رفع شد ‹ طبق RULES.md ۴.۱۰ از اول در `sections/widgets/archives.js` جدا ساخته شد — ۳۳۹/۳۳۹ Pest + E2E واقعی (Playwright: ناوبری واقعی مرورگر از دراپ‌داون تا صفحه‌ی فیلترشده‌ی وبلاگ با تعداد پست درست) — ۲۰۲۶-۱۰-۱۱
 
