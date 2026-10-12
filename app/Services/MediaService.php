@@ -21,6 +21,16 @@ class MediaService
     private const MEDIUM_WIDTH  = 800;
     private const MEDIUM_HEIGHT = 600;
 
+    /** حداکثر سایز فایل صوتی: ۲۰ مگابایت (فایل صوتی معمولاً از تصویر بزرگ‌تره) */
+    private const MAX_AUDIO_SIZE_BYTES = 20 * 1024 * 1024;
+
+    private const ALLOWED_AUDIO_MIMES = [
+        'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav', 'audio/wave',
+        'audio/ogg', 'audio/mp4', 'audio/x-m4a', 'audio/flac', 'audio/aac',
+    ];
+
+    private const ALLOWED_AUDIO_EXTENSIONS = ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac'];
+
     /**
      * آپلود تصویر با ساخت نسخه thumbnail و medium
      *
@@ -56,6 +66,30 @@ class MediaService
             'url'          => Storage::disk('public')->url($originalPath),
             'thumbnail_url' => Storage::disk('public')->url($thumbnailPath),
             'medium_url'   => Storage::disk('public')->url($mediumPath),
+        ];
+    }
+
+    /**
+     * آپلود فایل صوتی — بدون thumbnail/medium (مفهومی برای صدا بی‌معنیه)،
+     * فقط ذخیره‌ی فایل اصلی. استفاده: ابزارک «صوت» بوت‌استرپ کاستومایزر
+     * (پیکر مشترک رسانه با `type: 'audio'`).
+     *
+     * @return array{original: string, url: string}
+     *
+     * @throws \InvalidArgumentException اگر فایل معتبر نباشد
+     */
+    public function uploadAudio(UploadedFile $file, string $folder = 'general'): array
+    {
+        $this->validateAudio($file);
+
+        $filename  = $this->generateFilename($file);
+        $directory = "uploads/{$folder}";
+
+        $originalPath = $file->storeAs($directory, $filename, 'public');
+
+        return [
+            'original' => $originalPath,
+            'url'      => Storage::disk('public')->url($originalPath),
         ];
     }
 
@@ -108,6 +142,36 @@ class MediaService
         if (! in_array($ext, self::ALLOWED_EXTENSIONS, strict: true)) {
             throw new \InvalidArgumentException(
                 'پسوند فایل مجاز نیست. پسوندهای مجاز: jpg، png، gif، webp'
+            );
+        }
+    }
+
+    /**
+     * اعتبارسنجی فایل صوتی آپلودی
+     *
+     * @throws \InvalidArgumentException
+     */
+    private function validateAudio(UploadedFile $file): void
+    {
+        if (! $file->isValid()) {
+            throw new \InvalidArgumentException('فایل آپلودی معتبر نیست.');
+        }
+
+        if ($file->getSize() > self::MAX_AUDIO_SIZE_BYTES) {
+            throw new \InvalidArgumentException('حجم فایل صوتی نباید بیشتر از ۲۰ مگابایت باشد.');
+        }
+
+        $mime = $file->getMimeType();
+        if (! in_array($mime, self::ALLOWED_AUDIO_MIMES, strict: true)) {
+            throw new \InvalidArgumentException(
+                'فرمت فایل صوتی پشتیبانی نمی‌شود. فرمت‌های مجاز: MP3، WAV، OGG، M4A، FLAC، AAC'
+            );
+        }
+
+        $ext = strtolower($file->getClientOriginalExtension());
+        if (! in_array($ext, self::ALLOWED_AUDIO_EXTENSIONS, strict: true)) {
+            throw new \InvalidArgumentException(
+                'پسوند فایل مجاز نیست. پسوندهای مجاز: mp3، wav، ogg، m4a، flac، aac'
             );
         }
     }
