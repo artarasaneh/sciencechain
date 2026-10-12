@@ -64,6 +64,23 @@ class ShopController extends Controller
                                        ->orWhereHas('variations', fn ($v) => $v->where('stock', '>', 0)));
         }
 
+        // فیلتر حداقل امتیاز: ?min_rating=1-5 (ابزارک «فیلتر محصولات بر
+        // اساس امتیاز»). عمداً having('rating_avg', ...) نشد — paginate()
+        // برای شمارش کل، کوئری رو توی یک subquery «select count(*) from
+        // (...) as aggregate_table» می‌پیچه که دیگه هیچ ستونی جز count
+        // نداره؛ SQLite (برخلاف MySQL) روی having بدون GROUP BY توی این
+        // حالت خطای «HAVING clause on a non-aggregate query» می‌ده (دقیقاً
+        // همون کلاس باگِ قبلاً پیداشده‌ی having()/withCount در این پروژه).
+        // عیناً همون subquery همبسته‌ی واقعیِ sort=top-rated (چند خط
+        // پایین‌تر) اینجا هم به‌عنوان یک whereRaw پرتابل استفاده شد.
+        if ($minRating = (int) $request->query('min_rating', 0)) {
+            $minRating = max(1, min(5, $minRating));
+            $query->whereRaw(
+                '(select coalesce(avg(pr.rating), 0) from product_reviews pr where pr.product_id = products.id and pr.status = ?) >= ?',
+                ['approved', $minRating]
+            );
+        }
+
         // فیلتر ویژگی‌ها (Layered Navigation، مثل ووکامرس): ?attr[شناسه‌ویژگی][]=شناسه‌مقدار
         // بین مقادیرِ یک ویژگی OR (مثلاً رنگ قرمز یا آبی)، بین ویژگی‌های مختلف AND
         // (مثلاً رنگ قرمز و سایز L)، دقیقاً رفتار استاندارد Layered Navigation.
