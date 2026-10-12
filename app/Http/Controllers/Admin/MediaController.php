@@ -97,20 +97,22 @@ class MediaController extends Controller
      * همه‌ی فایل‌ها رسید.
      *
      * پارامتر `type` (additive، پیش‌فرض 'image' — رفتار قبلی بدون تغییر):
-     * ابزارک «صوت» بوت‌استرپ کاستومایزر با `type: 'audio'` همین پیکر
-     * مشترک رو برای فایل‌های صوتی هم صدا می‌زنه (RULES.md ۴.۱، پیکر مشترک
-     * رسانه به‌جای رندرر موازی).
+     * ابزارک‌های «صوت»/«فیلم» بوت‌استرپ کاستومایزر با `type: 'audio'`/
+     * `type: 'video'` همین پیکر مشترک رو برای فایل‌های صوتی/ویدیویی هم
+     * صدا می‌زنن (RULES.md ۴.۱، پیکر مشترک رسانه به‌جای رندرر موازی).
      */
     public function picker(Request $request): JsonResponse
     {
-        $disk       = Storage::disk('public');
-        $search     = trim((string) $request->get('search', ''));
-        $page       = max(1, (int) $request->get('page', 1));
-        $perPage    = 60;
-        $type       = $request->get('type', 'image');
-        $extensions = $type === 'audio'
-            ? ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac']
-            : ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'];
+        $disk    = Storage::disk('public');
+        $search  = trim((string) $request->get('search', ''));
+        $page    = max(1, (int) $request->get('page', 1));
+        $perPage = 60;
+        $type    = $request->get('type', 'image');
+        $extensions = match ($type) {
+            'audio' => ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac'],
+            'video' => ['mp4', 'webm', 'ogg', 'ogv'],
+            default => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'],
+        };
 
         $all = collect($disk->allFiles('uploads'))
             ->filter(fn ($p) => in_array(strtolower(pathinfo($p, PATHINFO_EXTENSION)), $extensions, true))
@@ -152,14 +154,18 @@ class MediaController extends Controller
      * آپلود تصویر از طریق MediaService
      * همیشه JSON برمی‌گرداند (برای استفاده در AJAX و ویرایشگر متن)
      *
-     * با `type: 'audio'` در بدنه‌ی درخواست (additive — پیش‌فرض 'image' و
-     * رفتار/اعتبارسنجی/پاسخ تصویر عیناً دست‌نخورده) آپلود فایل صوتی
-     * می‌کنه، به دستور ابزارک «صوت» بوت‌استرپ کاستومایزر.
+     * با `type: 'audio'`/`type: 'video'` در بدنه‌ی درخواست (additive —
+     * پیش‌فرض 'image' و رفتار/اعتبارسنجی/پاسخ تصویر عیناً دست‌نخورده)
+     * آپلود فایل صوتی/ویدیویی می‌کنه، به دستور ابزارک‌های «صوت»/«فیلم»
+     * بوت‌استرپ کاستومایزر.
      */
     public function store(Request $request): JsonResponse
     {
         if ($request->input('type') === 'audio') {
             return $this->storeAudio($request);
+        }
+        if ($request->input('type') === 'video') {
+            return $this->storeVideo($request);
         }
 
         $request->validate([
@@ -218,6 +224,40 @@ class MediaController extends Controller
                 'url'     => $result['url'],
                 'path'    => $result['original'],
                 'message' => 'فایل صوتی با موفقیت آپلود شد.',
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * آپلود فایل ویدیویی از طریق MediaService::uploadVideo — همون pattern
+     * storeAudio() ولی قوانین/پیام‌های مخصوص ویدیو، بدون thumbnail/medium.
+     */
+    private function storeVideo(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file'   => ['required', 'file', 'mimes:mp4,webm,ogg,ogv', 'max:102400'],
+            'folder' => ['nullable', 'string', 'max:50', 'regex:/^[a-z0-9_-]+$/'],
+        ], [
+            'file.required' => 'فایلی انتخاب نشده است.',
+            'file.mimes'    => 'فرمت فایل ویدیویی باید mp4، webm یا ogg باشد.',
+            'file.max'      => 'حجم فایل ویدیویی نباید بیشتر از ۱۰۰ مگابایت باشد.',
+            'folder.regex'  => 'نام پوشه فقط می‌تواند شامل حروف کوچک، اعداد، - و _ باشد.',
+        ]);
+
+        try {
+            $folder = $request->input('folder', 'general');
+            $result = $this->mediaService->uploadVideo($request->file('file'), $folder);
+
+            return response()->json([
+                'success' => true,
+                'url'     => $result['url'],
+                'path'    => $result['original'],
+                'message' => 'فایل ویدیویی با موفقیت آپلود شد.',
             ]);
         } catch (\InvalidArgumentException $e) {
             return response()->json([

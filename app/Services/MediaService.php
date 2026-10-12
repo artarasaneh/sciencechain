@@ -31,6 +31,19 @@ class MediaService
 
     private const ALLOWED_AUDIO_EXTENSIONS = ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac'];
 
+    /** حداکثر سایز فایل ویدیویی: ۱۰۰ مگابایت (ویدیو معمولاً از صدا هم بزرگ‌تره) */
+    private const MAX_VIDEO_SIZE_BYTES = 100 * 1024 * 1024;
+
+    // فقط فرمت‌هایی که واقعاً توی تگ بومی <video controls> روی مرورگرهای
+    // اصلی پخش می‌شن (RULES.md ۴.۵ — قبول‌کردن avi/wmv/flv یعنی فایل آپلود
+    // می‌شه ولی ویجت برای اکثر بازدیدکننده‌ها پخش نمی‌شه، یک Honest Gap
+    // پنهان). تفسیر گزارش‌شده، نه حدس دیزاینی.
+    private const ALLOWED_VIDEO_MIMES = [
+        'video/mp4', 'video/webm', 'video/ogg',
+    ];
+
+    private const ALLOWED_VIDEO_EXTENSIONS = ['mp4', 'webm', 'ogg', 'ogv'];
+
     /**
      * آپلود تصویر با ساخت نسخه thumbnail و medium
      *
@@ -81,6 +94,30 @@ class MediaService
     public function uploadAudio(UploadedFile $file, string $folder = 'general'): array
     {
         $this->validateAudio($file);
+
+        $filename  = $this->generateFilename($file);
+        $directory = "uploads/{$folder}";
+
+        $originalPath = $file->storeAs($directory, $filename, 'public');
+
+        return [
+            'original' => $originalPath,
+            'url'      => Storage::disk('public')->url($originalPath),
+        ];
+    }
+
+    /**
+     * آپلود فایل ویدیویی — بدون thumbnail/medium، فقط ذخیره‌ی فایل اصلی.
+     * استفاده: ابزارک «فیلم» بوت‌استرپ کاستومایزر (پیکر مشترک رسانه با
+     * `type: 'video'`).
+     *
+     * @return array{original: string, url: string}
+     *
+     * @throws \InvalidArgumentException اگر فایل معتبر نباشد
+     */
+    public function uploadVideo(UploadedFile $file, string $folder = 'general'): array
+    {
+        $this->validateVideo($file);
 
         $filename  = $this->generateFilename($file);
         $directory = "uploads/{$folder}";
@@ -172,6 +209,36 @@ class MediaService
         if (! in_array($ext, self::ALLOWED_AUDIO_EXTENSIONS, strict: true)) {
             throw new \InvalidArgumentException(
                 'پسوند فایل مجاز نیست. پسوندهای مجاز: mp3، wav، ogg، m4a، flac، aac'
+            );
+        }
+    }
+
+    /**
+     * اعتبارسنجی فایل ویدیویی آپلودی
+     *
+     * @throws \InvalidArgumentException
+     */
+    private function validateVideo(UploadedFile $file): void
+    {
+        if (! $file->isValid()) {
+            throw new \InvalidArgumentException('فایل آپلودی معتبر نیست.');
+        }
+
+        if ($file->getSize() > self::MAX_VIDEO_SIZE_BYTES) {
+            throw new \InvalidArgumentException('حجم فایل ویدیویی نباید بیشتر از ۱۰۰ مگابایت باشد.');
+        }
+
+        $mime = $file->getMimeType();
+        if (! in_array($mime, self::ALLOWED_VIDEO_MIMES, strict: true)) {
+            throw new \InvalidArgumentException(
+                'فرمت فایل ویدیویی پشتیبانی نمی‌شود. فرمت‌های مجاز: MP4، WebM، OGG'
+            );
+        }
+
+        $ext = strtolower($file->getClientOriginalExtension());
+        if (! in_array($ext, self::ALLOWED_VIDEO_EXTENSIONS, strict: true)) {
+            throw new \InvalidArgumentException(
+                'پسوند فایل مجاز نیست. پسوندهای مجاز: mp4، webm، ogg، ogv'
             );
         }
     }

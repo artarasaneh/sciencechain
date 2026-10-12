@@ -437,6 +437,17 @@
         .pbc-audio-upload-btn:hover { background: #dfe3e6; }
         .pbc-audio-widget-preview { margin-bottom: 8px; }
         .pbc-audio-widget-preview audio { width: 100%; display: block; }
+        {{-- ابزارک «فیلم»: عیناً همون دکمه‌ی روشن/سفید تمام‌عرض «تصویر»/«صوت»
+             (دستور صریح کاربر: «دکمه افزودن تصویر... به افزودن فیلم تبدیل
+             می‌شود»)، فایل ویدیویی انتخاب‌شده بالای همین دکمه نمایش داده می‌شه. --}}
+        .pbc-video-upload-btn {
+            width: 100%; background: #eceff1; border: 1px solid #d4d8dc; color: #1a1a1a;
+            border-radius: 6px; padding: 10px 14px; font-size: 12.5px; text-align: center;
+            cursor: pointer; font-family: inherit;
+        }
+        .pbc-video-upload-btn:hover { background: #dfe3e6; }
+        .pbc-video-widget-preview { margin-bottom: 8px; border-radius: 6px; overflow: hidden; background: #141a22; }
+        .pbc-video-widget-preview video { width: 100%; display: block; }
         {{-- «آیکون‌های اشتراک‌گذاری» (Capture #83): چک‌باکس ساده با رنگ
              تِم (accent-color نیتیو مرورگر، بدون نیاز به مارک‌آپ سفارشی)
              + ردیف label+چک‌باکس یک‌خطی (لیبل راست، چک‌باکس چپ) که در
