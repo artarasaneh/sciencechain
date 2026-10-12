@@ -66,6 +66,9 @@ import { widgetsRenderProductSearchFields } from './widgets/product-search.js';
 // طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک
 // «دسته‌ها» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
 import { widgetsRenderCategoriesFields, widgetsWireCategoriesEvents } from './widgets/categories.js';
+// طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک
+// «دسته‌های محصولات» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
+import { widgetsRenderProductCategoriesFields, widgetsWireProductCategoriesEvents } from './widgets/product-categories.js';
 
 /**
  * سیم‌کشی کامل پنل «ابزارک‌ها».
@@ -140,7 +143,7 @@ export function initWidgetsSection({
         { label: 'جستجو', type: 'search' },
         { label: 'جستجوی محصول', type: 'product_search' },
         { label: 'دسته ها', type: 'categories' },
-        { label: 'دسته های محصول', type: null },
+        { label: 'دسته های محصول', type: 'product_categories' },
         { label: 'سبد خرید', type: null },
         { label: 'صوت', type: null },
         { label: 'فیلم', type: null },
@@ -158,7 +161,7 @@ export function initWidgetsSection({
         { label: 'نوشته های تازه', type: 'recent_posts' },
         { label: 'کتابخانه آرت منتور', type: null },
     ];
-    const WIDGET_TYPE_LABELS = { menu: 'منو', social: 'شبکه اجتماعی', html: 'HTML', text: 'متن', recent_posts: 'نوشته‌های تازه', links: 'پیوندها', about: 'درباره ما', ads: 'تبلیغات ساده', hours: 'ساعات کاری', 'fancy-list': 'لیست شیک', 'custom-menu-list': 'لیست منوی دلخواه', 'posts-list': 'لیست نوشته ها', 'page-content': 'محتوای صفحه', 'custom-menu': 'منوی دلخواه', portfolio: 'نمونه کارها', 'login-register': 'ورود-ثبت نام', 'post-carousel': 'پست ها و چرخ و فلک', gallery: 'گالری', rss: 'RSS', recent_comments: 'آخرین دیدگاه‌ها', tag_cloud: 'ابر برچسب', info: 'اطلاعات', archives: 'بایگانی‌ها', pages: 'برگه‌ها', image: 'تصویر', calendar: 'تقویم', search: 'جستجو', product_search: 'جستجوی محصول', categories: 'دسته‌ها' };
+    const WIDGET_TYPE_LABELS = { menu: 'منو', social: 'شبکه اجتماعی', html: 'HTML', text: 'متن', recent_posts: 'نوشته‌های تازه', links: 'پیوندها', about: 'درباره ما', ads: 'تبلیغات ساده', hours: 'ساعات کاری', 'fancy-list': 'لیست شیک', 'custom-menu-list': 'لیست منوی دلخواه', 'posts-list': 'لیست نوشته ها', 'page-content': 'محتوای صفحه', 'custom-menu': 'منوی دلخواه', portfolio: 'نمونه کارها', 'login-register': 'ورود-ثبت نام', 'post-carousel': 'پست ها و چرخ و فلک', gallery: 'گالری', rss: 'RSS', recent_comments: 'آخرین دیدگاه‌ها', tag_cloud: 'ابر برچسب', info: 'اطلاعات', archives: 'بایگانی‌ها', pages: 'برگه‌ها', image: 'تصویر', calendar: 'تقویم', search: 'جستجو', product_search: 'جستجوی محصول', categories: 'دسته‌ها', product_categories: 'دسته‌های محصولات' };
 
     // «درباره ما» — گزینه‌های ۳ دراپ‌داون، دقیقاً طبق متن دقیق کاربر
     const ABOUT_LOCATION_OPTIONS = [['left', 'چپ'], ['right', 'راست'], ['center', 'وسط']];
@@ -470,6 +473,11 @@ export function initWidgetsSection({
         if (w.type === 'categories' && (typeof w.content !== 'object' || w.content === null)) {
             try { w.content = w.content ? JSON.parse(w.content) : {}; } catch (e) { w.content = {}; }
         }
+        // «دسته‌های محصولات» — همون الگوی content-JSON (sortBy/showAsDropdown/
+        // showCount/showHierarchy/showCurrentChildrenOnly/hideEmpty/maxDepth).
+        if (w.type === 'product_categories' && (typeof w.content !== 'object' || w.content === null)) {
+            try { w.content = w.content ? JSON.parse(w.content) : {}; } catch (e) { w.content = {}; }
+        }
         // «برگه‌ها» — همون الگوی content-JSON (orderBy/exclude).
         if (w.type === 'pages' && (typeof w.content !== 'object' || w.content === null)) {
             try { w.content = w.content ? JSON.parse(w.content) : {}; } catch (e) { w.content = {}; }
@@ -513,6 +521,7 @@ export function initWidgetsSection({
             : w.type === 'search' ? widgetsRenderSearchFields(w)
             : w.type === 'product_search' ? widgetsRenderProductSearchFields(w)
             : w.type === 'categories' ? widgetsRenderCategoriesFields(w)
+            : w.type === 'product_categories' ? widgetsRenderProductCategoriesFields(w)
             : '<p class="pbc-info-note">ویرایشگر این نوع ابزارک هنوز ساخته نشده — این بخش از امور ناتمام باقی‌مونده.</p>';
         return '<li class="pbc-widget-editor-node" data-widget-editor-id="' + w.id + '">'
             + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'
@@ -2505,7 +2514,7 @@ export function initWidgetsSection({
         // برای type=about، content سمت کلاینت یک آبجکته (بعد از parse-
         // on-open) — دقیقاً مثل social، باید موقع ارسال دوباره به رشته‌ی
         // JSON تبدیل بشه؛ column واقعی content همیشه فقط string می‌پذیره.
-        const contentPayload = (w.type === 'about' || w.type === 'ads' || w.type === 'hours' || w.type === 'social' || w.type === 'fancy-list' || w.type === 'custom-menu-list' || w.type === 'posts-list' || w.type === 'page-content' || w.type === 'custom-menu' || w.type === 'portfolio' || w.type === 'login-register' || w.type === 'post-carousel' || w.type === 'gallery' || w.type === 'rss' || w.type === 'recent_comments' || w.type === 'tag_cloud' || w.type === 'archives' || w.type === 'pages' || w.type === 'image' || w.type === 'categories') ? JSON.stringify(w.content || {}) : w.content;
+        const contentPayload = (w.type === 'about' || w.type === 'ads' || w.type === 'hours' || w.type === 'social' || w.type === 'fancy-list' || w.type === 'custom-menu-list' || w.type === 'posts-list' || w.type === 'page-content' || w.type === 'custom-menu' || w.type === 'portfolio' || w.type === 'login-register' || w.type === 'post-carousel' || w.type === 'gallery' || w.type === 'rss' || w.type === 'recent_comments' || w.type === 'tag_cloud' || w.type === 'archives' || w.type === 'pages' || w.type === 'image' || w.type === 'categories' || w.type === 'product_categories') ? JSON.stringify(w.content || {}) : w.content;
         const { ok, data } = await menusApiFetch(window.pbcWidgetsUpdateUrlTemplate.replace('__ID__', id), {
             method: 'PUT',
             body: JSON.stringify({ title: w.title, type: w.type, content: contentPayload, settings: w.settings, is_active: w.is_active }),
@@ -2559,6 +2568,7 @@ export function initWidgetsSection({
         if (w.type === 'tag_cloud') widgetsWireTagCloudEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'archives') widgetsWireArchivesEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'categories') widgetsWireCategoriesEvents(w, node, { widgetsMarkDirty });
+        if (w.type === 'product_categories') widgetsWireProductCategoriesEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'pages') widgetsWirePagesEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'image') widgetsWireImageEvents(w, node, { widgetsMarkDirty });
 
