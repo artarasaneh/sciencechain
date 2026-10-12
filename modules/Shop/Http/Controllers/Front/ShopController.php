@@ -81,6 +81,19 @@ class ShopController extends Controller
             );
         }
 
+        // فیلتر بازه‌ی قیمت: ?price_min=/?price_max= (ابزارک «فیلتر
+        // محصولات بر اساس قیمت») — روی همون ستون واقعیِ price (نه
+        // compare_price)، دقیقاً همون نام پارامتری که ماژول Aggregator
+        // (فیلتر محصولات front/products) از قبل برای همین مفهوم استفاده
+        // می‌کنه. برخلاف min_rating، price یک ستون معمولیه نه آلیاس
+        // withAvg، پس where() ساده مشکلی با paginate() نداره.
+        if ($request->filled('price_min')) {
+            $query->where('price', '>=', max(0, (int) $request->query('price_min')));
+        }
+        if ($request->filled('price_max')) {
+            $query->where('price', '<=', max(0, (int) $request->query('price_max')));
+        }
+
         // فیلتر ویژگی‌ها (Layered Navigation، مثل ووکامرس): ?attr[شناسه‌ویژگی][]=شناسه‌مقدار
         // بین مقادیرِ یک ویژگی OR (مثلاً رنگ قرمز یا آبی)، بین ویژگی‌های مختلف AND
         // (مثلاً رنگ قرمز و سایز L)، دقیقاً رفتار استاندارد Layered Navigation.
