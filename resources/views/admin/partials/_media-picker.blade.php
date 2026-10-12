@@ -14,16 +14,17 @@
         window.openMediaPicker({
             folder: 'products',        // پوشه‌ی مقصد آپلود جدید (اختیاری، پیش‌فرض general)
             multiple: false,           // اجازه‌ی انتخاب چندتایی
-            type: 'image',             // اختیاری: 'image' (پیش‌فرض) یا 'audio'
+            type: 'image',             // اختیاری: 'image' (پیش‌فرض)، 'audio' یا 'video'
             onSelect: function (fileOrFiles) { ... }  // {path,url,name} یا آرایه‌ای از همون در حالت multiple
         });
 
-    `type: 'audio'` (additive، ابزارک «صوت» بوت‌استرپ کاستومایزر، RULES.md
-    ۴.۱۰): همون مودال/تب‌ها/آپلود، فقط کتابخانه فایل‌های صوتی لیست می‌کنه
-    و آپلود mp3/wav/ogg/m4a/flac/aac قبول می‌کنه؛ چون پیش‌نمایش صوتی به‌جای
-    thumbnail تصویری، هر تایل کتابخانه به‌جای `<img>` یک آیکون+نام فایل
-    نشون می‌ده. رفتار/UI حالت `type: 'image'` (پیش‌فرض، بدون پاس این
-    پارامتر) کاملاً دست‌نخورده می‌مونه.
+    `type: 'audio'`/`type: 'video'` (additive، ابزارک‌های «صوت»/«فیلم»
+    بوت‌استرپ کاستومایزر، RULES.md ۴.۱۰): همون مودال/تب‌ها/آپلود، فقط
+    کتابخانه‌ی فایل‌های صوتی/ویدیویی لیست می‌کنه و آپلود
+    mp3/wav/ogg/m4a/flac/aac یا mp4/webm/ogg قبول می‌کنه؛ چون پیش‌نمایش
+    صوتی/ویدیویی به‌جای thumbnail تصویری، هر تایل کتابخانه به‌جای `<img>`
+    یک آیکون+نام فایل نشون می‌ده. رفتار/UI حالت `type: 'image'` (پیش‌فرض،
+    بدون پاس این پارامتر) کاملاً دست‌نخورده می‌مونه.
 --}}
 <div x-data="mediaPickerModal()"
      x-on:open-media-picker.window="openFor($event.detail)"
@@ -35,7 +36,7 @@
     <div class="relative bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
         {{-- هدر --}}
         <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100">
-            <h3 class="text-sm font-semibold text-gray-800" x-text="type === 'audio' ? 'انتخاب صوت' : 'انتخاب تصویر'"></h3>
+            <h3 class="text-sm font-semibold text-gray-800" x-text="type === 'audio' ? 'انتخاب صوت' : (type === 'video' ? 'انتخاب فیلم' : 'انتخاب تصویر')"></h3>
             <button type="button" @click="close()" class="text-gray-400 hover:text-gray-600">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -68,7 +69,7 @@
                     </template>
 
                     <template x-if="!loading && files.length === 0">
-                        <p class="text-sm text-gray-400 text-center py-10" x-text="type === 'audio' ? 'فایل صوتی پیدا نشد.' : 'تصویری پیدا نشد.'"></p>
+                        <p class="text-sm text-gray-400 text-center py-10" x-text="type === 'audio' ? 'فایل صوتی پیدا نشد.' : (type === 'video' ? 'فایل ویدیویی پیدا نشد.' : 'تصویری پیدا نشد.')"></p>
                     </template>
 
                     <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2" x-show="!loading">
@@ -82,7 +83,13 @@
                                         <span class="text-[10px] text-gray-500 w-full text-center truncate" x-text="file.name"></span>
                                     </div>
                                 </template>
-                                <template x-if="type !== 'audio'">
+                                <template x-if="type === 'video'">
+                                    <div class="w-full h-full flex flex-col items-center justify-center gap-1 bg-gray-50 px-1">
+                                        <i class="fa-solid fa-film text-gray-400 text-lg"></i>
+                                        <span class="text-[10px] text-gray-500 w-full text-center truncate" x-text="file.name"></span>
+                                    </div>
+                                </template>
+                                <template x-if="type === 'image'">
                                     <img :src="file.url" :alt="file.name" class="w-full h-full object-cover">
                                 </template>
                                 <template x-if="isPicked(file)">
@@ -109,8 +116,8 @@
                     <label class="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition"
                            :class="uploading ? 'pointer-events-none opacity-60' : ''">
                         <span class="text-sm text-gray-500" x-text="uploading ? 'در حال آپلود...' : 'برای انتخاب فایل کلیک کنید'"></span>
-                        <span class="text-xs text-gray-400 mt-1" x-text="type === 'audio' ? 'mp3، wav، ogg، m4a، flac، aac — حداکثر ۲۰ مگابایت' : 'jpg، png، gif، webp — حداکثر ۵ مگابایت'"></span>
-                        <input type="file" :accept="type === 'audio' ? 'audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/flac,audio/aac' : 'image/jpeg,image/png,image/gif,image/webp'"
+                        <span class="text-xs text-gray-400 mt-1" x-text="type === 'audio' ? 'mp3، wav، ogg، m4a، flac، aac — حداکثر ۲۰ مگابایت' : (type === 'video' ? 'mp4، webm، ogg — حداکثر ۱۰۰ مگابایت' : 'jpg، png، gif، webp — حداکثر ۵ مگابایت')"></span>
+                        <input type="file" :accept="type === 'audio' ? 'audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/flac,audio/aac' : (type === 'video' ? 'video/mp4,video/webm,video/ogg' : 'image/jpeg,image/png,image/gif,image/webp')"
                                :multiple="multiple" class="hidden" @change="handleUpload($event)">
                     </label>
                     <template x-if="uploadError">
@@ -127,7 +134,13 @@
                                             <span class="text-[10px] text-gray-500 w-full text-center truncate" x-text="file.name"></span>
                                         </div>
                                     </template>
-                                    <template x-if="type !== 'audio'">
+                                    <template x-if="type === 'video'">
+                                        <div class="w-full h-full flex flex-col items-center justify-center gap-1 bg-gray-50 px-1">
+                                            <i class="fa-solid fa-film text-gray-400 text-lg"></i>
+                                            <span class="text-[10px] text-gray-500 w-full text-center truncate" x-text="file.name"></span>
+                                        </div>
+                                    </template>
+                                    <template x-if="type === 'image'">
                                         <img :src="file.url" :alt="file.name" class="w-full h-full object-cover">
                                     </template>
                                 </div>
@@ -175,7 +188,7 @@ function mediaPickerModal() {
         openFor(detail) {
             this.multiple    = !!detail.multiple;
             this.folder      = detail.folder || 'general';
-            this.type        = detail.type === 'audio' ? 'audio' : 'image';
+            this.type        = (detail.type === 'audio' || detail.type === 'video') ? detail.type : 'image';
             this.onSelect    = typeof detail.onSelect === 'function' ? detail.onSelect : null;
             this.picked      = [];
             this.search      = '';
