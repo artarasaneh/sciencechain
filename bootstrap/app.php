@@ -28,6 +28,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // چون theme_asset() و $activeTheme هردو جا لازم است) اجرا شود.
         $middleware->web(append: [LoadActiveTheme::class, InjectAdminToolbar::class]);
 
+        // صفحه‌ی «به‌روزرسانی سیستم» باید وسط حالت تعمیرِ خودِ آپدیت در دسترس
+        // بماند تا مراحل بعدی (و ادامه بعد از بستن مرورگر) اجرا شوند
+        $middleware->preventRequestsDuringMaintenance(except: [
+            'admin/system-update',
+            'admin/system-update/*',
+        ]);
+
         // وبهوک‌های درگاه پرداخت از CSRF معاف هستند — امضا داخل WebhookController تایید می‌شود
         $middleware->validateCsrfTokens(except: [
             'webhooks/payment/*',

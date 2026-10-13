@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\ModuleController;
+use App\Http\Controllers\Admin\SystemUpdateController;
 use App\Http\Controllers\Admin\PageController as AdminPageController;
 use App\Http\Controllers\Admin\PostController as AdminPostController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
@@ -203,6 +204,14 @@ Route::prefix('admin')
         Route::post('modules/{slug}/activate', [ModuleController::class, 'activate'])->name('modules.activate');
         Route::post('modules/{slug}/deactivate', [ModuleController::class, 'deactivate'])->name('modules.deactivate');
         Route::post('modules/{slug}/uninstall', [ModuleController::class, 'uninstall'])->name('modules.uninstall');
+
+        // به‌روزرسانی سیستم (فقط super-admin — داخل کنترلر) — docs/UPDATER.md
+        Route::get('system-update', [SystemUpdateController::class, 'index'])->name('system-update.index');
+        Route::post('system-update/upload', [SystemUpdateController::class, 'upload'])->name('system-update.upload');
+        Route::post('system-update/{systemUpdate}/start', [SystemUpdateController::class, 'start'])->name('system-update.start');
+        Route::post('system-update/{systemUpdate}/step', [SystemUpdateController::class, 'step'])->name('system-update.step');
+        Route::post('system-update/{systemUpdate}/cancel', [SystemUpdateController::class, 'cancel'])->name('system-update.cancel');
+        Route::get('system-update/{systemUpdate}/backup', [SystemUpdateController::class, 'backup'])->name('system-update.backup');
 
         // ویجت‌ها
         Route::resource('widget-zones', WidgetZoneController::class);
