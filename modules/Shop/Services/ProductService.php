@@ -297,10 +297,29 @@ class ProductService
                 'weight'        => $row['weight'] ?? null,
                 'is_default'    => (bool) ($row['is_default'] ?? false),
                 'attributes'    => $attributesJson,
-                'images'        => $this->resolveVariationImages($row),
+                'images'        => $this->mergeVariationGallery($this->resolveVariationImages($row), (array) ($row['gallery_paths'] ?? [])),
+                'description'   => trim((string) ($row['description'] ?? '')) !== '' ? (string) $row['description'] : null,
                 'is_active'     => (bool) ($row['is_active'] ?? false),
             ]);
         }
+    }
+
+    /**
+     * عکس اصلی متغیر (عضو اول) + گالری اختصاصی متغیر (بقیه‌ی اعضا) در همان ستون images.
+     * بدون عکس اصلی، اولین عکس گالری عکس اصلی می‌شود؛ تکراری‌ها و مقادیر خالی حذف می‌شوند.
+     *
+     * @param  array<int, string>|null  $main
+     * @param  array<int, mixed>  $galleryPaths
+     * @return array<int, string>|null
+     */
+    private function mergeVariationGallery(?array $main, array $galleryPaths): ?array
+    {
+        $paths = array_values(array_unique(array_filter(
+            array_merge($main ?? [], array_map(fn ($p) => is_string($p) ? trim($p) : '', $galleryPaths)),
+            fn ($p) => $p !== ''
+        )));
+
+        return $paths === [] ? null : $paths;
     }
 
     /**

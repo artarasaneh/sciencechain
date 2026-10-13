@@ -134,25 +134,24 @@
                         </div>
                     @endforelse
                 </div>
-                @if($bsGalleryImages->count() > 1)
-                    <button class="carousel-control-prev" type="button" data-bs-target="#productGallery" data-bs-slide="prev">
-                        <span class="carousel-control-prev-icon"></span>
-                    </button>
-                    <button class="carousel-control-next" type="button" data-bs-target="#productGallery" data-bs-slide="next">
-                        <span class="carousel-control-next-icon"></span>
-                    </button>
-                @endif
+                {{-- همیشه رندر می‌شوند (با ≤۱ عکس مخفی) تا انتخاب متغیرِ دارای گالری بتواند نمایششان دهد --}}
+                <button class="carousel-control-prev" type="button" data-bs-target="#productGallery" data-bs-slide="prev" @if($bsGalleryImages->count() <= 1) style="display:none" @endif>
+                    <span class="carousel-control-prev-icon"></span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#productGallery" data-bs-slide="next" @if($bsGalleryImages->count() <= 1) style="display:none" @endif>
+                    <span class="carousel-control-next-icon"></span>
+                </button>
             </div>
-            @if($bsGalleryImages->count() > 1)
-                <div id="bsGalleryThumbs" class="d-flex gap-2">
+            <div id="bsGalleryThumbs" class="d-flex gap-2" @if($bsGalleryImages->count() <= 1) style="display:none" @endif>
+                @if($bsGalleryImages->count() > 1)
                     @foreach($bsGalleryImages as $i => $image)
                         <button type="button" data-bs-target="#productGallery" data-bs-slide-to="{{ $i }}"
                                 class="btn p-0 border rounded overflow-hidden {{ $i === 0 ? 'border-primary border-2' : '' }}" style="width:64px;height:64px;">
                             <img src="{{ $image->url }}" class="w-100 h-100" alt="" style="object-fit:cover;">
                         </button>
                     @endforeach
-                </div>
-            @endif
+                @endif
+            </div>
         </div>
 
         {{-- ═══ اطلاعات محصول ═══ --}}
@@ -210,9 +209,12 @@
                         <select name="variation_id" class="form-select mb-2 w-100 bs-single-variations" required>
                             <option value="">انتخاب گزینه…</option>
                             @foreach($bsVariations as $bsVar)
-                                <option value="{{ $bsVar->id }}">{{ collect($bsVar->attributes ?? [])->map(fn ($v, $k) => $k . ': ' . $v)->implode('، ') ?: $bsVar->sku }} — {{ number_format((int) $bsVar->price) }} تومان</option>
+                                @php $bsVarImgs = collect((array) ($bsVar->images ?? []))->filter()->map(fn ($p) => asset('storage/' . $p))->values(); @endphp
+                                <option value="{{ $bsVar->id }}" data-images="{{ $bsVarImgs->toJson() }}" data-description="{{ $bsVar->description }}">{{ collect($bsVar->attributes ?? [])->map(fn ($v, $k) => $k . ': ' . $v)->implode('، ') ?: $bsVar->sku }} — {{ number_format((int) $bsVar->price) }} تومان</option>
                             @endforeach
                         </select>
+                        {{-- توضیحات اختصاصی متغیر انتخاب‌شده (با JS پایین همین فایل پر می‌شود) --}}
+                        <div id="bsVarDesc" class="small text-muted mb-2" style="white-space:pre-line;display:none"></div>
                     @endif
                     <div class="input-group {{ $bsFlexAdd ? '' : 'mb-2' }}" style="width:150px;flex:none;">
                         <button type="button" class="btn btn-outline-secondary bs-single-negative" data-bs-qty="-1" aria-label="کم کردن">−</button>
@@ -466,6 +468,42 @@
                 });
             }
             if (lb) lb.addEventListener('click', function () { lb.classList.remove('is-open'); });
+            // گالری/توضیحات اختصاصی متغیر: انتخاب متغیرِ دارای عکس، گالری اصلی را با عکس‌های
+            // همان متغیر جایگزین می‌کند؛ متغیر بدون عکس یا «انتخاب گزینه…» گالری اصلی محصول را برمی‌گرداند.
+            var vsel = document.querySelector('.bs-single-variations'), gin = g && g.querySelector('.carousel-inner'),
+                gth = document.getElementById('bsGalleryThumbs'), vdesc = document.getElementById('bsVarDesc');
+            if (vsel && gin) {
+                var orig = { inner: gin.innerHTML, thumbs: gth ? gth.innerHTML : '', count: gin.children.length };
+                var galleryCount = function (n) {
+                    Array.prototype.forEach.call(g.querySelectorAll('.carousel-control-prev, .carousel-control-next'), function (b) { b.style.display = n > 1 ? '' : 'none'; });
+                    if (gth) gth.style.display = n > 1 ? '' : 'none';
+                };
+                var galleryBuild = function (urls) {
+                    var alt = (document.getElementById('bsSingleTitle') || {}).textContent || '';
+                    gin.innerHTML = ''; if (gth) gth.innerHTML = '';
+                    urls.forEach(function (u, i) {
+                        var item = document.createElement('div'); item.className = 'carousel-item' + (i === 0 ? ' active' : '');
+                        var img = document.createElement('img'); img.src = u; img.alt = alt.trim(); img.className = 'd-block w-100 bs-single-image';
+                        img.style.aspectRatio = '1/1'; img.style.objectFit = 'contain';
+                        item.appendChild(img); gin.appendChild(item);
+                        if (!gth || urls.length < 2) return;
+                        var t = document.createElement('button'); t.type = 'button'; t.setAttribute('data-bs-target', '#productGallery'); t.setAttribute('data-bs-slide-to', i);
+                        t.className = 'btn p-0 border rounded overflow-hidden' + (i === 0 ? ' border-primary border-2' : ''); t.style.width = '64px'; t.style.height = '64px';
+                        var ti = document.createElement('img'); ti.src = u; ti.alt = ''; ti.className = 'w-100 h-100'; ti.style.objectFit = 'cover';
+                        t.appendChild(ti); gth.appendChild(t);
+                    });
+                    galleryCount(urls.length);
+                };
+                var onVariation = function () {
+                    var o = vsel.options[vsel.selectedIndex], urls = [];
+                    try { urls = JSON.parse((o && o.getAttribute('data-images')) || '[]'); } catch (e) { urls = []; }
+                    var d = (o && o.getAttribute('data-description')) || '';
+                    if (vdesc) { vdesc.textContent = d; vdesc.style.display = d ? '' : 'none'; }
+                    if (urls.length) { galleryBuild(urls); } else { gin.innerHTML = orig.inner; if (gth) gth.innerHTML = orig.thumbs; galleryCount(orig.count); }
+                };
+                vsel.addEventListener('change', onVariation);
+                if (vsel.value) onVariation(); // بازگردانی فرم توسط مرورگر (back/refresh)
+            }
             var form = document.getElementById('bsSingleCartForm'), msg = document.getElementById('bsAjaxMsg');
             if (form) form.addEventListener('submit', function (e) {
                 if (form.getAttribute('data-ajax') !== '1') return;

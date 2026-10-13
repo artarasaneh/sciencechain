@@ -233,6 +233,30 @@
                                 فعال
                             </label>
                         </div>
+                        {{--
+                            گالری + توضیحات اختصاصی متغیر. ستون images متغیر یک آرایه است: عضو اول
+                            همان «عکس متغیر» بالاست، بقیه همین گالری. در صفحه‌ی محصول، انتخاب این
+                            متغیر گالری اصلی را با این عکس‌ها جایگزین و توضیحاتش را نمایش می‌دهد.
+                        --}}
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] text-gray-500">گالری متغیر:</span>
+                            <template x-for="(img, gi) in row.gallery" :key="img.path + '-' + gi">
+                                <div class="relative w-10 h-10 rounded border border-gray-200 overflow-hidden bg-white">
+                                    <img :src="img.url" class="w-full h-full object-cover" alt="">
+                                    <button type="button" @click="row.gallery.splice(gi, 1)" title="حذف از گالری"
+                                            class="absolute top-0 left-0 w-4 h-4 bg-red-500 text-white text-[10px] leading-4 text-center">×</button>
+                                    <input type="hidden" :name="`variations[${index}][gallery_paths][]`" :value="img.path">
+                                </div>
+                            </template>
+                            <button type="button"
+                                    @click="window.openMediaPicker({ folder: 'products', multiple: true, onSelect: (files) => { (Array.isArray(files) ? files : [files]).forEach(f => row.gallery.push({ path: f.path, url: f.url })); } })"
+                                    class="text-[11px] text-blue-600 hover:text-blue-800">
+                                + افزودن به گالری
+                            </button>
+                        </div>
+                        <textarea :name="`variations[${index}][description]`" x-model="row.description" rows="2"
+                                  placeholder="توضیحات این متغیر (اختیاری) — در صفحه‌ی محصول بعد از انتخاب همین متغیر نمایش داده می‌شود"
+                                  class="w-full border border-gray-200 rounded px-2 py-1.5 text-xs focus:outline-none" style="min-height:52px"></textarea>
                     </div>
                 </template>
             </div>
@@ -290,13 +314,24 @@
                 if (idx === -1) arr.push(valId); else arr.splice(idx, 1);
                 this.selected[attrId].value_ids = arr;
             },
+            // قیمت پیش‌فرض ردیف متغیر جدید = «قیمت» اصلی محصول. بدون این، هر
+            // ترکیبی که generateVariations() خودکار (با هر تیک مقدار ویژگی)
+            // می‌سازد قیمت خالی دارد و ذخیره‌ی کل فرم با خطای
+            // variations.N.price رد می‌شود. قیمت ۰/خالی عمداً کپی نمی‌شود تا
+            // متغیری بی‌صدا با قیمت صفر ذخیره نشود (خطای اعتبارسنجی بماند).
+            basePrice() {
+                const input = (this.$root.closest('form') || document).querySelector('input[name="price"]');
+                const value = input ? String(input.value ?? '').trim() : '';
+                return Number(value) > 0 ? value : '';
+            },
             newRow(attrValues = {}) {
                 return {
                     _key: 'v' + Date.now() + Math.random(),
-                    sku: '', price: '', compare_price: '', stock: 0, weight: '', is_default: false, is_active: true,
+                    sku: '', price: this.basePrice(), compare_price: '', stock: 0, weight: '', is_default: false, is_active: true,
                     manage_stock: false, stock_status: 'in_stock',
                     attrValues,
                     existingImagePath: null, existingImageUrl: null, previewUrl: null, pickedPath: null, removeImage: false,
+                    gallery: [], description: '',
                 };
             },
             addVariationRow() {

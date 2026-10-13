@@ -59,12 +59,23 @@ class UpdateProductRequest extends FormRequest
             'variations.*.existing_image' => ['nullable', 'string'],
             'variations.*.image_path'     => ['nullable', 'string', 'max:500'],
             'variations.*.remove_image'   => ['nullable', 'boolean'],
+            'variations.*.gallery_paths'   => ['nullable', 'array'],
+            'variations.*.gallery_paths.*' => ['nullable', 'string', 'max:500'],
+            'variations.*.description'     => ['nullable', 'string', 'max:5000'],
 
             'product_attributes'                     => ['nullable', 'array'],
             'product_attributes.*.enabled'            => ['nullable', 'boolean'],
             'product_attributes.*.used_for_variations' => ['nullable', 'boolean'],
             'product_attributes.*.value_ids'          => ['nullable', 'array'],
             'product_attributes.*.value_ids.*'        => ['exists:product_attribute_values,id'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'variations.*.price.required_with' => 'قیمت متغیر ردیف :position وارد نشده است (تب «متغیرها»).',
         ];
     }
 }
