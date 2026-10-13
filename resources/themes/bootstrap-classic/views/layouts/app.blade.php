@@ -363,6 +363,15 @@
             padding-right: 0 !important;
             padding-left: 0 !important;
         }
+        /* کانتینر بالا padding صفر دارد ولی .row بوت‌استرپ هنوز حاشیه‌ی منفی
+           نصف gutter می‌گیرد → هر ردیف ۱۲px از دو طرف صفحه بیرون می‌زد (اسکرول
+           افقی + بریده‌شدن لوگو، پیدا شد روی سایت الفانتا شاپ ۲۰۲۶-۱۰-۱۳).
+           فقط ردیف‌های مستقیم کانتینر خنثی می‌شوند؛ ردیف‌های تودرتو داخل col
+           با padding ستون جبران می‌شوند و دست نمی‌خورند. */
+        body.layout-full-width .container > .row {
+            margin-right: 0;
+            margin-left: 0;
+        }
         body.layout-boxed #bsc-layout-wrap,
         body.layout-boxed-bordered #bsc-layout-wrap {
             max-width: var(--bsc-site-width, 1140px);
