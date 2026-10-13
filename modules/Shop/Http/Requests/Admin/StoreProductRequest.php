@@ -57,6 +57,9 @@ class StoreProductRequest extends FormRequest
             'variations.*.existing_image' => ['nullable', 'string'],
             'variations.*.image_path'     => ['nullable', 'string', 'max:500'],
             'variations.*.remove_image'   => ['nullable', 'boolean'],
+            'variations.*.gallery_paths'   => ['nullable', 'array'],
+            'variations.*.gallery_paths.*' => ['nullable', 'string', 'max:500'],
+            'variations.*.description'     => ['nullable', 'string', 'max:5000'],
 
             'product_attributes'                     => ['nullable', 'array'],
             'product_attributes.*.enabled'            => ['nullable', 'boolean'],

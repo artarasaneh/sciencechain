@@ -229,6 +229,13 @@ class ProductController extends Controller
                 'existingImageUrl'  => $imagePath ? asset('storage/' . $imagePath) : null,
                 'previewUrl'        => null,
                 'removeImage'       => false,
+                // عضو اول images = «عکس متغیر» بالا؛ بقیه = گالری متغیر
+                'gallery'           => collect(array_slice((array) ($variation->images ?? []), 1))
+                    ->filter()
+                    ->map(fn ($path) => ['path' => $path, 'url' => asset('storage/' . $path)])
+                    ->values()
+                    ->all(),
+                'description'       => (string) ($variation->description ?? ''),
             ];
         }
 

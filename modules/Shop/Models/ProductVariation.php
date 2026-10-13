@@ -9,7 +9,7 @@ class ProductVariation extends Model
 {
     protected $fillable = [
         'product_id', 'sku', 'price', 'compare_price',
-        'stock', 'manage_stock', 'stock_status', 'weight', 'is_default', 'attributes', 'images', 'is_active',
+        'stock', 'manage_stock', 'stock_status', 'weight', 'is_default', 'attributes', 'images', 'description', 'is_active',
     ];
 
     protected $casts = [
