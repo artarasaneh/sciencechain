@@ -79,4 +79,12 @@ class StoreProductRequest extends FormRequest
             'images.*'       => 'تصویر',
         ];
     }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'variations.*.price.required_with' => 'قیمت متغیر ردیف :position وارد نشده است (تب «متغیرها»).',
+        ];
+    }
 }

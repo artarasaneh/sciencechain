@@ -290,10 +290,20 @@
                 if (idx === -1) arr.push(valId); else arr.splice(idx, 1);
                 this.selected[attrId].value_ids = arr;
             },
+            // قیمت پیش‌فرض ردیف متغیر جدید = «قیمت» اصلی محصول. بدون این، هر
+            // ترکیبی که generateVariations() خودکار (با هر تیک مقدار ویژگی)
+            // می‌سازد قیمت خالی دارد و ذخیره‌ی کل فرم با خطای
+            // variations.N.price رد می‌شود. قیمت ۰/خالی عمداً کپی نمی‌شود تا
+            // متغیری بی‌صدا با قیمت صفر ذخیره نشود (خطای اعتبارسنجی بماند).
+            basePrice() {
+                const input = (this.$root.closest('form') || document).querySelector('input[name="price"]');
+                const value = input ? String(input.value ?? '').trim() : '';
+                return Number(value) > 0 ? value : '';
+            },
             newRow(attrValues = {}) {
                 return {
                     _key: 'v' + Date.now() + Math.random(),
-                    sku: '', price: '', compare_price: '', stock: 0, weight: '', is_default: false, is_active: true,
+                    sku: '', price: this.basePrice(), compare_price: '', stock: 0, weight: '', is_default: false, is_active: true,
                     manage_stock: false, stock_status: 'in_stock',
                     attrValues,
                     existingImagePath: null, existingImageUrl: null, previewUrl: null, pickedPath: null, removeImage: false,

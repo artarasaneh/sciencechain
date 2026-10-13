@@ -67,4 +67,12 @@ class UpdateProductRequest extends FormRequest
             'product_attributes.*.value_ids.*'        => ['exists:product_attribute_values,id'],
         ];
     }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'variations.*.price.required_with' => 'قیمت متغیر ردیف :position وارد نشده است (تب «متغیرها»).',
+        ];
+    }
 }
