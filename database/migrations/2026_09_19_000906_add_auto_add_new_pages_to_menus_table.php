@@ -11,6 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // محافظ تکرار (RULES.md ۴.۱۱): روی سایت الفانتا شاپ این ستون از یک
+        // migration هم‌معنا با نام فایل دیگر (2026_09_20_000001_...، خارج از
+        // گیت) از قبل ساخته شده بود ولی این نام در جدول migrations ثبت نبود →
+        // «Duplicate column» و توقف کل migrate. اگر ستون هست، فقط ثبت شود.
+        if (Schema::hasColumn('menus', 'auto_add_new_pages')) {
+            return;
+        }
+
         Schema::table('menus', function (Blueprint $table) {
             // «افزودن خودکار برگه‌های رده‌بالا به این فهرست» — چون جدول
             // واقعی `pages` اصلاً ستون parent_id/سلسله‌مراتب نداره (هر
