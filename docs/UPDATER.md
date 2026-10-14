@@ -156,3 +156,49 @@ git tag v0.9.1 && git push --tags
 | `app/Console/Commands/UpdaterKeygen.php` / `UpdaterRelease.php` | `artacms:keygen` / `artacms:release` |
 | `bootstrap/app.php` | استثنای `admin/system-update*` از حالت تعمیر |
 | `tests/Feature/SystemUpdaterTest.php` | تست‌ها |
+
+## ۸. نصب تازه روی cPanel بدون SSH (تجربه‌ی الفانتا شاپ — ۲۰۲۶-۱۰-۱۴)
+
+وقتی سایت از صفر بالا می‌آید (نه آپدیت)، بسته‌ی آپدیت به کار نمی‌آید؛ کل پروژه + dump دیتابیس از
+سیستم توسعه‌دهنده منتقل می‌شود.
+
+**سرور الفانتا:** cPanel/WHM روی Ubuntu 22.04، `ea-php83` با PHP-FPM، **MariaDB**، کد در
+`/home/elephantashop/Arta-CMS`، `public_html` = میان‌بُر به `Arta-CMS/public`.
+
+### روی سیستم توسعه‌دهنده
+```zsh
+composer install --no-dev --optimize-autoloader
+npm run build
+php artisan optimize:clear
+mysqldump -u root -p --single-transaction --no-tablespaces --default-character-set=utf8mb4 my_cms \
+ | sed 's/utf8mb4_0900_ai_ci/utf8mb4_unicode_ci/g' > elephanta-db.sql   # collation ِ MySQL 8 در MariaDB نیست
+cd .. && zip -r -q -y elephanta-site.zip Arta-CMS -x "Arta-CMS/.git/*" "Arta-CMS/node_modules/*" "Arta-CMS/.env" \
+ "Arta-CMS/tests/*" "Arta-CMS/storage/logs/*" "Arta-CMS/storage/framework/sessions/*" "Arta-CMS/storage/framework/views/*" \
+ "Arta-CMS/storage/framework/cache/data/*" "Arta-CMS/storage/app/releases/*" "Arta-CMS/storage/app/updates/*" \
+ "Arta-CMS/public/storage" "Arta-CMS/public/hot"
+cd Arta-CMS && composer install   # برگرداندن پکیج‌های توسعه
+```
+
+### روی هاست (فقط cPanel)
+1. File Manager: zip را در `/home/<user>` باز کنید (پوشه‌ی `Arta-CMS`)؛ «Show Hidden Files» را روشن کنید.
+2. MySQL Databases: دیتابیس + کاربر بسازید، کاربر را با **ALL PRIVILEGES** به دیتابیس اضافه کنید؛
+   رمز **فقط حروف و عدد** (`$` داخل `"..."` در `.env` به‌صورت متغیر خوانده می‌شود). phpMyAdmin: import dump.
+3. `Arta-CMS/.env` تولید: `APP_ENV=production`، `APP_DEBUG=false`، `APP_KEY=` **خالی** (کلید تازه ساخته
+   می‌شود؛ کلید لوکال را منتقل نکنید)، `APP_URL=https://...`، `DB_HOST=localhost`، `QUEUE_CONNECTION=sync`
+   (هاست اشتراکی worker صف ندارد)، `CACHE_STORE=file`، `SESSION_DRIVER=file`.
+4. `docs/cpanel-deploy.sh` را با نام `Arta-CMS/deploy.sh` بگذارید و یک Cron «Once Per Minute» با دستور
+   `/bin/bash /home/<user>/Arta-CMS/deploy.sh` بسازید؛ در `deploy.log` دنبال `DONE` بگردید و کرون را حذف کنید.
+
+### خطاهایی که دیده شد
+| خطا | علت | راه‌حل (در اسکریپت هست) |
+|---|---|---|
+| `Please provide a valid cache path` | `zip -x "dir/*"` خود پوشه‌های `storage/framework/*` را هم حذف کرد | `mkdir -p` قبل از artisan |
+| همان خطا بعد از ساخت پوشه | `bootstrap/cache/*.php` ِ سیستم توسعه‌دهنده با مسیرهای همان سیستم | پاک‌کردن کش‌های `bootstrap/cache` |
+| `[2002] No such file or directory` فقط در کرون | PHP خط‌فرمان کرون socket ِ MariaDB را نمی‌بیند (پیش‌فرضش `/var/lib/mysql/mysql.sock` است و آنجا نیست) | `DB_HOST=127.0.0.1` فقط برای اسکریپت |
+| `[1045] Access denied` | کاربر به دیتابیس اضافه نشده/رمز نادرست | ALL PRIVILEGES + رمز بدون علامت |
+
+### افزونه‌ی sodium (لازم برای «به‌روزرسانی سیستم»)
+روی این سرور نصب نبود. نصب با WHM Terminal (root): `apt-get install --simulate` اول (هیچ «Remv» نباشد)،
+سپس نصب هماهنگ کل بسته‌های `ea-php83-*` + `ea-php83-php-sodium` (نسخه‌ی قدیمی‌تر sodium در مخزن نبود) با
+`-o Dpkg::Options::=--force-confold`، `php-fpm -t` و `/scripts/restartsrv_apache_php_fpm`. هشدار: یک
+`apt-get update` ِ قفل‌شده‌ی ۴۶روزه (آینه‌ی `mirror.ir.cdn.mycache.org`) جلوی EasyApache را گرفته بود.
