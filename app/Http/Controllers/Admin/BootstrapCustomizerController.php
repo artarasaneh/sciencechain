@@ -861,8 +861,8 @@ class BootstrapCustomizerController extends Controller
     private const SEO_TAG_OPTIONS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div'];
 
     /**
-     * «سرعت و عملکرد» ‹ «اجزای تأخیر رندر» — همون الگوی `WHITE_LABEL_TOGGLES`
-     * (کلید => لیبل فارسی)، برای همون دلیل: یک لیست مرکزی به‌جای تکرار.
+     * «سرعت و عملکرد» ‹ «اجزای تأخیر رندر» — (کلید => لیبل فارسی)، یک لیست
+     * مرکزی به‌جای تکرار.
      */
     public const SPEED_DELAY_TOGGLES = [
         'mega_menu' => 'مگامنو',
@@ -888,33 +888,17 @@ class BootstrapCustomizerController extends Controller
     ];
 
     /**
-     * «برچسب سفید» ‹ «غیرفعال کردن ویژگی‌ها» (Capture #83 ادامه) — یک
-     * لیست مرکزی (کلید => لیبل فارسی)، هم برای ساخت ردیف‌های Blade هم
-     * برای Setting::get/set در edit()/update() — به‌جای تکرار ۱۲ بار.
+     * فیلدهای متنی «برچسب سفید» — هرکدام یک جای واقعی در پروژه (App\Support\WhiteLabel).
+     * ۱۲ سوییچ «مخفی کردن …»، «تائیده گرفتن ادمین»، «لوگو صفحه خوش آمد گویی» و «توضیحات افزونه»
+     * (کپی یک قالب وردپرسی؛ معادلی در ArtaCMS نداشتند) ۲۰۲۶-۱۰-۱۵ حذف شدند — Honest Gap، RULES.md ۴.۵.
      */
-    public const WHITE_LABEL_TOGGLES = [
-        'hide_extra_menu' => 'مخفی کردن منو اکسترا',
-        'hide_activation_menu' => 'مخفی کردن منو فعال‌سازی',
-        'hide_element_tutorial_videos' => 'مخفی کردن ویدئوهای آموزشی المان‌ها',
-        'hide_demo_importer' => 'مخفی کردن درون‌ریز دمو',
-        'hide_theme_settings_menu' => 'مخفی کردن منوی تنظیمات قالب',
-        'hide_documentation' => 'مخفی کردن مستندات',
-        'hide_tutorial_video' => 'مخفی کردن ویدئو آموزشی',
-        'hide_changelog' => 'مخفی کردن تغییرات',
-        'hide_support' => 'مخفی کردن پشتیبانی',
-        'hide_faq' => 'مخفی کردن سوالات متداول',
-        'hide_envato_logo' => 'مخفی کردن لوگو انوتو',
-        'hide_page_builder_templates' => 'مخفی کردن الگوهای آماده صفحه‌ساز',
-    ];
-
-    /** فیلدهای متنی ساده‌ی «برچسب سفید» (غیر از toggle ها و آپلودها). */
     private const WHITE_LABEL_TEXT_FIELDS = [
         'wl_theme_name', 'wl_theme_description',
-        'wl_plugin_name', 'wl_plugin_description',
+        'wl_plugin_name',
         'wl_author_name', 'wl_author_link',
     ];
     /** فیلدهای آپلود (data-URI محلی) «برچسب سفید». */
-    private const WHITE_LABEL_IMAGE_FIELDS = ['wl_menu_icon', 'wl_welcome_logo', 'wl_theme_image'];
+    private const WHITE_LABEL_IMAGE_FIELDS = ['wl_menu_icon', 'wl_theme_image'];
 
     public function edit(): View
     {
@@ -1683,10 +1667,6 @@ class BootstrapCustomizerController extends Controller
     private function whiteLabelDefaults(): array
     {
         $settings = [];
-        $settings['wl_admin_confirmation_enabled'] = filter_var(Setting::get('bootstrap_theme_wl_admin_confirmation_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
-            $settings['wl_' . $wlKey] = filter_var(Setting::get('bootstrap_theme_wl_' . $wlKey, false), FILTER_VALIDATE_BOOLEAN);
-        }
         foreach (self::WHITE_LABEL_TEXT_FIELDS as $wlKey) {
             $settings[$wlKey] = Setting::get('bootstrap_theme_' . $wlKey, '');
         }
@@ -1702,13 +1682,11 @@ class BootstrapCustomizerController extends Controller
     private function whiteLabelRules(): array
     {
         $rules = [];
-        $rules['wl_admin_confirmation_enabled'] = ['nullable', 'boolean'];
-        foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
-            $rules['wl_' . $wlKey] = ['nullable', 'boolean'];
-        }
         foreach (self::WHITE_LABEL_TEXT_FIELDS as $wlKey) {
             $rules[$wlKey] = ['nullable', 'string', 'max:255'];
         }
+        // فقط http/https — همین لینک در href پاورقی سایت می‌نشیند
+        $rules['wl_author_link'][] = 'url:http,https';
         foreach (self::WHITE_LABEL_IMAGE_FIELDS as $wlKey) {
             $rules[$wlKey] = ['nullable', 'string', 'max:60000'];
         }
@@ -1742,14 +1720,6 @@ class BootstrapCustomizerController extends Controller
      */
     private function applyWhiteLabelSettings(array $data): void
     {
-        if (isset($data['wl_admin_confirmation_enabled'])) {
-            Setting::set('bootstrap_theme_wl_admin_confirmation_enabled', $data['wl_admin_confirmation_enabled'] ? '1' : '0');
-        }
-        foreach (self::WHITE_LABEL_TOGGLES as $wlKey => $wlLabel) {
-            if (isset($data['wl_' . $wlKey])) {
-                Setting::set('bootstrap_theme_wl_' . $wlKey, $data['wl_' . $wlKey] ? '1' : '0');
-            }
-        }
         foreach (self::WHITE_LABEL_TEXT_FIELDS as $wlKey) {
             if (array_key_exists($wlKey, $data)) {
                 Setting::set('bootstrap_theme_' . $wlKey, $data[$wlKey]);

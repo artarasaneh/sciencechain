@@ -63,8 +63,15 @@
 
         {{-- Logo --}}
         <div class="h-16 flex items-center justify-center px-4 border-b border-blue-800">
-            <a href="{{ route('admin.dashboard') }}" class="text-xl font-bold tracking-wide">
-                🖥 {{ config('app.name') }}
+            {{-- «آیکون منو» — بوت‌استرپ کاستومایزر ‹ عمومی ‹ برچسب سفید (App\Support\WhiteLabel) --}}
+            @php $wlMenuIcon = \App\Support\WhiteLabel::menuIcon(); @endphp
+            <a href="{{ route('admin.dashboard') }}" class="text-xl font-bold tracking-wide flex items-center gap-2 min-w-0">
+                @if ($wlMenuIcon !== '')
+                    <img src="{{ $wlMenuIcon }}" alt="" class="h-7 w-auto max-w-[56px] object-contain flex-shrink-0">
+                @else
+                    🖥
+                @endif
+                <span class="truncate">{{ config('app.name') }}</span>
             </a>
         </div>
 

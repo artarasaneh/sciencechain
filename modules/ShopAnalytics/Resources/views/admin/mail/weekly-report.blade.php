@@ -83,7 +83,7 @@
     </div>
 
     <div class="footer">
-        این گزارش به صورت خودکار توسط ArtaCMS ارسال شده است.
+        این گزارش به صورت خودکار توسط {{ \App\Support\WhiteLabel::coreName() }} ارسال شده است.
     </div>
 </div>
 </body>
