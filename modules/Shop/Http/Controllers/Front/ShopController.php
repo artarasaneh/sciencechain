@@ -97,10 +97,22 @@ class ShopController extends Controller
         // فیلتر ویژگی‌ها (Layered Navigation، مثل ووکامرس): ?attr[شناسه‌ویژگی][]=شناسه‌مقدار
         // بین مقادیرِ یک ویژگی OR (مثلاً رنگ قرمز یا آبی)، بین ویژگی‌های مختلف AND
         // (مثلاً رنگ قرمز و سایز L)، دقیقاً رفتار استاندارد Layered Navigation.
+        // ?attr_query[شناسه‌ویژگی]=and (ابزارک «فیلتر کردن محصولات بر اساس صفت» با
+        // «نوع جستجو: و»، مثل query_type ووکامرس): محصول باید **همه‌ی** مقادیر
+        // انتخاب‌شده‌ی همون ویژگی رو داشته باشه. بدون این پارامتر رفتار قبلی (OR) می‌مونه.
         $attrFilters = array_filter((array) $request->query('attr', []));
+        $attrQueryTypes = (array) $request->query('attr_query', []);
         foreach ($attrFilters as $attributeId => $valueIds) {
             $valueIds = array_filter((array) $valueIds, fn ($v) => $v !== '' && $v !== null);
             if (empty($valueIds)) {
+                continue;
+            }
+
+            if (($attrQueryTypes[$attributeId] ?? 'or') === 'and') {
+                foreach ($valueIds as $valueId) {
+                    $query->whereHas('attributeLinks', fn ($q) => $q->where('attribute_id', (int) $attributeId)
+                        ->whereJsonContains('value_ids', (int) $valueId));
+                }
                 continue;
             }
 

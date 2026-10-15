@@ -104,3 +104,13 @@ test('the widget is never served from the widget cache', function () {
 
     expect(WidgetCache::isDynamic($widget))->toBeTrue();
 });
+
+test('removing the last value of an attribute also drops its attr_query', function () {
+    $size = ProductAttribute::create(['name' => 'سایز', 'slug' => 'size', 'type' => 'select', 'is_filterable' => true]);
+    $l = ProductAttributeValue::create(['attribute_id' => $size->id, 'value' => 'L']);
+    request()->merge(['attr' => [$size->id => [(string) $l->id]], 'attr_query' => [$size->id => 'and']]);
+
+    $q = wapfQuery(WidgetActiveProductFilters::build()->first()['url']);
+
+    expect($q)->not->toHaveKey('attr')->and($q)->not->toHaveKey('attr_query');
+});

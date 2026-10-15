@@ -99,6 +99,9 @@ import { widgetsRenderProductPriceFilterFields } from './widgets/product-price-f
 // طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک «فیلترهای
 // فعال محصول» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
 import { widgetsRenderProductActiveFiltersFields } from './widgets/product-active-filters.js';
+// طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک «فیلتر کردن
+// محصولات بر اساس صفت» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
+import { widgetsBackfillProductAttributeFilter, widgetsRenderProductAttributeFilterFields, widgetsWireProductAttributeFilterEvents } from './widgets/product-attribute-filter.js';
 
 /**
  * سیم‌کشی کامل پنل «ابزارک‌ها».
@@ -187,7 +190,7 @@ export function initWidgetsSection({
         { label: 'فیلتر محصولات بر اساس امتیاز', type: 'product-rating-filter' },
         { label: 'فیلتر محصولات بر اساس قیمت', type: 'product-price-filter' },
         { label: 'فیلترهای فعال محصول', type: 'product-active-filters' },
-        { label: 'فیلتر کردن محصولات بر اساس صفت', type: null },
+        { label: 'فیلتر کردن محصولات بر اساس صفت', type: 'product-attribute-filter' },
         { label: 'متن', type: 'html' },
         { label: 'محصولات بر اساس لیست امتیاز', type: null },
         { label: 'منوی لایه ای برند آرت شاپ', type: null },
@@ -195,7 +198,7 @@ export function initWidgetsSection({
         { label: 'نوشته های تازه', type: 'recent_posts' },
         { label: 'کتابخانه آرت منتور', type: null },
     ];
-    const WIDGET_TYPE_LABELS = { menu: 'منو', social: 'شبکه اجتماعی', html: 'HTML', text: 'متن', recent_posts: 'نوشته‌های تازه', links: 'پیوندها', about: 'درباره ما', ads: 'تبلیغات ساده', hours: 'ساعات کاری', 'fancy-list': 'لیست شیک', 'custom-menu-list': 'لیست منوی دلخواه', 'posts-list': 'لیست نوشته ها', 'page-content': 'محتوای صفحه', 'custom-menu': 'منوی دلخواه', portfolio: 'نمونه کارها', 'login-register': 'ورود-ثبت نام', 'post-carousel': 'پست ها و چرخ و فلک', gallery: 'گالری', rss: 'RSS', recent_comments: 'آخرین دیدگاه‌ها', tag_cloud: 'ابر برچسب', info: 'اطلاعات', archives: 'بایگانی‌ها', pages: 'برگه‌ها', image: 'تصویر', calendar: 'تقویم', search: 'جستجو', product_search: 'جستجوی محصول', categories: 'دسته‌ها', product_categories: 'دسته‌های محصولات', cart: 'سبد خرید', audio: 'صوت', video: 'فیلم', 'nav-menu': 'فهرست راهبردی', 'product-list': 'فهرست محصولات', 'recently-viewed': 'فهرست محصولات اخیراً مشاهده شده', 'product-rating-filter': 'فیلتر محصولات بر اساس امتیاز', 'product-price-filter': 'فیلتر محصولات بر اساس قیمت', 'product-active-filters': 'فیلترهای فعال محصول' };
+    const WIDGET_TYPE_LABELS = { menu: 'منو', social: 'شبکه اجتماعی', html: 'HTML', text: 'متن', recent_posts: 'نوشته‌های تازه', links: 'پیوندها', about: 'درباره ما', ads: 'تبلیغات ساده', hours: 'ساعات کاری', 'fancy-list': 'لیست شیک', 'custom-menu-list': 'لیست منوی دلخواه', 'posts-list': 'لیست نوشته ها', 'page-content': 'محتوای صفحه', 'custom-menu': 'منوی دلخواه', portfolio: 'نمونه کارها', 'login-register': 'ورود-ثبت نام', 'post-carousel': 'پست ها و چرخ و فلک', gallery: 'گالری', rss: 'RSS', recent_comments: 'آخرین دیدگاه‌ها', tag_cloud: 'ابر برچسب', info: 'اطلاعات', archives: 'بایگانی‌ها', pages: 'برگه‌ها', image: 'تصویر', calendar: 'تقویم', search: 'جستجو', product_search: 'جستجوی محصول', categories: 'دسته‌ها', product_categories: 'دسته‌های محصولات', cart: 'سبد خرید', audio: 'صوت', video: 'فیلم', 'nav-menu': 'فهرست راهبردی', 'product-list': 'فهرست محصولات', 'recently-viewed': 'فهرست محصولات اخیراً مشاهده شده', 'product-rating-filter': 'فیلتر محصولات بر اساس امتیاز', 'product-price-filter': 'فیلتر محصولات بر اساس قیمت', 'product-active-filters': 'فیلترهای فعال محصول', 'product-attribute-filter': 'فیلتر کردن محصولات بر اساس صفت' };
 
     // «درباره ما» — گزینه‌های ۳ دراپ‌داون، دقیقاً طبق متن دقیق کاربر
     const ABOUT_LOCATION_OPTIONS = [['left', 'چپ'], ['right', 'راست'], ['center', 'وسط']];
@@ -536,6 +539,13 @@ export function initWidgetsSection({
         if (w.type === 'recently-viewed' && (typeof w.content !== 'object' || w.content === null)) {
             try { w.content = w.content ? JSON.parse(w.content) : {}; } catch (e) { w.content = {}; }
         }
+        // «فیلتر کردن محصولات بر اساس صفت» — content-JSON (attribute/display/queryType) + پیش‌فرض‌ها.
+        if (w.type === 'product-attribute-filter') {
+            if (typeof w.content !== 'object' || w.content === null) {
+                try { w.content = w.content ? JSON.parse(w.content) : {}; } catch (e) { w.content = {}; }
+            }
+            widgetsBackfillProductAttributeFilter(w);
+        }
         // «برگه‌ها» — همون الگوی content-JSON (orderBy/exclude).
         if (w.type === 'pages' && (typeof w.content !== 'object' || w.content === null)) {
             try { w.content = w.content ? JSON.parse(w.content) : {}; } catch (e) { w.content = {}; }
@@ -589,6 +599,7 @@ export function initWidgetsSection({
             : w.type === 'product-rating-filter' ? widgetsRenderProductRatingFilterFields(w)
             : w.type === 'product-price-filter' ? widgetsRenderProductPriceFilterFields(w)
             : w.type === 'product-active-filters' ? widgetsRenderProductActiveFiltersFields(w)
+            : w.type === 'product-attribute-filter' ? widgetsRenderProductAttributeFilterFields(w)
             : '<p class="pbc-info-note">ویرایشگر این نوع ابزارک هنوز ساخته نشده — این بخش از امور ناتمام باقی‌مونده.</p>';
         return '<li class="pbc-widget-editor-node" data-widget-editor-id="' + w.id + '">'
             + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'
@@ -2581,7 +2592,7 @@ export function initWidgetsSection({
         // برای type=about، content سمت کلاینت یک آبجکته (بعد از parse-
         // on-open) — دقیقاً مثل social، باید موقع ارسال دوباره به رشته‌ی
         // JSON تبدیل بشه؛ column واقعی content همیشه فقط string می‌پذیره.
-        const contentPayload = (w.type === 'about' || w.type === 'ads' || w.type === 'hours' || w.type === 'social' || w.type === 'fancy-list' || w.type === 'custom-menu-list' || w.type === 'posts-list' || w.type === 'page-content' || w.type === 'custom-menu' || w.type === 'portfolio' || w.type === 'login-register' || w.type === 'post-carousel' || w.type === 'gallery' || w.type === 'rss' || w.type === 'recent_comments' || w.type === 'tag_cloud' || w.type === 'archives' || w.type === 'pages' || w.type === 'image' || w.type === 'categories' || w.type === 'product_categories' || w.type === 'cart' || w.type === 'audio' || w.type === 'video' || w.type === 'nav-menu' || w.type === 'product-list' || w.type === 'recently-viewed') ? JSON.stringify(w.content || {}) : w.content;
+        const contentPayload = (w.type === 'about' || w.type === 'ads' || w.type === 'hours' || w.type === 'social' || w.type === 'fancy-list' || w.type === 'custom-menu-list' || w.type === 'posts-list' || w.type === 'page-content' || w.type === 'custom-menu' || w.type === 'portfolio' || w.type === 'login-register' || w.type === 'post-carousel' || w.type === 'gallery' || w.type === 'rss' || w.type === 'recent_comments' || w.type === 'tag_cloud' || w.type === 'archives' || w.type === 'pages' || w.type === 'image' || w.type === 'categories' || w.type === 'product_categories' || w.type === 'cart' || w.type === 'audio' || w.type === 'video' || w.type === 'nav-menu' || w.type === 'product-list' || w.type === 'recently-viewed' || w.type === 'product-attribute-filter') ? JSON.stringify(w.content || {}) : w.content;
         const { ok, data } = await menusApiFetch(window.pbcWidgetsUpdateUrlTemplate.replace('__ID__', id), {
             method: 'PUT',
             body: JSON.stringify({ title: w.title, type: w.type, content: contentPayload, settings: w.settings, is_active: w.is_active }),
@@ -2642,6 +2653,7 @@ export function initWidgetsSection({
         if (w.type === 'nav-menu') widgetsWireNavMenuEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'product-list') widgetsWireProductListEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'recently-viewed') widgetsWireRecentlyViewedEvents(w, node, { widgetsMarkDirty });
+        if (w.type === 'product-attribute-filter') widgetsWireProductAttributeFilterEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'pages') widgetsWirePagesEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'image') widgetsWireImageEvents(w, node, { widgetsMarkDirty });
 
