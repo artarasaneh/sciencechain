@@ -1362,19 +1362,6 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
-     * طبق قانون ۴.۸ RULES.md — منطق «طرح‌بندی» (عمومی ‹ طرح‌بندی) در
-     * $settings (هدف edit()) به این متد خصوصی استخراج شده. audit کامل +
-     * تست end-to-end واقعی (۲۰۲۶-۱۰-۰۴) نشون داد ۴ فیلد (`layout_mode`،
-     * `site_width`، `disable_responsive`، `sticky_sidebar`) واقعاً روی
-     * HTML/CSS سایت اعمال می‌شن (کلاس‌های body + متغیر CSS
-     * `--bsc-site-width`، در `resources/themes/bootstrap-classic/views/
-     * layouts/app.blade.php`) — کامنت‌های قدیمی «هنوز پیاده نشده» برای
-     * این ۴ تا اشتباه/قدیمی بودن، همین‌جا اصلاح شدن. فقط ۳ فیلد
-     * (`sidebar_layout`، `mobile_width`، `tablet_width`) واقعاً هنوز
-     * فقط UI+ذخیره‌ان — هیچ کلاس/CSS/رندری در جایی از پروژه بهشون ارجاع
-     * نمی‌ده (تأیید شده با grep کامل، نه فقط خوندن کامنت قدیمی).
-     */
-    /**
      * طبق قانون ۴.۸ RULES.md — معادل $settings «رنگ‌ها و طرح‌ها» (هدف
      * edit()) به این متد خصوصی استخراج شده. audit کامل + تست end-to-end
      * واقعی (۲۰۲۶-۱۰-۰۴) تأیید کرد «رنگ پایه»/«رنگ دوم»/«حالت تیره» واقعاً
@@ -1422,6 +1409,19 @@ class BootstrapCustomizerController extends Controller
         Setting::set('bootstrap_theme_dark_mode', $data['dark_mode'] ? '1' : '0');
     }
 
+    /**
+     * طبق قانون ۴.۸ RULES.md — منطق «طرح‌بندی» (عمومی ‹ طرح‌بندی) در
+     * $settings (هدف edit()) به این متد خصوصی استخراج شده. audit کامل +
+     * تست end-to-end واقعی (۲۰۲۶-۱۰-۰۴) نشون داد ۴ فیلد (`layout_mode`،
+     * `site_width`، `disable_responsive`، `sticky_sidebar`) واقعاً روی
+     * HTML/CSS سایت اعمال می‌شن (کلاس‌های body + متغیر CSS
+     * `--bsc-site-width`، در `resources/themes/bootstrap-classic/views/
+     * layouts/app.blade.php`) — کامنت‌های قدیمی «هنوز پیاده نشده» برای
+     * این ۴ تا اشتباه/قدیمی بودن، همین‌جا اصلاح شدن. فقط ۳ فیلد
+     * (`sidebar_layout`، `mobile_width`، `tablet_width`) واقعاً هنوز
+     * فقط UI+ذخیره‌ان — هیچ کلاس/CSS/رندری در جایی از پروژه بهشون ارجاع
+     * نمی‌ده (تأیید شده با grep کامل، نه فقط خوندن کامنت قدیمی).
+     */
     private function generalLayoutDefaults(): array
     {
         $settings = [];
