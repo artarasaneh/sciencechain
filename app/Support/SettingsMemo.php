@@ -34,10 +34,14 @@ class SettingsMemo
     public function row(string $key): ?array
     {
         if ($this->rows === null) {
-            $this->rows = [];
+            // 🐛 قبلاً `$this->rows = []` پیش از کوئری بود ⇒ اگر کوئری خطا می‌داد (جدول هنوز ساخته نشده، مثلاً
+            // قبل از migrate در همان پروسه) و صداکننده خطا را می‌گرفت، حافظه برای همیشه «خالی» می‌ماند و
+            // همه‌ی get()ها پیش‌فرض برمی‌گرداندند. حالا فقط بعد از کوئری موفق پر می‌شود.
+            $rows = [];
             foreach (Setting::query()->get(['key', 'value', 'type']) as $s) {
-                $this->rows[$s->key] = [$s->value, (string) $s->type];
+                $rows[$s->key] = [$s->value, (string) $s->type];
             }
+            $this->rows = $rows;
         }
 
         return $this->rows[$key] ?? null;
