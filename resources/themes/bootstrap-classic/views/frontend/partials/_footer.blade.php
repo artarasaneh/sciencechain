@@ -51,7 +51,7 @@ try {
 
         <div class="border-top border-secondary-subtle mt-4">
             <div class="container py-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small bs-fmuted">
-                <div>&copy; کپی‌رایت {{ date('Y') }} — کلیه حقوق این وب‌سایت برای {{ config('app.name') }} محفوظ است.</div>
+                <div>&copy; کپی‌رایت {{ date('Y') }} — کلیه حقوق این وب‌سایت برای {{ bs_site_title() }} محفوظ است.</div>
                 {{-- «عمومی ‹ برچسب سفید» ‹ سازنده — App\Support\WhiteLabel::author()؛ پیش‌نمایش: _white_label_preview --}}
                 @php $bsWlAuthor = \App\Support\WhiteLabel::author(); @endphp
                 <div id="bsWlCredit">طراحی و توسعه توسط @if ($bsWlAuthor['link'] !== '')<a href="{{ $bsWlAuthor['link'] }}" target="_blank" rel="noopener">{{ $bsWlAuthor['name'] }}</a>@else<span>{{ $bsWlAuthor['name'] }}</span>@endif</div>

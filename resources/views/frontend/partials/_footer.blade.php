@@ -67,7 +67,7 @@ $fbCustomCss  = pbBuildCustomCss($fbContainers);
                 <div class="container">
                     <div class="site-footer__bottom-row">
                         <div class="site-footer__copyright">
-                            &copy; کپی‌رایت {{ date('Y') }} — کلیه حقوق این وب‌سایت برای {{ config('app.name') }} محفوظ است.
+                            &copy; کپی‌رایت {{ date('Y') }} — کلیه حقوق این وب‌سایت برای {{ site_name() }} محفوظ است.
                         </div>
                         {{-- «برچسب سفید» ‹ سازنده (بوت‌استرپ کاستومایزر ‹ عمومی) — App\Support\WhiteLabel::author() --}}
                         @php $wlAuthor = \App\Support\WhiteLabel::author(); @endphp

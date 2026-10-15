@@ -98,3 +98,15 @@ test('panel has no dead white-label controls left', function () {
         ->not->toContain('pbcWlPluginDescription')
         ->not->toContain('چایلدتم');
 });
+
+test('abandoned-cart email (to the customer) shows the shop name, not ArtaCMS', function () {
+    Setting::set('site_name', 'فروشگاه نمونه');
+    $html = view()->file(base_path('modules/ShopAnalytics/Resources/views/admin/mail/abandoned-cart.blade.php'), ['cart' => (object) ['total_value' => 1000, 'items_count' => 2]])->render();
+    expect($html)->toContain('© ' . date('Y') . ' فروشگاه نمونه — تمامی حقوق محفوظ است')->not->toContain('ArtaCMS');
+});
+
+test('footer copyright uses the site name set in the admin (not APP_NAME)', function () {
+    wlActingAdmin($this);
+    Setting::set('site_name', 'فروشگاه نمونه');
+    expect($this->get('/')->assertOk()->getContent())->toContain('کلیه حقوق این وب‌سایت برای فروشگاه نمونه محفوظ است.');
+});

@@ -40,7 +40,8 @@
         </p>
     </div>
     <div class="footer">
-        © {{ date('Y') }} ArtaCMS — تمامی حقوق محفوظ است
+        {{-- ایمیل مشتری ⇒ نام خود فروشگاه (site_name())، نه نام CMS --}}
+        © {{ date('Y') }} {{ site_name() }} — تمامی حقوق محفوظ است
     </div>
 </div>
 </body>
