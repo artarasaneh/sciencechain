@@ -12,5 +12,5 @@
 <p>فروشگاه شما توسط تیم ما بررسی و <strong>تایید</strong> شد. حالا می‌توانید وارد پنل فروشنده شوید و محصولات خود را اضافه کنید.</p>
 <p style="text-align:center"><a href="{{ config('app.url') }}/vendor/dashboard" class="btn">ورود به پنل فروشنده</a></p>
 </div>
-<div class="footer">© {{ date('Y') }} {{ config('app.name') }}</div>
+<div class="footer">© {{ date('Y') }} {{ site_name() }}</div>
 </div></body></html>

@@ -1,6 +1,6 @@
 @extends('frontend.layouts.theme')
 
-@section('title', $displayTitle . ' | ' . config('app.name'))
+@section('title', $displayTitle . ' | ' . site_name())
 
 @section('content')
             {{-- breadcrumb --}}

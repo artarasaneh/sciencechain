@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'وبلاگ | ' . config('app.name'))
+@section('title', 'وبلاگ | ' . site_name())
 
 @push('head')
     {!! SEOMeta::generate() !!}

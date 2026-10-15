@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'سوالات متداول | ' . config('app.name'))
+@section('title', 'سوالات متداول | ' . site_name())
 
 @section('page-content')
 <div class="block-header block-header--has-breadcrumb block-header--has-title">

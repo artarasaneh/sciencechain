@@ -7,13 +7,13 @@
 --}}
 @extends('frontend.layouts.theme')
 
-@section('title', config('app.name'))
+@section('title', site_name())
 
 @section('content')
             <div class="block">
                 <div class="container">
                     <div class="text-center py-10">
-                        <h1 class="block-header__title">{{ config('app.name') }}</h1>
+                        <h1 class="block-header__title">{{ site_name() }}</h1>
                         <p class="text-gray-500 mt-4">
                             در حال حاضر محصولی برای نمایش پیکربندی نشده است.
                         </p>

@@ -6,7 +6,7 @@
 --}}
 @extends('frontend.layouts.theme')
 
-@section('title', 'محصولات فروشندگان | ' . config('app.name'))
+@section('title', 'محصولات فروشندگان | ' . site_name())
 
 @section('content')
             <div class="block-header block-header--has-breadcrumb block-header--has-title">

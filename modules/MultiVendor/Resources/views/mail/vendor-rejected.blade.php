@@ -13,5 +13,5 @@
 <div class="reason"><strong>دلیل:</strong> {{ $reason }}</div>
 <p>در صورت رفع موارد ذکرشده می‌توانید مجدداً درخواست دهید.</p>
 </div>
-<div class="footer">© {{ date('Y') }} {{ config('app.name') }}</div>
+<div class="footer">© {{ date('Y') }} {{ site_name() }}</div>
 </div></body></html>

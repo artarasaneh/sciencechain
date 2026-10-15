@@ -25,7 +25,8 @@ class FeedController extends Controller
             ->limit(20)
             ->get();
 
-        $siteTitle       = $this->settings->get('site_title', config('app.name'));
+        // قبلاً کلید ناموجود 'site_title' ⇒ عنوان خوراک همیشه APP_NAME بود
+        $siteTitle       = site_name();
         $siteDescription = $this->settings->get('site_description', '');
         $siteUrl         = config('app.url');
 

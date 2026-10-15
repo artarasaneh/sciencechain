@@ -9,7 +9,7 @@
 --}}
 @extends('frontend.layouts.theme')
 
-@section('title', 'قالب نمایشی فعال است | ' . config('app.name'))
+@section('title', 'قالب نمایشی فعال است | ' . site_name())
 
 @section('content')
 <div class="block">

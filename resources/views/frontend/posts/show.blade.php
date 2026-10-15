@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', $post->seo_title ?? $post->title . ' | ' . config('app.name'))
+@section('title', $post->seo_title ?? $post->title . ' | ' . site_name())
 
 @push('head')
     {!! SEOMeta::generate() !!}
