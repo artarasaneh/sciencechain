@@ -1,3 +1,12 @@
+{{-- ═══ عمومی ‹ ماوس جادویی ═══
+
+     ▓▓ نقشه‌ی کامل فایل‌های این بخش (RULES.md ۴.۱۰ — برای هر تغییری فقط همین‌ها) ▓▓
+     ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/magic-mouse.blade.php  ← همین فایل
+     ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/magic-mouse.js (wireOptionalColorSwatch مشترک در bootstrap-customizer.js)
+     ③ ذخیره (PHP):         BootstrapCustomizerController — magicMouseDefaults() / magicMouseRules() / applyMagicMouseSettings() + MAGIC_MOUSE_* / MM1_ELEMENTS
+     ④..⑥ سایت:            ندارد — ⚠️ Honest Gap: روی سایت اثر ندارد (پیش‌نمایش زنده هم ندارد)
+     نقاط اتصال مشترک (تک‌خطی، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php (+ window.pbcInitial*
+     همین بخش بالای همان فایل)؛ import/صدا زدن ماژول JS در bootstrap-customizer.js (spread draft، init، resend در iframe load). --}}
 {{-- ═══ سطح ۳ — عمومی ‹ ماوس جادویی (Capture — «شکل اولیه») ═══
      طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا شده
      (audit کامل + تست end-to-end واقعی هر فیلد + ۲ باگ واقعی رفع شد:

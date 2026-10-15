@@ -57,3 +57,81 @@ test('a publish without those keys leaves them untouched', function () {
     expect(Setting::get('bootstrap_theme_custom_codes_css'))->toBe('p{margin:0}')
         ->and(Setting::get('bootstrap_theme_page_loading_image'))->toBe('/keep.png');
 });
+
+/** یک پروژه‌ی منتشرشده برای صفحه‌ی تک پروژه. */
+function genProject(): \App\Models\Project
+{
+    $user = User::first() ?? User::create(['name' => 'gen', 'email' => 'gen@example.test', 'password' => bcrypt('x')]);
+    return \App\Models\Project::create([
+        'user_id' => $user->id,
+        'title' => 'پروژه اشتراک',
+        'slug' => 'gen-project-' . uniqid(),
+        'content' => '<p>x</p>',
+        'status' => 'published',
+        'published_at' => now()->subMinute(),
+        'sort_order' => 1,
+    ]);
+}
+
+test('«Portfolio» share type renders the share bar on single project pages, and only when checked', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $project = genProject();
+    Setting::set('bootstrap_theme_share_icons_enabled', json_encode(['facebook']));
+
+    Setting::set('bootstrap_theme_share_post_types', json_encode(['portfolio']));
+    $html = $this->get('/projects/' . $project->slug)->assertOk()->getContent();
+    expect($html)->toContain('data-share-type="portfolio"')->toContain('data-share-key="facebook"');
+
+    Setting::set('bootstrap_theme_share_post_types', json_encode(['post']));
+    $html = $this->get('/projects/' . $project->slug)->assertOk()->getContent();
+    expect($html)->toContain('data-share-type="portfolio"')->not->toContain('data-share-key="facebook"');
+});
+
+test('«چاپ»/«کپی لینک» are script buttons, not new-tab links', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $project = genProject();
+    Setting::set('bootstrap_theme_share_post_types', json_encode(['portfolio']));
+    Setting::set('bootstrap_theme_share_icons_enabled', json_encode(['print', 'shortlink', 'telegram']));
+
+    $html = $this->get('/projects/' . $project->slug)->assertOk()->getContent();
+    expect($html)->not->toContain('javascript:window.print()')
+        ->toMatch('/<a href="#" role="button" class="bs-share-icon"[^>]*data-share-key="print"/')
+        ->toMatch('/<a href="#" role="button" class="bs-share-icon"[^>]*data-share-key="shortlink"/')
+        ->toMatch('/<a href="https:\/\/t\.me[^"]*" target="_blank"[^>]*data-share-key="telegram"/')
+        ->and(substr_count($html, 'window.bsShareShowDevice = function'))->toBe(1);
+});
+
+test('«نوار کناری چسبان» targets every real sidebar, only from the lg breakpoint', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $html = $this->get('/')->assertOk()->getContent();
+    expect($html)->toContain("@media (min-width: 992px) {\n            body.bsc-sticky-sidebar :is(#bsSbMain, #bsSingleSidebar, .bs-sbl-col) { position: sticky;")
+        ->not->toContain('body.bsc-sticky-sidebar [data-bs-sidebar] {');
+});
+
+test('non-sharing networks are gone, old saved choices do not break publishing, «اشتراک با گوشی» renders hidden until supported', function () {
+    genActingAdmin($this);
+    $project = genProject();
+    Setting::set('bootstrap_theme_share_post_types', json_encode(['portfolio']));
+    // انتخاب قدیمی یک سایت (قبل از ۲۰۲۶-۱۰-۱۵)
+    Setting::set('bootstrap_theme_share_icons_enabled', json_encode(['instagram', 'delicious', 'telegram', 'device']));
+
+    $panel = $this->get('/admin/themes/bootstrap-classic/customizer')->assertOk()->getContent();
+    expect($panel)->not->toContain('data-share-icon="instagram"')->not->toContain('data-share-icon="youtube"')
+        ->toContain('data-share-icon="device"');
+    // draft پنل از همان مقدار پاک‌شده ساخته می‌شود ⇒ انتشار رد نمی‌شود
+    $this->postJson('/admin/themes/bootstrap-classic/customizer', genBase() + ['share_icons_enabled' => ['telegram', 'device']])->assertOk();
+    $this->postJson('/admin/themes/bootstrap-classic/customizer', genBase() + ['share_icons_enabled' => ['instagram']])->assertStatus(422);
+
+    Setting::set('bootstrap_theme_share_icons_enabled', json_encode(['instagram', 'telegram', 'device']));
+    $html = $this->get('/projects/' . $project->slug)->assertOk()->getContent();
+    expect($html)->not->toContain('data-share-key="instagram"')->toContain('data-share-key="telegram"')
+        ->toMatch('/data-share-key="device" style="--bs-share-brand: #6c757d; display: none"/');
+});
+
+test('the customizer has the mobile panel/preview switch, only below 768px', function () {
+    genActingAdmin($this);
+    $html = $this->get('/admin/themes/bootstrap-classic/customizer')->assertOk()->getContent();
+    expect($html)->toContain('id="pbcMobileViewToggle"')
+        ->toContain('.pbc-mobile-view-toggle { display: none; }')
+        ->toContain('@media (max-width: 767.98px) {');
+});

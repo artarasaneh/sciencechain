@@ -101,6 +101,11 @@ Route::post('/comments', [CommentController::class, 'store'])
 Route::post('/newsletter/subscribe', [NewsletterController::class, 'subscribe'])
     ->name('newsletter.subscribe');
 
+// «عمومی ‹ پیغام کوکی» — ثبت ناشناس انتخاب رضایت کوکی (App\Support\CookieConsent)
+Route::post('/cookie-consent', [\App\Http\Controllers\Front\CookieConsentController::class, 'store'])
+    ->middleware('throttle:20,1')
+    ->name('cookie-consent.store');
+
 // فیدها
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/feed', [FeedController::class, 'index'])->name('feed');
@@ -229,6 +234,10 @@ Route::prefix('admin')
 
         // خبرنامه — لیست مشترکین
         Route::get('newsletter', [NewsletterSubscriberController::class, 'index'])->name('newsletter.index');
+
+        // گزارش رضایت کوکی (فقط‌خواندنی + CSV) — App\Support\CookieConsent
+        Route::get('cookie-consents', [\App\Http\Controllers\Admin\CookieConsentController::class, 'index'])->name('cookie-consents.index');
+        Route::get('cookie-consents/export', [\App\Http\Controllers\Admin\CookieConsentController::class, 'export'])->name('cookie-consents.export');
         Route::delete('newsletter/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])->name('newsletter.destroy');
 
         // منوها

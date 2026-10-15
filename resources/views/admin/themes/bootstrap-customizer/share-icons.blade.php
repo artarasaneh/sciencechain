@@ -1,3 +1,15 @@
+{{-- ═══ عمومی ‹ آیکون‌های اشتراک‌گذاری ═══
+
+     ▓▓ نقشه‌ی کامل فایل‌های این بخش (RULES.md ۴.۱۰ — برای هر تغییری فقط همین‌ها) ▓▓
+     ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/share-icons.blade.php  ← همین فایل
+     ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/share-icons.js (GSE_TARGETS ۴ کاشی + draft + پنل + resend)
+     ③ ذخیره (PHP):         BootstrapCustomizerController — shareIconsDefaults() / shareIconsRules() / applyShareIconsSettings() + ثابت‌های SHARE_*
+     ④ منطق سایت:          app/Support/ShareIcons.php
+     ⑤ markup/CSS سایت:     frontend/partials/_share_icons.blade.php (include در posts/show، page/show، projects/show، shop/show) + _share_icons_styles.blade.php
+     ⑥ پیش‌نمایش زنده‌ی سایت: frontend/partials/_share_icons_preview.blade.php
+     ⑦ تست:                 tests/Feature/CustomizerGeneralSectionTest.php
+     نقاط اتصال مشترک (تک‌خطی، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php (+ window.pbcInitial*
+     همین بخش بالای همان فایل)؛ import/صدا زدن ماژول JS در bootstrap-customizer.js (spread draft، init، resend در iframe load). --}}
 {{-- ═══ سطح ۳ — عمومی ‹ آیکون‌های اشتراک‌گذاری (Capture #83) ═══
      طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا شده
      (audit کامل + تست end-to-end واقعی، بدون باگ کد در خودِ فیچر —
@@ -31,11 +43,10 @@
         <label class="pb-label" style="display:block;margin:0 0 4px;color:#cfd6df;font-size:13px">آیکون‌های اشتراک‌گذاری</label>
         <div class="pbc-icons-grid">
             @foreach([
-                'facebook' => 'فیسبوک', 'pinterest' => 'پینترست', 'delicious' => 'دلیشس',
-                'whatsapp' => 'واتساپ', 'telegram' => 'تلگرام', 'instagram' => 'اینستاگرام',
-                'tiktok' => 'تیک‌تاک', 'twitter' => 'X (توئیتر)', 'reddit' => 'ردیت',
-                'linkedin' => 'لینکدین', 'aparat' => 'آپارات', 'youtube' => 'یوتیوب',
-                'email' => 'ایمیل', 'print' => 'چاپ', 'shortlink' => 'لینک کوتاه',
+                'facebook' => 'فیسبوک', 'pinterest' => 'پینترست', 'whatsapp' => 'واتساپ',
+                'telegram' => 'تلگرام', 'twitter' => 'X (توئیتر)', 'reddit' => 'ردیت',
+                'linkedin' => 'لینکدین', 'email' => 'ایمیل', 'print' => 'چاپ',
+                'shortlink' => 'کپی لینک', 'device' => 'اشتراک با گوشی',
             ] as $iconKey => $iconLabel)
                 <label class="pbc-check-row" title="{{ $iconLabel }}"><span>{{ $iconLabel }}</span><input type="checkbox" class="pbc-checkbox" data-share-icon="{{ $iconKey }}" {{ in_array($iconKey, $settings['share_icons_enabled']) ? 'checked' : '' }}></label>
             @endforeach

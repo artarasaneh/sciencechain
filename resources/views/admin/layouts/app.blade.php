@@ -617,6 +617,13 @@
                 خبرنامه
             </a>
 
+            {{-- گزارش رضایت کوکی (عمومی ‹ پیغام کوکی) --}}
+            <a href="{{ route('admin.cookie-consents.index') }}"
+               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.cookie-consents.*') ? 'active' : 'text-blue-100' }}">
+                <i class="fa-solid fa-cookie-bite w-5 text-center" aria-hidden="true"></i>
+                رضایت کوکی
+            </a>
+
             {{-- منوها --}}
             <a href="{{ route('admin.menus.index') }}"
                class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.menus.*') ? 'active' : 'text-blue-100' }}">

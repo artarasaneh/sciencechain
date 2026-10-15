@@ -834,9 +834,11 @@ class BootstrapCustomizerController extends Controller
     private const PAGE_LOADING_TYPES = ['image', 'percentage', 'custom'];
 
     private const SHARE_POST_TYPES = ['post', 'product', 'portfolio', 'page', 'download'];
+    // ۲۰۲۶-۱۰-۱۵ (تصمیم کاربر): اینستاگرام/تیک‌تاک/آپارات/یوتیوب (امکان «اشتراک لینک» از وب ندارند — فقط صفحه‌ی اصلی‌شان
+    // باز می‌شد) و Delicious (تعطیل از ۲۰۱۷) حذف شدند؛ `device` = پنجره‌ی اشتراک خودِ گوشی (navigator.share).
+    // مقدارهای قدیمیِ ذخیره‌شده در shareIconsDefaults() کنار گذاشته می‌شوند تا انتشار با خطای اعتبارسنجی رد نشود.
     private const SHARE_ICONS = [
-        'facebook', 'pinterest', 'delicious', 'whatsapp', 'telegram', 'instagram',
-        'tiktok', 'twitter', 'reddit', 'linkedin', 'aparat', 'youtube', 'email', 'print', 'shortlink',
+        'facebook', 'pinterest', 'whatsapp', 'telegram', 'twitter', 'reddit', 'linkedin', 'email', 'print', 'shortlink', 'device',
     ];
     private const SHARE_COLOR_MODES = ['disabled', 'primary', 'color', 'primary-hover', 'primary-bg', 'primary-bg-hover'];
 
@@ -850,8 +852,6 @@ class BootstrapCustomizerController extends Controller
      * نوع۷=۱. `public` چون از Blade هم خونده می‌شه.
      */
     public const MAGIC_MOUSE_SIMPLE_TYPES = [2 => 2, 3 => 2, 4 => 0, 5 => 2, 6 => 2, 7 => 1];
-
-    private const COOKIE_NOTICE_POSITIONS = ['disabled', 'bottom-left', 'bottom-center', 'bottom-right', 'top-left', 'top-right'];
 
     /**
      * «تنظیمات صفحه خانه» — دو حالت نمایش صفحه‌ی اول سایت.
@@ -947,13 +947,8 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «پیغام کوکی» به
         // cookieNoticeDefaults() منتقل شده.
         $settings = array_merge($settings, $this->cookieNoticeDefaults());
-        // «کدهای دلخواه» — طبق تأیید صریح کاربر، ۴ Setting کاملاً جدا و
-        // مستقل از bootstrap_theme_custom_css («CSS اضافی»)؛ هر دو مستقل
-        // روی سایت واقعی اعمال می‌شن.
-        $settings['custom_codes_css'] = Setting::get('bootstrap_theme_custom_codes_css', '');
-        $settings['custom_codes_js'] = Setting::get('bootstrap_theme_custom_codes_js', '');
-        $settings['custom_codes_before_head'] = Setting::get('bootstrap_theme_custom_codes_before_head', '');
-        $settings['custom_codes_before_body'] = Setting::get('bootstrap_theme_custom_codes_before_body', '');
+        // طبق قانون ۴.۱۰ RULES.md — منطق «کدهای دلخواه» به customCodesDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->customCodesDefaults());
         // طبق قانون ۴.۸ RULES.md — منطق «برچسب‌های سئو و عنوان» به
         // seoLabelsDefaults() منتقل شده.
         $settings = array_merge($settings, $this->seoLabelsDefaults());
@@ -1097,10 +1092,8 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — معادل $rules «پیغام کوکی» به
         // cookieNoticeRules() منتقل شده.
         $rules = array_merge($rules, $this->cookieNoticeRules());
-        $rules['custom_codes_css'] = ['nullable', 'string', 'max:100000'];
-        $rules['custom_codes_js'] = ['nullable', 'string', 'max:100000'];
-        $rules['custom_codes_before_head'] = ['nullable', 'string', 'max:100000'];
-        $rules['custom_codes_before_body'] = ['nullable', 'string', 'max:100000'];
+        // طبق قانون ۴.۱۰ RULES.md — معادل $rules «کدهای دلخواه» به customCodesRules() منتقل شده.
+        $rules = array_merge($rules, $this->customCodesRules());
         // طبق قانون ۴.۸ RULES.md — معادل $rules «برچسب‌های سئو و عنوان»
         // به seoLabelsRules() منتقل شده.
         $rules = array_merge($rules, $this->seoLabelsRules());
@@ -1221,20 +1214,8 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «پیغام کوکی» به
         // applyCookieNoticeSettings() منتقل شده.
         $this->applyCookieNoticeSettings($data);
-        // 🐛 رفع شد (audit «عمومی» ۲۰۲۶-۱۰-۱۵): `isset` → `array_key_exists`؛ میدلور
-        // ConvertEmptyStringsToNull رشته‌ی خالی را null می‌کند و فیلد خالی‌شده هیچ‌وقت پاک نمی‌شد.
-        if (array_key_exists('custom_codes_css', $data)) {
-            Setting::set('bootstrap_theme_custom_codes_css', self::sanitizeCustomCss((string) $data['custom_codes_css']));
-        }
-        if (array_key_exists('custom_codes_js', $data)) {
-            Setting::set('bootstrap_theme_custom_codes_js', str_ireplace('</script', '', (string) $data['custom_codes_js']));
-        }
-        if (array_key_exists('custom_codes_before_head', $data)) {
-            Setting::set('bootstrap_theme_custom_codes_before_head', $data['custom_codes_before_head']);
-        }
-        if (array_key_exists('custom_codes_before_body', $data)) {
-            Setting::set('bootstrap_theme_custom_codes_before_body', $data['custom_codes_before_body']);
-        }
+        // طبق قانون ۴.۱۰ RULES.md — منطق واقعیِ ذخیره‌سازی «کدهای دلخواه» به applyCustomCodesSettings() منتقل شده.
+        $this->applyCustomCodesSettings($data);
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «برچسب‌های سئو
         // و عنوان» به applySeoLabelsSettings() منتقل شده (شامل رفع باگ
         // واقعی خالی‌نشدن «توضیحات کوتاه»/«کلید واژه‌ها» — جزئیات در
@@ -1531,6 +1512,9 @@ class BootstrapCustomizerController extends Controller
         $settings = [];
         $settings['page_404_description'] = Setting::get('bootstrap_theme_page_404_description', 'ممکن است آدرس اشتباه باشد یا این صفحه حذف شده باشد.');
         $settings['page_404_button_text'] = Setting::get('bootstrap_theme_page_404_button_text', 'بازگشت به صفحه اصلی');
+        // «برگه ۴۰۴»: '' = ۴۰۴ پیش‌فرض قالب، `page:{id}` = یک برگه‌ی دلخواه (App\Support\Page404).
+        // لیست برگه‌های دراپ‌داون = همان `home_pages` ِ homeSettingsDefaults() (یک کوئری، نه دو تا).
+        $settings['page_404_page'] = Setting::get(\App\Support\Page404::SETTING, '');
         return $settings;
     }
 
@@ -1542,6 +1526,7 @@ class BootstrapCustomizerController extends Controller
         $rules = [];
         $rules['page_404_description'] = ['nullable', 'string', 'max:1000'];
         $rules['page_404_button_text'] = ['nullable', 'string', 'max:100'];
+        $rules['page_404_page'] = ['nullable', 'string', 'regex:/^(|page:\d+)$/'];
         return $rules;
     }
 
@@ -1558,6 +1543,9 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('page_404_button_text', $data)) {
             Setting::set('bootstrap_theme_page_404_button_text', $data['page_404_button_text']);
+        }
+        if (array_key_exists('page_404_page', $data)) {
+            Setting::set(\App\Support\Page404::SETTING, $data['page_404_page'] ?? '');
         }
     }
 
@@ -1632,7 +1620,10 @@ class BootstrapCustomizerController extends Controller
     {
         $settings = [];
         $settings['share_post_types'] = self::decodeArraySetting('bootstrap_theme_share_post_types', ['post', 'product', 'portfolio']);
-        $settings['share_icons_enabled'] = self::decodeArraySetting('bootstrap_theme_share_icons_enabled', ['facebook', 'pinterest', 'delicious', 'whatsapp', 'email']);
+        $settings['share_icons_enabled'] = array_values(array_intersect(
+            self::decodeArraySetting('bootstrap_theme_share_icons_enabled', ['facebook', 'pinterest', 'whatsapp', 'email']),
+            self::SHARE_ICONS
+        ));
         $settings['share_title'] = Setting::get('bootstrap_theme_share_title', '');
         $settings['share_color_mode'] = Setting::get('bootstrap_theme_share_color_mode', 'primary-bg');
         $settings['share_inline_title_enabled'] = filter_var(Setting::get('bootstrap_theme_share_inline_title_enabled', false), FILTER_VALIDATE_BOOLEAN);
@@ -1890,43 +1881,124 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
-     * طبق قانون ۴.۸ RULES.md — منطق «پیغام کوکی» در $settings (هدف
-     * edit()) به این متد خصوصی استخراج شده. طبق عکس کاربر فقط یک
-     * دراپ‌داون موقعیت (غیرفعال + ۵ موقعیت)؛ متن/دکمه‌ی پیغام هنوز
-     * اختصاصی‌سازی نمی‌شن (Honest Gap مستند در خودِ Blade).
+     * «عمومی ‹ کدهای دلخواه» — معادل $settings (هدف edit()). طبق تأیید صریح کاربر، ۴ Setting کاملاً جدا و مستقل از
+     * bootstrap_theme_custom_css («CSS اضافی»)؛ هر دو مستقل روی سایت واقعی اعمال می‌شن (App\Support\CustomCodes).
+     * نقشه‌ی کامل فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/custom-codes.blade.php
+     */
+    private function customCodesDefaults(): array
+    {
+        $settings = [];
+        $settings['custom_codes_css'] = Setting::get('bootstrap_theme_custom_codes_css', '');
+        $settings['custom_codes_js'] = Setting::get('bootstrap_theme_custom_codes_js', '');
+        $settings['custom_codes_before_head'] = Setting::get('bootstrap_theme_custom_codes_before_head', '');
+        $settings['custom_codes_before_body'] = Setting::get('bootstrap_theme_custom_codes_before_body', '');
+        return $settings;
+    }
+
+    /**
+     * «عمومی ‹ کدهای دلخواه» — معادل $rules (هدف update()).
+     */
+    private function customCodesRules(): array
+    {
+        $rules = [];
+        $rules['custom_codes_css'] = ['nullable', 'string', 'max:100000'];
+        $rules['custom_codes_js'] = ['nullable', 'string', 'max:100000'];
+        $rules['custom_codes_before_head'] = ['nullable', 'string', 'max:100000'];
+        $rules['custom_codes_before_body'] = ['nullable', 'string', 'max:100000'];
+        return $rules;
+    }
+
+    /**
+     * «عمومی ‹ کدهای دلخواه» — ذخیره‌ی واقعی در update(). CSS/JS قبل از ذخیره از </style و </script پاک می‌شوند
+     * (چاپ خام روی سایت).
+     */
+    private function applyCustomCodesSettings(array $data): void
+    {
+        // 🐛 رفع شد (audit «عمومی» ۲۰۲۶-۱۰-۱۵): `isset` → `array_key_exists`؛ میدلور
+        // ConvertEmptyStringsToNull رشته‌ی خالی را null می‌کند و فیلد خالی‌شده هیچ‌وقت پاک نمی‌شد.
+        if (array_key_exists('custom_codes_css', $data)) {
+            Setting::set('bootstrap_theme_custom_codes_css', self::sanitizeCustomCss((string) $data['custom_codes_css']));
+        }
+        if (array_key_exists('custom_codes_js', $data)) {
+            Setting::set('bootstrap_theme_custom_codes_js', str_ireplace('</script', '', (string) $data['custom_codes_js']));
+        }
+        if (array_key_exists('custom_codes_before_head', $data)) {
+            Setting::set('bootstrap_theme_custom_codes_before_head', $data['custom_codes_before_head']);
+        }
+        if (array_key_exists('custom_codes_before_body', $data)) {
+            Setting::set('bootstrap_theme_custom_codes_before_body', $data['custom_codes_before_body']);
+        }
+    }
+
+    /**
+     * «عمومی ‹ پیغام کوکی» — رضایت کوکی GDPR (App\Support\CookieConsent، تصمیم‌های کاربر ۲۰۲۶-۱۰-۱۵).
+     * کلیدها با پیشوند `cookie_` (جز `cookie_notice_position` ِ قدیمی که برای سازگاری همان ماند).
+     * نقشه‌ی کامل فایل‌ها: بالای admin/themes/bootstrap-customizer/cookie-notice.blade.php
      */
     private function cookieNoticeDefaults(): array
     {
-        return ['cookie_notice_position' => Setting::get('bootstrap_theme_cookie_notice_position', 'disabled')];
+        $c = \App\Support\CookieConsent::settings();
+        $settings = ['cookie_notice_position' => $c['position']];
+        foreach ($c as $key => $value) {
+            if ($key !== 'position') {
+                $settings['cookie_' . $key] = $value;
+            }
+        }
+        // آدرس هر برگه برای لینک «بیشتر بدانید» ِ پیش‌نمایش زنده (کلید = مقدار دراپ‌داون) — به draft نمی‌رود
+        $settings['cookie_policy_urls'] = Page::whereNotIn('slug', ['__header__', '__footer__'])
+            ->where('slug', 'not like', '\_\_loop-item-%')
+            ->pluck('slug', 'id')
+            ->mapWithKeys(fn ($slug, $id) => ['page:' . $id => route('page.show', $slug)]);
+
+        return $settings;
     }
 
     /**
-     * طبق قانون ۴.۸ RULES.md — معادل $rules «پیغام کوکی» (هدف update()).
+     * «پیغام کوکی» — معادل $rules (هدف update()).
      */
     private function cookieNoticeRules(): array
     {
-        return ['cookie_notice_position' => ['nullable', 'string', 'in:' . implode(',', self::COOKIE_NOTICE_POSITIONS)]];
+        $rules = [
+            'cookie_notice_position' => ['nullable', 'string', 'in:' . implode(',', \App\Support\CookieConsent::POSITIONS)],
+            'cookie_days' => ['nullable', 'integer', 'min:1', 'max:' . \App\Support\CookieConsent::MAX_DAYS],
+            'cookie_version' => ['nullable', 'integer', 'min:1'],
+            'cookie_fab' => ['nullable', 'boolean'],
+            'cookie_policy_page' => ['nullable', 'string', 'regex:/^(|page:\d+)$/'],
+        ];
+        foreach (array_keys(\App\Support\CookieConsent::textDefaults()) as $key) {
+            $rules['cookie_' . $key] = ['nullable', 'string', str_ends_with($key, '_desc') || $key === 'text' ? 'max:2000' : 'max:150'];
+        }
+
+        return $rules;
     }
 
     /**
-     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «پیغام کوکی» در
-     * update().
-     *
-     * 🐛 باگ واقعی پیداشده و رفع‌شده در audit ۲۰۲۶-۱۰-۰۶ (تست end-to-end
-     * واقعی): این فیلد از قبل پیش‌نمایش زنده‌ی واقعی داره (یک کوکی‌بار
-     * واقعی روی سایت منتشرشده هم هست، نه فقط UI+ذخیره)، ولی `sendPreview('cookie_notice', ...)`
-     * به بلوک `iframe.addEventListener('load', ...)` اضافه نشده بود —
-     * دقیقاً همون کلاس باگِ «طرح‌بندی» (پیش‌نمایش زنده با ناوبری داخل
-     * آیفریم گم می‌شد، RULES.md ۴.۱). رفع واقعی‌اش توی
-     * `resources/js/bootstrap-customizer.js` بود (نه اینجا، چون این یک
-     * مشکل سیم‌کشی JS بود). ضمن همین audit، یک `change` listener تکراری
-     * هم روی همون سلکتور پیدا شد (یکی اینجا، یکی اشتباهاً وسط بلوک
-     * «بارگذاری صفحه») و در یک listener واحد ادغام شد.
+     * «پیغام کوکی» — ذخیره‌ی واقعی در update(). متن خالی‌شده ⇒ دوباره متن پیش‌فرض (نه بنر بی‌متن)؛
+     * `array_key_exists` به‌خاطر ConvertEmptyStringsToNull (همان کلاس باگ «برچسب سفید»).
+     * (🐛 audit ۲۰۲۶-۱۰-۰۶: پیش‌نمایش زنده با ناوبری آیفریم گم می‌شد — رفعش در JS این بخش است.)
      */
     private function applyCookieNoticeSettings(array $data): void
     {
         if (!empty($data['cookie_notice_position'])) {
             Setting::set('bootstrap_theme_cookie_notice_position', $data['cookie_notice_position']);
+        }
+        if (isset($data['cookie_days'])) {
+            Setting::set('bootstrap_theme_cookie_days', (string) (int) $data['cookie_days']);
+        }
+        if (isset($data['cookie_version'])) {
+            Setting::set('bootstrap_theme_cookie_version', (string) (int) $data['cookie_version']);
+        }
+        if (isset($data['cookie_fab'])) {
+            Setting::set('bootstrap_theme_cookie_fab_enabled', $data['cookie_fab'] ? '1' : '0');
+        }
+        if (array_key_exists('cookie_policy_page', $data)) {
+            Setting::set('bootstrap_theme_cookie_policy_page', $data['cookie_policy_page'] ?? '');
+        }
+        foreach (\App\Support\CookieConsent::textDefaults() as $key => $default) {
+            if (array_key_exists('cookie_' . $key, $data)) {
+                $value = trim((string) ($data['cookie_' . $key] ?? ''));
+                Setting::set('bootstrap_theme_cookie_' . $key, $value === '' ? $default : $value);
+            }
         }
     }
 

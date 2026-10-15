@@ -1,3 +1,15 @@
+{{-- ═══ عمومی ‹ بارگذاری صفحه ═══
+
+     ▓▓ نقشه‌ی کامل فایل‌های این بخش (RULES.md ۴.۱۰ — برای هر تغییری فقط همین‌ها) ▓▓
+     ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/page-loading.blade.php  ← همین فایل
+     ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/page-loading.js (wireImageUploadField مشترک در bootstrap-customizer.js)
+     ③ ذخیره (PHP):         BootstrapCustomizerController — pageLoadingDefaults() / pageLoadingRules() / applyPageLoadingSettings()
+     ④ منطق سایت:          app/Support/PageLoading.php
+     ⑤ markup/CSS سایت:     frontend/partials/_page_loading.blade.php (شرط @if در layout) + _page_loading_styles.blade.php
+     ⑥ پیش‌نمایش زنده‌ی سایت: frontend/partials/_page_loading_preview.blade.php
+     ⑦ تست:                 tests/Feature/CustomizerGeneralSectionTest.php
+     نقاط اتصال مشترک (تک‌خطی، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php (+ window.pbcInitial*
+     همین بخش بالای همان فایل)؛ import/صدا زدن ماژول JS در bootstrap-customizer.js (spread draft، init، resend در iframe load). --}}
 {{-- ═══ سطح ۳ — عمومی ‹ بارگذاری صفحه (Capture #196/#197) ═══
      طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا شده
      (audit کامل + تست end-to-end واقعی، بدون باگ کد — فقط یک Honest Gap

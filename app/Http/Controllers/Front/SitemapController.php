@@ -39,6 +39,7 @@ class SitemapController extends Controller
             ->values();
 
         $pages = Page::published()
+            ->when(\App\Support\Page404::selectedId(), fn ($q, $id) => $q->whereKeyNot($id)) // «برگه ۴۰۴» در نقشه‌ی سایت نیست
             ->select('slug', 'updated_at')
             ->orderBy('order_column')
             ->get();
