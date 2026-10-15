@@ -33,7 +33,7 @@
 @section('content')
 
 <div class="mb-5">
-    <p class="text-sm text-gray-500">فایل زیپ آپدیت ArtaCMS را اینجا بارگذاری کنید. محصولات، سفارش‌ها، تنظیمات، دیزاین و تصاویر سایت دست‌نخورده می‌مانند؛ قبل از هر تغییر از دیتابیس پشتیبان گرفته می‌شود.</p>
+    <p class="text-sm text-gray-500">فایل زیپ آپدیت {{ \App\Support\WhiteLabel::coreName() }} را اینجا بارگذاری کنید. محصولات، سفارش‌ها، تنظیمات، دیزاین و تصاویر سایت دست‌نخورده می‌مانند؛ قبل از هر تغییر از دیتابیس پشتیبان گرفته می‌شود.</p>
 </div>
 
 <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-5">
@@ -48,7 +48,7 @@
             </div>
             <div>
                 <h3 class="font-semibold text-gray-800 text-sm">نسخه‌ی نصب‌شده</h3>
-                <span class="text-xs text-gray-400 font-mono">ArtaCMS v{{ $currentVersion }}</span>
+                <span class="text-xs text-gray-400 font-mono">{{ \App\Support\WhiteLabel::coreName() }} v{{ $currentVersion }}</span>
             </div>
         </div>
 

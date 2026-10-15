@@ -79,7 +79,7 @@
     </tfoot>
 </table>
 
-<div class="footer">این گزارش توسط ArtaCMS تولید شده است</div>
+<div class="footer">این گزارش توسط {{ \App\Support\WhiteLabel::coreName() }} تولید شده است</div>
 
 </body>
 </html>

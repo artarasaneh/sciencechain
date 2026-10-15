@@ -134,6 +134,9 @@ layouts.app  (master — full HTML, header, footer)
     اولین تگ شروع شود (و تورفتگی روی خطِ `@include`)؛ markup دوسه‌خطی را partial نکن.
   - متن `@php` حتی داخل `{{-- ... --}}` قبل از حذف کامنت‌ها با `@endphp` بعدی جفت می‌شود (`storePhpBlocks`)
     ⇒ ParseError. در کامنت‌های Blade «@php»/«@verbatim» ننویس.
+  - شکل یک‌خطی `@php($x = …)` در فایلی که پایین‌ترش یک بلوک `@php … @endphp` دارد، با همان `@endphp` جفت
+    می‌شود ⇒ متغیرهای وسط تعریف نمی‌شوند («Undefined variable $showBlogMenu» در `admin/layouts/app` = کل پنل
+    مدیریت ۵۰۰). همیشه `@php $x = …; @endphp` بنویس (برچسب سفید، ۲۰۲۶-۱۰-۱۵ — تست Pest قبل از commit گرفت).
 
 
 ---

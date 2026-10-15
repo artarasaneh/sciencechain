@@ -37,7 +37,7 @@ import { SHARE_ICONS_GSE_TARGETS, shareIconsDraft, initShareIconsSection, resend
 // بقیه‌ی زیربخش‌های «عمومی» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها بالای Blade هر بخش)
 import { generalLayoutDraft, generalLayoutWidthsDraft, initGeneralLayoutMenus, initGeneralLayoutExtras, resendGeneralLayoutPreview } from './bootstrap-customizer/sections/general-layout.js';
 import { page404Draft, page404PreviewUrl, initPage404Section, resendPage404Preview } from './bootstrap-customizer/sections/page-404.js';
-import { whiteLabelDraft, initWhiteLabelSection } from './bootstrap-customizer/sections/white-label.js';
+import { whiteLabelDraft, initWhiteLabelSection, resendWhiteLabelPreview } from './bootstrap-customizer/sections/white-label.js';
 import { magicMouseDraft, initMagicMouseSection } from './bootstrap-customizer/sections/magic-mouse.js';
 import { customCodesDraft, initCustomCodesSection, resendCustomCodesPreview } from './bootstrap-customizer/sections/custom-codes.js';
 import { seoLabelsDraft, initSeoLabelsSection } from './bootstrap-customizer/sections/seo-labels.js';
@@ -1532,6 +1532,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendFooterDividerPreview(draft, sendPreview); // «پاورقی ‹ پاورقی (جداکننده)» — sections/footer-divider.js
         resendCustomCodesPreview(draft, sendPreview); // «عمومی ‹ کدهای دلخواه» — sections/custom-codes.js
         resendPage404Preview(draft, sendPreview); // «عمومی ‹ صفحه خطا ۴۰۴» — sections/page-404.js
+        resendWhiteLabelPreview(draft, sendPreview); // «عمومی ‹ برچسب سفید» — sections/white-label.js
         // 🐛 audit ۲۰۲۶-۱۰-۰۶: قبلاً اینجا نبود (پیش‌نمایش «پیغام کوکی» با ناوبری آیفریم گم می‌شد، RULES.md ۴.۱)
         resendCookieNoticePreview(draft, sendPreview); // «عمومی ‹ پیغام کوکی» — sections/cookie-notice.js
         resendShareIconsPreview(draft, sendPreview); // «عمومی ‹ آیکون‌های اشتراک‌گذاری» — sections/share-icons.js (🐛 audit ۲۰۲۶-۱۰-۱۵)
@@ -2260,7 +2261,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initShareIconsSection({ draft, sendPreview });
 
     // «عمومی ‹ برچسب سفید» — sections/white-label.js (همین نقطه)
-    initWhiteLabelSection({ draft, wireImageUploadField });
+    initWhiteLabelSection({ draft, sendPreview, wireImageUploadField });
 
     // باکس‌های رنگ اختیاری (بدون مقدار پیش‌فرض) — همون colorPicker
     // singleton موجود، با opaque:false (چون این رنگ‌ها می‌تونن شفافیت هم

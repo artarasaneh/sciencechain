@@ -17,14 +17,16 @@
                         ? 'admin.themes.bootstrap.customizer'
                         : 'admin.themes.customize';
                     $canCustomize = \Illuminate\Support\Facades\Route::has($themeCustomizeRoute);
+                    // «برچسب سفید» (بوت‌استرپ کاستومایزر ‹ عمومی) — نام/توضیح/تصویر/سازنده‌ی نمایشی
+                    $card = \App\Support\WhiteLabel::themeCard($theme);
                 @endphp
                 <div class="bg-white rounded-2xl border {{ $theme->is_active ? 'border-[#1967d2]/50 ring-1 ring-[#1967d2]/20' : 'border-gray-200' }} overflow-hidden hover:shadow-md transition-shadow duration-200 flex flex-col">
 
                     {{-- پیش‌نمایش — کادر نازک آبی دور خودِ تصویر --}}
                     <div class="p-3 pb-0">
                         <div class="rounded-lg overflow-hidden border border-[#1967d2] bg-gray-50">
-                            @if ($theme->preview_image)
-                                <img src="{{ asset($theme->preview_image) }}" alt="{{ $theme->name }}"
+                            @if ($card['image'] !== '')
+                                <img src="{{ $card['image'] }}" alt="{{ $card['name'] }}"
                                      class="w-full h-40 object-cover">
                             @else
                                 <div class="w-full h-40 flex items-center justify-center text-gray-300">
@@ -41,7 +43,7 @@
 
                         {{-- نام قالب — یک خط، بج «فعال» سمت دیگه --}}
                         <div class="flex items-center justify-between gap-2 mb-1">
-                            <h3 class="font-semibold text-gray-800 text-sm truncate" title="{{ $theme->name }}">{{ $theme->name }}</h3>
+                            <h3 class="font-semibold text-gray-800 text-sm truncate" title="{{ $card['name'] }}">{{ $card['name'] }}</h3>
                             @if ($theme->is_active)
                                 <span class="shrink-0 inline-flex items-center gap-1 bg-green-50 text-green-700 text-[11px] font-medium px-2 py-0.5 rounded-full">
                                     <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
@@ -52,8 +54,8 @@
 
                         <p class="text-xs text-gray-400 mb-3">
                             نسخه {{ $theme->version ?: '—' }}
-                            @if ($theme->author)
-                                · {{ $theme->author }}
+                            @if ($card['author'] !== '')
+                                · {{ $card['author'] }}
                             @endif
                         </p>
 
@@ -69,7 +71,7 @@
                             </button>
                             <div x-show="open" x-transition x-cloak
                                  class="mt-2 text-xs text-gray-500 leading-6 px-3">
-                                {{ $theme->description ?: 'توضیحاتی برای این قالب ثبت نشده است.' }}
+                                {{ $card['description'] !== '' ? $card['description'] : 'توضیحاتی برای این قالب ثبت نشده است.' }}
                             </div>
                         </div>
 
@@ -88,7 +90,7 @@
                                 <form action="{{ route('admin.themes.activate', $theme) }}" method="POST" class="flex-1">
                                     @csrf
                                     <button type="submit"
-                                            onclick="return confirm('آیا از فعال‌سازی قالب «{{ $theme->name }}» مطمئن هستید؟')"
+                                            onclick="return confirm({{ \Illuminate\Support\Js::from('آیا از فعال‌سازی قالب «' . $card['name'] . '» مطمئن هستید؟') }})"
                                             class="w-full inline-flex items-center justify-center gap-1.5 border border-[#1967d2] text-[#1967d2] text-xs font-medium rounded-lg py-2 hover:bg-[#1967d2] hover:text-white transition-colors">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>

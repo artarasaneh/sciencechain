@@ -69,8 +69,10 @@ $fbCustomCss  = pbBuildCustomCss($fbContainers);
                         <div class="site-footer__copyright">
                             &copy; کپی‌رایت {{ date('Y') }} — کلیه حقوق این وب‌سایت برای {{ config('app.name') }} محفوظ است.
                         </div>
+                        {{-- «برچسب سفید» ‹ سازنده (بوت‌استرپ کاستومایزر ‹ عمومی) — App\Support\WhiteLabel::author() --}}
+                        @php $wlAuthor = \App\Support\WhiteLabel::author(); @endphp
                         <div class="site-footer__payments">
-                            طراحی و توسعه توسط <a href="https://artarasaneh.ir" target="_blank" rel="noopener">آرتا رسانه</a>
+                            طراحی و توسعه توسط @if ($wlAuthor['link'] !== '')<a href="{{ $wlAuthor['link'] }}" target="_blank" rel="noopener">{{ $wlAuthor['name'] }}</a>@else<span>{{ $wlAuthor['name'] }}</span>@endif
                         </div>
                     </div>
                 </div>

@@ -711,6 +711,7 @@ var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._page_404_preview')
 @include('frontend.partials._share_icons_preview')
 @include('frontend.partials._custom_codes_preview')
+@include('frontend.partials._white_label_preview')
 @include('frontend.partials._header_sticky_preview')
 @include('frontend.partials._header_mobile_preview')
 @include('frontend.partials._header_extra_preview')
@@ -1861,6 +1862,8 @@ window.addEventListener('message', function (event) {
         if (!zoneEl && (msg.value || []).length) { zoneEl = bscEnsureBarZone(zp, zn); }
         bscRenderTopbarZone(zoneEl, bscTopbarZoneData[msg.field], BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
         bscBarVisibility(zp);
+    } else if (msg.field === 'wl_author') {
+        bscWhiteLabelPreview(msg.field, msg.value); // «عمومی ‹ برچسب سفید» — frontend/partials/_white_label_preview.blade.php
     } else if (msg.field === 'page_404_description') {
         bscPage404Preview(msg.field, msg.value); // «عمومی ‹ صفحه خطا ۴۰۴» — frontend/partials/_page_404_preview.blade.php
     } else if (msg.field === 'page_404_button_text') {
