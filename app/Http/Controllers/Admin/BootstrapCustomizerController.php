@@ -1221,16 +1221,18 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «پیغام کوکی» به
         // applyCookieNoticeSettings() منتقل شده.
         $this->applyCookieNoticeSettings($data);
-        if (isset($data['custom_codes_css'])) {
-            Setting::set('bootstrap_theme_custom_codes_css', self::sanitizeCustomCss($data['custom_codes_css']));
+        // 🐛 رفع شد (audit «عمومی» ۲۰۲۶-۱۰-۱۵): `isset` → `array_key_exists`؛ میدلور
+        // ConvertEmptyStringsToNull رشته‌ی خالی را null می‌کند و فیلد خالی‌شده هیچ‌وقت پاک نمی‌شد.
+        if (array_key_exists('custom_codes_css', $data)) {
+            Setting::set('bootstrap_theme_custom_codes_css', self::sanitizeCustomCss((string) $data['custom_codes_css']));
         }
-        if (isset($data['custom_codes_js'])) {
-            Setting::set('bootstrap_theme_custom_codes_js', str_ireplace('</script', '', $data['custom_codes_js']));
+        if (array_key_exists('custom_codes_js', $data)) {
+            Setting::set('bootstrap_theme_custom_codes_js', str_ireplace('</script', '', (string) $data['custom_codes_js']));
         }
-        if (isset($data['custom_codes_before_head'])) {
+        if (array_key_exists('custom_codes_before_head', $data)) {
             Setting::set('bootstrap_theme_custom_codes_before_head', $data['custom_codes_before_head']);
         }
-        if (isset($data['custom_codes_before_body'])) {
+        if (array_key_exists('custom_codes_before_body', $data)) {
             Setting::set('bootstrap_theme_custom_codes_before_body', $data['custom_codes_before_body']);
         }
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «برچسب‌های سئو
@@ -1549,10 +1551,12 @@ class BootstrapCustomizerController extends Controller
      */
     private function applyPage404Settings(array $data): void
     {
-        if (isset($data['page_404_description'])) {
+        // 🐛 رفع شد (audit «عمومی» ۲۰۲۶-۱۰-۱۵): `isset` → `array_key_exists`؛ میدلور
+        // ConvertEmptyStringsToNull رشته‌ی خالی را null می‌کند و فیلد خالی‌شده هیچ‌وقت پاک نمی‌شد.
+        if (array_key_exists('page_404_description', $data)) {
             Setting::set('bootstrap_theme_page_404_description', $data['page_404_description']);
         }
-        if (isset($data['page_404_button_text'])) {
+        if (array_key_exists('page_404_button_text', $data)) {
             Setting::set('bootstrap_theme_page_404_button_text', $data['page_404_button_text']);
         }
     }
@@ -1609,7 +1613,9 @@ class BootstrapCustomizerController extends Controller
         if (!empty($data['page_loading_type'])) {
             Setting::set('bootstrap_theme_page_loading_type', $data['page_loading_type']);
         }
-        if (isset($data['page_loading_image'])) {
+        // 🐛 رفع شد (audit «عمومی» ۲۰۲۶-۱۰-۱۵): `isset` → `array_key_exists`؛ میدلور
+        // ConvertEmptyStringsToNull رشته‌ی خالی را null می‌کند و فیلد خالی‌شده هیچ‌وقت پاک نمی‌شد.
+        if (array_key_exists('page_loading_image', $data)) {
             Setting::set('bootstrap_theme_page_loading_image', $data['page_loading_image']);
         }
     }
@@ -1662,7 +1668,9 @@ class BootstrapCustomizerController extends Controller
         if (isset($data['share_icons_enabled'])) {
             Setting::set('bootstrap_theme_share_icons_enabled', json_encode(array_values($data['share_icons_enabled']), JSON_UNESCAPED_UNICODE));
         }
-        if (isset($data['share_title'])) {
+        // 🐛 رفع شد (audit «عمومی» ۲۰۲۶-۱۰-۱۵): `isset` → `array_key_exists`؛ میدلور
+        // ConvertEmptyStringsToNull رشته‌ی خالی را null می‌کند و فیلد خالی‌شده هیچ‌وقت پاک نمی‌شد.
+        if (array_key_exists('share_title', $data)) {
             Setting::set('bootstrap_theme_share_title', $data['share_title']);
         }
         if (!empty($data['share_color_mode'])) {
