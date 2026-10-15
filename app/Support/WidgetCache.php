@@ -47,6 +47,7 @@ class WidgetCache
     private const REQUEST_DEPENDENT_TYPES = [
         'login-register', 'cart', 'recently-viewed', 'calendar', 'product_categories',
         'product-rating-filter', 'product-price-filter', 'product-active-filters',
+        'product-attribute-filter',
     ];
 
     /**

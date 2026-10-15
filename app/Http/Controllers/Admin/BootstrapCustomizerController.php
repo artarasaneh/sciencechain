@@ -1032,6 +1032,12 @@ class BootstrapCustomizerController extends Controller
         // ثابت جای‌گیرنده).
         $settings['custom_menus'] = Menu::orderBy('name')->get(['id', 'name']);
 
+        // «ابزارک‌ها ‹ فیلتر کردن محصولات بر اساس صفت» — دراپ‌داون «خاصیت» = ویژگی‌های
+        // واقعی «ویژگی‌های محصول» (جدول ماژول Shop؛ بدون ماژول/جدول ⇒ لیست خالی).
+        $settings['product_attributes'] = \Illuminate\Support\Facades\Schema::hasTable('product_attributes')
+            ? \Modules\Shop\Models\ProductAttribute::orderBy('order_column')->orderBy('id')->get(['id', 'name'])
+            : collect();
+
         // پاپ‌آپ عمومی استایل («GSE») — هر هدف رشته‌ی JSON خام (یا '{}'
         // وقتی هنوز چیزی ذخیره نشده)، مستقیم به JS پاس داده می‌شه تا
         // خودش parse کنه.

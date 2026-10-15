@@ -45,6 +45,8 @@
         window.pbcHeaderPatternPlainPages = @json($settings['header_pattern_plain_pages']);
         {{-- «ابزارک‌ها ‹ منوی دلخواه» — لیست واقعیِ جدول menus. --}}
         window.pbcCustomMenus = @json($settings['custom_menus']);
+        {{-- «ابزارک‌ها ‹ فیلتر کردن محصولات بر اساس صفت» — ویژگی‌های واقعی محصول. --}}
+        window.pbcProductAttributes = @json($settings['product_attributes']);
         window.pbcInitialCustomCss = @json($settings['custom_css']);
         window.pbcInitialCustomCodesCss = @json($settings['custom_codes_css']);
         window.pbcInitialCustomCodesJs = @json($settings['custom_codes_js']);

@@ -55,10 +55,13 @@ class WidgetActiveProductFilters
                     fn ($v) => (int) $v !== (int) $valueId
                 ));
                 if (empty($p['attr'][$attributeId])) {
-                    unset($p['attr'][$attributeId]);
+                    // «نوع جستجو»ی همون ویژگی (attr_query، ابزارک «فیلتر بر اساس صفت») هم بی‌معنی می‌شه
+                    unset($p['attr'][$attributeId], $p['attr_query'][$attributeId]);
                 }
-                if (empty($p['attr'])) {
-                    unset($p['attr']);
+                foreach (['attr', 'attr_query'] as $k) {
+                    if (isset($p[$k]) && empty($p[$k])) {
+                        unset($p[$k]);
+                    }
                 }
                 $items->push([
                     'label' => ($value->attribute?->name ? $value->attribute->name . ': ' : '') . $value->value,
