@@ -108,6 +108,10 @@ import { widgetsRenderProductPriceFilterFields } from './widgets/product-price-f
 export function initWidgetsSection({
     menusApiFetch, menusApiErrorMessage, escapeHtml, sendPreview, showPage,
     openIconPicker, renderPatternOptionsJs, gseOpen, widgetsGseTargetKey,
+    // 🐛 رفع‌شده: widgetsOpenInstanceGse این چهار تا رو استفاده می‌کرد ولی پاس
+    // داده نمی‌شدن ⇒ دکمه‌ی «کانتینر» هر ابزارک با «gseWidgetInstances is not
+    // defined» می‌شکست و پاپ‌آپ GSE باز نمی‌شد.
+    gseWidgetInstances, gseDeepMerge, gseDefaultData, gseNormalizeStyleData,
 }) {
 
     /* ═══════════════════════════════════════════════════════════════

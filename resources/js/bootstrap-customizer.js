@@ -2293,6 +2293,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initWidgetsSection({
         menusApiFetch, menusApiErrorMessage, escapeHtml, sendPreview, showPage,
         openIconPicker, renderPatternOptionsJs, gseOpen, widgetsGseTargetKey,
+        gseWidgetInstances, gseDeepMerge, gseDefaultData, gseNormalizeStyleData,
     });
 
     /* ═════════════════════ خط سوم «طرح‌بندی» — عرض سایت/موبایل/تبلت + دو سوییچ ═════════════════════
