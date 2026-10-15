@@ -22,12 +22,10 @@
      نقاط اتصال مشترک (فقط یک خط، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php؛
      import + Object.assign(GSE_TARGETS, ...) + import/صدا زدن init/draft در bootstrap-customizer.js.
      ⚠️ دست‌نخورده (چندبخشی/مشترک، طبق RULES.md ۴.۱۰.۶):
-     - GSE_STYLE_KEYS (ثابت کلاس کنترلر) — هر ۲۰ کلید project_single_*_style از قبل اونجان.
+     - GSE_STYLE_KEYS (ثابت کلاس کنترلر) — هر ۱۸ کلید project_single_*_style از قبل اونجان.
      - bs_bar_gse_selectors() (app/helpers.php) — چندبخشی، بدون ارتباط به این بخش.
-     ⚠️ یافته‌ی audit — ۱۶ از ۲۰ کلید سلکتور واقعی گرفتن (رفع شد، به دستور کاربر). ۴ تای باقی‌مانده
+     ⚠️ یافته‌ی audit — ۱۶ از ۱۸ کلید سلکتور واقعی گرفتن (رفع شد، به دستور کاربر؛ «شکل عنوان ۱/۲» ۲۰۲۶-۱۰-۱۵ حذف شدند). ۲ تای باقی‌مانده
      عمداً selector:null موندن — RULES.md ۴.۵ (هیچ خروجی جعلی ساخته نشد):
-     - شکل عنوان ۱/۲: عیناً همون گپِ platform-wide خواهر وبلاگی‌اش (blog-single-related-heading-shape-1/2
-       هم از قبل selector:null هستن — حتی خودِ وبلاگ هم این دو رو هیچ‌وقت مارک‌آپ نکرده).
      - لینک‌های متا: معادل وبلاگی‌اش لینک دسته‌بندی پست مرتبطه؛ مدل Project اصلاً دسته‌بندی ندارد.
      - دیدگاه‌ها: مدل Project هیچ سیستم دیدگاهی ندارد (برخلاف Post/PostComments.php) — ساختنش یک
        فیچر کاملاً جدیده (migration/مدل/کنترلر)، نه یک سلکتور CSS؛ تصمیم محصولی جداست. --}}
@@ -63,8 +61,6 @@
                     <div class="pbc-grid">
                         <div class="pbc-tile" data-gse-open="project-single-related-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
                         <div class="pbc-tile" data-gse-open="project-single-related-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-related-heading-shape-1"><i class="fa-solid fa-shapes"></i><span>شکل عنوان ۱</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-related-heading-shape-2"><i class="fa-solid fa-shapes"></i><span>شکل عنوان ۲</span></div>
                         <div class="pbc-tile" data-gse-open="project-single-related-posts"><i class="fa-regular fa-file-lines"></i><span>نوشته ها</span></div>
                         <div class="pbc-tile" data-gse-open="project-single-related-images"><i class="fa-regular fa-image"></i><span>تصاویر</span></div>
                         <div class="pbc-tile" data-gse-open="project-single-related-titles"><i class="fa-solid fa-heading"></i><span>عنوان ها</span></div>

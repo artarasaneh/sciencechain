@@ -75,18 +75,5 @@
                     <div class="pbc-tile" id="pbcOpenWidgetsStyle"><i class="fa-solid fa-table-cells-large"></i><span>ابزارک‌ها</span></div>
                     <div class="pbc-tile" id="pbcOpenHeadingsStyle"><i class="fa-solid fa-heading"></i><span>عنوان‌ها</span></div>
                     <div class="pbc-tile" id="pbcOpenLinksStyle"><i class="fa-solid fa-link"></i><span>لینک‌ها</span></div>
-                    <div class="pbc-tile" id="pbcOpenHeadingShape1Style"><i class="fa-regular fa-square-check"></i><span>شکل عنوان ۱</span></div>
-                    <div class="pbc-tile" id="pbcOpenHeadingShape2Style"><i class="fa-regular fa-square-check"></i><span>شکل عنوان ۲</span></div>
-                </div>
-
-                <div class="pbc-section-bar"><span>طرح کیت دلخواه</span> <i class="fa-solid fa-palette"></i></div>
-                <div class="pbc-kit-box">
-                    <div class="pbc-field-label">
-                        <span>افزودن طرح کیت دلخواه</span>
-                    </div>
-                    <p class="pbc-field-hint">بعد از افزودن، تنظیمات را ذخیره کنید و صفحه را بارگذاری مجدد کنید.</p>
-                    <button type="button" class="pbc-btn-add" data-goto="placeholder" data-placeholder-title="طرح کیت دلخواه">
-                        <i class="fa-solid fa-plus"></i> افزودن
-                    </button>
                 </div>
             </div>

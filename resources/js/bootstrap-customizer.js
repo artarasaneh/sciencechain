@@ -147,8 +147,8 @@ function gseDefaultData() {
 // hasHover/hasDisplay تعیین می‌کنه تب هاور/بخش «نمایش و موقعیت» توی UI
 // دیده بشه یا نه (طبق درخواست دقیق کاربر برای هرکدوم)؛ selector همون
 // چیزیه که سمت PHP (bs_global_style_css) روش CSS تولید می‌کنه.
-// «عمومی ‹ رنگ‌ها و طرح‌ها» (۱۱ کاشی: whole-site/buttons/images/hint-text/
-// input-text/sidebar/widgets/headings/links/heading-shape-1/heading-shape-2)
+// «عمومی ‹ رنگ‌ها و طرح‌ها» (۹ کاشی: whole-site/buttons/images/hint-text/
+// input-text/sidebar/widgets/headings/links)
 // طبق قانون ۴.۸ RULES.md به یک ماژول مستقل منتقل شده
 // (sections/general-colors.js) و پایین‌تر merge می‌شه.
 const GSE_TARGETS = {
@@ -324,8 +324,6 @@ GSE_TARGETS['blog-single-nav-subtitle']  = { label: 'عنوان فرعی',   has
 // «نوشته‌های مرتبط و دیدگاه‌ها».
 GSE_TARGETS['blog-single-related-container']       = { label: 'کانتینر',       hasHover: false, hasDisplay: true, selector: '.bs-bsg-related', draftKey: 'blog_single_related_container_style' };
 GSE_TARGETS['blog-single-related-title']           = { label: 'عنوان',         hasHover: false, hasDisplay: true, selector: '.bs-bsg-related-title', draftKey: 'blog_single_related_title_style' };
-GSE_TARGETS['blog-single-related-heading-shape-1'] = { label: 'شکل عنوان ۱',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_related_heading_shape_1_style' };
-GSE_TARGETS['blog-single-related-heading-shape-2'] = { label: 'شکل عنوان ۲',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_related_heading_shape_2_style' };
 GSE_TARGETS['blog-single-related-posts']           = { label: 'نوشته‌ها',      hasHover: true,  hasDisplay: true, selector: '.bs-bsg-rel-post', draftKey: 'blog_single_related_posts_style' };
 GSE_TARGETS['blog-single-related-images']          = { label: 'تصاویر',       hasHover: true,  hasDisplay: true, selector: '.bs-bsg-rel-image', draftKey: 'blog_single_related_images_style' };
 GSE_TARGETS['blog-single-related-titles']          = { label: 'عنوان‌ها',      hasHover: true,  hasDisplay: true, selector: '.bs-bsg-rel-title', draftKey: 'blog_single_related_titles_style' };

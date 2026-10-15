@@ -1212,8 +1212,6 @@
                 <div class="pbc-grid">
                     <div class="pbc-tile" data-gse-open="blog-single-related-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
                     <div class="pbc-tile" data-gse-open="blog-single-related-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-related-heading-shape-1"><i class="fa-solid fa-shapes"></i><span>شکل عنوان ۱</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-related-heading-shape-2"><i class="fa-solid fa-shapes"></i><span>شکل عنوان ۲</span></div>
                     <div class="pbc-tile" data-gse-open="blog-single-related-posts"><i class="fa-regular fa-file-lines"></i><span>نوشته ها</span></div>
                     <div class="pbc-tile" data-gse-open="blog-single-related-images"><i class="fa-regular fa-image"></i><span>تصاویر</span></div>
                     <div class="pbc-tile" data-gse-open="blog-single-related-titles"><i class="fa-solid fa-heading"></i><span>عنوان ها</span></div>

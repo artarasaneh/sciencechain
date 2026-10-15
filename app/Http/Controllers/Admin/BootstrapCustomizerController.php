@@ -32,7 +32,6 @@ class BootstrapCustomizerController extends Controller
         'global_style', 'buttons_style', 'images_style',
         'hint_text_style', 'input_text_style', 'sidebar_style',
         'widgets_style', 'headings_style', 'links_style',
-        'heading_shape_1_style', 'heading_shape_2_style',
         'page_loading_loader_style', 'page_loading_bg_style',
         'share_title_style', 'share_container_style', 'share_icons_style', 'share_inline_title_style',
         // «تایپوگرافی» — «کل سایت»/«عنوان‌ها»/«لینک‌ها» بالا reuse می‌شن،
@@ -509,8 +508,6 @@ class BootstrapCustomizerController extends Controller
         'footer_widgets_inner_row_style',
         'footer_widgets_widgets_style',
         'footer_widgets_titles_style',
-        'footer_widgets_heading_shape_1_style',
-        'footer_widgets_heading_shape_2_style',
         'footer_widgets_links_style',
         // «پاورقی ‹ تنظیمات بیشتر» (Capture265).
         'footer_extra_back_to_top_style',
@@ -547,8 +544,6 @@ class BootstrapCustomizerController extends Controller
         // «نوشته‌های مرتبط و دیدگاه‌ها».
         'blog_single_related_container_style',
         'blog_single_related_title_style',
-        'blog_single_related_heading_shape_1_style',
-        'blog_single_related_heading_shape_2_style',
         'blog_single_related_posts_style',
         'blog_single_related_images_style',
         'blog_single_related_titles_style',
@@ -583,8 +578,6 @@ class BootstrapCustomizerController extends Controller
         // «نوشته‌های مرتبط و دیدگاه‌ها».
         'project_single_related_container_style',
         'project_single_related_title_style',
-        'project_single_related_heading_shape_1_style',
-        'project_single_related_heading_shape_2_style',
         'project_single_related_posts_style',
         'project_single_related_images_style',
         'project_single_related_titles_style',

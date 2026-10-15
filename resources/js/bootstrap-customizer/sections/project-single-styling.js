@@ -10,11 +10,8 @@
 // از قبل موجود در همون فایل، صفر حدس). با همین تغییر + افزودن همین سلکتورها به
 // $bsGseSelectors/BSC_GSE_SELECTORS (layouts/app.blade.php)، این ۱۶ کلید حالا هم CSS واقعی
 // روی سایت منتشرشده تولید می‌کنن هم پیش‌نمایش زنده‌شون کار می‌کنه.
-// ⚠️ ۴ کلید باقی‌مانده عمداً selector:null موندن — نه چون جداسازی ناقص بوده، بلکه چون واقعاً
+// ⚠️ ۲ کلید باقی‌مانده عمداً selector:null موندن («شکل عنوان ۱/۲» ۲۰۲۶-۱۰-۱۵ حذف شدند) — نه چون جداسازی ناقص بوده، بلکه چون واقعاً
 // markup/داده‌ی پشتیبان ندارن (RULES.md ۴.۵ — خروجی جعلی ساخته نشد، حدس زده نشد):
-// - related-heading-shape-1/2: عیناً همون گپِ از قبل مستندِ خواهر وبلاگی‌اش
-//   (blog-single-related-heading-shape-1/2 هم در GSE_TARGETS با همین selector:null — خودِ
-//   بلاگ هم هیچ‌وقت این دو تا رو مارک‌آپ نکرده، platform-wide gap، نه مخصوص پروژه‌ها).
 // - related-meta-links: معادل بلاگی‌اش لینک دسته‌بندی پست مرتبط است (.bs-bsg-rel-meta-link)؛
 //   مدل Project اصلاً ستون/رابطه‌ی دسته‌بندی ندارد (تأیید شده با خوندن مستقیم مدل/migration) —
 //   هیچ لینک واقعی‌ای برای استایل‌دادن وجود ندارد.
@@ -37,8 +34,6 @@ export const PROJECT_SINGLE_STYLING_GSE_TARGETS = {
     // «نوشته‌های مرتبط و دیدگاه‌ها».
     'project-single-related-container':       { label: 'کانتینر',      hasHover: false, hasDisplay: true, selector: '#bsPsRelated', draftKey: 'project_single_related_container_style' },
     'project-single-related-title':           { label: 'عنوان',        hasHover: false, hasDisplay: true, selector: '#bsPsRelatedTitle', draftKey: 'project_single_related_title_style' },
-    'project-single-related-heading-shape-1': { label: 'شکل عنوان ۱',  hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_related_heading_shape_1_style' },
-    'project-single-related-heading-shape-2': { label: 'شکل عنوان ۲',  hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_related_heading_shape_2_style' },
     'project-single-related-posts':           { label: 'نوشته‌ها',     hasHover: true,  hasDisplay: true, selector: '.bs-proj-s-rel-post', draftKey: 'project_single_related_posts_style' },
     'project-single-related-images':          { label: 'تصاویر',      hasHover: true,  hasDisplay: true, selector: '.bs-proj-s-rel-image', draftKey: 'project_single_related_images_style' },
     'project-single-related-titles':          { label: 'عنوان‌ها',     hasHover: true,  hasDisplay: true, selector: '.bs-proj-s-rel-title', draftKey: 'project_single_related_titles_style' },
