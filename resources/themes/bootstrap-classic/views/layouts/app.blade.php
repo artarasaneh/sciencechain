@@ -476,7 +476,9 @@
         /* «پیغام کوکی» */
         .bsc-cookie { position: fixed; z-index: 9998; max-width: 340px; background: #212529; color: #fff; border-radius: .5rem; padding: .9rem 1rem; box-shadow: 0 4px 20px rgba(0,0,0,.3); font-size: .85rem; margin: 1rem; }
         .bsc-cookie.pos-bottom-left { bottom: 0; left: 0; } .bsc-cookie.pos-bottom-right { bottom: 0; right: 0; }
-        .bsc-cookie.pos-bottom-center { bottom: 0; left: 50%; transform: translateX(-50%); }
+        /* 🐛 رفع شد (audit «عمومی» ۲۰۲۶-۱۰-۱۵): با left:50% عرض جعبه به نیمه‌ی صفحه محدود می‌شد
+           (روی موبایل ~۱۵۰px، متن چندخطی و باریک)؛ وسط‌چین با left/right صفر + margin-inline:auto. */
+        .bsc-cookie.pos-bottom-center { bottom: 0; left: 0; right: 0; width: fit-content; max-width: min(340px, calc(100% - 2rem)); margin-inline: auto; }
         .bsc-cookie.pos-top-left { top: 0; left: 0; } .bsc-cookie.pos-top-right { top: 0; right: 0; }
         .bsc-cookie[hidden] { display: none; }
         /* «عرض سایت»: کانتینرهای غیر تمام‌عرض */
