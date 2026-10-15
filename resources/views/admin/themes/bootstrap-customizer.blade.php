@@ -126,7 +126,6 @@
         window.pbcInitialShareTitle = @json($settings['share_title']);
         window.pbcInitialShareColorMode = @json($settings['share_color_mode']);
         window.pbcInitialShareInlineTitleEnabled = @json($settings['share_inline_title_enabled']);
-        window.pbcInitialMagicMouseType = @json($settings['magic_mouse_type']);
         {{-- «سربرگ ‹ شبکه‌های اجتماعی» — لیست آیتم‌ها یک آرایه‌ی آبجکته
              (نه یک مقدار اسکالر ساده)، پس بر خلاف بقیه‌ی فیلدهای این
              صفحه که مستقیم از DOM خونده می‌شن، این یکی نیاز به یک
@@ -165,13 +164,6 @@
         window.pbcInitialMobileHeaderLeft = @json($settings['mobile_header_left']);
         window.pbcInitialMobileHeaderCenter = @json($settings['mobile_header_center']);
         window.pbcInitialMobileHeaderRight = @json($settings['mobile_header_right']);
-        window.pbcInitialMm1InnerRingColor = @json($settings['mm1_inner_ring_color']);
-        window.pbcInitialMm1OuterCircleColor = @json($settings['mm1_outer_circle_color']);
-        window.pbcInitialMm1HoverColor = @json($settings['mm1_hover_color']);
-        @foreach (\App\Http\Controllers\Admin\BootstrapCustomizerController::MAGIC_MOUSE_SIMPLE_TYPES as $mmN => $mmColorCount)
-            window.pbcInitialMm{{ $mmN }}Color1 = @json($settings['mm' . $mmN . '_color_1']);
-            window.pbcInitialMm{{ $mmN }}Color2 = @json($settings['mm' . $mmN . '_color_2']);
-        @endforeach
     </script>
     @vite(['resources/js/app.js', 'resources/js/bootstrap-customizer.js'])
     <style>
@@ -404,7 +396,7 @@
             width: 32px; height: 32px; border-radius: 6px; border: 2px solid #333e4d;
             padding: 0; cursor: pointer; background: none;
         }
-        {{-- «ماوس جادویی ‹ نوع ۱»: باکس رنگ اختیاری (بدون مقدار پیش‌فرض) —
+        {{-- باکس رنگ اختیاری (بدون مقدار پیش‌فرض؛ ساخته‌شده برای «ماوس جادویی» که ۲۰۲۶-۱۰-۱۵ حذف شد، حالا مشترک) —
              طبق عکس مرجع با یک الگوی شطرنجی (نه خط قرمز مورب GSE، نه
              پرشدگی تخت رنگ اصلی/دوم) نشون داده می‌شه که «هیچ رنگی ست
              نشده»؛ با انتخاب رنگ، پس‌زمینه به همون رنگ solid تبدیل می‌شه. --}}
@@ -1509,7 +1501,6 @@
                 <div class="pbc-row" data-goto="general-404">صفحه خطا ۴۰۴ <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
                 <div class="pbc-row" data-goto="general-share-icons">آیکون‌های اشتراک‌گذاری <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
                 <div class="pbc-row" data-goto="general-white-label">برچسب سفید <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
-                <div class="pbc-row" data-goto="general-magic-mouse">ماوس جادویی <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
                 <div class="pbc-row" data-goto="general-cookie-notice">پیغام کوکی <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
                 <div class="pbc-row" data-goto="general-custom-codes">کدهای دلخواه <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
                 <div class="pbc-row" data-goto="general-seo-labels">برچسب‌های سئو و عنوان <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
@@ -1527,8 +1518,6 @@
             @include('admin.themes.bootstrap-customizer.share-icons')
 
             @include('admin.themes.bootstrap-customizer.white-label')
-
-            @include('admin.themes.bootstrap-customizer.magic-mouse')
 
             @include('admin.themes.bootstrap-customizer.cookie-notice')
 

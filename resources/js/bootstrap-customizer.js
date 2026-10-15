@@ -38,7 +38,6 @@ import { SHARE_ICONS_GSE_TARGETS, shareIconsDraft, initShareIconsSection, resend
 import { generalLayoutDraft, generalLayoutWidthsDraft, initGeneralLayoutMenus, initGeneralLayoutExtras, resendGeneralLayoutPreview } from './bootstrap-customizer/sections/general-layout.js';
 import { page404Draft, page404PreviewUrl, initPage404Section, resendPage404Preview } from './bootstrap-customizer/sections/page-404.js';
 import { whiteLabelDraft, initWhiteLabelSection, resendWhiteLabelPreview } from './bootstrap-customizer/sections/white-label.js';
-import { magicMouseDraft, initMagicMouseSection } from './bootstrap-customizer/sections/magic-mouse.js';
 import { customCodesDraft, initCustomCodesSection, resendCustomCodesPreview } from './bootstrap-customizer/sections/custom-codes.js';
 import { seoLabelsDraft, initSeoLabelsSection } from './bootstrap-customizer/sections/seo-labels.js';
 import { generalSpeedDraft, initGeneralSpeedSection } from './bootstrap-customizer/sections/general-speed.js';
@@ -1261,7 +1260,6 @@ document.addEventListener('DOMContentLoaded', function () {
         ...page404Draft(), // «عمومی ‹ صفحه خطا ۴۰۴» — sections/page-404.js
         ...shareIconsDraft(), // «عمومی ‹ آیکون‌های اشتراک‌گذاری» — sections/share-icons.js
         ...whiteLabelDraft(), // «عمومی ‹ برچسب سفید» — sections/white-label.js
-        ...magicMouseDraft(), // «عمومی ‹ ماوس جادویی» — sections/magic-mouse.js
         // «عمومی ‹ پیغام کوکی» — sections/cookie-notice.js
         ...cookieNoticeDraft(),
         ...customCodesDraft(), // «عمومی ‹ کدهای دلخواه» — sections/custom-codes.js
@@ -2288,10 +2286,6 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     }
-    /* «عمومی ‹ ماوس جادویی» — sections/magic-mouse.js. صدا زده‌شدن بعد از wireOptionalColorSwatch بالا
-       (تابع مشترک چند بخش، همین فایل)؛ ترتیب listenerها عیناً قبلی. */
-    initMagicMouseSection({ draft, wireOptionalColorSwatch });
-
     /* ───────────── «عمومی ‹ پیغام کوکی» — رضایت کوکی GDPR — sections/cookie-notice.js (همین نقطه) ───────────── */
     initCookieNoticeSection({ draft, sendPreview });
 
