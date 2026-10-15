@@ -1,9 +1,8 @@
 <div class="site-footer__widgets-grid" style="--footer-cols: {{ $columns->count() }};">
     @foreach($columns as $column)
         <div class="site-footer__widgets-grid-col">
-            @foreach($column['widgets'] as $widget)
-                @includeIf('widgets.types.' . $widget->type, ['widget' => $widget])
-            @endforeach
+            {{-- همون حلقه‌ی widgets.zone تا ۴ سوییچ مشترک و «کانتینر» روی سایت هم اعمال بشن --}}
+            @include('widgets.zone', ['widgets' => $column['widgets']])
         </div>
     @endforeach
 </div>
