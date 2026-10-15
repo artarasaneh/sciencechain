@@ -96,6 +96,9 @@ import { widgetsRenderProductRatingFilterFields } from './widgets/product-rating
 // محصولات بر اساس قیمت» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای
 // همون فایل).
 import { widgetsRenderProductPriceFilterFields } from './widgets/product-price-filter.js';
+// طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک «فیلترهای
+// فعال محصول» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
+import { widgetsRenderProductActiveFiltersFields } from './widgets/product-active-filters.js';
 
 /**
  * سیم‌کشی کامل پنل «ابزارک‌ها».
@@ -183,7 +186,7 @@ export function initWidgetsSection({
         { label: 'فهرست محصولات اخیراً مشاهده شده', type: 'recently-viewed' },
         { label: 'فیلتر محصولات بر اساس امتیاز', type: 'product-rating-filter' },
         { label: 'فیلتر محصولات بر اساس قیمت', type: 'product-price-filter' },
-        { label: 'فیلترهای فعال محصول', type: null },
+        { label: 'فیلترهای فعال محصول', type: 'product-active-filters' },
         { label: 'فیلتر کردن محصولات بر اساس صفت', type: null },
         { label: 'متن', type: 'html' },
         { label: 'محصولات بر اساس لیست امتیاز', type: null },
@@ -192,7 +195,7 @@ export function initWidgetsSection({
         { label: 'نوشته های تازه', type: 'recent_posts' },
         { label: 'کتابخانه آرت منتور', type: null },
     ];
-    const WIDGET_TYPE_LABELS = { menu: 'منو', social: 'شبکه اجتماعی', html: 'HTML', text: 'متن', recent_posts: 'نوشته‌های تازه', links: 'پیوندها', about: 'درباره ما', ads: 'تبلیغات ساده', hours: 'ساعات کاری', 'fancy-list': 'لیست شیک', 'custom-menu-list': 'لیست منوی دلخواه', 'posts-list': 'لیست نوشته ها', 'page-content': 'محتوای صفحه', 'custom-menu': 'منوی دلخواه', portfolio: 'نمونه کارها', 'login-register': 'ورود-ثبت نام', 'post-carousel': 'پست ها و چرخ و فلک', gallery: 'گالری', rss: 'RSS', recent_comments: 'آخرین دیدگاه‌ها', tag_cloud: 'ابر برچسب', info: 'اطلاعات', archives: 'بایگانی‌ها', pages: 'برگه‌ها', image: 'تصویر', calendar: 'تقویم', search: 'جستجو', product_search: 'جستجوی محصول', categories: 'دسته‌ها', product_categories: 'دسته‌های محصولات', cart: 'سبد خرید', audio: 'صوت', video: 'فیلم', 'nav-menu': 'فهرست راهبردی', 'product-list': 'فهرست محصولات', 'recently-viewed': 'فهرست محصولات اخیراً مشاهده شده', 'product-rating-filter': 'فیلتر محصولات بر اساس امتیاز', 'product-price-filter': 'فیلتر محصولات بر اساس قیمت' };
+    const WIDGET_TYPE_LABELS = { menu: 'منو', social: 'شبکه اجتماعی', html: 'HTML', text: 'متن', recent_posts: 'نوشته‌های تازه', links: 'پیوندها', about: 'درباره ما', ads: 'تبلیغات ساده', hours: 'ساعات کاری', 'fancy-list': 'لیست شیک', 'custom-menu-list': 'لیست منوی دلخواه', 'posts-list': 'لیست نوشته ها', 'page-content': 'محتوای صفحه', 'custom-menu': 'منوی دلخواه', portfolio: 'نمونه کارها', 'login-register': 'ورود-ثبت نام', 'post-carousel': 'پست ها و چرخ و فلک', gallery: 'گالری', rss: 'RSS', recent_comments: 'آخرین دیدگاه‌ها', tag_cloud: 'ابر برچسب', info: 'اطلاعات', archives: 'بایگانی‌ها', pages: 'برگه‌ها', image: 'تصویر', calendar: 'تقویم', search: 'جستجو', product_search: 'جستجوی محصول', categories: 'دسته‌ها', product_categories: 'دسته‌های محصولات', cart: 'سبد خرید', audio: 'صوت', video: 'فیلم', 'nav-menu': 'فهرست راهبردی', 'product-list': 'فهرست محصولات', 'recently-viewed': 'فهرست محصولات اخیراً مشاهده شده', 'product-rating-filter': 'فیلتر محصولات بر اساس امتیاز', 'product-price-filter': 'فیلتر محصولات بر اساس قیمت', 'product-active-filters': 'فیلترهای فعال محصول' };
 
     // «درباره ما» — گزینه‌های ۳ دراپ‌داون، دقیقاً طبق متن دقیق کاربر
     const ABOUT_LOCATION_OPTIONS = [['left', 'چپ'], ['right', 'راست'], ['center', 'وسط']];
@@ -585,6 +588,7 @@ export function initWidgetsSection({
             : w.type === 'recently-viewed' ? widgetsRenderRecentlyViewedFields(w)
             : w.type === 'product-rating-filter' ? widgetsRenderProductRatingFilterFields(w)
             : w.type === 'product-price-filter' ? widgetsRenderProductPriceFilterFields(w)
+            : w.type === 'product-active-filters' ? widgetsRenderProductActiveFiltersFields(w)
             : '<p class="pbc-info-note">ویرایشگر این نوع ابزارک هنوز ساخته نشده — این بخش از امور ناتمام باقی‌مونده.</p>';
         return '<li class="pbc-widget-editor-node" data-widget-editor-id="' + w.id + '">'
             + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'

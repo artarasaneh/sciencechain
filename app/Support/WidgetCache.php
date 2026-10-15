@@ -46,7 +46,7 @@ class WidgetCache
     /** نوع‌هایی که خروجیشون همیشه به درخواست/سشن جاری بستگی داره */
     private const REQUEST_DEPENDENT_TYPES = [
         'login-register', 'cart', 'recently-viewed', 'calendar', 'product_categories',
-        'product-rating-filter', 'product-price-filter',
+        'product-rating-filter', 'product-price-filter', 'product-active-filters',
     ];
 
     /**
