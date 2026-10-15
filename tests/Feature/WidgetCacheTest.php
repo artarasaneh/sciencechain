@@ -69,6 +69,13 @@ test('per-request widgets are never cached', function () {
         ->and(WidgetCache::isDynamic(wcWidget('posts-list', json_encode(['orderBy' => 'date']))))->toBeFalse();
 });
 
+test('session/request dependent widget types are never cached', function () {
+    foreach (['cart', 'recently-viewed', 'calendar', 'product_categories', 'product-rating-filter', 'product-price-filter'] as $type) {
+        expect(WidgetCache::isDynamic(wcWidget($type, '{}')))->toBeTrue();
+    }
+    expect(WidgetCache::isDynamic(wcWidget('html')))->toBeFalse();
+});
+
 test('a cached unit keeps its @once scripts even when the page already printed them', function () {
     Setting::set('bootstrap_theme_speed_cache_widgets_enabled', '1');
     $factory = app('view');

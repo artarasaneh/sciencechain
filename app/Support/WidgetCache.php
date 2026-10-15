@@ -29,8 +29,9 @@ use Illuminate\Support\Str;
  *   saved/deleted همون مدل‌ها نسخه‌ی کل کش رو عوض می‌کنه؛ + سقف TTL برای چیزهایی
  *   مثل رسیدن زمان انتشار یک نوشته‌ی زمان‌بندی‌شده.
  * - ابزارک‌هایی که برای هر درخواست فرق دارن هرگز کش نمی‌شن (کل اون واحد زنده
- *   رندر می‌شه): «ورود - ثبت‌نام» (توکن CSRF، وضعیت ورود، خطاها) و «لیست نوشته‌ها»
- *   با ترتیب تصادفی.
+ *   رندر می‌شه): «ورود - ثبت‌نام» (توکن CSRF، وضعیت ورود، خطاها)، «لیست نوشته‌ها»
+ *   با ترتیب تصادفی، و نوع‌های REQUEST_DEPENDENT_TYPES (سبد خرید، اخیراً
+ *   مشاهده‌شده، تقویم، دسته‌های محصولات، فیلترهای فروشگاه).
  * - @once: هر واحد هنگام ساخت کش با حالت @once خالی رندر می‌شه تا اسکریپت‌های
  *   مشترک (گالری/چرخ‌وفلک) حتماً داخل HTML کش‌شده باشن؛ تکرارشون بی‌خطره چون همه
  *   با پرچم window محافظت شدن.
@@ -41,6 +42,12 @@ class WidgetCache
     public const TTL = 3600;
 
     private const VERSION_KEY = 'widget_cache_version';
+
+    /** نوع‌هایی که خروجیشون همیشه به درخواست/سشن جاری بستگی داره */
+    private const REQUEST_DEPENDENT_TYPES = [
+        'login-register', 'cart', 'recently-viewed', 'calendar', 'product_categories',
+        'product-rating-filter', 'product-price-filter',
+    ];
 
     /**
      * سوییچ «Cache Widgets».
@@ -72,7 +79,10 @@ class WidgetCache
     public static function isDynamic(object $widget): bool
     {
         $type = (string) ($widget->type ?? '');
-        if ($type === 'login-register') {
+        // خروجی این نوع‌ها به سشن/سبد/پارامترهای همین درخواست بستگی داره؛ کش
+        // کردنشون خروجی یک بازدیدکننده (سبد خرید، اخیراً مشاهده‌شده) یا یک
+        // صفحه (فیلتر فعال، ماه تقویم، دسته‌ی جاری) رو به همه نشون می‌داد.
+        if (in_array($type, self::REQUEST_DEPENDENT_TYPES, true)) {
             return true;
         }
         if ($type === 'posts-list') {
