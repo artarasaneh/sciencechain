@@ -98,17 +98,9 @@
         // پاپ‌آپ عمومی استایل («GSE») — هر هدف یک <style> جدا، قبل از
         // bsCustomCss چاپ می‌شن تا اون همیشه آخرین/بالاترین اولویت رو
         // حفظ کنه (طبق کامنت بالا). فقط هدف‌هایی که واقعاً یک سلکتور CSS
-        // مشخص/بی‌ابهام دارن این‌جا لیست شدن؛ «ابزارک‌ها»/«شکل عنوان ۱»/
-        // «شکل عنوان ۲» عمداً نیستن: «شکل عنوان ۱/۲» هنوز هیچ مارک‌آپ
-        // DOM واقعی‌ای ندارن؛ «ابزارک‌ها» (باکس هر ویجت داخل نوار کناری)
-        // فقط یک کلاس مشترک با فوتر دارد (`.site-footer__widget`) که
-        // قبلاً به‌عنوان selector مستقل «footer_widgets_widgets_style»
-        // استفاده شده — وصل‌کردن «ابزارک‌ها»ی این پاپ‌آپ به همون کلاس
-        // باعث اثر ناخواسته روی ابزارک‌های فوتر هم می‌شد؛ طبق تصمیم صریح
-        // کاربر (۲۰۲۶-۱۰-۰۴) عمداً دست‌نخورده ماند. «نوار کناری» برخلاف
-        // این سه، یک کلاس کاملاً مستقل/بی‌ابهام دارد (`.bs-sbl-col`، خودِ
-        // تگ <aside> نوار کناری وبلاگ/پروژه‌ها/جستجو — همیشه در DOM
-        // هست، فقط با `d-none` مخفی می‌شه)، پس وصل شد.
+        // مشخص/بی‌ابهام دارن این‌جا لیست شدن. «ابزارک‌ها» (۲۰۲۶-۱۰-۱۵) = باکس هر ابزارک فقط داخل
+        // نوار کناری (`:where(.bs-sbl-col) [data-widget-id]` — ابزارک‌های پاورقی بیرون از آن‌اند؛ `:where`
+        // تا «کانتینر» اختصاصی هر ابزارک غالب بماند). «شکل عنوان ۱/۲» (بدون مارک‌آپ) حذف شدند.
         $bsGseSelectors = [
             'global_style'      => 'body',
             'buttons_style'     => '.btn',
@@ -118,6 +110,7 @@
             'headings_style'    => 'h1, h2, h3, h4, h5, h6',
             'links_style'       => 'a',
             'sidebar_style'     => '.bs-sbl-col',
+            'widgets_style'     => ':where(.bs-sbl-col) [data-widget-id]',
             // «تایپوگرافی» — منوها/H1..H6/پاراگراف‌ها، هرکدوم یک سلکتور
             // واقعی و بی‌ابهام (بدون هیچ ابهامی، برخلاف «نوار کناری»/
             // «ابزارک‌ها» که هنوز مارک‌آپ واقعی ندارن).
@@ -881,7 +874,7 @@ var BSC_GSE_SELECTORS = {
     global_style: 'body', buttons_style: '.btn', images_style: 'img',
     hint_text_style: '::placeholder', input_text_style: 'input, textarea, select',
     headings_style: 'h1, h2, h3, h4, h5, h6', links_style: 'a',
-    sidebar_style: '.bs-sbl-col',
+    sidebar_style: '.bs-sbl-col', widgets_style: ':where(.bs-sbl-col) [data-widget-id]',
     menus_style: '.navbar-nav .nav-link',
     h1_style: 'h1', h2_style: 'h2', h3_style: 'h3', h4_style: 'h4', h5_style: 'h5', h6_style: 'h6',
     paragraphs_style: 'p', logo_style: '.navbar-brand img', logo_alt_text_style: '.navbar-brand',

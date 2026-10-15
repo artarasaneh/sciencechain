@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'فروشگاه | ' . config('app.name'))
+@section('title', 'فروشگاه | ' . site_name())
 
 @push('head')
     {!! SEOMeta::generate() !!}

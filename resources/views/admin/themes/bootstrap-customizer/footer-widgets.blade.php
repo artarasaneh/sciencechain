@@ -65,8 +65,6 @@
                     <div class="pbc-tile" data-gse-open="footer-widgets-inner-row"><i class="fa-solid fa-grip-lines"></i><span>ردیف داخلی</span></div>
                     <div class="pbc-tile" data-gse-open="footer-widgets-widgets"><i class="fa-solid fa-table-cells"></i><span>ابزارک‌ها</span></div>
                     <div class="pbc-tile" data-gse-open="footer-widgets-titles"><i class="fa-solid fa-heading"></i><span>عنوان‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="footer-widgets-heading-shape-1"><i class="fa-solid fa-shapes"></i><span>شکل عنوان ۱</span></div>
-                    <div class="pbc-tile" data-gse-open="footer-widgets-heading-shape-2"><i class="fa-solid fa-shapes"></i><span>شکل عنوان ۲</span></div>
                     <div class="pbc-tile" data-gse-open="footer-widgets-links"><i class="fa-solid fa-link"></i><span>لینک‌ها</span></div>
                 </div>
 

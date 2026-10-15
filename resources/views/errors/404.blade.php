@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'صفحه پیدا نشد | ' . config('app.name'))
+@section('title', 'صفحه پیدا نشد | ' . site_name())
 
 @section('content')
 <div class="block-space block-space--layout--spaceship-ledge-height"></div>

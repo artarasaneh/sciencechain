@@ -58,7 +58,7 @@ test('the customizer panel page loads with project-single-styling tiles and the 
 
     expect($html)->toContain('data-page="project-single-styling"')
         ->and($html)->toContain('id="pbcProjectSingleStyleEnabled"')
-        ->and(substr_count($html, 'data-gse-open="project-single-'))->toBe(20);
+        ->and(substr_count($html, 'data-gse-open="project-single-'))->toBe(18); // «شکل عنوان ۱/۲» ۲۰۲۶-۱۰-۱۵ حذف شدند
 });
 
 /**
@@ -92,7 +92,7 @@ test('the 4 honest-gap style keys are still stored but produce no real CSS', fun
         'content' => '<p>x</p>', 'status' => 'published', 'published_at' => now(), 'sort_order' => 1,
     ]);
 
-    foreach (['project_single_related_heading_shape_1_style', 'project_single_related_heading_shape_2_style', 'project_single_related_meta_links_style', 'project_single_comments_style'] as $key) {
+    foreach (['project_single_related_meta_links_style', 'project_single_comments_style'] as $key) {
         Setting::set('bootstrap_theme_' . $key, json_encode(['typography' => ['normal' => ['color' => '#00ff00']]], JSON_UNESCAPED_UNICODE));
     }
 

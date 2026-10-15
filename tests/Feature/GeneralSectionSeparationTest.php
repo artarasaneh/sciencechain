@@ -7,7 +7,7 @@
 
 test('every «عمومی» subsection has its own JS module and the old gse-targets files are gone', function () {
     $main = file_get_contents(resource_path('js/bootstrap-customizer.js'));
-    foreach (['general-colors', 'general-layout', 'page-loading', 'page-404', 'share-icons', 'white-label', 'magic-mouse', 'cookie-notice', 'custom-codes', 'seo-labels', 'general-speed'] as $slug) {
+    foreach (['general-colors', 'general-layout', 'page-loading', 'page-404', 'share-icons', 'white-label', 'cookie-notice', 'custom-codes', 'seo-labels', 'general-speed'] as $slug) {
         expect(resource_path("js/bootstrap-customizer/sections/{$slug}.js"))->toBeFile()
             ->and($main)->toContain("./bootstrap-customizer/sections/{$slug}.js");
     }
@@ -18,7 +18,7 @@ test('every «عمومی» subsection has its own JS module and the old gse-targ
 });
 
 test('every «عمومی» panel partial carries the full file map; custom codes has its own partial', function () {
-    foreach (['general-layout', 'general-colors', 'page-loading', 'page-404', 'share-icons', 'white-label', 'magic-mouse', 'custom-codes', 'seo-labels', 'general-speed'] as $slug) {
+    foreach (['general-layout', 'general-colors', 'page-loading', 'page-404', 'share-icons', 'white-label', 'custom-codes', 'seo-labels', 'general-speed'] as $slug) {
         expect(file_get_contents(resource_path("views/admin/themes/bootstrap-customizer/{$slug}.blade.php")))->toContain('نقشه‌ی کامل فایل‌های این بخش');
     }
     expect(file_get_contents(resource_path('views/admin/themes/bootstrap-customizer.blade.php')))

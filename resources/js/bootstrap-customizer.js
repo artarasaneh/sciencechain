@@ -38,7 +38,6 @@ import { SHARE_ICONS_GSE_TARGETS, shareIconsDraft, initShareIconsSection, resend
 import { generalLayoutDraft, generalLayoutWidthsDraft, initGeneralLayoutMenus, initGeneralLayoutExtras, resendGeneralLayoutPreview } from './bootstrap-customizer/sections/general-layout.js';
 import { page404Draft, page404PreviewUrl, initPage404Section, resendPage404Preview } from './bootstrap-customizer/sections/page-404.js';
 import { whiteLabelDraft, initWhiteLabelSection, resendWhiteLabelPreview } from './bootstrap-customizer/sections/white-label.js';
-import { magicMouseDraft, initMagicMouseSection } from './bootstrap-customizer/sections/magic-mouse.js';
 import { customCodesDraft, initCustomCodesSection, resendCustomCodesPreview } from './bootstrap-customizer/sections/custom-codes.js';
 import { seoLabelsDraft, initSeoLabelsSection } from './bootstrap-customizer/sections/seo-labels.js';
 import { generalSpeedDraft, initGeneralSpeedSection } from './bootstrap-customizer/sections/general-speed.js';
@@ -148,8 +147,8 @@ function gseDefaultData() {
 // hasHover/hasDisplay تعیین می‌کنه تب هاور/بخش «نمایش و موقعیت» توی UI
 // دیده بشه یا نه (طبق درخواست دقیق کاربر برای هرکدوم)؛ selector همون
 // چیزیه که سمت PHP (bs_global_style_css) روش CSS تولید می‌کنه.
-// «عمومی ‹ رنگ‌ها و طرح‌ها» (۱۱ کاشی: whole-site/buttons/images/hint-text/
-// input-text/sidebar/widgets/headings/links/heading-shape-1/heading-shape-2)
+// «عمومی ‹ رنگ‌ها و طرح‌ها» (۹ کاشی: whole-site/buttons/images/hint-text/
+// input-text/sidebar/widgets/headings/links)
 // طبق قانون ۴.۸ RULES.md به یک ماژول مستقل منتقل شده
 // (sections/general-colors.js) و پایین‌تر merge می‌شه.
 const GSE_TARGETS = {
@@ -325,8 +324,6 @@ GSE_TARGETS['blog-single-nav-subtitle']  = { label: 'عنوان فرعی',   has
 // «نوشته‌های مرتبط و دیدگاه‌ها».
 GSE_TARGETS['blog-single-related-container']       = { label: 'کانتینر',       hasHover: false, hasDisplay: true, selector: '.bs-bsg-related', draftKey: 'blog_single_related_container_style' };
 GSE_TARGETS['blog-single-related-title']           = { label: 'عنوان',         hasHover: false, hasDisplay: true, selector: '.bs-bsg-related-title', draftKey: 'blog_single_related_title_style' };
-GSE_TARGETS['blog-single-related-heading-shape-1'] = { label: 'شکل عنوان ۱',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_related_heading_shape_1_style' };
-GSE_TARGETS['blog-single-related-heading-shape-2'] = { label: 'شکل عنوان ۲',   hasHover: false, hasDisplay: true, selector: null, draftKey: 'blog_single_related_heading_shape_2_style' };
 GSE_TARGETS['blog-single-related-posts']           = { label: 'نوشته‌ها',      hasHover: true,  hasDisplay: true, selector: '.bs-bsg-rel-post', draftKey: 'blog_single_related_posts_style' };
 GSE_TARGETS['blog-single-related-images']          = { label: 'تصاویر',       hasHover: true,  hasDisplay: true, selector: '.bs-bsg-rel-image', draftKey: 'blog_single_related_images_style' };
 GSE_TARGETS['blog-single-related-titles']          = { label: 'عنوان‌ها',      hasHover: true,  hasDisplay: true, selector: '.bs-bsg-rel-title', draftKey: 'blog_single_related_titles_style' };
@@ -1261,7 +1258,6 @@ document.addEventListener('DOMContentLoaded', function () {
         ...page404Draft(), // «عمومی ‹ صفحه خطا ۴۰۴» — sections/page-404.js
         ...shareIconsDraft(), // «عمومی ‹ آیکون‌های اشتراک‌گذاری» — sections/share-icons.js
         ...whiteLabelDraft(), // «عمومی ‹ برچسب سفید» — sections/white-label.js
-        ...magicMouseDraft(), // «عمومی ‹ ماوس جادویی» — sections/magic-mouse.js
         // «عمومی ‹ پیغام کوکی» — sections/cookie-notice.js
         ...cookieNoticeDraft(),
         ...customCodesDraft(), // «عمومی ‹ کدهای دلخواه» — sections/custom-codes.js
@@ -2288,10 +2284,6 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     }
-    /* «عمومی ‹ ماوس جادویی» — sections/magic-mouse.js. صدا زده‌شدن بعد از wireOptionalColorSwatch بالا
-       (تابع مشترک چند بخش، همین فایل)؛ ترتیب listenerها عیناً قبلی. */
-    initMagicMouseSection({ draft, wireOptionalColorSwatch });
-
     /* ───────────── «عمومی ‹ پیغام کوکی» — رضایت کوکی GDPR — sections/cookie-notice.js (همین نقطه) ───────────── */
     initCookieNoticeSection({ draft, sendPreview });
 

@@ -32,7 +32,6 @@ class BootstrapCustomizerController extends Controller
         'global_style', 'buttons_style', 'images_style',
         'hint_text_style', 'input_text_style', 'sidebar_style',
         'widgets_style', 'headings_style', 'links_style',
-        'heading_shape_1_style', 'heading_shape_2_style',
         'page_loading_loader_style', 'page_loading_bg_style',
         'share_title_style', 'share_container_style', 'share_icons_style', 'share_inline_title_style',
         // «تایپوگرافی» — «کل سایت»/«عنوان‌ها»/«لینک‌ها» بالا reuse می‌شن،
@@ -509,8 +508,6 @@ class BootstrapCustomizerController extends Controller
         'footer_widgets_inner_row_style',
         'footer_widgets_widgets_style',
         'footer_widgets_titles_style',
-        'footer_widgets_heading_shape_1_style',
-        'footer_widgets_heading_shape_2_style',
         'footer_widgets_links_style',
         // «پاورقی ‹ تنظیمات بیشتر» (Capture265).
         'footer_extra_back_to_top_style',
@@ -547,8 +544,6 @@ class BootstrapCustomizerController extends Controller
         // «نوشته‌های مرتبط و دیدگاه‌ها».
         'blog_single_related_container_style',
         'blog_single_related_title_style',
-        'blog_single_related_heading_shape_1_style',
-        'blog_single_related_heading_shape_2_style',
         'blog_single_related_posts_style',
         'blog_single_related_images_style',
         'blog_single_related_titles_style',
@@ -583,8 +578,6 @@ class BootstrapCustomizerController extends Controller
         // «نوشته‌های مرتبط و دیدگاه‌ها».
         'project_single_related_container_style',
         'project_single_related_title_style',
-        'project_single_related_heading_shape_1_style',
-        'project_single_related_heading_shape_2_style',
         'project_single_related_posts_style',
         'project_single_related_images_style',
         'project_single_related_titles_style',
@@ -842,17 +835,6 @@ class BootstrapCustomizerController extends Controller
     ];
     private const SHARE_COLOR_MODES = ['disabled', 'primary', 'color', 'primary-hover', 'primary-bg', 'primary-bg-hover'];
 
-    private const MAGIC_MOUSE_TYPES = ['disabled', 'type-1', 'type-2', 'type-3', 'type-4', 'type-5', 'type-6', 'type-7'];
-
-    /**
-     * نوع‌های «ساده»‌ی ماوس جادویی (همه به‌جز نوع ۱ که فیلدهای مخصوص به
-     * خودش رو داره) — هرکدوم همیشه یک سوییچ «مخفی کردن نشانگر پیش‌فرض»
-     * دارن + یک تعداد متغیر باکس رنگ اختیاری (کلید => تعداد رنگ، طبق
-     * عکس‌های ۸۷/۸۸/۸۹ کاربر): نوع۲=۲، نوع۳=۲، نوع۴=۰، نوع۵=۲، نوع۶=۲،
-     * نوع۷=۱. `public` چون از Blade هم خونده می‌شه.
-     */
-    public const MAGIC_MOUSE_SIMPLE_TYPES = [2 => 2, 3 => 2, 4 => 0, 5 => 2, 6 => 2, 7 => 1];
-
     /**
      * «تنظیمات صفحه خانه» — دو حالت نمایش صفحه‌ی اول سایت.
      */
@@ -878,13 +860,6 @@ class BootstrapCustomizerController extends Controller
         'related_posts' => 'بخش پست‌های مرتبط',
         'hidden_product_tabs' => 'تب های مخفی محصولات',
         'page_builder_elements_no_seo' => 'عناصر سازنده صفحه بدون سئو',
-    ];
-
-    /** «ماوس جادویی ‹ نوع ۱» — چک‌باکس‌های «کدام المان‌ها اثر بگیرن». */
-    private const MM1_ELEMENTS = [
-        'logo', 'buttons', 'header-buttons', 'menu-icon', 'cart-icon', 'compare-icon',
-        'back-to-top-icon', 'carousel-arrow', 'all-links', 'social-networks', 'menu-items',
-        'search-icon', 'wishlist-icon', 'quick-contact', 'custom-class',
     ];
 
     /**
@@ -925,9 +900,6 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «برچسب سفید» به whiteLabelDefaults()
         // منتقل شده.
         $settings = array_merge($settings, $this->whiteLabelDefaults());
-        // طبق قانون ۴.۸ RULES.md — منطق «ماوس جادویی» به
-        // magicMouseDefaults() منتقل شده.
-        $settings = array_merge($settings, $this->magicMouseDefaults());
         // طبق قانون ۴.۸ RULES.md — منطق «پیغام کوکی» به
         // cookieNoticeDefaults() منتقل شده.
         $settings = array_merge($settings, $this->cookieNoticeDefaults());
@@ -1070,9 +1042,6 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — معادل $rules «برچسب سفید» به
         // whiteLabelRules() منتقل شده.
         $rules = array_merge($rules, $this->whiteLabelRules());
-        // طبق قانون ۴.۸ RULES.md — معادل $rules «ماوس جادویی» به
-        // magicMouseRules() منتقل شده.
-        $rules = array_merge($rules, $this->magicMouseRules());
         // طبق قانون ۴.۸ RULES.md — معادل $rules «پیغام کوکی» به
         // cookieNoticeRules() منتقل شده.
         $rules = array_merge($rules, $this->cookieNoticeRules());
@@ -1191,10 +1160,6 @@ class BootstrapCustomizerController extends Controller
         // applyWhiteLabelSettings() منتقل شده (شامل رفع باگ واقعی خالی‌نشدن
         // فیلدهای متنی/تصویری — جزئیات در خودِ متد).
         $this->applyWhiteLabelSettings($data);
-        // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «ماوس جادویی» به
-        // applyMagicMouseSettings() منتقل شده (شامل رفع باگ واقعی خالی‌نشدن
-        // باکس‌های رنگ اختیاری — جزئیات در خودِ متد).
-        $this->applyMagicMouseSettings($data);
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «پیغام کوکی» به
         // applyCookieNoticeSettings() منتقل شده.
         $this->applyCookieNoticeSettings($data);
@@ -1728,124 +1693,6 @@ class BootstrapCustomizerController extends Controller
         foreach (self::WHITE_LABEL_IMAGE_FIELDS as $wlKey) {
             if (array_key_exists($wlKey, $data)) {
                 Setting::set('bootstrap_theme_' . $wlKey, $data[$wlKey]);
-            }
-        }
-    }
-
-    /**
-     * طبق قانون ۴.۸ RULES.md — منطق «ماوس جادویی» (Capture — «شکل
-     * اولیه») در $settings (هدف edit()) به این متد خصوصی استخراج شده.
-     * طبق تصریح کاربر فقط «شکل اولیه»‌ست — دراپ‌داون انتخاب نوع + محتوای
-     * واقعیِ نوع ۱ + سوییچ/رنگ‌های نوع‌های ساده‌ی ۲ تا ۷. اعمال واقعی
-     * رفتار نشانگر روی سایت هنوز پیاده نشده (تأیید شد با grep سراسری
-     * پروژه — هیچ renderer واقعی‌ای این فیلدها رو نمی‌خونه؛ فقط UI+ذخیره).
-     */
-    private function magicMouseDefaults(): array
-    {
-        $settings = [];
-        $settings['magic_mouse_type'] = Setting::get('bootstrap_theme_magic_mouse_type', 'disabled');
-        $settings['mm1_hide_default_cursor'] = filter_var(Setting::get('bootstrap_theme_mm1_hide_default_cursor', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['mm1_inverse_color'] = filter_var(Setting::get('bootstrap_theme_mm1_inverse_color', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['mm1_elements'] = self::decodeArraySetting('bootstrap_theme_mm1_elements', ['logo', 'menu-icon']);
-        $settings['mm1_inner_ring_color'] = Setting::get('bootstrap_theme_mm1_inner_ring_color', '');
-        $settings['mm1_outer_circle_color'] = Setting::get('bootstrap_theme_mm1_outer_circle_color', '');
-        $settings['mm1_hover_color'] = Setting::get('bootstrap_theme_mm1_hover_color', '');
-        $settings['mm1_outer_circle_enabled'] = filter_var(Setting::get('bootstrap_theme_mm1_outer_circle_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['mm1_inner_ring_enabled'] = filter_var(Setting::get('bootstrap_theme_mm1_inner_ring_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['mm1_hover_enabled'] = filter_var(Setting::get('bootstrap_theme_mm1_hover_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        // «ماوس جادویی ‹ نوع‌های ساده» (۲،۳،۴،۵،۶،۷) — همیشه یک سوییچ +
-        // color_1/color_2 خونده می‌شن (حتی برای نوع‌هایی که UI شون رنگ
-        // کمتر/بیشتری نشون می‌ده) — بی‌ضرره، چون فیلد بدون UI هیچ‌وقت
-        // مقداردهی نمی‌شه، فقط پیش‌فرض خالی می‌مونه.
-        foreach (array_keys(self::MAGIC_MOUSE_SIMPLE_TYPES) as $mmN) {
-            $settings['mm' . $mmN . '_hide_default_cursor'] = filter_var(Setting::get('bootstrap_theme_mm' . $mmN . '_hide_default_cursor', false), FILTER_VALIDATE_BOOLEAN);
-            $settings['mm' . $mmN . '_color_1'] = Setting::get('bootstrap_theme_mm' . $mmN . '_color_1', '');
-            $settings['mm' . $mmN . '_color_2'] = Setting::get('bootstrap_theme_mm' . $mmN . '_color_2', '');
-        }
-        return $settings;
-    }
-
-    /**
-     * طبق قانون ۴.۸ RULES.md — معادل $rules «ماوس جادویی» (هدف update()).
-     */
-    private function magicMouseRules(): array
-    {
-        $rules = [];
-        $rules['magic_mouse_type'] = ['nullable', 'string', 'in:' . implode(',', self::MAGIC_MOUSE_TYPES)];
-        $rules['mm1_hide_default_cursor'] = ['nullable', 'boolean'];
-        $rules['mm1_inverse_color'] = ['nullable', 'boolean'];
-        $rules['mm1_elements'] = ['nullable', 'array'];
-        $rules['mm1_elements.*'] = ['string', 'in:' . implode(',', self::MM1_ELEMENTS)];
-        $rules['mm1_inner_ring_color'] = ['nullable', 'string', 'max:50'];
-        $rules['mm1_outer_circle_color'] = ['nullable', 'string', 'max:50'];
-        $rules['mm1_hover_color'] = ['nullable', 'string', 'max:50'];
-        $rules['mm1_outer_circle_enabled'] = ['nullable', 'boolean'];
-        $rules['mm1_inner_ring_enabled'] = ['nullable', 'boolean'];
-        $rules['mm1_hover_enabled'] = ['nullable', 'boolean'];
-        foreach (array_keys(self::MAGIC_MOUSE_SIMPLE_TYPES) as $mmN) {
-            $rules['mm' . $mmN . '_hide_default_cursor'] = ['nullable', 'boolean'];
-            $rules['mm' . $mmN . '_color_1'] = ['nullable', 'string', 'max:50'];
-            $rules['mm' . $mmN . '_color_2'] = ['nullable', 'string', 'max:50'];
-        }
-        return $rules;
-    }
-
-    /**
-     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
-     * «ماوس جادویی» در update().
-     *
-     * 🐛 باگ واقعی پیداشده و رفع‌شده در audit ۲۰۲۶-۱۰-۰۶ (تست end-to-end
-     * واقعی): دکمه‌ی «حذف کل رنگ» پاپ‌آپ انتخاب‌گر رنگ (برای هر ۹ باکس
-     * رنگ اختیاری این بخش) مقدار رو به `''` ست می‌کرد و پاپ‌آپ با موفقیت
-     * بسته می‌شد، ولی ذخیره هیچ‌وقت این پاک‌شدن رو به DB نمی‌رسوند —
-     * دقیقاً همون کلاس باگِ «برچسب سفید» (میدلور سراسری
-     * `ConvertEmptyStringsToNull` رشته‌ی خالی رو قبل از اعتبارسنجی به
-     * `null` تبدیل می‌کنه، و `isset(null)` همیشه `false` است). رفع شد با
-     * `array_key_exists` به‌جای `isset` برای هر ۹ فیلد رنگ (مثل «برچسب
-     * سفید»، toggle ها از این باگ مصون بودن چون boolean false به null
-     * تبدیل نمی‌شه، فقط رشته‌ی خالی).
-     */
-    private function applyMagicMouseSettings(array $data): void
-    {
-        if (!empty($data['magic_mouse_type'])) {
-            Setting::set('bootstrap_theme_magic_mouse_type', $data['magic_mouse_type']);
-        }
-        if (isset($data['mm1_hide_default_cursor'])) {
-            Setting::set('bootstrap_theme_mm1_hide_default_cursor', $data['mm1_hide_default_cursor'] ? '1' : '0');
-        }
-        if (isset($data['mm1_inverse_color'])) {
-            Setting::set('bootstrap_theme_mm1_inverse_color', $data['mm1_inverse_color'] ? '1' : '0');
-        }
-        if (isset($data['mm1_elements'])) {
-            Setting::set('bootstrap_theme_mm1_elements', json_encode(array_values($data['mm1_elements']), JSON_UNESCAPED_UNICODE));
-        }
-        if (array_key_exists('mm1_inner_ring_color', $data)) {
-            Setting::set('bootstrap_theme_mm1_inner_ring_color', $data['mm1_inner_ring_color']);
-        }
-        if (array_key_exists('mm1_outer_circle_color', $data)) {
-            Setting::set('bootstrap_theme_mm1_outer_circle_color', $data['mm1_outer_circle_color']);
-        }
-        if (array_key_exists('mm1_hover_color', $data)) {
-            Setting::set('bootstrap_theme_mm1_hover_color', $data['mm1_hover_color']);
-        }
-        if (isset($data['mm1_outer_circle_enabled'])) {
-            Setting::set('bootstrap_theme_mm1_outer_circle_enabled', $data['mm1_outer_circle_enabled'] ? '1' : '0');
-        }
-        if (isset($data['mm1_inner_ring_enabled'])) {
-            Setting::set('bootstrap_theme_mm1_inner_ring_enabled', $data['mm1_inner_ring_enabled'] ? '1' : '0');
-        }
-        if (isset($data['mm1_hover_enabled'])) {
-            Setting::set('bootstrap_theme_mm1_hover_enabled', $data['mm1_hover_enabled'] ? '1' : '0');
-        }
-        foreach (array_keys(self::MAGIC_MOUSE_SIMPLE_TYPES) as $mmN) {
-            if (isset($data['mm' . $mmN . '_hide_default_cursor'])) {
-                Setting::set('bootstrap_theme_mm' . $mmN . '_hide_default_cursor', $data['mm' . $mmN . '_hide_default_cursor'] ? '1' : '0');
-            }
-            if (array_key_exists('mm' . $mmN . '_color_1', $data)) {
-                Setting::set('bootstrap_theme_mm' . $mmN . '_color_1', $data['mm' . $mmN . '_color_1']);
-            }
-            if (array_key_exists('mm' . $mmN . '_color_2', $data)) {
-                Setting::set('bootstrap_theme_mm' . $mmN . '_color_2', $data['mm' . $mmN . '_color_2']);
             }
         }
     }
@@ -3045,8 +2892,7 @@ class BootstrapCustomizerController extends Controller
      *
      * 🐛 باگ واقعی پیداشده و رفع‌شده در audit ۲۰۲۶-۱۰-۰۶ (تست end-to-end
      * واقعی): خالی‌کردن «توضیحات کوتاه» یا «کلید واژه‌ها» و ذخیره، مقدار
-     * قدیمی رو از DB پاک نمی‌کرد — دقیقاً همون کلاس باگِ «برچسب سفید»/
-     * «ماوس جادویی» (میدلور سراسری `ConvertEmptyStringsToNull` رشته‌ی
+     * قدیمی رو از DB پاک نمی‌کرد — دقیقاً همون کلاس باگِ «برچسب سفید» (میدلور سراسری `ConvertEmptyStringsToNull` رشته‌ی
      * خالی رو قبل از اعتبارسنجی به `null` تبدیل می‌کنه، و
      * `isset($data[$key])` برای `null` همیشه `false` است). رفع شد با
      * `array_key_exists` به‌جای `isset`، همون الگوی تأییدشده‌ی قبلی.

@@ -1,6 +1,6 @@
 @extends('frontend.layouts.theme')
 
-@section('title', ($category ? $category->name . ' — ' : '') . 'فروشگاه | ' . config('app.name'))
+@section('title', ($category ? $category->name . ' — ' : '') . 'فروشگاه | ' . site_name())
 
 @section('content')
             {{-- breadcrumb --}}

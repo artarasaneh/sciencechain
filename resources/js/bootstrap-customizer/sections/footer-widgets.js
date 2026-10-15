@@ -8,15 +8,12 @@
 // یکسان)، این‌بار یک فیلد مستقل صفحه‌ی جداگانه.
 
 // GSE_TARGETS['footer-widgets-*'] — طبق تصریح دقیق کاربر، فقط «لینک‌ها» تب
-// شناور داره. «شکل عنوان ۱/۲» عمداً selector:null هستن (Honest Gap — هنوز
-// مارک‌آپ واقعی ندارن).
+// شناور داره. («شکل عنوان ۱/۲» — مفهوم قالب وردپرسی بدون هیچ مارک‌آپی در این قالب — ۲۰۲۶-۱۰-۱۵ حذف شدند.)
 export const FOOTER_WIDGETS_GSE_TARGETS = {
     'footer-widgets-container':       { label: 'کانتینر',        hasHover: false, hasDisplay: true, selector: '.bs-fw-container', draftKey: 'footer_widgets_container_style' },
     'footer-widgets-inner-row':       { label: 'ردیف داخلی',     hasHover: false, hasDisplay: true, selector: '.bs-fw-inner-row', draftKey: 'footer_widgets_inner_row_style' },
     'footer-widgets-widgets':         { label: 'ابزارک‌ها',      hasHover: false, hasDisplay: true, selector: '.bs-fw-col', draftKey: 'footer_widgets_widgets_style' },
     'footer-widgets-titles':          { label: 'عنوان‌ها',       hasHover: false, hasDisplay: true, selector: '.site-footer .pbc-widget-title', draftKey: 'footer_widgets_titles_style' },
-    'footer-widgets-heading-shape-1': { label: 'شکل عنوان ۱',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_heading_shape_1_style' },
-    'footer-widgets-heading-shape-2': { label: 'شکل عنوان ۲',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'footer_widgets_heading_shape_2_style' },
     'footer-widgets-links':           { label: 'لینک‌ها',        hasHover: true,  hasDisplay: true, selector: '.site-footer .bs-fw-col a', draftKey: 'footer_widgets_links_style' },
 };
 
