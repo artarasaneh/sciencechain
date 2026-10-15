@@ -1608,6 +1608,9 @@ document.addEventListener('DOMContentLoaded', function () {
         // ناوبری داخل آیفریم گم می‌شد (دقیقاً همون کلاس باگِ «طرح‌بندی»،
         // RULES.md ۴.۱). رفع شد با اضافه‌کردنش به همین بلوک.
         sendPreview('cookie_notice', { position: draft.cookie_notice_position });
+        // 🐛 همون کلاس باگ (audit «عمومی» ۲۰۲۶-۱۰-۱۵): پیش‌نمایش «آیکون‌های اشتراک‌گذاری» هم با
+        // ناوبری داخل آیفریم (مثلاً رفتن به یک نوشته — تنها جایی که این نوار دیده می‌شه) گم می‌شد.
+        sendSharePreview();
         resendFooterExtraPreview(draft, sendPreview); // «پاورقی ‹ تنظیمات بیشتر» — sections/footer-extra.js
         sendPreview('topbar_left', draft.header_topbar_left);
         sendPreview('topbar_center', draft.header_topbar_center);
