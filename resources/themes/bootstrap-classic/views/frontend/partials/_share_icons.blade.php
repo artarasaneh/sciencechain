@@ -27,7 +27,9 @@
         'aparat' => ['fa-solid fa-play', 'https://www.aparat.com/', '#ed145b', 'آپارات'],
         'youtube' => ['fa-brands fa-youtube', 'https://www.youtube.com/', '#ff0000', 'یوتیوب'],
         'email' => ['fa-regular fa-envelope', 'mailto:?subject=' . $bsShTt . '&body=' . $bsShUrl, '#6c757d', 'ایمیل'],
-        'print' => ['fa-solid fa-print', 'javascript:window.print()', '#6c757d', 'چاپ'],
+        // «چاپ»/«کپی لینک» با اسکریپت پایین (نه لینک): قبلاً `javascript:window.print()` و `#`
+        // با target=_blank بودند ⇒ به‌جای چاپ/کپی یک زبانه‌ی تازه باز می‌شد (🐛 audit «عمومی» ۲۰۲۶-۱۰-۱۵)
+        'print' => ['fa-solid fa-print', '#', '#6c757d', 'چاپ'],
         'shortlink' => ['fa-solid fa-link', '#', '#6c757d', 'کپی لینک'],
     ];
 @endphp
@@ -37,9 +39,27 @@
         @if($bsShHead !== '')<span class="bs-share-title {{ $bsShInline ? 'bs-share-inline-title' : 'w-100 fw-bold' }}">{{ $bsShHead }}</span>@endif
         @foreach($bsShIcons as $k)
             @if(isset($bsShMap[$k]))
-                <a href="{{ $bsShMap[$k][1] }}" target="_blank" rel="noopener" class="bs-share-icon" title="{{ $bsShMap[$k][3] }}" data-share-key="{{ $k }}" style="--bs-share-brand: {{ $bsShMap[$k][2] }}"><i class="{{ $bsShMap[$k][0] }}"></i></a>
+                @if(in_array($k, ['print', 'shortlink'], true))
+                    <a href="#" role="button" class="bs-share-icon" title="{{ $bsShMap[$k][3] }}" data-share-key="{{ $k }}" style="--bs-share-brand: {{ $bsShMap[$k][2] }}"><i class="{{ $bsShMap[$k][0] }}"></i></a>
+                @else
+                    <a href="{{ $bsShMap[$k][1] }}" target="_blank" rel="noopener" class="bs-share-icon" title="{{ $bsShMap[$k][3] }}" data-share-key="{{ $k }}" style="--bs-share-brand: {{ $bsShMap[$k][2] }}"><i class="{{ $bsShMap[$k][0] }}"></i></a>
+                @endif
             @endif
         @endforeach
     </div>
 @endif
 </div>
+@once
+<script>
+// «چاپ» و «کپی لینک» نوار اشتراک‌گذاری (روی آینه‌ی پیش‌نمایش زنده هم کار می‌کند، چون با data-share-key پیدا می‌شوند)
+document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.bs-share-icon[data-share-key="print"], .bs-share-icon[data-share-key="shortlink"]');
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.shareKey === 'print') { window.print(); return; }
+    var slot = a.closest('#bsShareSlot'), url = (slot && slot.dataset.shareUrl) || window.location.href;
+    var fallback = function () { window.prompt('لینک این صفحه را کپی کنید:', url); };
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(url).catch(fallback); } else { fallback(); }
+});
+</script>
+@endonce
