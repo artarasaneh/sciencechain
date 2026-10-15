@@ -19,13 +19,14 @@ class PatternPage
 {
     /**
      * HTML برگه‌ی منتشرشده با این شناسه؛ '' وقتی وجود نداره یا منتشر نشده.
+     * `$publishedOnly = false` فقط برای «برگه‌ی ۴۰۴» (App\Support\Page404) که پیش‌نویس هم قبول است.
      */
-    public static function html(int $id): string
+    public static function html(int $id, bool $publishedOnly = true): string
     {
         // ستون `config` رو migration خودِ ماژول آرت‌منتور می‌سازه — بدون ماژول فعال، اصلاً سراغش نرو
         // (همون کوئری قبلیِ فقط-content)، وگرنه روی MySQL بدون این ستون خطا می‌ده.
         $builder = module_active('art-mentor');
-        $page = Page::where('id', $id)->where('status', 'published')->first($builder ? ['id', 'content', 'config'] : ['id', 'content']);
+        $page = Page::where('id', $id)->when($publishedOnly, fn ($q) => $q->where('status', 'published'))->first($builder ? ['id', 'content', 'config'] : ['id', 'content']);
         if (! $page) {
             return '';
         }

@@ -128,6 +128,12 @@ layouts.app  (master — full HTML, header, footer)
   Aggregator, MultiVendor, FlashSale, ShopAnalytics, Slideshow) همین الگوی
   بدون-wrap را دارند و ممکن است همین باگ نهفته را داشته باشند — هنوز audit
   نشده‌اند.
+- **جداسازی Blade بدون تغییر HTML (RULES.md ۴.۱۰ ۷)** — دو دام واقعی (جداسازی «عمومی»، ۲۰۲۶-۱۰-۱۵):
+  - `PhpEngine` خروجی **هر** view/partial را `ltrim` می‌کند ⇒ partialی که با `@if`/`@php`/فاصله شروع
+    می‌شود تورفتگی خط اولِ خروجی را از دست می‌دهد. راه درست: شرط در خودِ layout بماند و partial مستقیم با
+    اولین تگ شروع شود (و تورفتگی روی خطِ `@include`)؛ markup دوسه‌خطی را partial نکن.
+  - متن `@php` حتی داخل `{{-- ... --}}` قبل از حذف کامنت‌ها با `@endphp` بعدی جفت می‌شود (`storePhpBlocks`)
+    ⇒ ParseError. در کامنت‌های Blade «@php»/«@verbatim» ننویس.
 
 
 ---

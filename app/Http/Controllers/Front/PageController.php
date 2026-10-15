@@ -20,6 +20,10 @@ class PageController extends Controller
 
         $page = Page::where('slug', $slug)->firstOrFail();
 
+        // «برگه ۴۰۴» (عمومی ‹ صفحه خطا ۴۰۴): آدرس مستقیم خودش هم ۴۰۴ واقعی است (همان برگه با کد ۴۰۴)،
+        // تا موتور جستجو آن را یک صفحه‌ی معمولی ایندکس نکند — App\Support\Page404
+        abort_if(\App\Support\Page404::isSelected($page), 404);
+
         // «برگه نوشته‌ها» (تنظیمات صفحه خانه): این برگه به‌جای محتوای خودش، لیست نوشته‌ها را نشان می‌دهد
         if (\App\Models\Setting::get('bootstrap_theme_home_display', 'static-page') === 'static-page'
             && (string) \App\Models\Setting::get('bootstrap_theme_home_posts_page', '') === 'page:' . $page->id

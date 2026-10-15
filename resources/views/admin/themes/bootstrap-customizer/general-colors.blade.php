@@ -1,3 +1,14 @@
+{{-- ═══ عمومی ‹ رنگ‌ها و طرح‌ها ═══
+
+     ▓▓ نقشه‌ی کامل فایل‌های این بخش (RULES.md ۴.۱۰ — برای هر تغییری فقط همین‌ها) ▓▓
+     ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/general-colors.blade.php  ← همین فایل
+     ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/general-colors.js (GSE_TARGETS ۱۱ کاشی + draft + رنگ‌ها + کاشی «جعبه‌ای»)
+     ③ ذخیره (PHP):         BootstrapCustomizerController — generalColorsDefaults() / generalColorsRules() / applyGeneralColorsSettings() (کاشی‌های GSE: GSE_STYLE_KEYS مشترک)
+     ④ منطق سایت:          app/Support/GeneralColors.php (--bs-primary/--bs-secondary، data-bs-theme)
+     ⑤ CSS سایت:           بلوک :root مشترک layouts/app.blade.php + موتور مشترک GSE ($bsGseSelectors / bs_global_style_css) — دست نزن
+     ⑥ پیش‌نمایش زنده‌ی سایت: frontend/partials/_general_colors_preview.blade.php
+     نقاط اتصال مشترک (تک‌خطی، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php (+ window.pbcInitial*
+     همین بخش بالای همان فایل)؛ import/صدا زدن ماژول JS در bootstrap-customizer.js (spread draft، init، resend در iframe load). --}}
             {{-- ═══ سطح ۳ — عمومی ‹ رنگ‌ها و طرح‌ها ═══
                  طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا
                  شده (audit کامل + تست end-to-end واقعی — ۲۰۲۶-۱۰-۰۴). تأیید

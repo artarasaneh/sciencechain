@@ -37,6 +37,9 @@
             <img data-bs-ps="featured-image" src="{{ asset('storage/' . $project->featured_image) }}" class="img-fluid rounded mb-4 w-100 bs-proj-s-image" alt="{{ $project->title }}" style="aspect-ratio:16/8;object-fit:cover;{{ $bsPsOn('featured-image') ? '' : 'display:none;' }}">
         @endif
         <div class="fs-6 lh-lg">{!! $project->content !!}</div>
+
+        {{-- «عمومی ‹ آیکون‌های اشتراک‌گذاری» ‹ نوع پست «Portfolio» — 🐛 قبلاً هیچ صفحه‌ای این نوع را رندر نمی‌کرد (audit «عمومی» ۲۰۲۶-۱۰-۱۵) --}}
+        @include('frontend.partials._share_icons', ['bsShareType' => 'portfolio', 'bsShareTitle' => $project->title])
     </article>
     @if($prev || $next)
         <div class="d-flex justify-content-between gap-3 mt-4 pt-3 border-top bs-proj-s-nav" data-bs-ps="prev-next" @if(! $bsPsOn('prev-next')) style="display:none !important" @endif>

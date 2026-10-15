@@ -68,6 +68,16 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Post::class, PostPolicy::class);
 
+        // 🐛 آدرس اشتباه چندتکه (مثل /a/b) با هیچ مسیری جور نمی‌شد ⇒ گروه web (قالب فعال، سشن، ادمین)
+        // اجرا نمی‌شد و ۴۰۴ قدیمیِ core (resources/views/errors) به‌جای ۴۰۴ قالب/«برگه ۴۰۴» می‌آمد.
+        // یک fallback سراسری **بعد از** ثبت مسیرهای همه‌ی ماژول‌ها (booted)، تا fallbackهای خودشان
+        // (مثل /{پیشوند محصول}/{productSlug}) را نپوشاند. با route:cache هم همین مسیر در کش هست.
+        $this->app->booted(function () {
+            if (! $this->app->routesAreCached()) {
+                \Illuminate\Support\Facades\Route::fallback(fn () => abort(404))->middleware('web')->name('fallback.404');
+            }
+        });
+
         // «Cache Widgets»: تغییر محتوای بیرونیِ ابزارک‌ها (نوشته/برگه/منو/دسته) ⇒ باطل شدن کش
         \App\Support\WidgetCache::registerInvalidation();
 

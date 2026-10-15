@@ -58,3 +58,19 @@ test('the memo is scoped: a new request or queue job never sees stale values', f
     app()->forgetScopedInstances();
     expect(Setting::get('sm_s'))->toBe('new');
 });
+
+test('a failed first load (table not there yet) does not leave the memo permanently empty', function () {
+    Setting::set('memo_poison_check', 'ok');
+    $memo = app(\App\Support\SettingsMemo::class);
+    $memo->flush();
+
+    \Illuminate\Support\Facades\Schema::rename('settings', 'settings_tmp_away');
+    try {
+        $memo->row('memo_poison_check');
+    } catch (\Throwable $e) {
+        // همان چیزی که صداکننده‌های با try/catch می‌بینند
+    }
+    \Illuminate\Support\Facades\Schema::rename('settings_tmp_away', 'settings');
+
+    expect(Setting::get('memo_poison_check'))->toBe('ok');
+});

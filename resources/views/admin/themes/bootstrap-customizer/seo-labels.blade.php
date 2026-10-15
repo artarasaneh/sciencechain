@@ -1,3 +1,16 @@
+{{-- ═══ عمومی ‹ برچسب‌های سئو و عنوان ═══
+
+     ▓▓ نقشه‌ی کامل فایل‌های این بخش (RULES.md ۴.۱۰ — برای هر تغییری فقط همین‌ها) ▓▓
+     ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/seo-labels.blade.php  ← همین فایل
+     ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/seo-labels.js
+     ③ ذخیره (PHP):         BootstrapCustomizerController — seoLabelsDefaults() / seoLabelsRules() / applySeoLabelsSettings()
+     ④ منطق سایت:          app/Support/SeoLabels.php
+     ⑤ markup سایت:         بلوک php + دو <meta> در <head> ِ layouts/app.blade.php (grep: SeoLabels::) — عمداً partial نشد:
+        PhpEngine خروجی هر partial را ltrim می‌کند و HTML بایت‌به‌بایت یکسان نمی‌ماند (RULES.md ۴.۱۰ ۷)
+     ⑥ پیش‌نمایش زنده:      ندارد (متا تگ‌ها نمایش بصری ندارند؛ ۳ دراپ‌داون تگ Honest Gap)
+     ⑦ تست:                 tests/Feature/BootstrapThemeRenderTest.php (global seo description)
+     نقاط اتصال مشترک (تک‌خطی، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php (+ window.pbcInitial*
+     همین بخش بالای همان فایل)؛ import/صدا زدن ماژول JS در bootstrap-customizer.js (spread draft، init، resend در iframe load). --}}
 {{-- ═══ سطح ۳ — عمومی ‹ برچسب‌های سئو و عنوان ═══
      طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا شده
      (audit کامل + تست end-to-end واقعی هر ۶ فیلد + ۱ باگ واقعی رفع شد:

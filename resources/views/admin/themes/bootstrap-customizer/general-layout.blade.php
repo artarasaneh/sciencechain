@@ -1,3 +1,16 @@
+{{-- ═══ عمومی ‹ طرح‌بندی ═══
+
+     ▓▓ نقشه‌ی کامل فایل‌های این بخش (RULES.md ۴.۱۰ — برای هر تغییری فقط همین‌ها) ▓▓
+     ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/general-layout.blade.php  ← همین فایل
+     ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/general-layout.js (wireWidthPair مشترک در bootstrap-customizer.js)
+     ③ ذخیره (PHP):         BootstrapCustomizerController — generalLayoutDefaults() / generalLayoutRules() / applyGeneralLayoutSettings()
+     ④ منطق سایت:          app/Support/GeneralLayout.php (کلاس‌های body، --bsc-site-width، viewport در layouts/app.blade.php)
+     ⑤ CSS سایت:           frontend/partials/_general_layout_styles.blade.php + _general_layout_width_styles.blade.php
+     ⑥ پیش‌نمایش زنده‌ی سایت: frontend/partials/_general_layout_preview.blade.php (شاخه‌های layout_extras/layout_mode)
+     ⑦ تست:                 tests/Feature/CustomizerGeneralSectionTest.php
+        کاشی «جعبه‌ای» صفحه‌ی «رنگ‌ها و طرح‌ها» هم همین layout_mode را می‌نویسد (sections/general-colors.js).
+     نقاط اتصال مشترک (تک‌خطی، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php (+ window.pbcInitial*
+     همین بخش بالای همان فایل)؛ import/صدا زدن ماژول JS در bootstrap-customizer.js (spread draft، init، resend در iframe load). --}}
             {{-- ═══ سطح ۳ — عمومی ‹ طرح‌بندی ═══
                  طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا
                  شده (audit کامل + تست end-to-end واقعی — ۲۰۲۶-۱۰-۰۴). تأیید

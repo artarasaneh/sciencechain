@@ -1,3 +1,12 @@
+{{-- ═══ عمومی ‹ برچسب سفید ═══
+
+     ▓▓ نقشه‌ی کامل فایل‌های این بخش (RULES.md ۴.۱۰ — برای هر تغییری فقط همین‌ها) ▓▓
+     ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/white-label.blade.php  ← همین فایل
+     ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/white-label.js
+     ③ ذخیره (PHP):         BootstrapCustomizerController — whiteLabelDefaults() / whiteLabelRules() / applyWhiteLabelSettings() + WHITE_LABEL_*
+     ④..⑥ سایت:            ندارد — ⚠️ Honest Gap: هیچ فیلدی روی سایت اثر ندارد (پیش‌نمایش زنده هم ندارد)
+     نقاط اتصال مشترک (تک‌خطی، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php (+ window.pbcInitial*
+     همین بخش بالای همان فایل)؛ import/صدا زدن ماژول JS در bootstrap-customizer.js (spread draft، init، resend در iframe load). --}}
 {{-- ═══ سطح ۳ — عمومی ‹ برچسب سفید (Capture #83 ادامه) ═══
      طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا شده
      (audit کامل + تست end-to-end واقعی هر ۲۲ فیلد + ۱ باگ واقعی رفع شد:

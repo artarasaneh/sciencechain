@@ -2,25 +2,20 @@
     // حالت تیره‌ی سراسری قالب (از پنل پیش‌نمایش زنده) — همیشه از Setting
     // خونده می‌شه، ولی روی iframe پیش‌نمایش با postMessage می‌تونه موقتاً
     // (بدون ذخیره) override بشه، پایین‌تر در اسکریپت pbCustomizerPreview.
-    $bsDarkMode = filter_var(\App\Models\Setting::get('bootstrap_theme_dark_mode', false), FILTER_VALIDATE_BOOLEAN);
+    $bsDarkMode = \App\Support\GeneralColors::darkMode();
     // «طرح‌بندی» (عمومی ‹ طرح‌بندی در پنل پیش‌نمایش زنده) — یکی از چهار
     // حالت: grid (پیش‌فرض بوت‌استرپ، بدون override)، full-width (صفر
     // فاصله از طرفین)، boxed (قابِ عرض‌محدودِ وسط‌چین، دقیقاً همون رفتار
     // «عرض محتوا: جعبه‌ای»ی کانتینر ArtMentor)، boxed-bordered (فعلاً
     // عیناً boxed — تمایز واقعی‌اش به فضای ویجتِ حاشیه‌ای که هنوز ساخته
     // نشده وابسته است، طبق توضیح صریح کاربر).
-    $bsLayoutMode = \App\Models\Setting::get('bootstrap_theme_layout_mode', 'full-width');
-    // «عرض سایت» / «نوار کناری چسبان» / «غیرفعال‌سازی واکنشگرا» (عمومی ‹ طرح‌بندی)؛ عرض فقط وقتی ذخیره شده باشد اعمال می‌شود
-    $bsSiteWidthRaw = \App\Models\Setting::get('bootstrap_theme_site_width', null);
-    $bsSiteWidth = is_numeric($bsSiteWidthRaw) ? max(320, min(3000, (int) $bsSiteWidthRaw)) : 1140;
-    $bsSiteWidthOn = is_numeric($bsSiteWidthRaw);
-    $bsStickySidebar = filter_var(\App\Models\Setting::get('bootstrap_theme_sticky_sidebar', false), FILTER_VALIDATE_BOOLEAN);
-    // «بارگذاری صفحه» و «پیغام کوکی» (عمومی)
-    $bsPlOn = filter_var(\App\Models\Setting::get('bootstrap_theme_page_loading_enabled', false), FILTER_VALIDATE_BOOLEAN);
-    $bsPlEffect = \App\Models\Setting::get('bootstrap_theme_page_loading_effect', 'fade');
-    $bsPlType = \App\Models\Setting::get('bootstrap_theme_page_loading_type', 'image');
-    $bsPlImage = (string) \App\Models\Setting::get('bootstrap_theme_page_loading_image', '');
-    $bsCookiePos = \App\Models\Setting::get('bootstrap_theme_cookie_notice_position', 'disabled');
+    $bsLayoutMode = \App\Support\GeneralLayout::mode();
+    // «عرض سایت» / «نوار کناری چسبان» / «غیرفعال‌سازی واکنشگرا» (عمومی ‹ طرح‌بندی) — طبق قانون ۴.۱۰ RULES.md در App\Support\GeneralLayout
+    $bsSiteWidth = \App\Support\GeneralLayout::siteWidth();
+    $bsSiteWidthOn = \App\Support\GeneralLayout::siteWidthOn();
+    $bsStickySidebar = \App\Support\GeneralLayout::stickySidebar();
+    // «بارگذاری صفحه» (عمومی): طبق قانون ۴.۱۰ RULES.md — App\Support\PageLoading + frontend/partials/_page_loading*.blade.php
+    // «پیغام کوکی»: frontend/partials/_cookie_consent.blade.php
     // «سربرگ ‹ چسبان»: طبق قانون ۴.۱۰ RULES.md — App\Support\HeaderSticky (کلاس‌های <body> پایین)
     // داده‌ی المان‌های نوار سربرگ برای آینه‌ی JS (پیش‌نمایش زنده): سبد و منوها
     try { $bscCartCount = module_active('shop') ? (int) app(\Modules\Shop\Services\CartService::class)->count() : 0; } catch (\Throwable $e) { $bscCartCount = 0; }
@@ -37,7 +32,7 @@
     if (empty($bscMenus['main_menu'])) { $bscMenus['main_menu'] = app(\App\Services\MenuService::class)->defaultMainMenu(); }
     // «افکت‌های شناور منو» (سربرگ ‹ تنظیمات بیشتر): طبق قانون ۴.۱۰ RULES.md — App\Support\HeaderExtra::bodyClasses()
     // «عنوان و راهنمای مسیر»: نوع (نوار/غیرفعال) و موقعیت سربرگ نسبت به نوار — طبق قانون ۴.۱۰ RULES.md در App\Support\TitleBreadcrumb::bodyClasses()
-    $bsNoResponsive = filter_var(\App\Models\Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN);
+    $bsNoResponsive = \App\Support\GeneralLayout::noResponsive();
 @endphp
 <!DOCTYPE html>
 <html lang="fa" dir="rtl" data-bs-theme="{{ $bsDarkMode ? 'dark' : 'light' }}">
@@ -50,9 +45,8 @@
     @php
         // «عمومی ‹ برچسب‌های سئو و عنوان»: توضیحات/کلیدواژه‌ی پیش‌فرض سراسری — فقط اگر صفحه خودش تگ نداده باشد
         $bsHeadHtml = (string) $__env->yieldPushContent('head');
-        $bsSeoOn = filter_var(\App\Models\Setting::get('bootstrap_theme_seo_meta_tags_enabled', true), FILTER_VALIDATE_BOOLEAN);
-        $bsSeoDesc = $bsSeoOn ? trim((string) \App\Models\Setting::get('bootstrap_theme_seo_short_description', '')) : '';
-        $bsSeoKeys = $bsSeoOn ? implode(', ', array_filter(array_map('trim', preg_split('/[,،\n]+/u', (string) \App\Models\Setting::get('bootstrap_theme_seo_keywords', ''))))) : '';
+        $bsSeoDesc = \App\Support\SeoLabels::description();
+        $bsSeoKeys = \App\Support\SeoLabels::keywords();
         $bsPageDesc = preg_match('/<meta name="description" content="([^"]*)"/', $bsHeadHtml, $bsM) ? $bsM[1] : '';
         // توضیح پیش‌فرضِ placeholder پکیج SEOTools = «توضیح ندارد» → با توضیح سراسری جایگزین می‌شود (نه اینکه دو تگ description بیاید)
         $bsUseGlobalDesc = $bsSeoDesc !== '' && ($bsPageDesc === '' || $bsPageDesc === config('seotools.meta.defaults.description'));
@@ -91,8 +85,8 @@
 
     @php
         // رنگ‌ها و فوتر قابل‌تنظیم از پنل پیش‌نمایش زنده‌ی قالب بوت‌استرپ
-        $bsPrimary   = \App\Models\Setting::get('bootstrap_theme_primary_color', '#0d6efd');
-        $bsSecondary = \App\Models\Setting::get('bootstrap_theme_secondary_color', '#6c757d');
+        $bsPrimary   = \App\Support\GeneralColors::primary();
+        $bsSecondary = \App\Support\GeneralColors::secondary();
         $bsFooterBg  = \App\Models\Setting::get('bootstrap_theme_footer_bg_color', '#212529');
         // «CSS اضافی» — مقدار خام (بدون escape؛ کنترلر قبل از ذخیره هر
         // «</style» رو حذف می‌کنه، پس چاپ مستقیمش این‌جا امنه) از پنل
@@ -297,13 +291,9 @@
         $bsImgH = max(1, min(20, (int) \App\Models\Setting::get('bootstrap_theme_shop_images_crop_ratio_height', 4)));
         $bsThumbRatio = match ($bsImgCrop) { 'square' => '1 / 1', 'custom' => $bsImgW . ' / ' . $bsImgH, default => 'auto' };
         $bsThumbFit = in_array($bsImgCrop, ['square', 'custom'], true) ? 'cover' : 'contain';
-        $bsCustomCodesCss = \App\Models\Setting::get('bootstrap_theme_custom_codes_css', '');
-        $bsCustomCodesJs = \App\Models\Setting::get('bootstrap_theme_custom_codes_js', '');
-        $bsCustomCodesBeforeHead = \App\Models\Setting::get('bootstrap_theme_custom_codes_before_head', '');
         // «اطلاعیه فروشگاه»: نوار متنی سراسری بالای سایت (متن ساده، escape می‌شود)
         $bsNoticeOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_notice_enabled', false), FILTER_VALIDATE_BOOLEAN);
         $bsNoticeText = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_notice_text', ''));
-        $bsCustomCodesBeforeBody = \App\Models\Setting::get('bootstrap_theme_custom_codes_before_body', '');
     @endphp
     <style>
         /*
@@ -343,53 +333,8 @@
         .site-footer { background-color: var(--bs-footer-bg); }
         body { font-family: 'Vazirmatn', sans-serif; }
 
-        /* «طرح‌بندی» (Capture #82) — رفتار واقعی هر ۴ حالت، طبق توضیح
-           دقیق کاربر (نه حدسی):
-           - شبکه: پیش‌فرض خودِ بوت‌استرپ (.container با max-width های
-             استاندارد) — بدون هیچ override ای، همون چیزی که «قالب رو
-             پیش‌فرض بر همون اساس ساختیم».
-           - تمام عرض: صفر فاصله از طرفین در همه‌جای سایت — !important
-             چون این یک انتخاب سراسری/ساختاریه، نه یک لایه‌ی پیش‌فرضِ
-             قابل‌بازنویسی مثل «استایل کلی سایت».
-           - جعبه‌ای: عیناً رفتار «عرض محتوا: جعبه‌ای»ی کانتینر ArtMentor
-             (max-width + margin:auto وسط‌چین)، همون ۱۱۴۰px پیش‌فرض واقعی
-             که آن‌جا هم استفاده شده — این‌بار روی کل صفحه (هدر+محتوا+
-             فوتر با هم، در #bsc-layout-wrap)، نه فقط یک کانتینر تنها.
-           - جعبه‌ای با حاشیه: فعلاً عیناً جعبه‌ای — طبق توضیح صریح کاربر،
-             تمایز واقعی‌اش (فضای حاشیه برای ویجت‌های معین) به یک قابلیت
-             هنوز-نساخته وابسته است؛ عمداً حدسی چیزی اضافه نشد. */
-        body.layout-full-width .container {
-            max-width: 100% !important;
-            padding-right: 0 !important;
-            padding-left: 0 !important;
-        }
-        /* کانتینر بالا padding صفر دارد ولی .row بوت‌استرپ هنوز حاشیه‌ی منفی
-           نصف gutter می‌گیرد → هر ردیف ۱۲px از دو طرف صفحه بیرون می‌زد (اسکرول
-           افقی + بریده‌شدن لوگو، پیدا شد روی سایت الفانتا شاپ ۲۰۲۶-۱۰-۱۳).
-           فقط ردیف‌های مستقیم کانتینر خنثی می‌شوند؛ ردیف‌های تودرتو داخل col
-           با padding ستون جبران می‌شوند و دست نمی‌خورند. */
-        body.layout-full-width .container > .row {
-            margin-right: 0;
-            margin-left: 0;
-        }
-        body.layout-boxed #bsc-layout-wrap,
-        body.layout-boxed-bordered #bsc-layout-wrap {
-            max-width: var(--bsc-site-width, 1140px);
-            margin: 0 auto;
-            box-shadow: 0 0 32px rgba(0,0,0,.08);
-        }
-        body.layout-boxed,
-        body.layout-boxed-bordered {
-            background: #e9ecef;
-        }
-        /* «آیکون‌های اشتراک‌گذاری» — حالت‌های رنگ */
-        .bs-share-icon { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; transition: background .2s, color .2s; border: 1px solid #dee2e6; color: #6c757d; background: transparent; }
-        :where(.bs-share-mode-primary) .bs-share-icon { color: var(--bs-primary); border-color: var(--bs-primary); }
-        :where(.bs-share-mode-color) .bs-share-icon { color: var(--bs-share-brand); border-color: var(--bs-share-brand); }
-        :where(.bs-share-mode-primary-hover) .bs-share-icon:hover { color: var(--bs-primary); border-color: var(--bs-primary); }
-        :where(.bs-share-mode-primary-bg) .bs-share-icon { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
-        :where(.bs-share-mode-primary-bg-hover) .bs-share-icon { background: #e9ecef; }
-        :where(.bs-share-mode-primary-bg-hover) .bs-share-icon:hover { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); }
+        @include('frontend.partials._general_layout_styles')
+        @include('frontend.partials._share_icons_styles')
         @include('frontend.partials._header_mobile_nav_styles')
 .bs-pat-default { display: contents; }
         .bs-fw-particles { position: absolute; inset: 0; z-index: 0; pointer-events: none; } .bs-fw-particles[hidden] { display: none; }
@@ -451,40 +396,9 @@
         .bs-fx-backtotop, .bs-fx-contact { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--bs-primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer; }
         .bs-fx-contact { background: #25d366; }
         @include('frontend.partials._header_sticky_styles')
-        /* «بارگذاری صفحه» */
-        .bsc-pl { position: fixed; inset: 0; z-index: 99999; background: #fff; display: flex; align-items: center; justify-content: center; transition: opacity .6s ease, transform .6s ease, clip-path .7s ease; }
-        [data-bs-theme="dark"] .bsc-pl { background: #212529; }
-        .bsc-pl-loader img { max-width: 120px; max-height: 120px; }
-        .bsc-pl-loader .bsc-pl-pct { font-size: 2rem; font-weight: 700; }
-        .bsc-pl-loader .bsc-pl-spin { width: 44px; height: 44px; border: 4px solid rgba(0,0,0,.15); border-top-color: var(--bs-primary, #0d6efd); border-radius: 50%; animation: bscPlSpin .8s linear infinite; }
-        @keyframes bscPlSpin { to { transform: rotate(360deg); } }
-        .bsc-pl-fade.is-done { opacity: 0; }
-        .bsc-pl-bottom.is-done { transform: translateY(100%); }
-        .bsc-pl-top.is-done { transform: translateY(-100%); }
-        .bsc-pl-left.is-done { transform: translateX(-100%); }
-        .bsc-pl-right.is-done { transform: translateX(100%); }
-        .bsc-pl-circle.is-done { clip-path: circle(0% at 50% 50%); }
-        .bsc-pl-circle { clip-path: circle(150% at 50% 50%); }
-        .bsc-pl-center-h.is-done { transform: scaleX(0); }
-        .bsc-pl-center-v.is-done { transform: scaleY(0); }
-        .bsc-pl-polygon-1 { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .bsc-pl-polygon-1.is-done { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
-        .bsc-pl-polygon-2 { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .bsc-pl-polygon-2.is-done { clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%); }
-        .bsc-pl-polygon-3 { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .bsc-pl-polygon-3.is-done { clip-path: polygon(50% 0, 50% 0, 50% 100%, 50% 100%); }
-        .bsc-pl-polygon-4 { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .bsc-pl-polygon-4.is-done { clip-path: polygon(0 100%, 100% 100%, 100% 100%, 0 100%); }
-        .bsc-pl-polygon-5 { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .bsc-pl-polygon-5.is-done { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); }
-        .bsc-pl.is-gone { display: none; }
-        /* «پیغام کوکی» */
-        .bsc-cookie { position: fixed; z-index: 9998; max-width: 340px; background: #212529; color: #fff; border-radius: .5rem; padding: .9rem 1rem; box-shadow: 0 4px 20px rgba(0,0,0,.3); font-size: .85rem; margin: 1rem; }
-        .bsc-cookie.pos-bottom-left { bottom: 0; left: 0; } .bsc-cookie.pos-bottom-right { bottom: 0; right: 0; }
-        .bsc-cookie.pos-bottom-center { bottom: 0; left: 50%; transform: translateX(-50%); }
-        .bsc-cookie.pos-top-left { top: 0; left: 0; } .bsc-cookie.pos-top-right { top: 0; right: 0; }
-        .bsc-cookie[hidden] { display: none; }
-        /* «عرض سایت»: کانتینرهای غیر تمام‌عرض */
-        body.bsc-site-width:not(.layout-full-width) .container { max-width: var(--bsc-site-width) !important; }
-        /* «نوار کناری چسبان» */
-        body.bsc-sticky-sidebar #bsSbMain, body.bsc-sticky-sidebar [data-bs-sidebar] { position: sticky; top: 1rem; align-self: flex-start; }
-        /* «غیرفعال‌سازی واکنشگرا»: صفحه همیشه با عرض دسکتاپ */
-        body.bsc-no-responsive { min-width: var(--bsc-site-width, 1140px); }
+        @include('frontend.partials._page_loading_styles')
+        /* «پیغام کوکی» — CSS در frontend/partials/_cookie_consent.blade.php */
+        @include('frontend.partials._general_layout_width_styles')
 
         /* «سربرگ ‹ نوار بالا» — سه ناحیه‌ی چپ/وسط/راست، مستقل از جهت
            RTL کلی سایت (طبق تصمیم کاربر: «چپ»/«راست» یعنی سمت فیزیکی
@@ -674,14 +588,15 @@
             <style id="bsc-{{ str_replace('_', '-', $bsGseSuffix) }}">{!! $bsGseCss !!}</style>
         @endif
     @endforeach
-    @if($bsCustomCodesCss !== '')
-        <style id="bsc-custom-codes-css">{!! $bsCustomCodesCss !!}</style>
+    @if(\App\Support\CustomCodes::css() !== '')
+        <style id="bsc-custom-codes-css">{!! \App\Support\CustomCodes::css() !!}</style>
     @endif
     @if($bsCustomCss !== '')
         <style id="bsc-custom-css">{!! $bsCustomCss !!}</style>
     @endif
     @stack('styles')
-    {!! $bsCustomCodesBeforeHead !!}
+    {!! \App\Support\CustomCodes::beforeHead() !!}
+    @include('frontend.partials._cookie_consent_head')
     @include('frontend.partials._delay_render_core')
     @include('frontend.partials._mega_menu_assets')
     @include('frontend.partials._logo_slogan_assets')
@@ -692,46 +607,11 @@
 </head>
 <body class="bs-theme layout-{{ $bsLayoutMode }}{{ $bsSiteWidthOn ? ' bsc-site-width' : '' }}{{ $bsStickySidebar ? ' bsc-sticky-sidebar' : '' }}{{ $bsNoResponsive ? ' bsc-no-responsive' : '' }}{{ \App\Support\HeaderSticky::mainClass() }}{{ \App\Support\TitleBreadcrumb::bodyClasses() }}{{ \App\Support\HeaderExtra::bodyClasses() }}{{ \App\Support\HeaderSticky::topClass() }}{{ \App\Support\HeaderSticky::botClass() }}{{ \App\Support\HeaderSticky::smartClass() }}{{ \App\Support\HeaderSticky::mobileClass() }}{{ \App\Support\HeaderSocial::bodyClasses() }}" style="--bsc-site-width: {{ $bsSiteWidth }}px">
 
-@if($bsPlOn)
-    <div id="bscPageLoading" class="bsc-pl bsc-pl-{{ $bsPlEffect }}">
-        <div class="bsc-pl-loader">
-            {{-- ⚠️ Honest Gap (RULES.md ۴.۵، audit «بارگذاری صفحه» —
-                 ۲۰۲۶-۱۰-۰۶): نوع «کل دلخواه» (`custom`) هیچ فیلد محتوایی
-                 در UI نداره (پنل customizer فقط «افکت»/«نوع»/«تصویر» رو
-                 می‌سازه) — پس عمداً هیچی رندر نمی‌شه، نه یک placeholder
-                 جعلی. با این نوع انتخاب‌شده، overlay فقط با پس‌زمینه/افکت
-                 خودش (از GSE «پس‌زمینه») دیده می‌شه، بدون آیکون/متن داخلش. --}}
-            @if($bsPlType === 'image' && $bsPlImage !== '')<img src="{{ $bsPlImage }}" alt="">
-            @elseif($bsPlType === 'percentage')<span class="bsc-pl-pct">0%</span>
-            @elseif($bsPlType === 'image')<span class="bsc-pl-spin"></span>@endif
-        </div>
-    </div>
-    <script>
-    (function () {
-        var el = document.getElementById('bscPageLoading'); if (!el) return;
-        if (window.self !== window.top) { el.classList.add('is-gone'); return; } // داخل آیفریم پیش‌نمایش پنل: فقط با پیش‌نمایش صریح
-        var pct = el.querySelector('.bsc-pl-pct'), n = 0, t;
-        if (pct) t = setInterval(function () { n = Math.min(90, n + 7); pct.textContent = n + '%'; }, 120);
-        function done() { clearInterval(t); if (pct) pct.textContent = '100%'; setTimeout(function () { el.classList.add('is-done'); setTimeout(function () { el.classList.add('is-gone'); }, 900); }, 150); }
-        if (document.readyState === 'complete') done(); else window.addEventListener('load', done);
-        setTimeout(done, 8000);
-    })();
-    </script>
+@if(\App\Support\PageLoading::enabled())
+    @include('frontend.partials._page_loading')
 @endif
-@if($bsCookiePos !== 'disabled')
-    <div id="bscCookie" class="bsc-cookie pos-{{ $bsCookiePos }}" hidden>
-        <div class="mb-2">برای بهبود تجربه‌ی شما از کوکی‌ها استفاده می‌کنیم. با ادامه‌ی استفاده از سایت با آن موافقت می‌کنید.</div>
-        <button type="button" class="btn btn-primary btn-sm" id="bscCookieOk">متوجه شدم</button>
-    </div>
-    <script>
-    (function () {
-        var c = document.getElementById('bscCookie'); if (!c) return;
-        var ok = false; try { ok = localStorage.getItem('bscCookieOk') === '1'; } catch (e) {}
-        if (!ok || window.self !== window.top) c.hidden = false;
-        document.getElementById('bscCookieOk').addEventListener('click', function () { c.hidden = true; try { localStorage.setItem('bscCookieOk', '1'); } catch (e) {} });
-    })();
-    </script>
-@endif
+{{-- «عمومی ‹ پیغام کوکی» — رضایت کوکی GDPR (App\Support\CookieConsent) --}}
+@include('frontend.partials._cookie_consent')
 
 <div id="bsc-layout-wrap">
     {{-- اطلاعیه فروشگاه (سراسری) --}}
@@ -825,6 +705,12 @@ var BSC_CART_COUNT = @json($bscCartCount);
 @include('frontend.partials._header_custom_sticky_preview')
 var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._header_logo_preview')
+@include('frontend.partials._general_colors_preview')
+@include('frontend.partials._general_layout_preview')
+@include('frontend.partials._page_loading_preview')
+@include('frontend.partials._page_404_preview')
+@include('frontend.partials._share_icons_preview')
+@include('frontend.partials._custom_codes_preview')
 @include('frontend.partials._header_sticky_preview')
 @include('frontend.partials._header_mobile_preview')
 @include('frontend.partials._header_extra_preview')
@@ -1460,15 +1346,11 @@ window.addEventListener('message', function (event) {
     var root = document.documentElement;
 
     if (msg.field === 'primary_color') {
-        root.style.setProperty('--bs-primary', msg.value);
-        var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(msg.value);
-        if (m) root.style.setProperty('--bs-primary-rgb', parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16));
+        bscGeneralColorsPreview(msg.field, msg.value); // «عمومی ‹ رنگ‌ها و طرح‌ها» — frontend/partials/_general_colors_preview.blade.php
     } else if (msg.field === 'secondary_color') {
-        root.style.setProperty('--bs-secondary', msg.value);
-        var m2 = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(msg.value);
-        if (m2) root.style.setProperty('--bs-secondary-rgb', parseInt(m2[1],16)+','+parseInt(m2[2],16)+','+parseInt(m2[3],16));
+        bscGeneralColorsPreview(msg.field, msg.value); // «عمومی ‹ رنگ‌ها و طرح‌ها» — frontend/partials/_general_colors_preview.blade.php
     } else if (msg.field === 'dark_mode') {
-        root.setAttribute('data-bs-theme', msg.value ? 'dark' : 'light');
+        bscGeneralColorsPreview(msg.field, msg.value); // «عمومی ‹ رنگ‌ها و طرح‌ها» — frontend/partials/_general_colors_preview.blade.php
     } else if (msg.field === 'shop_popup') {
         // پاپ‌آپ‌های نمونه‌ی آرشیو برای دیدن اثر استایل در پنل (تعریف‌شده در shop/index.blade.php)
         if (window.bsShopPopupPreview) window.bsShopPopupPreview(msg.value.type);
@@ -1864,10 +1746,7 @@ window.addEventListener('message', function (event) {
         // اولویت بالاتری داره و پیش‌نمایش واقعاً «آخرین حرف» رو می‌زنه.
         bscEnsureLiveStyleTag('pbc-custom-css-live', null).textContent = msg.value || '';
     } else if (msg.field === 'custom_codes_css') {
-        // باید قبل از liveCss (پیش‌نمایش CSS اضافی) بیاد، طبق همون
-        // اولویت واقعیِ bsc-custom-codes-css/bsc-custom-css روی سایت
-        // منتشرشده.
-        bscEnsureLiveStyleTag('pbc-custom-codes-css-live', 'pbc-custom-css-live').textContent = msg.value || '';
+        bscCustomCodesPreview(msg.field, msg.value); // «عمومی ‹ کدهای دلخواه» — frontend/partials/_custom_codes_preview.blade.php
     } else if (msg.field === 'project_archive') {
         // «پروژه‌ها ‹ تنظیمات بایگانی» — frontend/partials/_project_archive_settings_preview.blade.php
         bscProjectArchiveSettingsPreview(msg.value);
@@ -1952,51 +1831,16 @@ window.addEventListener('message', function (event) {
         // «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — frontend/partials/_footer_extra_preview.blade.php
         bscFooterExtraPreview(msg.value);
     } else if (msg.field === 'share_icons') {
-        var sv2 = msg.value || {}, slot = document.getElementById('bsShareSlot');
-        if (!slot) return;
-        var SH = { facebook: ['fa-brands fa-facebook-f', '#1877f2', 'فیسبوک'], pinterest: ['fa-brands fa-pinterest-p', '#e60023', 'پینترست'], delicious: ['fa-solid fa-bookmark', '#3399ff', 'دلیشس'], whatsapp: ['fa-brands fa-whatsapp', '#25d366', 'واتساپ'], telegram: ['fa-brands fa-telegram', '#26a5e4', 'تلگرام'], instagram: ['fa-brands fa-instagram', '#e4405f', 'اینستاگرام'], tiktok: ['fa-brands fa-tiktok', '#010101', 'تیک‌تاک'], twitter: ['fa-brands fa-x-twitter', '#000000', 'توییتر'], reddit: ['fa-brands fa-reddit-alien', '#ff4500', 'ردیت'], linkedin: ['fa-brands fa-linkedin-in', '#0a66c2', 'لینکدین'], aparat: ['fa-solid fa-play', '#ed145b', 'آپارات'], youtube: ['fa-brands fa-youtube', '#ff0000', 'یوتیوب'], email: ['fa-regular fa-envelope', '#6c757d', 'ایمیل'], print: ['fa-solid fa-print', '#6c757d', 'چاپ'], shortlink: ['fa-solid fa-link', '#6c757d', 'کپی لینک'] };
-        var stype = slot.getAttribute('data-share-type'), sIcons = sv2.icons || [];
-        var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-        if ((sv2.types || []).indexOf(stype) === -1 || !sIcons.length) { slot.innerHTML = ''; }
-        else {
-            var head = (sv2.title || '').trim();
-            var html = '<div class="bs-share d-flex flex-wrap align-items-center gap-2 my-4 bs-share-mode-' + esc(sv2.colorMode || 'primary-bg') + '" id="bsShare">';
-            if (head) html += '<span class="bs-share-title ' + (sv2.inlineTitle ? 'bs-share-inline-title' : 'w-100 fw-bold') + '">' + esc(head) + '</span>';
-            sIcons.forEach(function (k) { if (SH[k]) html += '<a href="#" class="bs-share-icon" title="' + SH[k][2] + '" data-share-key="' + k + '" style="--bs-share-brand: ' + SH[k][1] + '"><i class="' + SH[k][0] + '"></i></a>'; });
-            slot.innerHTML = html + '</div>';
-        }
+        bscShareIconsPreview(msg.field, msg.value); // «عمومی ‹ آیکون‌های اشتراک‌گذاری» — frontend/partials/_share_icons_preview.blade.php
     } else if (msg.field === 'page_loading') {
-        var pv = msg.value || {}, plEl = document.getElementById('bscPageLoading');
-        if (plEl) plEl.remove();
-        if (pv.enabled) {
-            plEl = document.createElement('div'); plEl.id = 'bscPageLoading'; plEl.className = 'bsc-pl bsc-pl-' + (pv.effect || 'fade');
-            var pl = document.createElement('div'); pl.className = 'bsc-pl-loader';
-            if (pv.type === 'image') pl.innerHTML = pv.image ? '<img src="' + String(pv.image).replace(/"/g, '&quot;') + '" alt="">' : '<span class="bsc-pl-spin"></span>';
-            else if (pv.type === 'percentage') pl.innerHTML = '<span class="bsc-pl-pct">100%</span>';
-            plEl.appendChild(pl); document.body.insertBefore(plEl, document.body.firstChild);
-            // نمایش کوتاه برای دیدن افکت؛ بعد حذف
-            setTimeout(function () { plEl.classList.add('is-done'); setTimeout(function () { plEl.classList.add('is-gone'); }, 900); }, 900);
-        }
+        bscPageLoadingPreview(msg.field, msg.value); // «عمومی ‹ بارگذاری صفحه» — frontend/partials/_page_loading_preview.blade.php
     } else if (msg.field === 'cookie_notice') {
-        var ck = document.getElementById('bscCookie'), cpos = msg.value && msg.value.position;
-        if (cpos === 'disabled' || !cpos) { if (ck) ck.hidden = true; }
-        else {
-            if (!ck) {
-                ck = document.createElement('div'); ck.id = 'bscCookie';
-                ck.innerHTML = '<div class="mb-2">برای بهبود تجربه‌ی شما از کوکی‌ها استفاده می‌کنیم. با ادامه‌ی استفاده از سایت با آن موافقت می‌کنید.</div><button type="button" class="btn btn-primary btn-sm">متوجه شدم</button>';
-                document.body.appendChild(ck);
-            }
-            ck.className = 'bsc-cookie pos-' + cpos; ck.hidden = false;
-        }
+        // «عمومی ‹ پیغام کوکی» — frontend/partials/_cookie_consent.blade.php
+        if (window.bscCookiePreview) window.bscCookiePreview(msg.value);
     } else if (msg.field === 'layout_extras') {
-        var lx = msg.value || {};
-        var lw = parseInt(lx.siteWidth, 10);
-        if (lw > 0) { document.body.style.setProperty('--bsc-site-width', Math.max(320, Math.min(3000, lw)) + 'px'); document.body.classList.add('bsc-site-width'); }
-        document.body.classList.toggle('bsc-sticky-sidebar', !!lx.stickySidebar);
-        document.body.classList.toggle('bsc-no-responsive', !!lx.disableResponsive);
+        bscGeneralLayoutPreview(msg.field, msg.value); // «عمومی ‹ طرح‌بندی» — frontend/partials/_general_layout_preview.blade.php
     } else if (msg.field === 'layout_mode') {
-        document.body.className = document.body.className.replace(/\blayout-\S+/g, '').trim();
-        document.body.classList.add('layout-' + msg.value);
+        bscGeneralLayoutPreview(msg.field, msg.value); // «عمومی ‹ طرح‌بندی» — frontend/partials/_general_layout_preview.blade.php
     } else if (msg.field === 'header_logo_override') {
         // «سربرگ ‹ لوگو» — frontend/partials/_header_logo_preview.blade.php
         bscHeaderLogoPreview(msg.value);
@@ -2018,11 +1862,9 @@ window.addEventListener('message', function (event) {
         bscRenderTopbarZone(zoneEl, bscTopbarZoneData[msg.field], BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
         bscBarVisibility(zp);
     } else if (msg.field === 'page_404_description') {
-        var descEl = document.getElementById('bs404Description');
-        if (descEl) descEl.textContent = msg.value || '';
+        bscPage404Preview(msg.field, msg.value); // «عمومی ‹ صفحه خطا ۴۰۴» — frontend/partials/_page_404_preview.blade.php
     } else if (msg.field === 'page_404_button_text') {
-        var btnEl = document.getElementById('bs404ButtonText');
-        if (btnEl) btnEl.textContent = msg.value || '';
+        bscPage404Preview(msg.field, msg.value); // «عمومی ‹ صفحه خطا ۴۰۴» — frontend/partials/_page_404_preview.blade.php
     } else if (msg.field === 'gse_style') {
         // کلید معمولی → همون BSC_GSE_SELECTORS ثابت؛ کلید «widget-{id}-
         // {subKey}» (ساخته‌شده توسط پنل «ابزارک‌ها» برای استایل یک بخش
@@ -2190,9 +2032,9 @@ window.bscLoadParticles = function (cb) {
 {{-- runtime تعاملی آرت‌منتور برای الگوها/پاورقی آرت‌منتوری این صفحه (فقط وقتی لازمه) — app/Support/BuilderRuntime.php --}}
 {!! \App\Support\BuilderRuntime::tail() !!}
 @stack('scripts')
-@if($bsCustomCodesJs !== '')
-    <script id="bsc-custom-codes-js">{!! $bsCustomCodesJs !!}</script>
+@if(\App\Support\CustomCodes::js() !== '')
+    <script id="bsc-custom-codes-js">{!! \App\Support\CustomCodes::js() !!}</script>
 @endif
-{!! $bsCustomCodesBeforeBody !!}
+{!! \App\Support\CustomCodes::beforeBody() !!}
 </body>
 </html>

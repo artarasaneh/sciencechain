@@ -119,6 +119,10 @@
         window.pbcInitialPageLoadingImage = @json($settings['page_loading_image']);
         window.pbcInitialPage404Description = @json($settings['page_404_description']);
         window.pbcInitialPage404ButtonText = @json($settings['page_404_button_text']);
+        window.pbcInitialPage404Page = @json($settings['page_404_page']);
+        // «عمومی ‹ پیغام کوکی» — همه‌ی کلیدهای draft این بخش (sections/cookie-notice.js)
+        window.pbcInitialCookie = @json(collect($settings)->filter(fn ($v, $k) => str_starts_with($k, 'cookie_') && $k !== 'cookie_policy_urls'));
+        window.pbcCookiePolicyUrls = @json($settings['cookie_policy_urls']);
         window.pbcInitialShareTitle = @json($settings['share_title']);
         window.pbcInitialShareColorMode = @json($settings['share_color_mode']);
         window.pbcInitialShareInlineTitleEnabled = @json($settings['share_inline_title_enabled']);
@@ -232,6 +236,23 @@
             scrollbar-color: #8f9aa8 #1b2430;
         }
         @media (max-width: 1024px) { .pbc-panel { flex: 0 0 260px; } }
+        {{-- موبایل (<۷۶۸px، تصمیم کاربر ۲۰۲۶-۱۰-۱۵ — مثل کاستومایزر وردپرس): پنل تمام‌صفحه و دکمه‌ی ثابت
+             «پیش‌نمایش / تنظیمات» بین پنل و پیش‌نمایش جابه‌جا می‌کند. قبلاً پنل ۲۶۰px می‌گرفت و برای پیش‌نمایش
+             ~۱۰۰px می‌ماند. روی تبلت/دسکتاپ هیچ تغییری نیست (دکمه آن‌جا display:none است). --}}
+        .pbc-mobile-view-toggle { display: none; }
+        @media (max-width: 767.98px) {
+            .pbc-panel, .pbc-panel.collapsed { flex: 1 1 100%; min-width: 0; }
+            .pbc-panel-toggle, .pbc-devices { display: none !important; }
+            .pbc-body { padding-bottom: 64px; } /* ردیف آخر زیر دکمه‌ی ثابت نماند */
+            .pbc-preview-wrap { display: none; }
+            body.pbc-show-preview .pbc-panel { display: none; }
+            body.pbc-show-preview .pbc-preview-wrap { display: flex; }
+            .pbc-mobile-view-toggle {
+                display: inline-flex; align-items: center; gap: 6px; position: fixed; left: 12px; bottom: 12px; z-index: 100005;
+                background: #1967d2; color: #fff; border: 0; border-radius: 999px; padding: 9px 16px; font-size: 13px;
+                box-shadow: 0 4px 14px rgba(0,0,0,.3); cursor: pointer; white-space: nowrap;
+            }
+        }
 
         {{-- جمع/باز کردن پنل — همون الگوی دقیق #pb-panel-toggle در ArtMentor
              (modules/ArtMentor/Resources/views/index.blade.php) با تأیید
@@ -1511,37 +1532,7 @@
 
             @include('admin.themes.bootstrap-customizer.cookie-notice')
 
-            {{-- ═══ سطح ۳ — عمومی ‹ کدهای دلخواه ═══
-                 ⚠️ طبق تأیید صریح کاربر (چون این پروژه از قبل یک صفحه‌ی
-                 مستقل و کاملاً فعال «CSS اضافی» با پیش‌نمایش زنده داره):
-                 هر ۴ فیلد این صفحه Setting کاملاً جدا و مستقل از
-                 `bootstrap_theme_custom_css`ی «CSS اضافی» هستن — هر دو
-                 مستقل روی سایت واقعی اعمال می‌شن (نه جایگزین هم). --}}
-            <div class="pbc-page" data-page="general-custom-codes">
-                <div class="pbc-crumb" data-goto="general"><i class="ti ti-arrow-big-right-lines"></i><span>کدهای دلخواه</span></div>
-
-                <p class="pbc-info-note">بروزرسانی‌های CSS های سفارشی به‌صورت زنده — سایر گزینه‌ها نیاز به ذخیره و بستن دارند.</p>
-
-                <div class="pbc-field">
-                    <label class="pb-label" style="display:block;margin:0 0 8px;color:#cfd6df;font-size:13px">کد CSS دلخواه</label>
-                    <textarea class="pbc-color-hex" id="pbcCustomCodesCss" rows="6" style="width:100%;resize:vertical;text-align:left;direction:ltr;font-family:monospace;min-height:110px">{{ $settings['custom_codes_css'] }}</textarea>
-                </div>
-
-                <div class="pbc-field">
-                    <label class="pb-label" style="display:block;margin:0 0 8px;color:#cfd6df;font-size:13px">کد JS دلخواه</label>
-                    <textarea class="pbc-color-hex" id="pbcCustomCodesJs" rows="6" style="width:100%;resize:vertical;text-align:left;direction:ltr;font-family:monospace;min-height:110px">{{ $settings['custom_codes_js'] }}</textarea>
-                </div>
-
-                <div class="pbc-field">
-                    <label class="pb-label" style="display:block;margin:0 0 8px;color:#cfd6df;font-size:13px">قبل از بسته شدن تگ &lt;/head&gt;</label>
-                    <textarea class="pbc-color-hex" id="pbcCustomCodesBeforeHead" rows="6" style="width:100%;resize:vertical;text-align:left;direction:ltr;font-family:monospace;min-height:110px">{{ $settings['custom_codes_before_head'] }}</textarea>
-                </div>
-
-                <div class="pbc-field">
-                    <label class="pb-label" style="display:block;margin:0 0 8px;color:#cfd6df;font-size:13px">قبل از بسته شدن تگ &lt;/body&gt;</label>
-                    <textarea class="pbc-color-hex" id="pbcCustomCodesBeforeBody" rows="6" style="width:100%;resize:vertical;text-align:left;direction:ltr;font-family:monospace;min-height:110px">{{ $settings['custom_codes_before_body'] }}</textarea>
-                </div>
-            </div>
+            @include('admin.themes.bootstrap-customizer.custom-codes')
 
             @include('admin.themes.bootstrap-customizer.seo-labels')
 
@@ -1571,6 +1562,11 @@
             <button type="button" class="pbc-device-btn" data-device="mobile" title="موبایل"><i class="ti ti-device-mobile"></i></button>
         </div>
     </aside>
+
+    {{-- فقط موبایل — جابه‌جایی پنل/پیش‌نمایش (resources/js/bootstrap-customizer.js، بخش «دستگاه پیش‌نمایش») --}}
+    <button type="button" class="pbc-mobile-view-toggle" id="pbcMobileViewToggle" aria-pressed="false">
+        <i class="ti ti-eye" aria-hidden="true"></i><span>پیش‌نمایش</span>
+    </button>
 
     <div class="pbc-preview-wrap" id="pbcPreviewWrap">
         <iframe id="pbc-preview" src="{{ url('/') }}" title="پیش‌نمایش زنده"></iframe>

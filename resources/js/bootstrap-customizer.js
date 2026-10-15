@@ -18,7 +18,7 @@ import Sortable from 'sortablejs';
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-archive-*'] به یک ماژول مستقل
 // منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
 import { SHOP_ARCHIVE_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-archive.js';
-import { GENERAL_COLORS_GSE_TARGETS } from './bootstrap-customizer/gse-targets-general-colors.js';
+import { GENERAL_COLORS_GSE_TARGETS, generalColorsDraft, initGeneralColorsSection, initGeneralColorsBoxedTile, resendGeneralColorsPreview } from './bootstrap-customizer/sections/general-colors.js';
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-single-*'] به یک ماژول مستقل
 // منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
 import { SHOP_SINGLE_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-single.js';
@@ -31,12 +31,17 @@ import { SHOP_MORE_STYLING_GSE_TARGETS } from './bootstrap-customizer/gse-target
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['menus'|'h1'..'h6'|'paragraphs']
 // (صفحه‌ی «تایپوگرافی») به یک ماژول مستقل منتقل شده.
 import { TYPOGRAPHY_GSE_TARGETS } from './bootstrap-customizer/gse-targets-typography.js';
-// طبق قانون ۴.۸ RULES.md — GSE_TARGETS['page-loading-*'] (صفحه‌ی «عمومی ‹
-// بارگذاری صفحه») به یک ماژول مستقل منتقل شده.
-import { PAGE_LOADING_GSE_TARGETS } from './bootstrap-customizer/gse-targets-page-loading.js';
-// طبق قانون ۴.۸ RULES.md — GSE_TARGETS['share-*'] (صفحه‌ی «عمومی ‹
-// آیکون‌های اشتراک‌گذاری») به یک ماژول مستقل منتقل شده.
-import { SHARE_ICONS_GSE_TARGETS } from './bootstrap-customizer/gse-targets-share-icons.js';
+// «عمومی ‹ بارگذاری صفحه» / «آیکون‌های اشتراک‌گذاری» — طبق قانون ۴.۱۰ RULES.md کل JS هر بخش (GSE، draft، پنل، پیش‌نمایش) در یک ماژول.
+import { PAGE_LOADING_GSE_TARGETS, pageLoadingDraft, initPageLoadingSection } from './bootstrap-customizer/sections/page-loading.js';
+import { SHARE_ICONS_GSE_TARGETS, shareIconsDraft, initShareIconsSection, resendShareIconsPreview } from './bootstrap-customizer/sections/share-icons.js';
+// بقیه‌ی زیربخش‌های «عمومی» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها بالای Blade هر بخش)
+import { generalLayoutDraft, generalLayoutWidthsDraft, initGeneralLayoutMenus, initGeneralLayoutExtras, resendGeneralLayoutPreview } from './bootstrap-customizer/sections/general-layout.js';
+import { page404Draft, page404PreviewUrl, initPage404Section, resendPage404Preview } from './bootstrap-customizer/sections/page-404.js';
+import { whiteLabelDraft, initWhiteLabelSection } from './bootstrap-customizer/sections/white-label.js';
+import { magicMouseDraft, initMagicMouseSection } from './bootstrap-customizer/sections/magic-mouse.js';
+import { customCodesDraft, initCustomCodesSection, resendCustomCodesPreview } from './bootstrap-customizer/sections/custom-codes.js';
+import { seoLabelsDraft, initSeoLabelsSection } from './bootstrap-customizer/sections/seo-labels.js';
+import { generalSpeedDraft, initGeneralSpeedSection } from './bootstrap-customizer/sections/general-speed.js';
 // «سربرگ ‹ لوگو» — کل JS این بخش (GSE، draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview } from './bootstrap-customizer/sections/header-logo.js';
 import { blogArchiveSettingsDraft, initBlogArchiveSettingsSection, resendBlogArchiveSettingsPreview } from './bootstrap-customizer/sections/blog-archive-settings.js';
@@ -69,6 +74,7 @@ import { registerHeaderExtraGseTargets, headerExtraDraft, initHeaderExtraSection
 import { registerHeaderMobileNavGseTargets, headerMobileNavDraft, initHeaderMobileNavSection, initHeaderMobileNavPreviewAndLists, resendHeaderMobileNavPreview } from './bootstrap-customizer/sections/header-mobile-nav.js';
 // «سربرگ ‹ ثابت (سمت چسبان)» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-sticky-side.blade.php)
 import { headerStickySideDraft, initHeaderStickySideSection } from './bootstrap-customizer/sections/header-sticky-side.js';
+import { cookieNoticeDraft, initCookieNoticeSection, resendCookieNoticePreview } from './bootstrap-customizer/sections/cookie-notice.js';
 // «سربرگ ‹ عنوان و راهنمای مسیر» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-title-breadcrumb.blade.php)
 import { registerHeaderTitleBreadcrumbGseTargets, headerTitleBreadcrumbDraft, initHeaderTitleBreadcrumbSection, initHeaderTitleBreadcrumbLivePreview, resendHeaderTitleBreadcrumbPreview } from './bootstrap-customizer/sections/header-title-breadcrumb.js';
 // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-title-breadcrumb-divider.blade.php)
@@ -145,7 +151,7 @@ function gseDefaultData() {
 // «عمومی ‹ رنگ‌ها و طرح‌ها» (۱۱ کاشی: whole-site/buttons/images/hint-text/
 // input-text/sidebar/widgets/headings/links/heading-shape-1/heading-shape-2)
 // طبق قانون ۴.۸ RULES.md به یک ماژول مستقل منتقل شده
-// (gse-targets-general-colors.js) و پایین‌تر merge می‌شه.
+// (sections/general-colors.js) و پایین‌تر merge می‌شه.
 const GSE_TARGETS = {
     // صفحه‌ی «سربرگ ‹ لوگو» ('logo'/'logo-alt-text') — در
     // bootstrap-customizer/sections/header-logo.js (پایین‌تر merge می‌شه).
@@ -332,7 +338,7 @@ Object.assign(GSE_TARGETS, PROJECT_ARCHIVE_STYLING_GSE_TARGETS);
 // «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — طبق قانون ۴.۱۰ RULES.md در sections/project-single-styling.js (همین نقطه)
 Object.assign(GSE_TARGETS, PROJECT_SINGLE_STYLING_GSE_TARGETS);
 // «عمومی ‹ رنگ‌ها و طرح‌ها» — طبق قانون ۴.۸ RULES.md به یک ماژول مستقل
-// منتقل شده (gse-targets-general-colors.js) و این‌جا merge می‌شه.
+// منتقل شده (sections/general-colors.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, GENERAL_COLORS_GSE_TARGETS);
 // «فروشگاه ‹ استایل دهی آرشیوی» (Capture ۱۴۴) — طبق قانون ۴.۸ RULES.md به
 // یک ماژول مستقل منتقل شده (gse-targets-shop-archive.js) و این‌جا merge می‌شه.
@@ -350,11 +356,11 @@ Object.assign(GSE_TARGETS, SHOP_MORE_STYLING_GSE_TARGETS);
 // ماژول مستقل منتقل شده (gse-targets-typography.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, TYPOGRAPHY_GSE_TARGETS);
 // «عمومی ‹ بارگذاری صفحه» (بارگذاری صفحه/پس‌زمینه) — طبق قانون ۴.۸ RULES.md
-// به یک ماژول مستقل منتقل شده (gse-targets-page-loading.js) و این‌جا merge می‌شه.
+// به یک ماژول مستقل (۴.۱۰) منتقل شده (sections/page-loading.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, PAGE_LOADING_GSE_TARGETS);
 // «عمومی ‹ آیکون‌های اشتراک‌گذاری» (عنوان/کانتینر/آیکون‌ها/عنوان درون خطی) —
 // طبق قانون ۴.۸ RULES.md به یک ماژول مستقل منتقل شده
-// (gse-targets-share-icons.js) و این‌جا merge می‌شه.
+// (sections/share-icons.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, SHARE_ICONS_GSE_TARGETS);
 // «سربرگ ‹ لوگو» (لوگو/لوگوی جایگزین) — sections/header-logo.js، این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, HEADER_LOGO_GSE_TARGETS);
@@ -1240,9 +1246,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     const draft = {
-        primary_color: document.getElementById('pbcPrimaryHex').value,
-        secondary_color: document.getElementById('pbcSecondaryHex').value,
-        dark_mode: document.getElementById('pbcDarkMode').checked,
+        ...generalColorsDraft(), // «عمومی ‹ رنگ‌ها و طرح‌ها» — sections/general-colors.js
         custom_css: window.pbcInitialCustomCss || '',
         // همون آبجکت‌های زنده‌ی gse.dataByTarget — چون رفرنسن، هر تغییری
         // که تو پاپ‌آپ (هر هدفی) اعمال بشه خودکار توی payload انتشار هم
@@ -1250,64 +1254,19 @@ document.addEventListener('DOMContentLoaded', function () {
         // GSE_TARGETS ساخته می‌شه تا اضافه‌شدن هدف جدید نیازی به تکرار
         // دستی این لیست نداشته باشه.
         ...Object.fromEntries(Object.entries(GSE_TARGETS).map(([key, cfg]) => [cfg.draftKey, gse.dataByTarget[key]])),
-        layout_mode: window.pbcInitialLayoutMode || 'full-width',
-        sidebar_layout: window.pbcInitialSidebarLayout || 'none',
+        ...generalLayoutDraft(), // «عمومی ‹ طرح‌بندی» (۱/۲) — sections/general-layout.js
         ...headerStickySideDraft(), // «سربرگ ‹ ثابت (سمت چسبان)» — sections/header-sticky-side.js
-        site_width: window.pbcInitialSiteWidth || 1140,
-        mobile_width: window.pbcInitialMobileWidth || 767,
-        tablet_width: window.pbcInitialTabletWidth || 1024,
-        disable_responsive: !!window.pbcInitialDisableResponsive,
-        sticky_sidebar: !!window.pbcInitialStickySidebar,
-        page_loading_enabled: !!window.pbcInitialPageLoadingEnabled,
-        page_loading_effect: window.pbcInitialPageLoadingEffect || 'fade',
-        page_loading_type: window.pbcInitialPageLoadingType || 'image',
-        page_loading_image: window.pbcInitialPageLoadingImage || '',
-        page_404_description: window.pbcInitialPage404Description || '',
-        page_404_button_text: window.pbcInitialPage404ButtonText || '',
-        share_post_types: Array.from(document.querySelectorAll('[data-share-post-type]:checked')).map(el => el.dataset.sharePostType),
-        share_icons_enabled: Array.from(document.querySelectorAll('[data-share-icon]:checked')).map(el => el.dataset.shareIcon),
-        share_title: window.pbcInitialShareTitle || '',
-        share_color_mode: window.pbcInitialShareColorMode || 'primary-bg',
-        share_inline_title_enabled: !!window.pbcInitialShareInlineTitleEnabled,
-        ...Object.fromEntries(Array.from(document.querySelectorAll('[data-wl-toggle]')).map(el => ['wl_' + el.dataset.wlToggle, el.checked])),
-        wl_admin_confirmation_enabled: document.getElementById('pbcWlAdminConfirmation').checked,
-        wl_menu_icon: document.getElementById('pbcWlMenuIconUrl').value,
-        wl_welcome_logo: document.getElementById('pbcWlWelcomeLogoUrl').value,
-        wl_theme_name: document.getElementById('pbcWlThemeName').value,
-        wl_theme_description: document.getElementById('pbcWlThemeDescription').value,
-        wl_theme_image: document.getElementById('pbcWlThemeImageUrl').value,
-        wl_plugin_name: document.getElementById('pbcWlPluginName').value,
-        wl_plugin_description: document.getElementById('pbcWlPluginDescription').value,
-        wl_author_name: document.getElementById('pbcWlAuthorName').value,
-        wl_author_link: document.getElementById('pbcWlAuthorLink').value,
-        magic_mouse_type: window.pbcInitialMagicMouseType || 'disabled',
-        mm1_hide_default_cursor: document.getElementById('pbcMm1HideDefaultCursor').checked,
-        mm1_inverse_color: document.getElementById('pbcMm1InverseColor').checked,
-        mm1_elements: Array.from(document.querySelectorAll('[data-mm1-element]:checked')).map(el => el.dataset.mm1Element),
-        mm1_inner_ring_color: window.pbcInitialMm1InnerRingColor || '',
-        mm1_outer_circle_color: window.pbcInitialMm1OuterCircleColor || '',
-        mm1_hover_color: window.pbcInitialMm1HoverColor || '',
-        mm1_outer_circle_enabled: document.getElementById('pbcMm1OuterCircleEnabled').checked,
-        mm1_inner_ring_enabled: document.getElementById('pbcMm1InnerRingEnabled').checked,
-        mm1_hover_enabled: document.getElementById('pbcMm1HoverEnabled').checked,
-        ...Object.assign({}, ...[2, 3, 4, 5, 6, 7].map(n => ({
-            ['mm' + n + '_hide_default_cursor']: document.getElementById('pbcMm' + n + 'HideDefaultCursor').checked,
-            ['mm' + n + '_color_1']: window['pbcInitialMm' + n + 'Color1'] || '',
-            ['mm' + n + '_color_2']: window['pbcInitialMm' + n + 'Color2'] || '',
-        }))),
-        cookie_notice_position: document.getElementById('pbcCookieNoticePosition').value,
-        custom_codes_css: window.pbcInitialCustomCodesCss || '',
-        custom_codes_js: window.pbcInitialCustomCodesJs || '',
-        custom_codes_before_head: window.pbcInitialCustomCodesBeforeHead || '',
-        custom_codes_before_body: window.pbcInitialCustomCodesBeforeBody || '',
-        seo_page_title_tag: document.getElementById('pbcSeoPageTitleTag').value,
-        seo_widgets_title_tag: document.getElementById('pbcSeoWidgetsTitleTag').value,
-        seo_footer_widgets_title_tag: document.getElementById('pbcSeoFooterWidgetsTitleTag').value,
-        seo_meta_tags_enabled: document.getElementById('pbcSeoMetaTagsEnabled').checked,
-        seo_short_description: document.getElementById('pbcSeoShortDescription').value,
-        seo_keywords: document.getElementById('pbcSeoKeywords').value,
-        ...Object.fromEntries(Array.from(document.querySelectorAll('[data-speed-delay-toggle]')).map(el => ['speed_delay_' + el.dataset.speedDelayToggle, el.checked])),
-        speed_cache_widgets_enabled: document.getElementById('pbcSpeedCacheWidgetsEnabled').checked,
+        ...generalLayoutWidthsDraft(), // «عمومی ‹ طرح‌بندی» (۲/۲) — sections/general-layout.js
+        ...pageLoadingDraft(), // «عمومی ‹ بارگذاری صفحه» — sections/page-loading.js
+        ...page404Draft(), // «عمومی ‹ صفحه خطا ۴۰۴» — sections/page-404.js
+        ...shareIconsDraft(), // «عمومی ‹ آیکون‌های اشتراک‌گذاری» — sections/share-icons.js
+        ...whiteLabelDraft(), // «عمومی ‹ برچسب سفید» — sections/white-label.js
+        ...magicMouseDraft(), // «عمومی ‹ ماوس جادویی» — sections/magic-mouse.js
+        // «عمومی ‹ پیغام کوکی» — sections/cookie-notice.js
+        ...cookieNoticeDraft(),
+        ...customCodesDraft(), // «عمومی ‹ کدهای دلخواه» — sections/custom-codes.js
+        ...seoLabelsDraft(), // «عمومی ‹ برچسب‌های سئو و عنوان» — sections/seo-labels.js
+        ...generalSpeedDraft(), // «عمومی ‹ سرعت و عملکرد» — sections/general-speed.js
         typo_custom_font_name: document.getElementById('pbcTypoFontName').value,
         typo_custom_font_otf: document.getElementById('pbcTypoFontOtfUrl').value,
         typo_custom_font_ttf: document.getElementById('pbcTypoFontTtfUrl').value,
@@ -1496,7 +1455,7 @@ document.addEventListener('DOMContentLoaded', function () {
             try {
                 alreadyOn404Preview = iframe.contentWindow.location.pathname === '/__bsc-404-preview__';
             } catch (e) { /* دسترسی به contentWindow موقتاً ممکنه در دسترس نباشه */ }
-            if (!alreadyOn404Preview) iframe.src = '/__bsc-404-preview__';
+            if (!alreadyOn404Preview) iframe.src = page404PreviewUrl(draft);
         }
     }
     document.querySelectorAll('[data-goto]').forEach(elm => {
@@ -1513,35 +1472,8 @@ document.addEventListener('DOMContentLoaded', function () {
         showPage(this.dataset.goto || 'root');
     });
 
-    /* ───────────── رنگ پایه / رنگ دوم — پاپ‌آپ رنگ واقعی ───────────── */
-    function wireColorField(swatchId, hexId, field) {
-        const swatchEl = document.getElementById(swatchId);
-        const hexEl = document.getElementById(hexId);
-
-        function applyValue(value) {
-            if (!/^#[0-9a-fA-F]{6}$/.test(value)) return;
-            swatchEl.style.background = value;
-            hexEl.value = value;
-            draft[field] = value;
-            sendPreview(field, value);
-        }
-        swatchEl.style.background = hexEl.value;
-        swatchEl.addEventListener('click', () => {
-            colorPicker.open(swatchEl, hexEl.value, true, (hex) => applyValue(hex.substring(0, 7)));
-        });
-        hexEl.addEventListener('input', () => {
-            let v = hexEl.value.trim();
-            if (v[0] !== '#') v = '#' + v;
-            applyValue(v);
-        });
-    }
-    wireColorField('pbcPrimaryPicker', 'pbcPrimaryHex', 'primary_color');
-    wireColorField('pbcSecondaryPicker', 'pbcSecondaryHex', 'secondary_color');
-
-    document.getElementById('pbcDarkMode').addEventListener('change', function () {
-        draft.dark_mode = this.checked;
-        sendPreview('dark_mode', this.checked);
-    });
+    // «عمومی ‹ رنگ‌ها و طرح‌ها» — رنگ پایه/دوم/حالت تیره — sections/general-colors.js (همین نقطه)
+    initGeneralColorsSection({ draft, sendPreview, colorPicker });
 
     /* ───────────── CSS اضافی — CodeMirror ───────────── */
     let cssEditor = null;
@@ -1579,17 +1511,14 @@ document.addEventListener('DOMContentLoaded', function () {
     // فعلی دوباره اعمال می‌شن تا پیش‌نمایش گم نشه — شامل هر فیلدی که
     // پیش‌نمایش زنده داره، نه فقط ۴ تای اول.
     iframe.addEventListener('load', function () {
-        sendPreview('primary_color', draft.primary_color);
-        sendPreview('secondary_color', draft.secondary_color);
-        sendPreview('dark_mode', draft.dark_mode);
+        resendGeneralColorsPreview(draft, sendPreview); // «عمومی ‹ رنگ‌ها و طرح‌ها» — sections/general-colors.js
         resendBlogArchiveSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات بایگانی» — sections/blog-archive-settings.js
         resendBlogSingleSettingsPreview(draft, sendPreview); // «وبلاگ ‹ تنظیمات برای هر نوشته» — sections/blog-single-settings.js
         resendBlogSearchPreview(draft, sendPreview); // «وبلاگ ‹ صفحه جستجو» — sections/blog-search.js
         resendProjectArchiveSettingsPreview(draft, sendPreview); // «پروژه‌ها ‹ تنظیمات بایگانی» — sections/project-archive-settings.js (🐛 رفع شد: قبلاً نبود)
         resendProjectSingleSettingsPreview(draft, sendPreview); // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — sections/project-single-settings.js (🐛 رفع شد: قبلاً نبود)
         sendPreview('custom_css', draft.custom_css);
-        sendPreview('layout_mode', draft.layout_mode);
-        sendLayoutExtrasPreview();
+        resendGeneralLayoutPreview(draft, sendPreview); // «عمومی ‹ طرح‌بندی» — sections/general-layout.js
         resendHeaderLogoPreview(draft, sendPreview); // «سربرگ ‹ لوگو» — sections/header-logo.js
         resendHeaderSocialPreview(draft, sendPreview); // «سربرگ ‹ شبکه‌های اجتماعی» — sections/header-social.js
         resendHeaderPatternPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (الگوی دلخواه)» — sections/header-pattern.js
@@ -1601,13 +1530,11 @@ document.addEventListener('DOMContentLoaded', function () {
         resendHeaderTitleBreadcrumbPreview(draft, sendPreview); // «سربرگ ‹ عنوان و راهنمای مسیر» — sections/header-title-breadcrumb.js
         resendHeaderTitleDividerPreview(draft, sendPreview); // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — sections/header-title-breadcrumb-divider.js
         resendFooterDividerPreview(draft, sendPreview); // «پاورقی ‹ پاورقی (جداکننده)» — sections/footer-divider.js
-        sendPreview('custom_codes_css', draft.custom_codes_css);
-        sendPreview('page_404_description', draft.page_404_description);
-        sendPreview('page_404_button_text', draft.page_404_button_text);
-        // 🐛 قبلاً اینجا نبود — پیش‌نمایش زنده‌ی «پیغام کوکی» بعد از هر
-        // ناوبری داخل آیفریم گم می‌شد (دقیقاً همون کلاس باگِ «طرح‌بندی»،
-        // RULES.md ۴.۱). رفع شد با اضافه‌کردنش به همین بلوک.
-        sendPreview('cookie_notice', { position: draft.cookie_notice_position });
+        resendCustomCodesPreview(draft, sendPreview); // «عمومی ‹ کدهای دلخواه» — sections/custom-codes.js
+        resendPage404Preview(draft, sendPreview); // «عمومی ‹ صفحه خطا ۴۰۴» — sections/page-404.js
+        // 🐛 audit ۲۰۲۶-۱۰-۰۶: قبلاً اینجا نبود (پیش‌نمایش «پیغام کوکی» با ناوبری آیفریم گم می‌شد، RULES.md ۴.۱)
+        resendCookieNoticePreview(draft, sendPreview); // «عمومی ‹ پیغام کوکی» — sections/cookie-notice.js
+        resendShareIconsPreview(draft, sendPreview); // «عمومی ‹ آیکون‌های اشتراک‌گذاری» — sections/share-icons.js (🐛 audit ۲۰۲۶-۱۰-۱۵)
         resendFooterExtraPreview(draft, sendPreview); // «پاورقی ‹ تنظیمات بیشتر» — sections/footer-extra.js
         sendPreview('topbar_left', draft.header_topbar_left);
         sendPreview('topbar_center', draft.header_topbar_center);
@@ -1646,6 +1573,15 @@ document.addEventListener('DOMContentLoaded', function () {
             if (btn.dataset.device === 'tablet') previewWrap.classList.add('is-tablet');
             if (btn.dataset.device === 'mobile') previewWrap.classList.add('is-mobile');
         });
+    });
+
+    // موبایل (<۷۶۸px): دکمه‌ی ثابت «پیش‌نمایش / تنظیمات» — پنل و پیش‌نمایش تمام‌صفحه و یکی‌یکی
+    const mobileViewToggle = document.getElementById('pbcMobileViewToggle');
+    mobileViewToggle.addEventListener('click', function () {
+        const showPreview = document.body.classList.toggle('pbc-show-preview');
+        this.setAttribute('aria-pressed', showPreview ? 'true' : 'false');
+        this.querySelector('i').className = showPreview ? 'ti ti-adjustments' : 'ti ti-eye';
+        this.querySelector('span').textContent = showPreview ? 'تنظیمات' : 'پیش‌نمایش';
     });
 
     /* ───────────── انتشار (ذخیره‌ی واقعی) ───────────── */
@@ -1691,55 +1627,8 @@ document.addEventListener('DOMContentLoaded', function () {
         fontFamilies: FONT_FAMILIES,
     });
 
-    /* ═════════════════════ «طرح‌بندی» — دراپ‌داون ۴گزینه‌ای (Capture #82) ═════════════════════
-       این بخش واقعاً روی HTML/CSS سایت اعمال می‌شه (رفع‌شده در ادامه‌ی
-       بعدی همین جلسه — کامنت قدیمی «هنوز پیاده نشده» اینجا اشتباه مونده
-       بود، اصلاح شد)، پس sendPreview هم داره. */
-    const layoutBtn = document.getElementById('pbcLayoutBtn');
-    const layoutMenu = document.getElementById('pbcLayoutMenu');
-    const layoutBtnLabel = document.getElementById('pbcLayoutBtnLabel');
-    layoutBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        layoutMenu.classList.toggle('is-open');
-    });
-    layoutMenu.querySelectorAll('[data-layout]').forEach(opt => {
-        opt.addEventListener('click', () => {
-            draft.layout_mode = opt.dataset.layout;
-            layoutBtnLabel.textContent = opt.dataset.label;
-            layoutMenu.querySelectorAll('[data-layout]').forEach(o => o.classList.toggle('active', o === opt));
-            layoutMenu.classList.remove('is-open');
-            sendPreview('layout_mode', draft.layout_mode);
-        });
-    });
-    document.addEventListener('click', (e) => {
-        if (!layoutMenu.contains(e.target) && e.target !== layoutBtn && !layoutBtn.contains(e.target)) {
-            layoutMenu.classList.remove('is-open');
-        }
-    });
-
-    /* ═════════════════════ «نوار کناری» — دراپ‌داون ۶گزینه‌ای (Capture #83) ═════════════════════
-       عیناً همون معماری «طرح‌بندی» بالا — فقط انتخاب/ذخیره، اعمال واقعی
-       (کشیدن نوار کناری از ماژول ابزارک‌ها) قدم بعدی است. */
-    const sidebarBtn = document.getElementById('pbcSidebarBtn');
-    const sidebarMenu = document.getElementById('pbcSidebarMenu');
-    const sidebarBtnLabel = document.getElementById('pbcSidebarBtnLabel');
-    sidebarBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        sidebarMenu.classList.toggle('is-open');
-    });
-    sidebarMenu.querySelectorAll('[data-sidebar]').forEach(opt => {
-        opt.addEventListener('click', () => {
-            draft.sidebar_layout = opt.dataset.sidebar;
-            sidebarBtnLabel.textContent = opt.dataset.label;
-            sidebarMenu.querySelectorAll('[data-sidebar]').forEach(o => o.classList.toggle('active', o === opt));
-            sidebarMenu.classList.remove('is-open');
-        });
-    });
-    document.addEventListener('click', (e) => {
-        if (!sidebarMenu.contains(e.target) && e.target !== sidebarBtn && !sidebarBtn.contains(e.target)) {
-            sidebarMenu.classList.remove('is-open');
-        }
-    });
+    // «عمومی ‹ طرح‌بندی» — دراپ‌داون‌های «طرح‌بندی»/«نوار کناری» — sections/general-layout.js (همین نقطه)
+    initGeneralLayoutMenus({ draft, sendPreview });
 
     /* ═════════════════════ «سربرگ ‹ ثابت (سمت چسبان)» — دراپ‌داون ۳گزینه‌ای (Capture256) ═════════════════════
        طبق قانون ۴.۱۰ RULES.md — sections/header-sticky-side.js (همین نقطه، همون ترتیب listenerها) */
@@ -2320,50 +2209,8 @@ document.addEventListener('DOMContentLoaded', function () {
             num.value = range.value;
         });
     }
-    wireWidthPair('pbcSiteWidthNum', 'pbcSiteWidthRange', 'site_width');
-    wireWidthPair('pbcMobileWidthNum', 'pbcMobileWidthRange', 'mobile_width');
-    wireWidthPair('pbcTabletWidthNum', 'pbcTabletWidthRange', 'tablet_width');
-
-    function wireBoolGroup(groupId, field) {
-        const group = document.getElementById(groupId);
-        const buttons = group.querySelectorAll('button');
-        buttons.forEach(btn => btn.classList.toggle('active', (btn.dataset.val === '1') === !!draft[field]));
-        buttons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                draft[field] = btn.dataset.val === '1';
-                buttons.forEach(b => b.classList.toggle('active', b === btn));
-            });
-        });
-    }
-    wireBoolGroup('pbcDisableResponsiveGroup', 'disable_responsive');
-    wireBoolGroup('pbcStickySidebarGroup', 'sticky_sidebar');
-    // پیش‌نمایش زنده‌ی «عرض سایت» / «نوار کناری چسبان» / «غیرفعال‌سازی واکنشگرا»
-    function sendLayoutExtrasPreview() {
-        sendPreview('layout_extras', { siteWidth: draft.site_width, stickySidebar: draft.sticky_sidebar, disableResponsive: draft.disable_responsive });
-    }
-    ['pbcSiteWidthNum', 'pbcSiteWidthRange'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendLayoutExtrasPreview, 0)));
-    ['pbcDisableResponsiveGroup', 'pbcStickySidebarGroup'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendLayoutExtrasPreview, 0)));
-
-    /* ═════════════════════ «عمومی ‹ بارگذاری صفحه» (Capture #196/#197) ═════════════════════
-       سوییچ اصلی نمایش/عدم‌نمایش بقیه‌ی فیلدها رو کنترل می‌کنه؛ فیلد
-       «تصویر» فقط وقتی «نوع» روی «تصویر»ه نشون داده می‌شه. */
-    const pageLoadingFields = document.getElementById('pbcPageLoadingFields');
-    const pageLoadingEnabled = document.getElementById('pbcPageLoadingEnabled');
-    pageLoadingFields.style.display = draft.page_loading_enabled ? '' : 'none';
-    pageLoadingEnabled.addEventListener('change', function () {
-        draft.page_loading_enabled = this.checked;
-        pageLoadingFields.style.display = this.checked ? '' : 'none';
-    });
-
-    document.getElementById('pbcPageLoadingEffect').addEventListener('change', function () {
-        draft.page_loading_effect = this.value;
-    });
-
-    const pageLoadingImageField = document.getElementById('pbcPageLoadingImageField');
-    document.getElementById('pbcPageLoadingType').addEventListener('change', function () {
-        draft.page_loading_type = this.value;
-        pageLoadingImageField.style.display = this.value === 'image' ? '' : 'none';
-    });
+    // «عمومی ‹ طرح‌بندی» — عرض‌ها + دو سوییچ + پیش‌نمایش — sections/general-layout.js (همین نقطه)
+    initGeneralLayoutExtras({ draft, sendPreview, wireWidthPair });
 
     // این صفحه‌ی مستقل media picker واقعی آرت‌منتور رو نداره (همون
     // محدودیت مستندشده‌ی فیلد «تصویر پس‌زمینه»‌ی پاپ‌آپ GSE) — «بارگذاری»
@@ -2402,116 +2249,19 @@ document.addEventListener('DOMContentLoaded', function () {
             reader.readAsDataURL(file);
         });
     }
-    // پیش‌نمایش زنده‌ی «بارگذاری صفحه» (نمایش کوتاه پوشش + افکت خروج)
-    function sendPageLoadingPreview() {
-        sendPreview('page_loading', { enabled: draft.page_loading_enabled, effect: draft.page_loading_effect, type: draft.page_loading_type, image: draft.page_loading_image });
-    }
-    pageLoadingEnabled.addEventListener('change', () => setTimeout(sendPageLoadingPreview, 0));
-    document.getElementById('pbcPageLoadingEffect').addEventListener('change', () => setTimeout(sendPageLoadingPreview, 0));
-    document.getElementById('pbcPageLoadingType').addEventListener('change', () => setTimeout(sendPageLoadingPreview, 0));
-    wireImageUploadField('pbcPageLoadingImagePick', 'pbcPageLoadingImageFile', 'pbcPageLoadingImageUrl', 'page_loading_image', () => sendPageLoadingPreview());
+    /* «عمومی ‹ بارگذاری صفحه» (Capture #196/#197) — sections/page-loading.js. صدا زده‌شدن بعد از
+       wireImageUploadField بالا (توابع مشترک چند بخش، همین فایل)؛ ترتیب listenerها عیناً قبلی. */
+    initPageLoadingSection({ draft, sendPreview, wireImageUploadField });
 
-    /* ═════════════════════ «عمومی ‹ صفحه خطا ۴۰۴» (Capture #198) ═════════════════════
-       برخلاف بقیه‌ی این پنل، این دو فیلد واقعاً به errors/404.blade.php
-       همین قالب وصلن (نه فقط UI+ذخیره). */
-    document.getElementById('pbc404Description').addEventListener('input', function () {
-        draft.page_404_description = this.value;
-        sendPreview('page_404_description', this.value);
-    });
-    document.getElementById('pbc404ButtonText').addEventListener('input', function () {
-        draft.page_404_button_text = this.value;
-        sendPreview('page_404_button_text', this.value);
-    });
+    // «عمومی ‹ صفحه خطا ۴۰۴» — sections/page-404.js (همین نقطه)
+    initPage404Section({ draft, sendPreview, iframe });
 
-    /* ═════════════════════ «عمومی ‹ آیکون‌های اشتراک‌گذاری» (Capture #83) ═════════════════════ */
-    document.querySelectorAll('[data-share-post-type]').forEach(el => {
-        el.addEventListener('change', () => {
-            draft.share_post_types = Array.from(document.querySelectorAll('[data-share-post-type]:checked')).map(e => e.dataset.sharePostType);
-        });
-    });
-    document.querySelectorAll('[data-share-icon]').forEach(el => {
-        el.addEventListener('change', () => {
-            draft.share_icons_enabled = Array.from(document.querySelectorAll('[data-share-icon]:checked')).map(e => e.dataset.shareIcon);
-        });
-    });
-    document.getElementById('pbcShareTitle').addEventListener('input', function () {
-        draft.share_title = this.value;
-    });
-    // پیش‌نمایش زنده‌ی «آیکون‌های اشتراک‌گذاری»
-    function sendSharePreview() {
-        sendPreview('share_icons', { types: draft.share_post_types, icons: draft.share_icons_enabled, title: draft.share_title, colorMode: draft.share_color_mode, inlineTitle: draft.share_inline_title_enabled });
-    }
-    document.querySelectorAll('[data-share-post-type],[data-share-icon],#pbcShareColorMode,#pbcShareInlineTitleEnabled').forEach(el => el.addEventListener('change', () => setTimeout(sendSharePreview, 0)));
-    document.getElementById('pbcShareTitle').addEventListener('input', () => setTimeout(sendSharePreview, 0));
-    document.getElementById('pbcShareColorMode').addEventListener('change', function () {
-        draft.share_color_mode = this.value;
-    });
-    const shareInlineTitleTile = document.getElementById('pbcOpenShareInlineTitleStyle');
-    document.getElementById('pbcShareInlineTitleEnabled').addEventListener('change', function () {
-        draft.share_inline_title_enabled = this.checked;
-        shareInlineTitleTile.style.display = this.checked ? '' : 'none';
-    });
+    // «عمومی ‹ آیکون‌های اشتراک‌گذاری» — sections/share-icons.js (همین نقطه)
+    initShareIconsSection({ draft, sendPreview });
 
-    /* ═════════════════════ «عمومی ‹ برچسب سفید» (Capture #83 ادامه) ═════════════════════ */
-    document.querySelectorAll('[data-wl-toggle]').forEach(el => {
-        el.addEventListener('change', function () {
-            draft['wl_' + this.dataset.wlToggle] = this.checked;
-        });
-    });
-    document.getElementById('pbcWlAdminConfirmation').addEventListener('change', function () {
-        draft.wl_admin_confirmation_enabled = this.checked;
-    });
-    wireImageUploadField('pbcWlMenuIconPick', 'pbcWlMenuIconFile', 'pbcWlMenuIconUrl', 'wl_menu_icon');
-    wireImageUploadField('pbcWlWelcomeLogoPick', 'pbcWlWelcomeLogoFile', 'pbcWlWelcomeLogoUrl', 'wl_welcome_logo');
-    wireImageUploadField('pbcWlThemeImagePick', 'pbcWlThemeImageFile', 'pbcWlThemeImageUrl', 'wl_theme_image');
-    [
-        ['pbcWlThemeName', 'wl_theme_name'],
-        ['pbcWlThemeDescription', 'wl_theme_description'],
-        ['pbcWlPluginName', 'wl_plugin_name'],
-        ['pbcWlPluginDescription', 'wl_plugin_description'],
-        ['pbcWlAuthorName', 'wl_author_name'],
-        ['pbcWlAuthorLink', 'wl_author_link'],
-    ].forEach(([elId, key]) => {
-        document.getElementById(elId).addEventListener('input', function () {
-            draft[key] = this.value;
-        });
-    });
+    // «عمومی ‹ برچسب سفید» — sections/white-label.js (همین نقطه)
+    initWhiteLabelSection({ draft, wireImageUploadField });
 
-    /* ═════════════════════ «عمومی ‹ ماوس جادویی» — «شکل اولیه» ═════════════════════
-       فقط دراپ‌داون + ذخیره؛ محتوای اختصاصی هر ۷ نوع هنوز مشخص نشده، پس
-       با انتخاب هر نوعی (غیر از غیرفعال) یک یادداشت صادقانه نمایش داده
-       می‌شه، نه یک پنجره‌ی جعلی. */
-    const magicMouseNote = document.getElementById('pbcMagicMouseNote');
-    const magicMousePanels = Object.fromEntries(
-        [1, 2, 3, 4, 5, 6, 7].map(n => ['type-' + n, document.getElementById('pbcMagicMouseType' + n + 'Panel')])
-    );
-    document.getElementById('pbcMagicMouseType').addEventListener('change', function () {
-        draft.magic_mouse_type = this.value;
-        Object.entries(magicMousePanels).forEach(([key, el]) => { el.style.display = this.value === key ? '' : 'none'; });
-        magicMouseNote.style.display = (this.value === 'disabled' || magicMousePanels[this.value]) ? 'none' : '';
-    });
-
-    /* ───────────── «ماوس جادویی ‹ نوع ۱» ───────────── */
-    document.getElementById('pbcMm1HideDefaultCursor').addEventListener('change', function () {
-        draft.mm1_hide_default_cursor = this.checked;
-    });
-    document.getElementById('pbcMm1InverseColor').addEventListener('change', function () {
-        draft.mm1_inverse_color = this.checked;
-    });
-    document.querySelectorAll('[data-mm1-element]').forEach(el => {
-        el.addEventListener('change', () => {
-            draft.mm1_elements = Array.from(document.querySelectorAll('[data-mm1-element]:checked')).map(e => e.dataset.mm1Element);
-        });
-    });
-    document.getElementById('pbcMm1OuterCircleEnabled').addEventListener('change', function () {
-        draft.mm1_outer_circle_enabled = this.checked;
-    });
-    document.getElementById('pbcMm1InnerRingEnabled').addEventListener('change', function () {
-        draft.mm1_inner_ring_enabled = this.checked;
-    });
-    document.getElementById('pbcMm1HoverEnabled').addEventListener('change', function () {
-        draft.mm1_hover_enabled = this.checked;
-    });
     // باکس‌های رنگ اختیاری (بدون مقدار پیش‌فرض) — همون colorPicker
     // singleton موجود، با opaque:false (چون این رنگ‌ها می‌تونن شفافیت هم
     // داشته باشن، مثل رنگ‌های پاپ‌آپ GSE) + الگوی شطرنجیِ «هیچ رنگی ست
@@ -2537,89 +2287,21 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     }
-    wireOptionalColorSwatch('pbcMm1InnerRingColor', 'mm1_inner_ring_color');
-    wireOptionalColorSwatch('pbcMm1OuterCircleColor', 'mm1_outer_circle_color');
-    wireOptionalColorSwatch('pbcMm1HoverColor', 'mm1_hover_color');
+    /* «عمومی ‹ ماوس جادویی» — sections/magic-mouse.js. صدا زده‌شدن بعد از wireOptionalColorSwatch بالا
+       (تابع مشترک چند بخش، همین فایل)؛ ترتیب listenerها عیناً قبلی. */
+    initMagicMouseSection({ draft, wireOptionalColorSwatch });
 
-    /* ───────────── «ماوس جادویی ‹ نوع ۲/نوع ۳» — عیناً همون ۳ فیلد ───────────── */
-    [2, 3, 4, 5, 6, 7].forEach(n => {
-        document.getElementById('pbcMm' + n + 'HideDefaultCursor').addEventListener('change', function () {
-            draft['mm' + n + '_hide_default_cursor'] = this.checked;
-        });
-        // نوع۴ (بدون رنگ) و نوع۷ (فقط رنگ ۱) این باکس‌ها رو ندارن —
-        // wireOptionalColorSwatch خودش وقتی عنصر پیدا نشه بی‌صدا رد می‌شه.
-        wireOptionalColorSwatch('pbcMm' + n + 'Color1', 'mm' + n + '_color_1');
-        wireOptionalColorSwatch('pbcMm' + n + 'Color2', 'mm' + n + '_color_2');
-    });
+    /* ───────────── «عمومی ‹ پیغام کوکی» — رضایت کوکی GDPR — sections/cookie-notice.js (همین نقطه) ───────────── */
+    initCookieNoticeSection({ draft, sendPreview });
 
-    /* ───────────── «عمومی ‹ پیغام کوکی» ─────────────
-       🐛 قبلاً دو listener جدا روی همین select بودن — یکی اینجا (فقط
-       toggle یادداشت صادقانه)، یکی اشتباهاً وسط بلوک «بارگذاری صفحه»
-       (فقط sendPreview) — احتمالاً از یک راند قدیمی‌تر «پیش‌نمایش زنده
-       برای فیلدهای قبلی» که listener این‌جا رو ندید و یک کپی جدید
-       ساخت. هر دو ادغام شدن تو همین یک listener. */
-    const cookieNoticeNote = document.getElementById('pbcCookieNoticeNote');
-    document.getElementById('pbcCookieNoticePosition').addEventListener('change', function () {
-        draft.cookie_notice_position = this.value;
-        cookieNoticeNote.style.display = this.value === 'disabled' ? 'none' : '';
-        sendPreview('cookie_notice', { position: this.value });
-    });
+    // «عمومی ‹ کدهای دلخواه» — sections/custom-codes.js (همین نقطه)
+    initCustomCodesSection({ draft, sendPreview });
 
-    /* ───────────── «عمومی ‹ کدهای دلخواه» — ۴ فیلد جدا از «CSS اضافی» ─────────────
-       فقط «کد CSS دلخواه» پیش‌نمایش زنده می‌گیره — CSS همیشه امن و
-       بی‌ضرره برای اجرای مکرر روی هر keystroke (فقط جایگزینی یک تگ
-       <style>). «کد JS دلخواه»/«قبل از بسته‌شدن head/body» عمداً پیش‌نمایش
-       زنده نگرفتن: اجرای مکرر و تکراری اسکریپت دلخواه (یا تزریق HTML
-       خام) روی هر keystroke می‌تونه اثرات جانبی جمع‌شونده/غیرقابل‌برگشت
-       داشته باشه (event listener تکراری، بار جاوااسکریپت چندباره) —
-       برخلاف CSS که هر بار کامل جایگزین می‌شه بدون اثر جانبی. */
-    let customCodesCssDebounceTimer = null;
-    [
-        ['pbcCustomCodesCss', 'custom_codes_css'],
-        ['pbcCustomCodesJs', 'custom_codes_js'],
-        ['pbcCustomCodesBeforeHead', 'custom_codes_before_head'],
-        ['pbcCustomCodesBeforeBody', 'custom_codes_before_body'],
-    ].forEach(([elId, key]) => {
-        document.getElementById(elId).addEventListener('input', function () {
-            draft[key] = this.value;
-            if (key === 'custom_codes_css') {
-                clearTimeout(customCodesCssDebounceTimer);
-                customCodesCssDebounceTimer = setTimeout(() => sendPreview('custom_codes_css', this.value), 250);
-            }
-        });
-    });
+    // «عمومی ‹ برچسب‌های سئو و عنوان» — sections/seo-labels.js (همین نقطه)
+    initSeoLabelsSection({ draft });
 
-    /* ───────────── «عمومی ‹ برچسب‌های سئو و عنوان» ───────────── */
-    [
-        ['pbcSeoPageTitleTag', 'seo_page_title_tag'],
-        ['pbcSeoWidgetsTitleTag', 'seo_widgets_title_tag'],
-        ['pbcSeoFooterWidgetsTitleTag', 'seo_footer_widgets_title_tag'],
-    ].forEach(([elId, key]) => {
-        document.getElementById(elId).addEventListener('change', function () {
-            draft[key] = this.value;
-        });
-    });
-    const seoMetaFields = document.getElementById('pbcSeoMetaFields');
-    document.getElementById('pbcSeoMetaTagsEnabled').addEventListener('change', function () {
-        draft.seo_meta_tags_enabled = this.checked;
-        seoMetaFields.style.display = this.checked ? '' : 'none';
-    });
-    document.getElementById('pbcSeoShortDescription').addEventListener('input', function () {
-        draft.seo_short_description = this.value;
-    });
-    document.getElementById('pbcSeoKeywords').addEventListener('input', function () {
-        draft.seo_keywords = this.value;
-    });
-
-    /* ───────────── «عمومی ‹ سرعت و عملکرد» ───────────── */
-    document.querySelectorAll('[data-speed-delay-toggle]').forEach(el => {
-        el.addEventListener('change', function () {
-            draft['speed_delay_' + this.dataset.speedDelayToggle] = this.checked;
-        });
-    });
-    document.getElementById('pbcSpeedCacheWidgetsEnabled').addEventListener('change', function () {
-        draft.speed_cache_widgets_enabled = this.checked;
-    });
+    // «عمومی ‹ سرعت و عملکرد» — sections/general-speed.js (همین نقطه)
+    initGeneralSpeedSection({ draft });
 
     /* ───────────── «تایپوگرافی» ─────────────
        دو کارت «افزودن» (بارگذاری فونت دلخواه / افزودن فونت به ویرایشگر
@@ -3964,26 +3646,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // «سربرگ (موبایل)» ‹ «اجزای سربرگ موبایل» — sections/header-mobile.js (همین نقطه، همون ترتیب)
     initHeaderMobileZones({ createElementZoneRepeater });
 
-    /* ═════════════════════ کاشی «جعبه‌ای» (استایل کلی سایت) — رفتارش رو از
-       همون «طرح‌بندی» می‌گیره (تصمیم صریح کاربر) — یعنی مستقیم
-       layout_mode رو به 'boxed' ست می‌کنه، نه یک پاپ‌آپ جدا. هر دو UI
-       (این کاشی + دراپ‌داون «طرح‌بندی») روی یک Setting واحدن، پس با هم
-       sync می‌شن. ═════════════════════ */
-    const boxedTile = document.getElementById('pbcSetBoxedLayout');
-    boxedTile.addEventListener('click', () => {
-        draft.layout_mode = 'boxed';
-        boxedTile.classList.add('active');
-        layoutBtnLabel.textContent = 'جعبه‌ای';
-        layoutMenu.querySelectorAll('[data-layout]').forEach(o => o.classList.toggle('active', o.dataset.layout === 'boxed'));
-        sendPreview('layout_mode', 'boxed');
-    });
-    // برعکسش هم درست باشه: اگه کاربر از خودِ دراپ‌داون «طرح‌بندی» یک
-    // گزینه‌ی غیر از «جعبه‌ای» رو انتخاب کرد، کادر آبیِ این کاشی خاموش بشه.
-    layoutMenu.querySelectorAll('[data-layout]').forEach(opt => {
-        opt.addEventListener('click', () => {
-            boxedTile.classList.toggle('active', opt.dataset.layout === 'boxed');
-        });
-    });
+    // «عمومی ‹ رنگ‌ها و طرح‌ها» ‹ کاشی «جعبه‌ای» — sections/general-colors.js (همین نقطه، بعد از دراپ‌داون «طرح‌بندی»)
+    initGeneralColorsBoxedTile({ draft, sendPreview });
 
     /* ═════════════════════ لینک مستقیم به یک بخش پنل (دکمه‌ی مداد روی سایت) ═════════════════════
        از صفحه‌ی محصول (فقط برای ادمین) دکمه‌ی مداد کنار هر المان می‌گذارد و با این

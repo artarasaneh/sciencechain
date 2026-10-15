@@ -1,3 +1,13 @@
+{{-- ═══ عمومی ‹ سرعت و عملکرد ═══
+
+     ▓▓ نقشه‌ی کامل فایل‌های این بخش (RULES.md ۴.۱۰ — برای هر تغییری فقط همین‌ها) ▓▓
+     ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/general-speed.blade.php  ← همین فایل
+     ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/general-speed.js
+     ③ ذخیره (PHP):         BootstrapCustomizerController — speedPerformanceDefaults() / speedPerformanceRules() / applySpeedPerformanceSettings() + SPEED_DELAY_TOGGLES
+     ④ منطق سایت:          هر جزء کلاس خودش را دارد (فهرست ✅ پایین همین کامنت) + app/Support/WidgetCache.php
+     ⑥ پیش‌نمایش زنده:      ندارد (نتیجه‌ی بصری روشن/خاموش یکسان است)
+     نقاط اتصال مشترک (تک‌خطی، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php (+ window.pbcInitial*
+     همین بخش بالای همان فایل)؛ import/صدا زدن ماژول JS در bootstrap-customizer.js (spread draft، init، resend در iframe load). --}}
 {{-- ═══ سطح ۳ — عمومی ‹ سرعت و عملکرد ═══
      طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا شده
      (audit کامل + تست end-to-end واقعی هر ۱۴ فیلد — ۱۳ چک‌باکس «اجزای
