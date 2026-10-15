@@ -108,6 +108,9 @@ import { widgetsRenderProductTopRatedFields, widgetsWireProductTopRatedEvents } 
 // طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — نوع ابزارک «نقدهای محصول
 // اخیر» به یک ماژول مستقل منتقل شده (نقشه‌ی کامل بالای همون فایل).
 import { widgetsRenderProductRecentReviewsFields, widgetsWireProductRecentReviewsEvents } from './widgets/product-recent-reviews.js';
+// طبق قانون ۴.۱۰ RULES.md (الگوی مرجع: header-logo) — ویرایشگر نوع ابزارک «نوشته‌های
+// تازه» (recent_posts) در یک ماژول مستقل ساخته شده (نقشه‌ی کامل بالای همون فایل).
+import { widgetsRenderRecentPostsFields, widgetsWireRecentPostsEvents } from './widgets/recent-posts.js';
 
 /**
  * سیم‌کشی کامل پنل «ابزارک‌ها».
@@ -553,6 +556,11 @@ export function initWidgetsSection({
         if (w.type === 'product-recent-reviews' && (typeof w.content !== 'object' || w.content === null)) {
             try { w.content = w.content ? JSON.parse(w.content) : {}; } catch (e) { w.content = {}; }
         }
+        // «نوشته‌های تازه» — همون الگوی content-JSON (فقط count)؛ content قدیمیِ غیر-JSON ⇒ {}.
+        if (w.type === 'recent_posts' && (typeof w.content !== 'object' || w.content === null)) {
+            try { w.content = w.content ? JSON.parse(w.content) : {}; } catch (e) { w.content = {}; }
+            if (typeof w.content !== 'object' || w.content === null) w.content = {};
+        }
         // «فیلتر کردن محصولات بر اساس صفت» — content-JSON (attribute/display/queryType) + پیش‌فرض‌ها.
         if (w.type === 'product-attribute-filter') {
             if (typeof w.content !== 'object' || w.content === null) {
@@ -616,6 +624,7 @@ export function initWidgetsSection({
             : w.type === 'product-attribute-filter' ? widgetsRenderProductAttributeFilterFields(w)
             : w.type === 'product-top-rated' ? widgetsRenderProductTopRatedFields(w)
             : w.type === 'product-recent-reviews' ? widgetsRenderProductRecentReviewsFields(w)
+            : w.type === 'recent_posts' ? widgetsRenderRecentPostsFields(w)
             : '<p class="pbc-info-note">ویرایشگر این نوع ابزارک هنوز ساخته نشده — این بخش از امور ناتمام باقی‌مونده.</p>';
         return '<li class="pbc-widget-editor-node" data-widget-editor-id="' + w.id + '">'
             + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'
@@ -2608,7 +2617,7 @@ export function initWidgetsSection({
         // برای type=about، content سمت کلاینت یک آبجکته (بعد از parse-
         // on-open) — دقیقاً مثل social، باید موقع ارسال دوباره به رشته‌ی
         // JSON تبدیل بشه؛ column واقعی content همیشه فقط string می‌پذیره.
-        const contentPayload = (w.type === 'about' || w.type === 'ads' || w.type === 'hours' || w.type === 'social' || w.type === 'fancy-list' || w.type === 'custom-menu-list' || w.type === 'posts-list' || w.type === 'page-content' || w.type === 'custom-menu' || w.type === 'portfolio' || w.type === 'login-register' || w.type === 'post-carousel' || w.type === 'gallery' || w.type === 'rss' || w.type === 'recent_comments' || w.type === 'tag_cloud' || w.type === 'archives' || w.type === 'pages' || w.type === 'image' || w.type === 'categories' || w.type === 'product_categories' || w.type === 'cart' || w.type === 'audio' || w.type === 'video' || w.type === 'nav-menu' || w.type === 'product-list' || w.type === 'recently-viewed' || w.type === 'product-attribute-filter' || w.type === 'product-top-rated' || w.type === 'product-recent-reviews') ? JSON.stringify(w.content || {}) : w.content;
+        const contentPayload = (w.type === 'about' || w.type === 'ads' || w.type === 'hours' || w.type === 'social' || w.type === 'fancy-list' || w.type === 'custom-menu-list' || w.type === 'posts-list' || w.type === 'page-content' || w.type === 'custom-menu' || w.type === 'portfolio' || w.type === 'login-register' || w.type === 'post-carousel' || w.type === 'gallery' || w.type === 'rss' || w.type === 'recent_comments' || w.type === 'tag_cloud' || w.type === 'archives' || w.type === 'pages' || w.type === 'image' || w.type === 'categories' || w.type === 'product_categories' || w.type === 'cart' || w.type === 'audio' || w.type === 'video' || w.type === 'nav-menu' || w.type === 'product-list' || w.type === 'recently-viewed' || w.type === 'product-attribute-filter' || w.type === 'product-top-rated' || w.type === 'product-recent-reviews' || w.type === 'recent_posts') ? JSON.stringify(w.content || {}) : w.content;
         const { ok, data } = await menusApiFetch(window.pbcWidgetsUpdateUrlTemplate.replace('__ID__', id), {
             method: 'PUT',
             body: JSON.stringify({ title: w.title, type: w.type, content: contentPayload, settings: w.settings, is_active: w.is_active }),
@@ -2672,6 +2681,7 @@ export function initWidgetsSection({
         if (w.type === 'product-attribute-filter') widgetsWireProductAttributeFilterEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'product-top-rated') widgetsWireProductTopRatedEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'product-recent-reviews') widgetsWireProductRecentReviewsEvents(w, node, { widgetsMarkDirty });
+        if (w.type === 'recent_posts') widgetsWireRecentPostsEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'pages') widgetsWirePagesEvents(w, node, { widgetsMarkDirty });
         if (w.type === 'image') widgetsWireImageEvents(w, node, { widgetsMarkDirty });
 

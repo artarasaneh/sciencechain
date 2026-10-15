@@ -207,7 +207,7 @@
     <div x-show="type === 'recent_posts'" x-cloak>
         <h3 class="text-sm font-semibold text-gray-700 mb-3">نمایش خودکار</h3>
         <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-700">
-            این ویجت به‌صورت خودکار ۵ مقاله آخر سایت را نمایش می‌دهد و نیازی به تنظیم آیتم ندارد.
+            این ویجت به‌صورت خودکار آخرین مقالات سایت را نمایش می‌دهد (پیش‌فرض ۵ مقاله؛ تعداد از «کاستومایزر ‹ ابزارک‌ها» قابل تنظیم است) و نیازی به تنظیم آیتم ندارد.
         </div>
     </div>
 
