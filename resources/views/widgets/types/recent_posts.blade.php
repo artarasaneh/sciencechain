@@ -1,5 +1,10 @@
 @php
-    $recentPosts = \App\Models\Post::published()->latest()->take(5)->get();
+    // content-JSON (فقط count، از پنل کاستومایزر «نوشته‌های تازه»)؛ ابزارک‌های قدیمی
+    // که content ندارن/JSON نیستن عیناً همون ۵ نوشته‌ی قبلی رو نشون می‌دن (بدون تغییر رفتار).
+    $rp = json_decode($widget->content ?? '{}', true);
+    $rpCount = (int) (is_array($rp) ? ($rp['count'] ?? 5) : 5);
+    if ($rpCount < 1 || $rpCount > 50) $rpCount = 5;
+    $recentPosts = \App\Models\Post::published()->latest()->take($rpCount)->get();
 
     $pbcClasses = ['site-footer__widget'];
     if ($pbcRemoveContainer ?? false) $pbcClasses[] = 'pbc-widget-bare';
