@@ -25,7 +25,7 @@ use Illuminate\Support\Str;
  * - کلید کش اثرانگشت خودِ ابزارک‌هاست (شناسه، نوع، ترتیب، updated_at خودشون و
  *   آیتم‌هاشون) ⇒ هر ویرایش/افزودن/حذف/جابه‌جایی ابزارک خودکار کش رو باطل می‌کنه
  *   (بدون نیاز به رویداد pivot).
- * - محتوای بیرونی که ابزارک‌ها نشون می‌دن (نوشته/برگه/منو/دسته) با رویداد
+ * - محتوای بیرونی که ابزارک‌ها نشون می‌دن (نوشته/برگه/منو/دسته + مدل‌های فروشگاه) با رویداد
  *   saved/deleted همون مدل‌ها نسخه‌ی کل کش رو عوض می‌کنه؛ + سقف TTL برای چیزهایی
  *   مثل رسیدن زمان انتشار یک نوشته‌ی زمان‌بندی‌شده.
  * - ابزارک‌هایی که برای هر درخواست فرق دارن هرگز کش نمی‌شن (کل اون واحد زنده
@@ -108,7 +108,14 @@ class WidgetCache
      */
     public static function registerInvalidation(): void
     {
-        foreach ([Post::class, Page::class, Menu::class, Category::class] as $model) {
+        // مدل‌های ماژول Shop هم: ابزارک‌های فهرست محصولات/دسته‌های محصولات/فیلتر
+        // امتیاز و صفت/پرامتیازترین‌ها محتوای همین جدول‌ها رو نشون می‌دن؛ بدونشون
+        // تغییر قیمت/نظر/ویژگی تا سقف TTL روی سایت دیده نمی‌شد.
+        $shopModels = array_filter([
+            'Modules\\Shop\\Models\\Product', 'Modules\\Shop\\Models\\ProductReview', 'Modules\\Shop\\Models\\ProductCategory',
+            'Modules\\Shop\\Models\\ProductAttribute', 'Modules\\Shop\\Models\\ProductAttributeValue', 'Modules\\Shop\\Models\\ProductAttributeProduct',
+        ], 'class_exists');
+        foreach ([Post::class, Page::class, Menu::class, Category::class, ...$shopModels] as $model) {
             $model::saved(fn () => self::flush());
             $model::deleted(fn () => self::flush());
         }

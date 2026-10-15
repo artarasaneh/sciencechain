@@ -83,3 +83,15 @@ test('a cached unit keeps its @once scripts even when the page already printed t
     $html = WidgetCache::render('o', collect([wcWidget()]), fn () => $factory->hasRenderedOnce('some-script') ? 'NO-SCRIPT' : 'WITH-SCRIPT');
     expect($html)->toBe('WITH-SCRIPT')->and($factory->hasRenderedOnce('some-script'))->toBeTrue();
 });
+
+test('saving a shop product or review (external widget content) invalidates every cached unit', function () {
+    if (! \Illuminate\Support\Facades\Schema::hasTable('products')) {
+        $this->artisan('migrate', ['--path' => 'modules/Shop/Database/Migrations', '--force' => true]);
+    }
+    Setting::set('bootstrap_theme_speed_cache_widgets_enabled', '1');
+    $w = wcWidget(); $calls = 0;
+    wcRender('u', [$w], $calls);
+    \Modules\Shop\Models\Product::create(['title' => 'x', 'slug' => 'wc-' . uniqid(), 'price' => 1, 'status' => 'published', 'published_at' => now()]);
+    wcRender('u', [$w], $calls);
+    expect($calls)->toBe(2);
+});
