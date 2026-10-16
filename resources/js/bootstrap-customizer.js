@@ -2353,7 +2353,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // پیش‌نمایش زنده‌ی «الگوی دلخواه» پاورقی — sections/footer-pattern.js (همین نقطه؛ سربرگ: sections/header-pattern.js)
     initFooterPatternLivePreview({ sendPreview });
     // پیش‌نمایش زنده‌ی «ثابت (ناوبری موبایل)» + دو repeater «موارد»/«منوهای داخلی» — sections/header-mobile-nav.js (همین نقطه)
-    initHeaderMobileNavPreviewAndLists({ draft, sendPreview, wireWidthPair, openIconPicker, escapeHtml, pbcImageTooBig });
+    initHeaderMobileNavPreviewAndLists({ draft, sendPreview, wireWidthPair, openIconPicker, escapeHtml });
 
     /* ───────────── انتخاب‌گر عمومی کتابخانه‌ی آیکون (Font Awesome) ─────────────
        طبق درخواست صریح کاربر — عیناً همون FA_ICONS/فیلتر/دسته‌بندیِ

@@ -3155,6 +3155,15 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
+     * «سربرگ ‹ ثابت (ناوبری موبایل)» — آپلود «تصویر» یک آیتم «موارد» (به‌جای data-URI داخل JSON لیست با سقف ~۳۰KB).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-mobile-nav.blade.php
+     */
+    public function uploadHeaderMobileNavImage(Request $request): JsonResponse
+    {
+        return $this->storeBrandingImage($request, 'تصویر', fn ($file) => \App\Support\HeaderMobileNav::storeImage($file));
+    }
+
+    /**
      * اعتبارسنجی مشترک آپلود تصاویر قالب (App\Support\BrandingImageUpload) + پاسخ JSON `{url}` یا ۴۲۲ با پیام فارسی.
      *
      * @param  callable(\Illuminate\Http\UploadedFile): string  $store

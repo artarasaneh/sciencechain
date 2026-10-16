@@ -13,4 +13,11 @@
         .bs-mn-link:has(.bs-mn-inline) .bs-mn-inline { display: inline; }
         .bs-mn-inner { position: absolute; bottom: 100%; right: .5rem; left: .5rem; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .5rem .5rem 0 0; padding: .5rem; display: flex; flex-direction: column; box-shadow: 0 -4px 12px rgba(0,0,0,.12); }
         .bs-mn-inner a { padding: .5rem; text-decoration: none; color: var(--bs-body-color); }
-        @media (max-width: 991.98px) { body:has(.bs-mn:not([hidden])) { padding-bottom: 64px; } }
+        .bs-mn a:not([href]) { cursor: default; }
+        /* ارتفاع واقعی نوار: --bs-mn-h (_header_mobile_nav_scripts)؛ ۶۴px فقط پیش از اندازه‌گیری. دکمه‌های ثابت پائین صفحه
+           («پاورقی ‹ تنظیمات بیشتر» .bs-fx، دکمه‌ی کوکی، نوار خرید چسبان محصول) بالای نوار می‌شینن، نه زیرش (۲۰۲۶-۱۰-۱۶) */
+        @media (max-width: 991.98px) {
+            body:has(.bs-mn:not([hidden])) { padding-bottom: var(--bs-mn-h, 64px); }
+            body:has(.bs-mn:not([hidden])) :is(.bs-fx, .bsc-cc-fab) { bottom: calc(var(--bs-mn-h, 64px) + 1rem); }
+            body:has(.bs-mn:not([hidden])) #bsStickyBar { bottom: var(--bs-mn-h, 64px); }
+        }

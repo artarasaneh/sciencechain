@@ -29,7 +29,7 @@ test('without delay the nav and its inner menu render live', function () {
 
 test('with delay the nav content and the inner menu are nested templates and the build script follows the nav', function () {
     $html = mnHome(true);
-    expect($html)->toMatch('#<nav id="bsMobNav"[^>]*><template class="bs-mn-tpl">.*<div class="bs-mn-inner" hidden><template class="bs-mn-inner-tpl">.*MNINNER.*</template></div>\s*</template></nav>#s')
+    expect($html)->toMatch('#<nav id="bsMobNav"[^>]*><template class="bs-mn-tpl">.*<div class="bs-mn-inner" id="bsMobNavInner" hidden><template class="bs-mn-inner-tpl">.*MNINNER.*</template></div>\s*</template></nav>#s')
         ->and(strpos($html, "matchMedia('(max-width: 991.98px)')"))->toBeGreaterThan(strpos($html, 'id="bsMobNav"'));
 });
 

@@ -1,8 +1,12 @@
 // «سربرگ ‹ ثابت (ناوبری موبایل)» (بوت‌استرپ کاستومایزر) — JS مخصوص این بخش.
-// wirePillToggle/wireWidthPair/openIconPicker/escapeHtml/pbcImageTooBig کمکی‌های مشترک bootstrap-customizer.js‌ان
+// wirePillToggle/wireWidthPair/openIconPicker/escapeHtml کمکی‌های مشترک bootstrap-customizer.js‌ان
 // و به‌صورت پارامتر میان. فهرست همه‌ی فایل‌های این بخش: بالای
 // resources/views/admin/themes/bootstrap-customizer/header-mobile-nav.blade.php
 import Sortable from 'sortablejs';
+import { uploadBrandingImage } from '../branding-image-upload.js';
+
+/** آینه‌ی App\\Support\\HeaderMobileNav::IMAGE_MAX_SIDE (کوچک‌سازی در مرورگر پیش از ارسال). */
+const MOBILE_NAV_IMAGE_MAX_SIDE = 256;
 
 /**
  * GSE_TARGETS این بخش — همون نقطه‌ی قبلی (بعد از «سربرگ (تنظیمات بیشتر)») و همون ترتیب، تا ترتیب کلیدهای
@@ -81,9 +85,9 @@ export function resendHeaderMobileNavPreview(draft, sendPreview) {
 
 /**
  * پیش‌نمایش زنده + «باز شدن» (آیکون/موقعیت/اندازه) + دو repeater «موارد»/«منوهای داخلی» — همون ترتیب قبلی.
- * @param {{draft: Object, sendPreview: Function, wireWidthPair: Function, openIconPicker: Function, escapeHtml: Function, pbcImageTooBig: Function}} deps
+ * @param {{draft: Object, sendPreview: Function, wireWidthPair: Function, openIconPicker: Function, escapeHtml: Function}} deps
  */
-export function initHeaderMobileNavPreviewAndLists({ draft, sendPreview, wireWidthPair, openIconPicker, escapeHtml, pbcImageTooBig }) {
+export function initHeaderMobileNavPreviewAndLists({ draft, sendPreview, wireWidthPair, openIconPicker, escapeHtml }) {
     // پیش‌نمایش زنده‌ی «ثابت (ناوبری موبایل)»
     function sendMobileNavPreview() {
         sendPreview('mobile_nav', mobileNavPreviewPayload(draft));
@@ -258,9 +262,13 @@ export function initHeaderMobileNavPreviewAndLists({ draft, sendPreview, wireWid
             const idx = +e.target.id.split('_')[1];
             const file = e.target.files && e.target.files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => { if (pbcImageTooBig(reader.result)) { e.target.value = ''; return; } mobileNavItems[idx].image = reader.result; syncMobileNavItemsDraft(); renderMobileNavItemsList(); };
-            reader.readAsDataURL(file);
+            // فایل واقعی روی سرور (uploadHeaderMobileNavImage) با کوچک‌سازی خودکار — نه data-URI داخل JSON لیست با سقف ~۳۰KB
+            const pickBtn = mobileNavItemsListEl.querySelector('[data-mni-image-pick="' + idx + '"]');
+            if (pickBtn) { pickBtn.textContent = '…'; pickBtn.disabled = true; }
+            uploadBrandingImage(file, window.pbcHeaderMobileNavImageUploadUrl, MOBILE_NAV_IMAGE_MAX_SIDE)
+                .then(url => { mobileNavItems[idx].image = url; syncMobileNavItemsDraft(); sendMobileNavPreview(); })
+                .catch(err => alert(err.message))
+                .finally(() => renderMobileNavItemsList());
             return;
         }
         const field = e.target.closest('[data-mni-field]');
