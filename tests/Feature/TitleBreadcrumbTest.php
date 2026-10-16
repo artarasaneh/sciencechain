@@ -161,3 +161,12 @@ test('panel: custom title fields exist, are saved, and the image upload is a rea
     expect($w)->toBe(\App\Support\TitleBreadcrumb::IMAGE_MAX_SIDE);
     @unlink(real_public_path($url));
 });
+
+test('the title bar divider takes its own space at the bottom of the bar instead of covering the title/breadcrumb', function () {
+    $html = tbPage(['title_breadcrumb_type' => 'title-breadcrumb', 'title_breadcrumb_divider' => 'sharp-bump', 'title_breadcrumb_divider_height' => '100']);
+    expect($html)->toContain('<div id="bsTitleDivider" class="bs-fdiv"')
+        ->toContain('.bs-tb .bs-fdiv { position: relative; z-index: 1; margin: 2.5rem 0 -1px; }')
+        ->toContain('.bs-tb:has(> .bs-tb-divider .bs-fdiv) { padding-bottom: 0; }')
+        ->toContain('.bs-tb.is-custom .bs-fdiv { position: absolute;')
+        ->not->toContain('.bs-tb .bs-fdiv { position: absolute;');
+});

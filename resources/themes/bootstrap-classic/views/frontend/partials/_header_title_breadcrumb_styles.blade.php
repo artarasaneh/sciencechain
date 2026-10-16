@@ -16,7 +16,12 @@
         .bs-tb-l-row .bs-tb-title { margin: 0; } .bs-tb-l-row .bs-tb-br .breadcrumb { justify-content: flex-end; }
         .bs-tb-l-start { text-align: start; } .bs-tb-l-start .bs-tb-br .breadcrumb { justify-content: flex-start; }
         .bs-tb-l-bcleft .bs-tb-br .breadcrumb { justify-content: flex-start; direction: ltr; }
-        .bs-tb .bs-fdiv { position: absolute; left: 0; right: 0; bottom: -1px; margin: 0; }
+        /* «(جداکننده)»: 🐛 قبلاً position:absolute ته نوار ⇒ جداکننده‌ی بلند (پیش‌فرض ۱۰۰px) روی عنوان/راهنمای مسیر می‌افتاد و
+           با رنگ پیش‌فرض (پس‌زمینه‌ی صفحه) کاملاً پنهانشون می‌کرد. حالا در جریان صفحه، چسبیده به لبه‌ی پائین نوار، با همون فاصله‌ی
+           ۲٫۵rem از محتوا؛ فقط روی «نوع عنوان» دلخواه (تصویر/…) روی لبه‌ی پائین محتوا می‌شینه — ۲۰۲۶-۱۰-۱۶ */
+        .bs-tb .bs-fdiv { position: relative; z-index: 1; margin: 2.5rem 0 -1px; }
+        .bs-tb:has(> .bs-tb-divider .bs-fdiv) { padding-bottom: 0; }
+        .bs-tb.is-custom .bs-fdiv { position: absolute; left: 0; right: 0; bottom: -1px; margin-top: 0; }
         /* «نوع عنوان» دلخواه (تصویر/کد کوتاه/محتوای برگه): محتوا جای نوار، بدون فاصله/پس‌زمینه‌ی نوار؛ در «پوشش» سربرگ روی خودِ محتوا */
         .bs-tb:not(.is-custom) > .bs-tb-custom-body, .bs-tb.is-custom > .bs-tb-particles, .bs-tb.is-custom > .bs-tb-inner { display: none !important; }
         .bs-tb.is-custom { padding: 0; background: none; text-align: initial; }

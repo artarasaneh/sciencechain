@@ -21,6 +21,9 @@
      - سایت: bs_divider_html() در app/helpers.php (+ resources/data/divider-shapes.json و مسیر /_bsc/shapes)،
        bs_bar_gse_selectors() (#bsTitleDivider)، شاخه‌ی مشترک listener `footer_divider || title_divider` در layouts/app.blade.php.
 
+     audit ۲۰۲۶-۱۰-۱۶: ✅ رفع شد — جداکننده روی عنوان/راهنمای مسیر می‌افتاد (absolute)؛ حالا در جریان ته نوار
+     (قانون‌های `.bs-tb .bs-fdiv` در _header_title_breadcrumb_styles).
+
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
      تا HTML پنل بایت‌به‌بایت یکسان بمونه. --}}
 <div class="pbc-page" data-page="header-title-breadcrumb-divider">
