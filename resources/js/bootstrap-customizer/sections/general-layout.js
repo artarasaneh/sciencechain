@@ -2,7 +2,7 @@
 // import و در همون نقطه‌ی قبلی صدا می‌زنه (ترتیب اجرا و listenerها عیناً قبلی).
 // فهرست همه‌ی فایل‌های این بخش: بالای resources/views/admin/themes/bootstrap-customizer/general-layout.blade.php
 
-/** کلیدهای draft (۱/۲) — قبل از headerStickySideDraft() در literal اصلی (ترتیب کلیدها عیناً قبلی). */
+/** کلیدهای draft (۱/۲) — پیش از generalLayoutWidthsDraft() در literal اصلی (ترتیب کلیدها عیناً قبلی). */
 export function generalLayoutDraft() {
     return {
         layout_mode: window.pbcInitialLayoutMode || 'full-width',
@@ -10,7 +10,7 @@ export function generalLayoutDraft() {
     };
 }
 
-/** کلیدهای draft (۲/۲) — بعد از headerStickySideDraft(). */
+/** کلیدهای draft (۲/۲) — بلافاصله بعد از generalLayoutDraft(). */
 export function generalLayoutWidthsDraft() {
     return {
         site_width: window.pbcInitialSiteWidth || 1140,
