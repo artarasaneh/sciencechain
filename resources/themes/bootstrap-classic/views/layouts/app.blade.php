@@ -587,6 +587,8 @@
     @endif
     @stack('styles')
     {!! \App\Support\CustomCodes::beforeHead() !!}
+    {{-- «تایپوگرافی» — @font-face فونت‌های دلخواه + فونت‌های گوگل (اگر روشن) — App\Support\CustomFonts --}}
+    {!! \App\Support\CustomFonts::headHtml() !!}
     @include('frontend.partials._cookie_consent_head')
     @include('frontend.partials._delay_render_core')
     @include('frontend.partials._mega_menu_assets')
@@ -704,6 +706,7 @@ var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._custom_codes_preview')
 @include('frontend.partials._white_label_preview')
 @include('frontend.partials._seo_labels_preview')
+@include('frontend.partials._typography_preview')
 @include('frontend.partials._header_sticky_preview')
 @include('frontend.partials._header_mobile_preview')
 @include('frontend.partials._header_extra_preview')
@@ -1851,6 +1854,8 @@ window.addEventListener('message', function (event) {
         bscGeneralLayoutPreview(msg.field, msg.value); // «عمومی ‹ طرح‌بندی» — frontend/partials/_general_layout_preview.blade.php
     } else if (msg.field === 'layout_mode') {
         bscGeneralLayoutPreview(msg.field, msg.value); // «عمومی ‹ طرح‌بندی» — frontend/partials/_general_layout_preview.blade.php
+    } else if (msg.field === 'typo_fonts') {
+        bscTypographyFontsPreview(msg.value); // «تایپوگرافی» (فونت‌ها) — frontend/partials/_typography_preview.blade.php
     } else if (msg.field === 'seo_widget_title_tag') {
         bscSeoWidgetTitleTagPreview(msg.value); // «عمومی ‹ برچسب‌های سئو و عنوان» — frontend/partials/_seo_labels_preview.blade.php
     } else if (msg.field === 'layout_sidebar') {

@@ -29,7 +29,7 @@ import { SHOP_ACCOUNT_GSE_TARGETS } from './bootstrap-customizer/gse-targets-sho
 // منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
 import { SHOP_MORE_STYLING_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-more-styling.js';
 // «تایپوگرافی» — طبق قانون ۴.۱۰ RULES.md کل JS این بخش (GSE، draft، پنل) در یک ماژول.
-import { TYPOGRAPHY_GSE_TARGETS, typographyDraft, initTypographySection } from './bootstrap-customizer/sections/typography.js';
+import { TYPOGRAPHY_GSE_TARGETS, typographyDraft, initTypographySection, resendTypographyPreview } from './bootstrap-customizer/sections/typography.js';
 // «عمومی ‹ بارگذاری صفحه» / «آیکون‌های اشتراک‌گذاری» — طبق قانون ۴.۱۰ RULES.md کل JS هر بخش (GSE، draft، پنل، پیش‌نمایش) در یک ماژول.
 import { PAGE_LOADING_GSE_TARGETS, pageLoadingDraft, initPageLoadingSection } from './bootstrap-customizer/sections/page-loading.js';
 import { SHARE_ICONS_GSE_TARGETS, shareIconsDraft, initShareIconsSection, resendShareIconsPreview } from './bootstrap-customizer/sections/share-icons.js';
@@ -1524,6 +1524,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // 🐛 audit ۲۰۲۶-۱۰-۰۶: قبلاً اینجا نبود (پیش‌نمایش «پیغام کوکی» با ناوبری آیفریم گم می‌شد، RULES.md ۴.۱)
         resendCookieNoticePreview(draft, sendPreview); // «عمومی ‹ پیغام کوکی» — sections/cookie-notice.js
         resendShareIconsPreview(draft, sendPreview); // «عمومی ‹ آیکون‌های اشتراک‌گذاری» — sections/share-icons.js (🐛 audit ۲۰۲۶-۱۰-۱۵)
+        resendTypographyPreview(draft, sendPreview); // «تایپوگرافی» (فونت‌ها) — sections/typography.js
         resendFooterExtraPreview(draft, sendPreview); // «پاورقی ‹ تنظیمات بیشتر» — sections/footer-extra.js
         sendPreview('topbar_left', draft.header_topbar_left);
         sendPreview('topbar_center', draft.header_topbar_center);
@@ -2289,7 +2290,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initGeneralSpeedSection({ draft });
 
     /* ───────────── «تایپوگرافی» ───────────── sections/typography.js (همین نقطه، همون ترتیب listenerها) */
-    initTypographySection({ draft, wireImageUploadField });
+    initTypographySection({ draft, sendPreview, csrfToken });
 
     /* ───────────── «سربرگ ‹ لوگو» ─────────────
        کل رفتار این بخش در bootstrap-customizer/sections/header-logo.js. */

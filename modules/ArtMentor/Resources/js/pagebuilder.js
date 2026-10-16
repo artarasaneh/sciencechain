@@ -2551,7 +2551,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             { value: 'Poppins', label: 'Poppins' },
             { value: 'Inter', label: 'Inter' },
             { value: 'Playfair Display', label: 'Playfair Display' },
-        ],
+        ].concat(
+            // «تایپوگرافی ‹ فونت‌های دلخواه/گوگل/افزودن فونت به Arta CMS» (کاستومایزر) — App\Support\CustomFonts::editorFamilies
+            // در index.blade.php؛ @font-face/لینک گوگل همان‌جا در <head> و روی سایت در layout قالب لود می‌شوند.
+            (window.pbExtraFonts || [])
+                .filter(f => !['Vazirmatn', 'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Poppins', 'Inter', 'Playfair Display'].includes(f))
+                .map(f => ({ value: f, label: f }))
+        ),
 
         // «اقدامات پس از ثبت»ی ویجت فرم (۲۰۲۶-۰۹-۲۷) — انتخاب هرکدوم از
         // این ۴ کلید، آکاردئونِ هم‌نامش رو (که قبلاً همیشه‌ثابت بود) زیرِ
