@@ -18,6 +18,11 @@
                     @if($shopActive && \Illuminate\Support\Facades\Route::has('shop.account.dashboard'))
                         <a href="{{ route('shop.account.dashboard') }}" class="btn btn-outline-secondary w-100 mb-2"><i class="fa-regular fa-user bs-mm-account-icon"></i> حساب کاربری</a>
                     @endif
+                    {{-- «خروج» — مثل منوی دسکتاپ (قبلاً منوی موبایل راه خروج نداشت؛ تصمیم کاربر ۲۰۲۶-۱۰-۱۶) --}}
+                    <form method="POST" action="{{ route('logout') }}" class="bs-mm-logout">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-secondary w-100 mb-2"><i class="fa-solid fa-arrow-right-from-bracket bs-mm-account-icon"></i> خروج</button>
+                    </form>
                 @else
                     <a href="{{ route('login') }}" class="btn btn-outline-secondary w-100 mb-2"><i class="fa-regular fa-user bs-mm-account-icon"></i> ورود / ثبت‌نام</a>
                 @endauth
