@@ -1573,8 +1573,39 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     /* ───────────── انتشار (ذخیره‌ی واقعی) ───────────── */
+    /* ═════ «فقط تغییرات را بفرست و ذخیره کن» (dirty tracking — الگوی کاستومایزر وردپرس، تصمیم کاربر ۲۰۲۶-۱۰-۱۶) ═════
+       عکسِ JSON هر کلید draft در پایان بارگذاری پنل = حالت منتشرشده (pbcPublished، آخر همین فایل). «انتشار» فقط کلیدهایی
+       رو می‌فرسته که مقدارشون با این عکس فرق داره — قبلاً هر بار همه‌ی ~۹۳۴ کلید (~۱٫۳MB، بیشترش طرح‌های دست‌نخورده).
+       سرور کلیدِ نیومده رو دست نمی‌زنه (BootstrapCustomizerController::update؛ هم‌ارزی برای تک‌تک کلیدها اثبات شد).
+       بعد از انتشار موفق، عکسِ همون کلیدهای فرستاده‌شده به‌روز می‌شه؛ خطا ⇒ عکس دست نمی‌خوره و دفعه‌ی بعد دوباره فرستاده می‌شن. */
+    let pbcPublished = null;
+    function pbcDraftSnapshot() {
+        const snap = {};
+        Object.keys(draft).forEach(k => { snap[k] = JSON.stringify(draft[k] === undefined ? null : draft[k]); });
+        return snap;
+    }
+    function pbcChangedKeys(snap) {
+        return Object.keys(snap).filter(k => !pbcPublished || snap[k] !== pbcPublished[k]);
+    }
+    // تغییر منتشرنشده + بستن/ترک صفحه ⇒ هشدار استاندارد مرورگر
+    window.addEventListener('beforeunload', function (e) {
+        if (!pbcPublished || !pbcChangedKeys(pbcDraftSnapshot()).length) return;
+        e.preventDefault();
+        e.returnValue = '';
+    });
+
     document.getElementById('pbcPublishBtn').addEventListener('click', function () {
         const btn = this;
+        const snap = pbcDraftSnapshot();
+        const keys = pbcChangedKeys(snap);
+        if (!keys.length) {
+            btn.disabled = true;
+            btn.textContent = 'بدون تغییر';
+            setTimeout(() => { btn.disabled = false; btn.textContent = 'انتشار'; }, 1500);
+            return;
+        }
+        const changes = {};
+        keys.forEach(k => { changes[k] = JSON.parse(snap[k]); });
         btn.disabled = true;
         btn.textContent = 'در حال انتشار...';
 
@@ -1585,10 +1616,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
             },
-            body: JSON.stringify(draft),
+            body: JSON.stringify(changes),
         })
             .then(res => res.json())
             .then(data => {
+                if (data.success && pbcPublished) keys.forEach(k => { pbcPublished[k] = snap[k]; });
                 btn.textContent = data.success ? 'منتشر شد ✓' : 'خطا در انتشار';
                 if (!data.success && data.errors) alert('انتشار انجام نشد:\n' + Object.values(data.errors).flat().join('\n'));
                 setTimeout(() => {
@@ -3641,4 +3673,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (e.origin !== window.location.origin || !e.data || e.data.source !== 'pb-edit') return;
         pbcOpenTarget(String(e.data.page || ''), e.data.field ? String(e.data.field) : null, e.data.gse ? String(e.data.gse) : null);
     });
+
+    // «فقط تغییرات» — عکس حالت منتشرشده بعد از کامل شدن همه‌ی مقداردهی‌های اولیه‌ی draft (تعریف کنار دکمه‌ی «انتشار»)
+    pbcPublished = pbcDraftSnapshot();
 });
