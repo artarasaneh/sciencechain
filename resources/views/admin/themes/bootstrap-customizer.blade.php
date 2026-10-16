@@ -1366,17 +1366,19 @@
                  یا 'page:{id}'. یک closure مشترک (`$renderPatternOptions`)
                  از تکرار سه‌باره‌ی این منطق جلوگیری می‌کنه. --}}
             @php
+                // برگه‌ی پیش‌نویس روی سایت نمایش داده نمی‌شه ⇒ «(پیش‌نویس)» کنار نامش (تصمیم کاربر ۲۰۲۶-۱۰-۱۶)؛
+                // آینه‌ی JS: renderPatternOptionsJs() در bootstrap-customizer.js
                 $renderPatternOptions = function ($currentValue) use ($settings) {
                     $html = '<option value="default"' . ($currentValue === 'default' ? ' selected' : '') . '>~ پیش‌فرض ~</option>';
                     $html .= '<optgroup label="کتابخانه المنتور">';
                     foreach ($settings['header_pattern_pages'] as $p) {
                         $val = 'page:' . $p->id;
-                        $html .= '<option value="' . $val . '"' . ($currentValue === $val ? ' selected' : '') . '>' . e($p->title) . '</option>';
+                        $html .= '<option value="' . $val . '"' . ($currentValue === $val ? ' selected' : '') . '>' . e($p->title) . ($p->status !== 'published' ? ' (پیش‌نویس)' : '') . '</option>';
                     }
                     $html .= '</optgroup><optgroup label="برگه‌ها">';
                     foreach ($settings['header_pattern_plain_pages'] as $p) {
                         $val = 'page:' . $p->id;
-                        $html .= '<option value="' . $val . '"' . ($currentValue === $val ? ' selected' : '') . '>' . e($p->title) . '</option>';
+                        $html .= '<option value="' . $val . '"' . ($currentValue === $val ? ' selected' : '') . '>' . e($p->title) . ($p->status !== 'published' ? ' (پیش‌نویس)' : '') . '</option>';
                     }
                     $html .= '</optgroup>';
                     return $html;
