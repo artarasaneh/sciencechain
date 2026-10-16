@@ -19,6 +19,8 @@
        در app/helpers.php؛
      - پیش‌نمایش سایت: شاخه‌ی regex مشترک (topbar|main|bottombar|mobilehdr|foottop|footbtm)_(left|center|right)،
        bscEnsureBarZone()/bscBarVisibility()/bscRenderTopbarElement() در layouts/app.blade.php قالب؛
+     - رفتار موبایل (تصمیم کاربر ۲۰۲۶-۱۰-۱۶): زیر lg، اگه «سربرگ موبایل» المان داشته باشه این نوار پنهان می‌شه — قاعده‌ی
+       CSS :has کنار .bsc-topbar در <style> اصلی layouts/app.blade.php قالب (سایت و پیش‌نمایش زنده یکسان)؛
      - گزینه‌های «نوار پائین» در دراپ‌داون «سربرگ چسبان» (bottombar-sticky / bottombar-plus-main /
        topbar-plus-bottombar) مال بخش «سربرگ (چسبان)»‌اند، نه این بخش.
 

@@ -412,6 +412,8 @@
         .bsc-main-header:has(> .bsc-bar-main .bsc-topbar-zone > *) > nav.navbar { display: none !important; }
         @media (max-width: 991.98px) {
             .bsc-main-header:has(.bsc-bar-mobilehdr .bsc-topbar-zone > *) > :is(.bsc-bar-main, .bsc-main-toggler) { display: none !important; }
+            /* «سربرگ ‹ سربرگ (نوار پائین)» (تصمیم کاربر ۲۰۲۶-۱۰-۱۶): زیر lg، سربرگ موبایلِ دارای المان جای نوار پائین رو هم می‌گیره */
+            #bsHdrDefault:has(.bsc-bar-mobilehdr .bsc-topbar-zone > *) > .bsc-bar-bottombar { display: none !important; }
         }
         /* دکمه‌ی منوی هر نوار فقط وقتی همون نوار المان داره (نوار در پیش‌نمایش خالی بشه ⇒ دکمه‌ش هم نره کنار دکمه‌ی navbar) */
         .bsc-main-header:not(:has(> .bsc-bar-main .bsc-topbar-zone > *)) > .bsc-main-toggler,
