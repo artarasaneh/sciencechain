@@ -254,21 +254,5 @@ Builder) به `modules/ArtMentor/` منتقل شدند و از `/admin/modules` 
 
 > جزئیات کامل BUG-11 و فیچر «جستجو در پنل تب المان‌ها» → `CHANGELOG-ARCHIVE.md` زیر «[منتقل‌شده ۲۰۲۶-۱۰-۰۹] جزئیات BUG-11 + فیچر جستجو».
 
-### نکات فنی Alpine.js (باگ‌های تکراری — همیشه حواست باشه)
-- **Context menu close**: از capture-phase document listener استفاده کن
-  (`addEventListener('click', fn, true)`) — نه `@click.outside`. دلیل: `@click.stop`
-  روی `.pb-container-wrapper` باعث می‌شه bubble phase هیچ‌وقت به document نرسه.
-  (BUG-01 با همین الگو حل شد)
-- `display:contents` wrapper نباید استفاده شود چون nested data در
-  `syncOrderFromDOM()` را از بین می‌برد — به‌جاش از یک `div` معمولی با کلاس
-  اختصاصی (مثل `.pb-root-fragment`) استفاده کن.
-- `x-for` حتماً باید `:key` منحصربه‌فرد داشته باشد وگرنه DOM duplicate می‌شود.
-- `getBoundingClientRect()` reactive نیست، نباید در `x-effect` استفاده شود.
-- `x-effect` برای sync اگر مقداری را set کند که خودش را دوباره trigger کند،
-  oscillation ایجاد می‌شود.
-- **هیچ‌وقت `:style` و `style` جدا رو با هم روی یک المان نذار.** Alpine روی
-  `:style` رشته‌ای، کل `style.cssText` المان رو با مقدار جدید جایگزین می‌کنه
-  (نه merge) — یعنی هر چی توی `style=""` ثابت نوشته بودی (padding، border،
-  border-radius، ...) پاک می‌شه و اصلاً اعمال نمی‌شه. همه‌چیز (بخش‌های ثابت +
-  پویا) رو تو یک template-literal `:style` واحد بنویس. (پیدا و رفع شد در
-  گرید شکل‌های جدا کننده، 2026-08-20)
+### نکات فنی Alpine.js (باگ‌های تکراری) → `modules/ArtMentor/CLAUDE.md`
+فقط مربوط به آرت‌منتوره؛ Claude Code خودکار وقتی روی فایل‌های `modules/ArtMentor/` کار کنه می‌خوندش (۲۰۲۶-۱۰-۱۶).
