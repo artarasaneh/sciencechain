@@ -29,9 +29,9 @@ function bscHeaderLogoPreview(value) {
         }
     }
     BSC_LOGO_URL = logoUrl || null;
-    bscRerenderTopbarZones();
+    bscRerenderTopbarZones(['logo', 'logo-alt']);
 }
 function bscHeaderLogoAltPreview(value) {
     BSC_LOGO_ALT_URL = value || null;
-    bscRerenderTopbarZones();
+    bscRerenderTopbarZones(['logo', 'logo-alt']);
 }

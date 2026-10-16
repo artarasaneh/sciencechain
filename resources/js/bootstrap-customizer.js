@@ -2422,7 +2422,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* ───────────── «سربرگ ‹ شبکه‌های اجتماعی» ─────────────
        کل رفتار این بخش در bootstrap-customizer/sections/header-social.js. */
-    initHeaderSocialSection({ draft, sendPreview, openIconPicker, escapeHtml, pbcImageTooBig });
+    initHeaderSocialSection({ draft, sendPreview, openIconPicker, escapeHtml });
 
     /* ───────────── «تنظیمات صفحه خانه» (Capture163) ───────────── */
     document.querySelectorAll('input[name="pbcHomeDisplayRadio"]').forEach(radio => {

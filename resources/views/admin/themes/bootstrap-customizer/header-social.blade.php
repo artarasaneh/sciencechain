@@ -7,18 +7,22 @@
      ③ ذخیره (PHP):         BootstrapCustomizerController — headerSocialDefaults() / headerSocialRules() /
                             applyHeaderSocialSettings() + ثابت‌های HEADER_SOCIAL_HOVER_EFFECTS /
                             HEADER_SOCIAL_COLOR_MODES / HEADER_SOCIAL_HINT_POSITIONS
-                            (طبق RULES.md ۴.۸ داخل همون کنترلر — grep: headerSocial)
-     ④ داده‌ی شبکه‌ها روی سایت: app/Support/HeaderSocial.php (networks())
+                            (طبق RULES.md ۴.۸ داخل همون کنترلر — grep: headerSocial) + uploadHeaderSocialImage()
+                            (route …/customizer/social-image در routes/web.php)
+     ④ داده‌ی شبکه‌ها روی سایت: app/Support/HeaderSocial.php (networks()) + storeImage() — آپلود واقعی «تصویر»
+                            با کوچک‌سازی خودکار (مشترک با لوگو: app/Support/BrandingImageUpload.php +
+                            resources/js/bootstrap-customizer/branding-image-upload.js)
      ⑤ پیش‌نمایش زنده‌ی سایت: resources/themes/bootstrap-classic/views/frontend/partials/_header_social_preview.blade.php
-     ⑥ تست:                 tests/Feature/BootstrapThemeRenderTest.php (المان social نوار بالا)
+     ⑥ تست:                 tests/Feature/BootstrapThemeRenderTest.php (المان social نوار بالا) + CustomizerHeaderSocialTest.php
      نقاط اتصال مشترک (فقط یک خط، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php؛
      window.pbcInitialHeaderSocialNetworks در <script> بالای bootstrap-customizer.blade.php؛
      import/صدا زدن در bootstrap-customizer.js؛ انتخاب‌گر آیکون مشترک openIconPicker() در
      bootstrap-customizer.js؛ کلیدهای social_icons_style/social_container_style در GSE_STYLE_KEYS کنترلر.
      مصرف‌کننده‌های سایت (متعلق به بخش‌های دیگه، از ④ می‌خونن): المان «شبکه‌های اجتماعی» نوار بالا —
      bs_render_topbar_element() در app/helpers.php + آینه‌ی JS bscRenderTopbarElement() و
-     @include ⑤ و شاخه‌ی header_social_networks در listener پیام‌های layouts/app.blade.php قالب؛ آیکون‌های پایین منوی موبایل در
-     components/theme/header.blade.php قالب.
+     @include ⑤ و شاخه‌ی header_social_networks در listener پیام‌های layouts/app.blade.php قالب (بازرندر فقط ناحیه‌های
+     دارای المان social: bscRerenderTopbarZones(['social']))؛ آیکون‌های پایین منوی موبایل: داده در
+     components/theme/header.blade.php، markup در frontend/partials/_header_mobile_offcanvas_below.blade.php قالب.
 
      رفتار واقعی (تصمیم کاربر ۲۰۲۶-۱۰-۰۶، همه روی نوار بالا + منوی موبایل، با پیش‌نمایش زنده):
      «آیکون‌ها در هاور» = کلاس body.bs-sh-* (۱۳ افکت)، «حالت رنگ» = body.bs-sc-* با سیستم
@@ -43,6 +47,7 @@
                     <div id="pbcSocialList"></div>
                     <button type="button" class="pbc-btn-add" id="pbcSocialAddBtn"><i class="fa-solid fa-plus"></i> افزودن</button>
                 </div>
+                <script>window.pbcHeaderSocialImageUploadUrl = @json(route('admin.themes.bootstrap.customizer.social-image'));</script>
 
                 <div class="pbc-field">
                     <div class="pbc-field-label">

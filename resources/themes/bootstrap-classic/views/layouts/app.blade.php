@@ -1191,7 +1191,7 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         var links = '';
         (BSC_SOCIALS || []).forEach(function (n) {
             var ih = ((n.type || 'icon') === 'image' && n.image) ? '<img src="' + E(n.image) + '" alt="" style="height:1.2em">' : '<i class="' + E(n.icon || 'fa-brands fa-facebook-f') + '"></i>';
-            links += '<a href="' + E(n.link ? n.link : '#') + '" target="_blank" rel="noopener" class="bsc-el-social-link" title="' + E(n.title || '') + '">' + ih + '</a>';
+            links += '<a' + (n.link ? ' href="' + E(n.link) + '" target="_blank" rel="noopener"' : '') + ' class="bsc-el-social-link" title="' + E(n.title || '') + '"' + (n.title ? ' aria-label="' + E(n.title) + '"' : '') + '>' + ih + '</a>'; // بدون لینک ⇒ بدون href (کلیک بی‌اثر)؛ aria-label = عنوان (آینه‌ی helpers)
         });
         var box = '<div class="bsc-el-social d-flex gap-2' + (item.socialColumnar ? ' flex-column' : '') + '">' + links + '</div>';
         if (item.socialType === 'dropdown' || item.socialType === 'popup') box = '<div class="dropdown"><button type="button" class="btn btn-link p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-share-nodes"></i></button><div class="dropdown-menu p-2">' + box + '</div></div>';
@@ -1326,8 +1326,12 @@ function bscBarVisibility(prefix) {
    رندر می‌شه؛ ناحیه‌ای که هنوز دیتا نگرفته دست نمی‌خوره (قبلاً با [] اولیه
    محتوای رندر سرور «نوار بالا» تا رسیدن پیام‌های ناحیه پاک می‌شد). */
 var bscTopbarZoneData = {};
-function bscRerenderTopbarZones() {
+/* types (اختیاری): فقط ناحیه‌هایی که المانی از این نوع‌ها دارن دوباره رندر می‌شن — وگرنه هر
+   کلید‌زدن در عنوان یک شبکه‌ی اجتماعی همه‌ی نوارها رو از نو می‌ساخت (و برگه‌های «الگوی دلخواه»
+   داخلشون رو دوباره fetch می‌کرد). */
+function bscRerenderTopbarZones(types) {
     Object.keys(bscTopbarZoneData).forEach(function (f) {
+        if (types && !(bscTopbarZoneData[f] || []).some(function (it) { return it && types.indexOf(it.type) !== -1; })) return;
         var zp = f.split('_')[0], zn = f.split('_')[1];
         bscRenderTopbarZone(document.querySelector(zp === 'topbar' ? '.bsc-topbar-' + zn : '.bsc-' + zp + '-' + zn), bscTopbarZoneData[f], BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
     });

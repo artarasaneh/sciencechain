@@ -3,6 +3,7 @@
 // لود آیفریم. bootstrap-customizer.js فقط import و صدا می‌زنه.
 // فهرست همه‌ی فایل‌های این بخش: بالای
 // resources/views/admin/themes/bootstrap-customizer/header-logo.blade.php
+import { uploadBrandingImage } from '../branding-image-upload.js';
 //
 // «لوگو» یک override واقعیه (طبق تصمیم صریح کاربر): وقتی ست بشه، جایگزین
 // لوگوی سراسری سایت روی همین قالب می‌شه؛ خالی‌کردنش (×) برمی‌گردونه به لوگوی
@@ -58,35 +59,8 @@ export function syncLogoAltAvailability(draft) {
 const LOGO_MAX_SIDE = 800;
 
 /**
- * تصویر بیت‌مپی بزرگ رو قبل از ارسال در خودِ مرورگر کوچک می‌کنه (canvas) تا فایل‌های چند
- * مگابایتی به سقف upload_max_filesize هاست (معمولاً ۲MB در cPanel) نخورن. SVG/GIF (متحرک)
- * و تصویری که کوچک‌تر از سقفه دست نمی‌خوره؛ هر خطا ⇒ همون فایل اصلی (سرور هم کوچکش می‌کنه).
- * @param {File} file
- * @returns {Promise<Blob|File>}
- */
-function shrinkLogoFile(file) {
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return Promise.resolve(file);
-    return new Promise(resolve => {
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => {
-            URL.revokeObjectURL(url);
-            const scale = Math.min(1, LOGO_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-            if (scale === 1) { resolve(file); return; }
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob(blob => resolve(blob || file), file.type, 0.9);
-        };
-        img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
-        img.src = url;
-    });
-}
-
-/**
  * دکمه‌ی «بارگذاری» لوگو: فایل واقعی به سرور (uploadHeaderLogo) — نه data-URI داخل DB با سقف
- * ~۳۰KB (wireImageUploadField مشترک). کادر آدرس همچنان آدرس دستی/قدیمی رو قبول می‌کنه.
+ * ~۳۰KB (wireImageUploadField مشترک) — کوچک‌سازی/ارسال در ../branding-image-upload.js. کادر آدرس همچنان آدرس دستی/قدیمی رو قبول می‌کنه.
  */
 function wireLogoUploadField(draft, pickId, fileId, urlId, draftKey, onChange) {
     const urlEl = document.getElementById(urlId);
@@ -100,17 +74,11 @@ function wireLogoUploadField(draft, pickId, fileId, urlId, draftKey, onChange) {
         if (!file) return;
         const label = pickEl.textContent;
         pickEl.textContent = '…'; pickEl.disabled = true;
-        shrinkLogoFile(file).then(blob => {
-            const fd = new FormData();
-            fd.append('file', blob, file.name);
-            return fetch(window.pbcHeaderLogoUploadUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, Accept: 'application/json' }, body: fd });
-        })
-            .then(r => r.json().catch(() => ({ message: r.status === 413 ? 'حجم فایل از سقف مجاز سرور بیشتر است.' : 'بارگذاری ناموفق بود.' })).then(j => ({ ok: r.ok, j })))
-            .then(({ ok, j }) => {
-                if (!ok || !j.url) throw new Error((j.errors && Object.values(j.errors)[0][0]) || j.message || 'بارگذاری ناموفق بود.');
-                urlEl.value = j.url;
-                draft[draftKey] = j.url;
-                onChange(j.url);
+        uploadBrandingImage(file, window.pbcHeaderLogoUploadUrl, LOGO_MAX_SIDE)
+            .then(url => {
+                urlEl.value = url;
+                draft[draftKey] = url;
+                onChange(url);
             })
             .catch(err => alert(err.message))
             .finally(() => { pickEl.textContent = label; pickEl.disabled = false; fileEl.value = ''; });

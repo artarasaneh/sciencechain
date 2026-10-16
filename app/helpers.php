@@ -512,7 +512,10 @@ if (! function_exists('bs_render_topbar_element')) {
                 $inner = (($n['type'] ?? 'icon') === 'image' && ! empty($n['image']))
                     ? '<img src="' . e($n['image']) . '" alt="" style="height:1.2em">'
                     : '<i class="' . e($n['icon'] ?? 'fa-brands fa-facebook-f') . '"></i>';
-                $links .= '<a href="' . e(($n['link'] ?? '') !== '' ? $n['link'] : '#') . '" target="_blank" rel="noopener" class="bsc-el-social-link" title="' . e($n['title'] ?? '') . '">' . $inner . '</a>';
+                // 🐛 بدون «لینک» ⇒ آیکون نمایش داده می‌شه ولی کلیکش هیچ رفتاری نداره (بدون href/target — تصمیم کاربر؛
+                // قبلاً href="#" target=_blank یک تب تکراری از همین صفحه باز می‌کرد)
+                $nLink = (string) ($n['link'] ?? '');
+                $links .= '<a' . ($nLink !== '' ? ' href="' . e($nLink) . '" target="_blank" rel="noopener"' : '') . ' class="bsc-el-social-link" title="' . e($n['title'] ?? '') . '"' . (($n['title'] ?? '') !== '' ? ' aria-label="' . e($n['title']) . '"' : '') . '>' . $inner . '</a>';
             }
             $col = ! empty($item['socialColumnar']) ? ' flex-column' : '';
             $box = '<div class="bsc-el-social d-flex gap-2' . $col . '">' . $links . '</div>';

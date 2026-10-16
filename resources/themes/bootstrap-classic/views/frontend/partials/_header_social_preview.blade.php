@@ -11,7 +11,7 @@
 var BSC_SOCIALS = @json(\App\Support\HeaderSocial::networks() ?: []);
 function bscHeaderSocialPreview(nets) {
     BSC_SOCIALS = Array.isArray(nets) ? nets : [];
-    bscRerenderTopbarZones();
+    bscRerenderTopbarZones(['social']);
     var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     var box = document.querySelector('.bs-mm-social');
     if (box) {
@@ -19,7 +19,7 @@ function bscHeaderSocialPreview(nets) {
             var inner = ((n.type || 'icon') === 'image' && n.image)
                 ? '<img src="' + esc(n.image) + '" alt="" style="height:1.2em">'
                 : '<i class="' + esc(n.icon || 'fa-brands fa-facebook-f') + '"></i>';
-            return '<a href="' + esc(n.link ? n.link : '#') + '" target="_blank" rel="noopener" class="bs-share-icon" title="' + esc(n.title || '') + '" style="--bs-share-brand:#6c757d">' + inner + '</a>';
+            return '<a' + (n.link ? ' href="' + esc(n.link) + '" target="_blank" rel="noopener"' : '') + ' class="bs-share-icon" title="' + esc(n.title || '') + '"' + (n.title ? ' aria-label="' + esc(n.title) + '"' : '') + ' style="--bs-share-brand:#6c757d">' + inner + '</a>';
         }).join('');
     }
 }
@@ -54,6 +54,14 @@ if (window.bootstrap && bootstrap.Tooltip) {
             var p = BSC_SOCIAL_HINT === 'default' || !BSC_SOCIAL_HINT ? 'bottom' : BSC_SOCIAL_HINT;
             if (document.documentElement.dir === 'rtl' && (p === 'left' || p === 'right')) p = p === 'left' ? 'right' : 'left';
             return p;
+        },
+        // «بالا» وقتی جا نیست (مثلاً آیکون‌های نوار بالای صفحه) ⇒ پائین، نه جهت پیش‌فرض بعدی Bootstrap
+        // (که راست بود) — تصمیم صریح کاربر، ۲۰۲۶-۱۰-۱۶. بقیه‌ی جهت‌ها همون رفتار پیش‌فرض Bootstrap.
+        popperConfig: function (cfg) {
+            if (cfg.placement === 'top') {
+                cfg.modifiers.forEach(function (m) { if (m.name === 'flip') m.options = Object.assign({}, m.options, { fallbackPlacements: ['bottom'] }); });
+            }
+            return cfg;
         },
     });
 }

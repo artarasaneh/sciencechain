@@ -205,6 +205,8 @@ Route::prefix('admin')
         Route::post('themes/bootstrap-classic/customizer/font', [BootstrapCustomizerController::class, 'uploadFont'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.font');
         // «سربرگ ‹ لوگو» — آپلود «لوگو»/«لوگوی جایگزین» با کوچک‌سازی خودکار (App\Support\HeaderLogo::storeUpload)
         Route::post('themes/bootstrap-classic/customizer/logo', [BootstrapCustomizerController::class, 'uploadHeaderLogo'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.logo');
+        // «سربرگ ‹ شبکه‌های اجتماعی» — آپلود «تصویر» هر آیتم با کوچک‌سازی خودکار (App\Support\HeaderSocial::storeImage)
+        Route::post('themes/bootstrap-classic/customizer/social-image', [BootstrapCustomizerController::class, 'uploadHeaderSocialImage'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.social-image');
 
         // ماژول‌ها
         Route::get('modules', [ModuleController::class, 'index'])->name('modules.index');

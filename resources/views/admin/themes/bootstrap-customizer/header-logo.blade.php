@@ -8,7 +8,8 @@
                             applyHeaderLogoSettings() + uploadHeaderLogo() (route …/customizer/logo در routes/web.php)
                             (طبق RULES.md ۴.۸ داخل همون کنترلر — grep: headerLogo)
      ④ آدرس لوگو روی سایت: app/Support/HeaderLogo.php (url / fallbackUrl / altUrl) + storeUpload()
-                            (آپلود واقعی در public/uploads/branding با کوچک‌سازی خودکار — نه data-URI)
+                            (آپلود واقعی در public/uploads/branding با کوچک‌سازی خودکار — نه data-URI؛ منطق مشترک با
+                            «شبکه‌های اجتماعی»: app/Support/BrandingImageUpload.php + js/bootstrap-customizer/branding-image-upload.js)
      ⑤ رندر لوگوی هدر:      resources/themes/bootstrap-classic/views/frontend/partials/_header_logo_brand.blade.php
      ⑥ پیش‌نمایش زنده‌ی سایت: resources/themes/bootstrap-classic/views/frontend/partials/_header_logo_preview.blade.php
      ⑦ تست:                 tests/Feature/CustomizerHeaderLogoTest.php + CustomizerLogoPreviewTest.php
