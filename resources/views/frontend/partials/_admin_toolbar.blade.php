@@ -79,6 +79,9 @@
         #atAdminToolbar a:hover { color: #fff; }
         /* جای خالی بالای صفحه برای این نوار، تا چیزی زیرش گم نشه */
         body { margin-top: 32px; }
+        /* ارتفاع همین نوار برای عناصر fixed/sticky قالب (سربرگ چسبان و …) تا زیرش نرن — بازدیدکننده‌ی
+           بدون این نوار ⇒ متغیر تعریف نشده ⇒ fallback 0 (۲۰۲۶-۱۰-۱۶) */
+        html { --bsc-admin-bar: 32px; }
     </style>
     <script>
         // داخل آیفریم پیش‌نمایش پنل سفارشی‌سازی، این نوار مزاحم/تکراریه — مخفی می‌شه
@@ -93,6 +96,7 @@
             // margin-top:32px از خودِ stylesheet (بالای همین فایل) میاد —
             // باید صریح override بشه، نه پاک.
             document.body.style.marginTop = '0';
+            document.documentElement.style.setProperty('--bsc-admin-bar', '0px');
         }
     </script>
 @endif

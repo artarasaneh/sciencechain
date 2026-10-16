@@ -24,6 +24,9 @@
      - GSE_STYLE_KEYS کنترلر (sticky_container_style … sticky_menus_style)؛ GSE مشترک (gse-popup / gseSet)؛
        $bsGseSelectors / BSC_GSE_SELECTORS لایوت (HeaderSticky::gseSelectors() در همون array_merge / Object.assign)؛
      - کلاس‌های .bsc-main-header / .bsc-topbar (هدر قالب و موتور مشترک نوارها) که CSS این بخش روشون می‌شینه.
+     - --bsc-admin-bar (ارتفاع نوار ادمین سراسری، فقط مدیر واردشده؛ آیفریم پیش‌نمایش ۰) در
+       resources/views/frontend/partials/_admin_toolbar.blade.php — همه‌ی top/transformهای چسبان این بخش و سربرگ چسبان
+       دلخواه باهاش جابه‌جا می‌شن (🐛 audit ۲۰۲۶-۱۰-۱۶: قبلاً ۳۲px بالای هر عنصر چسبان زیر اون نوار می‌رفت)؛
      - «ساخت سربرگ چسبان دلخواه» ↔ بخش «سربرگ (الگوی دلخواه)»: App\Support\HeaderCustomSticky (enabled/smart)،
        _header_custom_sticky(_preview).blade.php، #pbcHeaderStickyFields در header-pattern.blade.php/.js.
 
