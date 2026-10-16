@@ -3,12 +3,10 @@
     // خونده می‌شه، ولی روی iframe پیش‌نمایش با postMessage می‌تونه موقتاً
     // (بدون ذخیره) override بشه، پایین‌تر در اسکریپت pbCustomizerPreview.
     $bsDarkMode = \App\Support\GeneralColors::darkMode();
-    // «طرح‌بندی» (عمومی ‹ طرح‌بندی در پنل پیش‌نمایش زنده) — یکی از چهار
+    // «طرح‌بندی» (عمومی ‹ طرح‌بندی در پنل پیش‌نمایش زنده) — یکی از سه
     // حالت: grid (پیش‌فرض بوت‌استرپ، بدون override)، full-width (صفر
     // فاصله از طرفین)، boxed (قابِ عرض‌محدودِ وسط‌چین، دقیقاً همون رفتار
-    // «عرض محتوا: جعبه‌ای»ی کانتینر ArtMentor)، boxed-bordered (فعلاً
-    // عیناً boxed — تمایز واقعی‌اش به فضای ویجتِ حاشیه‌ای که هنوز ساخته
-    // نشده وابسته است، طبق توضیح صریح کاربر).
+    // «عرض محتوا: جعبه‌ای»ی کانتینر ArtMentor).
     $bsLayoutMode = \App\Support\GeneralLayout::mode();
     // «عرض سایت» / «نوار کناری چسبان» / «غیرفعال‌سازی واکنشگرا» (عمومی ‹ طرح‌بندی) — طبق قانون ۴.۱۰ RULES.md در App\Support\GeneralLayout
     $bsSiteWidth = \App\Support\GeneralLayout::siteWidth();
@@ -1012,6 +1010,18 @@ function bscApplyBlogSidebar(opt) {
     var main = row.querySelector('.bs-sbl-main'), r = row.querySelector('.bs-sbl-right'), l = row.querySelector('.bs-sbl-left');
     if (main) main.className = c[0] + ' bs-sbl-main'; if (r) r.className = c[1] + ' bs-sbl-col bs-sbl-right'; if (l) l.className = c[2] + ' bs-sbl-col bs-sbl-left';
 }
+/* «وبلاگ ‹ صفحه جستجو» — آینه‌ی JS منطق search/index.blade.php (بدون ذخیره)؛ تابع جدا تا «~ پیش‌فرض ~» با
+   bscSbResolve دوباره‌اجراپذیر باشد. */
+function bscBlogSearchPreview(sr) {
+    sr = bscSbResolve(sr, bscBlogSearchPreview);
+    var srCt = document.getElementById('bsBlogSearch'), srPf = document.getElementById('bsBlogSearchPrefix');
+    if (srCt && sr.sidebar) {
+        srCt.className = sr.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
+        srCt.style.maxWidth = (sr.sidebar === 'full-width' || /^(right|left|both)/.test(sr.sidebar)) ? '' : '800px';
+        bscApplyBlogSidebar(sr.sidebar);
+    }
+    if (srPf) srPf.textContent = (sr.prefix || '').trim() || 'نتایج جستجو برای';
+}
 function bscMenuLocation(choice) {
     choice = String(choice || '');
     if (choice === 'second') return 'second_menu';
@@ -1725,14 +1735,7 @@ window.addEventListener('message', function (event) {
         // «وبلاگ ‹ تنظیمات برای هر نوشته» — frontend/partials/_blog_single_settings_preview.blade.php
         bscBlogSinglePreview(msg.value);
     } else if (msg.field === 'blog_search') {
-        // «وبلاگ ‹ صفحه جستجو» — آینه‌ی JS منطق search/index.blade.php (بدون ذخیره)
-        var srCt = document.getElementById('bsBlogSearch'), srPf = document.getElementById('bsBlogSearchPrefix');
-        if (srCt && msg.value.sidebar) {
-            srCt.className = msg.value.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
-            srCt.style.maxWidth = (msg.value.sidebar === 'full-width' || /^(right|left|both)/.test(msg.value.sidebar)) ? '' : '800px';
-            bscApplyBlogSidebar(msg.value.sidebar);
-        }
-        if (srPf) srPf.textContent = (msg.value.prefix || '').trim() || 'نتایج جستجو برای';
+        bscBlogSearchPreview(msg.value);
     } else if (msg.field === 'custom_css') {
         // یک <style> جدا و مستقل از #bsc-custom-css (که مقدار واقعاً
         // ذخیره‌شده رو داره) — تا پیش‌نمایش زنده هیچ‌وقت اون تگ اصلی رو
@@ -1835,6 +1838,8 @@ window.addEventListener('message', function (event) {
         bscGeneralLayoutPreview(msg.field, msg.value); // «عمومی ‹ طرح‌بندی» — frontend/partials/_general_layout_preview.blade.php
     } else if (msg.field === 'layout_mode') {
         bscGeneralLayoutPreview(msg.field, msg.value); // «عمومی ‹ طرح‌بندی» — frontend/partials/_general_layout_preview.blade.php
+    } else if (msg.field === 'layout_sidebar') {
+        bscGeneralLayoutPreview(msg.field, msg.value); // «عمومی ‹ طرح‌بندی ‹ نوار کناری» — frontend/partials/_general_layout_preview.blade.php
     } else if (msg.field === 'header_logo_override') {
         // «سربرگ ‹ لوگو» — frontend/partials/_header_logo_preview.blade.php
         bscHeaderLogoPreview(msg.value);

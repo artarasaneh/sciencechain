@@ -62,7 +62,8 @@ class BlogArchiveSettings
 
     public static function sidebar(): string
     {
-        return (string) self::get('sidebar', 'default');
+        // «~ پیش‌فرض ~» ⇒ «عمومی ‹ طرح‌بندی ‹ نوار کناری»
+        return GeneralLayout::resolveSidebar((string) self::get('sidebar', 'default'));
     }
 
     public static function excerptBy(): string

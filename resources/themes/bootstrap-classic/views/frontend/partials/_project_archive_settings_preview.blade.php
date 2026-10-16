@@ -4,7 +4,7 @@
      فهرست همه‌ی فایل‌های این بخش: بالای
      resources/views/admin/themes/bootstrap-customizer/project-archive-settings.blade.php --}}
 function bscProjectArchiveSettingsPreview(pj) {
-    pj = pj || {};
+    pj = bscSbResolve(pj, bscProjectArchiveSettingsPreview); // «~ پیش‌فرض ~» ⇒ «عمومی ‹ طرح‌بندی ‹ نوار کناری»
     var pc = document.getElementById('bsProjContainer');
     var off = pj.titleType === 'disabled';
     var pb = document.getElementById('bsProjBreadcrumb'), pt = document.getElementById('bsProjTitle');

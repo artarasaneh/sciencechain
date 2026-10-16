@@ -14,15 +14,13 @@ export function generalLayoutDraft() {
 export function generalLayoutWidthsDraft() {
     return {
         site_width: window.pbcInitialSiteWidth || 1140,
-        mobile_width: window.pbcInitialMobileWidth || 767,
-        tablet_width: window.pbcInitialTabletWidth || 1024,
         disable_responsive: !!window.pbcInitialDisableResponsive,
         sticky_sidebar: !!window.pbcInitialStickySidebar,
     };
 }
 
 /**
- * دراپ‌داون‌های «طرح‌بندی» (۴ گزینه) و «نوار کناری» (۶ گزینه).
+ * دراپ‌داون‌های «طرح‌بندی» (۳ گزینه) و «نوار کناری» (۶ گزینه).
  * @param {{draft: Object, sendPreview: Function}} deps
  */
 export function initGeneralLayoutMenus({ draft, sendPreview }) {
@@ -53,8 +51,9 @@ export function initGeneralLayoutMenus({ draft, sendPreview }) {
     });
 
     /* ═════════════════════ «نوار کناری» — دراپ‌داون ۶گزینه‌ای (Capture #83) ═════════════════════
-       عیناً همون معماری «طرح‌بندی» بالا — فقط انتخاب/ذخیره، اعمال واقعی
-       (کشیدن نوار کناری از ماژول ابزارک‌ها) قدم بعدی است. */
+       ۲۰۲۶-۱۰-۱۵: مقدار گزینه‌ی «~ پیش‌فرض ~» نوار کناری وبلاگ/نوشته/جستجو/پروژه‌ها
+       (App\Support\GeneralLayout::resolveSidebar). پیش‌نمایش زنده: سایت آخرین پیش‌نمایش بخشِ «پیش‌فرض»
+       را با مقدار تازه دوباره اجرا می‌کند (bscSbResolve در layouts/app.blade.php). */
     const sidebarBtn = document.getElementById('pbcSidebarBtn');
     const sidebarMenu = document.getElementById('pbcSidebarMenu');
     const sidebarBtnLabel = document.getElementById('pbcSidebarBtnLabel');
@@ -65,6 +64,7 @@ export function initGeneralLayoutMenus({ draft, sendPreview }) {
     sidebarMenu.querySelectorAll('[data-sidebar]').forEach(opt => {
         opt.addEventListener('click', () => {
             draft.sidebar_layout = opt.dataset.sidebar;
+            sendPreview('layout_sidebar', draft.sidebar_layout);
             sidebarBtnLabel.textContent = opt.dataset.label;
             sidebarMenu.querySelectorAll('[data-sidebar]').forEach(o => o.classList.toggle('active', o === opt));
             sidebarMenu.classList.remove('is-open');
@@ -78,13 +78,11 @@ export function initGeneralLayoutMenus({ draft, sendPreview }) {
 }
 
 /**
- * عرض سایت/موبایل/تبلت + «غیرفعال‌سازی واکنشگرا»/«نوار کناری چسبان» + پیش‌نمایش زنده.
+ * عرض سایت + «غیرفعال‌سازی واکنشگرا»/«نوار کناری چسبان» + پیش‌نمایش زنده.
  * @param {{draft: Object, sendPreview: Function, wireWidthPair: Function}} deps
  */
 export function initGeneralLayoutExtras({ draft, sendPreview, wireWidthPair }) {
     wireWidthPair('pbcSiteWidthNum', 'pbcSiteWidthRange', 'site_width');
-    wireWidthPair('pbcMobileWidthNum', 'pbcMobileWidthRange', 'mobile_width');
-    wireWidthPair('pbcTabletWidthNum', 'pbcTabletWidthRange', 'tablet_width');
 
     function wireBoolGroup(groupId, field) {
         const group = document.getElementById(groupId);
@@ -114,5 +112,6 @@ export function initGeneralLayoutExtras({ draft, sendPreview, wireWidthPair }) {
  */
 export function resendGeneralLayoutPreview(draft, sendPreview) {
     sendPreview('layout_mode', draft.layout_mode);
+    sendPreview('layout_sidebar', draft.sidebar_layout);
     sendPreview('layout_extras', { siteWidth: draft.site_width, stickySidebar: draft.sticky_sidebar, disableResponsive: draft.disable_responsive });
 }

@@ -1345,23 +1345,18 @@ class BootstrapCustomizerController extends Controller
      * HTML/CSS سایت اعمال می‌شن (کلاس‌های body + متغیر CSS
      * `--bsc-site-width`، در `resources/themes/bootstrap-classic/views/
      * layouts/app.blade.php`) — کامنت‌های قدیمی «هنوز پیاده نشده» برای
-     * این ۴ تا اشتباه/قدیمی بودن، همین‌جا اصلاح شدن. فقط ۳ فیلد
-     * (`sidebar_layout`، `mobile_width`، `tablet_width`) واقعاً هنوز
-     * فقط UI+ذخیره‌ان — هیچ کلاس/CSS/رندری در جایی از پروژه بهشون ارجاع
-     * نمی‌ده (تأیید شده با grep کامل، نه فقط خوندن کامنت قدیمی).
+     * این ۴ تا اشتباه/قدیمی بودن، همین‌جا اصلاح شدن. ۲۰۲۶-۱۰-۱۵: «نوار کناری» واقعی شد (مقدار
+     * «~ پیش‌فرض ~» نوار کناری وبلاگ/نوشته/جستجو/پروژه‌ها — App\Support\GeneralLayout::resolveSidebar)؛
+     * «عرض موبایل/تبلت» حذف شدند (breakpointهای بوت‌استرپ کامپایل‌شده‌اند و media query متغیر CSS
+     * نمی‌پذیرد — هیچ راه واقعی بدون کامپایل دوباره‌ی CSS نیست)؛ «جعبه‌ای با حاشیه» (همیشه عیناً «جعبه‌ای»)
+     * حذف شد و مقدار قدیمی‌اش «جعبه‌ای» خوانده می‌شود.
      */
     private function generalLayoutDefaults(): array
     {
         $settings = [];
-        $settings['layout_mode'] = Setting::get('bootstrap_theme_layout_mode', 'full-width');
-        // «نوار کناری» — فقط انتخاب/ذخیره؛ کشیدن واقعی نوار کناری (از
-        // ماژول ابزارک‌ها) هنوز پیاده‌سازی نشده.
-        $settings['sidebar_layout'] = Setting::get('bootstrap_theme_sidebar_layout', 'none');
+        $settings['layout_mode'] = \App\Support\GeneralLayout::mode();
+        $settings['sidebar_layout'] = \App\Support\GeneralLayout::sidebar();
         $settings['site_width'] = (int) Setting::get('bootstrap_theme_site_width', 1140);
-        // «عرض موبایل»/«عرض تبلت» — فقط ذخیره؛ هیچ breakpoint واقعی CSS
-        // سایت بهشون وصل نیست.
-        $settings['mobile_width'] = (int) Setting::get('bootstrap_theme_mobile_width', 767);
-        $settings['tablet_width'] = (int) Setting::get('bootstrap_theme_tablet_width', 1024);
         $settings['disable_responsive'] = filter_var(Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN);
         $settings['sticky_sidebar'] = filter_var(Setting::get('bootstrap_theme_sticky_sidebar', false), FILTER_VALIDATE_BOOLEAN);
         return $settings;
@@ -1373,11 +1368,9 @@ class BootstrapCustomizerController extends Controller
     private function generalLayoutRules(): array
     {
         $rules = [];
-        $rules['layout_mode'] = ['nullable', 'string', 'in:grid,full-width,boxed,boxed-bordered'];
-        $rules['sidebar_layout'] = ['nullable', 'string', 'in:none,full-width,centered,right,left,both'];
+        $rules['layout_mode'] = ['nullable', 'string', 'in:grid,full-width,boxed'];
+        $rules['sidebar_layout'] = ['nullable', 'string', 'in:' . implode(',', \App\Support\GeneralLayout::SIDEBARS)];
         $rules['site_width'] = ['nullable', 'integer', 'min:0'];
-        $rules['mobile_width'] = ['nullable', 'integer', 'min:0'];
-        $rules['tablet_width'] = ['nullable', 'integer', 'min:0'];
         $rules['disable_responsive'] = ['nullable', 'boolean'];
         $rules['sticky_sidebar'] = ['nullable', 'boolean'];
         return $rules;
@@ -1397,12 +1390,6 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['site_width'])) {
             Setting::set('bootstrap_theme_site_width', (string) $data['site_width']);
-        }
-        if (isset($data['mobile_width'])) {
-            Setting::set('bootstrap_theme_mobile_width', (string) $data['mobile_width']);
-        }
-        if (isset($data['tablet_width'])) {
-            Setting::set('bootstrap_theme_tablet_width', (string) $data['tablet_width']);
         }
         if (isset($data['disable_responsive'])) {
             Setting::set('bootstrap_theme_disable_responsive', $data['disable_responsive'] ? '1' : '0');
