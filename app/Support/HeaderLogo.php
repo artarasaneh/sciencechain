@@ -44,11 +44,7 @@ class HeaderLogo
     {
         try {
             $override = Setting::get('bootstrap_theme_header_logo_override', '');
-            if ($override !== '') {
-                return $override;
-            }
-            $file = Setting::get('header_logo');
-            return $file ? asset('uploads/branding/' . $file) : null;
+            return $override !== '' ? $override : self::fallbackUrl();
         } catch (\Throwable $e) {
             return null;
         }

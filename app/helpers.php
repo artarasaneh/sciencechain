@@ -800,18 +800,9 @@ if (! function_exists('bs_render_bar')) {
      */
     function bs_render_bar(string $settingBase, string $zonePrefix, bool $deferZones = false): string
     {
-        try {
-            $logoOverride = \App\Models\Setting::get('bootstrap_theme_header_logo_override', '');
-            if ($logoOverride !== '') {
-                $logoUrl = $logoOverride;
-            } else {
-                $file = \App\Models\Setting::get('header_logo');
-                $logoUrl = $file ? asset('uploads/branding/' . $file) : null;
-            }
-            $logoAltUrl = \App\Models\Setting::get('bootstrap_theme_header_logo_alt_image', '') ?: null;
-        } catch (\Throwable $e) {
-            $logoUrl = $logoAltUrl = null;
-        }
+        // «سربرگ ‹ لوگو» — منبع واحد آدرس لوگوها (قبلاً کپی همین منطق این‌جا بود)
+        $logoUrl = \App\Support\HeaderLogo::url();
+        $logoAltUrl = \App\Support\HeaderLogo::altUrl();
         $zones = [];
         $any = false;
         foreach (['left', 'center', 'right'] as $z) {
