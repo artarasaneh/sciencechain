@@ -1116,8 +1116,11 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «CSS اضافی» به
         // applyExtraCssSettings() منتقل شده.
         $this->applyExtraCssSettings($data);
+        // «فقط تغییرات» (۲۰۲۶-۱۰-۱۶): قبلاً هر کلید طرحِ نیومده با [] بازنویسی (پاک) می‌شد؛ حالا فقط کلیدهای اومده
         foreach (self::GSE_STYLE_KEYS as $key) {
-            Setting::set('bootstrap_theme_' . $key, json_encode($data[$key] ?? [], JSON_UNESCAPED_UNICODE));
+            if (array_key_exists($key, $data)) {
+                Setting::set('bootstrap_theme_' . $key, json_encode($data[$key] ?? [], JSON_UNESCAPED_UNICODE));
+            }
         }
         // طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی «طرح‌بندی» (عمومی ‹
         // طرح‌بندی) به applyGeneralLayoutSettings() منتقل شده.
@@ -1297,9 +1300,10 @@ class BootstrapCustomizerController extends Controller
     private function generalColorsRules(): array
     {
         return [
-            'primary_color'   => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'secondary_color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'dark_mode'       => ['required', 'boolean'],
+            // «فقط تغییرات» (۲۰۲۶-۱۰-۱۶): پنل فقط کلیدهای تغییرکرده رو می‌فرسته ⇒ sometimes (اگه بیاد، همون اعتبارسنجی قبلی)
+            'primary_color'   => ['sometimes', 'required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'secondary_color' => ['sometimes', 'required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'dark_mode'       => ['sometimes', 'required', 'boolean'],
         ];
     }
 
@@ -1309,9 +1313,15 @@ class BootstrapCustomizerController extends Controller
      */
     private function applyGeneralColorsSettings(array $data): void
     {
-        Setting::set('bootstrap_theme_primary_color', strtolower($data['primary_color']));
-        Setting::set('bootstrap_theme_secondary_color', strtolower($data['secondary_color']));
-        Setting::set('bootstrap_theme_dark_mode', $data['dark_mode'] ? '1' : '0');
+        if (array_key_exists('primary_color', $data)) {
+            Setting::set('bootstrap_theme_primary_color', strtolower($data['primary_color']));
+        }
+        if (array_key_exists('secondary_color', $data)) {
+            Setting::set('bootstrap_theme_secondary_color', strtolower($data['secondary_color']));
+        }
+        if (array_key_exists('dark_mode', $data)) {
+            Setting::set('bootstrap_theme_dark_mode', $data['dark_mode'] ? '1' : '0');
+        }
     }
 
     /**
@@ -1404,7 +1414,10 @@ class BootstrapCustomizerController extends Controller
      */
     private function applyExtraCssSettings(array $data): void
     {
-        Setting::set('bootstrap_theme_custom_css', self::sanitizeCustomCss($data['custom_css'] ?? ''));
+        // کلید نیومده (انتشار «فقط تغییرات») ⇒ دست نخوره؛ اومده و خالی ⇒ پاک (همون رفتار قبلی)
+        if (array_key_exists('custom_css', $data)) {
+            Setting::set('bootstrap_theme_custom_css', self::sanitizeCustomCss($data['custom_css'] ?? ''));
+        }
     }
 
     /**
