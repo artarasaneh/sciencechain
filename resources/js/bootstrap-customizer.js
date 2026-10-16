@@ -71,8 +71,6 @@ import { registerHeaderMobileGseTargets, headerMobileDraft, initHeaderMobileSect
 import { registerHeaderExtraGseTargets, headerExtraDraft, initHeaderExtraSection, initHeaderExtraLivePreview, resendHeaderExtraPreview } from './bootstrap-customizer/sections/header-extra.js';
 // «سربرگ ‹ ثابت (ناوبری موبایل)» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-mobile-nav.blade.php)
 import { registerHeaderMobileNavGseTargets, headerMobileNavDraft, initHeaderMobileNavSection, initHeaderMobileNavPreviewAndLists, resendHeaderMobileNavPreview } from './bootstrap-customizer/sections/header-mobile-nav.js';
-// «سربرگ ‹ ثابت (سمت چسبان)» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-sticky-side.blade.php)
-import { headerStickySideDraft, initHeaderStickySideSection } from './bootstrap-customizer/sections/header-sticky-side.js';
 import { cookieNoticeDraft, initCookieNoticeSection, resendCookieNoticePreview } from './bootstrap-customizer/sections/cookie-notice.js';
 // «سربرگ ‹ عنوان و راهنمای مسیر» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-title-breadcrumb.blade.php)
 import { registerHeaderTitleBreadcrumbGseTargets, headerTitleBreadcrumbDraft, initHeaderTitleBreadcrumbSection, initHeaderTitleBreadcrumbLivePreview, resendHeaderTitleBreadcrumbPreview } from './bootstrap-customizer/sections/header-title-breadcrumb.js';
@@ -755,7 +753,7 @@ const TOPBAR_DIVIDER_TYPE_OPTIONS = [
 // مسیر با viewBox یکسان `0 0 1000 100` و به همون قرارداد ArtMentor
 // (`M...Z`، همیشه ختم به `L1000,100 L0,100 Z`) رسم شده. کلید `disabled`
 // (اولین آیتم) هیچ path ای نداره — با آیکون مخصوص «غیرفعال» (همون
-// window+eye-slash که در «ثابت سمت چسبان»/«سربرگ چسبان» استفاده شده)
+// window+eye-slash که در «سربرگ چسبان» استفاده شده)
 // به‌جای SVG رندر می‌شه.
 // ⚠️ تفسیر گزارش‌شده: با توجه به وضوح تصویر مرجع، اکثر شکل‌ها با اطمینان
 // قابل‌تشخیص بودن (موج/زیگزاگ/کوهستان/کمان/دندانه)؛ چندتایی از شکل‌های
@@ -1253,7 +1251,6 @@ document.addEventListener('DOMContentLoaded', function () {
         // دستی این لیست نداشته باشه.
         ...Object.fromEntries(Object.entries(GSE_TARGETS).map(([key, cfg]) => [cfg.draftKey, gse.dataByTarget[key]])),
         ...generalLayoutDraft(), // «عمومی ‹ طرح‌بندی» (۱/۲) — sections/general-layout.js
-        ...headerStickySideDraft(), // «سربرگ ‹ ثابت (سمت چسبان)» — sections/header-sticky-side.js
         ...generalLayoutWidthsDraft(), // «عمومی ‹ طرح‌بندی» (۲/۲) — sections/general-layout.js
         ...pageLoadingDraft(), // «عمومی ‹ بارگذاری صفحه» — sections/page-loading.js
         ...page404Draft(), // «عمومی ‹ صفحه خطا ۴۰۴» — sections/page-404.js
@@ -1620,10 +1617,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // «عمومی ‹ طرح‌بندی» — دراپ‌داون‌های «طرح‌بندی»/«نوار کناری» — sections/general-layout.js (همین نقطه)
     initGeneralLayoutMenus({ draft, sendPreview });
-
-    /* ═════════════════════ «سربرگ ‹ ثابت (سمت چسبان)» — دراپ‌داون ۳گزینه‌ای (Capture256) ═════════════════════
-       طبق قانون ۴.۱۰ RULES.md — sections/header-sticky-side.js (همین نقطه، همون ترتیب listenerها) */
-    initHeaderStickySideSection({ draft });
 
     /* ═════════════════════ «سربرگ ‹ عنوان و راهنمای مسیر» (Capture103) ═════════════════════
        دو دراپ‌داون متن‌محور، عیناً همون معماری «نوار کناری» بالا. */

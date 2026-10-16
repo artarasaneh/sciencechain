@@ -62,7 +62,6 @@
         @endforeach
         window.pbcInitialLayoutMode = @json($settings['layout_mode']);
         window.pbcInitialSidebarLayout = @json($settings['sidebar_layout']);
-        window.pbcInitialHeaderStickySide = @json($settings['header_sticky_side']);
         window.pbcInitialTitleParticlesColor = @json($settings['title_breadcrumb_particles_color']);
         window.pbcInitialTitleHeaderPos = @json($settings['title_breadcrumb_header_position']);
         window.pbcInitialTitleType = @json($settings['title_breadcrumb_type']);
@@ -1082,7 +1081,6 @@
                 <div class="pbc-row" data-goto="header-mobile">سربرگ (موبایل) <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
                 <div class="pbc-row" data-goto="header-extra">سربرگ (تنظیمات بیشتر) <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
                 <div class="pbc-row" data-goto="header-fixed-mobile-nav">ثابت (ناوبری موبایل) <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
-                <div class="pbc-row" data-goto="header-sticky-side">ثابت (سمت چسبان) <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
                 <div class="pbc-row" data-goto="header-title-breadcrumb">عنوان و راهنمای مسیر <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
                 <div class="pbc-row" data-goto="header-title-breadcrumb-divider">عنوان و راهنمای مسیر (جداکننده) <span class="pbc-chevron"><i class="ti ti-caret-left"></i></span></div>
             </div>
@@ -1423,9 +1421,6 @@
 
             {{-- طبق قانون ۴.۱۰ RULES.md — صفحه‌ی «سربرگ ‹ ثابت (ناوبری موبایل)» به یک partial مستقل منتقل شده. --}}
             @include('admin.themes.bootstrap-customizer.header-mobile-nav')
-
-            {{-- طبق قانون ۴.۱۰ RULES.md — صفحه‌ی «سربرگ ‹ ثابت (سمت چسبان)» به یک partial مستقل منتقل شده. --}}
-            @include('admin.themes.bootstrap-customizer.header-sticky-side')
 
             {{-- طبق قانون ۴.۱۰ RULES.md — صفحه‌ی «سربرگ ‹ عنوان و راهنمای مسیر» به یک partial مستقل منتقل شده. --}}
             @include('admin.themes.bootstrap-customizer.header-title-breadcrumb')
