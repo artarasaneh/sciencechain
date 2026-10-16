@@ -1859,7 +1859,8 @@ window.addEventListener('message', function (event) {
         var pk = msg.field === 'header_pattern' ? 'bsHdr' : 'bsFtr', pv2 = msg.value || {};
         var pd = document.getElementById(pk + 'PatDesk'), pm = document.getElementById(pk + 'PatMob'), pw = document.getElementById(pk + 'Default');
         var pid = function (v) { return String(v || '').indexOf('page:') === 0 ? String(v).slice(5) : ''; };
-        var fill = function (el, id) { if (!el) return Promise.resolve(false); if (!id) { el.innerHTML = ''; return Promise.resolve(false); } return fetch(BSC_PAGE_URL + '/' + encodeURIComponent(id), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { el.innerHTML = t; return t.trim() !== ''; }); };
+        // 🐛 پاسخ کهنه (تغییر سریع پشت‌هم، مثلاً با کلیدهای جهت روی دراپ‌داون) قبلاً محتوای جدیدتر رو بازنویسی می‌کرد ⇒ چک seq قبل از نوشتن
+        var fill = function (el, id) { if (!el) return Promise.resolve(false); if (!id) { el.innerHTML = ''; return Promise.resolve(false); } return fetch(BSC_PAGE_URL + '/' + encodeURIComponent(id), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { if (window.bscPatSeq[pk] !== seq) return false; el.innerHTML = t; return t.trim() !== ''; }); };
         window.bscPatSeq = window.bscPatSeq || {}; var seq = window.bscPatSeq[pk] = (window.bscPatSeq[pk] || 0) + 1;
         // پاورقی: یک برگه برای هر دو ⇒ یک بار رندر، #bsFtrPatDesk بدون کلاس نقطه‌شکست (آینه‌ی frontend/partials/_footer.blade.php؛ idهای تکراری)
         var same = pk === 'bsFtr' && pid(pv2.desktop) !== '' && pid(pv2.desktop) === pid(pv2.mobile);
