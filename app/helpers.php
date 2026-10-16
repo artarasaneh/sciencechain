@@ -1015,8 +1015,11 @@ if (! function_exists('bs_divider_html')) {
      * فقط وقتی با ارتفاعِ اندازه‌ی بزرگ‌تر فرق دارن؛ «رنگ ۲»/«رنگ ۳» = لایه‌های پشتیِ همون شکل (scale عمودی ۰٫۸۵/۰٫۷،
      * تصمیم کاربر ۲۰۲۶-۱۰-۰۸)، فقط وقتی پر هستن — خالی ⇒ همون خروجی تک‌لایه‌ی قبلی.
      * آینه‌ی JS: پیام footer_divider/title_divider در layouts/app.blade.php (مسیر شکل‌ها از /_bsc/shapes).
+     * $defaultFill = رنگ شکل وقتی «رنگ ۱» خالیه. 🐛 پاورقی قبلاً همون var(--bs-body-bg) نوار عنوان رو می‌گرفت؛ ولی
+     * جداکننده‌ی پاورقی پس‌زمینه‌ی خودش رو نداره (روی صفحه، بالای پاورقی) ⇒ شکل سفید روی صفحه‌ی سفید = نوار خالی ۱۰۰px
+     * نامرئی. پاورقی ⇒ var(--bs-footer-bg) (شکل به رنگ پاورقی از بالای اون بیرون میاد).
      */
-    function bs_divider_html(string $prefix, string $id = 'bsFooterDivider', string $cls = 'bs-fdiv'): string
+    function bs_divider_html(string $prefix, string $id = 'bsFooterDivider', string $cls = 'bs-fdiv', string $defaultFill = 'var(--bs-body-bg)'): string
     {
         $shape = (string) \App\Models\Setting::get('bootstrap_theme_' . $prefix, 'disabled');
         static $shapes = null;
@@ -1028,8 +1031,11 @@ if (! function_exists('bs_divider_html')) {
         $tr = (string) $g('transform', 'default');
         $w = max(1, min(300, (int) $g('width', 100)));
         $hh = max(0, (int) $g('height', 100));
-        $ht = max(0, (int) $g('height_tablet', $hh));
-        $hm = max(0, (int) $g('height_mobile', $ht));
+        // 🐛 پیش‌فرض تبلت/موبایل = ۱۰۰ (همون پیش‌فرض پنل/کنترلر). قبلاً به ارتفاعِ اندازه‌ی بزرگ‌تر برمی‌گشت؛ تا وقتی هر
+        // «انتشار» همه‌ی کلیدها رو می‌فرستاد اثری نداشت، ولی با «فقط تغییرات» (۲۰۲۶-۱۰-۱۶) کلید دست‌نخورده ذخیره نمی‌شه ⇒
+        // پنل/پیش‌نمایش ۱۰۰ نشون می‌داد و سایت مثلاً ارتفاع دسکتاپ رو.
+        $ht = max(0, (int) $g('height_tablet', 100));
+        $hm = max(0, (int) $g('height_mobile', 100));
         $c1 = trim((string) $g('color_1', ''));
         $c2 = trim((string) $g('color_2', ''));
         $c3 = trim((string) $g('color_3', ''));
@@ -1042,11 +1048,14 @@ if (! function_exists('bs_divider_html')) {
         if (str_ends_with($tr, 'flip')) {
             $t[] = 'scaleX(-1)';
         }
+        // 🐛 عرض بیشتر از ۱۰۰٪ قبلاً با margin:auto از سمت چپ بیرون می‌زد و کل صفحه اسکرول افقی می‌گرفت (در RTL صفحه
+        // جابه‌جا می‌شد) ⇒ حاشیه‌ی منفی مساوی دو طرف (درصد از عرض والد) تا وسط بمونه + overflow:hidden روی .bs-fdiv.
+        $mx = $w > 100 ? (100 - $w) / 2 . '%' : 'auto';
         return '<div id="' . e($id) . '" class="' . e($cls) . ($top ? ' bs-fdiv-top' : '') . '" style="height:' . $hh . 'px;' . ($gap ? 'margin-bottom:8px;' : '') . '">'
-            . '<svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' . $w . '%;height:100%;display:block;margin:0 auto;' . ($t ? 'transform:' . implode(' ', $t) . ';' : '') . '" xmlns="http://www.w3.org/2000/svg">'
+            . '<svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' . $w . '%;height:100%;display:block;margin:0 ' . $mx . ';' . ($t ? 'transform:' . implode(' ', $t) . ';' : '') . '" xmlns="http://www.w3.org/2000/svg">'
             . ($c3 !== '' ? '<path d="' . e($shapes[$shape]) . '" fill="' . e($c3) . '" transform="scale(1,0.7)"/>' : '')
             . ($c2 !== '' ? '<path d="' . e($shapes[$shape]) . '" fill="' . e($c2) . '" transform="scale(1,0.85)"/>' : '')
-            . '<path d="' . e($shapes[$shape]) . '" fill="' . e($c1 !== '' ? $c1 : 'var(--bs-body-bg)') . '"/></svg></div>'
+            . '<path d="' . e($shapes[$shape]) . '" fill="' . e($c1 !== '' ? $c1 : $defaultFill) . '"/></svg></div>'
             . bs_divider_responsive_css($id, $hh, $ht, $hm);
     }
 }
