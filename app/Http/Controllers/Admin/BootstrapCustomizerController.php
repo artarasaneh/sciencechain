@@ -2421,6 +2421,9 @@ class BootstrapCustomizerController extends Controller
         $settings['footer_divider_color_3'] = Setting::get('bootstrap_theme_footer_divider_color_3', '');
         $settings['footer_divider_gap_enabled'] = filter_var(Setting::get('bootstrap_theme_footer_divider_gap_enabled', false), FILTER_VALIDATE_BOOLEAN);
         $settings['footer_divider_priority_top'] = filter_var(Setting::get('bootstrap_theme_footer_divider_priority_top', false), FILTER_VALIDATE_BOOLEAN);
+        // راهنمای پنل (فقط نمایش): پاورقی ساخته‌شده با آرت‌منتور (`__footer__`) فعاله — همون شرط frontend/partials/_footer.blade.php
+        $settings['footer_divider_builder_footer'] = module_active('art-mentor')
+            && ! empty(\App\Models\Page::where('slug', '__footer__')->first()?->config['containers']);
         return $settings;
     }
 

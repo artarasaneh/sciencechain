@@ -119,5 +119,10 @@
                             <button type="button" class="pbc-social-icon-preview" data-gse-open="footer-divider-style" title="جداکننده"><i class="fa-regular fa-square"></i></button>
                         </div>
                     </div>
+                    {{-- (تصمیم کاربر ۲۰۲۶-۱۰-۱۶) پاورقی آرت‌منتوری: پس‌زمینه روی کانتینرهاست نه خودِ <footer> ⇒ شکل (زیر محتوا) پشتشون
+                         پنهان می‌مونه مگر «اولویت بالا؟» روشن باشه — فقط راهنما --}}
+                    @if ($settings['footer_divider_builder_footer'])
+                        <p class="pbc-info-note">پاورقی سایت با آرت‌منتور ساخته شده و پس‌زمینه‌اش روی کانتینرهاست؛ برای دیده شدن جداکننده «اولویت بالا؟» را فعال کنید.</p>
+                    @endif
                 </div>
             </div>
