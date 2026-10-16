@@ -398,3 +398,11 @@ test('after a successful update only the latest backup folder is kept', function
         ->and(File::exists($old->workPath()))->toBeFalse()
         ->and(File::exists($update->workPath('backup/database.sql')))->toBeTrue();
 });
+
+test('module-level CLAUDE.md (internal Claude Code instructions) is excluded from release packages, other nested docs are not', function () {
+    $ex = (array) config('updater.release_exclude');
+    expect(\App\Updater\UpdatePaths::matches('modules/ArtMentor/CLAUDE.md', $ex))->toBeTrue()
+        ->and(\App\Updater\UpdatePaths::matches('CLAUDE.md', $ex))->toBeTrue()
+        // '*.md' فقط ریشه — README ماژول‌ها مثل قبل داخل بسته می‌مونن
+        ->and(\App\Updater\UpdatePaths::matches('modules/Slideshow/README.md', $ex))->toBeFalse();
+});

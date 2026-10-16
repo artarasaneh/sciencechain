@@ -405,6 +405,17 @@
            همین نوار یک نوار خالی ۱۲px بالای همه‌ی صفحه‌ها می‌ساخت (با رنگ کاشی «کانتینر»، رنگی). با اولین المان (سایت یا
            پیش‌نمایش) خودکار ظاهر می‌شه. بقیه‌ی نوارها وقتی خالی‌ان اصلاً رندر نمی‌شن (bs_render_bar) / bscBarVisibility. */
         .bsc-topbar:not(.bsc-bar):not(:has(> .bsc-topbar-zone > *)) { display: none; }
+        /* 🐛 «سربرگ ‹ سربرگ (اصلی)» + «سربرگ (موبایل)» هر دو با المان ⇒ سربرگ دوتایی بود: دسکتاپ نوار اصلی + navbar پیش‌فرض
+           (کلاس d-lg-block با !important بر style="display:none" غلبه می‌کرد)، موبایل نوار موبایل + نوار اصلی (دو لوگو، دو
+           دکمه‌ی منو). قاعده (همون bscBarVisibility پیش‌نمایش): نوار اصلی با المان جای navbar رو می‌گیره؛ زیر lg، نوار موبایل
+           با المان جای همه رو. با :has هم روی سایت هم پیش‌نمایش زنده یکسان. */
+        .bsc-main-header:has(> .bsc-bar-main .bsc-topbar-zone > *) > nav.navbar { display: none !important; }
+        @media (max-width: 991.98px) {
+            .bsc-main-header:has(.bsc-bar-mobilehdr .bsc-topbar-zone > *) > :is(.bsc-bar-main, .bsc-main-toggler) { display: none !important; }
+        }
+        /* دکمه‌ی منوی هر نوار فقط وقتی همون نوار المان داره (نوار در پیش‌نمایش خالی بشه ⇒ دکمه‌ش هم نره کنار دکمه‌ی navbar) */
+        .bsc-main-header:not(:has(> .bsc-bar-main .bsc-topbar-zone > *)) > .bsc-main-toggler,
+        .bsc-mob-wrap:not(:has(.bsc-topbar-zone > *)) { display: none !important; }
         .bsc-topbar-left { grid-column: 1; justify-self: start; }
         .bsc-topbar-center { grid-column: 2; justify-self: center; }
         .bsc-topbar-right { grid-column: 3; justify-self: end; }
@@ -1303,8 +1314,11 @@ function bscEnsureBarZone(prefix, zone) {
         bar = document.createElement('div'); bar.className = 'bsc-topbar bsc-bar bsc-bar-' + prefix; bar.setAttribute('data-bsc-bar', prefix);
         ['left', 'center', 'right'].forEach(function (z) { var d = document.createElement('div'); d.className = 'bsc-topbar-zone bsc-' + prefix + '-' + z; bar.appendChild(d); });
         var hdr = document.querySelector('.bsc-main-header'), ft = document.querySelector('footer.site-footer');
-        if (prefix === 'main' && hdr) { hdr.insertBefore(bar, hdr.firstChild); }
-        else if (prefix === 'mobilehdr' && hdr) { hdr.insertBefore(bar, hdr.firstChild); bar.classList.add('d-lg-none'); }
+        // 🐛 قبلاً نوار ساخته‌شده در پیش‌نمایش دکمه‌ی منوی موبایل نداشت (سایت داره) ⇒ همون markup رندر سرور
+        // (components/theme/header.blade.php): نوار اصلی + .bsc-main-toggler، نوار موبایل داخل .bsc-mob-wrap با دکمه‌ی خودش
+        var bscTog = function (cls) { var t = document.createElement('button'); t.type = 'button'; t.className = 'navbar-toggler ' + cls; t.setAttribute('data-bs-toggle', 'offcanvas'); t.setAttribute('data-bs-target', '#bsMobileMenu'); t.setAttribute('aria-controls', 'bsMobileMenu'); t.setAttribute('aria-label', 'باز کردن منو'); t.innerHTML = '<span class="navbar-toggler-icon"></span>'; return t; };
+        if (prefix === 'main' && hdr) { hdr.insertBefore(bar, hdr.firstChild); hdr.insertBefore(bscTog('d-lg-none m-2 bsc-main-toggler'), bar.nextSibling); }
+        else if (prefix === 'mobilehdr' && hdr) { var mw = document.createElement('div'); mw.className = 'd-lg-none d-flex align-items-center bsc-mob-wrap'; bar.classList.add('flex-grow-1'); mw.appendChild(bar); mw.appendChild(bscTog('m-2')); hdr.insertBefore(mw, hdr.firstChild); }
         // همون جای رندر واقعی (components/theme/header.blade.php): بعد از #bsMobAfter، نه بلافاصله بعد از <header>
         else if (prefix === 'bottombar' && hdr) { var mobAfter = document.getElementById('bsMobAfter'), anchor = mobAfter || hdr; anchor.parentNode.insertBefore(bar, anchor.nextSibling); }
         else if (prefix === 'foottop' && ft) { ft.parentNode.insertBefore(bar, ft); }

@@ -76,6 +76,9 @@ return [
         '.gitignore',
         '*.md',
         '*.txt',
+        // '*.md' فقط ریشه رو می‌گیره (fnmatch با FNM_PATHNAME از '/' رد نمی‌شه) — دستورالعمل داخلی Claude Code
+        // داخل ماژول‌ها (modules/ArtMentor/CLAUDE.md، ۲۰۲۶-۱۰-۱۶) نباید به بسته‌ی سایت مشتری بره
+        'modules/*/CLAUDE.md',
     ],
 
     /*
