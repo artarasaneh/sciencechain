@@ -6,9 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'پنل مدیریت') — {{ config('app.name') }}</title>
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    {{-- فونت Vazirmatn self-hosted از npm (resources/js/app.js — وزن‌های ۳۰۰ تا ۷۰۰، همان وزن‌های لینک قبلی) — قانون
+         مطلق CLAUDE.md: CDN برای فونت ممنوع (قبلاً fonts.googleapis.com بود؛ رفع ۲۰۲۶-۱۰-۱۶) --}}
 
     <!-- Vite -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])

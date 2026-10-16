@@ -138,6 +138,9 @@ layouts.app  (master — full HTML, header, footer)
     می‌شود ⇒ متغیرهای وسط تعریف نمی‌شوند («Undefined variable $showBlogMenu» در `admin/layouts/app` = کل پنل
     مدیریت ۵۰۰). همیشه `@php $x = …; @endphp` بنویس (برچسب سفید، ۲۰۲۶-۱۰-۱۵ — تست Pest قبل از commit گرفت).
 
+- **سلکتورهای GSE با `:is(...)`/`:not(...)`** (تایپوگرافی، ۲۰۲۶-۱۰-۱۶): کلاس‌های کمکی بوت‌استرپ (`.h3`، `display-5`) بر سلکتور
+  تگ ساده (`h1`) غالب‌اند ⇒ برای هدفی که باید روی تگ واقعی اثر کند ویژگی را با `:is()` بالا ببر. pseudo (`:hover`) فقط روی کاماهای
+  سطح بالا اضافه می‌شود: `bs_split_selector_list()` / `bscSplitSelectorList()` — هرگز `explode(',')`/`split(',')` روی سلکتور.
 
 ---
 

@@ -8,8 +8,7 @@
     <title>@yield('title', site_name())</title>
     @stack('head')
     <link rel="icon" type="image/png" href="{{ theme_asset('images/favicon.png') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    {{-- Vazirmatn self-hosted از npm (resources/js/frontend.js) — CDN فونت ممنوع (قبلاً fonts.googleapis.com؛ رفع ۲۰۲۶-۱۰-۱۶) --}}
     <link rel="stylesheet" href="{{ theme_asset('vendor/bootstrap/css/bootstrap.css') }}">
     <link rel="stylesheet" href="{{ theme_asset('vendor/owl-carousel/assets/owl.carousel.min.css') }}">
     <link rel="stylesheet" href="{{ theme_asset('vendor/photoswipe/photoswipe.css') }}">
