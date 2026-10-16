@@ -652,9 +652,6 @@ class BootstrapCustomizerController extends Controller
         'shop_more_cart_images_style',
     ];
 
-    private const HEADER_LOGO_RESIZE_OPTIONS = ['disabled', '0.9', '1', '1.1'];
-    private const HEADER_LOGO_TAYESH_OPTIONS = ['disabled', '0.8', '0.9', '1', '1.1', '1.2'];
-
     private const HEADER_SOCIAL_HOVER_EFFECTS = [
         'disabled', 'zoom-in', 'zoom-out', 'bottom-to-top', 'top-to-bottom',
         'right-to-left', 'left-to-right', 'rotate', 'shake-infinite', 'blink-infinite',
@@ -2755,18 +2752,15 @@ class BootstrapCustomizerController extends Controller
      * «لوگو» یک override واقعیه: اگه ست بشه جای لوگوی سراسری سایت
      * (`header_logo`) روی همین قالب می‌شینه (navbar-brand + المان «لوگو»ی
      * نوار بالا)؛ «لوگوی جایگزین» تصویر المان «لوگوی جایگزین»ی نوار بالاست
-     * (`bs_render_topbar_element()`). «افکت شیب» (سوییچ + «تغییر اندازه» +
-     * «تایش») فقط UI+ذخیره‌ست — هیچ رندری روی سایت نداره (Honest Gap،
-     * audit ۲۰۲۶-۱۰-۰۶).
+     * (`bs_render_topbar_element()`). «افکت شیب» (فقط UI+ذخیره، بدون هیچ
+     * رندری روی سایت) به دستور کاربر حذف شد (۲۰۲۶-۱۰-۱۶)؛ ردیف‌های قدیمی
+     * `bootstrap_theme_header_logo_shape_*` در DB بی‌اثر می‌مونن (حذف داده نه).
      */
     private function headerLogoDefaults(): array
     {
         $settings = [];
         $settings['header_logo_override'] = Setting::get('bootstrap_theme_header_logo_override', '');
         $settings['header_logo_alt_image'] = Setting::get('bootstrap_theme_header_logo_alt_image', '');
-        $settings['header_logo_shape_effect_enabled'] = filter_var(Setting::get('bootstrap_theme_header_logo_shape_effect_enabled', false), FILTER_VALIDATE_BOOLEAN);
-        $settings['header_logo_shape_resize'] = Setting::get('bootstrap_theme_header_logo_shape_resize', 'disabled');
-        $settings['header_logo_shape_tayesh'] = Setting::get('bootstrap_theme_header_logo_shape_tayesh', 'disabled');
         return $settings;
     }
 
@@ -2780,9 +2774,6 @@ class BootstrapCustomizerController extends Controller
         $rules = [];
         $rules['header_logo_override'] = ['nullable', 'string', 'max:60000'];
         $rules['header_logo_alt_image'] = ['nullable', 'string', 'max:60000'];
-        $rules['header_logo_shape_effect_enabled'] = ['nullable', 'boolean'];
-        $rules['header_logo_shape_resize'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_LOGO_RESIZE_OPTIONS)];
-        $rules['header_logo_shape_tayesh'] = ['nullable', 'string', 'in:' . implode(',', self::HEADER_LOGO_TAYESH_OPTIONS)];
         return $rules;
     }
 
@@ -2806,15 +2797,6 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('header_logo_alt_image', $data)) {
             Setting::set('bootstrap_theme_header_logo_alt_image', (string) ($data['header_logo_alt_image'] ?? ''));
-        }
-        if (isset($data['header_logo_shape_effect_enabled'])) {
-            Setting::set('bootstrap_theme_header_logo_shape_effect_enabled', $data['header_logo_shape_effect_enabled'] ? '1' : '0');
-        }
-        if (isset($data['header_logo_shape_resize'])) {
-            Setting::set('bootstrap_theme_header_logo_shape_resize', $data['header_logo_shape_resize']);
-        }
-        if (isset($data['header_logo_shape_tayesh'])) {
-            Setting::set('bootstrap_theme_header_logo_shape_tayesh', $data['header_logo_shape_tayesh']);
         }
     }
 
@@ -3127,6 +3109,28 @@ class BootstrapCustomizerController extends Controller
         }
 
         return response()->json(['url' => \App\Support\CustomFonts::store($file, $ext)]);
+    }
+
+    /**
+     * «سربرگ ‹ لوگو» — آپلود «لوگو»/«لوگوی جایگزین». به‌جای data-URI داخل DB (سقف قبلی ~۳۰KB)، فایل
+     * واقعی در public/uploads/branding ذخیره و در صورت نیاز خودکار کوچک می‌شه (App\Support\HeaderLogo).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-logo.blade.php
+     */
+    public function uploadHeaderLogo(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'max:' . \App\Support\HeaderLogo::MAX_UPLOAD_KB, 'mimes:' . implode(',', \App\Support\HeaderLogo::EXTENSIONS)],
+        ], [
+            'file.max' => 'حجم تصویر لوگو بیش از حد مجاز است (حداکثر ۲۰ مگابایت).',
+            'file.mimes' => 'فرمت لوگو باید png، jpg، webp، gif یا svg باشد.',
+            'file.uploaded' => 'بارگذاری فایل ناموفق بود — احتمالاً حجم آن از upload_max_filesize سرور بیشتر است.',
+        ]);
+
+        try {
+            return response()->json(['url' => \App\Support\HeaderLogo::storeUpload($request->file('file'))]);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /**

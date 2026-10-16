@@ -31,11 +31,12 @@ test('delay-render keeps the text out of the DOM text but in a reserved-space at
 });
 
 test('logo and logo-alt elements render their slogan through LogoSlogan', function (string $type, string $class) {
-    $html = bs_render_topbar_element(sloganEl($type, 'شعار تست'), null, null, 'سایت');
+    // «لوگوی جایگزین» بدون تصویر هیچی رندر نمی‌کنه (۲۰۲۶-۱۰-۱۶) ⇒ آدرس جایگزین داده می‌شه
+    $html = bs_render_topbar_element(sloganEl($type, 'شعار تست'), null, '/alt.png', 'سایت');
     expect($html)->toContain(LogoSlogan::render('شعار تست', $class));
 
     Setting::set('bootstrap_theme_speed_delay_logo_guide_text', '1');
-    $html = bs_render_topbar_element(sloganEl($type, 'شعار تست'), null, null, 'سایت');
+    $html = bs_render_topbar_element(sloganEl($type, 'شعار تست'), null, '/alt.png', 'سایت');
     expect($html)->toContain('<span class="' . $class . '" data-bs-defer-text="شعار تست"></span>')
         ->not->toContain('>شعار تست</span>');
 })->with([

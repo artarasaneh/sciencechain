@@ -412,6 +412,13 @@ if (! function_exists('bs_render_topbar_element')) {
         }
         $wrap = fn (string $cls, string $inner): string => '<div class="bsc-topbar-el ' . $cls . '" style="' . e($gapStyle) . '">' . $inner . '</div>';
 
+        if ($type === 'logo-alt' && ! $logoAltUrl) {
+            // «لوگوی جایگزین» (تصمیم صریح کاربر، ۲۰۲۶-۱۰-۱۶): تا تصویری آپلود نشه هیچ اثری نداره — نه نام سایت، نه شعار؛
+            // فقط مدیر سایت یک راهنما می‌بینه (App\Support\HeaderLogo::showAltHint). آینه‌ی JS: bscRenderTopbarElement()
+            return \App\Support\HeaderLogo::showAltHint()
+                ? $wrap('bsc-topbar-el-logo-alt', '<span class="bsc-topbar-el-logo-alt-text">' . e(\App\Support\HeaderLogo::ALT_HINT) . '</span>')
+                : '';
+        }
         if ($type === 'logo' || $type === 'logo-alt') {
             $sizeValue = $item['size']['value'] ?? '';
             $sizeStyle = $sizeValue !== '' ? 'height:' . $sizeValue . 'px;' : '';
@@ -800,18 +807,9 @@ if (! function_exists('bs_render_bar')) {
      */
     function bs_render_bar(string $settingBase, string $zonePrefix, bool $deferZones = false): string
     {
-        try {
-            $logoOverride = \App\Models\Setting::get('bootstrap_theme_header_logo_override', '');
-            if ($logoOverride !== '') {
-                $logoUrl = $logoOverride;
-            } else {
-                $file = \App\Models\Setting::get('header_logo');
-                $logoUrl = $file ? asset('uploads/branding/' . $file) : null;
-            }
-            $logoAltUrl = \App\Models\Setting::get('bootstrap_theme_header_logo_alt_image', '') ?: null;
-        } catch (\Throwable $e) {
-            $logoUrl = $logoAltUrl = null;
-        }
+        // «سربرگ ‹ لوگو» — منبع واحد آدرس لوگوها (قبلاً کپی همین منطق این‌جا بود)
+        $logoUrl = \App\Support\HeaderLogo::url();
+        $logoAltUrl = \App\Support\HeaderLogo::altUrl();
         $zones = [];
         $any = false;
         foreach (['left', 'center', 'right'] as $z) {

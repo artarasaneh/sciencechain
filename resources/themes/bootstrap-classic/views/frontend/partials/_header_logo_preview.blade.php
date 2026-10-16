@@ -7,6 +7,7 @@
 var BSC_LOGO_URL = @json(\App\Support\HeaderLogo::url());
 var BSC_LOGO_FALLBACK_URL = @json(\App\Support\HeaderLogo::fallbackUrl());
 var BSC_LOGO_ALT_URL = @json(\App\Support\HeaderLogo::altUrl());
+var BSC_LOGO_ALT_HINT = @json(\App\Support\HeaderLogo::showAltHint() ? \App\Support\HeaderLogo::ALT_HINT : '');
 function bscHeaderLogoPreview(value) {
     // 🐛 قبلاً با مقدار خالی location.reload() می‌کرد؛ چون بلوک iframe load
     // (bootstrap-customizer.js) همین پیام رو بعد از هر لود دوباره می‌فرسته،
