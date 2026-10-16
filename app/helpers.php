@@ -1045,8 +1045,11 @@ if (! function_exists('bs_divider_html')) {
         if (str_ends_with($tr, 'flip')) {
             $t[] = 'scaleX(-1)';
         }
+        // 🐛 عرض بیشتر از ۱۰۰٪ قبلاً با margin:auto از سمت چپ بیرون می‌زد و کل صفحه اسکرول افقی می‌گرفت (در RTL صفحه
+        // جابه‌جا می‌شد) ⇒ حاشیه‌ی منفی مساوی دو طرف (درصد از عرض والد) تا وسط بمونه + overflow:hidden روی .bs-fdiv.
+        $mx = $w > 100 ? (100 - $w) / 2 . '%' : 'auto';
         return '<div id="' . e($id) . '" class="' . e($cls) . ($top ? ' bs-fdiv-top' : '') . '" style="height:' . $hh . 'px;' . ($gap ? 'margin-bottom:8px;' : '') . '">'
-            . '<svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' . $w . '%;height:100%;display:block;margin:0 auto;' . ($t ? 'transform:' . implode(' ', $t) . ';' : '') . '" xmlns="http://www.w3.org/2000/svg">'
+            . '<svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' . $w . '%;height:100%;display:block;margin:0 ' . $mx . ';' . ($t ? 'transform:' . implode(' ', $t) . ';' : '') . '" xmlns="http://www.w3.org/2000/svg">'
             . ($c3 !== '' ? '<path d="' . e($shapes[$shape]) . '" fill="' . e($c3) . '" transform="scale(1,0.7)"/>' : '')
             . ($c2 !== '' ? '<path d="' . e($shapes[$shape]) . '" fill="' . e($c2) . '" transform="scale(1,0.85)"/>' : '')
             . '<path d="' . e($shapes[$shape]) . '" fill="' . e($c1 !== '' ? $c1 : $defaultFill) . '"/></svg></div>'
