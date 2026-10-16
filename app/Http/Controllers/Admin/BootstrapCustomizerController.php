@@ -2285,6 +2285,9 @@ class BootstrapCustomizerController extends Controller
         $settings = [];
         $settings['title_breadcrumb_header_position'] = Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default');
         $settings['title_breadcrumb_type'] = Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
+        $settings['title_breadcrumb_custom_image'] = (string) Setting::get('bootstrap_theme_title_breadcrumb_custom_image', '');
+        $settings['title_breadcrumb_custom_shortcode'] = (string) Setting::get('bootstrap_theme_title_breadcrumb_custom_shortcode', '');
+        $settings['title_breadcrumb_custom_page'] = (string) Setting::get('bootstrap_theme_title_breadcrumb_custom_page', 'default');
         $settings['title_breadcrumb_location'] = Setting::get('bootstrap_theme_title_breadcrumb_location', 'default');
         $settings['title_breadcrumb_hide'] = filter_var(Setting::get('bootstrap_theme_title_breadcrumb_hide', false), FILTER_VALIDATE_BOOLEAN);
         $settings['title_breadcrumb_home_type'] = Setting::get('bootstrap_theme_title_breadcrumb_home_type', 'icon');
@@ -2309,6 +2312,9 @@ class BootstrapCustomizerController extends Controller
         $rules = [];
         $rules['title_breadcrumb_header_position'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_HEADER_POSITION_OPTIONS)];
         $rules['title_breadcrumb_type'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_TYPE_OPTIONS)];
+        $rules['title_breadcrumb_custom_image'] = ['nullable', 'string', 'max:2048'];
+        $rules['title_breadcrumb_custom_shortcode'] = ['nullable', 'string', 'max:65000'];
+        $rules['title_breadcrumb_custom_page'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
         $rules['title_breadcrumb_location'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_LOCATION_OPTIONS)];
         $rules['title_breadcrumb_hide'] = ['nullable', 'boolean'];
         $rules['title_breadcrumb_home_type'] = ['nullable', 'string', 'in:' . implode(',', self::TITLE_HOME_TYPE_OPTIONS)];
@@ -2335,6 +2341,12 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['title_breadcrumb_type'])) {
             Setting::set('bootstrap_theme_title_breadcrumb_type', $data['title_breadcrumb_type']);
+        }
+        // «نوع عنوان» دلخواه — خالی هم ذخیره می‌شه (پاک‌کردن)
+        foreach (['title_breadcrumb_custom_image', 'title_breadcrumb_custom_shortcode', 'title_breadcrumb_custom_page'] as $tbKey) {
+            if (array_key_exists($tbKey, $data)) {
+                Setting::set('bootstrap_theme_' . $tbKey, (string) ($data[$tbKey] ?? ($tbKey === 'title_breadcrumb_custom_page' ? 'default' : '')));
+            }
         }
         if (isset($data['title_breadcrumb_location'])) {
             Setting::set('bootstrap_theme_title_breadcrumb_location', $data['title_breadcrumb_location']);
@@ -3126,6 +3138,15 @@ class BootstrapCustomizerController extends Controller
     public function uploadHeaderMobileNavImage(Request $request): JsonResponse
     {
         return $this->storeBrandingImage($request, 'تصویر', fn ($file) => \App\Support\HeaderMobileNav::storeImage($file));
+    }
+
+    /**
+     * «سربرگ ‹ عنوان و راهنمای مسیر» — آپلود «نوع عنوان: تصویر دلخواه» با کوچک‌سازی (App\Support\TitleBreadcrumb::storeImage).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-title-breadcrumb.blade.php
+     */
+    public function uploadTitleBreadcrumbImage(Request $request): JsonResponse
+    {
+        return $this->storeBrandingImage($request, 'تصویر', fn ($file) => \App\Support\TitleBreadcrumb::storeImage($file));
     }
 
     /**

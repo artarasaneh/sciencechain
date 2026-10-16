@@ -2086,6 +2086,7 @@ window.bscLoadParticles = function (cb) {
 </script>
 @include('frontend.partials._mobile_nav')
 @include('frontend.partials._header_mobile_nav_scripts')
+@include('frontend.partials._header_title_breadcrumb_scripts')
 {{-- runtime تعاملی آرت‌منتور برای الگوها/پاورقی آرت‌منتوری این صفحه (فقط وقتی لازمه) — app/Support/BuilderRuntime.php --}}
 {!! \App\Support\BuilderRuntime::tail() !!}
 @stack('scripts')
