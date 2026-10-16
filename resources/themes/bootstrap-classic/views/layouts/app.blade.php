@@ -1293,6 +1293,10 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
     }
     return wrap('bsc-el-cart-wrap', '<a href="' + E(BSC_CART_URL) + '" class="bsc-el-cart position-relative text-decoration-none d-inline-flex align-items-center gap-1" title="' + E(item.shopCartHint || '') + '">' + cinner + '</a>');
 }
+/* «پاورقی ‹ الگوی دلخواه»: محتوای الگو داخل نشانه‌ی <footer> (contentinfo) — آینه‌ی bs_pattern_footer_landmark() در app/helpers.php */
+function bscFooterLandmark(html) {
+    return html.trim() === '' || /<footer[\s>]/i.test(html) ? html : '<footer class="bs-pat-footer">' + html + '</footer>';
+}
 function bscRenderTopbarZone(zoneEl, items, logoUrl, logoAltUrl, siteName) {
     if (!zoneEl) return;
     var html = '';
@@ -1860,7 +1864,7 @@ window.addEventListener('message', function (event) {
         var pd = document.getElementById(pk + 'PatDesk'), pm = document.getElementById(pk + 'PatMob'), pw = document.getElementById(pk + 'Default');
         var pid = function (v) { return String(v || '').indexOf('page:') === 0 ? String(v).slice(5) : ''; };
         // 🐛 پاسخ کهنه (تغییر سریع پشت‌هم، مثلاً با کلیدهای جهت روی دراپ‌داون) قبلاً محتوای جدیدتر رو بازنویسی می‌کرد ⇒ چک seq قبل از نوشتن
-        var fill = function (el, id) { if (!el) return Promise.resolve(false); if (!id) { el.innerHTML = ''; return Promise.resolve(false); } return fetch(BSC_PAGE_URL + '/' + encodeURIComponent(id), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { if (window.bscPatSeq[pk] !== seq) return false; el.innerHTML = t; return t.trim() !== ''; }); };
+        var fill = function (el, id) { if (!el) return Promise.resolve(false); if (!id) { el.innerHTML = ''; return Promise.resolve(false); } return fetch(BSC_PAGE_URL + '/' + encodeURIComponent(id), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { if (window.bscPatSeq[pk] !== seq) return false; el.innerHTML = pk === 'bsFtr' ? bscFooterLandmark(t) : t; return t.trim() !== ''; }); };
         window.bscPatSeq = window.bscPatSeq || {}; var seq = window.bscPatSeq[pk] = (window.bscPatSeq[pk] || 0) + 1;
         // یک برگه برای هر دو ⇒ یک بار رندر، #…PatDesk بدون کلاس نقطه‌شکست (آینه‌ی components/theme/header.blade.php و
         // frontend/partials/_footer.blade.php؛ idهای تکراری)

@@ -33,7 +33,7 @@ test('the same page for desktop and tablet/mobile is rendered once, on every scr
     $html = fpHome('page:' . $id, 'page:' . $id);
 
     expect(substr_count($html, 'FPSAME'))->toBe(1)
-        ->and($html)->toContain('<div id="bsFtrPatDesk" class=""><section>FPSAME</section></div>')
+        ->and($html)->toContain('<div id="bsFtrPatDesk" class=""><footer class="bs-pat-footer"><section>FPSAME</section></footer></div>')
         ->toContain('<div id="bsFtrPatMob" class="d-lg-none"></div>')
         ->toContain('<div id="bsFtrDefault" class="bs-pat-default d-none">');
 });
@@ -41,16 +41,22 @@ test('the same page for desktop and tablet/mobile is rendered once, on every scr
 test('different pages keep their own breakpoint wrappers', function () {
     $html = fpHome('page:' . fpPage('FPDESK')->id, 'page:' . fpPage('FPMOB')->id);
 
-    expect($html)->toContain('<div id="bsFtrPatDesk" class="d-none d-lg-block"><section>FPDESK</section></div>')
-        ->toContain('<div id="bsFtrPatMob" class="d-lg-none"><section>FPMOB</section></div>')
+    expect($html)->toContain('<div id="bsFtrPatDesk" class="d-none d-lg-block"><footer class="bs-pat-footer"><section>FPDESK</section></footer></div>')
+        ->toContain('<div id="bsFtrPatMob" class="d-lg-none"><footer class="bs-pat-footer"><section>FPMOB</section></footer></div>')
         ->toContain('<div id="bsFtrDefault" class="bs-pat-default d-none">');
 });
 
 test('a desktop-only pattern keeps the default footer on tablet/mobile', function () {
     $html = fpHome('page:' . fpPage('FPONLY')->id, 'default');
 
-    expect($html)->toContain('<div id="bsFtrPatDesk" class="d-none d-lg-block"><section>FPONLY</section></div>')
+    expect($html)->toContain('<div id="bsFtrPatDesk" class="d-none d-lg-block"><footer class="bs-pat-footer"><section>FPONLY</section></footer></div>')
         ->toContain('<div id="bsFtrDefault" class="bs-pat-default d-lg-none">');
+});
+
+test('the landmark wrapper is skipped for empty patterns and patterns that already have a footer', function () {
+    expect(bs_pattern_footer_landmark(''))->toBe('')
+        ->and(bs_pattern_footer_landmark('<footer class="x">A</footer>'))->toBe('<footer class="x">A</footer>')
+        ->and(bs_pattern_footer_landmark('<p>A</p>'))->toBe('<footer class="bs-pat-footer"><p>A</p></footer>');
 });
 
 test('the same header pattern for desktop and tablet/mobile is rendered once too', function () {

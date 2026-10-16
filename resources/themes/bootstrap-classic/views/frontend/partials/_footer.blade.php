@@ -24,8 +24,8 @@ try {
     $bsFpDesk = bs_pattern_html('footer_pattern_select');
     $bsFpMob = $bsFpSame ? '' : bs_pattern_html('footer_pattern_tablet_mobile');
 @endphp
-<div id="bsFtrPatDesk" class="{{ $bsFpSame ? '' : 'd-none d-lg-block' }}">{!! $bsFpDesk !!}</div>
-<div id="bsFtrPatMob" class="d-lg-none">{!! $bsFpMob !!}</div>
+<div id="bsFtrPatDesk" class="{{ $bsFpSame ? '' : 'd-none d-lg-block' }}">{!! bs_pattern_footer_landmark($bsFpDesk) !!}</div>
+<div id="bsFtrPatMob" class="d-lg-none">{!! bs_pattern_footer_landmark($bsFpMob) !!}</div>
 <div id="bsFtrDefault" class="bs-pat-default {{ bs_pattern_classes($bsFpDesk !== '', $bsFpSame ? $bsFpDesk !== '' : $bsFpMob !== '') }}">
 <div id="bsFooterDividerSlot">{!! bs_divider_html('footer_divider') !!}</div>
 {!! \App\Support\FooterBars::render('footer_top', 'foottop') !!}
