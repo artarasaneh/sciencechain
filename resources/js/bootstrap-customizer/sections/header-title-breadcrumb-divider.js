@@ -24,8 +24,8 @@ export function headerTitleDividerDraft() {
         title_breadcrumb_divider_transform: document.getElementById('pbcTitleDividerTransform').value,
         title_breadcrumb_divider_width: window.pbcInitialTitleDividerWidth || 100,
         title_breadcrumb_divider_height: window.pbcInitialTitleDividerHeight || 100,
-        title_breadcrumb_divider_height_tablet: window.pbcInitialTitleDividerHeightTablet || 100,
-        title_breadcrumb_divider_height_mobile: window.pbcInitialTitleDividerHeightMobile || 100,
+        title_breadcrumb_divider_height_tablet: window.pbcInitialTitleDividerHeightTablet ?? '', // '' = «خودکار» (ارث از اندازه‌ی بزرگ‌تر)
+        title_breadcrumb_divider_height_mobile: window.pbcInitialTitleDividerHeightMobile ?? '', // '' = «خودکار» (ارث از اندازه‌ی بزرگ‌تر)
         title_breadcrumb_divider_color_1: window.pbcInitialTitleDividerColor1 || '',
         title_breadcrumb_divider_color_2: window.pbcInitialTitleDividerColor2 || '',
         title_breadcrumb_divider_color_3: window.pbcInitialTitleDividerColor3 || '',

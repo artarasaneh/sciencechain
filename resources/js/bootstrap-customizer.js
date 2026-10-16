@@ -1752,8 +1752,12 @@ document.addEventListener('DOMContentLoaded', function () {
             });
             wireWidthPair('pbc' + idPrefix + 'WidthNum', 'pbc' + idPrefix + 'WidthRange', draftPrefix + '_width', true);
             wireWidthPair('pbc' + idPrefix + 'HeightNum', 'pbc' + idPrefix + 'HeightRange', draftPrefix + '_height', true);
-            wireWidthPair('pbc' + idPrefix + 'HeightTabletNum', 'pbc' + idPrefix + 'HeightTabletRange', draftPrefix + '_height_tablet', true);
-            wireWidthPair('pbc' + idPrefix + 'HeightMobileNum', 'pbc' + idPrefix + 'HeightMobileRange', draftPrefix + '_height_mobile', true);
+            // تبلت/موبایل «خودکار» = ارث از اندازه‌ی بزرگ‌تر (آینه‌ی bs_divider_inherit_value در app/helpers.php)
+            const effOf = (f, up) => (draft[f] === '' || draft[f] == null ? up() : +draft[f]);
+            const effTablet = () => effOf(draftPrefix + '_height_tablet', () => +draft[draftPrefix + '_height']);
+            const tabletPair = wireWidthPair('pbc' + idPrefix + 'HeightTabletNum', 'pbc' + idPrefix + 'HeightTabletRange', draftPrefix + '_height_tablet', true, () => +draft[draftPrefix + '_height']);
+            const mobilePair = wireWidthPair('pbc' + idPrefix + 'HeightMobileNum', 'pbc' + idPrefix + 'HeightMobileRange', draftPrefix + '_height_mobile', true, effTablet);
+            settingsBody.addEventListener('input', () => { tabletPair.refresh(); mobilePair.refresh(); });
             wireOptionalColorSwatch('pbc' + idPrefix + 'Color1', draftPrefix + '_color_1');
             wireOptionalColorSwatch('pbc' + idPrefix + 'Color2', draftPrefix + '_color_2');
             wireOptionalColorSwatch('pbc' + idPrefix + 'Color3', draftPrefix + '_color_3');
@@ -2212,11 +2216,22 @@ document.addEventListener('DOMContentLoaded', function () {
      * @param {string} numId
      * @param {string} rangeId
      * @param {string} field
+     * `inherit` (فقط ارتفاع تبلت/موبایل جداکننده‌ها، تصمیم کاربر ۲۰۲۶-۱۰-۱۶، مدل Elementor): تابعی که مقدار مؤثرِ
+     * اندازه‌ی بزرگ‌تر رو می‌ده. draft '' = «خودکار»: باکس placeholder «خودکار» و اسلایدر همراه اندازه‌ی بزرگ‌تر؛ خالی
+     * کردن باکس (تایپ و پاک کردن) فیلد رو به «خودکار» برمی‌گردونه.
      * @param {boolean} [clamp=false]
+     * @param {?Function} [inherit=null]
+     * @returns {{refresh: Function}} refresh = هم‌گام کردن اسلایدر فیلدِ «خودکار» با اندازه‌ی بزرگ‌تر
      */
-    function wireWidthPair(numId, rangeId, field, clamp = false) {
+    function wireWidthPair(numId, rangeId, field, clamp = false, inherit = null) {
         const num = document.getElementById(numId);
         const range = document.getElementById(rangeId);
+        const refresh = () => {
+            if (!inherit) return;
+            const auto = draft[field] === '' || draft[field] == null;
+            num.placeholder = auto ? 'خودکار' : '';
+            if (auto) range.value = inherit();
+        };
         const fit = v => (clamp ? Math.min(+range.max, Math.max(+range.min, Math.round(v))) : v);
         if (clamp) {
             num.addEventListener('change', () => { if (num.value !== '' && Number.isFinite(+num.value)) num.value = draft[field]; });
@@ -2229,16 +2244,21 @@ document.addEventListener('DOMContentLoaded', function () {
         // درست رو نشون می‌ده.
         num.value = '';
         range.value = draft[field];
+        refresh();
         num.addEventListener('input', () => {
-            if (num.value === '') return; // خالی‌کردن دستی = «همون مقدار قبلی/پیش‌فرض بمونه»
+            // خالی‌کردن دستی = «همون مقدار قبلی/پیش‌فرض بمونه»؛ فیلد ارث‌بر ⇒ برگشت به «خودکار»
+            if (num.value === '') { if (inherit) { draft[field] = ''; refresh(); } return; }
             if (clamp && !Number.isFinite(+num.value)) return;
             draft[field] = fit(+num.value);
             range.value = draft[field];
+            refresh();
         });
         range.addEventListener('input', () => {
             draft[field] = +range.value;
             num.value = range.value;
+            refresh();
         });
+        return { refresh };
     }
     // «عمومی ‹ طرح‌بندی» — عرض‌ها + دو سوییچ + پیش‌نمایش — sections/general-layout.js (همین نقطه)
     initGeneralLayoutExtras({ draft, sendPreview, wireWidthPair });

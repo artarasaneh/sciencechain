@@ -34,7 +34,6 @@ try {
 <div id="bsFtrPatMob" class="d-lg-none">{!! bs_pattern_footer_landmark($bsFpMob) !!}</div>
 <div id="bsFtrDefault" class="bs-pat-default {{ bs_pattern_classes($bsFpDesk !== '', $bsFpSame ? $bsFpDesk !== '' : $bsFpMob !== '') }}">
 @unless($bsFpSkipDefault)
-<div id="bsFooterDividerSlot">{!! bs_divider_html('footer_divider', 'bsFooterDivider', 'bs-fdiv', 'var(--bs-footer-bg)') !!}</div>
 {!! \App\Support\FooterBars::render('footer_top', 'foottop') !!}
 @if($hasBuilderFooter)
     @include('artmentor::partials._render_functions')
@@ -49,6 +48,9 @@ try {
         {!! $fbCustomCss !!}
     </style>
     <footer class="site-footer" data-pb-page="{{ $footerBuilderPage->id }}">
+    {{-- «پاورقی ‹ جداکننده» روی لبه‌ی بالای خودِ پاورقی (مدل Elementor، تصمیم کاربر ۲۰۲۶-۱۰-۱۶): شکل به رنگ صفحه روی پس‌زمینه‌ی
+         پاورقی، زیر محتوا (بالای همه با «اولویت بالا؟»). CSS: .bs-fdiv-edge در layouts/app.blade.php --}}
+    <div id="bsFooterDividerSlot" class="bs-fdiv-edge">{!! bs_divider_html('footer_divider', 'bsFooterDivider', 'bs-fdiv', 'var(--bs-body-bg)', 'top') !!}</div>
         @foreach($fbContainers as $container)
             {!! renderContainer($container) !!}
         @endforeach
@@ -60,6 +62,9 @@ try {
         مارک‌آپ Bootstrap بازطراحی شده.
     --}}
     <footer class="site-footer {{ bs_is_light_color((string) \App\Models\Setting::get('bootstrap_theme_footer_bg_color', '#212529')) ? 'bs-footer-light' : '' }} pt-5 pt-md-5 position-relative" style="overflow:hidden">
+    {{-- «پاورقی ‹ جداکننده» روی لبه‌ی بالای خودِ پاورقی (مدل Elementor، تصمیم کاربر ۲۰۲۶-۱۰-۱۶): شکل به رنگ صفحه روی پس‌زمینه‌ی
+         پاورقی، زیر محتوا (بالای همه با «اولویت بالا؟»). CSS: .bs-fdiv-edge در layouts/app.blade.php --}}
+    <div id="bsFooterDividerSlot" class="bs-fdiv-edge">{!! bs_divider_html('footer_divider', 'bsFooterDivider', 'bs-fdiv', 'var(--bs-body-bg)', 'top') !!}</div>
                 @include('frontend.partials._footer_widgets')
 
         <div class="border-top border-secondary-subtle mt-4">
