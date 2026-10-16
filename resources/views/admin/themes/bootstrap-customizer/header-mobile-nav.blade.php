@@ -29,6 +29,14 @@
      ۱. ✅ پیش‌نمایش زنده در بلوک iframe load دوباره ارسال می‌شه (resendHeaderMobileNavPreview) — با ناوبری آیفریم گم نمی‌شه.
      ۲. ✅ دکمه‌ی ✕ حذف آیکون «باز شدن» (#pbcMobileNavExpandIconClear) — برگشت به پیش‌فرض fa-solid fa-bars.
 
+     یافته‌های audit دوم ۲۰۲۶-۱۰-۱۶:
+     ۳. ✅ «تصویر» آیتم‌ها: آپلود واقعی با کوچک‌سازی (۲۵۶px) — uploadHeaderMobileNavImage() کنترلر + HeaderMobileNav::storeImage()
+        + route …/customizer/mobile-nav-image (به‌جای data-URI با سقف ~۳۰KB؛ همون تصمیم کاربر برای لوگو/شبکه‌های اجتماعی).
+     ۴. ✅ ارتفاع واقعی نوار ⇒ --bs-mn-h (_header_mobile_nav_scripts): فاصله‌ی پائین صفحه + «برو بالا»/«تماس سریع»/دکمه‌ی کوکی/
+        نوار خرید چسبان محصول بالای نوار (قبلاً ۶۴px ثابت و این دکمه‌ها زیر نوار پنهان).
+     ۵. ✅ دکمه‌ی «گسترش» فقط با «منوی داخلی» (قبلاً کادر خالی باز می‌کرد) + aria-label/aria-expanded؛ لینک فقط‌آیکون aria-label.
+     ۶. ✅ آیتم/منوی داخلی بی‌لینک بدون href (قبلاً href="#" صفحه رو بالا می‌برد) — مثل «شبکه‌های اجتماعی».
+
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
      تا HTML پنل بایت‌به‌بایت یکسان بمونه. --}}
 <div class="pbc-page" data-page="header-fixed-mobile-nav">
@@ -42,6 +50,7 @@
                 </div>
 
                 <div id="pbcMobileNavBody" style="{{ $settings['mobile_nav_enabled'] ? '' : 'display:none' }}">
+                    <script>window.pbcHeaderMobileNavImageUploadUrl = @json(route('admin.themes.bootstrap.customizer.mobile-nav-image'));</script>
                     <div class="pbc-field">
                         <div id="pbcMobileNavItemsList"></div>
                         <button type="button" class="pbc-btn-add" id="pbcMobileNavItemsAddBtn"><i class="fa-solid fa-plus"></i> افزودن</button>

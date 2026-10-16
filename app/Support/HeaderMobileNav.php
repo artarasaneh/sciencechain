@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use Illuminate\Http\UploadedFile;
 
 /**
  * «سربرگ ‹ ثابت (ناوبری موبایل)» (بوت‌استرپ کاستومایزر) — مقادیر رندر سایت.
@@ -15,6 +16,20 @@ use App\Models\Setting;
  */
 class HeaderMobileNav
 {
+    /** بلندترین ضلع «تصویر» آیتم ذخیره‌شده (px) — روی نوار در ارتفاع 1.4em (~۲۲px) نمایش داده می‌شه. */
+    public const IMAGE_MAX_SIDE = 256;
+
+    /**
+     * «تصویر» یک آیتم «موارد» — فایل واقعی (App\Support\BrandingImageUpload) به‌جای data-URI داخل JSON لیست
+     * با سقف ~۳۰KB (همون تصمیم کاربر برای لوگو/شبکه‌های اجتماعی، ۲۰۲۶-۱۰-۱۶). خروجی: `/uploads/branding/mobile_nav_...`.
+     *
+     * @throws \InvalidArgumentException فایل نامعتبر (پیام فارسی برای کاربر)
+     */
+    public static function storeImage(UploadedFile $file): string
+    {
+        return BrandingImageUpload::store($file, 'mobile_nav_', self::IMAGE_MAX_SIDE, 'تصویر');
+    }
+
     /**
      * سوییچ «فعال».
      */
