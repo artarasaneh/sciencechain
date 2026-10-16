@@ -1,12 +1,17 @@
 // آپلود واقعی تصاویر کوچکِ قالب (لوگوی سربرگ، «تصویر» شبکه‌های اجتماعی) — به‌جای data-URI داخل DB با
 // سقف ~۳۰KB (wireImageUploadField/pbcImageTooBig مشترک بقیه‌ی بخش‌ها). سمت سرور:
 // App\Support\BrandingImageUpload (از طریق uploadHeaderLogo/uploadHeaderSocialImage کنترلر).
-// مصرف‌کننده‌ها: sections/header-logo.js، sections/header-social.js
+// مصرف‌کننده‌ها: sections/header-logo.js، sections/header-social.js، sections/header-mobile-nav.js، sections/header-title-breadcrumb.js
+
+/** بیشترین حجمی که بی‌دردسر از upload_max_filesize پیش‌فرض هاست‌ها (۲MB در cPanel/PHP) رد می‌شه. */
+const SAFE_UPLOAD_BYTES = 1.5 * 1024 * 1024;
 
 /**
  * تصویر بیت‌مپی بزرگ رو قبل از ارسال در خودِ مرورگر کوچک می‌کنه (canvas) تا فایل‌های چند
  * مگابایتی به سقف upload_max_filesize هاست (معمولاً ۲MB در cPanel) نخورن. SVG/GIF (متحرک)
- * و تصویری که کوچک‌تر از سقفه دست نمی‌خوره؛ هر خطا ⇒ همون فایل اصلی (سرور هم کوچکش می‌کنه).
+ * و تصویری که هم ابعاد و هم حجمش زیر سقفه دست نمی‌خوره؛ هر خطا ⇒ همون فایل اصلی (سرور هم کوچکش می‌کنه).
+ * 🐛 ۲۰۲۶-۱۰-۱۶: PNG عکس‌گونه حتی بعد از کوچک‌سازی تا ۱۹۲۰px (تصویر نوار عنوان) بالای ۲MB می‌موند و سرور ردش می‌کرد ⇒
+ * خروجیِ بالای SAFE_UPLOAD_BYTES به WebP (شفافیت حفظ می‌شه) با کیفیت ۰٫۸۵ و در صورت نیاز ۰٫۷.
  * @param {File} file
  * @param {number} maxSide بلندترین ضلع (آینه‌ی ثابت سمت سرور)
  * @returns {Promise<Blob|File>}
@@ -19,12 +24,15 @@ function shrinkImageFile(file, maxSide) {
         img.onload = () => {
             URL.revokeObjectURL(url);
             const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-            if (scale === 1) { resolve(file); return; }
+            if (scale === 1 && file.size <= SAFE_UPLOAD_BYTES) { resolve(file); return; }
             const canvas = document.createElement('canvas');
             canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
             canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
             canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob(blob => resolve(blob || file), file.type, 0.9);
+            const encode = (type, q) => new Promise(done => canvas.toBlob(b => done(b), type, q));
+            encode(file.type, 0.9)
+                .then(b => (b && b.size <= SAFE_UPLOAD_BYTES) ? b : encode('image/webp', 0.85).then(w => (w && w.size <= SAFE_UPLOAD_BYTES) ? w : encode('image/webp', 0.7)))
+                .then(b => resolve(b || file), () => resolve(file));
         };
         img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
         img.src = url;
@@ -41,7 +49,9 @@ function shrinkImageFile(file, maxSide) {
 export function uploadBrandingImage(file, uploadUrl, maxSide) {
     return shrinkImageFile(file, maxSide).then(blob => {
         const fd = new FormData();
-        fd.append('file', blob, file.name);
+        // نام فایل با نوع واقعی خروجی (ممکنه WebP شده باشه)
+        const ext = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' }[blob.type];
+        fd.append('file', blob, ext ? file.name.replace(/\.[^.]*$/, '') + '.' + ext : file.name);
         return fetch(uploadUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, Accept: 'application/json' }, body: fd });
     })
         .then(r => r.json().catch(() => ({ message: r.status === 413 ? 'حجم فایل از سقف مجاز سرور بیشتر است.' : 'بارگذاری ناموفق بود.' })).then(j => ({ ok: r.ok, j })))
