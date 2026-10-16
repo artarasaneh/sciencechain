@@ -109,8 +109,6 @@
         window.pbcInitialShopCheckoutPrivacyPage = @json($settings['shop_checkout_privacy_page']);
         window.pbcInitialShopCheckoutTermsPage = @json($settings['shop_checkout_terms_page']);
         window.pbcInitialSiteWidth = @json($settings['site_width']);
-        window.pbcInitialMobileWidth = @json($settings['mobile_width']);
-        window.pbcInitialTabletWidth = @json($settings['tablet_width']);
         window.pbcInitialDisableResponsive = @json($settings['disable_responsive']);
         window.pbcInitialStickySidebar = @json($settings['sticky_sidebar']);
         window.pbcInitialPageLoadingEnabled = @json($settings['page_loading_enabled']);

@@ -582,8 +582,6 @@ class BootstrapCustomizerController extends Controller
         'project_single_related_images_style',
         'project_single_related_titles_style',
         'project_single_related_meta_style',
-        'project_single_related_meta_links_style',
-        'project_single_comments_style',
         // «فروشگاه ‹ استایل دهی آرشیوی» — گروه اصلی (بدون هدر).
         'shop_archive_products_style',
         'shop_archive_container_style',
@@ -815,18 +813,11 @@ class BootstrapCustomizerController extends Controller
         'fade', 'bottom', 'top', 'left', 'right', 'circle',
         'center-h', 'center-v', 'polygon-1', 'polygon-2', 'polygon-3', 'polygon-4', 'polygon-5',
     ];
-    /**
-     * ⚠️ Honest Gap (RULES.md ۴.۵، audit «بارگذاری صفحه» — ۲۰۲۶-۱۰-۰۶):
-     * گزینه‌ی `custom` («کل دلخواه») فقط اینجا و توی دراپ‌داون UI وجود
-     * داره — هیچ فیلد محتوایی (HTML/متن دلخواه) براش ساخته نشده، پس
-     * رندرر (`layouts/app.blade.php` قالب فعال) برای این نوع عمداً
-     * هیچ‌چیزی داخل `.bsc-pl-loader` رندر نمی‌کنه (نه یک placeholder
-     * جعلی). ساختن محتوای واقعی دلخواه (مثلاً یک ویرایشگر HTML مینیمال)
-     * خارج از scope این audit است.
-     */
-    private const PAGE_LOADING_TYPES = ['image', 'percentage', 'custom'];
+    /** «کل دلخواه» (custom، بدون فیلد محتوایی — overlay خالی) ۲۰۲۶-۱۰-۱۵ حذف شد؛ مقدار قدیمی ⇒ image (PageLoading::type). */
+    private const PAGE_LOADING_TYPES = ['image', 'percentage'];
 
-    private const SHARE_POST_TYPES = ['post', 'product', 'portfolio', 'page', 'download'];
+    // «Download» (نوع محتوای افزونه‌ی وردپرسی Easy Digital Downloads — در ArtaCMS وجود ندارد) ۲۰۲۶-۱۰-۱۵ حذف شد.
+    private const SHARE_POST_TYPES = ['post', 'product', 'portfolio', 'page'];
     // ۲۰۲۶-۱۰-۱۵ (تصمیم کاربر): اینستاگرام/تیک‌تاک/آپارات/یوتیوب (امکان «اشتراک لینک» از وب ندارند — فقط صفحه‌ی اصلی‌شان
     // باز می‌شد) و Delicious (تعطیل از ۲۰۱۷) حذف شدند؛ `device` = پنجره‌ی اشتراک خودِ گوشی (navigator.share).
     // مقدارهای قدیمیِ ذخیره‌شده در shareIconsDefaults() کنار گذاشته می‌شوند تا انتشار با خطای اعتبارسنجی رد نشود.
@@ -1347,23 +1338,18 @@ class BootstrapCustomizerController extends Controller
      * HTML/CSS سایت اعمال می‌شن (کلاس‌های body + متغیر CSS
      * `--bsc-site-width`، در `resources/themes/bootstrap-classic/views/
      * layouts/app.blade.php`) — کامنت‌های قدیمی «هنوز پیاده نشده» برای
-     * این ۴ تا اشتباه/قدیمی بودن، همین‌جا اصلاح شدن. فقط ۳ فیلد
-     * (`sidebar_layout`، `mobile_width`، `tablet_width`) واقعاً هنوز
-     * فقط UI+ذخیره‌ان — هیچ کلاس/CSS/رندری در جایی از پروژه بهشون ارجاع
-     * نمی‌ده (تأیید شده با grep کامل، نه فقط خوندن کامنت قدیمی).
+     * این ۴ تا اشتباه/قدیمی بودن، همین‌جا اصلاح شدن. ۲۰۲۶-۱۰-۱۵: «نوار کناری» واقعی شد (مقدار
+     * «~ پیش‌فرض ~» نوار کناری وبلاگ/نوشته/جستجو/پروژه‌ها — App\Support\GeneralLayout::resolveSidebar)؛
+     * «عرض موبایل/تبلت» حذف شدند (breakpointهای بوت‌استرپ کامپایل‌شده‌اند و media query متغیر CSS
+     * نمی‌پذیرد — هیچ راه واقعی بدون کامپایل دوباره‌ی CSS نیست)؛ «جعبه‌ای با حاشیه» (همیشه عیناً «جعبه‌ای»)
+     * حذف شد و مقدار قدیمی‌اش «جعبه‌ای» خوانده می‌شود.
      */
     private function generalLayoutDefaults(): array
     {
         $settings = [];
-        $settings['layout_mode'] = Setting::get('bootstrap_theme_layout_mode', 'full-width');
-        // «نوار کناری» — فقط انتخاب/ذخیره؛ کشیدن واقعی نوار کناری (از
-        // ماژول ابزارک‌ها) هنوز پیاده‌سازی نشده.
-        $settings['sidebar_layout'] = Setting::get('bootstrap_theme_sidebar_layout', 'none');
+        $settings['layout_mode'] = \App\Support\GeneralLayout::mode();
+        $settings['sidebar_layout'] = \App\Support\GeneralLayout::sidebar();
         $settings['site_width'] = (int) Setting::get('bootstrap_theme_site_width', 1140);
-        // «عرض موبایل»/«عرض تبلت» — فقط ذخیره؛ هیچ breakpoint واقعی CSS
-        // سایت بهشون وصل نیست.
-        $settings['mobile_width'] = (int) Setting::get('bootstrap_theme_mobile_width', 767);
-        $settings['tablet_width'] = (int) Setting::get('bootstrap_theme_tablet_width', 1024);
         $settings['disable_responsive'] = filter_var(Setting::get('bootstrap_theme_disable_responsive', false), FILTER_VALIDATE_BOOLEAN);
         $settings['sticky_sidebar'] = filter_var(Setting::get('bootstrap_theme_sticky_sidebar', false), FILTER_VALIDATE_BOOLEAN);
         return $settings;
@@ -1375,11 +1361,9 @@ class BootstrapCustomizerController extends Controller
     private function generalLayoutRules(): array
     {
         $rules = [];
-        $rules['layout_mode'] = ['nullable', 'string', 'in:grid,full-width,boxed,boxed-bordered'];
-        $rules['sidebar_layout'] = ['nullable', 'string', 'in:none,full-width,centered,right,left,both'];
+        $rules['layout_mode'] = ['nullable', 'string', 'in:grid,full-width,boxed'];
+        $rules['sidebar_layout'] = ['nullable', 'string', 'in:' . implode(',', \App\Support\GeneralLayout::SIDEBARS)];
         $rules['site_width'] = ['nullable', 'integer', 'min:0'];
-        $rules['mobile_width'] = ['nullable', 'integer', 'min:0'];
-        $rules['tablet_width'] = ['nullable', 'integer', 'min:0'];
         $rules['disable_responsive'] = ['nullable', 'boolean'];
         $rules['sticky_sidebar'] = ['nullable', 'boolean'];
         return $rules;
@@ -1399,12 +1383,6 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['site_width'])) {
             Setting::set('bootstrap_theme_site_width', (string) $data['site_width']);
-        }
-        if (isset($data['mobile_width'])) {
-            Setting::set('bootstrap_theme_mobile_width', (string) $data['mobile_width']);
-        }
-        if (isset($data['tablet_width'])) {
-            Setting::set('bootstrap_theme_tablet_width', (string) $data['tablet_width']);
         }
         if (isset($data['disable_responsive'])) {
             Setting::set('bootstrap_theme_disable_responsive', $data['disable_responsive'] ? '1' : '0');
@@ -1512,7 +1490,7 @@ class BootstrapCustomizerController extends Controller
         $settings = [];
         $settings['page_loading_enabled'] = filter_var(Setting::get('bootstrap_theme_page_loading_enabled', false), FILTER_VALIDATE_BOOLEAN);
         $settings['page_loading_effect'] = Setting::get('bootstrap_theme_page_loading_effect', 'fade');
-        $settings['page_loading_type'] = Setting::get('bootstrap_theme_page_loading_type', 'image');
+        $settings['page_loading_type'] = \App\Support\PageLoading::type();
         $settings['page_loading_image'] = Setting::get('bootstrap_theme_page_loading_image', '');
         return $settings;
     }
@@ -1568,7 +1546,11 @@ class BootstrapCustomizerController extends Controller
     private function shareIconsDefaults(): array
     {
         $settings = [];
-        $settings['share_post_types'] = self::decodeArraySetting('bootstrap_theme_share_post_types', ['post', 'product', 'portfolio']);
+        // مقدار قدیمیِ «download» کنار گذاشته می‌شود تا انتشار با خطای اعتبارسنجی رد نشود
+        $settings['share_post_types'] = array_values(array_intersect(
+            self::decodeArraySetting('bootstrap_theme_share_post_types', ['post', 'product', 'portfolio']),
+            self::SHARE_POST_TYPES
+        ));
         $settings['share_icons_enabled'] = array_values(array_intersect(
             self::decodeArraySetting('bootstrap_theme_share_icons_enabled', ['facebook', 'pinterest', 'whatsapp', 'email']),
             self::SHARE_ICONS
@@ -2848,10 +2830,9 @@ class BootstrapCustomizerController extends Controller
      * کاربر، پیش‌فرض تگ‌ها H1/H4/H6 است و سوییچ «متا تگ‌های سئو» برخلاف
      * اکثر سوییچ‌های این پنل پیش‌فرضش فعاله.
      *
-     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): سه فیلد
-     * `seo_page_title_tag`/`seo_widgets_title_tag`/
-     * `seo_footer_widgets_title_tag` فقط UI+ذخیره‌ن — با grep سراسری
-     * پروژه تأیید شد هیچ renderer واقعی‌ای این سه رو نمی‌خونه. در مقابل،
+     * ۲۰۲۶-۱۰-۱۵: `seo_widgets_title_tag`/`seo_footer_widgets_title_tag` واقعی شدند (تگ عنوان
+     * ابزارک‌های نوار کناری/پاورقی — App\Support\SeoLabels::widgetTitleTag، پیش‌فرض h5 = تگ ثابت قبلی)؛
+     * `seo_page_title_tag` حذف شد (عنوان صفحه طبق اصول سئو همیشه h1 است؛ p/div برایش ضدالگوست). همچنین
      * `seo_meta_tags_enabled`/`seo_short_description`/`seo_keywords`
      * واقعاً meta description/keywords رو در `<head>` تمِ فعال کنترل
      * می‌کنن (`resources/themes/bootstrap-classic/views/layouts/app.blade.php`)
@@ -2861,9 +2842,9 @@ class BootstrapCustomizerController extends Controller
     private function seoLabelsDefaults(): array
     {
         $settings = [];
-        $settings['seo_page_title_tag'] = Setting::get('bootstrap_theme_seo_page_title_tag', 'h1');
-        $settings['seo_widgets_title_tag'] = Setting::get('bootstrap_theme_seo_widgets_title_tag', 'h4');
-        $settings['seo_footer_widgets_title_tag'] = Setting::get('bootstrap_theme_seo_footer_widgets_title_tag', 'h6');
+        // تگ عنوان ابزارک‌ها — همان مقداری که سایت واقعاً رندر می‌کند (App\Support\SeoLabels::widgetTitleTag)
+        $settings['seo_widgets_title_tag'] = \App\Support\SeoLabels::widgetTitleTag('sidebar');
+        $settings['seo_footer_widgets_title_tag'] = \App\Support\SeoLabels::widgetTitleTag('footer');
         $settings['seo_meta_tags_enabled'] = filter_var(Setting::get('bootstrap_theme_seo_meta_tags_enabled', true), FILTER_VALIDATE_BOOLEAN);
         $settings['seo_short_description'] = Setting::get('bootstrap_theme_seo_short_description', '');
         $settings['seo_keywords'] = Setting::get('bootstrap_theme_seo_keywords', '');
@@ -2877,7 +2858,6 @@ class BootstrapCustomizerController extends Controller
     private function seoLabelsRules(): array
     {
         $rules = [];
-        $rules['seo_page_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
         $rules['seo_widgets_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
         $rules['seo_footer_widgets_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
         $rules['seo_meta_tags_enabled'] = ['nullable', 'boolean'];
@@ -2899,9 +2879,6 @@ class BootstrapCustomizerController extends Controller
      */
     private function applySeoLabelsSettings(array $data): void
     {
-        if (!empty($data['seo_page_title_tag'])) {
-            Setting::set('bootstrap_theme_seo_page_title_tag', $data['seo_page_title_tag']);
-        }
         if (!empty($data['seo_widgets_title_tag'])) {
             Setting::set('bootstrap_theme_seo_widgets_title_tag', $data['seo_widgets_title_tag']);
         }

@@ -31,7 +31,7 @@
     $pbcClasses = array_values(array_filter($pbcClasses));
 @endphp
 <div class="{{ implode(' ', $pbcClasses) }}" data-widget-id="{{ $widget->id }}" data-widget-type="gallery">
-    <h5 class="footer-contacts__title pbc-widget-title" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</h5>
+    <{{ $pbcTitleTag ?? 'h5' }} class="footer-contacts__title pbc-widget-title h5" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</{{ $pbcTitleTag ?? 'h5' }}>
 
     <div data-widget-content>
         @if($entries->isNotEmpty())

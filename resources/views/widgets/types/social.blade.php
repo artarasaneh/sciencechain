@@ -33,7 +33,7 @@
 @endphp
 <div class="{{ implode(' ', $pbcClasses) }}" data-widget-id="{{ $widget->id }}" data-widget-type="social"
      style="display:flex;flex-direction:column;align-items:{{ $align }}">
-    <h5 class="footer-contacts__title pbc-widget-title" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</h5>
+    <{{ $pbcTitleTag ?? 'h5' }} class="footer-contacts__title pbc-widget-title h5" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</{{ $pbcTitleTag ?? 'h5' }}>
 
     <div class="pbc-social-inner" data-widget-content>
         @if($icons->isNotEmpty())

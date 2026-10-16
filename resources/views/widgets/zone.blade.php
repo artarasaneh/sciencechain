@@ -16,5 +16,7 @@
         'pbcCenterMobile' => $pbcCenterMobile,
         'pbcHideMobile' => $pbcHideMobile,
         'pbcContainerCss' => $pbcContainerCss,
+        // «عمومی ‹ برچسب‌های سئو و عنوان» — تگ عنوان (App\Support\SeoLabels::widgetTitleTag، از فراخواننده)
+        'pbcTitleTag' => $pbcTitleTag ?? 'h5',
     ])
 @endforeach

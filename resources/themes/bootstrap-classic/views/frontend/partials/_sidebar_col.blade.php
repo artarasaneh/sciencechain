@@ -8,5 +8,7 @@
 @endphp
 <aside class="{{ $bsSbClass }} bs-sbl-col bs-sbl-{{ $bsSbSide }}" data-sbl-side="{{ $bsSbSide }}">
     {{-- «سرعت و عملکرد ‹ Cache Widgets» (App\Support\WidgetCache) --}}
-    {!! \App\Support\WidgetCache::render('zone:sidebar:list', $bsSbWidgets, fn () => view('widgets.list', ['widgets' => $bsSbWidgets])->render()) !!}
+    {{-- تگ عنوان = «عمومی ‹ برچسب‌های سئو و عنوان ‹ عنوان ابزارک‌ها» (در کلید کش هم، تا تغییرش کش را دور بزند) --}}
+    @php $bsSbTitleTag = \App\Support\SeoLabels::widgetTitleTag('sidebar'); @endphp
+    {!! \App\Support\WidgetCache::render('zone:sidebar:list:' . $bsSbTitleTag, $bsSbWidgets, fn () => view('widgets.list', ['widgets' => $bsSbWidgets, 'pbcTitleTag' => $bsSbTitleTag])->render()) !!}
 </aside>

@@ -12,7 +12,7 @@
 @endphp
 @if($activeFilters->isNotEmpty())
 <div class="{{ implode(' ', $pbcClasses) }}" data-widget-id="{{ $widget->id }}" data-widget-type="product-active-filters">
-    <h5 class="footer-contacts__title pbc-widget-title" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</h5>
+    <{{ $pbcTitleTag ?? 'h5' }} class="footer-contacts__title pbc-widget-title h5" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</{{ $pbcTitleTag ?? 'h5' }}>
 
     {{-- مارک‌آپ/کلاس‌ها عیناً همون فهرست لینک «فیلتر محصولات بر اساس
          امتیاز» (footer-links__*)؛ «×» قبل از هر آیتم عیناً قرارداد ویجت

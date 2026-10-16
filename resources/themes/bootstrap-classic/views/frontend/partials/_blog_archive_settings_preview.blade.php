@@ -4,6 +4,7 @@
      فهرست همه‌ی فایل‌های این بخش: بالای
      resources/views/admin/themes/bootstrap-customizer/blog-archive-settings.blade.php --}}
 function bscBlogArchiveSettingsPreview(bv) {
+    bv = bscSbResolve(bv, bscBlogArchiveSettingsPreview); // «~ پیش‌فرض ~» ⇒ «عمومی ‹ طرح‌بندی ‹ نوار کناری»
     var bBc = document.getElementById('bsBlogBreadcrumb'), bTt = document.getElementById('bsBlogTitle');
     var bBlock = document.getElementById('bsBlogTitleBlock');
     var bCustom = '';

@@ -4,6 +4,7 @@
      فهرست همه‌ی فایل‌های این بخش: بالای
      resources/views/admin/themes/bootstrap-customizer/blog-single-settings.blade.php --}}
 function bscBlogSinglePreview(sv) {
+    sv = bscSbResolve(sv, bscBlogSinglePreview); // «~ پیش‌فرض ~» ⇒ «عمومی ‹ طرح‌بندی ‹ نوار کناری»
     var feats = sv.features || [];
     Array.prototype.forEach.call(document.querySelectorAll('[data-bs-sg]'), function (e) {
         if (feats.indexOf(e.getAttribute('data-bs-sg')) === -1) e.style.setProperty('display', 'none', 'important'); else e.style.removeProperty('display');

@@ -4,9 +4,11 @@
      ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/general-layout.blade.php  ← همین فایل
      ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/general-layout.js (wireWidthPair مشترک در bootstrap-customizer.js)
      ③ ذخیره (PHP):         BootstrapCustomizerController — generalLayoutDefaults() / generalLayoutRules() / applyGeneralLayoutSettings()
-     ④ منطق سایت:          app/Support/GeneralLayout.php (کلاس‌های body، --bsc-site-width، viewport در layouts/app.blade.php)
+     ④ منطق سایت:          app/Support/GeneralLayout.php (کلاس‌های body، --bsc-site-width، viewport در layouts/app.blade.php؛
+                            sidebar()/resolveSidebar() ⇐ Blog*Settings/Project*Settings::sidebar())
      ⑤ CSS سایت:           frontend/partials/_general_layout_styles.blade.php + _general_layout_width_styles.blade.php
      ⑥ پیش‌نمایش زنده‌ی سایت: frontend/partials/_general_layout_preview.blade.php (شاخه‌های layout_extras/layout_mode)
+                            + layout_sidebar / bscSbResolve در layouts/app.blade.php
      ⑦ تست:                 tests/Feature/CustomizerGeneralSectionTest.php
         کاشی «جعبه‌ای» صفحه‌ی «رنگ‌ها و طرح‌ها» هم همین layout_mode را می‌نویسد (sections/general-colors.js).
      نقاط اتصال مشترک (تک‌خطی، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php (+ window.pbcInitial*
@@ -15,9 +17,8 @@
                  طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا
                  شده (audit کامل + تست end-to-end واقعی — ۲۰۲۶-۱۰-۰۴). تأیید
                  شد «طرح‌بندی»/«عرض سایت»/«غیرفعال‌سازی واکنشگرا»/«نوار کناری
-                 چسبان» واقعاً روی HTML/CSS سایت اعمال می‌شن؛ «نوار کناری»/
-                 «عرض موبایل»/«عرض تبلت» هنوز فقط UI+ذخیره‌ان (جزئیات کامل در
-                 generalLayoutDefaults() کنترلر). --}}
+                 چسبان» واقعاً روی HTML/CSS سایت اعمال می‌شن؛ «نوار کناری» از ۲۰۲۶-۱۰-۱۵ مقدار «~ پیش‌فرض ~»
+                 نوار کناری بخش‌های وبلاگ/پروژه است (جزئیات در generalLayoutDefaults() کنترلر). --}}
             <div class="pbc-page" data-page="general-layout">
                 <div class="pbc-crumb" data-goto="general"><i class="ti ti-arrow-big-right-lines"></i><span>طرح‌بندی</span></div>
                 @php
@@ -25,7 +26,6 @@
                         'grid' => 'شبکه',
                         'full-width' => 'تمام عرض',
                         'boxed' => 'جعبه‌ای',
-                        'boxed-bordered' => 'جعبه‌ای با حاشیه',
                     ];
                     $bcCurrentLayout = $settings['layout_mode'] ?? 'full-width';
                 @endphp
@@ -85,30 +85,15 @@
                     </div>
                 </div>
 
-                {{-- خط سوم — عرض سایت/موبایل/تبلت + دو سوییچ (Capture #83
-                     ادامه). «عرض سایت» واقعاً روی CSS سایت اعمال می‌شه
-                     (`--bsc-site-width`)؛ «عرض موبایل»/«عرض تبلت» فقط
-                     ذخیره می‌شن، هیچ breakpoint واقعی CSS سایت بهشون وصل
-                     نیست. --}}
+                {{-- خط سوم — عرض سایت + دو سوییچ (Capture #83 ادامه). «عرض سایت» = `--bsc-site-width`.
+                     «عرض موبایل/تبلت» ۲۰۲۶-۱۰-۱۵ حذف شدند: breakpointهای بوت‌استرپ در CSS کامپایل‌شده‌اند و
+                     media query متغیر CSS نمی‌پذیرد — بدون کامپایل دوباره هیچ اثر واقعی‌ای ممکن نبود. --}}
                 <div class="pbc-field">
                     <div style="display:flex;align-items:center;justify-content:space-between">
                         <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">عرض سایت</label>
                         <input type="number" class="pb-input" id="pbcSiteWidthNum" style="width:70px;flex:none" min="0">
                     </div>
                     <input type="range" class="pb-slider" id="pbcSiteWidthRange" min="960" max="1920" step="10" style="width:100%;margin-top:8px">
-                </div>
-
-                <div class="pbc-field" style="display:flex;gap:14px">
-                    <div style="flex:1;min-width:0">
-                        <label class="pb-label" style="margin:0 0 6px;font-size:13px;color:#dfe4ea">عرض موبایل</label>
-                        <input type="number" class="pb-input" id="pbcMobileWidthNum" style="width:100%" min="0">
-                        <input type="range" class="pb-slider" id="pbcMobileWidthRange" min="320" max="768" step="1" style="width:100%;margin-top:8px">
-                    </div>
-                    <div style="flex:1;min-width:0">
-                        <label class="pb-label" style="margin:0 0 6px;font-size:13px;color:#dfe4ea">عرض تبلت</label>
-                        <input type="number" class="pb-input" id="pbcTabletWidthNum" style="width:100%" min="0">
-                        <input type="range" class="pb-slider" id="pbcTabletWidthRange" min="768" max="1200" step="1" style="width:100%;margin-top:8px">
-                    </div>
                 </div>
 
                 <div class="pbc-field" style="display:flex;align-items:center;justify-content:space-between">

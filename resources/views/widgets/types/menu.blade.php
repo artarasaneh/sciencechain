@@ -5,7 +5,7 @@
     if ($pbcHideMobile ?? false) $pbcClasses[] = 'pbc-widget-hide-mobile';
 @endphp
 <div class="{{ implode(' ', $pbcClasses) }}" data-widget-id="{{ $widget->id }}">
-    <h5 class="footer-links__title pbc-widget-title" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</h5>
+    <{{ $pbcTitleTag ?? 'h5' }} class="footer-links__title pbc-widget-title h5" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</{{ $pbcTitleTag ?? 'h5' }}>
     <ul class="footer-links__list" data-widget-content>
         @foreach($widget->items as $item)
             <li class="footer-links__item">

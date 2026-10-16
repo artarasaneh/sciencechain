@@ -10,9 +10,7 @@
              (max-width + margin:auto وسط‌چین)، همون ۱۱۴۰px پیش‌فرض واقعی
              که آن‌جا هم استفاده شده — این‌بار روی کل صفحه (هدر+محتوا+
              فوتر با هم، در #bsc-layout-wrap)، نه فقط یک کانتینر تنها.
-           - جعبه‌ای با حاشیه: فعلاً عیناً جعبه‌ای — طبق توضیح صریح کاربر،
-             تمایز واقعی‌اش (فضای حاشیه برای ویجت‌های معین) به یک قابلیت
-             هنوز-نساخته وابسته است؛ عمداً حدسی چیزی اضافه نشد. */
+           («جعبه‌ای با حاشیه» که همیشه عیناً جعبه‌ای بود ۲۰۲۶-۱۰-۱۵ حذف شد؛ مقدار قدیمی ⇒ boxed در GeneralLayout::mode().) */
         body.layout-full-width .container {
             max-width: 100% !important;
             padding-right: 0 !important;
@@ -27,13 +25,11 @@
             margin-right: 0;
             margin-left: 0;
         }
-        body.layout-boxed #bsc-layout-wrap,
-        body.layout-boxed-bordered #bsc-layout-wrap {
+        body.layout-boxed #bsc-layout-wrap {
             max-width: var(--bsc-site-width, 1140px);
             margin: 0 auto;
             box-shadow: 0 0 32px rgba(0,0,0,.08);
         }
-        body.layout-boxed,
-        body.layout-boxed-bordered {
+        body.layout-boxed {
             background: #e9ecef;
         }
