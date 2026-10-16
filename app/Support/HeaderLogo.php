@@ -4,8 +4,6 @@ namespace App\Support;
 
 use App\Models\Setting;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Str;
-use Intervention\Image\Laravel\Facades\Image;
 
 /**
  * «سربرگ ‹ لوگو» (بوت‌استرپ کاستومایزر) — منبع واحد آدرس لوگوها روی سایت.
@@ -28,67 +26,27 @@ use Intervention\Image\Laravel\Facades\Image;
  */
 class HeaderLogo
 {
-    /** پوشه‌ی لوگوهای آپلودی (همون پوشه‌ی لوگوی سراسری؛ public نه storage — هاست اشتراکی بدون symlink). */
-    public const UPLOAD_DIR = 'uploads/branding';
+    /** پوشه‌ی لوگوهای آپلودی — App\Support\BrandingImageUpload (همون پوشه‌ی لوگوی سراسری). */
+    public const UPLOAD_DIR = BrandingImageUpload::UPLOAD_DIR;
 
     /** فرمت‌های مجاز آپلود لوگو. */
-    public const EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'];
+    public const EXTENSIONS = BrandingImageUpload::EXTENSIONS;
 
     /** سقف حجم فایل ورودی (KB) — فایل بزرگ رد نمی‌شه، کوچک می‌شه؛ این فقط سقف ایمنی سروره. */
-    public const MAX_UPLOAD_KB = 20480;
+    public const MAX_UPLOAD_KB = BrandingImageUpload::MAX_UPLOAD_KB;
 
     /** بلندترین ضلع لوگوی ذخیره‌شده (px) — لوگو روی سایت حداکثر چند صد پیکسل نمایش داده می‌شه (با رتینا). */
     public const MAX_SIDE = 800;
 
     /**
-     * ذخیره‌ی لوگوی آپلودی و برگردوندن آدرس ریشه‌ای آن (`/uploads/branding/...`).
-     *
-     * تصویر بیت‌مپی بزرگ‌تر از MAX_SIDE با حفظ نسبت (و شفافیت PNG/WebP/GIF) کوچک و دوباره
-     * فشرده می‌شه؛ اگه نیازی به کوچک‌سازی نبود و فایل اصلی کم‌حجم‌تر بود، همون اصلی ذخیره می‌شه.
-     * SVG بدون تغییر ذخیره می‌شه ولی فقط بدون اسکریپت/رویداد (فایل SVG مستقیم باز بشه اجرا می‌شه).
+     * ذخیره‌ی لوگوی آپلودی و برگردوندن آدرس ریشه‌ای آن (`/uploads/branding/header_logo_...`) —
+     * منطق کوچک‌سازی/اعتبارسنجی مشترک در App\Support\BrandingImageUpload.
      *
      * @throws \InvalidArgumentException فایل نامعتبر (پیام فارسی برای کاربر)
      */
     public static function storeUpload(UploadedFile $file): string
     {
-        $ext = strtolower((string) $file->extension());
-        $ext = $ext === 'jpeg' ? 'jpg' : $ext;
-        if (! in_array($ext, self::EXTENSIONS, true)) {
-            throw new \InvalidArgumentException('فرمت لوگو باید png، jpg، webp، gif یا svg باشد.');
-        }
-
-        $original = (string) file_get_contents($file->getRealPath());
-        if ($ext === 'svg') {
-            if (preg_match('/<script|<foreignObject|<iframe|<embed|<object|\son[a-z]+\s*=|javascript:/i', $original)) {
-                throw new \InvalidArgumentException('این فایل SVG شامل اسکریپت است و به‌دلایل امنیتی پذیرفته نمی‌شود.');
-            }
-            $bytes = $original;
-        } else {
-            try {
-                $image = Image::read($file->getRealPath());
-            } catch (\Throwable $e) {
-                throw new \InvalidArgumentException('این فایل یک تصویر معتبر نیست.');
-            }
-            $needsResize = $image->width() > self::MAX_SIDE || $image->height() > self::MAX_SIDE;
-            if ($needsResize) {
-                $image->scaleDown(self::MAX_SIDE, self::MAX_SIDE);
-            }
-            $bytes = (string) (in_array($ext, ['jpg', 'webp'], true)
-                ? $image->encodeByExtension($ext, quality: 85)
-                : $image->encodeByExtension($ext));
-            if (! $needsResize && strlen($original) <= strlen($bytes)) {
-                $bytes = $original;
-            }
-        }
-
-        $dest = real_public_path(self::UPLOAD_DIR);
-        if (! is_dir($dest)) {
-            mkdir($dest, 0775, true);
-        }
-        $name = 'header_logo_' . Str::uuid()->toString() . '.' . $ext;
-        file_put_contents($dest . '/' . $name, $bytes);
-
-        return '/' . self::UPLOAD_DIR . '/' . $name;
+        return BrandingImageUpload::store($file, 'header_logo_', self::MAX_SIDE, 'لوگو');
     }
 
     /** متن راهنمای جای المان «لوگوی جایگزین» بی‌تصویر (فقط مدیر سایت می‌بیند). */

@@ -3118,16 +3118,35 @@ class BootstrapCustomizerController extends Controller
      */
     public function uploadHeaderLogo(Request $request): JsonResponse
     {
+        return $this->storeBrandingImage($request, 'لوگو', fn ($file) => \App\Support\HeaderLogo::storeUpload($file));
+    }
+
+    /**
+     * «سربرگ ‹ شبکه‌های اجتماعی» — آپلود «تصویر» یک آیتم (به‌جای data-URI داخل JSON لیست با سقف ~۳۰KB).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-social.blade.php
+     */
+    public function uploadHeaderSocialImage(Request $request): JsonResponse
+    {
+        return $this->storeBrandingImage($request, 'تصویر', fn ($file) => \App\Support\HeaderSocial::storeImage($file));
+    }
+
+    /**
+     * اعتبارسنجی مشترک آپلود تصاویر قالب (App\Support\BrandingImageUpload) + پاسخ JSON `{url}` یا ۴۲۲ با پیام فارسی.
+     *
+     * @param  callable(\Illuminate\Http\UploadedFile): string  $store
+     */
+    private function storeBrandingImage(Request $request, string $label, callable $store): JsonResponse
+    {
         $request->validate([
-            'file' => ['required', 'file', 'max:' . \App\Support\HeaderLogo::MAX_UPLOAD_KB, 'mimes:' . implode(',', \App\Support\HeaderLogo::EXTENSIONS)],
+            'file' => ['required', 'file', 'max:' . \App\Support\BrandingImageUpload::MAX_UPLOAD_KB, 'mimes:' . implode(',', \App\Support\BrandingImageUpload::EXTENSIONS)],
         ], [
-            'file.max' => 'حجم تصویر لوگو بیش از حد مجاز است (حداکثر ۲۰ مگابایت).',
-            'file.mimes' => 'فرمت لوگو باید png، jpg، webp، gif یا svg باشد.',
+            'file.max' => 'حجم ' . $label . ' بیش از حد مجاز است (حداکثر ۲۰ مگابایت).',
+            'file.mimes' => 'فرمت ' . $label . ' باید png، jpg، webp، gif یا svg باشد.',
             'file.uploaded' => 'بارگذاری فایل ناموفق بود — احتمالاً حجم آن از upload_max_filesize سرور بیشتر است.',
         ]);
 
         try {
-            return response()->json(['url' => \App\Support\HeaderLogo::storeUpload($request->file('file'))]);
+            return response()->json(['url' => $store($request->file('file'))]);
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

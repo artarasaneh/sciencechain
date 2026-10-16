@@ -7,6 +7,10 @@
 // فهرست همه‌ی فایل‌های این بخش: بالای
 // resources/views/admin/themes/bootstrap-customizer/header-social.blade.php
 import Sortable from 'sortablejs';
+import { uploadBrandingImage } from '../branding-image-upload.js';
+
+// بلندترین ضلع «تصویر» آیتم — آینه‌ی App\Support\HeaderSocial::IMAGE_MAX_SIDE
+const SOCIAL_IMAGE_MAX_SIDE = 256;
 
 // GSE_TARGETS['social-icons'|'social-container'] — بخش «طرح». تصمیم کاربر
 // (۲۰۲۶-۱۰-۰۶): روی المان «شبکه‌های اجتماعی» نوار بالا + آیکون‌های منوی موبایل
@@ -33,9 +37,9 @@ export function headerSocialDraft() {
 /**
  * سیم‌کشی رفتار پنل. انتخاب‌گر آیکون (openIconPicker) مشترک بین چند بخشه و
  * در bootstrap-customizer.js می‌مونه؛ این‌جا فقط به‌عنوان وابستگی گرفته می‌شه.
- * @param {{draft: Object, sendPreview: Function, openIconPicker: Function, escapeHtml: Function, pbcImageTooBig: Function}} deps
+ * @param {{draft: Object, sendPreview: Function, openIconPicker: Function, escapeHtml: Function}} deps
  */
-export function initHeaderSocialSection({ draft, sendPreview, openIconPicker, escapeHtml, pbcImageTooBig }) {
+export function initHeaderSocialSection({ draft, sendPreview, openIconPicker, escapeHtml }) {
     /* ───────────── «سربرگ ‹ شبکه‌های اجتماعی» ─────────────
        اولین repeater واقعیِ چندآیتمی این پنل (بقیه‌ی کارت‌های «افزودن»
        این فایل — فونت دلخواه، ویرایشگر وردپرس — عمداً تک‌آیتمی بودن،
@@ -172,9 +176,13 @@ export function initHeaderSocialSection({ draft, sendPreview, openIconPicker, es
             const idx = +e.target.id.split('_')[1];
             const file = e.target.files && e.target.files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => { if (pbcImageTooBig(reader.result)) { e.target.value = ''; return; } socialItems[idx].image = reader.result; syncSocialDraft(); renderSocialList(); };
-            reader.readAsDataURL(file);
+            // فایل واقعی روی سرور (uploadHeaderSocialImage) — نه data-URI داخل JSON لیست با سقف ~۳۰KB
+            const pickBtn = socialListEl.querySelector('[data-social-image-pick="' + idx + '"]');
+            if (pickBtn) { pickBtn.textContent = '…'; pickBtn.disabled = true; }
+            uploadBrandingImage(file, window.pbcHeaderSocialImageUploadUrl, SOCIAL_IMAGE_MAX_SIDE)
+                .then(url => { socialItems[idx].image = url; syncSocialDraft(); })
+                .catch(err => alert(err.message))
+                .finally(() => renderSocialList());
             return;
         }
         const field = e.target.closest('[data-social-field]');
