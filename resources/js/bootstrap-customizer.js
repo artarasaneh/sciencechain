@@ -56,6 +56,7 @@ import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, 
 import { headerPatternDraft, headerPatternStickyDraft, initHeaderPatternSection, resendHeaderPatternPreview } from './bootstrap-customizer/sections/header-pattern.js';
 import { footerPatternDraft, initFooterPatternSection, initFooterPatternLivePreview, resendFooterPatternPreview } from './bootstrap-customizer/sections/footer-pattern.js';
 // «سربرگ ‹ سربرگ (اصلی)» — سه ناحیه‌ی این بخش (نمونه‌ی 'main' موتور مشترک نوارها).
+import { initHeaderTopbarSection, resendHeaderTopbarPreview } from './bootstrap-customizer/sections/header-topbar.js';
 import { initHeaderMainSection } from './bootstrap-customizer/sections/header-main.js';
 import { initHeaderBottomSection } from './bootstrap-customizer/sections/header-bottom.js';
 // طبق قانون ۴.۱۰ RULES.md — «پاورقی ‹ پاورقی (نوار بالا)»: نقشه‌ی فایل‌ها بالای admin/themes/bootstrap-customizer/footer-top.blade.php
@@ -1526,9 +1527,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendShareIconsPreview(draft, sendPreview); // «عمومی ‹ آیکون‌های اشتراک‌گذاری» — sections/share-icons.js (🐛 audit ۲۰۲۶-۱۰-۱۵)
         resendTypographyPreview(draft, sendPreview); // «تایپوگرافی» (فونت‌ها) — sections/typography.js
         resendFooterExtraPreview(draft, sendPreview); // «پاورقی ‹ تنظیمات بیشتر» — sections/footer-extra.js
-        sendPreview('topbar_left', draft.header_topbar_left);
-        sendPreview('topbar_center', draft.header_topbar_center);
-        sendPreview('topbar_right', draft.header_topbar_right);
+        resendHeaderTopbarPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (نوار بالا)» — sections/header-topbar.js
         // 🐛 قانون ۴.۱: قبلاً فقط «نوار بالا» این‌جا دوباره ارسال می‌شد؛ ناحیه‌های بقیه‌ی
         // نوارهای موتور مشترک (اصلی، نوار پائین، موبایل، پاورقی بالا/پائین) با ناوبری داخل
         // آیفریم تغییرات منتشرنشده‌شون رو از دست می‌دادن. [پیشوند پیش‌نمایش، پایه‌ی کلید draft]
@@ -3563,9 +3562,8 @@ document.addEventListener('DOMContentLoaded', function () {
         syncDraft();
         render();
     }
-    createElementZoneRepeater('pbcTopbarLeftList', 'pbcTopbarLeftAddBtn', window.pbcInitialHeaderTopbarLeft, 'افزودن المان به سمت چپ', 'header_topbar_left', 'topbar_left', 'topbar');
-    createElementZoneRepeater('pbcTopbarCenterList', 'pbcTopbarCenterAddBtn', window.pbcInitialHeaderTopbarCenter, 'افزودن المان به ناحیه وسط', 'header_topbar_center', 'topbar_center', 'topbar');
-    createElementZoneRepeater('pbcTopbarRightList', 'pbcTopbarRightAddBtn', window.pbcInitialHeaderTopbarRight, 'افزودن المان به سمت راست', 'header_topbar_right', 'topbar_right', 'topbar');
+    // «سربرگ ‹ سربرگ (نوار بالا)» — sections/header-topbar.js (همین نقطه؛ ترتیب ساخت ناحیه‌ها ثابت)
+    initHeaderTopbarSection({ createElementZoneRepeater });
     // «سربرگ (اصلی)» و «سربرگ (نوار پائین)» — طبق درخواست صریح کاربر
     // («کلیه آیتم‌های سربرگ (نوار بالا) ... را به سربرگ اصلی و سربرگ
     // نوار پائین کپی کن ... محتویات داخلی ۱۰۰٪ شبیه به هم است»)، عیناً

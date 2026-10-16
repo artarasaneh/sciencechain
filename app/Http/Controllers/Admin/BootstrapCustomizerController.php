@@ -909,11 +909,8 @@ class BootstrapCustomizerController extends Controller
         $settings = array_merge($settings, $this->footerPatternDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (چسبان)» در headerStickyDefaults().
         $settings = array_merge($settings, $this->headerStickyDefaults());
-        // «سربرگ ‹ نوار بالا» — سه ناحیه‌ی کاملاً مستقل (چپ/وسط/راست)،
-        // هرکدوم یک repeater آزاد از آیتم‌های `{id, type}`.
-        $settings['header_topbar_left'] = self::decodeArraySetting('bootstrap_theme_header_topbar_left', []);
-        $settings['header_topbar_center'] = self::decodeArraySetting('bootstrap_theme_header_topbar_center', []);
-        $settings['header_topbar_right'] = self::decodeArraySetting('bootstrap_theme_header_topbar_right', []);
+        // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (نوار بالا)» در headerTopbarDefaults().
+        $settings = array_merge($settings, $this->headerTopbarDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (اصلی)» در headerMainDefaults().
         $settings = array_merge($settings, $this->headerMainDefaults());
         // طبق قانون ۴.۱۰ RULES.md — $settings «سربرگ ‹ سربرگ (نوار پائین)» در headerBottomDefaults().
@@ -1048,11 +1045,8 @@ class BootstrapCustomizerController extends Controller
         $rules = array_merge($rules, $this->footerPatternRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (چسبان)» در headerStickyRules().
         $rules = array_merge($rules, $this->headerStickyRules());
-        // «سربرگ ‹ نوار بالا» — هر سه ناحیه یک آرایه‌ی آزاد از آیتم‌های
-        // `{id, type}`؛ اعتبارسنجی فیلد‌به‌فیلد لازم نیست (مثل GSE_STYLE_KEYS).
-        $rules['header_topbar_left'] = ['nullable', 'array'];
-        $rules['header_topbar_center'] = ['nullable', 'array'];
-        $rules['header_topbar_right'] = ['nullable', 'array'];
+        // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (نوار بالا)» در headerTopbarRules().
+        $rules = array_merge($rules, $this->headerTopbarRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (اصلی)» در headerMainRules().
         $rules = array_merge($rules, $this->headerMainRules());
         // طبق قانون ۴.۱۰ RULES.md — $rules «سربرگ ‹ سربرگ (نوار پائین)» در headerBottomRules().
@@ -1792,6 +1786,34 @@ class BootstrapCustomizerController extends Controller
                 Setting::set('bootstrap_theme_cookie_' . $key, $value === '' ? $default : $value);
             }
         }
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (نوار بالا)» — معادل $settings (هدف edit()): سه ناحیه‌ی کاملاً مستقل
+     * (چپ/وسط/راست)، هرکدوم یک repeater آزاد از آیتم‌های `{id, type}`. ذخیره‌ی واقعی در حلقه‌ی
+     * مشترک ناحیه‌های همه‌ی نوارها در update() (جابه‌جا نشد).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/header-topbar.blade.php
+     */
+    private function headerTopbarDefaults(): array
+    {
+        $settings = [];
+        $settings['header_topbar_left'] = self::decodeArraySetting('bootstrap_theme_header_topbar_left', []);
+        $settings['header_topbar_center'] = self::decodeArraySetting('bootstrap_theme_header_topbar_center', []);
+        $settings['header_topbar_right'] = self::decodeArraySetting('bootstrap_theme_header_topbar_right', []);
+        return $settings;
+    }
+
+    /**
+     * «سربرگ ‹ سربرگ (نوار بالا)» — معادل $rules (هدف update()): هر سه ناحیه یک آرایه‌ی آزاد از
+     * آیتم‌های `{id, type, ...}`؛ اعتبارسنجی فیلد‌به‌فیلد لازم نیست (مثل GSE_STYLE_KEYS).
+     */
+    private function headerTopbarRules(): array
+    {
+        $rules = [];
+        $rules['header_topbar_left'] = ['nullable', 'array'];
+        $rules['header_topbar_center'] = ['nullable', 'array'];
+        $rules['header_topbar_right'] = ['nullable', 'array'];
+        return $rules;
     }
 
     /**
