@@ -1861,8 +1861,12 @@ window.addEventListener('message', function (event) {
         var pid = function (v) { return String(v || '').indexOf('page:') === 0 ? String(v).slice(5) : ''; };
         var fill = function (el, id) { if (!el) return Promise.resolve(false); if (!id) { el.innerHTML = ''; return Promise.resolve(false); } return fetch(BSC_PAGE_URL + '/' + encodeURIComponent(id), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { el.innerHTML = t; return t.trim() !== ''; }); };
         window.bscPatSeq = window.bscPatSeq || {}; var seq = window.bscPatSeq[pk] = (window.bscPatSeq[pk] || 0) + 1;
-        Promise.all([fill(pd, pid(pv2.desktop)), fill(pm, pid(pv2.mobile))]).then(function (r) {
+        // پاورقی: یک برگه برای هر دو ⇒ یک بار رندر، #bsFtrPatDesk بدون کلاس نقطه‌شکست (آینه‌ی frontend/partials/_footer.blade.php؛ idهای تکراری)
+        var same = pk === 'bsFtr' && pid(pv2.desktop) !== '' && pid(pv2.desktop) === pid(pv2.mobile);
+        Promise.all([fill(pd, pid(pv2.desktop)), fill(pm, same ? '' : pid(pv2.mobile))]).then(function (r) {
             if (!pw || window.bscPatSeq[pk] !== seq) return; // پاسخ کهنه‌ی درخواست قبلی
+            if (pd && pk === 'bsFtr') { pd.classList.toggle('d-none', !same); pd.classList.toggle('d-lg-block', !same); }
+            if (same) r[1] = r[0];
             pw.classList.remove('d-none', 'd-lg-none', 'd-lg-block');
             if (r[0] && r[1]) pw.classList.add('d-none'); else if (r[0]) pw.classList.add('d-lg-none'); else if (r[1]) pw.classList.add('d-none', 'd-lg-block');
         });
