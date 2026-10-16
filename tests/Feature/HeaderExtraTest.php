@@ -10,7 +10,7 @@ test('the banner live preview renders multi-line text like the site (escaped + <
     Setting::set('bootstrap_theme_header_banner_content', "سطر یک\nسطر دو <x>");
     $html = $this->get('/')->assertOk()->getContent();
     expect($html)->toContain('<div class="bs-banner-body flex-grow-1 text-center">سطر یک<br />' . "\n" . 'سطر دو &lt;x&gt;</div>')
-        ->toContain("else setBanner(bscEscapeHtml((bv2.content || '').trim()).replace(/\\r?\\n/g, '<br>\\n'), true);");
+        ->toContain("var bnText = bscEscapeHtml((bv2.content || '').trim()).replace(/\\r?\\n/g, '<br>\\n');");
 });
 
 test('the menu overlay keeps only header bars above it; other bars rise only while their dropdown is open', function () {
@@ -55,4 +55,45 @@ test('panel: the banner pencil opens the chosen page in ArtMentor and the icon h
 
     $this->postJson('/admin/themes/bootstrap-classic/customizer', ['primary_color' => '#0d6efd', 'secondary_color' => '#6c757d', 'dark_mode' => false, 'header_banner_icon' => ''])->assertOk();
     expect(Setting::get('bootstrap_theme_header_banner_icon'))->toBe('');
+});
+
+/**
+ * audit دوم ۲۰۲۶-۱۰-۱۶.
+ */
+test('dropdown effect keyframes never animate transform (Popper positions bar dropdowns with an inline transform)', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    Setting::set('bootstrap_theme_menu_dropdown_effect', 'fade-bottom');
+    $html = $this->get('/')->assertOk()->getContent();
+    preg_match_all('~@keyframes bsdd\w+ \{.*\}\s*\}~U', $html, $m);
+    expect(count($m[0]))->toBeGreaterThanOrEqual(15);
+    foreach ($m[0] as $kf) {
+        expect($kf)->not->toContain('transform:');
+    }
+    expect($html)->toContain('@keyframes bsddFadeBottom { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: none; } }');
+});
+
+test('every «افکت منوهای داخلی» option animates the hover-opened third level', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $panel = file_get_contents(resource_path('views/admin/themes/bootstrap-customizer/header-extra.blade.php'));
+    preg_match('~id="pbcMenuInnerEffect">(.*?)</select>~s', $panel, $sel);
+    preg_match_all('~<option value="([a-z0-9-]+)"~', $sel[1], $opts);
+    $values = array_values(array_diff($opts[1], ['default']));
+    expect($values)->toHaveCount(8);
+
+    $html = $this->get('/')->assertOk()->getContent();
+    foreach ($values as $v) {
+        expect($html)->toContain('body.bs-mi-' . $v . ' .bsc-el-sub:is(:hover, :focus-within) > .bsc-el-level3 { animation-name: bsdd');
+    }
+    // سطح سوم هرگز .show نمی‌گیره ⇒ سلکتور قدیمی بی‌اثر حذف
+    expect($html)->not->toContain('.dropdown-menu .dropdown-menu.show');
+});
+
+test('the banner live preview falls back to the text when the chosen page renders nothing (draft), like the site', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $draft = \App\Models\Page::create(['title' => 'B', 'slug' => 'hx-draft-banner', 'status' => 'draft', 'content' => '<p>x</p>']);
+    Setting::set('bootstrap_theme_header_banner_select', 'page:' . $draft->id);
+    Setting::set('bootstrap_theme_header_banner_content', 'متن بنر');
+    $html = $this->get('/')->assertOk()->getContent();
+    expect($html)->toContain('<div class="bs-banner-body flex-grow-1 text-center">متن بنر</div>')
+        ->toContain('setBanner(t !== \'\' ? t : bnText, true);');
 });
