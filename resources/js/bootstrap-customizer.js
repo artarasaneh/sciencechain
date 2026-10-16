@@ -1750,10 +1750,10 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('pbc' + idPrefix + 'Transform').addEventListener('change', function () {
                 draft[draftPrefix + '_transform'] = this.value;
             });
-            wireWidthPair('pbc' + idPrefix + 'WidthNum', 'pbc' + idPrefix + 'WidthRange', draftPrefix + '_width');
-            wireWidthPair('pbc' + idPrefix + 'HeightNum', 'pbc' + idPrefix + 'HeightRange', draftPrefix + '_height');
-            wireWidthPair('pbc' + idPrefix + 'HeightTabletNum', 'pbc' + idPrefix + 'HeightTabletRange', draftPrefix + '_height_tablet');
-            wireWidthPair('pbc' + idPrefix + 'HeightMobileNum', 'pbc' + idPrefix + 'HeightMobileRange', draftPrefix + '_height_mobile');
+            wireWidthPair('pbc' + idPrefix + 'WidthNum', 'pbc' + idPrefix + 'WidthRange', draftPrefix + '_width', true);
+            wireWidthPair('pbc' + idPrefix + 'HeightNum', 'pbc' + idPrefix + 'HeightRange', draftPrefix + '_height', true);
+            wireWidthPair('pbc' + idPrefix + 'HeightTabletNum', 'pbc' + idPrefix + 'HeightTabletRange', draftPrefix + '_height_tablet', true);
+            wireWidthPair('pbc' + idPrefix + 'HeightMobileNum', 'pbc' + idPrefix + 'HeightMobileRange', draftPrefix + '_height_mobile', true);
             wireOptionalColorSwatch('pbc' + idPrefix + 'Color1', draftPrefix + '_color_1');
             wireOptionalColorSwatch('pbc' + idPrefix + 'Color2', draftPrefix + '_color_2');
             wireOptionalColorSwatch('pbc' + idPrefix + 'Color3', draftPrefix + '_color_3');
@@ -2204,9 +2204,23 @@ document.addEventListener('DOMContentLoaded', function () {
     /* ═════════════════════ خط سوم «طرح‌بندی» — عرض سایت/موبایل/تبلت + دو سوییچ ═════════════════════
        فقط انتخاب/ذخیره — اعمال واقعی این عددها روی breakpoint های CSS
        سایت قدم بعدی است. */
-    function wireWidthPair(numId, rangeId, field) {
+    /**
+     * باکس عدد + اسلایدر یک فیلد عددی.
+     * `clamp` (فقط جداکننده‌ها، wireDividerPicker): مقدار تایپ‌شده به بازه‌ی min/max خودِ اسلایدر و عدد صحیح محدود
+     * می‌شه (نمایش باکس بعد از ترک فوکوس اصلاح می‌شه). 🐛 قبلاً مثلاً عرض ۳۰۰ تایپ می‌شد، پیش‌نمایش ۳۰۰٪ نشون می‌داد
+     * ولی «انتشار» با ۴۲۲ (حداکثر ۲۰۰ سرور) کل درخواست — همه‌ی تغییرات دیگه — رو رد می‌کرد.
+     * @param {string} numId
+     * @param {string} rangeId
+     * @param {string} field
+     * @param {boolean} [clamp=false]
+     */
+    function wireWidthPair(numId, rangeId, field, clamp = false) {
         const num = document.getElementById(numId);
         const range = document.getElementById(rangeId);
+        const fit = v => (clamp ? Math.min(+range.max, Math.max(+range.min, Math.round(v))) : v);
+        if (clamp) {
+            num.addEventListener('change', () => { if (num.value !== '' && Number.isFinite(+num.value)) num.value = draft[field]; });
+        }
         // طبق درخواست صریح کاربر: باکس عدد همیشه خالی نمایش داده بشه —
         // حتی وقتی مقدار واقعی (پیش‌فرض یا قبلاً ذخیره‌شده) در
         // draft[field] موجوده؛ فقط نمایشه، مقدار واقعی دست‌نخورده
@@ -2217,7 +2231,8 @@ document.addEventListener('DOMContentLoaded', function () {
         range.value = draft[field];
         num.addEventListener('input', () => {
             if (num.value === '') return; // خالی‌کردن دستی = «همون مقدار قبلی/پیش‌فرض بمونه»
-            draft[field] = +num.value;
+            if (clamp && !Number.isFinite(+num.value)) return;
+            draft[field] = fit(+num.value);
             range.value = draft[field];
         });
         range.addEventListener('input', () => {
