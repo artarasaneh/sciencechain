@@ -1311,14 +1311,20 @@ function bscBarVisibility(prefix) {
     if (prefix === 'main') { var nav = document.querySelector('.bsc-main-header nav.navbar'); if (nav) nav.style.display = any ? 'none' : ''; }
     if (prefix === 'mobilehdr') { var nav2 = document.querySelector('.bsc-main-header nav.navbar'); if (nav2) { nav2.classList.toggle('d-none', any); nav2.classList.toggle('d-lg-block', any); } }
 }
-/* آخرین دیتای زنده‌ی هر ناحیه — چون تغییر لوگو باید بلافاصله توی هر ۳
-   ناحیه (نه فقط navbar-brand) هم منعکس بشه، بدون نیاز به یک پیام جدا
-   از پنل برای هر ناحیه. */
-var bscTopbarZoneData = { topbar_left: [], topbar_center: [], topbar_right: [] };
+/* آخرین دیتای زنده‌ی هر ناحیه — چون تغییر لوگو باید بلافاصله توی همه‌ی
+   ناحیه‌ها (نه فقط navbar-brand) هم منعکس بشه، بدون نیاز به یک پیام جدا
+   از پنل برای هر ناحیه.
+   🐛 قبلاً فقط ۳ ناحیه‌ی «نوار بالا» دوباره رندر می‌شد؛ المان «لوگو»/«لوگوی
+   جایگزین» (و «شبکه‌های اجتماعی») داخل نوارهای اصلی/پائین/موبایل/پاورقی با
+   تغییر زنده‌ی لوگو عوض نمی‌شد. حالا هر ناحیه‌ای که دیتاش از پنل رسیده دوباره
+   رندر می‌شه؛ ناحیه‌ای که هنوز دیتا نگرفته دست نمی‌خوره (قبلاً با [] اولیه
+   محتوای رندر سرور «نوار بالا» تا رسیدن پیام‌های ناحیه پاک می‌شد). */
+var bscTopbarZoneData = {};
 function bscRerenderTopbarZones() {
-    bscRenderTopbarZone(document.querySelector('.bsc-topbar-left'), bscTopbarZoneData.topbar_left, BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
-    bscRenderTopbarZone(document.querySelector('.bsc-topbar-center'), bscTopbarZoneData.topbar_center, BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
-    bscRenderTopbarZone(document.querySelector('.bsc-topbar-right'), bscTopbarZoneData.topbar_right, BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
+    Object.keys(bscTopbarZoneData).forEach(function (f) {
+        var zp = f.split('_')[0], zn = f.split('_')[1];
+        bscRenderTopbarZone(document.querySelector(zp === 'topbar' ? '.bsc-topbar-' + zn : '.bsc-' + zp + '-' + zn), bscTopbarZoneData[f], BSC_LOGO_URL, BSC_LOGO_ALT_URL, BSC_SITE_NAME);
+    });
 }
 function bscEnsureLiveStyleTag(id, insertBeforeId) {
     var el = document.getElementById(id);
