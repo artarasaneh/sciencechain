@@ -29,7 +29,9 @@
         var b = document.body, mob = mobileOn();
         var on = !!mark && (mob || b.classList.contains('bsc-st-main')) && window.scrollY > 0;
         if (on) {
-            var off = mob ? 0 : parseFloat(document.documentElement.style.getPropertyValue('--bsc-st-off-main')) || 0;
+            // جای چسبیدن = نوار ادمین (اگه هست) + نوار بالای چسبان (فقط دسکتاپ)
+            var off = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bsc-admin-bar')) || 0)
+                + (mob ? 0 : parseFloat(document.documentElement.style.getPropertyValue('--bsc-st-off-main')) || 0);
             on = mark.getBoundingClientRect().top < off;
         }
         b.classList.toggle('bsc-st-stuck', on);

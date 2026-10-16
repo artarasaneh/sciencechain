@@ -68,8 +68,8 @@ test('every «نوع» makes exactly its bars sticky (bottom bar included)', fun
 test('sticky bars stack: offsets script + bottom bar rule', function () {
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     $html = $this->get('/')->assertOk()->getContent();
-    expect($html)->toContain('body.bsc-st-bot .bsc-bar-bottombar { position: sticky; top: var(--bsc-st-off-bot, 0px);')
-        ->toContain('body.bsc-st-main .bsc-main-header { position: sticky; top: var(--bsc-st-off-main, 0px);')
+    expect($html)->toContain('body.bsc-st-bot .bsc-bar-bottombar { position: sticky; top: calc(var(--bsc-admin-bar, 0px) + var(--bsc-st-off-bot, 0px));')
+        ->toContain('body.bsc-st-main .bsc-main-header { position: sticky; top: calc(var(--bsc-admin-bar, 0px) + var(--bsc-st-off-main, 0px));')
         ->toContain('window.bscStickyOffsets = function () { offsets(); stuck(); };')
         ->toContain("sb.classList.toggle('bsc-st-bot', ['bottombar-sticky', 'all-headers', 'bottombar-plus-main', 'topbar-plus-bottombar']");
 });
@@ -98,7 +98,7 @@ test('«موبایل چسبان» overrides below 992px: empty follows desktop, 
     $html = $this->get('/')->assertOk()->getContent();
     expect(array_values(array_filter(explode(' ', preg_match('/<body class="([^"]*)"/', $html, $m) ? $m[1] : ''), fn ($c) => str_starts_with($c, 'bsc-stm-'))))->toBe($classes)
         ->and($html)->toContain('@media (max-width: 991.98px) {')
-        ->toContain('body.bsc-stm-on .bsc-main-header { position: sticky; top: 0; z-index: 1020; }')
+        ->toContain('body.bsc-stm-on .bsc-main-header { position: sticky; top: var(--bsc-admin-bar, 0px); z-index: 1020; }')
         ->toContain("sb.classList.toggle('bsc-stm-on', stv.mobile === 'sticky' || stv.mobile === 'smart-sticky');");
 })->with([
     ['', []],
