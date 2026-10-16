@@ -41,7 +41,7 @@ import { customCodesDraft, initCustomCodesSection, resendCustomCodesPreview } fr
 import { seoLabelsDraft, initSeoLabelsSection, resendSeoLabelsPreview } from './bootstrap-customizer/sections/seo-labels.js';
 import { generalSpeedDraft, initGeneralSpeedSection } from './bootstrap-customizer/sections/general-speed.js';
 // «سربرگ ‹ لوگو» — کل JS این بخش (GSE، draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
-import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview } from './bootstrap-customizer/sections/header-logo.js';
+import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview, logoAltEnabled } from './bootstrap-customizer/sections/header-logo.js';
 import { blogArchiveSettingsDraft, initBlogArchiveSettingsSection, resendBlogArchiveSettingsPreview } from './bootstrap-customizer/sections/blog-archive-settings.js';
 // «وبلاگ ‹ تنظیمات برای هر نوشته» — کل JS این بخش (draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { blogSingleSettingsDraft, initBlogSingleSettingsSection, resendBlogSingleSettingsPreview } from './bootstrap-customizer/sections/blog-single-settings.js';
@@ -2294,7 +2294,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* ───────────── «سربرگ ‹ لوگو» ─────────────
        کل رفتار این بخش در bootstrap-customizer/sections/header-logo.js. */
-    initHeaderLogoSection({ draft, sendPreview, wireImageUploadField });
+    initHeaderLogoSection({ draft, sendPreview });
 
     /* ───────────── «سربرگ ‹ سربرگ (الگوی دلخواه)» ─────────────
        کل رفتار این بخش در bootstrap-customizer/sections/header-pattern.js. */
@@ -3373,11 +3373,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         <div class="pbc-field-label" style="margin-bottom:${TOPBAR_TYPES_WITH_FIELDS.includes(item.type) ? '12px' : '0'}">
                             <span>المان</span>
                             <select class="pbc-select" data-tb-field="type">
-                                ${TOPBAR_ELEMENT_TYPES.map(t => `<option value="${t.value}" ${item.type === t.value ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
+                                ${TOPBAR_ELEMENT_TYPES.map(t => `<option value="${t.value}" ${item.type === t.value ? 'selected' : ''} ${t.value === 'logo-alt' && !logoAltEnabled(draft) ? 'disabled' : ''}>${escapeHtml(t.label)}</option>`).join('')}
                             </select>
                         </div>
                         ${item.type === 'logo' ? topbarLogoFieldsHtml(item, zonePrefix + '-el-logo-slogan') : ''}
-                        ${item.type === 'logo-alt' ? topbarLogoFieldsHtml(item, zonePrefix + '-el-logo-alt-slogan') : ''}
+                        ${item.type === 'logo-alt' ? `<fieldset class="pbc-logo-alt-fields" ${logoAltEnabled(draft) ? '' : 'disabled'}>${topbarLogoFieldsHtml(item, zonePrefix + '-el-logo-alt-slogan')}</fieldset>` : ''}
                         ${item.type === 'menu' ? topbarMenuFieldsHtml(item) : ''}
                         ${item.type === 'image' ? topbarImageFieldsHtml(item, idx, listElId, zonePrefix) : ''}
                         ${item.type === 'search' ? topbarSearchFieldsHtml(item, zonePrefix) : ''}

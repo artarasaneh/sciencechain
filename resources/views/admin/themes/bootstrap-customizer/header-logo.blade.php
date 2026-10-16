@@ -5,9 +5,10 @@
      ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/header-logo.js
                             (کاشی‌های GSE + کلیدهای draft + رفتار پنل + ارسال پیش‌نمایش بعد از لود آیفریم)
      ③ ذخیره (PHP):         BootstrapCustomizerController — headerLogoDefaults() / headerLogoRules() /
-                            applyHeaderLogoSettings() + ثابت‌های HEADER_LOGO_RESIZE_OPTIONS / HEADER_LOGO_TAYESH_OPTIONS
+                            applyHeaderLogoSettings() + uploadHeaderLogo() (route …/customizer/logo در routes/web.php)
                             (طبق RULES.md ۴.۸ داخل همون کنترلر — grep: headerLogo)
-     ④ آدرس لوگو روی سایت: app/Support/HeaderLogo.php (url / fallbackUrl / altUrl)
+     ④ آدرس لوگو روی سایت: app/Support/HeaderLogo.php (url / fallbackUrl / altUrl) + storeUpload()
+                            (آپلود واقعی در public/uploads/branding با کوچک‌سازی خودکار — نه data-URI)
      ⑤ رندر لوگوی هدر:      resources/themes/bootstrap-classic/views/frontend/partials/_header_logo_brand.blade.php
      ⑥ پیش‌نمایش زنده‌ی سایت: resources/themes/bootstrap-classic/views/frontend/partials/_header_logo_preview.blade.php
      ⑦ تست:                 tests/Feature/CustomizerHeaderLogoTest.php + CustomizerLogoPreviewTest.php
@@ -15,15 +16,21 @@
      import/صدا زدن در bootstrap-customizer.js؛ @include ⑤ در components/theme/header.blade.php؛
      @include ⑥ و دو شاخه‌ی header_logo_* در listener پیام‌ها + CSS .bsc-brand + کلیدهای
      logo_style/logo_alt_text_style در نقشه‌ی سلکتورهای GSE در layouts/app.blade.php قالب؛
-     المان‌های «لوگو»/«لوگوی جایگزین» نوار بالا: bs_render_topbar_element() در app/helpers.php.
+     المان‌های «لوگو»/«لوگوی جایگزین» نوار بالا: bs_render_topbar_element() در app/helpers.php
+     (بقیه‌ی نوارها: bs_render_bar() همون‌جا، آدرس‌ها از ④)؛ بازرندر زنده‌ی همه‌ی ناحیه‌ها با
+     تغییر لوگو: bscRerenderTopbarZones() در layouts/app.blade.php قالب.
+     «لوگوی جایگزین» تا تصویر نداره بی‌اثره: return '' در bs_render_topbar_element()/bscRenderTopbarElement()
+     (مدیر واردشده به‌جاش راهنمای HeaderLogo::ALT_HINT می‌بینه — showAltHint() / BSC_LOGO_ALT_HINT در ⑥)؛
+     غیرفعال‌سازی پنل: logoAltEnabled()/syncLogoAltAvailability() در ② + fieldset.pbc-logo-alt-fields و گزینه‌ی
+     دراپ‌داون «المان» در createElementZoneRepeater (bootstrap-customizer.js) + CSS .is-disabled در bootstrap-customizer.blade.php.
 
      «لوگو» یک override واقعیه (تصمیم صریح کاربر، ۲۰۲۶-۰۹-۱۳): اگه ست
      بشه، جای لوگوی سراسری سایت روی همین قالب می‌شینه (navbar-brand +
      المان «لوگو»ی نوار بالا). «لوگوی جایگزین» تصویر المان «لوگوی
-     جایگزین»ی نوار بالاست. «متن راهنما»ی مرجع طبق دستور صریح کاربر
-     کلاً حذف شد. «افکت شیب»: فقط UI+ذخیره (Honest Gap — هیچ رندری روی
-     سایت نداره)؛ دو دراپ‌داونش منتظر اسکرین‌شات بعدی برای بقیه‌ی
-     گزینه‌ها. --}}
+     جایگزین»ی نوارهاست و تا خالیه هیچ اثری نداره (نه نام سایت؛ تصمیم صریح
+     کاربر ۲۰۲۶-۱۰-۱۶). «متن راهنما»ی مرجع طبق دستور صریح کاربر
+     کلاً حذف شد. «افکت شیب» (فقط UI+ذخیره، بدون اثر روی سایت) به دستور
+     کاربر حذف شد (۲۰۲۶-۱۰-۱۶). --}}
 <div class="pbc-page" data-page="header-logo">
     <div class="pbc-crumb" data-goto="header"><i class="ti ti-arrow-big-right-lines"></i><span>لوگو</span></div>
 
@@ -39,6 +46,7 @@
         </div>
         <p class="pbc-field-hint">خالی‌گذاشتن یعنی از لوگوی پیش‌فرض/سراسری سایت استفاده بشه.</p>
     </div>
+    <script>window.pbcHeaderLogoUploadUrl = @json(route('admin.themes.bootstrap.customizer.logo'));</script>
 
     <div class="pbc-field">
         <div class="pbc-field-label">
@@ -48,44 +56,6 @@
             <button type="button" class="pbc-btn-small" id="pbcHeaderLogoAltPick">بارگذاری</button>
             <input type="file" id="pbcHeaderLogoAltFile" accept="image/*" style="display:none">
             <input type="text" class="pbc-color-hex" id="pbcHeaderLogoAltUrl" style="flex:1" value="{{ $settings['header_logo_alt_image'] }}">
-        </div>
-    </div>
-
-    <div class="pbc-section-bar"><span>افکت شیب</span> <i class="fa-solid fa-wand-magic-sparkles"></i></div>
-
-    <div class="pbc-field">
-        <div class="pbc-field-label">
-            <span>افکت شیب</span>
-            <div style="display:flex;align-items:center;gap:8px">
-                <span id="pbcHeaderLogoShapeStateText" style="font-size:11.5px;color:#9aa4b2">{{ $settings['header_logo_shape_effect_enabled'] ? 'فعال' : 'غیرفعال' }}</span>
-                <label class="pbc-switch">
-                    <input type="checkbox" id="pbcHeaderLogoShapeEnabled" {{ $settings['header_logo_shape_effect_enabled'] ? 'checked' : '' }}>
-                    <span class="pbc-switch-track"></span>
-                </label>
-            </div>
-        </div>
-    </div>
-
-    <div id="pbcHeaderLogoShapeFields" style="{{ $settings['header_logo_shape_effect_enabled'] ? '' : 'display:none' }}">
-        <div class="pbc-field">
-            <div class="pbc-field-label">
-                <span>تغییر اندازه</span>
-                <select class="pbc-select" id="pbcHeaderLogoShapeResize">
-                    @foreach (['disabled' => '~ غیرفعال ~', '0.9' => '0.9', '1' => '1', '1.1' => '1.1'] as $rzVal => $rzLabel)
-                        <option value="{{ $rzVal }}" {{ $settings['header_logo_shape_resize'] === $rzVal ? 'selected' : '' }}>{{ $rzLabel }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-        <div class="pbc-field">
-            <div class="pbc-field-label">
-                <span>تایش</span>
-                <select class="pbc-select" id="pbcHeaderLogoShapeTayesh">
-                    @foreach (['disabled' => '~ غیرفعال ~', '0.8' => '0.8', '0.9' => '0.9', '1' => '1', '1.1' => '1.1', '1.2' => '1.2'] as $tyVal => $tyLabel)
-                        <option value="{{ $tyVal }}" {{ $settings['header_logo_shape_tayesh'] === $tyVal ? 'selected' : '' }}>{{ $tyLabel }}</option>
-                    @endforeach
-                </select>
-            </div>
         </div>
     </div>
 

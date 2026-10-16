@@ -359,6 +359,9 @@
         .pbc-tile:hover { background: #2b3644; color: #fff; }
         .pbc-tile i { font-size: 17px; color: #8a94a3; flex: none; }
         .pbc-tile:hover i { color: #4d94ff; }
+        {{-- «سربرگ ‹ لوگو» — «لوگوی جایگزین» بدون تصویر ⇒ کاشی/فیلدهای مرتبطش غیرفعال (همون opacity .pbc-btn-publish:disabled)؛ sections/header-logo.js --}}
+        .pbc-tile.is-disabled, fieldset.pbc-logo-alt-fields:disabled { opacity: .6; pointer-events: none; }
+        fieldset.pbc-logo-alt-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
         {{-- ⚠️ قانون دائمی («ثابت بودن ارتفاع دکمه‌ها») — ۲۰۲۶-۰۹-۱۳:
              هیچ دکمه/کاشی‌ای هرگز نباید با متن بلند ارتفاعش زیاد بشه؛
              متن تا جایی که جا می‌شه نشون داده می‌شه، بقیه‌ش «…» می‌شه،

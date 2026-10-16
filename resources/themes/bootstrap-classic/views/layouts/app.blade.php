@@ -120,8 +120,8 @@
             'h5_style'          => \App\Support\Typography::headingSelector(5),
             'h6_style'          => \App\Support\Typography::headingSelector(6),
             'paragraphs_style'  => 'p',
-            'logo_style'          => '.navbar-brand img',
-            'logo_alt_text_style' => '.navbar-brand',
+            'logo_style'          => '.navbar-brand img, .bsc-topbar-el-logo img',
+            'logo_alt_text_style' => '.bsc-topbar-el-logo-alt img',
             'topbar_el_logo_slogan_style' => '.bsc-topbar-logo-slogan',
             'page_loading_loader_style' => '.bsc-pl-loader',
             'topbar_el_search_icon_style' => '.bsc-el-search-icon',
@@ -308,8 +308,8 @@
         }
 /* متن کم‌رنگ: به‌جای text-muted (با !important) از opacity استفاده می‌شود تا رنگ کانتینر (GSE) به آن برسد */
 .bs-muted { opacity: .65; }
-/* لوگو (navbar-brand): به‌جای fw-bold/fs-4 (با !important) — همون مقادیر بوت‌استرپ، بدون !important،
-   تا «اندازه/وزن فونت» کاشی GSE «لوگوی جایگزین» (سلکتور .navbar-brand، بعد از این بلوک چاپ می‌شه) غالب بشه */
+/* لوگو (navbar-brand): به‌جای fw-bold/fs-4 (با !important) — همون مقادیر بوت‌استرپ، بدون !important
+   (کاشی GSE «لوگوی جایگزین» از ۲۰۲۶-۱۰-۱۶ دیگه .navbar-brand نیست — تصویر المان «لوگوی جایگزین»ه) */
 .bsc-brand { font-weight: 700; font-size: calc(1.275rem + .3vw); }
 @media (min-width: 1200px) { .bsc-brand { font-size: 1.5rem; } }
 :where(.bs-mutedtxt) { color: var(--bs-secondary-color); } /* مثل text-muted ولی بدون !important تا رنگ «استایل» پنل غالب شود */
@@ -409,6 +409,10 @@
         .bsc-bar .bsc-topbar-zone:nth-child(3) { grid-column: 3; justify-self: end; }
         .bsc-topbar-el { display: flex; align-items: center; gap: 8px; }
         .bsc-topbar-el-logo img { display: block; }
+        /* «سربرگ ‹ لوگو» (تصمیم صریح کاربر، ۲۰۲۶-۱۰-۱۶): المان لوگو/لوگوی جایگزین بدون «اندازه» ⇒ حداکثر
+           ارتفاع ۴۴px، همون سقف navbar-brand (قبلاً اندازه‌ی واقعی فایل، که با آپلود واقعی تا ۸۰۰px می‌شد).
+           specificity صفر ⇒ «اندازه» (inline) و کاشی GSE «طرح» همیشه غالب‌اند. */
+        :where(.bsc-topbar-el-logo, .bsc-topbar-el-logo-alt) > img:where(:not([style*="height"])) { max-height: 44px; width: auto; }
         /* شعار «لوگو» و «لوگوی جایگزین» یک فیلد با منطق یکسان‌اند (ر.ک. آرشیو)
            ⇒ ظاهر پیش‌فرض یکسان؛ قبلاً فقط کلاس اولی این قانون رو داشت و شعار
            لوگوی جایگزین ۱۳px و تیره رندر می‌شد (باگ پیداشده در audit «متن
@@ -890,7 +894,7 @@ var BSC_GSE_SELECTORS = {
     sidebar_style: '.bs-sbl-col', widgets_style: ':where(.bs-sbl-col) [data-widget-id]',
     menus_style: '.navbar-nav .nav-link',
     h1_style: 'h1', h2_style: 'h2', h3_style: 'h3', h4_style: 'h4', h5_style: 'h5', h6_style: 'h6',
-    paragraphs_style: 'p', logo_style: '.navbar-brand img', logo_alt_text_style: '.navbar-brand',
+    paragraphs_style: 'p', logo_style: '.navbar-brand img, .bsc-topbar-el-logo img', logo_alt_text_style: '.bsc-topbar-el-logo-alt img',
     topbar_el_logo_slogan_style: '.bsc-topbar-logo-slogan',
     share_title_style: '.bs-share-title', share_container_style: '.bs-share', share_icons_style: '.bs-share-icon', social_icons_style: '.bsc-el-social-link, .bs-mm-social .bs-share-icon', social_container_style: '.bsc-el-social, .bs-mm-social', share_inline_title_style: '.bs-share-inline-title',
     footer_widgets_container_style: '.bs-fw-container', footer_widgets_inner_row_style: '.bs-fw-inner-row', footer_widgets_widgets_style: '.bs-fw-col',
@@ -1109,6 +1113,8 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
     });
     var wrap = function (cls, inner) { return '<div class="bsc-topbar-el ' + cls + '" style="' + E(gapStyle) + '">' + inner + '</div>'; };
     var type = item.type;
+    // «لوگوی جایگزین» بی‌تصویر ⇒ فقط راهنمای مدیر، وگرنه هیچی (آینه‌ی bs_render_topbar_element)
+    if (type === 'logo-alt' && !logoAltUrl) return BSC_LOGO_ALT_HINT ? wrap('bsc-topbar-el-logo-alt', '<span class="bsc-topbar-el-logo-alt-text">' + E(BSC_LOGO_ALT_HINT) + '</span>') : '';
     if (type === 'logo' || type === 'logo-alt') {
         var sizeValue = (item.size && item.size.value !== undefined) ? item.size.value : '';
         var sizeStyle = sizeValue !== '' ? ('height:' + sizeValue + 'px;') : '';
