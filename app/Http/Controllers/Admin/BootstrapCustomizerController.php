@@ -2414,8 +2414,8 @@ class BootstrapCustomizerController extends Controller
         $settings['footer_divider_transform'] = Setting::get('bootstrap_theme_footer_divider_transform', 'default');
         $settings['footer_divider_width'] = (int) Setting::get('bootstrap_theme_footer_divider_width', 100);
         $settings['footer_divider_height'] = (int) Setting::get('bootstrap_theme_footer_divider_height', 100);
-        $settings['footer_divider_height_tablet'] = (int) Setting::get('bootstrap_theme_footer_divider_height_tablet', 100);
-        $settings['footer_divider_height_mobile'] = (int) Setting::get('bootstrap_theme_footer_divider_height_mobile', 100);
+        $settings['footer_divider_height_tablet'] = bs_divider_inherit_value(Setting::get('bootstrap_theme_footer_divider_height_tablet', ''));
+        $settings['footer_divider_height_mobile'] = bs_divider_inherit_value(Setting::get('bootstrap_theme_footer_divider_height_mobile', ''));
         $settings['footer_divider_color_1'] = Setting::get('bootstrap_theme_footer_divider_color_1', '');
         $settings['footer_divider_color_2'] = Setting::get('bootstrap_theme_footer_divider_color_2', '');
         $settings['footer_divider_color_3'] = Setting::get('bootstrap_theme_footer_divider_color_3', '');
@@ -2461,10 +2461,10 @@ class BootstrapCustomizerController extends Controller
         if (isset($data['footer_divider_height'])) {
             Setting::set('bootstrap_theme_footer_divider_height', (string) $data['footer_divider_height']);
         }
-        if (isset($data['footer_divider_height_tablet'])) {
+        if (array_key_exists('footer_divider_height_tablet', $data)) { // null/'' = «خودکار» (ارث از اندازه‌ی بزرگ‌تر)
             Setting::set('bootstrap_theme_footer_divider_height_tablet', (string) $data['footer_divider_height_tablet']);
         }
-        if (isset($data['footer_divider_height_mobile'])) {
+        if (array_key_exists('footer_divider_height_mobile', $data)) { // null/'' = «خودکار» (ارث از اندازه‌ی بزرگ‌تر)
             Setting::set('bootstrap_theme_footer_divider_height_mobile', (string) $data['footer_divider_height_mobile']);
         }
         if (array_key_exists('footer_divider_color_1', $data)) {
@@ -2495,8 +2495,8 @@ class BootstrapCustomizerController extends Controller
         $settings['title_breadcrumb_divider_transform'] = Setting::get('bootstrap_theme_title_breadcrumb_divider_transform', 'default');
         $settings['title_breadcrumb_divider_width'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_divider_width', 100);
         $settings['title_breadcrumb_divider_height'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_divider_height', 100);
-        $settings['title_breadcrumb_divider_height_tablet'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_divider_height_tablet', 100);
-        $settings['title_breadcrumb_divider_height_mobile'] = (int) Setting::get('bootstrap_theme_title_breadcrumb_divider_height_mobile', 100);
+        $settings['title_breadcrumb_divider_height_tablet'] = bs_divider_inherit_value(Setting::get('bootstrap_theme_title_breadcrumb_divider_height_tablet', ''));
+        $settings['title_breadcrumb_divider_height_mobile'] = bs_divider_inherit_value(Setting::get('bootstrap_theme_title_breadcrumb_divider_height_mobile', ''));
         $settings['title_breadcrumb_divider_color_1'] = Setting::get('bootstrap_theme_title_breadcrumb_divider_color_1', '');
         $settings['title_breadcrumb_divider_color_2'] = Setting::get('bootstrap_theme_title_breadcrumb_divider_color_2', '');
         $settings['title_breadcrumb_divider_color_3'] = Setting::get('bootstrap_theme_title_breadcrumb_divider_color_3', '');
@@ -2543,10 +2543,10 @@ class BootstrapCustomizerController extends Controller
         if (isset($data['title_breadcrumb_divider_height'])) {
             Setting::set('bootstrap_theme_title_breadcrumb_divider_height', (string) $data['title_breadcrumb_divider_height']);
         }
-        if (isset($data['title_breadcrumb_divider_height_tablet'])) {
+        if (array_key_exists('title_breadcrumb_divider_height_tablet', $data)) { // null/'' = «خودکار» (ارث از اندازه‌ی بزرگ‌تر)
             Setting::set('bootstrap_theme_title_breadcrumb_divider_height_tablet', (string) $data['title_breadcrumb_divider_height_tablet']);
         }
-        if (isset($data['title_breadcrumb_divider_height_mobile'])) {
+        if (array_key_exists('title_breadcrumb_divider_height_mobile', $data)) { // null/'' = «خودکار» (ارث از اندازه‌ی بزرگ‌تر)
             Setting::set('bootstrap_theme_title_breadcrumb_divider_height_mobile', (string) $data['title_breadcrumb_divider_height_mobile']);
         }
         if (array_key_exists('title_breadcrumb_divider_color_1', $data)) {

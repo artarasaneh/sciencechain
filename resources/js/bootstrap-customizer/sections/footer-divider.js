@@ -23,8 +23,8 @@ export function footerDividerDraft() {
         footer_divider_transform: document.getElementById('pbcFooterDividerTransform').value,
         footer_divider_width: window.pbcInitialFooterDividerWidth || 100,
         footer_divider_height: window.pbcInitialFooterDividerHeight || 100,
-        footer_divider_height_tablet: window.pbcInitialFooterDividerHeightTablet || 100,
-        footer_divider_height_mobile: window.pbcInitialFooterDividerHeightMobile || 100,
+        footer_divider_height_tablet: window.pbcInitialFooterDividerHeightTablet ?? '', // '' = «خودکار» (ارث از اندازه‌ی بزرگ‌تر)
+        footer_divider_height_mobile: window.pbcInitialFooterDividerHeightMobile ?? '', // '' = «خودکار» (ارث از اندازه‌ی بزرگ‌تر)
         footer_divider_color_1: window.pbcInitialFooterDividerColor1 || '',
         footer_divider_color_2: window.pbcInitialFooterDividerColor2 || '',
         footer_divider_color_3: window.pbcInitialFooterDividerColor3 || '',

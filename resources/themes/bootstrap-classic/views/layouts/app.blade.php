@@ -1853,7 +1853,9 @@ window.addEventListener('message', function (event) {
             if (isT ? tr2.indexOf('top') === 0 : tr2.indexOf('bottom') !== 0) tt.push('scaleY(-1)'); if (/flip$/.test(tr2)) tt.push('scaleX(-1)');
             var fw = Math.max(1, Math.min(300, parseInt(fd.width, 10) || 100)), fh = Math.max(0, parseInt(fd.height, 10) || 0);
             // ارتفاع تبلت/موبایل + لایه‌های پشتیِ «رنگ ۲»/«رنگ ۳» — آینه‌ی bs_divider_html/bs_divider_responsive_css (app/helpers.php)
-            var fht = fd.heightTablet == null ? fh : Math.max(0, parseInt(fd.heightTablet, 10) || 0), fhm = fd.heightMobile == null ? fht : Math.max(0, parseInt(fd.heightMobile, 10) || 0);
+            // تبلت/موبایل خالی = «خودکار» (ارث از اندازه‌ی بزرگ‌تر) — آینه‌ی bs_divider_inherit_value
+            var finh = function (v, up) { return v == null || String(v).trim() === '' ? up : Math.max(0, parseInt(v, 10) || 0); };
+            var fht = finh(fd.heightTablet, fh), fhm = finh(fd.heightMobile, fht);
             var fid = isT ? 'bsTitleDivider' : 'bsFooterDivider', fpath = bscEscapeHtml(shapes[fd.shape]);
             // آینه‌ی bs_divider_html: رنگ پیش‌فرض = رنگ صفحه (بخش همسایه)؛ عرض > ۱۰۰٪ ⇒ حاشیه‌ی منفی مساوی (بدون اسکرول افقی)
             var fdef = 'var(--bs-body-bg)', fmx = fw > 100 ? (100 - fw) / 2 + '%' : 'auto';

@@ -1032,11 +1032,12 @@ if (! function_exists('bs_divider_html')) {
         $tr = (string) $g('transform', 'default');
         $w = max(1, min(300, (int) $g('width', 100)));
         $hh = max(0, (int) $g('height', 100));
-        // 🐛 پیش‌فرض تبلت/موبایل = ۱۰۰ (همون پیش‌فرض پنل/کنترلر). قبلاً به ارتفاعِ اندازه‌ی بزرگ‌تر برمی‌گشت؛ تا وقتی هر
-        // «انتشار» همه‌ی کلیدها رو می‌فرستاد اثری نداشت، ولی با «فقط تغییرات» (۲۰۲۶-۱۰-۱۶) کلید دست‌نخورده ذخیره نمی‌شه ⇒
-        // پنل/پیش‌نمایش ۱۰۰ نشون می‌داد و سایت مثلاً ارتفاع دسکتاپ رو.
-        $ht = max(0, (int) $g('height_tablet', 100));
-        $hm = max(0, (int) $g('height_mobile', 100));
+        // تبلت/موبایل خالی = «خودکار» (تصمیم کاربر ۲۰۲۶-۱۰-۱۶، مدل Elementor): ارث از اندازه‌ی بزرگ‌تر — همون منطق پنل و
+        // پیش‌نمایش (bs_divider_inherit_value). قبلاً پنل ۱۰۰ نشون می‌داد و رندر ارث می‌برد.
+        $ht = bs_divider_inherit_value($g('height_tablet', ''));
+        $ht = $ht === '' ? $hh : max(0, $ht);
+        $hm = bs_divider_inherit_value($g('height_mobile', ''));
+        $hm = $hm === '' ? $ht : max(0, $hm);
         $c1 = trim((string) $g('color_1', ''));
         $c2 = trim((string) $g('color_2', ''));
         $c3 = trim((string) $g('color_3', ''));
@@ -1058,6 +1059,16 @@ if (! function_exists('bs_divider_html')) {
             . ($c2 !== '' ? '<path d="' . e($shapes[$shape]) . '" fill="' . e($c2) . '" transform="scale(1,0.85)"/>' : '')
             . '<path d="' . e($shapes[$shape]) . '" fill="' . e($c1 !== '' ? $c1 : $defaultFill) . '"/></svg></div>'
             . bs_divider_responsive_css($id, $hh, $ht, $hm);
+    }
+}
+
+if (! function_exists('bs_divider_inherit_value')) {
+    /**
+     * ارتفاع تبلت/موبایل جداکننده‌ها: '' (یا null) = «خودکار» (ارث از اندازه‌ی بزرگ‌تر)، وگرنه عدد صحیح ذخیره‌شده.
+     */
+    function bs_divider_inherit_value(mixed $v): int|string
+    {
+        return $v === null || trim((string) $v) === '' ? '' : (int) $v;
     }
 }
 
