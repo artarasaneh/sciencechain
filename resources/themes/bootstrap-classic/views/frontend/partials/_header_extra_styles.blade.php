@@ -21,19 +21,24 @@
         /* بالای پوشش: سربرگ + نوار بالا + نوار پائین سربرگ، و هر نوار دیگه‌ای (مثلاً پاورقی) فقط وقتی منوی کشویی خودش بازه
            (bs-mbo-raise در _header_extra_scripts) — قبلاً .bsc-topbar همه‌ی نوارها رو بالا نگه می‌داشت (۲۰۲۶-۱۰-۰۷). */
         body.bs-mbo .bsc-main-header, body.bs-mbo .bsc-topbar:not(.bsc-bar), body.bs-mbo .bsc-bar-bottombar, body.bs-mbo .bs-mbo-raise { position: relative; z-index: 1030; }
-        @keyframes bsddFadeBottom { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-        @keyframes bsddFadeTop { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
-        @keyframes bsddFadeRight { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
-        @keyframes bsddFadeLeft { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
-        @keyframes bsddZoomIn { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
-        @keyframes bsddZoomOut { from { opacity: 0; transform: scale(1.2); } to { opacity: 1; transform: none; } }
-        @keyframes bsddDiagL { from { opacity: 0; transform: translate(12px, 12px); } to { opacity: 1; transform: none; } }
-        @keyframes bsddDiagR { from { opacity: 0; transform: translate(-12px, 12px); } to { opacity: 1; transform: none; } }
-        @keyframes bsddOpenBottom { from { opacity: 0; transform: scaleY(0); transform-origin: top; } to { opacity: 1; transform: scaleY(1); transform-origin: top; } }
-        @keyframes bsddOpenLeft { from { opacity: 0; transform: scaleX(0); transform-origin: right; } to { opacity: 1; transform: scaleX(1); transform-origin: right; } }
-        @keyframes bsddOpenRight { from { opacity: 0; transform: scaleX(0); transform-origin: left; } to { opacity: 1; transform: scaleX(1); transform-origin: left; } }
+        /* 🐛 افکت‌ها با ویژگی‌های مستقل translate/scale/rotate، نه transform — منوی کشویی نوارها (.bsc-bar) رو Popper با
+           transform درون‌خطی جا می‌ده و انیمیشنِ transform اون رو تا آخر (fill both) خنثی می‌کرد ⇒ منو ۳۸px بالا روی دکمه‌ی
+           خودش می‌افتاد؛ ویژگی‌های مستقل با transform جمع می‌شن (۲۰۲۶-۱۰-۱۶). */
+        @keyframes bsddFadeBottom { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: none; } }
+        @keyframes bsddFadeTop { from { opacity: 0; translate: 0 -12px; } to { opacity: 1; translate: none; } }
+        @keyframes bsddFadeRight { from { opacity: 0; translate: 12px 0; } to { opacity: 1; translate: none; } }
+        @keyframes bsddFadeLeft { from { opacity: 0; translate: -12px 0; } to { opacity: 1; translate: none; } }
+        @keyframes bsddZoomIn { from { opacity: 0; scale: .8; } to { opacity: 1; scale: none; } }
+        @keyframes bsddZoomOut { from { opacity: 0; scale: 1.2; } to { opacity: 1; scale: none; } }
+        @keyframes bsddDiagL { from { opacity: 0; translate: 12px 12px; } to { opacity: 1; translate: none; } }
+        @keyframes bsddDiagR { from { opacity: 0; translate: -12px 12px; } to { opacity: 1; translate: none; } }
+        @keyframes bsddOpenBottom { from { opacity: 0; scale: 1 0; transform-origin: top; } to { opacity: 1; scale: none; transform-origin: top; } }
+        @keyframes bsddOpenLeft { from { opacity: 0; scale: 0 1; transform-origin: right; } to { opacity: 1; scale: none; transform-origin: right; } }
+        @keyframes bsddOpenRight { from { opacity: 0; scale: 0 1; transform-origin: left; } to { opacity: 1; scale: none; transform-origin: left; } }
         @keyframes bsddFade { from { opacity: 0; } to { opacity: 1; } }
         @keyframes bsddCollapse { from { opacity: 0; max-height: 0; overflow: hidden; } to { opacity: 1; max-height: 600px; } }
+        @keyframes bsddRotateIn { from { rotate: y 90deg; } to { rotate: none; } }
+        @keyframes bsddRotateInFade { from { opacity: 0; rotate: y 90deg; } to { opacity: 1; rotate: none; } }
         body.bs-md-fade-bottom .dropdown-menu.show { animation: bsddFadeBottom .25s ease both; } body.bs-md-fade-top .dropdown-menu.show { animation: bsddFadeTop .25s ease both; }
         body.bs-md-fade-right .dropdown-menu.show { animation: bsddFadeRight .25s ease both; } body.bs-md-fade-left .dropdown-menu.show { animation: bsddFadeLeft .25s ease both; }
         body.bs-md-zoom-in .dropdown-menu.show { animation: bsddZoomIn .25s ease both; } body.bs-md-zoom-out .dropdown-menu.show { animation: bsddZoomOut .25s ease both; }
@@ -41,8 +46,17 @@
         body.bs-md-open-bottom .dropdown-menu.show { animation: bsddOpenBottom .25s ease both; } body.bs-md-open-left .dropdown-menu.show { animation: bsddOpenLeft .25s ease both; }
         body.bs-md-open-right .dropdown-menu.show { animation: bsddOpenRight .25s ease both; } body.bs-md-fade .dropdown-menu.show { animation: bsddFade .35s ease both; }
         body.bs-md-collapse .dropdown-menu.show { animation: bsddCollapse .3s ease both; }
-        body.bs-mi-fade-bottom .dropdown-menu .dropdown-menu.show { animation: bsddFadeBottom .25s ease both; } body.bs-mi-zoom-in .dropdown-menu .dropdown-menu.show { animation: bsddZoomIn .25s ease both; }
-        body.bs-mi-fade .dropdown-menu .dropdown-menu.show { animation: bsddFade .35s ease both; }
+        /* 🐛 «افکت منوهای داخلی»: سطح سوم (.bsc-el-level3، bs_bar_menu_child_html) با هاور/فوکوس باز می‌شه و هرگز کلاس
+           .show نمی‌گیره ⇒ قبلاً هیچ گزینه‌ای اثر نداشت (و فقط ۳ تا از ۸ گزینه CSS داشتن) — ۲۰۲۶-۱۰-۱۶ */
+        body[class*="bs-mi-"] .bsc-el-sub:is(:hover, :focus-within) > .bsc-el-level3 { animation-duration: .25s; animation-timing-function: ease; animation-fill-mode: both; }
+        body.bs-mi-fade-bottom .bsc-el-sub:is(:hover, :focus-within) > .bsc-el-level3 { animation-name: bsddFadeBottom; }
+        body.bs-mi-fade-top .bsc-el-sub:is(:hover, :focus-within) > .bsc-el-level3 { animation-name: bsddFadeTop; }
+        body.bs-mi-fade-right .bsc-el-sub:is(:hover, :focus-within) > .bsc-el-level3 { animation-name: bsddFadeRight; }
+        body.bs-mi-fade-left .bsc-el-sub:is(:hover, :focus-within) > .bsc-el-level3 { animation-name: bsddFadeLeft; }
+        body.bs-mi-zoom-in .bsc-el-sub:is(:hover, :focus-within) > .bsc-el-level3 { animation-name: bsddZoomIn; }
+        body.bs-mi-zoom-out .bsc-el-sub:is(:hover, :focus-within) > .bsc-el-level3 { animation-name: bsddZoomOut; }
+        body.bs-mi-rotate-in .bsc-el-sub:is(:hover, :focus-within) > .bsc-el-level3 { animation-name: bsddRotateIn; }
+        body.bs-mi-rotate-in-fade .bsc-el-sub:is(:hover, :focus-within) > .bsc-el-level3 { animation-name: bsddRotateInFade; }
         /* «پیشخوان اضافی سربرگ» — پنل کشویی زیر سربرگ + زبانه‌ی «پیشخوان» (_header_extra_dashboard) */
         .bs-hdash { position: relative; z-index: 1015; }
         .bs-hdash[hidden], .bs-hdash-panel[hidden] { display: none !important; }
