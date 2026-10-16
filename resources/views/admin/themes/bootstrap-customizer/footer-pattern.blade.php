@@ -18,6 +18,9 @@
        #bsFtrPatDesk/#bsFtrPatMob/#bsFtrDefault بالای frontend/partials/_footer.blade.php قالب
        (#bsFtrDefault کل پاورقی پیش‌فرض رو می‌پیچه و تا انتهای همون فایل بسته نمی‌شه)؛
      - پیش‌نمایش سایت: شاخه‌ی مشترک header_pattern/footer_pattern در listener پیام‌های layouts/app.blade.php قالب.
+     - نشانه‌ی <footer> دور الگو: bs_pattern_footer_landmark() در app/helpers.php (آینه‌ی JS: bscFooterLandmark در لایوت)؛
+     - noindex آدرس مستقیم برگه‌ی الگو + حذف از sitemap: App\Support\PatternPage::sitePartIds() (مشترک با سربرگ) ←
+       Front\PermalinkController / Front\SitemapController؛ تست‌ها: tests/Feature/FooterPatternTest.php.
 
      طبق تصریح دقیق کاربر: فقط ۲ دکمه، هر دو عیناً همون closure `$renderPatternOptions`ی
      «سربرگ ‹ الگوی دلخواه» رو reuse می‌کنن — بدون بخش «سربرگ چسبان» که اونجا بود. مقدار ذخیره‌شده

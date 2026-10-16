@@ -30,8 +30,17 @@ class PermalinkController extends Controller
 
         abort_if($slug === '' || str_starts_with($slug, '__'), 404);
 
-        if (Page::where('slug', $slug)->exists()) {
-            return app()->call([app(PageController::class), 'show'], ['slug' => $slug]);
+        $pageId = Page::where('slug', $slug)->value('id');
+        if ($pageId !== null) {
+            $response = app()->call([app(PageController::class), 'show'], ['slug' => $slug]);
+            // برگه‌ای که سربرگ/پاورقی کل سایت شده: محتواش روی همه‌ی صفحات تکرار می‌شه ⇒ آدرس مستقیمش ایندکس نشه
+            // (لینک‌هاش دنبال بشن) — App\Support\PatternPage::sitePartIds()؛ صفحه‌ی اصلی (HomepageResolver) از این مسیر رد نمی‌شه
+            if (in_array((int) $pageId, \App\Support\PatternPage::sitePartIds(), true)) {
+                $response = $response instanceof Response ? $response : response($response);
+                $response->headers->set('X-Robots-Tag', 'noindex, follow');
+            }
+
+            return $response;
         }
 
         // اگر برای نوشته/محصول پیشوند تنظیم شده، آدرس بدون پیشوند با 301 به آدرس درست می‌رود

@@ -89,3 +89,27 @@ test('the same header pattern for desktop and tablet/mobile is rendered once too
         ->and($html)->toContain('<div id="bsHdrPatDesk" class=""><section>HPSAME</section></div>')
         ->toContain('<div id="bsHdrPatMob" class="d-lg-none"></div>');
 });
+
+test('a page used as the site header/footer is noindex and left out of the sitemap', function () {
+    $footer = fpPage('FPSEO');
+    $header = fpPage('HPSEO');
+    $normal = fpPage('NORMAL');
+    fpSet('footer', 'page:' . $footer->id, 'default');
+    fpSet('header', 'default', 'page:' . $header->id);
+
+    expect($this->get('/' . $footer->slug)->assertOk()->headers->get('X-Robots-Tag'))->toBe('noindex, follow')
+        ->and($this->get('/' . $header->slug)->assertOk()->headers->get('X-Robots-Tag'))->toBe('noindex, follow')
+        ->and($this->get('/' . $normal->slug)->assertOk()->headers->get('X-Robots-Tag'))->toBeNull();
+
+    $map = $this->get('/sitemap.xml')->assertOk()->getContent();
+    expect($map)->toContain($normal->slug)->not->toContain($footer->slug)->not->toContain($header->slug);
+});
+
+test('pattern settings do not noindex anything when another theme is active', function () {
+    $footer = fpPage('FPOTHER');
+    fpSet('footer', 'page:' . $footer->id, 'page:' . $footer->id);
+    \App\Models\Theme::query()->update(['is_active' => false]); // قالب دیگه‌ای فعاله
+    app(\App\Services\ThemeService::class)->clearCache();
+
+    expect(\App\Support\PatternPage::sitePartIds())->toBe([]);
+});
