@@ -3085,18 +3085,22 @@ class BootstrapCustomizerController extends Controller
     /**
      * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
      * «تایپوگرافی» در update().
+     *
+     * 🐛 ۲۰۲۶-۱۰-۱۶: فیلدهای متنی با `isset` چک می‌شدند ⇒ «✕» کارت (پاک‌کردن) یا خالی‌کردن دستی و انتشار، مقدار
+     * قدیمی را در DB نگه می‌داشت (ConvertEmptyStringsToNull رشته‌ی خالی را null می‌کند و isset(null) === false) —
+     * همان باگ «برچسب سفید»/«سئو». رفع با array_key_exists.
      */
     private function applyTypographySettings(array $data): void
     {
-        if (isset($data['typo_custom_font_name'])) {
+        if (array_key_exists('typo_custom_font_name', $data)) {
             Setting::set('bootstrap_theme_typo_custom_font_name', $data['typo_custom_font_name']);
         }
         foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
-            if (isset($data['typo_custom_font_' . $tfFormat])) {
+            if (array_key_exists('typo_custom_font_' . $tfFormat, $data)) {
                 Setting::set('bootstrap_theme_typo_custom_font_' . $tfFormat, $data['typo_custom_font_' . $tfFormat]);
             }
         }
-        if (isset($data['typo_wp_editor_font_family'])) {
+        if (array_key_exists('typo_wp_editor_font_family', $data)) {
             Setting::set('bootstrap_theme_typo_wp_editor_font_family', $data['typo_wp_editor_font_family']);
         }
         if (isset($data['typo_disable_google_fonts'])) {
