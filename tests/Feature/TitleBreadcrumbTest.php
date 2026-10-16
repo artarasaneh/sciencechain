@@ -81,3 +81,83 @@ test('text-grid dropdown options never wrap: single-line ellipsis span + full te
         ->toContain('.pbc-sidebar-opt-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }')
         ->toContain('<span id="pbcTitleHeaderPosBtnLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">');
 });
+
+/**
+ * audit دوم ۲۰۲۶-۱۰-۱۶.
+ */
+test('header overlay pulls the title bar under the real header height instead of stacking absolute bars (sticky keeps working)', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    \App\Models\Setting::set('bootstrap_theme_title_breadcrumb_type', 'title-breadcrumb');
+    \App\Models\Setting::set('bootstrap_theme_title_breadcrumb_header_position', 'overlay-all');
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)->toContain('bs-hp-overlay-all')
+        ->toContain('body.bs-hp-overlay-all #bsTitleBar { margin-top: calc(-1 * var(--bs-hp-h, 0px)); padding-top: calc(2.5rem + var(--bs-hp-h, 0px)); }')
+        ->toContain('body.bs-hp-overlay-all:not(.bsc-st-stuck) :is(.bsc-main-header, .bsc-main-header .navbar, .bsc-topbar:not(.bsc-bar), .bsc-bar-bottombar) { background: transparent !important; }')
+        ->toContain("document.documentElement.style.setProperty('--bs-hp-h', h + 'px');")
+        ->not->toContain('position: absolute !important; left: 0; right: 0; z-index: 1030; background: transparent !important;')
+        ->not->toContain('padding-top: 7rem');
+});
+
+function tbPage(array $settings): string
+{
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    foreach ($settings as $k => $v) {
+        Setting::set('bootstrap_theme_' . $k, $v);
+    }
+    $page = \App\Models\Page::firstOrCreate(['slug' => 'tb-test-page'], ['title' => 'برگه‌ی آزمون', 'status' => 'published', 'content' => '<p>متن</p>']);
+
+    return test()->get('/tb-test-page')->assertOk()->getContent();
+}
+
+test('«سربرگ بعد از عنوان» renders the title bar above the header (right after the header banner)', function () {
+    $html = tbPage(['title_breadcrumb_type' => 'title-breadcrumb', 'title_breadcrumb_header_position' => 'after-title']);
+    $bar = strpos($html, '<div id="bsTitleBar"');
+    expect($bar)->not->toBeFalse()
+        ->and($bar)->toBeGreaterThan(strpos($html, '<div id="bsHdrBanner"'))
+        ->and($bar)->toBeLessThan(strpos($html, '<header class="bsc-main-header'))
+        ->and($html)->toContain('<span id="bsTitleBarHome" hidden></span>');
+
+    // پیش‌فرض/«قبل از عنوان»: سر جای خودش، بعد از سربرگ
+    $def = tbPage(['title_breadcrumb_type' => 'title-breadcrumb', 'title_breadcrumb_header_position' => 'before-title']);
+    expect(strpos($def, '<div id="bsTitleBar"'))->toBeGreaterThan(strpos($def, '<header class="bsc-main-header'));
+});
+
+test('custom title types replace the bar with their content; empty/draft content behaves like «پیش‌فرض»', function () {
+    $sc = tbPage(['title_breadcrumb_type' => 'custom-shortcode', 'title_breadcrumb_custom_shortcode' => '<div class="tb-sc-mark">x</div>']);
+    expect($sc)->toContain('<div class="bs-tb-custom-body"><div class="tb-sc-mark">x</div></div>')
+        ->toMatch('~<div id="bsTitleBar" class="bs-tb bs-tb-l-stack is-custom"[^>]*>~')
+        ->toMatch('~<body[^>]*class="[^"]*bs-tb-on bs-tb-custom~');
+
+    $img = tbPage(['title_breadcrumb_type' => 'custom-image', 'title_breadcrumb_custom_image' => '/uploads/branding/x.webp']);
+    expect($img)->toContain('<div class="bs-tb-custom-body"><img src="/uploads/branding/x.webp" alt="" class="d-block w-100"></div>');
+
+    $draft = \App\Models\Page::create(['title' => 'D', 'slug' => 'tb-draft', 'status' => 'draft', 'content' => '<p>DRAFTMARK</p>']);
+    $pg = tbPage(['title_breadcrumb_type' => 'custom-page-content', 'title_breadcrumb_custom_page' => 'page:' . $draft->id]);
+    expect($pg)->not->toContain('DRAFTMARK')->toMatch('~<div id="bsTitleBar" class="bs-tb bs-tb-l-stack"[^>]*hidden~');
+});
+
+test('panel: custom title fields exist, are saved, and the image upload is a real scaled file (admin-only)', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $this->post('/admin/themes/bootstrap-classic/customizer/title-image', ['file' => \Illuminate\Http\UploadedFile::fake()->image('t.png', 10, 10)])->assertRedirect();
+    $admin = \App\Models\User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+    $this->actingAs($admin);
+
+    $panel = $this->get('/admin/themes/bootstrap-classic/customizer')->assertOk()->getContent();
+    expect($panel)->toContain('id="pbcTitleCustomImageField"')->toContain('id="pbcTitleCustomShortcode"')->toContain('id="pbcTitleCustomPage"');
+
+    $this->postJson('/admin/themes/bootstrap-classic/customizer', ['primary_color' => '#0d6efd', 'secondary_color' => '#6c757d', 'dark_mode' => false,
+        'title_breadcrumb_custom_shortcode' => 'SC', 'title_breadcrumb_custom_page' => 'page:5', 'title_breadcrumb_custom_image' => '/a.png'])->assertOk();
+    expect(Setting::get('bootstrap_theme_title_breadcrumb_custom_shortcode'))->toBe('SC')
+        ->and(Setting::get('bootstrap_theme_title_breadcrumb_custom_page'))->toBe('page:5')
+        ->and(Setting::get('bootstrap_theme_title_breadcrumb_custom_image'))->toBe('/a.png');
+    $this->postJson('/admin/themes/bootstrap-classic/customizer', ['primary_color' => '#0d6efd', 'secondary_color' => '#6c757d', 'dark_mode' => false, 'title_breadcrumb_custom_page' => 'javascript:x'])->assertStatus(422);
+
+    $url = $this->post('/admin/themes/bootstrap-classic/customizer/title-image', ['file' => \Illuminate\Http\UploadedFile::fake()->image('t.png', 3000, 1000)], ['Accept' => 'application/json'])->assertOk()->json('url');
+    expect($url)->toStartWith('/uploads/branding/title_bar_');
+    [$w] = getimagesize(real_public_path($url));
+    expect($w)->toBe(\App\Support\TitleBreadcrumb::IMAGE_MAX_SIDE);
+    @unlink(real_public_path($url));
+});

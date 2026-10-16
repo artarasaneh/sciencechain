@@ -50,6 +50,8 @@
 @endphp
 
 @include('frontend.partials._header_extra_banner')
+{{-- «عنوان و راهنمای مسیر ‹ موقعیت سربرگ: سربرگ بعد از عنوان» — نوار عنوان (از _title_bar با @push) این‌جا، بالای سربرگ --}}
+@stack('bsTitleBarTop')
 @php
     $bsHpDesk = bs_pattern_html('header_pattern_select');
     $bsHpMob = bs_pattern_html('header_pattern_tablet_mobile');

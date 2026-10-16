@@ -39,6 +39,15 @@
      ۶. ✅ RULES.md ۲.۲: متن گزینه‌های دراپ‌داون‌های متن‌محور (`.pbc-sidebar-opt`، مشترک با وبلاگ/پروژه/فروشگاه/طرح‌بندی)
         و دکمه‌ی تریگر همین بخش دیگه نمی‌شکنه — تک‌خط با «…» و متن کامل در title.
 
+     یافته‌های audit دوم ۲۰۲۶-۱۰-۱۶:
+     ۷. ✅ «پوشش …»: نوار بالا و سربرگ دیگه روی هم نمی‌افتن، navbar شفاف، چسبان کار می‌کنه — نوار عنوان به اندازه‌ی ارتفاع
+        واقعی سربرگ (--bs-hp-h، _header_title_breadcrumb_scripts.blade.php) زیرش بالا کشیده می‌شه.
+     ۸. ✅ «سربرگ بعد از عنوان» واقعی شد (تصمیم کاربر): نوار با @push('bsTitleBarTop') بالای سربرگ، بعد از «بنر سربرگ»
+        (@stack در components/theme/header.blade.php؛ پیش‌نمایش: جابه‌جایی DOM با #bsTitleBarHome). «سربرگ قبل از عنوان»
+        همون چیدمان پیش‌فرضه.
+     ۹. ✅ «نوع عنوان: تصویر/کد کوتاه/محتوای برگه دلخواه» واقعی شد (تصمیم کاربر): سه فیلد بالا + TitleBreadcrumb::customHtml()
+        (.bs-tb-custom-body جای نوار) + آپلود واقعی تصویر (uploadTitleBreadcrumbImage، ۱۹۲۰px، route …/customizer/title-image).
+
      ⚠️ تورفتگی خطوط پایین عمداً همون تورفتگی قبلی داخل bootstrap-customizer.blade.php است
      تا HTML پنل بایت‌به‌بایت یکسان بمونه. --}}
 <div class="pbc-page" data-page="header-title-breadcrumb">
@@ -106,6 +115,30 @@
                                 @endforeach
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                {{-- «نوع عنوان» دلخواه — فقط فیلد گزینه‌ی انتخابی دیده می‌شه (syncTitleCustomFields در sections/header-title-breadcrumb.js);
+                     محتوا جای نوار عنوان روی سایت (App\Support\TitleBreadcrumb::customHtml) — ۲۰۲۶-۱۰-۱۶ --}}
+                <script>window.pbcTitleImageUploadUrl = @json(route('admin.themes.bootstrap.customizer.title-image'));</script>
+                <div class="pbc-field" id="pbcTitleCustomImageField" style="{{ $bcCurrentTitleType === 'custom-image' ? '' : 'display:none' }}">
+                    <div style="display:flex;align-items:center;gap:8px">
+                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">تصویر</label>
+                        <button type="button" class="pbc-btn-small" id="pbcTitleCustomImagePick">بارگذاری</button>
+                        <input type="file" id="pbcTitleCustomImageFile" accept="image/*" style="display:none">
+                        <input type="text" class="pbc-color-hex" id="pbcTitleCustomImageUrl" style="flex:1;min-width:0" dir="ltr" placeholder="آدرس تصویر" value="{{ $settings['title_breadcrumb_custom_image'] }}">
+                    </div>
+                </div>
+                <div class="pbc-field" id="pbcTitleCustomShortcodeField" style="{{ $bcCurrentTitleType === 'custom-shortcode' ? '' : 'display:none' }}">
+                    <div style="display:flex;align-items:center;gap:8px">
+                        <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">کد کوتاه</label>
+                        <input type="text" class="pbc-color-hex" id="pbcTitleCustomShortcode" style="flex:1;min-width:0" dir="ltr" placeholder="HTML یا کد کوتاه" value="{{ $settings['title_breadcrumb_custom_shortcode'] }}">
+                    </div>
+                </div>
+                <div class="pbc-field" id="pbcTitleCustomPageField" style="{{ $bcCurrentTitleType === 'custom-page-content' ? '' : 'display:none' }}">
+                    <div class="pbc-field-label">
+                        <span>برگه</span>
+                        <select class="pbc-select" id="pbcTitleCustomPage">{!! $renderPatternOptions($settings['title_breadcrumb_custom_page']) !!}</select>
                     </div>
                 </div>
 

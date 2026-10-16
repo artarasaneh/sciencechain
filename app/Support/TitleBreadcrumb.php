@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use Illuminate\Http\UploadedFile;
 
 /**
  * «سربرگ ‹ عنوان و راهنمای مسیر» (بوت‌استرپ کاستومایزر) — منطق رندر سایت.
@@ -38,11 +39,65 @@ class TitleBreadcrumb
     {
         $type = Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
         $headerPos = Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default');
+        $custom = self::customHtml() !== '';
+        $on = $type === 'title-breadcrumb' || $custom;
 
-        return ($type === 'title-breadcrumb' ? ' bs-tb-on' : '')
+        return ($on ? ' bs-tb-on' : '')
+            . ($custom ? ' bs-tb-custom' : '')
             . ($type === 'disabled' ? ' bs-tb-off' : '')
-            . ($type === 'title-breadcrumb' && str_starts_with($headerPos, 'overlay') ? ' bs-hp-' . $headerPos : '')
+            . ($on && str_starts_with((string) $headerPos, 'overlay') ? ' bs-hp-' . $headerPos : '')
             . ($type === 'title-breadcrumb' && self::location() === 'breadcrumb-plus-title-above' ? ' bs-tb-keep-title' : '');
+    }
+
+    /** بلندترین ضلع «تصویر دلخواه» ذخیره‌شده (px) — تمام‌عرض بالای صفحه نمایش داده می‌شه. */
+    public const IMAGE_MAX_SIDE = 1920;
+
+    /**
+     * «نوع عنوان: تصویر دلخواه» — فایل واقعی با کوچک‌سازی (App\Support\BrandingImageUpload)، نه data-URI.
+     *
+     * @throws \InvalidArgumentException فایل نامعتبر (پیام فارسی برای کاربر)
+     */
+    public static function storeImage(UploadedFile $file): string
+    {
+        return BrandingImageUpload::store($file, 'title_bar_', self::IMAGE_MAX_SIDE, 'تصویر');
+    }
+
+    /**
+     * محتوای «نوع عنوان» دلخواه (تصویر / کد کوتاه / محتوای برگه) — جای نوار عنوان و راهنمای مسیر می‌شینه (همون معنای
+     * «وبلاگ ‹ بایگانی»)؛ خالی (یا گزینه‌ی دیگه) ⇒ ''. آینه‌ی JS: bscTitleBarPreview. هر درخواست یک بار حساب می‌شه
+     * (bodyClasses() + _title_bar هر دو صداش می‌زنن و محتوای برگه می‌تونه سنگین باشه).
+     */
+    public static function customHtml(): string
+    {
+        $req = request();
+        $memo = $req->attributes->get('bs_tb_custom_html');
+        if (is_string($memo)) {
+            return $memo;
+        }
+        $type = (string) self::type();
+        $html = '';
+        if ($type === 'custom-image') {
+            $img = trim((string) Setting::get('bootstrap_theme_title_breadcrumb_custom_image', ''));
+            $html = $img !== '' ? '<img src="' . e($img) . '" alt="" class="d-block w-100">' : '';
+        } elseif ($type === 'custom-shortcode') {
+            $html = trim((string) Setting::get('bootstrap_theme_title_breadcrumb_custom_shortcode', ''));
+        } elseif ($type === 'custom-page-content') {
+            $html = PatternPage::fromValue((string) Setting::get('bootstrap_theme_title_breadcrumb_custom_page', 'default'));
+        }
+        $req->attributes->set('bs_tb_custom_html', $html);
+
+        return $html;
+    }
+
+    /**
+     * «موقعیت سربرگ: سربرگ بعد از عنوان» — نوار عنوان (وقتی دیده می‌شه) بالای سربرگ، بلافاصله بعد از «بنر سربرگ»
+     * (@stack('bsTitleBarTop') در components/theme/header.blade.php).
+     */
+    public static function headerAfterTitle(): bool
+    {
+        $on = self::type() === 'title-breadcrumb' || self::customHtml() !== '';
+
+        return $on && Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default') === 'after-title';
     }
 
     /**

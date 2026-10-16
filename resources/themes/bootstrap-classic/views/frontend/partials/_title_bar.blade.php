@@ -16,8 +16,16 @@
     $bsTbPt = \App\Support\TitleBreadcrumb::particles();
     [$bsTbShowTitle, $bsTbShowBc, $bsTbLayout] = \App\Support\TitleBreadcrumb::locationLayout($bsTbLoc);
     $bsTbShowBc = $bsTbShowBc && ! $bsTbHideBc;
+    // «نوع عنوان» دلخواه (تصویر/کد کوتاه/محتوای برگه) جای نوار؛ «سربرگ بعد از عنوان» ⇒ نوار با @push بالای سربرگ (۲۰۲۶-۱۰-۱۶)
+    $bsTbCustom = \App\Support\TitleBreadcrumb::customHtml();
+    $bsTbOn = $bsTbType === 'title-breadcrumb' || $bsTbCustom !== '';
+    $bsTbTop = \App\Support\TitleBreadcrumb::headerAfterTitle();
 @endphp
-<div id="bsTitleBar" class="bs-tb bs-tb-l-{{ $bsTbLayout }}" data-title="{{ $bsTbTitle }}" data-crumbs='@json($bsTbCrumbs)' @if($bsTbType !== 'title-breadcrumb') hidden @endif>
+{{-- جای اصلی نوار (پیش‌نمایش زنده با تغییر «موقعیت سربرگ» نوار رو بین این‌جا و بالای سربرگ جابه‌جا می‌کنه) --}}
+<span id="bsTitleBarHome" hidden></span>
+@if($bsTbTop) @push('bsTitleBarTop') @endif
+<div id="bsTitleBar" class="bs-tb bs-tb-l-{{ $bsTbLayout }}{{ $bsTbCustom !== '' ? ' is-custom' : '' }}" data-title="{{ $bsTbTitle }}" data-crumbs='@json($bsTbCrumbs)' @if(! $bsTbOn) hidden @endif>
+    <div class="bs-tb-custom-body">{!! $bsTbCustom !!}</div>
     <div id="bsTbParticles" class="bs-tb-particles" data-cfg='@json($bsTbPt)' @if(! $bsTbPt['enabled']) hidden @endif></div>
     <div class="container bs-tb-inner">
         <div class="bs-tb-row" @if(! $bsTbShowTitle) hidden @endif><h1 class="bs-tb-title">{{ $bsTbTitle }}</h1></div>
@@ -40,3 +48,4 @@
     </div>
     <div id="bsTbDividerSlot" class="bs-tb-divider">{!! bs_divider_html('title_breadcrumb_divider', 'bsTitleDivider') !!}</div>
 </div>
+@if($bsTbTop) @endpush @endif

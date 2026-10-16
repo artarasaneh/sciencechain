@@ -2,6 +2,10 @@
 // wirePillToggle/openIconPicker/wireOptionalColorSwatch/wireTextGridDropdown/wireNumRangePair کمکی‌های مشترک
 // bootstrap-customizer.js‌ان و به‌صورت پارامتر میان. فهرست همه‌ی فایل‌های این بخش: بالای
 // resources/views/admin/themes/bootstrap-customizer/header-title-breadcrumb.blade.php
+import { uploadBrandingImage } from '../branding-image-upload.js';
+
+/** آینه‌ی App\\Support\\TitleBreadcrumb::IMAGE_MAX_SIDE (کوچک‌سازی در مرورگر پیش از ارسال). */
+const TITLE_IMAGE_MAX_SIDE = 1920;
 
 /**
  * GSE_TARGETS این بخش — همون نقطه‌ی قبلی (بعد از «ثابت (ناوبری موبایل)») و همون ترتیب، تا ترتیب کلیدهای
@@ -27,6 +31,9 @@ export function headerTitleBreadcrumbDraft() {
     return {
         title_breadcrumb_header_position: window.pbcInitialTitleHeaderPos || 'default',
         title_breadcrumb_type: window.pbcInitialTitleType || 'default',
+        title_breadcrumb_custom_image: document.getElementById('pbcTitleCustomImageUrl').value,
+        title_breadcrumb_custom_shortcode: document.getElementById('pbcTitleCustomShortcode').value,
+        title_breadcrumb_custom_page: document.getElementById('pbcTitleCustomPage').value,
         title_breadcrumb_location: document.getElementById('pbcTitleLocation').value,
         title_breadcrumb_hide: document.getElementById('pbcTitleHideBreadcrumb').classList.contains('is-active'),
         title_breadcrumb_home_type: document.getElementById('pbcTitleHomeType').value,
@@ -57,6 +64,31 @@ export function initHeaderTitleBreadcrumbSection({ draft, sendPreview, wirePillT
             document.getElementById(btnId).title = opt.dataset.label;
         }));
     });
+
+    // «نوع عنوان» دلخواه: فقط فیلد گزینه‌ی انتخابی دیده می‌شه (۲۰۲۶-۱۰-۱۶)
+    function syncTitleCustomFields() {
+        const t = draft.title_breadcrumb_type;
+        document.getElementById('pbcTitleCustomImageField').style.display = t === 'custom-image' ? '' : 'none';
+        document.getElementById('pbcTitleCustomShortcodeField').style.display = t === 'custom-shortcode' ? '' : 'none';
+        document.getElementById('pbcTitleCustomPageField').style.display = t === 'custom-page-content' ? '' : 'none';
+    }
+    document.getElementById('pbcTitleTypeMenu').addEventListener('click', () => setTimeout(syncTitleCustomFields, 0));
+    const titleImageUrl = document.getElementById('pbcTitleCustomImageUrl');
+    titleImageUrl.addEventListener('input', function () { draft.title_breadcrumb_custom_image = this.value; });
+    document.getElementById('pbcTitleCustomImagePick').addEventListener('click', () => document.getElementById('pbcTitleCustomImageFile').click());
+    document.getElementById('pbcTitleCustomImageFile').addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        // فایل واقعی روی سرور با کوچک‌سازی خودکار (uploadTitleBreadcrumbImage) — نه data-URI با سقف حجم
+        const pick = document.getElementById('pbcTitleCustomImagePick');
+        pick.textContent = '…'; pick.disabled = true;
+        uploadBrandingImage(file, window.pbcTitleImageUploadUrl, TITLE_IMAGE_MAX_SIDE)
+            .then(url => { titleImageUrl.value = url; draft.title_breadcrumb_custom_image = url; sendPreview('title_bar', titleBarPayload(draft)); })
+            .catch(err => alert(err.message))
+            .finally(() => { pick.textContent = 'بارگذاری'; pick.disabled = false; this.value = ''; });
+    });
+    document.getElementById('pbcTitleCustomShortcode').addEventListener('input', function () { draft.title_breadcrumb_custom_shortcode = this.value; });
+    document.getElementById('pbcTitleCustomPage').addEventListener('change', function () { draft.title_breadcrumb_custom_page = this.value; });
 
     document.getElementById('pbcTitleLocation').addEventListener('change', function () {
         draft.title_breadcrumb_location = this.value;
@@ -134,7 +166,7 @@ export function initHeaderTitleBreadcrumbSection({ draft, sendPreview, wirePillT
  * @returns {Object}
  */
 function titleBarPayload(draft) {
-    return { type: draft.title_breadcrumb_type, location: draft.title_breadcrumb_location, hideBreadcrumb: draft.title_breadcrumb_hide, homeType: draft.title_breadcrumb_home_type, homeIcon: draft.title_breadcrumb_home_icon, sepIcon: draft.title_breadcrumb_separator_icon, headerPos: draft.title_breadcrumb_header_position };
+    return { type: draft.title_breadcrumb_type, location: draft.title_breadcrumb_location, hideBreadcrumb: draft.title_breadcrumb_hide, homeType: draft.title_breadcrumb_home_type, homeIcon: draft.title_breadcrumb_home_icon, sepIcon: draft.title_breadcrumb_separator_icon, headerPos: draft.title_breadcrumb_header_position, customImage: draft.title_breadcrumb_custom_image, customShortcode: draft.title_breadcrumb_custom_shortcode, customPage: draft.title_breadcrumb_custom_page };
 }
 
 /**

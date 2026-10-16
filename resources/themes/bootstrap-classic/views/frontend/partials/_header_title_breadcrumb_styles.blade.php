@@ -17,6 +17,10 @@
         .bs-tb-l-start { text-align: start; } .bs-tb-l-start .bs-tb-br .breadcrumb { justify-content: flex-start; }
         .bs-tb-l-bcleft .bs-tb-br .breadcrumb { justify-content: flex-start; direction: ltr; }
         .bs-tb .bs-fdiv { position: absolute; left: 0; right: 0; bottom: -1px; margin: 0; }
+        /* «نوع عنوان» دلخواه (تصویر/کد کوتاه/محتوای برگه): محتوا جای نوار، بدون فاصله/پس‌زمینه‌ی نوار؛ در «پوشش» سربرگ روی خودِ محتوا */
+        .bs-tb:not(.is-custom) > .bs-tb-custom-body, .bs-tb.is-custom > .bs-tb-particles, .bs-tb.is-custom > .bs-tb-inner { display: none !important; }
+        .bs-tb.is-custom { padding: 0; background: none; text-align: initial; }
+        body[class*="bs-hp-overlay"] #bsTitleBar.is-custom { padding-top: 0; }
         /* «موقعیت سربرگ: پوشش …» — 🐛 قبلاً نوار بالا و سربرگ هر دو position:absolute بدون top ⇒ هر دو در بالای صفحه روی هم
            می‌افتادن، navbar داخلی (bg-body) سفید می‌موند و چسبان بودن سربرگ از کار می‌افتاد. حالا عناصر سربرگ سر جای خودشون
            (چسبان هم کار می‌کنه) و خودِ نوار عنوان به اندازه‌ی ارتفاع واقعی سربرگ (--bs-hp-h، _header_title_breadcrumb_scripts)
