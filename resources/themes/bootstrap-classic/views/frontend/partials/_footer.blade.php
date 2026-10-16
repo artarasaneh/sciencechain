@@ -34,7 +34,7 @@ try {
 <div id="bsFtrPatMob" class="d-lg-none">{!! bs_pattern_footer_landmark($bsFpMob) !!}</div>
 <div id="bsFtrDefault" class="bs-pat-default {{ bs_pattern_classes($bsFpDesk !== '', $bsFpSame ? $bsFpDesk !== '' : $bsFpMob !== '') }}">
 @unless($bsFpSkipDefault)
-<div id="bsFooterDividerSlot">{!! bs_divider_html('footer_divider') !!}</div>
+<div id="bsFooterDividerSlot">{!! bs_divider_html('footer_divider', 'bsFooterDivider', 'bs-fdiv', 'var(--bs-footer-bg)') !!}</div>
 {!! \App\Support\FooterBars::render('footer_top', 'foottop') !!}
 @if($hasBuilderFooter)
     @include('artmentor::partials._render_functions')

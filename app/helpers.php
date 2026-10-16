@@ -1015,8 +1015,11 @@ if (! function_exists('bs_divider_html')) {
      * فقط وقتی با ارتفاعِ اندازه‌ی بزرگ‌تر فرق دارن؛ «رنگ ۲»/«رنگ ۳» = لایه‌های پشتیِ همون شکل (scale عمودی ۰٫۸۵/۰٫۷،
      * تصمیم کاربر ۲۰۲۶-۱۰-۰۸)، فقط وقتی پر هستن — خالی ⇒ همون خروجی تک‌لایه‌ی قبلی.
      * آینه‌ی JS: پیام footer_divider/title_divider در layouts/app.blade.php (مسیر شکل‌ها از /_bsc/shapes).
+     * $defaultFill = رنگ شکل وقتی «رنگ ۱» خالیه. 🐛 پاورقی قبلاً همون var(--bs-body-bg) نوار عنوان رو می‌گرفت؛ ولی
+     * جداکننده‌ی پاورقی پس‌زمینه‌ی خودش رو نداره (روی صفحه، بالای پاورقی) ⇒ شکل سفید روی صفحه‌ی سفید = نوار خالی ۱۰۰px
+     * نامرئی. پاورقی ⇒ var(--bs-footer-bg) (شکل به رنگ پاورقی از بالای اون بیرون میاد).
      */
-    function bs_divider_html(string $prefix, string $id = 'bsFooterDivider', string $cls = 'bs-fdiv'): string
+    function bs_divider_html(string $prefix, string $id = 'bsFooterDivider', string $cls = 'bs-fdiv', string $defaultFill = 'var(--bs-body-bg)'): string
     {
         $shape = (string) \App\Models\Setting::get('bootstrap_theme_' . $prefix, 'disabled');
         static $shapes = null;
@@ -1046,7 +1049,7 @@ if (! function_exists('bs_divider_html')) {
             . '<svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' . $w . '%;height:100%;display:block;margin:0 auto;' . ($t ? 'transform:' . implode(' ', $t) . ';' : '') . '" xmlns="http://www.w3.org/2000/svg">'
             . ($c3 !== '' ? '<path d="' . e($shapes[$shape]) . '" fill="' . e($c3) . '" transform="scale(1,0.7)"/>' : '')
             . ($c2 !== '' ? '<path d="' . e($shapes[$shape]) . '" fill="' . e($c2) . '" transform="scale(1,0.85)"/>' : '')
-            . '<path d="' . e($shapes[$shape]) . '" fill="' . e($c1 !== '' ? $c1 : 'var(--bs-body-bg)') . '"/></svg></div>'
+            . '<path d="' . e($shapes[$shape]) . '" fill="' . e($c1 !== '' ? $c1 : $defaultFill) . '"/></svg></div>'
             . bs_divider_responsive_css($id, $hh, $ht, $hm);
     }
 }
