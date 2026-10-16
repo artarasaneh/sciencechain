@@ -53,12 +53,17 @@
 {{-- «عنوان و راهنمای مسیر ‹ موقعیت سربرگ: سربرگ بعد از عنوان» — نوار عنوان (از _title_bar با @push) این‌جا، بالای سربرگ --}}
 @stack('bsTitleBarTop')
 @php
+    // 🐛 یک برگه برای هر دو دراپ‌داون قبلاً دو بار رندر می‌شد ⇒ idهای تکراری ویجت‌های آرت‌منتور (همون باگ
+    // «پاورقی ‹ الگوی دلخواه»، frontend/partials/_footer.blade.php) ⇒ یک بار، در #bsHdrPatDesk بدون کلاس نقطه‌شکست.
+    // آینه‌ی JS: شاخه‌ی header_pattern/footer_pattern در listener لایوت.
+    $bsHpDeskV = (string) \App\Models\Setting::get('bootstrap_theme_header_pattern_select', 'default');
+    $bsHpSame = $bsHpDeskV !== 'default' && $bsHpDeskV === (string) \App\Models\Setting::get('bootstrap_theme_header_pattern_tablet_mobile', 'default');
     $bsHpDesk = bs_pattern_html('header_pattern_select');
-    $bsHpMob = bs_pattern_html('header_pattern_tablet_mobile');
+    $bsHpMob = $bsHpSame ? '' : bs_pattern_html('header_pattern_tablet_mobile');
 @endphp
-<div id="bsHdrPatDesk" class="d-none d-lg-block">{!! $bsHpDesk !!}</div>
+<div id="bsHdrPatDesk" class="{{ $bsHpSame ? '' : 'd-none d-lg-block' }}">{!! $bsHpDesk !!}</div>
 <div id="bsHdrPatMob" class="d-lg-none">{!! $bsHpMob !!}</div>
-<div id="bsHdrDefault" class="bs-pat-default {{ bs_pattern_classes($bsHpDesk !== '', $bsHpMob !== '') }}">
+<div id="bsHdrDefault" class="bs-pat-default {{ bs_pattern_classes($bsHpDesk !== '', $bsHpSame ? $bsHpDesk !== '' : $bsHpMob !== '') }}">
 @include('frontend.partials._header_topbar')
 
 @php

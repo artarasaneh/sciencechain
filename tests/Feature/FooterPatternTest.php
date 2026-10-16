@@ -52,3 +52,13 @@ test('a desktop-only pattern keeps the default footer on tablet/mobile', functio
     expect($html)->toContain('<div id="bsFtrPatDesk" class="d-none d-lg-block"><section>FPONLY</section></div>')
         ->toContain('<div id="bsFtrDefault" class="bs-pat-default d-lg-none">');
 });
+
+test('the same header pattern for desktop and tablet/mobile is rendered once too', function () {
+    $id = fpPage('HPSAME')->id;
+    fpSet('header', 'page:' . $id, 'page:' . $id);
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect(substr_count($html, 'HPSAME'))->toBe(1)
+        ->and($html)->toContain('<div id="bsHdrPatDesk" class=""><section>HPSAME</section></div>')
+        ->toContain('<div id="bsHdrPatMob" class="d-lg-none"></div>');
+});
