@@ -1,23 +1,16 @@
 // «پروژه‌ها ‹ طرح‌ها برای هر نوشته» (بوت‌استرپ کاستومایزر) — طبق RULES.md ۴.۱۰.
-// این صفحه ۲۰ کاشی GSE (بدون هیچ سلکتور واقعی — پایین‌تر توضیح) + یک توگل مادر
+// این صفحه ۱۶ کاشی GSE (همه با سلکتور واقعی — پایین‌تر توضیح) + یک توگل مادر
 // («طرح نوشته‌های تکی») دارد که فقط نمایان/پنهان‌بودن بدنه‌ی کاشی‌ها در خودِ پنل را
 // کنترل می‌کند (هیچ اثر سمت سایت ندارد، پس نیازی به sendPreview/RULES.md ۴.۱ نیست).
 // فهرست همه‌ی فایل‌های این بخش: بالای
 // resources/views/admin/themes/bootstrap-customizer/project-single-styling.blade.php
 //
-// ⚠️ یافته‌ی audit (رفع شد — ۱۶ از ۲۰ کلید سلکتور واقعی گرفتن، طبق درخواست صریح کاربر):
+// یافته‌ی audit (رفع شد — ۱۶ کلید سلکتور واقعی گرفتن، طبق درخواست صریح کاربر):
 // سلکتورها عیناً از bsEditMap همین صفحه در projects/show.blade.php گرفته شدن (ground truth
 // از قبل موجود در همون فایل، صفر حدس). با همین تغییر + افزودن همین سلکتورها به
 // $bsGseSelectors/BSC_GSE_SELECTORS (layouts/app.blade.php)، این ۱۶ کلید حالا هم CSS واقعی
 // روی سایت منتشرشده تولید می‌کنن هم پیش‌نمایش زنده‌شون کار می‌کنه.
-// ⚠️ ۲ کلید باقی‌مانده عمداً selector:null موندن («شکل عنوان ۱/۲» ۲۰۲۶-۱۰-۱۵ حذف شدند) — نه چون جداسازی ناقص بوده، بلکه چون واقعاً
-// markup/داده‌ی پشتیبان ندارن (RULES.md ۴.۵ — خروجی جعلی ساخته نشد، حدس زده نشد):
-// - related-meta-links: معادل بلاگی‌اش لینک دسته‌بندی پست مرتبط است (.bs-bsg-rel-meta-link)؛
-//   مدل Project اصلاً ستون/رابطه‌ی دسته‌بندی ندارد (تأیید شده با خوندن مستقیم مدل/migration) —
-//   هیچ لینک واقعی‌ای برای استایل‌دادن وجود ندارد.
-// - comments: مدل Project هیچ رابطه/سیستم دیدگاهی ندارد (برخلاف Post که app/Support/PostComments.php
-//   دارد) — ساختن این یکی یعنی طراحی یک فیچر کاملاً جدید (migration/مدل/کنترلر/ویو)، نه یک
-//   سلکتور CSS. تصمیم محصولی جداست، اینجا گزارش شد نه حدس زده.
+// «شکل عنوان ۱/۲»، «لینک‌های متا» و «دیدگاه‌ها» (Project دسته‌بندی/دیدگاه ندارد؛ بدون مارک‌آپ) ۲۰۲۶-۱۰-۱۵ حذف شدند.
 export const PROJECT_SINGLE_STYLING_GSE_TARGETS = {
     // گروه اصلی (بدون هدر).
     'project-single-container': { label: 'کانتینر',   hasHover: false, hasDisplay: true, selector: '#bsProjSingle', draftKey: 'project_single_container_style' },
@@ -38,8 +31,6 @@ export const PROJECT_SINGLE_STYLING_GSE_TARGETS = {
     'project-single-related-images':          { label: 'تصاویر',      hasHover: true,  hasDisplay: true, selector: '.bs-proj-s-rel-image', draftKey: 'project_single_related_images_style' },
     'project-single-related-titles':          { label: 'عنوان‌ها',     hasHover: true,  hasDisplay: true, selector: '.bs-proj-s-rel-title', draftKey: 'project_single_related_titles_style' },
     'project-single-related-meta':            { label: 'متا',         hasHover: false, hasDisplay: true, selector: '.bs-proj-s-rel-meta', draftKey: 'project_single_related_meta_style' },
-    'project-single-related-meta-links':      { label: 'لینک‌های متا', hasHover: true,  hasDisplay: true, selector: null, draftKey: 'project_single_related_meta_links_style' },
-    'project-single-comments':                { label: 'دیدگاه‌ها',    hasHover: false, hasDisplay: true, selector: null, draftKey: 'project_single_comments_style' },
 };
 
 /** کلید draft توگل مادر — داخل literal اصلی draft با spread، دقیقاً همون جای قبلی. */

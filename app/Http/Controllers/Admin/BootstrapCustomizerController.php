@@ -582,8 +582,6 @@ class BootstrapCustomizerController extends Controller
         'project_single_related_images_style',
         'project_single_related_titles_style',
         'project_single_related_meta_style',
-        'project_single_related_meta_links_style',
-        'project_single_comments_style',
         // «فروشگاه ‹ استایل دهی آرشیوی» — گروه اصلی (بدون هدر).
         'shop_archive_products_style',
         'shop_archive_container_style',

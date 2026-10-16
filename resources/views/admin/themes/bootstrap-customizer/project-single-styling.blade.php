@@ -22,13 +22,10 @@
      نقاط اتصال مشترک (فقط یک خط، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php؛
      import + Object.assign(GSE_TARGETS, ...) + import/صدا زدن init/draft در bootstrap-customizer.js.
      ⚠️ دست‌نخورده (چندبخشی/مشترک، طبق RULES.md ۴.۱۰.۶):
-     - GSE_STYLE_KEYS (ثابت کلاس کنترلر) — هر ۱۸ کلید project_single_*_style از قبل اونجان.
+     - GSE_STYLE_KEYS (ثابت کلاس کنترلر) — هر ۱۶ کلید project_single_*_style از قبل اونجان.
      - bs_bar_gse_selectors() (app/helpers.php) — چندبخشی، بدون ارتباط به این بخش.
-     ⚠️ یافته‌ی audit — ۱۶ از ۱۸ کلید سلکتور واقعی گرفتن (رفع شد، به دستور کاربر؛ «شکل عنوان ۱/۲» ۲۰۲۶-۱۰-۱۵ حذف شدند). ۲ تای باقی‌مانده
-     عمداً selector:null موندن — RULES.md ۴.۵ (هیچ خروجی جعلی ساخته نشد):
-     - لینک‌های متا: معادل وبلاگی‌اش لینک دسته‌بندی پست مرتبطه؛ مدل Project اصلاً دسته‌بندی ندارد.
-     - دیدگاه‌ها: مدل Project هیچ سیستم دیدگاهی ندارد (برخلاف Post/PostComments.php) — ساختنش یک
-       فیچر کاملاً جدیده (migration/مدل/کنترلر)، نه یک سلکتور CSS؛ تصمیم محصولی جداست. --}}
+     ✅ هر ۱۶ کلید سلکتور واقعی دارند. «شکل عنوان ۱/۲»، «لینک‌های متا» و «دیدگاه‌ها» (Project دسته‌بندی/دیدگاه
+     ندارد؛ بدون مارک‌آپ) ۲۰۲۶-۱۰-۱۵ حذف شدند — RULES.md ۴.۵. --}}
             <div class="pbc-page" data-page="project-single-styling">
                 <div class="pbc-crumb" data-goto="project"><i class="ti ti-arrow-big-right-lines"></i><span>پروژه‌ها - طرح‌ها برای هر نوشته</span></div>
 
@@ -57,7 +54,7 @@
                         <div class="pbc-tile" data-gse-open="project-single-nav-subtitle"><i class="fa-solid fa-grip-lines"></i><span>عنوان فرعی</span></div>
                     </div>
 
-                    <div class="pbc-section-bar"><span>نوشته های مرتبط و دیدگاه ها</span> <i class="fa-solid fa-comments"></i></div>
+                    <div class="pbc-section-bar"><span>نوشته های مرتبط</span> <i class="fa-solid fa-comments"></i></div>
                     <div class="pbc-grid">
                         <div class="pbc-tile" data-gse-open="project-single-related-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
                         <div class="pbc-tile" data-gse-open="project-single-related-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
@@ -65,8 +62,6 @@
                         <div class="pbc-tile" data-gse-open="project-single-related-images"><i class="fa-regular fa-image"></i><span>تصاویر</span></div>
                         <div class="pbc-tile" data-gse-open="project-single-related-titles"><i class="fa-solid fa-heading"></i><span>عنوان ها</span></div>
                         <div class="pbc-tile" data-gse-open="project-single-related-meta"><i class="fa-solid fa-table-cells"></i><span>متا</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-related-meta-links"><i class="fa-solid fa-link"></i><span>لینک های متا</span></div>
-                        <div class="pbc-tile" data-gse-open="project-single-comments"><i class="fa-solid fa-comments"></i><span>دیدگاه ها</span></div>
                     </div>
                 </div>
             </div>

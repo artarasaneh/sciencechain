@@ -58,7 +58,7 @@ test('the customizer panel page loads with project-single-styling tiles and the 
 
     expect($html)->toContain('data-page="project-single-styling"')
         ->and($html)->toContain('id="pbcProjectSingleStyleEnabled"')
-        ->and(substr_count($html, 'data-gse-open="project-single-'))->toBe(18); // «شکل عنوان ۱/۲» ۲۰۲۶-۱۰-۱۵ حذف شدند
+        ->and(substr_count($html, 'data-gse-open="project-single-'))->toBe(16); // «شکل عنوان ۱/۲»، «لینک‌های متا»، «دیدگاه‌ها» ۲۰۲۶-۱۰-۱۵ حذف شدند
 });
 
 /**
@@ -80,23 +80,3 @@ test('a saved project_single_title_style actually renders real CSS on the publis
     expect($html)->toContain('.bs-proj-s-title{color:#ff0000}');
 });
 
-/**
- * ۴ کلیدی که عمداً سلکتور نگرفتن (Honest Gap) باید همچنان در DB ذخیره بشن ولی هیچ CSS
- * واقعی تولید نکنن — تا کسی فکر نکنه این‌ها هم مثل بقیه کار می‌کنن.
- */
-test('the 4 honest-gap style keys are still stored but produce no real CSS', function () {
-    pstActingAdmin($this);
-    $user = User::first() ?? User::create(['name' => 'pst2', 'email' => 'pst2@example.test', 'password' => bcrypt('x')]);
-    $project = Project::create([
-        'user_id' => $user->id, 'title' => 'پروژه گپ', 'slug' => 'pst-gap-' . uniqid(),
-        'content' => '<p>x</p>', 'status' => 'published', 'published_at' => now(), 'sort_order' => 1,
-    ]);
-
-    foreach (['project_single_related_meta_links_style', 'project_single_comments_style'] as $key) {
-        Setting::set('bootstrap_theme_' . $key, json_encode(['typography' => ['normal' => ['color' => '#00ff00']]], JSON_UNESCAPED_UNICODE));
-    }
-
-    $html = $this->get('/projects/' . $project->slug)->assertOk()->getContent();
-
-    expect($html)->not->toContain('#00ff00');
-});
