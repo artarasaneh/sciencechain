@@ -13,11 +13,14 @@
      - bootstrap-customizer.js: createElementZoneRepeater() و همه‌ی فیلدهای ۲۰ نوع المان (topbar*FieldsHtml)،
        حلقه‌ی کلون خودکار GSE_TARGETS['topbar-*'] → 'main-*' (۶۹ کاشی «طرح‌های سطر»/«طرح منو»/المان‌ها)؛
      - GSE_STYLE_KEYS کنترلر (main_row_*_style / main_menu_*_style / main_el_*)؛
-     - رندر سایت: bs_render_bar('header_main', 'main') در components/theme/header.blade.php قالب
-       (+ پنهان‌کردن navbar پیش‌فرض وقتی نوار اصلی المان داره)، bs_render_bar()/bs_render_topbar_element()/
-       bs_bar_gse_selectors() در app/helpers.php؛
+     - رندر سایت: bs_render_bar('header_main', 'main') + دکمه‌ی منوی .bsc-main-toggler در components/theme/header.blade.php
+       قالب، bs_render_bar()/bs_render_topbar_element()/bs_bar_gse_selectors() در app/helpers.php؛
+     - «یک سربرگ در هر عرض» (🐛 audit ۲۰۲۶-۱۰-۱۶ — قبلاً با نوار اصلی + نوار موبایل سربرگ دوتایی بود): قواعد CSS :has
+       کنار .bsc-topbar در <style> اصلی layouts/app.blade.php قالب (نوار اصلی ⇒ navbar پنهان؛ زیر lg نوار موبایل ⇒ نوار
+       اصلی و دکمه‌ش پنهان؛ دکمه‌ی هر نوار فقط با المان) — روی سایت و پیش‌نمایش زنده یکسان؛
      - پیش‌نمایش سایت: شاخه‌ی regex مشترک (topbar|main|bottombar|mobilehdr|foottop|footbtm)_(left|center|right)،
-       bscEnsureBarZone()/bscBarVisibility()/bscRenderTopbarElement() در layouts/app.blade.php قالب.
+       bscEnsureBarZone() (حالا با همون دکمه‌ی منوی رندر سرور)/bscBarVisibility()/bscRenderTopbarElement() در
+       layouts/app.blade.php قالب.
 
      یافته‌ی ۱ audit ۲۰۲۶-۱۰-۰۷ رفع شد: پیش‌نمایش زنده‌ی ناحیه‌های همه‌ی نوارها (نه فقط topbar_*) حالا در
      بلوک iframe load دوباره ارسال می‌شه (حلقه‌ی موتور مشترک در bootstrap-customizer.js، کنار topbar_*).

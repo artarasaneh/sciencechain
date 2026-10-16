@@ -67,11 +67,11 @@
 <div id="bsMobBefore" class="d-lg-none">{!! \App\Support\HeaderMobile::pageHtml('before') !!}</div>
 <header class="bsc-main-header border-bottom bg-body">
     @if($bsMobBar !== '')
-        <div class="d-lg-none d-flex align-items-center">{!! preg_replace('/^<div class="bsc-topbar /', '<div class="flex-grow-1 bsc-topbar ', $bsMobBar, 1) !!}<button class="navbar-toggler m-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#bsMobileMenu" aria-controls="bsMobileMenu" aria-label="باز کردن منو"><span class="navbar-toggler-icon"></span></button></div>
+        <div class="d-lg-none d-flex align-items-center bsc-mob-wrap">{!! preg_replace('/^<div class="bsc-topbar /', '<div class="flex-grow-1 bsc-topbar ', $bsMobBar, 1) !!}<button class="navbar-toggler m-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#bsMobileMenu" aria-controls="bsMobileMenu" aria-label="باز کردن منو"><span class="navbar-toggler-icon"></span></button></div>
     @endif
     @if($bsMainBar !== '')
         {!! $bsMainBar !!}
-        <button class="navbar-toggler d-lg-none m-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#bsMobileMenu" aria-controls="bsMobileMenu" aria-label="باز کردن منو"><span class="navbar-toggler-icon"></span></button>
+        <button class="navbar-toggler d-lg-none m-2 bsc-main-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#bsMobileMenu" aria-controls="bsMobileMenu" aria-label="باز کردن منو"><span class="navbar-toggler-icon"></span></button>
     @endif
     <nav class="navbar navbar-expand-lg bg-body py-3 {{ $bsMobBar !== '' ? 'd-none d-lg-block' : '' }}" @if($bsMainBar !== '') style="display:none" @endif>
         <div class="container">
