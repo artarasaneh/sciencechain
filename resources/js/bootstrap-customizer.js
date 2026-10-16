@@ -856,10 +856,12 @@ const TITLE_DIVIDER_NAMES = {
     'flat-tiny-peak': 'تخت با قله‌ی جزئی',
 };
 // «سربرگ ‹ نوار بالا» ‹ المان «شبکه‌های اجتماعی» — نحوه‌ی نمایش آیکون‌ها.
+// «پاپ‌آپ» حذف شد (تصمیم کاربر ۲۰۲۶-۱۰-۱۶): خروجی‌اش دقیقاً همون «آبشاری» بود (هیچ‌وقت پاپ‌آپ واقعی نداشت).
+// مقدار قدیمی 'popup' موقع لود به 'dropdown' برمی‌گرده (createElementZoneRepeater) و رندرر سایت هم هنوز
+// 'popup' رو مثل 'dropdown' می‌سازه (bs_render_topbar_element / bscRenderTopbarElement) ⇒ هیچ سایتی عوض نمی‌شه.
 const TOPBAR_SOCIAL_TYPE_OPTIONS = [
     { value: 'static', label: 'استاتیک' },
     { value: 'dropdown', label: 'آبشاری' },
-    { value: 'popup', label: 'پاپ‌آپ' },
 ];
 // «سربرگ ‹ نوار بالا» ‹ المان «فروشگاه (سبد خرید)» — موقعیت شمارش.
 const TOPBAR_SHOP_CART_COUNT_POSITION_OPTIONS = [
@@ -3335,7 +3337,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let items = (initialItems || []).map(it => ({
             id: it.id || ('el' + Math.random().toString(36).slice(2)), type: it.type || '', open: false,
             ...defaultLogoFields(), ...defaultMenuFields(), ...defaultImageFields(), ...defaultSearchFields(), ...defaultButtonFields(), ...defaultDividerFields(), ...defaultSocialFields(), ...defaultLoginPopupFields(), ...defaultIconTextFields(), ...defaultIconSubtitleFields(), ...defaultShopCartFields(), ...defaultShopWishlistFields(), ...defaultShopCompareFields(), ...defaultDropdownContentFields(), ...defaultOffcanvasSidebarFields(), ...defaultCustomTemplateFields(), ...defaultCustomShortcodeFields(), ...defaultLoggedInAvatarFields(), ...defaultLanguageSwitcherFields(), ...(it.type ? it : {}),
-        }));
+        })).map(it => (it.socialType === 'popup' ? { ...it, socialType: 'dropdown' } : it)); // «پاپ‌آپ» حذف‌شده ⇒ «آبشاری» (همون خروجی قبلی)
         let sortable = null;
         function syncDraft() {
             const clean = items.map(({ open, ...rest }) => rest);

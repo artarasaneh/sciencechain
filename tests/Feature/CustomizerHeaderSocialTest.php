@@ -51,3 +51,8 @@ test('an item without a link is shown but its click does nothing (no href); ever
         ->toMatch('/<a\s+class="bs-share-icon" title="بی‌لینک"/')
         ->not->toMatch('/<a href="#"[^>]*title="بی‌لینک"/');
 });
+
+test('legacy «پاپ‌آپ» social elements still render exactly like «آبشاری» (option removed from the panel)', function () {
+    $mk = fn (string $t) => bs_render_topbar_element(['type' => 'social', 'socialType' => $t], null, null, 'سایت');
+    expect($mk('popup'))->toBe($mk('dropdown'))->toContain('data-bs-toggle="dropdown"');
+});
