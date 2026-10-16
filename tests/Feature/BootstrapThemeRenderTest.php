@@ -143,6 +143,24 @@ test('divider tablet/mobile heights and colors 2/3 are real for both dividers', 
     }
 });
 
+test('footer divider: visible default color, no page overflow when wider than 100%, panel-matching tablet/mobile defaults', function () {
+    Setting::set('bootstrap_theme_footer_divider', 'sharp-bump');
+    // 🐛 پیش‌فرض قبلی (رنگ صفحه روی صفحه) نامرئی بود ⇒ رنگ پاورقی؛ نوار عنوان همون رنگ صفحه
+    expect(bs_divider_html('footer_divider', 'bsFooterDivider', 'bs-fdiv', 'var(--bs-footer-bg)'))->toContain('fill="var(--bs-footer-bg)"');
+    Setting::set('bootstrap_theme_title_breadcrumb_divider', 'sharp-bump');
+    expect(bs_divider_html('title_breadcrumb_divider', 'bsTitleDivider'))->toContain('fill="var(--bs-body-bg)"');
+
+    // 🐛 عرض > ۱۰۰٪ قبلاً با margin:auto صفحه رو اسکرول افقی می‌داد ⇒ حاشیه‌ی منفی مساوی دو طرف
+    expect(bs_divider_html('footer_divider'))->toContain('width:100%;height:100%;display:block;margin:0 auto;');
+    Setting::set('bootstrap_theme_footer_divider_width', '150');
+    expect(bs_divider_html('footer_divider'))->toContain('width:150%;height:100%;display:block;margin:0 -25%;');
+
+    // 🐛 تبلت/موبایل ذخیره‌نشده = ۱۰۰ (همون پیش‌فرض پنل)، نه ارتفاع دسکتاپ
+    Setting::set('bootstrap_theme_footer_divider_height', '50');
+    expect(bs_divider_html('footer_divider'))->toContain('@media (max-width:1024px){#bsFooterDivider{height:100px!important}}')
+        ->not->toContain('max-width:767px');
+});
+
 test('home page shows latest posts when configured', function () {
     bsActivateTheme();
     Setting::set('bootstrap_theme_home_display', 'latest-posts');

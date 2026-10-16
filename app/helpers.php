@@ -1031,8 +1031,11 @@ if (! function_exists('bs_divider_html')) {
         $tr = (string) $g('transform', 'default');
         $w = max(1, min(300, (int) $g('width', 100)));
         $hh = max(0, (int) $g('height', 100));
-        $ht = max(0, (int) $g('height_tablet', $hh));
-        $hm = max(0, (int) $g('height_mobile', $ht));
+        // 🐛 پیش‌فرض تبلت/موبایل = ۱۰۰ (همون پیش‌فرض پنل/کنترلر). قبلاً به ارتفاعِ اندازه‌ی بزرگ‌تر برمی‌گشت؛ تا وقتی هر
+        // «انتشار» همه‌ی کلیدها رو می‌فرستاد اثری نداشت، ولی با «فقط تغییرات» (۲۰۲۶-۱۰-۱۶) کلید دست‌نخورده ذخیره نمی‌شه ⇒
+        // پنل/پیش‌نمایش ۱۰۰ نشون می‌داد و سایت مثلاً ارتفاع دسکتاپ رو.
+        $ht = max(0, (int) $g('height_tablet', 100));
+        $hm = max(0, (int) $g('height_mobile', 100));
         $c1 = trim((string) $g('color_1', ''));
         $c2 = trim((string) $g('color_2', ''));
         $c3 = trim((string) $g('color_3', ''));
