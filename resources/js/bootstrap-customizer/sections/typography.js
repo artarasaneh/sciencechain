@@ -10,14 +10,20 @@
 // reuse می‌کنن (در GSE_TARGETS پایه‌ی bootstrap-customizer.js)، پس این‌جا
 // تکرار نمی‌شن. این ۸ هدف زیر، تازه‌ان — هرکدوم با سلکتور واقعی و
 // بی‌ابهام (h1..h6، پاراگراف، منوی هدر).
+// آینه‌ی App\Support\Typography::headingSelector — 🐛 سلکتور ساده‌ی `h1` به کلاس‌های .hN بوت‌استرپ می‌باخت
+// (`<h1 class="h3">` عنوان صفحه‌ها)؛ `:is(...)` ویژگی 0,1,1 دارد. همین سلکتور برای پیدا کردن المان در آیفریم هم هست.
+const HEADING_TAGS = 'h1, h2, h3, h4, h5, h6';
+/** @param {number} n */
+function headingSelector(n) { return ':is(h' + n + ', .h' + n + ':not(' + HEADING_TAGS + '))'; }
+
 export const TYPOGRAPHY_GSE_TARGETS = {
     'menus':       { label: 'منوها',       hasHover: false, hasDisplay: true, selector: '.navbar-nav .nav-link', draftKey: 'menus_style' },
-    'h1':          { label: 'H1',          hasHover: false, hasDisplay: true, selector: 'h1', draftKey: 'h1_style' },
-    'h2':          { label: 'H2',          hasHover: false, hasDisplay: true, selector: 'h2', draftKey: 'h2_style' },
-    'h3':          { label: 'H3',          hasHover: false, hasDisplay: true, selector: 'h3', draftKey: 'h3_style' },
-    'h4':          { label: 'H4',          hasHover: false, hasDisplay: true, selector: 'h4', draftKey: 'h4_style' },
-    'h5':          { label: 'H5',          hasHover: false, hasDisplay: true, selector: 'h5', draftKey: 'h5_style' },
-    'h6':          { label: 'H6',          hasHover: false, hasDisplay: true, selector: 'h6', draftKey: 'h6_style' },
+    'h1':          { label: 'H1',          hasHover: false, hasDisplay: true, selector: headingSelector(1), draftKey: 'h1_style' },
+    'h2':          { label: 'H2',          hasHover: false, hasDisplay: true, selector: headingSelector(2), draftKey: 'h2_style' },
+    'h3':          { label: 'H3',          hasHover: false, hasDisplay: true, selector: headingSelector(3), draftKey: 'h3_style' },
+    'h4':          { label: 'H4',          hasHover: false, hasDisplay: true, selector: headingSelector(4), draftKey: 'h4_style' },
+    'h5':          { label: 'H5',          hasHover: false, hasDisplay: true, selector: headingSelector(5), draftKey: 'h5_style' },
+    'h6':          { label: 'H6',          hasHover: false, hasDisplay: true, selector: headingSelector(6), draftKey: 'h6_style' },
     'paragraphs':  { label: 'پاراگراف‌ها', hasHover: false, hasDisplay: true, selector: 'p', draftKey: 'paragraphs_style' },
 };
 
