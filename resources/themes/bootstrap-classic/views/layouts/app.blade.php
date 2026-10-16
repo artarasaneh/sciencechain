@@ -105,7 +105,7 @@
             'images_style'      => 'img',
             'hint_text_style'   => '::placeholder',
             'input_text_style'  => 'input, textarea, select',
-            'headings_style'    => 'h1, h2, h3, h4, h5, h6',
+            'headings_style'    => \App\Support\Typography::headingsSelector(), // «تایپوگرافی» — App\Support\Typography (🐛 کلاس‌های .hN بوت‌استرپ)
             'links_style'       => 'a',
             'sidebar_style'     => '.bs-sbl-col',
             'widgets_style'     => ':where(.bs-sbl-col) [data-widget-id]',
@@ -113,12 +113,12 @@
             // واقعی و بی‌ابهام (بدون هیچ ابهامی، برخلاف «نوار کناری»/
             // «ابزارک‌ها» که هنوز مارک‌آپ واقعی ندارن).
             'menus_style'       => '.navbar-nav .nav-link',
-            'h1_style'          => 'h1',
-            'h2_style'          => 'h2',
-            'h3_style'          => 'h3',
-            'h4_style'          => 'h4',
-            'h5_style'          => 'h5',
-            'h6_style'          => 'h6',
+            'h1_style'          => \App\Support\Typography::headingSelector(1),
+            'h2_style'          => \App\Support\Typography::headingSelector(2),
+            'h3_style'          => \App\Support\Typography::headingSelector(3),
+            'h4_style'          => \App\Support\Typography::headingSelector(4),
+            'h5_style'          => \App\Support\Typography::headingSelector(5),
+            'h6_style'          => \App\Support\Typography::headingSelector(6),
             'paragraphs_style'  => 'p',
             'logo_style'          => '.navbar-brand img',
             'logo_alt_text_style' => '.navbar-brand',
@@ -587,6 +587,8 @@
     @endif
     @stack('styles')
     {!! \App\Support\CustomCodes::beforeHead() !!}
+    {{-- «تایپوگرافی» — @font-face فونت‌های دلخواه + فونت‌های گوگل (اگر روشن) — App\Support\CustomFonts --}}
+    {!! \App\Support\CustomFonts::headHtml() !!}
     @include('frontend.partials._cookie_consent_head')
     @include('frontend.partials._delay_render_core')
     @include('frontend.partials._mega_menu_assets')
@@ -704,6 +706,7 @@ var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._custom_codes_preview')
 @include('frontend.partials._white_label_preview')
 @include('frontend.partials._seo_labels_preview')
+@include('frontend.partials._typography_preview')
 @include('frontend.partials._header_sticky_preview')
 @include('frontend.partials._header_mobile_preview')
 @include('frontend.partials._header_extra_preview')
@@ -844,13 +847,24 @@ function bsBuildDeclsForState(data, state, suffix) {
     }
     return decls;
 }
+/** فهرست سلکتور جداشده با کاماهای سطح بالا — آینه‌ی JS bs_split_selector_list (app/helpers.php). */
+function bscSplitSelectorList(sel) {
+    var out = [], depth = 0, buf = '';
+    String(sel).split('').forEach(function (ch) {
+        if (ch === '(') depth++; else if (ch === ')') depth--;
+        if (ch === ',' && depth === 0) { out.push(buf.trim()); buf = ''; } else buf += ch;
+    });
+    if (buf.trim() !== '') out.push(buf.trim());
+    return out;
+}
 function bsGlobalStyleCssJs(rawData, selector) {
     var data = bsNormalizeStyleData(JSON.parse(JSON.stringify(rawData || {})));
     function renderState(state, pseudo, important) {
         function wrap(decls) {
             return (important ? decls.map(function (d) { return d + ' !important'; }) : decls).join(';');
         }
-        var targetSelector = pseudo === '' ? selector : selector.split(',').map(function (s) { return s.trim() + pseudo; }).join(', ');
+        // فقط کاماهای سطح بالا (نه داخل :is(...)/:not(...)) — آینه‌ی bs_split_selector_list
+        var targetSelector = pseudo === '' ? selector : bscSplitSelectorList(selector).map(function (s) { return s + pseudo; }).join(', ');
         var css = '';
         var desktopDecls = bsBuildDeclsForState(data, state, '');
         if (desktopDecls.length) css += targetSelector + '{' + wrap(desktopDecls) + '}\n';
@@ -989,6 +1003,7 @@ var BSC_GSE_SELECTORS = {
     project_single_related_titles_style: '.bs-proj-s-rel-title',
     project_single_related_meta_style: '.bs-proj-s-rel-meta',
 };
+Object.assign(BSC_GSE_SELECTORS, @json(\App\Support\Typography::gseSelectors())); // «تایپوگرافی» — عنوان‌ها/H1..H6 (App\Support\Typography)
 Object.assign(BSC_GSE_SELECTORS, @json(bs_bar_gse_selectors()));
 Object.assign(BSC_GSE_SELECTORS, @json(\App\Support\HeaderSticky::gseSelectors())); // «سربرگ ‹ سربرگ (چسبان)» ‹ کاشی‌های «طرح»
 /* پورت وانیلای bs_render_topbar_element() از app/helpers.php — فقط
@@ -1839,6 +1854,8 @@ window.addEventListener('message', function (event) {
         bscGeneralLayoutPreview(msg.field, msg.value); // «عمومی ‹ طرح‌بندی» — frontend/partials/_general_layout_preview.blade.php
     } else if (msg.field === 'layout_mode') {
         bscGeneralLayoutPreview(msg.field, msg.value); // «عمومی ‹ طرح‌بندی» — frontend/partials/_general_layout_preview.blade.php
+    } else if (msg.field === 'typo_fonts') {
+        bscTypographyFontsPreview(msg.value); // «تایپوگرافی» (فونت‌ها) — frontend/partials/_typography_preview.blade.php
     } else if (msg.field === 'seo_widget_title_tag') {
         bscSeoWidgetTitleTagPreview(msg.value); // «عمومی ‹ برچسب‌های سئو و عنوان» — frontend/partials/_seo_labels_preview.blade.php
     } else if (msg.field === 'layout_sidebar') {

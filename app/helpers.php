@@ -80,6 +80,39 @@ if (! function_exists('module_path')) {
     }
 }
 
+if (! function_exists('bs_split_selector_list')) {
+    /**
+     * فهرست سلکتور را فقط روی کاماهای سطح بالا جدا می‌کند (نه کاماهای داخل :is(...)/:not(...)) — برای افزودن
+     * pseudo (مثل :hover) به هر تکه. آینه‌ی JS: bscSplitSelectorList در layouts/app.blade.php.
+     *
+     * @return array<int, string>
+     */
+    function bs_split_selector_list(string $selector): array
+    {
+        $out = [];
+        $depth = 0;
+        $buf = '';
+        foreach (str_split($selector) as $ch) {
+            if ($ch === '(') {
+                $depth++;
+            } elseif ($ch === ')') {
+                $depth--;
+            }
+            if ($ch === ',' && $depth === 0) {
+                $out[] = trim($buf);
+                $buf = '';
+            } else {
+                $buf .= $ch;
+            }
+        }
+        if (trim($buf) !== '') {
+            $out[] = trim($buf);
+        }
+
+        return $out;
+    }
+}
+
 if (! function_exists('bs_global_style_css')) {
     /**
      * CSS واقعی پاپ‌آپ عمومی استایل («GSE» در بوت‌استرپ کاستومایزر،
@@ -295,7 +328,7 @@ if (! function_exists('bs_global_style_css')) {
             // هاور»؛ یک باگ واقعی که با تست end-to-end پیدا شد.
             $targetSelector = $pseudo === ''
                 ? $selector
-                : implode(', ', array_map(fn ($s) => trim($s) . $pseudo, explode(',', $selector)));
+                : implode(', ', array_map(fn ($s) => $s . $pseudo, bs_split_selector_list($selector)));
 
             $css = '';
             $desktopDecls = $buildDeclsForState($state, '');

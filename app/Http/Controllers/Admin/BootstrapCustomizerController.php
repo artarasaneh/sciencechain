@@ -807,7 +807,6 @@ class BootstrapCustomizerController extends Controller
     // انتخاب‌شده (Capture104).
     private const TITLE_DIVIDER_TRANSFORM_OPTIONS = ['default', 'top', 'top-flip', 'bottom', 'bottom-flip'];
 
-    private const TYPOGRAPHY_FONT_FORMATS = ['otf', 'ttf', 'woff', 'woff2', 'svg'];
 
     private const PAGE_LOADING_EFFECTS = [
         'fade', 'bottom', 'top', 'left', 'right', 'circle',
@@ -902,13 +901,8 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «سرعت و عملکرد» به
         // speedPerformanceDefaults() منتقل شده.
         $settings = array_merge($settings, $this->speedPerformanceDefaults());
-        // «تایپوگرافی»
-        $settings['typo_custom_font_name'] = Setting::get('bootstrap_theme_typo_custom_font_name', '');
-        foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
-            $settings['typo_custom_font_' . $tfFormat] = Setting::get('bootstrap_theme_typo_custom_font_' . $tfFormat, '');
-        }
-        $settings['typo_wp_editor_font_family'] = Setting::get('bootstrap_theme_typo_wp_editor_font_family', '');
-        $settings['typo_disable_google_fonts'] = filter_var(Setting::get('bootstrap_theme_typo_disable_google_fonts', false), FILTER_VALIDATE_BOOLEAN);
+        // طبق قانون ۴.۱۰ RULES.md — منطق «تایپوگرافی» به typographyDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->typographyDefaults());
         // طبق قانون ۴.۸ RULES.md — معادل $settings «سربرگ ‹ لوگو» به
         // headerLogoDefaults() منتقل شده.
         $settings = array_merge($settings, $this->headerLogoDefaults());
@@ -3052,46 +3046,87 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
-     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ $rules «تایپوگرافی» (edit()) در
-     * این کنترلر به این متد خصوصی استخراج شده. کارت «بارگذاری فونت‌های
-     * دلخواه» یک آیتم تکی (نه repeater) — فایل‌ها همون data-URI محلیِ
-     * بدون endpoint، با سقف ۶۰۰۰۰ کاراکتری. ⚠️ برخلاف آیکون/لوگوی کوچیک،
-     * فونت واقعی (به‌خصوص otf/ttf) اغلب بزرگ‌تر از این سقفه؛ فقط برای
-     * فونت‌های سبک/محدود (مثل فونت‌های آیکون) واقعاً کار می‌کنه، نه یک
-     * فونت کامل چندوزنه.
+     * طبق قانون ۴.۱۰ RULES.md — $settings «تایپوگرافی» (هدف edit()). منطق در App\Support\CustomFonts.
+     */
+    private function typographyDefaults(): array
+    {
+        return [
+            'typo_custom_fonts' => \App\Support\CustomFonts::fonts(),
+            'typo_editor_fonts' => \App\Support\CustomFonts::editorFonts(),
+            'typo_google_fonts_enabled' => \App\Support\CustomFonts::googleEnabled(),
+            'typo_google_fonts' => (string) Setting::get('bootstrap_theme_typo_google_fonts', ''),
+            'typo_font_families' => \App\Support\CustomFonts::editorFamilies(),
+        ];
+    }
+
+    /**
+     * طبق قانون ۴.۸ RULES.md — $rules «تایپوگرافی» (هدف update()). ۲۰۲۶-۱۰-۱۶: کارت تکی با data-URI (سقف ~۳۰KB، هیچ
+     * @font-face روی سایت) ⇒ فهرست واقعی فونت‌ها با آپلود فایل (uploadFont)؛ «فونت ویرایشگر وردپرس» ⇒ «افزودن فونت به
+     * Arta CMS»؛ «غیرفعال کردن فونت‌های گوگل» (هیچ فونت گوگلی لود نمی‌شد) ⇒ «بارگذاری فونت‌های گوگل» (opt-in).
      */
     private function typographyRules(): array
     {
-        $rules = [];
-        $rules['typo_custom_font_name'] = ['nullable', 'string', 'max:255'];
-        foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
-            $rules['typo_custom_font_' . $tfFormat] = ['nullable', 'string', 'max:60000'];
+        $family = ['nullable', 'string', 'regex:' . \App\Support\CustomFonts::FAMILY_PATTERN];
+        $rules = [
+            'typo_custom_fonts' => ['nullable', 'array', 'max:50'],
+            'typo_custom_fonts.*.family' => $family,
+            'typo_custom_fonts.*.weight' => ['nullable', 'in:' . implode(',', \App\Support\CustomFonts::WEIGHTS)],
+            'typo_custom_fonts.*.style' => ['nullable', 'in:' . implode(',', \App\Support\CustomFonts::STYLES)],
+            'typo_editor_fonts' => ['nullable', 'array', 'max:50'],
+            'typo_editor_fonts.*' => $family,
+            'typo_google_fonts_enabled' => ['nullable', 'boolean'],
+            'typo_google_fonts' => ['nullable', 'string', 'max:2000'],
+        ];
+        foreach (array_keys(\App\Support\CustomFonts::FORMATS) as $ext) {
+            $rules['typo_custom_fonts.*.files.' . $ext] = ['nullable', 'string', 'max:60000', 'regex:' . \App\Support\CustomFonts::URL_PATTERN];
         }
-        $rules['typo_wp_editor_font_family'] = ['nullable', 'string', 'max:255'];
-        $rules['typo_disable_google_fonts'] = ['nullable', 'boolean'];
+
         return $rules;
     }
 
     /**
-     * طبق قانون ۴.۸ RULES.md — منطق واقعیِ ذخیره‌سازی (Setting::set)
-     * «تایپوگرافی» در update().
+     * طبق قانون ۴.۸ RULES.md — ذخیره‌ی «تایپوگرافی» در update(). array_key_exists (نه isset) تا خالی‌کردن واقعاً ذخیره
+     * شود (ConvertEmptyStringsToNull).
      */
     private function applyTypographySettings(array $data): void
     {
-        if (isset($data['typo_custom_font_name'])) {
-            Setting::set('bootstrap_theme_typo_custom_font_name', $data['typo_custom_font_name']);
+        if (array_key_exists('typo_custom_fonts', $data)) {
+            $fonts = \App\Support\CustomFonts::sanitizeFonts(is_array($data['typo_custom_fonts']) ? $data['typo_custom_fonts'] : []);
+            Setting::set('bootstrap_theme_typo_custom_fonts', json_encode($fonts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         }
-        foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
-            if (isset($data['typo_custom_font_' . $tfFormat])) {
-                Setting::set('bootstrap_theme_typo_custom_font_' . $tfFormat, $data['typo_custom_font_' . $tfFormat]);
-            }
+        if (array_key_exists('typo_editor_fonts', $data)) {
+            $editor = array_values(array_filter(array_map('trim', (array) ($data['typo_editor_fonts'] ?? [])), 'strlen'));
+            Setting::set('bootstrap_theme_typo_editor_fonts', json_encode($editor, JSON_UNESCAPED_UNICODE));
         }
-        if (isset($data['typo_wp_editor_font_family'])) {
-            Setting::set('bootstrap_theme_typo_wp_editor_font_family', $data['typo_wp_editor_font_family']);
+        if (isset($data['typo_google_fonts_enabled'])) {
+            Setting::set('bootstrap_theme_typo_google_fonts_enabled', $data['typo_google_fonts_enabled'] ? '1' : '0');
         }
-        if (isset($data['typo_disable_google_fonts'])) {
-            Setting::set('bootstrap_theme_typo_disable_google_fonts', $data['typo_disable_google_fonts'] ? '1' : '0');
+        if (array_key_exists('typo_google_fonts', $data)) {
+            Setting::set('bootstrap_theme_typo_google_fonts', (string) $data['typo_google_fonts']);
         }
+    }
+
+    /**
+     * «تایپوگرافی ‹ بارگذاری فونت‌های دلخواه» — آپلود یک فایل فونت (eot/woff2/woff/ttf/otf/svg). پسوند + امضای باینری
+     * واقعی فایل چک می‌شود (MIME فونت‌ها در سرورها قابل‌اعتماد نیست)؛ SVG فقط بدون اسکریپت/رویداد.
+     */
+    public function uploadFont(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
+    {
+        $exts = array_keys(\App\Support\CustomFonts::FORMATS);
+        $request->validate([
+            'format' => ['required', 'in:' . implode(',', $exts)],
+            'file' => ['required', 'file', 'max:' . \App\Support\CustomFonts::MAX_KB],
+        ], [
+            'file.max' => 'حجم فایل فونت بیش از حد مجاز است (حداکثر ۲۰ مگابایت).',
+            'file.uploaded' => 'بارگذاری فایل ناموفق بود — احتمالاً حجم آن از upload_max_filesize سرور بیشتر است.',
+        ]);
+        $ext = $request->input('format');
+        $file = $request->file('file');
+        if (strtolower($file->getClientOriginalExtension()) !== $ext || ! \App\Support\CustomFonts::looksLikeFont($file, $ext)) {
+            return response()->json(['message' => 'این فایل یک فونت معتبر ' . strtoupper($ext) . ' نیست.'], 422);
+        }
+
+        return response()->json(['url' => \App\Support\CustomFonts::store($file, $ext)]);
     }
 
     /**

@@ -2551,7 +2551,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             { value: 'Poppins', label: 'Poppins' },
             { value: 'Inter', label: 'Inter' },
             { value: 'Playfair Display', label: 'Playfair Display' },
-        ],
+        ].concat(
+            // «تایپوگرافی ‹ فونت‌های دلخواه/گوگل/افزودن فونت به Arta CMS» (کاستومایزر) — App\Support\CustomFonts::editorFamilies
+            // در index.blade.php؛ @font-face/لینک گوگل همان‌جا در <head> و روی سایت در layout قالب لود می‌شوند.
+            (window.pbExtraFonts || [])
+                .filter(f => !['Vazirmatn', 'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Poppins', 'Inter', 'Playfair Display'].includes(f))
+                .map(f => ({ value: f, label: f }))
+        ),
 
         // «اقدامات پس از ثبت»ی ویجت فرم (۲۰۲۶-۰۹-۲۷) — انتخاب هرکدوم از
         // این ۴ کلید، آکاردئونِ هم‌نامش رو (که قبلاً همیشه‌ثابت بود) زیرِ
@@ -9178,7 +9184,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     'Poppins=Poppins,sans-serif',
                     'Inter=Inter,sans-serif',
                     'Playfair Display=\'Playfair Display\',serif'
-                ].join(';'),
+                ].concat(
+                    // ۲۰۲۶-۱۰-۱۶ (دستور صریح کاربر برای همین فهرست قفل‌شده — RULES.md ۵): فونت‌های «تایپوگرافی» کاستومایزر
+                    // (دلخواه آپلودی/گوگل/«افزودن فونت به Arta CMS») — App\Support\CustomFonts::editorFamilies.
+                    (window.pbExtraFonts || [])
+                        .filter(f => !['Vazirmatn', 'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Poppins', 'Inter', 'Playfair Display'].includes(f))
+                        .map(f => f + "='" + f + "',Vazirmatn,sans-serif")
+                ).join(';'),
                 // Row 3's Font Size dropdown — every integer from 5px to
                 // 200px (not skipping by 2), then every integer em from 1em
                 // to 20em, exactly as specified. Built programmatically
@@ -9195,10 +9207,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     'img { max-width: 100%; height: auto; }',
                     'table { border-collapse: collapse; width: 100%; }',
                     'td, th { border: 1px solid #e5e7eb; padding: 6px 10px; }',
-                    'blockquote { border-right: 4px solid #1967d2; margin: 0; padding: 8px 16px; background: #f8fafc; }'
+                    'blockquote { border-right: 4px solid #1967d2; margin: 0; padding: 8px 16px; background: #f8fafc; }',
+                    // @font-face فونت‌های دلخواه داخل iframe خودِ TinyMCE (استایل صفحه به آن ارث نمی‌رسد)
+                    window.pbFontFaceCss || ''
                 ].join(''),
                 skin: 'oxide',
-                content_css: false,
+                // لینک فونت‌های گوگل (فقط اگر «بارگذاری فونت‌های گوگل» روشن باشد) داخل iframe ویرایشگر؛ وگرنه بدون CSS بیرونی
+                content_css: window.pbGoogleFontsUrl ? [window.pbGoogleFontsUrl] : false,
                 promotion: false,
                 branding: false,
                 setup(editor) {

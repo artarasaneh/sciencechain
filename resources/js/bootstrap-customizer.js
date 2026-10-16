@@ -28,9 +28,8 @@ import { SHOP_ACCOUNT_GSE_TARGETS } from './bootstrap-customizer/gse-targets-sho
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-more-*'] به یک ماژول مستقل
 // منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
 import { SHOP_MORE_STYLING_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-more-styling.js';
-// طبق قانون ۴.۸ RULES.md — GSE_TARGETS['menus'|'h1'..'h6'|'paragraphs']
-// (صفحه‌ی «تایپوگرافی») به یک ماژول مستقل منتقل شده.
-import { TYPOGRAPHY_GSE_TARGETS } from './bootstrap-customizer/gse-targets-typography.js';
+// «تایپوگرافی» — طبق قانون ۴.۱۰ RULES.md کل JS این بخش (GSE، draft، پنل) در یک ماژول.
+import { TYPOGRAPHY_GSE_TARGETS, typographyDraft, initTypographySection, resendTypographyPreview } from './bootstrap-customizer/sections/typography.js';
 // «عمومی ‹ بارگذاری صفحه» / «آیکون‌های اشتراک‌گذاری» — طبق قانون ۴.۱۰ RULES.md کل JS هر بخش (GSE، draft، پنل، پیش‌نمایش) در یک ماژول.
 import { PAGE_LOADING_GSE_TARGETS, pageLoadingDraft, initPageLoadingSection } from './bootstrap-customizer/sections/page-loading.js';
 import { SHARE_ICONS_GSE_TARGETS, shareIconsDraft, initShareIconsSection, resendShareIconsPreview } from './bootstrap-customizer/sections/share-icons.js';
@@ -349,8 +348,7 @@ Object.assign(GSE_TARGETS, SHOP_ACCOUNT_GSE_TARGETS);
 // «فروشگاه ‹ طرح دهی بیشتر» — طبق قانون ۴.۸ RULES.md به یک ماژول مستقل
 // منتقل شده (gse-targets-shop-more-styling.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, SHOP_MORE_STYLING_GSE_TARGETS);
-// «تایپوگرافی» (منوها/H1..H6/پاراگراف‌ها) — طبق قانون ۴.۸ RULES.md به یک
-// ماژول مستقل منتقل شده (gse-targets-typography.js) و این‌جا merge می‌شه.
+// «تایپوگرافی» (منوها/H1..H6/پاراگراف‌ها) — طبق قانون ۴.۱۰ RULES.md در sections/typography.js و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, TYPOGRAPHY_GSE_TARGETS);
 // «عمومی ‹ بارگذاری صفحه» (بارگذاری صفحه/پس‌زمینه) — طبق قانون ۴.۸ RULES.md
 // به یک ماژول مستقل (۴.۱۰) منتقل شده (sections/page-loading.js) و این‌جا merge می‌شه.
@@ -1263,14 +1261,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...customCodesDraft(), // «عمومی ‹ کدهای دلخواه» — sections/custom-codes.js
         ...seoLabelsDraft(), // «عمومی ‹ برچسب‌های سئو و عنوان» — sections/seo-labels.js
         ...generalSpeedDraft(), // «عمومی ‹ سرعت و عملکرد» — sections/general-speed.js
-        typo_custom_font_name: document.getElementById('pbcTypoFontName').value,
-        typo_custom_font_otf: document.getElementById('pbcTypoFontOtfUrl').value,
-        typo_custom_font_ttf: document.getElementById('pbcTypoFontTtfUrl').value,
-        typo_custom_font_woff: document.getElementById('pbcTypoFontWoffUrl').value,
-        typo_custom_font_woff2: document.getElementById('pbcTypoFontWoff2Url').value,
-        typo_custom_font_svg: document.getElementById('pbcTypoFontSvgUrl').value,
-        typo_wp_editor_font_family: document.getElementById('pbcTypoWpFontFamily').value,
-        typo_disable_google_fonts: document.getElementById('pbcTypoDisableGoogleFonts').checked,
+        ...typographyDraft(), // «تایپوگرافی» — sections/typography.js
         ...headerLogoDraft(), // «سربرگ ‹ لوگو» — sections/header-logo.js
         ...headerPatternDraft(), // «سربرگ ‹ سربرگ (الگوی دلخواه)» — sections/header-pattern.js
         ...footerPatternDraft(), // «پاورقی ‹ پاورقی (الگوی دلخواه)» — sections/footer-pattern.js
@@ -1533,6 +1524,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // 🐛 audit ۲۰۲۶-۱۰-۰۶: قبلاً اینجا نبود (پیش‌نمایش «پیغام کوکی» با ناوبری آیفریم گم می‌شد، RULES.md ۴.۱)
         resendCookieNoticePreview(draft, sendPreview); // «عمومی ‹ پیغام کوکی» — sections/cookie-notice.js
         resendShareIconsPreview(draft, sendPreview); // «عمومی ‹ آیکون‌های اشتراک‌گذاری» — sections/share-icons.js (🐛 audit ۲۰۲۶-۱۰-۱۵)
+        resendTypographyPreview(draft, sendPreview); // «تایپوگرافی» (فونت‌ها) — sections/typography.js
         resendFooterExtraPreview(draft, sendPreview); // «پاورقی ‹ تنظیمات بیشتر» — sections/footer-extra.js
         sendPreview('topbar_left', draft.header_topbar_left);
         sendPreview('topbar_center', draft.header_topbar_center);
@@ -2297,58 +2289,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // «عمومی ‹ سرعت و عملکرد» — sections/general-speed.js (همین نقطه)
     initGeneralSpeedSection({ draft });
 
-    /* ───────────── «تایپوگرافی» ─────────────
-       دو کارت «افزودن» (بارگذاری فونت دلخواه / افزودن فونت به ویرایشگر
-       وردپرس) — هرکدوم یک آیتم تکی (نه یک repeater چندتایی، چون عکس
-       مرجع فقط یک کارتِ «در حال افزودن» رو نشون می‌ده، نه لیستی از
-       فونت‌های قبلاً اضافه‌شده). دکمه‌ی «+ افزودن» کارت رو باز می‌کنه؛
-       «✕» مقادیر رو پاک و کارت رو می‌بنده؛ «▲» فقط بدنه رو جمع/باز
-       می‌کنه (دیتا دست‌نخورده می‌مونه). آیکون‌های «⧉ کپی»/«☰ جابه‌جایی»
-       صرفاً تزئینی‌ان (چون با یک آیتم تکی، کپی/ری‌اردر معنی نداره) —
-       طبق عکس مرجع نگه داشته شدن ولی به هیچ رفتاری وصل نیستن. */
-    function wireFontAddCard(addBtnId, cardId, bodyId, closeId, collapseId, fields) {
-        const addBtn = document.getElementById(addBtnId);
-        const card = document.getElementById(cardId);
-        const body = document.getElementById(bodyId);
-        addBtn.addEventListener('click', () => {
-            card.style.display = card.style.display === 'none' ? '' : 'none';
-        });
-        document.getElementById(closeId).addEventListener('click', () => {
-            fields.forEach(f => {
-                const el = document.getElementById(f.id);
-                el.value = '';
-                draft[f.key] = '';
-            });
-            card.style.display = 'none';
-        });
-        document.getElementById(collapseId).addEventListener('click', function () {
-            const collapsed = body.style.display === 'none';
-            body.style.display = collapsed ? '' : 'none';
-            this.querySelector('i').classList.toggle('fa-chevron-up', collapsed);
-            this.querySelector('i').classList.toggle('fa-chevron-down', !collapsed);
-        });
-    }
-    wireFontAddCard('pbcTypoAddCustomFontBtn', 'pbcTypoCustomFontCard', 'pbcTypoCustomFontBody', 'pbcTypoCustomFontClose', 'pbcTypoCustomFontCollapse', [
-        { id: 'pbcTypoFontName', key: 'typo_custom_font_name' },
-        { id: 'pbcTypoFontOtfUrl', key: 'typo_custom_font_otf' },
-        { id: 'pbcTypoFontTtfUrl', key: 'typo_custom_font_ttf' },
-        { id: 'pbcTypoFontWoffUrl', key: 'typo_custom_font_woff' },
-        { id: 'pbcTypoFontWoff2Url', key: 'typo_custom_font_woff2' },
-        { id: 'pbcTypoFontSvgUrl', key: 'typo_custom_font_svg' },
-    ]);
-    wireFontAddCard('pbcTypoAddWpFontBtn', 'pbcTypoWpFontCard', 'pbcTypoWpFontBody', 'pbcTypoWpFontClose', 'pbcTypoWpFontCollapse', [
-        { id: 'pbcTypoWpFontFamily', key: 'typo_wp_editor_font_family' },
-    ]);
-    document.getElementById('pbcTypoFontName').addEventListener('input', function () { draft.typo_custom_font_name = this.value; });
-    document.getElementById('pbcTypoWpFontFamily').addEventListener('input', function () { draft.typo_wp_editor_font_family = this.value; });
-    wireImageUploadField('pbcTypoFontOtfPick', 'pbcTypoFontOtfFile', 'pbcTypoFontOtfUrl', 'typo_custom_font_otf');
-    wireImageUploadField('pbcTypoFontTtfPick', 'pbcTypoFontTtfFile', 'pbcTypoFontTtfUrl', 'typo_custom_font_ttf');
-    wireImageUploadField('pbcTypoFontWoffPick', 'pbcTypoFontWoffFile', 'pbcTypoFontWoffUrl', 'typo_custom_font_woff');
-    wireImageUploadField('pbcTypoFontWoff2Pick', 'pbcTypoFontWoff2File', 'pbcTypoFontWoff2Url', 'typo_custom_font_woff2');
-    wireImageUploadField('pbcTypoFontSvgPick', 'pbcTypoFontSvgFile', 'pbcTypoFontSvgUrl', 'typo_custom_font_svg');
-    document.getElementById('pbcTypoDisableGoogleFonts').addEventListener('change', function () {
-        draft.typo_disable_google_fonts = this.checked;
-    });
+    /* ───────────── «تایپوگرافی» ───────────── sections/typography.js (همین نقطه، همون ترتیب listenerها) */
+    initTypographySection({ draft, sendPreview, csrfToken });
 
     /* ───────────── «سربرگ ‹ لوگو» ─────────────
        کل رفتار این بخش در bootstrap-customizer/sections/header-logo.js. */

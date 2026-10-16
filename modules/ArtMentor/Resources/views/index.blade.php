@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ویرایشگر — {{ $builderTitle ?? $page->title }}</title>
+    {{-- «تایپوگرافی» (کاستومایزر): فونت‌های دلخواه/گوگل روی بوم + فهرست «انتخاب فونت» (FONT_FAMILIES) — App\Support\CustomFonts --}}
+    <script>
+        window.pbExtraFonts = @json(\App\Support\CustomFonts::editorFamilies());
+        // داخل iframe ویرایشگر «متن» (TinyMCE) — همان @font-face/لینک گوگلِ <head> این صفحه
+        window.pbFontFaceCss = @json(\App\Support\CustomFonts::fontFaceCss());
+        window.pbGoogleFontsUrl = @json(\App\Support\CustomFonts::googleCssUrl());
+    </script>
+    {!! \App\Support\CustomFonts::headHtml() !!}
     @vite(['modules/ArtMentor/Resources/js/pagebuilder.js', 'resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="{{ asset('css/builder-animations.css') }}">
     {{-- TinyMCE self-hosted (المان ویرایشگر متن پیشرفته) --}}

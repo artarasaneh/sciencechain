@@ -24,8 +24,12 @@ import '../css/tabler-icons-filled-caret.css';
 // image-outline/format-*/arrow-expand-*).
 import '@mdi/font/css/materialdesignicons.min.css';
 
-// Vazirmatn — self-hosted (builder صفحه از این entry بارگذاری می‌کند)
+// Vazirmatn — self-hosted (builder صفحه و کل پنل مدیریت از این entry بارگذاری می‌کنند). ۳۰۰/۵۰۰/۶۰۰ جای لینک
+// fonts.googleapis.com ِ admin/layouts/app (که این وزن‌ها را هم می‌داد) — تا font-light/medium/semibold پنل عوض نشود.
+import '@fontsource/vazirmatn/300.css';
 import '@fontsource/vazirmatn/400.css';
+import '@fontsource/vazirmatn/500.css';
+import '@fontsource/vazirmatn/600.css';
 import '@fontsource/vazirmatn/700.css';
 
 // انتخاب فونت ویجت‌ها (Arta Builder، تب استایل) — لیست کوتاه، همه self-hosted

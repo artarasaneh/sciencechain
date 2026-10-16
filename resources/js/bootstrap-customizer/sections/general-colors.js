@@ -25,7 +25,8 @@ export const GENERAL_COLORS_GSE_TARGETS = {
     // body) همیشه بر این استایل عمومی غالب بماند (کلی ← خاص).
     'sidebar':     { label: 'نوار کناری',         hasHover: false, hasDisplay: true,  selector: '.bs-sbl-col',            draftKey: 'sidebar_style' },
     'widgets':     { label: 'ابزارک‌ها',          hasHover: false, hasDisplay: true,  selector: ':where(.bs-sbl-col) [data-widget-id]', draftKey: 'widgets_style' },
-    'headings':    { label: 'عنوان‌ها',           hasHover: false, hasDisplay: true,  selector: 'h1, h2, h3, h4, h5, h6',  draftKey: 'headings_style' },
+    // «عنوان‌ها» — آینه‌ی App\Support\Typography::headingsSelector (🐛 کلاس‌های .hN بوت‌استرپ؛ مشترک با صفحه‌ی «تایپوگرافی»)
+    'headings':    { label: 'عنوان‌ها',           hasHover: false, hasDisplay: true,  selector: ':is(h1, h2, h3, h4, h5, h6, :is(.h1, .h2, .h3, .h4, .h5, .h6):not(h1, h2, h3, h4, h5, h6))', draftKey: 'headings_style' },
     'links':       { label: 'لینک‌ها',            hasHover: true,  hasDisplay: true,  selector: 'a',                       draftKey: 'links_style' },
 };
 

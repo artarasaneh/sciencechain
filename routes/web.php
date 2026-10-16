@@ -201,6 +201,8 @@ Route::prefix('admin')
         Route::post('themes/customize-bootstrap', [BootstrapThemeCustomizerController::class, 'update'])->name('themes.customize.bootstrap.update');
         Route::get('themes/bootstrap-classic/customizer', [BootstrapCustomizerController::class, 'edit'])->name('themes.bootstrap.customizer');
         Route::post('themes/bootstrap-classic/customizer', [BootstrapCustomizerController::class, 'update'])->name('themes.bootstrap.customizer.update');
+        // «تایپوگرافی ‹ بارگذاری فونت‌های دلخواه» — آپلود فایل فونت (App\Support\CustomFonts)
+        Route::post('themes/bootstrap-classic/customizer/font', [BootstrapCustomizerController::class, 'uploadFont'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.font');
 
         // ماژول‌ها
         Route::get('modules', [ModuleController::class, 'index'])->name('modules.index');
