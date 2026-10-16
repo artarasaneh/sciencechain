@@ -41,4 +41,7 @@
                         <select class="pbc-select" id="pbcFooterPatternTabletMobile">{!! $renderPatternOptions($settings['footer_pattern_tablet_mobile']) !!}</select>
                     </div>
                 </div>
+                {{-- (تصمیم کاربر ۲۰۲۶-۱۰-۱۶) رفتار مرسوم theme builderها: الگو کل پاورقی پیش‌فرض رو جایگزین می‌کنه
+                     (#bsFtrDefault در frontend/partials/_footer.blade.php) — فقط راهنما، بدون اثر روی سایت/پیش‌نمایش --}}
+                <p class="pbc-info-note">با انتخاب الگو، پاورقی پیش‌فرض همراه با جداکننده و نوارهای بالا/پائین پاورقی (روی همون اندازه‌ی صفحه) نمایش داده نمی‌شه؛ تنظیماتشون حفظ می‌شه و با برگشت به «پیش‌فرض» برمی‌گردن.</p>
             </div>
