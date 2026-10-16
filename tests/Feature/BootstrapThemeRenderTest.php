@@ -143,22 +143,38 @@ test('divider tablet/mobile heights and colors 2/3 are real for both dividers', 
     }
 });
 
-test('footer divider: visible default color, no page overflow when wider than 100%, panel-matching tablet/mobile defaults', function () {
+test('footer divider sits on the top edge of the footer (Elementor model), no page overflow above 100% width', function () {
     Setting::set('bootstrap_theme_footer_divider', 'sharp-bump');
-    // 🐛 پیش‌فرض قبلی (رنگ صفحه روی صفحه) نامرئی بود ⇒ رنگ پاورقی؛ نوار عنوان همون رنگ صفحه
-    expect(bs_divider_html('footer_divider', 'bsFooterDivider', 'bs-fdiv', 'var(--bs-footer-bg)'))->toContain('fill="var(--bs-footer-bg)"');
+    // لبه‌ی بالای <footer>: رنگ پیش‌فرض = رنگ صفحه (روی هر پس‌زمینه‌ی پاورقی دیده می‌شه)، پیش‌فرض قرینه‌ی عمودی، «پائین» برش می‌گردونه
+    $top = fn () => bs_divider_html('footer_divider', 'bsFooterDivider', 'bs-fdiv', 'var(--bs-body-bg)', 'top');
+    expect($top())->toContain('fill="var(--bs-body-bg)"')->toContain('transform:scaleY(-1);');
+    Setting::set('bootstrap_theme_footer_divider_transform', 'bottom');
+    expect($top())->not->toContain('scaleY(-1)');
+    Setting::set('bootstrap_theme_footer_divider_gap_enabled', '1');
+    expect($top())->toContain('margin-top:8px;')->not->toContain('margin-bottom:8px;');
+    // نوار عنوان (لبه‌ی پائین) دست‌نخورده: «پائین» = بدون قرینه، فاصله = margin-bottom
     Setting::set('bootstrap_theme_title_breadcrumb_divider', 'sharp-bump');
-    expect(bs_divider_html('title_breadcrumb_divider', 'bsTitleDivider'))->toContain('fill="var(--bs-body-bg)"');
+    Setting::set('bootstrap_theme_title_breadcrumb_divider_gap_enabled', '1');
+    expect(bs_divider_html('title_breadcrumb_divider', 'bsTitleDivider'))->toContain('fill="var(--bs-body-bg)"')->not->toContain('scaleY(-1)')->toContain('margin-bottom:8px;');
 
     // 🐛 عرض > ۱۰۰٪ قبلاً با margin:auto صفحه رو اسکرول افقی می‌داد ⇒ حاشیه‌ی منفی مساوی دو طرف
     expect(bs_divider_html('footer_divider'))->toContain('width:100%;height:100%;display:block;margin:0 auto;');
     Setting::set('bootstrap_theme_footer_divider_width', '150');
     expect(bs_divider_html('footer_divider'))->toContain('width:150%;height:100%;display:block;margin:0 -25%;');
+});
 
-    // 🐛 تبلت/موبایل ذخیره‌نشده = ۱۰۰ (همون پیش‌فرض پنل)، نه ارتفاع دسکتاپ
+test('divider tablet/mobile heights default to 100 like the panel (renderer)', function () {
+    Setting::set('bootstrap_theme_footer_divider', 'sharp-bump');
     Setting::set('bootstrap_theme_footer_divider_height', '50');
     expect(bs_divider_html('footer_divider'))->toContain('@media (max-width:1024px){#bsFooterDivider{height:100px!important}}')
         ->not->toContain('max-width:767px');
+});
+
+test('the footer divider renders inside the footer element on the site', function () {
+    bsActivateTheme();
+    Setting::set('bootstrap_theme_footer_divider', 'sharp-bump');
+    $html = $this->get('/')->assertOk()->getContent();
+    expect($html)->toMatch('#<footer class="site-footer[^>]*>\s*(\{\{--.*?--\}\}\s*)?<div id="bsFooterDividerSlot" class="bs-fdiv-edge"><div id="bsFooterDivider"#s');
 });
 
 test('home page shows latest posts when configured', function () {

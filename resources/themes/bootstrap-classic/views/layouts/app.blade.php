@@ -330,6 +330,11 @@
 .bs-pat-default { display: contents; }
         .bs-fw-particles { position: absolute; inset: 0; z-index: 0; pointer-events: none; } .bs-fw-particles[hidden] { display: none; }
         .bs-fdiv { line-height: 0; margin-bottom: -1px; overflow: hidden; } .bs-fdiv-top { position: relative; z-index: 2; }
+        /* «پاورقی ‹ جداکننده» روی لبه‌ی بالای <footer> (مدل Elementor): پاورقی stacking context می‌شه تا شکل (z-index:-1) بالای
+           پس‌زمینه‌ی پاورقی و زیر محتوا رنگ بشه؛ «اولویت بالا؟» ⇒ بالای محتوا */
+        .site-footer:has(> .bs-fdiv-edge > .bs-fdiv) { position: relative; isolation: isolate; }
+        .bs-fdiv-edge { position: absolute; top: -1px; left: 0; right: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+        .bs-fdiv-edge:has(> .bs-fdiv-top) { z-index: 2; }
         @include('frontend.partials._header_extra_styles')
         @include('frontend.partials._header_title_breadcrumb_styles')
         /* «سربرگ ‹ موبایل» و منوی کشویی موبایل */
@@ -1844,16 +1849,17 @@ window.addEventListener('message', function (event) {
         fetch(BSC_SHAPES_URL, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (shapes) {
             if (!fd.shape || fd.shape === 'disabled' || !shapes[fd.shape]) { fslot.innerHTML = ''; return; }
             var tt = [], tr2 = fd.transform || 'default';
-            if (tr2.indexOf('top') === 0) tt.push('scaleY(-1)'); if (/flip$/.test(tr2)) tt.push('scaleX(-1)');
+            // پاورقی روی لبه‌ی بالای <footer> (edge 'top' در bs_divider_html): پیش‌فرض قرینه‌ی عمودی، «پائین» برش می‌گردونه
+            if (isT ? tr2.indexOf('top') === 0 : tr2.indexOf('bottom') !== 0) tt.push('scaleY(-1)'); if (/flip$/.test(tr2)) tt.push('scaleX(-1)');
             var fw = Math.max(1, Math.min(300, parseInt(fd.width, 10) || 100)), fh = Math.max(0, parseInt(fd.height, 10) || 0);
             // ارتفاع تبلت/موبایل + لایه‌های پشتیِ «رنگ ۲»/«رنگ ۳» — آینه‌ی bs_divider_html/bs_divider_responsive_css (app/helpers.php)
             var fht = fd.heightTablet == null ? fh : Math.max(0, parseInt(fd.heightTablet, 10) || 0), fhm = fd.heightMobile == null ? fht : Math.max(0, parseInt(fd.heightMobile, 10) || 0);
             var fid = isT ? 'bsTitleDivider' : 'bsFooterDivider', fpath = bscEscapeHtml(shapes[fd.shape]);
-            // آینه‌ی bs_divider_html: رنگ پیش‌فرض پاورقی = رنگ پاورقی؛ عرض > ۱۰۰٪ ⇒ حاشیه‌ی منفی مساوی (بدون اسکرول افقی)
-            var fdef = isT ? 'var(--bs-body-bg)' : 'var(--bs-footer-bg)', fmx = fw > 100 ? (100 - fw) / 2 + '%' : 'auto';
+            // آینه‌ی bs_divider_html: رنگ پیش‌فرض = رنگ صفحه (بخش همسایه)؛ عرض > ۱۰۰٪ ⇒ حاشیه‌ی منفی مساوی (بدون اسکرول افقی)
+            var fdef = 'var(--bs-body-bg)', fmx = fw > 100 ? (100 - fw) / 2 + '%' : 'auto';
             var flayer = function (c, k) { return c ? '<path d="' + fpath + '" fill="' + bscEscapeHtml(c) + '" transform="scale(1,' + k + ')"/>' : ''; };
             var fcss = (fht !== fh ? '@media (max-width:1024px){#' + fid + '{height:' + fht + 'px!important}}' : '') + (fhm !== fht ? '@media (max-width:767px){#' + fid + '{height:' + fhm + 'px!important}}' : '');
-            fslot.innerHTML = '<div id="' + fid + '" class="bs-fdiv' + (fd.priorityTop ? ' bs-fdiv-top' : '') + '" style="height:' + fh + 'px;' + (fd.gap ? 'margin-bottom:8px;' : '') + '"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' + fw + '%;height:100%;display:block;margin:0 ' + fmx + ';' + (tt.length ? 'transform:' + tt.join(' ') + ';' : '') + '" xmlns="http://www.w3.org/2000/svg">' + flayer(fd.color3, '0.7') + flayer(fd.color2, '0.85') + '<path d="' + fpath + '" fill="' + bscEscapeHtml(fd.color1 || fdef) + '"/></svg></div>' + (fcss ? '<style>' + fcss + '</style>' : '');
+            fslot.innerHTML = '<div id="' + fid + '" class="bs-fdiv' + (fd.priorityTop ? ' bs-fdiv-top' : '') + '" style="height:' + fh + 'px;' + (fd.gap ? (isT ? 'margin-bottom:8px;' : 'margin-top:8px;') : '') + '"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' + fw + '%;height:100%;display:block;margin:0 ' + fmx + ';' + (tt.length ? 'transform:' + tt.join(' ') + ';' : '') + '" xmlns="http://www.w3.org/2000/svg">' + flayer(fd.color3, '0.7') + flayer(fd.color2, '0.85') + '<path d="' + fpath + '" fill="' + bscEscapeHtml(fd.color1 || fdef) + '"/></svg></div>' + (fcss ? '<style>' + fcss + '</style>' : '');
         });
     } else if (msg.field === 'menu_effects') {
         bscHeaderExtraMenuEffectsPreview(msg.value);

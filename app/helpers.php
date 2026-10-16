@@ -1015,11 +1015,12 @@ if (! function_exists('bs_divider_html')) {
      * فقط وقتی با ارتفاعِ اندازه‌ی بزرگ‌تر فرق دارن؛ «رنگ ۲»/«رنگ ۳» = لایه‌های پشتیِ همون شکل (scale عمودی ۰٫۸۵/۰٫۷،
      * تصمیم کاربر ۲۰۲۶-۱۰-۰۸)، فقط وقتی پر هستن — خالی ⇒ همون خروجی تک‌لایه‌ی قبلی.
      * آینه‌ی JS: پیام footer_divider/title_divider در layouts/app.blade.php (مسیر شکل‌ها از /_bsc/shapes).
-     * $defaultFill = رنگ شکل وقتی «رنگ ۱» خالیه. 🐛 پاورقی قبلاً همون var(--bs-body-bg) نوار عنوان رو می‌گرفت؛ ولی
-     * جداکننده‌ی پاورقی پس‌زمینه‌ی خودش رو نداره (روی صفحه، بالای پاورقی) ⇒ شکل سفید روی صفحه‌ی سفید = نوار خالی ۱۰۰px
-     * نامرئی. پاورقی ⇒ var(--bs-footer-bg) (شکل به رنگ پاورقی از بالای اون بیرون میاد).
+     * $defaultFill = رنگ شکل وقتی «رنگ ۱» خالیه (رنگ بخش همسایه، مدل Elementor).
+     * $edge = لبه‌ای که شکل روش می‌نشینه: 'bottom' (نوار عنوان: پر بودن پائین شکل، «تبدیل: بالا» قرینه‌ی عمودی) یا
+     * 'top' (پاورقی، تصمیم کاربر ۲۰۲۶-۱۰-۱۶: روی لبه‌ی بالای خودِ <footer> مثل Elementor ⇒ پیش‌فرض قرینه‌ی عمودی تا رنگ صفحه
+     * از بالا وارد پاورقی بشه، «تبدیل: پائین» برش می‌گردونه؛ «با فاصله؟» ⇒ شکل ۸px پائین‌تر از لبه).
      */
-    function bs_divider_html(string $prefix, string $id = 'bsFooterDivider', string $cls = 'bs-fdiv', string $defaultFill = 'var(--bs-body-bg)'): string
+    function bs_divider_html(string $prefix, string $id = 'bsFooterDivider', string $cls = 'bs-fdiv', string $defaultFill = 'var(--bs-body-bg)', string $edge = 'bottom'): string
     {
         $shape = (string) \App\Models\Setting::get('bootstrap_theme_' . $prefix, 'disabled');
         static $shapes = null;
@@ -1042,7 +1043,7 @@ if (! function_exists('bs_divider_html')) {
         $gap = filter_var($g('gap_enabled', false), FILTER_VALIDATE_BOOLEAN);
         $top = filter_var($g('priority_top', false), FILTER_VALIDATE_BOOLEAN);
         $t = [];
-        if (str_starts_with($tr, 'top')) {
+        if ($edge === 'top' ? ! str_starts_with($tr, 'bottom') : str_starts_with($tr, 'top')) {
             $t[] = 'scaleY(-1)';
         }
         if (str_ends_with($tr, 'flip')) {
@@ -1051,7 +1052,7 @@ if (! function_exists('bs_divider_html')) {
         // 🐛 عرض بیشتر از ۱۰۰٪ قبلاً با margin:auto از سمت چپ بیرون می‌زد و کل صفحه اسکرول افقی می‌گرفت (در RTL صفحه
         // جابه‌جا می‌شد) ⇒ حاشیه‌ی منفی مساوی دو طرف (درصد از عرض والد) تا وسط بمونه + overflow:hidden روی .bs-fdiv.
         $mx = $w > 100 ? (100 - $w) / 2 . '%' : 'auto';
-        return '<div id="' . e($id) . '" class="' . e($cls) . ($top ? ' bs-fdiv-top' : '') . '" style="height:' . $hh . 'px;' . ($gap ? 'margin-bottom:8px;' : '') . '">'
+        return '<div id="' . e($id) . '" class="' . e($cls) . ($top ? ' bs-fdiv-top' : '') . '" style="height:' . $hh . 'px;' . ($gap ? ($edge === 'top' ? 'margin-top:8px;' : 'margin-bottom:8px;') : '') . '">'
             . '<svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:' . $w . '%;height:100%;display:block;margin:0 ' . $mx . ';' . ($t ? 'transform:' . implode(' ', $t) . ';' : '') . '" xmlns="http://www.w3.org/2000/svg">'
             . ($c3 !== '' ? '<path d="' . e($shapes[$shape]) . '" fill="' . e($c3) . '" transform="scale(1,0.7)"/>' : '')
             . ($c2 !== '' ? '<path d="' . e($shapes[$shape]) . '" fill="' . e($c2) . '" transform="scale(1,0.85)"/>' : '')
