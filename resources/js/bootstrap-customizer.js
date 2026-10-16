@@ -2584,17 +2584,18 @@ document.addEventListener('DOMContentLoaded', function () {
     // داینامیک رندر می‌شه، همون دو گروه از `window.pbcHeaderPatternPages`/
     // `window.pbcHeaderPatternPlainPages` (که در Blade ست شدن) خونده
     // می‌شن.
+    // برگه‌ی پیش‌نویس ⇒ «(پیش‌نویس)» کنار نامش (آینه‌ی $renderPatternOptions در bootstrap-customizer.blade.php)
     function renderPatternOptionsJs(currentValue) {
         let html = `<option value="default" ${currentValue === 'default' ? 'selected' : ''}>~ پیش‌فرض ~</option>`;
         html += '<optgroup label="کتابخانه المنتور">';
         (window.pbcHeaderPatternPages || []).forEach(p => {
             const val = 'page:' + p.id;
-            html += `<option value="${val}" ${currentValue === val ? 'selected' : ''}>${escapeHtml(p.title)}</option>`;
+            html += `<option value="${val}" ${currentValue === val ? 'selected' : ''}>${escapeHtml(p.title)}${p.status !== 'published' ? ' (پیش‌نویس)' : ''}</option>`;
         });
         html += '</optgroup><optgroup label="برگه‌ها">';
         (window.pbcHeaderPatternPlainPages || []).forEach(p => {
             const val = 'page:' + p.id;
-            html += `<option value="${val}" ${currentValue === val ? 'selected' : ''}>${escapeHtml(p.title)}</option>`;
+            html += `<option value="${val}" ${currentValue === val ? 'selected' : ''}>${escapeHtml(p.title)}${p.status !== 'published' ? ' (پیش‌نویس)' : ''}</option>`;
         });
         html += '</optgroup>';
         return html;

@@ -988,13 +988,15 @@ class BootstrapCustomizerController extends Controller
         // «slug» هم اضافه شد (قبلاً فقط id/title) — برای اینکه پیش‌نمایش
         // زنده‌ی «فروشگاه ‹ تسویه حساب» بتونه href واقعی صفحه‌ی انتخاب‌شده
         // (حریم خصوصی/شرایط و ضوابط) رو سمت کلاینت بسازه، بدون round-trip.
+        // «status» (۲۰۲۶-۱۰-۱۶، تصمیم کاربر): برگه‌ی پیش‌نویس روی سایت رندر نمی‌شه (PatternPage فقط منتشرشده)
+        // ⇒ دراپ‌داون‌ها کنار نامش «(پیش‌نویس)» نشون می‌دن ($renderPatternOptions / renderPatternOptionsJs).
         $settings['header_pattern_pages'] = Page::whereNotNull('config')
             ->whereNotIn('slug', ['__header__', '__footer__'])
             ->orderBy('title')
-            ->get(['id', 'title', 'slug']);
+            ->get(['id', 'title', 'slug', 'status']);
         $settings['header_pattern_plain_pages'] = Page::whereNull('config')
             ->orderBy('title')
-            ->get(['id', 'title', 'slug']);
+            ->get(['id', 'title', 'slug', 'status']);
 
         return view('admin.themes.bootstrap-customizer', compact('settings'));
     }
