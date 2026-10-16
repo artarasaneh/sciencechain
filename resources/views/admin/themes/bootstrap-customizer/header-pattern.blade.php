@@ -21,6 +21,8 @@
      - رندر سایت: bs_pattern_html()/bs_pattern_classes() در app/helpers.php (مشترک با پاورقی/موبایل) و
        #bsHdrPatDesk/#bsHdrPatMob/#bsHdrDefault در components/theme/header.blade.php قالب؛
      - پیش‌نمایش سایت: شاخه‌ی مشترک header_pattern/footer_pattern در listener پیام‌های layouts/app.blade.php قالب.
+     - noindex آدرس مستقیم برگه‌ی الگو + حذف از sitemap: App\Support\PatternPage::sitePartIds() (مشترک با پاورقی)؛
+       تست «یک برگه برای هر دو»: tests/Feature/FooterPatternTest.php.
 
      رفتار «سربرگ چسبان» (تصمیم کاربر ۲۰۲۶-۱۰-۰۶ — قبلاً فقط UI+ذخیره بود): با روشن‌بودنش، محتوای صفحه‌ی
      «چسبان دلخواه» یک سربرگ ثابت جدا بالای صفحه‌ست که بعد از اسکرول از زیر کل سربرگ ظاهر می‌شه و جای

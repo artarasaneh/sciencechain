@@ -40,6 +40,7 @@ class SitemapController extends Controller
 
         $pages = Page::published()
             ->when(\App\Support\Page404::selectedId(), fn ($q, $id) => $q->whereKeyNot($id)) // «برگه ۴۰۴» در نقشه‌ی سایت نیست
+            ->when(\App\Support\PatternPage::sitePartIds(), fn ($q, $ids) => $q->whereKeyNot($ids)) // سربرگ/پاورقی کل سایت (محتوای تکراری)
             ->select('slug', 'updated_at')
             ->orderBy('order_column')
             ->get();

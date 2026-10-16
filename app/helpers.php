@@ -978,6 +978,19 @@ if (! function_exists('bs_pattern_html')) {
     }
 }
 
+if (! function_exists('bs_pattern_footer_landmark')) {
+    /**
+     * «پاورقی ‹ الگوی دلخواه»: محتوای الگو داخل نشانه‌ی معنایی <footer> (نقش contentinfo برای صفحه‌خوان/موتور
+     * جستجو، همون نقشی که <footer class="site-footer"> پاورقی پیش‌فرض داره). خالی ⇒ خالی (بدون landmark خالی)؛
+     * محتوایی که خودش <footer> داره ⇒ دست‌نخورده (footer تودرتو طبق HTML مجاز نیست).
+     * آینه‌ی JS: bscFooterLandmark در layouts/app.blade.php قالب.
+     */
+    function bs_pattern_footer_landmark(string $html): string
+    {
+        return trim($html) === '' || preg_match('/<footer[\s>]/i', $html) ? $html : '<footer class="bs-pat-footer">' . $html . '</footer>';
+    }
+}
+
 if (! function_exists('bs_pattern_classes')) {
     /**
      * کلاس‌های نمایش/پنهان‌سازی نسخه‌ی پیش‌فرض بر اساس اینکه الگوی دسکتاپ/موبایل داریم یا نه.
