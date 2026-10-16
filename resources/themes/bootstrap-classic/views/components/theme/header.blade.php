@@ -44,19 +44,9 @@
     $bsLogoAltUrl = \App\Support\HeaderLogo::altUrl();
 
     /* ──────────────── سربرگ ‹ نوار بالا ────────────────
-       طبق تصمیم صریح کاربر (۲۰۲۶-۰۹-۱۳): فعلاً فقط المان «لوگو» رندر
-       واقعی داره (تنها نوعی که تا الان فیلدهاش مشخص شده)؛ همیشه هر ۳
-       ناحیه رندر می‌شن (حتی خالی) تا پیش‌نمایش زنده همیشه یک container
-       واقعی برای تزریق پیدا کنه. */
-    try {
-        $bsTopbarZones = [
-            'left'   => json_decode(\App\Models\Setting::get('bootstrap_theme_header_topbar_left', '[]'), true) ?: [],
-            'center' => json_decode(\App\Models\Setting::get('bootstrap_theme_header_topbar_center', '[]'), true) ?: [],
-            'right'  => json_decode(\App\Models\Setting::get('bootstrap_theme_header_topbar_right', '[]'), true) ?: [],
-        ];
-    } catch (\Throwable $e) {
-        $bsTopbarZones = ['left' => [], 'center' => [], 'right' => []];
-    }
+       «سربرگ ‹ سربرگ (نوار بالا)» — داده‌ی سه ناحیه در App\Support\HeaderTopbar، markup در
+       frontend/partials/_header_topbar.blade.php. فهرست همه‌ی فایل‌های این بخش: بالای
+       resources/views/admin/themes/bootstrap-customizer/header-topbar.blade.php */
 @endphp
 
 @include('frontend.partials._header_extra_banner')
@@ -67,23 +57,7 @@
 <div id="bsHdrPatDesk" class="d-none d-lg-block">{!! $bsHpDesk !!}</div>
 <div id="bsHdrPatMob" class="d-lg-none">{!! $bsHpMob !!}</div>
 <div id="bsHdrDefault" class="bs-pat-default {{ bs_pattern_classes($bsHpDesk !== '', $bsHpMob !== '') }}">
-<div class="bsc-topbar">
-    <div class="bsc-topbar-zone bsc-topbar-left">
-        @foreach($bsTopbarZones['left'] as $bsTbItem)
-            {!! bs_render_topbar_element($bsTbItem, $bsLogoUrl, $bsLogoAltUrl, bs_site_title()) !!}
-        @endforeach
-    </div>
-    <div class="bsc-topbar-zone bsc-topbar-center">
-        @foreach($bsTopbarZones['center'] as $bsTbItem)
-            {!! bs_render_topbar_element($bsTbItem, $bsLogoUrl, $bsLogoAltUrl, bs_site_title()) !!}
-        @endforeach
-    </div>
-    <div class="bsc-topbar-zone bsc-topbar-right">
-        @foreach($bsTopbarZones['right'] as $bsTbItem)
-            {!! bs_render_topbar_element($bsTbItem, $bsLogoUrl, $bsLogoAltUrl, bs_site_title()) !!}
-        @endforeach
-    </div>
-</div>
+@include('frontend.partials._header_topbar')
 
 @php
     $bsMainBar = bs_render_bar('header_main', 'main');

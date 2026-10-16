@@ -519,6 +519,7 @@ if (! function_exists('bs_render_topbar_element')) {
             }
             $col = ! empty($item['socialColumnar']) ? ' flex-column' : '';
             $box = '<div class="bsc-el-social d-flex gap-2' . $col . '">' . $links . '</div>';
+            // 'popup' (گزینه‌ی حذف‌شده‌ی پنل، ۲۰۲۶-۱۰-۱۶) برای داده‌ی قدیمی همچنان مثل «آبشاری» رندر می‌شه
             if (in_array($item['socialType'] ?? 'static', ['dropdown', 'popup'], true)) {
                 $box = '<div class="dropdown"><button type="button" class="btn btn-link p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-share-nodes"></i></button><div class="dropdown-menu p-2">' . $box . '</div></div>';
             }
