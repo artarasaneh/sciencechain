@@ -17,9 +17,8 @@
      زنده‌ی «توضیحات»/«دکمه» سیم‌کشی شده بود ولی آیفریم هیچ‌وقت روی یک
      ۴۰۴ واقعی نمی‌رفت — ۲۰۲۶-۱۰-۰۶).
      یادداشت راهنما (طبق مرجع Xtra — توضیح در بالای همین فایل که مکانیزم
-     واقعی این پروژه فرق داره، همچنان صادقه) + ۳ فیلد واقعی: «عنوان»
-     (غیرقابل‌ویرایش، همیشه ۴۰۴ — دقیقاً مثل مرجع که این باکس رو
-     غیرفعال/خاکستری نشون می‌داد)، «توضیحات» و «دکمه» که این‌بار برخلاف
+     واقعی این پروژه فرق داره، همچنان صادقه) + فیلدهای واقعی «توضیحات» و «دکمه» (باکس غیرفعال «عنوان»
+     با مقدار ثابت ۴۰۴ که هیچ کاری نمی‌کرد ۲۰۲۶-۱۰-۱۵ حذف شد) که این‌بار برخلاف
      نوار کناری/ابزارک‌ها واقعاً به `errors/404.blade.php` همین قالب
      وصل شدن (چون اون فایل از قبل وجود داره و متن/دکمه‌اش قبلاً هاردکد
      بود). --}}
@@ -46,13 +45,6 @@
 
     {{-- فقط برای ۴۰۴ پیش‌فرض قالب؛ با انتخاب یک برگه، کل محتوا از همان برگه می‌آید --}}
     <div id="pbc404DefaultFields" style="{{ $settings['page_404_page'] === '' ? '' : 'display:none' }}">
-        <div class="pbc-field">
-            <div class="pbc-field-label">
-                <span>عنوان</span>
-                <input type="text" class="pbc-color-hex" value="۴۰۴" disabled style="flex:none;width:90px;text-align:center;opacity:.6;cursor:not-allowed">
-            </div>
-        </div>
-
         <div class="pbc-field">
             <label class="pb-label" style="display:block;margin:0 0 8px;color:#cfd6df;font-size:13px">توضیحات</label>
             <textarea class="pbc-color-hex" id="pbc404Description" rows="3" style="width:100%;resize:vertical;text-align:right;min-height:70px">{{ $settings['page_404_description'] }}</textarea>

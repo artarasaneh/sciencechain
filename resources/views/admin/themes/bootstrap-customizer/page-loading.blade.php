@@ -12,8 +12,8 @@
      همین بخش بالای همان فایل)؛ import/صدا زدن ماژول JS در bootstrap-customizer.js (spread draft، init، resend در iframe load). --}}
 {{-- ═══ سطح ۳ — عمومی ‹ بارگذاری صفحه (Capture #196/#197) ═══
      طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا شده
-     (audit کامل + تست end-to-end واقعی، بدون باگ کد — فقط یک Honest Gap
-     (RULES.md ۴.۵) برای نوع «کل دلخواه» مستند شد — ۲۰۲۶-۱۰-۰۶).
+     (audit کامل + تست end-to-end واقعی، بدون باگ کد — ۲۰۲۶-۱۰-۰۶؛ نوع «کل دلخواه» که هیچ فیلد محتوایی
+     نداشت ۲۰۲۶-۱۰-۱۵ حذف شد).
      حالت پیش‌فرض: فقط سوییچ (خاموش) — Capture #196. با فعال
      شدن سوییچ، افکت/نوع/تصویر + بخش «طرح» (دو کاشی: بارگذاری
      صفحه/پس‌زمینه، هر دو همون پاپ‌آپ عمومی GSE رو بدون تب
@@ -56,7 +56,7 @@
             <div class="pbc-field-label">
                 <span>نوع</span>
                 <select class="pbc-select" id="pbcPageLoadingType">
-                    @foreach(['image' => 'تصویر', 'percentage' => 'درصد', 'custom' => 'کل دلخواه'] as $typeVal => $typeLabel)
+                    @foreach(['image' => 'تصویر', 'percentage' => 'درصد'] as $typeVal => $typeLabel)
                         <option value="{{ $typeVal }}" @selected($settings['page_loading_type'] === $typeVal)>{{ $typeLabel }}</option>
                     @endforeach
                 </select>

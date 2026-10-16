@@ -32,7 +32,7 @@
                 @endforeach
             </div>
             <div>
-                @foreach(['page' => 'Page', 'download' => 'Download'] as $ptKey => $ptLabel)
+                @foreach(['page' => 'Page'] as $ptKey => $ptLabel)
                     <label class="pbc-check-row" title="{{ $ptLabel }}"><span>{{ $ptLabel }}</span><input type="checkbox" class="pbc-checkbox" data-share-post-type="{{ $ptKey }}" {{ in_array($ptKey, $settings['share_post_types']) ? 'checked' : '' }}></label>
                 @endforeach
             </div>

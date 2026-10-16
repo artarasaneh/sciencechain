@@ -28,11 +28,13 @@ class PageLoading
     }
 
     /**
-     * image / percentage / custom.
+     * image / percentage. «کل دلخواه» (custom) قدیمی — بدون هیچ فیلد محتوایی، ۲۰۲۶-۱۰-۱۵ حذف شد ⇒ image.
      */
     public static function type(): string
     {
-        return (string) Setting::get('bootstrap_theme_page_loading_type', 'image');
+        $type = (string) Setting::get('bootstrap_theme_page_loading_type', 'image');
+
+        return $type === 'percentage' ? 'percentage' : 'image';
     }
 
     /**

@@ -813,18 +813,11 @@ class BootstrapCustomizerController extends Controller
         'fade', 'bottom', 'top', 'left', 'right', 'circle',
         'center-h', 'center-v', 'polygon-1', 'polygon-2', 'polygon-3', 'polygon-4', 'polygon-5',
     ];
-    /**
-     * ⚠️ Honest Gap (RULES.md ۴.۵، audit «بارگذاری صفحه» — ۲۰۲۶-۱۰-۰۶):
-     * گزینه‌ی `custom` («کل دلخواه») فقط اینجا و توی دراپ‌داون UI وجود
-     * داره — هیچ فیلد محتوایی (HTML/متن دلخواه) براش ساخته نشده، پس
-     * رندرر (`layouts/app.blade.php` قالب فعال) برای این نوع عمداً
-     * هیچ‌چیزی داخل `.bsc-pl-loader` رندر نمی‌کنه (نه یک placeholder
-     * جعلی). ساختن محتوای واقعی دلخواه (مثلاً یک ویرایشگر HTML مینیمال)
-     * خارج از scope این audit است.
-     */
-    private const PAGE_LOADING_TYPES = ['image', 'percentage', 'custom'];
+    /** «کل دلخواه» (custom، بدون فیلد محتوایی — overlay خالی) ۲۰۲۶-۱۰-۱۵ حذف شد؛ مقدار قدیمی ⇒ image (PageLoading::type). */
+    private const PAGE_LOADING_TYPES = ['image', 'percentage'];
 
-    private const SHARE_POST_TYPES = ['post', 'product', 'portfolio', 'page', 'download'];
+    // «Download» (نوع محتوای افزونه‌ی وردپرسی Easy Digital Downloads — در ArtaCMS وجود ندارد) ۲۰۲۶-۱۰-۱۵ حذف شد.
+    private const SHARE_POST_TYPES = ['post', 'product', 'portfolio', 'page'];
     // ۲۰۲۶-۱۰-۱۵ (تصمیم کاربر): اینستاگرام/تیک‌تاک/آپارات/یوتیوب (امکان «اشتراک لینک» از وب ندارند — فقط صفحه‌ی اصلی‌شان
     // باز می‌شد) و Delicious (تعطیل از ۲۰۱۷) حذف شدند؛ `device` = پنجره‌ی اشتراک خودِ گوشی (navigator.share).
     // مقدارهای قدیمیِ ذخیره‌شده در shareIconsDefaults() کنار گذاشته می‌شوند تا انتشار با خطای اعتبارسنجی رد نشود.
@@ -1497,7 +1490,7 @@ class BootstrapCustomizerController extends Controller
         $settings = [];
         $settings['page_loading_enabled'] = filter_var(Setting::get('bootstrap_theme_page_loading_enabled', false), FILTER_VALIDATE_BOOLEAN);
         $settings['page_loading_effect'] = Setting::get('bootstrap_theme_page_loading_effect', 'fade');
-        $settings['page_loading_type'] = Setting::get('bootstrap_theme_page_loading_type', 'image');
+        $settings['page_loading_type'] = \App\Support\PageLoading::type();
         $settings['page_loading_image'] = Setting::get('bootstrap_theme_page_loading_image', '');
         return $settings;
     }
@@ -1553,7 +1546,11 @@ class BootstrapCustomizerController extends Controller
     private function shareIconsDefaults(): array
     {
         $settings = [];
-        $settings['share_post_types'] = self::decodeArraySetting('bootstrap_theme_share_post_types', ['post', 'product', 'portfolio']);
+        // مقدار قدیمیِ «download» کنار گذاشته می‌شود تا انتشار با خطای اعتبارسنجی رد نشود
+        $settings['share_post_types'] = array_values(array_intersect(
+            self::decodeArraySetting('bootstrap_theme_share_post_types', ['post', 'product', 'portfolio']),
+            self::SHARE_POST_TYPES
+        ));
         $settings['share_icons_enabled'] = array_values(array_intersect(
             self::decodeArraySetting('bootstrap_theme_share_icons_enabled', ['facebook', 'pinterest', 'whatsapp', 'email']),
             self::SHARE_ICONS
