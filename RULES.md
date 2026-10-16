@@ -418,7 +418,8 @@ reuse می‌شه، یک باگ اینجا همه‌جا اثر می‌ذاره 
 - **ویجت «متن» (richtext) در ArtMentor**: کل toolbar TinyMCE (۵ ردیف)
   و تب استایل (`pagebuilder.js`'s `_pbInitTinyMCE()` + بلوک‌های
   richtext در `index.blade.php`) نهایی و قفله. فقط با دستور صریح
-  کاربر برای همین ویجت دست بزن.
+  کاربر برای همین ویجت دست بزن. (تنها استثنای ثبت‌شده، ۲۰۲۶-۱۰-۱۶ با دستور صریح کاربر: `font_family_formats`
+  فونت‌های «تایپوگرافی» کاستومایزر را می‌گیرد + `content_style`/`content_css` برای لود همان فونت‌ها داخل iframe.)
 - **سیستم preset ساختار کانتینر در ArtMentor**: `FLEX_PRESETS`،
   `GRID_PRESETS`، `buildPresetContainer()`، `chooseStructurePreset()`،
   `beforeCanvasChooseFlex()`، `dropZoneChooseFlexPreset()`،
