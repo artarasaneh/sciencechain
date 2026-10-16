@@ -2,6 +2,7 @@
 
 use App\Models\Page;
 use App\Models\Setting;
+use App\Models\User;
 
 /**
  * «پاورقی ‹ پاورقی (الگوی دلخواه)» (+ همون موتور در «سربرگ ‹ الگوی دلخواه») — رندر سایت قالب bootstrap-classic.
@@ -50,7 +51,27 @@ test('a desktop-only pattern keeps the default footer on tablet/mobile', functio
     $html = fpHome('page:' . fpPage('FPONLY')->id, 'default');
 
     expect($html)->toContain('<div id="bsFtrPatDesk" class="d-none d-lg-block"><footer class="bs-pat-footer"><section>FPONLY</section></footer></div>')
-        ->toContain('<div id="bsFtrDefault" class="bs-pat-default d-lg-none">');
+        ->toContain('<div id="bsFtrDefault" class="bs-pat-default d-lg-none">')
+        ->toContain('<footer class="site-footer');
+});
+
+test('a pattern on every screen size does not render the hidden default footer for visitors', function () {
+    $id = fpPage('FPALL')->id;
+    $html = fpHome('page:' . $id, 'page:' . $id);
+
+    expect($html)->not->toContain('<footer class="site-footer')->not->toContain('id="bsFooterDividerSlot"')
+        ->and(substr_count($html, '<footer class="bs-pat-footer"><section>FPALL'))->toBe(1);
+});
+
+test('admins keep the hidden default footer for the customizer live preview', function () {
+    $admin = User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin');
+    $admin->assignRole('admin');
+    $id = fpPage('FPADM')->id;
+    fpSet('footer', 'page:' . $id, 'page:' . $id);
+
+    expect($this->actingAs($admin)->get('/')->assertOk()->getContent())->toContain('<footer class="site-footer')
+        ->toContain('<div id="bsFtrDefault" class="bs-pat-default d-none">');
 });
 
 test('the landmark wrapper is skipped for empty patterns and patterns that already have a footer', function () {

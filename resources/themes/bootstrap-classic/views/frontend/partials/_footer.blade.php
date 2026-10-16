@@ -23,10 +23,17 @@ try {
     $bsFpSame = $bsFpDeskV !== 'default' && $bsFpDeskV === (string) \App\Models\Setting::get('bootstrap_theme_footer_pattern_tablet_mobile', 'default');
     $bsFpDesk = bs_pattern_html('footer_pattern_select');
     $bsFpMob = $bsFpSame ? '' : bs_pattern_html('footer_pattern_tablet_mobile');
+    // الگو روی همه‌ی اندازه‌ها ⇒ پاورقی پیش‌فرض اصلاً رندر نمی‌شه (الگوی رایج theme builderها: قالب جایگزین، نه پنهان) —
+    // قبلاً کامل رندر و با d-none پنهان می‌شد (کوئری ابزارک‌ها/نوارها + لینک‌های پنهان تکراری در HTML). فقط برای مدیر
+    // (همون نقش‌های AdminMiddleware) رندر پنهانش می‌مونه، چون پیش‌نمایش زنده‌ی کاستومایزر برای برگشت به «پیش‌فرض»
+    // بدون بارگذاری دوباره و برای پیش‌نمایش بخش‌های دیگه‌ی پاورقی به همین DOM نیاز داره.
+    $bsFpSkipDefault = $bsFpDesk !== '' && ($bsFpSame || $bsFpMob !== '')
+        && ! (auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']));
 @endphp
 <div id="bsFtrPatDesk" class="{{ $bsFpSame ? '' : 'd-none d-lg-block' }}">{!! bs_pattern_footer_landmark($bsFpDesk) !!}</div>
 <div id="bsFtrPatMob" class="d-lg-none">{!! bs_pattern_footer_landmark($bsFpMob) !!}</div>
 <div id="bsFtrDefault" class="bs-pat-default {{ bs_pattern_classes($bsFpDesk !== '', $bsFpSame ? $bsFpDesk !== '' : $bsFpMob !== '') }}">
+@unless($bsFpSkipDefault)
 <div id="bsFooterDividerSlot">{!! bs_divider_html('footer_divider') !!}</div>
 {!! \App\Support\FooterBars::render('footer_top', 'foottop') !!}
 @if($hasBuilderFooter)
@@ -66,6 +73,7 @@ try {
     </footer>
 @endif
 {!! \App\Support\FooterBars::render('footer_bottom', 'footbtm') !!}
+@endunless
 </div>
 
 {{-- طبق قانون ۴.۱۰ RULES.md — «پاورقی ‹ پاورقی (تنظیمات بیشتر)» به یک partial مستقل منتقل شده. --}}
