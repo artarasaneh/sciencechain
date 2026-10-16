@@ -401,6 +401,10 @@
             direction: ltr; padding: 6px 16px; font-size: 13px;
         }
         .bsc-topbar-zone { direction: rtl; display: flex; align-items: center; gap: 12px; }
+        /* 🐛 «سربرگ ‹ نوار بالا»: سه ناحیه همیشه رندر می‌شن (ظرف پیش‌نمایش زنده) ولی وقتی هیچ‌کدوم المانی ندارن، padding
+           همین نوار یک نوار خالی ۱۲px بالای همه‌ی صفحه‌ها می‌ساخت (با رنگ کاشی «کانتینر»، رنگی). با اولین المان (سایت یا
+           پیش‌نمایش) خودکار ظاهر می‌شه. بقیه‌ی نوارها وقتی خالی‌ان اصلاً رندر نمی‌شن (bs_render_bar) / bscBarVisibility. */
+        .bsc-topbar:not(.bsc-bar):not(:has(> .bsc-topbar-zone > *)) { display: none; }
         .bsc-topbar-left { grid-column: 1; justify-self: start; }
         .bsc-topbar-center { grid-column: 2; justify-self: center; }
         .bsc-topbar-right { grid-column: 3; justify-self: end; }
