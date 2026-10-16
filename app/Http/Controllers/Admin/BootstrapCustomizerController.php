@@ -902,13 +902,8 @@ class BootstrapCustomizerController extends Controller
         // طبق قانون ۴.۸ RULES.md — منطق «سرعت و عملکرد» به
         // speedPerformanceDefaults() منتقل شده.
         $settings = array_merge($settings, $this->speedPerformanceDefaults());
-        // «تایپوگرافی»
-        $settings['typo_custom_font_name'] = Setting::get('bootstrap_theme_typo_custom_font_name', '');
-        foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
-            $settings['typo_custom_font_' . $tfFormat] = Setting::get('bootstrap_theme_typo_custom_font_' . $tfFormat, '');
-        }
-        $settings['typo_wp_editor_font_family'] = Setting::get('bootstrap_theme_typo_wp_editor_font_family', '');
-        $settings['typo_disable_google_fonts'] = filter_var(Setting::get('bootstrap_theme_typo_disable_google_fonts', false), FILTER_VALIDATE_BOOLEAN);
+        // طبق قانون ۴.۱۰ RULES.md — منطق «تایپوگرافی» به typographyDefaults() منتقل شده.
+        $settings = array_merge($settings, $this->typographyDefaults());
         // طبق قانون ۴.۸ RULES.md — معادل $settings «سربرگ ‹ لوگو» به
         // headerLogoDefaults() منتقل شده.
         $settings = array_merge($settings, $this->headerLogoDefaults());
@@ -3049,6 +3044,21 @@ class BootstrapCustomizerController extends Controller
         if (array_key_exists('site_identity_icon', $data)) {
             Setting::set('bootstrap_theme_site_identity_icon', $data['site_identity_icon']);
         }
+    }
+
+    /**
+     * طبق قانون ۴.۱۰ RULES.md — $settings «تایپوگرافی» (هدف edit()).
+     */
+    private function typographyDefaults(): array
+    {
+        $settings = [];
+        $settings['typo_custom_font_name'] = Setting::get('bootstrap_theme_typo_custom_font_name', '');
+        foreach (self::TYPOGRAPHY_FONT_FORMATS as $tfFormat) {
+            $settings['typo_custom_font_' . $tfFormat] = Setting::get('bootstrap_theme_typo_custom_font_' . $tfFormat, '');
+        }
+        $settings['typo_wp_editor_font_family'] = Setting::get('bootstrap_theme_typo_wp_editor_font_family', '');
+        $settings['typo_disable_google_fonts'] = filter_var(Setting::get('bootstrap_theme_typo_disable_google_fonts', false), FILTER_VALIDATE_BOOLEAN);
+        return $settings;
     }
 
     /**

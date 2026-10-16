@@ -1,3 +1,14 @@
+{{-- ═══ تایپوگرافی ═══
+
+     ▓▓ نقشه‌ی کامل فایل‌های این بخش (RULES.md ۴.۱۰ — برای هر تغییری فقط همین‌ها) ▓▓
+     ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/typography.blade.php  ← همین فایل
+     ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/typography.js (TYPOGRAPHY_GSE_TARGETS + draft + کارت‌ها)
+     ③ ذخیره (PHP):         BootstrapCustomizerController — typographyDefaults() / typographyRules() / applyTypographySettings()
+                            + TYPOGRAPHY_FONT_FORMATS؛ ۱۱ کاشی = کلیدهای GSE_STYLE_KEYS (global/menus/headings/h1..h6/paragraphs/links)
+     ④ سایت (CSS):          چاپ مشترک GSE در layouts/app.blade.php ($bsGseSelectors / آینه‌ی JS BSC_GSE_SELECTORS) — چندبخشی، دست نزن
+     ⑤ پیش‌نمایش زنده:      پیام مشترک gse_style (همان آینه‌ی BSC_GSE_SELECTORS)
+     نقاط اتصال مشترک (تک‌خطی، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php؛
+     import/merge GSE + spread draft + صدا زدن init در bootstrap-customizer.js. --}}
 {{-- طبق قانون ۴.۸ RULES.md — زیربخش «تایپوگرافی» (سطح ۱، data-goto="typography")
      از bootstrap-customizer.blade.php به این partial مستقل منتقل شده.
      «کل سایت»/«عنوان‌ها»/«لینک‌ها» همون هدف‌های موجود GSE رو reuse می‌کنن
