@@ -37,7 +37,10 @@ class WidgetManager
         }
 
         // «سرعت و عملکرد ‹ Cache Widgets» (App\Support\WidgetCache)
-        return \App\Support\WidgetCache::render('zone:' . $zone, $widgets, fn () => view('widgets.zone', ['widgets' => $widgets])->render());
+        // تگ عنوان: ناحیه‌های footer-col-* = «عنوان ابزارک‌های فوتر»، بقیه = «عنوان ابزارک‌ها» (در کلید کش هم)
+        $titleTag = \App\Support\SeoLabels::widgetTitleTag(str_starts_with($zone, 'footer-col') ? 'footer' : 'sidebar');
+
+        return \App\Support\WidgetCache::render('zone:' . $zone . ':' . $titleTag, $widgets, fn () => view('widgets.zone', ['widgets' => $widgets, 'pbcTitleTag' => $titleTag])->render());
     }
 
     /**

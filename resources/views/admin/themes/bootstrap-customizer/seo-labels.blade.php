@@ -7,7 +7,10 @@
      ④ منطق سایت:          app/Support/SeoLabels.php
      ⑤ markup سایت:         بلوک php + دو <meta> در <head> ِ layouts/app.blade.php (grep: SeoLabels::) — عمداً partial نشد:
         PhpEngine خروجی هر partial را ltrim می‌کند و HTML بایت‌به‌بایت یکسان نمی‌ماند (RULES.md ۴.۱۰ ۷)
-     ⑥ پیش‌نمایش زنده:      ندارد (متا تگ‌ها نمایش بصری ندارند؛ ۳ دراپ‌داون تگ Honest Gap)
+     ⑤′ تگ عنوان ابزارک‌ها: SeoLabels::widgetTitleTag ⇐ frontend/partials/_sidebar_col + _footer_widgets
+        (+ WidgetManager::render / widgets/footer-columns) ⇒ widgets/list ⇒ widgets/zone ⇒ هر ۴۳ widgets/types/*
+     ⑥ پیش‌نمایش زنده:      تگ عنوان ابزارک‌ها = پیام seo_widget_title_tag (bscSeoWidgetTitleTagPreview در
+        frontend/partials/_seo_labels_preview.blade.php)؛ متا تگ‌ها نمایش بصری ندارند
      ⑦ تست:                 tests/Feature/BootstrapThemeRenderTest.php (global seo description)
      نقاط اتصال مشترک (تک‌خطی، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php (+ window.pbcInitial*
      همین بخش بالای همان فایل)؛ import/صدا زدن ماژول JS در bootstrap-customizer.js (spread draft، init، resend در iframe load). --}}
@@ -23,14 +26,9 @@
      (پیش‌فرض **فعال**، برخلاف اکثر سوییچ‌های این پنل) + دو textarea که
      فقط وقتی سوییچ فعاله نشون داده می‌شن. علامت سوال طبق قانون سراسری
      این پنل حذف شد.
-     ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶، قبلاً هیچ‌جا نوشته
-     نشده بود): هر ۳ دراپ‌داون تگ HTML (عنوان صفحه/ابزارک‌ها/ابزارک‌های
-     فوتر) فقط UI+ذخیره‌ن — با grep سراسری پروژه تأیید شد هیچ renderer
-     واقعی‌ای این سه فیلد رو نمی‌خونه (برخلاف سوییچ متا/توضیحات/کلیدواژه
-     که واقعاً meta description و meta keywords رو در `<head>` کنترل
-     می‌کنن، تأیید شده با تست end-to-end واقعی + یک تست Pest از قبل
-     موجود). پیش‌نمایش زنده هم عمداً برای هیچ‌کدوم از ۶ فیلد این بخش
-     سیم‌کشی نشده — سوییچ/توضیحات/کلیدواژه فقط روی تگ‌های `<meta>` داخل
+     ۲۰۲۶-۱۰-۱۵: دو دراپ‌داون تگ عنوان ابزارک‌ها (نوار کناری/پاورقی) واقعی شدند، با پیش‌نمایش زنده؛
+     «عنوان صفحه» حذف شد (عنوان صفحه طبق اصول سئو همیشه h1 است). سوییچ/توضیحات/کلیدواژه
+     فقط روی تگ‌های `<meta>` داخل
      `<head>` اثر می‌ذارن که در آیفریم preview هیچ نمایش بصری قابل‌دیدنی
      ندارن، پس «پیش‌نمایش زنده» برای این سه معنی نداره (نه این‌که عمداً
      حذف شده باشه). --}}
@@ -39,17 +37,6 @@
 @endphp
 <div class="pbc-page" data-page="general-seo-labels">
     <div class="pbc-crumb" data-goto="general"><i class="ti ti-arrow-big-right-lines"></i><span>برچسب‌های سئو و عنوان</span></div>
-
-    <div class="pbc-field">
-        <div class="pbc-field-label">
-            <span>عنوان صفحه</span>
-            <select class="pbc-select" id="pbcSeoPageTitleTag">
-                @foreach($seoTagOptions as $stVal => $stLabel)
-                    <option value="{{ $stVal }}" @selected($settings['seo_page_title_tag'] === $stVal)>{{ $stLabel }}</option>
-                @endforeach
-            </select>
-        </div>
-    </div>
 
     <div class="pbc-field">
         <div class="pbc-field-label">

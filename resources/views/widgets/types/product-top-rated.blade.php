@@ -11,7 +11,7 @@
     if ($pbcHideMobile ?? false) $pbcClasses[] = 'pbc-widget-hide-mobile';
 @endphp
 <div class="{{ implode(' ', $pbcClasses) }}" data-widget-id="{{ $widget->id }}" data-widget-type="product-top-rated">
-    <h5 class="footer-contacts__title pbc-widget-title" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</h5>
+    <{{ $pbcTitleTag ?? 'h5' }} class="footer-contacts__title pbc-widget-title h5" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</{{ $pbcTitleTag ?? 'h5' }}>
 
     @if($products->isNotEmpty())
         {{-- ردیف محصول عیناً «فهرست محصولات»/«اخیراً مشاهده‌شده» (bsc-mc-*)؛ ستاره‌ها

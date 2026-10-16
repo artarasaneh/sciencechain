@@ -47,7 +47,7 @@
 @endphp
 <div class="{{ implode(' ', $pbcClasses) }}" data-widget-id="{{ $widget->id }}" data-widget-type="about"
      style="display:flex;flex-direction:column;align-items:{{ $align }};text-align:{{ $textAlign }}">
-    <h5 class="footer-contacts__title pbc-widget-title" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</h5>
+    <{{ $pbcTitleTag ?? 'h5' }} class="footer-contacts__title pbc-widget-title h5" @if($pbcHideTitle ?? false) style="display:none" @endif>{{ $widget->title }}</{{ $pbcTitleTag ?? 'h5' }}>
 
     @if($logo)
         <div class="pbc-about-logo" style="margin-bottom:10px">

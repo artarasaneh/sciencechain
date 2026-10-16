@@ -39,7 +39,7 @@ import { generalLayoutDraft, generalLayoutWidthsDraft, initGeneralLayoutMenus, i
 import { page404Draft, page404PreviewUrl, initPage404Section, resendPage404Preview } from './bootstrap-customizer/sections/page-404.js';
 import { whiteLabelDraft, initWhiteLabelSection, resendWhiteLabelPreview } from './bootstrap-customizer/sections/white-label.js';
 import { customCodesDraft, initCustomCodesSection, resendCustomCodesPreview } from './bootstrap-customizer/sections/custom-codes.js';
-import { seoLabelsDraft, initSeoLabelsSection } from './bootstrap-customizer/sections/seo-labels.js';
+import { seoLabelsDraft, initSeoLabelsSection, resendSeoLabelsPreview } from './bootstrap-customizer/sections/seo-labels.js';
 import { generalSpeedDraft, initGeneralSpeedSection } from './bootstrap-customizer/sections/general-speed.js';
 // «سربرگ ‹ لوگو» — کل JS این بخش (GSE، draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview } from './bootstrap-customizer/sections/header-logo.js';
@@ -1515,6 +1515,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendProjectSingleSettingsPreview(draft, sendPreview); // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — sections/project-single-settings.js (🐛 رفع شد: قبلاً نبود)
         sendPreview('custom_css', draft.custom_css);
         resendGeneralLayoutPreview(draft, sendPreview); // «عمومی ‹ طرح‌بندی» — sections/general-layout.js
+        resendSeoLabelsPreview(draft, sendPreview); // «عمومی ‹ برچسب‌های سئو و عنوان» — sections/seo-labels.js
         resendHeaderLogoPreview(draft, sendPreview); // «سربرگ ‹ لوگو» — sections/header-logo.js
         resendHeaderSocialPreview(draft, sendPreview); // «سربرگ ‹ شبکه‌های اجتماعی» — sections/header-social.js
         resendHeaderPatternPreview(draft, sendPreview); // «سربرگ ‹ سربرگ (الگوی دلخواه)» — sections/header-pattern.js
@@ -2291,7 +2292,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initCustomCodesSection({ draft, sendPreview });
 
     // «عمومی ‹ برچسب‌های سئو و عنوان» — sections/seo-labels.js (همین نقطه)
-    initSeoLabelsSection({ draft });
+    initSeoLabelsSection({ draft, sendPreview });
 
     // «عمومی ‹ سرعت و عملکرد» — sections/general-speed.js (همین نقطه)
     initGeneralSpeedSection({ draft });

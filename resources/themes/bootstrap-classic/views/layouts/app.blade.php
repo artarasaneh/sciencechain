@@ -703,6 +703,7 @@ var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._share_icons_preview')
 @include('frontend.partials._custom_codes_preview')
 @include('frontend.partials._white_label_preview')
+@include('frontend.partials._seo_labels_preview')
 @include('frontend.partials._header_sticky_preview')
 @include('frontend.partials._header_mobile_preview')
 @include('frontend.partials._header_extra_preview')
@@ -1838,6 +1839,8 @@ window.addEventListener('message', function (event) {
         bscGeneralLayoutPreview(msg.field, msg.value); // «عمومی ‹ طرح‌بندی» — frontend/partials/_general_layout_preview.blade.php
     } else if (msg.field === 'layout_mode') {
         bscGeneralLayoutPreview(msg.field, msg.value); // «عمومی ‹ طرح‌بندی» — frontend/partials/_general_layout_preview.blade.php
+    } else if (msg.field === 'seo_widget_title_tag') {
+        bscSeoWidgetTitleTagPreview(msg.value); // «عمومی ‹ برچسب‌های سئو و عنوان» — frontend/partials/_seo_labels_preview.blade.php
     } else if (msg.field === 'layout_sidebar') {
         bscGeneralLayoutPreview(msg.field, msg.value); // «عمومی ‹ طرح‌بندی ‹ نوار کناری» — frontend/partials/_general_layout_preview.blade.php
     } else if (msg.field === 'header_logo_override') {

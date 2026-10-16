@@ -2833,10 +2833,9 @@ class BootstrapCustomizerController extends Controller
      * کاربر، پیش‌فرض تگ‌ها H1/H4/H6 است و سوییچ «متا تگ‌های سئو» برخلاف
      * اکثر سوییچ‌های این پنل پیش‌فرضش فعاله.
      *
-     * ⚠️ Honest Gap (مستند شده در audit ۲۰۲۶-۱۰-۰۶): سه فیلد
-     * `seo_page_title_tag`/`seo_widgets_title_tag`/
-     * `seo_footer_widgets_title_tag` فقط UI+ذخیره‌ن — با grep سراسری
-     * پروژه تأیید شد هیچ renderer واقعی‌ای این سه رو نمی‌خونه. در مقابل،
+     * ۲۰۲۶-۱۰-۱۵: `seo_widgets_title_tag`/`seo_footer_widgets_title_tag` واقعی شدند (تگ عنوان
+     * ابزارک‌های نوار کناری/پاورقی — App\Support\SeoLabels::widgetTitleTag، پیش‌فرض h5 = تگ ثابت قبلی)؛
+     * `seo_page_title_tag` حذف شد (عنوان صفحه طبق اصول سئو همیشه h1 است؛ p/div برایش ضدالگوست). همچنین
      * `seo_meta_tags_enabled`/`seo_short_description`/`seo_keywords`
      * واقعاً meta description/keywords رو در `<head>` تمِ فعال کنترل
      * می‌کنن (`resources/themes/bootstrap-classic/views/layouts/app.blade.php`)
@@ -2846,9 +2845,9 @@ class BootstrapCustomizerController extends Controller
     private function seoLabelsDefaults(): array
     {
         $settings = [];
-        $settings['seo_page_title_tag'] = Setting::get('bootstrap_theme_seo_page_title_tag', 'h1');
-        $settings['seo_widgets_title_tag'] = Setting::get('bootstrap_theme_seo_widgets_title_tag', 'h4');
-        $settings['seo_footer_widgets_title_tag'] = Setting::get('bootstrap_theme_seo_footer_widgets_title_tag', 'h6');
+        // تگ عنوان ابزارک‌ها — همان مقداری که سایت واقعاً رندر می‌کند (App\Support\SeoLabels::widgetTitleTag)
+        $settings['seo_widgets_title_tag'] = \App\Support\SeoLabels::widgetTitleTag('sidebar');
+        $settings['seo_footer_widgets_title_tag'] = \App\Support\SeoLabels::widgetTitleTag('footer');
         $settings['seo_meta_tags_enabled'] = filter_var(Setting::get('bootstrap_theme_seo_meta_tags_enabled', true), FILTER_VALIDATE_BOOLEAN);
         $settings['seo_short_description'] = Setting::get('bootstrap_theme_seo_short_description', '');
         $settings['seo_keywords'] = Setting::get('bootstrap_theme_seo_keywords', '');
@@ -2862,7 +2861,6 @@ class BootstrapCustomizerController extends Controller
     private function seoLabelsRules(): array
     {
         $rules = [];
-        $rules['seo_page_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
         $rules['seo_widgets_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
         $rules['seo_footer_widgets_title_tag'] = ['nullable', 'string', 'in:' . implode(',', self::SEO_TAG_OPTIONS)];
         $rules['seo_meta_tags_enabled'] = ['nullable', 'boolean'];
@@ -2884,9 +2882,6 @@ class BootstrapCustomizerController extends Controller
      */
     private function applySeoLabelsSettings(array $data): void
     {
-        if (!empty($data['seo_page_title_tag'])) {
-            Setting::set('bootstrap_theme_seo_page_title_tag', $data['seo_page_title_tag']);
-        }
         if (!empty($data['seo_widgets_title_tag'])) {
             Setting::set('bootstrap_theme_seo_widgets_title_tag', $data['seo_widgets_title_tag']);
         }

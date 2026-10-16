@@ -7,7 +7,7 @@ use App\Models\Setting;
 /**
  * «عمومی ‹ برچسب‌های سئو و عنوان» — توضیحات/کلیدواژه‌ی پیش‌فرض سراسری (<meta> در <head>، فقط اگر صفحه خودش تگ نداده
  * باشد — markup همان چند خط در layouts/app.blade.php، چون PhpEngine خروجی هر partial را ltrim می‌کند و فاصله‌ی HTML
- * عوض می‌شد؛ RULES.md ۴.۱۰ ۷). سه دراپ‌داون تگ عنوان Honest Gap‌اند. طبق قانون ۴.۱۰
+ * عوض می‌شد؛ RULES.md ۴.۱۰ ۷) + تگ HTML عنوان ابزارک‌ها (widgetTitleTag، ۲۰۲۶-۱۰-۱۵). طبق قانون ۴.۱۰
  * RULES.md از layouts/app.blade.php جدا شده (همون عبارت‌ها). نقشه‌ی کامل فایل‌های این بخش: بالای resources/views/admin/themes/bootstrap-customizer/seo-labels.blade.php
  */
 class SeoLabels
@@ -34,5 +34,21 @@ class SeoLabels
     public static function keywords(): string
     {
         return self::enabled() ? implode(', ', array_filter(array_map('trim', preg_split('/[,،\n]+/u', (string) Setting::get('bootstrap_theme_seo_keywords', ''))))) : '';
+    }
+
+    /** تگ‌های مجاز عنوان ابزارک (همان SEO_TAG_OPTIONS کنترلر). */
+    public const TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div'];
+
+    /**
+     * تگ HTML عنوان ابزارک‌ها: 'footer' = ستون‌های پاورقی، 'sidebar' = بقیه (نوار کناری و هر ناحیه‌ی دیگر).
+     * پیش‌فرض h5 = همان تگ ثابت قبلی (بدون تغییر برای سایتی که ذخیره نکرده). ظاهر با کلاس `.h5` ثابت می‌ماند —
+     * تگ فقط معنای سئو را عوض می‌کند، نه اندازه/وزن را.
+     */
+    public static function widgetTitleTag(string $area): string
+    {
+        $key = $area === 'footer' ? 'seo_footer_widgets_title_tag' : 'seo_widgets_title_tag';
+        $tag = (string) Setting::get('bootstrap_theme_' . $key, 'h5');
+
+        return in_array($tag, self::TAGS, true) ? $tag : 'h5';
     }
 }
