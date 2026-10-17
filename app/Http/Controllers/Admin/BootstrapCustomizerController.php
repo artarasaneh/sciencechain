@@ -3167,6 +3167,15 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
+     * «وبلاگ ‹ تنظیمات بایگانی» — آپلود «نوع عنوان: تصویر دلخواه» با کوچک‌سازی (App\Support\BlogArchiveSettings::storeImage).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/blog-archive-settings.blade.php
+     */
+    public function uploadBlogArchiveTitleImage(Request $request): JsonResponse
+    {
+        return $this->storeBrandingImage($request, 'تصویر', fn ($file) => \App\Support\BlogArchiveSettings::storeImage($file));
+    }
+
+    /**
      * اعتبارسنجی مشترک آپلود تصاویر قالب (App\Support\BrandingImageUpload) + پاسخ JSON `{url}` یا ۴۲۲ با پیام فارسی.
      *
      * @param  callable(\Illuminate\Http\UploadedFile): string  $store

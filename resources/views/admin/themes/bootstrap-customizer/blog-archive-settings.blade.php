@@ -16,6 +16,13 @@
                             scope این جداسازی) هم تعلق دارن)
      ⑥ پیش‌نمایش زنده‌ی سایت: resources/themes/bootstrap-classic/views/frontend/partials/_blog_archive_settings_preview.blade.php
      ⑦ تست:                 tests/Feature/CustomizerBlogArchiveSettingsTest.php
+     ⑧ آپلود «تصویر دلخواه»: route admin.themes.bootstrap.customizer.blog-title-image ⇒ کنترلر
+                            uploadBlogArchiveTitleImage() ⇒ BlogArchiveSettings::storeImage() (فایل واقعی، نه data-URI)
+     ⑨ (۲۰۲۶-۱۰-۱۷) «نوع عنوان» جای نوار عنوان سراسری: BlogArchiveSettings::titleBarOverride() ⇒ request attribute
+                            TitleBreadcrumb::TYPE_OVERRIDE_ATTR (خونده در TitleBreadcrumb::type())؛ آینه‌ی JS window.bscTbTypeOverride
+                            در _header_title_breadcrumb_preview.blade.php. «الگو»/«اندازه تصویر»: BlogArchiveSettings::PATTERNS /
+                            IMAGE_SIZE_RATIOS (منبع واحد PHP و پیش‌نمایش). «تعداد پست‌ها» در پیش‌نمایش: ?bs_pv_per_page (فقط مدیر)
+                            در Front\PostController::index().
      نقاط اتصال مشترک (فقط یک خط، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php؛
      import/صدا زدن در bootstrap-customizer.js؛ @include ⑥ در layouts/app.blade.php قالب + شاخه‌ی
      msg.field === 'blog_archive' در همون listener.
@@ -55,6 +62,8 @@
         </div>
     </div>
 
+    {{-- «تصویر دلخواه»: فایل واقعی روی سرور با کوچک‌سازی خودکار (uploadBlogArchiveTitleImage) — نه data-URI با سقف ~۴۰KB --}}
+    <script>window.pbcBlogTitleImageUploadUrl = @json(route('admin.themes.bootstrap.customizer.blog-title-image'));</script>
     <div class="pbc-field" id="pbcBlogTitleImageField" style="{{ $settings['blog_archive_title_type'] === 'custom-image' ? '' : 'display:none' }}">
         <div style="display:flex;align-items:center;gap:8px">
             <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">تصویر</label>
@@ -62,7 +71,6 @@
             <input type="file" id="pbcBlogTitleImageFile" accept="image/*" style="display:none">
             <input type="text" class="pbc-color-hex" id="pbcBlogTitleImageUrl" style="flex:1" placeholder="آدرس تصویر" value="{{ $settings['blog_archive_title_image'] }}">
         </div>
-        <p class="pbc-field-hint">بارگذاری مستقیم تا حدود ۴۰ کیلوبایت؛ برای تصویر بزرگ‌تر آدرس مستقیم بگذارید.</p>
     </div>
 
     <div class="pbc-field" id="pbcBlogTitleShortcodeField" style="{{ $settings['blog_archive_title_type'] === 'custom-shortcode' ? '' : 'display:none' }}">
@@ -184,14 +192,20 @@
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>ادامه مطلب</span>
-            <button type="button" class="pbc-social-icon-preview" id="pbcBlogReadmoreIconPick" data-icon="{{ $settings['blog_archive_readmore_icon'] }}"><i class="{{ $settings['blog_archive_readmore_icon'] ?: 'fa-solid fa-arrow-left' }}"></i></button>
+            <span style="position:relative;display:inline-flex">
+                <button type="button" class="pbc-social-icon-preview" id="pbcBlogReadmoreIconPick" data-icon="{{ $settings['blog_archive_readmore_icon'] }}"><i class="{{ $settings['blog_archive_readmore_icon'] ?: 'fa-solid fa-arrow-left' }}"></i></button>
+                <button type="button" id="pbcBlogReadmoreIconClear" title="حذف آیکون (برگشت به پیش‌فرض)" style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#e53935;border:none;color:#fff;font-size:9px;line-height:1;cursor:pointer;padding:0{{ $settings['blog_archive_readmore_icon'] ? '' : ';display:none' }}">✕</button>
+            </span>
         </div>
     </div>
 
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>آیکون هاور</span>
-            <button type="button" class="pbc-social-icon-preview" id="pbcBlogHoverIconPick" data-icon="{{ $settings['blog_archive_hover_icon'] }}"><i class="{{ $settings['blog_archive_hover_icon'] ?: 'fa-solid fa-link' }}"></i></button>
+            <span style="position:relative;display:inline-flex">
+                <button type="button" class="pbc-social-icon-preview" id="pbcBlogHoverIconPick" data-icon="{{ $settings['blog_archive_hover_icon'] }}"><i class="{{ $settings['blog_archive_hover_icon'] ?: 'fa-solid fa-link' }}"></i></button>
+                <button type="button" id="pbcBlogHoverIconClear" title="حذف آیکون (برگشت به پیش‌فرض)" style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#e53935;border:none;color:#fff;font-size:9px;line-height:1;cursor:pointer;padding:0{{ $settings['blog_archive_hover_icon'] ? '' : ';display:none' }}">✕</button>
+            </span>
         </div>
     </div>
 </div>

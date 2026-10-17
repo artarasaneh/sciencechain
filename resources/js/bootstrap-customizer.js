@@ -1849,7 +1849,7 @@ document.addEventListener('DOMContentLoaded', function () {
             + svgRects
             + '</svg><span>' + label + '</span></button>';
     }
-    initBlogArchiveSettingsSection({ draft, sendPreview, wireTextGridDropdown, wireNumRangePair, wirePillToggle, wireImageUploadField, openIconPicker, BLOG_ARCHIVE_PATTERNS, renderBlogPatternTile, blogPatternLabel });
+    initBlogArchiveSettingsSection({ draft, sendPreview, iframe, wireTextGridDropdown, wireNumRangePair, wirePillToggle, openIconPicker, BLOG_ARCHIVE_PATTERNS, renderBlogPatternTile, blogPatternLabel });
 
     // طبق قانون ۴.۱۰ RULES.md — sections/blog-single-settings.js (همین نقطه، همون ترتیب listenerها)
     initBlogSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle });

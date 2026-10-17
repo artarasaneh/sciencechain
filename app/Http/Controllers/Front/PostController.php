@@ -43,7 +43,13 @@ class PostController extends Controller
 
         // «تعداد پست‌ها در هر صفحه» از تنظیمات «وبلاگ ‹ تنظیمات بایگانی» (پنل Customizer)
         $perPage = max(1, min(50, (int) Setting::get('bootstrap_theme_blog_archive_posts_per_page', 4)));
-        $posts = $this->postRepository->getAll($filters, $perPage);
+        // پیش‌نمایش زنده‌ی پنل (فقط مدیر): مقدار پیش‌نویس «تعداد پست‌ها» بدون ذخیره
+        $pvPerPage = $request->filled('bs_pv_per_page') && $request->user()?->hasAnyRole(['admin', 'super-admin'])
+            ? max(1, min(50, (int) $request->get('bs_pv_per_page'))) : null;
+        $posts = $this->postRepository->getAll($filters, $pvPerPage ?? $perPage);
+        if ($pvPerPage !== null) {
+            $posts->appends('bs_pv_per_page', $pvPerPage);
+        }
 
         SEOMeta::setTitle('وبلاگ');
         SEOMeta::setDescription('آخرین مطالب و مقالات');

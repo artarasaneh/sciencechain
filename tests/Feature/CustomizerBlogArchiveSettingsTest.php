@@ -140,7 +140,7 @@ test('the real published page reflects title type disabled, sidebar, posts-per-p
     expect($html)->toContain('id="bsBlogBreadcrumb"')
         ->and($html)->toMatch('/id="bsBlogBreadcrumb"\s+style="display:none"/')
         ->and($html)->toMatch('/id="bsBlogTitle"\s+style="display:none"/')
-        ->and(substr_count($html, 'card h-100 border-0 shadow-sm bs-blog-post">'))->toBe(2)
+        ->and(substr_count($html, 'card h-100 border-0 shadow-sm bs-blog-post bs-blog-card-v">'))->toBe(2)
         ->and($html)->toContain('data-bs-blog-readmore>ادامه‌ی تست')
         ->and($html)->toContain('fa-solid fa-angle-left ms-1 bs-blog-readmore-icon')
         ->and($html)->toContain('<i class="fa-solid fa-star" data-bs-blog-hover-icon>')
@@ -165,4 +165,118 @@ test('custom-page-content title type renders the chosen page content, custom-ima
     Setting::set('bootstrap_theme_blog_archive_title_shortcode', '<p data-marker>شورت‌کد</p>');
     $html = $this->get('/blog')->assertOk()->getContent();
     expect($html)->toContain('<p data-marker>شورت‌کد</p>');
+});
+
+test('the custom title image upload stores a real scaled file (admin-only), and an old data-URI value still renders', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $upload = '/admin/themes/bootstrap-classic/customizer/blog-title-image';
+    $this->post($upload, ['file' => \Illuminate\Http\UploadedFile::fake()->image('t.png', 10, 10)])->assertRedirect();
+    basActingAdmin($this);
+
+    $panel = $this->get('/admin/themes/bootstrap-classic/customizer')->assertOk()->getContent();
+    expect($panel)->toContain('window.pbcBlogTitleImageUploadUrl')
+        ->and(\Illuminate\Support\Str::between($panel, 'id="pbcBlogTitleImageField"', 'id="pbcBlogTitleShortcodeField"'))->not->toContain('۴۰ کیلوبایت');
+
+    $url = $this->post($upload, ['file' => \Illuminate\Http\UploadedFile::fake()->image('t.png', 3000, 1000)], ['Accept' => 'application/json'])->assertOk()->json('url');
+    expect($url)->toStartWith('/uploads/branding/blog_title_');
+    [$w] = getimagesize(real_public_path($url));
+    expect($w)->toBe(\App\Support\BlogArchiveSettings::IMAGE_MAX_SIDE);
+    @unlink(real_public_path($url));
+    $this->post($upload, ['file' => \Illuminate\Http\UploadedFile::fake()->create('x.txt', 1)], ['Accept' => 'application/json'])->assertStatus(422);
+
+    // سازگاری با داده‌ی قبلی: data-URI ذخیره‌شده دست‌نخورده رندر می‌شه
+    Setting::set('bootstrap_theme_blog_archive_title_type', 'custom-image');
+    Setting::set('bootstrap_theme_blog_archive_title_image', 'data:image/png;base64,AAAA');
+    expect($this->get('/blog')->assertOk()->getContent())->toContain('<img src="data:image/png;base64,AAAA" alt="" class="img-fluid w-100 rounded">');
+});
+
+test('the archive title type overrides the global title bar on the blog archive only (Xtra pattern)', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    basCreatePublishedPosts(1);
+    $bar = fn (string $html) => preg_match('~<div id="bsTitleBar" class="[^"]*"[^>]*\shidden~', $html) ? 'hidden' : 'shown';
+    $body = fn (string $html) => preg_match('~<body[^>]*class="([^"]*)"~', $html, $m) ? $m[1] : '';
+
+    // «پیش‌فرض» ⇒ تنظیم سراسری
+    Setting::set('bootstrap_theme_title_breadcrumb_type', 'title-breadcrumb');
+    $html = $this->get('/blog')->assertOk()->getContent();
+    expect($bar($html))->toBe('shown')->and($body($html))->toContain('bs-tb-on');
+
+    // «غیرفعال» ⇒ نوار سراسری هم پنهان، فقط روی وبلاگ
+    Setting::set('bootstrap_theme_blog_archive_title_type', 'disabled');
+    $html = $this->get('/blog')->assertOk()->getContent();
+    expect($bar($html))->toBe('hidden')->and($body($html))->toContain('bs-tb-off')->not->toContain('bs-tb-on');
+    expect($bar($this->get('/about-us')->getContent() ?: $this->get('/contact')->getContent()))->toBe('shown');
+
+    // «عنوان و راهنمای مسیر» ⇒ نوار سراسری حتی وقتی سراسری «پیش‌فرض» است
+    Setting::set('bootstrap_theme_title_breadcrumb_type', 'default');
+    Setting::set('bootstrap_theme_blog_archive_title_type', 'title-breadcrumb');
+    $html = $this->get('/blog')->assertOk()->getContent();
+    expect($bar($html))->toBe('shown')->and($body($html))->toContain('bs-tb-on');
+
+    // محتوای دلخواه ⇒ سر جای فعلی (داخل کانتینر)، نوار سراسری پنهان؛ محتوای خالی ⇒ مثل «پیش‌فرض»
+    Setting::set('bootstrap_theme_title_breadcrumb_type', 'title-breadcrumb');
+    Setting::set('bootstrap_theme_blog_archive_title_type', 'custom-shortcode');
+    Setting::set('bootstrap_theme_blog_archive_title_shortcode', '<p data-sc>SC</p>');
+    $html = $this->get('/blog')->assertOk()->getContent();
+    expect($bar($html))->toBe('hidden')->and($html)->toContain('<div id="bsBlogTitleBlock" class="mb-3" >' . '<p data-sc>SC</p>');
+    Setting::set('bootstrap_theme_blog_archive_title_shortcode', '');
+    expect($bar($this->get('/blog')->getContent()))->toBe('shown');
+});
+
+test('pattern, image size and dual image height drive the real grid', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    basCreatePublishedPosts(4);
+    $grid = fn (string $html) => preg_match('~<div class="([^"]*)" id="bsBlogGrid" style="([^"]*)"~', $html, $m) ? [$m[1], $m[2]] : [null, null];
+
+    // «~ انتخاب ~» ⇒ همون سه ستون قبلی
+    [$cls, $style] = $grid($html = $this->get('/blog')->getContent());
+    expect($cls)->toBe('row g-4 bs-blog-dual')->and($style)->toBe('--bs-blog-ratio:16/9;--bs-blog-ph-ratio:16/9;')
+        ->and($html)->toContain('<div class="bs-blog-item col-md-6 col-lg-4">');
+
+    Setting::set('bootstrap_theme_blog_archive_pattern', 'pattern-2');
+    $html = $this->get('/blog')->getContent();
+    expect($html)->toContain('<div class="bs-blog-item col-12">')->toContain('bs-blog-post bs-blog-card-h">');
+
+    Setting::set('bootstrap_theme_blog_archive_pattern', 'pattern-9');
+    $html = $this->get('/blog')->getContent();
+    expect(substr_count($html, 'bs-blog-card-h">'))->toBe(1)->and(substr_count($html, '<div class="bs-blog-item col-md-6 col-lg-4">'))->toBe(3);
+
+    Setting::set('bootstrap_theme_blog_archive_pattern', 'pattern-10');
+    Setting::set('bootstrap_theme_blog_archive_dual_image_height', '0');
+    [$cls, $style] = $grid($this->get('/blog')->getContent());
+    expect($cls)->toBe('row g-4 bs-blog-grid-masonry bs-blog-grid-masonry-4')->and($style)->toBe('--bs-blog-ratio:auto;--bs-blog-ph-ratio:16/9;');
+
+    Setting::set('bootstrap_theme_blog_archive_image_size', 'codevz_600_600');
+    [, $style] = $grid($this->get('/blog')->getContent());
+    expect($style)->toBe('--bs-blog-ratio:1/1;--bs-blog-ph-ratio:1/1;');
+
+    Setting::set('bootstrap_theme_blog_archive_pattern', 'pattern-99');
+    expect($this->get('/blog')->getContent())->toContain('<div class="bs-blog-item col-md-6 col-lg-4">');
+});
+
+test('description after: the category description moves after the posts and pagination', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $cat = \App\Models\Category::create(['name' => 'دسته آزمون', 'slug' => 'bas-cat-' . uniqid(), 'description' => 'توضیح دسته‌ی آزمون']);
+    basCreatePublishedPosts(2)->each(fn ($p) => $p->update(['category_id' => $cat->id]));
+
+    $html = $this->get('/blog?category=' . $cat->id)->assertOk()->getContent();
+    expect(strpos($html, 'id="bsBlogCatDesc"'))->toBeLessThan(strpos($html, 'id="bsBlogGrid"'));
+
+    Setting::set('bootstrap_theme_blog_archive_description_after', '1');
+    $html = $this->get('/blog?category=' . $cat->id)->assertOk()->getContent();
+    expect(strpos($html, 'id="bsBlogCatDesc"'))->toBeGreaterThan(strpos($html, 'bs-blog-pagination'));
+    expect($this->get('/blog')->getContent())->not->toContain('id="bsBlogCatDesc"');
+});
+
+test('the full excerpt text and the per-page preview are only for admins', function () {
+    basCreatePublishedPosts(5);
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $guest = $this->get('/blog?bs_pv_per_page=2')->getContent();
+    expect($guest)->toContain('data-bs-blog-excerpt')->not->toContain('data-full=')
+        ->and(substr_count($guest, 'bs-blog-post bs-blog-card-v">'))->toBe(4);
+
+    basActingAdmin($this);
+    $admin = $this->get('/blog?bs_pv_per_page=2')->getContent();
+    expect($admin)->toContain('data-full=')->and(substr_count($admin, 'bs-blog-post bs-blog-card-v">'))->toBe(2)
+        ->and($admin)->toContain('bs_pv_per_page=2');
 });
