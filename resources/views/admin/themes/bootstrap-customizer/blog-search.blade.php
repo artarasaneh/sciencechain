@@ -13,7 +13,9 @@
      ⑥ پیش‌نمایش زنده‌ی سایت: شاخه‌ی msg.field === 'blog_search' در resources/themes/bootstrap-classic/views/layouts/app.blade.php
                             (فقط «نوارکناری»/«پیشوند عنوان» — «پست تایپ‌ها»/«تعداد»/«ترتیب» نیاز به کوئری واقعی
                             دارن، در iframe بدون ذخیره شبیه‌سازی نمی‌شن، بعد از «انتشار» اعمال می‌شن)
-     ⑦ تست:                 e2e/customizer-edit-pencils.spec.mjs (مدادهای «نوار کناری»/«پیشوند عنوان»)
+     ⑦ تست:                 e2e/customizer-edit-pencils.spec.mjs (مدادهای «نوار کناری»/«پیشوند عنوان»)؛
+                            tests/Feature/CustomizerBlogSearchTest.php (Pest، ذخیره/رندر/Honest Gapها)؛
+                            e2e/customizer-blog-search-fuzz.spec.mjs (۴۲۲ fuzz + هندسه‌ی اسکرول افقی)
      نقاط اتصال مشترک (فقط یک خط، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php؛
      import/صدا زدن در bootstrap-customizer.js؛ شاخه‌ی msg.field === 'blog_search' در layouts/app.blade.php قالب؛
      bsEditSettingsPage: 'blog-search' در frontend/search/index.blade.php.
