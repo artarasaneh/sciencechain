@@ -53,8 +53,15 @@ export function initFooterExtraSection({ draft, wirePillToggle, openIconPicker }
         const m = /^page:(\d+)$/.exec(draft.footer_extra_quick_contact_select || '');
         if (m) window.open(this.dataset.editUrl.replace('__ID__', m[1]), '_blank');
     });
+    // (تصمیم کاربر ۲۰۲۶-۱۰-۱۷) فقط آدرس امن — آینه‌ی App\Support\FooterExtra::SAFE_LINK_PATTERN. مقدار نامعتبر وارد draft
+    // نمی‌شه (وگرنه «انتشار» ۴۲۲ می‌داد و همه‌ی تغییرات دیگه هم ذخیره نمی‌شدن) و راهنما زیر فیلد نشون داده می‌شه.
+    const FX_SAFE_LINK = /^(https?:\/\/|\/\/|\/|#|tel:|mailto:|sms:|whatsapp:)/i;
+    const linkHint = document.getElementById('pbcFooterExtraDirectLinkHint');
     document.getElementById('pbcFooterExtraDirectLink').addEventListener('input', function () {
-        draft.footer_extra_direct_link = this.value;
+        const v = this.value.trim();
+        const ok = v === '' || FX_SAFE_LINK.test(v);
+        linkHint.style.display = ok ? 'none' : '';
+        if (ok) draft.footer_extra_direct_link = this.value;
     });
     document.getElementById('pbcFooterExtraContactIconPick').addEventListener('click', function () {
         const btn = this;

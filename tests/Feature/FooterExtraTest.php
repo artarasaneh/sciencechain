@@ -30,6 +30,23 @@ test('only web links open in a new tab', function () {
         ->and(FooterExtra::opensNewTab(''))->toBeFalse();
 });
 
+test('the direct link only accepts safe addresses; an old unsafe value is never rendered', function () {
+    expect(fxContactTag('javascript:alert(1)'))->toContain('href="#"')->not->toContain('javascript:')
+        ->and(FooterExtra::isSafeLink('JavaScript:x'))->toBeFalse()
+        ->and(FooterExtra::isSafeLink('data:text/html,x'))->toBeFalse()
+        ->and(FooterExtra::isSafeLink('wa.me/98'))->toBeFalse()
+        ->and(FooterExtra::isSafeLink('whatsapp://send?phone=98'))->toBeTrue()
+        ->and(FooterExtra::isSafeLink('/contact'))->toBeTrue()
+        ->and(FooterExtra::isSafeLink(''))->toBeTrue();
+
+    $admin = \App\Models\User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+    $this->actingAs($admin)->postJson('/admin/themes/bootstrap-classic/customizer', ['footer_extra_direct_link' => 'javascript:alert(1)'])
+        ->assertStatus(422)->assertJsonValidationErrors('footer_extra_direct_link');
+    $this->actingAs($admin)->postJson('/admin/themes/bootstrap-classic/customizer', ['footer_extra_direct_link' => 'mailto:a@b.c'])->assertOk();
+});
+
 test('back to top waits for 300px of scrolling', function () {
     fxContactTag(''); // پاورقی ثابت روشن
     expect(test()->get('/')->getContent())->toContain('.bs-fx:not(.bs-fx-scrolled) .bs-fx-backtotop { opacity: 0; visibility: hidden; pointer-events: none; }')
