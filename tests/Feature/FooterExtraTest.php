@@ -20,3 +20,12 @@ function fxContactTag(string $link): string
 test('the contact button has an accessible name', function () {
     expect(fxContactTag('tel:021123'))->toContain('aria-label="تماس"');
 });
+
+test('only web links open in a new tab', function () {
+    expect(fxContactTag('tel:021123'))->not->toContain('target=')
+        ->and(fxContactTag('mailto:a@b.c'))->not->toContain('target=')
+        ->and(fxContactTag('https://wa.me/98912'))->toContain('target="_blank" rel="noopener"')
+        ->and(FooterExtra::opensNewTab('//example.com'))->toBeTrue()
+        ->and(FooterExtra::opensNewTab('/contact'))->toBeFalse()
+        ->and(FooterExtra::opensNewTab(''))->toBeFalse();
+});

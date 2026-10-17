@@ -8,6 +8,8 @@ function bscFooterExtraPreview(value) {
     if (fx) {
         fx.hidden = !fxv.enabled;
         var fxc = document.getElementById('bsFxContact'); fxc.hidden = !fxv.link; fxc.setAttribute('href', fxv.link || '#');
+        // تب جدید فقط برای آدرس وب — آینه‌ی App\Support\FooterExtra::opensNewTab
+        if (/^(https?:)?\/\//i.test(fxv.link || '')) { fxc.setAttribute('target', '_blank'); fxc.setAttribute('rel', 'noopener'); } else { fxc.removeAttribute('target'); fxc.removeAttribute('rel'); }
         // «تماس سریع»: آینه‌ی جعبه (_quick_contact_assets) — دکمه وقتی لینک یا جعبه هست
         bsQuickContactPreview(fxv.quickContact, function (on) { fxc.hidden = !fxv.link && !on; });
         fxc.querySelector('i').className = (fxv.contactIcon || 'fa-brands fa-whatsapp') + ' bs-fx-contact-icon';

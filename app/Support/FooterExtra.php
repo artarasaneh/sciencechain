@@ -28,6 +28,15 @@ class FooterExtra
         return trim((string) Setting::get('bootstrap_theme_footer_extra_direct_link', ''));
     }
 
+    /**
+     * 🐛 لینک مستقیم فقط وقتی یک آدرس وب است (http/https یا //) در تب جدید باز می‌شه؛ قبلاً همیشه target="_blank" بود ⇒
+     * لینک‌های tel:/mailto:/sms: در مرورگر دسکتاپ یک تب خالی اضافه باز می‌کردن. آینه‌ی JS: bscFooterExtraPreview.
+     */
+    public static function opensNewTab(string $link): bool
+    {
+        return (bool) preg_match('#^(https?:)?//#i', $link);
+    }
+
     public static function contactIcon(): string
     {
         return trim((string) Setting::get('bootstrap_theme_footer_extra_contact_icon', '')) ?: 'fa-brands fa-whatsapp';
