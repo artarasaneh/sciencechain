@@ -25,7 +25,9 @@
      - GSE_STYLE_KEYS (ثابت کلاس کنترلر) — هر ۱۶ کلید project_single_*_style از قبل اونجان.
      - bs_bar_gse_selectors() (app/helpers.php) — چندبخشی، بدون ارتباط به این بخش.
      ✅ هر ۱۶ کلید سلکتور واقعی دارند. «شکل عنوان ۱/۲»، «لینک‌های متا» و «دیدگاه‌ها» (Project دسته‌بندی/دیدگاه
-     ندارد؛ بدون مارک‌آپ) ۲۰۲۶-۱۰-۱۵ حذف شدند — RULES.md ۴.۵. --}}
+     ندارد؛ بدون مارک‌آپ) ۲۰۲۶-۱۰-۱۵ حذف شدند — RULES.md ۴.۵.
+     audit دوم (۲۰۲۶-۱۰-۱۷، چک‌لیست ۱۶موردی): صفر باگ کد پیدا نشد — اندازه‌گیری واقعی نشون داد هیچ‌کدوم از
+     ۱۶ کاشی truncate نمی‌شن (برخلاف سیبلینگ‌های همین روز). جزئیات: CHANGELOG-ARCHIVE.md زیر همین عنوان. --}}
             <div class="pbc-page" data-page="project-single-styling">
                 <div class="pbc-crumb" data-goto="project"><i class="ti ti-arrow-big-right-lines"></i><span>پروژه‌ها - طرح‌ها برای هر نوشته</span></div>
 
