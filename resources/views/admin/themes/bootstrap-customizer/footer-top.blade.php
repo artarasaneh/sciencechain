@@ -15,9 +15,10 @@
        حلقه‌ی resend ناحیه‌های همه‌ی نوارها در بلوک iframe load ([['foottop', 'footer_top'], …])؛
      - GSE_STYLE_KEYS کنترلر (foottop_row_*_style / foottop_menu_*_style / foottop_el_*)؛
      - رندر سایت: \App\Support\FooterBars::render('footer_top', 'foottop') در frontend/partials/_footer.blade.php
-       قالب (بعد از #bsFooterDividerSlot، قبل از <footer>) — همون کلاس نوار پائین پاورقی هم هست + تأخیر رندرش
+       قالب (داخل #bsFtrDefault، درست قبل از <footer>؛ جداکننده از ۲۰۲۶-۱۰-۱۶ داخل خودِ <footer> است) — همون کلاس نوار پائین پاورقی هم هست + تأخیر رندرش
        («سرعت و عملکرد ‹ نوارهای بالا و پایین پاورقی»، frontend/partials/_footer_bars_assets.blade.php)؛
-       bs_render_bar()/bs_render_topbar_element()/bs_bar_gse_selectors() در app/helpers.php؛
+       bs_render_bar()/bs_render_topbar_element()/bs_bar_gse_selectors() در app/helpers.php؛ همرنگی با پاورقی (۲۰۲۶-۱۰-۱۷):
+       FooterBars::theme() + `:where(.bsc-bar-foottop)` و BSC_FOOTER_THEME در layouts/app.blade.php قالب؛
      - پیش‌نمایش سایت: شاخه‌ی regex مشترک (topbar|main|bottombar|mobilehdr|foottop|footbtm)_(left|center|right)،
        bscEnsureBarZone()/bscBarVisibility()/bscRenderTopbarElement() در layouts/app.blade.php قالب.
 
