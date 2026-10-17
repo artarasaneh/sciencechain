@@ -3185,6 +3185,15 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
+     * «پروژه‌ها ‹ تنظیمات بایگانی» — آپلود «نوع عنوان: تصویر دلخواه» با کوچک‌سازی (App\Support\ProjectArchiveSettings::storeImage).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/project-archive-settings.blade.php
+     */
+    public function uploadProjectArchiveTitleImage(Request $request): JsonResponse
+    {
+        return $this->storeBrandingImage($request, 'تصویر', fn ($file) => \App\Support\ProjectArchiveSettings::storeImage($file));
+    }
+
+    /**
      * اعتبارسنجی مشترک آپلود تصاویر قالب (App\Support\BrandingImageUpload) + پاسخ JSON `{url}` یا ۴۲۲ با پیام فارسی.
      *
      * @param  callable(\Illuminate\Http\UploadedFile): string  $store
@@ -4058,6 +4067,9 @@ class BootstrapCustomizerController extends Controller
         $settings['project_tag_slug'] = Setting::get('bootstrap_theme_project_tag_slug', 'projects/tags');
         $settings['project_tag_title'] = Setting::get('bootstrap_theme_project_tag_title', 'برچسب ها');
         $settings['project_title_type'] = Setting::get('bootstrap_theme_project_title_type', 'default');
+        $settings['project_title_image'] = Setting::get('bootstrap_theme_project_title_image', '');
+        $settings['project_title_shortcode'] = Setting::get('bootstrap_theme_project_title_shortcode', '');
+        $settings['project_title_page'] = Setting::get('bootstrap_theme_project_title_page', '');
         $settings['project_sidebar'] = Setting::get('bootstrap_theme_project_sidebar', 'default');
         $settings['project_pattern'] = Setting::get('bootstrap_theme_project_pattern', '');
         $settings['project_archive_description'] = Setting::get('bootstrap_theme_project_archive_description', '');
@@ -4088,6 +4100,9 @@ class BootstrapCustomizerController extends Controller
         $rules['project_tag_slug'] = ['nullable', 'string', 'max:200'];
         $rules['project_tag_title'] = ['nullable', 'string', 'max:200'];
         $rules['project_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
+        $rules['project_title_image'] = ['nullable', 'string', 'max:60000'];
+        $rules['project_title_shortcode'] = ['nullable', 'string', 'max:20000'];
+        $rules['project_title_page'] = ['nullable', 'string', 'max:20'];
         $rules['project_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
         $rules['project_pattern'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_PATTERN_OPTIONS)];
         $rules['project_archive_description'] = ['nullable', 'string', 'max:2000'];
@@ -4132,6 +4147,11 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['project_title_type'])) {
             Setting::set('bootstrap_theme_project_title_type', $data['project_title_type']);
+        }
+        foreach (['image', 'shortcode', 'page'] as $bcProjTitleKey) {
+            if (array_key_exists('project_title_' . $bcProjTitleKey, $data)) {
+                Setting::set('bootstrap_theme_project_title_' . $bcProjTitleKey, (string) $data['project_title_' . $bcProjTitleKey]);
+            }
         }
         if (isset($data['project_sidebar'])) {
             Setting::set('bootstrap_theme_project_sidebar', $data['project_sidebar']);
