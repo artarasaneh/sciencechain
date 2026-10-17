@@ -11,7 +11,8 @@
     $bsFxQc = \App\Support\QuickContactBox::render();
 @endphp
 <div class="bs-fx" id="bsFooterExtra" @if(! $bsFxOn) hidden @endif>
-    <a href="{{ $bsFxLink !== '' ? $bsFxLink : '#' }}" class="bs-fx-contact" id="bsFxContact" target="_blank" rel="noopener" aria-controls="bsFxQc" aria-expanded="false" @if($bsFxLink === '' && $bsFxQc === '') hidden @endif><i class="{{ $bsFxContactIcon }} bs-fx-contact-icon"></i></a>
+    {{-- 🐛 aria-label: دکمه فقط آیکون داشت ⇒ بدون نام دسترس‌پذیر --}}
+    <a href="{{ $bsFxLink !== '' ? $bsFxLink : '#' }}" class="bs-fx-contact" id="bsFxContact" aria-label="تماس" target="_blank" rel="noopener" aria-controls="bsFxQc" aria-expanded="false" @if($bsFxLink === '' && $bsFxQc === '') hidden @endif><i class="{{ $bsFxContactIcon }} bs-fx-contact-icon"></i></a>
     <button type="button" class="bs-fx-backtotop" id="bsFxTop" title="بازگشت به بالا" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="{{ $bsFxTopIcon }}"></i></button>
     {!! $bsFxQc !!}
 </div>
