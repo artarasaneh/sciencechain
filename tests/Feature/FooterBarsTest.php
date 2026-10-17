@@ -18,8 +18,18 @@ test('without delay the footer bar renders live and adds no script', function ()
     Setting::set('bootstrap_theme_footer_top_left', json_encode([fbBtn('FTOP')]));
     $html = FooterBars::render('footer_top', 'foottop');
 
-    expect($html)->toBe(bs_render_bar('footer_top', 'foottop'))
+    // نوار بالای پاورقی همرنگ پاورقی (تصمیم کاربر ۲۰۲۶-۱۰-۱۷): فقط حالت رنگی Bootstrap اضافه می‌شه، بقیه همون bs_render_bar
+    expect($html)->toBe(str_replace('data-bsc-bar="foottop"', 'data-bsc-bar="foottop" data-bs-theme="dark"', bs_render_bar('footer_top', 'foottop')))
         ->toContain('FTOP')->not->toContain('bs-fb-tpl')->not->toContain('bsOnNearViewport');
+});
+
+test('the footer top bar follows the footer background lightness; the footer bottom bar is untouched', function () {
+    Setting::set('bootstrap_theme_footer_top_left', json_encode([fbBtn('FTOP')]));
+    Setting::set('bootstrap_theme_footer_bottom_left', json_encode([fbBtn('FBTM')]));
+    expect(FooterBars::render('footer_top', 'foottop'))->toContain('data-bsc-bar="foottop" data-bs-theme="dark"');
+    Setting::set('bootstrap_theme_footer_bg_color', '#f1f3f5');
+    expect(FooterBars::render('footer_top', 'foottop'))->toContain('data-bsc-bar="foottop" data-bs-theme="light"')
+        ->and(FooterBars::render('footer_bottom', 'footbtm'))->toBe(bs_render_bar('footer_bottom', 'footbtm'))->not->toContain('data-bs-theme');
 });
 
 test('with delay only non-empty zone contents go into a template and the script follows the bar', function () {

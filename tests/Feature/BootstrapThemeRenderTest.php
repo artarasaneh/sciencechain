@@ -335,3 +335,12 @@ test('publishing an emptied tablet/mobile divider height stores «auto» and the
         ->assertSee('window.pbcInitialFooterDividerHeightTablet = "";', false)
         ->assertSee('window.pbcInitialTitleDividerHeightMobile = "";', false);
 });
+
+test('GSE css writes tablet/mobile rules only for properties that change at that width', function () {
+    $same = ['typography' => ['normal' => ['color' => '#111111', 'color_tablet' => '#111111', 'color_mobile' => '#111111']]];
+    expect(bs_global_style_css($same, '.x'))->toBe(".x{color:#111111}\n"); // قبلاً سه بار همون rule
+
+    $tabletOnly = ['typography' => ['normal' => ['color' => '#111111', 'color_tablet' => '#222222', 'fontWeight' => '700']]];
+    // موبایل (fallback به دسکتاپ) باید رنگ تبلت رو برگردونه، ولی وزن تکراری نمی‌گیره
+    expect(bs_global_style_css($tabletOnly, '.x'))->toBe(".x{color:#111111;font-weight:700}\n@media (max-width:1024px){.x{color:#222222}}\n@media (max-width:767px){.x{color:#111111}}\n");
+});

@@ -335,11 +335,36 @@ if (! function_exists('bs_global_style_css')) {
             if ($desktopDecls) {
                 $css .= $targetSelector . '{' . $wrap($desktopDecls) . "}\n";
             }
-            $tabletDecls = $buildDeclsForState($state, 'tablet');
+            // 🐛 (تصمیم کاربر ۲۰۲۶-۱۰-۱۷) قبلاً تبلت/موبایل همیشه کل declarationها رو دوباره می‌نوشتن (fallback به دسکتاپ)
+            // ⇒ هر کاشی با مقدار یکسان سه بار همون CSS. حالا فقط خاصیتی که با مقدارِ از قبل مؤثر در همون عرض فرق داره:
+            // تبلت در برابر دسکتاپ، موبایل در برابر دسکتاپ+تبلت (هر دو rule زیر ۷۶۷px هم اعمال می‌شن). نتیجه‌ی آبشار CSS در
+            // هر سه عرض دقیقاً همون قبلیه.
+            $propsOf = function (array $decls): ?array {
+                $map = [];
+                foreach ($decls as $d) {
+                    $prop = (string) strstr($d, ':', true);
+                    if (isset($map[$prop])) {
+                        return null; // خاصیت تکراری در یک لیست ⇒ بدون حذف (همون خروجی قبلی، امن)
+                    }
+                    $map[$prop] = $d;
+                }
+                return $map;
+            };
+            $newOnly = function (array $decls, ?array $effective) use ($propsOf): array {
+                $own = $propsOf($decls);
+                if ($own === null || $effective === null) {
+                    return $decls;
+                }
+                return array_values(array_filter($own, fn ($d, $prop) => ($effective[$prop] ?? null) !== $d, ARRAY_FILTER_USE_BOTH));
+            };
+            $deskMap = $propsOf($desktopDecls);
+            $tabletAll = $buildDeclsForState($state, 'tablet');
+            $tabletDecls = $newOnly($tabletAll, $deskMap);
             if ($tabletDecls) {
                 $css .= '@media (max-width:1024px){' . $targetSelector . '{' . $wrap($tabletDecls) . "}}\n";
             }
-            $mobileDecls = $buildDeclsForState($state, 'mobile');
+            $tabletMap = $propsOf($tabletDecls);
+            $mobileDecls = $newOnly($buildDeclsForState($state, 'mobile'), $deskMap === null || $tabletMap === null ? null : array_merge($deskMap, $tabletMap));
             if ($mobileDecls) {
                 $css .= '@media (max-width:767px){' . $targetSelector . '{' . $wrap($mobileDecls) . "}}\n";
             }

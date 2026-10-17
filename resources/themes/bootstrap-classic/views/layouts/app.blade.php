@@ -335,6 +335,9 @@
         .site-footer:has(> .bs-fdiv-edge > .bs-fdiv) { position: relative; isolation: isolate; }
         .bs-fdiv-edge { position: absolute; top: -1px; left: 0; right: 0; z-index: -1; pointer-events: none; overflow: hidden; }
         .bs-fdiv-edge:has(> .bs-fdiv-top) { z-index: 2; }
+        /* «پاورقی ‹ نوار بالا» همرنگ پاورقی (تصمیم کاربر ۲۰۲۶-۱۰-۱۷) — :where تا کاشی‌های GSE «کانتینر/ردیف داخلی» همیشه غالب باشن.
+           رنگ متن از حالت رنگی data-bs-theme (App\Support\FooterBars::theme) */
+        :where(.bsc-bar-foottop) { background-color: var(--bs-footer-bg); color: var(--bs-body-color); }
         @include('frontend.partials._header_extra_styles')
         @include('frontend.partials._header_title_breadcrumb_styles')
         /* «سربرگ ‹ موبایل» و منوی کشویی موبایل */
@@ -681,6 +684,7 @@ var BSC_COMPARE_URL = @json(\Illuminate\Support\Facades\Route::has('shop.compare
 var BSC_WISHLIST_COUNT = @json($bscWishlistCount);
 var BSC_COMPARE_COUNT = @json(\App\Support\BarMiniCart::compareCount()); // 🐛 قبلاً شمارنده‌ی «مقایسه» همیشه ۰ بود
 var BSC_PAGE_URL = @json(url('/_bsc/page'));
+var BSC_FOOTER_THEME = @json(\App\Support\FooterBars::theme()); // حالت رنگی نوار بالای پاورقی (آینه‌ی FooterBars::render)
 var BSC_PARTICLES_URL = @json(\Illuminate\Support\Facades\Vite::asset('resources/js/bs-particles.js'));
 var BSC_SHAPES_URL = @json(url('/_bsc/shapes'));
 @include('frontend.partials._builder_runtime_preview')
@@ -1323,6 +1327,7 @@ function bscEnsureBarZone(prefix, zone) {
     var bar = document.querySelector('[data-bsc-bar="' + prefix + '"]');
     if (!bar) {
         bar = document.createElement('div'); bar.className = 'bsc-topbar bsc-bar bsc-bar-' + prefix; bar.setAttribute('data-bsc-bar', prefix);
+        if (prefix === 'foottop') bar.setAttribute('data-bs-theme', BSC_FOOTER_THEME);
         ['left', 'center', 'right'].forEach(function (z) { var d = document.createElement('div'); d.className = 'bsc-topbar-zone bsc-' + prefix + '-' + z; bar.appendChild(d); });
         var hdr = document.querySelector('.bsc-main-header'), ft = document.querySelector('footer.site-footer');
         // 🐛 قبلاً نوار ساخته‌شده در پیش‌نمایش دکمه‌ی منوی موبایل نداشت (سایت داره) ⇒ همون markup رندر سرور
