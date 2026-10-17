@@ -19,6 +19,10 @@ use App\Models\Setting;
  * «پست تایپ‌ها» (postTypes()) هیچ‌جا مصرف نمی‌شود — این پروژه سیستم
  * post-type متعدد ندارد (فقط «نوشته»)؛ طبق اصل «هانست گپ» (RULES.md ۴.۵)
  * فقط UI+ذخیره است، بدون اثر واقعی روی سایت.
+ *
+ * گزینه‌ی «ترتیب منو» (menu_order) از دراپ‌داون «مرتب با» حذف شد (audit دوم
+ * ۲۰۲۶-۱۰-۱۷، تصمیم صریح کاربر): جدول posts ستون order_column/menu_order
+ * ندارد و این گزینه دقیقاً مثل 'default' عمل می‌کرد (Honest Gap واقعی).
  */
 class BlogSearchSettings
 {

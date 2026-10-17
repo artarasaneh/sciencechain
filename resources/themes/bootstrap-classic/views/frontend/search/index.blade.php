@@ -9,7 +9,7 @@
     $bsSrFull = \App\Support\BlogSearchSettings::sidebar() === 'full-width';
 @endphp
 <div id="bsBlogSearch" class="{{ $bsSrFull ? 'container-fluid px-4 py-4' : 'container py-4' }}" style="{{ ($bsSrFull || bs_sidebar_classes(\App\Support\BlogSearchSettings::sidebar())['active']) ? '' : 'max-width:800px;' }}">
-    <h1 class="h5 mb-4">
+    <h1 class="h5 mb-4" style="overflow-wrap:break-word;word-break:break-word;">
         @if($keyword)
             <span id="bsBlogSearchPrefix">{{ $bsSrPrefix }}</span>: «{{ $keyword }}»
         @else
@@ -29,7 +29,7 @@
     @if($posts === null)
         <div class="alert alert-light border text-center py-4">حداقل ۲ حرف برای جستجو وارد کنید.</div>
     @elseif($posts->isEmpty())
-        <div class="alert alert-light border text-center py-4">نتیجه‌ای برای «{{ $keyword }}» یافت نشد.</div>
+        <div class="alert alert-light border text-center py-4" style="overflow-wrap:break-word;word-break:break-word;">نتیجه‌ای برای «{{ $keyword }}» یافت نشد.</div>
     @else
         <p class="text-muted small mb-3">{{ $posts->total() }} نتیجه یافت شد</p>
         <div class="list-group">

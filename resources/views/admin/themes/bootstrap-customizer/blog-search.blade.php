@@ -13,7 +13,9 @@
      ⑥ پیش‌نمایش زنده‌ی سایت: شاخه‌ی msg.field === 'blog_search' در resources/themes/bootstrap-classic/views/layouts/app.blade.php
                             (فقط «نوارکناری»/«پیشوند عنوان» — «پست تایپ‌ها»/«تعداد»/«ترتیب» نیاز به کوئری واقعی
                             دارن، در iframe بدون ذخیره شبیه‌سازی نمی‌شن، بعد از «انتشار» اعمال می‌شن)
-     ⑦ تست:                 e2e/customizer-edit-pencils.spec.mjs (مدادهای «نوار کناری»/«پیشوند عنوان»)
+     ⑦ تست:                 e2e/customizer-edit-pencils.spec.mjs (مدادهای «نوار کناری»/«پیشوند عنوان»)؛
+                            tests/Feature/CustomizerBlogSearchTest.php (Pest، ذخیره/رندر/Honest Gapها)؛
+                            e2e/customizer-blog-search-fuzz.spec.mjs (۴۲۲ fuzz + هندسه‌ی اسکرول افقی)
      نقاط اتصال مشترک (فقط یک خط، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php؛
      import/صدا زدن در bootstrap-customizer.js؛ شاخه‌ی msg.field === 'blog_search' در layouts/app.blade.php قالب؛
      bsEditSettingsPage: 'blog-search' در frontend/search/index.blade.php.
@@ -52,14 +54,14 @@
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>پیشوند عنوان</span>
-            <input type="text" class="pb-input" style="width:160px" id="pbcBlogSearchTitlePrefix" value="{{ $settings['blog_search_title_prefix'] }}">
+            <input type="text" class="pb-input" style="width:160px" maxlength="200" id="pbcBlogSearchTitlePrefix" value="{{ $settings['blog_search_title_prefix'] }}">
         </div>
     </div>
 
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>پست تایپ ها</span>
-            <input type="text" class="pb-input" style="width:160px" id="pbcBlogSearchPostTypes" value="{{ $settings['blog_search_post_types'] }}">
+            <input type="text" class="pb-input" style="width:160px" maxlength="500" id="pbcBlogSearchPostTypes" value="{{ $settings['blog_search_post_types'] }}">
         </div>
     </div>
 
@@ -91,7 +93,6 @@
                 <option value="id" {{ $settings['blog_search_sort_by'] === 'id' ? 'selected' : '' }}>شناسه</option>
                 <option value="title" {{ $settings['blog_search_sort_by'] === 'title' ? 'selected' : '' }}>عنوان</option>
                 <option value="random" {{ $settings['blog_search_sort_by'] === 'random' ? 'selected' : '' }}>تصادفی</option>
-                <option value="menu_order" {{ $settings['blog_search_sort_by'] === 'menu_order' ? 'selected' : '' }}>ترتیب منو</option>
                 <option value="comments" {{ $settings['blog_search_sort_by'] === 'comments' ? 'selected' : '' }}>دیدگاه ها</option>
             </select>
         </div>
