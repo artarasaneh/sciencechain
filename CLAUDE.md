@@ -57,6 +57,7 @@ Arta Rasaneh (تهران). هدف: فروش در ThemeForest.
   `RULES.md` = قوانین ثابت؛ `docs/ARCHITECTURE.md` = layoutها، فایل‌های کلیدی، CSS
   fixها، نکات فنی کامل، جدول BUGها؛ `docs/bootstrap-customizer-map.md` = فایل‌های
   قالب/کاستومایزر؛ `CHANGELOG-ARCHIVE.md` = روایت کامل هر فیچر/باگ (فقط grep). `docs/UPDATER.md` = نسخه‌گذاری/انتشار/آپدیت سایت مشتری.
+  `docs/CUSTOMIZER-AUDIT-PROMPT.md` = روش کامل audit هر بخش کاستومایزر + فهرست کارهای باقی‌مانده (کاربر فقط «بخش هدف» را می‌گوید).
 - **کار تیمی:** چند نفر با Claude Code روی این ریپو کار می‌کنن — اول `git pull`؛
   مستندسازی در همون commit فیچر (قاعده: `RULES.md` ۶). ورودی جدید در `CLAUDE.md`
   فقط یک خط؛ جزئیات هرگز اینجا.
