@@ -29,23 +29,26 @@
                 <div class="pbc-crumb" data-goto="blog"><i class="ti ti-arrow-big-right-lines"></i><span>وبلاگ - استایل دهی به آرشیو</span></div>
 
                 <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="blog-archive-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-posts"><i class="fa-regular fa-file-lines"></i><span>نوشته‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-image"><i class="fa-regular fa-image"></i><span>تصویر</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-hover-icon"><i class="fa-solid fa-link"></i><span>آیکون هاور</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-package"><i class="fa-solid fa-box"></i><span>بسته بندی</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-pagination"><i class="fa-solid fa-table-cells"></i><span>صفحه بندی</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-readmore"><i class="fa-solid fa-arrow-left"></i><span>ادامه مطلب</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-readmore-icon"><i class="fa-regular fa-hand-pointer"></i><span>آیکون ادامه مطلب</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-excerpt"><i class="fa-regular fa-file-word"></i><span>چکیده</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-container" title="کانتینر"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-posts" title="نوشته‌ها"><i class="fa-regular fa-file-lines"></i><span>نوشته‌ها</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-image" title="تصویر"><i class="fa-regular fa-image"></i><span>تصویر</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-hover-icon" title="آیکون هاور"><i class="fa-solid fa-link"></i><span>آیکون هاور</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-package" title="بسته بندی"><i class="fa-solid fa-box"></i><span>بسته بندی</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-title" title="عنوان"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-pagination" title="صفحه بندی"><i class="fa-solid fa-table-cells"></i><span>صفحه بندی</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-readmore" title="ادامه مطلب"><i class="fa-solid fa-arrow-left"></i><span>ادامه مطلب</span></div>
+                    {{-- 🐛 رفع شد (audit دوم ۲۰۲۶-۱۰-۱۷، RULES.md ۲.۲): اندازه‌گیری واقعی (Playwright، 1400px) نشون داد متن این
+                         کاشی تنها موردیه که واقعاً truncate می‌شه (scrollWidth 90px > clientWidth 73px) و بدون title هیچ
+                         راهی برای دیدن متن کامل نبود — اطلاعات واقعاً گم می‌شد. --}}
+                    <div class="pbc-tile" data-gse-open="blog-archive-readmore-icon" title="آیکون ادامه مطلب"><i class="fa-regular fa-hand-pointer"></i><span>آیکون ادامه مطلب</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-excerpt" title="چکیده"><i class="fa-regular fa-file-word"></i><span>چکیده</span></div>
                 </div>
 
                 <div class="pbc-section-bar"><span>متا نوشته‌ها</span> <i class="fa-solid fa-tag"></i></div>
                 <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="blog-archive-meta-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-meta-avatar"><i class="fa-regular fa-user"></i><span>آواتار</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-meta-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-archive-meta-date"><i class="fa-regular fa-calendar"></i><span>تاریخ</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-meta-container" title="کانتینر"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-meta-avatar" title="آواتار"><i class="fa-regular fa-user"></i><span>آواتار</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-meta-title" title="عنوان"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
+                    <div class="pbc-tile" data-gse-open="blog-archive-meta-date" title="تاریخ"><i class="fa-regular fa-calendar"></i><span>تاریخ</span></div>
                 </div>
             </div>
