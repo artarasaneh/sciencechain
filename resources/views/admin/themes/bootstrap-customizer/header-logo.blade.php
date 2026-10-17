@@ -38,7 +38,7 @@
     <div class="pbc-field">
         <div id="pbcHeaderLogoPreview" style="position:relative;margin:0 0 10px;{{ $settings['header_logo_override'] ? '' : 'display:none' }}">
             <img id="pbcHeaderLogoPreviewImg" src="{{ $settings['header_logo_override'] }}" style="max-width:100%;border-radius:6px;display:block">
-            <button type="button" id="pbcHeaderLogoRemove" title="حذف" style="position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:50%;background:#e74c3c;color:#fff;border:none;cursor:pointer;font-size:12px;line-height:1;padding:0">✕</button>
+            <button type="button" id="pbcHeaderLogoRemove" title="حذف" aria-label="حذف" style="position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:50%;background:#e74c3c;color:#fff;border:none;cursor:pointer;font-size:12px;line-height:1;padding:0">✕</button>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
             <button type="button" class="pbc-btn-small" id="pbcHeaderLogoPick">بارگذاری</button>

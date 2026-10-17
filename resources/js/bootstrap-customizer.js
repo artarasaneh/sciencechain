@@ -84,6 +84,8 @@ import { registerFooterExtraGseTargets, footerExtraDraft, initFooterExtraSection
 // طبق قانون ۴.۱۰ RULES.md — «وبلاگ ‹ استایل دهی به آرشیو» در sections/blog-archive-styling.js (همین نقطه)
 import { BLOG_ARCHIVE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/blog-archive-styling.js';
 import { PROJECT_ARCHIVE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/project-archive-styling.js';
+// طبق قانون ۴.۱۰ RULES.md — «هویت سایت» در sections/site-identity.js (بدون GSE_TARGETS)
+import { siteIdentityDraft, initSiteIdentitySection, resendSiteIdentityPreview } from './bootstrap-customizer/sections/site-identity.js';
 // طبق قانون ۴.۹ RULES.md — makeDraggable (مشترک بین پاپ‌آپ رنگ/آیکون/GSE)
 import { makeDraggable } from './customizer/popup-utils.js';
 // طبق قانون ۴.۹ RULES.md — پاپ‌آپ پالت رنگ، خودش از popup-utils import می‌کند
@@ -1350,9 +1352,7 @@ document.addEventListener('DOMContentLoaded', function () {
         shop_checkout_terms_page: window.pbcInitialShopCheckoutTermsPage || 'default',
         shop_checkout_privacy_text: document.getElementById('pbcShopCheckoutPrivacyText').value,
         shop_checkout_terms_text: document.getElementById('pbcShopCheckoutTermsText').value,
-        site_identity_title: document.getElementById('pbcSiteIdentityTitle').value,
-        site_identity_tagline: document.getElementById('pbcSiteIdentityTagline').value,
-        site_identity_icon: document.getElementById('pbcSiteIdentityIconUrl').value,
+        ...siteIdentityDraft(), // «هویت سایت» — sections/site-identity.js
         ...headerSocialDraft(), // «سربرگ ‹ شبکه‌های اجتماعی» — sections/header-social.js
         home_display: document.querySelector('input[name="pbcHomeDisplayRadio"]:checked')?.value || 'static-page',
         home_front_page: document.getElementById('pbcHomeFrontPageSelect').value,
@@ -1522,7 +1522,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sendShopCheckoutPreview();
         sendShopImagesPreview();
         sendShopNoticePreview();
-        sendSiteIdentityPreview();
+        resendSiteIdentityPreview(draft, sendPreview);
         Object.entries(GSE_TARGETS).forEach(([key, cfg]) => {
             if (cfg.selector !== null) sendPreview('gse_style', { key: cfg.draftKey, data: gse.dataByTarget[key] });
         });
@@ -2182,36 +2182,8 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.shop_checkout_terms_text = this.value;
     });
 
-    /* ═════════════════════ «هویت سایت» (Capture277) ═════════════════════
-       عنوان/معرفی: input های ساده. نمادک سایت: عیناً همون
-       `wireImageUploadField` + الگوی پیش‌نمایش/حذفِ «سربرگ ‹ لوگو» —
-       با یک تفاوت: برچسب دکمه‌ی انتخاب («انتخاب آیکون سایت» ↔ «تغییر
-       تصویر») طبق تصریح دقیق کاربر با وجود/عدم‌وجود تصویر عوض می‌شه.
-       ⚠️ به‌روزرسانی (۲۰۲۶-۱۰-۰۴): این کامنت قبلاً می‌گفت این فیلدها
-       «بدون sendPreview»ان چون هیچ اثر واقعی روی سایت ندارن — این دیگه
-       درست نیست؛ از کامیت ۷e62d1d (۲۰۲۶-۰۹-۳۰) هر سه فیلد (عنوان/معرفی/
-       آیکون) اثر واقعی روی سایت منتشرشده دارن (`<title>`, `.bs-tagline`,
-       favicon) و `sendSiteIdentityPreview()` پایین همین فایل پیش‌نمایش
-       زنده‌شون رو می‌فرسته. */
-    document.getElementById('pbcSiteIdentityTitle').addEventListener('input', function () {
-        draft.site_identity_title = this.value;
-    });
-    document.getElementById('pbcSiteIdentityTagline').addEventListener('input', function () {
-        draft.site_identity_tagline = this.value;
-    });
-    function syncSiteIdentityIconPreview(val) {
-        const wrap = document.getElementById('pbcSiteIdentityIconPreview');
-        const img = document.getElementById('pbcSiteIdentityIconPreviewImg');
-        const pickBtn = document.getElementById('pbcSiteIdentityIconPick');
-        if (val) { img.src = val; wrap.style.display = ''; pickBtn.textContent = 'تغییر تصویر'; }
-        else { wrap.style.display = 'none'; pickBtn.textContent = 'انتخاب آیکون سایت'; }
-    }
-    wireImageUploadField('pbcSiteIdentityIconPick', 'pbcSiteIdentityIconFile', 'pbcSiteIdentityIconUrl', 'site_identity_icon', syncSiteIdentityIconPreview);
-    document.getElementById('pbcSiteIdentityIconRemove').addEventListener('click', () => {
-        document.getElementById('pbcSiteIdentityIconUrl').value = '';
-        draft.site_identity_icon = '';
-        syncSiteIdentityIconPreview('');
-    });
+    // «هویت سایت» — طبق قانون ۴.۱۰ RULES.md در sections/site-identity.js (همین نقطه).
+    initSiteIdentitySection({ draft, sendPreview });
 
     // 🐛 رفع‌شده (commit جدا، قبل از جداسازی زیر): initMenusSection حالا
     // menusApiFetch/menusApiErrorMessage را return می‌کند — این دو قبلاً برای
@@ -2417,11 +2389,6 @@ document.addEventListener('DOMContentLoaded', function () {
     ['change', 'click'].forEach(ev => document.querySelector('[data-page="home-settings"]').addEventListener(ev, () => setTimeout(() => {
         iframe.src = '/?bs_pv_display=' + encodeURIComponent(draft.home_display || 'static-page') + '&bs_pv_front=' + encodeURIComponent(draft.home_front_page || '');
     }, 200)));
-    // پیش‌نمایش زنده‌ی «هویت سایت»
-    function sendSiteIdentityPreview() {
-        sendPreview('site_identity', { title: draft.site_identity_title, tagline: draft.site_identity_tagline, icon: draft.site_identity_icon });
-    }
-    ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="site-identity"]').addEventListener(ev, () => setTimeout(sendSiteIdentityPreview, 200)));
     // پیش‌نمایش زنده‌ی «عنوان و راهنمای مسیر»: نوار + ذرات طبق قانون ۴.۱۰ RULES.md در sections/header-title-breadcrumb.js
     // (همین نقطه)؛ جداکننده (بخش جدای «عنوان و راهنمای مسیر (جداکننده)») درست پایینش.
     initHeaderTitleBreadcrumbLivePreview({ draft, sendPreview });

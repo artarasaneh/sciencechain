@@ -23317,8 +23317,78 @@ ellipsis می‌خورد، اندازه‌گیری واقعی (Playwright، 1400
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «هویت سایت» — جداسازی کامل RULES.md ۴.۱۰ (قبلاً فقط ۴.۸) + audit دوم + ۲ باگ واقعی رفع شد — ۲۰۲۶-۱۰-۱۷
+
+### پیش‌چک
+`grep` روی `CHANGELOG-ARCHIVE.md` نشون داد این بخش ساخته شد (۲۰۲۶-۰۹-۱۶) و بعد (۲۰۲۶-۱۰-۰۴) audit کامل + ۴ باگ
+پیش‌نمایش زنده رفع شدن + جداسازی **طبق RULES.md ۴.۸** (فقط Blade partial + ۳ متد خصوصی کنترلر) انجام شد — این قبل
+از تعریف قطعی «جداسازی کامل» ۴.۱۰ (۲۰۲۶-۱۰-۰۶) بود، پس JS/Support class/پیش‌نمایش جدا نداشت. طبق بخش ۰.۴ همین
+prompt، اول جداسازی کامل ۴.۱۰ انجام شد (commit جدا، اثبات «بدون تغییر»)، بعد audit دوم رفتاری.
+
+### جداسازی کامل (بدون تغییر رفتار)
+۱) **پنل (رفتار JS)**: `resources/js/bootstrap-customizer/sections/site-identity.js` (جدید — draft/init/resend،
+بدون GSE_TARGETS). ۲) **رندر سایت**: `app/Support/SiteIdentity.php` (جدید — `title()/tagline()/icon()`)؛
+`bs_site_title()`/`bs_site_tagline()` (ده‌ها caller دیگر در app/helpers.php) الان فقط delegate می‌کنن تا هیچ
+caller موجودی نشکنه؛ favicon در `layouts/app.blade.php` مستقیم از `SiteIdentity::icon()`. ۳) **پیش‌نمایش زنده‌ی
+سایت**: `resources/themes/bootstrap-classic/views/frontend/partials/_site_identity_preview.blade.php` (جدید)؛
+شاخه‌ی listener به یک خط `bscSiteIdentityPreview(msg.value)` کوچک شد. `BSC_SITE_NAME`/`BSC_GLOBAL_SITE_NAME`/
+`BSC_FALLBACK_FAVICON_URL` (چندبخشی، `BSC_SITE_NAME` در رندر نوارها هم استفاده می‌شه) طبق RULES.md ۴.۱۰.۶
+دست‌نخورده موندن.
+
+**اثبات «بدون تغییر»** (پیش از هر باگ‌فیکس، فقط جابه‌جایی کد): outerHTML فرگمنت پنل `[data-page="site-identity"]`
+قبل/بعد بایت‌به‌بایت یکسان؛ هندسه (`boundingBox`) یکسان؛ دیف HTML صفحه‌ی اصلی فقط شامل نویز CSRF per-session +
+جابه‌جایی تابع پیش‌نمایش (محتوای تابع عیناً یکسان، فقط محل تعریف/صدازدن) — صفر تفاوت رندرشده‌ی واقعی. E2E واقعی
+(ویرایش عنوان/معرفی در پنل → پیش‌نمایش زنده‌ی `<title>`/`.bs-tagline` درست → انتشار ۲۰۰ → سایت واقعی منعکس) هم
+قبل و هم بعد از جداسازی یکسان عمل کرد. کل Pest: ۶۱۶/۶۱۶ (بدون تغییر).
+
+### 🐛 باگ ۱: «عنوان»/«معرفی» بدون maxlength سمت کلاینت
+سرور `max:200`/`max:300` دارد؛ پنل هیچ‌کدام را نداشت. بازتولید واقعی (Playwright): تایپ ۲۵۰ کاراکتر در «عنوان» +
+کلیک «انتشار» ⇒ کل درخواست ۴۲۲ (`"site identity title field must not be greater than 200 characters"`) — همون
+کلاس باگ تکراری «۴۲۲ کل انتشار». رفع: `maxlength="200"`/`"300"` اضافه شد. بعد از رفع: تایپ ۲۵۰ کاراکتر در مرورگر
+در ۲۰۰ کلمپ شد، انتشار ۲۰۰ برگشت.
+
+### 🐛 باگ ۲: «نمادک سایت» data-URI به‌جای آپلود واقعی (باگ شناخته‌شده‌ی قبلی، گزارش‌شده در audit‌های دیگر، همین
+بخش حالا رفعش شد)
+مثل «سربرگ ‹ لوگو» پیش از رفعش: `wireImageUploadField` فایل را به data-URI تبدیل و مستقیم در ستون DB (سقف
+~۳۰–۴۰KB، `pbcImageTooBig`) ذخیره می‌کرد. رفع (عیناً الگوی تأییدشده‌ی «سربرگ ‹ لوگو»/«پروژه‌ها ‹ تنظیمات
+بایگانی»): `app/Support/SiteIdentity::storeIcon()` (`BrandingImageUpload`، بلندترین ضلع ۵۱۲ — طبق متن راهنمای
+خودِ پنل: «باید مربع شکل باشد، حداقل ۵۱۲ در ۵۱۲ پیکسل باشد» — تفسیر گزارش‌شده نه حدس) + route جدید
+`uploadSiteIdentityIcon` + JS سمت پنل با `uploadBrandingImage`. اثبات end-to-end واقعی: آپلود تصویر ۱۰۲۴×۱۰۲۴ →
+فایل واقعی در `/uploads/branding/site_identity_icon_*.png` (نه data-URI) → انتشار ۲۰۰ → favicon واقعی روی سایت
+منتشرشده دقیقاً همین آدرس را دارد. مقدار data-URI قدیمی ذخیره‌شده (نصب‌های قبلی) همچنان به‌درستی رندر می‌شود
+(بدون بک‌فیل اجباری، تأیید شد).
+
+### یافته‌ی کوچک (مورد ۹ چک‌لیست)
+دکمه‌ی فقط‌آیکون «✕» حذف آیکون (`title="حذف"`، بدون `aria-label`) ⇒ `aria-label="حذف"` اضافه شد. همون الگوی دقیق
+(بدون `aria-label`) عیناً در «سربرگ ‹ لوگو» (`pbcHeaderLogoRemove`) هم بود — چون خارج از بخش هدف بود فقط گزارش
+شد، ولی به دستور صریح کاربر همون جلسه رفع شد (`aria-label="حذف"` + تست `the logo remove button has an aria-label
+(not just title)` در `tests/Feature/CustomizerHeaderLogoTest.php`). هیچ موردِ باز دیگری از این کلاس باگ پیدا نشد
+(`grep` روی کل `resources/views/admin/themes/bootstrap-customizer/` برای الگوی `title="حذف"` + دکمه‌ی «✕»).
+
+### تست
+`tests/Feature/CustomizerSiteIdentityTest.php` (جدید — ۹ تست، ۳۱ assertion): ذخیره/dirty-tracking، delegation
+`bs_site_title()`→`SiteIdentity`، fallback عنوان خالی، favicon واقعی + سازگاری data-URI قدیمی، maxlength پنل،
+۴۲۲ واقعی، آپلود واقعی (نیاز به احراز هویت + رد فایل غیرتصویری + کوچک‌سازی به ۵۱۲). رگرسیون هر دو باگ با
+بازگردانی موقت کد قبلی تأیید شد (تست جدید fail می‌شد). کل Pest: ۶۱۶ → **۶۲۵/۶۲۵** سبز. اسکرول افقی در ۱۲۸۰/۳۹۰px
+روی `/` صفر. `storage/logs/laravel.log` بدون خطای جدید.
+
+### فایل‌های تغییریافته
+- `app/Support/SiteIdentity.php` (جدید)
+- `resources/js/bootstrap-customizer/sections/site-identity.js` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_site_identity_preview.blade.php` (جدید)
+- `tests/Feature/CustomizerSiteIdentityTest.php` (جدید)
+- `app/helpers.php` (delegation)
+- `resources/js/bootstrap-customizer.js` (import + فراخوانی به‌جای کد inline)
+- `resources/themes/bootstrap-classic/views/layouts/app.blade.php` (favicon + `@include` + شاخه‌ی listener)
+- `resources/views/admin/themes/bootstrap-customizer/site-identity.blade.php` (نقشه، maxlength، aria-label، route آپلود)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (`uploadSiteIdentityIcon`)
+- `routes/web.php` (route جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- رفع باگ ‹ «Alpine.js از CDN، نه self-hosted» — `frontend/layouts/app.blade.php` روی همه‌ی صفحاتی که زنجیره‌ی `frontend.layouts.app` رو extend می‌کنن (وبلاگ، پروژه‌ها، فروشگاه، اکانت/تسویه‌حساب، ۴۰۴، صفحات ArtMentor) `cdn.jsdelivr.net` لود می‌کرد که در محیط بدون اینترنت آزاد fail می‌شد؛ تحقیق نشون داد ۴ ویوی واقعی ماژول Shop (آدرس/تسویه‌حساب) واقعاً x-data دارن و فقط با تم‌های default-shop/demo-theme (بدون override) مستقیم رندر می‌شن ⇒ حذف ساده رگرسیون می‌ساخت؛ رفع: Alpine به `resources/js/frontend.js` (self-hosted از npm، مثل بسته‌ی ادمین) اضافه شد، خط CDN حذف شد — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ استایل دهی به آرشیو» — audit دوم (جداسازی از قبل کامل)؛ 🐛 کاشی «آیکون ادامه مطلب» تنها کاشی‌ایه که واقعاً ellipsis می‌خوره (اندازه‌گیری واقعی: ۹۰px > ۷۳px) و بدون title بود ⇒ title به هر ۱۴ کاشی اضافه شد — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ تنظیمات بایگانی» — audit دوم (جداسازی از قبل کامل)؛ 🐛 باکس خالی/بیرون از بازه‌ی «تعداد پست‌ها»/«چکیده» کل «انتشار» رو ۴۲۲ می‌کرد (+ همین باگ در ۱۰ کلید دیگه‌ی کاستومایزر، با fuzz)؛ 🐛 پیش‌نمایش «گزیده با حروف» ۳ حرف کوتاه‌تر از سایت؛ 🐛 پاسخ دیرِ پیش‌نمایش «محتوای برگه»؛ «تصویر دلخواه» وبلاگ و فروشگاه آپلود واقعی؛ (تصمیم کاربر) «نوع عنوان» جای نوار سراسری، ۱۵ «الگو» + «اندازه تصویر» + «ارتفاع تصاویر دوتایی» + «توضیحات بعدی» واقعی، متن کامل چکیده فقط برای مدیر، پیش‌نمایش «تعداد پست‌ها» با بارگذاری آیفریم، ✕ حذف آیکون — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (تنظیمات بیشتر)» — audit دوم (جداسازی از قبل کامل)؛ 🐛 دکمه‌ی تماس بدون نام دسترس‌پذیر ⇒ `aria-label`؛ 🐛 `tel:`/`mailto:` با `target="_blank"` تب خالی باز می‌کرد ⇒ فقط آدرس وب در تب جدید؛ (تصمیم کاربر) «بازگشت به بالا» فقط بعد از ۳۰۰px اسکرول + «لینک مستقیم» فقط آدرس امن — ۲۰۲۶-۱۰-۱۷
