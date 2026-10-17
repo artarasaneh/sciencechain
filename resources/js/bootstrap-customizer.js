@@ -77,7 +77,7 @@ import { registerHeaderTitleBreadcrumbGseTargets, headerTitleBreadcrumbDraft, in
 // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-title-breadcrumb-divider.blade.php)
 import { registerHeaderTitleDividerGseTargets, headerTitleDividerDraft, initHeaderTitleDividerSection, initHeaderTitleDividerLivePreview, resendHeaderTitleDividerPreview } from './bootstrap-customizer/sections/header-title-breadcrumb-divider.js';
 import { registerFooterDividerGseTargets, footerDividerDraft, initFooterDividerSection, initFooterDividerLivePreview, resendFooterDividerPreview } from './bootstrap-customizer/sections/footer-divider.js';
-import { FOOTER_WIDGETS_GSE_TARGETS, footerWidgetsDraft, initFooterWidgetsSection, initFooterWidgetsLivePreview } from './bootstrap-customizer/sections/footer-widgets.js';
+import { FOOTER_WIDGETS_GSE_TARGETS, footerWidgetsDraft, initFooterWidgetsSection, initFooterWidgetsLivePreview, resendFooterWidgetsPreview } from './bootstrap-customizer/sections/footer-widgets.js';
 import { registerFooterExtraGseTargets, footerExtraDraft, initFooterExtraSection, initFooterExtraLivePreview, resendFooterExtraPreview } from './bootstrap-customizer/sections/footer-extra.js';
 // طبق قانون ۴.۱۰ RULES.md — «وبلاگ ‹ استایل دهی به آرشیو» در sections/blog-archive-styling.js (همین نقطه)
 import { BLOG_ARCHIVE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/blog-archive-styling.js';
@@ -1518,6 +1518,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendHeaderTitleBreadcrumbPreview(draft, sendPreview); // «سربرگ ‹ عنوان و راهنمای مسیر» — sections/header-title-breadcrumb.js
         resendHeaderTitleDividerPreview(draft, sendPreview); // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — sections/header-title-breadcrumb-divider.js
         resendFooterDividerPreview(draft, sendPreview); // «پاورقی ‹ پاورقی (جداکننده)» — sections/footer-divider.js
+        resendFooterWidgetsPreview(draft, sendPreview); // «پاورقی ‹ ابزارک‌ها» (ستون‌ها + ذرات) — sections/footer-widgets.js
         resendCustomCodesPreview(draft, sendPreview); // «عمومی ‹ کدهای دلخواه» — sections/custom-codes.js
         resendPage404Preview(draft, sendPreview); // «عمومی ‹ صفحه خطا ۴۰۴» — sections/page-404.js
         resendWhiteLabelPreview(draft, sendPreview); // «عمومی ‹ برچسب سفید» — sections/white-label.js

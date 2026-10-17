@@ -73,8 +73,25 @@ export function initFooterWidgetsSection({ draft, sendPreview, wireOptionalColor
  * @param {{draft: Object, sendPreview: Function}} deps
  */
 export function initFooterWidgetsLivePreview({ draft, sendPreview }) {
-    function sendFooterParticlesPreview() {
-        sendPreview('footer_particles', { enabled: draft.footer_widgets_particles_enabled, color: draft.footer_widgets_particles_color, shape: draft.footer_widgets_particles_shape, sizeMin: draft.footer_widgets_particles_size_min, sizeMax: draft.footer_widgets_particles_size_max, density: draft.footer_widgets_particles_density, speed: draft.footer_widgets_particles_speed, opacity: draft.footer_widgets_particles_opacity });
-    }
-    ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="footer-widgets"]').addEventListener(ev, () => setTimeout(sendFooterParticlesPreview, 200)));
+    ['click', 'input', 'change'].forEach(ev => document.querySelector('[data-page="footer-widgets"]').addEventListener(ev, () => setTimeout(() => sendPreview('footer_particles', particlesPayload(draft)), 200)));
+}
+
+/**
+ * payload پیام footer_particles — مشترک بین پیش‌نمایش زنده و resend بلوک iframe load.
+ * @param {Object} draft
+ * @returns {Object}
+ */
+function particlesPayload(draft) {
+    return { enabled: draft.footer_widgets_particles_enabled, color: draft.footer_widgets_particles_color, shape: draft.footer_widgets_particles_shape, sizeMin: draft.footer_widgets_particles_size_min, sizeMax: draft.footer_widgets_particles_size_max, density: draft.footer_widgets_particles_density, speed: draft.footer_widgets_particles_speed, opacity: draft.footer_widgets_particles_opacity };
+}
+
+/**
+ * 🐛 قانون ۴.۱: «ستون‌ها» و «ذرات» قبلاً در بلوک iframe.addEventListener('load', ...) دوباره ارسال نمی‌شدن ⇒ با ناوبری داخل
+ * آیفریم، تغییر منتشرنشده گم می‌شد و پاورقی به حالت منتشرشده برمی‌گشت. از همون بلوک صدا زده می‌شه.
+ * @param {Object} draft
+ * @param {Function} sendPreview
+ */
+export function resendFooterWidgetsPreview(draft, sendPreview) {
+    sendPreview('footer_columns', draft.footer_widgets_columns);
+    sendPreview('footer_particles', particlesPayload(draft));
 }
