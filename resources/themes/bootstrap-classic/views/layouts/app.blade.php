@@ -388,6 +388,14 @@
         .bsc-el-sub-toggle::after { transform: rotate(90deg); }
         .bsc-el-menu .bsc-el-level3 { position: absolute; top: 0; inset-inline-start: 100%; margin: 0; } /* navbar-nav منوی آبشاری رو static می‌کنه */
         .bsc-el-sub:hover > .bsc-el-level3, .bsc-el-sub:focus-within > .bsc-el-level3 { display: block; }
+        {{-- 🐛 رفع شد (audit «فهرست‌ها» ۲۰۲۶-۱۰-۱۷): سطح سوم المان «منو» در ناحیه‌ی چپ هر ۶ نوار با همون
+             جهتِ پیش‌فرض (inset-inline-start:100%) تا ۱۴۳px از لبه‌ی چپ صفحه بیرون می‌زد (اندازه‌گیری
+             واقعی). در ناحیه‌ی چپ، جهت برعکس (inset-inline-end) می‌شود تا به‌جای ادامه به چپ (بیرون از
+             صفحه)، به سمت مرکز/راست صفحه باز شود. --}}
+        .bsc-topbar-left .bsc-el-level3, .bsc-main-left .bsc-el-level3, .bsc-bottombar-left .bsc-el-level3,
+        .bsc-mobilehdr-left .bsc-el-level3, .bsc-foottop-left .bsc-el-level3, .bsc-footbtm-left .bsc-el-level3 {
+            inset-inline-start: auto; inset-inline-end: 100%;
+        }
         .bsc-div-default { width: 1px; height: 20px; }
         .bsc-div-full-height { width: 1px; height: 100%; min-height: 32px; align-self: stretch; }
         .bsc-div-slash { background: none; opacity: .5; }

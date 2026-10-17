@@ -419,20 +419,20 @@ export function initMenusSection({ iframe, showPage, openIconPicker }) {
 
         const form = document.createElement('div');
         form.className = 'pbc-menu-edit-form';
-        form.innerHTML = '<input type="text" class="pb-input" data-field="label" placeholder="برچسب" value="' + menusEscapeHtml(node.label) + '">'
-            + '<input type="text" class="pb-input" dir="ltr" data-field="url" placeholder="آدرس URL" value="' + menusEscapeHtml(node.url || '') + '">'
+        form.innerHTML = '<input type="text" class="pb-input" data-field="label" maxlength="255" placeholder="برچسب" value="' + menusEscapeHtml(node.label) + '">'
+            + '<input type="text" class="pb-input" dir="ltr" data-field="url" maxlength="500" placeholder="آدرس URL" value="' + menusEscapeHtml(node.url || '') + '">'
             + (menusPanel.advanced.target
                 ? '<select class="pbc-select" data-field="target"><option value="_self"' + (node.target !== '_blank' ? ' selected' : '') + '>همان تب</option><option value="_blank"' + (node.target === '_blank' ? ' selected' : '') + '>تب جدید</option></select>'
                 : '')
-            + (menusPanel.advanced.titleAttr ? '<input type="text" class="pb-input" data-field="title_attr" placeholder="صفت عنوان (title — در هاور لینک دیده می‌شود)" value="' + menusEscapeHtml(node.title_attr || '') + '">' : '')
-            + (menusPanel.advanced.cssClass ? '<input type="text" class="pb-input" dir="ltr" data-field="css_class" placeholder="کلاس CSS (روی لینک این آیتم اضافه می‌شود)" value="' + menusEscapeHtml(node.css_class || '') + '">' : '')
+            + (menusPanel.advanced.titleAttr ? '<input type="text" class="pb-input" data-field="title_attr" maxlength="255" placeholder="صفت عنوان (title — در هاور لینک دیده می‌شود)" value="' + menusEscapeHtml(node.title_attr || '') + '">' : '')
+            + (menusPanel.advanced.cssClass ? '<input type="text" class="pb-input" dir="ltr" data-field="css_class" maxlength="150" placeholder="کلاس CSS (روی لینک این آیتم اضافه می‌شود)" value="' + menusEscapeHtml(node.css_class || '') + '">' : '')
             // «آیکون»/«زیرنویس» خودِ آیتم (هر سطح) — رندر: bs_menu_label_html(); هر دو طبق «قانون تک‌خطی»
             + '<div class="pbc-field-label" style="margin:0"><span>آیکون</span><span style="display:flex;align-items:center;gap:6px">'
             + '<i data-menu-icon-preview class="' + menusEscapeHtml(node.icon || '') + '" style="font-size:16px;min-width:16px"></i>'
             + '<input type="hidden" data-field="icon" value="' + menusEscapeHtml(node.icon || '') + '">'
             + '<button type="button" class="pbc-btn-small" data-action="pick-icon">انتخاب</button>'
             + '<button type="button" class="pbc-btn-small" data-action="clear-icon" title="حذف آیکون"><i class="fa-solid fa-xmark"></i></button></span></div>'
-            + '<div class="pbc-field-label" style="margin:0"><span>زیرنویس</span><input type="text" class="pb-input" data-field="subtitle" style="flex:1;margin-right:10px" placeholder="اختیاری" value="' + menusEscapeHtml(node.subtitle || '') + '"></div>'
+            + '<div class="pbc-field-label" style="margin:0"><span>زیرنویس</span><input type="text" class="pb-input" data-field="subtitle" maxlength="100" style="flex:1;margin-right:10px" placeholder="اختیاری" value="' + menusEscapeHtml(node.subtitle || '') + '"></div>'
             + megaEditFieldsHtml(node, path.length)
             + '<div style="display:flex;gap:8px"><button type="button" class="pbc-btn-small" data-action="save">ذخیره</button><button type="button" class="pbc-btn-small" data-action="cancel">انصراف</button></div>';
 
