@@ -46,6 +46,64 @@ class FooterWidgetsLayout
         ];
     }
 
+    /** بیشترین تعداد خونه‌ی یک الگوی «ستون‌ها» (sixth-x6) — DOM کامل مدیر برای پیش‌نمایش زنده تا این‌قدر خونه داره */
+    private const MAX_SLOTS = 6;
+
+    /**
+     * تعداد خونه‌های الگوی انتخابی «ستون‌ها» (۰ = «~ انتخاب ~»، یعنی همون رفتار قبلی: ستون‌های غیرخالی، چهار ستون مساوی).
+     */
+    public static function slotCount(): int
+    {
+        return count(bs_footer_column_widths((string) Setting::get('bootstrap_theme_footer_widgets_columns', '')));
+    }
+
+    /**
+     * (تصمیم کاربر ۲۰۲۶-۱۰-۱۷، رفتار مرسوم Woodmart و مشابه‌ها) خونه‌های ستون‌های پاورقی به ترتیب شماره‌ی zone
+     * (`footer-col-1` = خونه‌ی ۱، ...): الگو تعداد خونه‌ها رو تعیین می‌کنه، ستون خالی جای خودش رو نگه می‌داره، ستون‌های بیشتر
+     * از الگو نمایش داده نمی‌شن. 🐛 قبلاً عرض‌ها به ترتیبِ ستون‌های **غیرخالی** نگاشت می‌شد ⇒ ستون خالی بعدی‌ها رو جابه‌جا
+     * می‌کرد و ستون اضافه با عرض پیش‌فرض ۲۵٪ به ردیف بعد می‌شکست.
+     * `$full` (فقط مدیر — پیش‌نمایش زنده‌ی کاستومایزر الگو رو بدون بارگذاری عوض می‌کنه): همه‌ی خونه‌ها تا ۶ (یا آخرین zone
+     * پُر)؛ نمایش/پنهان با visibilityCss(). بازدیدکننده فقط همون خونه‌های الگو.
+     *
+     * @return list<array{zone: ?\App\Models\WidgetZone, widgets: \Illuminate\Support\Collection}>
+     */
+    public static function slots(int $count, bool $full): array
+    {
+        $byNumber = [];
+        foreach (\App\Models\WidgetZone::where('name', 'like', 'footer-col-%')->get() as $zone) {
+            if (preg_match('/^footer-col-(\d+)$/', $zone->name, $m)) {
+                $byNumber[(int) $m[1]] = $zone;
+            }
+        }
+        $manager = app(\App\Services\WidgetManager::class);
+        $widgets = [];
+        foreach ($byNumber as $n => $zone) {
+            $widgets[$n] = $manager->getZone($zone->name);
+        }
+        $last = $count;
+        if ($full) {
+            $filled = array_keys(array_filter($widgets, fn ($w) => $w->isNotEmpty()));
+            $last = max(self::MAX_SLOTS, $filled ? max($filled) : 0);
+        }
+        $slots = [];
+        for ($n = 1; $n <= $last; $n++) {
+            $slots[] = ['zone' => $byNumber[$n] ?? null, 'widgets' => $widgets[$n] ?? collect()];
+        }
+
+        return $slots;
+    }
+
+    /**
+     * CSS نمایش خونه‌ها در DOM کامل مدیر (همه‌ی عرض‌ها، بیرون از @media): الگو ⇒ خونه‌های بعد از تعداد الگو پنهان؛ «~ انتخاب ~»
+     * ⇒ خونه‌های خالی پنهان (همون ظاهر قبلی). آینه‌ی JS: bscFooterWidgetsColumnsPreview (_footer_widgets_preview).
+     */
+    public static function visibilityCss(int $count): string
+    {
+        return $count > 0
+            ? '#bsFooterRow>.bs-fw-col:nth-child(n+' . ($count + 1) . '){display:none}'
+            : '#bsFooterRow>.bs-fw-col[data-fw-empty]{display:none}';
+    }
+
     /**
      * قانون CSS عرض ستون‌های دسکتاپ («پاورقی ‹ ابزارک‌ها ‹ ستون‌ها»)، بدون
      * پوشش `@media` (مصرف‌کننده خودش می‌پوشونه، همون رفتار قبلی).

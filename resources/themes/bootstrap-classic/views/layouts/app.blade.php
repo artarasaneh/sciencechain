@@ -338,6 +338,9 @@
         /* «پاورقی ‹ نوار بالا» همرنگ پاورقی (تصمیم کاربر ۲۰۲۶-۱۰-۱۷) — :where تا کاشی‌های GSE «کانتینر/ردیف داخلی» همیشه غالب باشن.
            رنگ متن از حالت رنگی data-bs-theme (App\Support\FooterBars::theme) */
         :where(.bsc-bar-foottop) { background-color: var(--bs-footer-bg); color: var(--bs-body-color); }
+        /* «پاورقی ‹ ابزارک‌ها ‹ ستون‌ها»: خونه‌ی خالی جای خودش رو نگه می‌داره (App\Support\FooterWidgetsLayout::slots)، جز موبایل که
+           ستون‌ها زیر هم‌ان و خونه‌ی خالی فقط فاصله‌ی ۲۴px (gy-4) اضافه می‌ساخت */
+        @media (max-width: 767.98px) { #bsFooterRow > .bs-fw-col[data-fw-empty] { display: none; } }
         @include('frontend.partials._header_extra_styles')
         @include('frontend.partials._header_title_breadcrumb_styles')
         /* «سربرگ ‹ موبایل» و منوی کشویی موبایل */

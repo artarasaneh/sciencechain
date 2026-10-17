@@ -77,7 +77,7 @@ import { registerHeaderTitleBreadcrumbGseTargets, headerTitleBreadcrumbDraft, in
 // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — طبق قانون ۴.۱۰ RULES.md (نقشه‌ی فایل‌ها: بالای header-title-breadcrumb-divider.blade.php)
 import { registerHeaderTitleDividerGseTargets, headerTitleDividerDraft, initHeaderTitleDividerSection, initHeaderTitleDividerLivePreview, resendHeaderTitleDividerPreview } from './bootstrap-customizer/sections/header-title-breadcrumb-divider.js';
 import { registerFooterDividerGseTargets, footerDividerDraft, initFooterDividerSection, initFooterDividerLivePreview, resendFooterDividerPreview } from './bootstrap-customizer/sections/footer-divider.js';
-import { FOOTER_WIDGETS_GSE_TARGETS, footerWidgetsDraft, initFooterWidgetsSection, initFooterWidgetsLivePreview } from './bootstrap-customizer/sections/footer-widgets.js';
+import { FOOTER_WIDGETS_GSE_TARGETS, footerWidgetsDraft, initFooterWidgetsSection, initFooterWidgetsLivePreview, resendFooterWidgetsPreview } from './bootstrap-customizer/sections/footer-widgets.js';
 import { registerFooterExtraGseTargets, footerExtraDraft, initFooterExtraSection, initFooterExtraLivePreview, resendFooterExtraPreview } from './bootstrap-customizer/sections/footer-extra.js';
 // طبق قانون ۴.۱۰ RULES.md — «وبلاگ ‹ استایل دهی به آرشیو» در sections/blog-archive-styling.js (همین نقطه)
 import { BLOG_ARCHIVE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/blog-archive-styling.js';
@@ -1518,6 +1518,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendHeaderTitleBreadcrumbPreview(draft, sendPreview); // «سربرگ ‹ عنوان و راهنمای مسیر» — sections/header-title-breadcrumb.js
         resendHeaderTitleDividerPreview(draft, sendPreview); // «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — sections/header-title-breadcrumb-divider.js
         resendFooterDividerPreview(draft, sendPreview); // «پاورقی ‹ پاورقی (جداکننده)» — sections/footer-divider.js
+        resendFooterWidgetsPreview(draft, sendPreview); // «پاورقی ‹ ابزارک‌ها» (ستون‌ها + ذرات) — sections/footer-widgets.js
         resendCustomCodesPreview(draft, sendPreview); // «عمومی ‹ کدهای دلخواه» — sections/custom-codes.js
         resendPage404Preview(draft, sendPreview); // «عمومی ‹ صفحه خطا ۴۰۴» — sections/page-404.js
         resendWhiteLabelPreview(draft, sendPreview); // «عمومی ‹ برچسب سفید» — sections/white-label.js
@@ -1677,10 +1678,27 @@ document.addEventListener('DOMContentLoaded', function () {
     // طبق قانون ۴.۱۰ RULES.md — sections/header-title-breadcrumb.js (همین نقطه، همون ترتیب listenerها).
     // wireTextGridDropdown (بالا) و wireNumRangePair (پایین) کمکی‌های مشترک چندبخشی‌ان و همین‌جا می‌مونن.
     initHeaderTitleBreadcrumbSection({ draft, sendPreview, wirePillToggle, openIconPicker, wireOptionalColorSwatch, wireTextGridDropdown, wireNumRangePair });
-    function wireNumRangePair(numId, rangeId, field) {
+    /**
+     * باکس عدد + اسلایدر.
+     * `clamp` (فعلاً فقط «ذرات» پاورقی ‹ ابزارک‌ها و سربرگ ‹ عنوان و راهنمای مسیر): 🐛 قبلاً عدد بیرون از بازه یا باکس خالی (`+'' = 0`) مستقیم در draft
+     * می‌رفت ⇒ «انتشار» ۴۲۲ و همه‌ی تغییرات دیگه‌ی همون انتشار هم ذخیره نمی‌شدن. حالا خالی/نامعتبر نادیده (مقدار قبلی می‌مونه)،
+     * بقیه به min/max خودِ اسلایدر محدود و با step صحیحِ اسلایدر گرد می‌شن؛ باکس بعد از ترک فوکوس مقدار اصلاح‌شده رو نشون می‌ده.
+     * @param {string} numId
+     * @param {string} rangeId
+     * @param {string} field
+     * @param {boolean} [clamp=false]
+     */
+    function wireNumRangePair(numId, rangeId, field, clamp = false) {
         const num = document.getElementById(numId);
         const range = document.getElementById(rangeId);
-        num.addEventListener('input', () => { draft[field] = +num.value; range.value = num.value; });
+        num.addEventListener('input', () => {
+            if (!clamp) { draft[field] = +num.value; range.value = num.value; return; }
+            if (num.value.trim() === '' || !Number.isFinite(+num.value)) return;
+            let v = Math.min(+range.max, Math.max(+range.min, +num.value));
+            if (Number.isInteger(+range.step)) v = Math.round(v);
+            draft[field] = v; range.value = v;
+        });
+        if (clamp) num.addEventListener('change', () => { num.value = draft[field]; });
         range.addEventListener('input', () => { draft[field] = +range.value; num.value = range.value; });
     }
 

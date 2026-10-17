@@ -149,15 +149,19 @@ export function initHeaderTitleBreadcrumbSection({ draft, sendPreview, wirePillT
     document.getElementById('pbcTitleParticlesShape').addEventListener('change', function () {
         draft.title_breadcrumb_particles_shape = this.value;
     });
-    document.getElementById('pbcTitleParticlesSizeMin').addEventListener('input', function () {
-        draft.title_breadcrumb_particles_size_min = +this.value;
+    // 🐛 (۲۰۲۶-۱۰-۱۷، همون رفع «پاورقی ‹ ابزارک‌ها ‹ ذرات») عدد بیرون از بازه یا باکس خالی (`+'' = 0`) قبلاً مستقیم در draft
+    // می‌رفت ⇒ «انتشار» ۴۲۲ و همه‌ی تغییرات دیگه‌ی همون انتشار ذخیره نمی‌شدن ⇒ محدود به min/max خودِ باکس (۱–۵۰، عدد صحیح).
+    ['Min', 'Max'].forEach(k => {
+        const el = document.getElementById('pbcTitleParticlesSize' + k), field = 'title_breadcrumb_particles_size_' + k.toLowerCase();
+        el.addEventListener('input', () => {
+            if (el.value.trim() === '' || !Number.isFinite(+el.value)) return;
+            draft[field] = Math.min(+el.max, Math.max(+el.min, Math.round(+el.value)));
+        });
+        el.addEventListener('change', () => { el.value = draft[field]; });
     });
-    document.getElementById('pbcTitleParticlesSizeMax').addEventListener('input', function () {
-        draft.title_breadcrumb_particles_size_max = +this.value;
-    });
-    wireNumRangePair('pbcTitleParticlesDensityNum', 'pbcTitleParticlesDensityRange', 'title_breadcrumb_particles_density');
-    wireNumRangePair('pbcTitleParticlesSpeedNum', 'pbcTitleParticlesSpeedRange', 'title_breadcrumb_particles_speed');
-    wireNumRangePair('pbcTitleParticlesOpacityNum', 'pbcTitleParticlesOpacityRange', 'title_breadcrumb_particles_opacity');
+    wireNumRangePair('pbcTitleParticlesDensityNum', 'pbcTitleParticlesDensityRange', 'title_breadcrumb_particles_density', true);
+    wireNumRangePair('pbcTitleParticlesSpeedNum', 'pbcTitleParticlesSpeedRange', 'title_breadcrumb_particles_speed', true);
+    wireNumRangePair('pbcTitleParticlesOpacityNum', 'pbcTitleParticlesOpacityRange', 'title_breadcrumb_particles_opacity', true);
 }
 
 /**
