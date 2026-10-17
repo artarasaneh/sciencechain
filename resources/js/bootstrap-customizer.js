@@ -42,6 +42,7 @@ import { seoLabelsDraft, initSeoLabelsSection, resendSeoLabelsPreview } from './
 import { generalSpeedDraft, initGeneralSpeedSection } from './bootstrap-customizer/sections/general-speed.js';
 // «سربرگ ‹ لوگو» — کل JS این بخش (GSE، draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview, logoAltEnabled } from './bootstrap-customizer/sections/header-logo.js';
+import { uploadBrandingImage } from './bootstrap-customizer/branding-image-upload.js';
 import { blogArchiveSettingsDraft, initBlogArchiveSettingsSection, resendBlogArchiveSettingsPreview } from './bootstrap-customizer/sections/blog-archive-settings.js';
 // «وبلاگ ‹ تنظیمات برای هر نوشته» — کل JS این بخش (draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { blogSingleSettingsDraft, initBlogSingleSettingsSection, resendBlogSingleSettingsPreview } from './bootstrap-customizer/sections/blog-single-settings.js';
@@ -1891,7 +1892,23 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('pbcShopTitlePageField').style.display = t === 'custom-page-content' ? '' : 'none';
     }
     document.getElementById('pbcShopTitleTypeMenu').addEventListener('click', () => setTimeout(syncShopTitleFields, 0));
-    wireImageUploadField('pbcShopTitleImagePick', 'pbcShopTitleImageFile', 'pbcShopTitleImageUrl', 'shop_archive_title_image', () => sendShopArchivePreview());
+    // «تصویر دلخواه»: فایل واقعی روی سرور با کوچک‌سازی خودکار (uploadShopArchiveTitleImage، بلندترین ضلع ۱۹۲۰) — نه data-URI
+    const shopTitleImageUrl = document.getElementById('pbcShopTitleImageUrl');
+    shopTitleImageUrl.addEventListener('input', function () {
+        draft.shop_archive_title_image = this.value;
+        sendShopArchivePreview();
+    });
+    document.getElementById('pbcShopTitleImagePick').addEventListener('click', () => document.getElementById('pbcShopTitleImageFile').click());
+    document.getElementById('pbcShopTitleImageFile').addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const pick = document.getElementById('pbcShopTitleImagePick');
+        pick.textContent = '…'; pick.disabled = true;
+        uploadBrandingImage(file, window.pbcShopTitleImageUploadUrl, 1920)
+            .then(url => { shopTitleImageUrl.value = url; draft.shop_archive_title_image = url; sendShopArchivePreview(); })
+            .catch(err => alert(err.message))
+            .finally(() => { pick.textContent = 'بارگذاری'; pick.disabled = false; this.value = ''; });
+    });
     document.getElementById('pbcShopTitleShortcode').addEventListener('input', function () {
         draft.shop_archive_title_shortcode = this.value;
         sendShopArchivePreview();

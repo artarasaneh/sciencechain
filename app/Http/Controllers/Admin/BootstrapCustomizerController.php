@@ -3176,6 +3176,15 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
+     * «فروشگاه ‹ تنظیمات بایگانی» — آپلود «نوع عنوان: تصویر دلخواه»: فایل واقعی با کوچک‌سازی (BrandingImageUpload، بلندترین
+     * ضلع ۱۹۲۰)، نه data-URI با سقف ~۴۰KB (۲۰۲۶-۱۰-۱۷؛ همون روش «وبلاگ ‹ تنظیمات بایگانی»). مقدار data-URI قدیمی همچنان رندر می‌شه.
+     */
+    public function uploadShopArchiveTitleImage(Request $request): JsonResponse
+    {
+        return $this->storeBrandingImage($request, 'تصویر', fn ($file) => \App\Support\BrandingImageUpload::store($file, 'shop_title_', 1920, 'تصویر'));
+    }
+
+    /**
      * اعتبارسنجی مشترک آپلود تصاویر قالب (App\Support\BrandingImageUpload) + پاسخ JSON `{url}` یا ۴۲۲ با پیام فارسی.
      *
      * @param  callable(\Illuminate\Http\UploadedFile): string  $store

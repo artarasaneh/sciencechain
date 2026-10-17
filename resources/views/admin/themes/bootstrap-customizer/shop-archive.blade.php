@@ -70,6 +70,8 @@
                     </div>
                 </div>
 
+                {{-- «تصویر دلخواه»: فایل واقعی روی سرور با کوچک‌سازی خودکار (uploadShopArchiveTitleImage) — نه data-URI با سقف ~۴۰KB --}}
+                <script>window.pbcShopTitleImageUploadUrl = @json(route('admin.themes.bootstrap.customizer.shop-title-image'));</script>
                 <div class="pbc-field" id="pbcShopTitleImageField" style="{{ $settings['shop_archive_title_type'] === 'custom-image' ? '' : 'display:none' }}">
                     <div style="display:flex;align-items:center;gap:8px">
                         <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">تصویر</label>
@@ -77,7 +79,6 @@
                         <input type="file" id="pbcShopTitleImageFile" accept="image/*" style="display:none">
                         <input type="text" class="pbc-color-hex" id="pbcShopTitleImageUrl" style="flex:1" placeholder="آدرس تصویر" value="{{ $settings['shop_archive_title_image'] }}">
                     </div>
-                    <p class="pbc-field-hint">بارگذاری مستقیم تا حدود ۴۰ کیلوبایت؛ برای تصویر بزرگ‌تر آدرس مستقیم بگذارید.</p>
                 </div>
 
                 <div class="pbc-field" id="pbcShopTitleShortcodeField" style="{{ $settings['shop_archive_title_type'] === 'custom-shortcode' ? '' : 'display:none' }}">

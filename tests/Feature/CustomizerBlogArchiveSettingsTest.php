@@ -280,3 +280,15 @@ test('the full excerpt text and the per-page preview are only for admins', funct
     expect($admin)->toContain('data-full=')->and(substr_count($admin, 'bs-blog-post bs-blog-card-v">'))->toBe(2)
         ->and($admin)->toContain('bs_pv_per_page=2');
 });
+
+test('the shop custom title image upload stores a real scaled file (admin-only)', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $upload = '/admin/themes/bootstrap-classic/customizer/shop-title-image';
+    $this->post($upload, ['file' => \Illuminate\Http\UploadedFile::fake()->image('t.png', 10, 10)])->assertRedirect();
+    basActingAdmin($this);
+    $url = $this->post($upload, ['file' => \Illuminate\Http\UploadedFile::fake()->image('t.png', 2500, 900)], ['Accept' => 'application/json'])->assertOk()->json('url');
+    expect($url)->toStartWith('/uploads/branding/shop_title_');
+    [$w] = getimagesize(real_public_path($url));
+    expect($w)->toBe(1920);
+    @unlink(real_public_path($url));
+});
