@@ -215,6 +215,8 @@ Route::prefix('admin')
         Route::post('themes/bootstrap-classic/customizer/blog-title-image', [BootstrapCustomizerController::class, 'uploadBlogArchiveTitleImage'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.blog-title-image');
         // «فروشگاه ‹ تنظیمات بایگانی» — آپلود «نوع عنوان: تصویر دلخواه» با کوچک‌سازی خودکار (BrandingImageUpload)
         Route::post('themes/bootstrap-classic/customizer/shop-title-image', [BootstrapCustomizerController::class, 'uploadShopArchiveTitleImage'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.shop-title-image');
+        // «پروژه‌ها ‹ تنظیمات بایگانی» — آپلود «نوع عنوان: تصویر دلخواه» با کوچک‌سازی خودکار (App\Support\ProjectArchiveSettings::storeImage)
+        Route::post('themes/bootstrap-classic/customizer/project-title-image', [BootstrapCustomizerController::class, 'uploadProjectArchiveTitleImage'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.project-title-image');
 
         // ماژول‌ها
         Route::get('modules', [ModuleController::class, 'index'])->name('modules.index');

@@ -26,7 +26,15 @@
      bcGridRects در bootstrap-customizer.js — این بخش عیناً همین‌ها را reuse می‌کند، طبق تصریح قبلی کاربر
      «توضیحات کافی آن در قسمت وبلاگ گفته شده»). همچنین GSE_TARGETS این بخش ندارد (مثل «وبلاگ ‹ تنظیمات
      بایگانی»، گرید الگو یک دراپ‌داون mockup است نه کاشی GSE؛ کاشی‌های GSE واقعی در «پروژه‌ها ‹ استایل
-     دهی آرشیو» هستند، زیربخش خواهر، خارج از scope این جداسازی). --}}
+     دهی آرشیو» هستند، زیربخش خواهر، خارج از scope این جداسازی).
+     ⑦ آپلود «نوع عنوان ‹ تصویر دلخواه»: uploadProjectArchiveTitleImage() در BootstrapCustomizerController
+     + route «themes.bootstrap.customizer.project-title-image» + ProjectArchiveSettings::storeImage().
+     ⚠️ audit دوم (۲۰۲۶-۱۰-۱۷، تصمیم صریح کاربر — پاریتی کامل با «وبلاگ ‹ تنظیمات بایگانی»): «نوع عنوان»
+     (۶ گزینه، قبلاً فقط disabled واقعی بود) و «الگو» (۱۵ کاشی، قبلاً کاملاً بی‌اثر بود) الان کاملاً واقعی‌اند —
+     ProjectArchiveSettings::titleContentFor()/titleBarOverride()/pattern()/layout()/itemClasses() همگی
+     منطق BlogArchiveSettings را مستقیم reuse می‌کنند (بدون کپی/دوبار تعریف). پیش‌نمایش زنده‌ی «عنوان
+     بایگانی»/«توضیحات بایگانی» هم همین دور اضافه شد. ۴ فیلد نامک/عنوان دسته‌بندی+برچسب هنوز Honest Gap‌اند
+     (نیاز به فیچر جدای taxonomy پروژه‌ها — task_e3f61bb8 در صف). --}}
 <div class="pbc-page" data-page="project-archive-settings">
     <div class="pbc-crumb" data-goto="project"><i class="ti ti-arrow-big-right-lines"></i><span>پروژه‌ها - تنظیمات بایگانی</span></div>
 
@@ -42,42 +50,42 @@
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>نامک</span>
-            <input type="text" class="pb-input" style="width:160px" dir="ltr" id="pbcProjectSlug" value="{{ $settings['project_slug'] }}">
+            <input type="text" class="pb-input" style="width:160px" dir="ltr" maxlength="200" id="pbcProjectSlug" value="{{ $settings['project_slug'] }}">
         </div>
     </div>
 
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>عنوان بایگانی ها</span>
-            <input type="text" class="pb-input" style="width:160px" id="pbcProjectArchiveTitle" value="{{ $settings['project_archive_title'] }}">
+            <input type="text" class="pb-input" style="width:160px" maxlength="200" id="pbcProjectArchiveTitle" value="{{ $settings['project_archive_title'] }}">
         </div>
     </div>
 
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>نامک دسته بندی</span>
-            <input type="text" class="pb-input" style="width:160px" dir="ltr" id="pbcProjectCategorySlug" value="{{ $settings['project_category_slug'] }}">
+            <input type="text" class="pb-input" style="width:160px" dir="ltr" maxlength="200" id="pbcProjectCategorySlug" value="{{ $settings['project_category_slug'] }}">
         </div>
     </div>
 
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>عنوان دسته بندی</span>
-            <input type="text" class="pb-input" style="width:160px" id="pbcProjectCategoryTitle" value="{{ $settings['project_category_title'] }}">
+            <input type="text" class="pb-input" style="width:160px" maxlength="200" id="pbcProjectCategoryTitle" value="{{ $settings['project_category_title'] }}">
         </div>
     </div>
 
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>نامک برچسب ها</span>
-            <input type="text" class="pb-input" style="width:160px" dir="ltr" id="pbcProjectTagSlug" value="{{ $settings['project_tag_slug'] }}">
+            <input type="text" class="pb-input" style="width:160px" dir="ltr" maxlength="200" id="pbcProjectTagSlug" value="{{ $settings['project_tag_slug'] }}">
         </div>
     </div>
 
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>عنوان برچسب ها</span>
-            <input type="text" class="pb-input" style="width:160px" id="pbcProjectTagTitle" value="{{ $settings['project_tag_title'] }}">
+            <input type="text" class="pb-input" style="width:160px" maxlength="200" id="pbcProjectTagTitle" value="{{ $settings['project_tag_title'] }}">
         </div>
     </div>
 
@@ -97,6 +105,36 @@
                     @endforeach
                 </div>
             </div>
+        </div>
+    </div>
+
+    {{-- «تصویر دلخواه»: فایل واقعی روی سرور با کوچک‌سازی خودکار (uploadProjectArchiveTitleImage) — عیناً وبلاگ --}}
+    <script>window.pbcProjectTitleImageUploadUrl = @json(route('admin.themes.bootstrap.customizer.project-title-image'));</script>
+    <div class="pbc-field" id="pbcProjectTitleImageField" style="{{ $settings['project_title_type'] === 'custom-image' ? '' : 'display:none' }}">
+        <div style="display:flex;align-items:center;gap:8px">
+            <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">تصویر</label>
+            <button type="button" class="pbc-btn-small" id="pbcProjectTitleImagePick">بارگذاری</button>
+            <input type="file" id="pbcProjectTitleImageFile" accept="image/*" style="display:none">
+            <input type="text" class="pbc-color-hex" id="pbcProjectTitleImageUrl" style="flex:1" placeholder="آدرس تصویر" value="{{ $settings['project_title_image'] }}">
+        </div>
+    </div>
+
+    <div class="pbc-field" id="pbcProjectTitleShortcodeField" style="{{ $settings['project_title_type'] === 'custom-shortcode' ? '' : 'display:none' }}">
+        <div style="display:flex;align-items:center;gap:8px">
+            <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">کد کوتاه</label>
+            <input type="text" class="pbc-color-hex" style="flex:1" maxlength="20000" id="pbcProjectTitleShortcode" placeholder="HTML یا کد کوتاه" value="{{ $settings['project_title_shortcode'] }}">
+        </div>
+    </div>
+
+    <div class="pbc-field" id="pbcProjectTitlePageField" style="{{ $settings['project_title_type'] === 'custom-page-content' ? '' : 'display:none' }}">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+            <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">برگه</label>
+            <select class="pbc-select" id="pbcProjectTitlePage">
+                <option value="">— انتخاب کنید —</option>
+                @foreach ($settings['home_pages'] as $bcPg)
+                    <option value="{{ $bcPg->id }}" {{ (string) $settings['project_title_page'] === (string) $bcPg->id ? 'selected' : '' }}>{{ $bcPg->title }}</option>
+                @endforeach
+            </select>
         </div>
     </div>
 
@@ -135,7 +173,7 @@
     <div class="pbc-field">
         <div class="pbc-field-label" style="margin-bottom:6px"><span>توضیحات بایگانی</span></div>
         <div class="pbc-textarea-card">
-            <textarea class="pbc-input" rows="3" style="resize:vertical" id="pbcProjectArchiveDescription">{{ $settings['project_archive_description'] }}</textarea>
+            <textarea class="pbc-input" rows="3" style="resize:vertical" maxlength="2000" id="pbcProjectArchiveDescription">{{ $settings['project_archive_description'] }}</textarea>
         </div>
     </div>
 
@@ -208,7 +246,7 @@
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>ادامه مطلب</span>
-            <input type="text" class="pb-input" style="width:160px" id="pbcProjectReadmoreText" value="{{ $settings['project_readmore_text'] }}">
+            <input type="text" class="pb-input" style="width:160px" maxlength="100" id="pbcProjectReadmoreText" value="{{ $settings['project_readmore_text'] }}">
         </div>
     </div>
 

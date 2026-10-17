@@ -21,6 +21,17 @@
 // روی یک لینک داخل پیش‌نمایش گم می‌شدن. resendProjectArchiveSettingsPreview()
 // پایین همین فایل حالا همون صدا زدن رو فراهم می‌کنه؛ bootstrap-customizer.js
 // آن را در iframe.addEventListener('load', ...) اصلی صدا می‌زند (مثل بقیه).
+//
+// «نوع عنوان» (پاریتی کامل با «وبلاگ ‹ تنظیمات بایگانی»، تصمیم صریح کاربر
+// ۲۰۲۶-۱۰-۱۷ — قبلاً Honest Gap با فقط ۲ گزینه‌ی واقعی از ۶) و «الگو»
+// (همون Honest Gap بی‌اثر، الان با BlogArchiveSettings::layout واقعی شد):
+// فیلدهای تصویر/کد کوتاه/برگه + پیش‌نمایش زنده‌ی عنوان/توضیحات/الگو عیناً
+// الگوی sections/blog-archive-settings.js.
+
+import { uploadBrandingImage } from '../branding-image-upload.js';
+
+/** آینه‌ی App\\Support\\ProjectArchiveSettings::IMAGE_MAX_SIDE (کوچک‌سازی در مرورگر پیش از ارسال). */
+const PROJECT_TITLE_IMAGE_MAX_SIDE = 1920;
 
 /**
  * کلیدهای draft این بخش (مقدار اولیه از DOM پنل) — داخل literal اصلی draft
@@ -36,6 +47,9 @@ export function projectArchiveSettingsDraft() {
         project_tag_slug: document.getElementById('pbcProjectTagSlug').value,
         project_tag_title: document.getElementById('pbcProjectTagTitle').value,
         project_title_type: window.pbcInitialProjectTitleType || 'default',
+        project_title_image: document.getElementById('pbcProjectTitleImageUrl').value,
+        project_title_shortcode: document.getElementById('pbcProjectTitleShortcode').value,
+        project_title_page: document.getElementById('pbcProjectTitlePage').value,
         project_sidebar: window.pbcInitialProjectSidebar || 'default',
         project_pattern: window.pbcInitialProjectPattern || '',
         project_archive_description: document.getElementById('pbcProjectArchiveDescription').value,
@@ -52,11 +66,18 @@ export function projectArchiveSettingsDraft() {
     };
 }
 
-/** پیش‌نمایش زنده‌ی «پروژه‌ها ‹ تنظیمات بایگانی» — عنوان/نوارکناری/تعداد/چکیده/ادامه مطلب/آیکون‌ها. */
+/** پیش‌نمایش زنده‌ی «پروژه‌ها ‹ تنظیمات بایگانی» — عنوان/توضیحات/نوارکناری/الگو/تعداد/چکیده/ادامه مطلب/آیکون‌ها. */
 function sendProjectArchiveSettingsPreview(draft, sendPreview) {
     sendPreview('project_archive', {
+        title: draft.project_archive_title,
+        description: draft.project_archive_description,
         titleType: draft.project_title_type,
+        titleImage: draft.project_title_image,
+        titleShortcode: draft.project_title_shortcode,
+        titlePage: draft.project_title_page,
         sidebar: draft.project_sidebar,
+        pattern: draft.project_pattern,
+        dual: draft.project_dual_image_height,
         perPage: draft.project_posts_per_page,
         placeholder: draft.project_placeholder_enabled,
         excerptBy: draft.project_excerpt_by,
@@ -96,6 +117,37 @@ export function initProjectArchiveSettingsSection({ draft, sendPreview, wireText
     });
     wireTextGridDropdown('pbcProjectTitleTypeBtn', 'pbcProjectTitleTypeMenu', 'pbcProjectTitleTypeBtnLabel', 'project-title-type', 'project_title_type');
     wireTextGridDropdown('pbcProjectSidebarBtn', 'pbcProjectSidebarMenu', 'pbcProjectSidebarBtnLabel', 'project-sidebar', 'project_sidebar');
+
+    // فیلدهای «نوع عنوان» سفارشی: نمایش فقط برای گزینه‌ی مربوطه (پیش‌نمایش زنده از طریق catch-all پایین همین تابع)
+    function syncProjectTitleFields() {
+        const t = draft.project_title_type;
+        document.getElementById('pbcProjectTitleImageField').style.display = t === 'custom-image' ? '' : 'none';
+        document.getElementById('pbcProjectTitleShortcodeField').style.display = t === 'custom-shortcode' ? '' : 'none';
+        document.getElementById('pbcProjectTitlePageField').style.display = t === 'custom-page-content' ? '' : 'none';
+    }
+    document.getElementById('pbcProjectTitleTypeMenu').addEventListener('click', () => setTimeout(syncProjectTitleFields, 0));
+    // «تصویر دلخواه»: فایل واقعی روی سرور با کوچک‌سازی خودکار (uploadProjectArchiveTitleImage)
+    const projectTitleImageUrl = document.getElementById('pbcProjectTitleImageUrl');
+    projectTitleImageUrl.addEventListener('input', function () {
+        draft.project_title_image = this.value;
+    });
+    document.getElementById('pbcProjectTitleImagePick').addEventListener('click', () => document.getElementById('pbcProjectTitleImageFile').click());
+    document.getElementById('pbcProjectTitleImageFile').addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const pick = document.getElementById('pbcProjectTitleImagePick');
+        pick.textContent = '…'; pick.disabled = true;
+        uploadBrandingImage(file, window.pbcProjectTitleImageUploadUrl, PROJECT_TITLE_IMAGE_MAX_SIDE)
+            .then(url => { projectTitleImageUrl.value = url; draft.project_title_image = url; projectTitleImageUrl.dispatchEvent(new Event('input', { bubbles: true })); })
+            .catch(err => alert(err.message))
+            .finally(() => { pick.textContent = 'بارگذاری'; pick.disabled = false; this.value = ''; });
+    });
+    document.getElementById('pbcProjectTitleShortcode').addEventListener('input', function () {
+        draft.project_title_shortcode = this.value;
+    });
+    document.getElementById('pbcProjectTitlePage').addEventListener('change', function () {
+        draft.project_title_page = this.value;
+    });
 
     const projectPatternGrid = document.getElementById('pbcProjectPatternGrid');
     Object.keys(BLOG_ARCHIVE_PATTERNS).forEach(key => {

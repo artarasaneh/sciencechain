@@ -142,8 +142,8 @@ test('the real published archive reflects title type disabled, sidebar, posts-pe
 
     expect($html)->toContain('id="bsProjBreadcrumb"')
         ->and($html)->toMatch('/id="bsProjBreadcrumb"\s+style="display:none"/')
-        ->and($html)->toMatch('/id="bsProjTitle"\s+style="display:none"/')
-        ->and(substr_count($html, 'card h-100 border-0 shadow-sm bs-proj-post">'))->toBe(2)
+        ->and($html)->toMatch('/id="bsProjTitle"\s+style="overflow-wrap:break-word;word-break:break-word;display:none"/')
+        ->and(substr_count($html, 'card h-100 border-0 shadow-sm bs-proj-post bs-blog-card-v">'))->toBe(2)
         ->and($html)->toContain('data-bs-proj-readmore>ادامه‌ی تست')
         ->and($html)->toContain('fa-solid fa-angle-left ms-1 bs-proj-readmore-icon')
         ->and($html)->toContain('fa-solid fa-star bs-proj-icon" data-bs-proj-hover-icon')
@@ -160,4 +160,220 @@ test('archive title and description render from settings', function () {
 
     expect($html)->toContain('عنوان دلخواه')
         ->and($html)->toContain('توضیح دلخواه');
+});
+
+/**
+ * 🐛 رفع شد (audit دوم، ۲۰۲۶-۱۰-۱۷): ۸ فیلد متنی این بخش (۶ نامک/عنوان + توضیحات بایگانی + ادامه‌مطلب)
+ * سمت کلاینت maxlength نداشتن با وجود قانون سرور max:200/max:2000/max:100 — متن بلندتر کل درخواست
+ * «انتشار» (همه‌ی کلیدها) را ۴۲۲ می‌کرد، همون کلاس باگ قبلاً در «وبلاگ ‹ صفحه جستجو»/«تنظیمات بایگانی».
+ * اینجا فقط مرز دقیق سرور قفل می‌شود؛ خودِ maxlength کلاینت با Playwright واقعی (۸ فیلد با هم) بازتولید/تأیید شد.
+ */
+test('each of the 8 text fields accepts its exact server limit and rejects one char more, without clobbering the whole publish', function () {
+    pasActingAdmin($this);
+    $limits = [
+        'project_slug' => 200,
+        'project_archive_title' => 200,
+        'project_category_slug' => 200,
+        'project_category_title' => 200,
+        'project_tag_slug' => 200,
+        'project_tag_title' => 200,
+        'project_archive_description' => 2000,
+        'project_readmore_text' => 100,
+    ];
+    foreach ($limits as $field => $limit) {
+        $this->postJson('/admin/themes/bootstrap-classic/customizer', pasBase() + [$field => str_repeat('آ', $limit)])
+            ->assertOk();
+        $this->postJson('/admin/themes/bootstrap-classic/customizer', pasBase() + [$field => str_repeat('آ', $limit + 1)])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors([$field]);
+    }
+});
+
+/**
+ * 🐛 رفع شد (audit دوم، ۲۰۲۶-۱۰-۱۷): data-full (متن کامل پروژه، نه چکیده‌ی truncate‌شده) برای **همه‌ی**
+ * بازدیدکننده‌ها در HTML چاپ می‌شد (فقط برای پیش‌نمایش زنده‌ی ادمین لازم است) — همون کلاس باگ قبلاً در
+ * «وبلاگ ‹ تنظیمات بایگانی» رفع‌شده (posts/index.blade.php، $bsBlogIsAdmin).
+ */
+test('data-full (the untruncated excerpt source) is only printed for admins, never for anonymous visitors', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    $projects = pasCreatePublishedProjects(1);
+    $projects->first()->update(['content' => '<p>این یک دو سه چهار پنج محرمانهواژه هفت هشت نه ده</p>']);
+    Setting::set('bootstrap_theme_project_excerpt_length', '5');
+
+    $anon = $this->get('/projects')->assertOk()->getContent();
+    expect($anon)->not->toContain('data-full="')
+        ->and($anon)->not->toContain('محرمانهواژه');
+
+    pasActingAdmin($this);
+    $admin = $this->get('/projects')->assertOk()->getContent();
+    expect($admin)->toContain('data-full="')
+        ->and($admin)->toContain('محرمانهواژه');
+});
+
+/**
+ * 🐛 رفع شد (audit دوم، ۲۰۲۶-۱۰-۱۷): پیش‌نمایش زنده‌ی «گزیده با حروف» ۳ کاراکتر کوتاه‌تر از سایت واقعی
+ * بود (`slice(0, n-3)` در برابر `Str::limit($src, n)` واقعی سرور که خودِ n حرف + «...» برمی‌گرداند) —
+ * همون کلاس باگ قبلاً در «وبلاگ ‹ تنظیمات بایگانی» رفع‌شده. اینجا فقط مقدار واقعی سمت سرور (مرجع درستی)
+ * قفل می‌شود؛ تطابق با پیش‌نمایش زنده‌ی JS با Playwright واقعی (قبل از رفع fail می‌شد) تأیید شد.
+ */
+test('excerpt_by=chars on the real site matches Str::limit exactly (n chars + "...")', function () {
+    pasActingAdmin($this);
+    $projects = pasCreatePublishedProjects(1);
+    $projects->first()->update(['content' => '<p>' . str_repeat('متن ', 30) . '</p>']);
+    Setting::set('bootstrap_theme_project_excerpt_by', 'chars');
+    Setting::set('bootstrap_theme_project_excerpt_length', '10');
+
+    $html = $this->get('/projects')->assertOk()->getContent();
+    $expected = \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', strip_tags($projects->first()->content))), 10);
+    expect($html)->toContain('>' . $expected . '<');
+});
+
+/**
+ * 🐛 رفع شد (audit دوم، ۲۰۲۶-۱۰-۱۷): «عنوان بایگانی» تک‌کلمه‌ی بلند (تا ۲۰۰ حرف مجاز) یا «ادامه مطلب»
+ * تک‌کلمه‌ی بلند (تا ۱۰۰ حرف مجاز)، بدون نقطه‌ی شکست، اسکرول افقی صفحه می‌ساختند (هندسه‌ی واقعی در
+ * ۱۲۸۰/۳۹۰px با Playwright تأیید شد؛ همون کلاس باگ «وبلاگ ‹ صفحه جستجو»). اینجا فقط حضور استایل
+ * word-break در HTML رندرشده قفل می‌شود.
+ */
+test('title, description, breadcrumb and readmore link guard against unbroken long text with word-break styles', function () {
+    pasActingAdmin($this);
+    pasCreatePublishedProjects(1);
+    Setting::set('bootstrap_theme_project_archive_title', str_repeat('A', 200));
+    Setting::set('bootstrap_theme_project_archive_description', str_repeat('B', 50));
+    Setting::set('bootstrap_theme_project_readmore_text', str_repeat('C', 100));
+
+    $html = $this->get('/projects')->assertOk()->getContent();
+
+    expect($html)->toMatch('/id="bsProjTitle"\s+style="overflow-wrap:break-word;word-break:break-word;"/')
+        ->and($html)->toMatch('/breadcrumb-item active"\s+style="overflow-wrap:break-word;word-break:break-word;"/')
+        ->and($html)->toMatch('/bs-proj-desc"\s+id="bsProjDesc"\s+style="overflow-wrap:break-word;word-break:break-word;"/')
+        ->and($html)->toMatch('/bs-proj-readmore"\s+style="overflow-wrap:break-word;word-break:break-word;"/');
+});
+
+/**
+ * ✅ فیچر واقعی شد (audit دوم، ۲۰۲۶-۱۰-۱۷ — تصمیم صریح کاربر: «پاریتی کامل با وبلاگ بساز»). قبلاً
+ * Honest Gap بود (فقط disabled واقعی، ۴ گزینه‌ی دیگه مثل default رفتار می‌کردن). الان هر ۶ گزینه عیناً
+ * منطق BlogArchiveSettings::titleContentFor/titleBarOverride را reuse می‌کنند (پورت کامل).
+ */
+test('project title_type now fully implements all 6 options (custom-image/shortcode/page-content really render, title-breadcrumb overrides the global bar)', function () {
+    pasActingAdmin($this);
+    pasCreatePublishedProjects(1);
+    $pageForTitle = \App\Models\Page::create(['title' => 'برگه‌ی عنوان آزمایشی', 'slug' => 'pas-title-page-' . uniqid(), 'content' => '<p>محتوای-آزمایشی-یکتا-۱۲۳۴</p>', 'status' => 'published']);
+
+    Setting::set('bootstrap_theme_project_title_type', 'custom-shortcode');
+    Setting::set('bootstrap_theme_project_title_shortcode', '<div id="t-shortcode-marker">علامت-کد-کوتاه</div>');
+    $html1 = $this->get('/projects')->assertOk()->getContent();
+    expect($html1)->toContain('علامت-کد-کوتاه')
+        ->and($html1)->toMatch('/id="bsProjBreadcrumb"\s+style="display:none"/');
+
+    Setting::set('bootstrap_theme_project_title_type', 'custom-page-content');
+    Setting::set('bootstrap_theme_project_title_page', (string) $pageForTitle->id);
+    $html2 = $this->get('/projects')->assertOk()->getContent();
+    expect($html2)->toContain('محتوای-آزمایشی-یکتا-۱۲۳۴');
+
+    Setting::set('bootstrap_theme_project_title_type', 'custom-image');
+    Setting::set('bootstrap_theme_project_title_image', '/storage/projects/title-test.png');
+    $html3 = $this->get('/projects')->assertOk()->getContent();
+    expect($html3)->toContain('src="/storage/projects/title-test.png"');
+
+    Setting::set('bootstrap_theme_project_title_type', 'default');
+    Setting::set('bootstrap_theme_project_title_image', '');
+    Setting::set('bootstrap_theme_project_title_shortcode', '');
+    Setting::set('bootstrap_theme_project_title_page', '');
+});
+
+/**
+ * ✅ فیچر واقعی شد (audit دوم، ۲۰۲۶-۱۰-۱۷ — تصمیم صریح کاربر: «فیچر واقعی بساز»). قبلاً Honest Gap
+ * جدید پیدا‌شده بود («الگو» ذخیره می‌شد ولی هیچ مصرف‌کننده‌ای نداشت). الان
+ * ProjectArchiveSettings::pattern()/layout()/itemClasses() عیناً منطق BlogArchiveSettings را
+ * reuse می‌کنند (بدون کپی/دوبار تعریف ۱۵ الگو) و چیدمان واقعی صفحه را عوض می‌کنند.
+ */
+test('project_pattern now really changes the rendered archive layout (grid/card classes)', function () {
+    pasActingAdmin($this);
+    pasCreatePublishedProjects(3);
+
+    Setting::set('bootstrap_theme_project_pattern', '');
+    $default = $this->get('/projects')->assertOk()->getContent();
+    preg_match('/class="([^"]*)" id="bsProjGrid"/', $default, $defaultGrid);
+    expect($default)->toContain('bs-blog-card-v')
+        ->and($defaultGrid[1] ?? '')->not->toContain('bs-blog-grid-zigzag');
+
+    Setting::set('bootstrap_theme_project_pattern', 'pattern-8');
+    $zigzag = $this->get('/projects')->assertOk()->getContent();
+    preg_match('/class="([^"]*)" id="bsProjGrid"/', $zigzag, $zigzagGrid);
+    expect($zigzagGrid[1] ?? '')->toContain('bs-blog-grid-zigzag')
+        ->and($zigzag)->toContain('bs-blog-card-h');
+    expect($zigzag)->not->toBe($default);
+
+    expect(method_exists(\App\Support\ProjectArchiveSettings::class, 'pattern'))->toBeTrue();
+    Setting::set('bootstrap_theme_project_pattern', '');
+});
+
+/**
+ * 🔍 Honest Gapهای باقی‌مانده (مستند از جداسازی ۲۰۲۶-۱۰-۱۰، تأیید دوباره در audit دوم ۲۰۲۶-۱۰-۱۷):
+ * ۴ فیلد «نامک/عنوان دسته‌بندی» و «نامک/عنوان برچسب‌ها» هنوز هیچ مصرف‌کننده‌ای ندارند — ساخت صفحات
+ * واقعی دسته‌بندی/برچسب پروژه‌ها (route + مدل + migration) یک فیچر کاملاً جدا و بزرگ‌تر از این بخش است
+ * (گزارش شد، با تصمیم کاربر برای یک prompt/جلسه‌ی مستقل queue شد — RULES.md ۶ «hard limit دیف»).
+ * project_dual_image_height دیگر Honest Gap نیست — با پیاده‌سازی «الگو» واقعی شد (تست جدا بالاتر).
+ */
+test('project category/tag slug+title remain documented Honest Gaps with zero effect on the site (queued as a separate feature)', function () {
+    pasActingAdmin($this);
+    pasCreatePublishedProjects(1);
+
+    Setting::set('bootstrap_theme_project_category_slug', 'zzqqcatslug');
+    Setting::set('bootstrap_theme_project_category_title', 'zzqqcattitle');
+    Setting::set('bootstrap_theme_project_tag_slug', 'zzqqtagslug');
+    Setting::set('bootstrap_theme_project_tag_title', 'zzqqtagtitle');
+    $html = $this->get('/projects')->assertOk()->getContent();
+
+    expect($html)->not->toContain('zzqqcatslug')->not->toContain('zzqqcattitle')->not->toContain('zzqqtagslug')->not->toContain('zzqqtagtitle');
+});
+
+/** مرز دقیق سرور برای ۳ فیلد جدید «نوع عنوان» (پاریتی با وبلاگ). */
+test('title_image/title_shortcode/title_page accept their exact server limit and reject one char more', function () {
+    pasActingAdmin($this);
+    $limits = ['project_title_image' => 60000, 'project_title_shortcode' => 20000, 'project_title_page' => 20];
+    foreach ($limits as $field => $limit) {
+        $this->postJson('/admin/themes/bootstrap-classic/customizer', pasBase() + [$field => str_repeat('۱', $limit)])->assertOk();
+        $this->postJson('/admin/themes/bootstrap-classic/customizer', pasBase() + [$field => str_repeat('۱', $limit + 1)])
+            ->assertStatus(422)->assertJsonValidationErrors([$field]);
+    }
+});
+
+/** آپلود «تصویر دلخواه» فایل واقعی ذخیره می‌کند (نه data-URI) — عیناً الگوی «وبلاگ ‹ تنظیمات بایگانی». */
+test('the custom title image upload stores a real scaled file, and an old data-URI value still renders', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    pasCreatePublishedProjects(1);
+    $upload = '/admin/themes/bootstrap-classic/customizer/project-title-image';
+    $this->post($upload, ['file' => \Illuminate\Http\UploadedFile::fake()->image('t.png', 10, 10)])->assertRedirect();
+    pasActingAdmin($this);
+
+    $url = $this->post($upload, ['file' => \Illuminate\Http\UploadedFile::fake()->image('t.png', 3000, 1000)], ['Accept' => 'application/json'])->assertOk()->json('url');
+    expect($url)->toStartWith('/uploads/branding/project_title_');
+    [$w] = getimagesize(real_public_path($url));
+    expect($w)->toBe(\App\Support\ProjectArchiveSettings::IMAGE_MAX_SIDE);
+    @unlink(real_public_path($url));
+    $this->post($upload, ['file' => \Illuminate\Http\UploadedFile::fake()->create('x.txt', 1)], ['Accept' => 'application/json'])->assertStatus(422);
+
+    Setting::set('bootstrap_theme_project_title_type', 'custom-image');
+    Setting::set('bootstrap_theme_project_title_image', 'data:image/png;base64,AAAA');
+    expect($this->get('/projects')->assertOk()->getContent())->toContain('<img src="data:image/png;base64,AAAA" alt="" class="img-fluid w-100 rounded">');
+    Setting::set('bootstrap_theme_project_title_type', 'default');
+    Setting::set('bootstrap_theme_project_title_image', '');
+});
+
+/** «نوع عنوان» پروژه‌ها جای نوار سراسری می‌نشیند — عیناً الگوی وبلاگ (Xtra)، فقط روی /projects. */
+test('project title_type overrides the global title bar on the project archive only', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    pasCreatePublishedProjects(1);
+    $bar = fn (string $html) => preg_match('~<div id="bsTitleBar" class="[^"]*"[^>]*\shidden~', $html) ? 'hidden' : 'shown';
+
+    Setting::set('bootstrap_theme_title_breadcrumb_type', 'title-breadcrumb');
+    expect($bar($this->get('/projects')->assertOk()->getContent()))->toBe('shown');
+
+    Setting::set('bootstrap_theme_project_title_type', 'disabled');
+    expect($bar($this->get('/projects')->assertOk()->getContent()))->toBe('hidden');
+    expect($bar($this->get('/blog')->assertOk()->getContent()))->toBe('shown');
+
+    Setting::set('bootstrap_theme_project_title_type', 'default');
+    Setting::set('bootstrap_theme_title_breadcrumb_type', 'default');
 });
