@@ -7,8 +7,7 @@
 @endpush
 
 @push('styles')
-    {{-- Alpine.js --}}
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    {{-- Alpine.js — دیگر از اینجا CDN لود نمی‌شود؛ self-hosted از npm در resources/js/frontend.js (طبق قانون پروژه: بدون CDN) — ۲۰۲۶-۱۰-۱۷ --}}
     <style>
         .prose { line-height: 2; }
         .prose p { margin-bottom: 1.25rem; }

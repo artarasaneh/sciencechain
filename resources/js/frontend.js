@@ -1,3 +1,14 @@
+// Alpine.js 3.x — self-hosted از npm (طبق قانون پروژه: بدون CDN). قبلاً فقط
+// resources/views/frontend/layouts/app.blade.php از cdn.jsdelivr.net لود
+// می‌شد (برای صفحات اکانت/تسویه‌حسابِ ماژول Shop که x-data دارند، وقتی تمی غیر
+// از bootstrap-classic فعال باشد و override نداشته باشد) — در محیط بدون
+// دسترسی آزاد به اینترنت کامل fail می‌شد. این import همون نسخه‌ی self-hosted
+// که در resources/js/app.js (بسته‌ی ادمین) هم استفاده می‌شه رو به بسته‌ی
+// فرانت‌اند اضافه می‌کنه.
+import Alpine from 'alpinejs';
+window.Alpine = Alpine;
+Alpine.start();
+
 // Font Awesome 7 Free — فرانت‌اند سایت
 import '@fortawesome/fontawesome-free/css/fontawesome.css';
 import '@fortawesome/fontawesome-free/css/solid.css';

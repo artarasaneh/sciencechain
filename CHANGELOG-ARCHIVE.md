@@ -22728,8 +22728,132 @@ PHP `Str::limit($src, n)` = خودِ n حرف + «...»؛ آینه‌ی JS `slic
 ۵ تست Pest جدید (override نوار، الگو/اندازه/دوتایی، توضیحات بعدی، data-full و پیش‌نمایش تعداد، آپلود فروشگاه)؛ E2E پیش‌نمایش زنده
 ۱۷/۱۷ (همه‌ی فیلدها + انتشار ⇒ سایت = پیش‌نمایش، بدون خطای JS)؛ ۱۵ الگو در ۱۲۸۰ و ۳۹۰px بدون اسکرول افقی؛ کل Pest سبز (۵۸۴).
 
+## بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ استایل دهی به آرشیو» — audit دوم — ۲۰۲۶-۱۰-۱۷
+
+### پیش‌چک
+`grep` روی `CHANGELOG-ARCHIVE.md` نشون داد این بخش قبلاً فقط **جداسازی** کامل شده بود (۲۰۲۶-۱۰-۰۹، «وبلاگ ‹ استایل
+دهی به آرشیو — جداسازی کامل طبق RULES.md ۴.۱۰» بالاتر همین فایل) — صفر باگ در اون جلسه گزارش شده بود، ولی اون
+جلسه فقط جابه‌جایی کد بود (اثبات «بدون تغییر»)، نه audit رفتاری کامل طبق این prompt (چک‌لیست ۱۶موردی + تست Pest
+اختصاصی + E2E واقعی). این جلسه همون audit کامل رو انجام داد.
+
+### محیط
+این container از صفر هیچی نداشت. طبق Stack اصلی پروژه: MySQL 8.0 + Redis واقعی از `apt` نصب شدن (نه fallback
+SQLite)، `composer install`/`npm install` کامل شدن (دانلود composer به‌خاطر ناپایداری `api.github.com` پشت پراکسی
+به‌جای zip معمولاً به `git clone --mirror` تک‌تک پکیج‌ها افتاد — کند ولی موفق)، دیتابیس `my_cms` ساخته شد،
+migrate+seed شد، هر ۸ ماژول (`art-mentor, shop, slideshow, flash-sale, aggregator, multi-vendor, shop-analytics,
+ai-builder`) نصب+فعال شدن، تم `bootstrap-classic` فعال شد، `storage:link` + `npm run build` اجرا شد.
+
+### audit (همه‌ی لایه‌ها)
+- پنل: `blog-archive-styling.blade.php` — کرامب + ۱۰ کاشی گروه اصلی + نوار «متا نوشته‌ها» + ۴ کاشی، هیچ فیلد/
+  دراپ‌داون معمولی، فقط کاشی GSE.
+- JS: `sections/blog-archive-styling.js` — فقط `BLOG_ARCHIVE_STYLING_GSE_TARGETS` (۱۴ کلید)، بدون draft/listener
+  اختصاصی.
+- PHP: هیچ متد اختصاصی در `BootstrapCustomizerController` — هر ۱۴ کلید `blog_archive_*_style` در
+  `GSE_STYLE_KEYS`/حلقه‌های عمومی ذخیره/اعتبارسنجی/اعمال مشترک.
+- رندر سایت: کلاس‌های `.bs-blog-*` در `posts/index.blade.php`، سلکتورهای CSS واقعی در `$bsGseSelectors`
+  (PHP) و `BSC_GSE_SELECTORS` (JS، هر دو `layouts/app.blade.php`) — **هر ۱۴ کلید در سه لایه (PHP target array،
+  JS target array، markup واقعی) عیناً یکی بودن**، صفر mismatch.
+- چک‌لیست ۱۶موردی بخش ۲ این prompt: موارد ۱ تا ۸ (۴۲۲، resend پیش‌نمایش، پاسخ کهنه‌ی fetch، JS≠PHP، فیلد بی‌پیش‌نمایش،
+  آپلود data-URI، Honest Gap، گزینه‌ی تکراری) هیچ‌کدوم مصداق نداشتن — این صفحه هیچ فیلد/منطق اختصاصی‌ای نداره که این
+  کلاس باگ‌ها توش رخ بده (همه چیز موتور مشترک GSE است که قبلاً در ده‌ها بخش دیگه تست شده). موارد ۹، ۱۰، ۱۲، ۱۳
+  هم مصداق نداشتن (بدون دکمه‌ی فقط‌آیکون، بدون لینک tel/mailto، بدون id تکراری، بدون داده‌ی مدیرفقط). مورد ۱۴
+  (`?:` به‌جای `??`) چک شد: `bs_global_style_css()`/`BlogArchiveSettings::hoverIcon()` هر دو درست (یا `??`، یا
+  `?:` روی مقدار از قبل غیرقابل‌undefined، نه کلید آرایه‌ی اختیاری).
+
+### 🐛 باگ واقعی پیدا و رفع شد (مورد ۱۶ چک‌لیست — هندسه‌ی واقعی)
+اندازه‌گیری واقعی (Playwright، پنل در 1400px، `scrollWidth` در برابر `clientWidth` روی `span` هر ۱۴ کاشی) نشون داد
+کاشی «آیکون ادامه مطلب» (`blog-archive-readmore-icon`) تنها موردیه که واقعاً ellipsis می‌خوره (`scrollWidth: 90px`
+> `clientWidth: 73px`؛ اسکرین‌شات: متن به «آیکون ادامه ...» بریده می‌شه) — و هیچ‌کدوم از ۱۴ کاشی این صفحه
+attribute `title` نداشتن، برخلاف قانون دائمی RULES.md ۲.۲ («چون همه‌ی دکمه‌ها title واقعی دارن... هیچ اطلاعاتی گم
+نمی‌شه»). بدون title، کاربر واقعاً نمی‌تونست متن کامل این کاشی رو ببینه (نه فقط حدس بصری — عدد `scrollWidth`/
+`clientWidth` اثباتشه). رفع: `title="..."` (عیناً متن `<span>` هر کاشی) به هر ۱۴ کاشی اضافه شد (الگوی مشابه
+کاشی‌های «فروشگاه ‹ استایل دهی آرشیوی»/«فروشگاه ‹ صفحه حساب کاربری» که از قبل این الگو رو داشتن). بعد از رفع:
+همون اندازه‌گیری دوباره اجرا شد — `hasTitle: true` روی هر ۱۴ کاشی، ellipsis هنوز هست (طبق طراحی، نه باگ) ولی حالا
+با hover، مرورگر متن کامل رو tooltip می‌کنه.
+
+### یافته‌های بیرون از scope
+- (ذکر صرفاً برای کامل بودن گزارش، نه باگ) `ui-avatars.com` به‌عنوان fallback آواتار و تصاویر seed نشده‌ی پست‌ها هر دو
+  مختص همین container تازه بودن (بدون دسترسی اینترنت واقعی/بدون فایل seed شده)، نه یک باگ کد.
+- اولین‌بار فقط گزارش شد (Alpine.js از CDN در `frontend/layouts/app.blade.php`)، بعد به دستور صریح کاربر همون
+  جلسه رفع شد — جزئیات کامل در بخش بعدی همین فایل.
+
+---
+
+## رفع باگ ‹ «Alpine.js از CDN، نه self-hosted» (گزارش‌شده ضمن audit بالا، به دستور کاربر رفع شد) — ۲۰۲۶-۱۰-۱۷
+
+### یافته‌ی اولیه (ضمن تست `/blog` بخش بالا)
+کنسول مرورگر `https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js` را از `resources/views/frontend/layouts/app.blade.php`
+(لایه‌ی میانی ریشه که هر صفحه‌ی وبلاگ/پروژه/فروشگاه/اکانت/... با `@extends('frontend.layouts.app')` به آن می‌رسد، و
+خودش `@extends('layouts.app')` است) بار می‌کرد — در این container (بدون اینترنت آزاد) واقعاً fail می‌شد
+(`ERR_TUNNEL_CONNECTION_FAILED`)، در حالی‌که پروژه از قبل Alpine.js را self-hosted از npm (`resources/js/app.js`،
+بسته‌ی ادمین) دارد.
+
+### تحقیق کامل (قبل از هر تغییر)
+- `grep` کل `resources/themes/bootstrap-classic/` برای `x-data`/`x-show`/`x-model`/... ⇒ **صفر** نتیجه — تم فعال
+  فعلی هیچ‌جا از Alpine استفاده نمی‌کنه (حتی `_admin_edit_pencils.blade.php` با وانیلا JS نوشته شده، نه Alpine).
+  پس برای تم فعال فعلی این اسکریپت واقعاً مرده بود.
+- ولی: ۲۶ فایل دیگه (از جمله همه‌ی صفحات ماژول Shop که `frontend.layouts.app` رو extend می‌کنن) هم همین زنجیره رو
+  دارن. `grep` روی `modules/` نشون داد ۴ ویوی واقعی ماژول Shop (`front/account/review-create.blade.php`,
+  `wallet-charge.blade.php`, `front/checkout/step-address.blade.php`, `step-review.blade.php`) واقعاً
+  `x-data`/`x-show` دارن (مثلاً توگل «آدرس جدید / آدرس موجود» در تسویه‌حساب).
+  هر ۴ تا override در `resources/themes/bootstrap-classic/views/vendor/shop/front/...` دارن (طبق RULES.md
+  مستند) که خودشون صفر Alpine دارن — پس با تم فعال فعلی، این ۴ ویوی اصلی هیچ‌وقت رندر نمی‌شن.
+  **ولی** پروژه ۲ تم دیگه هم داره (`default-shop`, `demo-theme`) که هیچ‌کدوم override ندارن ⇒ اگه یکی از اون دو
+  تم فعال بشه، همین ۴ ویوی Alpine-محور مستقیم رندر می‌شن و واقعاً به Alpine نیاز دارن. `resources/views/layouts/app.blade.php`
+  (مستر layout fallback وقتی تمی `layouts.app` رو override نکرده — دقیقاً مورد `default-shop`/`demo-theme`) هم
+  از همون `resources/js/frontend.js` با `@vite` استفاده می‌کنه.
+  **نتیجه: حذف ساده‌ی خط CDN بدون جایگزین، روی تم‌های دیگه رگرسیون واقعی می‌ساخت** (نه فقط حذف یک کد مرده).
+
+### رفع
+- `resources/js/frontend.js`: `import Alpine from 'alpinejs'; window.Alpine = Alpine; Alpine.start();` اضافه شد
+  (همون پکیج npm self-hosted که `resources/js/app.js` هم استفاده می‌کنه؛ Vite خودکار توی یک chunk مشترک
+  (`_700-*.js`) dedupe‌اش کرد چون هر دو entry یک پکیج رو import می‌کنن).
+- `resources/views/frontend/layouts/app.blade.php`: خط `<script src="cdn.jsdelivr.net/...">` حذف شد.
+- `npm run build`.
+
+### اثبات
+- Playwright روی `/blog` (تم فعال `bootstrap-classic`): هیچ درخواستی به `cdn.jsdelivr.net` نمی‌ره؛ `window.Alpine`
+  موجوده (نسخه ۳٫۱۵٫۱۲)؛ یک `x-data`/`x-text` تستی واقعاً توسط Alpine پردازش شد (`initTree` → مقدار درست «bar»).
+- کل Pest: ۵۸۷/۵۸۷ سبز (بدون تغییر نسبت به قبل).
+- اسکرول افقی `/blog` در ۱۲۸۰/۳۹۰px: بدون تغییر، سالم.
+- `laravel.log`: بدون خطای جدید.
+- تم موقتاً به `default-shop` سوییچ و دوباره به `bootstrap-classic` برگردونده شد (برای تأیید وجود/عدم override
+  فایل‌ها)؛ `App\Models\Theme::where('is_active', true)` در پایان = `bootstrap-classic` (بدون تغییر وضعیت نهایی).
+
+### فایل‌های تغییریافته
+- `resources/js/frontend.js`
+- `resources/views/frontend/layouts/app.blade.php`
+
+### تست
+- تست Pest جدید اختصاصی (`tests/Feature/CustomizerBlogArchiveStylingTest.php`، ۳ تست، ۲۰ assertion): پنل دقیقاً
+  ۱۴ کاشی `blog-archive-*` داره؛ هر ۱۴ کلید `blog_archive_*_style` واقعاً CSS واقعی روی `/blog` منتشرشده تولید
+  می‌کنه (اثبات مستقیم صفر Honest Gap، به سبک `CustomizerProjectSingleStylingTest`)؛ انتشار بدون این کلیدها
+  دست‌نخورده می‌مونه.
+- E2E موجود (`e2e/customizer-edit-pencils.spec.mjs -g "وبلاگ"`, ۳ تست مداد ویرایش بایگانی/تک‌نوشته/جستجو): سبز،
+  بعد از رفع باگ هم دوباره سبز.
+- هندسه/اسکرول افقی `/blog` در ۱۲۸۰ و ۳۹۰px (اسکرین‌شات + `scrollWidth`/`clientWidth` سند): بدون اسکرول افقی.
+- `storage/logs/laravel.log`: فقط ۲ خط `local.ERROR` (هر دو مربوط به `telescope_entries` قبل از اجرای migrate در
+  همون جلسه، نه از تست واقعی بخش) + خطاهای `testing.ERROR` عمدیِ `SystemUpdaterTest` (کانال/DB جدا) — بدون خطای
+  جدید مرتبط با این بخش.
+- کل Pest: ۵۸۷/۵۸۷ سبز (قبل و بعد از رفع باگ، بدون رگرسیون).
+
+### پایان کار
+دو عکس تصادفی موقت برای چک بصری ساخته و دقیقاً حذف شدن (`storage/app/public/posts/*.jpg`، ۱۵ فایل)؛ ۱۷ ردیف
+خالی `carts` که صرفاً از بازدید صفحات در تست ساخته شده بودن با id دقیق حذف شدن (بدون پاک‌سازی گروهی)؛ رمز کاربر
+seed‌شده (`admin@example.com`) به مقدار تصادفی rotate شد و جایی ثبت/افشا نشد؛ override موقت `executablePath` در
+`playwright.config.mjs` (برای عدم تطابق نسخه‌ی مرورگر پیش‌نصب‌شده‌ی container) بعد از تست برگردونده شد (`git diff`
+صفر).
+
+#### فایل‌های تغییریافته
+- `resources/views/admin/themes/bootstrap-customizer/blog-archive-styling.blade.php` (۱۴ `title` اضافه شد)
+- `tests/Feature/CustomizerBlogArchiveStylingTest.php` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «پاورقی ‹ پاورقی (الگوی دلخواه)» — audit دوم (جداسازی از قبل کامل)؛ 🐛 یک برگه برای هر دو دراپ‌داون دو بار رندر می‌شد ⇒ idهای تکراری ویجت‌های آرت‌منتور (همبرگر منوی پاورقی روی موبایل کار نمی‌کرد) ⇒ یک بار بدون کلاس نقطه‌شکست (سربرگ هم)؛ 🐛 پاسخ کهنه‌ی پیش‌نمایش الگو؛ (تصمیم کاربر) الگو داخل `<footer>`، پاورقی پیش‌فرض پنهان برای بازدیدکننده رندر نمی‌شه، برگه‌ی سربرگ/پاورقی noindex + بیرون از sitemap — ۲۰۲۶-۱۰-۱۶
+- بوت‌استرپ کاستومایزر ‹ «انتشار» — «فقط تغییرات را بفرست و ذخیره کن» (dirty tracking، الگوی وردپرس — تصمیم کاربر): پنل فقط کلیدهای تغییرکرده (قبلاً هر بار ۹۳۴ کلید / ~۱٫۳MB)، سرور کلیدِ نیومده رو دست نمی‌زنه (۵۹۵ طرح GSE و `custom_css` قبلاً پاک می‌شدن)؛ هم‌ارزی برای هر ۹۳۴ کلید در دو جهت اثبات شد؛ «بدون تغییر» + هشدار ترک صفحه — ۲۰۲۶-۱۰-۱۶
 - بوت‌استرپ کاستومایزر ‹ «سربرگ ‹ عنوان و راهنمای مسیر (جداکننده)» — audit (جداسازی از قبل کامل، موتور مشترک با پاورقی)؛ 🐛 جداکننده `position:absolute` ته نوار عنوان روی عنوان/راهنمای مسیر می‌افتاد (پیش‌فرض ۱۰۰px، با رنگ پیش‌فرض کاملاً پنهانشون می‌کرد) ⇒ در جریان صفحه ته نوار؛ روی «نوع عنوان» دلخواه روی لبه‌ی پائین محتوا — ۲۰۲۶-۱۰-۱۶
 - بوت‌استرپ کاستومایزر ‹ «سربرگ ‹ عنوان و راهنمای مسیر» — audit دوم؛ 🐛 «پوشش …» نوار بالا و سربرگ رو روی هم می‌انداخت، navbar سفید می‌موند و چسبان رو خراب می‌کرد ⇒ نوار عنوان با `--bs-hp-h` زیر سربرگ؛ (تصمیم کاربر) «سربرگ بعد از عنوان» و «نوع عنوان: تصویر/کد کوتاه/محتوای برگه دلخواه» واقعی شدن (+ آپلود واقعی تصویر، WebP خودکار بالای ۱٫۵MB) — ۲۰۲۶-۱۰-۱۶
 - بوت‌استرپ کاستومایزر ‹ «سربرگ ‹ ثابت (سمت چسبان)» — (تصمیم کاربر) کل پنل حذف شد: فقط انتخاب/ذخیره‌ی «سمت ثابت» بود و از روز ساخت هیچ اثری روی سایت نداشت (Honest Gap) — ۲۰۲۶-۱۰-۱۶
