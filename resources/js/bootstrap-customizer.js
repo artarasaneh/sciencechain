@@ -1680,7 +1680,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initHeaderTitleBreadcrumbSection({ draft, sendPreview, wirePillToggle, openIconPicker, wireOptionalColorSwatch, wireTextGridDropdown, wireNumRangePair });
     /**
      * باکس عدد + اسلایدر.
-     * `clamp` (فعلاً فقط «پاورقی ‹ ابزارک‌ها ‹ ذرات»): 🐛 قبلاً عدد بیرون از بازه یا باکس خالی (`+'' = 0`) مستقیم در draft
+     * `clamp` (فعلاً فقط «ذرات» پاورقی ‹ ابزارک‌ها و سربرگ ‹ عنوان و راهنمای مسیر): 🐛 قبلاً عدد بیرون از بازه یا باکس خالی (`+'' = 0`) مستقیم در draft
      * می‌رفت ⇒ «انتشار» ۴۲۲ و همه‌ی تغییرات دیگه‌ی همون انتشار هم ذخیره نمی‌شدن. حالا خالی/نامعتبر نادیده (مقدار قبلی می‌مونه)،
      * بقیه به min/max خودِ اسلایدر محدود و با step صحیحِ اسلایدر گرد می‌شن؛ باکس بعد از ترک فوکوس مقدار اصلاح‌شده رو نشون می‌ده.
      * @param {string} numId
