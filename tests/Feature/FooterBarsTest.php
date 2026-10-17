@@ -23,14 +23,16 @@ test('without delay the footer bar renders live and adds no script', function ()
         ->toContain('FTOP')->not->toContain('bs-fb-tpl')->not->toContain('bsOnNearViewport');
 });
 
-test('the footer top bar follows the footer background lightness; the footer bottom bar is untouched', function () {
+test('both footer bars follow the footer background lightness (user decision 2026-10-17)', function () {
     Setting::set('bootstrap_theme_footer_top_left', json_encode([fbBtn('FTOP')]));
     Setting::set('bootstrap_theme_footer_bottom_left', json_encode([fbBtn('FBTM')]));
-    expect(FooterBars::render('footer_top', 'foottop'))->toContain('data-bsc-bar="foottop" data-bs-theme="dark"');
+    expect(FooterBars::render('footer_top', 'foottop'))->toContain('data-bsc-bar="foottop" data-bs-theme="dark"')
+        ->and(FooterBars::render('footer_bottom', 'footbtm'))->toBe(str_replace('data-bsc-bar="footbtm"', 'data-bsc-bar="footbtm" data-bs-theme="dark"', bs_render_bar('footer_bottom', 'footbtm')));
     Setting::set('bootstrap_theme_footer_bg_color', '#f1f3f5');
     expect(FooterBars::render('footer_top', 'foottop'))->toContain('data-bsc-bar="foottop" data-bs-theme="light"')
-        ->and(FooterBars::render('footer_bottom', 'footbtm'))->toBe(bs_render_bar('footer_bottom', 'footbtm'))->not->toContain('data-bs-theme');
+        ->and(FooterBars::render('footer_bottom', 'footbtm'))->toContain('data-bsc-bar="footbtm" data-bs-theme="light"');
 });
+
 
 test('with delay only non-empty zone contents go into a template and the script follows the bar', function () {
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
@@ -38,7 +40,7 @@ test('with delay only non-empty zone contents go into a template and the script 
     Setting::set('bootstrap_theme_footer_bottom_right', json_encode([fbBtn('FBTM')]));
     $html = $this->get('/')->assertOk()->getContent();
 
-    expect($html)->toContain('<div class="bsc-topbar bsc-bar bsc-bar-footbtm" data-bsc-bar="footbtm">')
+    expect($html)->toContain('<div class="bsc-topbar bsc-bar bsc-bar-footbtm" data-bsc-bar="footbtm" data-bs-theme="dark">')
         ->toContain('<div class="bsc-topbar-zone bsc-footbtm-left"></div>')
         ->toMatch('#<div class="bsc-topbar-zone bsc-footbtm-right"><template class="bs-fb-tpl">.*FBTM.*</template></div>#s')
         ->and(strpos($html, 'bsOnNearViewport(bar'))->toBeGreaterThan(strpos($html, 'data-bsc-bar="footbtm"'))
