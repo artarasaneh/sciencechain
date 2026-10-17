@@ -66,7 +66,7 @@
         $bsHeaderLogoFile = \App\Models\Setting::get('header_logo');
         $bsFaviconUrl     = $bsHeaderLogoFile ? asset('uploads/branding/' . $bsHeaderLogoFile) : null;
     @endphp
-    @php $bsSiteIcon = trim((string) \App\Models\Setting::get('bootstrap_theme_site_identity_icon', '')); @endphp
+    @php $bsSiteIcon = \App\Support\SiteIdentity::icon(); @endphp
     @if($bsSiteIcon !== '')
         <link rel="icon" id="bsFavicon" href="{{ $bsSiteIcon }}">
     @elseif($bsFaviconUrl)
@@ -760,6 +760,7 @@ var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._blog_single_settings_preview')
 @include('frontend.partials._project_archive_settings_preview')
 @include('frontend.partials._project_single_settings_preview')
+@include('frontend.partials._site_identity_preview')
 var BSC_SITE_NAME = @json(bs_site_title());
 // پیش‌نمایش زنده‌ی «هویت سایت»: وقتی فیلد خالی می‌شه، باید دقیقاً به همون
 // fallback واقعی سمت سرور برگرده (نه به آخرین مقدار نمایش‌داده‌شده) —
@@ -1829,32 +1830,8 @@ window.addEventListener('message', function (event) {
         // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — frontend/partials/_project_single_settings_preview.blade.php
         bscProjectSingleSettingsPreview(msg.value);
     } else if (msg.field === 'site_identity') {
-        var siv = msg.value || {}, oldName = BSC_SITE_NAME;
-        // 🐛 رفع شد: قبلاً وقتی «عنوان سایت» توی پنل خالی می‌شد، به
-        // oldName (آخرین نام نمایش‌داده‌شده) برمی‌گشت، نه به fallback واقعیِ
-        // سمت سرور (site_name()) — یعنی خالی کردن فیلد توی پیش‌نمایش هیچ
-        // اثری نداشت.
-        var newName = (siv.title || '').trim() || BSC_GLOBAL_SITE_NAME;
-        if (newName !== oldName) {
-            document.title = document.title.split(oldName).join(newName);
-            Array.prototype.forEach.call(document.querySelectorAll('.navbar-brand, .bsc-topbar-el-logo-text, .bsc-topbar-el-logo-alt-text'), function (b) { if (!b.querySelector('img') && b.textContent.trim() === oldName) b.textContent = newName; });
-            Array.prototype.forEach.call(document.querySelectorAll('h1'), function (h1) { if (h1.textContent.trim() === oldName) h1.textContent = newName; });
-            BSC_SITE_NAME = newName;
-        }
-        // 🐛 رفع شد: قبلاً فقط وقتی tagline غیرخالی بود آپدیت می‌شد — خالی
-        // کردنش توی پنل در پیش‌نمایش گم می‌شد (متن قبلی می‌ماند).
-        var tg = document.querySelector('.bs-tagline'); if (tg) tg.textContent = (siv.tagline || '').trim();
-        // 🐛 رفع شد: قبلاً فقط وقتی icon ست می‌شد favicon آپدیت می‌شد —
-        // حذف آیکون در پنل باعث نمی‌شد پیش‌نمایش به favicon واقعیِ fallback
-        // (لوگوی هدر، یا هیچ‌کدام) برگردد.
-        var fv = document.getElementById('bsFavicon');
-        var faviconUrl = siv.icon || BSC_FALLBACK_FAVICON_URL;
-        if (faviconUrl) {
-            if (!fv) { fv = document.createElement('link'); fv.rel = 'icon'; fv.id = 'bsFavicon'; document.head.appendChild(fv); }
-            fv.href = faviconUrl;
-        } else if (fv) {
-            fv.remove();
-        }
+        // «هویت سایت» — frontend/partials/_site_identity_preview.blade.php
+        bscSiteIdentityPreview(msg.value);
     } else if (msg.field === 'title_bar') {
         bscTitleBarPreview(msg.value);
     } else if (msg.field === 'title_particles') {

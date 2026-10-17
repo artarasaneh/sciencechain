@@ -1139,12 +1139,12 @@ if (! function_exists('bs_footer_column_widths')) {
 if (! function_exists('bs_site_title')) {
     /**
      * عنوان سایت در قالب بوت‌استرپ: مقدار «هویت سایت ‹ عنوان سایت» اگر ذخیره شده باشد، وگرنه نام سایت.
-     * آینه‌ی JS: پیام site_identity در layouts/app.blade.php.
+     * آینه‌ی JS: پیام site_identity در layouts/app.blade.php. منطق واقعی: App\Support\SiteIdentity
+     * (طبق RULES.md ۴.۱۰؛ این تابع سراسری فقط delegate می‌کند تا callerهای موجود نشکنند).
      */
     function bs_site_title(): string
     {
-        $t = trim((string) \App\Models\Setting::get('bootstrap_theme_site_identity_title', ''));
-        return $t !== '' ? $t : site_name();
+        return \App\Support\SiteIdentity::title();
     }
 }
 
@@ -1152,10 +1152,11 @@ if (! function_exists('bs_site_title')) {
 if (! function_exists('bs_site_tagline')) {
     /**
      * «هویت سایت ‹ معرفی کوتاه» در قالب بوت‌استرپ (خالی اگر ذخیره نشده باشد).
+     * منطق واقعی: App\Support\SiteIdentity (طبق RULES.md ۴.۱۰).
      */
     function bs_site_tagline(): string
     {
-        return trim((string) \App\Models\Setting::get('bootstrap_theme_site_identity_tagline', ''));
+        return \App\Support\SiteIdentity::tagline();
     }
 }
 
