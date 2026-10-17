@@ -1182,43 +1182,9 @@
             @endphp
             @include('admin.themes.bootstrap-customizer.blog-single-settings')
 
-            {{-- ═══ سطح ۳ — وبلاگ ‹ طرح‌ها برای هر نوشته (Capture111) ═══
-                 ۲۰ کاشی GSE در ۳ گروه — گروه اصلی بدون هدر (۶ کاشی)،
-                 «مطالب قبلی و بعدی» (۴ کاشی)، «نوشته‌های مرتبط و
-                 دیدگاه‌ها» (۱۰ کاشی) — طبق تصریح دقیق کاربر برای
-                 hover-state هر کاشی. --}}
-            <div class="pbc-page" data-page="blog-single-styling">
-                <div class="pbc-crumb" data-goto="blog"><i class="ti ti-arrow-big-right-lines"></i><span>وبلاگ - طرح‌ها برای هر نوشته</span></div>
-
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="blog-single-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-title-meta"><i class="fa-regular fa-clock"></i><span>متای عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-image"><i class="fa-regular fa-image"></i><span>تصویر</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-meta"><i class="fa-solid fa-table-cells"></i><span>متا</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-meta-icon"><i class="fa-regular fa-hand-pointer"></i><span>آیکون متا</span></div>
-                </div>
-
-                <div class="pbc-section-bar"><span>مطالب قبلی و بعدی</span> <i class="fa-solid fa-arrows-left-right"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="blog-single-nav-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-nav-icons"><i class="fa-solid fa-arrows-left-right"></i><span>آیکون ها</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-nav-titles"><i class="fa-solid fa-heading"></i><span>عنوان ها</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-nav-subtitle"><i class="fa-solid fa-grip-lines"></i><span>عنوان فرعی</span></div>
-                </div>
-
-                <div class="pbc-section-bar"><span>نوشته های مرتبط و دیدگاه ها</span> <i class="fa-solid fa-comments"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="blog-single-related-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-related-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-related-posts"><i class="fa-regular fa-file-lines"></i><span>نوشته ها</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-related-images"><i class="fa-regular fa-image"></i><span>تصاویر</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-related-titles"><i class="fa-solid fa-heading"></i><span>عنوان ها</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-related-meta"><i class="fa-solid fa-table-cells"></i><span>متا</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-related-meta-links"><i class="fa-solid fa-link"></i><span>لینک های متا</span></div>
-                    <div class="pbc-tile" data-gse-open="blog-single-comments"><i class="fa-solid fa-comments"></i><span>دیدگاه ها</span></div>
-                </div>
-            </div>
+            {{-- طبق RULES.md ۴.۱۰ — بخش «وبلاگ ‹ طرح‌ها برای هر نوشته» به یک partial مستقل منتقل شده
+                 (نقشه‌ی کامل فایل‌های این بخش بالای همون partial). --}}
+            @include('admin.themes.bootstrap-customizer.blog-single-styling')
 
             @include('admin.themes.bootstrap-customizer.blog-search')
 
