@@ -402,6 +402,10 @@
         .bs-fx[hidden], .bs-fx [hidden] { display: none !important; }
         .bs-fx-backtotop, .bs-fx-contact { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--bs-primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer; }
         .bs-fx-contact { background: #25d366; }
+        /* «بازگشت به بالا» فقط بعد از ۳۰۰px اسکرول (تصمیم کاربر ۲۰۲۶-۱۰-۱۷، روش مرسوم) — جاش می‌مونه تا دکمه‌ی تماس بالاش
+           جابه‌جا نشه؛ visibility ⇒ پنهانش با Tab هم فوکوس نمی‌گیره. کلاس .bs-fx-scrolled: frontend/partials/_footer_extra.blade.php */
+        .bs-fx-backtotop { transition: opacity .2s, visibility .2s; }
+        .bs-fx:not(.bs-fx-scrolled) .bs-fx-backtotop { opacity: 0; visibility: hidden; pointer-events: none; }
         @include('frontend.partials._header_sticky_styles')
         @include('frontend.partials._page_loading_styles')
         /* «پیغام کوکی» — CSS در frontend/partials/_cookie_consent.blade.php */

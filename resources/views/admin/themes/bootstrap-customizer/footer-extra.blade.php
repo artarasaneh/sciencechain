@@ -60,6 +60,8 @@
                         <span>لینک مستقیم</span>
                         <input type="text" class="pbc-color-hex" id="pbcFooterExtraDirectLink" dir="ltr" placeholder="#" value="{{ $settings['footer_extra_direct_link'] }}">
                     </div>
+                    {{-- (تصمیم کاربر ۲۰۲۶-۱۰-۱۷) فقط آدرس امن — App\Support\FooterExtra::SAFE_LINK_PATTERN؛ فقط وقتی مقدار نامعتبره دیده می‌شه --}}
+                    <p class="pbc-field-hint" id="pbcFooterExtraDirectLinkHint" style="display:none">فقط آدرس http(s)، آدرس داخلی (/…)، tel:، mailto:، sms: یا whatsapp: — این مقدار ذخیره نمی‌شود.</p>
                 </div>
 
                 <div class="pbc-field">

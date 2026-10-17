@@ -11,7 +11,17 @@
     $bsFxQc = \App\Support\QuickContactBox::render();
 @endphp
 <div class="bs-fx" id="bsFooterExtra" @if(! $bsFxOn) hidden @endif>
-    <a href="{{ $bsFxLink !== '' ? $bsFxLink : '#' }}" class="bs-fx-contact" id="bsFxContact" target="_blank" rel="noopener" aria-controls="bsFxQc" aria-expanded="false" @if($bsFxLink === '' && $bsFxQc === '') hidden @endif><i class="{{ $bsFxContactIcon }} bs-fx-contact-icon"></i></a>
+    {{-- 🐛 aria-label: دکمه فقط آیکون داشت ⇒ بدون نام دسترس‌پذیر؛ target فقط برای آدرس وب (FooterExtra::opensNewTab) --}}
+    <a href="{{ $bsFxLink !== '' ? $bsFxLink : '#' }}" class="bs-fx-contact" id="bsFxContact" aria-label="تماس"@if(\App\Support\FooterExtra::opensNewTab($bsFxLink)) target="_blank" rel="noopener"@endif aria-controls="bsFxQc" aria-expanded="false" @if($bsFxLink === '' && $bsFxQc === '') hidden @endif><i class="{{ $bsFxContactIcon }} bs-fx-contact-icon"></i></a>
     <button type="button" class="bs-fx-backtotop" id="bsFxTop" title="بازگشت به بالا" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="{{ $bsFxTopIcon }}"></i></button>
     {!! $bsFxQc !!}
 </div>
+<script>
+    // «بازگشت به بالا» فقط بعد از ۳۰۰px اسکرول (CSS: .bs-fx-scrolled در layouts/app.blade.php)
+    (function () {
+        var fx = document.getElementById('bsFooterExtra'), queued = false;
+        function sync() { queued = false; fx.classList.toggle('bs-fx-scrolled', window.scrollY > 300); }
+        window.addEventListener('scroll', function () { if (!queued) { queued = true; requestAnimationFrame(sync); } }, { passive: true });
+        sync();
+    })();
+</script>

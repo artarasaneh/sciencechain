@@ -2023,7 +2023,8 @@ class BootstrapCustomizerController extends Controller
         $settings['footer_extra_enabled'] = filter_var(Setting::get('bootstrap_theme_footer_extra_enabled', false), FILTER_VALIDATE_BOOLEAN);
         $settings['footer_extra_back_to_top_icon'] = Setting::get('bootstrap_theme_footer_extra_back_to_top_icon', '');
         $settings['footer_extra_quick_contact_select'] = Setting::get('bootstrap_theme_footer_extra_quick_contact_select', 'default');
-        $settings['footer_extra_direct_link'] = Setting::get('bootstrap_theme_footer_extra_direct_link', '');
+        // فقط آدرس امن (FooterExtra::link — مقدار قدیمیِ ناامن ⇒ '')؛ پنل و پیش‌نمایش هم href ناامن نمی‌گیرن
+        $settings['footer_extra_direct_link'] = \App\Support\FooterExtra::link();
         $settings['footer_extra_contact_icon'] = Setting::get('bootstrap_theme_footer_extra_contact_icon', '');
         return $settings;
     }
@@ -2037,7 +2038,7 @@ class BootstrapCustomizerController extends Controller
         $rules['footer_extra_enabled'] = ['nullable', 'boolean'];
         $rules['footer_extra_back_to_top_icon'] = ['nullable', 'string', 'max:100'];
         $rules['footer_extra_quick_contact_select'] = ['nullable', 'string', 'regex:/^(default|page:\d+)$/'];
-        $rules['footer_extra_direct_link'] = ['nullable', 'string', 'max:500'];
+        $rules['footer_extra_direct_link'] = ['nullable', 'string', 'max:500', fn ($attr, $v, $fail) => \App\Support\FooterExtra::isSafeLink(trim((string) $v)) ? null : $fail('لینک مستقیم فقط آدرس http(s)، آدرس داخلی، tel:، mailto:، sms: یا whatsapp: می‌تواند باشد.')];
         $rules['footer_extra_contact_icon'] = ['nullable', 'string', 'max:100'];
         return $rules;
     }
