@@ -1678,10 +1678,27 @@ document.addEventListener('DOMContentLoaded', function () {
     // طبق قانون ۴.۱۰ RULES.md — sections/header-title-breadcrumb.js (همین نقطه، همون ترتیب listenerها).
     // wireTextGridDropdown (بالا) و wireNumRangePair (پایین) کمکی‌های مشترک چندبخشی‌ان و همین‌جا می‌مونن.
     initHeaderTitleBreadcrumbSection({ draft, sendPreview, wirePillToggle, openIconPicker, wireOptionalColorSwatch, wireTextGridDropdown, wireNumRangePair });
-    function wireNumRangePair(numId, rangeId, field) {
+    /**
+     * باکس عدد + اسلایدر.
+     * `clamp` (فعلاً فقط «پاورقی ‹ ابزارک‌ها ‹ ذرات»): 🐛 قبلاً عدد بیرون از بازه یا باکس خالی (`+'' = 0`) مستقیم در draft
+     * می‌رفت ⇒ «انتشار» ۴۲۲ و همه‌ی تغییرات دیگه‌ی همون انتشار هم ذخیره نمی‌شدن. حالا خالی/نامعتبر نادیده (مقدار قبلی می‌مونه)،
+     * بقیه به min/max خودِ اسلایدر محدود و با step صحیحِ اسلایدر گرد می‌شن؛ باکس بعد از ترک فوکوس مقدار اصلاح‌شده رو نشون می‌ده.
+     * @param {string} numId
+     * @param {string} rangeId
+     * @param {string} field
+     * @param {boolean} [clamp=false]
+     */
+    function wireNumRangePair(numId, rangeId, field, clamp = false) {
         const num = document.getElementById(numId);
         const range = document.getElementById(rangeId);
-        num.addEventListener('input', () => { draft[field] = +num.value; range.value = num.value; });
+        num.addEventListener('input', () => {
+            if (!clamp) { draft[field] = +num.value; range.value = num.value; return; }
+            if (num.value.trim() === '' || !Number.isFinite(+num.value)) return;
+            let v = Math.min(+range.max, Math.max(+range.min, +num.value));
+            if (Number.isInteger(+range.step)) v = Math.round(v);
+            draft[field] = v; range.value = v;
+        });
+        if (clamp) num.addEventListener('change', () => { num.value = draft[field]; });
         range.addEventListener('input', () => { draft[field] = +range.value; num.value = range.value; });
     }
 
