@@ -3,6 +3,11 @@
 // این صفحه GSE_TARGETS ندارد). bootstrap-customizer.js فقط import و صدا می‌زند.
 // فهرست همه‌ی فایل‌های این بخش: بالای
 // resources/views/admin/themes/bootstrap-customizer/site-identity.blade.php
+import { uploadBrandingImage } from '../branding-image-upload.js';
+
+// بلندترین ضلع آیکون — آینه‌ی App\Support\SiteIdentity::storeIcon (طبق متن راهنمای خودِ پنل:
+// «باید مربع شکل باشد، حداقل ۵۱۲ در ۵۱۲ پیکسل باشد» — تفسیر گزارش‌شده نه حدس: همان عدد مرجع پنل).
+const SITE_IDENTITY_ICON_MAX_SIDE = 512;
 
 /**
  * کلیدهای draft این بخش (مقدار اولیه از DOM پنل) — داخل literal اصلی draft با spread،
@@ -23,12 +28,13 @@ function sendSiteIdentityPreview(draft, sendPreview) {
 
 /**
  * سیم‌کشی رفتار پنل این بخش.
- * عنوان/معرفی: input های ساده. نمادک سایت: عیناً همون `wireImageUploadField` (data-URI، مشترک
- * بوت‌استرپ-کاستومایزر.js) + الگوی پیش‌نمایش/حذف «سربرگ ‹ لوگو» — با یک تفاوت: برچسب دکمه‌ی
+ * عنوان/معرفی: input های ساده. نمادک سایت: آپلود واقعی (uploadBrandingImage — نه data-URI با سقف
+ * ~۳۰–۴۰KB؛ audit دوم ۲۰۲۶-۱۰-۱۷) + الگوی پیش‌نمایش/حذف «سربرگ ‹ لوگو» — با یک تفاوت: برچسب دکمه‌ی
  * انتخاب («انتخاب آیکون سایت» ↔ «تغییر تصویر») طبق تصریح دقیق کاربر با وجود/عدم‌وجود تصویر عوض می‌شه.
- * @param {{draft: Object, sendPreview: Function, wireImageUploadField: Function}} deps
+ * کادر آدرس مخفی (`pbcSiteIdentityIconUrl`) همچنان آدرس دستی/data-URI قدیمی را قبول می‌کند.
+ * @param {{draft: Object, sendPreview: Function}} deps
  */
-export function initSiteIdentitySection({ draft, sendPreview, wireImageUploadField }) {
+export function initSiteIdentitySection({ draft, sendPreview }) {
     document.getElementById('pbcSiteIdentityTitle').addEventListener('input', function () {
         draft.site_identity_title = this.value;
     });
@@ -42,9 +48,27 @@ export function initSiteIdentitySection({ draft, sendPreview, wireImageUploadFie
         if (val) { img.src = val; wrap.style.display = ''; pickBtn.textContent = 'تغییر تصویر'; }
         else { wrap.style.display = 'none'; pickBtn.textContent = 'انتخاب آیکون سایت'; }
     }
-    wireImageUploadField('pbcSiteIdentityIconPick', 'pbcSiteIdentityIconFile', 'pbcSiteIdentityIconUrl', 'site_identity_icon', syncSiteIdentityIconPreview);
+    const urlEl = document.getElementById('pbcSiteIdentityIconUrl');
+    const fileEl = document.getElementById('pbcSiteIdentityIconFile');
+    const pickEl = document.getElementById('pbcSiteIdentityIconPick');
+    urlEl.addEventListener('input', () => { draft.site_identity_icon = urlEl.value; syncSiteIdentityIconPreview(urlEl.value); });
+    pickEl.addEventListener('click', () => { fileEl.value = ''; fileEl.click(); });
+    fileEl.addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const label = pickEl.textContent;
+        pickEl.textContent = '…'; pickEl.disabled = true;
+        uploadBrandingImage(file, window.pbcSiteIdentityIconUploadUrl, SITE_IDENTITY_ICON_MAX_SIDE)
+            .then(url => {
+                urlEl.value = url;
+                draft.site_identity_icon = url;
+                syncSiteIdentityIconPreview(url);
+            })
+            .catch(err => alert(err.message))
+            .finally(() => { pickEl.textContent = label; pickEl.disabled = false; fileEl.value = ''; });
+    });
     document.getElementById('pbcSiteIdentityIconRemove').addEventListener('click', () => {
-        document.getElementById('pbcSiteIdentityIconUrl').value = '';
+        urlEl.value = '';
         draft.site_identity_icon = '';
         syncSiteIdentityIconPreview('');
     });

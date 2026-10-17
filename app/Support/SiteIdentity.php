@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Http\UploadedFile;
+
 /**
  * «هویت سایت» (بوت‌استرپ کاستومایزر) — منبع واحد مقادیر محاسبه‌شده‌ی این بخش برای رندر واقعی سایت
  * (عنوان `<title>`، `.bs-tagline`، favicon). منطق عیناً همون چیزیه که قبلاً داخل
@@ -37,5 +39,14 @@ class SiteIdentity
     public static function icon(): string
     {
         return trim((string) self::get('icon'));
+    }
+
+    /**
+     * ذخیره‌ی واقعی فایل «نمادک سایت» (آپلود — نه data-URI با سقف ~۳۰–۴۰KB؛ audit دوم ۲۰۲۶-۱۰-۱۷).
+     * بلندترین ضلع ۵۱۲ (طبق متن راهنمای خودِ پنل: «باید مربع شکل باشد، حداقل ۵۱۲ در ۵۱۲ پیکسل باشد»).
+     */
+    public static function storeIcon(UploadedFile $file): string
+    {
+        return BrandingImageUpload::store($file, 'site_identity_icon_', 512, 'آیکون');
     }
 }

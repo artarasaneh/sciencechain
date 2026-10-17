@@ -2183,7 +2183,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // «هویت سایت» — طبق قانون ۴.۱۰ RULES.md در sections/site-identity.js (همین نقطه).
-    initSiteIdentitySection({ draft, sendPreview, wireImageUploadField });
+    initSiteIdentitySection({ draft, sendPreview });
 
     // 🐛 رفع‌شده (commit جدا، قبل از جداسازی زیر): initMenusSection حالا
     // menusApiFetch/menusApiErrorMessage را return می‌کند — این دو قبلاً برای

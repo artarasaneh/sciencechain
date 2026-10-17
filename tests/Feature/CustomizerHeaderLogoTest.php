@@ -110,3 +110,15 @@ test('an empty «لوگوی جایگزین» renders nothing (no site name, no s
     expect(substr_count($html, '<div class="bsc-topbar-el bsc-topbar-el-logo-alt" style=""><img src="/uploads/branding/alt.png"'))->toBe(2)
         ->and($html)->toContain('شعار-جایگزین');
 });
+
+/**
+ * 🐛 رفع شد (گزارش‌شده در audit «هویت سایت» ۲۰۲۶-۱۰-۱۷، به دستور صریح کاربر همون جلسه رفع شد):
+ * دکمه‌ی فقط‌آیکون «✕» حذف لوگو فقط `title` داشت، بدون `aria-label`.
+ */
+test('the logo remove button has an aria-label (not just title)', function () {
+    hlActingAdmin($this);
+
+    $html = $this->get('/admin/themes/bootstrap-classic/customizer')->assertOk()->getContent();
+
+    expect($html)->toContain('id="pbcHeaderLogoRemove" title="حذف" aria-label="حذف"');
+});

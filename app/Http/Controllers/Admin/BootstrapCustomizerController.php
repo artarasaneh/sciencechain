@@ -3194,6 +3194,15 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
+     * «هویت سایت» — آپلود «نمادک سایت» با کوچک‌سازی (App\Support\SiteIdentity::storeIcon، بلندترین ضلع ۵۱۲).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/site-identity.blade.php
+     */
+    public function uploadSiteIdentityIcon(Request $request): JsonResponse
+    {
+        return $this->storeBrandingImage($request, 'آیکون', fn ($file) => \App\Support\SiteIdentity::storeIcon($file));
+    }
+
+    /**
      * اعتبارسنجی مشترک آپلود تصاویر قالب (App\Support\BrandingImageUpload) + پاسخ JSON `{url}` یا ۴۲۲ با پیام فارسی.
      *
      * @param  callable(\Illuminate\Http\UploadedFile): string  $store
