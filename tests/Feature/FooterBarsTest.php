@@ -33,6 +33,13 @@ test('both footer bars follow the footer background lightness (user decision 202
         ->and(FooterBars::render('footer_bottom', 'footbtm'))->toContain('data-bsc-bar="footbtm" data-bs-theme="light"');
 });
 
+test('short pages keep the footer at the bottom of the window (sticky footer css)', function () {
+    app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
+    expect($this->get('/')->assertOk()->getContent())
+        ->toContain('#bsc-layout-wrap { display: flex; flex-direction: column; min-height: calc(100vh - var(--bsc-admin-bar, 0px)); }')
+        ->toContain('#bsc-layout-wrap > main { flex: 1 0 auto; }')
+        ->toContain(':where(.bsc-bar-foottop, .bsc-bar-footbtm) { background-color: var(--bs-footer-bg);');
+});
 
 test('with delay only non-empty zone contents go into a template and the script follows the bar', function () {
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');

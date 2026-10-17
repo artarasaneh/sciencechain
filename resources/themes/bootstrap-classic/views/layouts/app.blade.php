@@ -338,6 +338,11 @@
         /* «پاورقی ‹ نوار بالا/پائین» همرنگ پاورقی (تصمیم کاربر ۲۰۲۶-۱۰-۱۷) — :where تا کاشی‌های GSE «کانتینر/ردیف داخلی» همیشه
            غالب باشن. رنگ متن از حالت رنگی data-bs-theme (App\Support\FooterBars::theme) */
         :where(.bsc-bar-foottop, .bsc-bar-footbtm) { background-color: var(--bs-footer-bg); color: var(--bs-body-color); }
+        /* پاورقی چسبیده به ته پنجره در صفحه‌های کوتاه (sticky footer، تصمیم کاربر ۲۰۲۶-۱۰-۱۷): بسته‌بندی صفحه حداقل یک پنجره
+           (منهای نوار ادمین سراسری و نوار ناوبری موبایل که بیرون از اون فضا می‌گیرن) و <main> فضای خالی رو پر می‌کنه. */
+        #bsc-layout-wrap { display: flex; flex-direction: column; min-height: calc(100vh - var(--bsc-admin-bar, 0px)); }
+        #bsc-layout-wrap > main { flex: 1 0 auto; }
+        @media (max-width: 991.98px) { body:has(.bs-mn:not([hidden])) #bsc-layout-wrap { min-height: calc(100vh - var(--bsc-admin-bar, 0px) - var(--bs-mn-h, 64px)); } }
         /* «پاورقی ‹ ابزارک‌ها ‹ ستون‌ها»: خونه‌ی خالی جای خودش رو نگه می‌داره (App\Support\FooterWidgetsLayout::slots)، جز موبایل که
            ستون‌ها زیر هم‌ان و خونه‌ی خالی فقط فاصله‌ی ۲۴px (gy-4) اضافه می‌ساخت */
         @media (max-width: 767.98px) { #bsFooterRow > .bs-fw-col[data-fw-empty] { display: none; } }
