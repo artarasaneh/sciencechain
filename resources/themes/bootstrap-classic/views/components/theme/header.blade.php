@@ -89,7 +89,10 @@
             </button>
 
             <div class="collapse navbar-collapse d-none d-lg-flex">
-                <ul class="navbar-nav mx-auto mb-0">
+                {{-- 🐛 رفع شد (audit «فهرست‌ها» ۲۰۲۶-۱۰-۱۷): این navbar پیش‌فرض قبلاً فقط ۲ سطح منو رندر
+                     می‌کرد (سطح سوم آیتم‌ها گم می‌شد). کلاس bsc-el-menu اضافه شد تا همون CSS/رندرر
+                     سطح‌سومِ المان «منو»ی نوارها (bs_bar_menu_child_html، .bsc-el-level3) اینجا هم کار کند. --}}
+                <ul class="navbar-nav bsc-el-menu mx-auto mb-0">
                     @foreach($mainMenu as $item)
                         @if(\App\Support\MegaMenu::isMega($item))
                             {{-- «مگامنو» — رندر در App\Support\MegaMenu (منبع واحد) --}}
@@ -101,7 +104,7 @@
                                 </a>
                                 <ul class="dropdown-menu">
                                     @foreach($item['children'] as $child)
-                                        <li><a href="{{ $child['url'] ?? '#' }}"{!! bs_menu_link_attrs($child, 'dropdown-item') !!}>{!! bs_menu_label_html($child) !!}</a></li>
+                                        {!! bs_bar_menu_child_html(is_array($child) ? $child : []) !!}
                                     @endforeach
                                 </ul>
                             </li>
@@ -216,7 +219,17 @@
                     @elseif(!empty($item['children']))
                         <ul class="list-unstyled ps-3">
                             @foreach($item['children'] as $child)
-                                <li><a href="{{ $child['url'] ?? '#' }}"{!! bs_menu_link_attrs($child, 'd-block py-1 text-decoration-none bs-mm-sub') !!}>{!! bs_menu_label_html($child) !!}</a></li>
+                                <li>
+                                    <a href="{{ $child['url'] ?? '#' }}"{!! bs_menu_link_attrs($child, 'd-block py-1 text-decoration-none bs-mm-sub') !!}>{!! bs_menu_label_html($child) !!}</a>
+                                    {{-- 🐛 رفع شد (audit «فهرست‌ها» ۲۰۲۶-۱۰-۱۷): سطح سوم منوی موبایل قبلاً اصلاً رندر نمی‌شد. --}}
+                                    @if(!empty($child['children']) && is_array($child['children']))
+                                        <ul class="list-unstyled ps-3">
+                                            @foreach($child['children'] as $grandchild)
+                                                <li><a href="{{ $grandchild['url'] ?? '#' }}"{!! bs_menu_link_attrs(is_array($grandchild) ? $grandchild : [], 'd-block py-1 text-decoration-none bs-mm-sub') !!}>{!! bs_menu_label_html(is_array($grandchild) ? $grandchild : []) !!}</a></li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </li>
                             @endforeach
                         </ul>
                     @endif

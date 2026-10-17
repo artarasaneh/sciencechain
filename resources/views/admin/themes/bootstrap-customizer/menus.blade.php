@@ -16,14 +16,18 @@
                         مستقیم با reload آیفریم کار می‌کنه): resources/themes/bootstrap-classic/views/layouts/app.blade.php
                         (bscMenuLabelHtml/bscMenuLinkAttrs/bscBarMenuChildHtml) +
                         resources/themes/bootstrap-classic/views/frontend/partials/_mega_menu_assets.blade.php (bsMegaRenderItem)
-     ⑦ تست:            tests/Feature/MenuItemIconSubtitleTest.php، MegaMenuTest.php، MenuItemLinkAttrsTest.php
+     ⑦ تست:            tests/Feature/MenuItemIconSubtitleTest.php، MegaMenuTest.php، MenuItemLinkAttrsTest.php،
+                        MenuThirdLevelRenderTest.php
      نقاط اتصال مشترک (فقط یک خط): @include همین فایل در bootstrap-customizer.blade.php؛ import/صدا زدن
      initMenusSection() در bootstrap-customizer.js.
 
      طبق تصمیم صریح کاربر («روی همون سیستم واقعی منو کار کنه»)، این
      صفحه هیچ Setting بوت‌استرپی نداره — داده از AJAX روی همون Menu/MenuController واقعی
      میاد (نه server-render اولیه‌ی PHP مثل بقیه‌ی این فایل)، چون منو
-     واقعاً CRUD داره، نه یک مقدار کیفی ساده. --}}
+     واقعاً CRUD داره، نه یک مقدار کیفی ساده.
+     ✅ audit دوم (۲۰۲۶-۱۰-۱۷): باگ باز «سطح سوم منو» رفع شد (components/theme/header.blade.php +
+     layouts/app.blade.php — جزئیات بالای آن فایل‌ها)؛ «برچسب»/«آدرس URL»/«صفت عنوان»/«کلاس CSS»/«زیرنویس»
+     در sections/menus.js حالا maxlength دارند. جزئیات کامل: CHANGELOG-ARCHIVE.md زیر همین عنوان. --}}
 <div class="pbc-page" data-page="menus">
     <div class="pbc-crumb" data-goto="root"><i class="ti ti-arrow-big-right-lines"></i><span>فهرست‌ها</span></div>
 
