@@ -29,3 +29,9 @@ test('only web links open in a new tab', function () {
         ->and(FooterExtra::opensNewTab('/contact'))->toBeFalse()
         ->and(FooterExtra::opensNewTab(''))->toBeFalse();
 });
+
+test('back to top waits for 300px of scrolling', function () {
+    fxContactTag(''); // پاورقی ثابت روشن
+    expect(test()->get('/')->getContent())->toContain('.bs-fx:not(.bs-fx-scrolled) .bs-fx-backtotop { opacity: 0; visibility: hidden; pointer-events: none; }')
+        ->toContain("fx.classList.toggle('bs-fx-scrolled', window.scrollY > 300)");
+});

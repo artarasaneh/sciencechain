@@ -16,3 +16,12 @@
     <button type="button" class="bs-fx-backtotop" id="bsFxTop" title="بازگشت به بالا" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="{{ $bsFxTopIcon }}"></i></button>
     {!! $bsFxQc !!}
 </div>
+<script>
+    // «بازگشت به بالا» فقط بعد از ۳۰۰px اسکرول (CSS: .bs-fx-scrolled در layouts/app.blade.php)
+    (function () {
+        var fx = document.getElementById('bsFooterExtra'), queued = false;
+        function sync() { queued = false; fx.classList.toggle('bs-fx-scrolled', window.scrollY > 300); }
+        window.addEventListener('scroll', function () { if (!queued) { queued = true; requestAnimationFrame(sync); } }, { passive: true });
+        sync();
+    })();
+</script>
