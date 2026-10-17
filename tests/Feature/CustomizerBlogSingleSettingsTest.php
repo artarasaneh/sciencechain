@@ -149,6 +149,27 @@ test('related_image_size sets the related-post thumbnail aspect-ratio', function
 });
 
 /**
+ * «منبع» (feature key «source», ستون دوم «ویژگی‌ها») — هانست‌گپ واقعی پیدا‌شده ضمن audit دوم
+ * (۲۰۲۶-۱۰-۱۷، RULES.md ۴.۵): در posts/show.blade.php هیچ data-bs-sg="source" وجود ندارد و مدل
+ * Post مفهوم «منبع پست» را ندارد (مفهوم قالب‌های aggregator وردپرسی، بدون معادل در این پروژه) —
+ * توگل کردنش باید HTML صفحه را عیناً دست‌نخورده بگذارد.
+ */
+test('the "source" feature toggle is a documented Honest Gap with zero effect on the rendered page', function () {
+    bssActingAdmin($this);
+    bssCreatePublishedPosts(1);
+    $target = Post::first();
+
+    Setting::set('bootstrap_theme_blog_single_features', json_encode(['author', 'date'], JSON_UNESCAPED_UNICODE));
+    $without = $this->get('/' . $target->slug)->assertOk()->getContent();
+
+    Setting::set('bootstrap_theme_blog_single_features', json_encode(['author', 'date', 'source'], JSON_UNESCAPED_UNICODE));
+    $with = $this->get('/' . $target->slug)->assertOk()->getContent();
+
+    expect($with)->toBe($without)
+        ->and($without)->not->toContain('data-bs-sg="source"');
+});
+
+/**
  * «عنوان متا پست»: پیشوند متنی توصیفی («منتشر شده توسط»/«منتشر شده در») فقط جلوی
  * نویسنده/تاریخ ظاهر می‌شود — نه جلوی دسته‌بندی/بازدید. طبق مرجع تصویری کاربر (۲۰۲۶-۱۰-۱۰).
  */

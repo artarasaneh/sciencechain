@@ -35,12 +35,16 @@
      - $bcBlogSingleFeaturesCol1/$bcBlogSingleFeaturesCol2: این دو **به داخل همین partial منتقل
        شدن** — برخلاف RelatedColumnsOptions، پروژه‌ها نسخه‌ی کاملاً جدای خودشون
        ($bcProjectSingleFeaturesCol1/2) رو دارن، پس اینجا reuse نمی‌شن.
-     ⚠️ «هانست گپ» (از قبل موجود، نه رگرسیون این جداسازی — RULES.md ۴.۵): سه فیلد
+     ⚠️ به‌روزرسانی (audit دوم، ۲۰۲۶-۱۰-۱۷): یادداشت قبلی این‌جا می‌گفت
      blog_single_title_meta_enabled/blog_single_meta_block_enabled/blog_single_related_image_size
-     ذخیره/بازخوانی می‌شن و در پنل گزینه دارن، ولی هیچ‌جای posts/show.blade.php خونده نمی‌شن —
-     دقیقاً همون الگوی blog_archive_pattern/blog_archive_image_size. به همین دلیل app/Support/BlogSingleSettings.php
-     برای این سه متد ندارد (رندر واقعی وجود ندارد که محاسبه کند) و پیش‌نمایش زنده‌ی سایت هم برایشان
-     چیزی اعمال نمی‌کند — خودِ سایت هم هیچ اثری ندارد.
+     هر سه هانست‌گپ‌ان — کهنه بود. هر سه از ۲۰۲۶-۱۰-۱۰ پیاده‌سازی شدن (titleMetaEnabled()/metaBlockEnabled()/
+     relatedImageSize()+relatedImageAspectRatio() در app/Support/BlogSingleSettings.php، مصرف واقعی در
+     posts/show.blade.php) و دیگه هانست‌گپ نیستن.
+     ⚠️ «هانست گپ» واقعی (پیدا شده ضمن همین audit دوم، RULES.md ۴.۵): چک‌باکس «منبع» (کلید
+     feature، `source`، ستون دوم «ویژگی‌ها») ذخیره/بازخوانی می‌شه و در پنل تیک دارد، ولی هیچ
+     `data-bs-sg="source"` در posts/show.blade.php وجود ندارد و مدل Post هیچ ستون/مفهوم معادل
+     «منبع پست» ندارد (مفهوم قالب‌های وردپرسی aggregator، بدون معادل در این پروژه) — toggle کردنش
+     صفر اثر روی سایت دارد.
      ⚠️ ۳ باگ قانون تک‌خطی (RULES.md ۲.۱) — از قبل در این بخش بودن (موقع جداسازی عیناً کپی شدن)،
      ضمن audit زنده‌ی کاربر پیدا و در ۲۰۲۶-۱۰-۱۰ رفع شدن: «مطالب قبلی و بعدی» (چک‌باکس، ۲خطی چون
      عرض ستون ۲px از نیاز واقعی کمتر بود) → الگوی ellipsis+title عیناً از general-share-icons کپی شد؛
@@ -136,7 +140,7 @@
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span style="white-space:nowrap">عنوان نوشته های مرتبط</span>
-            <input type="text" class="pb-input" style="width:130px" id="pbcBlogSingleRelatedTitle" value="{{ $settings['blog_single_related_title'] }}">
+            <input type="text" class="pb-input" style="width:130px" id="pbcBlogSingleRelatedTitle" value="{{ $settings['blog_single_related_title'] }}" maxlength="200">
         </div>
     </div>
 </div>
