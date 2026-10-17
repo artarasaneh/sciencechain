@@ -52,14 +52,14 @@
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>پیشوند عنوان</span>
-            <input type="text" class="pb-input" style="width:160px" id="pbcBlogSearchTitlePrefix" value="{{ $settings['blog_search_title_prefix'] }}">
+            <input type="text" class="pb-input" style="width:160px" maxlength="200" id="pbcBlogSearchTitlePrefix" value="{{ $settings['blog_search_title_prefix'] }}">
         </div>
     </div>
 
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span>پست تایپ ها</span>
-            <input type="text" class="pb-input" style="width:160px" id="pbcBlogSearchPostTypes" value="{{ $settings['blog_search_post_types'] }}">
+            <input type="text" class="pb-input" style="width:160px" maxlength="500" id="pbcBlogSearchPostTypes" value="{{ $settings['blog_search_post_types'] }}">
         </div>
     </div>
 
