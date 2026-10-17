@@ -91,7 +91,6 @@
                 <option value="id" {{ $settings['blog_search_sort_by'] === 'id' ? 'selected' : '' }}>شناسه</option>
                 <option value="title" {{ $settings['blog_search_sort_by'] === 'title' ? 'selected' : '' }}>عنوان</option>
                 <option value="random" {{ $settings['blog_search_sort_by'] === 'random' ? 'selected' : '' }}>تصادفی</option>
-                <option value="menu_order" {{ $settings['blog_search_sort_by'] === 'menu_order' ? 'selected' : '' }}>ترتیب منو</option>
                 <option value="comments" {{ $settings['blog_search_sort_by'] === 'comments' ? 'selected' : '' }}>دیدگاه ها</option>
             </select>
         </div>

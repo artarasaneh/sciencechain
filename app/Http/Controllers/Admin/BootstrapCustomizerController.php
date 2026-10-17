@@ -688,7 +688,7 @@ class BootstrapCustomizerController extends Controller
 
     // «وبلاگ ‹ صفحه جستجو».
     private const BLOG_SEARCH_SORT_ORDER_OPTIONS = ['default', 'asc', 'desc'];
-    private const BLOG_SEARCH_SORT_BY_OPTIONS = ['default', 'date', 'id', 'title', 'random', 'menu_order', 'comments'];
+    private const BLOG_SEARCH_SORT_BY_OPTIONS = ['default', 'date', 'id', 'title', 'random', 'comments'];
     private const HEADER_SOCIAL_HINT_POSITIONS = ['default', 'top', 'bottom', 'right', 'left'];
 
     // «فروشگاه ‹ تنظیمات بایگانی» (Capture299).
