@@ -130,14 +130,14 @@ export function initProjectArchiveSettingsSection({ draft, sendPreview, wireText
     });
     wirePillToggle('pbcProjectPlaceholderEnabled', 'project_placeholder_enabled');
     wirePillToggle('pbcProjectDualImageHeight', 'project_dual_image_height');
-    wireNumRangePair('pbcProjectPostsPerPageNum', 'pbcProjectPostsPerPageRange', 'project_posts_per_page');
+    wireNumRangePair('pbcProjectPostsPerPageNum', 'pbcProjectPostsPerPageRange', 'project_posts_per_page', true);
     document.getElementById('pbcProjectOrder').addEventListener('change', function () {
         draft.project_order = this.value;
     });
     document.getElementById('pbcProjectOrderby').addEventListener('change', function () {
         draft.project_orderby = this.value;
     });
-    wireNumRangePair('pbcProjectExcerptLengthNum', 'pbcProjectExcerptLengthRange', 'project_excerpt_length');
+    wireNumRangePair('pbcProjectExcerptLengthNum', 'pbcProjectExcerptLengthRange', 'project_excerpt_length', true);
     document.getElementById('pbcProjectExcerptBy').addEventListener('change', function () {
         draft.project_excerpt_by = this.value;
     });

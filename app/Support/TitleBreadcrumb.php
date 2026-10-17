@@ -37,7 +37,7 @@ class TitleBreadcrumb
      */
     public static function bodyClasses(): string
     {
-        $type = Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
+        $type = self::type();
         $headerPos = Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default');
         $custom = self::customHtml() !== '';
         $on = $type === 'title-breadcrumb' || $custom;
@@ -100,12 +100,19 @@ class TitleBreadcrumb
         return $on && Setting::get('bootstrap_theme_title_breadcrumb_header_position', 'default') === 'after-title';
     }
 
+    /** کلید request attribute برای «نوع عنوان»ِ یک صفحه‌ی خاص که جای تنظیم سراسری رو می‌گیره. */
+    public const TYPE_OVERRIDE_ATTR = 'bs_tb_type_override';
+
     /**
-     * «نوع عنوان» (نوار فقط برای 'title-breadcrumb' دیده می‌شه).
+     * «نوع عنوان» (نوار فقط برای 'title-breadcrumb' دیده می‌شه). یک بخش (مثلاً «وبلاگ ‹ تنظیمات بایگانی») می‌تونه
+     * قبل از @include نوار، با request attribute بالا مقدار سراسری رو برای همون صفحه عوض کنه (الگوی Xtra: تنظیم هر
+     * بخش جای تنظیم سراسری). آینه‌ی JS: window.bscTbTypeOverride در bscTitleBarPreview.
      */
     public static function type(): mixed
     {
-        return Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
+        $override = request()->attributes->get(self::TYPE_OVERRIDE_ATTR);
+
+        return is_string($override) ? $override : Setting::get('bootstrap_theme_title_breadcrumb_type', 'default');
     }
 
     /**

@@ -20,6 +20,11 @@
 // کاربر: «توضیحات کافی آن در قسمت وبلاگ گفته شده»)، پس طبق RULES.md ۴.۱۰.۶
 // به‌عنوان dependency پارامتری به این بخش می‌رسن.
 
+import { uploadBrandingImage } from '../branding-image-upload.js';
+
+/** آینه‌ی App\\Support\\BlogArchiveSettings::IMAGE_MAX_SIDE (کوچک‌سازی در مرورگر پیش از ارسال). */
+const TITLE_IMAGE_MAX_SIDE = 1920;
+
 /**
  * کلیدهای draft این بخش (مقدار اولیه از DOM پنل) — داخل literal اصلی draft
  * با spread، دقیقاً همون جای قبلی.
@@ -60,17 +65,21 @@ function sendBlogArchiveSettingsPreview(draft, sendPreview) {
         readmoreText: draft.blog_archive_readmore_text,
         readmoreIcon: draft.blog_archive_readmore_icon,
         hoverIcon: draft.blog_archive_hover_icon,
+        pattern: draft.blog_archive_pattern,
+        imageSize: draft.blog_archive_image_size,
+        dual: draft.blog_archive_dual_image_height,
+        descAfter: draft.blog_archive_description_after,
     });
 }
 
 /**
  * سیم‌کشی رفتار پنل این بخش.
- * @param {{draft: Object, sendPreview: Function, wireTextGridDropdown: Function, wireNumRangePair: Function,
- *          wirePillToggle: Function, wireImageUploadField: Function, openIconPicker: Function,
+ * @param {{draft: Object, sendPreview: Function, iframe: HTMLIFrameElement, wireTextGridDropdown: Function, wireNumRangePair: Function,
+ *          wirePillToggle: Function, openIconPicker: Function,
  *          BLOG_ARCHIVE_PATTERNS: Object, renderBlogPatternTile: Function, blogPatternLabel: Function}} deps
  *          سه وابستگی آخر مشترک با «پروژه‌ها» هستن و در bootstrap-customizer.js تعریف می‌مونن.
  */
-export function initBlogArchiveSettingsSection({ draft, sendPreview, wireTextGridDropdown, wireNumRangePair, wirePillToggle, wireImageUploadField, openIconPicker, BLOG_ARCHIVE_PATTERNS, renderBlogPatternTile, blogPatternLabel }) {
+export function initBlogArchiveSettingsSection({ draft, sendPreview, iframe, wireTextGridDropdown, wireNumRangePair, wirePillToggle, openIconPicker, BLOG_ARCHIVE_PATTERNS, renderBlogPatternTile, blogPatternLabel }) {
     const sendBlogArchivePreview = () => sendBlogArchiveSettingsPreview(draft, sendPreview);
 
     wireTextGridDropdown('pbcBlogTitleTypeBtn', 'pbcBlogTitleTypeMenu', 'pbcBlogTitleTypeBtnLabel', 'blog-title-type', 'blog_archive_title_type');
@@ -89,6 +98,7 @@ export function initBlogArchiveSettingsSection({ draft, sendPreview, wireTextGri
         tile.addEventListener('click', () => {
             applyBlogPatternSelection(tile.dataset.blogPattern);
             document.getElementById('pbcBlogPatternMenu').classList.remove('is-open');
+            sendBlogArchivePreview();
         });
     });
     applyBlogPatternSelection(window.pbcInitialBlogPattern || '');
@@ -110,11 +120,11 @@ export function initBlogArchiveSettingsSection({ draft, sendPreview, wireTextGri
     document.getElementById('pbcBlogImageSize').addEventListener('change', function () {
         draft.blog_archive_image_size = this.value;
     });
-    wireNumRangePair('pbcBlogPostsPerPageNum', 'pbcBlogPostsPerPageRange', 'blog_archive_posts_per_page');
+    wireNumRangePair('pbcBlogPostsPerPageNum', 'pbcBlogPostsPerPageRange', 'blog_archive_posts_per_page', true);
     document.getElementById('pbcBlogExcerptBy').addEventListener('change', function () {
         draft.blog_archive_excerpt_by = this.value;
     });
-    wireNumRangePair('pbcBlogExcerptLengthNum', 'pbcBlogExcerptLengthRange', 'blog_archive_excerpt_length');
+    wireNumRangePair('pbcBlogExcerptLengthNum', 'pbcBlogExcerptLengthRange', 'blog_archive_excerpt_length', true);
     document.getElementById('pbcBlogReadmoreText').addEventListener('input', function () {
         draft.blog_archive_readmore_text = this.value;
     });
@@ -124,8 +134,18 @@ export function initBlogArchiveSettingsSection({ draft, sendPreview, wireTextGri
             btn.dataset.icon = cls;
             btn.innerHTML = '<i class="' + cls + '"></i>';
             draft.blog_archive_readmore_icon = cls;
+            document.getElementById('pbcBlogReadmoreIconClear').style.display = '';
             sendBlogArchivePreview();
         });
+    });
+    // ✕ حذف آیکون ⇒ برگشت به پیش‌فرض سایت (fa-solid fa-arrow-left) — همون الگوی «آیکون صفحه اصلی» سربرگ
+    document.getElementById('pbcBlogReadmoreIconClear').addEventListener('click', function () {
+        const btn = document.getElementById('pbcBlogReadmoreIconPick');
+        btn.dataset.icon = '';
+        btn.innerHTML = '<i class="fa-solid fa-arrow-left"></i>';
+        draft.blog_archive_readmore_icon = '';
+        this.style.display = 'none';
+        sendBlogArchivePreview();
     });
     document.getElementById('pbcBlogHoverIconPick').addEventListener('click', function () {
         const btn = this;
@@ -133,11 +153,38 @@ export function initBlogArchiveSettingsSection({ draft, sendPreview, wireTextGri
             btn.dataset.icon = cls;
             btn.innerHTML = '<i class="' + cls + '"></i>';
             draft.blog_archive_hover_icon = cls;
+            document.getElementById('pbcBlogHoverIconClear').style.display = '';
             sendBlogArchivePreview();
         });
     });
+    // ✕ حذف آیکون ⇒ برگشت به پیش‌فرض سایت (fa-solid fa-link) — همون الگوی «آیکون صفحه اصلی» سربرگ
+    document.getElementById('pbcBlogHoverIconClear').addEventListener('click', function () {
+        const btn = document.getElementById('pbcBlogHoverIconPick');
+        btn.dataset.icon = '';
+        btn.innerHTML = '<i class="fa-solid fa-link"></i>';
+        draft.blog_archive_hover_icon = '';
+        this.style.display = 'none';
+        sendBlogArchivePreview();
+    });
     // پیش‌نمایش زنده‌ی «وبلاگ ‹ تنظیمات بایگانی» (draft قبلاً توسط wire* به‌روز شده)
-    ['pbcBlogTitleTypeMenu', 'pbcBlogSidebarMenu', 'pbcBlogPlaceholderEnabled'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendBlogArchivePreview, 0)));
+    ['pbcBlogTitleTypeMenu', 'pbcBlogSidebarMenu', 'pbcBlogPlaceholderEnabled', 'pbcBlogDualImageHeight', 'pbcBlogDescriptionAfter'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendBlogArchivePreview, 0)));
+    document.getElementById('pbcBlogImageSize').addEventListener('change', () => setTimeout(sendBlogArchivePreview, 0));
+    // «تعداد پست‌ها» بیشتر از تعداد بارگذاری‌شده رو فقط سرور می‌تونه نشون بده ⇒ آیفریم با مقدار پیش‌نویس دوباره بارگذاری می‌شه
+    // (?bs_pv_per_page فقط برای مدیر — Front\PostController)؛ بقیه‌ی پیش‌نویس با resend بلوک iframe load برمی‌گرده.
+    let perPageReloadTimer = null;
+    ['pbcBlogPostsPerPageNum', 'pbcBlogPostsPerPageRange'].forEach(id => document.getElementById(id).addEventListener('input', () => {
+        clearTimeout(perPageReloadTimer);
+        perPageReloadTimer = setTimeout(() => {
+            let loc;
+            try { loc = iframe.contentWindow.location; } catch (e) { return; }
+            if (!loc.pathname.replace(/\/+$/, '').endsWith('/blog')) return;
+            const url = new URL(loc.href);
+            if (url.searchParams.get('bs_pv_per_page') === String(draft.blog_archive_posts_per_page)) return;
+            url.searchParams.set('bs_pv_per_page', draft.blog_archive_posts_per_page);
+            url.searchParams.delete('page');
+            iframe.src = url.pathname + url.search;
+        }, 600);
+    }));
     // فیلدهای «نوع عنوان» سفارشی: نمایش فقط برای گزینه‌ی مربوطه + پیش‌نمایش زنده
     function syncBlogTitleFields() {
         const t = draft.blog_archive_title_type;
@@ -146,7 +193,23 @@ export function initBlogArchiveSettingsSection({ draft, sendPreview, wireTextGri
         document.getElementById('pbcBlogTitlePageField').style.display = t === 'custom-page-content' ? '' : 'none';
     }
     document.getElementById('pbcBlogTitleTypeMenu').addEventListener('click', () => setTimeout(syncBlogTitleFields, 0));
-    wireImageUploadField('pbcBlogTitleImagePick', 'pbcBlogTitleImageFile', 'pbcBlogTitleImageUrl', 'blog_archive_title_image', () => sendBlogArchivePreview());
+    // «تصویر دلخواه»: فایل واقعی روی سرور با کوچک‌سازی خودکار (uploadBlogArchiveTitleImage) — نه data-URI با سقف ~۴۰KB
+    const titleImageUrl = document.getElementById('pbcBlogTitleImageUrl');
+    titleImageUrl.addEventListener('input', function () {
+        draft.blog_archive_title_image = this.value;
+        sendBlogArchivePreview();
+    });
+    document.getElementById('pbcBlogTitleImagePick').addEventListener('click', () => document.getElementById('pbcBlogTitleImageFile').click());
+    document.getElementById('pbcBlogTitleImageFile').addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const pick = document.getElementById('pbcBlogTitleImagePick');
+        pick.textContent = '…'; pick.disabled = true;
+        uploadBrandingImage(file, window.pbcBlogTitleImageUploadUrl, TITLE_IMAGE_MAX_SIDE)
+            .then(url => { titleImageUrl.value = url; draft.blog_archive_title_image = url; sendBlogArchivePreview(); })
+            .catch(err => alert(err.message))
+            .finally(() => { pick.textContent = 'بارگذاری'; pick.disabled = false; this.value = ''; });
+    });
     document.getElementById('pbcBlogTitleShortcode').addEventListener('input', function () {
         draft.blog_archive_title_shortcode = this.value;
         sendBlogArchivePreview();

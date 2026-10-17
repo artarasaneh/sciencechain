@@ -5,6 +5,9 @@
      resources/views/admin/themes/bootstrap-customizer/header-title-breadcrumb.blade.php --}}
 function bscTitleBarPreview(value) {
         var tv = value || {}, tbar = document.getElementById('bsTitleBar');
+        // «نوع عنوان» یک بخش (مثلاً «وبلاگ ‹ تنظیمات بایگانی») جای مقدار سراسری روی همین صفحه — آینه‌ی TitleBreadcrumb::type()
+        window.bscTbLast = tv;
+        if (window.bscTbTypeOverride) tv = Object.assign({}, tv, { type: window.bscTbTypeOverride });
         var tbody = document.body;
         // آینه‌ی TitleBreadcrumb::bodyClasses()/customHtml() + _title_bar: نوار وقتی «عنوان و راهنمای مسیر» یا «نوع عنوان» دلخواهِ
         // دارای محتوا؛ محتوای برگه با fetch (همون PatternPage::html سایت) و فقط آخرین درخواست اعمال می‌شه.

@@ -125,7 +125,7 @@ export function initHeaderMobileNavPreviewAndLists({ draft, sendPreview, wireWid
     document.getElementById('pbcMobileNavExpandIconPosition').addEventListener('change', function () {
         draft.mobile_nav_expand_icon_position = this.value;
     });
-    wireWidthPair('pbcMobileNavExpandIconSizeNum', 'pbcMobileNavExpandIconSizeRange', 'mobile_nav_expand_icon_size');
+    wireWidthPair('pbcMobileNavExpandIconSizeNum', 'pbcMobileNavExpandIconSizeRange', 'mobile_nav_expand_icon_size', true);
 
     let mobileNavItems = (window.pbcInitialMobileNavItems || []).map(it => ({
         id: it.id || ('mni' + Math.random().toString(36).slice(2)),

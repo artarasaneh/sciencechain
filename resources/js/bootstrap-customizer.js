@@ -42,6 +42,7 @@ import { seoLabelsDraft, initSeoLabelsSection, resendSeoLabelsPreview } from './
 import { generalSpeedDraft, initGeneralSpeedSection } from './bootstrap-customizer/sections/general-speed.js';
 // «سربرگ ‹ لوگو» — کل JS این بخش (GSE، draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview, logoAltEnabled } from './bootstrap-customizer/sections/header-logo.js';
+import { uploadBrandingImage } from './bootstrap-customizer/branding-image-upload.js';
 import { blogArchiveSettingsDraft, initBlogArchiveSettingsSection, resendBlogArchiveSettingsPreview } from './bootstrap-customizer/sections/blog-archive-settings.js';
 // «وبلاگ ‹ تنظیمات برای هر نوشته» — کل JS این بخش (draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { blogSingleSettingsDraft, initBlogSingleSettingsSection, resendBlogSingleSettingsPreview } from './bootstrap-customizer/sections/blog-single-settings.js';
@@ -1694,7 +1695,9 @@ document.addEventListener('DOMContentLoaded', function () {
         num.addEventListener('input', () => {
             if (!clamp) { draft[field] = +num.value; range.value = num.value; return; }
             if (num.value.trim() === '' || !Number.isFinite(+num.value)) return;
-            let v = Math.min(+range.max, Math.max(+range.min, +num.value));
+            // بازه‌ی خودِ باکس (اگه داره) — باکس می‌تونه از اسلایدر بازتر باشه (مثلاً «تعداد پست‌ها» ۱–۵۰ در برابر ۱–۲۰)
+            const lo = num.min !== '' ? +num.min : +range.min, hi = num.max !== '' ? +num.max : +range.max;
+            let v = Math.min(hi, Math.max(lo, +num.value));
             if (Number.isInteger(+range.step)) v = Math.round(v);
             draft[field] = v; range.value = v;
         });
@@ -1847,7 +1850,7 @@ document.addEventListener('DOMContentLoaded', function () {
             + svgRects
             + '</svg><span>' + label + '</span></button>';
     }
-    initBlogArchiveSettingsSection({ draft, sendPreview, wireTextGridDropdown, wireNumRangePair, wirePillToggle, wireImageUploadField, openIconPicker, BLOG_ARCHIVE_PATTERNS, renderBlogPatternTile, blogPatternLabel });
+    initBlogArchiveSettingsSection({ draft, sendPreview, iframe, wireTextGridDropdown, wireNumRangePair, wirePillToggle, openIconPicker, BLOG_ARCHIVE_PATTERNS, renderBlogPatternTile, blogPatternLabel });
 
     // طبق قانون ۴.۱۰ RULES.md — sections/blog-single-settings.js (همین نقطه، همون ترتیب listenerها)
     initBlogSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle });
@@ -1873,7 +1876,7 @@ document.addEventListener('DOMContentLoaded', function () {
     wireTextGridDropdown('pbcShopTitleTypeBtn', 'pbcShopTitleTypeMenu', 'pbcShopTitleTypeBtnLabel', 'shop-title-type', 'shop_archive_title_type');
     wireTextGridDropdown('pbcShopSidebarBtn', 'pbcShopSidebarMenu', 'pbcShopSidebarBtnLabel', 'shop-sidebar', 'shop_archive_sidebar');
     wireTextGridDropdown('pbcShopColumnsBtn', 'pbcShopColumnsMenu', 'pbcShopColumnsBtnLabel', 'shop-columns', 'shop_archive_columns');
-    wireNumRangePair('pbcShopProductsPerPageNum', 'pbcShopProductsPerPageRange', 'shop_archive_products_per_page');
+    wireNumRangePair('pbcShopProductsPerPageNum', 'pbcShopProductsPerPageRange', 'shop_archive_products_per_page', true);
     document.getElementById('pbcShopTitleTag').addEventListener('change', function () {
         draft.shop_archive_title_tag = this.value;
     });
@@ -1889,7 +1892,23 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('pbcShopTitlePageField').style.display = t === 'custom-page-content' ? '' : 'none';
     }
     document.getElementById('pbcShopTitleTypeMenu').addEventListener('click', () => setTimeout(syncShopTitleFields, 0));
-    wireImageUploadField('pbcShopTitleImagePick', 'pbcShopTitleImageFile', 'pbcShopTitleImageUrl', 'shop_archive_title_image', () => sendShopArchivePreview());
+    // «تصویر دلخواه»: فایل واقعی روی سرور با کوچک‌سازی خودکار (uploadShopArchiveTitleImage، بلندترین ضلع ۱۹۲۰) — نه data-URI
+    const shopTitleImageUrl = document.getElementById('pbcShopTitleImageUrl');
+    shopTitleImageUrl.addEventListener('input', function () {
+        draft.shop_archive_title_image = this.value;
+        sendShopArchivePreview();
+    });
+    document.getElementById('pbcShopTitleImagePick').addEventListener('click', () => document.getElementById('pbcShopTitleImageFile').click());
+    document.getElementById('pbcShopTitleImageFile').addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const pick = document.getElementById('pbcShopTitleImagePick');
+        pick.textContent = '…'; pick.disabled = true;
+        uploadBrandingImage(file, window.pbcShopTitleImageUploadUrl, 1920)
+            .then(url => { shopTitleImageUrl.value = url; draft.shop_archive_title_image = url; sendShopArchivePreview(); })
+            .catch(err => alert(err.message))
+            .finally(() => { pick.textContent = 'بارگذاری'; pick.disabled = false; this.value = ''; });
+    });
     document.getElementById('pbcShopTitleShortcode').addEventListener('input', function () {
         draft.shop_archive_title_shortcode = this.value;
         sendShopArchivePreview();
@@ -1919,7 +1938,7 @@ document.addEventListener('DOMContentLoaded', function () {
     wirePillToggle('pbcShopGridDisplayChange', 'shop_archive_grid_display_change');
     // «نشان جدید»
     wirePillToggle('pbcShopNewBadgeEnabled', 'shop_archive_new_badge_enabled');
-    wireNumRangePair('pbcShopNewBadgeDaysNum', 'pbcShopNewBadgeDaysRange', 'shop_archive_new_badge_days');
+    wireNumRangePair('pbcShopNewBadgeDaysNum', 'pbcShopNewBadgeDaysRange', 'shop_archive_new_badge_days', true);
     // «عنوان و توضیحات»
     wirePillToggle('pbcShopShortTitleEnabled', 'shop_archive_short_title_enabled');
     wirePillToggle('pbcShopShortDescriptionEnabled', 'shop_archive_short_description_enabled');
@@ -2139,11 +2158,13 @@ document.addEventListener('DOMContentLoaded', function () {
             pbcCropHeightInput.disabled = !isCustom;
         });
     });
-    pbcCropWidthInput.addEventListener('input', function () {
-        draft.shop_images_crop_ratio_width = Number(this.value) || 1;
-    });
-    pbcCropHeightInput.addEventListener('input', function () {
-        draft.shop_images_crop_ratio_height = Number(this.value) || 1;
+    // 🐛 ۲۰۲۶-۱۰-۱۷: عدد بیرون از ۱–۲۰ یا اعشاری کل «انتشار» رو ۴۲۲ می‌کرد ⇒ محدود به بازه‌ی باکس (= قانون سرور)
+    [[pbcCropWidthInput, 'shop_images_crop_ratio_width'], [pbcCropHeightInput, 'shop_images_crop_ratio_height']].forEach(([el, field]) => {
+        el.addEventListener('input', function () {
+            if (this.value.trim() === '' || !Number.isFinite(+this.value)) return;
+            draft[field] = Math.min(+this.max, Math.max(+this.min, Math.round(+this.value)));
+        });
+        el.addEventListener('change', function () { this.value = draft[field]; });
     });
     // پیش‌نمایش زنده (draft قبلاً توسط هندلرهای بالا به‌روز شده)
     document.querySelectorAll('input[name="pbcShopImagesCropRadio"]').forEach(r => r.addEventListener('click', () => setTimeout(sendShopImagesPreview, 0)));
@@ -2250,7 +2271,9 @@ document.addEventListener('DOMContentLoaded', function () {
             num.placeholder = auto ? 'خودکار' : '';
             if (auto) range.value = inherit();
         };
-        const fit = v => (clamp ? Math.min(+range.max, Math.max(+range.min, Math.round(v))) : v);
+        // بازه‌ی خودِ باکس (اگه داره) — مثل wireNumRangePair؛ باکس می‌تونه از اسلایدر بازتر باشه
+        const lo = num.min !== '' ? +num.min : +range.min, hi = num.max !== '' ? +num.max : +range.max;
+        const fit = v => (clamp ? Math.min(hi, Math.max(lo, Math.round(v))) : v);
         if (clamp) {
             num.addEventListener('change', () => { if (num.value !== '' && Number.isFinite(+num.value)) num.value = draft[field]; });
         }

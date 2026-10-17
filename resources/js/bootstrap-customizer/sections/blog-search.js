@@ -46,7 +46,7 @@ export function initBlogSearchSection({ draft, sendPreview, wireTextGridDropdown
     document.getElementById('pbcBlogSearchPostTypes').addEventListener('input', function () {
         draft.blog_search_post_types = this.value;
     });
-    wireNumRangePair('pbcBlogSearchPostsPerPageNum', 'pbcBlogSearchPostsPerPageRange', 'blog_search_posts_per_page');
+    wireNumRangePair('pbcBlogSearchPostsPerPageNum', 'pbcBlogSearchPostsPerPageRange', 'blog_search_posts_per_page', true);
     document.getElementById('pbcBlogSearchSortOrder').addEventListener('change', function () {
         draft.blog_search_sort_order = this.value;
     });
