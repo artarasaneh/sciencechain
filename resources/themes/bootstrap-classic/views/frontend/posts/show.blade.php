@@ -40,7 +40,7 @@
             <span class="bs-bsg-meta" data-bs-sg="date" @if(!$bsSgOn('date')) style="display:none" @endif><i class="fa-regular fa-calendar me-1 bs-bsg-meta-icon"></i><span class="bs-bsg-meta-label" @if(!$bsSgTitleMeta) style="display:none" @endif>منتشر شده در </span>{{ $post->published_at?->format('Y/m/d') }}</span>
             <span class="bs-bsg-meta" data-bs-sg="views" @if(!$bsSgOn('views')) style="display:none" @endif><i class="fa-regular fa-eye me-1 bs-bsg-meta-icon"></i>{{ number_format($post->view_count) }} بازدید</span>
             @if($post->category)
-                <a class="bs-bsg-meta" data-bs-sg="categories" @if(!$bsSgOn('categories')) style="display:none" @endif href="{{ route('category.show', $post->category->slug) }}" class="badge bg-primary-subtle text-primary text-decoration-none">{{ $post->category->name }}</a>
+                <a class="bs-bsg-meta badge bg-primary-subtle text-primary text-decoration-none" data-bs-sg="categories" @if(!$bsSgOn('categories')) style="display:none" @endif href="{{ route('category.show', $post->category->slug) }}">{{ $post->category->name }}</a>
             @endif
         </div>
 
