@@ -34,6 +34,14 @@ class FooterBars
     }
 
     /**
+     * حالت رنگی Bootstrap نوار بالای پاورقی: 'light' روی پس‌زمینه‌ی روشن پاورقی، وگرنه 'dark'.
+     */
+    public static function theme(): string
+    {
+        return bs_is_light_color((string) Setting::get('bootstrap_theme_footer_bg_color', '#212529')) ? 'light' : 'dark';
+    }
+
+    /**
      * نوار (یا رشته‌ی خالی) + در حالت تأخیر، اسکریپت ساختش درست بعد از خودِ نوار.
      *
      * @param  string  $settingBase  footer_top / footer_bottom
@@ -44,6 +52,12 @@ class FooterBars
         // بدون partial ساخت (مثلاً تم دیگه‌ای فعاله) template هرگز باز نمی‌شد ⇒ بدون تأخیر
         $delay = self::delayEnabled() && view()->exists(self::ASSETS);
         $bar = bs_render_bar($settingBase, $zonePrefix, $delay);
+        if ($bar !== '' && $zonePrefix === 'foottop') {
+            // (تصمیم کاربر ۲۰۲۶-۱۰-۱۷) نوار بالای پاورقی همرنگ پاورقی: پس‌زمینه با CSS `:where(.bsc-bar-foottop)` لایوت،
+            // رنگ متن/لینک/منوی کشویی با حالت رنگی خودِ Bootstrap بر اساس روشنایی پس‌زمینه‌ی پاورقی (همون معیار
+            // .bs-footer-light). آینه‌ی JS: bscEnsureBarZone (BSC_FOOTER_THEME) در layouts/app.blade.php.
+            $bar = preg_replace('/data-bsc-bar="foottop"/', 'data-bsc-bar="foottop" data-bs-theme="' . self::theme() . '"', $bar, 1);
+        }
         if ($bar === '' || ! $delay || ! str_contains($bar, 'bs-fb-tpl')) {
             return $bar;
         }
