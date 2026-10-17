@@ -49,7 +49,10 @@
      `.pbc-page[data-page="project-single-settings"] .pbc-check-row span` (بالای bootstrap-customizer.blade.php)
      + `title="{{ $bfLabel }}"` روی `.pbc-check-row` اضافه شد؛ «عنوان نوشته های مرتبط» (input ثابت
      ۱۶۰px، لیبل ۴کلمه‌ای جا نمی‌شد) → عرض input به ۱۳۰px کم شد (عیناً الگوی blog-single-settings)،
-     لیبل nowrap شد. --}}
+     لیبل nowrap شد.
+     audit دوم (۲۰۲۶-۱۰-۱۷، متدولوژی رسمی چک‌لیست ۱۶موردی): تنها باگ واقعی = مورد ۱ («عنوان نوشته
+     های مرتبط» بدون maxlength سمت کلاینت، سرور max:200 ⇒ ۴۲۲ کل انتشار) ⇒ maxlength="200" اضافه
+     شد. جزئیات کامل: CHANGELOG-ARCHIVE.md زیر همین عنوان. --}}
 <div class="pbc-page" data-page="project-single-settings">
     <div class="pbc-crumb" data-goto="project"><i class="ti ti-arrow-big-right-lines"></i><span>پروژه‌ها - تنظیمات برای هر نوشته</span></div>
 
@@ -127,7 +130,7 @@
     <div class="pbc-field">
         <div class="pbc-field-label">
             <span style="white-space:nowrap">عنوان نوشته های مرتبط</span>
-            <input type="text" class="pb-input" style="width:130px" id="pbcProjectSingleRelatedTitle" value="{{ $settings['project_single_related_title'] }}">
+            <input type="text" class="pb-input" style="width:130px" id="pbcProjectSingleRelatedTitle" maxlength="200" value="{{ $settings['project_single_related_title'] }}">
         </div>
     </div>
 </div>

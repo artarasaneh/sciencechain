@@ -46,6 +46,29 @@ test('every project-single-settings field is persisted as its own setting on pub
         ->and(Setting::get('bootstrap_theme_project_single_related_title'))->toBe('نمونه‌کارهای نزدیک');
 });
 
+/**
+ * 🐛 رفع شد (audit دوم ۲۰۲۶-۱۰-۱۷): «عنوان نوشته های مرتبط» سمت پنل هیچ `maxlength` نداشت
+ * (سرور `max:200` دارد) ⇒ تایپ بیش از ۲۰۰ کاراکتر کل درخواست «انتشار» را ۴۲۲ می‌کرد و همه‌ی
+ * تغییرات دیگرِ همان انتشار (مثلاً «نوارکناری») را هم از دست می‌داد.
+ */
+test('the panel input has a client-side maxlength matching the server rule (200)', function () {
+    pssActingAdmin($this);
+
+    $html = $this->get('/admin/themes/bootstrap-classic/customizer')->assertOk()->getContent();
+
+    expect($html)->toContain('id="pbcProjectSingleRelatedTitle" maxlength="200"');
+});
+
+test('publishing a related-title longer than 200 chars 422s and does not silently save it', function () {
+    pssActingAdmin($this);
+
+    $resp = $this->postJson('/admin/themes/bootstrap-classic/customizer', pssBase() + [
+        'project_single_related_title' => str_repeat('ط', 201),
+    ]);
+
+    $resp->assertStatus(422)->assertJsonValidationErrors(['project_single_related_title']);
+});
+
 test('a publish without the project-single-settings keys leaves them untouched', function () {
     pssActingAdmin($this);
     Setting::set('bootstrap_theme_project_single_sidebar', 'left');
