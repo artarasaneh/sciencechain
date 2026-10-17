@@ -82,7 +82,7 @@ export function initGeneralLayoutMenus({ draft, sendPreview }) {
  * @param {{draft: Object, sendPreview: Function, wireWidthPair: Function}} deps
  */
 export function initGeneralLayoutExtras({ draft, sendPreview, wireWidthPair }) {
-    wireWidthPair('pbcSiteWidthNum', 'pbcSiteWidthRange', 'site_width');
+    wireWidthPair('pbcSiteWidthNum', 'pbcSiteWidthRange', 'site_width', true);
 
     function wireBoolGroup(groupId, field) {
         const group = document.getElementById(groupId);

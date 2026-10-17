@@ -39,10 +39,14 @@ export function initCookieNoticeSection({ draft, sendPreview }) {
         fields.style.display = this.value === 'disabled' ? 'none' : '';
         send();
     });
-    document.getElementById('pbcCookieDays').addEventListener('input', function () {
-        const n = parseInt(this.value, 10);
-        if (n > 0) draft.cookie_days = n;
+    // 🐛 ۲۰۲۶-۱۰-۱۷: عدد بزرگ‌تر از سقف (CookieConsent::MAX_DAYS) کل «انتشار» رو ۴۲۲ می‌کرد ⇒ محدود به بازه‌ی باکس
+    const cookieDays = document.getElementById('pbcCookieDays');
+    cookieDays.addEventListener('input', function () {
+        const n = Math.round(+this.value);
+        if (this.value.trim() === '' || !Number.isFinite(n)) return;
+        draft.cookie_days = Math.min(+this.max, Math.max(+this.min || 1, n));
     });
+    cookieDays.addEventListener('change', function () { this.value = draft.cookie_days; });
     document.getElementById('pbcCookieFab').addEventListener('change', function () {
         draft.cookie_fab = this.checked;
         send();

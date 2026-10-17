@@ -110,11 +110,11 @@ export function initBlogArchiveSettingsSection({ draft, sendPreview, wireTextGri
     document.getElementById('pbcBlogImageSize').addEventListener('change', function () {
         draft.blog_archive_image_size = this.value;
     });
-    wireNumRangePair('pbcBlogPostsPerPageNum', 'pbcBlogPostsPerPageRange', 'blog_archive_posts_per_page');
+    wireNumRangePair('pbcBlogPostsPerPageNum', 'pbcBlogPostsPerPageRange', 'blog_archive_posts_per_page', true);
     document.getElementById('pbcBlogExcerptBy').addEventListener('change', function () {
         draft.blog_archive_excerpt_by = this.value;
     });
-    wireNumRangePair('pbcBlogExcerptLengthNum', 'pbcBlogExcerptLengthRange', 'blog_archive_excerpt_length');
+    wireNumRangePair('pbcBlogExcerptLengthNum', 'pbcBlogExcerptLengthRange', 'blog_archive_excerpt_length', true);
     document.getElementById('pbcBlogReadmoreText').addEventListener('input', function () {
         draft.blog_archive_readmore_text = this.value;
     });

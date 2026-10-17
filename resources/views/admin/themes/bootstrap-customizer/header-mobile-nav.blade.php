@@ -118,7 +118,7 @@
                         <div class="pbc-field">
                             <div style="display:flex;align-items:center;justify-content:space-between">
                                 <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">اندازه آیکون</label>
-                                <input type="number" class="pb-input" id="pbcMobileNavExpandIconSizeNum" style="width:70px;flex:none" min="8">
+                                <input type="number" class="pb-input" id="pbcMobileNavExpandIconSizeNum" style="width:70px;flex:none" min="8" max="200">
                             </div>
                             <input type="range" class="pb-slider" id="pbcMobileNavExpandIconSizeRange" min="8" max="80" step="1" style="width:100%;margin-top:8px">
                         </div>

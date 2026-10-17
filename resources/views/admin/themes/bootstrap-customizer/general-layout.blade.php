@@ -91,7 +91,7 @@
                 <div class="pbc-field">
                     <div style="display:flex;align-items:center;justify-content:space-between">
                         <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">عرض سایت</label>
-                        <input type="number" class="pb-input" id="pbcSiteWidthNum" style="width:70px;flex:none" min="0">
+                        <input type="number" class="pb-input" id="pbcSiteWidthNum" style="width:70px;flex:none" min="320" max="3000">
                     </div>
                     <input type="range" class="pb-slider" id="pbcSiteWidthRange" min="960" max="1920" step="10" style="width:100%;margin-top:8px">
                 </div>
