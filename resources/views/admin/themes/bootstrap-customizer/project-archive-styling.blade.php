@@ -22,22 +22,28 @@
      پیش‌ترِ «وبلاگ ‹ استایل دهی به آرشیو» به «آیکون ادامه
      مطلب» نام‌گذاری شد (نه یک «آیکون» دوم گنگ) — گزارش‌شده،
      نه حدس کورکورانه، چون این پروژه دقیقاً همون جفت
-     «ادامه‌مطلب»/«آیکون‌ادامه‌مطلب» رو قبلاً برای وبلاگ داشت. --}}
+     «ادامه‌مطلب»/«آیکون‌ادامه‌مطلب» رو قبلاً برای وبلاگ داشت.
+
+     audit دوم (۲۰۲۶-۱۰-۱۷): چک‌لیست ۱۶موردی اجرا شد؛ تنها باگ واقعی = مورد ۱۶
+     (هندسه). جزئیات کامل: CHANGELOG-ARCHIVE.md زیر همین عنوان. --}}
             <div class="pbc-page" data-page="project-archive-styling">
                 <div class="pbc-crumb" data-goto="project"><i class="ti ti-arrow-big-right-lines"></i><span>پروژه‌ها - استایل دهی آرشیو</span></div>
 
                 <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="project-archive-container"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-posts"><i class="fa-regular fa-file-lines"></i><span>نوشته ها</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-icon"><i class="fa-regular fa-star"></i><span>آیکون</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-image"><i class="fa-regular fa-image"></i><span>تصویر</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-title"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-meta"><i class="fa-solid fa-table-cells"></i><span>متا</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-readmore"><i class="fa-solid fa-angle-left"></i><span>ادامه مطلب</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-readmore-icon"><i class="fa-regular fa-hand-pointer"></i><span>آیکون ادامه مطلب</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-meta-avatar"><i class="fa-regular fa-user"></i><span>آواتار</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-meta-author"><i class="fa-regular fa-user"></i><span>نویسنده</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-meta-date"><i class="fa-regular fa-calendar"></i><span>تاریخ</span></div>
-                    <div class="pbc-tile" data-gse-open="project-archive-excerpt"><i class="fa-regular fa-file-word"></i><span>چکیده</span></div>
+                    <div class="pbc-tile" data-gse-open="project-archive-container" title="کانتینر"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
+                    <div class="pbc-tile" data-gse-open="project-archive-posts" title="نوشته ها"><i class="fa-regular fa-file-lines"></i><span>نوشته ها</span></div>
+                    <div class="pbc-tile" data-gse-open="project-archive-icon" title="آیکون"><i class="fa-regular fa-star"></i><span>آیکون</span></div>
+                    <div class="pbc-tile" data-gse-open="project-archive-image" title="تصویر"><i class="fa-regular fa-image"></i><span>تصویر</span></div>
+                    <div class="pbc-tile" data-gse-open="project-archive-title" title="عنوان"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
+                    <div class="pbc-tile" data-gse-open="project-archive-meta" title="متا"><i class="fa-solid fa-table-cells"></i><span>متا</span></div>
+                    <div class="pbc-tile" data-gse-open="project-archive-readmore" title="ادامه مطلب"><i class="fa-solid fa-angle-left"></i><span>ادامه مطلب</span></div>
+                    {{-- 🐛 رفع شد (audit دوم ۲۰۲۶-۱۰-۱۷، RULES.md ۲.۲): اندازه‌گیری واقعی (Playwright، 1400px) نشون داد متن این
+                         کاشی تنها موردیه که واقعاً truncate می‌شه (scrollWidth 90px > clientWidth 73px) و بدون title هیچ
+                         راهی برای دیدن متن کامل نبود — دقیقاً همون باگ «وبلاگ ‹ استایل دهی به آرشیو» audit دوم. --}}
+                    <div class="pbc-tile" data-gse-open="project-archive-readmore-icon" title="آیکون ادامه مطلب"><i class="fa-regular fa-hand-pointer"></i><span>آیکون ادامه مطلب</span></div>
+                    <div class="pbc-tile" data-gse-open="project-archive-meta-avatar" title="آواتار"><i class="fa-regular fa-user"></i><span>آواتار</span></div>
+                    <div class="pbc-tile" data-gse-open="project-archive-meta-author" title="نویسنده"><i class="fa-regular fa-user"></i><span>نویسنده</span></div>
+                    <div class="pbc-tile" data-gse-open="project-archive-meta-date" title="تاریخ"><i class="fa-regular fa-calendar"></i><span>تاریخ</span></div>
+                    <div class="pbc-tile" data-gse-open="project-archive-excerpt" title="چکیده"><i class="fa-regular fa-file-word"></i><span>چکیده</span></div>
                 </div>
             </div>
