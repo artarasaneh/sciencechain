@@ -1,4 +1,38 @@
             {{-- ═══ سطح ۳ — فروشگاه ‹ تنظیمات بایگانی (Capture299) ═══
+
+                 ▓▓ نقشه‌ی کامل فایل‌های این بخش (برای هر تغییری فقط همین‌ها) ▓▓
+                 این نقشه فقط برای بلوک data-page="shop-archive-settings" (همین بلوک) است؛
+                 بلوک خواهر data-page="shop-archive-styling" پایین‌تر در همین فایل و فایل
+                 resources/js/bootstrap-customizer/gse-targets-shop-archive.js کاملاً جدا و
+                 خارج از این نقشه‌اند (جداسازی مستقل خودشان، هنوز انجام نشده).
+                 ① پنل (ظاهر):         همین فایل — بلوک data-page="shop-archive-settings"
+                 ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/shop-archive-settings.js
+                                        (کلیدهای draft + رفتار پنل + ارسال پیش‌نمایش بعد از لود آیفریم)
+                 ③ ذخیره (PHP):         BootstrapCustomizerController — shopArchiveSettings() / shopArchiveRules() /
+                                        applyShopArchiveSettings() (طبق RULES.md ۴.۸ داخل همون کنترلر —
+                                        grep: shopArchive؛ این سه متد همچنان کل منوی سطح‌بالای «فروشگاه» را هم
+                                        پوشش می‌دهند، نه فقط این زیربخش)
+                 ④ مقادیر محاسبه‌ای سایت: app/Support/ShopArchive.php
+                 ⑤ رندر آرشیو فروشگاه:  resources/themes/bootstrap-classic/views/vendor/shop/front/shop/index.blade.php
+                                        (مارک‌آپ خودش جدا نشد — این فایل خودش قبلاً مستقل/تک‌منظوره‌ست و علاوه‌براین
+                                        با تنظیمات «شوپ ‹ کاتالوگ محصول»/«شوپ ‹ تنظیمات برای هر نوشته» (خارج از scope)
+                                        تنگاتنگ هم‌بافته — همون استثنای RULES.md ۴.۱۰.۶ که برای «وبلاگ ‹ تنظیمات
+                                        بایگانی» هم به کار رفت)
+                 ⑥ پیش‌نمایش زنده‌ی سایت: resources/themes/bootstrap-classic/views/frontend/partials/_shop_archive_settings_preview.blade.php
+                 ⑦ تست:                 tests/Feature/CustomizerShopArchiveSettingsTest.php
+                 نقاط اتصال مشترک (فقط یک خط، معمولاً دست نزن): @include همین فایل در
+                 bootstrap-customizer.blade.php؛ import/صدا زدن در bootstrap-customizer.js؛ @include ⑥
+                 در layouts/app.blade.php قالب + شاخه‌ی msg.field === 'shop_archive' در همون listener.
+                 ⚠️ دست‌نخورده (چندبخشی/مشترک یا خارج از scope، طبق RULES.md ۴.۱۰.۶):
+                 GSE_TARGETS['shop-archive-*']/shop_archive_*_style («فروشگاه ‹ استایل دهی آرشیوی»،
+                 زیربخش خواهر)؛ ۴ فیلد «نسخه حساب و پرداخت»
+                 (cart_order_number_enabled/cart_related_products_enabled/checkout_steps/translate_checkout)
+                 که پیش‌نمایششان همچنان با sendShopCheckoutPreview («فروشگاه ‹ تسویه‌حساب»، هنوز جدا
+                 نشده) می‌رود؛ shop_single_priced_or_numeric/shop_catalog_shop_view/category_view/
+                 default_sort که در payload پیش‌نمایش این بخش خوانده می‌شوند ولی مالک بخش‌های خواهر
+                 دیگرند؛ ثابت‌های کنترلر BLOG_ARCHIVE_TITLE_TYPE_OPTIONS/BLOG_ARCHIVE_SIDEBAR_OPTIONS
+                 (reuse از «وبلاگ ‹ تنظیمات بایگانی»، طبق تصمیم کاربر زیر).
+
                  «نوع عنوان»/«نوارکناری»: عیناً همون دو آرایه‌ی PHP «وبلاگ ‹
                  تنظیمات بایگانی» ($bcBlogTitleTypeOptions/
                  $bcBlogSidebarOptions) reuse شدن — دقیقاً همون کاری که
