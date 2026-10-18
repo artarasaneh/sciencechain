@@ -219,6 +219,8 @@ Route::prefix('admin')
         Route::post('themes/bootstrap-classic/customizer/project-title-image', [BootstrapCustomizerController::class, 'uploadProjectArchiveTitleImage'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.project-title-image');
         // «هویت سایت» — آپلود «نمادک سایت» با کوچک‌سازی خودکار (App\Support\BrandingImageUpload، audit دوم ۲۰۲۶-۱۰-۱۷)
         Route::post('themes/bootstrap-classic/customizer/site-identity-icon', [BootstrapCustomizerController::class, 'uploadSiteIdentityIcon'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.site-identity-icon');
+        // «فروشگاه ‹ تنظیمات برای هر نوشته» — آپلود «تصویر کارت‌های ایمن» با کوچک‌سازی خودکار (App\Support\ShopSingle::storeTrustBadgesImage)
+        Route::post('themes/bootstrap-classic/customizer/shop-single-trust-badges-image', [BootstrapCustomizerController::class, 'uploadShopSingleTrustBadgesImage'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.shop-single-trust-badges-image');
 
         // ماژول‌ها
         Route::get('modules', [ModuleController::class, 'index'])->name('modules.index');

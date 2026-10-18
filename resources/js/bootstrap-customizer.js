@@ -1829,7 +1829,24 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('pbcShopSingleTrustBadgesTitle').addEventListener('input', function () {
         draft.shop_single_trust_badges_title = this.value;
     });
-    wireImageUploadField('pbcShopSingleTrustBadgesImagePick', 'pbcShopSingleTrustBadgesImageFile', 'pbcShopSingleTrustBadgesImageUrl', 'shop_single_trust_badges_image');
+    // «تصویر کارت‌های ایمن»: فایل واقعی روی سرور با کوچک‌سازی خودکار
+    // (uploadShopSingleTrustBadgesImage، بلندترین ضلع ۱۲۰۰) — نه data-URI؛
+    // عیناً الگوی «فروشگاه ‹ تنظیمات بایگانی» ‹ «تصویر دلخواه».
+    document.getElementById('pbcShopSingleTrustBadgesImagePick').addEventListener('click', () => document.getElementById('pbcShopSingleTrustBadgesImageFile').click());
+    document.getElementById('pbcShopSingleTrustBadgesImageFile').addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const pick = document.getElementById('pbcShopSingleTrustBadgesImagePick');
+        pick.textContent = '…'; pick.disabled = true;
+        uploadBrandingImage(file, window.pbcShopSingleTrustBadgesImageUploadUrl, 1200)
+            .then(url => {
+                document.getElementById('pbcShopSingleTrustBadgesImageUrl').value = url;
+                draft.shop_single_trust_badges_image = url;
+                sendShopSinglePreview();
+            })
+            .catch(err => alert(err.message))
+            .finally(() => { pick.textContent = 'بارگذاری'; pick.disabled = false; this.value = ''; });
+    });
     wirePillToggle('pbcShopSinglePhoneHelpBox', 'shop_single_phone_help_box');
     document.getElementById('pbcShopSingleProductTabsLayout').addEventListener('change', function () {
         draft.shop_single_product_tabs_layout = this.value;
@@ -1858,7 +1875,7 @@ document.addEventListener('DOMContentLoaded', function () {
         draft.shop_single_faq_items.forEach((it, i) => {
             const row = document.createElement('div');
             row.style.cssText = 'border:1px solid #333e4d;border-radius:6px;padding:8px;margin-bottom:6px';
-            row.innerHTML = '<div style="display:flex;gap:6px;margin-bottom:6px"><input type="text" class="pb-input" data-faq-q placeholder="پرسش" style="flex:1"><button type="button" class="pbc-btn-small" data-faq-del title="حذف" style="flex:none">✕</button></div><textarea class="pb-input" data-faq-a placeholder="پاسخ" style="width:100%;min-height:60px;height:auto"></textarea>';
+            row.innerHTML = '<div style="display:flex;gap:6px;margin-bottom:6px"><input type="text" class="pb-input" data-faq-q maxlength="200" placeholder="پرسش" style="flex:1"><button type="button" class="pbc-btn-small" data-faq-del title="حذف" style="flex:none">✕</button></div><textarea class="pb-input" data-faq-a maxlength="2000" placeholder="پاسخ" style="width:100%;min-height:60px;height:auto"></textarea>';
             row.querySelector('[data-faq-q]').value = it.q || '';
             row.querySelector('[data-faq-a]').value = it.a || '';
             row.querySelector('[data-faq-q]').addEventListener('input', function () { draft.shop_single_faq_items[i].q = this.value; setTimeout(sendShopSinglePreview, 0); });

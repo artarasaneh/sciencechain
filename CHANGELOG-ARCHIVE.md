@@ -23985,8 +23985,131 @@ E2E Playwright مستقل برای این بخش ساخته **نشد** — عی�
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تنظیمات برای هر نوشته» — audit دوم + ۲ باگ واقعی رفع شد — ۲۰۲۶-۱۰-۱۸
+
+کاربر خواست `docs/CUSTOMIZER-AUDIT-PROMPT.md` دقیقاً دنبال بشه روی بخش «فروشگاه ‹ تنظیمات برای هر
+نوشته» (`data-page="shop-single-settings"`). طبق قدم ۰.۳ پرامپت audit، اول با `grep` روی
+`CHANGELOG-ARCHIVE.md` وضعیت قبلی چک شد: این بخش قبلاً (۲۰۲۶-۱۰-۰۳) یک audit کامل داشته —
+هر ۳۱ فیلد end-to-end تست شده بودن (UI واقعی، DB، رندر واقعی روی `/asus-vivobook-15`)، یک باگ
+محتوا (HTML خراب پیش‌فرض تب «ارسال و بازگردانی») رفع شده بود، و جداسازی طبق RULES.md ۴.۸ (نه
+۴.۱۰ کامل) انجام شده بود — **صفر باگ کد** در اون سشن پیدا شده بود.
+
+### قدم ۰.۴ — وضعیت جداسازی: فقط ۴.۸، نه ۴.۱۰ کامل
+بلوک Blade از قبل فایل مستقل داشت (`shop-single-settings.blade.php`) و PHP سه متد خصوصی داخل
+کنترلر (`shopSingleSettingsDefaults()`/`Rules()`/`applyShopSingleSettings()`) — هر دو طبق
+RULES.md ۴.۸/بند ۳ قانون ۴.۱۰ درست بودن. ولی: (الف) هیچ `app/Support/{Name}.php`ای نبود (بند ۴
+قانون ۴.۱۰)، (ب) هیچ کامنت «نقشه‌ی کامل فایل‌های این بخش» نبود (بند ۵)، (ج) JS هنوز کامل داخل
+مونولیت `bootstrap-customizer.js` بود، نه یک ماژول `sections/shop-single-settings.js` مستقل
+(بند ۲) — برخلاف خیلی از بخش‌های دیگه که امروز/اخیراً این مرحله رو گذروندن.
+
+### قدم ۱ — audit واقعی (۱۶ کلاس باگ چک‌لیست، با تمرکز روی چیزی که سشن قبلی بازتولید نکرده بود)
+
+#### 🐛 باگ واقعی ۱ — ۸ فیلد متنی/textarea + ردیف‌های repeater بدون `maxlength` سمت کلاینت
+سشن قبلی (۲۰۲۶-۱۰-۰۳) تست end-to-end کرده بود ولی **صریحاً fuzz تایپ بیش‌ازحد نکرده بود** (طبق
+روایت خودش، فقط مقادیر متمایز معمولی تست شده بودن، نه مقدار بیرون از `max:`). با چک مستقیم کد:
+هیچ‌کدوم از این ۸ فیلد (+ ۲ فیلد repeater JS-generated) `maxlength` نداشتن، در حالی که
+`shopSingleSettingsRules()` برای هر کدوم یک `max:` واقعی داشت:
+
+| فیلد | قانون سرور | قبل |
+|---|---|---|
+| `shop_single_countdown_title` | ۲۰۰ | بدون `maxlength` |
+| `shop_single_generic_content_after_meta` | ۵۰۰۰ | بدون `maxlength` |
+| `shop_single_trust_badges_title` | ۲۰۰ | بدون `maxlength` |
+| `shop_single_trust_badges_image` | ۶۰۰۰۰ | بدون `maxlength` |
+| `shop_single_size_guide_tab_title` | ۲۰۰ | بدون `maxlength` |
+| `shop_single_size_guide_html` | ۵۰۰۰ | بدون `maxlength` |
+| `shop_single_faq_tab_title` | ۲۰۰ | بدون `maxlength` |
+| `shop_single_shipping_returns_tab_title` | ۲۰۰ | بدون `maxlength` |
+| `shop_single_shipping_returns_content` | ۵۰۰۰ | بدون `maxlength` |
+| `shop_single_faq_items.*.q` (repeater، JS) | ۲۰۰ | بدون `maxlength` |
+| `shop_single_faq_items.*.a` (repeater، JS) | ۲۰۰۰ | بدون `maxlength` |
+
+بازتولید واقعی: Playwright روی سرور واقعی، تایپ ۲۵۰ کاراکتر در `shop_single_countdown_title` +
+کلیک «انتشار» → پاسخ واقعی `422`: *«The shop single countdown title field must not be greater
+than 200 characters.»* — دقیقاً همون کلاس باگ «فروشگاه ‹ تنظیمات بایگانی»/«وبلاگ»/«پروژه‌ها»/
+«فهرست‌ها» (کل «انتشار» شکست می‌خورد، نه فقط همون فیلد، چون همه‌ی کلیدهای dirty یک‌جا پست می‌شن).
+
+**رفع:** `maxlength` دقیقاً مطابق قانون سرور به هر ۹ فیلد (Blade) + ۲ فیلد repeater
+(`renderFaqItems()` در `bootstrap-customizer.js`) اضافه شد. بعد از رفع: همون فیلدها دوباره با
+همون متن بلند fuzz شدن — مقدار واقعی در input به حد مجاز clamp شد، انتشار `200`.
+
+#### 🐛 باگ واقعی ۲ — «تصویر کارت‌های ایمن» هنوز data-URI قدیمی بود
+آیتم شناخته‌شده‌ی `docs/CUSTOMIZER-AUDIT-PROMPT.md` («آپلود data-URI هنوز در این فیلدها») این
+فیلد رو صریحاً برای «مرحله‌ی بخش خودش» queue کرده بود. چک شد: `wireImageUploadField(...)`
+هنوز روی این فیلد صدا زده می‌شد (سقف کلاینت ۴۵KB، سقف سرور ۶۰۰۰۰ کاراکتر — هنوز بدون
+`maxlength` هم مسئله‌ساز بود). **رفع (عیناً الگوی «هویت سایت ‹ آیکون»/«فروشگاه ‹ تنظیمات
+بایگانی ‹ تصویر دلخواه»):**
+- `app/Support/ShopSingle.php` (جدید) — `storeTrustBadgesImage()` که `BrandingImageUpload::store()`
+  رو با پیشوند `shop_single_trust_badges_` و بلندترین ضلع **۱۲۰۰px** صدا می‌زنه (تفسیر گزارش‌شده،
+  نه حدس کورکورانه: بین سقف آیکون‌های کوچک ۵۱۲px و بنر تمام‌عرض آرشیو ۱۹۲۰px — این تصویر یک
+  نوار افقی «نشان‌های اعتماد» داخل ستون محصوله، نه یک آیکون تکی و نه یک بنر تمام‌صفحه؛ چون
+  `maxSide` فقط یک سقف ایمنیِ کوچک‌سازیه و تصاویر معمولی اصلاً بهش نمی‌رسن، ریسک این تفسیر پایینه).
+- متد کنترلر `uploadShopSingleTrustBadgesImage()` + route
+  `themes.bootstrap.customizer.shop-single-trust-badges-image` (دقیقاً عیناً الگوی
+  `uploadSiteIdentityIcon`/`site-identity-icon`).
+- JS: `wireImageUploadField(...)` روی این فیلد حذف شد، جایگزین با سیم‌کشی واقعی
+  `uploadBrandingImage()` (کتابخونه‌ی مشترک از قبل import‌شده، مصرف‌کننده‌ی دیگرش «فروشگاه ‹
+  تنظیمات بایگانی ‹ تصویر دلخواه»).
+
+بازتولید/تست واقعی: آپلود یک PNG واقعی از طریق دکمه‌ی «بارگذاری» → URL برگشتی
+`/uploads/branding/shop_single_trust_badges_<uuid>.png` (نه `data:`)، با `curl` تأیید شد روی
+سرور واقعاً `200` قابل‌دسترسیه.
+
+### قدم ۲ — چک‌لیست باقی‌مانده (بدون یافته‌ی جدید)
+geometry (۱۲۸۰/۳۹۰px، Playwright): صفر اسکرول افقی، ۳۷ id بدون تکرار، صفر دکمه‌ی فقط‌آیکون بدون
+`aria-label`/`title`. `resendShopSinglePreview`/`sendShopSinglePreview` از قبل در بلوک
+`iframe.addEventListener('load', ...)` بود (خط ۱۴۴۰، قبل از این audit هم درست). «محصول قیمتی یا
+عددی؟» (تفسیر سشن قبلی، بدون اعتراض/اصلاح جدید) دست‌نخورده موند.
+
+### قدم ۳ — ⚠️ جداسازی کامل RULES.md ۴.۱۰ ناتمام ماند (گزارش، نه پیاده‌سازی خودسرانه)
+سیم‌کشی JS این بخش (۱۴۵ خط در `bootstrap-customizer.js`، شامل تابع `renderFaqItems()`) هنوز به
+یک ماژول `sections/shop-single-settings.js` مستقل منتقل نشده — برخلاف بند ۲ قانون ۴.۱۰. دلیل
+توقف: این ۱۴۵ خط با ۱۹ کلید `GSE_TARGETS['shop-single-*']` (که در واقع متعلق به صفحه‌ی خواهرِ
+«طرح‌ها برای هر نوشته»ست، نه این صفحه — در `gse-targets-shop-single.js` تعریف شدن) در همون
+بخش از فایل درهم‌تنیده‌ست؛ جداسازی امن و بدون رگرسیون نیاز به یک اثبات «بدون تغییر» بزرگ‌تر و
+دیف بزرگ‌تری داره (طبق RULES.md ۶ «hard limit خط دیف» و این‌که خودِ جداسازی هم باید commit جدا
+از باگ‌فیکس‌ها باشه). به‌جای حدس زدن که آیا کاربر این حجم دیف اضافه رو همین حالا می‌خواد، در
+`docs/CUSTOMIZER-AUDIT-PROMPT.md` زیر «منتظر تصمیم کاربر» queue شد — کامنت «نقشه‌ی کامل
+فایل‌های این بخش» بالای `shop-single-settings.blade.php` این ناقص‌بودن رو صریح مستند می‌کنه
+تا سشن بعدی که سراغ این فایل میره گمراه نشه.
+
+### تست‌ها
+- `tests/Feature/CustomizerShopSingleSettingsTest.php` (جدید، ۴ تست): HTML پنل `maxlength` درست
+  رو برای هر ۸ فیلد دارد؛ قانون سرور هنوز پابرجاست (regression pin، شامل یک مورد از
+  `shop_single_faq_items.0.q`)؛ آپلود «تصویر کارت‌های ایمن» فایل واقعی (نه data-URI) با سایز
+  ۱۲۰۰px ذخیره می‌کند، نیاز به auth دارد، فایل غیرتصویری را رد می‌کند؛ انتشار بدون این کلیدها
+  دست‌نخورده می‌ماند.
+- `e2e/customizer-shop-single-settings-fuzz.spec.mjs` (جدید، ۲ تست): هر ۹ فیلد (Blade) +
+  ردیف FAQ repeater با متن بلند fuzz می‌شن، مقدار واقعی input به حد مجاز clamp می‌شه، و
+  «انتشار» واقعی `200` برمی‌گرده (بدون دیالوگ خطا). ⚠️ همون باگ محیطیِ از‌قبل‌شناخته‌شده‌ی
+  sandbox این جلسه (`chrome-headless-shell` نصب نیست) مانع اجرای `npx playwright test` بود؛
+  منطق دقیقاً همین دو تست با Playwright خام (`executablePath: '/opt/pw-browsers/chromium'`)
+  جدا اجرا و PASS شد.
+
+Pest نهایی: **۶۵۴ → ۶۵۸ سبز** (۴ تست جدید)، صفر رگرسیون. `storage/logs/laravel.log` بدون خطای
+جدید مرتبط. DB با `mysqldump` baseline قبل از شروع گرفته شد؛ تنها تغییرات موقت (مقدار تست
+`shop_single_countdown_title`، ردیف `shop_single_faq_items`، فایل آپلودی تست) با id/نام دقیق
+reverted/حذف شدن — صفر پاک‌سازی گروهی.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/views/admin/themes/bootstrap-customizer/shop-single-settings.blade.php` (ویرایش —
+  ۹ `maxlength` + آپلود واقعی + کامنت «نقشه» کامل)
+- `resources/js/bootstrap-customizer.js` (ویرایش — ۲ `maxlength` در `renderFaqItems()` + سیم‌کشی
+  آپلود واقعی جایگزین `wireImageUploadField`)
+- `app/Support/ShopSingle.php` (جدید)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (ویرایش — متد
+  `uploadShopSingleTrustBadgesImage()` جدید)
+- `routes/web.php` (ویرایش — route جدید)
+- `tests/Feature/CustomizerShopSingleSettingsTest.php` (جدید)
+- `e2e/customizer-shop-single-settings-fuzz.spec.mjs` (جدید)
+- `docs/CUSTOMIZER-AUDIT-PROMPT.md` (ویرایش — «فهرست کارهای باقی‌مانده» + آیتم جدید «منتظر
+  تصمیم کاربر» برای جداسازی JS)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «فهرست‌ها» — audit دوم؛ 🐛 باگ باز شناخته‌شده‌ی «سطح سوم منو» رفع شد: navbar پیش‌فرض سربرگ (دسکتاپ+آفکانواس موبایل) فقط ۲ سطح رندر می‌کرد ⇒ کلاس `bsc-el-menu` + `bs_bar_menu_child_html()` reuse؛ سطح سوم المان «منو» در ناحیه‌ی چپ هر ۶ نوار ۱۴۳px از لبه‌ی صفحه بیرون می‌زد ⇒ CSS flip فقط برای نواحی چپ؛ 🐛 «برچسب»/«آدرس URL» آیتم منو بدون `maxlength` ⇒ ذخیره‌ی تک‌آیتمی ۴۲۲ می‌کرد ⇒ `maxlength` اضافه شد — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — audit دوم، صفر باگ کد پیدا نشد (قبلاً جداسازی + ۱۶/۲۰ سلکتور واقعی گرفته بود ۲۰۲۶-۱۰-۱۰)؛ اندازه‌گیری واقعی ۱۶ کاشی GSE نشون داد برخلاف سیبلینگ‌های همین روز هیچ‌کدوم truncate نمی‌شن (بدون باگ، بدون title اضافه‌شده)؛ هر ۱۶ سلکتور CSS و geometry دوباره تأیید شد، بدون رگرسیون — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ تنظیمات برای هر نوشته» — audit دوم (قبلاً جداسازی + یک دور دوم غیررسمی ۲۰۲۶-۱۰-۱۰ داشت)؛ 🐛 «عنوان نوشته های مرتبط» بدون `maxlength` سمت کلاینت (سرور `max:200`) ⇒ تایپ >۲۰۰ کاراکتر کل «انتشار» را ۴۲۲ می‌کرد و تغییرات دیگر همون انتشار هم گم می‌شد ⇒ `maxlength="200"`؛ بقیه‌ی چک‌لیست (resend، Honest Gap، تک‌خطی) از قبل درست بود، بدون رگرسیون؛ `project_single_features` بدون ثابت گزینه‌ها همچنان خارج از scope (۳بخشی) — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ استایل دهی آرشیو» — audit دوم (جداسازی از قبل کامل)؛ 🐛 هیچ‌کدوم از ۱۲ کاشی GSE `title` نداشتن و «آیکون ادامه مطلب» واقعاً ellipsis می‌خورد (همون کلاس باگ «وبلاگ ‹ استایل دهی به آرشیو») ⇒ title به هر ۱۲ کاشی اضافه شد؛ تأیید شد سلکتورهای GSE بعد از بازنویسی `projects/index.blade.php` (جلسه‌ی «تنظیمات بایگانی» همین روز) هنوز درست کار می‌کنن، صفر Honest Gap — ۲۰۲۶-۱۰-۱۷

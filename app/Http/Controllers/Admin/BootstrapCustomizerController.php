@@ -3203,6 +3203,15 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
+     * «فروشگاه ‹ تنظیمات برای هر نوشته» — آپلود «تصویر کارت‌های ایمن» با کوچک‌سازی
+     * (App\Support\ShopSingle::storeTrustBadgesImage، بلندترین ضلع ۱۲۰۰) — نه data-URI.
+     */
+    public function uploadShopSingleTrustBadgesImage(Request $request): JsonResponse
+    {
+        return $this->storeBrandingImage($request, 'تصویر کارت‌های ایمن', fn ($file) => \App\Support\ShopSingle::storeTrustBadgesImage($file));
+    }
+
+    /**
      * اعتبارسنجی مشترک آپلود تصاویر قالب (App\Support\BrandingImageUpload) + پاسخ JSON `{url}` یا ۴۲۲ با پیام فارسی.
      *
      * @param  callable(\Illuminate\Http\UploadedFile): string  $store
