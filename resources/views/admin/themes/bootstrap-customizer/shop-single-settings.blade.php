@@ -2,13 +2,12 @@
 
                  ▓▓ نقشه‌ی کامل فایل‌های این بخش (برای هر تغییری فقط همین‌ها) ▓▓
                  ① پنل (ظاهر):         همین فایل
-                 ② پنل (رفتار JS):     resources/js/bootstrap-customizer.js — هنوز داخل مونولیت
-                                        (سیم‌کشی pbcShopSingle*/sendShopSinglePreview/renderFaqItems)؛
-                                        ⚠️ برخلاف بقیه‌ی بخش‌های جدیدتر، هنوز به sections/shop-single-settings.js
-                                        منتقل نشده (RULES.md ۴.۱۰ بند ۲ ناقص — audit ۲۰۲۶-۱۰-۱۸، ۱۴۵ خط
-                                        درهم‌تنیده با ۱۹ GSE_TARGETS خواهرِ «طرح‌ها برای هر نوشته» در
-                                        gse-targets-shop-single.js؛ جداسازی کامل آن یک کار جدا/پرریسک‌تر
-                                        پیشنهاد شد، هنوز تأیید کاربر نگرفته)
+                 ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/shop-single-settings.js
+                                        (کلیدهای draft + رفتار پنل + repeater سوالات متداول + ارسال
+                                        پیش‌نمایش بعد از لود آیفریم — ۲۰۲۶-۱۰-۱۸، طبق تأیید کاربر).
+                                        ⚠️ GSE_TARGETS['shop-single-*'] (۱۹ کلید *_style) در
+                                        gse-targets-shop-single.js متعلق به زیربخش خواهرِ «طرح‌ها برای هر
+                                        نوشته»ست، نه این صفحه — طبق RULES.md ۴.۱۰.۶ آنجا منتقل نشدن
                  ③ ذخیره (PHP):         BootstrapCustomizerController — shopSingleSettingsDefaults() /
                                         shopSingleSettingsRules() / applyShopSingleSettings() (داخل همون
                                         کنترلر، طبق RULES.md ۴.۸/۴.۱۰ بند ۳)
@@ -26,7 +25,8 @@
                  audit اول (۲۰۲۶-۱۰-۰۳): کامل + تست end-to-end هر ۳۱ فیلد، بدون باگ کد. audit دوم
                  (۲۰۲۶-۱۰-۱۸): 🐛 ۸ فیلد متنی/textarea + ردیف‌های repeater «سوالات متداول» بدون
                  maxlength سمت کلاینت ⇒ کل «انتشار» ۴۲۲ می‌کرد ⇒ رفع شد؛ 🐛 «تصویر کارت‌های ایمن»
-                 data-URI قدیمی ⇒ آپلود واقعی. جزئیات کامل: CHANGELOG-ARCHIVE.md.
+                 data-URI قدیمی ⇒ آپلود واقعی؛ + جداسازی کامل RULES.md ۴.۱۰ (ماژول JS مستقل، با تأیید
+                 صریح کاربر). جزئیات کامل: CHANGELOG-ARCHIVE.md.
 
                  «نوارکناری»: عیناً همون $bcBlogSidebarOptions/معماری wireTextGridDropdown که برای
                  «فروشگاه ‹ تنظیمات بایگانی» ساخته شد. «تگ عنوان محصول»: عیناً همون
