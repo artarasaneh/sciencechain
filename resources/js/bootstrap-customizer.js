@@ -1291,7 +1291,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.querySelector('.pbc-body').scrollTop = 0;
         if (name === 'extra-css') initCodeMirrorIfNeeded();
         // «وبلاگ»/«پروژه‌ها»: باز شدن صفحه‌ی تنظیمات، آیفریم را به صفحه‌ی واقعی مربوطه می‌برد (اگر از قبل آنجا نیست)
-        const pvMap = { 'blog-archive-settings': window.pbcPvBlog, 'blog-archive-styling': window.pbcPvBlog, 'blog-single-settings': window.pbcPvBlogPost, 'blog-single-styling': window.pbcPvBlogPost, 'blog-search': window.pbcPvSearch, 'project-archive-settings': window.pbcPvProjects, 'project-archive-styling': window.pbcPvProjects, 'project-single-settings': window.pbcPvProject, 'project-single-styling': window.pbcPvProject };
+        const pvMap = { 'blog-archive-settings': window.pbcPvBlog, 'blog-archive-styling': window.pbcPvBlog, 'blog-single-settings': window.pbcPvBlogPost, 'blog-single-styling': window.pbcPvBlogPost, 'blog-search': window.pbcPvSearch, 'project-archive-settings': window.pbcPvProjects, 'project-archive-styling': window.pbcPvProjects, 'project-single-settings': window.pbcPvProject, 'project-single-styling': window.pbcPvProject, 'shop-archive-settings': window.pbcPvShop, 'shop-archive-styling': window.pbcPvShop };
         if (pvMap[name]) {
             try {
                 const cur = iframe.contentWindow.location.pathname + iframe.contentWindow.location.search;

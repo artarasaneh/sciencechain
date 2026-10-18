@@ -154,6 +154,7 @@
              «نوار بالا»، با zonePrefix مستقل `mobilehdr`. --}}
         window.pbcBarGseSelectors = @json(bs_bar_gse_selectors());
         window.pbcPvBlog = '/blog';
+        window.pbcPvShop = '/shop';
         window.pbcPvBlogPost = @json('/' . (optional(\App\Models\Post::published()->latest('published_at')->first())->slug ?? ''));
         window.pbcPvSearch = '/search?q=a';
         window.pbcPvProjects = @json('/' . (trim((string) \App\Models\Setting::get('bootstrap_theme_project_slug', 'projects'), '/') ?: 'projects'));
