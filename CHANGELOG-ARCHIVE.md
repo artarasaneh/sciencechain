@@ -24477,8 +24477,65 @@ out-of-range؛ رد enum نامعتبر (۴۲۲) در برابر پذیرش مق
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تسویه حساب» — جداسازی کامل RULES.md ۴.۱۰ + audit؛ 🐛 maxlength گم‌شده (هر دو textarea) رفع شد — ۲۰۲۶-۱۰-۱۸
+
+این آخرین زیربخش فروشگاه در لیست audit بود و پیچیده‌ترین مورد این چرخه: ۸ فیلد واقعی
+(۳ دراپ‌داون فیلد فرم + چک‌باکس ستاره + ۲ `<select>` صفحه + ۲ textarea)، یک `sendShopCheckoutPreview()`
+مستقل که در ۲۰۲۶-۱۰-۰۳ قبلاً audit کامل + یک باگ واقعی (`[privacy_policy]` هیچ‌وقت لینک نمی‌شد) رفع
+شده بود، و PHP که از همون تاریخ سطح ۴.۱۰ داشت (۳ متد خصوصی، هرچند از داخل زنجیره‌ی
+`shopArchiveSettings()`/`shopArchiveRules()`/`applyShopArchiveSettings()` صدا زده می‌شن، نه مستقیم
+از `edit()`/`update()`). سمت JS هنوز داخل مونولیت `bootstrap-customizer.js` بود — چون این زیربخش
+هیچ `GSE_TARGETS` ندارد.
+
+**وابستگی متقابل واقعی (حفظ‌شده، نه حدس):** `sendShopCheckoutPreview` مشترک چندبخشی است — ۴ کلید از
+payload آن (`steps`/`trCheckout`/`cartRelated`/`orderNumber`) از `draft.shop_archive_*` («فروشگاه ‹
+تنظیمات بایگانی») می‌آیند؛ `sections/shop-archive-settings.js` همین تابع را به‌عنوان وابستگی
+پارامتری می‌گیرد و صدا می‌زند. `pbcPageSlugMap`/`pbcResolvePageUrl` (برای resolve دو `<select>`
+صفحه به href واقعی) هم منحصراً همین بخش استفاده می‌شدن، منتقل شدن.
+
+**audit واقعی — 🐛 باگ تازه پیدا شد:** هر دو textarea («متن حریم خصوصی»/«متن شرایط و ضوابط») هیچ
+`maxlength` سمت کلاینت نداشتن، در حالی که قانون سرور هر دو `max:2000` است — همون کلاس باگ تکراری
+«۴۲۲ کل انتشار» که این هفته در تقریباً هر بخش دیگر فروشگاه پیدا و رفع شده بود. بازتولید واقعی (Pest):
+پابلیش با ۲۰۰۰ کاراکتر → ۲۰۰، با ۲۰۰۱ کاراکتر → ۴۲۲. رفع: `maxlength="2000"` به هر دو textarea اضافه
+شد؛ با برداشتن موقت فیکس و اجرای دوباره‌ی تست رگرسیون، واقعاً تأیید شد که بدون آن تست fail می‌شود.
+بقیه‌ی فیلدها (۳ دراپ‌داون enum با قانون `in:`، چک‌باکس بولین، ۲ `<select>` با قانون regex
+`^(default|page:\d+)$` که محتوایش کاملاً از JS پر می‌شه) هیچ مسیر ۴۲۲ی از UI معمولی ندارن.
+
+**جداسازی (JS):**
+- `resources/js/bootstrap-customizer/sections/shop-checkout.js` ساخته شد — `shopCheckoutDraft()`،
+  `initShopCheckoutSection({draft, sendPreview, wireTextGridDropdown, renderPatternOptionsJs})`،
+  `resendShopCheckoutPreview(draft, sendPreview)` — عیناً الگوی `shop-single-settings.js`. ۵ لیسنر
+  که قبلاً جدا، نزدیک `initShopArchiveSettingsSection` در مونولیت بودن (طبق کامنت صریح یک جلسه‌ی
+  قبلی: «هنوز جدا نشده، خارج از scope»)، منطقاً با بقیه‌ی همین بخش ادغام شدن — بدون اثر واقعی، چون
+  فقط `addEventListener` روی المان‌های مستقل است.
+- `bootstrap-customizer.js`: `draft` دیگر ۸ کلید را مستقیم از DOM نمی‌خواند؛ تابع محلی
+  `sendShopCheckoutPreview()` به یک wrapper بدون‌آرگومان تبدیل شد؛ دو بلوک سیم‌کشی inline جدا با یک
+  خط `initShopCheckoutSection(...)` جایگزین شدن.
+- پنل (①) دست نخورد (فقط دو `maxlength` فیکس بالا + کامنت)؛ PHP (③)/رندر (④) طبق RULES.md ۴.۱۰.۶
+  دست نخوردند؛ شاخه‌ی auto-navigate iframe («مهم‌ترین قسمت این بخش»، طبق تصریح کاربر ۲۰۲۶-۱۰-۰۳) —
+  مشترک با «صفحه خطا ۴۰۴» — دست نخورد.
+
+**تست جدید:** `tests/Feature/CustomizerShopCheckoutTest.php` (۵ تست — **اولین Pest coverage این
+بخش**): پنل هر ۸ فیلد را دارد؛ regression `maxlength` هر دو textarea با چرخه‌ی ۲۰۰۰/۲۰۰۱ کاراکتر؛
+حالت‌های فیلد (الزامی/پنهان/دلخواه) و ستاره‌ی اجباری واقعاً روی `/checkout/address` واقعی (با سبد
+غیرخالی واقعی) رندر می‌شن؛ لینک واقعی حریم خصوصی روی `/checkout/review` واقعی (با یک صفحه‌ی واقعی،
+regression برای باگ ۲۰۲۶-۱۰-۰۳) — بدون Honest Gap؛ عدم دستکاری کلید در انتشار بدون تغییر.
+
+**اثبات «بدون تغییر»:** `npm run build` موفق (hash جدید)؛ `storage/logs/laravel.log` صفر خطای جدید؛
+کل Pest قبل از این جلسه **۶۸۴ → ۶۸۹ سبز** (۵ تست جدید)، صفر رگرسیون.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/js/bootstrap-customizer/sections/shop-checkout.js` (جدید)
+- `resources/js/bootstrap-customizer.js` (ویرایش — draft/wrapper/init به ماژول جدید اشاره می‌کنن)
+- `resources/views/admin/themes/bootstrap-customizer/shop-checkout.blade.php` (ویرایش — نقشه‌ی کامل
+  + 🐛 `maxlength="2000"` به هر دو textarea اضافه شد)
+- `tests/Feature/CustomizerShopCheckoutTest.php` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- آرت‌منتور ‹ باگ باز «ذخیره با عرض غیرعددی `auto` ⇒ ۵۰۰» رفع شد؛ 🐛 `PageBuilderController::normalizeWidths()` مقدار رشته‌ای را مستقیم به `array_sum`/تقسیم می‌داد ⇒ `TypeError` واقعی (نه فقط warning) روی PHP 8 ⇒ متد کمکی `widthNumber()` اضافه شد (مقدار غیرعددی = ۰، دقیقاً مثل مقدار گم‌شده)؛ اثر جانبی صحیح: داده‌ی قدیمی `auto` با همین ذخیره‌ی بعدی به یک عدد واقعی ترمیم می‌شود — ۲۰۲۶-۱۰-۱۸
 - آرت‌منتور ‹ باگ باز «کاروسل `products-pro` کارت‌های کناری را ۱۲۰px بیرون از کادر نشان می‌دهد» رفع شد؛ 🐛 `$shadowBleedBuffer` همیشه و بی‌شرط ۱۲۰px بود (حتی بدون هیچ سایه‌ای روی کارت‌ها) ⇒ والدِ ویوپورت (`overflow:visible`، عمداً برای BFC) این بافر رو تا جایی که فضا اجازه بده از صفحه بیرون می‌زد (بازتولید شد: هندسه‌ی واقعی DOM، scrollWidth واقعاً از clientWidth بیشتر بود) ⇒ (تصمیم کاربر) بافر دینامیک شد: `pbShadowMaxExtent()` از سایه‌ی واقعاً تنظیم‌شده‌ی بخش «کانتینر» محاسبه می‌کند (spread+blur+max(|x|,|y|)) — بدون سایه ⇒ صفر بافر ⇒ صفر بیرون‌زدگی؛ با سایه ⇒ دقیقاً به اندازه‌ی لازم؛ 🐛 ریشه‌ی دوم و مستقل (دستور کاربر: رفع کن): فلش‌های کاروسل (`arrowsInside=false`، پیش‌فرض) عمداً ۴۶px بیرون از کارت می‌نشینن، هیچ والدی clip نمی‌کرد (عمداً، تا خودِ فلش بریده نشه) ⇒ `html{overflow-x:hidden}` در `layouts/app.blade.php` (تنها جای امن) — با Playwright تأیید شد سربرگ چسبان نمی‌شکنه — ۲۰۲۶-۱۰-۱۸
 - آپلود تصویر/مدیا ‹ باگ باز «CORS بین `localhost:8000` و `127.0.0.1:8000`» رفع شد؛ 🐛 بازتولید واقعی (Playwright، لاگین واقعی، XHR دقیقاً مثل `pbMediaPickerUpload`): روی `localhost:8000`، `/api/builder/media-upload` همیشه URL با origin `127.0.0.1:8000` برمی‌گرداند — ریشه: `config/filesystems.php` دیسک `public` با `'url' => env('APP_URL').'/storage'` مستقل از host واقعی درخواست بود ⇒ حذف کلید `url` (Laravel خودش مسیر نسبی host-agnostic `/storage/...` برمی‌گرداند طبق `FilesystemAdapter::getLocalUrl()`)؛ production دست‌نخورده (یک دامنه‌ی ثابت = همان نتیجه)؛ آپلود پایه (`upload()`/`asset()`) از قبل درست بود، فقط مدیالایبری (`mediaUpload()`/`mediaFiles()`) اثر می‌گرفت — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ استایل دهی آرشیوی» — جداسازی کامل RULES.md ۴.۱۰ (قبلاً فقط audit اول ۲۰۲۶-۱۰-۰۳ با ۴.۸ داشت؛ فایل ترکیبی `gse-targets-shop-archive.js` حذف و جایگزین `sections/shop-archive-styling.js` + partial مستقل `shop-archive-styling.blade.php` شد، عیناً الگوی خواهرهای وبلاگ/پروژه‌ها)؛ audit واقعی هر ۲۴ کاشی GSE — صفر باگ کد پیدا شد (هر ۲۴ سلکتور، شامل هر ۵ طرح نوار دسته‌بندی و پاپ‌آپ‌های «نمایش سریع»/«سبد خرید کوچک»، با grep در مارک‌آپ واقعی تأیید شد؛ end-to-end واقعی Setting→CSS روی `/shop` واقعی تست شد؛ geometry/ellipsis در ۱۲۸۰/۳۹۰px بدون اسکرول افقی)؛ فقط یک کامنت کهنه («selector:null») اصلاح شد — ۲۰۲۶-۱۰-۱۸

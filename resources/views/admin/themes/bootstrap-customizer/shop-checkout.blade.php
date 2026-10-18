@@ -1,10 +1,37 @@
             {{-- ═══ سطح ۳ — فروشگاه ‹ تسویه حساب ═══
-                 طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا
-                 شده (audit کامل + تست end-to-end هر ۸ فیلد + یک باگ واقعی
-                 رفع شد: [privacy_policy] هیچ‌وقت جایگزین نمی‌شد و
-                 shop_checkout_privacy_page اصلاً مصرف نمی‌شد — ۲۰۲۶-۱۰-۰۳).
-                 بدون GSE/JS — این بخش هیچ کلید GSE_TARGETS ندارد (مثل
-                 shop-notice/shop-catalog/shop-images). --}}
+
+                 ▓▓ نقشه‌ی کامل فایل‌های این بخش (برای هر تغییری فقط همین‌ها) ▓▓
+                 ① پنل (ظاهر):         همین فایل
+                 ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/shop-checkout.js
+                                        (کلیدهای draft + رفتار پنل + تابع پیش‌نمایش shop_checkout؛
+                                        ⚠️ این تابع مشترک چندبخشی است — sections/shop-archive-settings.js
+                                        هم آن را به‌عنوان وابستگی پارامتری می‌گیرد، چون ۴ فیلد «نسخه
+                                        حساب و پرداخت» آن بخش هم از همین payload رد می‌شن)
+                 ③ ذخیره (PHP):         BootstrapCustomizerController — shopCheckoutDefaults() /
+                                        shopCheckoutRules() / applyShopCheckoutSettings() (داخل همون
+                                        کنترلر، طبق RULES.md ۴.۱۰ بند ۳، از ۲۰۲۶-۱۰-۰۳ از قبل جدا بود؛
+                                        هر سه از داخل متدهای shopArchiveSettings()/shopArchiveRules()/
+                                        applyShopArchiveSettings() صدا زده می‌شن، نه مستقیم از edit()/
+                                        update() — همین زنجیره‌ی قبلی دست‌نخورده ماند)
+                 ④ رندر روی سایت:       modules/Shop/Http/Controllers/Front/CheckoutController.php +
+                                        resources/themes/bootstrap-classic/views/vendor/shop/front/checkout/
+                                        step-address.blade.php (فیلدهای نام شرکت/آدرس/تلفن + ستاره‌ی
+                                        اجباری) و step-review.blade.php (لینک واقعی حریم خصوصی/شرایط)؛
+                                        پیش‌نمایش زنده‌ی سمت سایت → شاخه‌ی listener
+                                        msg.field==='shop_checkout' در layouts/app.blade.php
+                 نقاط اتصال مشترک (فقط یک خط، دست نزن): @include همین فایل در bootstrap-customizer.blade.php؛
+                 import/draft-spread/wrapper/init-call در همون نقطه‌ی قبلی در bootstrap-customizer.js؛
+                 شاخه‌ی ویژه‌ی auto-navigate iframe («مهم‌ترین قسمت این بخش»، طبق تصریح کاربر) در تابع
+                 مشترک سوییچ صفحات bootstrap-customizer.js — مشترک چندبخشی (صفحه خطا ۴۰۴ هم دارد)،
+                 دست نخورد.
+
+                 audit کامل RULES.md ۴.۱۰ انجام شد (۲۰۲۶-۱۰-۱۸، docs/CUSTOMIZER-AUDIT-PROMPT.md): سمت JS
+                 (که قبلاً هنوز داخل مونولیت بود، چون این بخش GSE نداشت و قانون قدیمی‌تر ۴.۸ فقط GSE را
+                 پوشش می‌داد) به sections/shop-checkout.js منتقل شد، بدون تغییر منطق — شامل باگ
+                 `[privacy_policy]` که قبلاً در ۲۰۲۶-۱۰-۰۳ رفع شده بود. 🐛 باگ تازه‌ی این جلسه: هر دو
+                 textarea («متن حریم خصوصی»/«متن شرایط و ضوابط») بدون `maxlength` سمت کلاینت بودن
+                 (قانون سرور هر دو `max:2000`) ⇒ کل «انتشار» ۴۲۲ می‌کرد ⇒ `maxlength="2000"` اضافه شد.
+                 جزئیات کامل در CHANGELOG-ARCHIVE.md. --}}
             <div class="pbc-page" data-page="shop-checkout">
                 <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - تسویه حساب</span></div>
 
@@ -86,7 +113,7 @@
                 <p style="margin:0 16px 8px;font-size:11.5px;color:#8b96a5;line-height:1.8">در صورت تمایل یک متن در مورد سیاست حفظ حریم خصوصی فروشگاه خود برای نمایش در هنگام پرداخت اضافه کنید.</p>
                 <div class="pbc-field">
                     <div class="pbc-textarea-card">
-                        <textarea class="pbc-input" rows="4" style="resize:vertical" id="pbcShopCheckoutPrivacyText">{{ $settings['shop_checkout_privacy_text'] }}</textarea>
+                        <textarea class="pbc-input" rows="4" style="resize:vertical" id="pbcShopCheckoutPrivacyText" maxlength="2000">{{ $settings['shop_checkout_privacy_text'] }}</textarea>
                     </div>
                 </div>
 
@@ -94,7 +121,7 @@
                 <p style="margin:0 16px 8px;font-size:11.5px;color:#8b96a5;line-height:1.8">به‌صورت دلخواه، متنی را در کادر زیر اضافه کنید تا مشتریان بدانند که باید قوانین سایت شما را بپذیرند.</p>
                 <div class="pbc-field">
                     <div class="pbc-textarea-card">
-                        <textarea class="pbc-input" rows="3" style="resize:vertical" id="pbcShopCheckoutTermsText">{{ $settings['shop_checkout_terms_text'] }}</textarea>
+                        <textarea class="pbc-input" rows="3" style="resize:vertical" id="pbcShopCheckoutTermsText" maxlength="2000">{{ $settings['shop_checkout_terms_text'] }}</textarea>
                     </div>
                 </div>
             </div>

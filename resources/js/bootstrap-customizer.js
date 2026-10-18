@@ -64,6 +64,10 @@ import { shopCatalogDraft, initShopCatalogSection } from './bootstrap-customizer
 // طبق قانون ۴.۱۰ RULES.md — «فروشگاه ‹ تصاویر محصول» در sections/shop-images.js
 // (ر.ک. draft/init/resend آن پایین‌تر در همین فایل).
 import { shopImagesDraft, initShopImagesSection, resendShopImagesPreview } from './bootstrap-customizer/sections/shop-images.js';
+// طبق قانون ۴.۱۰ RULES.md — «فروشگاه ‹ تسویه حساب» در sections/shop-checkout.js
+// (ر.ک. draft/init/resend آن پایین‌تر در همین فایل؛ sendShopCheckoutPreview مشترک
+// چندبخشی است، ر.ک. initShopArchiveSettingsSection پایین‌تر).
+import { shopCheckoutDraft, initShopCheckoutSection, resendShopCheckoutPreview } from './bootstrap-customizer/sections/shop-checkout.js';
 import { BLOG_SINGLE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/blog-single-styling.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
@@ -917,37 +921,10 @@ document.addEventListener('DOMContentLoaded', function () {
     function sendShopImagesPreview() {
         resendShopImagesPreview(draft, sendPreview);
     }
-    // «سیاست حفظ حریم خصوصی صفحه»/«شرایط و ضوابط صفحه»: مقدار ذخیره‌شده
-    // همیشه 'default' یا 'page:ID' است؛ چون سمت کلاینت فقط id/title صفحات
-    // رو داریم (نه url نهایی)، یک نگاشت id→slug از همون دو لیست آماده‌ی
-    // صفحات (header_pattern_pages/header_pattern_plain_pages) می‌سازیم تا
-    // پیش‌نمایش زنده بتونه href واقعی رو بدون round-trip به سرور بسازه.
-    const pbcPageSlugMap = {};
-    [].concat(window.pbcHeaderPatternPages || [], window.pbcHeaderPatternPlainPages || []).forEach(p => {
-        pbcPageSlugMap[p.id] = p.slug;
-    });
-    function pbcResolvePageUrl(ref) {
-        const m = /^page:(\d+)$/.exec(ref || '');
-        if (!m) return null;
-        const slug = pbcPageSlugMap[m[1]];
-        return slug ? '/' + slug : null;
-    }
-    // «فروشگاه ‹ تسویه‌حساب/سبد» — مراحل/تلفن/فیلدهای اجباری/قوانین/برچسب دکمه/محصولات مرتبط سبد (پیش‌نمایش زنده)
+    // «فروشگاه ‹ تسویه حساب» — کل تابع در sections/shop-checkout.js؛ این فقط
+    // wrapper بدون‌آرگومانه (صداشدن از جای دیگه‌ی همین فایل، طبق همون الگوی sendShopSinglePreview بالا).
     function sendShopCheckoutPreview() {
-        sendPreview('shop_checkout', {
-            steps: draft.shop_archive_checkout_steps,
-            phone: draft.shop_checkout_field_phone,
-            company: draft.shop_checkout_field_company,
-            address2: draft.shop_checkout_field_address2,
-            highlight: draft.shop_checkout_highlight_required,
-            termsText: draft.shop_checkout_terms_text,
-            termsUrl: pbcResolvePageUrl(draft.shop_checkout_terms_page),
-            privacyText: draft.shop_checkout_privacy_text,
-            privacyUrl: pbcResolvePageUrl(draft.shop_checkout_privacy_page),
-            trCheckout: draft.shop_archive_translate_checkout,
-            cartRelated: draft.shop_archive_cart_related_products_enabled,
-            orderNumber: draft.shop_archive_cart_order_number_enabled,
-        });
+        resendShopCheckoutPreview(draft, sendPreview);
     }
     // «فروشگاه ‹ تنظیمات برای هر نوشته» — کل تابع در sections/shop-single-settings.js؛ این فقط
     // wrapper بدون‌آرگومانه (صداشدن از ده‌ها جای دیگه‌ی همین فایل، طبق همون الگوی sendShopArchivePreview بالا).
@@ -1202,14 +1179,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...shopNoticeDraft(), // «فروشگاه ‹ اطلاعیه فروشگاه» — sections/shop-notice.js
         ...shopCatalogDraft(), // «فروشگاه ‹ کاتالوگ محصول» — sections/shop-catalog.js
         ...shopImagesDraft(), // «فروشگاه ‹ تصاویر محصول» — sections/shop-images.js
-        shop_checkout_field_company: window.pbcInitialShopCheckoutCompany || 'optional',
-        shop_checkout_field_address2: window.pbcInitialShopCheckoutAddress2 || 'optional',
-        shop_checkout_field_phone: window.pbcInitialShopCheckoutPhone || 'required',
-        shop_checkout_highlight_required: document.getElementById('pbcShopCheckoutHighlightRequired').checked,
-        shop_checkout_privacy_page: window.pbcInitialShopCheckoutPrivacyPage || 'default',
-        shop_checkout_terms_page: window.pbcInitialShopCheckoutTermsPage || 'default',
-        shop_checkout_privacy_text: document.getElementById('pbcShopCheckoutPrivacyText').value,
-        shop_checkout_terms_text: document.getElementById('pbcShopCheckoutTermsText').value,
+        ...shopCheckoutDraft(), // «فروشگاه ‹ تسویه حساب» — sections/shop-checkout.js
         ...siteIdentityDraft(), // «هویت سایت» — sections/site-identity.js
         ...headerSocialDraft(), // «سربرگ ‹ شبکه‌های اجتماعی» — sections/header-social.js
         home_display: document.querySelector('input[name="pbcHomeDisplayRadio"]:checked')?.value || 'static-page',
@@ -1712,14 +1682,6 @@ document.addEventListener('DOMContentLoaded', function () {
     // listenerها؛ ۴ فیلد «نسخه حساب و پرداخت» که پیش‌نمایششان از قبل با sendShopCheckoutPreview
     // می‌رفت، همون وابستگی رو پارامتری می‌گیرن — رفتار دست‌نخورده)
     initShopArchiveSettingsSection({ draft, sendPreview, wireTextGridDropdown, wireNumRangePair, wirePillToggle, sendShopCheckoutPreview });
-    // ⚠️ ۵ فیلد زیر «شوپ ‹ تسویه‌حساب» (هنوز جدا نشده، خارج از scope همین بخش) هستند، نه
-    // shop_archive_* — عمداً جابه‌جا نشدن (ترتیب اجرای نسبی‌شان نسبت به بقیه‌ی کد این متد،
-    // که بدون اثر واقعی است چون فقط addEventListener روی المان‌های مستقل است، تغییر کرد).
-    document.getElementById('pbcShopCheckoutPhoneMenu').addEventListener('click', () => setTimeout(sendShopCheckoutPreview, 0));
-    document.getElementById('pbcShopCheckoutCompanyMenu').addEventListener('click', () => setTimeout(sendShopCheckoutPreview, 0));
-    document.getElementById('pbcShopCheckoutAddress2Menu').addEventListener('click', () => setTimeout(sendShopCheckoutPreview, 0));
-    document.getElementById('pbcShopCheckoutHighlightRequired').addEventListener('change', () => setTimeout(sendShopCheckoutPreview, 0));
-    ['pbcShopCheckoutPrivacyText', 'pbcShopCheckoutTermsText'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopCheckoutPreview, 0)));
 
     // طبق قانون ۴.۱۰ RULES.md — sections/shop-single-settings.js (همین نقطه، همون ترتیب
     // listenerها؛ toggle «محصول قیمتی یا عددی؟» که پیش‌نمایش shop-archive را هم با هم می‌فرستاد،
@@ -1740,35 +1702,11 @@ document.addEventListener('DOMContentLoaded', function () {
        رفتار toggle رادیوها و clamp عرض/ارتفاع عیناً حفظ شده). */
     initShopImagesSection({ draft, sendPreview });
 
-    /* ───────────── «فروشگاه ‹ تسویه حساب» ───────────── */
-    wireTextGridDropdown('pbcShopCheckoutCompanyBtn', 'pbcShopCheckoutCompanyMenu', 'pbcShopCheckoutCompanyBtnLabel', 'shop-checkout-company', 'shop_checkout_field_company');
-    wireTextGridDropdown('pbcShopCheckoutAddress2Btn', 'pbcShopCheckoutAddress2Menu', 'pbcShopCheckoutAddress2BtnLabel', 'shop-checkout-address2', 'shop_checkout_field_address2');
-    wireTextGridDropdown('pbcShopCheckoutPhoneBtn', 'pbcShopCheckoutPhoneMenu', 'pbcShopCheckoutPhoneBtnLabel', 'shop-checkout-phone', 'shop_checkout_field_phone');
-    document.getElementById('pbcShopCheckoutHighlightRequired').addEventListener('change', function () {
-        draft.shop_checkout_highlight_required = this.checked;
-    });
-    // «سیاست حفظ حریم خصوصی صفحه»/«شرایط و ضوابط صفحه»: عیناً همون
-    // renderPatternOptionsJs()ی «الگوی دلخواه»/«محتوای کشویی» — چون این
-    // دو select استاتیک/غیرِ‌repeater هستن، محتواشون یک‌بار موقع لود
-    // پر می‌شه (نه هر بار render مجدد یک آیتم).
-    const pbcCheckoutPrivacyPageSelect = document.getElementById('pbcShopCheckoutPrivacyPage');
-    pbcCheckoutPrivacyPageSelect.innerHTML = renderPatternOptionsJs(draft.shop_checkout_privacy_page);
-    pbcCheckoutPrivacyPageSelect.addEventListener('change', function () {
-        draft.shop_checkout_privacy_page = this.value;
-        setTimeout(sendShopCheckoutPreview, 0);
-    });
-    const pbcCheckoutTermsPageSelect = document.getElementById('pbcShopCheckoutTermsPage');
-    pbcCheckoutTermsPageSelect.innerHTML = renderPatternOptionsJs(draft.shop_checkout_terms_page);
-    pbcCheckoutTermsPageSelect.addEventListener('change', function () {
-        draft.shop_checkout_terms_page = this.value;
-        setTimeout(sendShopCheckoutPreview, 0);
-    });
-    document.getElementById('pbcShopCheckoutPrivacyText').addEventListener('input', function () {
-        draft.shop_checkout_privacy_text = this.value;
-    });
-    document.getElementById('pbcShopCheckoutTermsText').addEventListener('input', function () {
-        draft.shop_checkout_terms_text = this.value;
-    });
+    /* ───────────── «فروشگاه ‹ تسویه حساب» ─────────────
+       طبق قانون ۴.۱۰ RULES.md — sections/shop-checkout.js (همین نقطه؛ ۵ لیسنر که قبلاً جدا
+       در نزدیکی initShopArchiveSettingsSection بالا بودن، منطقاً با بقیه‌ی همین بخش ادغام شدن
+       — بدون اثر واقعی، چون فقط addEventListener روی المان‌های مستقل است). */
+    initShopCheckoutSection({ draft, sendPreview, wireTextGridDropdown, renderPatternOptionsJs });
 
     // «هویت سایت» — طبق قانون ۴.۱۰ RULES.md در sections/site-identity.js (همین نقطه).
     initSiteIdentitySection({ draft, sendPreview });
