@@ -57,6 +57,10 @@ import { shopSingleSettingsDraft, initShopSingleSettingsSection, resendShopSingl
 // طبق قانون ۴.۱۰ RULES.md — «فروشگاه ‹ اطلاعیه فروشگاه» در sections/shop-notice.js
 // (ر.ک. draft/init/resend آن پایین‌تر در همین فایل).
 import { shopNoticeDraft, initShopNoticeSection, resendShopNoticePreview } from './bootstrap-customizer/sections/shop-notice.js';
+// طبق قانون ۴.۱۰ RULES.md — «فروشگاه ‹ کاتالوگ محصول» در sections/shop-catalog.js
+// (ر.ک. draft/init آن پایین‌تر در همین فایل؛ این بخش resend مستقل خودش را ندارد،
+// پیش‌نمایشش از طریق sendShopArchivePreview می‌رود).
+import { shopCatalogDraft, initShopCatalogSection } from './bootstrap-customizer/sections/shop-catalog.js';
 import { BLOG_SINGLE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/blog-single-styling.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
@@ -1196,9 +1200,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...shopArchiveSettingsDraft(), // «فروشگاه ‹ تنظیمات بایگانی» — sections/shop-archive-settings.js
         ...shopSingleSettingsDraft(), // «فروشگاه ‹ تنظیمات برای هر نوشته» — sections/shop-single-settings.js
         ...shopNoticeDraft(), // «فروشگاه ‹ اطلاعیه فروشگاه» — sections/shop-notice.js
-        shop_catalog_shop_view: window.pbcInitialShopCatalogShopView || 'products',
-        shop_catalog_category_view: window.pbcInitialShopCatalogCategoryView || 'products',
-        shop_catalog_default_sort: window.pbcInitialShopCatalogDefaultSort || 'default',
+        ...shopCatalogDraft(), // «فروشگاه ‹ کاتالوگ محصول» — sections/shop-catalog.js
         shop_images_crop_mode: (document.querySelector('input[name="pbcShopImagesCropRadio"]:checked') || {}).value || '',
         shop_images_crop_ratio_width: Number(document.getElementById('pbcShopImagesCropWidth').value) || 3,
         shop_images_crop_ratio_height: Number(document.getElementById('pbcShopImagesCropHeight').value) || 4,
@@ -1730,11 +1732,10 @@ document.addEventListener('DOMContentLoaded', function () {
        طبق قانون ۴.۱۰ RULES.md — sections/shop-notice.js (همین نقطه، همون ترتیب listenerها). */
     initShopNoticeSection({ draft, sendPreview, wirePillToggle });
 
-    /* ───────────── «فروشگاه ‹ کاتالوگ محصول» ───────────── */
-    wireTextGridDropdown('pbcShopCatalogShopViewBtn', 'pbcShopCatalogShopViewMenu', 'pbcShopCatalogShopViewBtnLabel', 'shop-catalog-shop-view', 'shop_catalog_shop_view');
-    wireTextGridDropdown('pbcShopCatalogCategoryViewBtn', 'pbcShopCatalogCategoryViewMenu', 'pbcShopCatalogCategoryViewBtnLabel', 'shop-catalog-category-view', 'shop_catalog_category_view');
-    wireTextGridDropdown('pbcShopCatalogDefaultSortBtn', 'pbcShopCatalogDefaultSortMenu', 'pbcShopCatalogDefaultSortBtnLabel', 'shop-catalog-default-sort', 'shop_catalog_default_sort');
-    ['pbcShopCatalogShopViewMenu', 'pbcShopCatalogCategoryViewMenu', 'pbcShopCatalogDefaultSortMenu'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopArchivePreview, 0)));
+    /* ───────────── «فروشگاه ‹ کاتالوگ محصول» ─────────────
+       طبق قانون ۴.۱۰ RULES.md — sections/shop-catalog.js (همین نقطه، همون ترتیب listenerها؛
+       این بخش resend مستقل ندارد، پیش‌نمایشش از sendShopArchivePreview می‌رود). */
+    initShopCatalogSection({ wireTextGridDropdown, sendShopArchivePreview });
 
     /* ───────────── «فروشگاه ‹ تصاویر محصول» ─────────────
        طبق درخواست صریح کاربر: این ۳ رادیو رفتار toggle دارن — کلیک اول

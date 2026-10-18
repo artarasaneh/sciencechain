@@ -24385,8 +24385,58 @@ textarea «متن اعلان» (`pbcShopNoticeText`) هیچ `maxlength` سمت �
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ کاتالوگ محصول» — جداسازی کامل RULES.md ۴.۱۰ + audit (صفر باگ کد) — ۲۰۲۶-۱۰-۱۸
+
+عیناً همون وضعیت «اطلاعیه فروشگاه»: این بخش هم فقط audit اول (۲۰۲۶-۱۰-۰۳، سطح ۴.۸: Blade + ۳ متد
+خصوصی PHP) داشت، ولی سمت JS هنوز داخل مونولیت `bootstrap-customizer.js` بود — چون این زیربخش هیچ
+`GSE_TARGETS` ندارد (فقط ۳ دراپ‌داون settings با `wireTextGridDropdown` مشترک) و قانون قدیمی‌تر
+۴.۸ فقط GSE را پوشش می‌داد. هیچ تست Pest هم تا این لحظه برای این بخش نوشته نشده بود.
+
+**وابستگی متقابل واقعی (حفظ‌شده، نه حدس):** این ۳ دراپ‌داون (`shop_catalog_shop_view`/
+`category_view`/`default_sort`) هیچ `sendPreview` مستقل خودشان را ندارند — پیش‌نمایش زنده‌شان از
+طریق payload مشترک `sendShopArchivePreview()` (کلید `catalog`، از قبل در `sections/shop-archive-settings.js`
+تعریف شده) فرستاده می‌شود. این الگو عیناً همون چیزیه که برای وابستگی «محصول قیمتی یا عددی؟» بین
+`shop-single-settings.js` و `shop-archive-settings.js` قبلاً اعمال شده بود.
+
+**audit واقعی (قبل از هر تغییر):** هر ۳ کلید در پنل/کنترلر (`shopCatalogDefaults`/`shopCatalogRules`
+با قانون `in:` روی ثابت‌های کلاس `SHOP_CATALOG_*_OPTIONS`)/رندر سایت (`ShopController::index()` برای
+`ORDER BY` واقعی هر ۱۳ گزینه‌ی مرتب‌سازی، `shop/index.blade.php` برای نمایش/عدم‌نمایش `#bsCatCards`/
+`#bsProductsWrap`) چک شد — همه مطابق audit اول ۲۰۲۶-۱۰-۰۳. چون قانون سرور هر ۳ کلید `in:` روی لیست
+بسته است (نه `max` روی متن آزاد)، کلاس باگ تکراری «۴۲۲ کل انتشار بدون maxlength» اینجا اصلاً قابل
+وقوع نیست (UI فقط گزینه‌های معتبر را می‌فرسته). **صفر باگ کد.**
+
+**جداسازی (JS):**
+- `resources/js/bootstrap-customizer/sections/shop-catalog.js` ساخته شد — `shopCatalogDraft()`
+  (کلیدهای draft) و `initShopCatalogSection({wireTextGridDropdown, sendShopArchivePreview})` (سیم‌کشی
+  هر ۳ دراپ‌داون، عیناً منطق قبلی فقط جابه‌جا). این بخش `resend{Name}Preview` ندارد، چون پیش‌نمایشش از
+  `sendShopArchivePreview()` می‌رود که خودش از قبل در بلوک `iframe.addEventListener('load', ...)` صدا
+  زده می‌شود.
+- `bootstrap-customizer.js`: `draft` دیگر ۳ کلید را مستقیم از DOM نمی‌خواند، به‌جایش
+  `...shopCatalogDraft()` spread می‌شود؛ بلوک سیم‌کشی inline با یک خط
+  `initShopCatalogSection({wireTextGridDropdown, sendShopArchivePreview})` جایگزین شد.
+- پنل (①) و PHP (③)/رندر (④) طبق RULES.md ۴.۱۰.۶ دست نخوردند (③ از قبل سطح ۴.۱۰ داشت)؛ فقط کامنت
+  Blade با «نقشه‌ی کامل فایل‌های این بخش» جایگزین شد.
+
+**تست جدید:** `tests/Feature/CustomizerShopCatalogTest.php` (۵ تست: پنل هر ۳ دراپ‌داون را دارد؛ «نمای
+برگه فروش» واقعاً `#bsCatCards` را روی `/shop` واقعی toggle می‌کند (یک دسته‌ی واقعی ساخته شد)؛ «مرتب‌سازی
+پیش‌فرض» واقعاً ترتیب محصولات را روی `/shop` واقعی عوض می‌کند (`price-asc`/`price-desc` با دو محصول
+واقعی)؛ مقدار نامعتبر enum رد می‌شود (۴۲۲) و مقدار معتبر ذخیره می‌شود؛ عدم دستکاری کلید در انتشار
+بدون تغییر).
+
+**اثبات «بدون تغییر»:** `npm run build` موفق (hash جدید)؛ `storage/logs/laravel.log` صفر خطای جدید؛
+کل Pest قبل از این جلسه **۶۷۴ → ۶۷۹ سبز** (۵ تست جدید)، صفر رگرسیون.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/js/bootstrap-customizer/sections/shop-catalog.js` (جدید)
+- `resources/js/bootstrap-customizer.js` (ویرایش — draft/init به ماژول جدید اشاره می‌کنن)
+- `resources/views/admin/themes/bootstrap-customizer/shop-catalog.blade.php` (ویرایش — فقط کامنت)
+- `tests/Feature/CustomizerShopCatalogTest.php` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- آپلود تصویر/مدیا ‹ باگ باز «CORS بین `localhost:8000` و `127.0.0.1:8000`» رفع شد؛ 🐛 بازتولید واقعی (Playwright، لاگین واقعی، XHR دقیقاً مثل `pbMediaPickerUpload`): روی `localhost:8000`، `/api/builder/media-upload` همیشه URL با origin `127.0.0.1:8000` برمی‌گرداند — ریشه: `config/filesystems.php` دیسک `public` با `'url' => env('APP_URL').'/storage'` مستقل از host واقعی درخواست بود ⇒ حذف کلید `url` (Laravel خودش مسیر نسبی host-agnostic `/storage/...` برمی‌گرداند طبق `FilesystemAdapter::getLocalUrl()`)؛ production دست‌نخورده (یک دامنه‌ی ثابت = همان نتیجه)؛ آپلود پایه (`upload()`/`asset()`) از قبل درست بود، فقط مدیالایبری (`mediaUpload()`/`mediaFiles()`) اثر می‌گرفت — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ استایل دهی آرشیوی» — جداسازی کامل RULES.md ۴.۱۰ (قبلاً فقط audit اول ۲۰۲۶-۱۰-۰۳ با ۴.۸ داشت؛ فایل ترکیبی `gse-targets-shop-archive.js` حذف و جایگزین `sections/shop-archive-styling.js` + partial مستقل `shop-archive-styling.blade.php` شد، عیناً الگوی خواهرهای وبلاگ/پروژه‌ها)؛ audit واقعی هر ۲۴ کاشی GSE — صفر باگ کد پیدا شد (هر ۲۴ سلکتور، شامل هر ۵ طرح نوار دسته‌بندی و پاپ‌آپ‌های «نمایش سریع»/«سبد خرید کوچک»، با grep در مارک‌آپ واقعی تأیید شد؛ end-to-end واقعی Setting→CSS روی `/shop` واقعی تست شد؛ geometry/ellipsis در ۱۲۸۰/۳۹۰px بدون اسکرول افقی)؛ فقط یک کامنت کهنه («selector:null») اصلاح شد — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ طرح‌ها برای هر نوشته» — جداسازی کامل RULES.md ۴.۱۰ (فایل ترکیبی `gse-targets-shop-single.js` حذف و جایگزین `sections/shop-single-styling.js` + partial مستقل `shop-single-styling.blade.php` شد، عیناً الگوی `shop-archive-styling.js`)؛ audit واقعی هر ۱۹ کاشی GSE در ۴ لایه (پنل/JS/کنترلر/`$bsGseSelectors`) — صفر باگ کد پیدا شد، صفر Honest Gap؛ تست جدید `CustomizerShopSingleStylingTest.php` نوشته شد ولی هنوز اجرا نشده (مشکل زیرساختی غیرمرتبط: ریستارت container، MySQL root auth عوض شد) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تنظیمات برای هر نوشته» — audit دوم (قبلاً audit کامل ۳۱ فیلد + جداسازی ۴.۸ در ۲۰۲۶-۱۰-۰۳، بدون باگ کد)؛ 🐛 ۸ فیلد متنی/textarea + ردیف‌های repeater «سوالات متداول» بدون `maxlength` سمت کلاینت ⇒ کل «انتشار» ۴۲۲ می‌کرد ⇒ `maxlength` اضافه شد (رگرسیون: `e2e/customizer-shop-single-settings-fuzz.spec.mjs`)؛ 🐛 «تصویر کارت‌های ایمن» data-URI قدیمی ⇒ آپلود واقعی (`App\Support\ShopSingle::storeTrustBadgesImage`، بلندترین ضلع ۱۲۰۰، عیناً الگوی «هویت سایت»/«فروشگاه ‹ تنظیمات بایگانی»)؛ (تصمیم کاربر، همون روز) جداسازی کامل RULES.md ۴.۱۰ هم انجام شد — ۱۴۵ خط سیم‌کشی JS به `sections/shop-single-settings.js` منتقل شد، عیناً الگوی `shop-archive-settings.js`، با اثبات «بدون تغییر» کامل (Pest ۶۵۸ سبز دست‌نخورده) — ۲۰۲۶-۱۰-۱۸

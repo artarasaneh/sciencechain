@@ -1,11 +1,27 @@
             {{-- ═══ سطح ۳ — فروشگاه ‹ کاتالوگ محصول ═══
-                 طبق قانون ۴.۸ RULES.md به یک partial مستقل منتقل شده —
-                 audit کامل + تست end-to-end هر ۳ فیلد (بدون باگ کد)،
-                 ۲۰۲۶-۱۰-۰۳. این صفحه هیچ کاشی GSE ندارد (فقط ۳ دراپ‌داون
-                 ساده‌ی settings)، پس برخلاف بخش‌های دیگر این قانون، چیزی
-                 برای استخراج به ماژول JS جدا (`GSE_TARGETS`) وجود ندارد —
-                 دقیقاً برعکس «فروشگاه ‹ صفحه حساب کاربری» که فقط GSE
-                 داشت و هیچ فیلد settings مستقلی نداشت. --}}
+
+                 ▓▓ نقشه‌ی کامل فایل‌های این بخش (برای هر تغییری فقط همین‌ها) ▓▓
+                 ① پنل (ظاهر):         همین فایل
+                 ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/shop-catalog.js
+                                        (کلیدهای draft + رفتار پنل هر ۳ دراپ‌داون — این بخش resend
+                                        مستقل ندارد، پیش‌نمایشش از sendShopArchivePreview در
+                                        sections/shop-archive-settings.js می‌رود، کلید catalog)
+                 ③ ذخیره (PHP):         BootstrapCustomizerController — shopCatalogDefaults() /
+                                        shopCatalogRules() / applyShopCatalogSettings() (داخل همون
+                                        کنترلر، طبق RULES.md ۴.۱۰ بند ۳، از ۲۰۲۶-۱۰-۰۳ از قبل جدا بود)
+                 ④ رندر روی سایت:       modules/Shop/Http/Controllers/Front/ShopController.php (ORDER BY
+                                        واقعی مرتب‌سازی + نمایش/عدم‌نمایش دسته/محصول) +
+                                        resources/themes/bootstrap-classic/views/vendor/shop/front/shop/index.blade.php؛
+                                        پیش‌نمایش زنده‌ی سمت سایت → شاخه‌ی listener
+                                        msg.field==='shop_archive' در layouts/app.blade.php (کلید catalog)
+                 نقاط اتصال مشترک (فقط یک خط، دست نزن): @include همین فایل در bootstrap-customizer.blade.php؛
+                 import/draft-spread/init-call در همون نقطه‌ی قبلی در bootstrap-customizer.js.
+
+                 audit کامل RULES.md ۴.۱۰ انجام شد (۲۰۲۶-۱۰-۱۸، docs/CUSTOMIZER-AUDIT-PROMPT.md): سمت JS
+                 (که قبلاً هنوز داخل مونولیت بود، چون این بخش GSE نداشت و قانون قدیمی‌تر ۴.۸ فقط GSE را
+                 پوشش می‌داد) به sections/shop-catalog.js منتقل شد، بدون تغییر رفتار. صفر باگ کد جدید —
+                 audit اول (۲۰۲۶-۱۰-۰۳) هر ۱۳+۳+۳ گزینه را end-to-end تست کرده بود، بدون باگ. جزئیات کامل
+                 در CHANGELOG-ARCHIVE.md. --}}
             <div class="pbc-page" data-page="shop-catalog">
                 <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - کاتالوگ محصول</span></div>
 
