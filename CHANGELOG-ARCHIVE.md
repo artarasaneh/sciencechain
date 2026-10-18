@@ -24235,8 +24235,60 @@ test` قبل از رسیدن به Pest/SQLite در بوت `AppServiceProvider::b
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ صفحه حساب کاربری» — جداسازی کامل RULES.md ۴.۱۰ + audit — ۲۰۲۶-۱۰-۱۸
+
+این بخش فقط audit اول (سطح ۴.۸، ۲۰۲۶-۱۰-۰۳) داشت: ۶ کاشی GSE خالی، بدون هیچ فیلد/toggle/repeater
+اختصاصی. پس «جداسازی کامل» اینجا هم (عیناً «فروشگاه ‹ طرح‌ها برای هر نوشته») یک جابه‌جایی خالص
+فایل است، نه استخراج سیم‌کشی.
+
+**audit واقعی (قبل از هر تغییر):** هر ۶ کلید (`shop_account_*_style`) در ۵ لایه چک شد — ۶ کاشی در
+بلوک HTML، ۶ کلید در `SHOP_ACCOUNT_*_GSE_TARGETS` (JS)، ۶ کلید در `GSE_STYLE_KEYS` کنترلر، ۶ ورودی
+در `$bsGseSelectors`/`BSC_GSE_SELECTORS` (`layouts/app.blade.php`، هم نسخه‌ی PHP رندر هم نسخه‌ی JS
+پیش‌نمایش زنده) — هر پنج تا با grep دقیق مطابقت کامل داشتن. یک لایه‌ی پنجم و مستقل هم همین ۶ سلکتور
+و برچسب را عیناً تکرار و تأیید کرد: `frontend/partials/_admin_edit_pencils_account.blade.php` (نقشه‌ی
+«مداد ویرایش ادمین» روی صفحات واقعی حساب کاربری). هر ۶ سلکتور CSS (`.bs-account-*`) با grep در
+مارک‌آپ واقعی `vendor/shop/front/account/_sidebar.blade.php` (اطلاعات کاربر/منوها/آیکون‌ها، shared
+در هر صفحه‌ی حساب کاربری)، `account/dashboard.blade.php` (محتوا/کانتینر) و `orders/index.blade.php`
+(صفحه‌بندی، از `pagination::bootstrap-5` استاندارد لاراول) تأیید شد که وجود دارن — صفر Honest Gap.
+**صفر باگ کد پیدا شد.**
+
+**جداسازی:**
+- `resources/js/bootstrap-customizer/gse-targets-shop-account.js` حذف شد؛ جایگزین
+  `resources/js/bootstrap-customizer/sections/shop-account-page.js` (عیناً همون ۶ کلید، فقط نام
+  ثابت export از `SHOP_ACCOUNT_GSE_TARGETS` به `SHOP_ACCOUNT_PAGE_GSE_TARGETS` تغییر کرد تا با
+  الگوی نام‌گذاری `sections/*.js` سیبلینگ‌هاش یکی باشه).
+- `bootstrap-customizer.js`: import + `Object.assign` به مسیر/نام جدید اشاره می‌کنن؛ بدون تغییر
+  منطقی (فقط جابه‌جایی).
+- `shop-account-page.blade.php`: کامنت قدیمی (سطح ۴.۸) با کامنت کامل «نقشه‌ی فایل‌های این بخش»
+  جایگزین شد، عیناً الگوی `shop-single-styling.blade.php`؛ خودِ بلوک `<div class="pbc-page"...>`
+  (۶ کاشی) حتی یک بایت تغییر نکرد — فقط کامنت Blade (که هیچ‌وقت به مرورگر نمی‌رسه) جایگزین شد، پس
+  اثبات «بدون تغییر» HTML پنل در این مورد خودبه‌خود قطعی است، نه نیازمند اندازه‌گیری مجدد.
+- ③ (ذخیره‌ی PHP) و ④ (رندر) طبق RULES.md ۴.۱۰.۶ لمس نشدن — هر دو از قبل مشترک چندبخشی‌اند
+  (`GSE_STYLE_KEYS` کنترلر، حلقه‌ی عمومی `$bsGseSelectors`، و فایل‌های Blade حساب کاربری که از قبل
+  مستقل/چندمنظوره بودن).
+
+**تست جدید:** `tests/Feature/CustomizerShopAccountPageStylingTest.php` نوشته و اجرا شد (۴ تست: ۶
+کاشی پنل، چرخه‌ی واقعی Setting→CSS برای ۵ کلید مشترک روی صفحه‌ی داشبورد واقعی حساب کاربری (کاربر
+واقعی لاگین‌شده، نه ادمین)، چرخه‌ی جدا برای کلید «صفحه‌بندی» با ۱۱ سفارش واقعی تا صفحه‌بندی واقعاً
+رندر شود، و عدم دستکاری کلید در انتشار بدون تغییر) — دقیقاً عیناً الگوی
+`CustomizerShopSingleStylingTest.php`.
+
+**اثبات «بدون تغییر»:** panel HTML اثبات‌شده بایت‌به‌بایت یکسان (بالا)؛ `npm run build` موفق، بسته‌ی
+`bootstrap-customizer-*.js` حاوی کلید جدید تأیید شد؛ `storage/logs/laravel.log` صفر خطای جدید مرتبط؛
+کل Pest قبل از این جلسه **۶۶۱ → ۶۶۵ سبز** (۴ تست جدید)، صفر رگرسیون.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/js/bootstrap-customizer/gse-targets-shop-account.js` (حذف)
+- `resources/js/bootstrap-customizer/sections/shop-account-page.js` (جدید)
+- `resources/js/bootstrap-customizer.js` (ویرایش — import/merge به فایل جدید)
+- `resources/views/admin/themes/bootstrap-customizer/shop-account-page.blade.php` (ویرایش — فقط کامنت)
+- `tests/Feature/CustomizerShopAccountPageStylingTest.php` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تنظیمات برای هر نوشته» — audit دوم (قبلاً audit کامل ۳۱ فیلد + جداسازی ۴.۸ در ۲۰۲۶-۱۰-۰۳، بدون باگ کد)؛ 🐛 ۸ فیلد متنی/textarea + ردیف‌های repeater «سوالات متداول» بدون `maxlength` سمت کلاینت ⇒ کل «انتشار» ۴۲۲ می‌کرد ⇒ `maxlength` اضافه شد (رگرسیون: `e2e/customizer-shop-single-settings-fuzz.spec.mjs`)؛ 🐛 «تصویر کارت‌های ایمن» data-URI قدیمی ⇒ آپلود واقعی (`App\Support\ShopSingle::storeTrustBadgesImage`، بلندترین ضلع ۱۲۰۰، عیناً الگوی «هویت سایت»/«فروشگاه ‹ تنظیمات بایگانی»)؛ (تصمیم کاربر، همون روز) جداسازی کامل RULES.md ۴.۱۰ هم انجام شد — ۱۴۵ خط سیم‌کشی JS به `sections/shop-single-settings.js` منتقل شد، عیناً الگوی `shop-archive-settings.js`، با اثبات «بدون تغییر» کامل (Pest ۶۵۸ سبز دست‌نخورده) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فهرست‌ها» — audit دوم؛ 🐛 باگ باز شناخته‌شده‌ی «سطح سوم منو» رفع شد: navbar پیش‌فرض سربرگ (دسکتاپ+آفکانواس موبایل) فقط ۲ سطح رندر می‌کرد ⇒ کلاس `bsc-el-menu` + `bs_bar_menu_child_html()` reuse؛ سطح سوم المان «منو» در ناحیه‌ی چپ هر ۶ نوار ۱۴۳px از لبه‌ی صفحه بیرون می‌زد ⇒ CSS flip فقط برای نواحی چپ؛ 🐛 «برچسب»/«آدرس URL» آیتم منو بدون `maxlength` ⇒ ذخیره‌ی تک‌آیتمی ۴۲۲ می‌کرد ⇒ `maxlength` اضافه شد — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — audit دوم، صفر باگ کد پیدا نشد (قبلاً جداسازی + ۱۶/۲۰ سلکتور واقعی گرفته بود ۲۰۲۶-۱۰-۱۰)؛ اندازه‌گیری واقعی ۱۶ کاشی GSE نشون داد برخلاف سیبلینگ‌های همین روز هیچ‌کدوم truncate نمی‌شن (بدون باگ، بدون title اضافه‌شده)؛ هر ۱۶ سلکتور CSS و geometry دوباره تأیید شد، بدون رگرسیون — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ تنظیمات برای هر نوشته» — audit دوم (قبلاً جداسازی + یک دور دوم غیررسمی ۲۰۲۶-۱۰-۱۰ داشت)؛ 🐛 «عنوان نوشته های مرتبط» بدون `maxlength` سمت کلاینت (سرور `max:200`) ⇒ تایپ >۲۰۰ کاراکتر کل «انتشار» را ۴۲۲ می‌کرد و تغییرات دیگر همون انتشار هم گم می‌شد ⇒ `maxlength="200"`؛ بقیه‌ی چک‌لیست (resend، Honest Gap، تک‌خطی) از قبل درست بود، بدون رگرسیون؛ `project_single_features` بدون ثابت گزینه‌ها همچنان خارج از scope (۳بخشی) — ۲۰۲۶-۱۰-۱۷
