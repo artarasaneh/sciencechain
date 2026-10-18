@@ -696,7 +696,7 @@ class BootstrapCustomizerController extends Controller
     private const SHOP_ARCHIVE_TITLE_TAG_OPTIONS = ['disabled', 'h1', 'h2', 'h3', 'h4'];
     private const SHOP_ARCHIVE_CATEGORY_BAR_OPTIONS = ['disabled', 'type-1', 'type-2', 'type-3', 'type-4', 'type-5'];
     private const SHOP_ARCHIVE_IMAGE_HOVER_EFFECT_OPTIONS = [
-        'default', 'disabled', 'zoom-simple', 'fade-slow', 'appear-fast',
+        'disabled', 'zoom-simple', 'fade-slow', 'appear-fast',
         'flip-horizontal', 'flip-vertical', 'fade-up', 'fade-down', 'fade-left',
         'fade-right', 'zoom-in', 'zoom-out', 'blur',
     ];

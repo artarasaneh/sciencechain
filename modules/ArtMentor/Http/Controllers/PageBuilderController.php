@@ -457,6 +457,64 @@ class PageBuilderController extends Controller
     }
 
     /**
+     * ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، برای ویجت «شبکه مطالب»
+     * (posts-grid). عیناً الگوی productsPreview() بالا.
+     */
+    public function postsGridPreview(Request $request): JsonResponse
+    {
+        $request->validate([
+            'content'  => 'required|array',
+            'widgetId' => 'nullable|string',
+        ]);
+
+        view('artmentor::partials._render_functions')->render();
+
+        $html = pbRenderPostsGridInner((array) $request->input('content', []));
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
+     * ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، برای ویجت «لیست مطالب»
+     * (posts-list). عیناً الگوی productsPreview() بالا؛ widgetId برای
+     * query-param صفحه‌بندی لازم است.
+     */
+    public function postsListPreview(Request $request): JsonResponse
+    {
+        $request->validate([
+            'content'  => 'required|array',
+            'widgetId' => 'nullable|string',
+        ]);
+
+        view('artmentor::partials._render_functions')->render();
+
+        $html = pbRenderPostsListInner(
+            (array) $request->input('content', []),
+            (string) $request->input('widgetId', 'preview')
+        );
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
+     * ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، برای ویجت مستقل «شبکه محصولات»
+     * (products-grid، نه ویجت 'products' بالا). عیناً الگوی productsPreview() بالا.
+     */
+    public function productsGridWidgetPreview(Request $request): JsonResponse
+    {
+        $request->validate([
+            'content'  => 'required|array',
+            'widgetId' => 'nullable|string',
+        ]);
+
+        view('artmentor::partials._render_functions')->render();
+
+        $html = pbRenderProductsGridWidgetInner((array) $request->input('content', []));
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
      * همون canvas-live-parity، برای ویجت مستقل «دسته‌های محصولات».
      * عیناً الگوی productsPreview()/productsProPreview() بالا؛ بدون
      * صفحه‌بندی (این ویجت pagination نداره).
@@ -668,6 +726,19 @@ class PageBuilderController extends Controller
     }
 
     /**
+     * `layout.width.value` یک کانتینر را به عدد تبدیل می‌کند — مقدار گم‌شده
+     * یا رشته‌ی غیرعددی (مثل 'auto') هر دو به صفر می‌افتند (رفتار قبلی
+     * `?? 0` برای کلید گم‌شده حفظ شده؛ فقط رشته‌ی غیرعددی هم دیگر TypeError
+     * واقعی روی array_sum/تقسیم پرت نمی‌کند).
+     */
+    private static function widthNumber(array $c): float
+    {
+        $value = $c['layout']['width']['value'] ?? 0;
+
+        return is_numeric($value) ? (float) $value : 0.0;
+    }
+
+    /**
      * نرمال‌سازی بازگشتی عرض ستون‌ها — مجموع ۱۰۰٪، دقت ۲ رقم اعشار، فقط واحد %
      */
     private function normalizeWidths(array $containers): array
@@ -697,14 +768,22 @@ class PageBuilderController extends Controller
                     fn ($c) => ($c['type'] ?? 'container') !== 'widget'
                         && ($c['layout']['width']['unit'] ?? '%') === '%'
                 );
-                $total = array_sum(array_map(fn ($c) => $c['layout']['width']['value'] ?? 0, $rowChildren));
+                // عرض ذخیره‌شده گاهی یک رشته‌ی غیرعددی مثل 'auto' است (داده‌ی
+                // قدیمی/دستی، نه چیزی که پنل فعلی می‌سازه)؛ array_sum روی چنین
+                // مقداری در PHP 8 به‌جای warning خطای TypeError واقعی («Addition
+                // is not supported on type string») پرت می‌کنه ⇒ ۵۰۰ روی هر
+                // ذخیره‌ای که این داده رو داشته باشه (نمونه‌ی واقعی: پاورقی
+                // الفانتا‌شاپ). self::widthNumber() دقیقاً همون معنای قبلی
+                // `?? 0` رو برای مقدار گم‌شده حفظ می‌کنه، فقط برای رشته‌ی
+                // غیرعددی هم همون صفر رو برمی‌گردونه.
+                $total = array_sum(array_map(fn ($c) => self::widthNumber($c), $rowChildren));
 
                 if ($total > 0 && abs($total - 100) > 0.5) {
                     foreach ($children as &$child) {
                         if (($child['type'] ?? 'container') !== 'widget'
                             && ($child['layout']['width']['unit'] ?? '%') === '%') {
                             $child['layout']['width']['value'] = round(
-                                (($child['layout']['width']['value'] ?? 0) / $total) * 100,
+                                (self::widthNumber($child) / $total) * 100,
                                 2
                             );
                         }

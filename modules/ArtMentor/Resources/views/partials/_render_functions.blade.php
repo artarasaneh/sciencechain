@@ -1278,6 +1278,300 @@ if (!function_exists('pbRenderProductsGridInner')) {
     }
 }
 
+if (!function_exists('pbRenderPostsGridInner')) {
+    // ۲۰۲۶-۱۰-۱۸ — همون قانون canvas-live-parity: این تابع خودِ محتوای شبکه‌ی
+    // مطالب رو تولید می‌کنه؛ هم pbRenderWidget()'s case 'posts-grid' (سایت
+    // منتشرشده) هم PageBuilderController::postsGridPreview() (endpoint
+    // پیش‌نمایش زنده‌ی کانواس) از همین یک تابع مشترک استفاده می‌کنن — قبلاً
+    // این منطق inline داخل همون case بود و کانواس به‌جاش یک placeholder
+    // ساختگی («عنوان مطلب نمونه») نشون می‌داد.
+    function pbRenderPostsGridInner(array $content): string
+    {
+        $html = '';
+        $pgCount      = max(1, min((int)($content['count']     ?? 6), 24));
+        $pgColumns    = max(1, min((int)($content['columns']   ?? 3), 6));
+        $pgOrderBy    = $content['orderBy']   ?? 'latest';
+        $pgCatSlug    = trim($content['category'] ?? '');
+        $pgShowImg    = ($content['showImage']    ?? true) !== false;
+        $pgShowExc    = ($content['showExcerpt']  ?? true) !== false;
+        $pgShowDate   = ($content['showDate']     ?? true) !== false;
+        $pgShowCat    = ($content['showCategory'] ?? true) !== false;
+        $pgShowAuth   = !empty($content['showAuthor']);
+        $pgBtnText    = htmlspecialchars($content['btnText']   ?? 'بیشتر بخوانید');
+        $pgTitle      = htmlspecialchars($content['title']     ?? '');
+        $pgCardBg     = htmlspecialchars($content['cardBg']    ?? '#ffffff');
+        $pgCardRadius = (int)($content['cardRadius'] ?? 10);
+
+        // کوئری مطالب از دیتابیس
+        $pgQuery = \App\Models\Post::published()->with(['category', 'user']);
+        if ($pgCatSlug) {
+            $pgCat = \App\Models\Category::where('slug', $pgCatSlug)->first();
+            if ($pgCat) $pgQuery->where('category_id', $pgCat->id);
+        }
+        if ($pgOrderBy === 'popular')  $pgQuery->orderByDesc('view_count');
+        elseif ($pgOrderBy === 'featured') $pgQuery->where('is_featured', true)->orderByDesc('published_at');
+        else $pgQuery->orderByDesc('published_at');
+        $pgPosts = $pgQuery->limit($pgCount)->get();
+        if ($pgPosts->isEmpty()) return '';
+
+        if ($pgTitle) {
+            $html .= "<h2 style=\"font-size:22px;font-weight:700;color:#1e293b;margin:0 0 20px;text-align:right\">{$pgTitle}</h2>\n";
+        }
+        $html .= "<div style=\"display:grid;grid-template-columns:repeat({$pgColumns},1fr);gap:20px\">\n";
+        foreach ($pgPosts as $pgPost) {
+            $pgUrl    = route('blog.show', $pgPost->slug);
+            $pgImgHtml = '';
+            if ($pgShowImg) {
+                if ($pgPost->featured_image) {
+                    $pgImgUrl  = asset('storage/' . $pgPost->featured_image);
+                    $pgImgHtml = "<a href=\"{$pgUrl}\" style=\"display:block;overflow:hidden;height:180px\">"
+                               . "<img src=\"{$pgImgUrl}\" alt=\"" . htmlspecialchars($pgPost->title) . "\" loading=\"lazy\""
+                               . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>";
+                } else {
+                    $pgImgHtml = "<div style=\"background:#f1f5f9;height:180px;display:flex;align-items:center;justify-content:center\">"
+                               . "<i class=\"fa-regular fa-image\" style=\"font-size:32px;color:#94a3b8\"></i></div>";
+                }
+            }
+            $pgCatHtml = '';
+            if ($pgShowCat && $pgPost->category) {
+                $pgCatUrl  = route('category.show', $pgPost->category->slug);
+                $pgCatHtml = "<a href=\"{$pgCatUrl}\" style=\"font-size:12px;color:#6366f1;text-decoration:none;font-weight:600\">"
+                           . htmlspecialchars($pgPost->category->name) . "</a>";
+            }
+            $pgDateHtml = '';
+            if ($pgShowDate && $pgPost->published_at) {
+                $pgDateHtml = "<div style=\"font-size:11px;color:#94a3b8;margin-top:4px\">"
+                            . $pgPost->published_at->format('Y/m/d') . "</div>";
+            }
+            $pgExcHtml = '';
+            if ($pgShowExc && $pgPost->excerpt) {
+                $pgExcHtml = "<div style=\"font-size:13px;color:#6b7280;line-height:1.7;margin-top:6px\">"
+                           . htmlspecialchars(\Illuminate\Support\Str::limit($pgPost->excerpt, 80)) . "</div>";
+            }
+            $pgAuthHtml = '';
+            if ($pgShowAuth && $pgPost->user) {
+                $pgAuthHtml = "<div style=\"font-size:11px;color:#6b7280;margin-top:4px\">"
+                            . htmlspecialchars($pgPost->user->name) . "</div>";
+            }
+            $html .= "<div style=\"border:1px solid #e2e8f0;border-radius:{$pgCardRadius}px;overflow:hidden;background:{$pgCardBg}\">"
+                   . $pgImgHtml
+                   . "<div style=\"padding:14px\">"
+                   . ($pgCatHtml   ? "<div style=\"margin-bottom:5px\">{$pgCatHtml}</div>" : '')
+                   . "<a href=\"{$pgUrl}\" style=\"text-decoration:none\">"
+                   . "<div style=\"font-size:15px;font-weight:700;color:#1e293b;line-height:1.5\">" . htmlspecialchars($pgPost->title) . "</div>"
+                   . "</a>"
+                   . $pgDateHtml . $pgAuthHtml . $pgExcHtml
+                   . "<a href=\"{$pgUrl}\" style=\"display:inline-block;margin-top:10px;font-size:12px;color:#6366f1;font-weight:600\">{$pgBtnText} &larr;</a>"
+                   . "</div></div>\n";
+        }
+        $html .= "</div>\n";
+
+        return $html;
+    }
+}
+
+if (!function_exists('pbRenderPostsListInner')) {
+    // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity بالا، برای ویجت «لیست
+    // مطالب». $widgetId فقط برای ساخت query-param صفحه‌بندی
+    // (posts_page_{id}) لازم است — عیناً همون قرارداد pbRenderProductsGridInner.
+    function pbRenderPostsListInner(array $content, string $widgetId = ''): string
+    {
+        $html = '';
+        $plCount        = max(1, min((int)($content['count']     ?? 5), 20));
+        $plOrderBy      = $content['orderBy']   ?? 'latest';
+        $plCatSlug      = trim($content['category'] ?? '');
+        $plShowImg      = ($content['showImage']    ?? true) !== false;
+        $plShowExc      = ($content['showExcerpt']  ?? true) !== false;
+        $plShowDate     = ($content['showDate']     ?? true) !== false;
+        $plShowCat      = ($content['showCategory'] ?? true) !== false;
+        $plShowAuth     = !empty($content['showAuthor']);
+        $plDivider      = ($content['divider'] ?? true) !== false;
+        $plImgW         = (int)($content['imageWidth'] ?? 120);
+        $plImgH         = (int)($content['imgHeight']  ?? 90);
+        $plExcWords       = max(1, (int)($content['excerptWords'] ?? 20));
+        $plShowReadMore   = ($content['showReadMore'] ?? true) !== false;
+        $plBtnText        = htmlspecialchars($content['btnText'] ?? 'بیشتر بخوانید');
+        $plNoResultsMsg   = htmlspecialchars($content['noResultsMessage'] ?? 'موردی یافت نشد');
+        $plPaginationType = $content['paginationType'] ?? 'none';
+
+        $plQuery = \App\Models\Post::published()->with(['category', 'user']);
+        if ($plCatSlug) {
+            $plCatM = \App\Models\Category::where('slug', $plCatSlug)->first();
+            if ($plCatM) $plQuery->where('category_id', $plCatM->id); else $plQuery->whereRaw('1=0');
+        }
+        if ($plOrderBy === 'popular')  $plQuery->orderByDesc('view_count');
+        elseif ($plOrderBy === 'featured') $plQuery->where('is_featured', true)->orderByDesc('published_at');
+        else $plQuery->orderByDesc('published_at');
+
+        $plPageParam = 'posts_page_' . $widgetId;
+        $plPage = 1;
+        if ($plPaginationType === 'numbers') {
+            $plPage = max(1, (int) request()->query($plPageParam, 1));
+        }
+        $plTotal = (clone $plQuery)->count();
+        $plPosts = $plQuery->skip(($plPage - 1) * $plCount)->limit($plCount)->get();
+
+        if ($plPosts->isEmpty()) {
+            $html .= '<div style="text-align:center;padding:30px 20px;color:#94a3b8;font-size:13px">' . $plNoResultsMsg . '</div>';
+            return $html;
+        }
+
+        $html .= "<div>\n";
+        foreach ($plPosts as $idx => $plPost) {
+            $plUrl       = route('blog.show', $plPost->slug);
+            $plBorder    = ($plDivider && $idx < $plPosts->count() - 1) ? 'border-bottom:1px solid #f1f5f9' : '';
+            $plImgHtml   = '';
+            if ($plShowImg) {
+                if ($plPost->featured_image) {
+                    $plImgSrc  = asset('storage/' . $plPost->featured_image);
+                    $plImgHtml = "<a href=\"{$plUrl}\" style=\"display:block;flex-shrink:0;width:{$plImgW}px;height:{$plImgH}px;overflow:hidden;border-radius:6px\">"
+                               . "<img src=\"{$plImgSrc}\" alt=\"" . htmlspecialchars($plPost->title) . "\" loading=\"lazy\""
+                               . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>";
+                } else {
+                    $plImgHtml = "<div style=\"flex-shrink:0;width:{$plImgW}px;height:{$plImgH}px;background:#f1f5f9;border-radius:6px;"
+                               . "display:flex;align-items:center;justify-content:center\">"
+                               . "<i class=\"fa-regular fa-image\" style=\"font-size:20px;color:#94a3b8\"></i></div>";
+                }
+            }
+            $plCatHtml  = '';
+            if ($plShowCat && $plPost->category) {
+                $plCatUrl  = route('category.show', $plPost->category->slug);
+                $plCatHtml = "<a href=\"{$plCatUrl}\" style=\"font-size:11px;color:#6366f1;text-decoration:none;font-weight:600;display:block;margin-bottom:3px\">"
+                           . htmlspecialchars($plPost->category->name) . "</a>";
+            }
+            $plDateHtml  = '';
+            if ($plShowDate && $plPost->published_at) {
+                $plDateHtml = "<div style=\"font-size:10px;color:#94a3b8;margin-top:3px\">"
+                            . $plPost->published_at->format('Y/m/d') . "</div>";
+            }
+            $plAuthHtml = '';
+            if ($plShowAuth && $plPost->user) {
+                $plAuthHtml = "<div style=\"font-size:10px;color:#6b7280;margin-top:2px\">"
+                            . htmlspecialchars($plPost->user->name) . "</div>";
+            }
+            $plExcHtml   = '';
+            if ($plShowExc && $plPost->excerpt) {
+                $plExcHtml = "<div style=\"font-size:12px;color:#6b7280;line-height:1.6;margin-top:3px\">"
+                           . htmlspecialchars(\Illuminate\Support\Str::words($plPost->excerpt, $plExcWords, '...')) . "</div>";
+            }
+            $plReadMoreHtml = '';
+            if ($plShowReadMore) {
+                $plReadMoreHtml = "<a href=\"{$plUrl}\" style=\"display:inline-block;margin-top:5px;font-size:12px;color:#6366f1;font-weight:600\">{$plBtnText} &larr;</a>";
+            }
+            $html .= "<div style=\"display:flex;gap:12px;align-items:flex-start;padding:12px 0;{$plBorder}\">"
+                   . $plImgHtml
+                   . "<div style=\"flex:1;min-width:0\">"
+                   . $plCatHtml
+                   . "<a href=\"{$plUrl}\" style=\"text-decoration:none\">"
+                   . "<div style=\"font-size:14px;font-weight:700;color:#1e293b;line-height:1.4\">" . htmlspecialchars($plPost->title) . "</div>"
+                   . "</a>"
+                   . $plDateHtml . $plAuthHtml . $plExcHtml . $plReadMoreHtml
+                   . "</div></div>\n";
+        }
+        $html .= "</div>\n";
+
+        if ($plPaginationType === 'numbers' && $plTotal > $plCount) {
+            $plTotalPages = (int) ceil($plTotal / $plCount);
+            $html .= '<div style="display:flex;justify-content:center;gap:6px;margin-top:16px">';
+            for ($p = 1; $p <= $plTotalPages; $p++) {
+                $plQs     = array_merge(request()->query(), [$plPageParam => $p]);
+                $plHref   = htmlspecialchars(request()->url() . '?' . http_build_query($plQs));
+                $plActive = $p === $plPage;
+                $plStyle  = 'display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;'
+                          . 'border-radius:6px;text-decoration:none;font-size:13px;' . ($plActive
+                              ? 'background:#1967d2;color:#fff'
+                              : 'background:#f1f5f9;color:#334155');
+                $html .= "<a href=\"{$plHref}\" style=\"{$plStyle}\">{$p}</a>";
+            }
+            $html .= '</div>';
+        }
+
+        return $html;
+    }
+}
+
+if (!function_exists('pbRenderProductsGridWidgetInner')) {
+    // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity بالا، برای ویجت مستقل
+    // «شبکه محصولات» (products-grid). ⚠️ اسم تابع عمداً ...WidgetInner است،
+    // نه pbRenderProductsGridInner — آن اسم از قبل برای ویجت جداگانه‌ی
+    // 'products' گرفته شده (بالاتر همین فایل).
+    function pbRenderProductsGridWidgetInner(array $content): string
+    {
+        $html = '';
+        $prCount     = max(1, min((int)($content['count']    ?? 8), 24));
+        $prColumns   = max(1, min((int)($content['columns']  ?? 4), 6));
+        $prOrderBy   = $content['orderBy']  ?? 'latest';
+        $prCatId     = (int)($content['category'] ?? 0);
+        $prShowImg   = ($content['showImage']       ?? true) !== false;
+        $prShowPrice = ($content['showPrice']       ?? true) !== false;
+        $prShowCmp   = ($content['showComparePrice'] ?? true) !== false;
+        $prShowCart  = ($content['showAddToCart']   ?? true) !== false;
+        $prTitle     = htmlspecialchars($content['title']    ?? '');
+        $prCardBg    = htmlspecialchars($content['cardBg']   ?? '#ffffff');
+        $prCardRad   = (int)($content['cardRadius'] ?? 10);
+
+        // استفاده از مدل ماژول Shop که رابطه categories() و mainImage صحیح دارد
+        $prQuery = \Modules\Shop\Models\Product::with('mainImage')->published();
+        if ($prCatId > 0) {
+            $prQuery->whereHas('categories', fn ($q) => $q->where('product_categories.id', $prCatId));
+        }
+        if ($prOrderBy === 'price_asc')  $prQuery->orderBy('price', 'asc');
+        elseif ($prOrderBy === 'price_desc') $prQuery->orderBy('price', 'desc');
+        elseif ($prOrderBy === 'featured')   $prQuery->where('is_featured', true)->orderByDesc('created_at');
+        else $prQuery->orderByDesc('created_at');
+        $prProducts = $prQuery->limit($prCount)->get();
+        if ($prProducts->isEmpty()) return '';
+
+        if ($prTitle) {
+            $html .= "<h2 style=\"font-size:22px;font-weight:700;color:#1e293b;margin:0 0 20px;text-align:right\">{$prTitle}</h2>\n";
+        }
+        $html .= "<div style=\"display:grid;grid-template-columns:repeat({$prColumns},1fr);gap:16px\">\n";
+        foreach ($prProducts as $prProd) {
+            $prUrl     = route('shop.show', $prProd->slug);
+            $prImgHtml = '';
+            if ($prShowImg) {
+                $prImgPath = $prProd->mainImage->image_path ?? null;
+                if ($prImgPath) {
+                    $prImgSrc  = asset('storage/' . $prImgPath);
+                    $prImgHtml = "<a href=\"{$prUrl}\" style=\"display:block;overflow:hidden;height:200px\">"
+                               . "<img src=\"{$prImgSrc}\" alt=\"" . htmlspecialchars($prProd->title) . "\" loading=\"lazy\""
+                               . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>";
+                } else {
+                    $prImgHtml = "<div style=\"background:#f1f5f9;height:200px;display:flex;align-items:center;justify-content:center\">"
+                               . "<i class=\"fa-solid fa-box\" style=\"font-size:32px;color:#94a3b8\"></i></div>";
+                }
+            }
+            $prPriceHtml = '';
+            if ($prShowPrice) {
+                $prCmpHtml = '';
+                if ($prShowCmp && $prProd->compare_price && $prProd->compare_price > $prProd->price) {
+                    $prCmpHtml = "<span style=\"font-size:11px;color:#94a3b8;text-decoration:line-through;margin-right:6px\">"
+                               . number_format($prProd->compare_price) . " تومان</span>";
+                }
+                $prPriceHtml = "<div style=\"margin-top:6px\">{$prCmpHtml}"
+                             . "<span style=\"font-size:14px;color:#6366f1;font-weight:700\">"
+                             . number_format($prProd->price) . " تومان</span></div>";
+            }
+            $prCartHtml = '';
+            if ($prShowCart) {
+                $prCartHtml = "<a href=\"{$prUrl}\" style=\"display:block;margin-top:10px;background:#6366f1;color:#fff;border-radius:6px;"
+                            . "padding:8px;text-align:center;font-size:12px;text-decoration:none;font-weight:600\">افزودن به سبد خرید</a>";
+            }
+            $html .= "<div style=\"border:1px solid #e2e8f0;border-radius:{$prCardRad}px;overflow:hidden;background:{$prCardBg}\">"
+                   . $prImgHtml
+                   . "<div style=\"padding:12px\">"
+                   . "<a href=\"{$prUrl}\" style=\"text-decoration:none\">"
+                   . "<div style=\"font-size:14px;font-weight:700;color:#1e293b;line-height:1.4\">" . htmlspecialchars($prProd->title) . "</div>"
+                   . "</a>"
+                   . $prPriceHtml . $prCartHtml
+                   . "</div></div>\n";
+        }
+        $html .= "</div>\n";
+
+        return $html;
+    }
+}
+
 if (!function_exists('pbRenderProductCategoriesGridInner')) {
     // ویجت مستقل «دسته‌های محصولات». منبع واقعی:
     // Modules\Shop\Models\ProductCategory (نه App\Models\ProductCategory
@@ -3637,275 +3931,21 @@ if (!function_exists('pbRenderWidget')) {
 
             // ── المان‌های مطالب ───────────────────────────────────────────
             case 'posts-grid':
-                $pgCount      = max(1, min((int)($content['count']     ?? 6), 24));
-                $pgColumns    = max(1, min((int)($content['columns']   ?? 3), 6));
-                $pgOrderBy    = $content['orderBy']   ?? 'latest';
-                $pgCatSlug    = trim($content['category'] ?? '');
-                $pgShowImg    = ($content['showImage']    ?? true) !== false;
-                $pgShowExc    = ($content['showExcerpt']  ?? true) !== false;
-                $pgShowDate   = ($content['showDate']     ?? true) !== false;
-                $pgShowCat    = ($content['showCategory'] ?? true) !== false;
-                $pgShowAuth   = !empty($content['showAuthor']);
-                $pgBtnText    = htmlspecialchars($content['btnText']   ?? 'بیشتر بخوانید');
-                $pgTitle      = htmlspecialchars($content['title']     ?? '');
-                $pgCardBg     = htmlspecialchars($content['cardBg']    ?? '#ffffff');
-                $pgCardRadius = (int)($content['cardRadius'] ?? 10);
-
-                // کوئری مطالب از دیتابیس
-                $pgQuery = \App\Models\Post::published()->with(['category', 'user']);
-                if ($pgCatSlug) {
-                    $pgCat = \App\Models\Category::where('slug', $pgCatSlug)->first();
-                    if ($pgCat) $pgQuery->where('category_id', $pgCat->id);
-                }
-                if ($pgOrderBy === 'popular')  $pgQuery->orderByDesc('view_count');
-                elseif ($pgOrderBy === 'featured') $pgQuery->where('is_featured', true)->orderByDesc('published_at');
-                else $pgQuery->orderByDesc('published_at');
-                $pgPosts = $pgQuery->limit($pgCount)->get();
-                if ($pgPosts->isEmpty()) break;
-
-                if ($pgTitle) {
-                    $html .= "<h2 style=\"font-size:22px;font-weight:700;color:#1e293b;margin:0 0 20px;text-align:right\">{$pgTitle}</h2>\n";
-                }
-                $html .= "<div style=\"display:grid;grid-template-columns:repeat({$pgColumns},1fr);gap:20px\">\n";
-                foreach ($pgPosts as $pgPost) {
-                    $pgUrl    = route('blog.show', $pgPost->slug);
-                    $pgImgHtml = '';
-                    if ($pgShowImg) {
-                        if ($pgPost->featured_image) {
-                            $pgImgUrl  = asset('storage/' . $pgPost->featured_image);
-                            $pgImgHtml = "<a href=\"{$pgUrl}\" style=\"display:block;overflow:hidden;height:180px\">"
-                                       . "<img src=\"{$pgImgUrl}\" alt=\"" . htmlspecialchars($pgPost->title) . "\" loading=\"lazy\""
-                                       . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>";
-                        } else {
-                            $pgImgHtml = "<div style=\"background:#f1f5f9;height:180px;display:flex;align-items:center;justify-content:center\">"
-                                       . "<i class=\"fa-regular fa-image\" style=\"font-size:32px;color:#94a3b8\"></i></div>";
-                        }
-                    }
-                    $pgCatHtml = '';
-                    if ($pgShowCat && $pgPost->category) {
-                        $pgCatUrl  = route('category.show', $pgPost->category->slug);
-                        $pgCatHtml = "<a href=\"{$pgCatUrl}\" style=\"font-size:12px;color:#6366f1;text-decoration:none;font-weight:600\">"
-                                   . htmlspecialchars($pgPost->category->name) . "</a>";
-                    }
-                    $pgDateHtml = '';
-                    if ($pgShowDate && $pgPost->published_at) {
-                        $pgDateHtml = "<div style=\"font-size:11px;color:#94a3b8;margin-top:4px\">"
-                                    . $pgPost->published_at->format('Y/m/d') . "</div>";
-                    }
-                    $pgExcHtml = '';
-                    if ($pgShowExc && $pgPost->excerpt) {
-                        $pgExcHtml = "<div style=\"font-size:13px;color:#6b7280;line-height:1.7;margin-top:6px\">"
-                                   . htmlspecialchars(\Illuminate\Support\Str::limit($pgPost->excerpt, 80)) . "</div>";
-                    }
-                    $pgAuthHtml = '';
-                    if ($pgShowAuth && $pgPost->user) {
-                        $pgAuthHtml = "<div style=\"font-size:11px;color:#6b7280;margin-top:4px\">"
-                                    . htmlspecialchars($pgPost->user->name) . "</div>";
-                    }
-                    $html .= "<div style=\"border:1px solid #e2e8f0;border-radius:{$pgCardRadius}px;overflow:hidden;background:{$pgCardBg}\">"
-                           . $pgImgHtml
-                           . "<div style=\"padding:14px\">"
-                           . ($pgCatHtml   ? "<div style=\"margin-bottom:5px\">{$pgCatHtml}</div>" : '')
-                           . "<a href=\"{$pgUrl}\" style=\"text-decoration:none\">"
-                           . "<div style=\"font-size:15px;font-weight:700;color:#1e293b;line-height:1.5\">" . htmlspecialchars($pgPost->title) . "</div>"
-                           . "</a>"
-                           . $pgDateHtml . $pgAuthHtml . $pgExcHtml
-                           . "<a href=\"{$pgUrl}\" style=\"display:inline-block;margin-top:10px;font-size:12px;color:#6366f1;font-weight:600\">{$pgBtnText} &larr;</a>"
-                           . "</div></div>\n";
-                }
-                $html .= "</div>\n";
+                // ۲۰۲۶-۱۰-۱۸ — منطق واقعی به pbRenderPostsGridInner() منتقل
+                // شد (canvas-live-parity؛ همون تابع، بدون reimplementation
+                // جدا، توسط endpoint پیش‌نمایش زنده‌ی کانواس هم صدا زده می‌شه).
+                $html .= pbRenderPostsGridInner($content);
                 break;
 
             case 'posts-list':
-                $plCount        = max(1, min((int)($content['count']     ?? 5), 20));
-                $plOrderBy      = $content['orderBy']   ?? 'latest';
-                $plCatSlug      = trim($content['category'] ?? '');
-                $plShowImg      = ($content['showImage']    ?? true) !== false;
-                $plShowExc      = ($content['showExcerpt']  ?? true) !== false;
-                $plShowDate     = ($content['showDate']     ?? true) !== false;
-                $plShowCat      = ($content['showCategory'] ?? true) !== false;
-                $plShowAuth     = !empty($content['showAuthor']);
-                $plDivider      = ($content['divider'] ?? true) !== false;
-                $plImgW         = (int)($content['imageWidth'] ?? 120);
-                $plImgH         = (int)($content['imgHeight']  ?? 90);
-                // ادامه ۱۴۶ — همسان‌سازی با ویجت واقعی Posts المنتور
-                // (Classic skin): طول خلاصه بر اساس تعداد کلمه (نه کاراکتر
-                // ثابت ۷۰تایی قبلی)، دکمه «بیشتر بخوانید»، پیام «موردی
-                // یافت نشد»، صفحه‌بندی شماره‌ای.
-                $plExcWords       = max(1, (int)($content['excerptWords'] ?? 20));
-                $plShowReadMore   = ($content['showReadMore'] ?? true) !== false;
-                $plBtnText        = htmlspecialchars($content['btnText'] ?? 'بیشتر بخوانید');
-                $plNoResultsMsg   = htmlspecialchars($content['noResultsMessage'] ?? 'موردی یافت نشد');
-                $plPaginationType = $content['paginationType'] ?? 'none';
-
-                $plQuery = \App\Models\Post::published()->with(['category', 'user']);
-                if ($plCatSlug) {
-                    $plCatM = \App\Models\Category::where('slug', $plCatSlug)->first();
-                    if ($plCatM) $plQuery->where('category_id', $plCatM->id); else $plQuery->whereRaw('1=0');
-                }
-                if ($plOrderBy === 'popular')  $plQuery->orderByDesc('view_count');
-                elseif ($plOrderBy === 'featured') $plQuery->where('is_featured', true)->orderByDesc('published_at');
-                else $plQuery->orderByDesc('published_at');
-
-                $plPageParam = 'posts_page_' . $id;
-                $plPage = 1;
-                if ($plPaginationType === 'numbers') {
-                    $plPage = max(1, (int) request()->query($plPageParam, 1));
-                }
-                $plTotal = (clone $plQuery)->count();
-                $plPosts = $plQuery->skip(($plPage - 1) * $plCount)->limit($plCount)->get();
-
-                if ($plPosts->isEmpty()) {
-                    $html .= '<div style="text-align:center;padding:30px 20px;color:#94a3b8;font-size:13px">' . $plNoResultsMsg . '</div>';
-                    break;
-                }
-
-                $html .= "<div>\n";
-                foreach ($plPosts as $idx => $plPost) {
-                    $plUrl       = route('blog.show', $plPost->slug);
-                    $plBorder    = ($plDivider && $idx < $plPosts->count() - 1) ? 'border-bottom:1px solid #f1f5f9' : '';
-                    $plImgHtml   = '';
-                    if ($plShowImg) {
-                        if ($plPost->featured_image) {
-                            $plImgSrc  = asset('storage/' . $plPost->featured_image);
-                            $plImgHtml = "<a href=\"{$plUrl}\" style=\"display:block;flex-shrink:0;width:{$plImgW}px;height:{$plImgH}px;overflow:hidden;border-radius:6px\">"
-                                       . "<img src=\"{$plImgSrc}\" alt=\"" . htmlspecialchars($plPost->title) . "\" loading=\"lazy\""
-                                       . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>";
-                        } else {
-                            $plImgHtml = "<div style=\"flex-shrink:0;width:{$plImgW}px;height:{$plImgH}px;background:#f1f5f9;border-radius:6px;"
-                                       . "display:flex;align-items:center;justify-content:center\">"
-                                       . "<i class=\"fa-regular fa-image\" style=\"font-size:20px;color:#94a3b8\"></i></div>";
-                        }
-                    }
-                    $plCatHtml  = '';
-                    if ($plShowCat && $plPost->category) {
-                        $plCatUrl  = route('category.show', $plPost->category->slug);
-                        $plCatHtml = "<a href=\"{$plCatUrl}\" style=\"font-size:11px;color:#6366f1;text-decoration:none;font-weight:600;display:block;margin-bottom:3px\">"
-                                   . htmlspecialchars($plPost->category->name) . "</a>";
-                    }
-                    $plDateHtml  = '';
-                    if ($plShowDate && $plPost->published_at) {
-                        $plDateHtml = "<div style=\"font-size:10px;color:#94a3b8;margin-top:3px\">"
-                                    . $plPost->published_at->format('Y/m/d') . "</div>";
-                    }
-                    // 🐛 رفع باگ واقعی — $plShowAuth از اول محاسبه می‌شد
-                    // (و رابطه‌ی user هم eager-load می‌شد) ولی هیچ‌جای این
-                    // بلوک واقعاً رندر نمی‌شد؛ تاگل «نویسنده» کاملاً بی‌اثر
-                    // بود (هم سایت منتشرشده هم کانواس همین باگ رو داشتن).
-                    $plAuthHtml = '';
-                    if ($plShowAuth && $plPost->user) {
-                        $plAuthHtml = "<div style=\"font-size:10px;color:#6b7280;margin-top:2px\">"
-                                    . htmlspecialchars($plPost->user->name) . "</div>";
-                    }
-                    $plExcHtml   = '';
-                    if ($plShowExc && $plPost->excerpt) {
-                        $plExcHtml = "<div style=\"font-size:12px;color:#6b7280;line-height:1.6;margin-top:3px\">"
-                                   . htmlspecialchars(\Illuminate\Support\Str::words($plPost->excerpt, $plExcWords, '...')) . "</div>";
-                    }
-                    $plReadMoreHtml = '';
-                    if ($plShowReadMore) {
-                        $plReadMoreHtml = "<a href=\"{$plUrl}\" style=\"display:inline-block;margin-top:5px;font-size:12px;color:#6366f1;font-weight:600\">{$plBtnText} &larr;</a>";
-                    }
-                    $html .= "<div style=\"display:flex;gap:12px;align-items:flex-start;padding:12px 0;{$plBorder}\">"
-                           . $plImgHtml
-                           . "<div style=\"flex:1;min-width:0\">"
-                           . $plCatHtml
-                           . "<a href=\"{$plUrl}\" style=\"text-decoration:none\">"
-                           . "<div style=\"font-size:14px;font-weight:700;color:#1e293b;line-height:1.4\">" . htmlspecialchars($plPost->title) . "</div>"
-                           . "</a>"
-                           . $plDateHtml . $plAuthHtml . $plExcHtml . $plReadMoreHtml
-                           . "</div></div>\n";
-                }
-                $html .= "</div>\n";
-
-                if ($plPaginationType === 'numbers' && $plTotal > $plCount) {
-                    $plTotalPages = (int) ceil($plTotal / $plCount);
-                    $html .= '<div style="display:flex;justify-content:center;gap:6px;margin-top:16px">';
-                    for ($p = 1; $p <= $plTotalPages; $p++) {
-                        $plQs     = array_merge(request()->query(), [$plPageParam => $p]);
-                        $plHref   = htmlspecialchars(request()->url() . '?' . http_build_query($plQs));
-                        $plActive = $p === $plPage;
-                        $plStyle  = 'display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;'
-                                  . 'border-radius:6px;text-decoration:none;font-size:13px;' . ($plActive
-                                      ? 'background:#1967d2;color:#fff'
-                                      : 'background:#f1f5f9;color:#334155');
-                        $html .= "<a href=\"{$plHref}\" style=\"{$plStyle}\">{$p}</a>";
-                    }
-                    $html .= '</div>';
-                }
+                // ۲۰۲۶-۱۰-۱۸ — همون الگو، برای ویجت «لیست مطالب».
+                $html .= pbRenderPostsListInner($content, $id);
                 break;
 
             // ── المان‌های محصولات ─────────────────────────────────────────
             case 'products-grid':
-                $prCount     = max(1, min((int)($content['count']    ?? 8), 24));
-                $prColumns   = max(1, min((int)($content['columns']  ?? 4), 6));
-                $prOrderBy   = $content['orderBy']  ?? 'latest';
-                $prCatId     = (int)($content['category'] ?? 0);
-                $prShowImg   = ($content['showImage']       ?? true) !== false;
-                $prShowPrice = ($content['showPrice']       ?? true) !== false;
-                $prShowCmp   = ($content['showComparePrice'] ?? true) !== false;
-                $prShowCart  = ($content['showAddToCart']   ?? true) !== false;
-                $prTitle     = htmlspecialchars($content['title']    ?? '');
-                $prCardBg    = htmlspecialchars($content['cardBg']   ?? '#ffffff');
-                $prCardRad   = (int)($content['cardRadius'] ?? 10);
-
-                // استفاده از مدل ماژول Shop که رابطه categories() و mainImage صحیح دارد
-                $prQuery = \Modules\Shop\Models\Product::with('mainImage')->published();
-                if ($prCatId > 0) {
-                    $prQuery->whereHas('categories', fn ($q) => $q->where('product_categories.id', $prCatId));
-                }
-                if ($prOrderBy === 'price_asc')  $prQuery->orderBy('price', 'asc');
-                elseif ($prOrderBy === 'price_desc') $prQuery->orderBy('price', 'desc');
-                elseif ($prOrderBy === 'featured')   $prQuery->where('is_featured', true)->orderByDesc('created_at');
-                else $prQuery->orderByDesc('created_at');
-                $prProducts = $prQuery->limit($prCount)->get();
-                if ($prProducts->isEmpty()) break;
-
-                if ($prTitle) {
-                    $html .= "<h2 style=\"font-size:22px;font-weight:700;color:#1e293b;margin:0 0 20px;text-align:right\">{$prTitle}</h2>\n";
-                }
-                $html .= "<div style=\"display:grid;grid-template-columns:repeat({$prColumns},1fr);gap:16px\">\n";
-                foreach ($prProducts as $prProd) {
-                    $prUrl     = route('shop.show', $prProd->slug);
-                    $prImgHtml = '';
-                    if ($prShowImg) {
-                        $prImgPath = $prProd->mainImage->image_path ?? null;
-                        if ($prImgPath) {
-                            $prImgSrc  = asset('storage/' . $prImgPath);
-                            $prImgHtml = "<a href=\"{$prUrl}\" style=\"display:block;overflow:hidden;height:200px\">"
-                                       . "<img src=\"{$prImgSrc}\" alt=\"" . htmlspecialchars($prProd->title) . "\" loading=\"lazy\""
-                                       . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>";
-                        } else {
-                            $prImgHtml = "<div style=\"background:#f1f5f9;height:200px;display:flex;align-items:center;justify-content:center\">"
-                                       . "<i class=\"fa-solid fa-box\" style=\"font-size:32px;color:#94a3b8\"></i></div>";
-                        }
-                    }
-                    $prPriceHtml = '';
-                    if ($prShowPrice) {
-                        $prCmpHtml = '';
-                        if ($prShowCmp && $prProd->compare_price && $prProd->compare_price > $prProd->price) {
-                            $prCmpHtml = "<span style=\"font-size:11px;color:#94a3b8;text-decoration:line-through;margin-right:6px\">"
-                                       . number_format($prProd->compare_price) . " تومان</span>";
-                        }
-                        $prPriceHtml = "<div style=\"margin-top:6px\">{$prCmpHtml}"
-                                     . "<span style=\"font-size:14px;color:#6366f1;font-weight:700\">"
-                                     . number_format($prProd->price) . " تومان</span></div>";
-                    }
-                    $prCartHtml = '';
-                    if ($prShowCart) {
-                        $prCartHtml = "<a href=\"{$prUrl}\" style=\"display:block;margin-top:10px;background:#6366f1;color:#fff;border-radius:6px;"
-                                    . "padding:8px;text-align:center;font-size:12px;text-decoration:none;font-weight:600\">افزودن به سبد خرید</a>";
-                    }
-                    $html .= "<div style=\"border:1px solid #e2e8f0;border-radius:{$prCardRad}px;overflow:hidden;background:{$prCardBg}\">"
-                           . $prImgHtml
-                           . "<div style=\"padding:12px\">"
-                           . "<a href=\"{$prUrl}\" style=\"text-decoration:none\">"
-                           . "<div style=\"font-size:14px;font-weight:700;color:#1e293b;line-height:1.4\">" . htmlspecialchars($prProd->title) . "</div>"
-                           . "</a>"
-                           . $prPriceHtml . $prCartHtml
-                           . "</div></div>\n";
-                }
-                $html .= "</div>\n";
+                // ۲۰۲۶-۱۰-۱۸ — همون الگو، برای ویجت مستقل «شبکه محصولات».
+                $html .= pbRenderProductsGridWidgetInner($content);
                 break;
 
             case 'products':

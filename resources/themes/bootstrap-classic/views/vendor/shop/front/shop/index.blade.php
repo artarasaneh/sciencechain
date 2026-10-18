@@ -5,65 +5,57 @@
 @section('content')
 @php
     // تنظیمات «فروشگاه ‹ تنظیمات بایگانی» از پنل Customizer قالب بوت‌استرپ
-    $bsShopCols = (int) \App\Models\Setting::get('bootstrap_theme_shop_archive_columns', '3');
-    $bsShopCols = in_array($bsShopCols, [2, 3, 4, 5, 6, 8], true) ? $bsShopCols : 3;
+    // منطق محاسبه‌ای (اعتبارسنجی/پیش‌فرض) در app/Support/ShopArchive.php — طبق RULES.md ۴.۱۰.۴
+    // (مارک‌آپ خودش همین‌جا می‌ماند؛ نقشه‌ی کامل بالای shop-archive.blade.php)
+    $bsShopCols = \App\Support\ShopArchive::columns();
     // «نوع عنوان»: فقط disabled اثر دارد (حذف راهنمای مسیر و عنوان)؛ بقیه‌ی حالت‌ها = پیش‌فرض
     // «نوار دسته‌بندی‌ها»: disabled یا type-1..5 (هر ۵ طرح در DOM هستند؛ فقط انتخاب‌شده دیده می‌شود تا پیش‌نمایش زنده ممکن باشد)
-    $bsCatBar = \App\Models\Setting::get('bootstrap_theme_shop_archive_category_bar', 'type-2');
-    $bsCatBar = in_array($bsCatBar, ['disabled', 'type-1', 'type-2', 'type-3', 'type-4', 'type-5'], true) ? $bsCatBar : 'type-2';
+    $bsCatBar = \App\Support\ShopArchive::categoryBar();
     $bsCatItems = collect([['name' => 'همه محصولات', 'url' => route('shop.index'), 'active' => !$category, 'image' => null, 'icon' => 'fa-solid fa-store']])
         ->concat($categories->map(fn ($c) => ['name' => $c->name, 'url' => \App\Support\Permalinks::productCategoryUrl($c->slug), 'active' => $category?->id === $c->id, 'image' => $c->image ? asset('storage/' . $c->image) : null, 'icon' => 'fa-solid fa-tag']));
     // بج‌های «حراج»/«جدید» — از تنظیمات «فروشگاه ‹ تنظیمات بایگانی»
-    $bsSaleBadgeMode = \App\Models\Setting::get('bootstrap_theme_shop_archive_sale_badge', 'text-percent');
-    $bsNewBadgeOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_archive_new_badge_enabled', true), FILTER_VALIDATE_BOOLEAN);
-    $bsNewBadgeDays = max(1, (int) \App\Models\Setting::get('bootstrap_theme_shop_archive_new_badge_days', 14));
-    $bsSaleBadgeText = fn (int $pct) => match ($bsSaleBadgeMode) {
-        'percent' => $pct . '%',
-        'text-percent' => 'حراج ' . $pct . '%',
-        default => $pct . '%-',
-    };
+    $bsSaleBadgeMode = \App\Support\ShopArchive::saleBadgeMode();
+    $bsNewBadgeOn = \App\Support\ShopArchive::newBadgeEnabled();
+    $bsNewBadgeDays = \App\Support\ShopArchive::newBadgeDays();
+    $bsSaleBadgeText = fn (int $pct) => \App\Support\ShopArchive::saleBadgeText($pct, $bsSaleBadgeMode);
     // «افکت هاور تصویر»: default/disabled = بدون افکت؛ zoom/blur روی تصویر اصلی؛ بقیه = تعویض با تصویر دوم گالری
-    $bsImgHover = \App\Models\Setting::get('bootstrap_theme_shop_archive_image_hover_effect', 'appear-fast');
-    $bsImgHover = in_array($bsImgHover, ['default','disabled','zoom-simple','fade-slow','appear-fast','flip-horizontal','flip-vertical','fade-up','fade-down','fade-left','fade-right','zoom-in','zoom-out','blur'], true) ? $bsImgHover : 'default';
+    $bsImgHover = \App\Support\ShopArchive::imageHoverEffect();
     // کارت محصول: عنوان کوتاه (تک‌خط با …)، توضیح کوتاه، زیرعنوان (دسته‌بندی) و ۲ستونی موبایل
-    $bsBool = fn (string $k, bool $d) => filter_var(\App\Models\Setting::get('bootstrap_theme_shop_archive_' . $k, $d), FILTER_VALIDATE_BOOLEAN);
-    $bsShortTitle = $bsBool('short_title_enabled', false);
-    $bsShortDesc = $bsBool('short_description_enabled', false);
-    $bsMobileTwoCol = $bsBool('mobile_two_col', false);
-    $bsSubtitle = \App\Models\Setting::get('bootstrap_theme_shop_archive_product_subtitle', 'category');
+    $bsShortTitle = \App\Support\ShopArchive::shortTitleEnabled();
+    $bsShortDesc = \App\Support\ShopArchive::shortDescriptionEnabled();
+    $bsMobileTwoCol = \App\Support\ShopArchive::mobileTwoCol();
+    $bsSubtitle = \App\Support\ShopArchive::productSubtitle();
     // دکمه/آیکون‌های کارت: افزودن به سبد، علاقه‌مندی، مقایسه، نمایش سریع، بج ناموجود
-    $bsIconWishlist = $bsBool('wishlist_icon_enabled', true);
-    $bsIconCompare = $bsBool('compare_icon_enabled', true);
-    $bsIconQuick = $bsBool('quickview_icon_enabled', true);
-    $bsIconsCentered = $bsBool('hover_icons_centered', false);
-    $bsSoldOutBadge = $bsBool('sold_out_badge_enabled', true);
-    $bsHideSoldOutBuy = $bsBool('hide_sold_out_purchase', false);
-    $bsAddToCartTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_add_to_cart_title', '')) ?: 'افزودن به سبد';
+    $bsIconWishlist = \App\Support\ShopArchive::wishlistIconEnabled();
+    $bsIconCompare = \App\Support\ShopArchive::compareIconEnabled();
+    $bsIconQuick = \App\Support\ShopArchive::quickviewIconEnabled();
+    $bsIconsCentered = \App\Support\ShopArchive::hoverIconsCentered();
+    $bsSoldOutBadge = \App\Support\ShopArchive::soldOutBadgeEnabled();
+    $bsHideSoldOutBuy = \App\Support\ShopArchive::hideSoldOutPurchase();
+    $bsAddToCartTitle = \App\Support\ShopArchive::addToCartTitle();
     // ترجمه‌ها/متن‌ها و اعلان سبد خرید
-    $bsTrSoldOut = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_translate_sold_out', 'فروخته شده')) ?: 'فروخته شده';
-    $bsTrQuick = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_translate_quickview', 'نمای سریع')) ?: 'نمای سریع';
-    $bsCartNotice = $bsBool('cart_notice_enabled', true);
+    $bsTrSoldOut = \App\Support\ShopArchive::translateSoldOut();
+    $bsTrQuick = \App\Support\ShopArchive::translateQuickview();
+    $bsCartNotice = \App\Support\ShopArchive::cartNoticeEnabled();
     // ابزارک‌های سایدبار (باز/بسته)، تغییر نمایش شبکه/لیست، نوار ارسال رایگان، متحرک فروش، توضیحات دسته
-    $bsToggleMode = \App\Models\Setting::get('bootstrap_theme_shop_archive_widget_toggle_behavior', 'default');
-    $bsToggleMode = in_array($bsToggleMode, ['default', 'hide-all', 'open-first'], true) ? $bsToggleMode : 'default';
-    $bsGridToggle = $bsBool('grid_display_change', false);
-    $bsFreeShipOn = $bsBool('free_shipping_bar_enabled', false);
-    $bsFreeShipTitle = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_translate_free_shipping', 'ارسال رایگان')) ?: 'ارسال رایگان';
+    $bsToggleMode = \App\Support\ShopArchive::widgetToggleBehavior();
+    $bsGridToggle = \App\Support\ShopArchive::gridDisplayChange();
+    $bsFreeShipOn = \App\Support\ShopArchive::freeShippingBarEnabled();
+    $bsFreeShipTitle = \App\Support\ShopArchive::translateFreeShipping();
     $bsFreeShipMin = null;
     try {
         $bsFreeShipMin = \Modules\Shop\Models\ShippingMethod::where('is_active', true)->where('free_shipping_threshold', '>', 0)->min('free_shipping_threshold');
     } catch (\Throwable $e) { $bsFreeShipMin = null; }
-    $bsSaleAnimOn = $bsBool('sale_animation_enabled', true);
-    $bsSaleAnimText = trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_sale_animation_text', ''));
-    $bsDescBelow = $bsBool('description_below', false);
+    $bsSaleAnimOn = \App\Support\ShopArchive::saleAnimationEnabled();
+    $bsSaleAnimText = \App\Support\ShopArchive::saleAnimationText();
+    $bsDescBelow = \App\Support\ShopArchive::descriptionBelow();
     $bsCatDescription = $category?->description ? strip_tags((string) $category->description) : '';
     // «کشویی شمارش» — وقتی فعاله، یک دراپ‌داون «تعداد نمایش» کنار «مرتب‌سازی»
     // نشون داده می‌شه تا بازدیدکننده خودش تعداد محصولات هر صفحه رو عوض کنه
     // (با ?per_page=، آینه‌ی همون الگوی ?sort= موجود). گزینه‌ها همیشه شامل
     // مقدار پیش‌فرض ادمین («تعداد محصولات») هم هست تا انتخاب فعلی در لیست باشه.
-    $bsPerPageDropdownOn = $bsBool('accordion_dropdown', false);
-    $bsPerPageOptions = array_values(array_unique(array_merge([12, 24, 48, 96], [max(1, min(50, (int) \App\Models\Setting::get('bootstrap_theme_shop_archive_products_per_page', 12)))])));
-    sort($bsPerPageOptions);
+    $bsPerPageDropdownOn = \App\Support\ShopArchive::perPageDropdownEnabled();
+    $bsPerPageOptions = \App\Support\ShopArchive::perPageOptions();
     // «کاتالوگ محصول»: نمای برگه‌ی فروش/دسته + مرتب‌سازی پیش‌فرض
     $bsCatShopView = \App\Models\Setting::get('bootstrap_theme_shop_catalog_shop_view', 'products');
     $bsCatShopView = in_array($bsCatShopView, ['products', 'categories', 'products-categories'], true) ? $bsCatShopView : 'products';
@@ -77,49 +69,35 @@
     // «محصول قیمتی یا عددی؟» (تنظیم صفحه‌ی محصول): خاموش = قیمت صفر → پیام استعلام و سبد غیرفعال
     $bsPricedOn = filter_var(\App\Models\Setting::get('bootstrap_theme_shop_single_priced_or_numeric', true), FILTER_VALIDATE_BOOLEAN);
     $bsAskPhone = trim((string) \App\Models\Setting::get('footer_phone', ''));
-    $bsShopTitleType = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_type', 'default');
+    $bsShopTitleType = \App\Support\ShopArchive::titleType();
     $bsShopTitleOff = $bsShopTitleType === 'disabled';
     // «تصویر/کد کوتاه/محتوای برگه‌ی دلخواه»: محتوای سفارشی جای راهنمای مسیر و عنوان می‌نشیند؛
     // اگه محتوا خالی باشه، حالت پیش‌فرض نمایش داده می‌شه.
-    $bsTitleContentFor = function (string $type, ?string $image, ?string $shortcode, $pageId): string {
-        if ($type === 'custom-image' && $image) {
-            return '<img src="' . e($image) . '" alt="" class="img-fluid w-100 rounded">';
-        }
-        if ($type === 'custom-shortcode' && $shortcode) {
-            return $shortcode;
-        }
-        if ($type === 'custom-page-content' && is_numeric($pageId)) {
-            return \App\Support\PatternPage::html((int) $pageId);
-        }
-        return '';
-    };
-    $bsShopTitleCustom = $bsTitleContentFor(
+    $bsShopTitleCustom = \App\Support\ShopArchive::titleContentFor(
         $bsShopTitleType,
-        \App\Models\Setting::get('bootstrap_theme_shop_archive_title_image', ''),
-        \App\Models\Setting::get('bootstrap_theme_shop_archive_title_shortcode', ''),
-        \App\Models\Setting::get('bootstrap_theme_shop_archive_title_page', '')
+        \App\Support\ShopArchive::titleImage(),
+        \App\Support\ShopArchive::titleShortcode(),
+        \App\Support\ShopArchive::titlePage()
     );
     // درخواست پیش‌نمایش زنده‌ی پنل برای انتخاب برگه (فقط برگه‌ی منتشرشده = محتوای عمومی)
     if (request()->filled('bs_preview_title_page')) {
-        $bsShopTitleCustom = $bsTitleContentFor('custom-page-content', null, null, request('bs_preview_title_page'));
+        $bsShopTitleCustom = \App\Support\ShopArchive::titleContentFor('custom-page-content', null, null, request('bs_preview_title_page'));
     }
     if ($bsShopTitleCustom !== '') { $bsShopTitleOff = true; }
-    $bsShopTitleTag = \App\Models\Setting::get('bootstrap_theme_shop_archive_title_tag', 'h2');
-    $bsShopTitleTag = in_array($bsShopTitleTag, ['disabled', 'h1', 'h2', 'h3', 'h4'], true) ? $bsShopTitleTag : 'h2';
-    if ($bsShopTitleOff) { $bsShopTitleTag = 'disabled'; }
+    $bsShopTitleTag = \App\Support\ShopArchive::titleTag($bsShopTitleOff);
     // «نوار کناری» آرشیو: default/right = فیلترها سمت راست (RTL)، left = سمت چپ،
     // *-narrow = ستون کوچک‌تر، none/full-width/centered = بدون سایدبار،
     // both = فیلترها راست + دسته‌بندی‌ها چپ
-    $bsShopSb = \App\Models\Setting::get('bootstrap_theme_shop_archive_sidebar', 'default');
-    $bsShopSb = in_array($bsShopSb, ['default','none','full-width','centered','right','left','right-narrow','left-narrow','both'], true) ? $bsShopSb : 'default';
-    $bsSbHas    = !in_array($bsShopSb, ['none', 'full-width', 'centered'], true);
-    $bsSbBoth   = $bsShopSb === 'both';
-    $bsSbNarrow = str_ends_with($bsShopSb, 'narrow');
-    $bsSbLeft   = in_array($bsShopSb, ['left', 'left-narrow'], true);
-    $bsSbMainClass = ($bsSbNarrow ? 'col-lg-2' : 'col-lg-3') . ($bsSbLeft ? ' order-lg-last' : '') . ($bsSbHas ? '' : ' d-none');
-    $bsSbProdClass = $bsSbBoth ? 'col-lg-6' : ($bsSbHas ? ($bsSbNarrow ? 'col-lg-10' : 'col-lg-9') : 'col-12');
-    $bsSbContainer = $bsShopSb === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4';
-    $bsSbContainerStyle = $bsShopSb === 'centered' ? 'max-width:960px;' : '';
+    $bsShopSbLayout = \App\Support\ShopArchive::sidebarLayout();
+    $bsShopSb = $bsShopSbLayout['value'];
+    $bsSbHas    = $bsShopSbLayout['has'];
+    $bsSbBoth   = $bsShopSbLayout['both'];
+    $bsSbNarrow = $bsShopSbLayout['narrow'];
+    $bsSbLeft   = $bsShopSbLayout['left'];
+    $bsSbMainClass = $bsShopSbLayout['mainClass'];
+    $bsSbProdClass = $bsShopSbLayout['prodClass'];
+    $bsSbContainer = $bsShopSbLayout['containerClass'];
+    $bsSbContainerStyle = $bsShopSbLayout['containerStyle'];
 @endphp
 <style>
     .bs-shop-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 1.5rem; }
@@ -472,7 +450,7 @@
 </style>
 <div id="bsQvModal"><div class="bs-arch-popup" role="dialog" aria-modal="true"><button type="button" class="btn-close position-absolute top-0 end-0 m-2" data-popup-close aria-label="بستن"></button><div data-qv-body></div></div></div>
 <div id="bsMiniCart"><div class="bs-arch-cart-mini" role="dialog"><button type="button" class="btn-close position-absolute top-0 end-0 m-2" data-popup-close aria-label="بستن"></button><div data-mini-body></div>
-    <div class="d-flex gap-2"><a href="{{ route('shop.cart.index') }}" class="btn btn-outline-primary btn-sm flex-grow-1">مشاهده سبد</a><a href="{{ route('shop.checkout.address') }}" class="btn btn-primary btn-sm flex-grow-1" data-bs-checkout-label>{{ trim((string) \App\Models\Setting::get('bootstrap_theme_shop_archive_translate_checkout', 'تسویه حساب')) ?: 'تسویه حساب' }}</a></div></div></div>
+    <div class="d-flex gap-2"><a href="{{ route('shop.cart.index') }}" class="btn btn-outline-primary btn-sm flex-grow-1">مشاهده سبد</a><a href="{{ route('shop.checkout.address') }}" class="btn btn-primary btn-sm flex-grow-1" data-bs-checkout-label>{{ \App\Support\ShopArchive::translateCheckout() }}</a></div></div></div>
 <script>
     (function () {
         // ابزارک‌های سایدبار: default = همه باز، hide-all = همه بسته، open-first = فقط اولی باز
