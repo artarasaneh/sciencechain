@@ -1,10 +1,27 @@
             {{-- ═══ سطح ۳ — فروشگاه ‹ تصاویر محصول ═══
-                 طبق قانون ۴.۸ RULES.md به یک partial مستقل منتقل شده —
-                 audit کامل + تست end-to-end هر ۳ فیلد (بدون باگ کد)،
-                 ۲۰۲۶-۱۰-۰۳. این صفحه هیچ کاشی GSE ندارد (فقط ۳ رادیو +
-                 ۲ باکس عدد settings)، پس درست مثل «کاتالوگ محصول»/
-                 «اطلاعیه فروشگاه»، چیزی برای استخراج به ماژول JS جدا
-                 (`GSE_TARGETS`) وجود ندارد. --}}
+
+                 ▓▓ نقشه‌ی کامل فایل‌های این بخش (برای هر تغییری فقط همین‌ها) ▓▓
+                 ① پنل (ظاهر):         همین فایل
+                 ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/shop-images.js
+                                        (کلیدهای draft + رفتار toggle رادیوها + clamp عرض/ارتفاع +
+                                        ارسال پیش‌نمایش بعد از لود آیفریم)
+                 ③ ذخیره (PHP):         BootstrapCustomizerController — shopImagesDefaults() /
+                                        shopImagesRules() / applyShopImagesSettings() (داخل همون
+                                        کنترلر، طبق RULES.md ۴.۱۰ بند ۳، از ۲۰۲۶-۱۰-۰۳ از قبل جدا بود)
+                 ④ رندر روی سایت:       resources/themes/bootstrap-classic/views/layouts/app.blade.php
+                                        (خط ~۲۸۰ تعریف متغیرها، ~۲۹۹ متغیرهای CSS سراسری
+                                        --bs-thumb-ratio/--bs-thumb-fit، ~۱۴۷۲ شاخه‌ی listener
+                                        پیش‌نمایش زنده msg.field==='shop_images') — فایل/partial مستقل
+                                        لازم نیست؛ کلاس `.bs-thumb` (تصاویر فروشگاه/تک‌محصول/سبد/
+                                        علاقمندی‌ها/خانه) از همون متغیرها مصرف می‌کند
+                 نقاط اتصال مشترک (فقط یک خط، دست نزن): @include همین فایل در bootstrap-customizer.blade.php؛
+                 import/draft-spread/wrapper/init-call در همون نقطه‌ی قبلی در bootstrap-customizer.js.
+
+                 audit کامل RULES.md ۴.۱۰ انجام شد (۲۰۲۶-۱۰-۱۸، docs/CUSTOMIZER-AUDIT-PROMPT.md): سمت JS
+                 (که قبلاً هنوز داخل مونولیت بود، چون این بخش GSE نداشت و قانون قدیمی‌تر ۴.۸ فقط GSE را
+                 پوشش می‌داد) به sections/shop-images.js منتقل شد، بدون تغییر رفتار (شامل رفتار toggle و
+                 clamp عدد که قبلاً در ۲۰۲۶-۱۰-۱۷ رفع شده بود). صفر باگ کد جدید. جزئیات کامل در
+                 CHANGELOG-ARCHIVE.md. --}}
             <div class="pbc-page" data-page="shop-images">
                 <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - تصاویر محصول</span></div>
 

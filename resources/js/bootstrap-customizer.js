@@ -61,6 +61,9 @@ import { shopNoticeDraft, initShopNoticeSection, resendShopNoticePreview } from 
 // (ر.ک. draft/init آن پایین‌تر در همین فایل؛ این بخش resend مستقل خودش را ندارد،
 // پیش‌نمایشش از طریق sendShopArchivePreview می‌رود).
 import { shopCatalogDraft, initShopCatalogSection } from './bootstrap-customizer/sections/shop-catalog.js';
+// طبق قانون ۴.۱۰ RULES.md — «فروشگاه ‹ تصاویر محصول» در sections/shop-images.js
+// (ر.ک. draft/init/resend آن پایین‌تر در همین فایل).
+import { shopImagesDraft, initShopImagesSection, resendShopImagesPreview } from './bootstrap-customizer/sections/shop-images.js';
 import { BLOG_SINGLE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/blog-single-styling.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
@@ -909,13 +912,10 @@ document.addEventListener('DOMContentLoaded', function () {
     function sendShopNoticePreview() {
         resendShopNoticePreview(draft, sendPreview);
     }
-    // «فروشگاه ‹ تصاویر محصول» — برش تصاویر بندانگشتی (پیش‌نمایش زنده)
+    // «فروشگاه ‹ تصاویر محصول» — کل تابع در sections/shop-images.js؛ این فقط
+    // wrapper بدون‌آرگومانه (صداشدن از جای دیگه‌ی همین فایل، طبق همون الگوی sendShopSinglePreview بالا).
     function sendShopImagesPreview() {
-        sendPreview('shop_images', {
-            mode: draft.shop_images_crop_mode,
-            w: draft.shop_images_crop_ratio_width,
-            h: draft.shop_images_crop_ratio_height,
-        });
+        resendShopImagesPreview(draft, sendPreview);
     }
     // «سیاست حفظ حریم خصوصی صفحه»/«شرایط و ضوابط صفحه»: مقدار ذخیره‌شده
     // همیشه 'default' یا 'page:ID' است؛ چون سمت کلاینت فقط id/title صفحات
@@ -1201,9 +1201,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...shopSingleSettingsDraft(), // «فروشگاه ‹ تنظیمات برای هر نوشته» — sections/shop-single-settings.js
         ...shopNoticeDraft(), // «فروشگاه ‹ اطلاعیه فروشگاه» — sections/shop-notice.js
         ...shopCatalogDraft(), // «فروشگاه ‹ کاتالوگ محصول» — sections/shop-catalog.js
-        shop_images_crop_mode: (document.querySelector('input[name="pbcShopImagesCropRadio"]:checked') || {}).value || '',
-        shop_images_crop_ratio_width: Number(document.getElementById('pbcShopImagesCropWidth').value) || 3,
-        shop_images_crop_ratio_height: Number(document.getElementById('pbcShopImagesCropHeight').value) || 4,
+        ...shopImagesDraft(), // «فروشگاه ‹ تصاویر محصول» — sections/shop-images.js
         shop_checkout_field_company: window.pbcInitialShopCheckoutCompany || 'optional',
         shop_checkout_field_address2: window.pbcInitialShopCheckoutAddress2 || 'optional',
         shop_checkout_field_phone: window.pbcInitialShopCheckoutPhone || 'required',
@@ -1738,45 +1736,9 @@ document.addEventListener('DOMContentLoaded', function () {
     initShopCatalogSection({ wireTextGridDropdown, sendShopArchivePreview });
 
     /* ───────────── «فروشگاه ‹ تصاویر محصول» ─────────────
-       طبق درخواست صریح کاربر: این ۳ رادیو رفتار toggle دارن — کلیک اول
-       تیک می‌خوره (انتخاب عادی رادیویی)، کلیک دوم روی همون گزینه‌ی
-       از‌قبل‌انتخاب‌شده تیکش رو پاک می‌کنه (هیچ گزینه‌ای انتخاب نمی‌مونه).
-       چون HTML رادیوی استاندارد این رفتار رو ذاتاً نداره (کلیک روی
-       گزینه‌ی از‌قبل‌تیک‌خورده هیچ کاری نمی‌کنه)، با `mousedown` وضعیت
-       *قبل از* کلیک ذخیره می‌شه، بعد توی `click` (که بعد از اعمال‌شدن
-       رفتار پیش‌فرض مرورگر اجرا می‌شه) اگه قبلاً تیک‌خورده بوده، دستی
-       `checked=false` می‌کنیم. */
-    const pbcCropWidthInput = document.getElementById('pbcShopImagesCropWidth');
-    const pbcCropHeightInput = document.getElementById('pbcShopImagesCropHeight');
-    document.querySelectorAll('input[name="pbcShopImagesCropRadio"]').forEach(function (radio) {
-        radio.addEventListener('mousedown', function () {
-            this._pbcWasChecked = this.checked;
-        });
-        radio.addEventListener('click', function () {
-            if (this._pbcWasChecked) {
-                this.checked = false;
-                draft.shop_images_crop_mode = '';
-                pbcCropWidthInput.disabled = true;
-                pbcCropHeightInput.disabled = true;
-                return;
-            }
-            draft.shop_images_crop_mode = this.value;
-            const isCustom = this.value === 'custom';
-            pbcCropWidthInput.disabled = !isCustom;
-            pbcCropHeightInput.disabled = !isCustom;
-        });
-    });
-    // 🐛 ۲۰۲۶-۱۰-۱۷: عدد بیرون از ۱–۲۰ یا اعشاری کل «انتشار» رو ۴۲۲ می‌کرد ⇒ محدود به بازه‌ی باکس (= قانون سرور)
-    [[pbcCropWidthInput, 'shop_images_crop_ratio_width'], [pbcCropHeightInput, 'shop_images_crop_ratio_height']].forEach(([el, field]) => {
-        el.addEventListener('input', function () {
-            if (this.value.trim() === '' || !Number.isFinite(+this.value)) return;
-            draft[field] = Math.min(+this.max, Math.max(+this.min, Math.round(+this.value)));
-        });
-        el.addEventListener('change', function () { this.value = draft[field]; });
-    });
-    // پیش‌نمایش زنده (draft قبلاً توسط هندلرهای بالا به‌روز شده)
-    document.querySelectorAll('input[name="pbcShopImagesCropRadio"]').forEach(r => r.addEventListener('click', () => setTimeout(sendShopImagesPreview, 0)));
-    [pbcCropWidthInput, pbcCropHeightInput].forEach(el => el.addEventListener('input', () => setTimeout(sendShopImagesPreview, 0)));
+       طبق قانون ۴.۱۰ RULES.md — sections/shop-images.js (همین نقطه، همون ترتیب listenerها؛
+       رفتار toggle رادیوها و clamp عرض/ارتفاع عیناً حفظ شده). */
+    initShopImagesSection({ draft, sendPreview });
 
     /* ───────────── «فروشگاه ‹ تسویه حساب» ───────────── */
     wireTextGridDropdown('pbcShopCheckoutCompanyBtn', 'pbcShopCheckoutCompanyMenu', 'pbcShopCheckoutCompanyBtnLabel', 'shop-checkout-company', 'shop_checkout_field_company');

@@ -24434,8 +24434,52 @@ textarea «متن اعلان» (`pbcShopNoticeText`) هیچ `maxlength` سمت �
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تصاویر محصول» — جداسازی کامل RULES.md ۴.۱۰ + audit (صفر باگ کد) — ۲۰۲۶-۱۰-۱۸
+
+برخلاف «کاتالوگ محصول»/«اطلاعیه فروشگاه»، این بخش از همون ۲۰۲۶-۱۰-۰۳ یک `sendShopImagesPreview()`
+مستقل خودش را داشت (پیام `shop_images`، `{mode, w, h}`) — فقط سمت JS هنوز داخل مونولیت
+`bootstrap-customizer.js` بود، چون این زیربخش هیچ `GSE_TARGETS` ندارد (فقط ۳ رادیو + ۲ باکس عدد) و
+قانون قدیمی‌تر ۴.۸ فقط GSE را پوشش می‌داد.
+
+**audit واقعی (قبل از هر تغییر):** رفتار toggle سفارشی رادیوها (کلیک دوم = پاک‌کردن انتخاب، طبق
+درخواست صریح کاربر ۲۰۲۶-۱۰-۰۳)، فعال/غیرفعال‌شدن شرطی باکس‌های عرض/ارتفاع، و clamp عددی (۱–۲۰، که
+در یک audit کلی بعدی ۲۰۲۶-۱۰-۱۷ برای ۱۰ کلید دیگه هم اضافه شده بود) — همه چک و بدون تغییر رفتار
+جابه‌جا شدن. مکانیزم رندر واقعی (`layouts/app.blade.php`): دو متغیر CSS سراسری `--bs-thumb-ratio`/
+`--bs-thumb-fit` که کلاس `.bs-thumb` (تصاویر فروشگاه/تک‌محصول/سبد/علاقمندی‌ها/خانه) مصرف می‌کند، از
+همون `match()` منطق پیش‌نمایش ساخته می‌شن (یک منبع منطق). **صفر باگ کد جدید.**
+
+**جداسازی (JS):**
+- `resources/js/bootstrap-customizer/sections/shop-images.js` ساخته شد — `shopImagesDraft()`،
+  `initShopImagesSection({draft, sendPreview})` (رفتار toggle + clamp، عیناً منطق قبلی فقط جابه‌جا)،
+  `resendShopImagesPreview(draft, sendPreview)` — عیناً الگوی `shop-single-settings.js`.
+- `bootstrap-customizer.js`: `draft` دیگر ۳ کلید را مستقیم از DOM نمی‌خواند، به‌جایش
+  `...shopImagesDraft()` spread می‌شود؛ تابع محلی `sendShopImagesPreview()` به یک wrapper
+  بدون‌آرگومان تبدیل شد؛ بلوک سیم‌کشی ۳۵+ خطی inline با یک خط
+  `initShopImagesSection({draft, sendPreview})` جایگزین شد. یک کامنت تکراری/کهنه (باقی‌مانده از
+  قبل از جابه‌جایی‌های مختلف این جلسات) هم کنار همین تابع پاک شد.
+- پنل (①) و PHP (③)/رندر (④) طبق RULES.md ۴.۱۰.۶ دست نخوردند (③ از قبل سطح ۴.۱۰ داشت)؛ فقط کامنت
+  Blade با «نقشه‌ی کامل فایل‌های این بخش» جایگزین شد.
+
+**تست جدید:** `tests/Feature/CustomizerShopImagesTest.php` (۵ تست — **اولین Pest coverage این
+بخش**): پنل هر ۳ رادیو + ۲ باکس را دارد؛ هر ۴ حالت (`square`/`custom`/`none`/`` toggle-off) واقعاً
+متغیرهای CSS سراسری درست روی `/` می‌سازند (بدون Honest Gap)؛ clamp سرور ۱–۲۰ حتی با مقدار
+out-of-range؛ رد enum نامعتبر (۴۲۲) در برابر پذیرش مقدار خالی toggle-off؛ عدم دستکاری در انتشار
+بدون تغییر.
+
+**اثبات «بدون تغییر»:** `npm run build` موفق (hash جدید)؛ `storage/logs/laravel.log` صفر خطای جدید؛
+کل Pest قبل از این جلسه **۶۷۹ → ۶۸۴ سبز** (۵ تست جدید)، صفر رگرسیون.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/js/bootstrap-customizer/sections/shop-images.js` (جدید)
+- `resources/js/bootstrap-customizer.js` (ویرایش — draft/wrapper/init به ماژول جدید اشاره می‌کنن)
+- `resources/views/admin/themes/bootstrap-customizer/shop-images.blade.php` (ویرایش — فقط کامنت)
+- `tests/Feature/CustomizerShopImagesTest.php` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- آرت‌منتور ‹ باگ باز «کاروسل `products-pro` کارت‌های کناری را ۱۲۰px بیرون از کادر نشان می‌دهد» رفع شد؛ 🐛 `$shadowBleedBuffer` همیشه و بی‌شرط ۱۲۰px بود (حتی بدون هیچ سایه‌ای روی کارت‌ها) ⇒ والدِ ویوپورت (`overflow:visible`، عمداً برای BFC) این بافر رو تا جایی که فضا اجازه بده از صفحه بیرون می‌زد (بازتولید شد: هندسه‌ی واقعی DOM، scrollWidth واقعاً از clientWidth بیشتر بود) ⇒ (تصمیم کاربر) بافر دینامیک شد: `pbShadowMaxExtent()` از سایه‌ی واقعاً تنظیم‌شده‌ی بخش «کانتینر» محاسبه می‌کند (spread+blur+max(|x|,|y|)) — بدون سایه ⇒ صفر بافر ⇒ صفر بیرون‌زدگی؛ با سایه ⇒ دقیقاً به اندازه‌ی لازم؛ 🐛 ریشه‌ی دوم و مستقل (دستور کاربر: رفع کن): فلش‌های کاروسل (`arrowsInside=false`، پیش‌فرض) عمداً ۴۶px بیرون از کارت می‌نشینن، هیچ والدی clip نمی‌کرد (عمداً، تا خودِ فلش بریده نشه) ⇒ `html{overflow-x:hidden}` در `layouts/app.blade.php` (تنها جای امن) — با Playwright تأیید شد سربرگ چسبان نمی‌شکنه — ۲۰۲۶-۱۰-۱۸
 - آپلود تصویر/مدیا ‹ باگ باز «CORS بین `localhost:8000` و `127.0.0.1:8000`» رفع شد؛ 🐛 بازتولید واقعی (Playwright، لاگین واقعی، XHR دقیقاً مثل `pbMediaPickerUpload`): روی `localhost:8000`، `/api/builder/media-upload` همیشه URL با origin `127.0.0.1:8000` برمی‌گرداند — ریشه: `config/filesystems.php` دیسک `public` با `'url' => env('APP_URL').'/storage'` مستقل از host واقعی درخواست بود ⇒ حذف کلید `url` (Laravel خودش مسیر نسبی host-agnostic `/storage/...` برمی‌گرداند طبق `FilesystemAdapter::getLocalUrl()`)؛ production دست‌نخورده (یک دامنه‌ی ثابت = همان نتیجه)؛ آپلود پایه (`upload()`/`asset()`) از قبل درست بود، فقط مدیالایبری (`mediaUpload()`/`mediaFiles()`) اثر می‌گرفت — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ استایل دهی آرشیوی» — جداسازی کامل RULES.md ۴.۱۰ (قبلاً فقط audit اول ۲۰۲۶-۱۰-۰۳ با ۴.۸ داشت؛ فایل ترکیبی `gse-targets-shop-archive.js` حذف و جایگزین `sections/shop-archive-styling.js` + partial مستقل `shop-archive-styling.blade.php` شد، عیناً الگوی خواهرهای وبلاگ/پروژه‌ها)؛ audit واقعی هر ۲۴ کاشی GSE — صفر باگ کد پیدا شد (هر ۲۴ سلکتور، شامل هر ۵ طرح نوار دسته‌بندی و پاپ‌آپ‌های «نمایش سریع»/«سبد خرید کوچک»، با grep در مارک‌آپ واقعی تأیید شد؛ end-to-end واقعی Setting→CSS روی `/shop` واقعی تست شد؛ geometry/ellipsis در ۱۲۸۰/۳۹۰px بدون اسکرول افقی)؛ فقط یک کامنت کهنه («selector:null») اصلاح شد — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ طرح‌ها برای هر نوشته» — جداسازی کامل RULES.md ۴.۱۰ (فایل ترکیبی `gse-targets-shop-single.js` حذف و جایگزین `sections/shop-single-styling.js` + partial مستقل `shop-single-styling.blade.php` شد، عیناً الگوی `shop-archive-styling.js`)؛ audit واقعی هر ۱۹ کاشی GSE در ۴ لایه (پنل/JS/کنترلر/`$bsGseSelectors`) — صفر باگ کد پیدا شد، صفر Honest Gap؛ تست جدید `CustomizerShopSingleStylingTest.php` نوشته شد ولی هنوز اجرا نشده (مشکل زیرساختی غیرمرتبط: ریستارت container، MySQL root auth عوض شد) — ۲۰۲۶-۱۰-۱۸
