@@ -118,7 +118,7 @@
                 <div class="pbc-field" id="pbcShopTitleShortcodeField" style="{{ $settings['shop_archive_title_type'] === 'custom-shortcode' ? '' : 'display:none' }}">
                     <div style="display:flex;align-items:center;gap:8px">
                         <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea;white-space:nowrap">کد کوتاه</label>
-                        <input type="text" class="pbc-color-hex" id="pbcShopTitleShortcode" style="flex:1" placeholder="HTML یا کد کوتاه" value="{{ $settings['shop_archive_title_shortcode'] }}">
+                        <input type="text" class="pbc-color-hex" id="pbcShopTitleShortcode" style="flex:1" maxlength="20000" placeholder="HTML یا کد کوتاه" value="{{ $settings['shop_archive_title_shortcode'] }}">
                     </div>
                 </div>
 
@@ -320,7 +320,7 @@
                 <div class="pbc-field">
                     <div class="pbc-field-label">
                         <span class="pbc-label-ellipsis" title="عنوان افزودن به سبد">عنوان افزودن به سبد</span>
-                        <input type="text" class="pb-input" style="width:90px;flex:0 0 90px" id="pbcShopAddToCartTitle" value="{{ $settings['shop_archive_add_to_cart_title'] }}">
+                        <input type="text" class="pb-input" style="width:90px;flex:0 0 90px" id="pbcShopAddToCartTitle" maxlength="100" value="{{ $settings['shop_archive_add_to_cart_title'] }}">
                     </div>
                 </div>
 
@@ -366,7 +366,7 @@
                 <div class="pbc-field">
                     <div class="pbc-field-label">
                         <span>متن متحرک</span>
-                        <input type="text" class="pb-input" style="width:160px" id="pbcShopSaleAnimationText" value="{{ $settings['shop_archive_sale_animation_text'] }}">
+                        <input type="text" class="pb-input" style="width:160px" id="pbcShopSaleAnimationText" maxlength="200" value="{{ $settings['shop_archive_sale_animation_text'] }}">
                     </div>
                 </div>
 
@@ -446,11 +446,11 @@
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
                         <div>
                             <span style="display:block;font-size:12px;color:#cfd6df;margin-bottom:6px">فروخته شده</span>
-                            <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateSoldOut" value="{{ $settings['shop_archive_translate_sold_out'] }}">
+                            <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateSoldOut" maxlength="100" value="{{ $settings['shop_archive_translate_sold_out'] }}">
                         </div>
                         <div>
                             <span style="display:block;font-size:12px;color:#cfd6df;margin-bottom:6px">نمای سریع</span>
-                            <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateQuickview" value="{{ $settings['shop_archive_translate_quickview'] }}">
+                            <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateQuickview" maxlength="100" value="{{ $settings['shop_archive_translate_quickview'] }}">
                         </div>
                     </div>
                 </div>
@@ -459,11 +459,11 @@
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
                         <div>
                             <span style="display:block;font-size:12px;color:#cfd6df;margin-bottom:6px">ارسال رایگان</span>
-                            <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateFreeShipping" value="{{ $settings['shop_archive_translate_free_shipping'] }}">
+                            <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateFreeShipping" maxlength="100" value="{{ $settings['shop_archive_translate_free_shipping'] }}">
                         </div>
                         <div>
                             <span style="display:block;font-size:12px;color:#cfd6df;margin-bottom:6px">تسویه حساب</span>
-                            <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateCheckout" value="{{ $settings['shop_archive_translate_checkout'] }}">
+                            <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateCheckout" maxlength="100" value="{{ $settings['shop_archive_translate_checkout'] }}">
                         </div>
                     </div>
                 </div>

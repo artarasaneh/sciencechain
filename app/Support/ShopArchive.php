@@ -71,7 +71,7 @@ class ShopArchive
 
     public static function newBadgeDays(): int
     {
-        return max(1, (int) self::get('new_badge_days', 14));
+        return max(1, min(365, (int) self::get('new_badge_days', 14)));
     }
 
     /** «افکت هاور تصویر»: default/disabled = بدون افکت؛ zoom/blur روی تصویر اصلی؛ بقیه = تعویض با تصویر دوم گالری. */

@@ -64,3 +64,85 @@ test('shop_archive_add_to_cart_title can be cleared back to empty via publish', 
     $this->postJson($url, sasBase() + ['shop_archive_add_to_cart_title' => ''])->assertOk();
     expect(Setting::get('bootstrap_theme_shop_archive_add_to_cart_title'))->toBe('');
 });
+
+/**
+ * audit واقعی (۲۰۲۶-۱۰-۱۸، بعد از جداسازی ۴.۱۰) — هر ۳۹ کلید shop_archive_*
+ * با یک مقدار متفاوت از پیش‌فرض‌شان، تا هر «ذخیره نمی‌شود»ی (Honest Gap در
+ * ذخیره‌سازی، نه فقط در رندر) فوراً fail شود.
+ */
+test('all 39 shop_archive_* keys persist their own distinct value on publish', function () {
+    sasActingAdmin($this);
+    $url = '/admin/themes/bootstrap-classic/customizer';
+
+    $values = [
+        'title_type' => 'disabled',
+        'title_image' => '/storage/test-shop-archive.jpg',
+        'title_shortcode' => '[test_shortcode]',
+        'title_page' => '1',
+        'sidebar' => 'left',
+        'columns' => '4',
+        'products_per_page' => 24,
+        'title_tag' => 'h3',
+        'category_bar' => 'type-3',
+        'image_hover_effect' => 'zoom-in',
+        'widget_toggle_behavior' => 'hide-all',
+        'mobile_two_col' => true,
+        'description_below' => true,
+        'accordion_dropdown' => true,
+        'grid_display_change' => true,
+        'new_badge_enabled' => false,
+        'new_badge_days' => 30,
+        'short_title_enabled' => true,
+        'short_description_enabled' => true,
+        'cart_notice_enabled' => false,
+        'product_subtitle' => 'brand',
+        'add_to_cart_title' => 'بخر حالا',
+        'wishlist_icon_enabled' => false,
+        'compare_icon_enabled' => false,
+        'quickview_icon_enabled' => false,
+        'hover_icons_centered' => true,
+        'sale_animation_enabled' => false,
+        'sale_animation_text' => 'فروش ویژه',
+        'sale_badge' => 'percent',
+        'sold_out_badge_enabled' => false,
+        'hide_sold_out_purchase' => true,
+        'cart_order_number_enabled' => false,
+        'cart_related_products_enabled' => false,
+        'free_shipping_bar_enabled' => true,
+        'checkout_steps' => 'vertical',
+        'translate_sold_out' => 'ناموجود',
+        'translate_quickview' => 'نگاه سریع',
+        'translate_free_shipping' => 'پست رایگان',
+        'translate_checkout' => 'پرداخت',
+    ];
+
+    $payload = sasBase();
+    foreach ($values as $key => $value) {
+        $payload['shop_archive_' . $key] = $value;
+    }
+
+    $this->postJson($url, $payload)->assertOk();
+
+    foreach ($values as $key => $value) {
+        $stored = Setting::get('bootstrap_theme_shop_archive_' . $key);
+        if (is_bool($value)) {
+            expect(filter_var($stored, FILTER_VALIDATE_BOOLEAN))->toBe($value, "shop_archive_$key");
+        } elseif (is_int($value)) {
+            expect((int) $stored)->toBe($value, "shop_archive_$key");
+        } else {
+            expect($stored)->toBe($value, "shop_archive_$key");
+        }
+    }
+});
+
+/**
+ * 🐛 رفع — `ShopArchive::newBadgeDays()` فقط کف (min 1) را clamp می‌کرد، نه
+ * سقف (max 365 طبق `shopArchiveRules()`). مقدار بیرون از بازه (مثلاً از یک
+ * نسخه‌ی قدیمی‌تر کد که این محدودیت را نداشت) بدون clamp سمت رندر می‌ماند.
+ * تست روی کد قبل از رفع فیل می‌شد (۹۹۹ بازگردانده می‌شد، نه ۳۶۵).
+ */
+test('ShopArchive::newBadgeDays clamps an out-of-range stored value to 365', function () {
+    Setting::set('bootstrap_theme_shop_archive_new_badge_days', '999');
+
+    expect(\App\Support\ShopArchive::newBadgeDays())->toBe(365);
+});
