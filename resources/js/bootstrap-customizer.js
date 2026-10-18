@@ -25,9 +25,9 @@ import { SHOP_SINGLE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections
 // طبق قانون ۴.۱۰ RULES.md — «فروشگاه ‹ صفحه حساب کاربری» در
 // sections/shop-account-page.js (ر.ک. merge آن پایین‌تر در همین فایل).
 import { SHOP_ACCOUNT_PAGE_GSE_TARGETS } from './bootstrap-customizer/sections/shop-account-page.js';
-// طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-more-*'] به یک ماژول مستقل
-// منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
-import { SHOP_MORE_STYLING_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-more-styling.js';
+// طبق قانون ۴.۱۰ RULES.md — «فروشگاه ‹ طرح دهی بیشتر» در
+// sections/shop-more-styling.js (ر.ک. merge آن پایین‌تر در همین فایل).
+import { SHOP_MORE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/shop-more-styling.js';
 // «تایپوگرافی» — طبق قانون ۴.۱۰ RULES.md کل JS این بخش (GSE، draft، پنل) در یک ماژول.
 import { TYPOGRAPHY_GSE_TARGETS, typographyDraft, initTypographySection, resendTypographyPreview } from './bootstrap-customizer/sections/typography.js';
 // «عمومی ‹ بارگذاری صفحه» / «آیکون‌های اشتراک‌گذاری» — طبق قانون ۴.۱۰ RULES.md کل JS هر بخش (GSE، draft، پنل، پیش‌نمایش) در یک ماژول.
@@ -332,8 +332,8 @@ Object.assign(GSE_TARGETS, SHOP_SINGLE_STYLING_GSE_TARGETS);
 // «فروشگاه ‹ صفحه حساب کاربری» — طبق قانون ۴.۱۰ RULES.md در
 // sections/shop-account-page.js (همین نقطه).
 Object.assign(GSE_TARGETS, SHOP_ACCOUNT_PAGE_GSE_TARGETS);
-// «فروشگاه ‹ طرح دهی بیشتر» — طبق قانون ۴.۸ RULES.md به یک ماژول مستقل
-// منتقل شده (gse-targets-shop-more-styling.js) و این‌جا merge می‌شه.
+// «فروشگاه ‹ طرح دهی بیشتر» — طبق قانون ۴.۱۰ RULES.md در
+// sections/shop-more-styling.js (همین نقطه).
 Object.assign(GSE_TARGETS, SHOP_MORE_STYLING_GSE_TARGETS);
 // «تایپوگرافی» (منوها/H1..H6/پاراگراف‌ها) — طبق قانون ۴.۱۰ RULES.md در sections/typography.js و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, TYPOGRAPHY_GSE_TARGETS);
