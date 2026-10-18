@@ -24335,8 +24335,59 @@ Cart/CartItem) هم سبد را غیرخالی می‌کند (برای `.bs-cart
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ اطلاعیه فروشگاه» — جداسازی کامل RULES.md ۴.۱۰ + audit؛ 🐛 maxlength گم‌شده رفع شد — ۲۰۲۶-۱۰-۱۸
+
+برخلاف سیبلینگ‌های فروشگاهی که این جلسات جدا شدن (همه فقط GSE خالی)، این بخش از ۲۰۲۶-۱۰-۰۳ واقعاً
+۲ فیلد settings دارد (textarea متن اعلان + toggle فعال‌سازی) و از همون موقع سطح ۴.۸ کامل (Blade +
+۳ متد خصوصی PHP) داشت — اما **سمت JS هنوز جدا نشده بود**: کل سیم‌کشی (`sendShopNoticePreview`،
+`wirePillToggle`، دو listener) داخل مونولیت `bootstrap-customizer.js` باقی مانده بود، چون این
+زیربخش هیچ `GSE_TARGETS` نداشت و قانون ۴.۸ فقط GSE را پوشش می‌داد. هیچ تست Pest هم تا این لحظه
+برای این بخش نوشته نشده بود (فقط audit دستی Playwright در ۲۰۲۶-۱۰-۰۳).
+
+**audit واقعی (قبل از هر تغییر):** هر دو فیلد در پنل/draft/کنترلر (`shopNoticeDefaults`/
+`shopNoticeRules`/`applyShopNoticeSettings`)/رندر سایت (`layouts/app.blade.php`، بنر سراسری
+`#bsShopNotice` + شاخه‌ی listener `msg.field==='shop_notice'`) چک شد. **🐛 باگ واقعی پیدا شد:**
+textarea «متن اعلان» (`pbcShopNoticeText`) هیچ `maxlength` سمت کلاینت نداشت، در حالی که قانون
+سرور `max:2000` است — دقیقاً همون کلاس باگ تکراری «۴۲۲ کل انتشار» که در تقریباً هر بخش دیگر فروشگاه
+همین هفته پیدا و رفع شده بود، اینجا تا الان جا مونده بود. بازتولید واقعی (Pest): پابلیش با متن
+۲۰۰۰ کاراکتری ۲۰۰ برمی‌گرداند، پابلیش با ۲۰۰۱ کاراکتر ۴۲۲ با خطای اعتبارسنجی روی همین کلید — و چون
+معماری «انتشار» کل `draft` را یکجا می‌فرستد، این ۴۲۲ هر تغییر دیگر همون انتشار را هم رد می‌کرد. رفع:
+`maxlength="2000"` به textarea اضافه شد (با برداشتن موقت فیکس و اجرای دوباره‌ی تست رگرسیون، واقعاً
+تأیید شد که بدون آن تست fail می‌شود).
+
+**جداسازی کامل RULES.md ۴.۱۰ (JS):**
+- `resources/js/bootstrap-customizer/sections/shop-notice.js` ساخته شد — `shopNoticeDraft()`
+  (کلیدهای draft)، `initShopNoticeSection({draft, sendPreview, wirePillToggle})` (سیم‌کشی پنل،
+  عیناً منطق قبلی فقط جابه‌جا)، `resendShopNoticePreview(draft, sendPreview)` (برای بلوک
+  `iframe.addEventListener('load', ...)`) — دقیقاً عیناً الگوی `shop-single-settings.js`.
+- `bootstrap-customizer.js`: `draft` دیگر دو کلید را مستقیم از DOM نمی‌خواند، به‌جایش
+  `...shopNoticeDraft()` spread می‌شود (همون جای قبلی literal)؛ تابع محلی `sendShopNoticePreview()`
+  به یک wrapper بدون‌آرگومان تبدیل شد که `resendShopNoticePreview(draft, sendPreview)` را صدا
+  می‌زند (عیناً الگوی `sendShopSinglePreview`)؛ بلوک سیم‌کشی inline با یک خط
+  `initShopNoticeSection({draft, sendPreview, wirePillToggle})` جایگزین شد.
+- پنل (①) و PHP (③)/رندر (④) طبق RULES.md ۴.۱۰.۶ دست نخوردند (③ از قبل سطح ۴.۱۰ داشت)؛ فقط کامنت
+  Blade با «نقشه‌ی کامل فایل‌های این بخش» جایگزین شد، عیناً الگوی سیبلینگ‌ها.
+
+**تست جدید:** `tests/Feature/CustomizerShopNoticeTest.php` (۶ تست: پنل هر دو فیلد را دارد؛ regression
+`maxlength`؛ چرخه‌ی ۲۰۰۰ کاراکتر = ۲۰۰ در برابر ۲۰۰۱ = ۴۲۲؛ فعال/غیرفعال سراسری با متن واقعی روی `/`
+— بدون Honest Gap؛ escape امن XSS؛ عدم دستکاری کلید در انتشار بدون تغییر).
+
+**اثبات «بدون تغییر»:** `npm run build` موفق (hash جدید، چون واقعاً کد تغییر کرد)؛
+`storage/logs/laravel.log` صفر خطای جدید؛ کل Pest قبل از این جلسه **۶۶۸ → ۶۷۴ سبز** (۶ تست جدید)،
+صفر رگرسیون.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/js/bootstrap-customizer/sections/shop-notice.js` (جدید)
+- `resources/js/bootstrap-customizer.js` (ویرایش — draft/wrapper/init به ماژول جدید اشاره می‌کنن)
+- `resources/views/admin/themes/bootstrap-customizer/shop-notice.blade.php` (ویرایش — نقشه‌ی کامل
+  + 🐛 `maxlength="2000"` اضافه شد)
+- `tests/Feature/CustomizerShopNoticeTest.php` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ استایل دهی آرشیوی» — جداسازی کامل RULES.md ۴.۱۰ (قبلاً فقط audit اول ۲۰۲۶-۱۰-۰۳ با ۴.۸ داشت؛ فایل ترکیبی `gse-targets-shop-archive.js` حذف و جایگزین `sections/shop-archive-styling.js` + partial مستقل `shop-archive-styling.blade.php` شد، عیناً الگوی خواهرهای وبلاگ/پروژه‌ها)؛ audit واقعی هر ۲۴ کاشی GSE — صفر باگ کد پیدا شد (هر ۲۴ سلکتور، شامل هر ۵ طرح نوار دسته‌بندی و پاپ‌آپ‌های «نمایش سریع»/«سبد خرید کوچک»، با grep در مارک‌آپ واقعی تأیید شد؛ end-to-end واقعی Setting→CSS روی `/shop` واقعی تست شد؛ geometry/ellipsis در ۱۲۸۰/۳۹۰px بدون اسکرول افقی)؛ فقط یک کامنت کهنه («selector:null») اصلاح شد — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ طرح‌ها برای هر نوشته» — جداسازی کامل RULES.md ۴.۱۰ (فایل ترکیبی `gse-targets-shop-single.js` حذف و جایگزین `sections/shop-single-styling.js` + partial مستقل `shop-single-styling.blade.php` شد، عیناً الگوی `shop-archive-styling.js`)؛ audit واقعی هر ۱۹ کاشی GSE در ۴ لایه (پنل/JS/کنترلر/`$bsGseSelectors`) — صفر باگ کد پیدا شد، صفر Honest Gap؛ تست جدید `CustomizerShopSingleStylingTest.php` نوشته شد ولی هنوز اجرا نشده (مشکل زیرساختی غیرمرتبط: ریستارت container، MySQL root auth عوض شد) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تنظیمات برای هر نوشته» — audit دوم (قبلاً audit کامل ۳۱ فیلد + جداسازی ۴.۸ در ۲۰۲۶-۱۰-۰۳، بدون باگ کد)؛ 🐛 ۸ فیلد متنی/textarea + ردیف‌های repeater «سوالات متداول» بدون `maxlength` سمت کلاینت ⇒ کل «انتشار» ۴۲۲ می‌کرد ⇒ `maxlength` اضافه شد (رگرسیون: `e2e/customizer-shop-single-settings-fuzz.spec.mjs`)؛ 🐛 «تصویر کارت‌های ایمن» data-URI قدیمی ⇒ آپلود واقعی (`App\Support\ShopSingle::storeTrustBadgesImage`، بلندترین ضلع ۱۲۰۰، عیناً الگوی «هویت سایت»/«فروشگاه ‹ تنظیمات بایگانی»)؛ (تصمیم کاربر، همون روز) جداسازی کامل RULES.md ۴.۱۰ هم انجام شد — ۱۴۵ خط سیم‌کشی JS به `sections/shop-single-settings.js` منتقل شد، عیناً الگوی `shop-archive-settings.js`، با اثبات «بدون تغییر» کامل (Pest ۶۵۸ سبز دست‌نخورده) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فهرست‌ها» — audit دوم؛ 🐛 باگ باز شناخته‌شده‌ی «سطح سوم منو» رفع شد: navbar پیش‌فرض سربرگ (دسکتاپ+آفکانواس موبایل) فقط ۲ سطح رندر می‌کرد ⇒ کلاس `bsc-el-menu` + `bs_bar_menu_child_html()` reuse؛ سطح سوم المان «منو» در ناحیه‌ی چپ هر ۶ نوار ۱۴۳px از لبه‌ی صفحه بیرون می‌زد ⇒ CSS flip فقط برای نواحی چپ؛ 🐛 «برچسب»/«آدرس URL» آیتم منو بدون `maxlength` ⇒ ذخیره‌ی تک‌آیتمی ۴۲۲ می‌کرد ⇒ `maxlength` اضافه شد — ۲۰۲۶-۱۰-۱۷
