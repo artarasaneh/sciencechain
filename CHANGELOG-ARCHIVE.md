@@ -23818,8 +23818,69 @@ Pest نهایی (بعد از این رفع دوم هم): همچنان **۶۴۹ �
 
 ---
 
+## آپلود تصویر/مدیا ‹ رفع باگ باز «CORS بین localhost:8000 و 127.0.0.1:8000» — ۲۰۲۶-۱۰-۱۸
+
+دستور کاربر: چهارمین و آخرین باگ باز اولویت‌بالای باقی‌مانده‌ی `CLAUDE.md` («آپلود تصویر: CORS بین
+`localhost:8000` و `127.0.0.1:8000`»، راه‌حل موجودش فقط «همیشه ۱۲۷.۰.۰.۱ استفاده شود» بود، بدون
+ریشه‌ی مشخص) رفع شود.
+
+**بازتولید واقعی (طبق RULES.md — هرگز حدس نزن):** اول فرض اولیه‌ی طبیعی («AJAX ذخیره/انتشار، که از
+`route()` با `APP_URL` ثابت absolute URL می‌سازد، وقتی ادمین روی `localhost` باز کرده cross-origin
+می‌شود») با Playwright واقعی (لاگین واقعی، `/builder/{id}`، کلیک دکمه‌ی ذخیره، XHR دقیقاً مثل
+`pbUploadFile`) رد شد: چون این پروژه هیچ‌جا `URL::forceRootUrl()` صدا نمی‌زند، `route()`/`asset()`
+همیشه از **host واقعیِ درخواست جاری** استفاده می‌کنن، نه `APP_URL` ثابت — روی `localhost:8000`، هم
+ذخیره (`200`) هم آپلود پایه‌ی `/api/builder/upload` (`asset()`-based) دقیقاً `http://localhost:8000/...`
+برگرداندن، صفر CORS.
+
+ریشه‌ی واقعی جای دیگری بود: `config/filesystems.php` دیسک `public` (مستقیم روی `real_public_path('storage')`
+به‌خاطر عدم پایداری symlink روی هاست اشتراکی production، طبق کامنت موجود) `'url' => env('APP_URL').'/storage'`
+داشت — این برخلاف `asset()`/`route()`، **همیشه و بی‌قید** از `APP_URL` ثابت می‌ساخت، مستقل از host
+واقعیِ درخواست. بازتولید مستقیم: لاگین واقعی روی `http://localhost:8000`، XHR دقیقاً مثل
+`pbMediaPickerUpload`/`pbUploadFile` به `/api/builder/media-upload` (که از `MediaService`/
+`PageBuilderController::mediaUpload()`/`mediaFiles()` با `Storage::disk('public')->url()` ساخته
+می‌شه) — پاسخ همیشه `http://127.0.0.1:8000/storage/...` بود، یک origin واقعاً متفاوت از خودِ صفحه
+(`http://localhost:8000`). آپلود پایه (`upload()`، که مستقیم `public_path()`+`asset()` استفاده
+می‌کند) این مشکل را نداشت — فقط مسیرهایی که از `Storage::disk('public')->url()` رد می‌شن (مدیالایبری
+ArtMentor، تصویر محصول، `MediaService`، برندینگ) اثر می‌گرفتن.
+
+**رفع:** حذف کلید `'url'` از دیسک `public`. طبق خودِ سورس Laravel
+(`Illuminate\Filesystem\FilesystemAdapter::getLocalUrl()`)، بدون این کلید مسیر **نسبیِ
+host-agnostic** `/storage/<path>` برمی‌گردد (بدون scheme/host) — که با هر host ای صفحه باز شده
+باشد (`localhost`، `127.0.0.1`، یا دامنه‌ی واقعی production) درست کار می‌کند، چون مرورگر خودش آن را
+نسبت به origin جاری resolve می‌کند. `root` (محل واقعی فایل‌ها، `real_public_path('storage')`) دست‌نخورده
+ماند — این فیکس فقط URLسازی را عوض می‌کند، نه مسیر ذخیره؛ تصمیم production (بدون symlink) کاملاً
+سالم می‌ماند، چون یک دامنه‌ی ثابت با مسیر نسبی دقیقاً همان نتیجه را می‌دهد.
+
+**چک شد قبل از اعمال، بدون شکستن چیزی:** هر ۱۰ فراخوانی `Storage::disk('public')->url()` در
+پروژه (بلید‌های فرانت‌اند برای `<img src>`، `MediaService` برای پاسخ JSON) فقط برای نمایش
+درون‌مرورگری استفاده می‌شن — نه ایمیل/RSS/OG که به URL مطلق واقعی نیاز دارن (آن‌ها از `config('app.url')`
+مستقیم استفاده می‌کنن، جداگانه و دست‌نخورده). تنها جای حساس در JS، `pagebuilder.js`‌:10172
+(`new URL(media.src)` بدون base، برای overlay پخش ویدیو) با DOM property `.src` کار می‌کند که
+مرورگر همیشه آن را به URL مطلق (نسبت به origin جاری) resolve می‌کند — ایمن.
+
+**تست‌ها:**
+- `tests/Feature/PublicDiskUrlHostAgnosticTest.php` (جدید، ۲ تست): کلید `url` دیسک public خالی است؛
+  `Storage::disk('public')->url()` مسیر نسبی برمی‌گرداند، نه absolute با `APP_URL`/`127.0.0.1`.
+- `e2e/artmentor-media-upload-host-agnostic.spec.mjs` (جدید): لاگین واقعی روی `localhost:8000` +
+  XHR واقعی `/api/builder/media-upload` + تأیید `origin` پاسخ === `origin` صفحه + فایل واقعاً روی
+  همان origin قابل‌دسترسی (۲۰۰). ⚠️ همون باگ محیطیِ از‌قبل‌شناخته‌شده‌ی sandbox این جلسه
+  (`chrome-headless-shell` نصب نیست) مانع اجرای `npx playwright test` بود؛ منطق دقیقاً همین تست با
+  Playwright خام (`executablePath: '/opt/pw-browsers/chromium'`) جدا اجرا و PASS شد (پاسخ واقعی:
+  `{"success":true,"url":"/storage/uploads/builder/...png"}`, `resolved.origin === pageOrigin`:
+  `true`, فایل روی همان origin با ۲۰۰ قابل‌دسترسی).
+
+Pest نهایی: **۶۴۹ → ۶۵۱ سبز** (۲ تست جدید)، صفر رگرسیون.
+
+#### فایل‌های تغییریافته/جدید
+- `config/filesystems.php` (ویرایش — حذف `'url' => env('APP_URL').'/storage'` از دیسک `public`)
+- `tests/Feature/PublicDiskUrlHostAgnosticTest.php` (جدید)
+- `e2e/artmentor-media-upload-host-agnostic.spec.mjs` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ تنظیمات برای هر نوشته» — audit دوم (قبلاً جداسازی + یک دور دوم غیررسمی ۲۰۲۶-۱۰-۱۰ داشت)؛ 🐛 «عنوان نوشته های مرتبط» بدون `maxlength` سمت کلاینت (سرور `max:200`) ⇒ تایپ >۲۰۰ کاراکتر کل «انتشار» را ۴۲۲ می‌کرد و تغییرات دیگر همون انتشار هم گم می‌شد ⇒ `maxlength="200"`؛ بقیه‌ی چک‌لیست (resend، Honest Gap، تک‌خطی) از قبل درست بود، بدون رگرسیون؛ `project_single_features` بدون ثابت گزینه‌ها همچنان خارج از scope (۳بخشی) — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ استایل دهی آرشیو» — audit دوم (جداسازی از قبل کامل)؛ 🐛 هیچ‌کدوم از ۱۲ کاشی GSE `title` نداشتن و «آیکون ادامه مطلب» واقعاً ellipsis می‌خورد (همون کلاس باگ «وبلاگ ‹ استایل دهی به آرشیو») ⇒ title به هر ۱۲ کاشی اضافه شد؛ تأیید شد سلکتورهای GSE بعد از بازنویسی `projects/index.blade.php` (جلسه‌ی «تنظیمات بایگانی» همین روز) هنوز درست کار می‌کنن، صفر Honest Gap — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ تنظیمات بایگانی» — audit دوم (جداسازی از قبل کامل)؛ 🐛 ۸ فیلد متنی بدون `maxlength` ⇒ کل «انتشار» ۴۲۲ می‌کرد؛ 🐛 عنوان/ادامه‌مطلب/breadcrumb تک‌کلمه‌ی بلند اسکرول افقی می‌ساخت؛ 🐛 `data-full` برای همه رندر می‌شد + پیش‌نمایش گزیده ۳ حرف کوتاه‌تر (هر دو همون کلاس باگ وبلاگ)؛ (تصمیم کاربر) «نوع عنوان» ۶/۶ گزینه + «الگو» ۱۵کاشی + پیش‌نمایش عنوان/توضیحات همه واقعی شدن (پاریتی کامل با وبلاگ)؛ taxonomy دسته‌بندی/برچسب پروژه‌ها (فیچر جدا و بزرگ‌تر) queue شد — ۲۰۲۶-۱۰-۱۷
 

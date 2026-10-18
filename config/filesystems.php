@@ -45,7 +45,15 @@ return [
             // مستقیم زیر پوشه‌ی «storage» داخل ریشه‌ی وب می‌شینن، بدون نیاز به لینک.
             'driver' => 'local',
             'root' => real_public_path('storage'),
-            'url' => env('APP_URL').'/storage',
+            // 🐛 رفع (بازتولید واقعی: media-upload روی `localhost:8000` همیشه URL
+            // `127.0.0.1:8000/storage/...` برمی‌گرداند؛ ریشه‌ی باگ باز CLAUDE.md
+            // «CORS بین localhost و 127.0.0.1») — قبلاً `'url' => env('APP_URL').'/storage'`
+            // بود: APP_URL ثابت است، مستقل از host واقعی درخواست ⇒ هر وقت APP_URL با
+            // hostی که ادمین واقعاً باز کرده فرق کند (دقیقاً حالت localhost/127.0.0.1)
+            // یک origin دیگر برمی‌گردد. بدون `url`، Laravel خودش مسیر نسبی `/storage/...`
+            // برمی‌گرداند (`FilesystemAdapter::getLocalUrl()`) که همیشه با host جاری
+            // (هر کدام باشد) هم‌خوان است؛ production را دست‌نخورده می‌گذارد (یک دامنه‌ی
+            // واقعی = مسیر نسبی عملاً همان نتیجه).
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
