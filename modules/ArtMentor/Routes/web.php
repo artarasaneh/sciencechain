@@ -55,6 +55,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/api/builder/products-pro-preview', [PageBuilderController::class, 'productsProPreview'])->name('builder.products-pro.preview');
     // پیش‌نمایش زنده‌ی ویجت مستقل «دسته‌های محصولات» در کانواس (canvas-live-parity)
     Route::post('/api/builder/product-categories-preview', [PageBuilderController::class, 'productCategoriesPreview'])->name('builder.product-categories.preview');
+    // ۲۰۲۶-۱۰-۱۸ — پیش‌نمایش زنده‌ی ویجت‌های «شبکه مطالب»/«لیست مطالب»/«شبکه محصولات» در کانواس (canvas-live-parity)
+    Route::post('/api/builder/posts-grid-preview', [PageBuilderController::class, 'postsGridPreview'])->name('builder.posts-grid.preview');
+    Route::post('/api/builder/posts-list-preview', [PageBuilderController::class, 'postsListPreview'])->name('builder.posts-list.preview');
+    Route::post('/api/builder/products-grid-preview', [PageBuilderController::class, 'productsGridWidgetPreview'])->name('builder.products-grid.preview');
     // پیش‌نمایش زنده‌ی ویجت مستقل «سبد خرید منو» در کانواس (canvas-live-parity)
     Route::post('/api/builder/cart-menu-preview', [PageBuilderController::class, 'cartMenuPreview'])->name('builder.cart-menu.preview');
     // ویجت «محصولات» — کنترل Query واقعی روی ماژول Shop

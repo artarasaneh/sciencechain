@@ -1003,6 +1003,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // همون canvas-live-parity، این‌بار برای ویجت «دسته‌های محصولات» —
         // به‌ازای widgetId، ephemeral.
         productCategoriesPreviewHtml: {},
+        // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity، این‌بار برای ویجت‌های
+        // «شبکه مطالب»/«لیست مطالب»/«شبکه محصولات» — به‌ازای widgetId، ephemeral.
+        postsGridPreviewHtml: {},
+        postsListPreviewHtml: {},
+        productsGridWidgetPreviewHtml: {},
         // ادامه ۱۴۷ (فالوآپ) — «قابل جمع شدن» toc باید توی خودِ کانواس هم
         // واقعاً کلیک‌پذیر باشه، طبق قانون دائمی canvas-live-parity (نه
         // فقط سایت منتشرشده). عیناً همون الگوی videoOverlayDismissed —
@@ -1314,6 +1319,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // همون قانون، این‌بار برای هر ویجت «سبد خرید منو» که از قبل
             // روی صفحه هست.
             this._scanAndFetchCartMenuPreviews(this.config.containers);
+            // ۲۰۲۶-۱۰-۱۸ — همون قانون، این‌بار برای هر ویجت «شبکه مطالب»/
+            // «لیست مطالب»/«شبکه محصولات» که از قبل روی صفحه هست.
+            this._scanAndFetchPostsGridPreviews(this.config.containers);
+            this._scanAndFetchPostsListPreviews(this.config.containers);
+            this._scanAndFetchProductsGridWidgetPreviews(this.config.containers);
             this.$nextTick(() => {
                 // ── حفظ موقعیت اسکرول کانواس (Elementor-parity) ──────────
                 // گزارش کاربر (2026-09-09): «وقتی صفحه رو رفرش می‌کنم، از
@@ -1588,6 +1598,21 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'product-categories') {
                     clearTimeout(this._productCategoriesPreviewTimer);
                     this._productCategoriesPreviewTimer = setTimeout(() => this.fetchProductCategoriesPreview(this.selected), 500);
+                }
+
+                // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity، این‌بار برای
+                // ویجت‌های «شبکه مطالب»/«لیست مطالب»/«شبکه محصولات».
+                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'posts-grid') {
+                    clearTimeout(this._postsGridPreviewTimer);
+                    this._postsGridPreviewTimer = setTimeout(() => this.fetchPostsGridPreview(this.selected), 500);
+                }
+                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'posts-list') {
+                    clearTimeout(this._postsListPreviewTimer);
+                    this._postsListPreviewTimer = setTimeout(() => this.fetchPostsListPreview(this.selected), 500);
+                }
+                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'products-grid') {
+                    clearTimeout(this._productsGridWidgetPreviewTimer);
+                    this._productsGridWidgetPreviewTimer = setTimeout(() => this.fetchProductsGridWidgetPreview(this.selected), 500);
                 }
 
                 // همون canvas-live-parity، این‌بار برای ویجت «سبد خرید
@@ -4192,6 +4217,96 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             }
         },
 
+        // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity، این‌بار برای ویجت
+        // «شبکه مطالب» (posts-grid).
+        _postsGridFetchSeq: {},
+        async fetchPostsGridPreview(widget) {
+            if (!widget) return;
+            this._postsGridFetchSeq[widget.id] = (this._postsGridFetchSeq[widget.id] || 0) + 1;
+            const mySeq = this._postsGridFetchSeq[widget.id];
+            try {
+                const res = await fetch('/api/builder/posts-grid-preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body: JSON.stringify({ content: widget.content, widgetId: widget.id }),
+                });
+                const data = await res.json();
+                if (this._postsGridFetchSeq[widget.id] === mySeq) {
+                    this.postsGridPreviewHtml[widget.id] = data.html || '';
+                }
+            } catch (e) {
+                console.error('[posts-grid-preview] fetch failed', e);
+            }
+        },
+        _scanAndFetchPostsGridPreviews(containers) {
+            for (const c of containers || []) {
+                if (c.type === 'widget' && c.widget === 'posts-grid') {
+                    this.fetchPostsGridPreview(c);
+                }
+                if (c.children && c.children.length) this._scanAndFetchPostsGridPreviews(c.children);
+            }
+        },
+
+        // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity، این‌بار برای ویجت
+        // «لیست مطالب» (posts-list).
+        _postsListFetchSeq: {},
+        async fetchPostsListPreview(widget) {
+            if (!widget) return;
+            this._postsListFetchSeq[widget.id] = (this._postsListFetchSeq[widget.id] || 0) + 1;
+            const mySeq = this._postsListFetchSeq[widget.id];
+            try {
+                const res = await fetch('/api/builder/posts-list-preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body: JSON.stringify({ content: widget.content, widgetId: widget.id }),
+                });
+                const data = await res.json();
+                if (this._postsListFetchSeq[widget.id] === mySeq) {
+                    this.postsListPreviewHtml[widget.id] = data.html || '';
+                }
+            } catch (e) {
+                console.error('[posts-list-preview] fetch failed', e);
+            }
+        },
+        _scanAndFetchPostsListPreviews(containers) {
+            for (const c of containers || []) {
+                if (c.type === 'widget' && c.widget === 'posts-list') {
+                    this.fetchPostsListPreview(c);
+                }
+                if (c.children && c.children.length) this._scanAndFetchPostsListPreviews(c.children);
+            }
+        },
+
+        // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity، این‌بار برای ویجت
+        // مستقل «شبکه محصولات» (products-grid).
+        _productsGridWidgetFetchSeq: {},
+        async fetchProductsGridWidgetPreview(widget) {
+            if (!widget) return;
+            this._productsGridWidgetFetchSeq[widget.id] = (this._productsGridWidgetFetchSeq[widget.id] || 0) + 1;
+            const mySeq = this._productsGridWidgetFetchSeq[widget.id];
+            try {
+                const res = await fetch('/api/builder/products-grid-preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body: JSON.stringify({ content: widget.content, widgetId: widget.id }),
+                });
+                const data = await res.json();
+                if (this._productsGridWidgetFetchSeq[widget.id] === mySeq) {
+                    this.productsGridWidgetPreviewHtml[widget.id] = data.html || '';
+                }
+            } catch (e) {
+                console.error('[products-grid-preview] fetch failed', e);
+            }
+        },
+        _scanAndFetchProductsGridWidgetPreviews(containers) {
+            for (const c of containers || []) {
+                if (c.type === 'widget' && c.widget === 'products-grid') {
+                    this.fetchProductsGridWidgetPreview(c);
+                }
+                if (c.children && c.children.length) this._scanAndFetchProductsGridWidgetPreviews(c.children);
+            }
+        },
+
         // ── SELECTION ─────────────────────────────────────────
         selectContainer(id) {
             this.selected = this.findContainer(id);
@@ -5988,35 +6103,15 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             }
 
             // ── المان‌های مطالب ───────────────────────────────────────────
-            if (widget.widget === 'posts-grid') {
-                const cols = Math.max(1, Math.min(parseInt(c.columns)||3, 6));
-                const previewCount = Math.max(1, Math.min(parseInt(c.count)||6, 24));
-                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:8px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#1967d2;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
-                const card = () => `<div style="border:1px solid #e2e8f0;border-radius:${c.cardRadius||10}px;overflow:hidden;background:${c.cardBg||'#fff'}">${c.showImage!==false?'<div style="background:#f1f5f9;height:110px;display:flex;align-items:center;justify-content:center"><i class="fa-regular fa-image" style="font-size:24px;color:#94a3b8"></i></div>':''}  <div style="padding:10px">${c.showCategory!==false?'<div style="font-size:10px;color:#1967d2;margin-bottom:3px;font-weight:600">دسته‌بندی</div>':''}<div style="font-size:12px;font-weight:700;color:#1e293b;line-height:1.4">عنوان مطلب نمونه</div>${c.showDate!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:3px">۱۴۰۳/۰۱/۰۱</div>':''}${c.showExcerpt!==false?'<div style="font-size:10px;color:#6b7280;margin-top:4px;line-height:1.5">خلاصه کوتاه متن مطلب اینجا...</div>':''}</div></div>`;
-                const cards = Array.from({length:previewCount}, card).join('');
-                return `<div style="padding:6px">${c.title?`<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px">${c.title}</div>`:''}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:10px">${cards}</div>${dbBadge}</div>`;
-            }
-            if (widget.widget === 'posts-list') {
-                const previewCount = Math.max(1, Math.min(parseInt(c.count)||5, 20));
-                const imgW = c.imageWidth||120, imgH = c.imgHeight||90;
-                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:6px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#1967d2;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
-                // ادامه ۱۴۶ — نویسنده (که قبلاً محاسبه می‌شد ولی هیچ‌جا
-                // رندر نمی‌شد — همون باگ سایت منتشرشده، اینجا هم بود) و
-                // دکمه «بیشتر بخوانید» (posts-grid داشت، اینجا نه) اضافه شدن.
-                const row = () => `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;${c.divider!==false?'border-bottom:1px solid #f1f5f9':''}">${c.showImage!==false?`<div style="background:#f1f5f9;width:${imgW}px;height:${imgH}px;flex-shrink:0;border-radius:6px;display:flex;align-items:center;justify-content:center"><i class="fa-regular fa-image" style="color:#94a3b8;font-size:16px"></i></div>`:''}<div style="flex:1;min-width:0">${c.showCategory!==false?'<div style="font-size:10px;color:#1967d2;font-weight:600;margin-bottom:2px">دسته‌بندی</div>':''}<div style="font-size:12px;font-weight:700;color:#1e293b">عنوان مطلب نمونه</div>${c.showDate!==false?'<div style="font-size:10px;color:#94a3b8;margin-top:3px">۱۴۰۳/۰۱/۰۱</div>':''}${c.showAuthor?'<div style="font-size:10px;color:#6b7280;margin-top:2px">نویسنده نمونه</div>':''}${c.showExcerpt!==false?'<div style="font-size:10px;color:#6b7280;margin-top:3px;line-height:1.5">خلاصه کوتاه مطلب...</div>':''}${c.showReadMore!==false?`<div style="display:inline-block;margin-top:5px;font-size:10px;color:#1967d2;font-weight:600">${c.btnText||'بیشتر بخوانید'} &larr;</div>`:''}</div></div>`;
-                const pagination = c.paginationType === 'numbers' ? `<div style="display:flex;justify-content:center;gap:4px;margin-top:8px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:4px;background:#1967d2;color:#fff;font-size:10px">1</span><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:4px;background:#f1f5f9;color:#334155;font-size:10px">2</span></div>` : '';
-                return `<div style="padding:6px">${Array.from({length:previewCount},row).join('')}${pagination}${dbBadge}</div>`;
-            }
+            // ۲۰۲۶-۱۰-۱۸ — «شبکه مطالب»/«لیست مطالب» دیگه اینجا رندر
+            // نمی‌شن — طبق قانون canvas-live-parity، مثل محصولات/دسته‌های
+            // محصولات، از postsGridPreviewHtml/postsListPreviewHtml
+            // (پیش‌نمایش واقعی سرور) توی container-node.blade.php استفاده می‌شه.
 
             // ── المان‌های محصولات ─────────────────────────────────────────
-            if (widget.widget === 'products-grid') {
-                const cols = Math.max(1, Math.min(parseInt(c.columns)||4, 6));
-                const previewCount = Math.max(1, Math.min(parseInt(c.count)||8, 24));
-                const dbBadge = `<div style="font-size:10px;color:#6b7280;text-align:center;margin-top:8px;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:6px;padding:5px"><i class="fa-solid fa-database" style="color:#1967d2;margin-left:4px"></i>داده از پایگاه داده بارگذاری می‌شود</div>`;
-                const card = () => `<div style="border:1px solid #e2e8f0;border-radius:${c.cardRadius||10}px;overflow:hidden;background:${c.cardBg||'#fff'}">${c.showImage!==false?'<div style="background:#f1f5f9;height:100px;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-box" style="font-size:22px;color:#94a3b8"></i></div>':''}<div style="padding:8px"><div style="font-size:11px;font-weight:700;color:#1e293b;margin-bottom:4px">نام محصول</div>${c.showPrice!==false?'<div style="font-size:11px;color:#1967d2;font-weight:700">۱۵۰,۰۰۰ تومان</div>':''}${c.showAddToCart!==false?'<div style="margin-top:6px;background:#1967d2;color:#fff;border-radius:5px;padding:4px;text-align:center;font-size:10px">افزودن به سبد</div>':''}</div></div>`;
-                const cards = Array.from({length:previewCount}, card).join('');
-                return `<div style="padding:6px">${c.title?`<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px">${c.title}</div>`:''}<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px">${cards}</div>${dbBadge}</div>`;
-            }
+            // ۲۰۲۶-۱۰-۱۸ — «شبکه محصولات» (products-grid) هم دیگه اینجا
+            // رندر نمی‌شه — همون قانون، از productsGridWidgetPreviewHtml
+            // استفاده می‌شه.
             // «دسته‌های محصولات» دیگه اینجا رندر نمی‌شه — طبق قانون
             // canvas-live-parity، مثل محصولات/محصولات‌حرفه‌ای، از
             // productCategoriesPreviewHtml (پیش‌نمایش واقعی سرور) توی
@@ -7874,6 +7969,17 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             }
             if (widgetType === 'cart-menu') {
                 this.fetchCartMenuPreview(widget);
+            }
+            // ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، این‌بار برای ویجت‌های
+            // «شبکه مطالب»/«لیست مطالب»/«شبکه محصولات».
+            if (widgetType === 'posts-grid') {
+                this.fetchPostsGridPreview(widget);
+            }
+            if (widgetType === 'posts-list') {
+                this.fetchPostsListPreview(widget);
+            }
+            if (widgetType === 'products-grid') {
+                this.fetchProductsGridWidgetPreview(widget);
             }
             return widget.id;
         },

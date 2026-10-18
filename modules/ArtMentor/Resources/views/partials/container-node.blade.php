@@ -837,7 +837,7 @@
                                         </div>
                                     </template>
 
-                                    <template x-if="['posts-grid','posts-list','products-grid','product-categories','toc','nav-menu'].includes({{ $childVar }}.widget)">
+                                    <template x-if="['product-categories','toc','nav-menu'].includes({{ $childVar }}.widget)">
                                         <div x-html="renderWidgetHTML({{ $childVar }})" style="padding:4px"></div>
                                     </template>
 
@@ -876,6 +876,36 @@
                                     </template>
                                     <template x-if="{{ $childVar }}.widget === 'product-categories' && productCategoriesPreviewHtml[{{ $childVar }}.id] !== undefined">
                                         <div x-html="productCategoriesPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
+                                    </template>
+
+                                    {{-- ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، این‌بار برای ویجت «شبکه مطالب». --}}
+                                    <template x-if="{{ $childVar }}.widget === 'posts-grid' && postsGridPreviewHtml[{{ $childVar }}.id] === undefined">
+                                        <div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">
+                                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> در حال بارگذاری پیش‌نمایش...
+                                        </div>
+                                    </template>
+                                    <template x-if="{{ $childVar }}.widget === 'posts-grid' && postsGridPreviewHtml[{{ $childVar }}.id] !== undefined">
+                                        <div x-html="postsGridPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
+                                    </template>
+
+                                    {{-- ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، این‌بار برای ویجت «لیست مطالب». --}}
+                                    <template x-if="{{ $childVar }}.widget === 'posts-list' && postsListPreviewHtml[{{ $childVar }}.id] === undefined">
+                                        <div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">
+                                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> در حال بارگذاری پیش‌نمایش...
+                                        </div>
+                                    </template>
+                                    <template x-if="{{ $childVar }}.widget === 'posts-list' && postsListPreviewHtml[{{ $childVar }}.id] !== undefined">
+                                        <div x-html="postsListPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
+                                    </template>
+
+                                    {{-- ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، این‌بار برای ویجت مستقل «شبکه محصولات». --}}
+                                    <template x-if="{{ $childVar }}.widget === 'products-grid' && productsGridWidgetPreviewHtml[{{ $childVar }}.id] === undefined">
+                                        <div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">
+                                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> در حال بارگذاری پیش‌نمایش...
+                                        </div>
+                                    </template>
+                                    <template x-if="{{ $childVar }}.widget === 'products-grid' && productsGridWidgetPreviewHtml[{{ $childVar }}.id] !== undefined">
+                                        <div x-html="productsGridWidgetPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
                                     </template>
 
                                     <!-- ══ ADD TO CART ══ -->

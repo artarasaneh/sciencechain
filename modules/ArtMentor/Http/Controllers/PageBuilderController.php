@@ -457,6 +457,64 @@ class PageBuilderController extends Controller
     }
 
     /**
+     * ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، برای ویجت «شبکه مطالب»
+     * (posts-grid). عیناً الگوی productsPreview() بالا.
+     */
+    public function postsGridPreview(Request $request): JsonResponse
+    {
+        $request->validate([
+            'content'  => 'required|array',
+            'widgetId' => 'nullable|string',
+        ]);
+
+        view('artmentor::partials._render_functions')->render();
+
+        $html = pbRenderPostsGridInner((array) $request->input('content', []));
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
+     * ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، برای ویجت «لیست مطالب»
+     * (posts-list). عیناً الگوی productsPreview() بالا؛ widgetId برای
+     * query-param صفحه‌بندی لازم است.
+     */
+    public function postsListPreview(Request $request): JsonResponse
+    {
+        $request->validate([
+            'content'  => 'required|array',
+            'widgetId' => 'nullable|string',
+        ]);
+
+        view('artmentor::partials._render_functions')->render();
+
+        $html = pbRenderPostsListInner(
+            (array) $request->input('content', []),
+            (string) $request->input('widgetId', 'preview')
+        );
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
+     * ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، برای ویجت مستقل «شبکه محصولات»
+     * (products-grid، نه ویجت 'products' بالا). عیناً الگوی productsPreview() بالا.
+     */
+    public function productsGridWidgetPreview(Request $request): JsonResponse
+    {
+        $request->validate([
+            'content'  => 'required|array',
+            'widgetId' => 'nullable|string',
+        ]);
+
+        view('artmentor::partials._render_functions')->render();
+
+        $html = pbRenderProductsGridWidgetInner((array) $request->input('content', []));
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
      * همون canvas-live-parity، برای ویجت مستقل «دسته‌های محصولات».
      * عیناً الگوی productsPreview()/productsProPreview() بالا؛ بدون
      * صفحه‌بندی (این ویجت pagination نداره).
