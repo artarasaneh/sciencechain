@@ -23550,8 +23550,174 @@ regression کلمپ). E2E: `e2e/customizer-shop-archive-fuzz.spec.mjs` (regressi
 
 ---
 
+## بازبینی باگ باز «jQuery گم‌شده از بوت‌استرپ-کلاسیک» — غیرقابل‌بازتولید، کهنه شده — ۲۰۲۶-۱۰-۱۸
+
+کاربر خواست باگ‌های سراسری/با اولویت بالای `CLAUDE.md` (نه یک بخش خاص کاستومایزر) به ترتیب رفع شوند؛
+اولین مورد: «`public/themes/bootstrap-classic/vendor/` فاقد jQuery و بقیه‌ی پلاگین‌های jQuery-محور
+تم است» (ثبت ۲۰۲۶-۱۰-۱۱، ادعا: کنسول مرورگر روی همه‌ی صفحات سایت خطای «$ is not defined» می‌ده).
+
+### بازتولید واقعی (طبق RULES.md — «باگی که بازتولید نشد را باگ اعلام نکن»)
+محیط واقعی (MySQL/Redis/۸ ماژول/تم فعال، از جلسه‌ی قبلی همین روز) بالا بود. با Playwright واقعی
+صفحات `/`، `/shop`، `/shop/{product}`، `/cart` لود شدن — نتیجه: صفر `window.jQuery`/`window.$`،
+صفر المان `.owl-carousel` در DOM، صفر خطای کنسول مرتبط.
+
+### چرا باگ گزارش‌شده دیگر رخ نمی‌دهد
+گرپ کد خام (بدون بررسی override) اشتباه گمراه‌کننده بود — دقیقاً تله‌ای که `CLAUDE.md` خودش
+هشدار می‌دهد: «قبل از ادیت هر `shop::front.*` چک کن override تم هست یا نه». با بررسی override:
+- `modules/Shop/Resources/views/front/cart/index.blade.php` (کد jQuery خام `(function($){...})(jQuery)`
+  برای حذف/تغییر تعداد/dropcart) **اصلاً رندر نمی‌شود** — `resources/themes/bootstrap-classic/views/vendor/shop/front/cart/index.blade.php`
+  override کامل و بدون jQuery دارد.
+- همین الگو برای `shop::front.shop.show` (گالری `owl-carousel`) — override بوت‌استرپ‌کلاسیک
+  بدون carousel/jQuery.
+- `resources/views/widgets/types/product-attribute-filter.blade.php`: کامنت خودِ کد «select بومی
+  (تم فعال select2 نداره)» — یعنی قبلاً عمداً دور زده شده، نه یک crash زنده.
+- صفحه‌ی اصلی (`frontend.home`) هم override بوت‌استرپ‌کلاسیک دارد؛ از صفر و بدون carousel/jQuery
+  نوشته شده (هنوز placeholder/استاتیکه — رجوع به «کارهای باقی‌مانده» بالای همین فایل: «home.blade.php
+  داینامیک شود»).
+
+### تنها مسیر نظری باقی‌مانده (edge-case، نه باگ سراسری)
+`Setting::get('theme_home_variant', 'home-1')` — اگر ادمین دستی مقدارش را به `home-2` تغییر دهد
+(پیش‌فرض و مقدار فعلی DB: `home-1`)، `HomeController` به `frontend.home-2` می‌رود که
+**بوت‌استرپ‌کلاسیک override ندارد** ⇒ `resources/views/frontend/home-2.blade.php` (ریشه، با
+`owl-carousel` واقعی و فرض وجود jQuery) رندر می‌شود — همان‌جا واقعاً «$ is not defined» می‌داد. چون
+این مسیر با تنظیمات پیش‌فرض/فعلی هرگز لمس نمی‌شود، طبق تصمیم کاربر به‌عنوان یک باگ سراسری رفع
+نشد؛ ورودی `CLAUDE.md` به یک جمله‌ی محدودِ واقعیت‌محور (نه «همه‌ی صفحات سایت») بازنویسی شد.
+
+### نتیجه
+بدون تغییر کد — فقط تصحیح مستند. عدد Pest/هیچ تستی این بخش را لمس نکرد (صرفاً بازتولید دستی).
+
+---
+
+## آرت‌منتور ‹ رفع باگ باز «data-driven widgets در canvas placeholder نشان می‌دهند» — ۲۰۲۶-۱۰-۱۸
+
+کاربر خواست باگ‌های سراسری/اولویت بالای `CLAUDE.md` به ترتیب رفع شوند؛ دومین مورد (اولی —
+jQuery گم‌شده — بازبینی و کهنه تشخیص داده شد، بدون رفع کد). این باگ در فهرست «اولویت بالا»
+بود: ویجت‌های «شبکه مطالب» (`posts-grid`)، «لیست مطالب» (`posts-list`)، و «شبکه محصولات»
+(`products-grid`) در کانواس آرت‌منتور به‌جای دیتای واقعی دیتابیس، کارت‌های ساختگی (متن ثابت
+«عنوان مطلب نمونه»/«نام محصول»، قیمت ثابت «۱۵۰,۰۰۰ تومان») + یک نشان «داده از پایگاه داده
+بارگذاری می‌شود» نشان می‌دادن — root cause ثبت‌شده: «server-side data در canvas render
+pipeline inject نمی‌شود».
+
+### بررسی اول (قبل از رفع)
+با grep روی هر سه widget type در کد مشخص شد از ۳ مورد ذکرشده در باگ («post grid / post list /
+product categories»)، **`product-categories` قبلاً به‌طور کامل رفع شده بود** (الگوی
+canvas-live-parity، نمونه‌ی زنده‌ی موجود برای کپی‌کردن — عیناً الگوی `products`/`products-pro`/
+`cart-menu` که هم قبلاً رفع شده بودن). فقط `posts-grid`/`posts-list`/و یک ویجت مستقل دیگر
+`products-grid` (شبیه ولی غیرِ `products`) هنوز روی الگوی قدیمیِ placeholder بودن.
+
+### رفع — canvas-live-parity (۱۰ نقطه‌ی اتصال، عیناً الگوی `product-categories`)
+۱. **PHP رندرر مستقل**: منطق inline سه `case` در سوییچ اصلی `pbRenderWidget()`
+   (`modules/ArtMentor/Resources/views/partials/_render_functions.blade.php`) بدون هیچ تغییر
+   منطق/HTML به ۳ تابع جدید استخراج شد: `pbRenderPostsGridInner(array $content)`،
+   `pbRenderPostsListInner(array $content, string $widgetId = '')` (نیاز به widgetId برای
+   query-param صفحه‌بندی)، `pbRenderProductsGridWidgetInner(array $content)` (⚠️ اسم عمداً
+   `...WidgetInner` — نه `pbRenderProductsGridInner` که از قبل برای ویجت `'products'` گرفته
+   شده). خودِ ۳ `case` به یک‌خطی صدازدن تابع تبدیل شدن.
+۲. **کنترلر**: ۳ متد جدید در `PageBuilderController` (`postsGridPreview`/`postsListPreview`/
+   `productsGridWidgetPreview`)، عیناً الگوی `productCategoriesPreview()`.
+۳. **Route**: ۳ مسیر جدید در `modules/ArtMentor/Routes/web.php` (`/api/builder/posts-grid-preview`
+   و مشابه)، داخل همون گروه `['auth','admin']`.
+۴-۸. **JS** (`pagebuilder.js`): ۳ state جدید (`postsGridPreviewHtml`/...)، ۳ جفت
+   `fetchXPreview`/`_scanAndFetchXPreviews`، ۳ بلوک debounce روی تغییر تنظیمات، ۳ خط scan-on-load،
+   ۳ بلوک fetch فوری موقع ساخت ویجت — عیناً همون ۵ نقطه‌ی تکرارشده برای `product-categories`.
+۹. **پاک‌سازی placeholder قدیمی**: سه بلوک ساختگی در `renderWidgetHTML()` حذف شدن.
+۱۰. **Blade** (`container-node.blade.php`): سه مورد از آرایه‌ی placeholder قدیمیِ عمومی حذف شدن
+   (`['posts-grid','posts-list','products-grid','product-categories','toc','nav-menu']` →
+   `['product-categories','toc','nav-menu']`؛ `product-categories`/`toc`/`nav-menu` عمداً
+   دست‌نخورده، خارج از scope)؛ ۳ جفت `<template x-if>` جدید (اسپینر + `x-html` واقعی) اضافه شدن.
+
+### اثبات «بدون تغییر رندر سایت»
+چون `pbRenderPostsGridInner()`/`pbRenderPostsListInner()`/`pbRenderProductsGridWidgetInner()`
+دقیقاً همون توابعی‌اند که سوییچ اصلی رندر سایت منتشرشده هم صدا می‌زند (نه یک reimplementation
+جدا)، این دو مسیر ساختاراً هیچ‌وقت نمی‌تونن واگرا بشن. اثبات واقعی با E2E Playwright: صفحه‌ی
+ArtMentor واقعی، هر ۳ ویجت واقعاً از طریق `addWidget()` واقعی (نه فراخوانی مستقیم تابع) به
+کانواس اضافه شدن، کانواس عنوان واقعی پست/محصول seed‌شده رو نشون داد (نه «عنوان مطلب نمونه»/«نام
+محصول»، نه نشان «داده از پایگاه…»)، بعد `publish()` واقعی صدا زده شد، و HTML سایت منتشرشده‌ی
+واقعی (fetch مستقیم `/{slug}`) هم دقیقاً همون عنوان‌های واقعی رو نشون داد — صفر `pageerror`.
+
+### تست
+- Pest جدید: `tests/Feature/ArtMentorCanvasDataDrivenWidgetsTest.php` (۵ تست؛ هر ۳ endpoint با
+  دیتای واقعی DB، هر سه بدون لاگین ۴۰۱، تأیید وجود هر سه تابع مشترک). نکته‌ی فنی محیط تست: ماژول‌های
+  `art-mentor`/`shop` در SQLite/RefreshDatabase به‌صورت پیش‌فرض فعال نیستن
+  (`app/Modules/ModuleManager::loadActive()` فقط سطرهای فعال جدول `modules` رو می‌خونه) — باید در
+  `beforeEach` دستی فعال و `Cache::forget('active_modules')` بشن؛ یک نکته‌ی فنی ریشه‌ای‌تر هم کشف
+  شد: نام‌های fluent (`Route::get(...)->name('x')` بعد از خودِ `get()`) فقط توی nameList ثبت
+  می‌شن اگه `refreshNameLookups()` صدا زده بشه — در اجرای عادی این موقع بوت اپ یک‌بار خودکار اتفاق
+  می‌افته، ولی فعال‌سازی ماژول/ثبت route دستی *بعد* از بوت تست (داخل `beforeEach`) باید دستی این
+  متد رو صدا بزنه، وگرنه `route('x')`/`Route::has('x')` همیشه false/exception می‌دن حتی وقتی
+  مسیر واقعاً register شده (یک route دیگه‌ی اختصاصی تست برای `shop.show` لازم شد چون فعال‌سازی
+  واقعی ماژول Shop در این محیط به‌خاطر fallback-route شرطی‌اش قابل‌اعتماد نبود — مال خودِ زیرساخت
+  تست است، نه این باگ‌فیکس).
+- E2E جدید: `e2e/artmentor-canvas-posts-products-live-parity.spec.mjs` (کانواس واقعی + انتشار
+  واقعی + رندر سایت واقعی، شرح بالا).
+- Pest کامل: ۶۳۷ → ۶۴۲ سبز (۵ تست جدید، صفر رگرسیون). `storage/logs/laravel.log`: صفر خطای جدید
+  مرتبط.
+
+### فایل‌های تغییریافته/جدید
+- `modules/ArtMentor/Resources/views/partials/_render_functions.blade.php`،
+  `modules/ArtMentor/Http/Controllers/PageBuilderController.php`،
+  `modules/ArtMentor/Routes/web.php`،
+  `modules/ArtMentor/Resources/js/pagebuilder.js`،
+  `modules/ArtMentor/Resources/views/partials/container-node.blade.php` (ویرایش)
+- `tests/Feature/ArtMentorCanvasDataDrivenWidgetsTest.php`،
+  `e2e/artmentor-canvas-posts-products-live-parity.spec.mjs` (جدید)
+
+---
+
+## آرت‌منتور ‹ باگ باز «ذخیره با عرض غیرعددی `auto` ⇒ ۵۰۰ روی PHP 8.3» — رفع شد — ۲۰۲۶-۱۰-۱۸
+
+باگ سوم از لیست «به ترتیب رفع کن» کاربر (بعد از jQuery-کهنه و placeholderهای canvas). طبق
+CLAUDE.md: «`PageBuilderController::normalizeWidths()` مقدار رشته‌ای را به `array_sum` می‌دهد»،
+نمونه‌ی واقعی: پاورقی سایت مشتری الفانتاشاپ همین داده را داشت (دور زده شد با عرض px دستی در
+ویرایشگر، کد رفع نشده بود).
+
+### بازتولید واقعی (طبق RULES.md)
+یک تست Pest نوشته شد که مستقیماً `POST /api/builder/{page}/save` را با `config.containers`
+شامل یک کانتینر ردیفی (`layout.direction=row`) و یک فرزند با `layout.width={value:'auto',unit:'%'}`
+صدا می‌زند. روی کد قبل از رفع: `array_sum(): Addition is not supported on type string` — دقیقاً
+همون کرش گزارش‌شده، تأیید شد.
+
+### ریشه‌ی باگ
+`normalizeWidths()` (خط ۷۵۸ قبلی) مستقیم `$c['layout']['width']['value'] ?? 0` را به `array_sum`
+می‌داد. `?? 0` فقط کلید **گم‌شده** را پوشش می‌داد — یک کلید **موجود ولی رشته‌ی غیرعددی** (مثل
+`'auto'`) از این فالبک رد می‌شد و مستقیم وارد جمع ریاضی می‌شد؛ در PHP 8، جمع یک رشته‌ی کاملاً
+غیرعددی با عدد به‌جای warning یک `TypeError` واقعی پرت می‌کند — که توسط handler خطای این اپ به
+۵۰۰ تبدیل می‌شود. همین مشکل در خط تقسیم (نرمال‌سازی واقعی، خط ۷۶۵ قبلی) هم تکرار شده بود.
+
+### رفع
+یک متد استاتیک خصوصی `widthNumber(array $c): float` اضافه شد که مقدار را با `is_numeric()` چک
+می‌کند — غیرعددی (یا گم‌شده) = `0.0`، دقیقاً همون معنای قبلیِ `?? 0` برای حالت گم‌شده، فقط حالا
+برای رشته‌ی نامعتبر هم امن. هر دو نقطه‌ی قبلی (`array_sum` و تقسیم داخل حلقه‌ی نرمال‌سازی) به این
+متد منتقل شدن. اثر جانبیِ صحیح (نه باگ جدید): چون `'auto'` برای محاسبه صفر در نظر گرفته می‌شود، اگر
+نرمال‌سازی واقعاً اجرا شود (مجموع دیگر فرزندها خارج از بازه‌ی ۱۰۰٪±۰.۵ باشد)، مقدار آن فرزند هم با
+یک عدد واقعی (۰) در DB بازنویسی می‌شود — یعنی داده‌ی قدیمی/نامعتبر با همین مسیر ذخیره‌ی عادی ترمیم
+می‌شود، دقیقاً طبق فلسفه‌ی RULES.md ۱.۳ («رفع سطح کد، نه پچ مستقیم DB»؛ اینجا حتی نیازی به backfill
+جدا هم نبود چون خودِ منطق نرمال‌سازی موجود این کار را می‌کند).
+
+### تست
+`tests/Feature/PageBuilderNormalizeWidthsAutoWidthTest.php` — دو تست: (۱) یک فرزند `auto` + یک
+فرزند عددی (۵۰٪) → ذخیره ۲۰۰ (نه ۵۰۰)، فرزند `auto` بعد از ذخیره به `0` نرمال می‌شود، فرزند عددی
+سالم می‌ماند؛ (۲) هر دو فرزند `auto` → مجموع صفر → شاخه‌ی نرمال‌سازی اصلاً اجرا نمی‌شود (بدون
+division-by-zero)، باز هم ۲۰۰. هر دو تست محیط ماژول art-mentor را دستی فعال می‌کنند (همون الگوی
+`refreshNameLookups()` کشف‌شده در جلسه‌ی قبلی همین روز، چون migration ستون `config` جدول `pages`
+هم مال همین ماژوله).
+
+### تست نهایی
+Pest: ۶۴۲ (قبل از این جلسه) → **۶۴۴ سبز** (۲ تست جدید، صفر رگرسیون). `storage/logs/laravel.log`
+بدون خطای جدید.
+
+#### فایل‌های تغییریافته/جدید
+- `modules/ArtMentor/Http/Controllers/PageBuilderController.php` (ویرایش — متد `widthNumber()` +
+  دو نقطه‌ی استفاده)
+- `tests/Feature/PageBuilderNormalizeWidthsAutoWidthTest.php` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «پروژه‌ها ‹ تنظیمات بایگانی» — audit دوم (جداسازی از قبل کامل)؛ 🐛 ۸ فیلد متنی بدون `maxlength` ⇒ کل «انتشار» ۴۲۲ می‌کرد؛ 🐛 عنوان/ادامه‌مطلب/breadcrumb تک‌کلمه‌ی بلند اسکرول افقی می‌ساخت؛ 🐛 `data-full` برای همه رندر می‌شد + پیش‌نمایش گزیده ۳ حرف کوتاه‌تر (هر دو همون کلاس باگ وبلاگ)؛ (تصمیم کاربر) «نوع عنوان» ۶/۶ گزینه + «الگو» ۱۵کاشی + پیش‌نمایش عنوان/توضیحات همه واقعی شدن (پاریتی کامل با وبلاگ)؛ taxonomy دسته‌بندی/برچسب پروژه‌ها (فیچر جدا و بزرگ‌تر) queue شد — ۲۰۲۶-۱۰-۱۷
+
+- بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ صفحه جستجو» — audit دوم (جداسازی از قبل کامل)؛ 🐛 «پیشوند عنوان»/«پست تایپ‌ها» بدون `maxlength` سمت کلاینت ⇒ کل «انتشار» را ۴۲۲ می‌کرد ⇒ `maxlength="200"`/`"500"`؛ 🐛 «پیشوند عنوان» تک‌کلمه‌ی بلند (یا `?q=` بلند در URL) بدون `word-break` اسکرول افقی می‌ساخت ⇒ `overflow-wrap`/`word-break` روی h1 و باکس «نتیجه‌ای یافت نشد»؛ (تصمیم کاربر) گزینه‌ی «ترتیب منو» در «مرتب با» (عیناً با «~ پیش‌فرض ~» یکسان بود) کامل حذف شد — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ طرح‌ها برای هر نوشته» — جداسازی کامل RULES.md ۴.۱۰ (الگوی «پروژه‌ها ‹ طرح‌ها برای هر نوشته»)؛ PHP/رندر نیازی به تغییر نداشت (از قبل عمومی)؛ 🐛 لینک «دسته‌بندی» در متای عنوان دو `class` attribute جدا داشت ⇒ مرورگر فقط اولی را می‌خواند، کلاس‌های بج بوت‌استرپ گم می‌شدن ⇒ ادغام در یک `class`؛ کامنت «نقشه» کهنه (۲۰ کاشی/۱۰ گروه مرتبط، در حالی که از ۲۰۲۶-۱۰-۱۵ «شکل عنوان ۱/۲» حذف شده و واقعی ۱۸/۸ است) اصلاح شد — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ تنظیمات برای هر نوشته» — audit دوم (جداسازی از قبل کامل)؛ 🐛 «عنوان نوشته های مرتبط» بدون `maxlength` سمت کلاینت ⇒ تایپ >۲۰۰ کاراکتر کل «انتشار» را ۴۲۲ می‌کرد ⇒ `maxlength="200"`؛ کامنت «نقشه» کهنه (می‌گفت عنوان/بلوک متا پست هنوز Honest Gap‌اند، در حالی که از ۲۰۲۶-۱۰-۱۰ پیاده‌سازی شده بودن) اصلاح شد؛ 🔍 Honest Gap واقعی جدید: چک‌باکس «منبع» صفر اثر روی سایت دارد (گزارش، منتظر تصمیم کاربر) — ۲۰۲۶-۱۰-۱۷
 - رفع باگ ‹ «Alpine.js از CDN، نه self-hosted» — `frontend/layouts/app.blade.php` روی همه‌ی صفحاتی که زنجیره‌ی `frontend.layouts.app` رو extend می‌کنن (وبلاگ، پروژه‌ها، فروشگاه، اکانت/تسویه‌حساب، ۴۰۴، صفحات ArtMentor) `cdn.jsdelivr.net` لود می‌کرد که در محیط بدون اینترنت آزاد fail می‌شد؛ تحقیق نشون داد ۴ ویوی واقعی ماژول Shop (آدرس/تسویه‌حساب) واقعاً x-data دارن و فقط با تم‌های default-shop/demo-theme (بدون override) مستقیم رندر می‌شن ⇒ حذف ساده رگرسیون می‌ساخت؛ رفع: Alpine به `resources/js/frontend.js` (self-hosted از npm، مثل بسته‌ی ادمین) اضافه شد، خط CDN حذف شد — ۲۰۲۶-۱۰-۱۷
