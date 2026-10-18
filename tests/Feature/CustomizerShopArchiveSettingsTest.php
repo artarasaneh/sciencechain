@@ -146,3 +146,23 @@ test('ShopArchive::newBadgeDays clamps an out-of-range stored value to 365', fun
 
     expect(\App\Support\ShopArchive::newBadgeDays())->toBe(365);
 });
+
+/**
+ * (تصمیم کاربر، ۲۰۲۶-۱۰-۱۸) گزینه‌ی تکراری «پیشفرض» از دراپ‌داون «افکت هاور
+ * تصویر» حذف شد (هیچ CSS‌ای برای آن یا «غیرفعال» وجود نداشت — دو گزینه،
+ * یک رفتار). مقدار قدیمی ذخیره‌شده‌ی 'default' باید همچنان به «بدون افکت»
+ * برسد (نه کرش/باگ)، از طریق fallback رندرر به 'disabled'.
+ */
+test('image_hover_effect value of "default" no longer accepted by the save rules', function () {
+    sasActingAdmin($this);
+    $url = '/admin/themes/bootstrap-classic/customizer';
+
+    $this->postJson($url, sasBase() + ['shop_archive_image_hover_effect' => 'default'])
+        ->assertStatus(422);
+});
+
+test('a legacy stored image_hover_effect of "default" still renders as disabled (no visual change)', function () {
+    Setting::set('bootstrap_theme_shop_archive_image_hover_effect', 'default');
+
+    expect(\App\Support\ShopArchive::imageHoverEffect())->toBe('disabled');
+});

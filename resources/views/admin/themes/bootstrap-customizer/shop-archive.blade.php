@@ -65,7 +65,6 @@
                         'type-5' => 'نوع 5',
                     ];
                     $bcShopImageHoverEffectOptions = [
-                        'default' => 'پیشفرض',
                         'disabled' => 'غیرفعال',
                         'zoom-simple' => 'زوم ساده',
                         'fade-slow' => 'محو شدن کند',

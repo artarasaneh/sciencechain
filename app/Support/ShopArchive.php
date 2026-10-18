@@ -74,14 +74,14 @@ class ShopArchive
         return max(1, min(365, (int) self::get('new_badge_days', 14)));
     }
 
-    /** «افکت هاور تصویر»: default/disabled = بدون افکت؛ zoom/blur روی تصویر اصلی؛ بقیه = تعویض با تصویر دوم گالری. */
+    /** «افکت هاور تصویر»: disabled = بدون افکت (مقدار قدیمی ذخیره‌شده‌ی 'default' هم روی همین fallback می‌افته، چون هیچ CSSای برایش نبود)؛ zoom/blur روی تصویر اصلی؛ بقیه = تعویض با تصویر دوم گالری. */
     public static function imageHoverEffect(): string
     {
         return self::inList((string) self::get('image_hover_effect', 'appear-fast'), [
-            'default', 'disabled', 'zoom-simple', 'fade-slow', 'appear-fast',
+            'disabled', 'zoom-simple', 'fade-slow', 'appear-fast',
             'flip-horizontal', 'flip-vertical', 'fade-up', 'fade-down', 'fade-left',
             'fade-right', 'zoom-in', 'zoom-out', 'blur',
-        ], 'default');
+        ], 'disabled');
     }
 
     public static function shortTitleEnabled(): bool
