@@ -23439,8 +23439,120 @@ Redis از تست دستی رفع شد، نه باگ کد). `storage/logs/larave
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تنظیمات بایگانی» — جداسازی کامل RULES.md ۴.۱۰ + audit واقعی هر ۳۹ فیلد — ۲۰۲۶-۱۰-۱۸
+
+کاربر خواست `docs/CUSTOMIZER-AUDIT-PROMPT.md` دقیقاً دنبال بشه روی بخش «فروشگاه ‹ تنظیمات بایگانی»
+(`data-page="shop-archive-settings"`). طبق قدم ۰.۴ همون پرامپت، اول وضعیت جداسازی چک شد:
+این بخش فقط audit اول قدیمی (۲۰۲۶-۱۰-۰۳، سطح RULES.md ۴.۸) داشت — هیچ‌کدوم از artifactهای ۴.۱۰
+(ماژول JS مستقل، کلاس `Support`، partial رندر/پیش‌نمایش مستقل) وجود نداشت، برخلاف خواهرهاش
+(«وبلاگ ‹ تنظیمات بایگانی»، «پروژه‌ها ‹ تنظیمات بایگانی») که قبلاً کامل شده بودن.
+
+### محیط
+محیط کاری این سشن تازه بود (بدون `vendor/`، `node_modules/`، `.env`، MySQL، Redis) — کامل از صفر ساخته شد:
+`composer install`/`npm install`، MySQL 8 واقعی (`my_cms`)، Redis، هر ۸ ماژول نصب/فعال، تم
+`bootstrap-classic`، seed، `storage:link`، `npm run build`، `php artisan serve`.
+
+### قدم ۱ — جداسازی کامل RULES.md ۴.۱۰ (بدون تغییر رفتار، با اثبات)
+الگوگیری دقیق از «وبلاگ ‹ تنظیمات بایگانی». نتیجه:
+- `resources/js/bootstrap-customizer/sections/shop-archive-settings.js` (جدید) — draft fn،
+  `initShopArchiveSettingsSection`، `resendShopArchiveSettingsPreview`؛ مونولیت `bootstrap-customizer.js`
+  فقط import + صدا زدن در همون نقطه‌ی قبلی. `gse-targets-shop-archive.js` (مال زیربخش خواهر
+  «استایل دهی آرشیوی») و بلوک `data-page="shop-archive-styling"` عمداً دست نخورد — خارج از scope.
+- `app/Support/ShopArchive.php` (جدید) — ۲۴ متد استاتیک، منطق محاسباتی تمام ۳۹ فیلد.
+- `resources/themes/bootstrap-classic/views/frontend/partials/_shop_archive_settings_preview.blade.php`
+  (جدید) — تابع `bscShopArchiveSettingsPreview(sv)` که از بلوک اسکریپت اصلی `layouts/app.blade.php`
+  بیرون کشیده شد (۱۸۷ خط inline قبلی ⇒ یک خط `@include` + یک خط صدا زدن).
+- کامنت «نقشه‌ی کامل فایل‌های این بخش» بالای `shop-archive.blade.php` اضافه شد.
+- PHP (`shopArchiveSettings()`/`Rules()`/`applyShopArchiveSettings()` در `BootstrapCustomizerController`)
+  از قبل متد خصوصی بود — طبق بند ۳ قانون ۴.۱۰ نیازی به جابه‌جایی نداشت.
+
+**اثبات «بدون تغییر» (بند ۷ قانون ۴.۱۰):** HTML واقعی `/shop`+`/product-category/{slug}` در ۴ حالت
+تنظیمات متفاوت، قبل/بعد از رفکتور، بایت‌به‌بایت یکسان (به‌جز CSRF token)؛ E2E واقعی (لاگین، تغییر فیلد،
+پیش‌نمایش زنده، انتشار، DB) درست؛ صفر خطای جدید در لاگ؛ کل Pest ۶۳۰ → ۶۳۳ سبز (۳ تست ساختاری پایه‌ی
+جدید، صفر رگرسیون).
+
+### قدم ۲ — تصمیم کاربر: رفع `pvMap`
+ضمن جداسازی مشخص شد (نه رگرسیون، قبل از این سشن هم بود) این بخش برخلاف خواهرهاش در جدول
+auto-navigate آیفریم پیش‌نمایش (`pvMap` در `bootstrap-customizer.js`) نبود — باز کردن تب پنل، آیفریم
+رو خودکار به `/shop` نمی‌برد. کاربر با `AskUserQuestion` تأیید کرد رفع بشه، مثل خواهرها:
+`window.pbcPvShop = '/shop';` (`bootstrap-customizer.blade.php`) + دو کلید
+`shop-archive-settings`/`shop-archive-styling` در `pvMap`. بعد از build، Pest دوباره ۶۳۳ سبز.
+
+### قدم ۳ — audit واقعی هر ۳۹ فیلد (۱۶ کلاس باگ چک‌لیست)
+
+#### 🐛 باگ واقعی ۱ — ۶ فیلد متنی بدون `maxlength` سمت کلاینت
+`shop_archive_add_to_cart_title`(max:100)، `sale_animation_text`(max:200)،
+`translate_sold_out`/`translate_quickview`/`translate_free_shipping`/`translate_checkout`(هر کدام max:100)
+در `shop-archive.blade.php` هیچ `maxlength` HTML نداشتن، در حالی که قانون سرور (`shopArchiveRules()`)
+دقیقاً همین سقف‌ها رو داره. **بازتولید واقعی** (Playwright، لاگین ادمین، پنل واقعی): تایپ ۱۵۰ کاراکتر
+در `#pbcShopAddToCartTitle` → مقدار کامل در باکس می‌مونه (۱۵۰، نه ۱۰۰) → انتشار واقعی با این مقدار
+۴۲۲ می‌داد (طبق الگوی تکراری این کلاس باگ در بخش‌های دیگه). **رفع:** `maxlength="100"`/`"200"` به هر
+۶ باکس اضافه شد (+ `maxlength="20000"` به `pbcShopTitleShortcode` هم برای پاریتی کامل با قانون سرور،
+هرچند سقفش به‌قدری بزرگه که عملاً بعید بود رخ بده). **تست:** `e2e/customizer-shop-archive-fuzz.spec.mjs`
+— تایپ ۱۵۰/۲۵۰ کاراکتر در هر ۶ باکس، تأیید clamp سمت کلاینت، انتشار واقعی ۲۰۰ (نه ۴۲۲). روی کد قبل
+از رفع، این تست تایم‌اوت می‌خورد چون دکمه‌ی «انتشار» وقتی مقدار ذخیره‌شده با مقدار تایپ‌شده یکسان بود
+(تکرار تست) اصلاً fetch نمی‌فرسته (dirty-tracking واقعی، نه باگ) — تست با پیشوند منحصربه‌فرد هر اجرا
+(`RUN`) idempotent شد.
+
+#### 🐛 باگ واقعی ۲ — `ShopArchive::newBadgeDays()` فقط کف بازه را clamp می‌کرد
+قانون سرور `new_badge_days`: `min:1, max:365`. متد رندر فقط `max(1, ...)` می‌زد، سقف ۳۶۵ رو
+clamp نمی‌کرد (برخلاف `productsPerPage()` که هر دو طرف بازه رو درست می‌گرفت). مقدار بیرون از بازه
+(مثلاً داده‌ی قدیمی/دستکاری‌شده) بدون محدودیت در رندر «نشان جدید» استفاده می‌شد. **رفع:**
+`max(1, min(365, ...))`. **تست:** `CustomizerShopArchiveSettingsTest.php` — مقدار ۹۹۹ در DB
+می‌گذارد، تأیید می‌کند رندر ۳۶۵ برمی‌گردونه (روی کد قبل از رفع، ۹۹۹ برمی‌گشت).
+
+#### 🔍 گزارش‌شده، رفع نشد (طبق قانون ۱.۱ — تصمیم دیزاینی، نه باگ کد قطعی)
+**«افکت هاور تصویر» ‹ گزینه‌ی «پیشفرض» عیناً با «غیرفعال» یکی رفتار می‌کند** — در
+`index.blade.php` هیچ قانون CSS برای `[data-hover="default"]` یا `[data-hover="disabled"]` وجود
+ندارد (هر دو = بدون افکت)، در حالی که در دراپ‌داون پنل دو گزینه‌ی جدا («پیشفرض»/«غیرفعال») نشون داده
+می‌شن. همون کلاس باگی که قبلاً در «عنوان و راهنمای مسیر» با گزینه‌ی «ترتیب منو» پیدا و حذف شد.
+**پیشنهاد (شماره‌دار برای تأیید کاربر):**
+1. (پیشنهادی) حذف گزینه‌ی «پیشفرض» از دراپ‌داون، فقط «غیرفعال» + ۱۲ افکت واقعی بماند — ریسک: کاربرهایی
+   که فعلاً مقدار `default` ذخیره کرده‌اند بدون تغییر ظاهری می‌مانند (چون همچنان به «بدون افکت» می‌رسد).
+2. به «پیشفرض» یک افکت واقعی بدهیم (مثلاً همون `appear-fast`ی که مقدار واقعی پیش‌فرض تنظیمه) تا با
+   «غیرفعال» فرق کند — ریسک: تغییر ظاهر فعلی سایت‌هایی که روی `default` نشسته‌اند.
+
+**تصمیم کاربر: گزینه‌ی ۱.** `default` از `SHOP_ARCHIVE_IMAGE_HOVER_EFFECT_OPTIONS`
+(`BootstrapCustomizerController.php`) و از دراپ‌داون `$bcShopImageHoverEffectOptions`
+(`shop-archive.blade.php`) کامل حذف شد. `ShopArchive::imageHoverEffect()` فالبک مقدار نامعتبر
+(شامل `default`ی قدیمی که از قبل در DB ذخیره بوده) از `'default'` به `'disabled'` تغییر کرد —
+چون هیچ CSS‌ای برای هیچ‌کدوم وجود نداشت، این صفر تغییر ظاهری روی داده‌ی قدیمی ایجاد می‌کند
+(قانون ۱.۳ رعایت شد: رفع سطح کد، نه پچ DB؛ داده‌ی قدیمی با fallback رندرر هندل می‌شه).
+Pest دوباره اجرا شد: ۶۳۵ → ۶۳۵ سبز (صفر رگرسیون).
+
+### 🔎 یافته‌ی جانبی، بیرون از scope (فقط گزارش)
+در `ShopController::index()` منطق محاسبه‌ی `$perPage`/`$perPageOptions`/چک `accordion_dropdown`
+مستقیم با `Setting::get(...)` تکرار شده، در حالی که همین منطق الان در
+`ShopArchive::productsPerPage()`/`perPageOptions()`/`perPageDropdownEnabled()` هم هست (دو پیاده‌سازی
+موازی، هم‌رفتار، بدون باگ). پیشنهاد (برای یک prompt مستقل، نه این جلسه): `ShopController` این سه متد
+رو reuse کند به‌جای تکرار.
+
+همچنین: هیچ تست Pest موجودی قبل از این جلسه یک GET واقعی به `/shop` نمی‌زد؛ یک تلاش برای افزودن تست
+پاریتی HTML نشون داد DB تستی SQLite (`phpunit.xml`) ستون `legacy_products.deleted_at` رو ندارد (یک
+موجودیت/رابطه در مسیر رندر `/shop` به این ستون نیاز دارد) ⇒ هر GET واقعی به `/shop` در محیط تست فیل
+می‌شود. این یک خلأ محیط تستی از قبل موجود است (نه چیزی که این جلسه باعثش شده)، بیرون از scope این
+بخش — فقط گزارش می‌شود.
+
+### تست نهایی
+Pest: ۶۳۰ (قبل از این جلسه) → ۶۳۵ (بعد، صفر fail) — ۵ تست در
+`tests/Feature/CustomizerShopArchiveSettingsTest.php` (۳ ساختاری از جداسازی + تست هر ۳۹ کلید +
+regression کلمپ). E2E: `e2e/customizer-shop-archive-fuzz.spec.mjs` (regression باگ ۱، سبز).
+`storage/logs/laravel.log`: صفر خطای جدید مرتبط با این بخش.
+
+### فایل‌های تغییریافته/جدید
+- `resources/js/bootstrap-customizer.js`، `resources/views/admin/themes/bootstrap-customizer.blade.php`،
+  `resources/views/admin/themes/bootstrap-customizer/shop-archive.blade.php`،
+  `resources/themes/bootstrap-classic/views/layouts/app.blade.php`،
+  `resources/themes/bootstrap-classic/views/vendor/shop/front/shop/index.blade.php` (ویرایش)
+- `app/Support/ShopArchive.php`، `resources/js/bootstrap-customizer/sections/shop-archive-settings.js`،
+  `resources/themes/bootstrap-classic/views/frontend/partials/_shop_archive_settings_preview.blade.php`،
+  `tests/Feature/CustomizerShopArchiveSettingsTest.php`، `e2e/customizer-shop-archive-fuzz.spec.mjs` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ طرح‌ها برای هر نوشته» — جداسازی کامل RULES.md ۴.۱۰ (الگوی «پروژه‌ها ‹ طرح‌ها برای هر نوشته»)؛ PHP/رندر نیازی به تغییر نداشت (از قبل عمومی)؛ 🐛 لینک «دسته‌بندی» در متای عنوان دو `class` attribute جدا داشت ⇒ مرورگر فقط اولی را می‌خواند، کلاس‌های بج بوت‌استرپ گم می‌شدن ⇒ ادغام در یک `class`؛ کامنت «نقشه» کهنه (۲۰ کاشی/۱۰ گروه مرتبط، در حالی که از ۲۰۲۶-۱۰-۱۵ «شکل عنوان ۱/۲» حذف شده و واقعی ۱۸/۸ است) اصلاح شد — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ تنظیمات برای هر نوشته» — audit دوم (جداسازی از قبل کامل)؛ 🐛 «عنوان نوشته های مرتبط» بدون `maxlength` سمت کلاینت ⇒ تایپ >۲۰۰ کاراکتر کل «انتشار» را ۴۲۲ می‌کرد ⇒ `maxlength="200"`؛ کامنت «نقشه» کهنه (می‌گفت عنوان/بلوک متا پست هنوز Honest Gap‌اند، در حالی که از ۲۰۲۶-۱۰-۱۰ پیاده‌سازی شده بودن) اصلاح شد؛ 🔍 Honest Gap واقعی جدید: چک‌باکس «منبع» صفر اثر روی سایت دارد (گزارش، منتظر تصمیم کاربر) — ۲۰۲۶-۱۰-۱۷
 - رفع باگ ‹ «Alpine.js از CDN، نه self-hosted» — `frontend/layouts/app.blade.php` روی همه‌ی صفحاتی که زنجیره‌ی `frontend.layouts.app` رو extend می‌کنن (وبلاگ، پروژه‌ها، فروشگاه، اکانت/تسویه‌حساب، ۴۰۴، صفحات ArtMentor) `cdn.jsdelivr.net` لود می‌کرد که در محیط بدون اینترنت آزاد fail می‌شد؛ تحقیق نشون داد ۴ ویوی واقعی ماژول Shop (آدرس/تسویه‌حساب) واقعاً x-data دارن و فقط با تم‌های default-shop/demo-theme (بدون override) مستقیم رندر می‌شن ⇒ حذف ساده رگرسیون می‌ساخت؛ رفع: Alpine به `resources/js/frontend.js` (self-hosted از npm، مثل بسته‌ی ادمین) اضافه شد، خط CDN حذف شد — ۲۰۲۶-۱۰-۱۷
 - بوت‌استرپ کاستومایزر ‹ «وبلاگ ‹ استایل دهی به آرشیو» — audit دوم (جداسازی از قبل کامل)؛ 🐛 کاشی «آیکون ادامه مطلب» تنها کاشی‌ایه که واقعاً ellipsis می‌خوره (اندازه‌گیری واقعی: ۹۰px > ۷۳px) و بدون title بود ⇒ title به هر ۱۴ کاشی اضافه شد — ۲۰۲۶-۱۰-۱۷
