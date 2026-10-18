@@ -1,15 +1,40 @@
             {{-- ═══ سطح ۳ — فروشگاه ‹ تنظیمات برای هر نوشته ═══
-                 طبق قانون ۴.۸ RULES.md از bootstrap-customizer.blade.php جدا
-                 شده (audit کامل + تست end-to-end هر ۳۱ فیلد، بدون باگ کد —
-                 ۲۰۲۶-۱۰-۰۳). «نوارکناری»: عیناً همون $bcBlogSidebarOptions/
-                 معماری wireTextGridDropdown که برای «فروشگاه ‹ تنظیمات
-                 بایگانی» ساخته شد. «تگ عنوان محصول»: عیناً همون
-                 $bcShopTitleTagOptions (تعریف‌شده در bootstrap-customizer.blade.php
-                 قبل از @include این partial، چون «تنظیمات بایگانی» هم همون
-                 مقادیر رو reuse می‌کنه). ⚠️ «محصول قیمتی/یعدی؟»: متن عکس مرجع
-                 در این نقطه فشرده/نامفهوم بود («یعدی» کلمه‌ی فارسی معتبری
-                 نیست)؛ به «محصول قیمتی یا عددی؟» تفسیر شد (گزارش می‌شه، حدس
-                 کورکورانه نیست). --}}
+
+                 ▓▓ نقشه‌ی کامل فایل‌های این بخش (برای هر تغییری فقط همین‌ها) ▓▓
+                 ① پنل (ظاهر):         همین فایل
+                 ② پنل (رفتار JS):     resources/js/bootstrap-customizer.js — هنوز داخل مونولیت
+                                        (سیم‌کشی pbcShopSingle*/sendShopSinglePreview/renderFaqItems)؛
+                                        ⚠️ برخلاف بقیه‌ی بخش‌های جدیدتر، هنوز به sections/shop-single-settings.js
+                                        منتقل نشده (RULES.md ۴.۱۰ بند ۲ ناقص — audit ۲۰۲۶-۱۰-۱۸، ۱۴۵ خط
+                                        درهم‌تنیده با ۱۹ GSE_TARGETS خواهرِ «طرح‌ها برای هر نوشته» در
+                                        gse-targets-shop-single.js؛ جداسازی کامل آن یک کار جدا/پرریسک‌تر
+                                        پیشنهاد شد، هنوز تأیید کاربر نگرفته)
+                 ③ ذخیره (PHP):         BootstrapCustomizerController — shopSingleSettingsDefaults() /
+                                        shopSingleSettingsRules() / applyShopSingleSettings() (داخل همون
+                                        کنترلر، طبق RULES.md ۴.۸/۴.۱۰ بند ۳)
+                 ④ آپلود تصویر واقعی:   App\Support\ShopSingle::storeTrustBadgesImage() («تصویر کارت‌های
+                                        ایمن» — ۲۰۲۶-۱۰-۱۸، جایگزین data-URI قدیمی) + متد کنترلر
+                                        uploadShopSingleTrustBadgesImage() + route شوپ-سینگل-تراست-بجز
+                 ⑤ رندر آرشیو/تک‌محصول: resources/themes/bootstrap-classic/views/vendor/shop/front/shop/show.blade.php
+                                        (مارک‌آپ خودش جدا نشد — قبلاً مستقل/تک‌منظوره، طبق RULES.md ۴.۱۰.۶،
+                                        همون استثنایی که برای «فروشگاه ‹ تنظیمات بایگانی» هم اعمال شد)
+                 ⑥ پیش‌نمایش زنده‌ی سایت: resources/themes/bootstrap-classic/views/layouts/app.blade.php
+                                        (msg.field === 'shop_single')
+                 ⑦ تست:                 tests/Feature/CustomizerShopSingleSettingsTest.php،
+                                        e2e/customizer-shop-single-settings-fuzz.spec.mjs
+
+                 audit اول (۲۰۲۶-۱۰-۰۳): کامل + تست end-to-end هر ۳۱ فیلد، بدون باگ کد. audit دوم
+                 (۲۰۲۶-۱۰-۱۸): 🐛 ۸ فیلد متنی/textarea + ردیف‌های repeater «سوالات متداول» بدون
+                 maxlength سمت کلاینت ⇒ کل «انتشار» ۴۲۲ می‌کرد ⇒ رفع شد؛ 🐛 «تصویر کارت‌های ایمن»
+                 data-URI قدیمی ⇒ آپلود واقعی. جزئیات کامل: CHANGELOG-ARCHIVE.md.
+
+                 «نوارکناری»: عیناً همون $bcBlogSidebarOptions/معماری wireTextGridDropdown که برای
+                 «فروشگاه ‹ تنظیمات بایگانی» ساخته شد. «تگ عنوان محصول»: عیناً همون
+                 $bcShopTitleTagOptions (تعریف‌شده در bootstrap-customizer.blade.php قبل از @include
+                 این partial، چون «تنظیمات بایگانی» هم همون مقادیر رو reuse می‌کنه). ⚠️ «محصول
+                 قیمتی/یعدی؟»: متن عکس مرجع در این نقطه فشرده/نامفهوم بود («یعدی» کلمه‌ی فارسی
+                 معتبری نیست)؛ به «محصول قیمتی یا عددی؟» تفسیر شد (گزارش می‌شه، حدس کورکورانه
+                 نیست). --}}
             <div class="pbc-page" data-page="shop-single-settings">
                 <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - تنظیمات برای هر نوشته</span></div>
 
@@ -83,7 +108,7 @@
                 <div class="pbc-field">
                     <div class="pbc-field-label">
                         <span class="pbc-label-ellipsis" title="عنوان شمارش معکوس">عنوان شمارش معکوس</span>
-                        <input type="text" class="pb-input" style="width:90px;flex:0 0 90px" id="pbcShopSingleCountdownTitle" value="{{ $settings['shop_single_countdown_title'] }}">
+                        <input type="text" class="pb-input" style="width:90px;flex:0 0 90px" id="pbcShopSingleCountdownTitle" maxlength="200" value="{{ $settings['shop_single_countdown_title'] }}">
                     </div>
                 </div>
 
@@ -125,7 +150,7 @@
                 <div class="pbc-field">
                     <div class="pbc-field-label" style="margin-bottom:6px"><span>محتوای عمومی پس از متای محصول</span></div>
                     <div class="pbc-textarea-card">
-                        <textarea class="pbc-input" rows="3" style="resize:vertical" id="pbcShopSingleGenericContentAfterMeta">{{ $settings['shop_single_generic_content_after_meta'] }}</textarea>
+                        <textarea class="pbc-input" rows="3" style="resize:vertical" id="pbcShopSingleGenericContentAfterMeta" maxlength="5000">{{ $settings['shop_single_generic_content_after_meta'] }}</textarea>
                     </div>
                 </div>
 
@@ -136,16 +161,19 @@
                 <div class="pbc-field">
                     <div class="pbc-field-label">
                         <span>عنوان کارت‌های ایمن</span>
-                        <input type="text" class="pb-input" style="width:90px;flex:0 0 90px" id="pbcShopSingleTrustBadgesTitle" value="{{ $settings['shop_single_trust_badges_title'] }}">
+                        <input type="text" class="pb-input" style="width:90px;flex:0 0 90px" id="pbcShopSingleTrustBadgesTitle" maxlength="200" value="{{ $settings['shop_single_trust_badges_title'] }}">
                     </div>
                 </div>
 
+                {{-- «تصویر کارت‌های ایمن»: فایل واقعی روی سرور با کوچک‌سازی خودکار
+                     (uploadShopSingleTrustBadgesImage) — نه data-URI با سقف ~۴۵KB. --}}
+                <script>window.pbcShopSingleTrustBadgesImageUploadUrl = @json(route('admin.themes.bootstrap.customizer.shop-single-trust-badges-image'));</script>
                 <div class="pbc-field">
                     <label class="pb-label" style="display:block;margin:0 0 8px;color:#cfd6df;font-size:13px">تصویر کارت‌های ایمن</label>
                     <div style="display:flex;align-items:center;gap:8px">
                         <button type="button" class="pbc-btn-small" id="pbcShopSingleTrustBadgesImagePick">بارگذاری</button>
                         <input type="file" id="pbcShopSingleTrustBadgesImageFile" accept="image/*" style="display:none">
-                        <input type="text" class="pbc-color-hex" id="pbcShopSingleTrustBadgesImageUrl" style="flex:1" placeholder="آدرس تصویر" value="{{ $settings['shop_single_trust_badges_image'] }}">
+                        <input type="text" class="pbc-color-hex" id="pbcShopSingleTrustBadgesImageUrl" style="flex:1" maxlength="60000" placeholder="آدرس تصویر" value="{{ $settings['shop_single_trust_badges_image'] }}">
                     </div>
                 </div>
 
@@ -233,7 +261,7 @@
                 <div class="pbc-field">
                     <div class="pbc-field-label">
                         <span>عنوان زبانه</span>
-                        <input type="text" class="pb-input" style="width:110px;flex:0 0 110px" id="pbcShopSingleSizeGuideTabTitle" value="{{ $settings['shop_single_size_guide_tab_title'] }}">
+                        <input type="text" class="pb-input" style="width:110px;flex:0 0 110px" id="pbcShopSingleSizeGuideTabTitle" maxlength="200" value="{{ $settings['shop_single_size_guide_tab_title'] }}">
                     </div>
                 </div>
 
@@ -251,7 +279,7 @@
                 <div class="pbc-field">
                     <div class="pbc-field-label" style="margin-bottom:6px"><span>متن راهنمای اندازه (HTML مجاز)</span></div>
                     <div class="pbc-textarea-card">
-                        <textarea class="pbc-input" rows="5" style="resize:vertical" id="pbcShopSingleSizeGuideHtml">{{ $settings['shop_single_size_guide_html'] }}</textarea>
+                        <textarea class="pbc-input" rows="5" style="resize:vertical" id="pbcShopSingleSizeGuideHtml" maxlength="5000">{{ $settings['shop_single_size_guide_html'] }}</textarea>
                     </div>
                 </div>
 
@@ -265,7 +293,7 @@
                 <div class="pbc-field">
                     <div class="pbc-field-label">
                         <span>عنوان زبانه</span>
-                        <input type="text" class="pb-input" style="width:110px;flex:0 0 110px" id="pbcShopSingleFaqTabTitle" value="{{ $settings['shop_single_faq_tab_title'] }}">
+                        <input type="text" class="pb-input" style="width:110px;flex:0 0 110px" id="pbcShopSingleFaqTabTitle" maxlength="200" value="{{ $settings['shop_single_faq_tab_title'] }}">
                     </div>
                 </div>
 
@@ -296,14 +324,14 @@
                 <div class="pbc-field">
                     <div class="pbc-field-label">
                         <span>عنوان زبانه</span>
-                        <input type="text" class="pb-input" style="width:110px;flex:0 0 110px" id="pbcShopSingleShippingReturnsTabTitle" value="{{ $settings['shop_single_shipping_returns_tab_title'] }}">
+                        <input type="text" class="pb-input" style="width:110px;flex:0 0 110px" id="pbcShopSingleShippingReturnsTabTitle" maxlength="200" value="{{ $settings['shop_single_shipping_returns_tab_title'] }}">
                     </div>
                 </div>
 
                 <div class="pbc-field">
                     <div class="pbc-field-label" style="margin-bottom:6px"><span>محتوای زبانه</span></div>
                     <div class="pbc-textarea-card">
-                        <textarea class="pbc-input" rows="4" style="resize:vertical" id="pbcShopSingleShippingReturnsContent">{{ $settings['shop_single_shipping_returns_content'] }}</textarea>
+                        <textarea class="pbc-input" rows="4" style="resize:vertical" id="pbcShopSingleShippingReturnsContent" maxlength="5000">{{ $settings['shop_single_shipping_returns_content'] }}</textarea>
                     </div>
                 </div>
 
