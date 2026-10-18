@@ -2,9 +2,11 @@
 
                  ▓▓ نقشه‌ی کامل فایل‌های این بخش (برای هر تغییری فقط همین‌ها) ▓▓
                  این نقشه فقط برای بلوک data-page="shop-archive-settings" (همین بلوک) است؛
-                 بلوک خواهر data-page="shop-archive-styling" پایین‌تر در همین فایل و فایل
-                 resources/js/bootstrap-customizer/gse-targets-shop-archive.js کاملاً جدا و
-                 خارج از این نقشه‌اند (جداسازی مستقل خودشان، هنوز انجام نشده).
+                 بخش خواهر «استایل دهی آرشیوی» (data-page="shop-archive-styling") از ۲۰۲۶-۱۰-۱۸
+                 جداسازی کامل مستقل خودش را دارد — فایل/نقشه‌ی کاملش
+                 resources/views/admin/themes/bootstrap-customizer/shop-archive-styling.blade.php
+                 (مستقیماً از bootstrap-customizer.blade.php @include می‌شود، عیناً الگوی
+                 «وبلاگ/پروژه‌ها ‹ استایل دهی آرشیو»)، کاملاً خارج از این نقشه.
                  ① پنل (ظاهر):         همین فایل — بلوک data-page="shop-archive-settings"
                  ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/shop-archive-settings.js
                                         (کلیدهای draft + رفتار پنل + ارسال پیش‌نمایش بعد از لود آیفریم)
@@ -465,46 +467,5 @@
                             <input type="text" class="pb-input" style="width:100%" id="pbcShopTranslateCheckout" maxlength="100" value="{{ $settings['shop_archive_translate_checkout'] }}">
                         </div>
                     </div>
-                </div>
-            </div>
-            {{-- ═══ سطح ۳ — فروشگاه ‹ استایل دهی آرشیوی ═══
-                 عیناً معماری «وبلاگ/پروژه‌ها ‹ استایل دهی آرشیو» — هر ۲۴
-                 کاشی از همون پاپ‌آپ عمومی GSE استفاده می‌کنن (چیزی جدید
-                 اختراع نشده، فقط `data-gse-open` با کلید مستقل شوپ)؛
-                 `.pbc-tile span:last-child` خودش (قانون سراسری «ثابت
-                 بودن ارتفاع دکمه‌ها») برچسب‌های بلند رو با ellipsis
-                 مدیریت می‌کنه، برای همین `title` روی هر کاشی گذاشته شد. --}}
-            <div class="pbc-page" data-page="shop-archive-styling">
-                <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - استایل دهی آرشیوی</span></div>
-
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="shop-archive-products" title="محصولات"><i class="fa-solid fa-cube"></i><span>محصولات</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-container" title="کانتینر"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-title" title="عنوان"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-image" title="تصویر"><i class="fa-regular fa-image"></i><span>تصویر</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-sale-badge" title="نشان حراجی"><i class="fa-solid fa-percent"></i><span>نشان حراجی</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-category" title="دسته‌بندی"><i class="fa-solid fa-tag"></i><span>دسته‌بندی</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-short-description" title="توضیحات کوتاه"><i class="fa-regular fa-file-lines"></i><span>توضیحات کوتاه</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-new-badge" title="نشان جدید"><i class="fa-solid fa-certificate"></i><span>نشان جدید</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-price" title="قیمت"><i class="fa-solid fa-dollar-sign"></i><span>قیمت</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-rating" title="ستاره‌ها"><i class="fa-solid fa-star"></i><span>ستاره‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-add-to-cart" title="افزودن به سبد"><i class="fa-solid fa-cart-plus"></i><span>افزودن به سبد</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-sale-price" title="قیمت - حراج"><i class="fa-solid fa-sack-dollar"></i><span>قیمت - حراج</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-view-toggle" title="تغییر نمایش به حالت شبکه‌ای"><i class="fa-solid fa-table-cells-large"></i><span>تغییر نمایش به حالت شبکه‌ای</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-result-count" title="تعداد نتایج"><i class="fa-solid fa-list-ol"></i><span>تعداد نتایج</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-wishlist" title="علاقمندی‌ها"><i class="fa-regular fa-heart"></i><span>علاقمندی‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-icons" title="آیکون‌ها"><i class="fa-solid fa-icons"></i><span>آیکون‌ها</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-quickview" title="نمایش سریع"><i class="fa-regular fa-eye"></i><span>نمایش سریع</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-compare" title="مقایسه"><i class="fa-solid fa-code-compare"></i><span>مقایسه</span></div>
-                </div>
-
-                <div class="pbc-section-bar"><span>استایل‌های بیشتر</span> <i class="fa-solid fa-paintbrush"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="shop-archive-category-bar-icon" title="آیکون نوار دسته‌بندی"><i class="fa-solid fa-shapes"></i><span>آیکون نوار دسته‌بندی</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-category-bar-items" title="موارد نوار دسته‌بندی"><i class="fa-solid fa-list"></i><span>موارد نوار دسته‌بندی</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-sale-animation" title="متحرک فروش"><i class="fa-solid fa-bolt"></i><span>متحرک فروش</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-popup" title="پاپ آپ"><i class="fa-solid fa-window-restore"></i><span>پاپ آپ</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-cart-mini-popup" title="سبد خرید کوچک پاپ‌آپ"><i class="fa-solid fa-cart-shopping"></i><span>سبد خرید کوچک پاپ‌آپ</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-archive-cart-notice" title="اعلان سبد خرید"><i class="fa-solid fa-bell"></i><span>اعلان سبد خرید</span></div>
                 </div>
             </div>

@@ -15,9 +15,9 @@ import 'codemirror/mode/css/css.js';
 // همون کتابخانه‌ی از قبل نصب‌شده‌ی ArtMentor (pagebuilder.js)، این‌بار
 // در یک ورودی Vite جدا import می‌شه چون این صفحه باندل جدایی داره.
 import Sortable from 'sortablejs';
-// طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-archive-*'] به یک ماژول مستقل
-// منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
-import { SHOP_ARCHIVE_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-archive.js';
+// طبق قانون ۴.۱۰ RULES.md — «فروشگاه ‹ استایل دهی آرشیوی» در
+// sections/shop-archive-styling.js (ر.ک. merge آن پایین‌تر در همین فایل).
+import { SHOP_ARCHIVE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/shop-archive-styling.js';
 import { GENERAL_COLORS_GSE_TARGETS, generalColorsDraft, initGeneralColorsSection, initGeneralColorsBoxedTile, resendGeneralColorsPreview } from './bootstrap-customizer/sections/general-colors.js';
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-single-*'] به یک ماژول مستقل
 // منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
@@ -322,9 +322,9 @@ Object.assign(GSE_TARGETS, PROJECT_SINGLE_STYLING_GSE_TARGETS);
 // «عمومی ‹ رنگ‌ها و طرح‌ها» — طبق قانون ۴.۸ RULES.md به یک ماژول مستقل
 // منتقل شده (sections/general-colors.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, GENERAL_COLORS_GSE_TARGETS);
-// «فروشگاه ‹ استایل دهی آرشیوی» (Capture ۱۴۴) — طبق قانون ۴.۸ RULES.md به
-// یک ماژول مستقل منتقل شده (gse-targets-shop-archive.js) و این‌جا merge می‌شه.
-Object.assign(GSE_TARGETS, SHOP_ARCHIVE_GSE_TARGETS);
+// «فروشگاه ‹ استایل دهی آرشیوی» (Capture ۱۴۴) — طبق قانون ۴.۱۰ RULES.md در
+// sections/shop-archive-styling.js (همین نقطه).
+Object.assign(GSE_TARGETS, SHOP_ARCHIVE_STYLING_GSE_TARGETS);
 // «فروشگاه ‹ طرح‌ها برای هر نوشته» — طبق قانون ۴.۸ RULES.md به یک ماژول
 // مستقل منتقل شده (gse-targets-shop-single.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, SHOP_SINGLE_GSE_TARGETS);
