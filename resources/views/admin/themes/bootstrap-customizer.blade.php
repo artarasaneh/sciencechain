@@ -1260,6 +1260,9 @@
                 ];
             @endphp
             @include('admin.themes.bootstrap-customizer.shop-archive')
+            {{-- طبق RULES.md ۴.۱۰ — جداسازی کامل «فروشگاه ‹ استایل دهی آرشیوی» (۲۰۲۶-۱۰-۱۸)؛
+                 نقشه‌ی کامل بالای خودِ partial. --}}
+            @include('admin.themes.bootstrap-customizer.shop-archive-styling')
             @include('admin.themes.bootstrap-customizer.shop-single-settings')
             {{-- ═══ سطح ۳ — فروشگاه ‹ طرح‌ها برای هر نوشته ═══
                  عیناً معماری «فروشگاه ‹ استایل دهی آرشیوی» — هر ۱۹ کاشی
