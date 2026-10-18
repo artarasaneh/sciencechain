@@ -5,8 +5,8 @@
 // فهرست همه‌ی فایل‌های این بخش: بالای
 // resources/views/admin/themes/bootstrap-customizer/shop-single-settings.blade.php
 //
-// ⚠️ GSE_TARGETS['shop-single-*'] (۱۹ کلید *_style) در gse-targets-shop-single.js متعلق به
-// زیربخش خواهر «طرح‌ها برای هر نوشته»ست، نه این صفحه — طبق RULES.md ۴.۱۰.۶ این‌جا منتقل نشدن.
+// ⚠️ GSE_TARGETS['shop-single-*'] (۱۹ کلید *_style) در sections/shop-single-styling.js متعلق
+// به زیربخش خواهر «طرح‌ها برای هر نوشته»ست، نه این صفحه — طبق RULES.md ۴.۱۰.۶ این‌جا منتقل نشدن.
 // ⚠️ وابستگی متقابل واقعی (حفظ‌شده، نه حدس): toggle «محصول قیمتی یا عددی؟» هم پیش‌نمایش همین
 // بخش هم پیش‌نمایش «فروشگاه ‹ تنظیمات بایگانی» (کارت‌های آرشیو هم قیمت/تماس‌بگیرید نشون می‌دن)
 // را با هم ارسال می‌کند — sendShopArchivePreview به‌صورت وابستگی پارامتری می‌رسه، رفتار قبلی

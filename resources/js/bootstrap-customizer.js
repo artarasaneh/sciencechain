@@ -19,9 +19,9 @@ import Sortable from 'sortablejs';
 // sections/shop-archive-styling.js (ر.ک. merge آن پایین‌تر در همین فایل).
 import { SHOP_ARCHIVE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/shop-archive-styling.js';
 import { GENERAL_COLORS_GSE_TARGETS, generalColorsDraft, initGeneralColorsSection, initGeneralColorsBoxedTile, resendGeneralColorsPreview } from './bootstrap-customizer/sections/general-colors.js';
-// طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-single-*'] به یک ماژول مستقل
-// منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
-import { SHOP_SINGLE_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-single.js';
+// طبق قانون ۴.۱۰ RULES.md — «فروشگاه ‹ طرح‌ها برای هر نوشته» در
+// sections/shop-single-styling.js (ر.ک. merge آن پایین‌تر در همین فایل).
+import { SHOP_SINGLE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/shop-single-styling.js';
 // طبق قانون ۴.۸ RULES.md — GSE_TARGETS['shop-account-*'] به یک ماژول مستقل
 // منتقل شده (ر.ک. تعریف GSE_TARGETS و merge آن پایین‌تر در همین فایل).
 import { SHOP_ACCOUNT_GSE_TARGETS } from './bootstrap-customizer/gse-targets-shop-account.js';
@@ -326,9 +326,9 @@ Object.assign(GSE_TARGETS, GENERAL_COLORS_GSE_TARGETS);
 // «فروشگاه ‹ استایل دهی آرشیوی» (Capture ۱۴۴) — طبق قانون ۴.۱۰ RULES.md در
 // sections/shop-archive-styling.js (همین نقطه).
 Object.assign(GSE_TARGETS, SHOP_ARCHIVE_STYLING_GSE_TARGETS);
-// «فروشگاه ‹ طرح‌ها برای هر نوشته» — طبق قانون ۴.۸ RULES.md به یک ماژول
-// مستقل منتقل شده (gse-targets-shop-single.js) و این‌جا merge می‌شه.
-Object.assign(GSE_TARGETS, SHOP_SINGLE_GSE_TARGETS);
+// «فروشگاه ‹ طرح‌ها برای هر نوشته» — طبق قانون ۴.۱۰ RULES.md در
+// sections/shop-single-styling.js (همین نقطه).
+Object.assign(GSE_TARGETS, SHOP_SINGLE_STYLING_GSE_TARGETS);
 // «فروشگاه ‹ صفحه حساب کاربری» — طبق قانون ۴.۸ RULES.md به یک ماژول
 // مستقل منتقل شده (gse-targets-shop-account.js) و این‌جا merge می‌شه.
 Object.assign(GSE_TARGETS, SHOP_ACCOUNT_GSE_TARGETS);

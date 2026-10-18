@@ -6,8 +6,9 @@
                                         (کلیدهای draft + رفتار پنل + repeater سوالات متداول + ارسال
                                         پیش‌نمایش بعد از لود آیفریم — ۲۰۲۶-۱۰-۱۸، طبق تأیید کاربر).
                                         ⚠️ GSE_TARGETS['shop-single-*'] (۱۹ کلید *_style) در
-                                        gse-targets-shop-single.js متعلق به زیربخش خواهرِ «طرح‌ها برای هر
-                                        نوشته»ست، نه این صفحه — طبق RULES.md ۴.۱۰.۶ آنجا منتقل نشدن
+                                        sections/shop-single-styling.js متعلق به زیربخش خواهرِ «طرح‌ها برای هر
+                                        نوشته»ست، نه این صفحه — طبق RULES.md ۴.۱۰.۶ آنجا منتقل نشدن (خودِ آن
+                                        بخش هم ۲۰۲۶-۱۰-۱۸ جداسازی کامل ۴.۱۰ شد)
                  ③ ذخیره (PHP):         BootstrapCustomizerController — shopSingleSettingsDefaults() /
                                         shopSingleSettingsRules() / applyShopSingleSettings() (داخل همون
                                         کنترلر، طبق RULES.md ۴.۸/۴.۱۰ بند ۳)

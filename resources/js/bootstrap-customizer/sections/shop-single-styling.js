@@ -1,11 +1,16 @@
-// GSE_TARGETS['shop-single-*'] — طبق قانون ۴.۸ RULES.md، جدا شده از
-// bootstrap-customizer.js (که GSE_TARGETS اصلی رو تعریف می‌کنه) و اونجا
-// با Object.assign(GSE_TARGETS, SHOP_SINGLE_GSE_TARGETS) merge می‌شه.
+// «فروشگاه ‹ طرح‌ها برای هر نوشته» (بوت‌استرپ کاستومایزر) — طبق RULES.md ۴.۱۰.
+// این صفحه فقط ۱۹ کاشی GSE است (۱۵ کاشی گروه اصلی + ۴ کاشی «استایل‌دهی بیشتر»)،
+// بدون هیچ فیلد/رفتار پنل جدا از پاپ‌آپ GSE عمومی (gse-popup.js، طبق ۴.۹ قبلاً
+// جدا شده) — پس هیچ draft()/init{Name}Section() لازم نیست، فقط همین یک ثابت.
+// bootstrap-customizer.js با Object.assign در همون نقطه‌ی قبلی داخل GSE_TARGETS
+// ادغامش می‌کند.
+// فهرست همه‌ی فایل‌های این بخش: بالای
+// resources/views/admin/themes/bootstrap-customizer/shop-single-styling.blade.php
 //
-// «فروشگاه ‹ طرح‌ها برای هر نوشته» — عیناً معماری «فروشگاه ‹ استایل دهی
-// آرشیوی»، هر ۱۹ کاشی از همون پاپ‌آپ عمومی GSE استفاده می‌کنن، با کلیدهای
-// کاملاً مستقل (shop-single-*).
-export const SHOP_SINGLE_GSE_TARGETS = {
+// هر ۱۹ سلکتور با audit واقعی (۲۰۲۶-۱۰-۱۸) تأیید شد که در مارک‌آپ واقعی
+// resources/themes/bootstrap-classic/views/vendor/shop/front/shop/show.blade.php
+// وجود دارند — بدون Honest Gap.
+export const SHOP_SINGLE_STYLING_GSE_TARGETS = {
     'shop-single-inner-column':       { label: 'ستون داخلی',      hasHover: false, hasDisplay: true, selector: '.bs-single-info', draftKey: 'shop_single_inner_column_style' },
     'shop-single-style-container':    { label: 'کانتینر',         hasHover: false, hasDisplay: true, selector: '.bs-single-container', draftKey: 'shop_single_style_container_style' },
     'shop-single-style-title':        { label: 'عنوان',           hasHover: true,  hasDisplay: true, selector: '.bs-single-title', draftKey: 'shop_single_style_title_style' },

@@ -1264,40 +1264,9 @@
                  نقشه‌ی کامل بالای خودِ partial. --}}
             @include('admin.themes.bootstrap-customizer.shop-archive-styling')
             @include('admin.themes.bootstrap-customizer.shop-single-settings')
-            {{-- ═══ سطح ۳ — فروشگاه ‹ طرح‌ها برای هر نوشته ═══
-                 عیناً معماری «فروشگاه ‹ استایل دهی آرشیوی» — هر ۱۹ کاشی
-                 از همون پاپ‌آپ عمومی GSE استفاده می‌کنن، با کلیدهای
-                 کاملاً مستقل (shop-single-*)، طبق تصریح کاربر («رفتارش
-                 باید روی همین بخش اثرگذاری داشته باشه»). --}}
-            <div class="pbc-page" data-page="shop-single-styling">
-                <div class="pbc-crumb" data-goto="shop"><i class="ti ti-arrow-big-right-lines"></i><span>فروشگاه - طرح‌ها برای هر نوشته</span></div>
-
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="shop-single-inner-column" title="ستون داخلی"><i class="fa-solid fa-table-columns"></i><span>ستون داخلی</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-style-container" title="کانتینر"><i class="fa-solid fa-square"></i><span>کانتینر</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-style-title" title="عنوان"><i class="fa-solid fa-heading"></i><span>عنوان</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-style-image" title="تصویر"><i class="fa-regular fa-image"></i><span>تصویر</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-sale-price" title="قیمت - حراج"><i class="fa-solid fa-sack-dollar"></i><span>قیمت - حراج</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-style-price" title="قیمت"><i class="fa-solid fa-dollar-sign"></i><span>قیمت</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-style-add-to-cart" title="افزودن به سبد"><i class="fa-solid fa-cart-plus"></i><span>افزودن به سبد</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-variations" title="متغیرها"><i class="fa-solid fa-sliders"></i><span>متغیرها</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-meta-links" title="لینک های متا"><i class="fa-solid fa-link"></i><span>لینک های متا</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-right-text" title="متن راست"><i class="fa-solid fa-align-right"></i><span>متن راست</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-positive" title="مثبت"><i class="fa-solid fa-plus"></i><span>مثبت</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-negative" title="منفی"><i class="fa-solid fa-minus"></i><span>منفی</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-quantity-input" title="ورودی تعداد"><i class="fa-solid fa-hashtag"></i><span>ورودی تعداد</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-style-compare" title="مقایسه"><i class="fa-solid fa-code-compare"></i><span>مقایسه</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-style-wishlist" title="علاقمندی ها"><i class="fa-regular fa-heart"></i><span>علاقمندی ها</span></div>
-                </div>
-
-                <div class="pbc-section-bar"><span>استایل‌دهی بیشتر</span> <i class="fa-solid fa-paintbrush"></i></div>
-                <div class="pbc-grid">
-                    <div class="pbc-tile" data-gse-open="shop-single-tabs-active" title="زبانه فعال"><i class="fa-solid fa-check"></i><span>زبانه فعال</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-tabs" title="زبانه ها"><i class="fa-solid fa-table-cells"></i><span>زبانه ها</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-tab-content" title="محتوا زبانه"><i class="fa-regular fa-file-lines"></i><span>محتوا زبانه</span></div>
-                    <div class="pbc-tile" data-gse-open="shop-single-sticky-add-to-cart" title="افزودن به سبد خرید"><i class="fa-solid fa-cart-shopping"></i><span>افزودن به سبد خرید</span></div>
-                </div>
-            </div>
+            {{-- طبق RULES.md ۴.۱۰ — جداسازی کامل «فروشگاه ‹ طرح‌ها برای هر نوشته» (۲۰۲۶-۱۰-۱۸)؛
+                 نقشه‌ی کامل بالای خودِ partial. --}}
+            @include('admin.themes.bootstrap-customizer.shop-single-styling')
             {{-- طبق قانون ۴.۸ RULES.md — «فروشگاه ‹ صفحه حساب کاربری» به
                  یک partial مستقل منتقل شده. --}}
             @include('admin.themes.bootstrap-customizer.shop-account-page')

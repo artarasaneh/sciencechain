@@ -24178,6 +24178,63 @@ reverted/حذف شدن — صفر پاک‌سازی گروهی.
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ طرح‌ها برای هر نوشته» — جداسازی کامل RULES.md ۴.۱۰ + audit — ۲۰۲۶-۱۰-۱۸
+
+این صفحه (بر خلاف خواهرش «تنظیمات برای هر نوشته») از اول فقط ۱۹ کاشی GSE خالی بوده — بدون هیچ
+فیلد/toggle/repeater اختصاصی، فقط `Object.assign(GSE_TARGETS, ...)` با یک شیء ثابت. پس «جداسازی
+کامل» اینجا یعنی یک جابه‌جایی خالص فایل، نه استخراج سیم‌کشی.
+
+**audit واقعی (قبل از هر تغییر):** هر ۱۹ کلید (`shop_single_*_style`) در ۴ لایه چک شد — ۱۹ کاشی
+در بلوک HTML، ۱۹ کلید در `SHOP_SINGLE_GSE_TARGETS` (JS)، ۱۹ کلید در `GSE_STYLE_KEYS` کنترلر، ۱۹
+ورودی در `$bsGseSelectors`/`BSC_GSE_SELECTORS` (`layouts/app.blade.php`) — هر چهار تا با grep دقیق
+مطابقت کامل داشتن. هر ۱۹ سلکتور CSS (`.bs-single-*`) با grep در مارک‌آپ واقعی
+`resources/themes/bootstrap-classic/views/vendor/shop/front/shop/show.blade.php` تأیید شد که
+وجود دارن — صفر Honest Gap. **صفر باگ کد پیدا شد.**
+
+**جداسازی:**
+- `resources/js/bootstrap-customizer/gse-targets-shop-single.js` حذف شد؛ جایگزین
+  `resources/js/bootstrap-customizer/sections/shop-single-styling.js` (عیناً همون ۱۹ کلید، فقط
+  نام ثابت export از `SHOP_SINGLE_GSE_TARGETS` به `SHOP_SINGLE_STYLING_GSE_TARGETS` تغییر کرد تا
+  با الگوی نام‌گذاری `sections/*-styling.js` سیبلینگ‌هاش یکی باشه).
+- `bootstrap-customizer.js`: import + `Object.assign` به مسیر/نام جدید اشاره می‌کنن؛ بدون تغییر
+  منطقی (فقط جابه‌جایی).
+- بلوک inline ۱۹-کاشی‌ایِ `bootstrap-customizer.blade.php` به partial مستقل
+  `resources/views/admin/themes/bootstrap-customizer/shop-single-styling.blade.php` منتقل شد
+  (با کامنت «نقشه‌ی کامل فایل‌های این بخش» بالای فایل، عیناً الگوی `shop-archive-styling.blade.php`)
+  و با `@include` جایگزین شد.
+- کامنت فایل‌-نقشه‌ی سیبلینگ `shop-single-settings.blade.php`/`sections/shop-single-settings.js`
+  به مسیر جدید اشاره می‌کنه (فقط کامنت، صفر تغییر رفتار).
+- ③ (ذخیره‌ی PHP) و ④ (رندر) طبق RULES.md ۴.۱۰.۶ لمس نشدن — هر دو از قبل مشترک چندبخشی‌اند
+  (`GSE_STYLE_KEYS` کنترلر، حلقه‌ی عمومی `$bsGseSelectors`).
+
+**اثبات «بدون تغییر» (بند ۷ قانون ۴.۱۰، با Playwright + curl روی سرور واقعی):** geometry (۱۹
+کاشی، ارتفاع یکنواخت، بدون اسکرول افقی در ۱۲۸۰/۳۹۰px) قبل/بعد یکسان؛ هر ۱۹ کاشی تکی تست شد که
+پاپ‌آپ GSE را باز می‌کنن؛ چرخه‌ی واقعی end-to-end (`Setting::set` → `curl /` → grep CSS تولیدشده)
+برای هر ۱۹ کلید با رنگ تست یکتا تکرار و تأیید و reverted شد؛ `npm run build` باندلی با hash یکسان
+با قبل از تغییر تولید کرد (اثبات مستقل که جابه‌جایی صفر اثر معنایی داشته)؛ کل Pest قبل از این
+جلسه **۶۵۸ → ۶۵۸ سبز** بود.
+
+**تست جدید:** `tests/Feature/CustomizerShopSingleStylingTest.php` نوشته شد (۳ تست: ۱۹ کاشی پنل،
+چرخه‌ی واقعی Setting→CSS برای هر ۱۹ کلید، و عدم دستکاری کلید در انتشار بدون تغییر) — دقیقاً عیناً
+الگوی `CustomizerShopArchiveStylingTest.php`. ⚠️ **اجرای این تست در همین session به یک مشکل
+زیرساختی غیرمرتبط با کد برخورد:** بین نوشتن تست و اجرا، container ریستارت شد و MySQL با یک
+auth state متفاوت بالا آمد (`root@localhost` دیگر بدون پسورد قبول نمی‌کرد) — خود `php artisan
+test` قبل از رسیدن به Pest/SQLite در بوت `AppServiceProvider::boot()` (که `Schema::hasTable` را
+روی اتصال dev واقعی صدا می‌زنه) fail می‌کنه، پس هیچ تستی (نه فقط این فایل) در این session قابل
+اجرا نبود تا این مشکل محیطی رفع بشه. جزئیات/وضعیت در گزارش نهایی به کاربر.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/js/bootstrap-customizer/gse-targets-shop-single.js` (حذف)
+- `resources/js/bootstrap-customizer/sections/shop-single-styling.js` (جدید)
+- `resources/js/bootstrap-customizer.js` (ویرایش — import/merge به فایل جدید)
+- `resources/views/admin/themes/bootstrap-customizer/shop-single-styling.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer.blade.php` (ویرایش — بلوک inline با `@include` جایگزین شد)
+- `resources/views/admin/themes/bootstrap-customizer/shop-single-settings.blade.php` (ویرایش — فقط کامنت)
+- `resources/js/bootstrap-customizer/sections/shop-single-settings.js` (ویرایش — فقط کامنت)
+- `tests/Feature/CustomizerShopSingleStylingTest.php` (جدید — هنوز اجرا نشده، ر.ک. بالا)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
 - بوت‌استرپ کاستومایزر ‹ «فهرست‌ها» — audit دوم؛ 🐛 باگ باز شناخته‌شده‌ی «سطح سوم منو» رفع شد: navbar پیش‌فرض سربرگ (دسکتاپ+آفکانواس موبایل) فقط ۲ سطح رندر می‌کرد ⇒ کلاس `bsc-el-menu` + `bs_bar_menu_child_html()` reuse؛ سطح سوم المان «منو» در ناحیه‌ی چپ هر ۶ نوار ۱۴۳px از لبه‌ی صفحه بیرون می‌زد ⇒ CSS flip فقط برای نواحی چپ؛ 🐛 «برچسب»/«آدرس URL» آیتم منو بدون `maxlength` ⇒ ذخیره‌ی تک‌آیتمی ۴۲۲ می‌کرد ⇒ `maxlength` اضافه شد — ۲۰۲۶-۱۰-۱۷
