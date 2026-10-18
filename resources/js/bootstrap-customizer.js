@@ -42,7 +42,6 @@ import { seoLabelsDraft, initSeoLabelsSection, resendSeoLabelsPreview } from './
 import { generalSpeedDraft, initGeneralSpeedSection } from './bootstrap-customizer/sections/general-speed.js';
 // «سربرگ ‹ لوگو» — کل JS این بخش (GSE، draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { HEADER_LOGO_GSE_TARGETS, headerLogoDraft, initHeaderLogoSection, resendHeaderLogoPreview, logoAltEnabled } from './bootstrap-customizer/sections/header-logo.js';
-import { uploadBrandingImage } from './bootstrap-customizer/branding-image-upload.js';
 import { blogArchiveSettingsDraft, initBlogArchiveSettingsSection, resendBlogArchiveSettingsPreview } from './bootstrap-customizer/sections/blog-archive-settings.js';
 // «وبلاگ ‹ تنظیمات برای هر نوشته» — کل JS این بخش (draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { blogSingleSettingsDraft, initBlogSingleSettingsSection, resendBlogSingleSettingsPreview } from './bootstrap-customizer/sections/blog-single-settings.js';
@@ -53,6 +52,8 @@ import { projectSingleSettingsDraft, initProjectSingleSettingsSection, resendPro
 import { PROJECT_SINGLE_STYLING_GSE_TARGETS, projectSingleStylingDraft, initProjectSingleStylingSection } from './bootstrap-customizer/sections/project-single-styling.js';
 // «فروشگاه ‹ تنظیمات بایگانی» — کل JS این بخش (draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
 import { shopArchiveSettingsDraft, initShopArchiveSettingsSection, resendShopArchiveSettingsPreview } from './bootstrap-customizer/sections/shop-archive-settings.js';
+// «فروشگاه ‹ تنظیمات برای هر نوشته» — کل JS این بخش (draft، رفتار پنل، پیش‌نمایش) در یک ماژول.
+import { shopSingleSettingsDraft, initShopSingleSettingsSection, resendShopSingleSettingsPreview } from './bootstrap-customizer/sections/shop-single-settings.js';
 import { BLOG_SINGLE_STYLING_GSE_TARGETS } from './bootstrap-customizer/sections/blog-single-styling.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — کل JS این بخش (GSE، draft، repeater پنل) در یک ماژول.
 import { HEADER_SOCIAL_GSE_TARGETS, headerSocialDraft, initHeaderSocialSection, resendHeaderSocialPreview } from './bootstrap-customizer/sections/header-social.js';
@@ -940,45 +941,10 @@ document.addEventListener('DOMContentLoaded', function () {
             orderNumber: draft.shop_archive_cart_order_number_enabled,
         });
     }
-    // «فروشگاه ‹ تنظیمات برای هر نوشته» — چیدمان/تگ عنوان/ستون مشابه‌ها/نوار چسبان (پیش‌نمایش زنده)
+    // «فروشگاه ‹ تنظیمات برای هر نوشته» — کل تابع در sections/shop-single-settings.js؛ این فقط
+    // wrapper بدون‌آرگومانه (صداشدن از ده‌ها جای دیگه‌ی همین فایل، طبق همون الگوی sendShopArchivePreview بالا).
     function sendShopSinglePreview() {
-        sendPreview('shop_single', {
-            layout: draft.shop_single_layout,
-            titleTag: draft.shop_single_title_tag,
-            relCols: draft.shop_single_related_items_columns,
-            sticky: draft.shop_single_sticky_add_to_cart,
-            sidebar: draft.shop_single_sidebar,
-            countdownTitle: draft.shop_single_countdown_title,
-            more: {
-                disabledFeatures: draft.shop_single_disable_features || [],
-                flexAdd: draft.shop_single_flexbox_add_to_cart,
-                ajaxAdd: draft.shop_single_ajax_add_to_cart,
-                genericHtml: draft.shop_single_generic_content_after_meta,
-                trustTitle: draft.shop_single_trust_badges_title,
-                trustImage: draft.shop_single_trust_badges_image,
-                phoneBox: draft.shop_single_phone_help_box,
-                recent: draft.shop_single_recently_viewed,
-                liveVisitors: draft.shop_single_live_visitors,
-                priced: draft.shop_single_priced_or_numeric,
-            },
-            tabs: {
-                layout: draft.shop_single_product_tabs_layout,
-                sticky: draft.shop_single_sticky_tabs,
-                icons: draft.shop_single_tab_icon_toggle,
-                brandOn: draft.shop_single_brand_tab,
-                shipOn: draft.shop_single_shipping_returns_tab,
-                shipTitle: draft.shop_single_shipping_returns_tab_title,
-                shipContent: draft.shop_single_shipping_returns_content,
-                sizeOn: draft.shop_single_size_guide_tab,
-                sizeTitle: draft.shop_single_size_guide_tab_title,
-                sizeContent: draft.shop_single_size_guide_content,
-                sizeHtml: draft.shop_single_size_guide_html,
-                faqOn: draft.shop_single_faq_tab,
-                faqTitle: draft.shop_single_faq_tab_title,
-                faqContent: draft.shop_single_faq_content,
-                faqItems: draft.shop_single_faq_items,
-            },
-        });
+        resendShopSingleSettingsPreview(draft, sendPreview);
     }
     // «فروشگاه ‹ تنظیمات بایگانی» — کل تابع در sections/shop-archive-settings.js؛ این فقط
     // یک محلی برای صداهای برون‌بخشی (شوپ ‹ تنظیمات برای هر نوشته، پایین‌تر) است که از قبل
@@ -1224,37 +1190,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...projectSingleSettingsDraft(), // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — sections/project-single-settings.js
         ...projectSingleStylingDraft(), // «پروژه‌ها ‹ طرح‌ها برای هر نوشته» — sections/project-single-styling.js
         ...shopArchiveSettingsDraft(), // «فروشگاه ‹ تنظیمات بایگانی» — sections/shop-archive-settings.js
-        shop_single_sidebar: window.pbcInitialShopSingleSidebar || 'none',
-        shop_single_faq_items: JSON.parse(JSON.stringify(window.pbcInitialShopSingleFaqItems || [])),
-        shop_single_layout: document.getElementById('pbcShopSingleLayout').value,
-        shop_single_title_tag: document.getElementById('pbcShopSingleTitleTag').value,
-        shop_single_live_visitors: document.getElementById('pbcShopSingleLiveVisitors').value,
-        shop_single_countdown_title: document.getElementById('pbcShopSingleCountdownTitle').value,
-        shop_single_disable_features: Array.from(document.querySelectorAll('[data-shop-single-disable-feature]:checked')).map(el => el.dataset.shopSingleDisableFeature),
-        shop_single_priced_or_numeric: document.getElementById('pbcShopSinglePricedOrNumeric').classList.contains('is-active'),
-        shop_single_flexbox_add_to_cart: document.getElementById('pbcShopSingleFlexboxAddToCart').classList.contains('is-active'),
-        shop_single_ajax_add_to_cart: document.getElementById('pbcShopSingleAjaxAddToCart').classList.contains('is-active'),
-        shop_single_sticky_add_to_cart: document.getElementById('pbcShopSingleStickyAddToCart').classList.contains('is-active'),
-        shop_single_generic_content_after_meta: document.getElementById('pbcShopSingleGenericContentAfterMeta').value,
-        shop_single_trust_badges_title: document.getElementById('pbcShopSingleTrustBadgesTitle').value,
-        shop_single_trust_badges_image: document.getElementById('pbcShopSingleTrustBadgesImageUrl').value,
-        shop_single_phone_help_box: document.getElementById('pbcShopSinglePhoneHelpBox').classList.contains('is-active'),
-        shop_single_product_tabs_layout: document.getElementById('pbcShopSingleProductTabsLayout').value,
-        shop_single_sticky_tabs: document.getElementById('pbcShopSingleStickyTabs').classList.contains('is-active'),
-        shop_single_tab_icon_toggle: document.getElementById('pbcShopSingleTabIconToggle').classList.contains('is-active'),
-        shop_single_brand_tab: document.getElementById('pbcShopSingleBrandTab').classList.contains('is-active'),
-        shop_single_size_guide_tab: document.getElementById('pbcShopSingleSizeGuideTab').classList.contains('is-active'),
-        shop_single_size_guide_tab_title: document.getElementById('pbcShopSingleSizeGuideTabTitle').value,
-        shop_single_size_guide_content: document.getElementById('pbcShopSingleSizeGuideContent').value,
-        shop_single_size_guide_html: document.getElementById('pbcShopSingleSizeGuideHtml').value,
-        shop_single_faq_tab: document.getElementById('pbcShopSingleFaqTab').classList.contains('is-active'),
-        shop_single_faq_tab_title: document.getElementById('pbcShopSingleFaqTabTitle').value,
-        shop_single_faq_content: document.getElementById('pbcShopSingleFaqContent').value,
-        shop_single_shipping_returns_tab: document.getElementById('pbcShopSingleShippingReturnsTab').classList.contains('is-active'),
-        shop_single_shipping_returns_tab_title: document.getElementById('pbcShopSingleShippingReturnsTabTitle').value,
-        shop_single_shipping_returns_content: document.getElementById('pbcShopSingleShippingReturnsContent').value,
-        shop_single_related_items_columns: window.pbcInitialShopSingleRelatedItemsColumns || 'col-4',
-        shop_single_recently_viewed: document.getElementById('pbcShopSingleRecentlyViewed').classList.contains('is-active'),
+        ...shopSingleSettingsDraft(), // «فروشگاه ‹ تنظیمات برای هر نوشته» — sections/shop-single-settings.js
         shop_notice_enabled: document.getElementById('pbcShopNoticeEnabled').classList.contains('is-active'),
         shop_notice_text: document.getElementById('pbcShopNoticeText').value,
         shop_catalog_shop_view: window.pbcInitialShopCatalogShopView || 'products',
@@ -1782,133 +1718,10 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('pbcShopCheckoutHighlightRequired').addEventListener('change', () => setTimeout(sendShopCheckoutPreview, 0));
     ['pbcShopCheckoutPrivacyText', 'pbcShopCheckoutTermsText'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopCheckoutPreview, 0)));
 
-    /* ═════════════════════ «فروشگاه ‹ تنظیمات برای هر نوشته» (اولین بخش) ═════════════════════
-       «نوارکناری» عیناً همون wireTextGridDropdown سایر بخش‌ها. */
-    wireTextGridDropdown('pbcShopSingleSidebarBtn', 'pbcShopSingleSidebarMenu', 'pbcShopSingleSidebarBtnLabel', 'shop-single-sidebar', 'shop_single_sidebar');
-    document.getElementById('pbcShopSingleLayout').addEventListener('change', function () {
-        draft.shop_single_layout = this.value;
-    });
-    document.getElementById('pbcShopSingleTitleTag').addEventListener('change', function () {
-        draft.shop_single_title_tag = this.value;
-    });
-    document.getElementById('pbcShopSingleLiveVisitors').addEventListener('change', function () {
-        draft.shop_single_live_visitors = this.value;
-        this.title = this.options[this.selectedIndex].text;
-    });
-    document.getElementById('pbcShopSingleCountdownTitle').addEventListener('input', function () {
-        draft.shop_single_countdown_title = this.value;
-        setTimeout(sendShopSinglePreview, 0);
-    });
-    document.querySelectorAll('[data-shop-single-disable-feature]').forEach(el => {
-        el.addEventListener('change', () => {
-            draft.shop_single_disable_features = Array.from(document.querySelectorAll('[data-shop-single-disable-feature]:checked')).map(e => e.dataset.shopSingleDisableFeature);
-        });
-    });
-    wirePillToggle('pbcShopSinglePricedOrNumeric', 'shop_single_priced_or_numeric');
-    document.getElementById('pbcShopSinglePricedOrNumeric').addEventListener('click', () => setTimeout(() => { sendShopSinglePreview(); sendShopArchivePreview(); }, 0));
-    document.getElementById('pbcShopSingleLiveVisitors').addEventListener('change', () => setTimeout(sendShopSinglePreview, 0));
-    document.getElementById('pbcShopSingleSidebarMenu').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
-    // پیش‌نمایش زنده‌ی ویژگی‌های گالری/سبد/بلوک‌های محتوایی صفحه‌ی محصول (draft قبلاً به‌روز شده)
-    document.querySelectorAll('[data-shop-single-disable-feature]').forEach(el => el.addEventListener('change', () => setTimeout(sendShopSinglePreview, 0)));
-    ['pbcShopSingleFlexboxAddToCart', 'pbcShopSingleAjaxAddToCart', 'pbcShopSinglePhoneHelpBox', 'pbcShopSingleRecentlyViewed'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopSinglePreview, 0)));
-    ['pbcShopSingleGenericContentAfterMeta', 'pbcShopSingleTrustBadgesTitle', 'pbcShopSingleTrustBadgesImageUrl'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', () => setTimeout(sendShopSinglePreview, 0)); });
-    wirePillToggle('pbcShopSingleFlexboxAddToCart', 'shop_single_flexbox_add_to_cart');
-    wirePillToggle('pbcShopSingleAjaxAddToCart', 'shop_single_ajax_add_to_cart');
-    wirePillToggle('pbcShopSingleStickyAddToCart', 'shop_single_sticky_add_to_cart');
-    // پیش‌نمایش زنده‌ی صفحه‌ی تک محصول (draft قبلاً توسط wire*/change به‌روز شده)
-    ['pbcShopSingleLayout', 'pbcShopSingleTitleTag'].forEach(id => document.getElementById(id).addEventListener('change', () => setTimeout(sendShopSinglePreview, 0)));
-    document.getElementById('pbcShopSingleRelatedItemsColumnsMenu').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
-    document.getElementById('pbcShopSingleStickyAddToCart').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
-    document.getElementById('pbcShopSingleProductTabsLayout').addEventListener('change', () => setTimeout(sendShopSinglePreview, 0));
-    ['pbcShopSingleStickyTabs', 'pbcShopSingleShippingReturnsTab'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopSinglePreview, 0)));
-    ['pbcShopSingleShippingReturnsTabTitle', 'pbcShopSingleShippingReturnsContent'].forEach(id => document.getElementById(id).addEventListener('input', () => setTimeout(sendShopSinglePreview, 0)));
-    document.getElementById('pbcShopSingleGenericContentAfterMeta').addEventListener('input', function () {
-        draft.shop_single_generic_content_after_meta = this.value;
-    });
-    // «فروشگاه ‹ تنظیمات برای هر نوشته» — ادامه (Capture۱۴۶).
-    document.getElementById('pbcShopSingleTrustBadgesTitle').addEventListener('input', function () {
-        draft.shop_single_trust_badges_title = this.value;
-    });
-    // «تصویر کارت‌های ایمن»: فایل واقعی روی سرور با کوچک‌سازی خودکار
-    // (uploadShopSingleTrustBadgesImage، بلندترین ضلع ۱۲۰۰) — نه data-URI؛
-    // عیناً الگوی «فروشگاه ‹ تنظیمات بایگانی» ‹ «تصویر دلخواه».
-    document.getElementById('pbcShopSingleTrustBadgesImagePick').addEventListener('click', () => document.getElementById('pbcShopSingleTrustBadgesImageFile').click());
-    document.getElementById('pbcShopSingleTrustBadgesImageFile').addEventListener('change', function () {
-        const file = this.files && this.files[0];
-        if (!file) return;
-        const pick = document.getElementById('pbcShopSingleTrustBadgesImagePick');
-        pick.textContent = '…'; pick.disabled = true;
-        uploadBrandingImage(file, window.pbcShopSingleTrustBadgesImageUploadUrl, 1200)
-            .then(url => {
-                document.getElementById('pbcShopSingleTrustBadgesImageUrl').value = url;
-                draft.shop_single_trust_badges_image = url;
-                sendShopSinglePreview();
-            })
-            .catch(err => alert(err.message))
-            .finally(() => { pick.textContent = 'بارگذاری'; pick.disabled = false; this.value = ''; });
-    });
-    wirePillToggle('pbcShopSinglePhoneHelpBox', 'shop_single_phone_help_box');
-    document.getElementById('pbcShopSingleProductTabsLayout').addEventListener('change', function () {
-        draft.shop_single_product_tabs_layout = this.value;
-    });
-    wirePillToggle('pbcShopSingleStickyTabs', 'shop_single_sticky_tabs');
-    document.getElementById('pbcShopSingleTabIconToggle').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
-    document.getElementById('pbcShopSingleBrandTab').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
-    wirePillToggle('pbcShopSingleTabIconToggle', 'shop_single_tab_icon_toggle');
-    wirePillToggle('pbcShopSingleBrandTab', 'shop_single_brand_tab');
-    wirePillToggle('pbcShopSingleSizeGuideTab', 'shop_single_size_guide_tab');
-    document.getElementById('pbcShopSingleSizeGuideHtml').addEventListener('input', function () { draft.shop_single_size_guide_html = this.value; setTimeout(sendShopSinglePreview, 0); });
-    document.getElementById('pbcShopSingleSizeGuideTab').addEventListener('click', () => setTimeout(sendShopSinglePreview, 0));
-    document.getElementById('pbcShopSingleSizeGuideTabTitle').addEventListener('input', () => setTimeout(sendShopSinglePreview, 0));
-    document.getElementById('pbcShopSingleSizeGuideContent').addEventListener('change', () => setTimeout(sendShopSinglePreview, 0));
-    document.getElementById('pbcShopSingleSizeGuideTabTitle').addEventListener('input', function () {
-        draft.shop_single_size_guide_tab_title = this.value;
-    });
-    document.getElementById('pbcShopSingleSizeGuideContent').addEventListener('change', function () {
-        draft.shop_single_size_guide_content = this.value;
-    });
-    wirePillToggle('pbcShopSingleFaqTab', 'shop_single_faq_tab');
-    // لیست پرسش/پاسخ «سوالات متداول» (repeater)
-    function renderFaqItems() {
-        const box = document.getElementById('pbcShopSingleFaqItems');
-        box.innerHTML = '';
-        draft.shop_single_faq_items.forEach((it, i) => {
-            const row = document.createElement('div');
-            row.style.cssText = 'border:1px solid #333e4d;border-radius:6px;padding:8px;margin-bottom:6px';
-            row.innerHTML = '<div style="display:flex;gap:6px;margin-bottom:6px"><input type="text" class="pb-input" data-faq-q maxlength="200" placeholder="پرسش" style="flex:1"><button type="button" class="pbc-btn-small" data-faq-del title="حذف" style="flex:none">✕</button></div><textarea class="pb-input" data-faq-a maxlength="2000" placeholder="پاسخ" style="width:100%;min-height:60px;height:auto"></textarea>';
-            row.querySelector('[data-faq-q]').value = it.q || '';
-            row.querySelector('[data-faq-a]').value = it.a || '';
-            row.querySelector('[data-faq-q]').addEventListener('input', function () { draft.shop_single_faq_items[i].q = this.value; setTimeout(sendShopSinglePreview, 0); });
-            row.querySelector('[data-faq-a]').addEventListener('input', function () { draft.shop_single_faq_items[i].a = this.value; setTimeout(sendShopSinglePreview, 0); });
-            row.querySelector('[data-faq-del]').addEventListener('click', () => { draft.shop_single_faq_items.splice(i, 1); renderFaqItems(); sendShopSinglePreview(); });
-            box.appendChild(row);
-        });
-    }
-    renderFaqItems();
-    document.getElementById('pbcShopSingleFaqAdd').addEventListener('click', () => {
-        if (draft.shop_single_faq_items.length >= 50) return;
-        draft.shop_single_faq_items.push({ q: '', a: '' });
-        renderFaqItems();
-        sendShopSinglePreview();
-    });
-    ['pbcShopSingleFaqTab'].forEach(id => document.getElementById(id).addEventListener('click', () => setTimeout(sendShopSinglePreview, 0)));
-    document.getElementById('pbcShopSingleFaqTabTitle').addEventListener('input', () => setTimeout(sendShopSinglePreview, 0));
-    document.getElementById('pbcShopSingleFaqContent').addEventListener('change', () => setTimeout(sendShopSinglePreview, 0));
-    document.getElementById('pbcShopSingleFaqTabTitle').addEventListener('input', function () {
-        draft.shop_single_faq_tab_title = this.value;
-    });
-    document.getElementById('pbcShopSingleFaqContent').addEventListener('change', function () {
-        draft.shop_single_faq_content = this.value;
-    });
-    wirePillToggle('pbcShopSingleShippingReturnsTab', 'shop_single_shipping_returns_tab');
-    document.getElementById('pbcShopSingleShippingReturnsTabTitle').addEventListener('input', function () {
-        draft.shop_single_shipping_returns_tab_title = this.value;
-    });
-    document.getElementById('pbcShopSingleShippingReturnsContent').addEventListener('input', function () {
-        draft.shop_single_shipping_returns_content = this.value;
-    });
-    wireTextGridDropdown('pbcShopSingleRelatedItemsColumnsBtn', 'pbcShopSingleRelatedItemsColumnsMenu', 'pbcShopSingleRelatedItemsColumnsBtnLabel', 'shop-single-related-items-columns', 'shop_single_related_items_columns');
-    wirePillToggle('pbcShopSingleRecentlyViewed', 'shop_single_recently_viewed');
+    // طبق قانون ۴.۱۰ RULES.md — sections/shop-single-settings.js (همین نقطه، همون ترتیب
+    // listenerها؛ toggle «محصول قیمتی یا عددی؟» که پیش‌نمایش shop-archive را هم با هم می‌فرستاد،
+    // همون وابستگی sendShopArchivePreview رو پارامتری می‌گیره — رفتار دست‌نخورده)
+    initShopSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle, sendShopArchivePreview });
 
     /* ───────────── «فروشگاه ‹ اطلاعیه فروشگاه» ───────────── */
     document.getElementById('pbcShopNoticeText').addEventListener('input', function () {

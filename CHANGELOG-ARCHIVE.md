@@ -24105,6 +24105,77 @@ reverted/حذف شدن — صفر پاک‌سازی گروهی.
 - `docs/CUSTOMIZER-AUDIT-PROMPT.md` (ویرایش — «فهرست کارهای باقی‌مانده» + آیتم جدید «منتظر
   تصمیم کاربر» برای جداسازی JS)
 
+### ⚠️ ادامه — جداسازی کامل RULES.md ۴.۱۰ (ماژول JS مستقل)، با تأیید صریح کاربر — همون روز
+
+کاربر صریحاً گفت: «اگر دچار مشکل نمی‌شویم، با حفظ امنیت کامل کدها، انجام بده» — یعنی همون کار
+ناتمامِ گزارش‌شده‌ی بالا (جداسازی JS) رو انجام بده.
+
+**استخراج:** هر ۱۴۵ خط مرتبط با «تنظیمات برای هر نوشته» از مونولیت `bootstrap-customizer.js`
+به فایل جدید `resources/js/bootstrap-customizer/sections/shop-single-settings.js` منتقل شد —
+عیناً الگوی `shop-archive-settings.js` (که همون روز زودتر ساخته شده بود، به‌عنوان مرجع دقیق):
+- `export function shopSingleSettingsDraft()` — ۳۱ کلید draft (قبلاً inline در literal اصلی).
+- `function sendShopSingleSettingsPreview(draft, sendPreview)` — بدنه‌ی دقیقاً عیناً تابع قدیمی
+  `sendShopSinglePreview()`.
+- `export function initShopSingleSettingsSection({draft, sendPreview, wireTextGridDropdown,
+  wirePillToggle, sendShopArchivePreview})` — کل سیم‌کشی (هر ۲۰+ listener + تابع
+  `renderFaqItems()` با منطق repeater) — متن دقیقاً عیناً کپی، فقط داخل یک تابع پیچیده شد.
+- `export function resendShopSingleSettingsPreview(draft, sendPreview)` — صدا زده از
+  iframe-load block (از طریق همون wrapper قبلی، ر.ک. پایین).
+
+**وابستگی متقابل واقعی حفظ شد (نه حدس):** toggle «محصول قیمتی یا عددی؟» پیش‌نمایش هم همین
+بخش هم «فروشگاه ‹ تنظیمات بایگانی» را با هم می‌فرستد (چون کارت‌های آرشیو هم قیمت/دکمه‌ی
+«تماس بگیرید» را نشون می‌دن) — `sendShopArchivePreview` به‌صورت وابستگی پارامتری به
+`initShopSingleSettingsSection` رسید، عیناً همون الگویی که `sendShopCheckoutPreview` برای
+`initShopArchiveSettingsSection` استفاده شده بود.
+
+**تغییرات bootstrap-customizer.js (حداقلی، بدون لمس منطق):**
+- `import { shopSingleSettingsDraft, initShopSingleSettingsSection, resendShopSingleSettingsPreview }` اضافه شد.
+- تابع قدیمی `sendShopSinglePreview()` (۴۰ خط) به یک wrapper ۳خطی تبدیل شد:
+  `function sendShopSinglePreview() { resendShopSingleSettingsPreview(draft, sendPreview); }` —
+  عیناً الگوی `sendShopArchivePreview()` موجود؛ همچنان صدا زده می‌شه از iframe-load block
+  (`sendShopSinglePreview();`، دست‌نخورده) و جای دیگه‌ای در فایل لازم نبود عوض بشه.
+- بلوک ۳۱خطی کلیدهای draft با یک خط `...shopSingleSettingsDraft(),` جایگزین شد.
+- بلوک ۱۲۵خطی سیم‌کشی با یک خط `initShopSingleSettingsSection({ draft, sendPreview,
+  wireTextGridDropdown, wirePillToggle, sendShopArchivePreview });` جایگزین شد.
+- `import { uploadBrandingImage } from './bootstrap-customizer/branding-image-upload.js';`
+  (سطح بالای فایل) که دیگه جایی در خودِ `bootstrap-customizer.js` استفاده نمی‌شد (هر دو
+  مصرف‌کننده، shop-archive-settings.js و حالا shop-single-settings.js، خودشون مستقیم
+  import می‌کنن) — به‌عنوان dead code حذف شد.
+
+**اثبات «بدون تغییر» (بند ۷ قانون ۴.۱۰، با Playwright روی سرور واقعی):**
+- `npm run build` + `php artisan view:clear` — بدون خطا.
+- پنل باز می‌شه، به `shop-single-settings` ناوبری می‌شه، `data-page` درست.
+- toggle ساده (`pbcShopSingleFlexboxAddToCart`) درست کلاس `is-active` رو عوض می‌کنه.
+- repeater سوالات متداول: افزودن ردیف → پر کردن پرسش → حذف ردیف، هر سه درست کار می‌کنن
+  (یعنی `renderFaqItems()` داخل تابع جدید هنوز درست closure می‌گیره).
+- آپلود واقعی «تصویر کارت‌های ایمن» (از همون commit قبلی) هنوز فایل واقعی ذخیره می‌کنه، نه
+  data-URI.
+- `maxlength` (از همون commit قبلی) هنوز clamp می‌کنه.
+- کلیک روی «محصول قیمتی یا عددی؟» (وابستگی متقابل با shop-archive) صفر خطای JS جدید.
+- چرخه‌ی end-to-end واقعی کامل: تغییر ۵ فیلد پراکنده («نوشته تکی»، «تگ عنوان»، «عنوان شمارش
+  معکوس»، «چسبان‌بودن زبانه‌ها»، «محتوای ارسال و بازگردانی») + کلیک «انتشار» → `200` →
+  تأیید مستقیم با DB (`mysql`) که هر فیلدی که واقعاً *تغییر کرده بود* ذخیره شد. یک فیلد
+  («نوشته تکی») این‌جا ابتدا گمراه‌کننده بود: مقدار انتخاب‌شده (`reverse`) را عمداً تست کردم
+  ولی ذخیره نشد — با بررسی مشخص شد **این یک باگ نبود**: پیش‌فرض واقعی سرور برای این فیلد از
+  قبل `'reverse'` است (`Setting::get('bootstrap_theme_shop_single_layout', 'reverse')` —
+  نامگذاریِ گمراه‌کننده‌ی گزینه‌ی دیگر `'default'`)، پس انتخاب `reverse` وقتی از قبل `reverse`
+  بود یک no-op واقعی بود (dirty-tracking درست رفتار کرد) — با تست دوباره با مقدار واقعاً
+  متفاوت (`default`) تأیید شد ذخیره درست انجام می‌شه.
+- کل Pest: **۶۵۸ → ۶۵۸ سبز** (بدون تست جدید، چون رفتار تغییر نکرده — فقط جای کد)، صفر رگرسیون.
+- DB با پاک‌سازی دقیق (نه گروهی) به حالت baseline (بدون هیچ ردیف `shop_single_*`) برگردونده شد.
+
+**مستندسازی:** کامنت «نقشه‌ی کامل فایل‌های این بخش» بالای `shop-single-settings.blade.php`
+به‌روز شد (② پنل JS حالا به فایل مستقل جدید اشاره می‌کنه)؛ آیتم «منتظر تصمیم کاربر» مربوطه از
+`docs/CUSTOMIZER-AUDIT-PROMPT.md` حذف شد (دیگه منتظر تصمیم نیست — انجام شد).
+
+#### فایل‌های تغییریافته/جدید (ادامه)
+- `resources/js/bootstrap-customizer/sections/shop-single-settings.js` (جدید)
+- `resources/js/bootstrap-customizer.js` (ویرایش — جایگزینی ۱۴۵ خط با import + ۳ فراخوانی،
+  حذف import مرده‌ی `uploadBrandingImage`)
+- `resources/views/admin/themes/bootstrap-customizer/shop-single-settings.blade.php` (ویرایش —
+  کامنت «نقشه» به‌روز شد)
+- `docs/CUSTOMIZER-AUDIT-PROMPT.md` (ویرایش — آیتم «منتظر تصمیم کاربر» حذف شد)
+
 ---
 
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
