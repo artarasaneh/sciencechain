@@ -112,6 +112,9 @@ import { initGsePopup } from './customizer/gse-popup.js';
 // طبق قانون ۴.۱۰ RULES.md — بخش «فهرست‌ها» به یک ماژول مستقل منتقل شده
 // (نقشه‌ی کامل فایل‌های این بخش بالای resources/js/bootstrap-customizer/sections/menus.js).
 import { initMenusSection, menusEscapeHtml } from './bootstrap-customizer/sections/menus.js';
+// طبق قانون ۴.۱۰ RULES.md — بخش «تنظیمات برگه خانه» به یک ماژول مستقل منتقل شده
+// (نقشه‌ی کامل فایل‌های این بخش بالای resources/views/admin/themes/bootstrap-customizer/home-settings.blade.php).
+import { homeSettingsDraft, initHomeSettingsSection } from './bootstrap-customizer/sections/home-settings.js';
 // طبق قانون ۴.۱۰ RULES.md — بخش «ابزارک‌ها» به یک ماژول مستقل منتقل شده
 // (نقشه‌ی کامل فایل‌های این بخش بالای resources/js/bootstrap-customizer/sections/widgets.js).
 import { initWidgetsSection } from './bootstrap-customizer/sections/widgets.js';
@@ -1182,9 +1185,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ...shopCheckoutDraft(), // «فروشگاه ‹ تسویه حساب» — sections/shop-checkout.js
         ...siteIdentityDraft(), // «هویت سایت» — sections/site-identity.js
         ...headerSocialDraft(), // «سربرگ ‹ شبکه‌های اجتماعی» — sections/header-social.js
-        home_display: document.querySelector('input[name="pbcHomeDisplayRadio"]:checked')?.value || 'static-page',
-        home_front_page: document.getElementById('pbcHomeFrontPageSelect').value,
-        home_posts_page: document.getElementById('pbcHomePostsPageSelect').value,
+        ...homeSettingsDraft(), // «تنظیمات برگه خانه» — sections/home-settings.js
     };
 
     /* ───────────── ناوبری چندسطحی پنل ───────────── */
@@ -1911,10 +1912,10 @@ document.addEventListener('DOMContentLoaded', function () {
        «منوهای داخلی» (فقط عنوان+لینک). */
     // طبق قانون ۴.۱۰ RULES.md — sections/header-mobile-nav.js (همین نقطه، همون ترتیب listenerها)
     initHeaderMobileNavSection({ draft, wirePillToggle });
-    // پیش‌نمایش زنده‌ی «تنظیمات صفحه خانه»: صفحه اصلی با مقادیر پیش‌نویس (بدون ذخیره) دوباره بارگذاری می‌شود
-    ['change', 'click'].forEach(ev => document.querySelector('[data-page="home-settings"]').addEventListener(ev, () => setTimeout(() => {
-        iframe.src = '/?bs_pv_display=' + encodeURIComponent(draft.home_display || 'static-page') + '&bs_pv_front=' + encodeURIComponent(draft.home_front_page || '');
-    }, 200)));
+    // طبق قانون ۴.۱۰ RULES.md — «تنظیمات برگه خانه» در sections/home-settings.js (همین نقطه؛ رادیو +
+    // دو دراپ‌داون + پیش‌نمایش زنده‌ی query-reload آیفریم، که قبلاً در دو نقطه‌ی جدا از این فایل بودن، هر دو
+    // اینجا ادغام شدن — ترتیب ثبت listener بی‌اثره چون روی المان‌های مختلفن، نه رویداد مشترک روی یک المان)
+    initHomeSettingsSection({ draft, iframe });
     // پیش‌نمایش زنده‌ی «عنوان و راهنمای مسیر»: نوار + ذرات طبق قانون ۴.۱۰ RULES.md در sections/header-title-breadcrumb.js
     // (همین نقطه)؛ جداکننده (بخش جدای «عنوان و راهنمای مسیر (جداکننده)») درست پایینش.
     initHeaderTitleBreadcrumbLivePreview({ draft, sendPreview });
@@ -2000,16 +2001,6 @@ document.addEventListener('DOMContentLoaded', function () {
     /* ───────────── «سربرگ ‹ شبکه‌های اجتماعی» ─────────────
        کل رفتار این بخش در bootstrap-customizer/sections/header-social.js. */
     initHeaderSocialSection({ draft, sendPreview, openIconPicker, escapeHtml });
-
-    /* ───────────── «تنظیمات صفحه خانه» (Capture163) ───────────── */
-    document.querySelectorAll('input[name="pbcHomeDisplayRadio"]').forEach(radio => {
-        radio.addEventListener('change', function () {
-            draft.home_display = this.value;
-            document.getElementById('pbcHomeStaticFields').style.display = this.value === 'static-page' ? '' : 'none';
-        });
-    });
-    document.getElementById('pbcHomeFrontPageSelect').addEventListener('change', function () { draft.home_front_page = this.value; });
-    document.getElementById('pbcHomePostsPageSelect').addEventListener('change', function () { draft.home_posts_page = this.value; });
 
     /* ───────────── «سربرگ ‹ نوار بالا» — سه ناحیه‌ی مستقل (چپ/وسط/راست) ─────────────
        عمداً به‌جای کپی سه‌باره‌ی منطق repeater «شبکه‌های اجتماعی»، یک
