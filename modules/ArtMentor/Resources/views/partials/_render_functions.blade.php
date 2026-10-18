@@ -756,7 +756,20 @@ if (!function_exists('pbRenderProductsProCarousel')) {
         // چند خط پایین‌تر) داره که عمداً بخشی از کارت همسایه رو پیک/نمایان
         // می‌کنه — پس این «لو رفتن» یک کلون (که خودش کپیِ کاملاً یکسانِ یک
         // کارت واقعیه) از نظر بصری چیزی شبیه یک peek طبیعیه، نه یک باگ گرافیکی.
-        $shadowBleedBuffer = 120;
+        // 🐛🔴 رفع باگ واقعی (۲۰۲۶-۱۰-۱۸، بازتولید شد با اندازه‌گیری هندسه‌ی
+        // واقعی DOM: ویوپورت از لبه‌ی صفحه ۱۱۰px بیرون می‌زد، scrollWidth
+        // واقعاً از clientWidth بیشتر می‌شد — اسکرول افقی واقعی روی صفحه).
+        // ریشه: بافر ۱۲۰px همیشه و بدون شرط رزرو می‌شد، حتی وقتی کارت‌ها
+        // اصلاً سایه‌ای نداشتن. چون والدِ این ویوپورت overflow:visible است
+        // (عمداً، برای همون قانون canvas-live-parity flow-root بالا)، این
+        // بافر همیشه تا جایی که اندازه‌اش اجازه بده بیرون از صفحه می‌زد.
+        // رفع: بافر از سایه‌ی واقعاً تنظیم‌شده‌ی بخش «کانتینر» (تب استایل،
+        // طبق تصمیم کاربر) محاسبه می‌شه — بدون سایه ⇒ بافر صفر ⇒ بدون
+        // بیرون‌زدگی؛ با سایه ⇒ دقیقاً به اندازه‌ی لازم (نه همیشه ۱۲۰، نه
+        // کمتر از چیزی که واقعاً لازمه) — همون «حق انتخاب با خودِ کاربره»ی
+        // قبلی، این‌بار واقعاً متناسب با مقداری که کاربر ست کرده، نه یک
+        // سقف ثابت صرف‌نظر از تنظیمات.
+        $shadowBleedBuffer = (int) ceil(pbShadowMaxExtent($content['partStyles']['container'] ?? []));
         $viewportStyle = 'overflow:hidden;position:relative;'
             . 'padding-top:' . $shadowBleedBuffer . 'px;padding-bottom:' . $shadowBleedBuffer . 'px;'
             . 'padding-left:' . $shadowBleedBuffer . 'px;padding-right:' . $shadowBleedBuffer . 'px;'
@@ -893,6 +906,34 @@ if (!function_exists('pbPartStyleResolveBp')) {
         if ($bp === null) return $obj[$field] ?? null;
         $bpVal = $obj[$field . '_' . $bp] ?? null;
         return ($bpVal !== null && $bpVal !== '') ? $bpVal : ($obj[$field] ?? null);
+    }
+}
+
+if (!function_exists('pbShadowMaxExtent')) {
+    /**
+     * حداکثر میزان بیرون‌زدگی بصریِ سایه‌ی یک بخش partStyle (مثلاً «کانتینر»
+     * کارت چرخ‌وفلک) از لبه‌ی باکس خودش — برای تعیین بافرِ لازم تا سایه
+     * clip نشود، بدون رزرو فضای ثابت وقتی هیچ سایه‌ای تنظیم نشده. هر دو
+     * حالت normal/hover و هر سه بریک‌پوینت را در نظر می‌گیرد (چون بافر
+     * inline و غیرریسپانسیوست، باید بدترین حالت را بپوشاند). فرمول
+     * (یک سقف ایمن، نه دقیق‌ترین هندسه‌ی ممکن که واقعاً نیمی از blur
+     * است): spread + blur + max(|x|,|y|).
+     */
+    function pbShadowMaxExtent(array $part): float
+    {
+        $max = 0.0;
+        foreach (['normal', 'hover'] as $state) {
+            $sh = (array) ($part['shadow'][$state] ?? []);
+            if (empty($sh)) continue;
+            foreach ([null, 'tablet', 'mobile'] as $bp) {
+                $x      = (float) (pbPartStyleResolveBp($sh, 'x', $bp) ?: 0);
+                $y      = (float) (pbPartStyleResolveBp($sh, 'y', $bp) ?: 0);
+                $blur   = (float) (pbPartStyleResolveBp($sh, 'blur', $bp) ?: 0);
+                $spread = (float) (pbPartStyleResolveBp($sh, 'spread', $bp) ?: 0);
+                $max = max($max, $spread + $blur + max(abs($x), abs($y)));
+            }
+        }
+        return $max;
     }
 }
 

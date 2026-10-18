@@ -324,6 +324,20 @@
         .site-footer { background-color: var(--bs-footer-bg); }
         body { font-family: 'Vazirmatn', sans-serif; }
 
+        /* 🐛🔴 رفع باگ واقعی (۲۰۲۶-۱۰-۱۸، تصمیم کاربر): فلش‌های کاروسل «محصولات
+           حرفه‌ای» (arrowsInside=false، پیش‌فرض) عمداً ۴۶px بیرون از کارت‌ها
+           می‌نشینن (طبق طراحی)؛ چون هیچ کانتینر والدی این بیرون‌زدگی رو clip
+           نمی‌کنه (عمداً — overflow:hidden روی ریشه‌ی کاروسل خودش قبلاً باعث
+           بریده‌شدن فلش‌ها/نقطه‌ها بود، طبق کامنت render.blade.php)، این بیرون‌زدگی
+           تا لبه‌ی خودِ صفحه می‌رسید و اسکرول افقی واقعی می‌ساخت (بازتولید شد:
+           scrollWidth > clientWidth). تنها جایی که می‌شد این رو امن clip کرد
+           بدون شکستن ظاهر «فلش بیرون از کارت»، سطح صفحه بود، نه خودِ ویجت.
+           فقط روی overflow-x (نه overflow-y) — تأیید تجربی با Playwright: سربرگ
+           چسبان (position:sticky) بعد از این تغییر هنوز درست کار می‌کند، چون
+           مرورگرها اسکرول صفحه رو ذاتاً به عنصر html نسبت می‌دن، نه یک scrolling
+           container جدید. */
+        html { overflow-x: hidden; }
+
         @include('frontend.partials._general_layout_styles')
         @include('frontend.partials._share_icons_styles')
         @include('frontend.partials._header_mobile_nav_styles')
