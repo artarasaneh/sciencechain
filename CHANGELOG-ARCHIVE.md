@@ -24702,8 +24702,68 @@ Playwright موقت حذف شدن؛ `footer-col-1`/`footer-col-2` به حالت 
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «CSS اضافی» — audit دوم (RULES.md ۴.۱۰، جداسازی کامل JS) + تست end-to-end واقعی دوباره، بدون باگ کد + اولین Pest coverage — ۲۰۲۶-۱۰-۱۹
+
+### زمینه
+«CSS اضافی» (`data-goto="extra-css"`، یک textarea با CodeMirror روی `Setting` کلید
+`bootstrap_theme_custom_css`) اولین‌بار ۲۰۲۶-۱۰-۰۴ audit کامل + تست end-to-end واقعی داشت (همون روز
+«تنظیمات برگه خانه») — آن‌موقع فقط سطح ۴.۸ (Blade partial جدا + ۳ متد خصوصی PHP) پیاده شد، چون ۴.۱۰
+دو روز بعد تعریف شد. سمت JS (نصب CodeMirror، debounce ۲۵۰ms پیش‌نمایش، resend روی iframe load) هنوز
+داخل مونولیت `bootstrap-customizer.js` بود (بدون `GSE_TARGETS`، پس سطح ۴.۸ قبلی لازم به جداسازی JS
+ندید). این جلسه همان audit را با معیار کامل‌تر ۴.۱۰ تکرار کرد.
+
+### audit کامل (۲)
+Blade/JS/PHP/رندر سایت دوباره خونده شد. **نتیجه: هیچ باگ کد تازه‌ای پیدا نشد** — دقیقاً مثل audit اول.
+`sanitizeCustomCss()` (حذف لفظی `</style`) و ترتیب چاپ (`bsc-custom-css` بعد از `bsc-custom-codes-css`
+و بعد از رنگ‌های پایه/GSE، همیشه بالاترین اولویت واقعی) بدون تغییر و درست تأیید شد.
+
+### تست end-to-end واقعی (قبل و بعد از جداسازی، با Playwright واقعی)
+با یک کاربر ادمین موقت (حذف‌شده در پایان): بارگذاری پنل → CodeMirror درست نصب شد → تایپ CSS واقعی
+(`body{background:rgb(11,22,33) !important}`) → بعد از debounce، `<style id="pbc-custom-css-live">`
+داخل iframe دقیقاً همون مقدار گرفت و `background-color` واقعی iframe عوض شد → ناوبری به صفحه‌ی ریشه و
+بازگشت → مقدار CodeMirror (draft) دست‌نخورده ماند (مسیر `refresh()` درست کار کرد) → ری‌لود داخلی iframe
+→ پیش‌نمایش با resend دوباره اعمال شد (گم نشد) → «انتشار» ۲۰۰ → DB دقیقاً همون مقدار → صفحه‌ی واقعی
+سایت (نه iframe) `<style id="bsc-custom-css">` با همون مقدار داشت. بدون اسکرول افقی در ۱۲۸۰/۳۹۰px.
+بعد از `npm run build` + `php artisan view:clear`، همین چرخه دقیقاً تکرار شد — **رفتار قبل/بعد از
+جداسازی ۱۰۰٪ یکسان بود** (`git diff` روی `bootstrap-customizer.js` تأیید کرد صرفاً جابجایی کد است).
+
+### جداسازی کامل طبق RULES.md ۴.۱۰
+- **پنل (رفتار JS)**: `resources/js/bootstrap-customizer/sections/extra-css.js` (جدید) —
+  `extraCssDraft()` + `initExtraCssEditor({ draft, sendPreview })` (نصب CodeMirror + debounce، از
+  `showPage('extra-css')` صدا زده می‌شه) + `resendExtraCssPreview(draft, sendPreview)`. سه import
+  مستقیم CodeMirror (`codemirror`, `codemirror/lib/codemirror.css`, `codemirror/mode/css/css.js`) از
+  مونولیت به همین فایل منتقل شدن — تنها مصرف‌کننده‌ی `CodeMirror` global در مونولیت همین بخش بود
+  (تأیید شد با grep)؛ دقیقاً همون الگوی `sections/widgets/html.js` که خودش هم مستقیماً `CodeMirror`
+  import می‌کنه، مستقل از مونولیت.
+- **پنل (ظاهر)/PHP/رندر**: از قبل (۲۰۲۶-۱۰-۰۴) درست و جدا بودن — دست نخوردن.
+
+### اولین Pest coverage واقعی این بخش
+`tests/Feature/CustomizerExtraCssTest.php` (۶ تست، جدید — تا این audit فقط یک مقدار نمونه‌ی
+`custom_css` در `CustomizerPublishChangesOnlyTest.php` وجود داشت، نه coverage اختصاصی): بارگذاری پنل
+با مقدار واقعی؛ انتشار تا ۱۰۰۰۰۰ کاراکتر موفق، بیشتر از آن ۴۲۲؛ خالی‌کردن مقدار هم `Setting` را پاک
+می‌کند هم `<style id="bsc-custom-css">` دیگر در سایت واقعی چاپ نمی‌شه؛ انتشار بدون این کلید دست‌نخورده
+می‌ماند؛ **regression امنیتی واقعی** (نه فقط دستی — همون سناریوی تست‌شده‌ی ۲۰۲۶-۱۰-۰۴، این‌بار Pest):
+`</style><script>window.__pwned=1</script><style>` بعد از sanitize دقیقاً یک `</style` حذف می‌شه و
+محتوای باقی‌مانده (شامل `<script>`) هیچ‌وقت از `<style>` اصلی خارج نمی‌شه (فقط یک `<style id="bsc-custom-css">`
+واقعی در کل صفحه)؛ رندر واقعی سایت دقیقاً مقدار منتشرشده را نشان می‌دهد.
+
+### اثبات نهایی
+`npm run build` موفق؛ `storage/logs/laravel.log` صفر خطای جدید (بعد از فیلتر خطاهای شناخته‌شده‌ی
+`SystemUpdaterTest`، بی‌ربط)؛ کل Pest قبل از این جلسه (بعد از merge شدن PR #179 «ابزارک‌ها») **۷۰۹ →
+۷۱۵ سبز** (۶ تست جدید)، صفر رگرسیون. پاک‌سازی پایان کار: کاربر ادمین موقت حذف شد، `custom_css` به
+baseline (خالی) برگشت، دو اسکریپت Playwright موقت حذف شدن.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/js/bootstrap-customizer/sections/extra-css.js` (جدید)
+- `resources/js/bootstrap-customizer.js` (ویرایش — import CodeMirror به ماژول جدید منتقل شد، draft
+  spread + فراخوانی `initExtraCssEditor`/`resendExtraCssPreview` جایگزین کد inline قبلی شدن)
+- `tests/Feature/CustomizerExtraCssTest.php` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ صفحه حساب کاربری» — جداسازی کامل RULES.md ۴.۱۰ (فایل ترکیبی `gse-targets-shop-account.js` حذف و جایگزین `sections/shop-account-page.js` شد، عیناً الگوی `shop-single-styling.js`)؛ audit واقعی هر ۶ کاشی GSE در ۵ لایه (پنل/JS/کنترلر/`$bsGseSelectors`/نقشه‌ی مداد ادمین) — صفر باگ کد پیدا شد، صفر Honest Gap (شامل سلکتور صفحه‌بندی، تأیید‌شده با ۱۱ سفارش واقعی)؛ تست جدید `CustomizerShopAccountPageStylingTest.php` (۴ تست، همه سبز) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تنظیمات بایگانی» — جداسازی کامل RULES.md ۴.۱۰ (قبلاً فقط audit اول ۲۰۲۶-۱۰-۰۳ با ۴.۸ داشت) + audit واقعی هر ۳۹ فیلد؛ 🐛 ۶ فیلد متنی (عنوان افزودن به سبد/متن متحرک فروش/۴ ترجمه) بدون `maxlength` ⇒ کل «انتشار» ۴۲۲ می‌کرد ⇒ `maxlength` اضافه شد؛ 🐛 `ShopArchive::newBadgeDays()` فقط کف را clamp می‌کرد نه سقف (۳۶۵)؛ (تصمیم کاربر) `pvMap` کم‌داشت، رفع شد؛ (تصمیم کاربر) «افکت هاور تصویر» ‹ گزینه‌ی تکراری «پیشفرض» (عیناً مثل «غیرفعال») حذف شد — ۲۰۲۶-۱۰-۱۸
 - آرت‌منتور ‹ باگ باز «data-driven widgets در canvas placeholder نشان می‌دهند» — رفع شد (canvas-live-parity)؛ 🐛 `posts-grid`/`posts-list`/`products-grid` (برخلاف `products`/`products-pro`/`product-categories`/`cart-menu` که قبلاً رفع شده بودن) هنوز توی کانواس کارت ساختگی («عنوان مطلب نمونه»/«نام محصول») نشون می‌دادن ⇒ منطق رندر به توابع مستقل `pbRenderPostsGridInner()`/`pbRenderPostsListInner()`/`pbRenderProductsGridWidgetInner()` منتقل شد که هم سایت منتشرشده هم ۳ endpoint جدید پیش‌نمایش کانواس صداشون می‌زنن؛ باگ «jQuery گم‌شده» (آیتم دیگه‌ی اولویت بالا) بازبینی شد و کهنه/غیرقابل‌بازتولید تشخیص داده شد — ۲۰۲۶-۱۰-۱۸
 - آرت‌منتور ‹ باگ باز «ذخیره با عرض غیرعددی `auto` ⇒ ۵۰۰» رفع شد؛ 🐛 `PageBuilderController::normalizeWidths()` مقدار رشته‌ای را مستقیم به `array_sum`/تقسیم می‌داد ⇒ `TypeError` واقعی (نه فقط warning) روی PHP 8 ⇒ متد کمکی `widthNumber()` اضافه شد (مقدار غیرعددی = ۰، دقیقاً مثل مقدار گم‌شده)؛ اثر جانبی صحیح: داده‌ی قدیمی `auto` با همین ذخیره‌ی بعدی به یک عدد واقعی ترمیم می‌شود — ۲۰۲۶-۱۰-۱۸

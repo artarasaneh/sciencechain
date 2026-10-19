@@ -8,9 +8,9 @@
 // وابستگی به edit()/update()ی PHP)، به فایل‌های مستقل زیر `customizer/`
 // منتقل شدند. جزئیات کامل پورت از pagebuilder.js و تاریخچه‌ی رفع باگ‌ها:
 // CHANGELOG-ARCHIVE.md.
-import CodeMirror from 'codemirror';
-import 'codemirror/lib/codemirror.css';
-import 'codemirror/mode/css/css.js';
+// طبق قانون ۴.۱۰ RULES.md — بخش «CSS اضافی» به یک ماژول مستقل منتقل شده
+// (نقشه‌ی کامل فایل‌های این بخش بالای resources/views/admin/themes/bootstrap-customizer/extra-css.blade.php).
+import { extraCssDraft, initExtraCssEditor, resendExtraCssPreview } from './bootstrap-customizer/sections/extra-css.js';
 // «سربرگ ‹ شبکه‌های اجتماعی» — drag-reorder واقعی روی لیست آیتم‌ها؛
 // همون کتابخانه‌ی از قبل نصب‌شده‌ی ArtMentor (pagebuilder.js)، این‌بار
 // در یک ورودی Vite جدا import می‌شه چون این صفحه باندل جدایی داره.
@@ -1139,7 +1139,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const draft = {
         ...generalColorsDraft(), // «عمومی ‹ رنگ‌ها و طرح‌ها» — sections/general-colors.js
-        custom_css: window.pbcInitialCustomCss || '',
+        ...extraCssDraft(), // «CSS اضافی» — sections/extra-css.js
         // همون آبجکت‌های زنده‌ی gse.dataByTarget — چون رفرنسن، هر تغییری
         // که تو پاپ‌آپ (هر هدفی) اعمال بشه خودکار توی payload انتشار هم
         // منعکس می‌شه، بدون نیاز به sync دستی جدا. با یک حلقه روی همون
@@ -1199,7 +1199,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function showPage(name) {
         pages.forEach(p => p.classList.toggle('is-active', p.dataset.page === name));
         document.querySelector('.pbc-body').scrollTop = 0;
-        if (name === 'extra-css') initCodeMirrorIfNeeded();
+        if (name === 'extra-css') initExtraCssEditor({ draft, sendPreview });
         // «وبلاگ»/«پروژه‌ها»: باز شدن صفحه‌ی تنظیمات، آیفریم را به صفحه‌ی واقعی مربوطه می‌برد (اگر از قبل آنجا نیست)
         const pvMap = { 'blog-archive-settings': window.pbcPvBlog, 'blog-archive-styling': window.pbcPvBlog, 'blog-single-settings': window.pbcPvBlogPost, 'blog-single-styling': window.pbcPvBlogPost, 'blog-search': window.pbcPvSearch, 'project-archive-settings': window.pbcPvProjects, 'project-archive-styling': window.pbcPvProjects, 'project-single-settings': window.pbcPvProject, 'project-single-styling': window.pbcPvProject, 'shop-archive-settings': window.pbcPvShop, 'shop-archive-styling': window.pbcPvShop };
         if (pvMap[name]) {
@@ -1274,38 +1274,6 @@ document.addEventListener('DOMContentLoaded', function () {
     // «عمومی ‹ رنگ‌ها و طرح‌ها» — رنگ پایه/دوم/حالت تیره — sections/general-colors.js (همین نقطه)
     initGeneralColorsSection({ draft, sendPreview, colorPicker });
 
-    /* ───────────── CSS اضافی — CodeMirror ───────────── */
-    let cssEditor = null;
-    let cssDebounceTimer = null;
-    function initCodeMirrorIfNeeded() {
-        const textareaEl = document.getElementById('pbcCustomCssTextarea');
-        if (!textareaEl) return;
-        if (cssEditor) {
-            // صفحه از display:none به block برگشته — CodeMirror ابعاد
-            // واقعی رو موقع ساخته‌شدن روی یک المان مخفی اشتباه محاسبه
-            // می‌کنه؛ refresh() دقیقاً همون رفعیه که برای همین مشکل در
-            // ArtMentor (_pbInitCodeMirror) هم استفاده شده.
-            setTimeout(() => cssEditor.refresh(), 30);
-            return;
-        }
-        cssEditor = CodeMirror.fromTextArea(textareaEl, {
-            mode: 'css',
-            theme: 'default',
-            lineNumbers: true,
-            lineWrapping: true,
-            tabSize: 2,
-            indentUnit: 2,
-            direction: 'ltr',
-        });
-        cssEditor.setSize('100%', 260);
-        cssEditor.on('change', () => {
-            const css = cssEditor.getValue();
-            draft.custom_css = css;
-            clearTimeout(cssDebounceTimer);
-            cssDebounceTimer = setTimeout(() => sendPreview('custom_css', css), 250);
-        });
-    }
-
     // هر بار iframe از نو لود بشه (کلیک روی یک لینک داخلش)، مقادیر draft
     // فعلی دوباره اعمال می‌شن تا پیش‌نمایش گم نشه — شامل هر فیلدی که
     // پیش‌نمایش زنده داره، نه فقط ۴ تای اول.
@@ -1316,7 +1284,7 @@ document.addEventListener('DOMContentLoaded', function () {
         resendBlogSearchPreview(draft, sendPreview); // «وبلاگ ‹ صفحه جستجو» — sections/blog-search.js
         resendProjectArchiveSettingsPreview(draft, sendPreview); // «پروژه‌ها ‹ تنظیمات بایگانی» — sections/project-archive-settings.js (🐛 رفع شد: قبلاً نبود)
         resendProjectSingleSettingsPreview(draft, sendPreview); // «پروژه‌ها ‹ تنظیمات برای هر نوشته» — sections/project-single-settings.js (🐛 رفع شد: قبلاً نبود)
-        sendPreview('custom_css', draft.custom_css);
+        resendExtraCssPreview(draft, sendPreview); // «CSS اضافی» — sections/extra-css.js
         resendGeneralLayoutPreview(draft, sendPreview); // «عمومی ‹ طرح‌بندی» — sections/general-layout.js
         resendSeoLabelsPreview(draft, sendPreview); // «عمومی ‹ برچسب‌های سئو و عنوان» — sections/seo-labels.js
         resendHeaderLogoPreview(draft, sendPreview); // «سربرگ ‹ لوگو» — sections/header-logo.js
