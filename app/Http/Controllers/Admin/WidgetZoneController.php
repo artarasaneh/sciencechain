@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreWidgetZoneRequest;
+use App\Http\Requests\UpdateWidgetZoneRequest;
 use App\Models\WidgetZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -50,7 +51,7 @@ class WidgetZoneController extends Controller
     /**
      * بروزرسانی zone
      */
-    public function update(StoreWidgetZoneRequest $request, WidgetZone $widgetZone): RedirectResponse
+    public function update(UpdateWidgetZoneRequest $request, WidgetZone $widgetZone): RedirectResponse
     {
         // کلید name را نمی‌توان ویرایش کرد (FK در assignments)
         $widgetZone->update($request->only(['label', 'description']));
