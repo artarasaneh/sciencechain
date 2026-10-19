@@ -135,3 +135,28 @@ test('the customizer has the mobile panel/preview switch, only below 768px', fun
         ->toContain('.pbc-mobile-view-toggle { display: none; }')
         ->toContain('@media (max-width: 767.98px) {');
 });
+
+/**
+ * ۲۰۲۶-۱۰-۱۹ audit: «بارگذاری صفحه ‹ تصویر» قبلاً data-URI با سقف ~۳۰KB بود (کلاس باگ قبلاً برای
+ * لوگو/هویت سایت رفع شده بود) — حالا فایل واقعی ذخیره می‌کند و روی سایت واقعی هم رندر می‌شود.
+ */
+test('page-loading image upload stores a real scaled file, requires auth, rejects non-images, and the real homepage reflects it', function () {
+    $upload = '/admin/themes/bootstrap-classic/customizer/page-loading-image';
+    $this->post($upload, ['file' => \Illuminate\Http\UploadedFile::fake()->image('i.png', 10, 10)])->assertRedirect();
+    genActingAdmin($this);
+
+    $url = $this->post($upload, ['file' => \Illuminate\Http\UploadedFile::fake()->image('i.png', 2000, 2000)], ['Accept' => 'application/json'])->assertOk()->json('url');
+    expect($url)->toStartWith('/uploads/branding/page_loading_');
+    [$w] = getimagesize(real_public_path($url));
+    expect($w)->toBe(256);
+
+    $this->post($upload, ['file' => \Illuminate\Http\UploadedFile::fake()->create('x.txt', 1)], ['Accept' => 'application/json'])->assertStatus(422);
+
+    Setting::set('bootstrap_theme_page_loading_enabled', true);
+    Setting::set('bootstrap_theme_page_loading_type', 'image');
+    Setting::set('bootstrap_theme_page_loading_image', $url);
+    $html = $this->get('/')->assertOk()->getContent();
+    expect($html)->toContain('<img src="' . $url . '"');
+
+    @unlink(real_public_path($url));
+});

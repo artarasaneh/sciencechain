@@ -5,7 +5,9 @@
      ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/general-layout.js (wireWidthPair مشترک در bootstrap-customizer.js)
      ③ ذخیره (PHP):         BootstrapCustomizerController — generalLayoutDefaults() / generalLayoutRules() / applyGeneralLayoutSettings()
      ④ منطق سایت:          app/Support/GeneralLayout.php (کلاس‌های body، --bsc-site-width، viewport در layouts/app.blade.php؛
-                            sidebar()/resolveSidebar() ⇐ Blog*Settings/Project*Settings::sidebar())
+                            sidebar()/resolveSidebar() ⇐ Blog*Settings/Project*Settings::sidebar()) + app/helpers.php
+                            (bs_sidebar_classes، ستون‌های واقعی Bootstrap) + frontend/partials/_sidebar_col.blade.php
+                            (ابزارک‌های واقعی zone «sidebar»، از پنل «ابزارک‌ها» — نه این بخش، فقط مصرف‌کننده)
      ⑤ CSS سایت:           frontend/partials/_general_layout_styles.blade.php + _general_layout_width_styles.blade.php
      ⑥ پیش‌نمایش زنده‌ی سایت: frontend/partials/_general_layout_preview.blade.php (شاخه‌های layout_extras/layout_mode)
                             + layout_sidebar / bscSbResolve در layouts/app.blade.php
@@ -49,14 +51,17 @@
                 </div>
 
                 {{-- ═══ خط دوم — نوار کناری (Capture #83) ═══
-                     فقط انتخاب‌گر + ذخیره؛ اعمال واقعی روی HTML سایت
-                     (کشیدن واقعی نوار کناری از ماژول ابزارک‌ها) هنوز پیاده
-                     نشده. برخلاف «طرح‌بندی» بالا (۴ گزینه، یک ردیف،
-                     آیکون+متن‌زیرش)، این‌جا طبق توضیح صریح کاربر ۶ گزینه‌ی
-                     متن‌خالص، ۳تاـ۳تا در دو ردیف (نه یک ردیف ۶تایی) —
-                     تصمیم آگاهانه‌ی خودِ کاربر، نه نقض قانون تک‌خطی (که
-                     مخصوص هم‌خط‌بودنِ لیبل+کنترلِ خودِ فیلده، نه شکل داخلی
-                     گرید گزینه‌ها). --}}
+                     ⚠️ کامنت قبلی اینجا می‌گفت «اعمال واقعی روی HTML سایت هنوز پیاده نشده» — کهنه بود،
+                     از همون ۲۰۲۶-۱۰-۱۵ اصلاح نشده بود. **واقعاً پیاده‌شده و کار می‌کند** (تأیید دوباره
+                     ۲۰۲۶-۱۰-۱۹، با regression test واقعی): این مقدار از طریق `GeneralLayout::resolveSidebar()`
+                     مقدار «~ پیش‌فرض ~» نوار کناری هر بخش (وبلاگ/نوشته/جستجو/پروژه‌ها) را تعیین می‌کند؛
+                     `bs_sidebar_classes()` ستون‌های واقعی Bootstrap می‌سازد؛ `frontend/partials/_sidebar_col.blade.php`
+                     ابزارک‌های واقعی zone «sidebar» (مدیریت از پنل «ابزارک‌ها») را در همان ستون رندر می‌کند
+                     (🐛 رفع‌شده همین تاریخ: قبلاً طرف پنهان/`d-none` هم همون ابزارک‌ها را دوباره رندر می‌کرد
+                     ⇒ id تکراری در DOM — حالا فقط طرف نمایان رندر می‌شود). برخلاف «طرح‌بندی» بالا (۴ گزینه،
+                     یک ردیف، آیکون+متن‌زیرش)، این‌جا طبق توضیح صریح کاربر ۶ گزینه‌ی متن‌خالص، ۳تاـ۳تا در دو
+                     ردیف (نه یک ردیف ۶تایی) — تصمیم آگاهانه‌ی خودِ کاربر، نه نقض قانون تک‌خطی (که مخصوص
+                     هم‌خط‌بودنِ لیبل+کنترلِ خودِ فیلده، نه شکل داخلی گرید گزینه‌ها). --}}
                 @php
                     $bcSidebarOptions = [
                         'none' => 'بدون نوار کناری',

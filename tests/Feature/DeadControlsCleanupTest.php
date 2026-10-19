@@ -43,6 +43,36 @@ test('section sidebar «~ پیش‌فرض ~» follows the global «نوار کن
     expect($this->get('/blog')->getContent())->toContain('<aside class="d-none bs-sbl-col bs-sbl-right"');
 });
 
+/**
+ * 🐛 رفع‌شده ۲۰۲۶-۱۰-۱۹: frontend/partials/_sidebar_col.blade.php از دو طرف (راست/چپ) بدون قید
+ * include می‌شد — طرفی که `d-none` بود (پنهان) هم‌چنان همون ابزارک‌ها رو واقعی رندر می‌کرد ⇒ id تکراری
+ * در DOM + یک WidgetManager::getZone/WidgetCache::render اضافه و بی‌فایده. حالا فقط طرف نمایان رندر می‌شه.
+ */
+test('a sidebar widget renders exactly once per side; both/none behave correctly, no duplicate hidden render', function () {
+    dccActingAdmin($this);
+    $w = dccWidget('sidebar', 'ابزارک یکتا');
+
+    Setting::set('bootstrap_theme_sidebar_layout', 'right');
+    $html = $this->get('/blog')->assertOk()->getContent();
+    expect(substr_count($html, 'data-widget-id="' . $w->id . '"'))->toBe(1)
+        ->and($html)->toContain('<aside class="d-none bs-sbl-col bs-sbl-left"');
+    expect(substr_count($html, 'ابزارک یکتا'))->toBe(1);
+
+    Setting::set('bootstrap_theme_sidebar_layout', 'left');
+    $html = $this->get('/blog')->getContent();
+    expect(substr_count($html, 'data-widget-id="' . $w->id . '"'))->toBe(1);
+
+    Setting::set('bootstrap_theme_sidebar_layout', 'both');
+    $html = $this->get('/blog')->getContent();
+    expect(substr_count($html, 'data-widget-id="' . $w->id . '"'))->toBe(2); // هر دو طرف واقعاً نمایان‌اند، تکرار عمدی
+
+    Setting::set('bootstrap_theme_sidebar_layout', 'none');
+    $html = $this->get('/blog')->getContent();
+    expect(substr_count($html, 'data-widget-id="' . $w->id . '"'))->toBe(0)
+        ->and($html)->toContain('<aside class="d-none bs-sbl-col bs-sbl-right"')
+        ->toContain('<aside class="d-none bs-sbl-col bs-sbl-left"');
+});
+
 test('old «جعبه‌ای با حاشیه» renders as boxed; mobile/tablet width fields are gone', function () {
     dccActingAdmin($this);
     Setting::set('bootstrap_theme_layout_mode', 'boxed-bordered');

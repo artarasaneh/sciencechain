@@ -24761,8 +24761,154 @@ baseline (خالی) برگشت، دو اسکریپت Playwright موقت حذف 
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «عمومی» ‹ ۱۰ زیربخش باقی‌مانده — تأیید دوباره‌ی جداسازی کامل ۴.۱۰ + رفع ۲ باگ data-URI واقعی — ۲۰۲۶-۱۰-۱۹
+
+### زمینه و درخواست کاربر
+کاربر درخواست audit «عمومی (تمام بخش‌های داخلی)» کرد — یعنی همه‌ی ۱۰ زیربخشی که در فهرست کارهای
+باقی‌مانده‌ی `docs/CUSTOMIZER-AUDIT-PROMPT.md` زیر «هنوز audit نشده» بودن: رنگ‌ها و طرح‌ها، طرح‌بندی،
+سرعت و عملکرد، صفحه خطا ۴۰۴، بارگذاری صفحه، آیکون‌های اشتراک‌گذاری، برچسب‌های سئو، پیغام کوکی، برچسب
+سفید، کدهای دلخواه. برای کار موازی و بدون خوندن کل تاریخچه‌ی هر ۱۰ بخش به‌تنهایی، تحقیق اولیه (فقط خوندن،
+بدون ویرایش) بین ۳ fork پس‌زمینه تقسیم شد — هر کدوم چند زیربخش را grep کرد.
+
+### یافته‌ی اصلی: فهرست «هنوز audit نشده» به‌اشتباه قدیمی بود
+هر ۳ فورک یک الگوی یکسان گزارش دادن: **هر ۱۰ زیربخش از ۲۰۲۶-۱۰-۱۵ قبلاً در یک session یکجای «جداسازی
+کامل عمومی» (۱۱ زیربخش، شامل تایپوگرافی که در audit قبلی همین زنجیره هم به همین اشتباه برخورده بود)
+جداسازی کامل RULES.md ۴.۱۰ گرفته بودن** — هرکدوم Blade partial + ماژول JS مستقل زیر `sections/` +
+متدهای خصوصی PHP + نقشه‌ی کامل فایل‌ها. تأیید مستقیم با grep: صفر ارجاع باقی‌مانده به منطق هرکدوم در
+مونولیت `resources/js/bootstrap-customizer.js` (فقط import + یک خط صدا زدن). یعنی کار واقعی این جلسه
+نه یک audit از صفر بود، بلکه (۱) تأیید دوباره‌ی این وضعیت، (۲) پیدا و رفع باگ‌های واقعیِ از قبل مستند
+ولی رفع‌نشده، (۳) اصلاح خودِ tracker.
+
+### تأیید دوباره (بدون کد تغییر، فقط بررسی)
+برای ۸ زیربخش (رنگ‌ها و طرح‌ها، طرح‌بندی، سرعت و عملکرد، صفحه خطا ۴۰۴، آیکون‌های اشتراک‌گذاری، برچسب‌های
+سئو، پیغام کوکی، کدهای دلخواه) — جداسازی و منطق فعلی دقیقاً با چیزی که در ۲۰۲۶-۱۰-۱۵ ثبت شده بود یکسان
+بود، صفر باگ تازه پیدا شد. تست‌های موجود (`GeneralSectionSeparationTest.php`، `CustomizerGeneralSectionTest.php`،
+`Page404Test.php`، `CookieConsentTest.php` و غیره) بدون تغییر سبز ماندن.
+
+### 🐛 ۲ باگ واقعی پیدا و رفع شد (کلاس از قبل مستند، نه تازه)
+`docs/CUSTOMIZER-AUDIT-PROMPT.md` از قبل این دو مورد را به‌عنوان «آپلود data-URI هنوز در این فیلدها»
+(همون کلاس باگ لوگو/هویت سایت — سقف ضمنی ~۳۰KB چون `wireImageUploadField` نتیجه رو با `FileReader`
+به data-URI تبدیل می‌کرد، نه فایل واقعی) علامت زده بود:
+- **«عمومی ‹ برچسب سفید» ‹ «آیکون منو»/«تصویر قالب»** (`pbcWlMenuIcon`/`pbcWlThemeImage`).
+- **«عمومی ‹ بارگذاری صفحه» ‹ «تصویر»** (`pbcPageLoadingImage`).
+
+هر سه به آپلود واقعی تبدیل شدن — دقیقاً همون الگوی `App\Support\BrandingImageUpload` که قبلاً برای
+لوگو/شبکه‌های اجتماعی/هویت سایت/نشان‌های اعتماد استفاده شده بود:
+- `App\Support\WhiteLabel::storeMenuIcon()` (بلندترین ضلع ۲۵۶px، آینه‌ی `HeaderSocial::storeImage`)
+  و `storeThemeImage()` (۱۲۰۰px، کارت قالب با `object-cover` در `h-40`، رتینا هم کافی).
+- `App\Support\PageLoading::storeImage()` (۲۵۶px — روی سایت با `max-width:120px` رندر می‌شه).
+- سه endpoint ادمین جدید (`uploadWhiteLabelMenuIcon`/`uploadWhiteLabelThemeImage`/`uploadPageLoadingImage`)
+  با همون `storeBrandingImage()` مشترک کنترلر + ۳ route با `throttle:30,1`.
+- سمت JS: هر دو بخش دیگر از `wireImageUploadField` مشترک (که نتیجه رو data-URI می‌کرد) استفاده نمی‌کنن؛
+  هرکدوم تابع wiring مستقل خودش را گرفت (آینه‌ی `wireLogoUploadField`ی `sections/header-logo.js`) که
+  `uploadBrandingImage()` (کوچک‌سازی سمت مرورگر + ارسال واقعی) رو صدا می‌زنه. **تابع مشترک
+  `wireImageUploadField` در مونولیت، چون دیگه هیچ مصرف‌کننده‌ای نداشت، کاملاً حذف شد** (کد مرده) —
+  `pbcImageTooBig`/`PBC_MAX_DATA_URI` نگه داشته شدن چون هنوز یک مصرف‌کننده‌ی دیگه دارن (ریپیتر آیتم
+  «ثابت (ناوبری موبایل)»، خارج از scope این بخش).
+
+### تست E2E واقعی (مرورگر)
+با یک کاربر ادمین موقت: تصویر واقعی ۲۰۰۰×۲۰۰۰ برای هر سه فیلد آپلود شد → هر سه مسیر واقعی
+`/uploads/branding/...` برگردوندن (نه data-URI) → ابعاد فایل واقعی روی دیسک تأیید شد (۲۵۶×۲۵۶،
+۱۲۰۰×۱۲۰۰، ۲۵۶×۲۵۶ — دقیقاً مطابق هر `MAX_SIDE`) → «انتشار» → DB → رندر واقعی: «آیکون منو» در
+`/admin/dashboard` و «تصویر قالب» در `/admin/themes` و «تصویر پوشش» روی صفحه‌ی اصلی سایت (overlay
+بارگذاری)، هر سه با `<img src="/uploads/branding/...">` واقعی. بازگردانی فوری به baseline (مقادیر
+خالی) بعد از تست.
+
+### تست Pest
+`tests/Feature/WhiteLabelTest.php` (+۱ تست: هر دو endpoint، نیازمند ورود، رد فایل غیرتصویر، اندازه‌ی
+واقعی خروجی) و `tests/Feature/CustomizerGeneralSectionTest.php` (+۱ تست: همون الگو برای بارگذاری صفحه
++ تأیید رندر واقعی روی صفحه‌ی اصلی). کل Pest قبل از این جلسه **۷۱۵ → ۷۱۷ سبز**.
+
+### یافته‌ی طراحی گزارش‌شده (نه باگ، منتظر تصمیم کاربر)
+«طرح‌بندی» ‹ «نوار کناری»/«عرض موبایل»/«عرض تبلت» هنوز Honest Gap (مستند از ۲۰۲۶-۱۰-۱۵، این audit فقط
+دوباره تأیید کرد) — ذخیره می‌شن ولی هیچ اثر واقعی روی سایت ندارن. گزارش شد در
+`docs/CUSTOMIZER-AUDIT-PROMPT.md`، پیاده‌سازی نشد (تصمیم طراحی/معماری، نه یک باگ کد).
+
+### اصلاح tracker
+`docs/CUSTOMIZER-AUDIT-PROMPT.md`: هر ۱۰ زیربخش از «هنوز audit نشده» به «audit دوم شده» منتقل شدن؛
+آیتم «آپلود data-URI» (که دیگه هیچ موردی توش نمونده بود) به یک یادداشت کوتاه خلاصه شد؛ یافته‌ی
+«طرح‌بندی» به «منتظر تصمیم کاربر» اضافه شد.
+
+### اثبات نهایی
+`php -l` روی هر ۴ فایل PHP تغییریافته؛ `npm run build` موفق؛ `storage/logs/laravel.log` صفر خطای
+جدید مرتبط (فقط خطاهای عمدی `SystemUpdaterTest`، بی‌ربط)؛ کل Pest سبز، صفر رگرسیون. پاک‌سازی پایان کار:
+کاربر ادمین موقت و هر سه فایل آپلودی تست با نام دقیق حذف شدن، تنظیمات به baseline (خالی) برگشتن، ۵
+اسکریپت Playwright موقت حذف شدن.
+
+#### فایل‌های تغییریافته/جدید
+- `app/Support/WhiteLabel.php` (ویرایش — `storeMenuIcon()`/`storeThemeImage()` جدید)
+- `app/Support/PageLoading.php` (ویرایش — `storeImage()` جدید)
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (ویرایش — ۳ متد آپلود جدید)
+- `routes/web.php` (ویرایش — ۳ route جدید)
+- `resources/views/admin/themes/bootstrap-customizer/white-label.blade.php` (ویرایش — ۲ URL آپلود + نقشه)
+- `resources/views/admin/themes/bootstrap-customizer/page-loading.blade.php` (ویرایش — ۱ URL آپلود + نقشه، کامنت کهنه حذف شد)
+- `resources/js/bootstrap-customizer/sections/white-label.js` (ویرایش — wiring آپلود واقعی)
+- `resources/js/bootstrap-customizer/sections/page-loading.js` (ویرایش — wiring آپلود واقعی)
+- `resources/js/bootstrap-customizer.js` (ویرایش — `wireImageUploadField` مرده حذف شد، دو call site به‌روز شدن)
+- `resources/js/bootstrap-customizer/sections/header-logo.js`, `resources/js/bootstrap-customizer/branding-image-upload.js` (ویرایش — کامنت کهنه)
+- `tests/Feature/WhiteLabelTest.php` (ویرایش — تست آپلود جدید)
+- `tests/Feature/CustomizerGeneralSectionTest.php` (ویرایش — تست آپلود جدید)
+- `docs/CUSTOMIZER-AUDIT-PROMPT.md` (ویرایش — اصلاح tracker)
+
+---
+
+## بوت‌استرپ کاستومایزر ‹ «عمومی ‹ طرح‌بندی» ‹ «نوار کناری» — اصلاح یافته‌ی اشتباه audit قبلی + 🐛 باگ واقعی id تکراری رفع شد — ۲۰۲۶-۱۰-۱۹
+
+### زمینه — تصمیم کاربر
+در گزارش audit «عمومی» قبل‌تر همین روز، «نوار کناری» (در کنار «عرض موبایل/تبلت») به‌عنوان Honest Gap
+گزارش شد با دو گزینه: واقعاً روی breakpoint اعمال بشه، یا حذف بشه. کاربر گزینه‌ی اول را برای «نوار
+کناری» انتخاب کرد («روی breakpointهای ریسپانسیو اعمال بشن»؛ «عرض موبایل/تبلت» را کاربر صراحتاً انتخاب
+نکرد و از قبل هم کاملاً حذف شده بودن، نه فقط بی‌اثر).
+
+### یافته‌ی مهم: گزارش قبلی خودم هم اشتباه بود
+قبل از شروع پیاده‌سازی، بررسی دقیق‌تر کد نشون داد **«نوار کناری» از قبل (۲۰۲۶-۱۰-۱۵) کاملاً پیاده‌سازی
+شده و کار می‌کند** — چیزی برای «پیاده‌سازی کردن» باقی نبود:
+- `GeneralLayout::resolveSidebar()` مقدار «~ پیش‌فرض ~» نوار کناری هر بخش (وبلاگ/نوشته/جستجو/پروژه‌ها)
+  را به همین تنظیم عمومی وصل می‌کند (تست موجود `DeadControlsCleanupTest.php` از همون ۲۰۲۶-۱۰-۱۵ این را
+  تأیید می‌کرد).
+- `bs_sidebar_classes()` (app/helpers.php) ستون‌های واقعی Bootstrap (`col-lg-N`) می‌سازد.
+- `frontend/partials/_sidebar_col.blade.php` ابزارک‌های واقعی zone «sidebar» (مدیریت از پنل «ابزارک‌ها»،
+  `WidgetManager::getZone('sidebar')`) را در همون ستون رندر می‌کند — **تأیید شد با تست واقعی مرورگر**:
+  ویجت HTML تستی به zone «sidebar» اضافه شد، `sidebar_layout=right` ست شد، و روی `/blog` واقعاً در
+  ستون راست (`col-lg-3`) ظاهر شد.
+
+**علت گمراه‌شدن**: کامنت بالای «نوار کناری» در `general-layout.blade.php` هنوز می‌گفت «اعمال واقعی روی
+HTML سایت هنوز پیاده نشده» — این کامنت از قبل از فیکس ۲۰۲۶-۱۰-۱۵ باقی مونده بود و هیچ‌وقت به‌روز نشده
+بود؛ audit قبلی همین روز (و فورک‌های تحقیقاتیش) این کامنت کهنه رو به‌عنوان وضعیت واقعی خوندن، بدون
+تست مرورگر واقعی. رفع شد: کامنت اصلاح شد.
+
+### 🐛 باگ واقعی پیدا شد ضمن تست تأییدی (نه رفع‌نشده‌ی قبلی، تازه پیدا شد)
+`_sidebar_col.blade.php` از **هر دو** طرف (راست و چپ) در هر صفحه `@include` می‌شه، بدون قید — طرفی که
+`bs_sidebar_classes()` با کلاس `d-none` پنهانش کرده (مثلاً حالت «راست» یا «بدون نوار کناری») هم‌چنان
+همون `WidgetManager::getZone('sidebar')` را صدا می‌زد و همون ابزارک‌ها را واقعاً رندر می‌کرد، فقط با
+CSS پنهان. نتیجه: **هر ابزارک sidebar روی ۵ صفحه‌ی واقعی (وبلاگ/نوشته/جستجو/پروژه‌ها/تک‌پروژه) دو بار
+در DOM می‌نشست** — یک `data-widget-id` تکراری واقعی (HTML نامعتبر) + یک query/رندر/کش اضافه و بی‌فایده
+در هر بار بار شدن صفحه، حتی وقتی «نوار کناری»=«بدون نوار کناری» بود. بازتولید شد با مرورگر واقعی
+(curl + grep شمارش دقیق رخداد `data-widget-id`)، رفع شد: `_sidebar_col.blade.php` فقط وقتی
+`$bsSbClass !== 'd-none'` zone را می‌خواند/رندر می‌کند؛ `<aside>` wrapper (برای ساختار یکسان) همیشه
+می‌ماند. تأیید شد با همون مرورگر: «راست»/«چپ» ⇒ دقیقاً یک رخداد؛ «دو طرف» ⇒ دقیقاً دو رخداد (عمدی،
+چون هر دو طرف واقعاً نمایانن)؛ «بدون نوار کناری» ⇒ صفر رخداد.
+
+### تست Pest
+`tests/Feature/DeadControlsCleanupTest.php` (+۱ تست regression): ابزارک یکتا در zone «sidebar»، چهار
+حالت (`right`/`left`/`both`/`none`) با شمارش دقیق رخداد `data-widget-id` در HTML. با برگرداندن موقت
+فیکس تأیید شد که واقعاً fail می‌کند (`2 !== 1`). کل Pest قبل از این جلسه **۷۱۷ → ۷۱۸ سبز**.
+
+### اثبات نهایی
+`storage/logs/laravel.log` صفر خطای جدید؛ کل Pest سبز، صفر رگرسیون. پاک‌سازی پایان کار: ویجت تستی و
+zone‌های تستی حذف شدن، `sidebar_layout` به baseline (خالی) برگشت.
+
+#### فایل‌های تغییریافته/جدید
+- `resources/themes/bootstrap-classic/views/frontend/partials/_sidebar_col.blade.php` (ویرایش — رفع باگ)
+- `resources/views/admin/themes/bootstrap-customizer/general-layout.blade.php` (ویرایش — کامنت کهنه اصلاح شد)
+- `tests/Feature/DeadControlsCleanupTest.php` (ویرایش — تست regression جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ اطلاعیه فروشگاه» — جداسازی کامل RULES.md ۴.۱۰ سمت JS (سیم‌کشی که هنوز داخل مونولیت بود به `sections/shop-notice.js` منتقل شد؛ PHP از ۲۰۲۶-۱۰-۰۳ قبلاً جدا بود)؛ 🐛 textarea «متن اعلان» بدون `maxlength` (سرور `max:2000`) ⇒ کل «انتشار» ۴۲۲ می‌کرد ⇒ رفع شد؛ تست جدید `CustomizerShopNoticeTest.php` (۶ تست، اولین Pest coverage این بخش، همه سبز) — ۲۰۲۶-۱۰-۱۸
+- بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ طرح دهی بیشتر» — جداسازی کامل RULES.md ۴.۱۰ (فایل ترکیبی `gse-targets-shop-more-styling.js` حذف و جایگزین `sections/shop-more-styling.js` شد)؛ audit واقعی هر ۵ کاشی GSE در ۴ لایه مشترک + ۲ نقشه‌ی مستقل «مداد ویرایش ادمین» — صفر باگ کد پیدا شد، صفر Honest Gap؛ تست جدید `CustomizerShopMoreStylingTest.php` (۳ تست، شامل چرخه‌ی واقعی افزودن به سبد → پیام flash، همه سبز) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ صفحه حساب کاربری» — جداسازی کامل RULES.md ۴.۱۰ (فایل ترکیبی `gse-targets-shop-account.js` حذف و جایگزین `sections/shop-account-page.js` شد، عیناً الگوی `shop-single-styling.js`)؛ audit واقعی هر ۶ کاشی GSE در ۵ لایه (پنل/JS/کنترلر/`$bsGseSelectors`/نقشه‌ی مداد ادمین) — صفر باگ کد پیدا شد، صفر Honest Gap (شامل سلکتور صفحه‌بندی، تأیید‌شده با ۱۱ سفارش واقعی)؛ تست جدید `CustomizerShopAccountPageStylingTest.php` (۴ تست، همه سبز) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تنظیمات بایگانی» — جداسازی کامل RULES.md ۴.۱۰ (قبلاً فقط audit اول ۲۰۲۶-۱۰-۰۳ با ۴.۸ داشت) + audit واقعی هر ۳۹ فیلد؛ 🐛 ۶ فیلد متنی (عنوان افزودن به سبد/متن متحرک فروش/۴ ترجمه) بدون `maxlength` ⇒ کل «انتشار» ۴۲۲ می‌کرد ⇒ `maxlength` اضافه شد؛ 🐛 `ShopArchive::newBadgeDays()` فقط کف را clamp می‌کرد نه سقف (۳۶۵)؛ (تصمیم کاربر) `pvMap` کم‌داشت، رفع شد؛ (تصمیم کاربر) «افکت هاور تصویر» ‹ گزینه‌ی تکراری «پیشفرض» (عیناً مثل «غیرفعال») حذف شد — ۲۰۲۶-۱۰-۱۸
 - آرت‌منتور ‹ باگ باز «data-driven widgets در canvas placeholder نشان می‌دهند» — رفع شد (canvas-live-parity)؛ 🐛 `posts-grid`/`posts-list`/`products-grid` (برخلاف `products`/`products-pro`/`product-categories`/`cart-menu` که قبلاً رفع شده بودن) هنوز توی کانواس کارت ساختگی («عنوان مطلب نمونه»/«نام محصول») نشون می‌دادن ⇒ منطق رندر به توابع مستقل `pbRenderPostsGridInner()`/`pbRenderPostsListInner()`/`pbRenderProductsGridWidgetInner()` منتقل شد که هم سایت منتشرشده هم ۳ endpoint جدید پیش‌نمایش کانواس صداشون می‌زنن؛ باگ «jQuery گم‌شده» (آیتم دیگه‌ی اولویت بالا) بازبینی شد و کهنه/غیرقابل‌بازتولید تشخیص داده شد — ۲۰۲۶-۱۰-۱۸

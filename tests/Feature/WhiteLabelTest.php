@@ -110,3 +110,30 @@ test('footer copyright uses the site name set in the admin (not APP_NAME)', func
     Setting::set('site_name', 'فروشگاه نمونه');
     expect($this->get('/')->assertOk()->getContent())->toContain('کلیه حقوق این وب‌سایت برای فروشگاه نمونه محفوظ است.');
 });
+
+/**
+ * ۲۰۲۶-۱۰-۱۹ audit: «آیکون منو»/«تصویر قالب» قبلاً data-URI با سقف ~۳۰KB بودن (کلاس باگ قبلاً برای
+ * لوگو/هویت سایت رفع شده بود) — حالا فایل واقعی ذخیره می‌کنن، عیناً الگوی هویت سایت/لوگو.
+ */
+test('white-label menu-icon/theme-image uploads store real scaled files, require auth, and reject non-images', function () {
+    $menuIconUpload = '/admin/themes/bootstrap-classic/customizer/white-label-menu-icon';
+    $themeImageUpload = '/admin/themes/bootstrap-classic/customizer/white-label-theme-image';
+
+    $this->post($menuIconUpload, ['file' => \Illuminate\Http\UploadedFile::fake()->image('i.png', 10, 10)])->assertRedirect();
+    wlActingAdmin($this);
+
+    $menuIconUrl = $this->post($menuIconUpload, ['file' => \Illuminate\Http\UploadedFile::fake()->image('i.png', 2000, 2000)], ['Accept' => 'application/json'])->assertOk()->json('url');
+    expect($menuIconUrl)->toStartWith('/uploads/branding/wl_menu_icon_');
+    [$menuIconW] = getimagesize(real_public_path($menuIconUrl));
+    expect($menuIconW)->toBe(256);
+    @unlink(real_public_path($menuIconUrl));
+
+    $themeImageUrl = $this->post($themeImageUpload, ['file' => \Illuminate\Http\UploadedFile::fake()->image('i.png', 2000, 2000)], ['Accept' => 'application/json'])->assertOk()->json('url');
+    expect($themeImageUrl)->toStartWith('/uploads/branding/wl_theme_image_');
+    [$themeImageW] = getimagesize(real_public_path($themeImageUrl));
+    expect($themeImageW)->toBe(1200);
+    @unlink(real_public_path($themeImageUrl));
+
+    $this->post($menuIconUpload, ['file' => \Illuminate\Http\UploadedFile::fake()->create('x.txt', 1)], ['Accept' => 'application/json'])->assertStatus(422);
+    $this->post($themeImageUpload, ['file' => \Illuminate\Http\UploadedFile::fake()->create('x.txt', 1)], ['Accept' => 'application/json'])->assertStatus(422);
+});

@@ -2,8 +2,14 @@
 // import و در همون نقطه‌ی قبلی صدا می‌زنه.
 // فهرست همه‌ی فایل‌های این بخش: بالای resources/views/admin/themes/bootstrap-customizer/white-label.blade.php
 
+import { uploadBrandingImage } from '../branding-image-upload.js';
+
 // پیش‌نمایش زنده فقط برای «سازنده» (پاورقی سایت داخل آیفریم)؛ آیکون منو/نام هسته/کارت قالب روی پنل مدیریت‌اند،
 // نه سایت ⇒ چیزی در آیفریم برای نشان دادن ندارند (بعد از «انتشار» در همان صفحه‌های مدیریت دیده می‌شوند).
+
+// بلندترین ضلع هر تصویر — آینه‌ی App\Support\WhiteLabel::storeMenuIcon()/storeThemeImage() (سرور هم دوباره اعمال می‌کنه)
+const MENU_ICON_MAX_SIDE = 256;
+const THEME_IMAGE_MAX_SIDE = 1200;
 
 /** کلیدهای draft — spread در همون جای قبلی. */
 export function whiteLabelDraft() {
@@ -19,12 +25,34 @@ export function whiteLabelDraft() {
 }
 
 /**
- * ۲ تصویر + ۵ متن؛ نام/لینک سازنده ⇒ پیش‌نمایش زنده‌ی پاورقی.
- * @param {{draft: Object, sendPreview: Function, wireImageUploadField: Function}} deps
+ * دکمه‌ی «بارگذاری»: فایل واقعی به سرور (uploadBrandingImage) — نه data-URI داخل DB با سقف ~۳۰KB
+ * (۲۰۲۶-۱۰-۱۹، همون الگوی sections/header-logo.js). کادر آدرس همچنان آدرس دستی/قدیمی رو قبول می‌کنه.
  */
-export function initWhiteLabelSection({ draft, sendPreview, wireImageUploadField }) {
-    wireImageUploadField('pbcWlMenuIconPick', 'pbcWlMenuIconFile', 'pbcWlMenuIconUrl', 'wl_menu_icon');
-    wireImageUploadField('pbcWlThemeImagePick', 'pbcWlThemeImageFile', 'pbcWlThemeImageUrl', 'wl_theme_image');
+function wireWlUploadField(draft, pickId, fileId, urlId, draftKey, uploadUrl, maxSide) {
+    const urlEl = document.getElementById(urlId);
+    const fileEl = document.getElementById(fileId);
+    const pickEl = document.getElementById(pickId);
+    urlEl.addEventListener('input', () => { draft[draftKey] = urlEl.value; });
+    pickEl.addEventListener('click', () => { fileEl.value = ''; fileEl.click(); });
+    fileEl.addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const label = pickEl.textContent;
+        pickEl.textContent = '…'; pickEl.disabled = true;
+        uploadBrandingImage(file, uploadUrl, maxSide)
+            .then(url => { urlEl.value = url; draft[draftKey] = url; })
+            .catch(err => alert(err.message))
+            .finally(() => { pickEl.textContent = label; pickEl.disabled = false; fileEl.value = ''; });
+    });
+}
+
+/**
+ * ۲ تصویر + ۵ متن؛ نام/لینک سازنده ⇒ پیش‌نمایش زنده‌ی پاورقی.
+ * @param {{draft: Object, sendPreview: Function}} deps
+ */
+export function initWhiteLabelSection({ draft, sendPreview }) {
+    wireWlUploadField(draft, 'pbcWlMenuIconPick', 'pbcWlMenuIconFile', 'pbcWlMenuIconUrl', 'wl_menu_icon', window.pbcWlMenuIconUploadUrl, MENU_ICON_MAX_SIDE);
+    wireWlUploadField(draft, 'pbcWlThemeImagePick', 'pbcWlThemeImageFile', 'pbcWlThemeImageUrl', 'wl_theme_image', window.pbcWlThemeImageUploadUrl, THEME_IMAGE_MAX_SIDE);
     [
         ['pbcWlThemeName', 'wl_theme_name'],
         ['pbcWlThemeDescription', 'wl_theme_description'],

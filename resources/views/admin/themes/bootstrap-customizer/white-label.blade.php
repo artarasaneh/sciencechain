@@ -4,7 +4,8 @@
      ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/white-label.blade.php  ← همین فایل
      ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/white-label.js
      ③ ذخیره (PHP):         BootstrapCustomizerController — whiteLabelDefaults() / whiteLabelRules() / applyWhiteLabelSettings() + WHITE_LABEL_*
-     ④ منطق (PHP):          app/Support/WhiteLabel.php
+                            + uploadWhiteLabelMenuIcon()/uploadWhiteLabelThemeImage() (آپلود واقعی، نه data-URI — ۲۰۲۶-۱۰-۱۹)
+     ④ منطق (PHP):          app/Support/WhiteLabel.php (+ storeMenuIcon()/storeThemeImage() از App\Support\BrandingImageUpload)
      ⑤ اثر واقعی:          admin/layouts/app.blade.php (آیکون منو)، admin/themes/index.blade.php (کارت قالب)،
                             admin/updates/index.blade.php + ShopAnalytics (sales-pdf، weekly-report) (نام هسته)،
                             themes/bootstrap-classic/views/frontend/partials/_footer.blade.php (سازنده)
@@ -82,3 +83,7 @@
         </div>
     </div>
 </div>
+<script>
+    window.pbcWlMenuIconUploadUrl = @json(route('admin.themes.bootstrap.customizer.white-label-menu-icon'));
+    window.pbcWlThemeImageUploadUrl = @json(route('admin.themes.bootstrap.customizer.white-label-theme-image'));
+</script>

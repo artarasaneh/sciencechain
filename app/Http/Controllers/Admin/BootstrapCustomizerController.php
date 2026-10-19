@@ -3203,6 +3203,33 @@ class BootstrapCustomizerController extends Controller
     }
 
     /**
+     * «عمومی ‹ برچسب سفید» — آپلود «آیکون منو» با کوچک‌سازی (App\Support\WhiteLabel::storeMenuIcon، بلندترین ضلع ۲۵۶).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/white-label.blade.php
+     */
+    public function uploadWhiteLabelMenuIcon(Request $request): JsonResponse
+    {
+        return $this->storeBrandingImage($request, 'آیکون', fn ($file) => \App\Support\WhiteLabel::storeMenuIcon($file));
+    }
+
+    /**
+     * «عمومی ‹ برچسب سفید» — آپلود «تصویر قالب» با کوچک‌سازی (App\Support\WhiteLabel::storeThemeImage، بلندترین ضلع ۱۲۰۰).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/white-label.blade.php
+     */
+    public function uploadWhiteLabelThemeImage(Request $request): JsonResponse
+    {
+        return $this->storeBrandingImage($request, 'تصویر', fn ($file) => \App\Support\WhiteLabel::storeThemeImage($file));
+    }
+
+    /**
+     * «عمومی ‹ بارگذاری صفحه» — آپلود «تصویر» پوشش با کوچک‌سازی (App\Support\PageLoading::storeImage، بلندترین ضلع ۲۵۶).
+     * فهرست همه‌ی فایل‌های این بخش: بالای admin/themes/bootstrap-customizer/page-loading.blade.php
+     */
+    public function uploadPageLoadingImage(Request $request): JsonResponse
+    {
+        return $this->storeBrandingImage($request, 'تصویر', fn ($file) => \App\Support\PageLoading::storeImage($file));
+    }
+
+    /**
      * «فروشگاه ‹ تنظیمات برای هر نوشته» — آپلود «تصویر کارت‌های ایمن» با کوچک‌سازی
      * (App\Support\ShopSingle::storeTrustBadgesImage، بلندترین ضلع ۱۲۰۰) — نه data-URI.
      */

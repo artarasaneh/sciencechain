@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Setting;
 use App\Models\Theme;
+use Illuminate\Http\UploadedFile;
 
 /**
  * «عمومی ‹ برچسب سفید» — جایگزینی نام/لوگوی آرتا رسانه و ArtaCMS با برند آژانس.
@@ -40,6 +41,24 @@ class WhiteLabel
     public static function menuIcon(): string
     {
         return self::get('menu_icon');
+    }
+
+    /**
+     * آپلود واقعی «آیکون منو» — به‌جای data-URI داخل DB (سقف قبلی ~۳۰KB، ستون settings مشترک پنل).
+     * بلندترین ضلع ۲۵۶px (همون قرارداد HeaderSocial::storeImage برای آیکون‌های کوچک).
+     */
+    public static function storeMenuIcon(UploadedFile $file): string
+    {
+        return BrandingImageUpload::store($file, 'wl_menu_icon_', 256, 'آیکون');
+    }
+
+    /**
+     * آپلود واقعی «تصویر قالب» (کارت قالب در /admin/themes) — بلندترین ضلع ۱۲۰۰px (کارت با
+     * object-cover در h-40 رندر می‌شه، این اندازه برای صفحه‌های رتینا هم کافیه).
+     */
+    public static function storeThemeImage(UploadedFile $file): string
+    {
+        return BrandingImageUpload::store($file, 'wl_theme_image_', 1200, 'تصویر');
     }
 
     /**

@@ -60,7 +60,7 @@ const LOGO_MAX_SIDE = 800;
 
 /**
  * دکمه‌ی «بارگذاری» لوگو: فایل واقعی به سرور (uploadHeaderLogo) — نه data-URI داخل DB با سقف
- * ~۳۰KB (wireImageUploadField مشترک) — کوچک‌سازی/ارسال در ../branding-image-upload.js. کادر آدرس همچنان آدرس دستی/قدیمی رو قبول می‌کنه.
+ * ~۳۰KB — کوچک‌سازی/ارسال در ../branding-image-upload.js. کادر آدرس همچنان آدرس دستی/قدیمی رو قبول می‌کنه.
  */
 function wireLogoUploadField(draft, pickId, fileId, urlId, draftKey, onChange) {
     const urlEl = document.getElementById(urlId);

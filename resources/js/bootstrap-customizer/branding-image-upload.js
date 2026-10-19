@@ -1,8 +1,9 @@
 // آپلود واقعی تصاویر کوچکِ قالب (لوگوی سربرگ، «تصویر» شبکه‌های اجتماعی) — به‌جای data-URI داخل DB با
-// سقف ~۳۰KB (wireImageUploadField/pbcImageTooBig مشترک بقیه‌ی بخش‌ها). سمت سرور:
+// سقف ~۳۰KB (pbcImageTooBig مشترک بقیه‌ی بخش‌های تبدیل‌نشده). سمت سرور:
 // App\Support\BrandingImageUpload (از طریق uploadHeaderLogo/uploadHeaderSocialImage کنترلر).
 // مصرف‌کننده‌ها: sections/header-logo.js، sections/header-social.js، sections/header-mobile-nav.js، sections/header-title-breadcrumb.js،
-// sections/blog-archive-settings.js، «فروشگاه ‹ تنظیمات بایگانی» (bootstrap-customizer.js)
+// sections/blog-archive-settings.js، sections/site-identity.js، sections/white-label.js، sections/page-loading.js،
+// «فروشگاه ‹ تنظیمات بایگانی» (bootstrap-customizer.js)
 
 /** بیشترین حجمی که بی‌دردسر از upload_max_filesize پیش‌فرض هاست‌ها (۲MB در cPanel/PHP) رد می‌شه. */
 const SAFE_UPLOAD_BYTES = 1.5 * 1024 * 1024;

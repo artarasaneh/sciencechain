@@ -219,6 +219,11 @@ Route::prefix('admin')
         Route::post('themes/bootstrap-classic/customizer/project-title-image', [BootstrapCustomizerController::class, 'uploadProjectArchiveTitleImage'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.project-title-image');
         // «هویت سایت» — آپلود «نمادک سایت» با کوچک‌سازی خودکار (App\Support\BrandingImageUpload، audit دوم ۲۰۲۶-۱۰-۱۷)
         Route::post('themes/bootstrap-classic/customizer/site-identity-icon', [BootstrapCustomizerController::class, 'uploadSiteIdentityIcon'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.site-identity-icon');
+        // «عمومی ‹ برچسب سفید» — آپلود «آیکون منو»/«تصویر قالب» با کوچک‌سازی خودکار (App\Support\WhiteLabel، audit عمومی ۲۰۲۶-۱۰-۱۹)
+        Route::post('themes/bootstrap-classic/customizer/white-label-menu-icon', [BootstrapCustomizerController::class, 'uploadWhiteLabelMenuIcon'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.white-label-menu-icon');
+        Route::post('themes/bootstrap-classic/customizer/white-label-theme-image', [BootstrapCustomizerController::class, 'uploadWhiteLabelThemeImage'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.white-label-theme-image');
+        // «عمومی ‹ بارگذاری صفحه» — آپلود «تصویر» با کوچک‌سازی خودکار (App\Support\PageLoading، audit عمومی ۲۰۲۶-۱۰-۱۹)
+        Route::post('themes/bootstrap-classic/customizer/page-loading-image', [BootstrapCustomizerController::class, 'uploadPageLoadingImage'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.page-loading-image');
         // «فروشگاه ‹ تنظیمات برای هر نوشته» — آپلود «تصویر کارت‌های ایمن» با کوچک‌سازی خودکار (App\Support\ShopSingle::storeTrustBadgesImage)
         Route::post('themes/bootstrap-classic/customizer/shop-single-trust-badges-image', [BootstrapCustomizerController::class, 'uploadShopSingleTrustBadgesImage'])->middleware('throttle:30,1')->name('themes.bootstrap.customizer.shop-single-trust-badges-image');
 

@@ -2,9 +2,10 @@
 
      ▓▓ نقشه‌ی کامل فایل‌های این بخش (RULES.md ۴.۱۰ — برای هر تغییری فقط همین‌ها) ▓▓
      ① پنل (ظاهر):         resources/views/admin/themes/bootstrap-customizer/page-loading.blade.php  ← همین فایل
-     ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/page-loading.js (wireImageUploadField مشترک در bootstrap-customizer.js)
+     ② پنل (رفتار JS):     resources/js/bootstrap-customizer/sections/page-loading.js
      ③ ذخیره (PHP):         BootstrapCustomizerController — pageLoadingDefaults() / pageLoadingRules() / applyPageLoadingSettings()
-     ④ منطق سایت:          app/Support/PageLoading.php
+                            + uploadPageLoadingImage() (آپلود واقعی، نه data-URI — ۲۰۲۶-۱۰-۱۹)
+     ④ منطق سایت:          app/Support/PageLoading.php (+ storeImage() از App\Support\BrandingImageUpload)
      ⑤ markup/CSS سایت:     frontend/partials/_page_loading.blade.php (شرط @if در layout) + _page_loading_styles.blade.php
      ⑥ پیش‌نمایش زنده‌ی سایت: frontend/partials/_page_loading_preview.blade.php
      ⑦ تست:                 tests/Feature/CustomizerGeneralSectionTest.php
@@ -63,13 +64,8 @@
             </div>
         </div>
 
-        {{-- این صفحه‌ی مستقل media picker واقعی آرت‌منتور رو نداره
-             (همون محدودیت مستندشده‌ی فیلد «تصویر پس‌زمینه»‌ی
-             پاپ‌آپ GSE) — به‌جاش «بارگذاری» یک `<input type=file>`
-             واقعی رو باز می‌کنه و فایل انتخابی رو با FileReader
-             به data-URI تبدیل می‌کنه (بدون نیاز به endpoint سرور
-             جدید) — برای گرافیک‌های کوچیک بارگذاری (اسپینر/آیکون)
-             کاملاً واقعی و کاربردیه، نه صرفاً نمایشی. --}}
+        {{-- «بارگذاری» فایل واقعی را به سرور می‌فرستد (uploadPageLoadingImage، کوچک‌سازی خودکار تا
+             ۲۵۶px) — نه data-URI داخل DB با سقف ~۳۰KB (رفع شد ۲۰۲۶-۱۰-۱۹، همون الگوی هویت سایت/لوگو). --}}
         <div class="pbc-field" id="pbcPageLoadingImageField" style="{{ $settings['page_loading_type'] === 'image' ? '' : 'display:none' }}">
             <label class="pb-label" style="display:block;margin:0 0 8px;color:#cfd6df;font-size:13px">تصویر</label>
             <div style="display:flex;align-items:center;gap:8px">
@@ -86,3 +82,4 @@
         </div>
     </div>
 </div>
+<script>window.pbcPageLoadingImageUploadUrl = @json(route('admin.themes.bootstrap.customizer.page-loading-image'));</script>

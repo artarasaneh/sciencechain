@@ -1753,46 +1753,16 @@ document.addEventListener('DOMContentLoaded', function () {
     // «عمومی ‹ طرح‌بندی» — عرض‌ها + دو سوییچ + پیش‌نمایش — sections/general-layout.js (همین نقطه)
     initGeneralLayoutExtras({ draft, sendPreview, wireWidthPair });
 
-    // این صفحه‌ی مستقل media picker واقعی آرت‌منتور رو نداره (همون
-    // محدودیت مستندشده‌ی فیلد «تصویر پس‌زمینه»‌ی پاپ‌آپ GSE) — «بارگذاری»
-    // یک <input type=file> واقعی رو باز می‌کنه و فایل رو با FileReader به
-    // data-URI تبدیل می‌کنه، بدون نیاز به endpoint سرور جدید. برای
-    // گرافیک‌های کوچیک (اسپینر/آیکون/لوگو) کاملاً کاربردیه. یک تابع
-    // عمومی، به‌جای تکرار همین ۳ رویداد برای هر فیلد آپلود جدا.
-    // سقف تصویر بارگذاری‌شده (data-URI) — ستون settings.value از نوع TEXT است؛ بزرگ‌تر از این رد می‌شود و راهنما نمایش داده می‌شود
+    // سقف تصویر بارگذاری‌شده (data-URI) — ستون settings.value از نوع TEXT است؛ بزرگ‌تر از این رد می‌شود و راهنما نمایش داده می‌شود.
+    // مصرف‌کننده‌ی باقی‌مانده: ریپیتر آیتم «ثابت (ناوبری موبایل)» پایین‌تر در همین فایل (بقیه‌ی فیلدهای
+    // تصویر تکی به آپلود واقعی تبدیل شدن؛ wireImageUploadField‌ی قبلی که این‌ها رو سیم‌کشی می‌کرد حذف شد).
     const PBC_MAX_DATA_URI = 45000;
     function pbcImageTooBig(dataUri) {
         if (String(dataUri).length <= PBC_MAX_DATA_URI) return false;
         alert('حجم تصویر بیش از حد مجاز است (حداکثر حدود ۳۰ کیلوبایت). تصویر کوچک‌تر انتخاب کنید یا آدرس مستقیم تصویر را در کادر آدرس بگذارید.');
         return true;
     }
-    function wireImageUploadField(pickId, fileId, urlId, draftKey, onChange) {
-        const urlEl = document.getElementById(urlId);
-        const fileEl = document.getElementById(fileId);
-        urlEl.addEventListener('input', () => { draft[draftKey] = urlEl.value; if (onChange) onChange(urlEl.value); });
-        // 🐛 اگه کاربر بخواد همون فایل قبلی رو دوباره انتخاب کنه (یا فایلی با
-        // همون مسیر، مثلاً بعد از ویرایش و ذخیره‌ی دوباره با همون اسم)،
-        // مرورگرها رویداد change رو دوباره fire نمی‌کنن چون از نظر خودِ
-        // input هیچی عوض نشده — نتیجه: «جایگزین کردن» عملاً کار نمی‌کرد.
-        // ریست کردن value درست قبل از باز کردن دیالوگ، این تشخیص رو
-        // همیشه از نو مجبور می‌کنه.
-        document.getElementById(pickId).addEventListener('click', () => { fileEl.value = ''; fileEl.click(); });
-        fileEl.addEventListener('change', function () {
-            const file = this.files && this.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                if (pbcImageTooBig(reader.result)) { fileEl.value = ''; return; }
-                urlEl.value = reader.result;
-                draft[draftKey] = reader.result;
-                if (onChange) onChange(reader.result);
-            };
-            reader.readAsDataURL(file);
-        });
-    }
-    /* «عمومی ‹ بارگذاری صفحه» (Capture #196/#197) — sections/page-loading.js. صدا زده‌شدن بعد از
-       wireImageUploadField بالا (توابع مشترک چند بخش، همین فایل)؛ ترتیب listenerها عیناً قبلی. */
-    initPageLoadingSection({ draft, sendPreview, wireImageUploadField });
+    initPageLoadingSection({ draft, sendPreview });
 
     // «عمومی ‹ صفحه خطا ۴۰۴» — sections/page-404.js (همین نقطه)
     initPage404Section({ draft, sendPreview, iframe });
@@ -1801,7 +1771,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initShareIconsSection({ draft, sendPreview });
 
     // «عمومی ‹ برچسب سفید» — sections/white-label.js (همین نقطه)
-    initWhiteLabelSection({ draft, sendPreview, wireImageUploadField });
+    initWhiteLabelSection({ draft, sendPreview });
 
     // باکس‌های رنگ اختیاری (بدون مقدار پیش‌فرض) — همون colorPicker
     // singleton موجود، با opaque:false (چون این رنگ‌ها می‌تونن شفافیت هم
