@@ -10,10 +10,12 @@
      ⚠️ $bcBlogTitleTypeOptions/$bcBlogSidebarOptions/$bcBlogImageSizeOptions در bootstrap-customizer.blade.php
      (نه این‌جا) تعریف می‌شن — «وبلاگ ‹ تنظیمات برای هر نوشته»/«وبلاگ ‹ صفحه جستجو»/«پروژه‌ها» هم عیناً
      همین‌ها رو استفاده می‌کنن؛ @include این‌ها رو از محدوده‌ی parent به ارث می‌بره.
-     ⑤ رندر آرشیو وبلاگ:    resources/themes/bootstrap-classic/views/frontend/posts/index.blade.php
-                            (مارک‌آپ خودش جدا نشد — این فایل خودش قبلاً مستقل/تک‌منظوره‌ست؛ کلاس‌های
-                            bs-blog-* در همین فایل به «وبلاگ ‹ استایل دهی به آرشیو» (زیربخش خواهر، خارج از
-                            scope این جداسازی) هم تعلق دارن)
+     ⑤ رندر آرشیو وبلاگ:    frontend/partials/_blog_archive_listing.blade.php (بدنه‌ی مشترک — یکسان‌سازی
+                            ۲۰۲۶-۱۰-۲۰) که هر سه‌ی frontend/posts/index.blade.php (/blog)،
+                            frontend/category/show.blade.php (/{دسته‌بندی}/{slug})، و
+                            frontend/tag/show.blade.php (/tag/{slug}) آن را @include می‌کنن؛ کلاس‌های
+                            bs-blog-* در همین partial به «وبلاگ ‹ استایل دهی به آرشیو» (زیربخش خواهر، خارج
+                            از scope این جداسازی) هم تعلق دارن)
      ⑥ پیش‌نمایش زنده‌ی سایت: resources/themes/bootstrap-classic/views/frontend/partials/_blog_archive_settings_preview.blade.php
      ⑦ تست:                 tests/Feature/CustomizerBlogArchiveSettingsTest.php
      ⑧ آپلود «تصویر دلخواه»: route admin.themes.bootstrap.customizer.blog-title-image ⇒ کنترلر

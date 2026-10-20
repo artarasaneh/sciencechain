@@ -25020,8 +25020,134 @@ map-comment بالای `white-label.blade.php` (بخش ⑤ «اثر واقعی»
 
 ---
 
+## «ابزارک‌ها» ‹ حذف ویجت از zone (فقط detach) — تصمیم کاربر «گزینه‌ی ج» — ۲۰۲۶-۱۰-۲۰
+
+### زمینه
+در «چک نهایی» (۲۰۲۶-۱۰-۱۹) این مورد دوباره مطرح شد: دکمه‌ی «حذف از این ناحیه» در پنل «ابزارک‌ها» فقط
+`$zone->widgets()->detach($widget->id)` می‌زند — خودِ ردیف `Widget` سالم می‌ماند و فقط در `/admin/widgets`
+قابل دیدن/حذف نهایی است. سه گزینه به کاربر داده شد:
+- الف) همین‌طور بماند (رفتار عمدی/استاندارد، مثل وردپرس)
+- ب) دکمه‌ی پنل واقعاً Widget را حذف کند
+- ج) الف بماند + در `/admin/widgets` ویجت‌های بدون zone با یک برچسب مشخص شوند (ریسک کمتر از ب — پیام
+  تأیید فعلی دکمه، «این ابزارک از این ناحیه حذف بشه؟»، برای کاربر می‌توانست با حذف کامل اشتباه گرفته شود)
+
+کاربر **گزینه‌ی ج** را انتخاب کرد.
+
+### پیاده‌سازی
+- `WidgetController::index()`: `Widget::withCount(['items', 'zones'])` (قبلاً فقط `items`).
+- `admin/widgets/index.blade.php`: کنار عنوان هر ویجت، اگر `zones_count === 0`، یک برچسب زرد کوچک «بدون
+  ناحیه» نشان داده می‌شود.
+- رفتار `detach()` در `WidgetAssignmentController::unassign()` دست‌نخورده ماند.
+
+### تست
+تست جدید در `WidgetAdminCrudTest.php`: یک ویجت بدون zone برچسب می‌گیرد، یک ویجت با zone نمی‌گیرد (دقیقاً
+یک occurrence از متن «بدون ناحیه» در کل صفحه). کل Pest **۷۲۰ → ۷۲۱ سبز**، صفر رگرسیون.
+
+#### فایل‌های تغییریافته
+- `app/Http/Controllers/Admin/WidgetController.php` (ویرایش — `withCount` اضافه شد)
+- `resources/views/admin/widgets/index.blade.php` (ویرایش — برچسب «بدون ناحیه»)
+- `tests/Feature/WidgetAdminCrudTest.php` (ویرایش — تست جدید)
+
+---
+
+## «وبلاگ ‹ تنظیمات برای هر نوشته» ‹ چک‌باکس «منبع» — حذف کامل (تصمیم کاربر) — ۲۰۲۶-۱۰-۲۰
+
+### زمینه
+در «چک نهایی» (۲۰۲۶-۱۰-۱۹) این Honest Gap قدیمی (پیدا‌شده در audit دوم ۲۰۲۶-۱۰-۱۷) دوباره مطرح شد: چک‌باکس
+«منبع» (کلید feature `source`، ستون دوم «ویژگی‌ها») ذخیره/بازخوانی می‌شد و در پنل تیک داشت، ولی هیچ
+`data-bs-sg="source"` در `posts/show.blade.php` وجود نداشت و مدل `Post` هیچ ستون/مفهوم معادل «منبع پست»
+ندارد — مفهوم قالب‌های وردپرسی aggregator (سایت‌هایی که مطلب را از جای دیگر برمی‌دارند و منبعش را زیر پست
+می‌نویسند)، بدون معادل در ArtaCMS که برای محتوای تولیدی خودش ساخته شده. دو گزینه («حذف» یا «ساخت واقعی
+ستون/رابطه‌ی منبع + رندر») به کاربر داده شد؛ کاربر **حذف** را انتخاب کرد.
+
+### پیاده‌سازی
+- `BootstrapCustomizerController::BLOG_SINGLE_FEATURES_OPTIONS`: `'source'` حذف شد (این ثابت صرفاً مرجع
+  است، در قانون سرور استفاده نمی‌شود — مسئله‌ی جدا و از قبل مستند).
+- `blog-single-settings.blade.php`: `$bcBlogSingleFeaturesCol2` دیگر `'source' => 'منبع'` ندارد (ستون
+  دوم از ۴ به ۳ مورد: تاریخ، برچسب‌ها، بازدید پست). کامنت Honest-Gap بالای فایل به یادداشت «حذف شد»
+  اصلاح شد.
+- داده‌ی قدیمی ذخیره‌شده‌ی `bootstrap_theme_blog_single_features` که `source` در آرایه‌اش دارد دست‌نخورده
+  می‌ماند (هیچ migration/پاک‌سازی DB لازم نبود) — چون این کلید هیچ‌وقت در رندر خوانده نمی‌شد، همچنان بی‌اثر
+  است، فقط دیگر در پنل تیک‌زدنی نیست.
+
+### تست
+تست قبلی («toggle کردنش HTML را دست‌نخورده می‌گذاشت») جایگزین شد با تستی که ۳ چیز را تأیید می‌کند: چک‌باکس
+در پنل نیست (`data-blog-single-feature="source"` و متن «منبع» هیچ‌کدام در HTML پنل نیستند)، داده‌ی قدیمی
+با `source` در آرایه رندر سایت را تغییر نمی‌دهد، و انتشار با `source` در آرایه‌ی ارسالی هنوز موفق است (قانون
+سرور رد نمی‌کند). کل Pest **۷۲۱ → ۷۲۱ سبز** (یک تست جایگزین شد، نه اضافه؛ صفر رگرسیون).
+
+#### فایل‌های تغییریافته
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (ویرایش — حذف از `BLOG_SINGLE_FEATURES_OPTIONS`)
+- `resources/views/admin/themes/bootstrap-customizer/blog-single-settings.blade.php` (ویرایش — حذف چک‌باکس + کامنت)
+- `tests/Feature/CustomizerBlogSingleSettingsTest.php` (ویرایش — تست جایگزین شد)
+
+---
+
+## `/category/{slug}` و `/tag/{slug}` ‹ یکسان‌سازی با تنظیمات «وبلاگ ‹ تنظیمات بایگانی» (تصمیم کاربر) — ۲۰۲۶-۱۰-۲۰
+
+### زمینه
+در «چک نهایی» (۲۰۲۶-۱۰-۱۹) این مورد گزارش شد: `/category/{slug}` و `/tag/{slug}` دو فایل کاملاً جدا و
+دستی‌نویس بودن (`category/show.blade.php`، `tag/show.blade.php`) — هیچ‌کدام حتی یک بار اسم
+`BlogArchiveSettings` را نمی‌بردن؛ گرید کارت‌هاشون ثابت/کدشده (`col-md-6 col-lg-4`، سه‌ستونه‌ی همیشگی)
+بود، بدون نوار کناری، بدون هیچ تنظیم طرح‌بندی/چکیده‌ای. کاربر تصمیم گرفت: **یکسان‌سازی شود** (ظاهرشان با
+`/blog` هماهنگ شود، حتی اگر عوض شود).
+
+### پیاده‌سازی
+ساده‌ترین راه (کپی کل مارک‌آپ `/blog` در دو فایل دیگر) دقیقاً همان کلاس تکرار منطقی بود که این پروژه همیشه
+از آن پرهیز کرده (نمونه‌ی مستند: «رندر PHP و JS جدا پیاده‌سازی شده‌اند؛ تغییر یکی بدون دیگری باگ می‌سازد»،
+درس‌های کلیدی `CLAUDE.md`). به‌جایش یک partial مشترک تازه ساخته شد:
+
+- **`resources/themes/bootstrap-classic/views/frontend/partials/_blog_archive_listing.blade.php`** —
+  بدنه‌ی کامل «عنوان/راهنمای مسیر + نوار کناری + گرید + صفحه‌بندی + توضیحات + استایل + مداد ویرایش ادمین»،
+  منبع واحد `App\Support\BlogArchiveSettings`. ورودی‌ها: `$posts` (اجباری)، `$bsBlogArchiveTbTitle`/
+  `$bsBlogArchiveTbCrumbs` (عنوان/breadcrumb این صفحه)، `$bsBlogArchiveUseTitleType` (فقط `/blog` = true؛
+  ویژگی «نوع عنوان» دلخواه مخصوص خودش را هم اجرا می‌کند)، `$bsBlogArchiveH1Html` (HTML دلخواه داخل h1 —
+  برای نشان رنگی برچسب)، `$bsBlogArchiveDesc` (متن توضیحات).
+- **`frontend/posts/index.blade.php`** (`/blog`) بازنویسی شد تا فقط همین partial را با
+  `bsBlogArchiveUseTitleType: true` صدا بزند — رفتار فعلی‌اش (ویژگی «نوع عنوان»، breadcrumb ۲سطحی،
+  همه‌ی تنظیمات) بدون هیچ تغییری حفظ شد؛ هر دو تست موجود (`CustomizerBlogArchiveSettingsTest.php`،
+  `CustomizerBlogArchiveStylingTest.php`، ۲۳ تست) بدون تغییر سبز ماندن.
+- **`frontend/category/show.blade.php`** و **`frontend/tag/show.blade.php`** بازنویسی شدن تا همین partial
+  را با عنوان/breadcrumb خودشان (نام دسته‌بندی / `#نام‌برچسب`) و توضیح خودشان (`$category->description` /
+  `$tag->description`) صدا بزنند. نشان رنگی برچسب (`$tag->color`) با `bsBlogArchiveH1Html` حفظ شد، نه
+  جایگزین متن ساده.
+- **`App\Support\BlogArchiveSettings::postsPerPage(): int`** اضافه شد (همان clamp ۱–۵۰ که قانون سرور
+  `blog_archive_posts_per_page` اجازه می‌دهد) — `CategoryController::show()`/`TagController::show()` قبلاً
+  `paginate(12)` ثابت داشتن؛ `PostController::index()` هم به این متد مشترک منتقل شد (به‌جای تکرار همان
+  clamp سه‌جا).
+
+### تأیید زنده (نه فقط خواندن کد)
+با curl واقعی روی دسته‌بندی/برچسب‌های seed شده: ست‌کردن «نوارکناری»=راست ⇒ `<aside class="col-lg-3 ...">`
+واقعی روی هر دو صفحه؛ «الگو»=pattern-3 ⇒ کلاس‌های `bs-blog-grid-zigzag`/`bs-blog-card-compact` واقعی؛
+«توضیحات بعدی» ⇒ موقعیت `#bsBlogCatDesc` در HTML واقعاً بعد از صفحه‌بندی جابه‌جا شد؛ «تعداد پست‌ها»=۱ ⇒
+دقیقاً ۱ کارت + لینک‌های صفحه‌بندی ۲/۳ واقعی. نشان رنگی برچسب و توضیحات دسته‌بندی/برچسب هم با رنگ/متن
+واقعی تأیید شد.
+
+### تست
+۵ تست Pest جدید در `CategoryTagArchiveUnificationTest.php` (اولین coverage این دو route — قبلاً هیچ تستی
+نداشتن): نوارکناری/الگو، چکیده، توضیحات‌بعدی + نشان رنگی برچسب، تعداد پست‌ها، و ۴۰۴ بدون تغییر (دسته‌بندی
+غیرفعال، برچسب ناموجود). کل مجموعه **۷۲۱ → ۷۲۶ سبز**، صفر رگرسیون (شامل ۲۳ تست موجود `/blog` که بدون تغییر
+سبز ماندن).
+
+#### فایل‌های تغییریافته/جدید
+- `resources/themes/bootstrap-classic/views/frontend/partials/_blog_archive_listing.blade.php` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/posts/index.blade.php` (بازنویسی — فقط @include)
+- `resources/themes/bootstrap-classic/views/frontend/category/show.blade.php` (بازنویسی)
+- `resources/themes/bootstrap-classic/views/frontend/tag/show.blade.php` (بازنویسی)
+- `app/Support/BlogArchiveSettings.php` (ویرایش — متد `postsPerPage()` + docblock)
+- `app/Http/Controllers/Front/PostController.php` (ویرایش — استفاده از `postsPerPage()`)
+- `app/Http/Controllers/Front/CategoryController.php` (ویرایش — `paginate(12)` ثابت حذف شد)
+- `app/Http/Controllers/Front/TagController.php` (ویرایش — `paginate(12)` ثابت حذف شد)
+- `resources/views/admin/themes/bootstrap-customizer/blog-archive-settings.blade.php` (ویرایش — نقشه‌ی فایل‌ها)
+- `tests/Feature/CategoryTagArchiveUnificationTest.php` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «ابزارک‌ها» — جداسازی ۴.۱۰ از قبل کامل بود (نقشه‌ی کامل در widgets.blade.php/widgets.js از قبل)؛ audit E2E واقعی زنجیره‌ی افزودن/کپی/حذف در پنل customizer صفر باگ نشون داد؛ 🐛 باگ واقعی در کنترلر کلاسیک مجاور رفع شد: `WidgetZoneController::update()` با `StoreWidgetZoneRequest` مشترک، فیلد `name` را required می‌دانست ولی آن فیلد در فرم ویرایش `disabled` است (هیچ‌وقت فرستاده نمی‌شه) ⇒ هر ذخیره‌ی label/description همیشه رد می‌شد ⇒ `UpdateWidgetZoneRequest` مستقل ساخته شد؛ تست جدید `WidgetAdminCrudTest.php` (۱۴ تست، اولین Pest coverage مسیرهای ادمین Widget*، همه سبز) — ۲۰۲۶-۱۰-۱۸
+- بوت‌استرپ کاستومایزر ‹ «تنظیمات برگه خانه» — audit دوم (اولی ۲۰۲۶-۱۰-۰۴ با سطح ۴.۸)، این‌بار جداسازی کامل RULES.md ۴.۱۰ سمت JS (دو بلوک جدای مونولیت — رادیو/دراپ‌داون‌ها + پیش‌نمایش query-reload آیفریم — در یک `sections/home-settings.js` ادغام شدن؛ PHP/Blade از قبل جدا بودن)؛ صفر باگ کد (تأیید دوباره با E2E واقعی)؛ تست جدید `CustomizerHomeSettingsTest.php` (۶ تست، اولین Pest coverage این بخش، همه سبز) — ۲۰۲۶-۱۰-۱۸
+- بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تسویه حساب» — آخرین زیربخش فروشگاه در لیست audit؛ جداسازی کامل RULES.md ۴.۱۰ سمت JS (۸ فیلد + `sendShopCheckoutPreview` مشترک چندبخشی با «تنظیمات بایگانی» به `sections/shop-checkout.js` منتقل شد؛ PHP از ۲۰۲۶-۱۰-۰۳ قبلاً جدا بود)؛ 🐛 هر دو textarea («متن حریم خصوصی»/«متن شرایط و ضوابط») بدون `maxlength` (سرور `max:2000`) ⇒ کل «انتشار» ۴۲۲ می‌کرد ⇒ رفع شد؛ تست جدید `CustomizerShopCheckoutTest.php` (۵ تست، اولین Pest coverage این بخش، شامل regression واقعی لینک `[privacy_policy]`، همه سبز) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تصاویر محصول» — جداسازی کامل RULES.md ۴.۱۰ سمت JS (رفتار toggle رادیوها + clamp عرض/ارتفاع که هنوز داخل مونولیت بود به `sections/shop-images.js` منتقل شد؛ PHP از ۲۰۲۶-۱۰-۰۳ قبلاً جدا بود، این بخش برخلاف «کاتالوگ محصول»/«اطلاعیه فروشگاه» از اول sendPreview مستقل خودش را داشت)؛ صفر باگ کد؛ یک کامنت تکراری کهنه هم پاک شد؛ تست جدید `CustomizerShopImagesTest.php` (۵ تست، اولین Pest coverage این بخش، همه سبز) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ کاتالوگ محصول» — جداسازی کامل RULES.md ۴.۱۰ سمت JS (سیم‌کشی ۳ دراپ‌داون settings که هنوز داخل مونولیت بود به `sections/shop-catalog.js` منتقل شد؛ PHP از ۲۰۲۶-۱۰-۰۳ قبلاً جدا بود؛ وابستگی حفظ‌شده با `sendShopArchivePreview` چون این بخش resend مستقل ندارد)؛ صفر باگ کد (قانون سرور `in:` است، کلاس باگ maxlength اصلاً قابل وقوع نیست)؛ تست جدید `CustomizerShopCatalogTest.php` (۵ تست، اولین Pest coverage این بخش، همه سبز) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ اطلاعیه فروشگاه» — جداسازی کامل RULES.md ۴.۱۰ سمت JS (سیم‌کشی که هنوز داخل مونولیت بود به `sections/shop-notice.js` منتقل شد؛ PHP از ۲۰۲۶-۱۰-۰۳ قبلاً جدا بود)؛ 🐛 textarea «متن اعلان» بدون `maxlength` (سرور `max:2000`) ⇒ کل «انتشار» ۴۲۲ می‌کرد ⇒ رفع شد؛ تست جدید `CustomizerShopNoticeTest.php` (۶ تست، اولین Pest coverage این بخش، همه سبز) — ۲۰۲۶-۱۰-۱۸

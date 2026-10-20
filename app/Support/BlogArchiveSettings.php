@@ -13,9 +13,9 @@ use Illuminate\Support\Str;
  * فهرست کامل فایل‌های این بخش: بالای
  * resources/views/admin/themes/bootstrap-customizer/blog-archive-settings.blade.php
  *
- * مصرف‌کننده: resources/themes/bootstrap-classic/views/frontend/posts/index.blade.php
- * (مارک‌آپ خودش همین‌جا نمی‌ماند — آن فایل قبلاً خودش مستقل/تک‌منظوره است،
- * طبق RULES.md ۴.۱۰.۶ جابه‌جا نشد).
+ * مصرف‌کننده (یکسان‌سازی ۲۰۲۶-۱۰-۲۰): frontend/partials/_blog_archive_listing.blade.php — بدنه‌ی
+ * مشترک /blog (posts/index.blade.php)، /{دسته‌بندی}/{slug} (category/show.blade.php)، و /tag/{slug}
+ * (tag/show.blade.php). مارک‌آپ خودش همین‌جا نمی‌ماند، طبق RULES.md ۴.۱۰.۶ جابه‌جا نشد.
  */
 class BlogArchiveSettings
 {
@@ -192,6 +192,16 @@ class BlogArchiveSettings
     {
         // «~ پیش‌فرض ~» ⇒ «عمومی ‹ طرح‌بندی ‹ نوار کناری»
         return GeneralLayout::resolveSidebar((string) self::get('sidebar', 'default'));
+    }
+
+    /**
+     * «تعداد پست‌ها در هر صفحه» — همان clamp سمت سرور (۱–۵۰) که قانون `blog_archive_posts_per_page`
+     * (BootstrapCustomizerController) اجازه می‌دهد. منبع واحد برای /blog، /{دسته‌بندی}/{slug} و
+     * /tag/{slug} (یکسان‌سازی ۲۰۲۶-۱۰-۲۰).
+     */
+    public static function postsPerPage(): int
+    {
+        return max(1, min(50, (int) self::get('posts_per_page', 4)));
     }
 
     public static function excerptBy(): string

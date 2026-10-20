@@ -11,7 +11,8 @@ use Illuminate\View\View;
 class TagController extends Controller
 {
     /**
-     * نمایش پست‌های یک تگ با slug
+     * نمایش پست‌های یک تگ با slug. ۲۰۲۶-۱۰-۲۰ (تصمیم کاربر، یکسان‌سازی): «تعداد پست‌ها در هر صفحه»
+     * هم مثل /blog از تنظیمات «وبلاگ ‹ تنظیمات بایگانی» می‌آید (قبلاً ۱۲ کدشده بود).
      */
     public function show(string $slug): View
     {
@@ -21,7 +22,7 @@ class TagController extends Controller
             ->published()
             ->whereHas('tags', fn ($q) => $q->where('tags.id', $tag->id))
             ->latest('published_at')
-            ->paginate(12);
+            ->paginate(\App\Support\BlogArchiveSettings::postsPerPage());
 
         SEOMeta::setTitle("برچسب: {$tag->name}");
         SEOMeta::setDescription("مطالب با برچسب {$tag->name}");

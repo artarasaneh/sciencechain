@@ -40,11 +40,11 @@
      هر سه هانست‌گپ‌ان — کهنه بود. هر سه از ۲۰۲۶-۱۰-۱۰ پیاده‌سازی شدن (titleMetaEnabled()/metaBlockEnabled()/
      relatedImageSize()+relatedImageAspectRatio() در app/Support/BlogSingleSettings.php، مصرف واقعی در
      posts/show.blade.php) و دیگه هانست‌گپ نیستن.
-     ⚠️ «هانست گپ» واقعی (پیدا شده ضمن همین audit دوم، RULES.md ۴.۵): چک‌باکس «منبع» (کلید
-     feature، `source`، ستون دوم «ویژگی‌ها») ذخیره/بازخوانی می‌شه و در پنل تیک دارد، ولی هیچ
-     `data-bs-sg="source"` در posts/show.blade.php وجود ندارد و مدل Post هیچ ستون/مفهوم معادل
-     «منبع پست» ندارد (مفهوم قالب‌های وردپرسی aggregator، بدون معادل در این پروژه) — toggle کردنش
-     صفر اثر روی سایت دارد.
+     ⚠️ ۲۰۲۶-۱۰-۲۰ (تصمیم کاربر): چک‌باکس «منبع» (کلید feature `source`، ستون دوم «ویژگی‌ها») حذف شد —
+     Honest Gap واقعی بود (پیدا‌شده در audit دوم ۲۰۲۶-۱۰-۱۷؛ هیچ `data-bs-sg="source"` در
+     posts/show.blade.php وجود نداشت و مدل Post هیچ ستون/مفهوم معادل «منبع پست» ندارد، مفهوم
+     قالب‌های وردپرسی aggregator، بدون معادل در این پروژه). داده‌ی قدیمی ذخیره‌شده با `source` در آرایه
+     بی‌اثر می‌ماند (هیچ‌وقت اثر نداشت، الان هم فقط دیگر در پنل تیک‌زدنی نیست).
      ⚠️ ۳ باگ قانون تک‌خطی (RULES.md ۲.۱) — از قبل در این بخش بودن (موقع جداسازی عیناً کپی شدن)،
      ضمن audit زنده‌ی کاربر پیدا و در ۲۰۲۶-۱۰-۱۰ رفع شدن: «مطالب قبلی و بعدی» (چک‌باکس، ۲خطی چون
      عرض ستون ۲px از نیاز واقعی کمتر بود) → الگوی ellipsis+title عیناً از general-share-icons کپی شد؛
@@ -57,7 +57,7 @@
 
     @php
         $bcBlogSingleFeaturesCol1 = ['featured-image' => 'تصویر نوشته', 'author' => 'نویسنده', 'categories' => 'دسته بندی ها', 'prev-next' => 'مطالب قبلی و بعدی'];
-        $bcBlogSingleFeaturesCol2 = ['source' => 'منبع', 'date' => 'تاریخ', 'tags' => 'برچسب ها', 'views' => 'بازدید پست'];
+        $bcBlogSingleFeaturesCol2 = ['date' => 'تاریخ', 'tags' => 'برچسب ها', 'views' => 'بازدید پست'];
     @endphp
 
     <div class="pbc-field">

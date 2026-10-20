@@ -680,9 +680,10 @@ class BootstrapCustomizerController extends Controller
     ];
     private const BLOG_ARCHIVE_EXCERPT_BY_OPTIONS = ['words', 'chars'];
 
-    // «وبلاگ ‹ تنظیمات برای هر نوشته».
+    // «وبلاگ ‹ تنظیمات برای هر نوشته». ۲۰۲۶-۱۰-۲۰: «منبع» (تصمیم کاربر) از پنل حذف شد — مفهوم
+    // aggregator وردپرسی، مدل Post ستون معادل نداشت، صفر اثر روی سایت (Honest Gap قبلی).
     private const BLOG_SINGLE_FEATURES_OPTIONS = [
-        'featured-image', 'source', 'author', 'date', 'categories', 'tags', 'prev-next', 'views',
+        'featured-image', 'author', 'date', 'categories', 'tags', 'prev-next', 'views',
     ];
     private const BLOG_SINGLE_RELATED_COLUMNS_OPTIONS = ['none', '2', '3', '4'];
 

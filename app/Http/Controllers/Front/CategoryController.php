@@ -16,7 +16,8 @@ class CategoryController extends Controller
     ) {}
 
     /**
-     * نمایش پست‌های یک دسته‌بندی با slug
+     * نمایش پست‌های یک دسته‌بندی با slug. ۲۰۲۶-۱۰-۲۰ (تصمیم کاربر، یکسان‌سازی): «تعداد پست‌ها در هر
+     * صفحه» هم مثل /blog از تنظیمات «وبلاگ ‹ تنظیمات بایگانی» می‌آید (قبلاً ۱۲ کدشده بود).
      */
     public function show(string $slug): View
     {
@@ -24,7 +25,7 @@ class CategoryController extends Controller
 
         abort_if($category === null || ! $category->is_active, 404);
 
-        $posts = $this->postRepository->getByCategory($category->id, 12);
+        $posts = $this->postRepository->getByCategory($category->id, \App\Support\BlogArchiveSettings::postsPerPage());
 
         SEOMeta::setTitle($category->meta_title ?: $category->name);
         SEOMeta::setDescription($category->meta_description ?: "مطالب دسته‌بندی {$category->name}");

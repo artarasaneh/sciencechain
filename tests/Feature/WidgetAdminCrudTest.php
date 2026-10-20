@@ -133,6 +133,26 @@ test('destroying a widget deletes it and its items (cascade)', function () {
         ->and(WidgetItem::find($item->id))->toBeNull();
 });
 
+/**
+ * ۲۰۲۶-۱۰-۲۰ (تصمیم کاربر، گزینه‌ی «ج» برای «حذف ویجت از یک zone فقط detach می‌کند»): رفتار detach عمداً
+ * دست‌نخورده ماند (مثل وردپرس: غیرفعال، نه حذف)؛ فقط این‌جا — لیست عمومی `/admin/widgets` — ویجتی که به
+ * هیچ zone وصل نیست یک برچسب «بدون ناحیه» می‌گیرد تا بی‌صدا در لیست گم نشود.
+ */
+test('a widget attached to no zone shows the "بدون ناحیه" badge; one with a zone does not', function () {
+    wacAdmin($this);
+    $zone = WidgetZone::firstOrCreate(['name' => 'wac-orphan-zone'], ['label' => 'زون']);
+    $orphan = Widget::create(['title' => 'ویجت یتیم تست', 'type' => 'html', 'is_active' => true]);
+    $assigned = Widget::create(['title' => 'ویجت وصل تست', 'type' => 'html', 'is_active' => true]);
+    $assigned->zones()->attach($zone->name, ['order' => 1]);
+
+    expect($orphan->zones()->count())->toBe(0)->and($assigned->zones()->count())->toBe(1);
+
+    $html = $this->get(route('admin.widgets.index'))->assertOk()->getContent();
+    // دقیقاً یک برچسب «بدون ناحیه» در کل لیست — فقط برای ویجت یتیم (ویجت وصل‌شده هیچ‌کدام از برچسب‌های
+    // دیگر صفحه را ندارد که این متن را به‌طور تصادفی تولید کند).
+    expect(substr_count($html, 'بدون ناحیه'))->toBe(1);
+});
+
 test('widget items: store, update, reorder and destroy all work and stay scoped to their own widget', function () {
     wacAdmin($this);
     $widgetA = Widget::create(['title' => 'A', 'type' => 'links', 'is_active' => true]);

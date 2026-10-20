@@ -46,7 +46,14 @@
                 <span class="w-2 h-2 rounded-full flex-shrink-0 {{ $widget->is_active ? 'bg-green-400' : 'bg-gray-300' }}"></span>
 
                 <div class="flex-1 min-w-0">
-                    <p class="text-sm font-semibold text-gray-800">{{ $widget->title }}</p>
+                    <p class="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                        <span>{{ $widget->title }}</span>
+                        {{-- ۲۰۲۶-۱۰-۲۰ (تصمیم کاربر «ج»): ویجتی که با «حذف از این ناحیه» در پنل customizer
+                             از همه‌ی zoneها detach شده (عمداً حذف نشده، RULES.md ۴.۵) این‌جا گم نمی‌شود. --}}
+                        @if($widget->zones_count === 0)
+                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 flex-shrink-0">بدون ناحیه</span>
+                        @endif
+                    </p>
                     <p class="text-xs text-gray-400">{{ $widget->items_count }} آیتم &nbsp;·&nbsp; نوع: {{ $widget->type }}</p>
                 </div>
 

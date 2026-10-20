@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
-use App\Models\Setting;
 use App\Repositories\Contracts\PostRepositoryInterface;
 use Artesaos\SEOTools\Facades\SEOMeta;
 use Artesaos\SEOTools\Facades\OpenGraph;
@@ -42,7 +41,7 @@ class PostController extends Controller
         }
 
         // «تعداد پست‌ها در هر صفحه» از تنظیمات «وبلاگ ‹ تنظیمات بایگانی» (پنل Customizer)
-        $perPage = max(1, min(50, (int) Setting::get('bootstrap_theme_blog_archive_posts_per_page', 4)));
+        $perPage = \App\Support\BlogArchiveSettings::postsPerPage();
         // پیش‌نمایش زنده‌ی پنل (فقط مدیر): مقدار پیش‌نویس «تعداد پست‌ها» بدون ذخیره
         $pvPerPage = $request->filled('bs_pv_per_page') && $request->user()?->hasAnyRole(['admin', 'super-admin'])
             ? max(1, min(50, (int) $request->get('bs_pv_per_page'))) : null;

@@ -16,11 +16,15 @@ use Illuminate\View\View;
 class WidgetController extends Controller
 {
     /**
-     * لیست ویجت‌ها با آیتم‌هایشان
+     * لیست ویجت‌ها با آیتم‌هایشان.
+     *
+     * ۲۰۲۶-۱۰-۲۰ (تصمیم کاربر، گزینه‌ی «ج»): `zones_count` هم اضافه شد تا ویجت‌هایی که با دکمه‌ی «حذف از
+     * این ناحیه» در پنل customizer فقط detach شده‌اند (نه حذف — عمدی، RULES.md ۴.۵) این‌جا با برچسب «بدون
+     * ناحیه» قابل تشخیص باشند؛ بدون این، در این لیست دقیقاً شبیه ویجت‌های فعال دیگر گم می‌شدند.
      */
     public function index(): View
     {
-        $widgets = Widget::withCount('items')->orderBy('order')->orderBy('title')->get();
+        $widgets = Widget::withCount(['items', 'zones'])->orderBy('order')->orderBy('title')->get();
 
         return view('admin.widgets.index', compact('widgets'));
     }
