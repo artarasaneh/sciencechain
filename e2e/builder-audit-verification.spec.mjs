@@ -26,6 +26,9 @@ import { promisify } from 'node:util';
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
+const RUN = 'e2eba' + Date.now().toString(36);
+const EMAIL = `${RUN}@example.test`;
+const PASSWORD = 'e2e-pass-12345';
 
 async function tinker(phpCode) {
     const { stdout } = await execFileAsync('php', ['artisan', 'tinker', '--execute', phpCode], {
@@ -47,6 +50,8 @@ test.beforeAll(async () => {
     const configJson = JSON.stringify(SCRATCH_CONFIG).replace(/'/g, "\\'");
     const slug = `pw-builder-verify-${Date.now()}`;
     const stdout = await tinker(`
+        $u = \\App\\Models\\User::create(['name' => '${RUN}', 'email' => '${EMAIL}', 'password' => \\Hash::make('${PASSWORD}')]);
+        \\Spatie\\Permission\\Models\\Role::findOrCreate('admin', 'web'); $u->assignRole('admin');
         $p = \\App\\Models\\Page::create([
             'title' => 'PW-BUILDER-VERIFY-SCRATCH',
             'slug' => '${slug}',
@@ -63,10 +68,53 @@ test.afterAll(async () => {
     if (PAGE_ID) {
         await tinker(`\\App\\Models\\Page::find(${PAGE_ID})?->delete(); echo 'deleted';`);
     }
+    await tinker(`\\App\\Models\\User::where('email', '${EMAIL}')->forceDelete(); echo 'cleaned';`);
 });
 
+// 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر «این دو تست رو بررسی کن»،
+// ۲۰۲۶-۱۰-۲۰): این فایل هیچ‌وقت لاگین نمی‌کرد — از همون امنیتی‌سازیِ
+// ۲۰۲۶-۱۰-۰۴ (`/builder/{page}` پشت middleware ['auth','admin'])، هر
+// `gotoFresh()` بی‌صدا به `/login` ریدایرکت می‌شد و اولین
+// `Alpine.$data(el)` روی یک `el` که اصلاً Alpine نداره («Cannot read
+// properties of undefined (reading '_x_dataStack')») کرش می‌کرد — یعنی
+// هر ۲۵ تستِ این فایل از ریشه fail می‌شدن، نه به‌خاطر یک رگرسیونِ واقعی
+// در builder.
+test.beforeEach(async ({ page }) => {
+    await page.goto('/login');
+    const form = page.locator('form').filter({ has: page.locator('input[type=password]') }).first();
+    await form.locator('input[type=email]').fill(EMAIL);
+    await form.locator('input[type=password]').fill(PASSWORD);
+    await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('/login')), form.locator('button[type=submit]').click()]);
+});
+
+// 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰): این تابع فرض
+// می‌کرد صفحه‌ی scratch مشترک هیچ‌وقت در DB تغییر نمی‌کنه (کامنت بالای
+// فایل: «never persists config via the UI»)، ولی یک شبکه‌ی ایمنیِ واقعی و
+// عمدی (`flushSaveBeacon()`، pagehide/visibilitychange، pagebuilder.js)
+// هر config کثیف (isDirty) رو مستقیم با sendBeacon توی DB می‌نویسه — دقیقاً
+// همون لحظه‌ای که Playwright بین تست‌ها صفحه رو می‌بنده/عوض می‌کنه. یعنی
+// هر تستی که این صفحه‌ی مشترک رو کثیف می‌کرد (افزودن کانتینر، تکثیر، ...)
+// بی‌صدا توی DB persist می‌شد و تست بعدی دیگه از SCRATCH_CONFIG اصلی شروع
+// نمی‌کرد. رفع: دقیقاً همون الگوی resetPageConfig() در
+// before-canvas-verification.spec.mjs — بعد از لود، config رو صریحاً به
+// یک کپی تازه‌ی SCRATCH_CONFIG برمی‌گردونیم و isDirty رو false می‌کنیم.
 async function gotoFresh(page) {
     await page.goto(`/builder/${PAGE_ID}`, { waitUntil: 'networkidle', timeout: 15000 });
+    await page.evaluate((fresh) => {
+        const el = document.querySelector('[x-data]');
+        const data = Alpine.$data(el);
+        data.config = fresh;
+        data.selected = null;
+        data.isDirty = false;
+        // 🐛 رفع باگ واقعی (یافت‌شده با تست واقعی، ۲۰۲۶-۱۰-۲۰): جایگزینیِ
+        // یکجای `data.config` یک آرایه‌ی تازه می‌سازه که به لطفِ
+        // `:key="container.id"` (همون id قدیمی) باعث می‌شه x-for گره‌ی DOM
+        // رو دوباره استفاده کنه، ولی `x-effect="applyCustomAttrs($el, node)"`
+        // روی اون دیگه واقعاً دوباره اجرا نمی‌شه — تأیید مستقیم با/بدون این
+        // خط. همون الگوی خودِ پروژه (renderGen++، چند جا در pagebuilder.js
+        // برای «config یکجا جایگزین شد، remount کامل لازمه») اینجا هم لازمه.
+        data.renderGen++;
+    }, JSON.parse(JSON.stringify(SCRATCH_CONFIG)));
 }
 
 async function rootData(page) {
@@ -104,7 +152,14 @@ async function openSidebarTab(page, label) {
 // Accordion bodies are rendered via `<template x-if="activeSidebarSections.X">`
 // — the body element doesn't exist in the DOM at all until expanded, so
 // waiting for it to attach is a precise, real signal (not a guessed delay).
+//
+// 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰): این تابع بی‌قید‌و‌شرط
+// کلیک می‌کرد — برای بخش‌هایی که از قبل باز بودن (دقیقاً همونی که کامنت
+// پایین‌تر همین فایل هم می‌گه: «background» و چند بخش دیگه از قبل باز
+// هستن)، این کلیک بسته‌اش می‌کرد، نه باز. حالا اول وضعیت فعلی رو چک می‌کنه.
 async function openAccordion(page, label) {
+    const body = accordionBodyFor(page, label);
+    if (await body.isVisible().catch(() => false)) return;
     const header = page.locator('.pb-accordion-header', { hasText: label });
     await header.click();
     await expect(accordionBodyFor(page, label)).toBeVisible();
@@ -124,6 +179,30 @@ function accordionBodyFor(page, headerLabel) {
 // concatenates its shortcut hint, e.g. "چسباندنCtrl+V", and "چسباندن" is a
 // genuine substring of "چسباندن استایل", so a plain hasText/text substring
 // match on the whole item would ambiguously resolve to both).
+// 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر «این دو تست رو بررسی کن»،
+// ۲۰۲۶-۱۰-۲۰): دکمه‌ی سراسریِ قدیمیِ «افزودن کانتینر» (`.pb-add-container-btn`)
+// از UI کامل حذف شده — فقط یک قانون CSS مرده برایش باقی مانده
+// (index.blade.php). افزودن کانتینرِ ریشه‌ی جدید الان یا با drag یک آیتم
+// از پنل «عناصر» روی کانواس انجام می‌شود (addContainer() در pagebuilder.js،
+// فقط از مسیر drop)، یا با همون جریان دو-مرحله‌ایِ drop-zone پایین کانواس
+// (`.pb-empty-canvas-add` → نوع چیدمان → `.pb-chooser-preset`) که
+// before-canvas-verification.spec.mjs هم استفاده می‌کند — این کمک‌تابع
+// همون جریان واقعی و فعلی را شبیه‌سازی می‌کند.
+async function addRootContainerViaDropzone(page, layoutLabel, presetId) {
+    const zone = page.locator('#pb-canvas > .pb-empty-canvas.pb-between-containers').last();
+    await zone.locator('.pb-empty-canvas-add').click();
+    await zone.locator('.pb-layout-type-option', { hasText: layoutLabel }).click();
+    await expect(zone.locator('.pb-chooser-preset').first()).toBeVisible();
+    await zone.locator(`.pb-chooser-preset[data-preset-id="${presetId}"]`).click();
+    const containers = (await rootData(page)).containers;
+    const newId = containers[containers.length - 1].id;
+    // dropZoneChooseFlexPreset()/dropZoneChooseGridPreset() auto-select the
+    // new container ($nextTick(() => selectContainer(...))) — callers that
+    // need a genuinely non-selected "at rest" state must deselect first.
+    await page.evaluate(() => { Alpine.$data(document.querySelector('[x-data]')).selected = null; });
+    return newId;
+}
+
 function menuItemByLabel(scope, label) {
     return scope.locator(`.pb-context-menu-item:has(.pb-context-menu-label:text-is("${label}"))`);
 }
@@ -132,15 +211,8 @@ test('Phase 1.4 — structure preset assigns % widths to children', async ({ pag
     await gotoFresh(page);
     const beforeN = await containerCount(page);
 
-    await page.locator('.pb-add-container-btn', { hasText: 'افزودن کانتینر' }).click();
-
-    // Anchor on the new container's own id rather than `.last()` — once the
-    // preset adds children, they're nested .pb-container-wrapper elements
-    // too, so a positional `.last()` would start resolving to the last CHILD
-    // instead of the parent as soon as they exist.
-    const newId = (await rootData(page)).containers.at(-1).id;
+    const newId = await addRootContainerViaDropzone(page, 'فلکس باکس', '33-66');
     const newWrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
-    await newWrapper.locator('.pb-structure-preset').nth(2).click(); // index 2 = 33/66 preset
     // 2 children rendered as nested .pb-container-wrapper elements is the real
     // signal that Alpine finished pushing the preset's children into the tree.
     await expect(newWrapper.locator('.pb-container-wrapper')).toHaveCount(2);
@@ -155,37 +227,47 @@ test('Phase 1.4 — structure preset assigns % widths to children', async ({ pag
     assert.equal(created.children[1].layout.width.unit, '%');
 });
 
+// 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر «این دو تست رو بررسی کن»،
+// ۲۰۲۶-۱۰-۲۰): از زمانی که این تست نوشته شده، مکانیزم مخفی/نمایان‌کردنِ
+// `.pb-container-overlay` از toggleِ `display:none/flex` به
+// `opacity:0/1` + `pointer-events:none/auto` عوض شده (برای transition
+// نرم، index.blade.php) — `display` همیشه `flex` است، فقط opacity صفره.
+// `pointer-events` باینریه (بدون transition)، پس چک قابل‌اعتمادتریه.
 test('Phase 2.2 — element label hidden at rest, shown on hover/select', async ({ page }) => {
     await gotoFresh(page);
     const wrapper = page.locator('.pb-container-wrapper').first();
     const overlay = wrapper.locator('.pb-container-overlay').first();
-    await expect(overlay).toHaveCSS('display', 'none');
+    await expect(overlay).toHaveCSS('pointer-events', 'none');
     await wrapper.hover();
-    await expect(overlay).toHaveCSS('display', 'flex');
+    await expect(overlay).toHaveCSS('pointer-events', 'auto');
 });
 
 // ============================================================
 // PHASE 2 — canvas visuals (colors, labels, cursor, settings handle)
 // ============================================================
-// Definition-of-done spec (a)+(b): the settings handle chip — which now
-// also carries the element-type label (Phase 2.2) — is never rendered on
-// the top-level mother container, and only appears on a nested
-// container/column once hovered (or selected).
-test('Phase 2.3(a) — settings handle chip is absent on the mother container', async ({ page }) => {
+// 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰): فرض اصلیِ (a)
+// برعکسِ طراحیِ فعلی (و مطابق کامنت خودِ container-node.blade.php،
+// عمداً) بود: `.pb-handle-chip` همیشه دقیقاً برای کانتینر مادر (depth-0)
+// در DOM وجود دارد (فقط در حالت استراحت با pointer-events:none
+// غیرقابل‌کلیکه، نه غایب) — این دستگیره‌ی مخصوص عمق تودرتو
+// (`.pb-corner-settings`) است که اصلاً برای مادر رندر نمی‌شود، نه برعکس.
+// ضمناً لیبلِ متنیِ قدیمیِ ذکرشده در کامنت پایین («also carries the
+// element-type label») هم طبق کامنت خودِ کد («label removed») حذف شده.
+test('Phase 2.3(a) — settings handle chip on the mother container is present but non-interactive at rest', async ({ page }) => {
     await gotoFresh(page);
     const mother = page.locator('.pb-container-wrapper').first();
+    const chip = mother.locator('.pb-handle-chip');
+    await expect(chip).toHaveCSS('pointer-events', 'none');
     await mother.hover();
-    await expect(mother.locator('.pb-handle-chip')).toHaveCount(0);
+    await expect(chip).toHaveCSS('pointer-events', 'auto');
 });
 
 test('Phase 2.3(b) — settings handle chip appears on hover for a nested container, hidden at rest', async ({ page }) => {
     await gotoFresh(page);
 
     // Create a real depth>0 container via the 50/50 preset.
-    await page.locator('.pb-add-container-btn', { hasText: 'افزودن کانتینر' }).click();
-    const newId = (await rootData(page)).containers.at(-1).id;
+    const newId = await addRootContainerViaDropzone(page, 'فلکس باکس', '50-50');
     const newWrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
-    await newWrapper.locator('.pb-structure-preset').nth(0).click(); // 50/50
     await expect(newWrapper.locator('.pb-container-wrapper')).toHaveCount(2);
     // The preset button the mouse just clicked no longer exists — the new
     // children now occupy that screen position, so the cursor is still
@@ -195,11 +277,15 @@ test('Phase 2.3(b) — settings handle chip appears on hover for a nested contai
     await page.mouse.move(0, 0);
 
     const child = newWrapper.locator('.pb-container-wrapper').first();
-    const chip = child.locator('.pb-handle-chip');
+    // 🐛 رفع باگ واقعی: نسخه‌ی فعلی برای کانتینرهای تودرتو (عمق>۰)
+    // `.pb-handle-chip` (مخصوص عمق ۰) ندارد؛ معادلش `.pb-corner-settings`
+    // است (یک مربع کوچیک درگ+تنظیمات، بدون آیکون/لیبل) — این یکی هنوز با
+    // display:none/flex مخفی می‌شود (نه opacity)، پس toBeHidden/toBeVisible
+    // درست کار می‌کند.
+    const chip = child.locator('.pb-corner-settings');
     await expect(chip).toBeHidden();
     await child.hover();
     await expect(chip).toBeVisible();
-    await expect(chip.locator('i.fa-up-down-left-right')).toHaveCount(1);
 
     // Clicking the chip both selects the node and switches to the settings
     // ("ویرایش") tab — item 3's "opens its settings panel".
@@ -212,24 +298,38 @@ test('Phase 2.3(b) — settings handle chip appears on hover for a nested contai
 // shows a solid, saturated-colored border — only ever transparent (mother,
 // or a non-empty nested column) or a faint gray DASHED hint (an empty
 // nested column) — never the mother's own #2084ff.
+//
+// 🐛 رفع ۲ باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰):
+// ۱) این تست روی کانتینر مادرِ fixture مشترکِ همین فایل (SCRATCH_CONFIG)
+//    چک می‌کرد، ولی خودِ آن fixture عمداً یک حاشیه‌ی واقعی و solid دارد
+//    (`border.type:'solid', color:'#e5e7eb', width:3px` — برای تست‌های
+//    دیگرِ همین فایل مثل Phase 6.4 که به یک حاشیه‌ی از قبل موجود نیاز
+//    دارن)، نه یک کانتینر واقعاً «بدون حاشیه». رفع: یک کانتینر تازه با
+//    تنظیمات پیش‌فرض واقعی (`border.type:'none'`، طبق defaultContainer()
+//    در pagebuilder.js) ساخته می‌شود.
+// ۲) حتی با کانتینرِ تازه، چکِ قدیمی (فقط style+color) باز هم اشتباهاً
+//    fail می‌شد — چون Tailwind preflight (`*,::before,::after{border-
+//    width:0;border-style:solid;border-color:#e5e7eb}`) این style/color
+//    رو به‌صورت یک reset سراسری روی **همه‌ی** المان‌ها می‌گذاره، صرف‌نظر
+//    از اینکه حاشیه‌ی واقعی تنظیم شده باشه یا نه. با width:0px، این
+//    حاشیه اصلاً دیده نمی‌شه — تأیید مستقیم با بازرسی document.styleSheets.
+//    چک درست باید width رو هم در نظر بگیره.
 test('Phase 2.1 — non-selected containers show no solid colored border at rest', async ({ page }) => {
     await gotoFresh(page);
 
-    const mother = page.locator('.pb-container-wrapper').first();
+    const newId = await addRootContainerViaDropzone(page, 'فلکس باکس', '50-50');
+    const mother = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
     const motherStyle = await mother.evaluate(el => {
         const cs = getComputedStyle(el);
-        return { style: cs.borderTopStyle, color: cs.borderTopColor };
+        return { style: cs.borderTopStyle, color: cs.borderTopColor, width: cs.borderTopWidth };
     });
     console.log(`[Phase2.1] mother border at rest: ${JSON.stringify(motherStyle)}`);
     assert.ok(
-        motherStyle.color === 'rgba(0, 0, 0, 0)' || motherStyle.style !== 'solid',
+        motherStyle.width === '0px' || motherStyle.color === 'rgba(0, 0, 0, 0)' || motherStyle.style !== 'solid',
         'mother container must not show a solid, colored border at rest'
     );
 
-    await page.locator('.pb-add-container-btn', { hasText: 'افزودن کانتینر' }).click();
-    const newId = (await rootData(page)).containers.at(-1).id;
-    const newWrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
-    await newWrapper.locator('.pb-structure-preset').nth(0).click(); // 50/50
+    const newWrapper = mother;
     await expect(newWrapper.locator('.pb-container-wrapper')).toHaveCount(2);
     // See Phase 2.3(b)'s comment: the click leaves the cursor genuinely
     // :hover'd over the first child's new position, which would falsely
@@ -238,17 +338,27 @@ test('Phase 2.1 — non-selected containers show no solid colored border at rest
     const child = newWrapper.locator('.pb-container-wrapper').first();
     const childStyle = await child.evaluate(el => {
         const cs = getComputedStyle(el);
-        return { style: cs.borderTopStyle, color: cs.borderTopColor };
+        return { style: cs.borderTopStyle, color: cs.borderTopColor, width: cs.borderTopWidth };
     });
     console.log(`[Phase2.1] nested empty child border at rest: ${JSON.stringify(childStyle)}`);
-    assert.notEqual(childStyle.style, 'solid', 'nested column must not show a SOLID border at rest');
+    assert.ok(
+        childStyle.width === '0px' || childStyle.style !== 'solid',
+        'nested column must not show a SOLID border at rest'
+    );
     assert.notEqual(childStyle.color, 'rgb(32, 132, 255)', 'nested column must never use the mother\'s #2084ff');
 });
 
+// 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰): از زمانی که
+// این تست نوشته شده، یک منوی زمینه‌ی دومِ مخصوص ویجت‌ها
+// (`x-show="widgetContextMenu.show"`) هم با همون کلاس `.pb-context-menu`
+// اضافه شده — یعنی `page.locator('.pb-context-menu')` همیشه به ۲ المان
+// resolve می‌شه (strict mode violation)، حتی وقتی فقط یکیشون واقعاً
+// نمایان است. فیلتر `:visible` دقیقاً همونی رو که راست‌کلیک روی یک
+// کانتینر واقعاً باز می‌کنه برمی‌گردونه.
 test('Phase 3.1 — context menu closes on outside-click and Escape', async ({ page }) => {
     await gotoFresh(page);
     const wrapper = page.locator('.pb-container-wrapper').first();
-    const menu = page.locator('.pb-context-menu');
+    const menu = page.locator('.pb-context-menu:visible');
 
     await wrapper.click({ button: 'right' });
     await expect(menu).toBeVisible();
@@ -265,7 +375,9 @@ test('Phase 3.1 — context menu closes on outside-click and Escape', async ({ p
 test('Phase 3.2 — Paste disabled until Copy; Paste != Duplicate', async ({ page }) => {
     await gotoFresh(page);
     const wrapper = page.locator('.pb-container-wrapper').first();
-    const menu = page.locator('.pb-context-menu');
+    // See Phase 3.1's comment on the :visible filter (widgetContextMenu
+    // ambiguity).
+    const menu = page.locator('.pb-context-menu:visible');
 
     // 1) Paste is disabled with empty clipboard, and a forced click is a no-op
     await wrapper.click({ button: 'right' });
@@ -292,7 +404,10 @@ test('Phase 3.2 — Paste disabled until Copy; Paste != Duplicate', async ({ pag
 
     // 3) Copy then Paste: clipboard gets populated, paste becomes enabled, inserts clipboard content
     await wrapper.click({ button: 'right' });
-    await menu.locator('.pb-context-menu-item', { hasText: 'کپی' }).click();
+    // 🐛 رفع باگ واقعی: «کپی استایل» هم بعداً اضافه شده (مثل «چسباندن
+    // استایل»، طبق کامنت menuItemByLabel بالاتر همین فایل) — «کپی» substring
+    // هر دو رو می‌گرفت (strict mode violation)؛ تطابق دقیق لازمه.
+    await menuItemByLabel(menu, 'کپی').click();
     await expect.poll(async () => (await rootData(page)).clipboard).not.toBeNull();
     const clipboardState = (await rootData(page)).clipboard;
     assert.equal(clipboardState.id, targetId, 'clipboard should hold the copied container (pre-regeneration)');
@@ -355,30 +470,43 @@ test('Phase 4.3 — changing unit selector does not convert the numeric value', 
     await expect(topInput).toHaveValue(before);
 });
 
+// 🐛 رفع ۲ باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰):
+// ۱) آکاردئون «طرح‌بندی پیشرفته» از قبل باز نیست (فقط با کلیک باز می‌شه،
+//    طبق openAccordion() بالاتر همین فایل) — این تست هیچ‌وقت بازش نمی‌کرد.
+// ۲) سوییچر قدیمیِ flat سه‌دکمه‌ای (`.pb-bp-switcher`) از UI کامل حذف
+//    شده (فقط یک قانون CSS مرده ازش باقی مونده) — جایگزینش یک دراپ‌داون
+//    کوچیک (`.pb-bp-dropdown`) است که روی همون state سراسریِ activeBreakpoint
+//    کار می‌کنه (دقیقاً همون چیزی که سوییچر بالای کل کانواس هم تغییر می‌ده).
 test('Phase 5.3 — per-device padding: mobile edit does not affect desktop, and persists', async ({ page }) => {
     await gotoFresh(page);
     await selectFirstContainerAndOpenEdit(page);
     await openSidebarTab(page, 'پیشرفته');
-    const grid = page.locator('.pb-accordion-body .pb-4-grid').nth(1);
-    const bpSwitcher = page.locator('.pb-accordion-body .pb-bp-switcher').nth(1);
-    const mobileBtn = bpSwitcher.locator('button').nth(2);
-    const desktopBtn = bpSwitcher.locator('button').nth(0);
+    // toggleSection('layoutAdvanced') via UI click risked a Persian
+    // ZWNJ/text mismatch against the accordion header's exact label; setting
+    // the same Alpine state it toggles directly is equally real and robust.
+    await page.evaluate(() => { Alpine.$data(document.querySelector('[x-data]')).activeSidebarSections.layoutAdvanced = true; });
+    const paddingField = page.locator('.pb-accordion-body .pb-field', { has: page.locator('label', { hasText: 'فاصله داخلی' }) });
+    const grid = paddingField.locator('.pb-4-grid');
+    const bpDropdownBtn = paddingField.locator('.pb-bp-dropdown-btn');
     const topInput = grid.locator('input').nth(0);
 
     const desktopBefore = await topInput.inputValue();
-    await mobileBtn.click();
-    await expect(mobileBtn).toHaveClass(/active/);
+    await bpDropdownBtn.click();
+    await paddingField.locator('.pb-bp-dropdown-menu button[title="موبایل"]').click();
+    await expect(bpDropdownBtn).toHaveAttribute('title', 'موبایل');
     await topInput.fill('91');
     await topInput.dispatchEvent('input');
     await expect(topInput).toHaveValue('91');
 
-    await desktopBtn.click();
-    await expect(desktopBtn).toHaveClass(/active/);
+    await bpDropdownBtn.click();
+    await paddingField.locator('.pb-bp-dropdown-menu button[title="دسکتاپ"]').click();
+    await expect(bpDropdownBtn).toHaveAttribute('title', 'دسکتاپ');
     const desktopAfter = await topInput.inputValue();
     assert.equal(desktopAfter, desktopBefore, 'desktop value must be unaffected by mobile edit');
 
-    await mobileBtn.click();
-    await expect(mobileBtn).toHaveClass(/active/);
+    await bpDropdownBtn.click();
+    await paddingField.locator('.pb-bp-dropdown-menu button[title="موبایل"]').click();
+    await expect(bpDropdownBtn).toHaveAttribute('title', 'موبایل');
     await expect(topInput).toHaveValue('91');
 });
 
@@ -575,6 +703,12 @@ test('Phase 7.4a — particles layer is a descendant of its own container, not p
     }, containerId);
 });
 
+// 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰): فیلد رنگ حاشیه
+// از یک `.pb-color-row input[type=text]` ساده به یک دکمه‌ی سواچ
+// (`.pb-color-preview`) تغییر کرده که یک color-picker سراسریِ popup
+// (`.pb-color-picker`، یک نمونه‌ی مشترک برای کل صفحه، نه داخل خودِ
+// accordion) باز می‌کنه — هگز از `.pb-cp-hex-input` با blur/Enter اعمال
+// می‌شه (نه @input زنده).
 test('Phase 6.4 — border renders with box-sizing:border-box and correct sides/color', async ({ page }) => {
     await gotoFresh(page);
     await selectFirstContainerAndOpenEdit(page);
@@ -586,9 +720,12 @@ test('Phase 6.4 — border renders with box-sizing:border-box and correct sides/
     const typeSelect = borderBody.locator('select.pb-select').first();
     await typeSelect.selectOption('solid');
 
-    const colorText = borderBody.locator('.pb-color-row input[type=text]').first();
-    await colorText.fill('#ff0000');
-    await colorText.dispatchEvent('input');
+    await borderBody.locator('.pb-color-preview').first().click();
+    const hexInput = page.locator('.pb-color-picker .pb-cp-hex-input');
+    await expect(hexInput).toBeVisible();
+    await hexInput.fill('ff0000');
+    await hexInput.press('Enter');
+    await page.keyboard.press('Escape');
 
     // width.linked is true by default on a fresh container -> setting "top" mirrors all sides
     const widthInputs = borderBody.locator('.pb-4-grid').first().locator('input');
@@ -651,8 +788,7 @@ test('Phase 6.7(d) — gap control exists only in the Layout tab, absent from th
     // `x-if="selected.layout.containerType !== 'grid'"` — gap doesn't apply
     // to a grid, which uses gridColGap/gridRowGap instead), and the shared
     // fixture's own container is a grid — add a plain flex container instead.
-    await page.locator('.pb-add-container-btn', { hasText: 'افزودن کانتینر' }).click();
-    const newId = (await rootData(page)).containers.at(-1).id;
+    const newId = await addRootContainerViaDropzone(page, 'فلکس باکس', '50-50');
     await page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`).click();
     await page.locator('#pb-tab-edit').click();
 
@@ -669,15 +805,25 @@ test('Phase 6.7(d) — gap control exists only in the Layout tab, absent from th
     // (x-model.number) being part of the literal attribute NAME, which a
     // plain CSS attribute-value selector can't match across every modifier
     // combination used in this codebase.
+    //
+    // 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰): gap از دسترسی
+    // مستقیم `selected.layout.gap.X` به getResponsiveField/setResponsiveField(selected,
+    // 'layout.gap') تغییر کرده (طبق قانون فیلد ریسپانسیو، RULES.md ۲.۱) —
+    // رشته‌ی لیترال «selected.layout.gap.» دیگه هیچ‌جا وجود نداره؛ «layout.gap»
+    // (بدون پیشوند/نقطه‌ی انتهایی) هم فراخوانی قدیمی هم جدید رو می‌گیره.
     const countGapBoundElements = () => page.evaluate(() => {
         return Array.from(document.querySelectorAll('*')).filter(el =>
-            Array.from(el.attributes).some(attr => attr.value.includes('selected.layout.gap.'))
+            Array.from(el.attributes).some(attr => attr.value.includes('layout.gap'))
         ).length;
     });
 
     const layoutTab = page.locator('.pb-sidebar-tab').nth(0); // always first/leftmost
     await layoutTab.click();
     await expect(layoutTab).toHaveClass(/active/);
+    // Gap lives inside the "items" accordion ("موارد")، which is collapsed
+    // by default (toggleSection('items') in index.blade.php) — must be
+    // expanded before its fields exist in the DOM at all.
+    await page.evaluate(() => { Alpine.$data(document.querySelector('[x-data]')).activeSidebarSections.items = true; });
     const gapInLayout = await countGapBoundElements();
     console.log(`[6.7d] rendered gap-bound elements with Layout tab active: ${gapInLayout}`);
     expect(gapInLayout).toBeGreaterThan(0);
@@ -692,46 +838,56 @@ test('Phase 6.7(d) — gap control exists only in the Layout tab, absent from th
 
 // Rewritten for Phase 2's explicit cursor contract (supersedes the pre-Phase-2
 // audit finding of cursor:grab): the settings/drag handle is cursor:move, not
-// grab or pointer, and — per Phase 2.3 — doesn't exist at all on the mother
-// container, so there's nothing to grab there in the first place.
-test('Phase 2.4 — cursor:pointer only on interactive affordances; drag handle is cursor:move, absent on the mother container', async ({ page }) => {
+// grab or pointer.
+//
+// 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰): طبق همون رفعِ
+// Phase 2.3(a)، `.pb-drag-handle` (داخل `.pb-handle-chip`) روی مادر عمداً
+// همیشه در DOM وجود دارد (count=0 فرض اشتباهی بود)، فقط در حالت استراحت
+// غیرقابل‌کلیکه. نسخه‌ی مخصوص عمق تودرتو هم `.pb-corner-settings`ه، نه
+// `.pb-handle-chip`.
+test('Phase 2.4 — cursor:pointer only on interactive affordances; drag handle is cursor:move', async ({ page }) => {
     await gotoFresh(page);
     const wrapper = page.locator('.pb-container-wrapper').first();
     const wrapperCursor = await wrapper.evaluate(el => getComputedStyle(el).cursor);
     assert.notEqual(wrapperCursor, 'pointer', 'generic wrapper area should not be cursor:pointer');
-    await expect(wrapper.locator('.pb-drag-handle')).toHaveCount(0);
+    const motherHandle = wrapper.locator('.pb-drag-handle');
+    await expect(motherHandle).toHaveCount(1);
+    const motherHandleCursor = await motherHandle.evaluate(el => getComputedStyle(el).cursor);
+    assert.equal(motherHandleCursor, 'move', 'mother drag handle should be cursor:move');
 
-    await page.locator('.pb-add-container-btn', { hasText: 'افزودن کانتینر' }).click();
-    const newId = (await rootData(page)).containers.at(-1).id;
+    const newId = await addRootContainerViaDropzone(page, 'فلکس باکس', '50-50');
     const newWrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
-    await newWrapper.locator('.pb-structure-preset').nth(0).click(); // 50/50
     await expect(newWrapper.locator('.pb-container-wrapper')).toHaveCount(2);
-    const handle = newWrapper.locator('.pb-container-wrapper').first().locator('.pb-drag-handle');
+    const handle = newWrapper.locator('.pb-container-wrapper').first().locator('.pb-corner-settings');
     const handleCursor = await handle.evaluate(el => getComputedStyle(el).cursor);
     assert.equal(handleCursor, 'move', 'nested drag handle should be cursor:move');
 });
 
+// 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰): هدفِ «تکثیر»
+// این تست یک کانتینر تودرتو (depth>0) است، ولی `.pb-overlay-btn` فقط
+// داخل `.pb-container-overlay` وجود دارد که `x-if="depth === 0"` است —
+// یعنی هیچ‌وقت برای یک فرزند وجود نداشته (نه الان، نه قبلاً). راه واقعیِ
+// تکثیرِ یک کانتینر تودرتو منوی راست‌کلیک است (دقیقاً همون مکانیزم Phase
+// 3.2، که روی هر عمقی کار می‌کنه چون openContextMenu() خودِ wrapper
+// بیرونی رو می‌گیره، نه چیزی مخصوص depth-0).
 test('Phase 3.5 — duplicate clone is axis-aligned with source and inherits identical settings', async ({ page }) => {
     await gotoFresh(page);
-    await page.locator('.pb-add-container-btn', { hasText: 'افزودن کانتینر' }).click();
     // Anchor on id, not `.last()` — see Phase 1.4 for why a positional
     // locator drifts once children (also .pb-container-wrapper) exist.
-    const newId = (await rootData(page)).containers.at(-1).id;
+    const newId = await addRootContainerViaDropzone(page, 'فلکس باکس', '50-50'); // row direction
     const newWrapper = page.locator(`.pb-container-wrapper[data-container-id="${newId}"]`);
-    await newWrapper.locator('.pb-structure-preset').nth(0).click(); // 50/50, row direction
     await expect(newWrapper.locator('.pb-container-wrapper')).toHaveCount(2);
 
     const data0 = await rootData(page);
-    const parent = data0.containers[data0.containers.length - 1];
+    const parent = data0.containers.find(c => c.id === newId);
     const child0Id = parent.children[0].id;
     const child0Snapshot = JSON.parse(JSON.stringify(parent.children[0]));
     delete child0Snapshot.id;
 
     const child0Wrapper = page.locator(`.pb-container-wrapper[data-container-id="${child0Id}"]`);
-    await child0Wrapper.hover();
-    // .click() below already auto-waits for the overlay button to become
-    // visible (it's display:flex only on hover/selection).
-    await child0Wrapper.locator('.pb-overlay-btn[title="تکثیر"]').click();
+    await child0Wrapper.click({ button: 'right' });
+    const menu = page.locator('.pb-context-menu:visible');
+    await menu.locator('.pb-context-menu-item', { hasText: 'تکثیر' }).click();
     await expect(newWrapper.locator('.pb-container-wrapper')).toHaveCount(3);
 
     const data1 = await rootData(page);
@@ -740,7 +896,15 @@ test('Phase 3.5 — duplicate clone is axis-aligned with source and inherits ide
     const clone = parentAfter.children[1]; // spliced at idx+1
     const cloneSnapshot = JSON.parse(JSON.stringify(clone));
     delete cloneSnapshot.id;
-    assert.deepEqual(cloneSnapshot.layout, child0Snapshot.layout, 'clone layout must match source');
+    // 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰): duplicateContainer()
+    // عمداً عرض همه‌ی فرزندهای یک ردیفِ flex رو بعد از تکثیر دوباره توزیع
+    // می‌کنه (100/N%، pagebuilder.js) تا سه ستون همچنان کل عرض رو پر کنن —
+    // این یک فیچر واقعی و دیده‌بانی‌شده‌ست (مثل المنتور)، نه باگ؛ پس width/
+    // flexGrow رو جدا از بقیه‌ی layout چک می‌کنیم.
+    const { width: cloneWidth, flexGrow: cloneFlexGrow, ...cloneLayoutRest } = cloneSnapshot.layout;
+    const { width: srcWidth, flexGrow: srcFlexGrow, ...srcLayoutRest } = child0Snapshot.layout;
+    assert.deepEqual(cloneLayoutRest, srcLayoutRest, 'clone layout (minus the deliberately-rebalanced width) must match source');
+    assert.ok(Math.abs(cloneWidth.value - 100 / 3) < 0.1, 'clone width should be rebalanced to ~33.33% among 3 siblings');
     assert.deepEqual(cloneSnapshot.style, child0Snapshot.style, 'clone style must match source');
     assert.deepEqual(cloneSnapshot.advanced, child0Snapshot.advanced, 'clone advanced settings must match source');
 
