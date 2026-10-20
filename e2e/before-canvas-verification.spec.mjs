@@ -1,13 +1,60 @@
 import { test, expect } from './_fixtures.mjs';
+import { execFile } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 // Verification script for the inline "insert before" canvas on root
 // containers — Chrome extension automation wasn't available in this
 // session, so this Playwright spec substitutes for the manual Step 4
-// checklist. Not meant to be permanent regression coverage; delete after
-// the feature is confirmed working (or keep if useful — reviewer's call).
+// checklist. Kept as permanent regression coverage (reviewer's call).
+//
+// 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰): این فایل از قبل
+// هیچ لاگینی نداشت و مستقیم به `/builder/6` (یک صفحه‌ی واقعی و ثابت در DB،
+// نه یک‌بارمصرف) می‌رفت — از همون امنیتی‌سازیِ ۲۰۲۶-۱۰-۰۴
+// (`['auth','admin']` روی `/builder/{page}`)، این همیشه بی‌صدا به `/login`
+// ریدایرکت می‌شد و هر ۵ تست این فایل از ریشه fail می‌شدن. رفع شد با همون
+// الگوی کاربر/صفحه‌ی یک‌بارمصرف که بقیه‌ی specهای فعلی پروژه استفاده می‌کنن.
 
-const PAGE_ID = 6;
-const BUILDER_URL = `/builder/${PAGE_ID}`;
+const execFileAsync = promisify(execFile);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const RUN = 'e2ebc' + Date.now().toString(36);
+const EMAIL = `${RUN}@example.test`;
+const PASSWORD = 'e2e-pass-12345';
+
+async function tinker(php) {
+    const { stdout } = await execFileAsync('php', ['artisan', 'tinker', '--execute', php], { cwd: ROOT, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
+    return stdout.trim().split('\n').pop();
+}
+
+let PAGE_ID;
+
+test.beforeAll(async () => {
+    const out = await tinker(`
+        $u = \\App\\Models\\User::create(['name' => '${RUN}', 'email' => '${EMAIL}', 'password' => \\Hash::make('${PASSWORD}')]);
+        \\Spatie\\Permission\\Models\\Role::findOrCreate('admin', 'web'); $u->assignRole('admin');
+        $p = \\App\\Models\\Page::create(['title' => 'E2E Before-Canvas Scratch', 'slug' => 'e2ebc-page-' . uniqid(), 'content' => '', 'status' => 'draft', 'config' => ['version' => '1.0', 'containers' => []]]);
+        echo 'PAGE_ID=' . $p->id;
+    `);
+    PAGE_ID = out.match(/PAGE_ID=(\d+)/)[1];
+});
+
+test.afterAll(async () => {
+    await tinker(`
+        \\App\\Models\\User::where('email', '${EMAIL}')->forceDelete();
+        \\App\\Models\\Page::find(${PAGE_ID})?->forceDelete();
+        echo 'cleaned';
+    `);
+});
+
+test.beforeEach(async ({ page }) => {
+    await page.goto('/login');
+    const form = page.locator('form').filter({ has: page.locator('input[type=password]') }).first();
+    await form.locator('input[type=email]').fill(EMAIL);
+    await form.locator('input[type=password]').fill(PASSWORD);
+    await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('/login')), form.locator('button[type=submit]').click()]);
+});
 
 async function waitForAlpineReady(page) {
     await page.waitForFunction(() => {
@@ -17,7 +64,7 @@ async function waitForAlpineReady(page) {
 }
 
 async function resetPageConfig(page) {
-    await page.goto(BUILDER_URL);
+    await page.goto(`/builder/${PAGE_ID}`);
     await page.waitForSelector('#pb-canvas', { timeout: 10000 });
     await waitForAlpineReady(page);
     await page.evaluate(() => {
@@ -57,6 +104,23 @@ async function addRootContainers(page, n) {
     return ids;
 }
 
+// 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر «این دو تست رو بررسی کن»،
+// ۲۰۲۶-۱۰-۲۰): یک preset مثل c100 یک کانتینر ریشه با دقیقاً یک فرزندِ
+// تودرتوی خالی می‌سازد که کاملاً (لبه‌به‌لبه) فضای ریشه را می‌پوشاند. آن
+// فرزندِ خالی خودش همیشه یک دکمه‌ی «+» ماندگار و وسط‌چین دارد
+// (`.pb-col-empty-add`/`.pb-col-add-btn`، container-node.blade.php) که
+// دقیقاً روی مرکز باکسِ ریشه هم می‌افتد و `@click.stop` دارد — کلیک روی
+// مرکز ریشه (پیش‌فرض Playwright) هیچ‌وقت به selectContainer() خودِ ریشه
+// نمی‌رسد، فقط تبِ «المان‌ها» را باز می‌کند. کلیک نزدیک گوشه‌ی بالا-چپِ
+// ریشه (بیرون از ناحیه‌ی وسط‌چینِ آن دکمه) دقیقاً همون چیزیه که واقعاً
+// selectContainer() ریشه را صدا می‌زند — با تست مستقیم روی DOM واقعی
+// تأیید شد.
+async function clickToSelectRoot(page, id) {
+    const wrapper = page.locator(`.pb-container-wrapper[data-container-id="${id}"]`);
+    await wrapper.click({ position: { x: 3, y: 3 } });
+    await expect(wrapper).toHaveClass(/pb-selected/);
+}
+
 test('Before-canvas: hidden by default, opens above the clicked root container only', async ({ page }) => {
     await resetPageConfig(page);
     const [idA, idB, idC] = await addRootContainers(page, 3);
@@ -68,7 +132,7 @@ test('Before-canvas: hidden by default, opens above the clicked root container o
     // selected (.pb-selected) — there's no real :hover reveal wired up yet,
     // just the always-present opacity:0/pointer-events:none default. Select
     // B first, exactly like a real user would click it before using the chip.
-    await page.locator(`.pb-container-wrapper[data-container-id="${idB}"]`).click();
+    await clickToSelectRoot(page, idB);
     const overlayBtnB = page.locator(`.pb-container-wrapper[data-container-id="${idB}"] > .pb-container-overlay .pb-overlay-btn[title="افزودن کانتینر قبل"]`);
     await overlayBtnB.click();
 
@@ -92,11 +156,20 @@ test('Before-canvas: hidden by default, opens above the clicked root container o
     // "the" canvas element, walk out from the one that's actually visible:
     // its own next sibling must be B's wrapper, and the previous
     // .pb-root-fragment (A's) must be the one right before it.
+    //
+    // 🐛 رفع باگ واقعی (یافت‌شده با گزارش کاربر، ۲۰۲۶-۱۰-۲۰): از زمانی که
+    // این تست نوشته شده، معماری «mount» عوض شده (سرعت/عملکرد، ادامه‌ی
+    // ویژگی «عناصر سازنده صفحه بدون سئو») — خودِ `.pb-container-wrapper`ی
+    // که data-container-id دارد مستقیماً sibling این before-canvas نیست،
+    // بلکه یک لایه‌ی واسطِ `.pb-node-mount` (بدون هیچ data-container-id
+    // خودش) بینشان هست و wrapper واقعی یک سطح داخل آن mount قرار دارد —
+    // تأیید مستقیم با بازرسی DOM واقعی. چک باید از همون لایه رد بشه.
     const placement = await page.evaluate((idB) => {
         const visibleCanvas = document.querySelector('.pb-root-fragment > .pb-empty-canvas.pb-between-containers[style*="display: block"], .pb-root-fragment > .pb-empty-canvas.pb-between-containers:not([style*="display: none"])');
         if (!visibleCanvas) return { found: false };
         const fragment = visibleCanvas.parentElement;
-        const nextWrapper = visibleCanvas.nextElementSibling;
+        const nextMount = visibleCanvas.nextElementSibling;
+        const nextWrapper = nextMount ? nextMount.querySelector('[data-container-id]') : null;
         const prevFragment = fragment.previousElementSibling;
         return {
             found: true,
@@ -129,7 +202,7 @@ test('Before-canvas: choosing a flex preset inserts a new container directly bef
     await resetPageConfig(page);
     const [idA, idB] = await addRootContainers(page, 2);
 
-    await page.locator(`.pb-container-wrapper[data-container-id="${idB}"]`).click();
+    await clickToSelectRoot(page, idB);
     await page.locator(`.pb-container-wrapper[data-container-id="${idB}"] > .pb-container-overlay .pb-overlay-btn[title="افزودن کانتینر قبل"]`).click();
     await page.locator('.pb-root-fragment > .pb-empty-canvas.pb-between-containers:visible .pb-empty-canvas-add').click();
     await page.locator('.pb-root-fragment > .pb-empty-canvas.pb-between-containers:visible .pb-layout-type-option', { hasText: 'فلکس باکس' }).click();
@@ -159,7 +232,7 @@ test('Before-canvas: choosing a grid preset inserts a grid container before the 
     await resetPageConfig(page);
     const [idA] = await addRootContainers(page, 1);
 
-    await page.locator(`.pb-container-wrapper[data-container-id="${idA}"]`).click();
+    await clickToSelectRoot(page, idA);
     await page.locator(`.pb-container-wrapper[data-container-id="${idA}"] > .pb-container-overlay .pb-overlay-btn[title="افزودن کانتینر قبل"]`).click();
     await page.locator('.pb-root-fragment > .pb-empty-canvas.pb-between-containers:visible .pb-empty-canvas-add').click();
     await page.locator('.pb-root-fragment > .pb-empty-canvas.pb-between-containers:visible .pb-layout-type-option', { hasText: 'شبکه‌ای' }).click();
