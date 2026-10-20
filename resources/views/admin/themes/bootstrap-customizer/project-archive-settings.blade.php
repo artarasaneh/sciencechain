@@ -11,9 +11,10 @@
      می‌شن — «وبلاگ ‹ تنظیمات بایگانی»/«وبلاگ ‹ تنظیمات برای هر نوشته»/«وبلاگ ‹ صفحه جستجو»/«پروژه‌ها ‹
      تنظیمات برای هر نوشته»/«فروشگاه» هم عیناً همین‌ها رو استفاده می‌کنن؛ @include این‌ها رو از محدوده‌ی
      parent به ارث می‌بره.
-     ⑤ رندر آرشیو پروژه‌ها:  resources/themes/bootstrap-classic/views/frontend/projects/index.blade.php
-                            (مارک‌آپ خودش جدا نشد — این فایل خودش قبلاً مستقل/تک‌منظوره‌ست، عیناً همون
-                            استثنای RULES.md ۴.۱۰.۶ که برای posts/index.blade.php اعمال شده بود)
+     ⑤ رندر آرشیو پروژه‌ها:  resources/themes/bootstrap-classic/views/frontend/partials/_project_archive_listing.blade.php
+                            (بدنه‌ی مشترک؛ یکسان‌سازی ۲۰۲۶-۱۰-۲۰ — مصرف‌کننده‌ها: frontend/projects/index.blade.php
+                            /projects/، frontend/project-category/show.blade.php، frontend/project-tag/show.blade.php؛
+                            این کامنت قبلاً می‌گفت «جدا نشد»، از همان تاریخ دیگر درست نیست — اصلاح شد)
      ⑥ پیش‌نمایش زنده‌ی سایت: resources/themes/bootstrap-classic/views/frontend/partials/_project_archive_settings_preview.blade.php
      نقاط اتصال مشترک (فقط یک خط، معمولاً دست نزن): @include همین فایل در bootstrap-customizer.blade.php؛
      import/صدا زدن در bootstrap-customizer.js؛ @include ⑥ در layouts/app.blade.php قالب + شاخه‌ی
@@ -188,6 +189,13 @@
 
     <div class="pbc-field">
         <div class="pbc-field-label">
+            <span>توضیحات بعدی</span>
+            <button type="button" class="pbc-toggle-pill {{ $settings['project_archive_description_after'] ? 'is-active' : '' }}" id="pbcProjectDescriptionAfter">{{ $settings['project_archive_description_after'] ? 'فعال' : 'غیرفعال' }}</button>
+        </div>
+    </div>
+
+    <div class="pbc-field">
+        <div class="pbc-field-label">
             <span>نگهدارنده</span>
             <button type="button" class="pbc-toggle-pill {{ $settings['project_placeholder_enabled'] ? 'is-active' : '' }}" id="pbcProjectPlaceholderEnabled">{{ $settings['project_placeholder_enabled'] ? 'فعال' : 'غیرفعال' }}</button>
         </div>
@@ -229,7 +237,6 @@
                 <option value="title" {{ $settings['project_orderby'] === 'title' ? 'selected' : '' }}>عنوان</option>
                 <option value="random" {{ $settings['project_orderby'] === 'random' ? 'selected' : '' }}>تصادفی</option>
                 <option value="menu_order" {{ $settings['project_orderby'] === 'menu_order' ? 'selected' : '' }}>ترتیب منو</option>
-                <option value="comments" {{ $settings['project_orderby'] === 'comments' ? 'selected' : '' }}>دیدگاه ها</option>
             </select>
         </div>
     </div>

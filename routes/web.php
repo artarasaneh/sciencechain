@@ -5,7 +5,6 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Admin\ThemeCustomizerController;
-use App\Http\Controllers\Admin\BootstrapThemeCustomizerController;
 use App\Http\Controllers\Admin\BootstrapCustomizerController;
 use App\Http\Controllers\Admin\CommentController as AdminCommentController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -220,8 +219,6 @@ Route::prefix('admin')
         Route::post('themes/{theme}/activate', [ThemeController::class, 'activate'])->name('themes.activate');
         Route::get('themes/customize', [ThemeCustomizerController::class, 'edit'])->name('themes.customize');
         Route::post('themes/customize', [ThemeCustomizerController::class, 'update'])->name('themes.customize.update');
-        Route::get('themes/customize-bootstrap', [BootstrapThemeCustomizerController::class, 'edit'])->name('themes.customize.bootstrap');
-        Route::post('themes/customize-bootstrap', [BootstrapThemeCustomizerController::class, 'update'])->name('themes.customize.bootstrap.update');
         Route::get('themes/bootstrap-classic/customizer', [BootstrapCustomizerController::class, 'edit'])->name('themes.bootstrap.customizer');
         Route::post('themes/bootstrap-classic/customizer', [BootstrapCustomizerController::class, 'update'])->name('themes.bootstrap.customizer.update');
         // «تایپوگرافی ‹ بارگذاری فونت‌های دلخواه» — آپلود فایل فونت (App\Support\CustomFonts)

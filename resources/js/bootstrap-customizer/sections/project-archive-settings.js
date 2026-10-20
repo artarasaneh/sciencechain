@@ -53,6 +53,7 @@ export function projectArchiveSettingsDraft() {
         project_sidebar: window.pbcInitialProjectSidebar || 'default',
         project_pattern: window.pbcInitialProjectPattern || '',
         project_archive_description: document.getElementById('pbcProjectArchiveDescription').value,
+        project_archive_description_after: document.getElementById('pbcProjectDescriptionAfter').classList.contains('is-active'),
         project_placeholder_enabled: document.getElementById('pbcProjectPlaceholderEnabled').classList.contains('is-active'),
         project_dual_image_height: document.getElementById('pbcProjectDualImageHeight').classList.contains('is-active'),
         project_posts_per_page: +document.getElementById('pbcProjectPostsPerPageNum').value,
@@ -71,6 +72,7 @@ function sendProjectArchiveSettingsPreview(draft, sendPreview) {
     sendPreview('project_archive', {
         title: draft.project_archive_title,
         description: draft.project_archive_description,
+        descAfter: draft.project_archive_description_after,
         titleType: draft.project_title_type,
         titleImage: draft.project_title_image,
         titleShortcode: draft.project_title_shortcode,
@@ -180,6 +182,7 @@ export function initProjectArchiveSettingsSection({ draft, sendPreview, wireText
     document.getElementById('pbcProjectArchiveDescription').addEventListener('input', function () {
         draft.project_archive_description = this.value;
     });
+    wirePillToggle('pbcProjectDescriptionAfter', 'project_archive_description_after');
     wirePillToggle('pbcProjectPlaceholderEnabled', 'project_placeholder_enabled');
     wirePillToggle('pbcProjectDualImageHeight', 'project_dual_image_height');
     wireNumRangePair('pbcProjectPostsPerPageNum', 'pbcProjectPostsPerPageRange', 'project_posts_per_page', true);

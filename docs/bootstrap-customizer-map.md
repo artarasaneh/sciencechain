@@ -18,8 +18,6 @@
 - `app/Http/Controllers/Admin/BootstrapCustomizerController.php` — پنل کامل
   سفارشی‌سازی قالب bootstrap-classic (رنگ‌ها، تایپوگرافی، سربرگ، پاورقی،
   فهرست‌ها، ابزارک‌ها، ...)
-- `app/Http/Controllers/Admin/BootstrapThemeCustomizerController.php` —
-  نسخه‌ی جداگانه/اولیه (بررسی کن هنوز استفاده می‌شه یا legacy مونده)
 - `app/Http/Controllers/Admin/ThemeCustomizerController.php` — کاستومایزر
   قالب RedShop (پیش‌فرض سایت)، جدا از بوت‌استرپ
 
@@ -33,8 +31,6 @@
 ## Views
 - `resources/views/admin/themes/bootstrap-customizer.blade.php` — شِل کامل
   پنل بوت‌استرپ کاستومایزر (صفحه‌ی مستقل، بدون لایوت ادمین)
-- `resources/views/admin/themes/customize-bootstrap.blade.php` — صفحه‌ی
-  سفارشی‌سازی BootstrapThemeCustomizerController
 - `resources/views/admin/themes/customize.blade.php` — صفحه‌ی سفارشی‌سازی
   RedShop
 - `resources/views/admin/themes/index.blade.php` — لیست قالب‌های سراسری سایت

@@ -25235,7 +25235,79 @@ binding چندکلمه‌ای `{project_category}` با پارامتر کنتر�
 
 ---
 
+## «چک نهایی» دوم — کل بخش سفارشی‌سازی (۵۱ زیربخش) با ۶ فورک موازی — ۲۰۲۶-۱۰-۲۰
+
+درخواست کاربر: «کل بخش سفارشی‌سازی رو از ابتدا تا انتها بررسی کن و اگر باگ، خطا، کار ناتمام، اشکال،
+مغایرت، ناهماهنگی، المان خالی دیدی اطلاع بده». پاس دوم regression/consistency (بعد از «چک نهایی» اول
+۲۰۲۶-۱۰-۱۹ و فیچر taxonomy پروژه‌ها همین روز) با ۶ فورک موازی، هرکدام یک خوشه‌ی منطقی از ۵۱ زیربخش پنل
+با چک‌لیست کامل ۱۶تایی `docs/CUSTOMIZER-AUDIT-PROMPT.md` بخش ۲:
+
+- فورک ۱ (عمومی ۱۰ زیربخش + منوها): صفر یافته‌ی جدید.
+- فورک ۲ (تایپوگرافی + ۱۱ زیربخش سربرگ): صفر یافته‌ی جدید.
+- فورک ۳ (پاورقی + ابزارک‌ها + CSS اضافی): صفر باگ؛ فقط یک ایراد مستندسازی («۷ زیربخش» پاورقی در
+  `docs/CUSTOMIZER-AUDIT-PROMPT.md` اشتباه بود، واقعاً ۶ تاست — تصحیح شد).
+- فورک ۴ (وبلاگ + پروژه‌ها، شامل مقایسه‌ی parity taxonomy جدید پروژه‌ها در برابر وبلاگ): ۲ یافته‌ی واقعی
+  (پایین‌تر).
+- فورک ۵ (فروشگاه ۱۰ زیربخش): صفر یافته‌ی جدید؛ فقط تأیید یک باگ کم‌ریسک قبلاً ثبت‌شده
+  (`shop_single_disable_features`).
+- فورک ۶ (هویت سایت + تنظیمات برگه خانه + یکپارچگی سطح کل سیستم): صفر یافته در دو بخش هدف؛ ۱ یافته‌ی
+  مهم در پاس یکپارچگی (پایین‌تر). کل Pest ۷۴۲/۷۴۲ سبز تأیید شد.
+
+### 🐛 باگ‌های واقعی رفع‌شده (هر سه با تصمیم کاربر — `AskUserQuestion`، گزینه‌ی Recommended هر سه بار)
+
+1. **«پروژه‌ها ‹ تنظیمات بایگانی» ‹ ترتیب نمایش ‹ «دیدگاه‌ها» خاموش بی‌اثر بود** —
+   `app/Support/ProjectArchiveSettings.php::orderedQuery()` هیچ شاخه‌ای برای `comments` نداشت (مدل
+   `Project` رابطه‌ی دیدگاه ندارد؛ فقط `Post` دارد) ⇒ انتخاب این گزینه خاموش به ترتیب پیش‌فرض می‌افتاد.
+   ضمن بررسی مشخص شد قانون سرور `project_orderby` از ثابت مشترک `BLOG_SEARCH_SORT_BY_OPTIONS` (برای
+   «وبلاگ ‹ صفحه جستجو») بازاستفاده می‌شد که **شامل `menu_order` نیست** — یعنی انتخاب «ترتیب منو» (گزینه‌ای
+   که خودِ دراپ‌داون این پنل و `orderedQuery()` واقعاً پشتیبانی می‌کنند) کل «انتشار» را ۴۲۲ می‌کرد؛ یک باگ
+   واقعی مستقل که ضمن رفع اول پیدا شد. تصمیم کاربر: حذف «دیدگاه‌ها» از دراپ‌داون (Recommended). رفع: ثابت
+   اختصاصی جدید `PROJECT_ARCHIVE_SORT_BY_OPTIONS` (بدون `comments`، با `menu_order`) در
+   `BootstrapCustomizerController.php`؛ گزینه‌ی «دیدگاه ها» از `project-archive-settings.blade.php` حذف
+   شد. تست: `project_orderby now accepts menu_order (previously 422) and no longer accepts the dead
+   comments option`.
+2. **پنل «پروژه‌ها ‹ تنظیمات بایگانی» فاقد توگل «توضیحات بعدی» بود** (parity با وبلاگ) — محل نمایش
+   توضیح دسته‌بندی/برچسب پروژه همیشه بالای لیست بود، بدون هیچ کامنتی که این تفاوت را عمدی اعلام کند.
+   تصمیم کاربر: توگل مشابه وبلاگ اضافه شود (Recommended). رفع: `ProjectArchiveSettings::descriptionAfter()`
+   (عیناً `BlogArchiveSettings::descriptionAfter()`)؛ Setting جدید
+   `bootstrap_theme_project_archive_description_after` (default/rules/apply در کنترلر)؛ توگل در پنل؛
+   کلید `project_archive_description_after` در draft JS + پیلود پیش‌نمایش (`descAfter`)؛
+   `_project_archive_listing.blade.php` دو شاخه‌ی شرطی (بالا/پایین گرید+صفحه‌بندی) با دو spanِ لنگر
+   (`bsProjDescTop`/`bsProjDescBottom`، عیناً الگوی وبلاگ)؛ `_project_archive_settings_preview.blade.php`
+   منطق جابه‌جایی DOM اضافه شد (مثل `bscBlogArchiveSettingsPreview`) بدون حذف منطق قبلی به‌روزرسانی متن
+   زنده (پروژه برخلاف وبلاگ یک فیلد آزاد «توضیحات بایگانی» هم دارد که وبلاگ ندارد — حفظ شد). تست:
+   `description_after moves the archive description from before to after the grid+pagination`.
+3. **صفحه‌ی قدیمی و یتیم `/admin/themes/customize-bootstrap` هنوز زنده بود** (ریسک data-integrity) —
+   `BootstrapThemeCustomizerController`، هیچ لینک UI به آن نمی‌رسید (دکمه‌ی «سفارشی‌سازی» در
+   `admin/themes/index.blade.php` به پنل اصلی ۵۱بخشی می‌رود) اما با آدرس مستقیم قابل‌دسترسی بود و فرم
+   دو-فیلدی‌اش مستقیماً همان دو Setting رنگ پنل اصلی (`bootstrap_theme_primary_color`,
+   `bootstrap_theme_footer_bg_color`) را بدون پیش‌نمایش/dirty-tracking می‌نوشت ⇒ می‌توانست بی‌صدا رنگ واقعی
+   سایت را رونویسی کند. تصمیم کاربر: حذف کامل (Recommended). رفع: route (هر دو GET/POST)، کنترلر، و ویو
+   حذف شدند؛ `docs/bootstrap-customizer-map.md` به‌روز شد. تست:
+   `the orphaned legacy customize-bootstrap route no longer exists`.
+
+### تست
+کل Pest **۷۴۲ → ۷۴۵ سبز** (۳ تست جدید در `CustomizerProjectArchiveSettingsTest.php`، به‌علاوه ۲ فیلد
+جدید در تست موجود «هر فیلد persist می‌شود»)؛ `npm run build` + `php artisan view:clear` اجرا شد.
+
+### فایل‌های تغییریافته
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (ویرایش — ثابت/rule/apply جدید)
+- `app/Http/Controllers/Admin/BootstrapThemeCustomizerController.php` (حذف)
+- `app/Support/ProjectArchiveSettings.php` (ویرایش — `descriptionAfter()`)
+- `resources/js/bootstrap-customizer/sections/project-archive-settings.js` (ویرایش)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_project_archive_listing.blade.php` (ویرایش)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_project_archive_settings_preview.blade.php` (ویرایش)
+- `resources/views/admin/themes/bootstrap-customizer/project-archive-settings.blade.php` (ویرایش)
+- `resources/views/admin/themes/customize-bootstrap.blade.php` (حذف)
+- `routes/web.php` (ویرایش — حذف ۲ route یتیم)
+- `docs/bootstrap-customizer-map.md`، `docs/CUSTOMIZER-AUDIT-PROMPT.md` (ویرایش)
+- `tests/Feature/CustomizerProjectArchiveSettingsTest.php` (ویرایش)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
+
+- بوت‌استرپ کاستومایزر ‹ «عمومی» ‹ ۱۰ زیربخش باقی‌مانده — هر ۱۰ تا از ۲۰۲۶-۱۰-۱۵ قبلاً جداسازی کامل ۴.۱۰ داشتن (tracker به‌اشتباه «audit نشده» نشونشون می‌داد، اصلاح شد)؛ 🐛 ۲ باگ data-URI از قبل مستند رفع شد: «برچسب سفید ‹ آیکون منو/تصویر قالب» و «بارگذاری صفحه ‹ تصویر» به آپلود واقعی تبدیل شدن (`App\Support\BrandingImageUpload`)، `wireImageUploadField` مرده‌ی مونولیت حذف شد؛ یافته‌ی طراحی گزارش‌شده این ردیف («نوار کناری» Honest Gap) در ردیف بعدی همین روز اصلاح شد: کامنت کهنه بود، خودِ فیچر واقعی بود؛ ۲ تست جدید، همه سبز — ۲۰۲۶-۱۰-۱۹
 
 - بوت‌استرپ کاستومایزر ‹ «ابزارک‌ها» — جداسازی ۴.۱۰ از قبل کامل بود (نقشه‌ی کامل در widgets.blade.php/widgets.js از قبل)؛ audit E2E واقعی زنجیره‌ی افزودن/کپی/حذف در پنل customizer صفر باگ نشون داد؛ 🐛 باگ واقعی در کنترلر کلاسیک مجاور رفع شد: `WidgetZoneController::update()` با `StoreWidgetZoneRequest` مشترک، فیلد `name` را required می‌دانست ولی آن فیلد در فرم ویرایش `disabled` است (هیچ‌وقت فرستاده نمی‌شه) ⇒ هر ذخیره‌ی label/description همیشه رد می‌شد ⇒ `UpdateWidgetZoneRequest` مستقل ساخته شد؛ تست جدید `WidgetAdminCrudTest.php` (۱۴ تست، اولین Pest coverage مسیرهای ادمین Widget*، همه سبز) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «تنظیمات برگه خانه» — audit دوم (اولی ۲۰۲۶-۱۰-۰۴ با سطح ۴.۸)، این‌بار جداسازی کامل RULES.md ۴.۱۰ سمت JS (دو بلوک جدای مونولیت — رادیو/دراپ‌داون‌ها + پیش‌نمایش query-reload آیفریم — در یک `sections/home-settings.js` ادغام شدن؛ PHP/Blade از قبل جدا بودن)؛ صفر باگ کد (تأیید دوباره با E2E واقعی)؛ تست جدید `CustomizerHomeSettingsTest.php` (۶ تست، اولین Pest coverage این بخش، همه سبز) — ۲۰۲۶-۱۰-۱۸

@@ -190,6 +190,15 @@ class ProjectArchiveSettings
     }
 
     /**
+     * «توضیحات بعدی»: توضیح دسته/برچسب بعد از پروژه‌ها و صفحه‌بندی به‌جای بالای پروژه‌ها — عیناً
+     * BlogArchiveSettings::descriptionAfter() (parity با وبلاگ، گزارش/تصمیم کاربر ۲۰۲۶-۱۰-۲۰).
+     */
+    public static function descriptionAfter(): bool
+    {
+        return filter_var(self::get('archive_description_after', false), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
      * چکیده: خلاصه‌ی دستی پروژه، وگرنه متن محتوا بدون تگ.
      */
     public static function excerptFor(mixed $project, string $excerptBy, int $excerptLength): string

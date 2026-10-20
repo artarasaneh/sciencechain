@@ -39,6 +39,7 @@ test('every project-archive-settings field is persisted as its own setting on pu
         'project_sidebar' => 'right',
         'project_pattern' => 'pattern-5',
         'project_archive_description' => 'توضیحات تست',
+        'project_archive_description_after' => true,
         'project_placeholder_enabled' => false,
         'project_dual_image_height' => false,
         'project_posts_per_page' => 9,
@@ -64,6 +65,7 @@ test('every project-archive-settings field is persisted as its own setting on pu
         ->and(Setting::get('bootstrap_theme_project_sidebar'))->toBe('right')
         ->and(Setting::get('bootstrap_theme_project_pattern'))->toBe('pattern-5')
         ->and(Setting::get('bootstrap_theme_project_archive_description'))->toBe('توضیحات تست')
+        ->and(Setting::get('bootstrap_theme_project_archive_description_after'))->toBe('1')
         ->and(Setting::get('bootstrap_theme_project_placeholder_enabled'))->toBe('0')
         ->and(Setting::get('bootstrap_theme_project_dual_image_height'))->toBe('0')
         ->and(Setting::get('bootstrap_theme_project_posts_per_page'))->toBe('9')
@@ -376,4 +378,67 @@ test('project title_type overrides the global title bar on the project archive o
 
     Setting::set('bootstrap_theme_project_title_type', 'default');
     Setting::set('bootstrap_theme_title_breadcrumb_type', 'default');
+});
+
+/**
+ * ✅ فیچر واقعی شد («چک نهایی» کل بخش سفارشی‌سازی ۲۰۲۶-۱۰-۲۰ — تصمیم صریح کاربر: «توگل مشابه وبلاگ
+ * اضافه شود»). پنل «پروژه‌ها ‹ تنظیمات بایگانی» توگل «توضیحات بعدی» وبلاگ (BlogArchiveSettings::descriptionAfter)
+ * را نداشت؛ توضیح همیشه بالای لیست رندر می‌شد. عیناً منطق BlogArchiveSettings پورت شد.
+ */
+test('description_after moves the archive description from before to after the grid+pagination', function () {
+    pasActingAdmin($this);
+    pasCreatePublishedProjects(1);
+    Setting::set('bootstrap_theme_project_archive_description', 'توضیح جابه‌جاشونده');
+
+    Setting::set('bootstrap_theme_project_archive_description_after', '0');
+    $before = $this->get('/projects')->assertOk()->getContent();
+    expect(substr_count($before, 'id="bsProjDesc"'))->toBe(1)
+        ->and(strpos($before, 'توضیح جابه‌جاشونده'))->toBeLessThan(strpos($before, 'id="bsProjGrid"'))
+        ->and($before)->toMatch('/class="text-muted mb-4 bs-proj-desc" id="bsProjDesc"/');
+
+    Setting::set('bootstrap_theme_project_archive_description_after', '1');
+    $after = $this->get('/projects')->assertOk()->getContent();
+    expect(substr_count($after, 'id="bsProjDesc"'))->toBe(1)
+        ->and(strpos($after, 'توضیح جابه‌جاشونده'))->toBeGreaterThan(strpos($after, 'id="bsProjGrid"'))
+        ->and($after)->toMatch('/class="text-muted mt-4 mb-0 bs-proj-desc" id="bsProjDesc"/');
+
+    Setting::set('bootstrap_theme_project_archive_description_after', '0');
+});
+
+/**
+ * 🐛 رفع شد («چک نهایی» ۲۰۲۶-۱۰-۲۰): قانون سرور `project_orderby` از BLOG_SEARCH_SORT_BY_OPTIONS
+ * (مشترک با «وبلاگ ‹ صفحه جستجو») بازاستفاده می‌شد که شامل «menu_order» نیست — یعنی انتخاب «ترتیب منو»
+ * (گزینه‌ای که خودِ دراپ‌داون این پنل و ProjectArchiveSettings::orderedQuery() از آن پشتیبانی می‌کنند) کل
+ * «انتشار» را ۴۲۲ می‌کرد. همچنین «دیدگاه‌ها» (comments) در دراپ‌داون بود ولی مدل Project رابطه‌ی دیدگاه
+ * ندارد ⇒ خاموش به ترتیب پیش‌فرض می‌افتاد؛ گزینه از دراپ‌داون و قانون سرور حذف شد.
+ */
+test('project_orderby now accepts menu_order (previously 422) and no longer accepts the dead comments option', function () {
+    pasActingAdmin($this);
+
+    $this->postJson('/admin/themes/bootstrap-classic/customizer', pasBase() + ['project_orderby' => 'menu_order'])
+        ->assertOk();
+    expect(Setting::get('bootstrap_theme_project_orderby'))->toBe('menu_order');
+
+    $this->postJson('/admin/themes/bootstrap-classic/customizer', pasBase() + ['project_orderby' => 'comments'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['project_orderby']);
+
+    expect(str_contains(
+        file_get_contents(resource_path('views/admin/themes/bootstrap-customizer/project-archive-settings.blade.php')),
+        'دیدگاه ها'
+    ))->toBeFalse();
+
+    Setting::set('bootstrap_theme_project_orderby', 'default');
+});
+
+/**
+ * 🐛 رفع شد («چک نهایی» ۲۰۲۶-۱۰-۲۰): صفحه‌ی قدیمی و یتیم `/admin/themes/customize-bootstrap`
+ * (BootstrapThemeCustomizerController) هیچ لینک UI نداشت اما مستقیماً و بدون پیش‌نمایش/dirty-tracking
+ * همان دو کلید رنگِ پنل اصلی («عمومی ‹ رنگ‌ها») را می‌نوشت — ریسک رونویسی بی‌صدای رنگ واقعی سایت. حذف
+ * کامل شد (route + کنترلر + ویو).
+ */
+test('the orphaned legacy customize-bootstrap route no longer exists', function () {
+    pasActingAdmin($this);
+    expect(\Illuminate\Support\Facades\Route::has('admin.themes.customize.bootstrap'))->toBeFalse();
+    $this->get('/admin/themes/customize-bootstrap')->assertNotFound();
 });

@@ -44,6 +44,7 @@
     $bsPjExcerpt = fn ($p) => \App\Support\ProjectArchiveSettings::excerptFor($p, $bsPjExcerptBy, $bsPjExcerptLen);
     $bsPjLayout = \App\Support\ProjectArchiveSettings::layout(\App\Support\ProjectArchiveSettings::pattern(), \App\Support\ProjectArchiveSettings::dualImageHeight());
     $bsPjDesc = $bsPjArchiveDesc !== '' ? $bsPjArchiveDesc : \App\Support\ProjectArchiveSettings::archiveDescription();
+    $bsPjDescAfter = \App\Support\ProjectArchiveSettings::descriptionAfter();
     $bsPjIsAdmin = auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']);
 @endphp
 @include('frontend.partials._title_bar', ['bsTbTitle' => $bsPjArchiveTbTitle, 'bsTbCrumbs' => $bsPjArchiveTbCrumbs])
@@ -61,7 +62,11 @@
         </ol>
     </nav>
     <h1 class="h4 mb-2 bs-tb-inline" id="bsProjTitle" style="overflow-wrap:break-word;word-break:break-word;{{ $bsPjTitleOff ? 'display:none' : '' }}">{!! $bsPjArchiveH1Html ?? e($bsPjArchiveTbTitle) !!}</h1>
-    <p class="text-muted mb-4 bs-proj-desc" id="bsProjDesc" style="overflow-wrap:break-word;word-break:break-word;{{ $bsPjDesc === '' ? 'display:none' : '' }}">{{ $bsPjDesc }}</p>
+    <span id="bsProjDescTop" hidden></span>
+    {{-- «توضیحات بعدی»: بالای گرید یا («توضیحات بعدی» فعال) بعد از گرید+صفحه‌بندی — عیناً وبلاگ --}}
+    @if(! $bsPjDescAfter)
+        <p class="text-muted mb-4 bs-proj-desc" id="bsProjDesc" style="overflow-wrap:break-word;word-break:break-word;{{ $bsPjDesc === '' ? 'display:none' : '' }}">{{ $bsPjDesc }}</p>
+    @endif
     @php $bsSbc = bs_sidebar_classes($bsPjSb); @endphp
     <div class="row g-4 bs-sbl-row" id="bsBlogRow">
     @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['right'], 'bsSbSide' => 'right'])
@@ -102,6 +107,10 @@
     </div>
     @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['left'], 'bsSbSide' => 'left'])
     </div>
+    @if($bsPjDescAfter)
+        <p class="text-muted mt-4 mb-0 bs-proj-desc" id="bsProjDesc" style="overflow-wrap:break-word;word-break:break-word;{{ $bsPjDesc === '' ? 'display:none' : '' }}">{{ $bsPjDesc }}</p>
+    @endif
+    <span id="bsProjDescBottom" hidden></span>
 </div>
 <style>
     /* «الگو» (ProjectArchiveSettings::layout — عیناً منطق/CSS وبلاگ، فقط پیشوند bs-proj-) */

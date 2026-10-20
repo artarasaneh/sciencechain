@@ -690,6 +690,9 @@ class BootstrapCustomizerController extends Controller
     // «وبلاگ ‹ صفحه جستجو».
     private const BLOG_SEARCH_SORT_ORDER_OPTIONS = ['default', 'asc', 'desc'];
     private const BLOG_SEARCH_SORT_BY_OPTIONS = ['default', 'date', 'id', 'title', 'random', 'comments'];
+    // «پروژه‌ها ‹ تنظیمات بایگانی» — عیناً BLOG_SEARCH_SORT_BY_OPTIONS منهای «comments» (مدل Project رابطه‌ی
+    // دیدگاه ندارد؛ گزینه‌ی «دیدگاه‌ها» قبلاً از همان ثابت بازاستفاده می‌شد و خاموش به پیش‌فرض می‌افتاد — رفع ۲۰۲۶-۱۰-۲۰).
+    private const PROJECT_ARCHIVE_SORT_BY_OPTIONS = ['default', 'date', 'id', 'title', 'random', 'menu_order'];
     private const HEADER_SOCIAL_HINT_POSITIONS = ['default', 'top', 'bottom', 'right', 'left'];
 
     // «فروشگاه ‹ تنظیمات بایگانی» (Capture299).
@@ -4131,6 +4134,7 @@ class BootstrapCustomizerController extends Controller
         $settings['project_sidebar'] = Setting::get('bootstrap_theme_project_sidebar', 'default');
         $settings['project_pattern'] = Setting::get('bootstrap_theme_project_pattern', '');
         $settings['project_archive_description'] = Setting::get('bootstrap_theme_project_archive_description', '');
+        $settings['project_archive_description_after'] = filter_var(Setting::get('bootstrap_theme_project_archive_description_after', false), FILTER_VALIDATE_BOOLEAN);
         $settings['project_placeholder_enabled'] = filter_var(Setting::get('bootstrap_theme_project_placeholder_enabled', true), FILTER_VALIDATE_BOOLEAN);
         $settings['project_dual_image_height'] = filter_var(Setting::get('bootstrap_theme_project_dual_image_height', true), FILTER_VALIDATE_BOOLEAN);
         $settings['project_posts_per_page'] = (int) Setting::get('bootstrap_theme_project_posts_per_page', 6);
@@ -4164,11 +4168,12 @@ class BootstrapCustomizerController extends Controller
         $rules['project_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
         $rules['project_pattern'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_PATTERN_OPTIONS)];
         $rules['project_archive_description'] = ['nullable', 'string', 'max:2000'];
+        $rules['project_archive_description_after'] = ['nullable', 'boolean'];
         $rules['project_placeholder_enabled'] = ['nullable', 'boolean'];
         $rules['project_dual_image_height'] = ['nullable', 'boolean'];
         $rules['project_posts_per_page'] = ['nullable', 'integer', 'min:1', 'max:50'];
         $rules['project_order'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_ORDER_OPTIONS)];
-        $rules['project_orderby'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SEARCH_SORT_BY_OPTIONS)];
+        $rules['project_orderby'] = ['nullable', 'string', 'in:' . implode(',', self::PROJECT_ARCHIVE_SORT_BY_OPTIONS)];
         $rules['project_excerpt_length'] = ['nullable', 'integer', 'min:0', 'max:200'];
         $rules['project_excerpt_by'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_EXCERPT_BY_OPTIONS)];
         $rules['project_readmore_text'] = ['nullable', 'string', 'max:100'];
@@ -4219,6 +4224,9 @@ class BootstrapCustomizerController extends Controller
         }
         if (array_key_exists('project_archive_description', $data)) {
             Setting::set('bootstrap_theme_project_archive_description', $data['project_archive_description']);
+        }
+        if (isset($data['project_archive_description_after'])) {
+            Setting::set('bootstrap_theme_project_archive_description_after', $data['project_archive_description_after'] ? '1' : '0');
         }
         if (isset($data['project_placeholder_enabled'])) {
             Setting::set('bootstrap_theme_project_placeholder_enabled', $data['project_placeholder_enabled'] ? '1' : '0');

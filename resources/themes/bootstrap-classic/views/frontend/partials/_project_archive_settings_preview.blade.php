@@ -67,6 +67,11 @@ function bscProjectArchiveSettingsPreview(pj) {
         pDesc.textContent = dTxt;
         pDesc.style.display = dTxt === '' ? 'none' : '';
     }
+    // «توضیحات بعدی»: توضیح بالای پروژه‌ها یا بعد از گرید+صفحه‌بندی (عیناً وبلاگ، bscBlogArchiveSettingsPreview)
+    if (pDesc) {
+        if (pj.descAfter) { document.getElementById('bsProjDescBottom').before(pDesc); pDesc.className = 'text-muted mt-4 mb-0 bs-proj-desc'; }
+        else { document.getElementById('bsProjDescTop').after(pDesc); pDesc.className = 'text-muted mb-4 bs-proj-desc'; }
+    }
     var pc = document.getElementById('bsProjContainer');
     if (pc && pj.sidebar) { pc.className = (pj.sidebar === 'full-width' ? 'container-fluid px-4 py-4' : 'container py-4') + ' bs-proj-container'; pc.style.maxWidth = pj.sidebar === 'centered' ? '960px' : ''; bscApplyBlogSidebar(pj.sidebar); }
     var pg = document.getElementById('bsProjGrid');
