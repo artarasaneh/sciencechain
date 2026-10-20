@@ -234,60 +234,281 @@ if (!function_exists('pbPointerAnimationCss')) {
 
 // ── LOOP GRID — کوئری واقعی + تگ‌های پویا ──────────────────────────────────
 
+if (!function_exists('pbApplyLoopDateFilter')) {
+    // ادامه ۱۸۱ — فیلتر «تاریخ» کوئری «شبکه حلقه»، ۷ گزینه‌ی تأییدشده‌ی
+    // کاربر از پنل واقعی المنتور (لیست دقیق از خودِ کاربر، نه حدس). ستون
+    // تاریخ همیشه واقعی منبعه: published_at برای posts/products/projects،
+    // created_at برای pages چون Page ستون published_at ندارد (چک‌شده با
+    // Schema::getColumnListing).
+    function pbApplyLoopDateFilter($query, string $column, string $filter, string $from, string $to): void {
+        $now = now();
+        switch ($filter) {
+            case 'last-day': $query->where($column, '>=', $now->copy()->subDay()); break;
+            case 'last-week': $query->where($column, '>=', $now->copy()->subWeek()); break;
+            case 'last-month': $query->where($column, '>=', $now->copy()->subMonth()); break;
+            case 'last-3-months': $query->where($column, '>=', $now->copy()->subMonths(3)); break;
+            case 'last-year': $query->where($column, '>=', $now->copy()->subYear()); break;
+            case 'custom':
+                if ($from !== '') $query->where($column, '>=', $from);
+                if ($to !== '') $query->where($column, '<=', $to . ' 23:59:59');
+                break;
+            case 'all':
+            default:
+                break;
+        }
+    }
+}
+
+if (!function_exists('pbExtractLoopIncludeCriteria')) {
+    // «شامل بر اساس» (includeBy) چند معیار جدا داره: {type:'term', items:[...]}
+    // و {type:'author', items:[...]} — این تابع هر دو نوع رو از هم جدا و
+    // شناسه‌ها رو یکدست می‌کنه، مستقل از این‌که منبع posts/products/projects
+    // باشه (شکل includeBy برای هر سه یکسانه).
+    function pbExtractLoopIncludeCriteria(array $includeBy): array {
+        $termIds = []; $authorIds = [];
+        foreach ($includeBy as $crit) {
+            $type = $crit['type'] ?? '';
+            $ids = array_values(array_filter(array_map('intval', array_column((array) ($crit['items'] ?? []), 'id'))));
+            if ($type === 'term') $termIds = array_merge($termIds, $ids);
+            elseif ($type === 'author') $authorIds = array_merge($authorIds, $ids);
+        }
+        return [array_values(array_unique($termIds)), array_values(array_unique($authorIds))];
+    }
+}
+
+if (!function_exists('pbLoopGridModelQueryFor')) {
+    // «انتخاب دستی»/«مرتبط» به یک itemType جدا نیاز دارن (چون source خودش
+    // دیگه مدل رو مشخص نمی‌کنه) — این تابع کوئری پایه‌ی همون مدل رو
+    // می‌گردونه، دقیقاً همون base queryهای posts/products/projects/pages
+    // پایین‌تر همین فایل.
+    function pbLoopGridModelQueryFor(string $itemType) {
+        return match ($itemType) {
+            'products' => \Modules\Shop\Models\Product::with('mainImage')->published(),
+            'projects' => \App\Models\Project::published(),
+            'pages'    => \App\Models\Page::published(),
+            default    => \App\Models\Post::published()->with(['category', 'user']),
+        };
+    }
+}
+
+if (!function_exists('pbLoopGridManualQuery')) {
+    // source==='manual': آیتم‌های دستی‌چیده‌شده، به همون ترتیبی که در پنل
+    // اضافه شدن — دقیقاً الگوی pbProductsQuery منبع 'manual' پایین‌تر همین
+    // فایل، فقط generic‌شده برای itemType دلخواه.
+    function pbLoopGridManualQuery(array $loopGrid, int $page, int $perPage): array {
+        $itemType = $loopGrid['itemType'] ?? 'posts';
+        $ids = array_values(array_filter(array_map('intval', array_column((array) ($loopGrid['manualItems'] ?? []), 'id'))));
+        if (empty($ids)) return [collect(), 0];
+
+        $q = pbLoopGridModelQueryFor($itemType)->whereIn('id', $ids)
+            ->orderByRaw('FIELD(id,' . implode(',', $ids) . ')');
+        $total = (clone $q)->count();
+        $items = $q->skip(($page - 1) * $perPage)->take($perPage)->get();
+        return [$items, $total];
+    }
+}
+
+if (!function_exists('pbLoopGridRelatedQuery')) {
+    // source==='related': یک آیتم مرجع دستی (relatedRefId + itemType) +
+    // آیتم‌های دیگر با دسته‌بندی مشترک — دقیقاً الگوی pbProductsQuery منبع
+    // 'related' پایین‌تر همین فایل، generic‌شده. برگه نه تاکسونومی دارد نه
+    // دسته‌بندی مشترک (Honest Gap، چک‌شده با Schema) — برای itemType='pages'
+    // همیشه خالی برمی‌گرده.
+    function pbLoopGridRelatedQuery(array $loopGrid, int $page, int $perPage): array {
+        $itemType = $loopGrid['itemType'] ?? 'posts';
+        $refId = (int) ($loopGrid['relatedRefId'] ?? 0);
+        if (!$refId) return [collect(), 0];
+
+        $dateColumn = 'published_at';
+        if ($itemType === 'products') {
+            $ref = \Modules\Shop\Models\Product::find($refId);
+            if (!$ref) return [collect(), 0];
+            $catIds = $ref->categories()->pluck('product_categories.id')->all();
+            if (empty($catIds)) return [collect(), 0];
+            $q = \Modules\Shop\Models\Product::with('mainImage')->published()
+                ->where('id', '!=', $refId)
+                ->whereHas('categories', fn ($c) => $c->whereIn('product_categories.id', $catIds));
+        } elseif ($itemType === 'projects') {
+            $ref = \App\Models\Project::find($refId);
+            if (!$ref || !$ref->project_category_id) return [collect(), 0];
+            $q = \App\Models\Project::published()
+                ->where('id', '!=', $refId)
+                ->where('project_category_id', $ref->project_category_id);
+        } elseif ($itemType === 'pages') {
+            return [collect(), 0];
+        } else {
+            $ref = \App\Models\Post::find($refId);
+            if (!$ref || !$ref->category_id) return [collect(), 0];
+            $q = \App\Models\Post::published()->with(['category', 'user'])
+                ->where('id', '!=', $refId)
+                ->where('category_id', $ref->category_id);
+        }
+
+        // «مرتبط» هم فیلتر تاریخ/مرتب‌سازیِ پنل کوئری رو اعمال می‌کنه (وگرنه
+        // این دو فیلد در UI بدون اثر واقعی بودن — نقض RULES.md ۴.۵).
+        // ⚠️ یافته‌ی بازبینی کد (۲۰۲۶-۱۰-۲۰): menu_order/comment_count فراموش
+        // شده بودن — همون منطق pbLoopGridQuery بالاتر همین فایل اینجا هم
+        // عیناً تکرار شد، چون UI (loop-query-fields.blade.php) این دو گزینه
+        // رو دقیقاً برای همین ترکیب‌های itemType نشون می‌ده.
+        $orderBy = (string) ($loopGrid['orderBy'] ?? 'date');
+        $order   = (($loopGrid['order'] ?? 'desc') === 'asc') ? 'asc' : 'desc';
+        pbApplyLoopDateFilter($q, $dateColumn, (string) ($loopGrid['dateFilter'] ?? 'all'), (string) ($loopGrid['dateFrom'] ?? ''), (string) ($loopGrid['dateTo'] ?? ''));
+        if ($orderBy === 'random') $q->inRandomOrder();
+        elseif ($orderBy === 'title') $q->orderBy('title', $order);
+        elseif ($orderBy === 'modified') $q->orderBy('updated_at', $order);
+        elseif ($orderBy === 'menu_order' && $itemType === 'projects') $q->orderBy('sort_order', $order);
+        elseif ($orderBy === 'menu_order' && $itemType === 'pages') $q->orderBy('order_column', $order);
+        elseif ($orderBy === 'comment_count' && $itemType === 'posts') $q->withCount('comments')->orderBy('comments_count', $order);
+        else $q->orderBy($dateColumn, $order);
+
+        $total = (clone $q)->count();
+        $items = $q->skip(($page - 1) * $perPage)->take($perPage)->get();
+        return [$items, $total];
+    }
+}
+
 if (!function_exists('pbLoopGridQuery')) {
-    // کوئری واقعی «شبکه حلقه» بر اساس source/category/author/include-exclude/
-    // orderBy/order/offset/postsPerPage — می‌گرداند [$items, $total]. فقط از
-    // مدل‌ها/رابطه‌ها/روت‌های واقعاً تأییدشده‌ی این پروژه استفاده می‌کنه —
-    // دقیقاً همون الگوی posts-grid/products-grid/product-categories بالاتر
-    // همین فایل، نه یک کوئری حدسی جدید.
+    // کوئری واقعی «شبکه حلقه» — ادامه ۱۸۱: source گسترده‌تر (posts/
+    // products/projects/pages + manual/current_query/related مطابق
+    // Elementor Pro Loop Grid واقعی، + post-categories/product-categories
+    // اختصاصی ArtaCMS که به تصمیم صریح کاربر دست‌نخورده موندن)،
+    // include/exclude + «شامل بر اساس» (شرط=تاکسونومی، نویسنده)، فیلتر
+    // تاریخ، مرتب‌سازی گسترده. فیلدهای قدیمی category/author/includeIds/
+    // excludeIds برای سازگاری با صفحات ذخیره‌شده‌ی قبلی هنوز اعمال می‌شن
+    // (RULES.md ۱.۳ — رفع همیشه سطح رندرر، نه پچ دیتابیس).
+    //
+    // تفسیر گزارش‌شده (نه حدس، RULES.md ۱.۱): «کوئری کنونی» بدون صفحه‌ی
+    // آرشیو/تک‌پست قابل‌بایند در این پروژه معنای واقعی المنتور رو نداره
+    // (همون محدودیتی که pbProductsQuery منبع 'current_query' پایین‌تر
+    // همین فایل مستند کرده) — پس دقیقاً مثل 'posts' رفتار می‌کنه (جدیدترین
+    // نوشته‌ها، با همون فیلترهای Query). «مرتبط»/«انتخاب دستی» هم به یک
+    // itemType جدا نیاز دارن (posts/products/projects/pages) چون source
+    // دیگه مدل رو مشخص نمی‌کنه — پنل این رو از کاربر می‌گیره.
     function pbLoopGridQuery(array $loopGrid, int $page, int $perPage): array {
-        $source  = $loopGrid['source']  ?? 'posts';
-        $catSlug = trim($loopGrid['category'] ?? '');
-        $author  = trim($loopGrid['author']   ?? '');
-        $include = array_values(array_filter(array_map('intval', explode(',', (string) ($loopGrid['includeIds'] ?? '')))));
-        $exclude = array_values(array_filter(array_map('intval', explode(',', (string) ($loopGrid['excludeIds'] ?? '')))));
+        $source = $loopGrid['source'] ?? 'posts';
+
+        if ($source === 'manual') return pbLoopGridManualQuery($loopGrid, $page, $perPage);
+        if ($source === 'related') return pbLoopGridRelatedQuery($loopGrid, $page, $perPage);
+
         $orderBy = $loopGrid['orderBy'] ?? 'date';
         $order   = (($loopGrid['order'] ?? 'desc') === 'asc') ? 'asc' : 'desc';
         $offset  = max(0, (int) ($loopGrid['offset'] ?? 0));
 
-        if ($source === 'posts') {
+        // legacy:
+        $legacyCatSlug = trim($loopGrid['category'] ?? '');
+        $legacyAuthor  = trim($loopGrid['author']   ?? '');
+        $legacyInclude = array_values(array_filter(array_map('intval', explode(',', (string) ($loopGrid['includeIds'] ?? '')))));
+        $legacyExclude = array_values(array_filter(array_map('intval', explode(',', (string) ($loopGrid['excludeIds'] ?? '')))));
+
+        $includeExclude = (($loopGrid['includeExclude'] ?? 'include') === 'exclude') ? 'exclude' : 'include';
+        [$termIds, $authorIds] = pbExtractLoopIncludeCriteria((array) ($loopGrid['includeBy'] ?? []));
+        $dateFilter = (string) ($loopGrid['dateFilter'] ?? 'all');
+        $dateFrom   = (string) ($loopGrid['dateFrom'] ?? '');
+        $dateTo     = (string) ($loopGrid['dateTo'] ?? '');
+
+        if ($source === 'posts' || $source === 'current_query') {
             $q = \App\Models\Post::published()->with(['category', 'user']);
-            if ($catSlug) {
-                $cat = \App\Models\Category::where('slug', $catSlug)->first();
+            if ($legacyCatSlug) {
+                $cat = \App\Models\Category::where('slug', $legacyCatSlug)->first();
                 $cat ? $q->where('category_id', $cat->id) : $q->whereRaw('1=0');
             }
-            if ($author) {
-                $q->whereHas('user', fn ($u) => $u->where('name', 'like', '%' . $author . '%'));
+            if ($legacyAuthor) {
+                $q->whereHas('user', fn ($u) => $u->where('name', 'like', '%' . $legacyAuthor . '%'));
             }
-            if ($include) $q->whereIn('id', $include);
-            if ($exclude) $q->whereNotIn('id', $exclude);
+            if ($legacyInclude) $q->whereIn('id', $legacyInclude);
+            if ($legacyExclude) $q->whereNotIn('id', $legacyExclude);
+            if ($termIds) {
+                if ($includeExclude === 'include') {
+                    $q->where(fn ($w) => $w->whereIn('category_id', $termIds)->orWhereHas('tags', fn ($t) => $t->whereIn('tags.id', $termIds)));
+                } else {
+                    $q->whereNotIn('category_id', $termIds)->whereDoesntHave('tags', fn ($t) => $t->whereIn('tags.id', $termIds));
+                }
+            }
+            if ($authorIds) {
+                $includeExclude === 'include' ? $q->whereIn('user_id', $authorIds) : $q->whereNotIn('user_id', $authorIds);
+            }
+            pbApplyLoopDateFilter($q, 'published_at', $dateFilter, $dateFrom, $dateTo);
+
             if ($orderBy === 'random') $q->inRandomOrder();
             elseif ($orderBy === 'title') $q->orderBy('title', $order);
+            elseif ($orderBy === 'modified') $q->orderBy('updated_at', $order);
+            elseif ($orderBy === 'comment_count') $q->withCount('comments')->orderBy('comments_count', $order);
             elseif ($orderBy === 'popular') $q->orderBy('view_count', $order);
             else $q->orderBy('published_at', $order);
         } elseif ($source === 'products') {
             $q = \Modules\Shop\Models\Product::with('mainImage')->published();
-            if ($catSlug) {
-                $cat = \App\Models\ProductCategory::where('slug', $catSlug)->first();
+            if ($legacyCatSlug) {
+                $cat = \App\Models\ProductCategory::where('slug', $legacyCatSlug)->first();
                 $cat ? $q->whereHas('categories', fn ($c) => $c->where('product_categories.id', $cat->id)) : $q->whereRaw('1=0');
             }
-            if ($include) $q->whereIn('id', $include);
-            if ($exclude) $q->whereNotIn('id', $exclude);
+            if ($legacyInclude) $q->whereIn('id', $legacyInclude);
+            if ($legacyExclude) $q->whereNotIn('id', $legacyExclude);
+            if ($termIds) {
+                if ($includeExclude === 'include') {
+                    $q->where(fn ($w) => $w->whereHas('categories', fn ($c) => $c->whereIn('product_categories.id', $termIds))
+                        ->orWhereHas('tags', fn ($t) => $t->whereIn('product_tags.id', $termIds)));
+                } else {
+                    $q->whereDoesntHave('categories', fn ($c) => $c->whereIn('product_categories.id', $termIds))
+                        ->whereDoesntHave('tags', fn ($t) => $t->whereIn('product_tags.id', $termIds));
+                }
+            }
+            if ($authorIds) {
+                $includeExclude === 'include' ? $q->whereIn('seller_id', $authorIds) : $q->whereNotIn('seller_id', $authorIds);
+            }
+            pbApplyLoopDateFilter($q, 'published_at', $dateFilter, $dateFrom, $dateTo);
+
             if ($orderBy === 'random') $q->inRandomOrder();
             elseif ($orderBy === 'title') $q->orderBy('title', $order);
+            elseif ($orderBy === 'modified') $q->orderBy('updated_at', $order);
             elseif ($orderBy === 'popular') $q->orderBy('views_count', $order);
+            else $q->orderBy('created_at', $order);
+        } elseif ($source === 'projects') {
+            $q = \App\Models\Project::published();
+            if ($legacyInclude) $q->whereIn('id', $legacyInclude);
+            if ($legacyExclude) $q->whereNotIn('id', $legacyExclude);
+            if ($termIds) {
+                if ($includeExclude === 'include') {
+                    $q->where(fn ($w) => $w->whereIn('project_category_id', $termIds)->orWhereHas('tags', fn ($t) => $t->whereIn('project_tags.id', $termIds)));
+                } else {
+                    $q->whereNotIn('project_category_id', $termIds)->whereDoesntHave('tags', fn ($t) => $t->whereIn('project_tags.id', $termIds));
+                }
+            }
+            if ($authorIds) {
+                $includeExclude === 'include' ? $q->whereIn('user_id', $authorIds) : $q->whereNotIn('user_id', $authorIds);
+            }
+            pbApplyLoopDateFilter($q, 'published_at', $dateFilter, $dateFrom, $dateTo);
+
+            if ($orderBy === 'random') $q->inRandomOrder();
+            elseif ($orderBy === 'title') $q->orderBy('title', $order);
+            elseif ($orderBy === 'modified') $q->orderBy('updated_at', $order);
+            elseif ($orderBy === 'menu_order') $q->orderBy('sort_order', $order);
+            else $q->orderBy('published_at', $order);
+        } elseif ($source === 'pages') {
+            $q = \App\Models\Page::published();
+            if ($legacyInclude) $q->whereIn('id', $legacyInclude);
+            if ($legacyExclude) $q->whereNotIn('id', $legacyExclude);
+            // برگه نه تاکسونومی دارد نه نویسنده (Honest Gap، چک‌شده با
+            // Schema::getColumnListing) — termIds/authorIds اینجا نادیده
+            // گرفته می‌شن (پنل اصلاً این دو معیار رو برای این منبع نشون
+            // نمی‌ده، پس همیشه خالی‌ان).
+            pbApplyLoopDateFilter($q, 'created_at', $dateFilter, $dateFrom, $dateTo);
+
+            if ($orderBy === 'random') $q->inRandomOrder();
+            elseif ($orderBy === 'title') $q->orderBy('title', $order);
+            elseif ($orderBy === 'modified') $q->orderBy('updated_at', $order);
+            elseif ($orderBy === 'menu_order') $q->orderBy('order_column', $order);
             else $q->orderBy('created_at', $order);
         } elseif ($source === 'post-categories') {
             $q = \App\Models\Category::query();
-            if ($include) $q->whereIn('id', $include);
-            if ($exclude) $q->whereNotIn('id', $exclude);
+            if ($legacyInclude) $q->whereIn('id', $legacyInclude);
+            if ($legacyExclude) $q->whereNotIn('id', $legacyExclude);
             if ($orderBy === 'random') $q->inRandomOrder();
             elseif ($orderBy === 'popular') $q->withCount('posts')->orderBy('posts_count', $order);
             else $q->orderBy('name', $order);
         } elseif ($source === 'product-categories') {
             $q = \App\Models\ProductCategory::query();
-            if ($include) $q->whereIn('id', $include);
-            if ($exclude) $q->whereNotIn('id', $exclude);
+            if ($legacyInclude) $q->whereIn('id', $legacyInclude);
+            if ($legacyExclude) $q->whereNotIn('id', $legacyExclude);
             if ($orderBy === 'random') $q->inRandomOrder();
             elseif ($orderBy === 'popular') $q->withCount('products')->orderBy('products_count', $order);
             else $q->orderBy('name', $order);
@@ -2115,6 +2336,26 @@ if (!function_exists('pbFindWidgetContent')) {
     }
 }
 
+if (!function_exists('pbFindLoopGridContainer')) {
+    // ادامه ۱۸۳ — معادل pbFindWidgetContent بالا، برای خودِ کانتینر «شبکه
+    // حلقه» (نه ویجت) — endpoint صفحه‌بندی AJAX به کل loopGrid/layout.gridCols
+    // نیاز داره، نه فقط content یک ویجت.
+    function pbFindLoopGridContainer(array $containers, string $containerId): ?array
+    {
+        foreach ($containers as $node) {
+            $isLoopGrid = ($node['layout']['containerType'] ?? '') === 'loop-grid';
+            if ($isLoopGrid && ($node['id'] ?? '') === $containerId) {
+                return $node;
+            }
+            if (!empty($node['children'])) {
+                $found = pbFindLoopGridContainer($node['children'], $containerId);
+                if ($found !== null) return $found;
+            }
+        }
+        return null;
+    }
+}
+
 if (!function_exists('pbLoopRecordField')) {
     // یک رکورد واقعی حلقه (پست/محصول/دسته‌بندی مطلب/دسته‌بندی محصول) رو به
     // یکی از فیلدهای استاندارد تگ پویا (content.dynamicSource/dynamicLink)
@@ -2171,8 +2412,79 @@ if (!function_exists('pbLoopRecordField')) {
                 case 'image':    return '';
                 case 'link':     return route('shop.index', ['category' => $m->slug]);
             }
+        } elseif ($source === 'projects') {
+            switch ($field) {
+                case 'title':    return $m->title ?? '';
+                case 'excerpt':  return $m->excerpt ?? '';
+                case 'date':     return $m->published_at ? $m->published_at->format('Y/m/d') : '';
+                case 'author':   return $m->user->name ?? '';
+                case 'category': return $m->category->name ?? '';
+                case 'price':    return '';
+                case 'image':    return $m->featured_image ? asset('storage/' . $m->featured_image) : '';
+                case 'link':     return route('projects.show', $m->slug);
+            }
+        } elseif ($source === 'pages') {
+            // ادامه ۱۸۱ — برگه نه excerpt/featured_image/author/category
+            // واقعی دارد (چک‌شده با Schema::getColumnListing) — Honest Gap
+            // برای همین فیلدها (RULES.md ۴.۵)، نه مقدار ساختگی.
+            switch ($field) {
+                case 'title':    return $m->title ?? '';
+                case 'excerpt':  return '';
+                case 'date':     return $m->created_at ? $m->created_at->format('Y/m/d') : '';
+                case 'author':   return '';
+                case 'category': return '';
+                case 'price':    return '';
+                case 'image':    return '';
+                case 'link':     return route('page.show', $m->slug);
+            }
         }
         return '';
+    }
+}
+
+if (!function_exists('pbResolveAlternateLoopTemplate')) {
+    // ادامه ۱۸۲ — فاز ۲ («طرح‌بندی») ‹ «الگوی جایگزین». تفسیر گزارش‌شده
+    // (RULES.md ۱.۱، نه حدس کورکورانه — راهنمای متنی خودِ پنل فقط برای
+    // «موقعیت در شبکه» و «دهانه ستون» توضیح داشت، نه برای این دو toggle):
+    // «موقعیت در شبکه» فاصله‌ی تکرار است، بر اساس موقعیت مطلق/absolute
+    // در کل نتایج کوئری (نه فقط صفحه‌ی فعلی — پس با صفحه‌بندی هم تکرار
+    // درست ادامه پیدا می‌کنه)؛ «یکبار درخواست کنید» یعنی فقط همون اولین
+    // تطبیق (= موقعیت) جایگزین می‌شه، تکرار نمی‌کنه؛ «موقعیت مورد ثابت»
+    // هم همون رفتار «یکبار» رو می‌ده چون در این پروژه معنای دیگری برایش
+    // پیدا نشد — اگر رفتار واقعی المنتور فرق داره، این دقیقاً جاییه که
+    // باید اصلاح بشه. چند الگوی جایگزین به ترتیبِ چیده‌شده در پنل چک
+    // می‌شن؛ اولین تطبیق برنده است.
+    // ⚠️ یافته‌ی بازبینی کد (۲۰۲۶-۱۰-۲۰): اندیس الگوی تطبیق‌یافته هم لازم
+    // شد (نه فقط خودِ آیتم) — برای ساختن کلاس CSS پایدارِ هر «اسلات»ِ
+    // الگوی جایگزین (pb-loop-alt-{containerId}-{altIndex}) که دهانه‌ی
+    // ستونیِ ریسپانسیوش رو @media-aware می‌کنه (پایین‌تر، pbBuildResponsiveCss).
+    function pbResolveAlternateLoopTemplate(array $alternateTemplates, int $globalIndex): ?array {
+        foreach ($alternateTemplates as $idx => $alt) {
+            $position = max(1, (int) ($alt['position'] ?? 1));
+            $matched = (!empty($alt['fixedPosition']) || !empty($alt['onceOnly']))
+                ? ($globalIndex === $position)
+                : ($globalIndex % $position === 0);
+            if ($matched) {
+                $alt['_altIndex'] = $idx;
+                return $alt;
+            }
+        }
+        return null;
+    }
+}
+
+if (!function_exists('pbLoopGridResolvedSource')) {
+    // معادل PHP تابع loopGridTemplateSource() سمت JS — manual/related به
+    // itemType انتخابی کاربر resolve می‌شن، current_query (تفسیر
+    // گزارش‌شده، RULES.md ۱.۱ — توضیح کامل بالای pbLoopGridQuery) به
+    // 'posts'. برای pbLoopRecordField() لازمه چون اون تابع نوع واقعی
+    // مدل رو از همین مقدار تشخیص می‌ده، نه از source خام (که برای این سه
+    // حالت فقط یک «حالت»، نه یک نوع محتواست).
+    function pbLoopGridResolvedSource(array $loopGrid): string {
+        $source = $loopGrid['source'] ?? 'posts';
+        if ($source === 'manual' || $source === 'related') return $loopGrid['itemType'] ?? 'posts';
+        if ($source === 'current_query') return 'posts';
+        return $source;
     }
 }
 
@@ -5466,9 +5778,17 @@ if (!function_exists('renderContainer')) {
             $lgCols   = (int) ($l['gridCols'] ?? 3);
             $lgRowGap = (($l['gridRowGap'] ?? '') !== '') ? $l['gridRowGap'] : '0';
             $lgColGap = (($l['gridColGap'] ?? '') !== '') ? $l['gridColGap'] : '0';
-            $innerStyle .= ';display:grid';
-            $innerStyle .= ';grid-template-columns:repeat(' . max(1, $lgCols) . ',1fr)';
-            $innerStyle .= ";gap:{$lgRowGap}px {$lgColGap}px";
+            $lgLoopGrid = $container['loopGrid'] ?? [];
+            // ادامه ۱۸۲ — همون محدودیت/توضیح CSS-columns masonry که در
+            // childrenAreaStyle() (pagebuilder.js) مستند شده.
+            if (!empty($lgLoopGrid['masonry'])) {
+                $innerStyle .= ';column-count:' . max(1, $lgCols) . ";column-gap:{$lgColGap}px";
+            } else {
+                $innerStyle .= ';display:grid';
+                $innerStyle .= ';grid-template-columns:repeat(' . max(1, $lgCols) . ',1fr)';
+                $innerStyle .= ";gap:{$lgRowGap}px {$lgColGap}px";
+                $innerStyle .= ';align-items:' . (!empty($lgLoopGrid['equalHeight']) ? 'stretch' : 'start');
+            }
         } elseif ($isLoopCarousel) {
             // برخلاف loop-grid، این wrapper هیچ چیدمانی از خودش تحمیل
             // نمی‌کنه — کل HTML کاروسل (viewport>track>اسلایدها+فلش+نقاط)
@@ -5597,6 +5917,140 @@ if (!function_exists('pbRenderContainerList')) {
     }
 }
 
+if (!function_exists('pbLoopPaginationUrl')) {
+    // href واقعیِ یک شماره صفحه — پارامترهای فعلیِ URL رو نگه می‌داره، فقط
+    // $pageParam رو عوض می‌کنه (دقیقاً همون چیزی که نسخه‌ی قبلیِ numbers
+    // ساده از قبل می‌ساخت).
+    function pbLoopPaginationUrl(string $pageParam, int $p): string {
+        $qs = array_merge(request()->query(), [$pageParam => $p]);
+        return htmlspecialchars(request()->url() . '?' . http_build_query($qs));
+    }
+}
+
+if (!function_exists('pbRenderLoopPagination')) {
+    // ادامه ۱۸۳ — فاز ۳ «صفحه‌گذاری»، ۶ حالت تأییدشده‌ی کاربر از پنل واقعی
+    // المنتور. فیلدهای هر حالت دقیقاً از اسکرین‌شات‌های مرجع (نه حدس):
+    // شماره/شماره+قبلی‌بعدی/قبلی‌بعدی مشترک «محدودیت صفحه»/ترازبندی/
+    // «نوع بارگذاری»/«صفحه‌بندی فردی»؛ شماره‌دارها هم «کوتاه شدن»؛ غیر-
+    // «شماره» هم برچسب قبلی/بعدی؛ روی‌کلیک/اسکرول‌بی‌نهایت مشترک اسپینر+
+    // پیام «موردی دیگر نیست»؛ فقط روی‌کلیک هم دکمه (متن/آیکون/شناسه).
+    function pbRenderLoopPagination(array $loopGrid, string $id, int $page, int $total, int $perPage, string $pageParam): string {
+        $type = $loopGrid['paginationType'] ?? 'none';
+        if ($type === 'none') return '';
+        $hasMore = ($page * $perPage) < $total;
+        $p = (array) ($loopGrid['pagination'] ?? []);
+        $align = in_array($p['align'] ?? '', ['right', 'center', 'left'], true) ? $p['align'] : 'center';
+
+        if ($type === 'load-more' || $type === 'infinite-scroll') {
+            return pbRenderLoopAjaxPagination($type, $p, $id, $page, $perPage, $align, $hasMore);
+        }
+
+        // حالت‌های شماره‌دار — اگه همه‌چیز توی همین یک صفحه جا شد، چیزی لازم نیست.
+        if ($total <= $perPage) return '';
+        $totalPages = (int) ceil($total / $perPage);
+        $pageLimit  = max(1, (int) ($p['pageLimit'] ?? 5));
+        $shorten    = !empty($p['shorten']) && $type !== 'prev-next';
+        $loadType   = (($p['loadType'] ?? 'reload') === 'ajax') ? 'ajax' : 'reload';
+        $perInstanceJs = !empty($p['perInstance']) ? '1' : '0';
+
+        $linkAttrs = function (int $target) use ($loadType, $id, $pageParam, $perInstanceJs): string {
+            if ($loadType === 'ajax') {
+                return ' href="#" onclick="return pbLoopGridGoPage(\'' . htmlspecialchars($id) . '\',\'' . htmlspecialchars($pageParam) . '\',' . $target . ',' . $perInstanceJs . ');"';
+            }
+            return ' href="' . pbLoopPaginationUrl($pageParam, $target) . '"';
+        };
+
+        $items = '';
+        $numStyle = function (bool $active): string {
+            return 'display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;'
+                . 'border-radius:6px;text-decoration:none;font-size:13px;' . ($active
+                    ? 'background:#1967d2;color:#fff'
+                    : 'background:#f1f5f9;color:#334155');
+        };
+
+        if ($type === 'prev-next' || $type === 'numbers-prev-next') {
+            $prevLabel = htmlspecialchars($p['prevLabel'] ?? 'قبلی');
+            $nextLabel = htmlspecialchars($p['nextLabel'] ?? 'بعد');
+            if ($page > 1) {
+                $items .= '<a' . $linkAttrs($page - 1) . ' style="' . $numStyle(false) . ';padding:0 14px;width:auto">' . $prevLabel . '</a>';
+            }
+        }
+
+        if ($type === 'numbers' || $type === 'numbers-prev-next') {
+            $pagesToShow = range(1, $totalPages);
+            if ($shorten && $totalPages > $pageLimit) {
+                // الگوی استاندارد کوتاه‌سازی: ۱، احتمالاً «…»، بازه‌ی اطراف
+                // صفحه‌ی فعلی، احتمالاً «…»، آخرین صفحه — طوری که تعداد کل
+                // شماره‌های نشون‌داده‌شده از pageLimit بیشتر نشه.
+                $window = max(1, (int) floor(($pageLimit - 2) / 2));
+                $set = [1, $totalPages];
+                for ($i = $page - $window; $i <= $page + $window; $i++) {
+                    if ($i >= 1 && $i <= $totalPages) $set[] = $i;
+                }
+                $set = array_values(array_unique($set));
+                sort($set);
+                $pagesToShow = $set;
+            }
+            $prevP = 0;
+            foreach ($pagesToShow as $p2) {
+                if ($prevP && $p2 - $prevP > 1) {
+                    $items .= '<span style="display:inline-flex;align-items:center;justify-content:center;min-width:20px;color:#94a3b8;font-size:13px">…</span>';
+                }
+                $items .= '<a' . $linkAttrs($p2) . ' style="' . $numStyle($p2 === $page) . '">' . $p2 . '</a>';
+                $prevP = $p2;
+            }
+        }
+
+        if ($type === 'prev-next' || $type === 'numbers-prev-next') {
+            if ($page < $totalPages) {
+                $items .= '<a' . $linkAttrs($page + 1) . ' style="' . $numStyle(false) . ';padding:0 14px;width:auto">' . $nextLabel . '</a>';
+            }
+        }
+
+        return '<div class="pb-loop-pagination" data-loop-pagination="' . htmlspecialchars($id) . '" style="display:flex;justify-content:' . $align . ';align-items:center;gap:6px;margin-top:20px;position:relative;z-index:2">' . $items . '</div>';
+    }
+}
+
+if (!function_exists('pbRenderLoopAjaxPagination')) {
+    // «روی کلیک بارگذاری کنید» و «اسکرول بی‌نهایت» — هر دو AJAX، هر دو
+    // «اسپینر»+پیام «موردی دیگر نیست» مشترک دارن؛ فقط روی‌کلیک یک دکمه‌ی
+    // واقعی هم داره، اسکرول‌بی‌نهایت یک sentinel نامرئی (IntersectionObserver).
+    function pbRenderLoopAjaxPagination(string $type, array $p, string $id, int $page, int $perPage, string $align, bool $hasMore): string {
+        $spinner = !empty($p['spinner'] ?? true);
+        $noMoreAlign = in_array($p['noMoreAlign'] ?? '', ['right', 'center', 'left'], true) ? $p['noMoreAlign'] : 'center';
+        $noMoreMsg  = !empty($p['noMoreCustomEnabled'])
+            ? htmlspecialchars($p['noMoreMessage'] ?? 'پست دیگری برای نمایش وجود ندارد')
+            : 'پست دیگری برای نمایش وجود ندارد';
+        $idAttr = htmlspecialchars($id);
+
+        $spinnerHtml = $spinner
+            ? '<div class="pb-loop-ajax-spinner" style="display:none;text-align:center;padding:16px"><i class="ti ti-loader-2" style="font-size:22px;color:#1967d2;animation:pbSpin 0.8s linear infinite"></i></div>'
+            : '';
+        $noMoreHtml = '<div class="pb-loop-ajax-nomore" style="display:none;text-align:' . $noMoreAlign . ';padding:16px;color:#94a3b8;font-size:13px">' . $noMoreMsg . '</div>';
+
+        if ($type === 'load-more') {
+            if (!$hasMore) return '';
+            $btnId = trim((string) ($p['buttonId'] ?? ''));
+            $btnIdAttr = $btnId !== '' ? ' id="' . htmlspecialchars($btnId) . '"' : '';
+            $btnText = htmlspecialchars($p['buttonText'] ?? 'بارگذاری بیشتر');
+            $btnIcon = !empty($p['showIcon']) ? '<i class="ti ti-reload" style="margin-left:6px"></i>' : '';
+            $wrapAlign = $align === 'right' ? 'right' : ($align === 'left' ? 'left' : 'center');
+            return '<div class="pb-loop-loadmore-wrap" data-loop-pagination="' . $idAttr . '" style="text-align:' . $wrapAlign . ';margin-top:20px;position:relative;z-index:2">'
+                . '<button type="button" class="pb-loop-loadmore-btn"' . $btnIdAttr . ' data-container="' . $idAttr . '" data-page="' . $page . '" data-per-page="' . $perPage . '"'
+                . ' onclick="pbLoopGridLoadMore(this)" style="padding:10px 22px;border:1px solid #1967d2;background:#fff;color:#1967d2;border-radius:6px;cursor:pointer;font-size:13px">' . $btnIcon . $btnText . '</button>'
+                . $spinnerHtml . $noMoreHtml
+                . '</div>';
+        }
+
+        // infinite-scroll
+        if (!$hasMore) return '';
+        return '<div class="pb-loop-infinite-wrap" data-loop-pagination="' . $idAttr . '">'
+            . '<div class="pb-loop-infinite-sentinel" data-container="' . $idAttr . '" data-page="' . $page . '" data-per-page="' . $perPage . '" style="height:1px"></div>'
+            . $spinnerHtml . $noMoreHtml
+            . '</div>';
+    }
+}
+
 if (!function_exists('pbRenderLoopGridItems')) {
     // ادامه ۱۷۱ (بازسازی کامل معماری) — برخلاف نسخه‌ی قبلی (که قالب رو از
     // `children[0]` همین کانتینر می‌خوند)، الان قالب یک `Page` کاملاً
@@ -5634,47 +6088,102 @@ if (!function_exists('pbRenderLoopGridItems')) {
         if ($rows > 0) $perPage = min($perPage, $rows * $cols);
 
         $paginationType = $loopGrid['paginationType'] ?? 'none';
-        $pageParam      = 'loop_page_' . $id;
+        // ادامه ۱۸۳ — «صفحه‌بندی فردی» (تفسیر گزارش‌شده، RULES.md ۱.۱ — متن
+        // راهنمای خودِ پنل: «برای چندین ویجت حلقه در یک صفحه، این را روشن
+        // کنید تا هر صفحه‌بندی هر کدام جداگانه کنترل شود»): خاموش (پیش‌فرض)
+        // یعنی یک پارامتر مشترک بین همه‌ی شبکه‌های حلقه‌ی همون صفحه؛ روشن
+        // یعنی هر کدوم پارامتر جدای خودش رو می‌گیره (رفتار قبلیِ این پروژه).
+        $perInstancePaging = !empty($loopGrid['pagination']['perInstance']);
+        $pageParam = $perInstancePaging ? ('loop_page_' . $id) : 'loop_page';
+        // 🐛 رفع باگ واقعی (یافت‌شده با تست واقعیِ کلیک «روی کلیک بارگذاری
+        // کنید»، ۲۰۲۶-۱۰-۲۰): این شرط قبلاً فقط حالت‌های شماره‌دار رو
+        // می‌پذیرفت ⇒ برای load-more/infinite-scroll، $page همیشه ۱ می‌ماند
+        // و loopGridWidgetPage() (که target_page رو به همین پارامتر ست
+        // می‌کنه) همیشه صفحه‌ی اول رو دوباره برمی‌گرداند، نه صفحه‌ی بعدی —
+        // کلیک واقعی روی دکمه هیچ آیتم تازه‌ای اضافه نمی‌کرد.
         $page = 1;
-        if ($paginationType === 'numbers') {
+        if ($paginationType !== 'none') {
             $page = max(1, (int) request()->query($pageParam, 1));
         }
 
         [$items, $total] = pbLoopGridQuery($loopGrid, $page, $perPage);
 
         if ($items->isEmpty()) {
-            $msg = htmlspecialchars($loopGrid['noResultsMessage'] ?? 'موردی برای نمایش وجود ندارد');
+            // ادامه ۱۸۳ — «گزینه‌های اضافی»: toggle+متن (نه فقط یک متن ثابت)،
+            // دقیقاً مطابق اسکرین‌شات مرجع.
+            $msg = !empty($loopGrid['noResultsMessageEnabled'])
+                ? htmlspecialchars($loopGrid['noResultsMessage'] ?? 'موردی برای نمایش وجود ندارد')
+                : 'موردی برای نمایش وجود ندارد';
             return ['<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#94a3b8">' . $msg . '</div>', ''];
         }
 
-        $source     = $loopGrid['source'] ?? 'posts';
+        // ادامه ۱۸۱ — loopRecord باید نوع واقعیِ مدل رو بگیره، نه source خام
+        // (manual/related/current_query خودشون نوع محتوا نیستن، یک «حالت»ن
+        // — pbLoopRecordField() بدون این resolve برای این سه حالت همیشه ''
+        // برمی‌گردوند).
+        $source     = pbLoopGridResolvedSource($loopGrid);
+        $masonry    = !empty($loopGrid['masonry']);
+        $rowGapPx   = (($container['layout']['gridRowGap'] ?? '') !== '') ? $container['layout']['gridRowGap'] : '0';
+        $alternateTemplates = !empty($loopGrid['alternateEnabled']) ? (array) ($loopGrid['alternateTemplates'] ?? []) : [];
+        $offsetBase = max(0, (int) ($loopGrid['offset'] ?? 0));
         $itemsHtml  = '';
+        $loopIndex  = 0;
         foreach ($items as $record) {
+            $loopIndex++;
+            $globalIndex = $offsetBase + ($page - 1) * $perPage + $loopIndex; // ۱-پایه، در کل نتایج کوئری
+
+            $itemContainers = $templateContainers;
+            $itemColumnSpan = null;
+            $altIndex = null;
+            if ($alternateTemplates) {
+                // ⚠️ چک null قبل از هر دسترسی به property (نه بعدش) — همون
+                // کلاس باگی که بالاتر همین فایل (BUG-06 و مشابه) چندبار تکرار
+                // شده: $altPage ممکنه null باشه (الگو حذف‌شده/پیدا نشده).
+                $alt = pbResolveAlternateLoopTemplate($alternateTemplates, $globalIndex);
+                $altPage = $alt ? \App\Models\Page::find($alt['templatePageId'] ?? null) : null;
+                if ($altPage) {
+                    $altContainers = $altPage->config['containers'] ?? [];
+                    if (!empty($altContainers)) {
+                        $itemContainers = $altContainers;
+                        $itemColumnSpan = max(1, (int) ($alt['columnSpan'] ?? 1));
+                        $altIndex = $alt['_altIndex'] ?? null;
+                    }
+                }
+                // الگوی جایگزینِ نامعتبر/خالی → بی‌صدا به الگوی اصلی برمی‌گرده
+                // (Honest fallback، نه کرش/خروجی خالی).
+            }
+
             $loopRecord = ['source' => $source, 'model' => $record];
+            $itemStyle = 'min-width:0';
+            $itemClassAttr = '';
+            if ($masonry) {
+                // ادامه ۱۸۲ — همون محدودیت صادقانه‌ی CSS-columns masonry:
+                // دهانه‌ی ستونیِ الگوی جایگزین در این حالت اثر ندارد.
+                $itemStyle .= ';break-inside:avoid-column;display:inline-block;width:100%;margin-bottom:' . $rowGapPx . 'px';
+            } elseif ($itemColumnSpan && $itemColumnSpan > 1) {
+                $itemStyle .= ';grid-column:span ' . $itemColumnSpan;
+                if ($altIndex !== null) {
+                    // ⚠️ یافته‌ی بازبینی کد (۲۰۲۶-۱۰-۲۰): پنل «دهانه ستون» رو
+                    // ریسپانسیو (getResponsiveField/setResponsiveField) ساخته
+                    // بود ولی اینجا فقط مقدار دسکتاپ خونده می‌شد — مقدار
+                    // تبلت/موبایل ذخیره می‌شد ولی هیچ اثری نداشت. چون این
+                    // div per-record پویاست (نه یک container با id ثابت)،
+                    // override تبلت/موبایل از طریق یک کلاس پایدارِ
+                    // «اسلات» (نه id هر آیتم) + @media واقعی اعمال می‌شه —
+                    // pbBuildResponsiveCss پایین‌تر همین فایل این کلاس رو
+                    // برای هر آیتمِ همون اسلات مشترک تولید می‌کنه.
+                    $itemClassAttr = ' class="pb-loop-alt-' . htmlspecialchars($id) . '-' . (int) $altIndex . '"';
+                }
+            }
             // یک <div> واحد به‌ازای هر رکورد — حتی اگه صفحه‌ی الگو چند
             // کانتینر ریشه‌ی جدا داشته باشه (حالت غیرمعمول)، همه‌شون با هم
             // دقیقاً یک آیتم گرید حساب می‌شن، نه چند آیتم پراکنده.
-            $itemsHtml .= '<div style="min-width:0">'
-                . pbRenderContainerList($templateContainers, $depth + 1, $childCtx, $parentAlign, $loopRecord)
+            $itemsHtml .= '<div' . $itemClassAttr . ' style="' . $itemStyle . '">'
+                . pbRenderContainerList($itemContainers, $depth + 1, $childCtx, $parentAlign, $loopRecord)
                 . '</div>';
         }
 
-        $paginationHtml = '';
-        if ($paginationType === 'numbers' && $total > $perPage) {
-            $totalPages = (int) ceil($total / $perPage);
-            $paginationHtml = '<div class="pb-loop-pagination" style="display:flex;justify-content:center;gap:6px;margin-top:20px;position:relative;z-index:2">';
-            for ($p = 1; $p <= $totalPages; $p++) {
-                $qs     = array_merge(request()->query(), [$pageParam => $p]);
-                $href   = htmlspecialchars(request()->url() . '?' . http_build_query($qs));
-                $active = $p === $page;
-                $style  = 'display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;'
-                        . 'border-radius:6px;text-decoration:none;font-size:13px;' . ($active
-                            ? 'background:#1967d2;color:#fff'
-                            : 'background:#f1f5f9;color:#334155');
-                $paginationHtml .= "<a href=\"{$href}\" style=\"{$style}\">{$p}</a>";
-            }
-            $paginationHtml .= '</div>';
-        }
+        $paginationHtml = pbRenderLoopPagination($loopGrid, $id, $page, $total, $perPage, $pageParam);
 
         return [$itemsHtml, $paginationHtml];
     }
@@ -5723,7 +6232,7 @@ if (!function_exists('pbRenderLoopCarouselItems')) {
             return '<div style="width:100%;text-align:center;padding:40px 20px;color:#94a3b8">' . $msg . '</div>';
         }
 
-        $source    = $loopGrid['source'] ?? 'posts';
+        $source    = pbLoopGridResolvedSource($loopGrid); // ادامه ۱۸۱ — همون دلیل بالاتر در pbRenderLoopGridItems
         $realCount = $items->count();
 
         $spv        = max(1, (int) ($lc['slidesPerView'] ?? 3));
@@ -6387,13 +6896,39 @@ if (!function_exists('pbBuildResponsiveCss')) {
             // a real @media override here or tablet/mobile visitors would
             // always see the desktop column count.
             if (($l['containerType'] ?? 'flex') === 'loop-grid') {
+                // ادامه ۱۸۲ — در حالت «یازنی» wrapper از grid-template-columns
+                // به column-count عوض می‌شه (بالاتر همین فایل، renderContainer)
+                // — این override ریسپانسیو هم باید همون پراپرتی رو هدف بگیره،
+                // وگرنه توی تبلت/موبایل اصلاً اثر نداره.
+                $lgIsMasonry = !empty($container['loopGrid']['masonry']);
                 $lgColsT = $l['gridCols_tablet'] ?? null;
                 if ($lgColsT !== null && $lgColsT !== '') {
-                    $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){[data-container-id=\"{$id}\"] .pb-ci{grid-template-columns:repeat(" . max(1, (int)$lgColsT) . ",1fr) !important}}\n";
+                    $prop = $lgIsMasonry ? 'column-count:' . max(1, (int)$lgColsT) : 'grid-template-columns:repeat(' . max(1, (int)$lgColsT) . ',1fr)';
+                    $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){[data-container-id=\"{$id}\"] .pb-ci{{$prop} !important}}\n";
                 }
                 $lgColsM = $l['gridCols_mobile'] ?? null;
                 if ($lgColsM !== null && $lgColsM !== '') {
-                    $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"] .pb-ci{grid-template-columns:repeat(" . max(1, (int)$lgColsM) . ",1fr) !important}}\n";
+                    $prop = $lgIsMasonry ? 'column-count:' . max(1, (int)$lgColsM) : 'grid-template-columns:repeat(' . max(1, (int)$lgColsM) . ',1fr)';
+                    $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"] .pb-ci{{$prop} !important}}\n";
+                }
+
+                // ⚠️ یافته‌ی بازبینی کد (۲۰۲۶-۱۰-۲۰) — «دهانه ستون»ِ هر اسلاتِ
+                // «الگوی جایگزین» هم همین‌قدر ریسپانسیوئه؛ چون هر آیتمِ واقعی
+                // یک <div> پویاست (نه container با id ثابت)، pbRenderLoopGridItems
+                // (بالاتر همین فایل) به‌جایش یک کلاس پایدار per-اسلات
+                // (pb-loop-alt-{id}-{altIndex}) می‌ذاره — اینجا @media واقعی
+                // براش تولید می‌شه. در حالت «یازنی» این اصلاً اثر نداره
+                // (مستندشده در comment همون تابع).
+                foreach ((array) ($container['loopGrid']['alternateTemplates'] ?? []) as $altIdx => $alt) {
+                    $cls = "pb-loop-alt-" . $id . "-" . $altIdx;
+                    $spanT = $alt['columnSpan_tablet'] ?? null;
+                    if ($spanT !== null && $spanT !== '') {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){.{$cls}{grid-column:span " . max(1, (int)$spanT) . " !important}}\n";
+                    }
+                    $spanM = $alt['columnSpan_mobile'] ?? null;
+                    if ($spanM !== null && $spanM !== '') {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){.{$cls}{grid-column:span " . max(1, (int)$spanM) . " !important}}\n";
+                    }
                 }
             }
 

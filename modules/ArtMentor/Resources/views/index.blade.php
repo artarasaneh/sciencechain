@@ -8080,18 +8080,23 @@
                                      (کوئری، چیدمان، صفحه‌بندی) که دست‌نخورده موندن — فقط ردیف
                                      «منبع» از داخل «کوئری» به این بخش جدید منتقل شد. --}}
                                 <template x-if="selected.layout.containerType === 'loop-grid'">
-                                    <div x-init="fetchLoopTemplates(selected.loopGrid.source, selected)">
+                                    <div x-init="fetchLoopTemplates(loopGridTemplateSource(selected.loopGrid), selected)">
                                         <!-- نوع الگو -->
                                         <div class="pb-field" style="padding:14px;border-bottom:1px solid #e5e7eb">
                                             <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                 <label class="pb-label" style="margin:0">نوع الگو</label>
                                                 <select class="pb-input pb-select" style="width:auto"
                                                         x-model="selected.loopGrid.source"
-                                                        @change="selected.loopGrid.templatePageId=null; selected.loopGrid.templateName=''; fetchLoopTemplates(selected.loopGrid.source)">
+                                                        @change="selected.loopGrid.templatePageId=null; selected.loopGrid.templateName=''; fetchLoopTemplates(loopGridTemplateSource(selected.loopGrid), selected)">
                                                     <option value="posts">مطالب</option>
                                                     <option value="products">محصولات</option>
+                                                    <option value="projects">پروژه‌ها</option>
+                                                    <option value="pages">برگه‌ها</option>
                                                     <option value="post-categories">دسته‌بندی مطالب</option>
                                                     <option value="product-categories">دسته‌بندی محصولات</option>
+                                                    <option value="manual">انتخابی دستی</option>
+                                                    <option value="current_query">کوئری کنونی</option>
+                                                    <option value="related">مرتبط</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -8133,54 +8138,45 @@
                                         </div>
                                         <template x-if="activeSidebarSections.loopQuery">
                                             <div class="pb-accordion-body">
-                                                <template x-if="selected.loopGrid.source === 'posts' || selected.loopGrid.source === 'products'">
-                                                    <div class="pb-field">
-                                                        <div class="pb-row">
-                                                            <label class="pb-label" style="margin:0;flex-shrink:0">دسته‌بندی (اسلاگ)</label>
-                                                            <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.loopGrid.category" placeholder="مثال: news">
+                                                <template x-if="['post-categories','product-categories'].includes(selected.loopGrid.source)">
+                                                    <div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row">
+                                                                <label class="pb-label" style="margin:0;flex-shrink:0">شامل شناسه‌ها</label>
+                                                                <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.loopGrid.includeIds" placeholder="1,2,3">
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row">
+                                                                <label class="pb-label" style="margin:0;flex-shrink:0">مستثنی شناسه‌ها</label>
+                                                                <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.loopGrid.excludeIds" placeholder="4,5">
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">مرتب‌سازی بر اساس</label>
+                                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.loopGrid.orderBy">
+                                                                    <option value="date">تاریخ</option>
+                                                                    <option value="title">عنوان</option>
+                                                                    <option value="random">تصادفی</option>
+                                                                    <option value="popular">محبوب‌ترین</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">ترتیب</label>
+                                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.loopGrid.order">
+                                                                    <option value="desc">نزولی</option>
+                                                                    <option value="asc">صعودی</option>
+                                                                </select>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </template>
-                                                <template x-if="selected.loopGrid.source === 'posts'">
-                                                    <div class="pb-field">
-                                                        <div class="pb-row">
-                                                            <label class="pb-label" style="margin:0;flex-shrink:0">نویسنده</label>
-                                                            <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.loopGrid.author" placeholder="نام کاربری">
-                                                        </div>
-                                                    </div>
+                                                <template x-if="!['post-categories','product-categories'].includes(selected.loopGrid.source)">
+                                                    @include('artmentor::partials.widget-settings.loop-query-fields')
                                                 </template>
-                                                <div class="pb-field">
-                                                    <div class="pb-row">
-                                                        <label class="pb-label" style="margin:0;flex-shrink:0">شامل شناسه‌ها</label>
-                                                        <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.loopGrid.includeIds" placeholder="1,2,3">
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row">
-                                                        <label class="pb-label" style="margin:0;flex-shrink:0">مستثنی شناسه‌ها</label>
-                                                        <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.loopGrid.excludeIds" placeholder="4,5">
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">مرتب‌سازی بر اساس</label>
-                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.loopGrid.orderBy">
-                                                            <option value="date">تاریخ</option>
-                                                            <option value="title">عنوان</option>
-                                                            <option value="random">تصادفی</option>
-                                                            <option value="popular">محبوب‌ترین</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">ترتیب</label>
-                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.loopGrid.order">
-                                                            <option value="desc">نزولی</option>
-                                                            <option value="asc">صعودی</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                         <label class="pb-label" style="margin:0">آفست</label>
@@ -8229,6 +8225,29 @@
                                                 </div>
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">یازنی</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.loopGrid.masonry"><span class="pb-toggle-slider"></span></label>
+                                                    </div>
+                                                </div>
+                                                <template x-if="!selected.loopGrid.masonry">
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">ارتفاع مساوی</label>
+                                                            <label class="pb-toggle"><input type="checkbox" x-model="selected.loopGrid.equalHeight"><span class="pb-toggle-slider"></span></label>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">یک الگوی جایگزین اعمال کنید</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.loopGrid.alternateEnabled"><span class="pb-toggle-slider"></span></label>
+                                                    </div>
+                                                </div>
+                                                <template x-if="selected.loopGrid.alternateEnabled">
+                                                    @include('artmentor::partials.widget-settings.loop-alternate-templates')
+                                                </template>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                         <label class="pb-label" style="margin:0">ردیف‌ها (۰=نامحدود)</label>
                                                         <input type="number" class="pb-input" style="width:64px" min="0" x-model.number="selected.loopGrid.rows">
                                                     </div>
@@ -8255,21 +8274,32 @@
                                         </div>
                                         <template x-if="activeSidebarSections.loopPagination">
                                             <div class="pb-accordion-body">
+                                                @include('artmentor::partials.widget-settings.loop-pagination-fields')
+                                            </div>
+                                        </template>
+
+                                        <!-- گزینه‌های اضافی -->
+                                        <div class="pb-accordion-header" @click="toggleSection('loopExtra')">
+                                            <span>گزینه‌های اضافی</span>
+                                            <span x-text="activeSidebarSections.loopExtra ? '▲' : '▼'"></span>
+                                        </div>
+                                        <template x-if="activeSidebarSections.loopExtra">
+                                            <div class="pb-accordion-body">
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">نوع صفحه‌بندی</label>
-                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.loopGrid.paginationType">
-                                                            <option value="none">هیچ</option>
-                                                            <option value="numbers">شماره صفحه</option>
-                                                        </select>
+                                                        <label class="pb-label" style="margin:0">هیچ پیامی موجود نیست</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.loopGrid.noResultsMessageEnabled"><span class="pb-toggle-slider"></span></label>
                                                     </div>
+                                                    <p style="margin:6px 0 0;font-size:11px;color:#94a3b8">نکته: زمانی که هیچ محتوایی در شبکه بارگذاری نشود، این پیام ظاهر می‌شود.</p>
                                                 </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row">
-                                                        <label class="pb-label" style="margin:0;flex-shrink:0">پیام نبود نتیجه</label>
-                                                        <input type="text" class="pb-input" style="flex:1" x-model="selected.loopGrid.noResultsMessage">
+                                                <template x-if="selected.loopGrid.noResultsMessageEnabled">
+                                                    <div class="pb-field">
+                                                        <div class="pb-row">
+                                                            <label class="pb-label" style="margin:0;flex-shrink:0">متن پیام</label>
+                                                            <input type="text" class="pb-input" style="flex:1" x-model="selected.loopGrid.noResultsMessage">
+                                                        </div>
                                                     </div>
-                                                </div>
+                                                </template>
                                             </div>
                                         </template>
                                     </div>
@@ -8281,18 +8311,23 @@
                                      رفتار واقعی Elementor Loop Carousel) — فقط «چیدمان»/«صفحه‌بندی»
                                      با یک آکاردئون «کاروسل» کاملاً جدید جایگزین شدن. --}}
                                 <template x-if="selected.layout.containerType === 'loop-carousel'">
-                                    <div x-init="fetchLoopTemplates(selected.loopGrid.source, selected)">
+                                    <div x-init="fetchLoopTemplates(loopGridTemplateSource(selected.loopGrid), selected)">
                                         <!-- نوع الگو -->
                                         <div class="pb-field" style="padding:14px;border-bottom:1px solid #e5e7eb">
                                             <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                 <label class="pb-label" style="margin:0">نوع الگو</label>
                                                 <select class="pb-input pb-select" style="width:auto"
                                                         x-model="selected.loopGrid.source"
-                                                        @change="selected.loopGrid.templatePageId=null; selected.loopGrid.templateName=''; fetchLoopTemplates(selected.loopGrid.source)">
+                                                        @change="selected.loopGrid.templatePageId=null; selected.loopGrid.templateName=''; fetchLoopTemplates(loopGridTemplateSource(selected.loopGrid), selected)">
                                                     <option value="posts">مطالب</option>
                                                     <option value="products">محصولات</option>
+                                                    <option value="projects">پروژه‌ها</option>
+                                                    <option value="pages">برگه‌ها</option>
                                                     <option value="post-categories">دسته‌بندی مطالب</option>
                                                     <option value="product-categories">دسته‌بندی محصولات</option>
+                                                    <option value="manual">انتخابی دستی</option>
+                                                    <option value="current_query">کوئری کنونی</option>
+                                                    <option value="related">مرتبط</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -8334,54 +8369,45 @@
                                         </div>
                                         <template x-if="activeSidebarSections.loopCarouselQuery">
                                             <div class="pb-accordion-body">
-                                                <template x-if="selected.loopGrid.source === 'posts' || selected.loopGrid.source === 'products'">
-                                                    <div class="pb-field">
-                                                        <div class="pb-row">
-                                                            <label class="pb-label" style="margin:0;flex-shrink:0">دسته‌بندی (اسلاگ)</label>
-                                                            <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.loopGrid.category" placeholder="مثال: news">
+                                                <template x-if="['post-categories','product-categories'].includes(selected.loopGrid.source)">
+                                                    <div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row">
+                                                                <label class="pb-label" style="margin:0;flex-shrink:0">شامل شناسه‌ها</label>
+                                                                <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.loopGrid.includeIds" placeholder="1,2,3">
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row">
+                                                                <label class="pb-label" style="margin:0;flex-shrink:0">مستثنی شناسه‌ها</label>
+                                                                <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.loopGrid.excludeIds" placeholder="4,5">
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">مرتب‌سازی بر اساس</label>
+                                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.loopGrid.orderBy">
+                                                                    <option value="date">تاریخ</option>
+                                                                    <option value="title">عنوان</option>
+                                                                    <option value="random">تصادفی</option>
+                                                                    <option value="popular">محبوب‌ترین</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">ترتیب</label>
+                                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.loopGrid.order">
+                                                                    <option value="desc">نزولی</option>
+                                                                    <option value="asc">صعودی</option>
+                                                                </select>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </template>
-                                                <template x-if="selected.loopGrid.source === 'posts'">
-                                                    <div class="pb-field">
-                                                        <div class="pb-row">
-                                                            <label class="pb-label" style="margin:0;flex-shrink:0">نویسنده</label>
-                                                            <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.loopGrid.author" placeholder="نام کاربری">
-                                                        </div>
-                                                    </div>
+                                                <template x-if="!['post-categories','product-categories'].includes(selected.loopGrid.source)">
+                                                    @include('artmentor::partials.widget-settings.loop-query-fields')
                                                 </template>
-                                                <div class="pb-field">
-                                                    <div class="pb-row">
-                                                        <label class="pb-label" style="margin:0;flex-shrink:0">شامل شناسه‌ها</label>
-                                                        <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.loopGrid.includeIds" placeholder="1,2,3">
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row">
-                                                        <label class="pb-label" style="margin:0;flex-shrink:0">مستثنی شناسه‌ها</label>
-                                                        <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.loopGrid.excludeIds" placeholder="4,5">
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">مرتب‌سازی بر اساس</label>
-                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.loopGrid.orderBy">
-                                                            <option value="date">تاریخ</option>
-                                                            <option value="title">عنوان</option>
-                                                            <option value="random">تصادفی</option>
-                                                            <option value="popular">محبوب‌ترین</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">ترتیب</label>
-                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.loopGrid.order">
-                                                            <option value="desc">نزولی</option>
-                                                            <option value="asc">صعودی</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                         <label class="pb-label" style="margin:0">آفست</label>

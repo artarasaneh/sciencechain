@@ -992,6 +992,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // ephemeral، بیرون از config، هیچ‌وقت ذخیره نمی‌شه؛ فقط پیش‌نمایش
         // زنده‌ی کانواس.
         loopGridPreviewHtml: {},
+        // ادامه ۱۸۳ — صفحه‌بندی باید بیرونِ ناحیه‌ی grid (.pb-children-area)
+        // رندر بشه، نه یک آیتم دیگه‌ی همون grid؛ پس جدا از loopGridPreviewHtml
+        // نگه داشته می‌شه و در container-node.blade.php بعد از بسته‌شدن
+        // .pb-children-area (به‌جای داخلش) تزریق می‌شه — دقیقاً مثل سایت
+        // منتشرشده که pagination بعد از </div> (.pb-ci) می‌آد، نه داخلش.
+        loopGridPaginationHtml: {},
         // ادامه ۱۷۸ — همون canvas-live-parity، این‌بار برای ویجت «محصولات»
         // (یک widget معمولی، نه یک containerType جدا مثل loop-grid) —
         // به‌ازای widgetId، ephemeral، هیچ‌وقت ذخیره نمی‌شه.
@@ -3862,6 +3868,37 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // Header/Footer Builder) اشاره می‌کنه؛ رندر واقعی (PHP) اون صفحه رو
         // لود و به‌ازای هر رکورد واقعی تکرار می‌کنه. کانواس هرگز محتوای الگو
         // رو رندر نمی‌کنه (بدون دسترسی به دیتابیس) — فقط یک بج/empty-state.
+        // ادامه ۱۸۱ — فیلدهای کوئری «شبکه حلقه»، هم‌تراز با Elementor Pro
+        // Loop Grid واقعی (تأییدشده با ویدیوی مرجع کاربر، ۲۰۲۶-۱۰-۲۰): source
+        // گسترده‌تر (posts/products/projects/pages + manual/current_query/
+        // related مطابق المنتور + post-categories/product-categories که
+        // اختصاصی ArtaCMS هستن و به تصمیم صریح کاربر نگه داشته شدن)،
+        // include/exclude دوحالته + «شامل بر اساس» چندمعیاره (شرط=تاکسونومی،
+        // نویسنده)، فیلتر تاریخ، مرتب‌سازی گسترده، شناسه‌ی کوئری (فقط
+        // ذخیره — افزونه‌ی فیلتری روی سایت مرجع نصب نبود، پس بدون رفتار
+        // اجراییه، دقیقاً مثل خودِ المنتور بدون افزونه‌ی همراه).
+        // category/author/includeIds/excludeIds قدیمی حذف نشدن — فقط برای
+        // سازگاری با صفحات ذخیره‌شده‌ی قبل از این تغییر، رندرر PHP
+        // (pbLoopGridQuery) همچنان بهشون fallback می‌کنه؛ کانتینر تازه
+        // دیگه این کلیدها رو نمی‌سازه.
+        defaultLoopGridQueryFields() {
+            return {
+                source: 'posts',
+                includeExclude: 'include',   // 'include' | 'exclude'
+                includeBy: [],               // [{ type:'term'|'author', items:[{id,label}] }]
+                itemType: 'posts',           // source==='manual'|'related' → posts|products|projects|pages
+                manualItems: [],             // source==='manual'
+                relatedRefId: null,          // source==='related'
+                relatedRefLabel: '',
+                dateFilter: 'all',           // all|last-day|last-week|last-month|last-3-months|last-year|custom
+                dateFrom: '',
+                dateTo: '',
+                orderBy: 'date',             // date|title|random|menu_order|modified|comment_count
+                order: 'desc',
+                queryId: '',
+            };
+        },
+
         defaultLoopGridContainer() {
             const base = this.defaultContainer();
             base.layout.containerType = 'loop-grid';
@@ -3871,20 +3908,52 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             base.layout.gridRowGap = '20';
             base.layout.gridColGap = '20';
             base.loopGrid = {
-                source: 'posts',          // 'posts' | 'products' | 'post-categories' | 'product-categories'
+                ...this.defaultLoopGridQueryFields(),
                 templatePageId: null,     // id واقعی صفحه‌ی «Page» که نقش قالب آیتم رو داره
                 templateName: '',         // فقط برای نمایش نام الگو در بج کانواس، بدون دسترسی به DB
-                category: '',
-                author: '',
-                includeIds: '',
-                excludeIds: '',
-                orderBy: 'date',          // 'date' | 'title' | 'random' | 'popular'
-                order: 'desc',            // 'asc' | 'desc'
                 offset: 0,
                 postsPerPage: 6,
                 rows: 0,                  // 0 = بدون سقف نمایشی (فقط postsPerPage حساب می‌شه)
-                paginationType: 'none',   // 'none' | 'numbers'
+                // ادامه ۱۸۳ — فاز ۳ («صفحه‌گذاری»، Elementor-parity): ۶ حالت
+                // تأییدشده‌ی کاربر از پنل واقعی. فیلدهای هر حالت در
+                // loopGrid.pagination (زیر همین شیء) جمع شدن — نه مسطح روی
+                // loopGrid، چون «برچسب قبلی/بعدی»، «شناسه دکمه» و... فقط
+                // معنای صفحه‌گذاری دارن، نه کوئری/چیدمان.
+                paginationType: 'none',   // none|numbers|prev-next|numbers-prev-next|load-more|infinite-scroll
+                pagination: {
+                    pageLimit: 5,          // «محدودیت صفحه» — حالت‌های شماره‌دار
+                    shorten: false,        // «کوتاه شدن» — فقط numbers/numbers-prev-next
+                    prevLabel: 'قبلی',     // فقط prev-next/numbers-prev-next
+                    nextLabel: 'بعد',
+                    align: '',             // '' (پیش‌فرض/ناچیده) | right|center|left
+                    // تفسیر گزارش‌شده (RULES.md ۱.۱، نه حدس — متن دقیق گزینه‌ی
+                    // دومِ این dropdown در مرجع دیده نشد): بازخوانی AJAX همون
+                    // صفحه (بدون رفرش کامل) در برابر بارگذاری مجدد کامل صفحه.
+                    loadType: 'reload',    // reload | ajax
+                    // تفسیر گزارش‌شده: خاموش (پیش‌فرض) = پارامتر صفحه‌بندی
+                    // بین همه‌ی شبکه‌های حلقه‌ی یک صفحه مشترکه؛ روشن = هرکدوم
+                    // پارامتر جدای خودش رو می‌گیره (دقیقاً متن راهنمای خودِ پنل).
+                    perInstance: false,
+                    spinner: true,          // فقط load-more/infinite-scroll
+                    buttonText: 'بارگذاری بیشتر', // فقط load-more
+                    showIcon: false,       // تفسیر گزارش‌شده: دکمه‌ی «آیکون» پنل دو حالته بود (آیکون پیش‌فرض/هیچ)، نه یک icon-picker کامل
+                    buttonId: '',
+                    noMoreAlign: '',
+                    noMoreCustomEnabled: false,
+                    noMoreMessage: 'پست دیگری برای نمایش وجود ندارد',
+                },
+                // «گزینه‌های اضافی» (نه «صفحه‌بندی») طبق پنل واقعی المنتور —
+                // toggle+متن، نه فقط یک متن ثابت.
+                noResultsMessageEnabled: false,
                 noResultsMessage: 'موردی برای نمایش وجود ندارد',
+                // ادامه ۱۸۲ — فاز ۲ («طرح‌بندی»): فقط برای loop-grid معنا
+                // دارد، نه loop-carousel (آن‌جا فیلدهای کاروسل خودش
+                // CSS grid/masonry نمی‌شناسند — تأییدشده با ویدیوی مرجع که
+                // فقط روی ویجت «شبکه حلقه» این فیلدها را نشان داد).
+                masonry: false,            // «یازنی» — چیدمان ستونی به‌جای ردیفی (CSS columns، نه true CSS-grid masonry)
+                equalHeight: false,        // «ارتفاع مساوی» — align-items:stretch در مقابل start
+                alternateEnabled: false,   // «یک الگوی جایگزین اعمال کنید»
+                alternateTemplates: [],    // [{templatePageId,templateName,position,onceOnly,columnSpan,columnSpan_tablet,columnSpan_mobile,fixedPosition}]
             };
             base.children = [];
             return base;
@@ -3908,15 +3977,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             const base = this.defaultContainer();
             base.layout.containerType = 'loop-carousel';
             base.loopGrid = {
-                source: 'posts',
+                ...this.defaultLoopGridQueryFields(),
                 templatePageId: null,
                 templateName: '',
-                category: '',
-                author: '',
-                includeIds: '',
-                excludeIds: '',
-                orderBy: 'date',
-                order: 'desc',
                 offset: 0,
                 postsPerPage: 8,           // تعداد کل آیتم‌های بارگذاری‌شده در کاروسل (نه «در هر صفحه»)
             };
@@ -3936,6 +3999,45 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             };
             base.children = [];
             return base;
+        },
+
+        // ادامه ۱۸۱ — «انتخاب دستی»/«مرتبط»/«کوئری کنونی» خودشون مدل رو
+        // مشخص نمی‌کنن (source فقط یک «حالت» است، نه یک نوع محتوا) — این
+        // تابع همیشه source واقعیِ قابل‌استفاده برای استعلام الگو/تاکسونومی/
+        // جستجو رو برمی‌گردونه: برای manual/related یعنی itemType انتخابی
+        // کاربر، برای current_query (تفسیر گزارش‌شده، نه حدس — این پروژه
+        // صفحه‌ی آرشیو/تک‌پست قابل‌بایند نداره) یعنی 'posts'، برای بقیه خودِ
+        // source.
+        loopGridTemplateSource(loopGrid) {
+            if (loopGrid.source === 'manual' || loopGrid.source === 'related') return loopGrid.itemType || 'posts';
+            if (loopGrid.source === 'current_query') return 'posts';
+            return loopGrid.source;
+        },
+
+        // ادامه ۱۸۱ — endpointهای «شرط»/«نویسنده»/جستجوی آیتم بسته به
+        // source فعلی (از loopGridTemplateSource) — دقیقاً همون سه
+        // endpoint per-model که برای posts/products/projects ساخته شد.
+        loopGridTermsEndpoint(loopGrid) {
+            const rs = this.loopGridTemplateSource(loopGrid);
+            if (rs === 'products') return '/api/builder/product-terms';
+            if (rs === 'projects') return '/api/builder/project-terms';
+            return '/api/builder/post-terms';
+        },
+        loopGridAuthorsEndpoint(loopGrid) {
+            const rs = this.loopGridTemplateSource(loopGrid);
+            if (rs === 'products') return '/api/builder/product-sellers';
+            if (rs === 'projects') return '/api/builder/project-authors';
+            return '/api/builder/post-authors';
+        },
+        loopGridSearchEndpoint(loopGrid) {
+            const rs = this.loopGridTemplateSource(loopGrid);
+            if (rs === 'products') return '/api/builder/product-search';
+            if (rs === 'projects') return '/api/builder/project-search';
+            if (rs === 'pages') return '/api/builder/page-search';
+            return '/api/builder/post-search';
+        },
+        loopGridCriterionEndpoint(loopGrid, critType) {
+            return critType === 'author' ? this.loopGridAuthorsEndpoint(loopGrid) : this.loopGridTermsEndpoint(loopGrid);
         },
 
         // ادامه ۱۷۱ — لیست الگوهای شبکه‌حلقه (Page هایی با
@@ -3966,7 +4068,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         async createLoopTemplate(container) {
             const title = window.prompt('نام الگو را وارد کنید:', '');
             if (!title || !title.trim()) return;
-            const source = container.loopGrid.source;
+            const source = this.loopGridTemplateSource(container.loopGrid);
             try {
                 const res = await fetch('/api/builder/loop-templates', {
                     method: 'POST',
@@ -4030,7 +4132,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // هر کدوم کاملاً مستقل و جداگانه‌ان.
         async fetchLoopGridPreview(container) {
             if (!container || !container.loopGrid || !container.loopGrid.templatePageId) {
-                if (container) delete this.loopGridPreviewHtml[container.id];
+                if (container) {
+                    delete this.loopGridPreviewHtml[container.id];
+                    delete this.loopGridPaginationHtml[container.id];
+                }
                 return;
             }
             const containerType = container.layout.containerType;
@@ -4048,6 +4153,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 });
                 const data = await res.json();
                 this.loopGridPreviewHtml[container.id] = data.html || '';
+                this.loopGridPaginationHtml[container.id] = data.pagination || '';
                 // ادامه ۱۸۶ — بعد از این‌که Alpine واقعاً x-html جدید رو
                 // patch کرد (نه زودتر)، موتور تعاملیِ کاروسل رو دوباره
                 // init کن — وگرنه HTML تازه‌رسیده بی‌اثر/inert می‌مونه.
@@ -4314,10 +4420,59 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (this.selected && this.selected.type === 'widget') {
                 this.backfillWidgetFields(this.selected);
             }
+            if (this.selected && this.selected.type === 'container' && this.selected.layout &&
+                (this.selected.layout.containerType === 'loop-grid' || this.selected.layout.containerType === 'loop-carousel')) {
+                this.backfillLoopGridFields(this.selected);
+            }
             // خودکار تب ویرایش را باز کن وقتی المانی انتخاب می‌شه
             if (this.selected && typeof window.pbOpenEditTab === 'function') {
                 window.pbOpenEditTab();
             }
+        },
+
+        // ادامه ۱۸۱ — صفحات ذخیره‌شده قبل از گسترش کوئری «شبکه حلقه»/«چرخ و
+        // فلک حلقه» فقط فیلدهای قدیمی (category/author/includeIds/excludeIds)
+        // رو دارن. `includeBy` روی چنین کانتینری `undefined`ه و
+        // `x-for="item in selected.loopGrid.includeBy"` روی undefined throw
+        // می‌کنه (قانون ۴.۴ RULES.md) — پنل ساکت «غیرفعال» به نظر می‌رسه.
+        // ??= نوپ‌ـه برای کانتینرهای تازه (defaultLoopGridQueryFields از قبل
+        // پرشون کرده).
+        backfillLoopGridFields(container) {
+            const lg = container.loopGrid;
+            if (!lg) return;
+            lg.includeExclude ??= 'include';
+            lg.includeBy ??= [];
+            lg.itemType ??= 'posts';
+            lg.manualItems ??= [];
+            lg.relatedRefId ??= null;
+            lg.relatedRefLabel ??= '';
+            lg.dateFilter ??= 'all';
+            lg.dateFrom ??= '';
+            lg.dateTo ??= '';
+            lg.queryId ??= '';
+            lg.masonry ??= false;
+            lg.equalHeight ??= false;
+            lg.alternateEnabled ??= false;
+            lg.alternateTemplates ??= [];
+            // ادامه ۱۸۳ — فاز ۳ «صفحه‌گذاری». pagination یک شیء تودرتوئه،
+            // پس خودِ `??=` روی کل شیء برای صفحات قدیمی کافی نیست (هر
+            // زیرفیلد جدا لازمه، همون الگوی بالا).
+            lg.pagination ??= {};
+            lg.pagination.pageLimit ??= 5;
+            lg.pagination.shorten ??= false;
+            lg.pagination.prevLabel ??= 'قبلی';
+            lg.pagination.nextLabel ??= 'بعد';
+            lg.pagination.align ??= '';
+            lg.pagination.loadType ??= 'reload';
+            lg.pagination.perInstance ??= false;
+            lg.pagination.spinner ??= true;
+            lg.pagination.buttonText ??= 'بارگذاری بیشتر';
+            lg.pagination.showIcon ??= false;
+            lg.pagination.buttonId ??= '';
+            lg.pagination.noMoreAlign ??= '';
+            lg.pagination.noMoreCustomEnabled ??= false;
+            lg.pagination.noMoreMessage ??= 'پست دیگری برای نمایش وجود ندارد';
+            lg.noResultsMessageEnabled ??= false;
         },
 
         // Style-tab bindings for newer widget fields (heading's Typography/
@@ -5202,7 +5357,19 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 const lgCols = this.resolveResponsive(container, 'layout.gridCols', this.activeBreakpoint) || 3;
                 const lgRowGap = (l.gridRowGap !== '' && l.gridRowGap != null) ? l.gridRowGap : '0';
                 const lgColGap = (l.gridColGap !== '' && l.gridColGap != null) ? l.gridColGap : '0';
-                return base + 'display:grid;grid-template-columns:repeat(' + Math.max(1, lgCols) + ',1fr);gap:' + lgRowGap + 'px ' + lgColGap + 'px;';
+                const lg = container.loopGrid || {};
+                // ادامه ۱۸۲ — «یازنی»: چون CSS Grid واقعی (grid-template-rows:
+                // masonry) پشتیبانی مرورگرِ کافی نداره، اینجا از CSS
+                // multi-column (ستونیِ Pinterest-مانند، بدون نیاز به کتابخونه‌ی
+                // جدید) استفاده می‌شه — هر آیتم (پایین‌تر همین فایل،
+                // fetchLoopGridPreview تزریقش می‌کنه) خودش break-inside:avoid
+                // داره. محدودیت صادقانه: دهانه‌ی ستونیِ «الگوی جایگزین»
+                // (grid-column:span) در این حالت اثر ندارد — CSS columns این
+                // مفهوم رو نداره.
+                if (lg.masonry) {
+                    return base + 'column-count:' + Math.max(1, lgCols) + ';column-gap:' + lgColGap + 'px;';
+                }
+                return base + 'display:grid;grid-template-columns:repeat(' + Math.max(1, lgCols) + ',1fr);gap:' + lgRowGap + 'px ' + lgColGap + 'px;' + (lg.equalHeight ? 'align-items:stretch;' : 'align-items:start;');
             }
             // چرخ و فلک حلقه — برخلاف loop-grid، این ناحیه یک «CSS grid که
             // آیتم‌های تزریق‌شده جایگزینش می‌شن» نیست؛ HTMLِ کاملاً
