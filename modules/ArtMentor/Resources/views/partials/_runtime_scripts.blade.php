@@ -5,7 +5,7 @@
   <script>
     // endpointهای صفحه‌محور ویجت‌های «سبد خرید منو»/«محصولات»: شناسه‌ی برگه از نزدیک‌ترین [data-pb-page]
     // (الگوها/سربرگ/پاورقی آرت‌منتوری داخل صفحه‌های قالب)، وگرنه برگه‌ی آرت‌منتوری همین صفحه.
-    window.PB_WIDGET_PAGE_URLS = { cart: @json(\Illuminate\Support\Facades\Route::has('builder.cart-menu.widget-page') ? route('builder.cart-menu.widget-page', '__PBPAGE__') : ''), products: @json(\Illuminate\Support\Facades\Route::has('builder.products.widget-page') ? route('builder.products.widget-page', '__PBPAGE__') : ''), loopgrid: @json(\Illuminate\Support\Facades\Route::has('builder.loop-grid.widget-page') ? route('builder.loop-grid.widget-page', '__PBPAGE__') : '') };
+    window.PB_WIDGET_PAGE_URLS = { cart: @json(\Illuminate\Support\Facades\Route::has('builder.cart-menu.widget-page') ? route('builder.cart-menu.widget-page', '__PBPAGE__') : ''), products: @json(\Illuminate\Support\Facades\Route::has('builder.products.widget-page') ? route('builder.products.widget-page', '__PBPAGE__') : ''), loopgrid: @json(\Illuminate\Support\Facades\Route::has('builder.loop-grid.widget-page') ? route('builder.loop-grid.widget-page', '__PBPAGE__') : ''), posts: @json(\Illuminate\Support\Facades\Route::has('builder.posts.widget-page') ? route('builder.posts.widget-page', '__PBPAGE__') : '') };
     window.PB_DEFAULT_PAGE = @json(isset($page) && $page ? $page->getRouteKey() : null);
     window.pbWidgetPageUrl = function (kind, el) {
       var w = el && el.closest ? el.closest('[data-pb-page]') : null;
@@ -1290,6 +1290,122 @@
               wrap.outerHTML = data.paginationHtml;
               // sentinel تازه (از paginationHtml جدید) باید خودش دوباره observe بشه.
               var fresh = document.querySelector('.pb-loop-infinite-sentinel[data-container="' + containerId + '"]');
+              if (fresh) window.pbInitScope(fresh.parentElement || fresh);
+            } else {
+              if (spinner) spinner.style.display = 'none';
+              if (noMore) noMore.style.display = 'block';
+            }
+          }).catch(function () {
+            loading = false;
+            if (spinner) spinner.style.display = 'none';
+          });
+        });
+      }, { rootMargin: '200px' });
+      obs.observe(sentinel);
+    }); });
+
+    // ── POSTS WIDGET — AJAX pagination (۲۰۲۶-۱۰-۲۰) ────────────────────────
+    // ویجت «نوشته‌ها» یک widget معمولیه (نه containerType جدا با `.pb-ci`
+    // خودش مثل شبکه حلقه)، پس شماره‌دارهای ajax از همون الگوی ساده‌ی
+    // pbProductsGoPage (جایگزینی کامل innerHTML ویجت) استفاده می‌کنن؛
+    // «روی کلیک بارگذاری کنید»/«اسکرول بی‌نهایت» آیتم‌های صفحه‌ی بعد رو به
+    // انتهای `.pb-posts-grid`/`.pb-posts-fullcontent` موجود append می‌کنن.
+    function pbPostsGoPage(containerId, pageParam, targetPage) {
+      var root = document.querySelector('[data-container-id="' + containerId + '"]');
+      if (!root) return false;
+      var url = window.pbWidgetPageUrl('posts', root)
+              + '?widget_id=' + encodeURIComponent(containerId)
+              + '&' + pageParam + '=' + encodeURIComponent(targetPage);
+      root.style.opacity = '0.5';
+      fetch(url, { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data && data.html) {
+            root.innerHTML = data.html;
+            root.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            window.pbInitScope(root);
+          }
+        })
+        .catch(function () {})
+        .finally(function () { root.style.opacity = ''; });
+      return false;
+    }
+    function pbPostsFetchPage(containerId, targetPage) {
+      var root = document.querySelector('[data-container-id="' + containerId + '"]');
+      if (!root) return Promise.reject();
+      var url = window.pbWidgetPageUrl('posts', root)
+              + '?widget_id=' + encodeURIComponent(containerId)
+              + '&target_page=' + encodeURIComponent(targetPage);
+      return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); });
+    }
+    function pbPostsItemsRoot(root) {
+      return root ? root.querySelector('.pb-posts-grid, .pb-posts-fullcontent') : null;
+    }
+    function pbPostsReplacePagination(containerId, paginationHtml) {
+      var root = document.querySelector('[data-container-id="' + containerId + '"]');
+      if (!root) return;
+      var old = root.querySelector('[data-posts-pagination="' + containerId + '"]');
+      if (old) {
+        if (paginationHtml) { old.outerHTML = paginationHtml; }
+        else { old.remove(); }
+      } else if (paginationHtml) {
+        root.insertAdjacentHTML('beforeend', paginationHtml);
+      }
+    }
+
+    // «روی کلیک بارگذاری کنید»: افزودن آیتم‌های صفحه‌ی بعد به انتهای گرید.
+    function pbPostsLoadMore(btn) {
+      var containerId = btn.dataset.container;
+      var nextPage = (parseInt(btn.dataset.page) || 1) + 1;
+      var root = document.querySelector('[data-container-id="' + containerId + '"]');
+      var itemsRoot = pbPostsItemsRoot(root);
+      var wrap = btn.closest('.pb-posts-loadmore-wrap');
+      var spinner = wrap ? wrap.querySelector('.pb-posts-ajax-spinner') : null;
+      var noMore = wrap ? wrap.querySelector('.pb-posts-ajax-nomore') : null;
+      if (!root || !itemsRoot) return;
+      btn.style.display = 'none';
+      if (spinner) spinner.style.display = 'block';
+      pbPostsFetchPage(containerId, nextPage).then(function (data) {
+        if (data && typeof data.itemsHtml === 'string') {
+          itemsRoot.insertAdjacentHTML('beforeend', data.itemsHtml);
+          window.pbInitScope(itemsRoot);
+        }
+        if (data && data.paginationHtml) {
+          wrap.outerHTML = data.paginationHtml;
+        } else if (noMore) {
+          if (spinner) spinner.style.display = 'none';
+          noMore.style.display = 'block';
+        }
+      }).catch(function () {
+        btn.style.display = '';
+        if (spinner) spinner.style.display = 'none';
+      });
+    }
+
+    // «اسکرول بی‌نهایت»: sentinel وارد دید می‌شه → صفحه‌ی بعد fetch می‌شه.
+    pbOnScope(function (scan) { scan('.pb-posts-infinite-sentinel').forEach(function (sentinel) {
+      var containerId = sentinel.dataset.container;
+      var loading = false;
+      var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting || loading) return;
+          loading = true;
+          var wrap = sentinel.closest('.pb-posts-infinite-wrap');
+          var spinner = wrap ? wrap.querySelector('.pb-posts-ajax-spinner') : null;
+          var noMore = wrap ? wrap.querySelector('.pb-posts-ajax-nomore') : null;
+          var root = document.querySelector('[data-container-id="' + containerId + '"]');
+          var itemsRoot = pbPostsItemsRoot(root);
+          var nextPage = (parseInt(sentinel.dataset.page) || 1) + 1;
+          if (spinner) spinner.style.display = 'block';
+          pbPostsFetchPage(containerId, nextPage).then(function (data) {
+            if (data && typeof data.itemsHtml === 'string' && itemsRoot) {
+              itemsRoot.insertAdjacentHTML('beforeend', data.itemsHtml);
+              window.pbInitScope(itemsRoot);
+            }
+            obs.disconnect();
+            if (data && data.paginationHtml) {
+              wrap.outerHTML = data.paginationHtml;
+              var fresh = document.querySelector('.pb-posts-infinite-sentinel[data-container="' + containerId + '"]');
               if (fresh) window.pbInitScope(fresh.parentElement || fresh);
             } else {
               if (spinner) spinner.style.display = 'none';

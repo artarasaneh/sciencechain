@@ -1752,6 +1752,413 @@ if (!function_exists('pbRenderPostsListInner')) {
     }
 }
 
+if (!function_exists('pbRenderPostsMetaItems')) {
+    // چیپ‌های «داده‌ها» (تاریخ/نویسنده/جداکننده) مشترک هر سه پوسته‌ی
+    // ویجت «نوشته‌ها» — طبق ترتیب واقعی repeater (تأییدشده روی فریم‌های
+    // ویدیوی مرجع، هر سه پوسته).
+    function pbRenderPostsMetaItems($post, array $metaItems): string
+    {
+        if (!$metaItems) return '';
+        $parts = [];
+        foreach ($metaItems as $item) {
+            $type = $item['type'] ?? '';
+            if ($type === 'date' && $post->published_at) {
+                $parts[] = '<span>' . $post->published_at->format('Y/m/d') . '</span>';
+            } elseif ($type === 'author' && $post->user) {
+                $parts[] = '<span>' . htmlspecialchars($post->user->name) . '</span>';
+            } elseif ($type === 'separator') {
+                $parts[] = '<span style="color:#cbd5e1">' . htmlspecialchars($item['value'] ?? '•') . '</span>';
+            }
+        }
+        if (!$parts) return '';
+        return '<div style="font-size:11px;color:#94a3b8;display:flex;gap:6px;align-items:center;margin-bottom:4px">' . implode('', $parts) . '</div>';
+    }
+}
+
+if (!function_exists('pbRenderPostsPagination')) {
+    // ۶ حالت صفحه‌بندی، Elementor-parity — عیناً الگوی pbRenderLoopPagination/
+    // pbRenderLoopAjaxPagination (شبکه حلقه)، کپی‌وفق‌دهی‌شده برای این‌که
+    // ویجت «نوشته‌ها» یک widget معمولیه (نه containerType جدا با `.pb-ci`
+    // خودش)، پس به‌جای pbLoopGridGoPage/pbLoopGridLoadMore از توابع
+    // runtime اختصاصی خودش (pbPostsGoPage/pbPostsLoadMore) استفاده می‌کنه.
+    // تفاوت عمدی دیگر: اسپینر/آیکون دکمه این‌جا واقعاً icon-picker‌ان
+    // (کلاس CSS دلخواه)، نه toggle ساده‌ی نمایش/عدم‌نمایش شبکه حلقه —
+    // تصمیم صریح کاربر.
+    function pbRenderPostsPagination(array $content, string $id, int $page, int $total, int $perPage, string $pageParam): string
+    {
+        $type = $content['paginationType'] ?? 'none';
+        if ($type === 'none') return '';
+        $hasMore = ($page * $perPage) < $total;
+        $p = (array) ($content['pagination'] ?? []);
+        $align = in_array($p['align'] ?? '', ['right', 'center', 'left'], true) ? $p['align'] : 'center';
+
+        if ($type === 'load-more' || $type === 'infinite-scroll') {
+            return pbRenderPostsAjaxPagination($type, $p, $id, $page, $perPage, $align, $hasMore);
+        }
+
+        if ($total <= $perPage) return '';
+        $totalPages = (int) ceil($total / $perPage);
+        $pageLimit  = max(1, (int) ($p['pageLimit'] ?? 5));
+        $shorten    = !empty($p['shorten']) && $type !== 'prev-next';
+        $loadType   = (($p['loadType'] ?? 'reload') === 'ajax') ? 'ajax' : 'reload';
+        $perInstanceJs = !empty($p['perInstance']) ? '1' : '0';
+
+        $linkAttrs = function (int $target) use ($loadType, $id, $pageParam, $perInstanceJs): string {
+            if ($loadType === 'ajax') {
+                return ' href="#" onclick="return pbPostsGoPage(\'' . htmlspecialchars($id) . '\',\'' . htmlspecialchars($pageParam) . '\',' . $target . ',' . $perInstanceJs . ');"';
+            }
+            return ' href="' . pbLoopPaginationUrl($pageParam, $target) . '"';
+        };
+
+        $items = '';
+        $numStyle = function (bool $active): string {
+            return 'display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;'
+                . 'border-radius:6px;text-decoration:none;font-size:13px;' . ($active
+                    ? 'background:#1967d2;color:#fff'
+                    : 'background:#f1f5f9;color:#334155');
+        };
+
+        if ($type === 'prev-next' || $type === 'numbers-prev-next') {
+            $prevLabel = htmlspecialchars($p['prevLabel'] ?? 'قبلی');
+            $nextLabel = htmlspecialchars($p['nextLabel'] ?? 'بعد');
+            if ($page > 1) {
+                $items .= '<a' . $linkAttrs($page - 1) . ' style="' . $numStyle(false) . ';padding:0 14px;width:auto">' . $prevLabel . '</a>';
+            }
+        }
+
+        if ($type === 'numbers' || $type === 'numbers-prev-next') {
+            $pagesToShow = range(1, $totalPages);
+            if ($shorten && $totalPages > $pageLimit) {
+                $window = max(1, (int) floor(($pageLimit - 2) / 2));
+                $set = [1, $totalPages];
+                for ($i = $page - $window; $i <= $page + $window; $i++) {
+                    if ($i >= 1 && $i <= $totalPages) $set[] = $i;
+                }
+                $set = array_values(array_unique($set));
+                sort($set);
+                $pagesToShow = $set;
+            }
+            $prevP = 0;
+            foreach ($pagesToShow as $p2) {
+                if ($prevP && $p2 - $prevP > 1) {
+                    $items .= '<span style="display:inline-flex;align-items:center;justify-content:center;min-width:20px;color:#94a3b8;font-size:13px">…</span>';
+                }
+                $items .= '<a' . $linkAttrs($p2) . ' style="' . $numStyle($p2 === $page) . '">' . $p2 . '</a>';
+                $prevP = $p2;
+            }
+        }
+
+        if ($type === 'prev-next' || $type === 'numbers-prev-next') {
+            if ($page < $totalPages) {
+                $nextLabel = htmlspecialchars($p['nextLabel'] ?? 'بعد');
+                $items .= '<a' . $linkAttrs($page + 1) . ' style="' . $numStyle(false) . ';padding:0 14px;width:auto">' . $nextLabel . '</a>';
+            }
+        }
+
+        return '<div class="pb-posts-pagination" data-posts-pagination="' . htmlspecialchars($id) . '" style="display:flex;justify-content:' . $align . ';align-items:center;gap:6px;margin-top:20px;position:relative;z-index:2">' . $items . '</div>';
+    }
+}
+
+if (!function_exists('pbRenderPostsAjaxPagination')) {
+    function pbRenderPostsAjaxPagination(string $type, array $p, string $id, int $page, int $perPage, string $align, bool $hasMore): string
+    {
+        $spinnerIcon = trim((string) ($p['spinnerIcon'] ?? ''));
+        $noMoreAlign = in_array($p['noMoreAlign'] ?? '', ['right', 'center', 'left'], true) ? $p['noMoreAlign'] : 'center';
+        $noMoreMsg   = !empty($p['noMoreCustomEnabled'])
+            ? htmlspecialchars($p['noMoreMessage'] ?? 'پست دیگری برای نمایش وجود ندارد')
+            : 'پست دیگری برای نمایش وجود ندارد';
+        $idAttr = htmlspecialchars($id);
+
+        $spinnerHtml = $spinnerIcon !== ''
+            ? '<div class="pb-posts-ajax-spinner" style="display:none;text-align:center;padding:16px"><i class="' . htmlspecialchars($spinnerIcon) . '" style="font-size:22px;color:#1967d2;animation:pbSpin 0.8s linear infinite"></i></div>'
+            : '';
+        $noMoreHtml = '<div class="pb-posts-ajax-nomore" style="display:none;text-align:' . $noMoreAlign . ';padding:16px;color:#94a3b8;font-size:13px">' . $noMoreMsg . '</div>';
+
+        if ($type === 'load-more') {
+            if (!$hasMore) return '';
+            $btnId = trim((string) ($p['buttonId'] ?? ''));
+            $btnIdAttr = $btnId !== '' ? ' id="' . htmlspecialchars($btnId) . '"' : '';
+            $btnText = htmlspecialchars($p['buttonText'] ?? 'بارگذاری بیشتر');
+            $btnIconCls = trim((string) ($p['buttonIcon'] ?? ''));
+            $btnIcon = $btnIconCls !== '' ? '<i class="' . htmlspecialchars($btnIconCls) . '" style="margin-left:6px"></i>' : '';
+            $wrapAlign = $align === 'right' ? 'right' : ($align === 'left' ? 'left' : 'center');
+            return '<div class="pb-posts-loadmore-wrap" data-posts-pagination="' . $idAttr . '" style="text-align:' . $wrapAlign . ';margin-top:20px;position:relative;z-index:2">'
+                . '<button type="button" class="pb-posts-loadmore-btn"' . $btnIdAttr . ' data-container="' . $idAttr . '" data-page="' . $page . '" data-per-page="' . $perPage . '"'
+                . ' onclick="pbPostsLoadMore(this)" style="padding:10px 22px;border:1px solid #1967d2;background:#fff;color:#1967d2;border-radius:6px;cursor:pointer;font-size:13px">' . $btnIcon . $btnText . '</button>'
+                . $spinnerHtml . $noMoreHtml
+                . '</div>';
+        }
+
+        // infinite-scroll
+        if (!$hasMore) return '';
+        return '<div class="pb-posts-infinite-wrap" data-posts-pagination="' . $idAttr . '">'
+            . '<div class="pb-posts-infinite-sentinel" data-container="' . $idAttr . '" data-page="' . $page . '" data-per-page="' . $perPage . '" style="height:1px"></div>'
+            . $spinnerHtml . $noMoreHtml
+            . '</div>';
+    }
+}
+
+if (!function_exists('pbRenderPostsInner')) {
+    // ۲۰۲۶-۱۰-۲۰ — بازسازی کامل ویجت Posts واقعی المنتور (قانون دائمی
+    // canvas-live-parity: هم pbRenderWidget()'s case 'posts' (سایت
+    // منتشرشده) هم PageBuilderController::postsPreview()/postsWidgetPage()
+    // (پیش‌نمایش زنده‌ی کانواس + AJAX صفحه‌بندی سایت منتشرشده) فقط از همین
+    // تابع استفاده می‌کنن). مستقل از posts-grid/posts-list بالا.
+    // $onlyItems=true یعنی فقط آیتم‌های خودِ صفحه برگردونده بشه (بدون
+    // wrapper/pagination) — فقط برای «روی کلیک بارگذاری کنید»/«اسکرول
+    // بی‌نهایت» که آیتم‌های صفحه‌ی بعد رو به انتهای گرید موجود append
+    // می‌کنن، نه جایگزین کل ویجت.
+    function pbRenderPostsInner(array $content, string $widgetId = '', bool $onlyItems = false): string
+    {
+        $skin = $content['skin'] ?? 'classic';
+        if ($skin === 'cards') {
+            return pbRenderPostsCardsInner($content, $widgetId, $onlyItems);
+        }
+        if ($skin === 'full_content') {
+            return pbRenderPostsFullContentInner($content, $widgetId, $onlyItems);
+        }
+        return pbRenderPostsClassicInner($content, $widgetId, $onlyItems);
+    }
+}
+
+if (!function_exists('pbRenderPostsClassicInner')) {
+    function pbRenderPostsClassicInner(array $content, string $widgetId = '', bool $onlyItems = false): string
+    {
+        $cols        = max(1, min((int) ($content['columns'] ?? 3), 6));
+        $perPage     = max(1, min((int) ($content['postsPerPage'] ?? 6), 100));
+        $imgPos      = in_array($content['imagePosition'] ?? 'top', ['top', 'left', 'right', 'none'], true) ? $content['imagePosition'] : 'top';
+        $masonry     = !empty($content['masonry']);
+        $imgRes      = $content['imageResolution'] ?? 'medium';
+        $imgRatio    = is_numeric($content['imageRatio'] ?? null) ? max(0, (float) $content['imageRatio']) : 0.66;
+        $imgWidthPct = max(0, min(100, (int) ($content['imageWidth'] ?? 100)));
+        $showTitle   = ($content['showTitle'] ?? true) !== false;
+        $titleTag    = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? $content['titleTag'] : 'h3';
+        $showExcerpt = ($content['showExcerpt'] ?? true) !== false;
+        $excLen      = max(1, (int) ($content['excerptLength'] ?? 25));
+        $readMoreTxt = htmlspecialchars($content['readMoreText'] ?? 'ادامه مطلب');
+        $newTab      = !empty($content['openInNewTab']);
+        $metaItems   = is_array($content['metaItems'] ?? null) ? $content['metaItems'] : [];
+
+        // این پروژه conversion واقعی وردپرسی (thumbnail/medium/large) نداره
+        // (یک featured_image خام در دیتابیس)؛ «رزولوشن تصویر» این‌جا به یک
+        // محدودیت CSS واقعی (max-width) روی خودِ <img> اعمال می‌شه — تصمیم
+        // معماری، نه حدس روی محتوای ویدیو.
+        $resMaxW = ['thumbnail' => 150, 'medium' => 300, 'medium_large' => 768, 'large' => 1024, 'full' => null][$imgRes] ?? 300;
+
+        // کوئری واقعی — آکاردئون «کوئری» (شامل/محروم، شامل بر اساس
+        // دسته‌بندی/برچسب/نویسنده، تاریخ، مرتب‌سازی) از همون
+        // pbLoopGridQuery() شبکه حلقه استفاده می‌کنه (source همیشه ضمنی
+        // 'posts'، چون این content شکلش دقیقاً مثل selected.loopGrid است) —
+        // صفر reimplementation جدا، صفر واگرایی ممکن با شبکه حلقه.
+        // صفحه‌ی فعلی از همون query-param‌ای خونده می‌شه که
+        // pbRenderPostsPagination() خودش تولید می‌کنه (دقیقاً الگوی
+        // pbRenderPostsListInner بالاتر همین فایل).
+        $pageParam = !empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page';
+        $page      = ($content['paginationType'] ?? 'none') !== 'none' ? max(1, (int) request()->query($pageParam, 1)) : 1;
+        [$posts, $postsTotal] = pbLoopGridQuery($content, $page, $perPage);
+        if ($posts->isEmpty()) {
+            return $onlyItems ? '' : '<div style="text-align:center;padding:30px 20px;color:#94a3b8;font-size:13px">موردی یافت نشد</div>';
+        }
+
+        $target    = $newTab ? ' target="_blank" rel="noopener"' : '';
+        $gridStyle = $masonry
+            ? "column-count:{$cols};column-gap:20px"
+            : "display:grid;grid-template-columns:repeat({$cols},1fr);gap:20px";
+
+        $html = $onlyItems ? '' : "<div class=\"pb-posts-grid\" style=\"{$gridStyle}\">\n";
+        foreach ($posts as $post) {
+            $url         = route('blog.show', $post->slug);
+            $breakInside = $masonry ? 'break-inside:avoid;margin-bottom:20px' : '';
+
+            $imgHtml = '';
+            if ($imgPos !== 'none') {
+                $imgStyle = "width:{$imgWidthPct}%;aspect-ratio:1/{$imgRatio};";
+                if ($resMaxW) $imgStyle .= "max-width:{$resMaxW}px;";
+                $imgStyle .= 'object-fit:cover;display:block;border-radius:8px';
+                if ($post->featured_image) {
+                    $imgHtml = "<a href=\"{$url}\"{$target} style=\"display:block;flex-shrink:0\">"
+                             . "<img src=\"" . asset('storage/' . $post->featured_image) . "\" alt=\"" . htmlspecialchars($post->title) . "\" loading=\"lazy\" style=\"{$imgStyle}\"></a>";
+                } else {
+                    $imgHtml = "<div style=\"{$imgStyle};background:#f1f5f9;display:flex;align-items:center;justify-content:center;flex-shrink:0\">"
+                             . '<i class="fa-regular fa-image" style="font-size:24px;color:#94a3b8"></i></div>';
+                }
+            }
+
+            $titleHtml = '';
+            if ($showTitle) {
+                $titleHtml = "<a href=\"{$url}\"{$target} style=\"text-decoration:none\"><{$titleTag} style=\"font-size:16px;font-weight:700;color:#1e293b;margin:0 0 6px;line-height:1.4\">"
+                           . htmlspecialchars($post->title) . "</{$titleTag}></a>";
+            }
+
+            $metaHtml = pbRenderPostsMetaItems($post, $metaItems);
+
+            $excHtml = '';
+            if ($showExcerpt && $post->excerpt) {
+                $excHtml = '<div style="font-size:13px;color:#6b7280;line-height:1.7;margin-top:6px">'
+                         . htmlspecialchars(\Illuminate\Support\Str::words($post->excerpt, $excLen, '...')) . '</div>'
+                         . "<a href=\"{$url}\"{$target} style=\"display:inline-block;margin-top:8px;font-size:12px;color:#1967d2;font-weight:600\">{$readMoreTxt} &larr;</a>";
+            }
+
+            $bodyHtml     = "<div style=\"flex:1;min-width:0\">{$metaHtml}{$titleHtml}{$excHtml}</div>";
+            $itemDisplay  = in_array($imgPos, ['left', 'right'], true)
+                ? 'display:flex;gap:14px;align-items:flex-start' . ($imgPos === 'right' ? ';flex-direction:row-reverse' : '')
+                : '';
+
+            $html .= "<article style=\"{$itemDisplay};{$breakInside}\">{$imgHtml}{$bodyHtml}</article>\n";
+        }
+        if ($onlyItems) return $html;
+        $html .= "</div>\n";
+        $html .= pbRenderPostsPagination($content, $widgetId, $page, $postsTotal, $perPage, $pageParam);
+
+        return $html;
+    }
+}
+
+if (!function_exists('pbRenderPostsCardsInner')) {
+    function pbRenderPostsCardsInner(array $content, string $widgetId = '', bool $onlyItems = false): string
+    {
+        $cols        = max(1, min((int) ($content['columns'] ?? 3), 6));
+        $perPage     = max(1, min((int) ($content['postsPerPage'] ?? 6), 100));
+        $showImage   = ($content['showImage'] ?? true) !== false;
+        $equalHeight = !empty($content['equalHeight']);
+        $imgRes      = $content['imageResolution'] ?? 'medium';
+        $imgRatio    = is_numeric($content['imageRatio'] ?? null) ? max(0, (float) $content['imageRatio']) : 0.66;
+        $imgWidthPct = max(0, min(100, (int) ($content['imageWidth'] ?? 100)));
+        $showTitle   = ($content['showTitle'] ?? true) !== false;
+        $titleTag    = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? $content['titleTag'] : 'h3';
+        $showExcerpt = ($content['showExcerpt'] ?? true) !== false;
+        $excLen      = max(1, (int) ($content['excerptLength'] ?? 25));
+        $readMoreTxt = htmlspecialchars($content['readMoreText'] ?? 'ادامه مطلب');
+        $newTab      = !empty($content['openInNewTab']);
+        $metaItems   = is_array($content['metaItems'] ?? null) ? $content['metaItems'] : [];
+
+        $resMaxW = ['thumbnail' => 150, 'medium' => 300, 'medium_large' => 768, 'large' => 1024, 'full' => null][$imgRes] ?? 300;
+
+        // کوئری واقعی — آکاردئون «کوئری» (شامل/محروم، شامل بر اساس
+        // دسته‌بندی/برچسب/نویسنده، تاریخ، مرتب‌سازی) از همون
+        // pbLoopGridQuery() شبکه حلقه استفاده می‌کنه (source همیشه ضمنی
+        // 'posts'، چون این content شکلش دقیقاً مثل selected.loopGrid است) —
+        // صفر reimplementation جدا، صفر واگرایی ممکن با شبکه حلقه.
+        $pageParam = !empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page';
+        $page      = ($content['paginationType'] ?? 'none') !== 'none' ? max(1, (int) request()->query($pageParam, 1)) : 1;
+        [$posts, $postsTotal] = pbLoopGridQuery($content, $page, $perPage);
+        if ($posts->isEmpty()) {
+            return $onlyItems ? '' : '<div style="text-align:center;padding:30px 20px;color:#94a3b8;font-size:13px">موردی یافت نشد</div>';
+        }
+
+        $target    = $newTab ? ' target="_blank" rel="noopener"' : '';
+        $cardStyle = 'border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#fff'
+                   . ($equalHeight ? ';display:flex;flex-direction:column;height:100%' : '');
+
+        $html = $onlyItems ? '' : ("<div class=\"pb-posts-grid\" style=\"display:grid;grid-template-columns:repeat({$cols},1fr);gap:20px"
+              . ($equalHeight ? ';align-items:stretch' : '') . "\">\n");
+        foreach ($posts as $post) {
+            $url = route('blog.show', $post->slug);
+
+            $imgHtml = '';
+            if ($showImage) {
+                $imgStyle = "width:{$imgWidthPct}%;aspect-ratio:1/{$imgRatio};";
+                if ($resMaxW) $imgStyle .= "max-width:{$resMaxW}px;";
+                $imgStyle .= 'object-fit:cover;display:block';
+                $badgeHtml = '';
+                if ($post->category) {
+                    $badgeHtml = '<span style="position:absolute;top:10px;right:10px;background:#22c55e;color:#fff;font-size:11px;'
+                               . 'font-weight:600;padding:3px 10px;border-radius:999px">' . htmlspecialchars($post->category->name) . '</span>';
+                }
+                $imgInner = $post->featured_image
+                    ? '<img src="' . asset('storage/' . $post->featured_image) . '" alt="' . htmlspecialchars($post->title) . '" loading="lazy" style="' . $imgStyle . '">'
+                    : "<div style=\"{$imgStyle};background:#f1f5f9;display:flex;align-items:center;justify-content:center\"><i class=\"fa-regular fa-image\" style=\"font-size:28px;color:#94a3b8\"></i></div>";
+                $imgHtml = "<a href=\"{$url}\"{$target} style=\"display:block;position:relative\">{$imgInner}{$badgeHtml}</a>";
+            }
+
+            $titleHtml = '';
+            if ($showTitle) {
+                $titleHtml = "<a href=\"{$url}\"{$target} style=\"text-decoration:none\"><{$titleTag} style=\"font-size:16px;font-weight:700;color:#1e293b;margin:0 0 6px;line-height:1.4\">"
+                           . htmlspecialchars($post->title) . "</{$titleTag}></a>";
+            }
+
+            $metaHtml = pbRenderPostsMetaItems($post, $metaItems);
+
+            $excHtml = '';
+            if ($showExcerpt && $post->excerpt) {
+                $excHtml = '<div style="font-size:13px;color:#6b7280;line-height:1.7;margin-top:6px">'
+                         . htmlspecialchars(\Illuminate\Support\Str::words($post->excerpt, $excLen, '...')) . '</div>'
+                         . "<a href=\"{$url}\"{$target} style=\"display:inline-block;margin-top:10px;font-size:13px;color:#fff;font-weight:600;"
+                         . "background:#1967d2;padding:8px 18px;border-radius:6px;text-decoration:none\">{$readMoreTxt}</a>";
+            }
+
+            $bodyStyle = 'padding:16px' . ($equalHeight ? ';flex:1;display:flex;flex-direction:column' : '');
+
+            $html .= "<article style=\"{$cardStyle}\">{$imgHtml}<div style=\"{$bodyStyle}\">{$metaHtml}{$titleHtml}{$excHtml}</div></article>\n";
+        }
+        if ($onlyItems) return $html;
+        $html .= "</div>\n";
+        $html .= pbRenderPostsPagination($content, $widgetId, $page, $postsTotal, $perPage, $pageParam);
+
+        return $html;
+    }
+}
+
+if (!function_exists('pbRenderPostsFullContentInner')) {
+    function pbRenderPostsFullContentInner(array $content, string $widgetId = '', bool $onlyItems = false): string
+    {
+        $perPage       = max(1, min((int) ($content['postsPerPage'] ?? 6), 100));
+        $rowGapVal     = max(0, (int) ($content['rowGap']['value'] ?? 35));
+        $rowGapUnit    = $content['rowGap']['unit'] ?? 'px';
+        $showThumbnail = !empty($content['showThumbnail']);
+        $showTitle     = ($content['showTitle'] ?? true) !== false;
+        $titleTag      = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? $content['titleTag'] : 'h3';
+        $newTab        = !empty($content['openInNewTab']);
+        $metaItems     = is_array($content['metaItems'] ?? null) ? $content['metaItems'] : [];
+
+        // کوئری واقعی — آکاردئون «کوئری» (شامل/محروم، شامل بر اساس
+        // دسته‌بندی/برچسب/نویسنده، تاریخ، مرتب‌سازی) از همون
+        // pbLoopGridQuery() شبکه حلقه استفاده می‌کنه (source همیشه ضمنی
+        // 'posts'، چون این content شکلش دقیقاً مثل selected.loopGrid است) —
+        // صفر reimplementation جدا، صفر واگرایی ممکن با شبکه حلقه.
+        $pageParam = !empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page';
+        $page      = ($content['paginationType'] ?? 'none') !== 'none' ? max(1, (int) request()->query($pageParam, 1)) : 1;
+        [$posts, $postsTotal] = pbLoopGridQuery($content, $page, $perPage);
+        if ($posts->isEmpty()) {
+            return $onlyItems ? '' : '<div style="text-align:center;padding:30px 20px;color:#94a3b8;font-size:13px">موردی یافت نشد</div>';
+        }
+
+        $target = $newTab ? ' target="_blank" rel="noopener"' : '';
+
+        $html = $onlyItems ? '' : "<div class=\"pb-posts-fullcontent\" style=\"display:flex;flex-direction:column;gap:{$rowGapVal}{$rowGapUnit}\">\n";
+        foreach ($posts as $post) {
+            $url = route('blog.show', $post->slug);
+
+            $imgHtml = '';
+            if ($showThumbnail && $post->featured_image) {
+                $imgHtml = "<a href=\"{$url}\"{$target} style=\"display:block;margin-bottom:14px;border-radius:8px;overflow:hidden\">"
+                         . '<img src="' . asset('storage/' . $post->featured_image) . '" alt="' . htmlspecialchars($post->title) . '" loading="lazy" style="width:100%;height:auto;display:block">'
+                         . '</a>';
+            }
+
+            $titleHtml = '';
+            if ($showTitle) {
+                $titleHtml = "<a href=\"{$url}\"{$target} style=\"text-decoration:none\"><{$titleTag} style=\"font-size:20px;font-weight:700;color:#1e293b;margin:0 0 8px;line-height:1.4\">"
+                           . htmlspecialchars($post->title) . "</{$titleTag}></a>";
+            }
+
+            $metaHtml = pbRenderPostsMetaItems($post, $metaItems);
+
+            // محتوای کامل پست — همون الگوی {!! $post->content !!} خام که
+            // frontend/posts/show.blade.php هم استفاده می‌کنه (محتوای
+            // ادمین‌نویس/ویرایشگر غنی، نه ورودی کاربر؛ safe به‌صورت خام).
+            $contentHtml = '<div style="font-size:14px;color:#374151;line-height:1.9">' . ($post->content ?? '') . '</div>';
+
+            $html .= "<article>{$imgHtml}{$metaHtml}{$titleHtml}{$contentHtml}</article>\n";
+        }
+        if ($onlyItems) return $html;
+        $html .= "</div>\n";
+        $html .= pbRenderPostsPagination($content, $widgetId, $page, $postsTotal, $perPage, $pageParam);
+
+        return $html;
+    }
+}
+
 if (!function_exists('pbRenderProductsGridWidgetInner')) {
     // ۲۰۲۶-۱۰-۱۸ — عیناً همون canvas-live-parity بالا، برای ویجت مستقل
     // «شبکه محصولات» (products-grid). ⚠️ اسم تابع عمداً ...WidgetInner است،
@@ -4295,6 +4702,13 @@ if (!function_exists('pbRenderWidget')) {
                 $html .= pbRenderPostsListInner($content, $id);
                 break;
 
+            case 'posts':
+                // ۲۰۲۶-۱۰-۲۰ — همون الگو، برای ویجت مستقل «نوشته‌ها»
+                // (بازسازی کامل Posts واقعی المنتور، مستقل از posts-grid/
+                // posts-list بالا).
+                $html .= pbRenderPostsInner($content, $id);
+                break;
+
             // ── المان‌های محصولات ─────────────────────────────────────────
             case 'products-grid':
                 // ۲۰۲۶-۱۰-۱۸ — همون الگو، برای ویجت مستقل «شبکه محصولات».
@@ -6791,6 +7205,21 @@ if (!function_exists('pbBuildResponsiveCss')) {
                             $unit = $wContent['countFontSize' . $suffix]['unit'] ?? ($wContent['countFontSize']['unit'] ?? 'px');
                             $css .= "@media (max-width:{$bp}px){{$countSel}{" . $important(['font-size:' . (int) $countSzBp . $unit]) . "}}\n";
                         }
+                    }
+                } elseif ($wType === 'posts' && $wId !== '') {
+                    // «ستون‌ها»ی پوسته‌ی «کلاسیک»/«کارت‌ها»ی ویجت «نوشته‌ها»
+                    // ریسپانسیوه — عیناً همون تکنیک ویجت «محصولات» بالا
+                    // (کلاس اختصاصی .pb-posts-grid که pbRenderPostsInner()
+                    // روی گرید واقعی می‌ذاره).
+                    $wContent = $container['content'] ?? [];
+                    $gridSel  = "[data-container-id=\"{$wId}\"] .pb-posts-grid";
+                    $colsT = $wContent['columns_tablet'] ?? null;
+                    if ($colsT !== null && $colsT !== '') {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsT) . ',1fr)']) . "}}\n";
+                    }
+                    $colsM = $wContent['columns_mobile'] ?? null;
+                    if ($colsM !== null && $colsM !== '') {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){{$gridSel}{" . $important(['grid-template-columns:repeat(' . max(1, (int) $colsM) . ',1fr)']) . "}}\n";
                     }
                 } elseif ($wType === 'products-pro' && $wId !== '') {
                     // ادامه ۱۸۱ — «چرخ و فلک»ِ محصولات حرفه‌ای: عیناً همون

@@ -58,6 +58,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // ۲۰۲۶-۱۰-۱۸ — پیش‌نمایش زنده‌ی ویجت‌های «شبکه مطالب»/«لیست مطالب»/«شبکه محصولات» در کانواس (canvas-live-parity)
     Route::post('/api/builder/posts-grid-preview', [PageBuilderController::class, 'postsGridPreview'])->name('builder.posts-grid.preview');
     Route::post('/api/builder/posts-list-preview', [PageBuilderController::class, 'postsListPreview'])->name('builder.posts-list.preview');
+    Route::post('/api/builder/posts-preview', [PageBuilderController::class, 'postsPreview'])->name('builder.posts.preview');
     Route::post('/api/builder/products-grid-preview', [PageBuilderController::class, 'productsGridWidgetPreview'])->name('builder.products-grid.preview');
     // پیش‌نمایش زنده‌ی ویجت مستقل «سبد خرید منو» در کانواس (canvas-live-parity)
     Route::post('/api/builder/cart-menu-preview', [PageBuilderController::class, 'cartMenuPreview'])->name('builder.cart-menu.preview');
@@ -87,6 +88,8 @@ Route::get('/api/builder/cart-menu-widget-page/{page}', [PageBuilderController::
 Route::get('/api/builder/products-widget-page/{page}', [PageBuilderController::class, 'productsWidgetPage'])->name('builder.products.widget-page');
 // ادامه ۱۸۳ — صفحه‌بندی AJAX واقعیِ «شبکه حلقه» روی سایت منتشرشده (عمومی، بدون نیاز به لاگین — همون الگو)
 Route::get('/api/builder/loop-grid-widget-page/{page}', [PageBuilderController::class, 'loopGridWidgetPage'])->name('builder.loop-grid.widget-page');
+// ۲۰۲۶-۱۰-۲۰ — صفحه‌بندی AJAX واقعیِ ویجت «نوشته‌ها» روی سایت منتشرشده (عمومی، بدون نیاز به لاگین — همون الگو)
+Route::get('/api/builder/posts-widget-page/{page}', [PageBuilderController::class, 'postsWidgetPage'])->name('builder.posts.widget-page');
 
 // -------------------------------------------------------------------------
 // ArtMentor — Header Builder / Footer Builder (پنل ادمین)

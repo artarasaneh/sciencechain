@@ -1805,6 +1805,13 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="posts-list">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-list-details" aria-hidden="true"></i></span><span>لیست مطالب</span>
                 </div>
+                {{-- ویجت «نوشته‌ها» — بازسازی کامل ویجت Posts واقعی المنتور
+                     (۳ پوسته: کلاسیک/کارت‌ها/محتوای کامل + کوئری + صفحه‌بندی)،
+                     مستقل از posts-grid/posts-list بالا (آنها ساده‌تر و قدیمی‌ترن،
+                     دست‌نخورده می‌مونن). --}}
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="posts">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-news" aria-hidden="true"></i></span><span>نوشته‌ها</span>
+                </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="toc">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-list-check" aria-hidden="true"></i></span><span>فهرست مطالب</span>
                 </div>
@@ -4035,6 +4042,551 @@
                                                 </label>
                                             </div>
                                         </div>
+                                    </div>
+                                </template>
+
+                                {{-- ═══ POSTS (ویجت «نوشته‌ها») — بازسازی کامل ویجت Posts واقعی
+                                     المنتور (تصمیم کاربر 2026-10-20، بر اساس ویدیوی مرجع)، مستقل
+                                     از posts-grid/posts-list بالا. قدم اول: فقط آکاردئون «چیدمان»
+                                     با انتخاب پوسته؛ فیلدهای هر پوسته (کلاسیک/کارت‌ها/محتوای کامل)
+                                     + آکاردئون‌های «کوئری»/«صفحه‌بندی» در تسک‌های بعدی پر می‌شن.
+                                     تب‌های استایل/پیشرفته فعلاً همون کنترل‌های عمومی مشترک همه‌ی
+                                     ویجت‌ها می‌مونن تا ویدیوی مرجع بعدی کاربر. ═══ --}}
+                                <template x-if="selected.widget === 'posts'">
+                                    <div>
+                                        <div class="pb-accordion-header" @click="toggleSection('postsLayout')">
+                                            <span>چیدمان</span>
+                                            <span x-text="activeSidebarSections.postsLayout ? '▲' : '▼'"></span>
+                                        </div>
+                                        <template x-if="activeSidebarSections.postsLayout">
+                                            <div class="pb-accordion-body">
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">پوسته</label>
+                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.skin">
+                                                            <option value="classic">کلاسیک</option>
+                                                            <option value="cards">کارت‌ها</option>
+                                                            <option value="full_content">محتوای کامل</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+                                                {{-- ستون‌ها/پست‌ها-در-هر-صفحه مشترک کلاسیک+کارت‌ها (تأییدشده
+                                                     روی فریم‌های هر دو پوسته). --}}
+                                                <template x-if="selected.content.skin === 'classic' || selected.content.skin === 'cards'">
+                                                    <div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <div style="display:flex;align-items:center;gap:4px">
+                                                                    <label class="pb-label" style="margin:0">ستون‌ها</label>
+                                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                                            <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                                        </button>
+                                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                                <input type="number" class="pb-input" style="width:64px"
+                                                                       :value="getResponsiveField(selected, 'content.columns')"
+                                                                       @input="setResponsiveField(selected, 'content.columns', +$event.target.value)"
+                                                                       min="1" max="6">
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">پست‌ها در هر صفحه</label>
+                                                                <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.postsPerPage" min="1" max="100">
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+
+                                                {{-- پوسته «کلاسیک» — تأییدشده روی فریم‌های واقعی ویدیوی مرجع
+                                                     (+ سؤال رفع‌ابهام با کاربر: «طرح آجری»). --}}
+                                                <template x-if="selected.content.skin === 'classic'">
+                                                    <div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">موقعیت تصویر</label>
+                                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.content.imagePosition">
+                                                                    <option value="top">بالا</option>
+                                                                    <option value="right">راست</option>
+                                                                    <option value="left">چپ</option>
+                                                                    <option value="none">هیچ</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">طرح آجری</label>
+                                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.masonry"><span class="pb-toggle-slider"></span></label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+
+                                                {{-- پوسته «کارت‌ها» — تأییدشده روی فریم‌های واقعی ویدیوی مرجع
+                                                     (+ سؤال رفع‌ابهام با کاربر: «ارتفاع مساوی کارت‌ها»). --}}
+                                                <template x-if="selected.content.skin === 'cards'">
+                                                    <div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">نمایش تصویر</label>
+                                                                <select class="pb-input pb-select" style="width:auto" :value="selected.content.showImage !== false ? '1' : '0'" @change="selected.content.showImage = $event.target.value === '1'">
+                                                                    <option value="1">بله</option>
+                                                                    <option value="0">خیر</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">ارتفاع مساوی کارت‌ها</label>
+                                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.equalHeight"><span class="pb-toggle-slider"></span></label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+
+                                                {{-- فیلدهای مشترک کلاسیک+کارت‌ها (رزولوشن/نسبت/عرض تصویر،
+                                                     عنوان، خلاصه، باز شدن در تب جدید، داده‌ها). --}}
+                                                <template x-if="selected.content.skin === 'classic' || selected.content.skin === 'cards'">
+                                                    <div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">رزولوشن تصویر</label>
+                                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.content.imageResolution">
+                                                                    <option value="thumbnail">کوچک - ۱۵۰×۱۵۰</option>
+                                                                    <option value="medium">متوسط - ۳۰۰×۳۰۰</option>
+                                                                    <option value="medium_large">متوسط-بزرگ - ۷۶۸</option>
+                                                                    <option value="large">بزرگ - ۱۰۲۴×۱۰۲۴</option>
+                                                                    <option value="full">کامل (اصلی)</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">نسبت تصویر</label>
+                                                                <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.imageRatio" min="0" max="3" step="0.01">
+                                                            </div>
+                                                            <input type="range" style="width:100%;margin-top:6px" x-model.number="selected.content.imageRatio" min="0" max="3" step="0.01">
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">عرض تصویر (٪)</label>
+                                                                <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.imageWidth" min="0" max="100">
+                                                            </div>
+                                                            <input type="range" style="width:100%;margin-top:6px" x-model.number="selected.content.imageWidth" min="0" max="100" step="1">
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">متن خلاصه</label>
+                                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showExcerpt"><span class="pb-toggle-slider"></span></label>
+                                                            </div>
+                                                        </div>
+                                                        <template x-if="selected.content.showExcerpt">
+                                                            <div class="pb-field" style="margin-top:8px">
+                                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                    <label class="pb-label" style="margin:0">طول خلاصه مطلب</label>
+                                                                    <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.excerptLength" min="1" max="300">
+                                                                </div>
+                                                            </div>
+                                                        </template>
+                                                        <template x-if="selected.content.showExcerpt">
+                                                            <div class="pb-field" style="margin-top:8px">
+                                                                <div class="pb-row">
+                                                                    <label class="pb-label" style="margin:0;flex-shrink:0">متن دکمه‌ی ادامه مطلب</label>
+                                                                    <input type="text" class="pb-input" style="flex:1" x-model="selected.content.readMoreText">
+                                                                </div>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </template>
+
+                                                {{-- پوسته «محتوای کامل» — تأییدشده روی فریم‌های واقعی ویدیوی
+                                                     مرجع (Capture، ۲۰۲۶-۱۰-۲۰). --}}
+                                                <template x-if="selected.content.skin === 'full_content'">
+                                                    <div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">پست‌ها در هر صفحه</label>
+                                                                <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.postsPerPage" min="1" max="100">
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">ردیف Gap</label>
+                                                                <input type="number" class="pb-input" style="width:64px" x-model.number="selected.content.rowGap.value" min="0" max="200">
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">نمایش تصویر بند انگشتی‌ها</label>
+                                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showThumbnail"><span class="pb-toggle-slider"></span></label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+
+                                                {{-- عنوان — مشترک هر سه پوسته. --}}
+                                                <div class="pb-field" style="margin-top:10px;border-top:1px solid #f1f5f9;padding-top:10px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">عنوان</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.showTitle"><span class="pb-toggle-slider"></span></label>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">عنوان تگ HTML</label>
+                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.titleTag">
+                                                            <option value="h1">H1</option>
+                                                            <option value="h2">H2</option>
+                                                            <option value="h3">H3</option>
+                                                            <option value="h4">H4</option>
+                                                            <option value="h5">H5</option>
+                                                            <option value="h6">H6</option>
+                                                            <option value="div">div</option>
+                                                            <option value="span">span</option>
+                                                            <option value="p">p</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">باز شدن پیوند در پنجره/تب جدید</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.content.openInNewTab"><span class="pb-toggle-slider"></span></label>
+                                                    </div>
+                                                </div>
+
+                                                {{-- «داده‌ها» — repeater چیپ‌های تاریخ/نویسنده، مشترک هر سه
+                                                     پوسته (طبق ویدیو، تأییدشده روی فریم‌های محتوای کامل هم). --}}
+                                                <div class="pb-field" style="margin-top:10px;border-top:1px solid #f1f5f9;padding-top:10px">
+                                                    <label class="pb-label" style="margin-bottom:6px;display:block">داده‌ها</label>
+                                                    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                                                        <template x-for="(item, idx) in (selected.content.metaItems || [])" :key="idx">
+                                                            <span style="display:inline-flex;align-items:center;gap:4px;background:#1e293b;color:#fff;border-radius:4px;padding:4px 8px;font-size:11px">
+                                                                <span x-text="item.type === 'date' ? 'تاریخ' : (item.type === 'author' ? 'نویسنده' : 'جداکننده')"></span>
+                                                                <button type="button" @click="selected.content.metaItems.splice(idx, 1)" style="background:none;border:none;color:#fff;cursor:pointer;padding:0;font-size:12px">×</button>
+                                                            </span>
+                                                        </template>
+                                                        <select class="pb-input pb-select" style="width:auto;font-size:11px"
+                                                                @change="if ($event.target.value) { selected.content.metaItems = selected.content.metaItems || []; selected.content.metaItems.push({type: $event.target.value, value: $event.target.value === 'separator' ? '•' : ''}); } $event.target.value = ''">
+                                                            <option value="">+ افزودن</option>
+                                                            <option value="date">تاریخ</option>
+                                                            <option value="author">نویسنده</option>
+                                                            <option value="separator">جداکننده</option>
+                                                        </select>
+                                                    </div>
+                                                    <template x-for="(item, idx) in (selected.content.metaItems || [])" :key="'sep-' + idx">
+                                                        <div class="pb-field" x-show="item.type === 'separator'" style="margin-top:6px">
+                                                            <div class="pb-row">
+                                                                <label class="pb-label" style="margin:0;flex-shrink:0">مقدار جداساز</label>
+                                                                <input type="text" class="pb-input" style="flex:1;text-align:center" x-model="item.value">
+                                                            </div>
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <div class="pb-accordion-header" @click="toggleSection('postsQuery')">
+                                            <span>کوئری</span>
+                                            <span x-text="activeSidebarSections.postsQuery ? '▲' : '▼'"></span>
+                                        </div>
+                                        <template x-if="activeSidebarSections.postsQuery">
+                                            <div class="pb-accordion-body">
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">منبع</label>
+                                                        <select class="pb-input pb-select" style="width:auto" disabled>
+                                                            <option>نوشته‌ها</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">شامل بر اساس</label>
+                                                        <div class="pb-btn-group">
+                                                            <button type="button" :class="{active: selected.content.includeExclude==='exclude'}" @click="selected.content.includeExclude='exclude'">محروم کردن</button>
+                                                            <button type="button" :class="{active: (selected.content.includeExclude||'include')==='include'}" @click="selected.content.includeExclude='include'">مشمول</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <template x-for="(crit, idx) in (selected.content.includeBy || [])" :key="idx">
+                                                    <div class="pb-field" x-data="{ open:false, search:'', options:[] }" @click.outside="open=false" style="padding:10px;border:1px solid #e5e7eb;border-radius:6px;margin-bottom:8px">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <select class="pb-input pb-select" style="width:auto" x-model="crit.type" @change="crit.items=[]; options=[]; open=false">
+                                                                <option value="term">دسته‌بندی/برچسب</option>
+                                                                <option value="author">نویسنده</option>
+                                                            </select>
+                                                            <button type="button" @click="selected.content.includeBy.splice(idx,1)" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:14px;padding:4px">✕</button>
+                                                        </div>
+                                                        <div style="position:relative;margin-top:6px">
+                                                            <div @click="open=true; if(!options.length) fetch((crit.type==='author' ? '/api/builder/post-authors' : '/api/builder/post-terms')).then(r=>r.json()).then(d=>options=d)"
+                                                                 style="min-height:30px;border:1px solid #e5e7eb;border-radius:6px;padding:4px 6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;cursor:pointer">
+                                                                <template x-for="item in crit.items" :key="item.id">
+                                                                    <span style="display:inline-flex;align-items:center;gap:4px;background:#eef2ff;color:#1967d2;border-radius:4px;padding:2px 6px;font-size:11px">
+                                                                        <span x-text="item.label"></span>
+                                                                        <button type="button" @click.stop="crit.items = crit.items.filter(i => i.id!==item.id)" style="background:none;border:none;color:#1967d2;cursor:pointer;padding:0;font-size:12px;line-height:1">✕</button>
+                                                                    </span>
+                                                                </template>
+                                                                <template x-if="!crit.items.length"><span style="font-size:11px;color:#94a3b8">انتخاب کنید...</span></template>
+                                                            </div>
+                                                            <div x-show="open" x-cloak @click.stop style="position:absolute;top:34px;right:0;left:0;background:#fff;border:1px solid #e5e7eb;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.08);z-index:20;max-height:220px;overflow:auto">
+                                                                <input type="text" x-model="search" placeholder="جستجو..." class="pb-input" style="margin:6px;width:calc(100% - 12px)">
+                                                                <template x-for="opt in options.filter(o => !search || o.label.includes(search))" :key="(opt.type||'')+'-'+opt.id">
+                                                                    <div @click="if(!crit.items.some(i=>i.id===opt.id)) crit.items.push({id:opt.id, label:opt.label}); open=false"
+                                                                         style="padding:7px 10px;font-size:12px;color:#374151;cursor:pointer;display:flex;justify-content:space-between">
+                                                                        <span x-text="opt.label"></span>
+                                                                        <template x-if="opt.type"><span style="color:#94a3b8;font-size:10px" x-text="opt.type==='category'?'دسته':'برچسب'"></span></template>
+                                                                    </div>
+                                                                </template>
+                                                                <template x-if="!options.filter(o => !search || o.label.includes(search)).length"><div style="padding:10px;text-align:center;color:#94a3b8;font-size:11px">موردی یافت نشد</div></template>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                                <button type="button" @click="selected.content.includeBy = selected.content.includeBy || []; selected.content.includeBy.push({type:'term', items:[]})"
+                                                        style="width:100%;padding:8px;background:#f8fafc;border:1px dashed #1967d2;border-radius:6px;color:#1967d2;font-size:12px;cursor:pointer;margin-bottom:8px">
+                                                    + افزودن معیار
+                                                </button>
+
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">تاریخ</label>
+                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.dateFilter">
+                                                            <option value="all">همه</option>
+                                                            <option value="last-day">روز گذشته</option>
+                                                            <option value="last-week">هفته گذشته</option>
+                                                            <option value="last-month">ماه گذشته</option>
+                                                            <option value="last-3-months">سه ماه گذشته</option>
+                                                            <option value="last-year">سال گذشته</option>
+                                                            <option value="custom">دلخواه</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <template x-if="selected.content.dateFilter === 'custom'">
+                                                    <div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">از تاریخ</label>
+                                                                <input type="date" class="pb-input" style="width:auto" x-model="selected.content.dateFrom">
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">تا تاریخ</label>
+                                                                <input type="date" class="pb-input" style="width:auto" x-model="selected.content.dateTo">
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">مرتب‌سازی بر اساس</label>
+                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.orderBy">
+                                                            <option value="date">تاریخ</option>
+                                                            <option value="title">عنوان</option>
+                                                            <option value="random">تصادفی</option>
+                                                            <option value="modified">آخرین ویرایش</option>
+                                                            <option value="comment_count">شمارش دیدگاه</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">ترتیب</label>
+                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.order">
+                                                            <option value="desc">نزولی</option>
+                                                            <option value="asc">صعودی</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+                                                {{-- شناسه‌ی کوئری — فقط ذخیره می‌شه (RULES.md ۴.۵: بدون
+                                                     افزونه‌ی فیلترینگ URL روی سایت، خودِ المنتور واقعی هم بدون
+                                                     رفتار اجراییه، پس فیک نیست). --}}
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">شناسه کوئری</label>
+                                                        <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.content.queryId" placeholder="my-query">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <div class="pb-accordion-header" @click="toggleSection('postsPagination')">
+                                            <span>صفحه‌بندی</span>
+                                            <span x-text="activeSidebarSections.postsPagination ? '▲' : '▼'"></span>
+                                        </div>
+                                        <template x-if="activeSidebarSections.postsPagination">
+                                            <div class="pb-accordion-body">
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">صفحه‌گذاری</label>
+                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.content.paginationType">
+                                                            <option value="none">هیچکدام</option>
+                                                            <option value="numbers">شماره</option>
+                                                            <option value="prev-next">قبلی/بعدی</option>
+                                                            <option value="numbers-prev-next">شماره+قبلی/بعدی</option>
+                                                            <option value="load-more">روی کلیک بارگذاری کنید</option>
+                                                            <option value="infinite-scroll">اسکرول بی‌نهایت</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+                                                <template x-if="['numbers','prev-next','numbers-prev-next'].includes(selected.content.paginationType)">
+                                                    <div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">محدودیت صفحه</label>
+                                                                <input type="number" class="pb-input" style="width:64px" min="1" x-model.number="selected.content.pagination.pageLimit">
+                                                            </div>
+                                                        </div>
+                                                        <template x-if="['numbers','numbers-prev-next'].includes(selected.content.paginationType)">
+                                                            <div class="pb-field">
+                                                                <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                    <label class="pb-label" style="margin:0">کوتاه شدن</label>
+                                                                    <label class="pb-toggle"><input type="checkbox" x-model="selected.content.pagination.shorten"><span class="pb-toggle-slider"></span></label>
+                                                                </div>
+                                                            </div>
+                                                        </template>
+                                                        <template x-if="['prev-next','numbers-prev-next'].includes(selected.content.paginationType)">
+                                                            <div>
+                                                                <div class="pb-field">
+                                                                    <div class="pb-row">
+                                                                        <label class="pb-label" style="margin:0;flex-shrink:0">برچسب قبلی</label>
+                                                                        <input type="text" class="pb-input" style="flex:1" x-model="selected.content.pagination.prevLabel">
+                                                                    </div>
+                                                                </div>
+                                                                <div class="pb-field">
+                                                                    <div class="pb-row">
+                                                                        <label class="pb-label" style="margin:0;flex-shrink:0">برچسب بعدی</label>
+                                                                        <input type="text" class="pb-input" style="flex:1" x-model="selected.content.pagination.nextLabel">
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </template>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">ترازبندی</label>
+                                                                <div class="pb-btn-group pb-btn-group-icons">
+                                                                    <button type="button" :class="{active: selected.content.pagination.align==='right'}" @click="selected.content.pagination.align = selected.content.pagination.align==='right' ? '' : 'right'" title="راست"><i class="mdi mdi-format-align-right"></i></button>
+                                                                    <button type="button" :class="{active: selected.content.pagination.align==='center'}" @click="selected.content.pagination.align = selected.content.pagination.align==='center' ? '' : 'center'" title="وسط"><i class="mdi mdi-format-align-center"></i></button>
+                                                                    <button type="button" :class="{active: selected.content.pagination.align==='left'}" @click="selected.content.pagination.align = selected.content.pagination.align==='left' ? '' : 'left'" title="چپ"><i class="mdi mdi-format-align-left"></i></button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">نوع بارگذاری</label>
+                                                                <select class="pb-input pb-select" style="width:auto" x-model="selected.content.pagination.loadType">
+                                                                    <option value="reload">بارگذاری مجدد صفحه</option>
+                                                                    <option value="ajax">بدون بارگذاری مجدد صفحه</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">صفحه‌بندی فردی</label>
+                                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.pagination.perInstance"><span class="pb-toggle-slider"></span></label>
+                                                            </div>
+                                                            <p style="margin:6px 0 0;font-size:11px;color:#94a3b8">برای چندین ویجت «نوشته‌ها» در یک صفحه، این را روشن کنید تا هر صفحه‌بندی هر کدام جداگانه کنترل شود. توجه: ساختار URL صفحه تأثیر نمی‌گذارد.</p>
+                                                        </div>
+                                                    </div>
+                                                </template>
+
+                                                {{-- روی کلیک بارگذاری کنید / اسکرول بی‌نهایت — اسپینر و آیکون
+                                                     دکمه با icon picker واقعی (تصمیم صریح کاربر، برخلاف
+                                                     toggle ساده‌ی شبکه حلقه). --}}
+                                                <template x-if="['load-more','infinite-scroll'].includes(selected.content.paginationType)">
+                                                    <div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">اسپینر</label>
+                                                                <button type="button" title="انتخاب آیکون"
+                                                                        style="width:32px;height:32px;border:1px solid #e5e7eb;border-radius:6px;background:#f8fafc;cursor:pointer;display:flex;align-items:center;justify-content:center"
+                                                                        @click="openIconPicker(cls => { selected.content.pagination.spinnerIcon = cls; isDirty = true })">
+                                                                    <i :class="selected.content.pagination.spinnerIcon || 'fa-regular fa-circle'" style="font-size:14px;color:#1967d2"></i>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">ترازبندی</label>
+                                                                <div class="pb-btn-group pb-btn-group-icons">
+                                                                    <button type="button" :class="{active: selected.content.pagination.align==='right'}" @click="selected.content.pagination.align = selected.content.pagination.align==='right' ? '' : 'right'" title="راست"><i class="mdi mdi-format-align-right"></i></button>
+                                                                    <button type="button" :class="{active: selected.content.pagination.align==='center'}" @click="selected.content.pagination.align = selected.content.pagination.align==='center' ? '' : 'center'" title="وسط"><i class="mdi mdi-format-align-center"></i></button>
+                                                                    <button type="button" :class="{active: selected.content.pagination.align==='left'}" @click="selected.content.pagination.align = selected.content.pagination.align==='left' ? '' : 'left'" title="چپ"><i class="mdi mdi-format-align-left"></i></button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <template x-if="selected.content.paginationType === 'load-more'">
+                                                            <div>
+                                                                <div class="pb-field">
+                                                                    <div class="pb-row">
+                                                                        <label class="pb-label" style="margin:0;flex-shrink:0">متن دکمه</label>
+                                                                        <input type="text" class="pb-input" style="flex:1" x-model="selected.content.pagination.buttonText">
+                                                                    </div>
+                                                                </div>
+                                                                <div class="pb-field">
+                                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                        <label class="pb-label" style="margin:0">آیکون</label>
+                                                                        <button type="button" title="انتخاب آیکون"
+                                                                                style="width:32px;height:32px;border:1px solid #e5e7eb;border-radius:6px;background:#f8fafc;cursor:pointer;display:flex;align-items:center;justify-content:center"
+                                                                                @click="openIconPicker(cls => { selected.content.pagination.buttonIcon = cls; isDirty = true })">
+                                                                            <i :class="selected.content.pagination.buttonIcon || 'fa-regular fa-circle'" style="font-size:14px;color:#1967d2"></i>
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="pb-field">
+                                                                    <div class="pb-row">
+                                                                        <label class="pb-label" style="margin:0;flex-shrink:0">شناسه دکمه</label>
+                                                                        <input type="text" class="pb-input" style="flex:1;direction:ltr;text-align:left" x-model="selected.content.pagination.buttonId">
+                                                                    </div>
+                                                                    <p style="margin:6px 0 0;font-size:11px;color:#94a3b8">باید در کل صفحه یکتا باشد و فقط شامل حروف/عدد انگلیسی و زیرخط، بدون فاصله.</p>
+                                                                </div>
+                                                            </div>
+                                                        </template>
+
+                                                        <div class="pb-field" style="margin-top:8px;padding-top:8px;border-top:1px solid #e5e7eb">
+                                                            <label class="pb-label" style="margin:0 0 6px;display:block">دیگر پیام ارسال نمی‌شود</label>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">ترازبندی</label>
+                                                                <div class="pb-btn-group pb-btn-group-icons">
+                                                                    <button type="button" :class="{active: selected.content.pagination.noMoreAlign==='right'}" @click="selected.content.pagination.noMoreAlign = selected.content.pagination.noMoreAlign==='right' ? '' : 'right'" title="راست"><i class="mdi mdi-format-align-right"></i></button>
+                                                                    <button type="button" :class="{active: selected.content.pagination.noMoreAlign==='center'}" @click="selected.content.pagination.noMoreAlign = selected.content.pagination.noMoreAlign==='center' ? '' : 'center'" title="وسط"><i class="mdi mdi-format-align-center"></i></button>
+                                                                    <button type="button" :class="{active: selected.content.pagination.noMoreAlign==='left'}" @click="selected.content.pagination.noMoreAlign = selected.content.pagination.noMoreAlign==='left' ? '' : 'left'" title="چپ"><i class="mdi mdi-format-align-left"></i></button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">پیام‌های سفارشی</label>
+                                                                <label class="pb-toggle"><input type="checkbox" x-model="selected.content.pagination.noMoreCustomEnabled"><span class="pb-toggle-slider"></span></label>
+                                                            </div>
+                                                        </div>
+                                                        <template x-if="selected.content.pagination.noMoreCustomEnabled">
+                                                            <div class="pb-field">
+                                                                <div class="pb-row">
+                                                                    <label class="pb-label" style="margin:0;flex-shrink:0">متن پیام</label>
+                                                                    <input type="text" class="pb-input" style="flex:1" x-model="selected.content.pagination.noMoreMessage">
+                                                                </div>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
                                     </div>
                                 </template>
 
