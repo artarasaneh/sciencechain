@@ -2415,6 +2415,31 @@ if (!function_exists('pbLoopRecordField')) {
     }
 }
 
+if (!function_exists('pbResolveAlternateLoopTemplate')) {
+    // ادامه ۱۸۲ — فاز ۲ («طرح‌بندی») ‹ «الگوی جایگزین». تفسیر گزارش‌شده
+    // (RULES.md ۱.۱، نه حدس کورکورانه — راهنمای متنی خودِ پنل فقط برای
+    // «موقعیت در شبکه» و «دهانه ستون» توضیح داشت، نه برای این دو toggle):
+    // «موقعیت در شبکه» فاصله‌ی تکرار است، بر اساس موقعیت مطلق/absolute
+    // در کل نتایج کوئری (نه فقط صفحه‌ی فعلی — پس با صفحه‌بندی هم تکرار
+    // درست ادامه پیدا می‌کنه)؛ «یکبار درخواست کنید» یعنی فقط همون اولین
+    // تطبیق (= موقعیت) جایگزین می‌شه، تکرار نمی‌کنه؛ «موقعیت مورد ثابت»
+    // هم همون رفتار «یکبار» رو می‌ده چون در این پروژه معنای دیگری برایش
+    // پیدا نشد — اگر رفتار واقعی المنتور فرق داره، این دقیقاً جاییه که
+    // باید اصلاح بشه. چند الگوی جایگزین به ترتیبِ چیده‌شده در پنل چک
+    // می‌شن؛ اولین تطبیق برنده است.
+    function pbResolveAlternateLoopTemplate(array $alternateTemplates, int $globalIndex): ?array {
+        foreach ($alternateTemplates as $alt) {
+            $position = max(1, (int) ($alt['position'] ?? 1));
+            if (!empty($alt['fixedPosition']) || !empty($alt['onceOnly'])) {
+                if ($globalIndex === $position) return $alt;
+            } elseif ($globalIndex % $position === 0) {
+                return $alt;
+            }
+        }
+        return null;
+    }
+}
+
 if (!function_exists('pbLoopGridResolvedSource')) {
     // معادل PHP تابع loopGridTemplateSource() سمت JS — manual/related به
     // itemType انتخابی کاربر resolve می‌شن، current_query (تفسیر
@@ -5720,9 +5745,17 @@ if (!function_exists('renderContainer')) {
             $lgCols   = (int) ($l['gridCols'] ?? 3);
             $lgRowGap = (($l['gridRowGap'] ?? '') !== '') ? $l['gridRowGap'] : '0';
             $lgColGap = (($l['gridColGap'] ?? '') !== '') ? $l['gridColGap'] : '0';
-            $innerStyle .= ';display:grid';
-            $innerStyle .= ';grid-template-columns:repeat(' . max(1, $lgCols) . ',1fr)';
-            $innerStyle .= ";gap:{$lgRowGap}px {$lgColGap}px";
+            $lgLoopGrid = $container['loopGrid'] ?? [];
+            // ادامه ۱۸۲ — همون محدودیت/توضیح CSS-columns masonry که در
+            // childrenAreaStyle() (pagebuilder.js) مستند شده.
+            if (!empty($lgLoopGrid['masonry'])) {
+                $innerStyle .= ';column-count:' . max(1, $lgCols) . ";column-gap:{$lgColGap}px";
+            } else {
+                $innerStyle .= ';display:grid';
+                $innerStyle .= ';grid-template-columns:repeat(' . max(1, $lgCols) . ',1fr)';
+                $innerStyle .= ";gap:{$lgRowGap}px {$lgColGap}px";
+                $innerStyle .= ';align-items:' . (!empty($lgLoopGrid['equalHeight']) ? 'stretch' : 'start');
+            }
         } elseif ($isLoopCarousel) {
             // برخلاف loop-grid، این wrapper هیچ چیدمانی از خودش تحمیل
             // نمی‌کنه — کل HTML کاروسل (viewport>track>اسلایدها+فلش+نقاط)
@@ -5906,14 +5939,49 @@ if (!function_exists('pbRenderLoopGridItems')) {
         // — pbLoopRecordField() بدون این resolve برای این سه حالت همیشه ''
         // برمی‌گردوند).
         $source     = pbLoopGridResolvedSource($loopGrid);
+        $masonry    = !empty($loopGrid['masonry']);
+        $rowGapPx   = (($container['layout']['gridRowGap'] ?? '') !== '') ? $container['layout']['gridRowGap'] : '0';
+        $alternateTemplates = !empty($loopGrid['alternateEnabled']) ? (array) ($loopGrid['alternateTemplates'] ?? []) : [];
+        $offsetBase = max(0, (int) ($loopGrid['offset'] ?? 0));
         $itemsHtml  = '';
+        $loopIndex  = 0;
         foreach ($items as $record) {
+            $loopIndex++;
+            $globalIndex = $offsetBase + ($page - 1) * $perPage + $loopIndex; // ۱-پایه، در کل نتایج کوئری
+
+            $itemContainers = $templateContainers;
+            $itemColumnSpan = null;
+            if ($alternateTemplates) {
+                // ⚠️ چک null قبل از هر دسترسی به property (نه بعدش) — همون
+                // کلاس باگی که بالاتر همین فایل (BUG-06 و مشابه) چندبار تکرار
+                // شده: $altPage ممکنه null باشه (الگو حذف‌شده/پیدا نشده).
+                $alt = pbResolveAlternateLoopTemplate($alternateTemplates, $globalIndex);
+                $altPage = $alt ? \App\Models\Page::find($alt['templatePageId'] ?? null) : null;
+                if ($altPage) {
+                    $altContainers = $altPage->config['containers'] ?? [];
+                    if (!empty($altContainers)) {
+                        $itemContainers = $altContainers;
+                        $itemColumnSpan = max(1, (int) ($alt['columnSpan'] ?? 1));
+                    }
+                }
+                // الگوی جایگزینِ نامعتبر/خالی → بی‌صدا به الگوی اصلی برمی‌گرده
+                // (Honest fallback، نه کرش/خروجی خالی).
+            }
+
             $loopRecord = ['source' => $source, 'model' => $record];
+            $itemStyle = 'min-width:0';
+            if ($masonry) {
+                // ادامه ۱۸۲ — همون محدودیت صادقانه‌ی CSS-columns masonry:
+                // دهانه‌ی ستونیِ الگوی جایگزین در این حالت اثر ندارد.
+                $itemStyle .= ';break-inside:avoid-column;display:inline-block;width:100%;margin-bottom:' . $rowGapPx . 'px';
+            } elseif ($itemColumnSpan && $itemColumnSpan > 1) {
+                $itemStyle .= ';grid-column:span ' . $itemColumnSpan;
+            }
             // یک <div> واحد به‌ازای هر رکورد — حتی اگه صفحه‌ی الگو چند
             // کانتینر ریشه‌ی جدا داشته باشه (حالت غیرمعمول)، همه‌شون با هم
             // دقیقاً یک آیتم گرید حساب می‌شن، نه چند آیتم پراکنده.
-            $itemsHtml .= '<div style="min-width:0">'
-                . pbRenderContainerList($templateContainers, $depth + 1, $childCtx, $parentAlign, $loopRecord)
+            $itemsHtml .= '<div style="' . $itemStyle . '">'
+                . pbRenderContainerList($itemContainers, $depth + 1, $childCtx, $parentAlign, $loopRecord)
                 . '</div>';
         }
 
@@ -6645,13 +6713,20 @@ if (!function_exists('pbBuildResponsiveCss')) {
             // a real @media override here or tablet/mobile visitors would
             // always see the desktop column count.
             if (($l['containerType'] ?? 'flex') === 'loop-grid') {
+                // ادامه ۱۸۲ — در حالت «یازنی» wrapper از grid-template-columns
+                // به column-count عوض می‌شه (بالاتر همین فایل، renderContainer)
+                // — این override ریسپانسیو هم باید همون پراپرتی رو هدف بگیره،
+                // وگرنه توی تبلت/موبایل اصلاً اثر نداره.
+                $lgIsMasonry = !empty($container['loopGrid']['masonry']);
                 $lgColsT = $l['gridCols_tablet'] ?? null;
                 if ($lgColsT !== null && $lgColsT !== '') {
-                    $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){[data-container-id=\"{$id}\"] .pb-ci{grid-template-columns:repeat(" . max(1, (int)$lgColsT) . ",1fr) !important}}\n";
+                    $prop = $lgIsMasonry ? 'column-count:' . max(1, (int)$lgColsT) : 'grid-template-columns:repeat(' . max(1, (int)$lgColsT) . ',1fr)';
+                    $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){[data-container-id=\"{$id}\"] .pb-ci{{$prop} !important}}\n";
                 }
                 $lgColsM = $l['gridCols_mobile'] ?? null;
                 if ($lgColsM !== null && $lgColsM !== '') {
-                    $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"] .pb-ci{grid-template-columns:repeat(" . max(1, (int)$lgColsM) . ",1fr) !important}}\n";
+                    $prop = $lgIsMasonry ? 'column-count:' . max(1, (int)$lgColsM) : 'grid-template-columns:repeat(' . max(1, (int)$lgColsM) . ',1fr)';
+                    $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"] .pb-ci{{$prop} !important}}\n";
                 }
             }
 

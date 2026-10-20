@@ -3910,6 +3910,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 rows: 0,                  // 0 = بدون سقف نمایشی (فقط postsPerPage حساب می‌شه)
                 paginationType: 'none',   // 'none' | 'numbers'
                 noResultsMessage: 'موردی برای نمایش وجود ندارد',
+                // ادامه ۱۸۲ — فاز ۲ («طرح‌بندی»): فقط برای loop-grid معنا
+                // دارد، نه loop-carousel (آن‌جا فیلدهای کاروسل خودش
+                // CSS grid/masonry نمی‌شناسند — تأییدشده با ویدیوی مرجع که
+                // فقط روی ویجت «شبکه حلقه» این فیلدها را نشان داد).
+                masonry: false,            // «یازنی» — چیدمان ستونی به‌جای ردیفی (CSS columns، نه true CSS-grid masonry)
+                equalHeight: false,        // «ارتفاع مساوی» — align-items:stretch در مقابل start
+                alternateEnabled: false,   // «یک الگوی جایگزین اعمال کنید»
+                alternateTemplates: [],    // [{templatePageId,templateName,position,onceOnly,columnSpan,columnSpan_tablet,columnSpan_mobile,fixedPosition}]
             };
             base.children = [];
             return base;
@@ -4402,6 +4410,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             lg.dateFrom ??= '';
             lg.dateTo ??= '';
             lg.queryId ??= '';
+            lg.masonry ??= false;
+            lg.equalHeight ??= false;
+            lg.alternateEnabled ??= false;
+            lg.alternateTemplates ??= [];
         },
 
         // Style-tab bindings for newer widget fields (heading's Typography/
@@ -5286,7 +5298,19 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 const lgCols = this.resolveResponsive(container, 'layout.gridCols', this.activeBreakpoint) || 3;
                 const lgRowGap = (l.gridRowGap !== '' && l.gridRowGap != null) ? l.gridRowGap : '0';
                 const lgColGap = (l.gridColGap !== '' && l.gridColGap != null) ? l.gridColGap : '0';
-                return base + 'display:grid;grid-template-columns:repeat(' + Math.max(1, lgCols) + ',1fr);gap:' + lgRowGap + 'px ' + lgColGap + 'px;';
+                const lg = container.loopGrid || {};
+                // ادامه ۱۸۲ — «یازنی»: چون CSS Grid واقعی (grid-template-rows:
+                // masonry) پشتیبانی مرورگرِ کافی نداره، اینجا از CSS
+                // multi-column (ستونیِ Pinterest-مانند، بدون نیاز به کتابخونه‌ی
+                // جدید) استفاده می‌شه — هر آیتم (پایین‌تر همین فایل،
+                // fetchLoopGridPreview تزریقش می‌کنه) خودش break-inside:avoid
+                // داره. محدودیت صادقانه: دهانه‌ی ستونیِ «الگوی جایگزین»
+                // (grid-column:span) در این حالت اثر ندارد — CSS columns این
+                // مفهوم رو نداره.
+                if (lg.masonry) {
+                    return base + 'column-count:' + Math.max(1, lgCols) + ';column-gap:' + lgColGap + 'px;';
+                }
+                return base + 'display:grid;grid-template-columns:repeat(' + Math.max(1, lgCols) + ',1fr);gap:' + lgRowGap + 'px ' + lgColGap + 'px;' + (lg.equalHeight ? 'align-items:stretch;' : 'align-items:start;');
             }
             // چرخ و فلک حلقه — برخلاف loop-grid، این ناحیه یک «CSS grid که
             // آیتم‌های تزریق‌شده جایگزینش می‌شن» نیست؛ HTMLِ کاملاً

@@ -8225,6 +8225,29 @@
                                                 </div>
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">یازنی</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.loopGrid.masonry"><span class="pb-toggle-slider"></span></label>
+                                                    </div>
+                                                </div>
+                                                <template x-if="!selected.loopGrid.masonry">
+                                                    <div class="pb-field">
+                                                        <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                            <label class="pb-label" style="margin:0">ارتفاع مساوی</label>
+                                                            <label class="pb-toggle"><input type="checkbox" x-model="selected.loopGrid.equalHeight"><span class="pb-toggle-slider"></span></label>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">یک الگوی جایگزین اعمال کنید</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.loopGrid.alternateEnabled"><span class="pb-toggle-slider"></span></label>
+                                                    </div>
+                                                </div>
+                                                <template x-if="selected.loopGrid.alternateEnabled">
+                                                    @include('artmentor::partials.widget-settings.loop-alternate-templates')
+                                                </template>
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                         <label class="pb-label" style="margin:0">ردیف‌ها (۰=نامحدود)</label>
                                                         <input type="number" class="pb-input" style="width:64px" min="0" x-model.number="selected.loopGrid.rows">
                                                     </div>
