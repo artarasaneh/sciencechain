@@ -1039,6 +1039,14 @@
             </template>
             </template>
         </div>
+
+        {{-- ادامه ۱۸۳ — صفحه‌بندی «شبکه حلقه»: باید بعد از بسته‌شدن
+             .pb-children-area (که نقش .pb-ci واقعی رو داره، display:grid)
+             بیاد، نه یک آیتم دیگه‌ی همون grid — دقیقاً مثل سایت منتشرشده
+             (renderContainer()، بعد از </div> خود .pb-ci). --}}
+        <template x-if="{{ $n }}.layout.containerType === 'loop-grid' && loopGridPaginationHtml[{{ $n }}.id]">
+            <div x-html="loopGridPaginationHtml[{{ $n }}.id]"></div>
+        </template>
     </div>
 
 </div>

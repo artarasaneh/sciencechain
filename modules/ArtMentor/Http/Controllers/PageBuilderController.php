@@ -509,13 +509,18 @@ class PageBuilderController extends Controller
             'loopCarousel' => (array) $request->input('loopCarousel', []),
         ];
 
+        $pagination = '';
         if ($containerType === 'loop-carousel') {
             $html = pbRenderLoopCarouselItems($container, 0, [], null, 'preview');
         } else {
-            [$html] = pbRenderLoopGridItems($container, 0, [], null, 'preview');
+            // ادامه ۱۸۳ — صفحه‌بندی باید جدا از آیتم‌ها برگردونده بشه: کانواس
+            // اون رو بیرونِ ناحیه‌ی grid (نه یک آیتم دیگه‌ی همون grid) تزریق
+            // می‌کنه — دقیقاً مثل سایت منتشرشده که pagination بعد از بسته‌شدن
+            // `.pb-ci` می‌آد، نه داخلش (renderContainer() در _render_functions).
+            [$html, $pagination] = pbRenderLoopGridItems($container, 0, [], null, 'preview');
         }
 
-        return response()->json(['html' => $html]);
+        return response()->json(['html' => $html, 'pagination' => $pagination]);
     }
 
     /**
@@ -719,6 +724,42 @@ class PageBuilderController extends Controller
         $html = pbRenderProductsGridInner($content, $widgetId);
 
         return response()->json(['html' => $html]);
+    }
+
+    /**
+     * ادامه ۱۸۳ — صفحه‌بندی AJAX واقعیِ «شبکه حلقه» روی سایت منتشرشده
+     * (عمومی، بدون نیاز به لاگین — دقیقاً همون الگوی productsWidgetPage
+     * بالا): شماره‌دارها با loadType='ajax'، «روی کلیک بارگذاری کنید»،
+     * «اسکرول بی‌نهایت». container_id کل کانتینر loop-grid رو (نه فقط
+     * content یک ویجت) با pbFindLoopGridContainer() پیدا می‌کنه، چون
+     * pbRenderLoopGridItems() به layout.gridCols/loopGrid کامل نیاز داره.
+     */
+    public function loopGridWidgetPage(Page $page, Request $request): JsonResponse
+    {
+        $containerId = (string) $request->query('container_id', '');
+        if ($containerId === '') {
+            return response()->json(['itemsHtml' => '', 'paginationHtml' => ''], 404);
+        }
+
+        view('artmentor::partials._render_functions')->render();
+
+        $container = pbFindLoopGridContainer($page->config['containers'] ?? [], $containerId);
+        if ($container === null) {
+            return response()->json(['itemsHtml' => '<div style="text-align:center;padding:40px 20px;color:#94a3b8">این شبکه حلقه پیدا نشد</div>', 'paginationHtml' => ''], 404);
+        }
+
+        // صفحه‌ی هدف رو مستقیم توی query request تزریق می‌کنیم — دقیقاً
+        // همون پارامتری که pbRenderLoopGridItems خودش برای تعیین صفحه
+        // می‌خونه (این‌جوری منطق «صفحه‌بندی فردی»/نام پارامتر یک‌بار، فقط
+        // داخل خودِ pbRenderLoopGridItems، تعریف می‌مونه).
+        $targetPage = max(1, (int) $request->query('target_page', 1));
+        $perInstance = !empty($container['loopGrid']['pagination']['perInstance']);
+        $pageParam = $perInstance ? ('loop_page_' . $containerId) : 'loop_page';
+        $request->query->set($pageParam, (string) $targetPage);
+
+        [$itemsHtml, $paginationHtml] = pbRenderLoopGridItems($container, 0, [], null, $containerId);
+
+        return response()->json(['itemsHtml' => $itemsHtml, 'paginationHtml' => $paginationHtml]);
     }
 
     /**

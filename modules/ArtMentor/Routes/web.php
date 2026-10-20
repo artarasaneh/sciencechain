@@ -85,6 +85,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
 Route::get('/api/builder/cart-menu-widget-page/{page}', [PageBuilderController::class, 'cartMenuWidgetPage'])->name('builder.cart-menu.widget-page');
 // ادامه ۱۷۹ — صفحه‌بندی AJAX واقعیِ ویجت «محصولات» روی سایت منتشرشده (عمومی، بدون نیاز به لاگین — مثل form-submit)
 Route::get('/api/builder/products-widget-page/{page}', [PageBuilderController::class, 'productsWidgetPage'])->name('builder.products.widget-page');
+// ادامه ۱۸۳ — صفحه‌بندی AJAX واقعیِ «شبکه حلقه» روی سایت منتشرشده (عمومی، بدون نیاز به لاگین — همون الگو)
+Route::get('/api/builder/loop-grid-widget-page/{page}', [PageBuilderController::class, 'loopGridWidgetPage'])->name('builder.loop-grid.widget-page');
 
 // -------------------------------------------------------------------------
 // ArtMentor — Header Builder / Footer Builder (پنل ادمین)

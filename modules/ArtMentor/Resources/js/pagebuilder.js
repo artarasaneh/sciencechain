@@ -992,6 +992,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // ephemeral، بیرون از config، هیچ‌وقت ذخیره نمی‌شه؛ فقط پیش‌نمایش
         // زنده‌ی کانواس.
         loopGridPreviewHtml: {},
+        // ادامه ۱۸۳ — صفحه‌بندی باید بیرونِ ناحیه‌ی grid (.pb-children-area)
+        // رندر بشه، نه یک آیتم دیگه‌ی همون grid؛ پس جدا از loopGridPreviewHtml
+        // نگه داشته می‌شه و در container-node.blade.php بعد از بسته‌شدن
+        // .pb-children-area (به‌جای داخلش) تزریق می‌شه — دقیقاً مثل سایت
+        // منتشرشده که pagination بعد از </div> (.pb-ci) می‌آد، نه داخلش.
+        loopGridPaginationHtml: {},
         // ادامه ۱۷۸ — همون canvas-live-parity، این‌بار برای ویجت «محصولات»
         // (یک widget معمولی، نه یک containerType جدا مثل loop-grid) —
         // به‌ازای widgetId، ephemeral، هیچ‌وقت ذخیره نمی‌شه.
@@ -3908,7 +3914,37 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 offset: 0,
                 postsPerPage: 6,
                 rows: 0,                  // 0 = بدون سقف نمایشی (فقط postsPerPage حساب می‌شه)
-                paginationType: 'none',   // 'none' | 'numbers'
+                // ادامه ۱۸۳ — فاز ۳ («صفحه‌گذاری»، Elementor-parity): ۶ حالت
+                // تأییدشده‌ی کاربر از پنل واقعی. فیلدهای هر حالت در
+                // loopGrid.pagination (زیر همین شیء) جمع شدن — نه مسطح روی
+                // loopGrid، چون «برچسب قبلی/بعدی»، «شناسه دکمه» و... فقط
+                // معنای صفحه‌گذاری دارن، نه کوئری/چیدمان.
+                paginationType: 'none',   // none|numbers|prev-next|numbers-prev-next|load-more|infinite-scroll
+                pagination: {
+                    pageLimit: 5,          // «محدودیت صفحه» — حالت‌های شماره‌دار
+                    shorten: false,        // «کوتاه شدن» — فقط numbers/numbers-prev-next
+                    prevLabel: 'قبلی',     // فقط prev-next/numbers-prev-next
+                    nextLabel: 'بعد',
+                    align: '',             // '' (پیش‌فرض/ناچیده) | right|center|left
+                    // تفسیر گزارش‌شده (RULES.md ۱.۱، نه حدس — متن دقیق گزینه‌ی
+                    // دومِ این dropdown در مرجع دیده نشد): بازخوانی AJAX همون
+                    // صفحه (بدون رفرش کامل) در برابر بارگذاری مجدد کامل صفحه.
+                    loadType: 'reload',    // reload | ajax
+                    // تفسیر گزارش‌شده: خاموش (پیش‌فرض) = پارامتر صفحه‌بندی
+                    // بین همه‌ی شبکه‌های حلقه‌ی یک صفحه مشترکه؛ روشن = هرکدوم
+                    // پارامتر جدای خودش رو می‌گیره (دقیقاً متن راهنمای خودِ پنل).
+                    perInstance: false,
+                    spinner: true,          // فقط load-more/infinite-scroll
+                    buttonText: 'بارگذاری بیشتر', // فقط load-more
+                    showIcon: false,       // تفسیر گزارش‌شده: دکمه‌ی «آیکون» پنل دو حالته بود (آیکون پیش‌فرض/هیچ)، نه یک icon-picker کامل
+                    buttonId: '',
+                    noMoreAlign: '',
+                    noMoreCustomEnabled: false,
+                    noMoreMessage: 'پست دیگری برای نمایش وجود ندارد',
+                },
+                // «گزینه‌های اضافی» (نه «صفحه‌بندی») طبق پنل واقعی المنتور —
+                // toggle+متن، نه فقط یک متن ثابت.
+                noResultsMessageEnabled: false,
                 noResultsMessage: 'موردی برای نمایش وجود ندارد',
                 // ادامه ۱۸۲ — فاز ۲ («طرح‌بندی»): فقط برای loop-grid معنا
                 // دارد، نه loop-carousel (آن‌جا فیلدهای کاروسل خودش
@@ -4096,7 +4132,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // هر کدوم کاملاً مستقل و جداگانه‌ان.
         async fetchLoopGridPreview(container) {
             if (!container || !container.loopGrid || !container.loopGrid.templatePageId) {
-                if (container) delete this.loopGridPreviewHtml[container.id];
+                if (container) {
+                    delete this.loopGridPreviewHtml[container.id];
+                    delete this.loopGridPaginationHtml[container.id];
+                }
                 return;
             }
             const containerType = container.layout.containerType;
@@ -4114,6 +4153,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 });
                 const data = await res.json();
                 this.loopGridPreviewHtml[container.id] = data.html || '';
+                this.loopGridPaginationHtml[container.id] = data.pagination || '';
                 // ادامه ۱۸۶ — بعد از این‌که Alpine واقعاً x-html جدید رو
                 // patch کرد (نه زودتر)، موتور تعاملیِ کاروسل رو دوباره
                 // init کن — وگرنه HTML تازه‌رسیده بی‌اثر/inert می‌مونه.
@@ -4414,6 +4454,25 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             lg.equalHeight ??= false;
             lg.alternateEnabled ??= false;
             lg.alternateTemplates ??= [];
+            // ادامه ۱۸۳ — فاز ۳ «صفحه‌گذاری». pagination یک شیء تودرتوئه،
+            // پس خودِ `??=` روی کل شیء برای صفحات قدیمی کافی نیست (هر
+            // زیرفیلد جدا لازمه، همون الگوی بالا).
+            lg.pagination ??= {};
+            lg.pagination.pageLimit ??= 5;
+            lg.pagination.shorten ??= false;
+            lg.pagination.prevLabel ??= 'قبلی';
+            lg.pagination.nextLabel ??= 'بعد';
+            lg.pagination.align ??= '';
+            lg.pagination.loadType ??= 'reload';
+            lg.pagination.perInstance ??= false;
+            lg.pagination.spinner ??= true;
+            lg.pagination.buttonText ??= 'بارگذاری بیشتر';
+            lg.pagination.showIcon ??= false;
+            lg.pagination.buttonId ??= '';
+            lg.pagination.noMoreAlign ??= '';
+            lg.pagination.noMoreCustomEnabled ??= false;
+            lg.pagination.noMoreMessage ??= 'پست دیگری برای نمایش وجود ندارد';
+            lg.noResultsMessageEnabled ??= false;
         },
 
         // Style-tab bindings for newer widget fields (heading's Typography/

@@ -2336,6 +2336,26 @@ if (!function_exists('pbFindWidgetContent')) {
     }
 }
 
+if (!function_exists('pbFindLoopGridContainer')) {
+    // ادامه ۱۸۳ — معادل pbFindWidgetContent بالا، برای خودِ کانتینر «شبکه
+    // حلقه» (نه ویجت) — endpoint صفحه‌بندی AJAX به کل loopGrid/layout.gridCols
+    // نیاز داره، نه فقط content یک ویجت.
+    function pbFindLoopGridContainer(array $containers, string $containerId): ?array
+    {
+        foreach ($containers as $node) {
+            $isLoopGrid = ($node['layout']['containerType'] ?? '') === 'loop-grid';
+            if ($isLoopGrid && ($node['id'] ?? '') === $containerId) {
+                return $node;
+            }
+            if (!empty($node['children'])) {
+                $found = pbFindLoopGridContainer($node['children'], $containerId);
+                if ($found !== null) return $found;
+            }
+        }
+        return null;
+    }
+}
+
 if (!function_exists('pbLoopRecordField')) {
     // یک رکورد واقعی حلقه (پست/محصول/دسته‌بندی مطلب/دسته‌بندی محصول) رو به
     // یکی از فیلدهای استاندارد تگ پویا (content.dynamicSource/dynamicLink)
@@ -5897,6 +5917,140 @@ if (!function_exists('pbRenderContainerList')) {
     }
 }
 
+if (!function_exists('pbLoopPaginationUrl')) {
+    // href واقعیِ یک شماره صفحه — پارامترهای فعلیِ URL رو نگه می‌داره، فقط
+    // $pageParam رو عوض می‌کنه (دقیقاً همون چیزی که نسخه‌ی قبلیِ numbers
+    // ساده از قبل می‌ساخت).
+    function pbLoopPaginationUrl(string $pageParam, int $p): string {
+        $qs = array_merge(request()->query(), [$pageParam => $p]);
+        return htmlspecialchars(request()->url() . '?' . http_build_query($qs));
+    }
+}
+
+if (!function_exists('pbRenderLoopPagination')) {
+    // ادامه ۱۸۳ — فاز ۳ «صفحه‌گذاری»، ۶ حالت تأییدشده‌ی کاربر از پنل واقعی
+    // المنتور. فیلدهای هر حالت دقیقاً از اسکرین‌شات‌های مرجع (نه حدس):
+    // شماره/شماره+قبلی‌بعدی/قبلی‌بعدی مشترک «محدودیت صفحه»/ترازبندی/
+    // «نوع بارگذاری»/«صفحه‌بندی فردی»؛ شماره‌دارها هم «کوتاه شدن»؛ غیر-
+    // «شماره» هم برچسب قبلی/بعدی؛ روی‌کلیک/اسکرول‌بی‌نهایت مشترک اسپینر+
+    // پیام «موردی دیگر نیست»؛ فقط روی‌کلیک هم دکمه (متن/آیکون/شناسه).
+    function pbRenderLoopPagination(array $loopGrid, string $id, int $page, int $total, int $perPage, string $pageParam): string {
+        $type = $loopGrid['paginationType'] ?? 'none';
+        if ($type === 'none') return '';
+        $hasMore = ($page * $perPage) < $total;
+        $p = (array) ($loopGrid['pagination'] ?? []);
+        $align = in_array($p['align'] ?? '', ['right', 'center', 'left'], true) ? $p['align'] : 'center';
+
+        if ($type === 'load-more' || $type === 'infinite-scroll') {
+            return pbRenderLoopAjaxPagination($type, $p, $id, $page, $perPage, $align, $hasMore);
+        }
+
+        // حالت‌های شماره‌دار — اگه همه‌چیز توی همین یک صفحه جا شد، چیزی لازم نیست.
+        if ($total <= $perPage) return '';
+        $totalPages = (int) ceil($total / $perPage);
+        $pageLimit  = max(1, (int) ($p['pageLimit'] ?? 5));
+        $shorten    = !empty($p['shorten']) && $type !== 'prev-next';
+        $loadType   = (($p['loadType'] ?? 'reload') === 'ajax') ? 'ajax' : 'reload';
+        $perInstanceJs = !empty($p['perInstance']) ? '1' : '0';
+
+        $linkAttrs = function (int $target) use ($loadType, $id, $pageParam, $perInstanceJs): string {
+            if ($loadType === 'ajax') {
+                return ' href="#" onclick="return pbLoopGridGoPage(\'' . htmlspecialchars($id) . '\',\'' . htmlspecialchars($pageParam) . '\',' . $target . ',' . $perInstanceJs . ');"';
+            }
+            return ' href="' . pbLoopPaginationUrl($pageParam, $target) . '"';
+        };
+
+        $items = '';
+        $numStyle = function (bool $active): string {
+            return 'display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;'
+                . 'border-radius:6px;text-decoration:none;font-size:13px;' . ($active
+                    ? 'background:#1967d2;color:#fff'
+                    : 'background:#f1f5f9;color:#334155');
+        };
+
+        if ($type === 'prev-next' || $type === 'numbers-prev-next') {
+            $prevLabel = htmlspecialchars($p['prevLabel'] ?? 'قبلی');
+            $nextLabel = htmlspecialchars($p['nextLabel'] ?? 'بعد');
+            if ($page > 1) {
+                $items .= '<a' . $linkAttrs($page - 1) . ' style="' . $numStyle(false) . ';padding:0 14px;width:auto">' . $prevLabel . '</a>';
+            }
+        }
+
+        if ($type === 'numbers' || $type === 'numbers-prev-next') {
+            $pagesToShow = range(1, $totalPages);
+            if ($shorten && $totalPages > $pageLimit) {
+                // الگوی استاندارد کوتاه‌سازی: ۱، احتمالاً «…»، بازه‌ی اطراف
+                // صفحه‌ی فعلی، احتمالاً «…»، آخرین صفحه — طوری که تعداد کل
+                // شماره‌های نشون‌داده‌شده از pageLimit بیشتر نشه.
+                $window = max(1, (int) floor(($pageLimit - 2) / 2));
+                $set = [1, $totalPages];
+                for ($i = $page - $window; $i <= $page + $window; $i++) {
+                    if ($i >= 1 && $i <= $totalPages) $set[] = $i;
+                }
+                $set = array_values(array_unique($set));
+                sort($set);
+                $pagesToShow = $set;
+            }
+            $prevP = 0;
+            foreach ($pagesToShow as $p2) {
+                if ($prevP && $p2 - $prevP > 1) {
+                    $items .= '<span style="display:inline-flex;align-items:center;justify-content:center;min-width:20px;color:#94a3b8;font-size:13px">…</span>';
+                }
+                $items .= '<a' . $linkAttrs($p2) . ' style="' . $numStyle($p2 === $page) . '">' . $p2 . '</a>';
+                $prevP = $p2;
+            }
+        }
+
+        if ($type === 'prev-next' || $type === 'numbers-prev-next') {
+            if ($page < $totalPages) {
+                $items .= '<a' . $linkAttrs($page + 1) . ' style="' . $numStyle(false) . ';padding:0 14px;width:auto">' . $nextLabel . '</a>';
+            }
+        }
+
+        return '<div class="pb-loop-pagination" data-loop-pagination="' . htmlspecialchars($id) . '" style="display:flex;justify-content:' . $align . ';align-items:center;gap:6px;margin-top:20px;position:relative;z-index:2">' . $items . '</div>';
+    }
+}
+
+if (!function_exists('pbRenderLoopAjaxPagination')) {
+    // «روی کلیک بارگذاری کنید» و «اسکرول بی‌نهایت» — هر دو AJAX، هر دو
+    // «اسپینر»+پیام «موردی دیگر نیست» مشترک دارن؛ فقط روی‌کلیک یک دکمه‌ی
+    // واقعی هم داره، اسکرول‌بی‌نهایت یک sentinel نامرئی (IntersectionObserver).
+    function pbRenderLoopAjaxPagination(string $type, array $p, string $id, int $page, int $perPage, string $align, bool $hasMore): string {
+        $spinner = !empty($p['spinner'] ?? true);
+        $noMoreAlign = in_array($p['noMoreAlign'] ?? '', ['right', 'center', 'left'], true) ? $p['noMoreAlign'] : 'center';
+        $noMoreMsg  = !empty($p['noMoreCustomEnabled'])
+            ? htmlspecialchars($p['noMoreMessage'] ?? 'پست دیگری برای نمایش وجود ندارد')
+            : 'پست دیگری برای نمایش وجود ندارد';
+        $idAttr = htmlspecialchars($id);
+
+        $spinnerHtml = $spinner
+            ? '<div class="pb-loop-ajax-spinner" style="display:none;text-align:center;padding:16px"><i class="ti ti-loader-2" style="font-size:22px;color:#1967d2;animation:pbSpin 0.8s linear infinite"></i></div>'
+            : '';
+        $noMoreHtml = '<div class="pb-loop-ajax-nomore" style="display:none;text-align:' . $noMoreAlign . ';padding:16px;color:#94a3b8;font-size:13px">' . $noMoreMsg . '</div>';
+
+        if ($type === 'load-more') {
+            if (!$hasMore) return '';
+            $btnId = trim((string) ($p['buttonId'] ?? ''));
+            $btnIdAttr = $btnId !== '' ? ' id="' . htmlspecialchars($btnId) . '"' : '';
+            $btnText = htmlspecialchars($p['buttonText'] ?? 'بارگذاری بیشتر');
+            $btnIcon = !empty($p['showIcon']) ? '<i class="ti ti-reload" style="margin-left:6px"></i>' : '';
+            $wrapAlign = $align === 'right' ? 'right' : ($align === 'left' ? 'left' : 'center');
+            return '<div class="pb-loop-loadmore-wrap" data-loop-pagination="' . $idAttr . '" style="text-align:' . $wrapAlign . ';margin-top:20px;position:relative;z-index:2">'
+                . '<button type="button" class="pb-loop-loadmore-btn"' . $btnIdAttr . ' data-container="' . $idAttr . '" data-page="' . $page . '" data-per-page="' . $perPage . '"'
+                . ' onclick="pbLoopGridLoadMore(this)" style="padding:10px 22px;border:1px solid #1967d2;background:#fff;color:#1967d2;border-radius:6px;cursor:pointer;font-size:13px">' . $btnIcon . $btnText . '</button>'
+                . $spinnerHtml . $noMoreHtml
+                . '</div>';
+        }
+
+        // infinite-scroll
+        if (!$hasMore) return '';
+        return '<div class="pb-loop-infinite-wrap" data-loop-pagination="' . $idAttr . '">'
+            . '<div class="pb-loop-infinite-sentinel" data-container="' . $idAttr . '" data-page="' . $page . '" data-per-page="' . $perPage . '" style="height:1px"></div>'
+            . $spinnerHtml . $noMoreHtml
+            . '</div>';
+    }
+}
+
 if (!function_exists('pbRenderLoopGridItems')) {
     // ادامه ۱۷۱ (بازسازی کامل معماری) — برخلاف نسخه‌ی قبلی (که قالب رو از
     // `children[0]` همین کانتینر می‌خوند)، الان قالب یک `Page` کاملاً
@@ -5934,16 +6088,32 @@ if (!function_exists('pbRenderLoopGridItems')) {
         if ($rows > 0) $perPage = min($perPage, $rows * $cols);
 
         $paginationType = $loopGrid['paginationType'] ?? 'none';
-        $pageParam      = 'loop_page_' . $id;
+        // ادامه ۱۸۳ — «صفحه‌بندی فردی» (تفسیر گزارش‌شده، RULES.md ۱.۱ — متن
+        // راهنمای خودِ پنل: «برای چندین ویجت حلقه در یک صفحه، این را روشن
+        // کنید تا هر صفحه‌بندی هر کدام جداگانه کنترل شود»): خاموش (پیش‌فرض)
+        // یعنی یک پارامتر مشترک بین همه‌ی شبکه‌های حلقه‌ی همون صفحه؛ روشن
+        // یعنی هر کدوم پارامتر جدای خودش رو می‌گیره (رفتار قبلیِ این پروژه).
+        $perInstancePaging = !empty($loopGrid['pagination']['perInstance']);
+        $pageParam = $perInstancePaging ? ('loop_page_' . $id) : 'loop_page';
+        // 🐛 رفع باگ واقعی (یافت‌شده با تست واقعیِ کلیک «روی کلیک بارگذاری
+        // کنید»، ۲۰۲۶-۱۰-۲۰): این شرط قبلاً فقط حالت‌های شماره‌دار رو
+        // می‌پذیرفت ⇒ برای load-more/infinite-scroll، $page همیشه ۱ می‌ماند
+        // و loopGridWidgetPage() (که target_page رو به همین پارامتر ست
+        // می‌کنه) همیشه صفحه‌ی اول رو دوباره برمی‌گرداند، نه صفحه‌ی بعدی —
+        // کلیک واقعی روی دکمه هیچ آیتم تازه‌ای اضافه نمی‌کرد.
         $page = 1;
-        if ($paginationType === 'numbers') {
+        if ($paginationType !== 'none') {
             $page = max(1, (int) request()->query($pageParam, 1));
         }
 
         [$items, $total] = pbLoopGridQuery($loopGrid, $page, $perPage);
 
         if ($items->isEmpty()) {
-            $msg = htmlspecialchars($loopGrid['noResultsMessage'] ?? 'موردی برای نمایش وجود ندارد');
+            // ادامه ۱۸۳ — «گزینه‌های اضافی»: toggle+متن (نه فقط یک متن ثابت)،
+            // دقیقاً مطابق اسکرین‌شات مرجع.
+            $msg = !empty($loopGrid['noResultsMessageEnabled'])
+                ? htmlspecialchars($loopGrid['noResultsMessage'] ?? 'موردی برای نمایش وجود ندارد')
+                : 'موردی برای نمایش وجود ندارد';
             return ['<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#94a3b8">' . $msg . '</div>', ''];
         }
 
@@ -6013,22 +6183,7 @@ if (!function_exists('pbRenderLoopGridItems')) {
                 . '</div>';
         }
 
-        $paginationHtml = '';
-        if ($paginationType === 'numbers' && $total > $perPage) {
-            $totalPages = (int) ceil($total / $perPage);
-            $paginationHtml = '<div class="pb-loop-pagination" style="display:flex;justify-content:center;gap:6px;margin-top:20px;position:relative;z-index:2">';
-            for ($p = 1; $p <= $totalPages; $p++) {
-                $qs     = array_merge(request()->query(), [$pageParam => $p]);
-                $href   = htmlspecialchars(request()->url() . '?' . http_build_query($qs));
-                $active = $p === $page;
-                $style  = 'display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;'
-                        . 'border-radius:6px;text-decoration:none;font-size:13px;' . ($active
-                            ? 'background:#1967d2;color:#fff'
-                            : 'background:#f1f5f9;color:#334155');
-                $paginationHtml .= "<a href=\"{$href}\" style=\"{$style}\">{$p}</a>";
-            }
-            $paginationHtml .= '</div>';
-        }
+        $paginationHtml = pbRenderLoopPagination($loopGrid, $id, $page, $total, $perPage, $pageParam);
 
         return [$itemsHtml, $paginationHtml];
     }

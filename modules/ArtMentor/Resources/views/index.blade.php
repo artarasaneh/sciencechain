@@ -8274,21 +8274,32 @@
                                         </div>
                                         <template x-if="activeSidebarSections.loopPagination">
                                             <div class="pb-accordion-body">
+                                                @include('artmentor::partials.widget-settings.loop-pagination-fields')
+                                            </div>
+                                        </template>
+
+                                        <!-- گزینه‌های اضافی -->
+                                        <div class="pb-accordion-header" @click="toggleSection('loopExtra')">
+                                            <span>گزینه‌های اضافی</span>
+                                            <span x-text="activeSidebarSections.loopExtra ? '▲' : '▼'"></span>
+                                        </div>
+                                        <template x-if="activeSidebarSections.loopExtra">
+                                            <div class="pb-accordion-body">
                                                 <div class="pb-field">
                                                     <div class="pb-row" style="justify-content:space-between;align-items:center">
-                                                        <label class="pb-label" style="margin:0">نوع صفحه‌بندی</label>
-                                                        <select class="pb-input pb-select" style="width:auto" x-model="selected.loopGrid.paginationType">
-                                                            <option value="none">هیچ</option>
-                                                            <option value="numbers">شماره صفحه</option>
-                                                        </select>
+                                                        <label class="pb-label" style="margin:0">هیچ پیامی موجود نیست</label>
+                                                        <label class="pb-toggle"><input type="checkbox" x-model="selected.loopGrid.noResultsMessageEnabled"><span class="pb-toggle-slider"></span></label>
                                                     </div>
+                                                    <p style="margin:6px 0 0;font-size:11px;color:#94a3b8">نکته: زمانی که هیچ محتوایی در شبکه بارگذاری نشود، این پیام ظاهر می‌شود.</p>
                                                 </div>
-                                                <div class="pb-field">
-                                                    <div class="pb-row">
-                                                        <label class="pb-label" style="margin:0;flex-shrink:0">پیام نبود نتیجه</label>
-                                                        <input type="text" class="pb-input" style="flex:1" x-model="selected.loopGrid.noResultsMessage">
+                                                <template x-if="selected.loopGrid.noResultsMessageEnabled">
+                                                    <div class="pb-field">
+                                                        <div class="pb-row">
+                                                            <label class="pb-label" style="margin:0;flex-shrink:0">متن پیام</label>
+                                                            <input type="text" class="pb-input" style="flex:1" x-model="selected.loopGrid.noResultsMessage">
+                                                        </div>
                                                     </div>
-                                                </div>
+                                                </template>
                                             </div>
                                         </template>
                                     </div>
