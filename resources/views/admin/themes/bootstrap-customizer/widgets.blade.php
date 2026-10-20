@@ -16,10 +16,12 @@
      همین بخش، طبق قانون ۴.۱۰.۶).
 
      روی همون سیستم واقعیِ Widget/WidgetZone کار می‌کنه (نه یک Setting تزئینی)،
-     دقیقاً همون تصمیم معماری «فهرست‌ها». فعلاً فقط zoneهای واقعیِ فوتر
-     (footer-col-1/2/3)، چون فقط همین‌ها توی عکس/فیلم مرجع دیده شدن؛ zoneهای
-     دیگه (sidebar/header/footer-social) هم واقعاً وجود دارن ولی چون مرجعی
-     براشون دیده نشده، عمداً اضافه نشدن. --}}
+     دقیقاً همون تصمیم معماری «فهرست‌ها». 🐛 رفع‌شده (کامنت کهنه، چک نهایی
+     ۲۰۲۶-۱۰-۱۹): این‌جا قبلاً می‌گفت «فعلاً فقط zoneهای فوتر نمایش داده
+     می‌شن، sidebar هنوز اضافه نشده» — نادرست بود؛ تأیید زنده با `panelZones()`:
+     پنل همین الان هم zoneهای فوتر (`footer-col-%`) هم `sidebar` هم
+     `offcanvas` رو نشون می‌ده. فقط `header`/`footer-social` (که در DB
+     واقعاً وجود دارن) عمداً از فیلتر `panelZones()` بیرون‌اند. --}}
             <div class="pbc-page" data-page="widgets">
                 <div class="pbc-crumb" data-goto="root"><i class="ti ti-arrow-big-right-lines"></i><span>ابزارک‌ها</span></div>
                 <div class="pbc-section-bar"><span>ابزارک‌ها</span> <i class="fa-solid fa-shapes"></i></div>

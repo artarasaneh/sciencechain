@@ -24905,8 +24905,125 @@ zone‌های تستی حذف شدن، `sidebar_layout` به baseline (خالی)
 
 ---
 
+## بوت‌استرپ کاستومایزر ‹ «چک نهایی» کل بخش‌ها (عمومی، تایپوگرافی، سربرگ، پاورقی، وبلاگ، پروژه‌ها، هویت
+سایت، فهرست‌ها، فروشگاه، ابزارک‌ها، تنظیمات برگه خانه، CSS اضافی) — ۲۰۲۶-۱۰-۱۹
+
+### زمینه
+بعد از PR #181 (فیکس «عمومی» ۱۰ زیربخش + duplicate-render نوار کناری)، کاربر خواست **کل** بخش‌های
+customizer یک‌جا «چک نهایی» بشن: همه‌شون قبلاً حداقل یک‌بار (بعضی دوبار) با روش کامل
+`docs/CUSTOMIZER-AUDIT-PROMPT.md` audit شده بودن؛ این یک پاس regression/consistency بود، نه audit از صفر.
+
+با ۶ فورک موازی (هرکدوم خوشه‌ای از بخش‌ها، فقط فایل‌های محدود به بخش خودشون رو ویرایش کردن، فایل‌های
+مشترک — `CLAUDE.md`/`CHANGELOG-ARCHIVE.md`/`docs/CUSTOMIZER-AUDIT-PROMPT.md`/`routes/web.php`/مونولیت
+`bootstrap-customizer.js`/`app/helpers.php`/`layouts/app.blade.php`/`_sidebar_col.blade.php` — رو فقط گزارش
+دادن، خودشون دست نزدن) کل سطح زیر پوشش رفت:
+- فورک ۱: عمومی (۱۰ زیربخش) + تایپوگرافی
+- فورک ۲: سربرگ (۱۲ زیربخش) + هویت سایت
+- فورک ۳: پاورقی (۶ زیربخش واقعی) + فهرست‌ها (منوها)
+- فورک ۴: وبلاگ (۵ زیربخش) + پروژه‌ها (۴ زیربخش)
+- فورک ۵: فروشگاه (۱۰ زیربخش)
+- فورک ۶: ابزارک‌ها + تنظیمات برگه خانه + CSS اضافی
+
+### 🐛 باگ‌های واقعی رفع‌شده (۲ مورد)
+
+1. **«فروشگاه ‹ تنظیمات برای هر نوشته» ‹ `shop_single_faq_items.*.q` با `required` بود** — کلیک «+ افزودن
+   سوال» در پنل یک ردیف خالی `{q:'',a:''}` می‌سازد؛ اگر کاربر فقط «پاسخ» را پر می‌کرد (یا هیچ‌کدام) و روی
+   «انتشار» می‌زد، **کل انتشار** (حتی فیلدهای بی‌ربط دیگری که هم‌زمان dirty بودن) با ۴۲۲ رد می‌شد. بازتولید
+   واقعی با Pest تأیید شد. رفع: `nullable` (عیناً مثل الگوی مشابه `typo_custom_fonts.*.family`) —
+   `shop/show.blade.php` از قبل ردیف‌های سؤال خالی را فیلتر می‌کند، پس رفتار نمایشی سایت بدون تغییر ماند؛
+   یک `??` هم برای ایمنی کلید اختیاری اضافه شد. تست جدید در `CustomizerShopSingleSettingsTest.php`.
+2. **«پاورقی ‹ تنظیمات بیشتر» ‹ دکمه‌ی «بازگشت به بالا» (`#bsFxTop`) بدون `aria-label`** — فقط آیکون، بدون
+   نام دسترس‌پذیر (دکمه‌ی مجاور «تماس سریع» قبلاً همین کلاس باگ را رفع کرده بود، این یکی جا افتاده بود). رفع:
+   `aria-label="بازگشت به بالا"` اضافه شد.
+
+### اصلاح کامنت‌های کهنه (بدون تغییر رفتار/داده — ۶ مورد)
+- `WHITE_LABEL_IMAGE_FIELDS` و داک‌بلاک `headerLogoRules()`/`pageLoadingRules()` در
+  `BootstrapCustomizerController.php` هنوز می‌گفتن «data-URI محلی» — بعد از فیکس‌های امروز/قبل دیگر درست
+  نبود؛ هر سه اصلاح شدن.
+- `widgets.blade.php`، `sections/widgets.js`، و داک‌بلاک `WidgetAssignmentController::panelZones()` اشتباه
+  می‌گفتن «فقط zoneهای فوتر نمایش داده می‌شن، sidebar عمداً اضافه نشده» — تأیید زنده نشون داد پنل از قبل هم
+  `sidebar` هم `offcanvas` را نشون می‌ده (فقط `header`/`footer-social` عمداً فیلتر شدن)؛ هر سه اصلاح شدن.
+- `extra-css.blade.php` تنها پنل بود که کامنت اجباری «نقشه‌ی کامل فایل‌های این بخش» (RULES.md ۴.۱۰.۵) را
+  نداشت (از audit دوم ۲۰۲۶-۱۰-۱۹ جا افتاده بود) — اضافه شد.
+
+### تأییدهای زنده‌ی مهم (نه فقط خواندن کد)
+- فیکس duplicate-render امروز صبح (`_sidebar_col.blade.php`) روی هر ۵ صفحه‌ای که این partial را include
+  می‌کنند (`/blog`, تک‌نوشته، `/search`, `/projects`, تک‌پروژه) و هر ۴ حالت `sidebar_layout` دوباره با ویجت
+  واقعی تأیید شد — بدون id تکراری در هیچ‌کدام.
+- پنل «ابزارک‌ها» بعد از فیکس sidebar هنوز چرخه‌ی واقعی افزودن/دیدن‌روی‌سایت/حذف ویجت را درست انجام می‌دهد.
+- آپلودهای واقعی («فروشگاه ‹ تصویر کارت‌های ایمن»، «سربرگ ‹ لوگو»، «هویت سایت ‹ آیکون») بعد از حذف تابع
+  مشترک `wireImageUploadField()` همین امروز صبح، بدون هیچ وابستگی به آن، درست کار می‌کنند.
+- «ذرات» در «عنوان و راهنمای مسیر»: fuzz واقعی روی هر ۵ فیلد عدد نشان داد سرور از قبل درست رد می‌کرد (صفر
+  باگ، فقط پوشش تست نبود) — تست رگرسیون در `TitleBreadcrumbTest.php` اضافه شد.
+
+### یافته‌های گزارش‌شده (Honest Gap / تصمیم طراحی — پیاده‌سازی نشده، منتظر تصمیم کاربر)
+- **«ابزارک‌ها» ‹ حذف ویجت از یک zone فقط detach می‌کند** (گزارش قبلی ۲۰۲۶-۱۰-۱۸، امروز دوباره تأیید شد بدون
+  تغییر): همچنان به همون شکل باز است.
+- **«پروژه‌ها ‹ تنظیمات بایگانی» ‹ ۴ فیلد نامک/عنوان دسته‌بندی+برچسب**: Honest Gap قبلی دست‌نخورده، همچنان
+  queued به `task_e3f61bb8`.
+
+### تست
+۲ تست Pest جدید (`CustomizerShopSingleSettingsTest.php`، `TitleBreadcrumbTest.php`). کل مجموعه **۷۱۸ → ۷۲۰
+سبز**، صفر رگرسیون. `storage/logs/laravel.log`: صفر خطای جدید مرتبط (یک خطای از پیش‌موجود در
+`SystemUpdaterTest`، بی‌ربط به کاستومایزر). `npm run build` و `view:clear` تمیز.
+
+### فایل‌های تغییریافته
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (۲ باگ واقعی + ۳ کامنت کهنه)
+- `app/Http/Controllers/Admin/WidgetAssignmentController.php` (کامنت کهنه)
+- `resources/js/bootstrap-customizer/sections/widgets.js` (کامنت کهنه)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_footer_extra.blade.php` (رفع باگ aria-label)
+- `resources/views/admin/themes/bootstrap-customizer/extra-css.blade.php` (نقشه‌ی فایل‌ها اضافه شد)
+- `resources/views/admin/themes/bootstrap-customizer/widgets.blade.php` (کامنت کهنه)
+- `tests/Feature/CustomizerShopSingleSettingsTest.php` (تست جدید)
+- `tests/Feature/TitleBreadcrumbTest.php` (تست جدید)
+
+---
+
+## بوت‌استرپ کاستومایزر ‹ «عمومی ‹ برچسب سفید» — اصلاح یافته‌ی اشتباه «چک نهایی» بالا — ۲۰۲۶-۱۰-۱۹
+
+### زمینه
+کاربر بعد از گزارش «چک نهایی» بالا گفت «برچسب سفید واقعاً به سایت وصل شود». قبل از شروع پیاده‌سازی،
+مطابق RULES.md ۱.۱ («هرگز حدس نزن»)، اول رفتار فعلی را با curl/tinker واقعی (نه فقط خواندن کامنت‌ها) چک
+کردم تا دقیقاً بدانم چی باید اضافه شود.
+
+### یافته: گزارش «چک نهایی» (فورک «عمومی + تایپوگرافی») اشتباه بود
+با `Setting::set` واقعی روی هر ۷ فیلد (`wl_theme_name`, `wl_theme_description`, `wl_author_name`,
+`wl_author_link`, `wl_plugin_name`, `wl_menu_icon`؛ `wl_theme_image` از قبل همین الگو را دارد) و بازخوانی
+زنده‌ی سایت/ادمین:
+- `curl /` ⇒ پاورقی واقعاً «طراحی و توسعه توسط نویسنده تست XYZ» با لینک درست نشان داد (`_footer.blade.php` ⇐
+  `WhiteLabel::author()`).
+- تینکر مستقیم `WhiteLabel::themeCard($theme)` و `WhiteLabel::coreName()` ⇒ نام/توضیح/سازنده‌ی کارت قالب و
+  نام هسته واقعاً override شدن.
+- `admin/layouts/app.blade.php` خط ۶۶-۷۲ ⇒ `WhiteLabel::menuIcon()` واقعاً آیکون منو را عوض می‌کند.
+- و از همه مهم‌تر: `tests/Feature/WhiteLabelTest.php` از قبل یک تست کامل («admin: menu icon, theme card
+  and core name follow the white label») دقیقاً همین زنجیره را پوشش می‌دهد و **از قبل سبز بود** — این
+  تست هیچ‌وقت توسط فورک چک‌کننده اجرا/خوانده نشد.
+
+یعنی **کل بخش «برچسب سفید» از قبل واقعاً به سایت وصل بود** — هیچ پیاده‌سازی جدیدی لازم نبود. تنها چیز
+واقعی: یک داک‌بلاک کهنه‌ی تاریخ ۲۰۲۶-۱۰-۰۶ بالای `whiteLabelDefaults()` که اشتباهاً می‌گفت «هیچ renderer
+واقعی‌ای این فیلدها رو نمی‌خونه» — این فیچر در یک تاریخ نامعلوم بعد از ۲۰۲۶-۱۰-۰۶ (به احتمال زیاد همان
+جلسه‌ی ۲۰۲۶-۱۰-۱۵ «جداسازی کامل عمومی») واقعاً پیاده شده ولی این یک کامنت هیچ‌وقت به‌روز نشد — و خودِ
+map-comment بالای `white-label.blade.php` (بخش ⑤ «اثر واقعی») و docblock کلاس `App\Support\WhiteLabel`
+هر دو درست بودن و این تناقض داخلی را نشان می‌دادن.
+
+### رفع
+فقط همان یک داک‌بلاک کهنه در `BootstrapCustomizerController::whiteLabelDefaults()` اصلاح شد (بدون تغییر
+رفتار/داده). تست جدیدی لازم نبود — پوشش موجود (`WhiteLabelTest.php`) از قبل کافی و سبز بود.
+
+### اثبات نهایی
+`./vendor/bin/pest tests/Feature/WhiteLabelTest.php` ⇒ ۷/۷ سبز. مقادیر تستی که با تینکر ست شده بودن
+(`wl_theme_name`, `wl_theme_description`, `wl_author_name`, `wl_author_link`, `wl_plugin_name`,
+`wl_menu_icon`) به خالی (baseline) برگشتن.
+
+#### فایل‌های تغییریافته
+- `app/Http/Controllers/Admin/BootstrapCustomizerController.php` (ویرایش — کامنت کهنه‌ی ۲۰۲۶-۱۰-۰۶ اصلاح شد)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ تصاویر محصول» — جداسازی کامل RULES.md ۴.۱۰ سمت JS (رفتار toggle رادیوها + clamp عرض/ارتفاع که هنوز داخل مونولیت بود به `sections/shop-images.js` منتقل شد؛ PHP از ۲۰۲۶-۱۰-۰۳ قبلاً جدا بود، این بخش برخلاف «کاتالوگ محصول»/«اطلاعیه فروشگاه» از اول sendPreview مستقل خودش را داشت)؛ صفر باگ کد؛ یک کامنت تکراری کهنه هم پاک شد؛ تست جدید `CustomizerShopImagesTest.php` (۵ تست، اولین Pest coverage این بخش، همه سبز) — ۲۰۲۶-۱۰-۱۸
+- بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ کاتالوگ محصول» — جداسازی کامل RULES.md ۴.۱۰ سمت JS (سیم‌کشی ۳ دراپ‌داون settings که هنوز داخل مونولیت بود به `sections/shop-catalog.js` منتقل شد؛ PHP از ۲۰۲۶-۱۰-۰۳ قبلاً جدا بود؛ وابستگی حفظ‌شده با `sendShopArchivePreview` چون این بخش resend مستقل ندارد)؛ صفر باگ کد (قانون سرور `in:` است، کلاس باگ maxlength اصلاً قابل وقوع نیست)؛ تست جدید `CustomizerShopCatalogTest.php` (۵ تست، اولین Pest coverage این بخش، همه سبز) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ اطلاعیه فروشگاه» — جداسازی کامل RULES.md ۴.۱۰ سمت JS (سیم‌کشی که هنوز داخل مونولیت بود به `sections/shop-notice.js` منتقل شد؛ PHP از ۲۰۲۶-۱۰-۰۳ قبلاً جدا بود)؛ 🐛 textarea «متن اعلان» بدون `maxlength` (سرور `max:2000`) ⇒ کل «انتشار» ۴۲۲ می‌کرد ⇒ رفع شد؛ تست جدید `CustomizerShopNoticeTest.php` (۶ تست، اولین Pest coverage این بخش، همه سبز) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ طرح دهی بیشتر» — جداسازی کامل RULES.md ۴.۱۰ (فایل ترکیبی `gse-targets-shop-more-styling.js` حذف و جایگزین `sections/shop-more-styling.js` شد)؛ audit واقعی هر ۵ کاشی GSE در ۴ لایه مشترک + ۲ نقشه‌ی مستقل «مداد ویرایش ادمین» — صفر باگ کد پیدا شد، صفر Honest Gap؛ تست جدید `CustomizerShopMoreStylingTest.php` (۳ تست، شامل چرخه‌ی واقعی افزودن به سبد → پیام flash، همه سبز) — ۲۰۲۶-۱۰-۱۸
 - بوت‌استرپ کاستومایزر ‹ «فروشگاه ‹ صفحه حساب کاربری» — جداسازی کامل RULES.md ۴.۱۰ (فایل ترکیبی `gse-targets-shop-account.js` حذف و جایگزین `sections/shop-account-page.js` شد، عیناً الگوی `shop-single-styling.js`)؛ audit واقعی هر ۶ کاشی GSE در ۵ لایه (پنل/JS/کنترلر/`$bsGseSelectors`/نقشه‌ی مداد ادمین) — صفر باگ کد پیدا شد، صفر Honest Gap (شامل سلکتور صفحه‌بندی، تأیید‌شده با ۱۱ سفارش واقعی)؛ تست جدید `CustomizerShopAccountPageStylingTest.php` (۴ تست، همه سبز) — ۲۰۲۶-۱۰-۱۸

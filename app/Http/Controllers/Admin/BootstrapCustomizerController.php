@@ -859,7 +859,7 @@ class BootstrapCustomizerController extends Controller
         'wl_plugin_name',
         'wl_author_name', 'wl_author_link',
     ];
-    /** فیلدهای آپلود (data-URI محلی) «برچسب سفید». */
+    /** فیلدهای آپلود «برچسب سفید» (آپلود واقعی فایل از ۲۰۲۶-۱۰-۱۹، نه data-URI — App\Support\WhiteLabel::storeMenuIcon/storeThemeImage). */
     private const WHITE_LABEL_IMAGE_FIELDS = ['wl_menu_icon', 'wl_theme_image'];
 
     public function edit(): View
@@ -1501,11 +1501,10 @@ class BootstrapCustomizerController extends Controller
         $rules['page_loading_enabled'] = ['nullable', 'boolean'];
         $rules['page_loading_effect'] = ['nullable', 'string', 'in:' . implode(',', self::PAGE_LOADING_EFFECTS)];
         $rules['page_loading_type'] = ['nullable', 'string', 'in:' . implode(',', self::PAGE_LOADING_TYPES)];
-        // data-URI محلی (بدون endpoint آپلود جدا، طبق تصمیم مستندشده) —
-        // ستون `settings.value` از نوع TEXT است (سقف واقعی ~۶۵٬۵۳۵ بایت
-        // در MySQL)؛ ۶۰۰۰۰ کاراکتر با حاشیه‌ی امن زیر همون سقف نگه
-        // داشته می‌شه تا هیچ‌وقت خاموش truncate/fail نشه. برای گرافیک‌های
-        // کوچیک بارگذاری (اسپینر/آیکون، نه تصویر بزرگ) کافیه.
+        // مقدار واقعی، آپلود شده از uploadPageLoadingImage() (App\Support\PageLoading::storeImage —
+        // فایل واقعی، نه data-URI از ۲۰۲۶-۱۰-۱۹)؛ کادر آدرس هم یک URL دستی/قدیمی قبول می‌کند —
+        // `max:60000` فقط یک سقف سخاوتمندانه برای همین رشته‌ی آدرس است، نه یک سقف data-URI
+        // (آن طرحِ قدیمی دیگر وجود ندارد).
         $rules['page_loading_image'] = ['nullable', 'string', 'max:60000'];
         return $rules;
     }
@@ -1602,11 +1601,19 @@ class BootstrapCustomizerController extends Controller
 
     /**
      * طبق قانون ۴.۸ RULES.md — منطق «برچسب سفید» (Capture #83 ادامه) در
-     * $settings (هدف edit()) به این متد خصوصی استخراج شده. برخلاف دو
-     * بخش قبلی (بارگذاری صفحه، آیکون‌های اشتراک‌گذاری)، audit ۲۰۲۶-۱۰-۰۶
-     * با grep سراسری پروژه تأیید کرد این‌جا کامنت «خارج از scope، هنوز
-     * پیاده نشده» واقعاً درسته — هیچ renderer واقعی‌ای (نه در تمِ فعال، نه
-     * جای دیگه‌ای از پروژه) این فیلدها رو نمی‌خونه؛ فقط UI+ذخیره است.
+     * $settings (هدف edit()) به این متد خصوصی استخراج شده.
+     *
+     * 🐛 کامنت کهنه‌ی این‌جا (تا ۲۰۲۶-۱۰-۱۹) می‌گفت «هیچ renderer واقعی‌ای
+     * این فیلدها رو نمی‌خونه، فقط UI+ذخیره است» — نادرست بود؛ از جایی بعد
+     * از ۲۰۲۶-۱۰-۰۶ (دقیقاً کِی مشخص نیست) هر ۷ فیلد واقعاً وصل شدن:
+     * App\Support\WhiteLabel::menuIcon()/coreName()/themeCard()/author()
+     * به‌ترتیب در admin/layouts/app.blade.php (آیکون منو)،
+     * admin/updates/index.blade.php + ShopAnalytics (نام هسته)،
+     * admin/themes/index.blade.php (کارت قالب: نام/توضیح/تصویر/سازنده)،
+     * و frontend/partials/_footer.blade.php (سازنده‌ی پاورقی سایت). تأیید
+     * زنده (نه فقط خواندن کد) در «چک نهایی» ۲۰۲۶-۱۰-۱۹: تست موجود
+     * `WhiteLabelTest.php` («admin: menu icon, theme card and core name
+     * follow the white label») دقیقاً همین را پوشش می‌دهد و سبز است.
      */
     private function whiteLabelDefaults(): array
     {
@@ -2784,8 +2791,9 @@ class BootstrapCustomizerController extends Controller
 
     /**
      * طبق قانون ۴.۸ RULES.md — معادل $rules «سربرگ ‹ لوگو» (هدف update()).
-     * override واقعی (data-URI محلی، سقف ۶۰۰۰۰ کاراکتری — سمت JS هم
-     * pbcImageTooBig() قبل از ارسال هشدار می‌ده).
+     * مقدار واقعی، آپلود شده از uploadHeaderLogo() (App\Support\HeaderLogo::storeUpload — فایل
+     * واقعی، نه data-URI)؛ کادر آدرس هم یک URL دستی/قدیمی قبول می‌کند — `max:60000` فقط یک سقف
+     * سخاوتمندانه برای همین رشته‌ی آدرس است، نه یک سقف data-URI (آن طرحِ قدیمی دیگر وجود ندارد).
      */
     private function headerLogoRules(): array
     {
@@ -3566,7 +3574,11 @@ class BootstrapCustomizerController extends Controller
         $rules['shop_single_disable_features'] = ['nullable', 'array'];
         $rules['shop_single_size_guide_html'] = ['nullable', 'string', 'max:5000'];
         $rules['shop_single_faq_items'] = ['nullable', 'array', 'max:50'];
-        $rules['shop_single_faq_items.*.q'] = ['required', 'string', 'max:200'];
+        // 🐛 رفع‌شده ۲۰۲۶-۱۰-۱۹ (چک نهایی): قبلاً required بود ⇒ اضافه‌کردن یک ردیف خالی («+ افزودن سوال»)
+        // بدون پر کردن سؤال، کل «انتشار» (حتی فیلدهای بی‌ربط دیگر) را ۴۲۲ می‌کرد. nullable (عیناً مثل
+        // typo_custom_fonts.*.family مشابه) — رندر سایت (shop/show.blade.php) از قبل ردیف‌های q خالی را
+        // فیلتر می‌کند، پس رفتار نمایشی تغییر نمی‌کند.
+        $rules['shop_single_faq_items.*.q'] = ['nullable', 'string', 'max:200'];
         $rules['shop_single_faq_items.*.a'] = ['nullable', 'string', 'max:2000'];
         $rules['shop_single_priced_or_numeric'] = ['nullable', 'boolean'];
         $rules['shop_single_flexbox_add_to_cart'] = ['nullable', 'boolean'];
@@ -3826,7 +3838,7 @@ class BootstrapCustomizerController extends Controller
             Setting::set('bootstrap_theme_shop_single_size_guide_html', (string) $data['shop_single_size_guide_html']);
         }
         if (isset($data['shop_single_faq_items'])) {
-            $faq = array_values(array_map(fn ($i) => ['q' => trim((string) $i['q']), 'a' => trim((string) ($i['a'] ?? ''))], $data['shop_single_faq_items']));
+            $faq = array_values(array_map(fn ($i) => ['q' => trim((string) ($i['q'] ?? '')), 'a' => trim((string) ($i['a'] ?? ''))], $data['shop_single_faq_items']));
             Setting::set('bootstrap_theme_shop_single_faq_items', json_encode($faq, JSON_UNESCAPED_UNICODE));
         }
         if (isset($data['shop_single_disable_features'])) {

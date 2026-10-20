@@ -63,6 +63,26 @@ test('the server still rejects text beyond the published limit for the previousl
         ->assertStatus(422)->assertJsonValidationErrors(['shop_single_faq_items.0.q']);
 });
 
+/**
+ * 🐛 رفع‌شده ۲۰۲۶-۱۰-۱۹ («چک نهایی»): `shop_single_faq_items.*.q` با `required` بود — کلیک «+ افزودن سوال» در
+ * پنل یک ردیف خالی `{q:'',a:''}` می‌سازد؛ اگه کاربر فقط «پاسخ» را پر می‌کرد (یا حتی هیچ‌کدام) و روی «انتشار»
+ * می‌زد، کل انتشار (شامل هر فیلد بی‌ربط دیگری که هم‌زمان dirty بود) با ۴۲۲ رد می‌شد. رفع: `nullable` (عیناً
+ * مثل `typo_custom_fonts.*.family`) — رندر سایت (`shop/show.blade.php`) از قبل ردیف‌های q خالی را فیلتر
+ * می‌کند، پس هیچ سؤال خالی‌ای روی سایت نشان داده نمی‌شود.
+ */
+test('an empty-question FAQ row no longer blocks the whole publish, and site render still skips it', function () {
+    sssActingAdmin($this);
+    Setting::set('bootstrap_theme_shop_single_countdown_title', 'قدیمی');
+
+    $this->postJson('/admin/themes/bootstrap-classic/customizer', sssBase() + [
+        'shop_single_countdown_title' => 'جدید',
+        'shop_single_faq_items' => [['q' => '', 'a' => 'یک پاسخ بدون سوال'], ['q' => 'سوال واقعی', 'a' => 'پاسخ واقعی']],
+    ])->assertOk();
+
+    expect(Setting::get('bootstrap_theme_shop_single_countdown_title'))->toBe('جدید')
+        ->and(Setting::get('bootstrap_theme_shop_single_faq_items'))->toContain('سوال واقعی');
+});
+
 /** آپلود «تصویر کارت‌های ایمن» فایل واقعی ذخیره می‌کند (نه data-URI) — عیناً الگوی «هویت سایت»/«فروشگاه ‹ تنظیمات بایگانی». */
 test('the shop-single trust-badges-image upload stores a real scaled file, requires auth, and rejects non-images', function () {
     $upload = '/admin/themes/bootstrap-classic/customizer/shop-single-trust-badges-image';

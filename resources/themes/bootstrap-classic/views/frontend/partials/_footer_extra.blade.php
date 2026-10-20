@@ -13,7 +13,8 @@
 <div class="bs-fx" id="bsFooterExtra" @if(! $bsFxOn) hidden @endif>
     {{-- 🐛 aria-label: دکمه فقط آیکون داشت ⇒ بدون نام دسترس‌پذیر؛ target فقط برای آدرس وب (FooterExtra::opensNewTab) --}}
     <a href="{{ $bsFxLink !== '' ? $bsFxLink : '#' }}" class="bs-fx-contact" id="bsFxContact" aria-label="تماس"@if(\App\Support\FooterExtra::opensNewTab($bsFxLink)) target="_blank" rel="noopener"@endif aria-controls="bsFxQc" aria-expanded="false" @if($bsFxLink === '' && $bsFxQc === '') hidden @endif><i class="{{ $bsFxContactIcon }} bs-fx-contact-icon"></i></a>
-    <button type="button" class="bs-fx-backtotop" id="bsFxTop" title="بازگشت به بالا" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="{{ $bsFxTopIcon }}"></i></button>
+    {{-- 🐛 رفع‌شده ۲۰۲۶-۱۰-۱۹ («چک نهایی»): دکمه فقط آیکون داشت، مثل دکمه‌ی تماس بالا aria-label نداشت. --}}
+    <button type="button" class="bs-fx-backtotop" id="bsFxTop" title="بازگشت به بالا" aria-label="بازگشت به بالا" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="{{ $bsFxTopIcon }}"></i></button>
     {!! $bsFxQc !!}
 </div>
 <script>
