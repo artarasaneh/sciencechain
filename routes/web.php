@@ -19,7 +19,9 @@ use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\FooterSettingController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TagController as AdminTagController;
+use App\Http\Controllers\Admin\ProjectCategoryController as AdminProjectCategoryController;
 use App\Http\Controllers\Admin\ProjectController as AdminProjectController;
+use App\Http\Controllers\Admin\ProjectTagController as AdminProjectTagController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WidgetAssignmentController;
 use App\Http\Controllers\Admin\WidgetController;
@@ -34,7 +36,9 @@ use App\Http\Controllers\Front\CommentController;
 use App\Http\Controllers\Front\ShopController;
 use App\Http\Controllers\Front\FeedController;
 use App\Http\Controllers\Front\HomepageResolver;
+use App\Http\Controllers\Front\ProjectCategoryController as FrontProjectCategoryController;
 use App\Http\Controllers\Front\ProjectController as FrontProjectController;
+use App\Http\Controllers\Front\ProjectTagController as FrontProjectTagController;
 use App\Http\Controllers\Front\NewsletterController;
 use App\Http\Controllers\Front\PageController;
 use App\Http\Controllers\Front\PermalinkController;
@@ -66,6 +70,20 @@ try {
 }
 Route::get('/' . $bsProjectSlug, [FrontProjectController::class, 'index'])->name('projects.index');
 Route::get('/' . $bsProjectSlug . '/{slug}', [FrontProjectController::class, 'show'])->name('projects.show');
+
+// «پروژه‌ها ‹ دسته‌بندی/برچسب» — نامک از «سفارشی‌سازی قالب ‹ پروژه‌ها ‹ تنظیمات بایگانی» (تصمیم کاربر
+// ۲۰۲۶-۱۰-۲۰؛ عیناً همون الگوی $bsProjectSlug بالا، نه سیستم سراسریِ App\Support\Permalinks که فقط
+// نوشته/برگه/محصول را مدیریت می‌کند)
+$bsProjectCategorySlug = 'projects/cat';
+$bsProjectTagSlug = 'projects/tags';
+try {
+    $bsProjectCategorySlug = trim((string) \App\Models\Setting::get('bootstrap_theme_project_category_slug', 'projects/cat'), '/') ?: 'projects/cat';
+    $bsProjectTagSlug = trim((string) \App\Models\Setting::get('bootstrap_theme_project_tag_slug', 'projects/tags'), '/') ?: 'projects/tags';
+} catch (\Throwable $e) {
+    // جدول settings هنوز ساخته نشده (مثلاً هنگام migrate)
+}
+Route::get('/' . $bsProjectCategorySlug . '/{slug}', [FrontProjectCategoryController::class, 'show'])->name('project-category.show');
+Route::get('/' . $bsProjectTagSlug . '/{slug}', [FrontProjectTagController::class, 'show'])->name('project-tag.show');
 
 // پیوندهای یکتا: نوشته/برگه/محصول بدون پیشوند (/{slug} — پایین همین فایل)؛
 // آدرس‌های قدیمی با 301 به آدرس جدید منتقل می‌شوند تا لینک‌ها و سئو نشکنند
@@ -153,6 +171,11 @@ Route::prefix('admin')
 
         // پروژه‌ها (نمونه‌کار)
         Route::resource('projects', AdminProjectController::class)->except(['show']);
+
+        // پروژه‌ها ‹ دسته‌بندی/برچسب — taxonomy مستقل خودِ پروژه‌ها (تصمیم کاربر ۲۰۲۶-۱۰-۲۰)
+        // ⚠️ except(['show']) — این دو کنترلر متد show() ندارند (عیناً خودِ «پروژه‌ها»، بالاتر)
+        Route::resource('project-categories', AdminProjectCategoryController::class)->except(['show']);
+        Route::resource('project-tags', AdminProjectTagController::class)->except(['show']);
 
         // دیدگاه‌ها (بدون create و store چون از فرانت‌اند ثبت می‌شوند)
         Route::post('comments/{comment}/approve', [AdminCommentController::class, 'approve'])

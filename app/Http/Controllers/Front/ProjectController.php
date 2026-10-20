@@ -20,19 +20,8 @@ class ProjectController extends Controller
     public function index(): View
     {
         abort_if($this->disabled() || ! view()->exists('frontend.projects.index'), 404); // قالب فعال ممکن است صفحه‌ی پروژه نداشته باشد
-        $perPage = max(1, min(50, (int) Setting::get('bootstrap_theme_project_posts_per_page', 6)));
-        $order = Setting::get('bootstrap_theme_project_order', 'default');
-        $order = in_array($order, ['asc', 'desc'], true) ? $order : 'desc';
-        $by = Setting::get('bootstrap_theme_project_orderby', 'default');
-        $q = Project::published();
-        match ($by) {
-            'title' => $q->orderBy('title', $order),
-            'id' => $q->orderBy('id', $order),
-            'menu_order' => $q->orderBy('sort_order', $order === 'desc' ? 'desc' : 'asc')->orderByDesc('id'),
-            'random' => $q->inRandomOrder(),
-            default => $q->orderBy('published_at', $order),
-        };
-        return view('frontend.projects.index', ['projects' => $q->paginate($perPage)]);
+        $q = \App\Support\ProjectArchiveSettings::orderedQuery(Project::published());
+        return view('frontend.projects.index', ['projects' => $q->paginate(\App\Support\ProjectArchiveSettings::postsPerPage())]);
     }
 
     /**
@@ -44,7 +33,7 @@ class ProjectController extends Controller
     public function show(string $slug): View
     {
         abort_if($this->disabled() || ! view()->exists('frontend.projects.show'), 404);
-        $project = Project::published()->where('slug', $slug)->firstOrFail();
+        $project = Project::published()->where('slug', $slug)->with(['category', 'tags'])->firstOrFail();
         $related = Project::published()->where('id', '!=', $project->id)->orderByDesc('published_at')->limit(6)->get();
         $prev = Project::published()->where('published_at', '<', $project->published_at)->orderByDesc('published_at')->first();
         $next = Project::published()->where('published_at', '>', $project->published_at)->orderBy('published_at')->first();

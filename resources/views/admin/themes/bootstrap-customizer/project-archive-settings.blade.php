@@ -33,12 +33,21 @@
      (۶ گزینه، قبلاً فقط disabled واقعی بود) و «الگو» (۱۵ کاشی، قبلاً کاملاً بی‌اثر بود) الان کاملاً واقعی‌اند —
      ProjectArchiveSettings::titleContentFor()/titleBarOverride()/pattern()/layout()/itemClasses() همگی
      منطق BlogArchiveSettings را مستقیم reuse می‌کنند (بدون کپی/دوبار تعریف). پیش‌نمایش زنده‌ی «عنوان
-     بایگانی»/«توضیحات بایگانی» هم همین دور اضافه شد. ۴ فیلد نامک/عنوان دسته‌بندی+برچسب هنوز Honest Gap‌اند
-     (نیاز به فیچر جدای taxonomy پروژه‌ها — task_e3f61bb8 در صف). --}}
+     بایگانی»/«توضیحات بایگانی» هم همین دور اضافه شد.
+     ⚠️ ۲۰۲۶-۱۰-۲۰ (تصمیم کاربر: ساخت کامل taxonomy پروژه‌ها): ۴ فیلد نامک/عنوان دسته‌بندی+برچسب دیگر
+     Honest Gap نیستند — واقعاً پیشوند URL واقعی (route) را کنترل می‌کنند (routes/web.php، عیناً الگوی
+     $bsProjectSlug پایین‌تر در همون فایل، نه سیستم سراسریِ App\Support\Permalinks که فقط نوشته/برگه/
+     محصول را مدیریت می‌کند). مدل جدید App\Models\ProjectCategory/ProjectTag (taxonomy مستقل، تخت/
+     بدون زیردسته)، کنترلرهای ادمین/فرانت جدید، صفحات frontend/project-category//project-tag/ با همون
+     بدنه‌ی مشترک frontend/partials/_project_archive_listing.blade.php که /projects هم استفاده می‌کند.
+     task_e3f61bb8 دیگر لازم نیست. --}}
 <div class="pbc-page" data-page="project-archive-settings">
     <div class="pbc-crumb" data-goto="project"><i class="ti ti-arrow-big-right-lines"></i><span>پروژه‌ها - تنظیمات بایگانی</span></div>
 
-    <p class="pbc-info-note">پس از تغییر نامک، گزینه‌ها را ذخیره کنید، سپس یک بار دیگر از طریق داشبورد → تنظیمات → پیوند یکتا، آن را ذخیره کنید</p>
+    {{-- ۲۰۲۶-۱۰-۲۰: این راهنما کهنه/اشتباه بود — نامک پروژه‌ها (project_slug و این ۴ فیلد) اصلاً سیستم
+         سراسریِ «تنظیمات ‹ پیوندهای یکتا» (App\Support\Permalinks، مخصوص نوشته/برگه/محصول) را استفاده
+         نمی‌کند؛ مستقیم در routes/web.php از روی Setting خوانده می‌شود — ذخیره‌ی همین پنل کافی است. --}}
+    <p class="pbc-info-note">تغییر نامک فوراً روی آدرس‌های سایت اعمال می‌شود؛ لینک‌های قدیمی با نامک قبلی دیگر کار نمی‌کنند</p>
 
     <div class="pbc-field">
         <div class="pbc-field-label">

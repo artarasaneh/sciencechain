@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use App\Models\ProjectCategory;
+use App\Models\ProjectTag;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -32,7 +34,12 @@ class ProjectController extends Controller
      */
     public function create(): View
     {
-        return view('admin.projects.form', ['project' => new Project(['status' => 'published'])]);
+        return view('admin.projects.form', [
+            'project' => new Project(['status' => 'published']),
+            'categories' => ProjectCategory::active()->orderBy('order_column')->get(['id', 'name']),
+            'tags' => ProjectTag::orderBy('name')->get(['id', 'name', 'color']),
+            'selectedTags' => [],
+        ]);
     }
 
     /**
@@ -44,6 +51,7 @@ class ProjectController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $project = Project::create($this->data($request, new Project()));
+        $project->tags()->sync($request->input('tags', []));
         return redirect()->route('admin.projects.edit', $project)->with('success', 'پروژه ایجاد شد.');
     }
 
@@ -55,7 +63,14 @@ class ProjectController extends Controller
      */
     public function edit(Project $project): View
     {
-        return view('admin.projects.form', compact('project'));
+        $project->load('tags');
+
+        return view('admin.projects.form', [
+            'project' => $project,
+            'categories' => ProjectCategory::active()->orderBy('order_column')->get(['id', 'name']),
+            'tags' => ProjectTag::orderBy('name')->get(['id', 'name', 'color']),
+            'selectedTags' => $project->tags->pluck('id')->toArray(),
+        ]);
     }
 
     /**
@@ -68,6 +83,7 @@ class ProjectController extends Controller
     public function update(Request $request, Project $project): RedirectResponse
     {
         $project->update($this->data($request, $project));
+        $project->tags()->sync($request->input('tags', []));
         return back()->with('success', 'پروژه ذخیره شد.');
     }
 
@@ -104,6 +120,9 @@ class ProjectController extends Controller
             'published_at' => ['nullable', 'date'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'featured_image' => ['nullable', 'image', 'max:2048'],
+            'project_category_id' => ['nullable', 'integer', 'exists:project_categories,id'],
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['integer', 'exists:project_tags,id'],
         ], [
             // سقف PHP روی این هاست‌ها معمولاً ۲ مگابایت است؛ پیام خطای «failed to upload» مبهم بود
             'featured_image.uploaded' => 'بارگذاری تصویر ناموفق بود؛ حداکثر حجم مجاز ۲ مگابایت است.',
@@ -115,7 +134,7 @@ class ProjectController extends Controller
         $data = [
             'title' => $v['title'], 'slug' => $slug, 'excerpt' => $v['excerpt'] ?? null, 'content' => $v['content'] ?? null,
             'status' => $v['status'], 'published_at' => $v['published_at'] ?? now(), 'sort_order' => (int) ($v['sort_order'] ?? 0),
-            'user_id' => $project->user_id ?? auth()->id(),
+            'user_id' => $project->user_id ?? auth()->id(), 'project_category_id' => $v['project_category_id'] ?? null,
         ];
         if ($request->hasFile('featured_image')) {
             if ($project->featured_image) {

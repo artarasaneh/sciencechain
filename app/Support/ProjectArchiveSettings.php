@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
@@ -13,15 +15,45 @@ use Illuminate\Support\Str;
  * فهرست کامل فایل‌های این بخش: بالای
  * resources/views/admin/themes/bootstrap-customizer/project-archive-settings.blade.php
  *
- * مصرف‌کننده: resources/themes/bootstrap-classic/views/frontend/projects/index.blade.php
- * (مارک‌آپ خودش همین‌جا نمی‌ماند — آن فایل قبلاً خودش مستقل/تک‌منظوره است،
- * طبق RULES.md ۴.۱۰.۶ جابه‌جا نشد).
+ * مصرف‌کننده (یکسان‌سازی ۲۰۲۶-۱۰-۲۰): frontend/partials/_project_archive_listing.blade.php — بدنه‌ی
+ * مشترک /projects (projects/index.blade.php)، و صفحات taxonomy جدید «دسته‌بندی»/«برچسب» پروژه‌ها.
+ * مارک‌آپ خودش همین‌جا نمی‌ماند، طبق RULES.md ۴.۱۰.۶ جابه‌جا نشد.
  */
 class ProjectArchiveSettings
 {
     private static function get(string $key, mixed $default = null): mixed
     {
         return Setting::get('bootstrap_theme_project_' . $key, $default);
+    }
+
+    /**
+     * «تعداد پست‌ها در هر صفحه» — همان clamp سمت سرور (۱–۵۰) که قانون `project_posts_per_page`
+     * (BootstrapCustomizerController) اجازه می‌دهد. منبع واحد برای /projects و صفحات taxonomy
+     * جدید (یکسان‌سازی ۲۰۲۶-۱۰-۲۰، عیناً `BlogArchiveSettings::postsPerPage()`).
+     */
+    public static function postsPerPage(): int
+    {
+        return max(1, min(50, (int) self::get('posts_per_page', 6)));
+    }
+
+    /**
+     * ترتیب/مرتب‌سازی — عیناً منطق `Front\ProjectController::index()` (قبلاً فقط همان‌جا تکرار
+     * می‌شد)، منبع واحد برای /projects و صفحات taxonomy جدید. `Relation` هم پذیرفته می‌شود
+     * (مثل `$category->projects()->published()`، یک `HasMany`، نه `Builder` خام).
+     */
+    public static function orderedQuery(Builder|Relation $query): Builder|Relation
+    {
+        $order = self::get('order', 'default');
+        $order = in_array($order, ['asc', 'desc'], true) ? $order : 'desc';
+        $by = self::get('orderby', 'default');
+
+        return match ($by) {
+            'title' => $query->orderBy('title', $order),
+            'id' => $query->orderBy('id', $order),
+            'menu_order' => $query->orderBy('sort_order', $order === 'desc' ? 'desc' : 'asc')->orderByDesc('id'),
+            'random' => $query->inRandomOrder(),
+            default => $query->orderBy('published_at', $order),
+        };
     }
 
     public static function archiveTitle(): string

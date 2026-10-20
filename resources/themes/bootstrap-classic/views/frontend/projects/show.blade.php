@@ -32,11 +32,24 @@
         <div class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-proj-s-meta">
             <span class="bs-proj-s-date" data-bs-ps="date" @if(! $bsPsOn('date')) style="display:none" @endif><i class="fa-regular fa-calendar me-1 bs-proj-s-meta-icon"></i>{{ $project->published_at?->format('Y/m/d') }}</span>
             <span class="bs-proj-s-author" data-bs-ps="author" @if(! $bsPsOn('author')) style="display:none" @endif><i class="fa-regular fa-user me-1 bs-proj-s-meta-icon"></i>{{ $project->user->display_name ?? $project->user->name ?? '' }}</span>
+            {{-- «دسته بندی ها» — یکسان‌سازی ۲۰۲۶-۱۰-۲۰ (تصمیم کاربر: taxonomy کامل پروژه‌ها)، عیناً الگوی posts/show.blade.php --}}
+            @if($project->category)
+                <a class="bs-proj-s-category badge bg-primary-subtle text-primary text-decoration-none" data-bs-ps="categories" @if(! $bsPsOn('categories')) style="display:none" @endif href="{{ route('project-category.show', $project->category->slug) }}">{{ $project->category->name }}</a>
+            @endif
         </div>
         @if($project->featured_image)
             <img data-bs-ps="featured-image" src="{{ asset('storage/' . $project->featured_image) }}" class="img-fluid rounded mb-4 w-100 bs-proj-s-image" alt="{{ $project->title }}" style="aspect-ratio:16/8;object-fit:cover;{{ $bsPsOn('featured-image') ? '' : 'display:none;' }}">
         @endif
         <div class="fs-6 lh-lg">{!! $project->content !!}</div>
+
+        {{-- «برچسب ها» — یکسان‌سازی ۲۰۲۶-۱۰-۲۰ (تصمیم کاربر: taxonomy کامل پروژه‌ها)، عیناً الگوی posts/show.blade.php --}}
+        @if($project->tags->isNotEmpty())
+            <div class="d-flex flex-wrap gap-2 mt-4 bs-proj-s-tags" data-bs-ps="tags" @if(! $bsPsOn('tags')) style="display:none" @endif>
+                @foreach($project->tags as $tag)
+                    <a href="{{ route('project-tag.show', $tag->slug) }}" class="badge text-decoration-none" style="background:{{ $tag->color ?? '#6c757d' }};">#{{ $tag->name }}</a>
+                @endforeach
+            </div>
+        @endif
 
         {{-- «عمومی ‹ آیکون‌های اشتراک‌گذاری» ‹ نوع پست «Portfolio» — 🐛 قبلاً هیچ صفحه‌ای این نوع را رندر نمی‌کرد (audit «عمومی» ۲۰۲۶-۱۰-۱۵) --}}
         @include('frontend.partials._share_icons', ['bsShareType' => 'portfolio', 'bsShareTitle' => $project->title])

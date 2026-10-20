@@ -25143,6 +25143,98 @@ map-comment بالای `white-label.blade.php` (بخش ⑤ «اثر واقعی»
 
 ---
 
+## «پروژه‌ها ‹ تنظیمات بایگانی» ‹ taxonomy کامل (دسته‌بندی + برچسب) — فیچر جدید (تصمیم کاربر) — ۲۰۲۶-۱۰-۲۰
+
+### زمینه
+در بخش «باگ‌های باز» از جلسات قبلی، ۴ فیلد نامک/عنوان دسته‌بندی+برچسب پنل «پروژه‌ها ‹ تنظیمات بایگانی»
+Honest Gap ثبت‌شده بودن — مدل `Project` اصلاً taxonomy (دسته‌بندی/برچسب) نداشت، به‌عنوان یک session جدا
+(`task_e3f61bb8`) queue شده بود. کاربر امروز تصریح کرد: **ساخت کامل فیچر**.
+
+### تحقیق قبل از کد (RULES.md ۱.۱ — هرگز حدس نزن)
+با یک فورک تحقیقاتی (فقط خواندن) مشخص شد:
+- الگوی ثابت پروژه: هر نوع محتوا (وبلاگ، محصولات Shop، Aggregator) جدول taxonomy **کاملاً مستقل** خودش
+  را دارد — هیچ‌وقت جدول مشترک. پس `project_categories`/`project_tags`/`project_tag` (پیوت) جدید، نه
+  استفاده از `categories`/`tags` وبلاگ.
+- یافته‌ی جانبی: پنل «پروژه‌ها ‹ تنظیمات برای هر نوشته» از قبل چک‌باکس «دسته بندی ها»/«برچسب ها» داشت
+  (حتی پیش‌فرض فعال) ولی **هیچ کد رندری** برایشان نبود — همون کلاس باگ «منبع» (جلسه‌ی قبل، وبلاگ).
+- فرم ادمین پروژه هیچ بخش دسته‌بندی/برچسبی نداشت.
+- `App\Support\Permalinks` (سیستم سراسریِ «تنظیمات ‹ پیوندهای یکتا») فقط نوشته/برگه/محصول را مدیریت
+  می‌کند؛ نامک «پروژه‌ها» از قبل مکانیزم کاملاً جدا و ساده‌تری دارد (مستقیم `Setting::get` در
+  `routes/web.php`، نه Permalinks) — نامک دسته‌بندی/برچسب پروژه‌ها هم باید همین الگو را دنبال کند.
+
+۴ سوال طراحی با `AskUserQuestion` از کاربر پرسیده شد (همه با گزینه‌ی پیشنهادی تأیید شدن):
+۱) نامک واقعاً پیشوند URL را کنترل کند (نه فقط برچسب نمایشی) ۲) هر پروژه فقط یک دسته‌بندی (مثل
+`Post::category_id`) ۳) دسته‌بندی تخت/بدون زیردسته (نه سلسله‌مراتبی مثل `Category` وبلاگ) ۴) برچسب رنگی
+(مثل `Tag` وبلاگ).
+
+### پیاده‌سازی
+**دیتابیس (۴ migration جدید):** `project_categories` (name/slug/description/meta_title/
+meta_description/order_column/is_active — عیناً `categories` منهای `parent_id`)، `project_tags`
+(عیناً `tags`)، `project_tag` (پیوت)، `projects.project_category_id` (FK nullable، عیناً
+`posts.category_id`).
+
+**مدل‌ها:** `App\Models\ProjectCategory` (HasSlug، `projects(): HasMany`، `scopeActive()`)،
+`App\Models\ProjectTag` (HasSlug، `projects(): BelongsToMany`)؛ `Project::category()`/`tags()` اضافه
+شد. 🐛 نکته‌ی فنی پیدا‌شده ضمن تست: قرارداد خودکار نام‌گذاری پیوت Eloquent برای `Project`↔`ProjectTag`
+چیز دیگری («project_project_tag») می‌سازد، نه «project_tag» — هر دو طرف رابطه صریحاً `'project_tag'`
+را به‌عنوان نام جدول پاس می‌دهند. همچنین `Project::tags()` عمداً بدون `withTimestamps()` ماند (عیناً
+`Post::tags()`؛ جدول پیوت ستون زمانی ندارد — در تست مستقیم تأیید شد `sync()` از این سمت صدا زده می‌شود).
+
+**ادمین CRUD:** `Admin\ProjectCategoryController`/`ProjectTagController` (مستقیم Eloquent، بدون
+repository — چون taxonomy تخت است، منطق circular-reference لازم نیست؛ عیناً الگوی ساده‌تر
+`Admin\TagController` وبلاگ). ۶ ویوی جدید (`admin/project-categories/*`, `admin/project-tags/*`)
+عیناً کپی از معادل وبلاگشان. `Admin\ProjectController::data()`/`store()`/`update()` حالا
+`project_category_id`/`tags[]` را اعتبارسنجی و ذخیره می‌کنند (`sync()`، عیناً الگوی
+`EloquentPostRepository`)؛ فرم (`admin/projects/form.blade.php`) یک select دسته‌بندی + چک‌باکس‌های
+برچسب (عیناً `admin/posts/create.blade.php`) گرفت. نوار کناری ادمین دو لینک جدید گرفت.
+
+**Route/کنترلر فرانت:** `routes/web.php` دو route جدید با همون الگوی موجود `$bsProjectSlug` (نه
+Permalinks) — `bootstrap_theme_project_category_slug`/`_tag_slug` (پیش‌فرض‌های قبلاً ذخیره‌شده
+`projects/cat`/`projects/tags`) حالا واقعاً پیشوند URL را می‌سازند. `Front\ProjectCategoryController`/
+`ProjectTagController` جدید (عیناً الگوی `Front\CategoryController`/`TagController` وبلاگ).
+
+**صفحات frontend:** به‌جای کپی مارک‌آپ `/projects`، یک partial مشترک تازه
+(`frontend/partials/_project_archive_listing.blade.php`، عیناً الگوی `_blog_archive_listing.blade.php`
+دیروز) ساخته شد که `/projects`، `/projects/cat/{slug}`، `/projects/tags/{slug}` هر سه استفاده
+می‌کنن — منبع واحد `App\Support\ProjectArchiveSettings` (دو متد جدید: `postsPerPage()`،
+`orderedQuery()` — این دومی `Builder|Relation` می‌پذیرد چون `$category->projects()->published()` یک
+`HasMany` است، نه `Builder` خام). نشان رنگی برچسب (h1) با پارامتر `bsPjArchiveH1Html` حفظ شد.
+`projects/show.blade.php` حالا لینک دسته‌بندی + نشان‌های رنگی برچسب را واقعاً رندر می‌کند (همون
+`data-bs-ps="categories"`/`"tags"` که در پنل «تنظیمات برای هر نوشته» از قبل Honest Gap بودن).
+
+### تأیید زنده (نه فقط خواندن کد)
+با curl واقعی: صفحه‌ی دسته‌بندی/برچسب ۲۰۰، توضیح واقعی/عنوان واقعی/نشان رنگی واقعی رندر شدن؛ تنظیمات
+نوارکناری/الگو/تعداد پست‌ها واقعاً اثر گذاشتن؛ صفحه‌ی تک‌پروژه لینک دسته‌بندی + برچسب رنگی واقعی نشون داد.
+
+### تست
+۱۶ تست Pest جدید: `ProjectTaxonomyAdminCrudTest.php` (۱۱ تست — شامل تأیید اینکه implicit route-model
+binding چندکلمه‌ای `{project_category}` با پارامتر کنترلر `$projectCategory` درست resolve می‌شود)،
+`ProjectTaxonomyFrontendTest.php` (۵ تست). کل مجموعه **۷۲۶ → ۷۴۲ سبز**، صفر رگرسیون — شامل یک رگرسیون
+پیدا/رفع‌شده ضمن کار: breadcrumb عمومی‌شده‌ی partial ترتیب attribute را عوض کرده بود
+(`id`/`style` جابه‌جا) و یک تست regex دقیق (`CustomizerProjectArchiveSettingsTest`) را می‌شکست — رفع شد.
+
+### فایل‌های تغییریافته/جدید
+- `database/migrations/2026_10_20_00000{1,2,3,4}_*.php` (۴ جدید)
+- `app/Models/ProjectCategory.php`، `app/Models/ProjectTag.php` (جدید)؛ `app/Models/Project.php` (ویرایش)
+- `app/Http/Controllers/Admin/ProjectCategoryController.php`، `ProjectTagController.php` (جدید)؛
+  `ProjectController.php` (ویرایش)
+- `app/Http/Controllers/Front/ProjectCategoryController.php`، `ProjectTagController.php` (جدید)؛
+  `ProjectController.php` (ویرایش)
+- `app/Support/ProjectArchiveSettings.php` (ویرایش — `postsPerPage()`/`orderedQuery()`)
+- `routes/web.php` (ویرایش — ۲ resource ادمین + ۲ route فرانت)
+- `resources/views/admin/project-categories/*.php`، `admin/project-tags/*.php` (۶ جدید)
+- `resources/views/admin/projects/form.blade.php`، `resources/views/admin/layouts/app.blade.php` (ویرایش)
+- `resources/themes/bootstrap-classic/views/frontend/partials/_project_archive_listing.blade.php` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/projects/index.blade.php` (بازنویسی)
+- `resources/themes/bootstrap-classic/views/frontend/projects/show.blade.php` (ویرایش — دسته‌بندی/برچسب واقعی)
+- `resources/themes/bootstrap-classic/views/frontend/project-category/show.blade.php` (جدید)
+- `resources/themes/bootstrap-classic/views/frontend/project-tag/show.blade.php` (جدید)
+- `resources/views/admin/themes/bootstrap-customizer/project-archive-settings.blade.php`،
+  `project-single-settings.blade.php` (ویرایش — کامنت‌های Honest-Gap کهنه اصلاح شدن)
+- `tests/Feature/ProjectTaxonomyAdminCrudTest.php`، `ProjectTaxonomyFrontendTest.php` (جدید)
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
 - بوت‌استرپ کاستومایزر ‹ «ابزارک‌ها» — جداسازی ۴.۱۰ از قبل کامل بود (نقشه‌ی کامل در widgets.blade.php/widgets.js از قبل)؛ audit E2E واقعی زنجیره‌ی افزودن/کپی/حذف در پنل customizer صفر باگ نشون داد؛ 🐛 باگ واقعی در کنترلر کلاسیک مجاور رفع شد: `WidgetZoneController::update()` با `StoreWidgetZoneRequest` مشترک، فیلد `name` را required می‌دانست ولی آن فیلد در فرم ویرایش `disabled` است (هیچ‌وقت فرستاده نمی‌شه) ⇒ هر ذخیره‌ی label/description همیشه رد می‌شد ⇒ `UpdateWidgetZoneRequest` مستقل ساخته شد؛ تست جدید `WidgetAdminCrudTest.php` (۱۴ تست، اولین Pest coverage مسیرهای ادمین Widget*، همه سبز) — ۲۰۲۶-۱۰-۱۸
