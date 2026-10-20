@@ -219,7 +219,9 @@ test('loop-grid layout: masonry CSS, equal-height align-items, alternate templat
         const data = Alpine.$data(el);
         data.selected.loopGrid.masonry = false;
         data.selected.loopGrid.alternateEnabled = true;
-        data.selected.loopGrid.alternateTemplates = [{ templatePageId: altTemplateId, templateName: 'alt', position: 2, onceOnly: false, columnSpan: 1, columnSpan_tablet: null, columnSpan_mobile: null, fixedPosition: false }];
+        // columnSpan_tablet متفاوت از دسکتاپ — رگرسیون یافته‌ی بازبینی کد:
+        // قبلاً مقدار تبلت/موبایل ذخیره می‌شد ولی هیچ اثری نداشت.
+        data.selected.loopGrid.alternateTemplates = [{ templatePageId: altTemplateId, templateName: 'alt', position: 2, onceOnly: false, columnSpan: 2, columnSpan_tablet: 1, columnSpan_mobile: null, fixedPosition: false }];
     }, Number(altTemplateId));
     await page.waitForTimeout(500);
 
@@ -234,4 +236,8 @@ test('loop-grid layout: masonry CSS, equal-height align-items, alternate templat
     const liveHtml = await liveRes.text();
     expect((liveHtml.match(new RegExp(ALT_MARKER, 'g')) || []).length).toBe(2);
     expect(liveHtml).toContain('E2ELL-1-' + RUN);
+    expect(liveHtml).toContain('grid-column:span 2');
+    // رگرسیون: override ریسپانسیو تبلت باید به‌صورت یک @media واقعی،
+    // روی کلاس پایدارِ همون اسلات الگوی جایگزین، در خروجی صفحه باشد.
+    expect(liveHtml).toMatch(/pb-loop-alt-[\w-]+-0\s*\{\s*grid-column:span 1 !important/);
 });

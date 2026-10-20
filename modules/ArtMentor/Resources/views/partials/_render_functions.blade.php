@@ -346,12 +346,19 @@ if (!function_exists('pbLoopGridRelatedQuery')) {
 
         // «مرتبط» هم فیلتر تاریخ/مرتب‌سازیِ پنل کوئری رو اعمال می‌کنه (وگرنه
         // این دو فیلد در UI بدون اثر واقعی بودن — نقض RULES.md ۴.۵).
+        // ⚠️ یافته‌ی بازبینی کد (۲۰۲۶-۱۰-۲۰): menu_order/comment_count فراموش
+        // شده بودن — همون منطق pbLoopGridQuery بالاتر همین فایل اینجا هم
+        // عیناً تکرار شد، چون UI (loop-query-fields.blade.php) این دو گزینه
+        // رو دقیقاً برای همین ترکیب‌های itemType نشون می‌ده.
         $orderBy = (string) ($loopGrid['orderBy'] ?? 'date');
         $order   = (($loopGrid['order'] ?? 'desc') === 'asc') ? 'asc' : 'desc';
         pbApplyLoopDateFilter($q, $dateColumn, (string) ($loopGrid['dateFilter'] ?? 'all'), (string) ($loopGrid['dateFrom'] ?? ''), (string) ($loopGrid['dateTo'] ?? ''));
         if ($orderBy === 'random') $q->inRandomOrder();
         elseif ($orderBy === 'title') $q->orderBy('title', $order);
         elseif ($orderBy === 'modified') $q->orderBy('updated_at', $order);
+        elseif ($orderBy === 'menu_order' && $itemType === 'projects') $q->orderBy('sort_order', $order);
+        elseif ($orderBy === 'menu_order' && $itemType === 'pages') $q->orderBy('order_column', $order);
+        elseif ($orderBy === 'comment_count' && $itemType === 'posts') $q->withCount('comments')->orderBy('comments_count', $order);
         else $q->orderBy($dateColumn, $order);
 
         $total = (clone $q)->count();
@@ -2427,12 +2434,18 @@ if (!function_exists('pbResolveAlternateLoopTemplate')) {
     // پیدا نشد — اگر رفتار واقعی المنتور فرق داره، این دقیقاً جاییه که
     // باید اصلاح بشه. چند الگوی جایگزین به ترتیبِ چیده‌شده در پنل چک
     // می‌شن؛ اولین تطبیق برنده است.
+    // ⚠️ یافته‌ی بازبینی کد (۲۰۲۶-۱۰-۲۰): اندیس الگوی تطبیق‌یافته هم لازم
+    // شد (نه فقط خودِ آیتم) — برای ساختن کلاس CSS پایدارِ هر «اسلات»ِ
+    // الگوی جایگزین (pb-loop-alt-{containerId}-{altIndex}) که دهانه‌ی
+    // ستونیِ ریسپانسیوش رو @media-aware می‌کنه (پایین‌تر، pbBuildResponsiveCss).
     function pbResolveAlternateLoopTemplate(array $alternateTemplates, int $globalIndex): ?array {
-        foreach ($alternateTemplates as $alt) {
+        foreach ($alternateTemplates as $idx => $alt) {
             $position = max(1, (int) ($alt['position'] ?? 1));
-            if (!empty($alt['fixedPosition']) || !empty($alt['onceOnly'])) {
-                if ($globalIndex === $position) return $alt;
-            } elseif ($globalIndex % $position === 0) {
+            $matched = (!empty($alt['fixedPosition']) || !empty($alt['onceOnly']))
+                ? ($globalIndex === $position)
+                : ($globalIndex % $position === 0);
+            if ($matched) {
+                $alt['_altIndex'] = $idx;
                 return $alt;
             }
         }
@@ -5951,6 +5964,7 @@ if (!function_exists('pbRenderLoopGridItems')) {
 
             $itemContainers = $templateContainers;
             $itemColumnSpan = null;
+            $altIndex = null;
             if ($alternateTemplates) {
                 // ⚠️ چک null قبل از هر دسترسی به property (نه بعدش) — همون
                 // کلاس باگی که بالاتر همین فایل (BUG-06 و مشابه) چندبار تکرار
@@ -5962,6 +5976,7 @@ if (!function_exists('pbRenderLoopGridItems')) {
                     if (!empty($altContainers)) {
                         $itemContainers = $altContainers;
                         $itemColumnSpan = max(1, (int) ($alt['columnSpan'] ?? 1));
+                        $altIndex = $alt['_altIndex'] ?? null;
                     }
                 }
                 // الگوی جایگزینِ نامعتبر/خالی → بی‌صدا به الگوی اصلی برمی‌گرده
@@ -5970,17 +5985,30 @@ if (!function_exists('pbRenderLoopGridItems')) {
 
             $loopRecord = ['source' => $source, 'model' => $record];
             $itemStyle = 'min-width:0';
+            $itemClassAttr = '';
             if ($masonry) {
                 // ادامه ۱۸۲ — همون محدودیت صادقانه‌ی CSS-columns masonry:
                 // دهانه‌ی ستونیِ الگوی جایگزین در این حالت اثر ندارد.
                 $itemStyle .= ';break-inside:avoid-column;display:inline-block;width:100%;margin-bottom:' . $rowGapPx . 'px';
             } elseif ($itemColumnSpan && $itemColumnSpan > 1) {
                 $itemStyle .= ';grid-column:span ' . $itemColumnSpan;
+                if ($altIndex !== null) {
+                    // ⚠️ یافته‌ی بازبینی کد (۲۰۲۶-۱۰-۲۰): پنل «دهانه ستون» رو
+                    // ریسپانسیو (getResponsiveField/setResponsiveField) ساخته
+                    // بود ولی اینجا فقط مقدار دسکتاپ خونده می‌شد — مقدار
+                    // تبلت/موبایل ذخیره می‌شد ولی هیچ اثری نداشت. چون این
+                    // div per-record پویاست (نه یک container با id ثابت)،
+                    // override تبلت/موبایل از طریق یک کلاس پایدارِ
+                    // «اسلات» (نه id هر آیتم) + @media واقعی اعمال می‌شه —
+                    // pbBuildResponsiveCss پایین‌تر همین فایل این کلاس رو
+                    // برای هر آیتمِ همون اسلات مشترک تولید می‌کنه.
+                    $itemClassAttr = ' class="pb-loop-alt-' . htmlspecialchars($id) . '-' . (int) $altIndex . '"';
+                }
             }
             // یک <div> واحد به‌ازای هر رکورد — حتی اگه صفحه‌ی الگو چند
             // کانتینر ریشه‌ی جدا داشته باشه (حالت غیرمعمول)، همه‌شون با هم
             // دقیقاً یک آیتم گرید حساب می‌شن، نه چند آیتم پراکنده.
-            $itemsHtml .= '<div style="' . $itemStyle . '">'
+            $itemsHtml .= '<div' . $itemClassAttr . ' style="' . $itemStyle . '">'
                 . pbRenderContainerList($itemContainers, $depth + 1, $childCtx, $parentAlign, $loopRecord)
                 . '</div>';
         }
@@ -6727,6 +6755,25 @@ if (!function_exists('pbBuildResponsiveCss')) {
                 if ($lgColsM !== null && $lgColsM !== '') {
                     $prop = $lgIsMasonry ? 'column-count:' . max(1, (int)$lgColsM) : 'grid-template-columns:repeat(' . max(1, (int)$lgColsM) . ',1fr)';
                     $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){[data-container-id=\"{$id}\"] .pb-ci{{$prop} !important}}\n";
+                }
+
+                // ⚠️ یافته‌ی بازبینی کد (۲۰۲۶-۱۰-۲۰) — «دهانه ستون»ِ هر اسلاتِ
+                // «الگوی جایگزین» هم همین‌قدر ریسپانسیوئه؛ چون هر آیتمِ واقعی
+                // یک <div> پویاست (نه container با id ثابت)، pbRenderLoopGridItems
+                // (بالاتر همین فایل) به‌جایش یک کلاس پایدار per-اسلات
+                // (pb-loop-alt-{id}-{altIndex}) می‌ذاره — اینجا @media واقعی
+                // براش تولید می‌شه. در حالت «یازنی» این اصلاً اثر نداره
+                // (مستندشده در comment همون تابع).
+                foreach ((array) ($container['loopGrid']['alternateTemplates'] ?? []) as $altIdx => $alt) {
+                    $cls = "pb-loop-alt-" . $id . "-" . $altIdx;
+                    $spanT = $alt['columnSpan_tablet'] ?? null;
+                    if ($spanT !== null && $spanT !== '') {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_TABLET . "px){.{$cls}{grid-column:span " . max(1, (int)$spanT) . " !important}}\n";
+                    }
+                    $spanM = $alt['columnSpan_mobile'] ?? null;
+                    if ($spanM !== null && $spanM !== '') {
+                        $css .= "@media (max-width:" . PB_BREAKPOINT_MOBILE . "px){.{$cls}{grid-column:span " . max(1, (int)$spanM) . " !important}}\n";
+                    }
                 }
             }
 
