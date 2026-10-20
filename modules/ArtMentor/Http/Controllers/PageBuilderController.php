@@ -301,6 +301,110 @@ class PageBuilderController extends Controller
     }
 
     /**
+     * ادامه ۱۸۱ — معادل‌های postTerms/postAuthors/postSearch،
+     * projectTerms/projectAuthors/projectSearch، pageSearch برای کوئری
+     * «شبکه حلقه»/«چرخ و فلک حلقه» (منابع posts/projects/pages)، دقیقاً
+     * همون الگوی productTerms/productSellers/productSearch بالا. برگه
+     * هیچ ستون نویسنده/تاکسونومی ندارد (چک‌شده با Schema::getColumnListing)
+     * — پس فقط pageSearch لازمه، نه pageTerms/pageAuthors (Honest Gap،
+     * RULES.md ۴.۵).
+     */
+    public function postTerms(): JsonResponse
+    {
+        $categories = \App\Models\Category::orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($c) => ['type' => 'category', 'id' => $c->id, 'label' => $c->name]);
+
+        $tags = \App\Models\Tag::orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($t) => ['type' => 'tag', 'id' => $t->id, 'label' => $t->name]);
+
+        return response()->json($categories->concat($tags)->values());
+    }
+
+    public function postAuthors(): JsonResponse
+    {
+        $userIds = \App\Models\Post::query()->whereNotNull('user_id')->distinct()->pluck('user_id');
+
+        $authors = \App\Models\User::whereIn('id', $userIds)
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($u) => ['id' => $u->id, 'label' => $u->name]);
+
+        return response()->json($authors);
+    }
+
+    public function postSearch(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $query = \App\Models\Post::query();
+        if ($q !== '') {
+            $query->where('title', 'like', '%' . $q . '%');
+        }
+        $posts = $query->orderByDesc('published_at')
+            ->limit(30)
+            ->get(['id', 'title', 'slug'])
+            ->map(fn ($p) => ['id' => $p->id, 'label' => $p->title, 'slug' => $p->slug]);
+
+        return response()->json($posts);
+    }
+
+    public function projectTerms(): JsonResponse
+    {
+        $categories = \App\Models\ProjectCategory::orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($c) => ['type' => 'category', 'id' => $c->id, 'label' => $c->name]);
+
+        $tags = \App\Models\ProjectTag::orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($t) => ['type' => 'tag', 'id' => $t->id, 'label' => $t->name]);
+
+        return response()->json($categories->concat($tags)->values());
+    }
+
+    public function projectAuthors(): JsonResponse
+    {
+        $userIds = \App\Models\Project::query()->whereNotNull('user_id')->distinct()->pluck('user_id');
+
+        $authors = \App\Models\User::whereIn('id', $userIds)
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($u) => ['id' => $u->id, 'label' => $u->name]);
+
+        return response()->json($authors);
+    }
+
+    public function projectSearch(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $query = \App\Models\Project::query();
+        if ($q !== '') {
+            $query->where('title', 'like', '%' . $q . '%');
+        }
+        $projects = $query->orderByDesc('published_at')
+            ->limit(30)
+            ->get(['id', 'title', 'slug'])
+            ->map(fn ($p) => ['id' => $p->id, 'label' => $p->title, 'slug' => $p->slug]);
+
+        return response()->json($projects);
+    }
+
+    public function pageSearch(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $query = Page::query();
+        if ($q !== '') {
+            $query->where('title', 'like', '%' . $q . '%');
+        }
+        $pages = $query->orderBy('title')
+            ->limit(30)
+            ->get(['id', 'title', 'slug'])
+            ->map(fn ($p) => ['id' => $p->id, 'label' => $p->title, 'slug' => $p->slug]);
+
+        return response()->json($pages);
+    }
+
+    /**
      * ادامه ۱۷۱ — لیست الگوهای «شبکه حلقه» (Loop Item، دقیقاً معادل
      * Loop Item Template های واقعی المنتور) برای دراپ‌داون «انتخاب الگو».
      * فقط الگوهایی که loop_source شون با source درخواستی یکی است برگردونده
@@ -333,7 +437,12 @@ class PageBuilderController extends Controller
     {
         $data = $request->validate([
             'title'  => 'required|string|max:200',
-            'source' => 'required|in:posts,products,post-categories,product-categories',
+            // ادامه ۱۸۱ — projects/pages اضافه شدن (Elementor-parity source
+            // expansion). manual/related/current_query اینجا معتبر نیستن:
+            // اون‌ها source خامِ خودِ مدل رو مشخص نمی‌کنن، JS قبل از فراخوانی
+            // این endpoint به itemType واقعی (posts/products/projects/pages)
+            // یا 'posts' (برای current_query) نگاشتشون می‌کنه.
+            'source' => 'required|in:posts,products,projects,pages,post-categories,product-categories',
         ]);
 
         $page = Page::create([
@@ -374,7 +483,9 @@ class PageBuilderController extends Controller
         // مستقیم، نه فرض. دیتای واقعی از $request->input() خام می‌آد.
         $request->validate([
             'loopGrid'          => 'required|array',
-            'loopGrid.source'   => 'required|in:posts,products,post-categories,product-categories',
+            // ادامه ۱۸۱ — projects/pages/manual/current_query/related
+            // اضافه شدن (Elementor-parity source expansion).
+            'loopGrid.source'   => 'required|in:posts,products,projects,pages,post-categories,product-categories,manual,current_query,related',
             'containerType'     => 'nullable|in:loop-grid,loop-carousel',
             'gridCols'          => 'nullable|integer|min:1|max:12',
             'loopCarousel'      => 'nullable|array',

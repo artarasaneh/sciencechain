@@ -234,60 +234,274 @@ if (!function_exists('pbPointerAnimationCss')) {
 
 // ── LOOP GRID — کوئری واقعی + تگ‌های پویا ──────────────────────────────────
 
+if (!function_exists('pbApplyLoopDateFilter')) {
+    // ادامه ۱۸۱ — فیلتر «تاریخ» کوئری «شبکه حلقه»، ۷ گزینه‌ی تأییدشده‌ی
+    // کاربر از پنل واقعی المنتور (لیست دقیق از خودِ کاربر، نه حدس). ستون
+    // تاریخ همیشه واقعی منبعه: published_at برای posts/products/projects،
+    // created_at برای pages چون Page ستون published_at ندارد (چک‌شده با
+    // Schema::getColumnListing).
+    function pbApplyLoopDateFilter($query, string $column, string $filter, string $from, string $to): void {
+        $now = now();
+        switch ($filter) {
+            case 'last-day': $query->where($column, '>=', $now->copy()->subDay()); break;
+            case 'last-week': $query->where($column, '>=', $now->copy()->subWeek()); break;
+            case 'last-month': $query->where($column, '>=', $now->copy()->subMonth()); break;
+            case 'last-3-months': $query->where($column, '>=', $now->copy()->subMonths(3)); break;
+            case 'last-year': $query->where($column, '>=', $now->copy()->subYear()); break;
+            case 'custom':
+                if ($from !== '') $query->where($column, '>=', $from);
+                if ($to !== '') $query->where($column, '<=', $to . ' 23:59:59');
+                break;
+            case 'all':
+            default:
+                break;
+        }
+    }
+}
+
+if (!function_exists('pbExtractLoopIncludeCriteria')) {
+    // «شامل بر اساس» (includeBy) چند معیار جدا داره: {type:'term', items:[...]}
+    // و {type:'author', items:[...]} — این تابع هر دو نوع رو از هم جدا و
+    // شناسه‌ها رو یکدست می‌کنه، مستقل از این‌که منبع posts/products/projects
+    // باشه (شکل includeBy برای هر سه یکسانه).
+    function pbExtractLoopIncludeCriteria(array $includeBy): array {
+        $termIds = []; $authorIds = [];
+        foreach ($includeBy as $crit) {
+            $type = $crit['type'] ?? '';
+            $ids = array_values(array_filter(array_map('intval', array_column((array) ($crit['items'] ?? []), 'id'))));
+            if ($type === 'term') $termIds = array_merge($termIds, $ids);
+            elseif ($type === 'author') $authorIds = array_merge($authorIds, $ids);
+        }
+        return [array_values(array_unique($termIds)), array_values(array_unique($authorIds))];
+    }
+}
+
+if (!function_exists('pbLoopGridModelQueryFor')) {
+    // «انتخاب دستی»/«مرتبط» به یک itemType جدا نیاز دارن (چون source خودش
+    // دیگه مدل رو مشخص نمی‌کنه) — این تابع کوئری پایه‌ی همون مدل رو
+    // می‌گردونه، دقیقاً همون base queryهای posts/products/projects/pages
+    // پایین‌تر همین فایل.
+    function pbLoopGridModelQueryFor(string $itemType) {
+        return match ($itemType) {
+            'products' => \Modules\Shop\Models\Product::with('mainImage')->published(),
+            'projects' => \App\Models\Project::published(),
+            'pages'    => \App\Models\Page::published(),
+            default    => \App\Models\Post::published()->with(['category', 'user']),
+        };
+    }
+}
+
+if (!function_exists('pbLoopGridManualQuery')) {
+    // source==='manual': آیتم‌های دستی‌چیده‌شده، به همون ترتیبی که در پنل
+    // اضافه شدن — دقیقاً الگوی pbProductsQuery منبع 'manual' پایین‌تر همین
+    // فایل، فقط generic‌شده برای itemType دلخواه.
+    function pbLoopGridManualQuery(array $loopGrid, int $page, int $perPage): array {
+        $itemType = $loopGrid['itemType'] ?? 'posts';
+        $ids = array_values(array_filter(array_map('intval', array_column((array) ($loopGrid['manualItems'] ?? []), 'id'))));
+        if (empty($ids)) return [collect(), 0];
+
+        $q = pbLoopGridModelQueryFor($itemType)->whereIn('id', $ids)
+            ->orderByRaw('FIELD(id,' . implode(',', $ids) . ')');
+        $total = (clone $q)->count();
+        $items = $q->skip(($page - 1) * $perPage)->take($perPage)->get();
+        return [$items, $total];
+    }
+}
+
+if (!function_exists('pbLoopGridRelatedQuery')) {
+    // source==='related': یک آیتم مرجع دستی (relatedRefId + itemType) +
+    // آیتم‌های دیگر با دسته‌بندی مشترک — دقیقاً الگوی pbProductsQuery منبع
+    // 'related' پایین‌تر همین فایل، generic‌شده. برگه نه تاکسونومی دارد نه
+    // دسته‌بندی مشترک (Honest Gap، چک‌شده با Schema) — برای itemType='pages'
+    // همیشه خالی برمی‌گرده.
+    function pbLoopGridRelatedQuery(array $loopGrid, int $page, int $perPage): array {
+        $itemType = $loopGrid['itemType'] ?? 'posts';
+        $refId = (int) ($loopGrid['relatedRefId'] ?? 0);
+        if (!$refId) return [collect(), 0];
+
+        $dateColumn = 'published_at';
+        if ($itemType === 'products') {
+            $ref = \Modules\Shop\Models\Product::find($refId);
+            if (!$ref) return [collect(), 0];
+            $catIds = $ref->categories()->pluck('product_categories.id')->all();
+            if (empty($catIds)) return [collect(), 0];
+            $q = \Modules\Shop\Models\Product::with('mainImage')->published()
+                ->where('id', '!=', $refId)
+                ->whereHas('categories', fn ($c) => $c->whereIn('product_categories.id', $catIds));
+        } elseif ($itemType === 'projects') {
+            $ref = \App\Models\Project::find($refId);
+            if (!$ref || !$ref->project_category_id) return [collect(), 0];
+            $q = \App\Models\Project::published()
+                ->where('id', '!=', $refId)
+                ->where('project_category_id', $ref->project_category_id);
+        } elseif ($itemType === 'pages') {
+            return [collect(), 0];
+        } else {
+            $ref = \App\Models\Post::find($refId);
+            if (!$ref || !$ref->category_id) return [collect(), 0];
+            $q = \App\Models\Post::published()->with(['category', 'user'])
+                ->where('id', '!=', $refId)
+                ->where('category_id', $ref->category_id);
+        }
+
+        // «مرتبط» هم فیلتر تاریخ/مرتب‌سازیِ پنل کوئری رو اعمال می‌کنه (وگرنه
+        // این دو فیلد در UI بدون اثر واقعی بودن — نقض RULES.md ۴.۵).
+        $orderBy = (string) ($loopGrid['orderBy'] ?? 'date');
+        $order   = (($loopGrid['order'] ?? 'desc') === 'asc') ? 'asc' : 'desc';
+        pbApplyLoopDateFilter($q, $dateColumn, (string) ($loopGrid['dateFilter'] ?? 'all'), (string) ($loopGrid['dateFrom'] ?? ''), (string) ($loopGrid['dateTo'] ?? ''));
+        if ($orderBy === 'random') $q->inRandomOrder();
+        elseif ($orderBy === 'title') $q->orderBy('title', $order);
+        elseif ($orderBy === 'modified') $q->orderBy('updated_at', $order);
+        else $q->orderBy($dateColumn, $order);
+
+        $total = (clone $q)->count();
+        $items = $q->skip(($page - 1) * $perPage)->take($perPage)->get();
+        return [$items, $total];
+    }
+}
+
 if (!function_exists('pbLoopGridQuery')) {
-    // کوئری واقعی «شبکه حلقه» بر اساس source/category/author/include-exclude/
-    // orderBy/order/offset/postsPerPage — می‌گرداند [$items, $total]. فقط از
-    // مدل‌ها/رابطه‌ها/روت‌های واقعاً تأییدشده‌ی این پروژه استفاده می‌کنه —
-    // دقیقاً همون الگوی posts-grid/products-grid/product-categories بالاتر
-    // همین فایل، نه یک کوئری حدسی جدید.
+    // کوئری واقعی «شبکه حلقه» — ادامه ۱۸۱: source گسترده‌تر (posts/
+    // products/projects/pages + manual/current_query/related مطابق
+    // Elementor Pro Loop Grid واقعی، + post-categories/product-categories
+    // اختصاصی ArtaCMS که به تصمیم صریح کاربر دست‌نخورده موندن)،
+    // include/exclude + «شامل بر اساس» (شرط=تاکسونومی، نویسنده)، فیلتر
+    // تاریخ، مرتب‌سازی گسترده. فیلدهای قدیمی category/author/includeIds/
+    // excludeIds برای سازگاری با صفحات ذخیره‌شده‌ی قبلی هنوز اعمال می‌شن
+    // (RULES.md ۱.۳ — رفع همیشه سطح رندرر، نه پچ دیتابیس).
+    //
+    // تفسیر گزارش‌شده (نه حدس، RULES.md ۱.۱): «کوئری کنونی» بدون صفحه‌ی
+    // آرشیو/تک‌پست قابل‌بایند در این پروژه معنای واقعی المنتور رو نداره
+    // (همون محدودیتی که pbProductsQuery منبع 'current_query' پایین‌تر
+    // همین فایل مستند کرده) — پس دقیقاً مثل 'posts' رفتار می‌کنه (جدیدترین
+    // نوشته‌ها، با همون فیلترهای Query). «مرتبط»/«انتخاب دستی» هم به یک
+    // itemType جدا نیاز دارن (posts/products/projects/pages) چون source
+    // دیگه مدل رو مشخص نمی‌کنه — پنل این رو از کاربر می‌گیره.
     function pbLoopGridQuery(array $loopGrid, int $page, int $perPage): array {
-        $source  = $loopGrid['source']  ?? 'posts';
-        $catSlug = trim($loopGrid['category'] ?? '');
-        $author  = trim($loopGrid['author']   ?? '');
-        $include = array_values(array_filter(array_map('intval', explode(',', (string) ($loopGrid['includeIds'] ?? '')))));
-        $exclude = array_values(array_filter(array_map('intval', explode(',', (string) ($loopGrid['excludeIds'] ?? '')))));
+        $source = $loopGrid['source'] ?? 'posts';
+
+        if ($source === 'manual') return pbLoopGridManualQuery($loopGrid, $page, $perPage);
+        if ($source === 'related') return pbLoopGridRelatedQuery($loopGrid, $page, $perPage);
+
         $orderBy = $loopGrid['orderBy'] ?? 'date';
         $order   = (($loopGrid['order'] ?? 'desc') === 'asc') ? 'asc' : 'desc';
         $offset  = max(0, (int) ($loopGrid['offset'] ?? 0));
 
-        if ($source === 'posts') {
+        // legacy:
+        $legacyCatSlug = trim($loopGrid['category'] ?? '');
+        $legacyAuthor  = trim($loopGrid['author']   ?? '');
+        $legacyInclude = array_values(array_filter(array_map('intval', explode(',', (string) ($loopGrid['includeIds'] ?? '')))));
+        $legacyExclude = array_values(array_filter(array_map('intval', explode(',', (string) ($loopGrid['excludeIds'] ?? '')))));
+
+        $includeExclude = (($loopGrid['includeExclude'] ?? 'include') === 'exclude') ? 'exclude' : 'include';
+        [$termIds, $authorIds] = pbExtractLoopIncludeCriteria((array) ($loopGrid['includeBy'] ?? []));
+        $dateFilter = (string) ($loopGrid['dateFilter'] ?? 'all');
+        $dateFrom   = (string) ($loopGrid['dateFrom'] ?? '');
+        $dateTo     = (string) ($loopGrid['dateTo'] ?? '');
+
+        if ($source === 'posts' || $source === 'current_query') {
             $q = \App\Models\Post::published()->with(['category', 'user']);
-            if ($catSlug) {
-                $cat = \App\Models\Category::where('slug', $catSlug)->first();
+            if ($legacyCatSlug) {
+                $cat = \App\Models\Category::where('slug', $legacyCatSlug)->first();
                 $cat ? $q->where('category_id', $cat->id) : $q->whereRaw('1=0');
             }
-            if ($author) {
-                $q->whereHas('user', fn ($u) => $u->where('name', 'like', '%' . $author . '%'));
+            if ($legacyAuthor) {
+                $q->whereHas('user', fn ($u) => $u->where('name', 'like', '%' . $legacyAuthor . '%'));
             }
-            if ($include) $q->whereIn('id', $include);
-            if ($exclude) $q->whereNotIn('id', $exclude);
+            if ($legacyInclude) $q->whereIn('id', $legacyInclude);
+            if ($legacyExclude) $q->whereNotIn('id', $legacyExclude);
+            if ($termIds) {
+                if ($includeExclude === 'include') {
+                    $q->where(fn ($w) => $w->whereIn('category_id', $termIds)->orWhereHas('tags', fn ($t) => $t->whereIn('tags.id', $termIds)));
+                } else {
+                    $q->whereNotIn('category_id', $termIds)->whereDoesntHave('tags', fn ($t) => $t->whereIn('tags.id', $termIds));
+                }
+            }
+            if ($authorIds) {
+                $includeExclude === 'include' ? $q->whereIn('user_id', $authorIds) : $q->whereNotIn('user_id', $authorIds);
+            }
+            pbApplyLoopDateFilter($q, 'published_at', $dateFilter, $dateFrom, $dateTo);
+
             if ($orderBy === 'random') $q->inRandomOrder();
             elseif ($orderBy === 'title') $q->orderBy('title', $order);
+            elseif ($orderBy === 'modified') $q->orderBy('updated_at', $order);
+            elseif ($orderBy === 'comment_count') $q->withCount('comments')->orderBy('comments_count', $order);
             elseif ($orderBy === 'popular') $q->orderBy('view_count', $order);
             else $q->orderBy('published_at', $order);
         } elseif ($source === 'products') {
             $q = \Modules\Shop\Models\Product::with('mainImage')->published();
-            if ($catSlug) {
-                $cat = \App\Models\ProductCategory::where('slug', $catSlug)->first();
+            if ($legacyCatSlug) {
+                $cat = \App\Models\ProductCategory::where('slug', $legacyCatSlug)->first();
                 $cat ? $q->whereHas('categories', fn ($c) => $c->where('product_categories.id', $cat->id)) : $q->whereRaw('1=0');
             }
-            if ($include) $q->whereIn('id', $include);
-            if ($exclude) $q->whereNotIn('id', $exclude);
+            if ($legacyInclude) $q->whereIn('id', $legacyInclude);
+            if ($legacyExclude) $q->whereNotIn('id', $legacyExclude);
+            if ($termIds) {
+                if ($includeExclude === 'include') {
+                    $q->where(fn ($w) => $w->whereHas('categories', fn ($c) => $c->whereIn('product_categories.id', $termIds))
+                        ->orWhereHas('tags', fn ($t) => $t->whereIn('product_tags.id', $termIds)));
+                } else {
+                    $q->whereDoesntHave('categories', fn ($c) => $c->whereIn('product_categories.id', $termIds))
+                        ->whereDoesntHave('tags', fn ($t) => $t->whereIn('product_tags.id', $termIds));
+                }
+            }
+            if ($authorIds) {
+                $includeExclude === 'include' ? $q->whereIn('seller_id', $authorIds) : $q->whereNotIn('seller_id', $authorIds);
+            }
+            pbApplyLoopDateFilter($q, 'published_at', $dateFilter, $dateFrom, $dateTo);
+
             if ($orderBy === 'random') $q->inRandomOrder();
             elseif ($orderBy === 'title') $q->orderBy('title', $order);
+            elseif ($orderBy === 'modified') $q->orderBy('updated_at', $order);
             elseif ($orderBy === 'popular') $q->orderBy('views_count', $order);
+            else $q->orderBy('created_at', $order);
+        } elseif ($source === 'projects') {
+            $q = \App\Models\Project::published();
+            if ($legacyInclude) $q->whereIn('id', $legacyInclude);
+            if ($legacyExclude) $q->whereNotIn('id', $legacyExclude);
+            if ($termIds) {
+                if ($includeExclude === 'include') {
+                    $q->where(fn ($w) => $w->whereIn('project_category_id', $termIds)->orWhereHas('tags', fn ($t) => $t->whereIn('project_tags.id', $termIds)));
+                } else {
+                    $q->whereNotIn('project_category_id', $termIds)->whereDoesntHave('tags', fn ($t) => $t->whereIn('project_tags.id', $termIds));
+                }
+            }
+            if ($authorIds) {
+                $includeExclude === 'include' ? $q->whereIn('user_id', $authorIds) : $q->whereNotIn('user_id', $authorIds);
+            }
+            pbApplyLoopDateFilter($q, 'published_at', $dateFilter, $dateFrom, $dateTo);
+
+            if ($orderBy === 'random') $q->inRandomOrder();
+            elseif ($orderBy === 'title') $q->orderBy('title', $order);
+            elseif ($orderBy === 'modified') $q->orderBy('updated_at', $order);
+            elseif ($orderBy === 'menu_order') $q->orderBy('sort_order', $order);
+            else $q->orderBy('published_at', $order);
+        } elseif ($source === 'pages') {
+            $q = \App\Models\Page::published();
+            if ($legacyInclude) $q->whereIn('id', $legacyInclude);
+            if ($legacyExclude) $q->whereNotIn('id', $legacyExclude);
+            // برگه نه تاکسونومی دارد نه نویسنده (Honest Gap، چک‌شده با
+            // Schema::getColumnListing) — termIds/authorIds اینجا نادیده
+            // گرفته می‌شن (پنل اصلاً این دو معیار رو برای این منبع نشون
+            // نمی‌ده، پس همیشه خالی‌ان).
+            pbApplyLoopDateFilter($q, 'created_at', $dateFilter, $dateFrom, $dateTo);
+
+            if ($orderBy === 'random') $q->inRandomOrder();
+            elseif ($orderBy === 'title') $q->orderBy('title', $order);
+            elseif ($orderBy === 'modified') $q->orderBy('updated_at', $order);
+            elseif ($orderBy === 'menu_order') $q->orderBy('order_column', $order);
             else $q->orderBy('created_at', $order);
         } elseif ($source === 'post-categories') {
             $q = \App\Models\Category::query();
-            if ($include) $q->whereIn('id', $include);
-            if ($exclude) $q->whereNotIn('id', $exclude);
+            if ($legacyInclude) $q->whereIn('id', $legacyInclude);
+            if ($legacyExclude) $q->whereNotIn('id', $legacyExclude);
             if ($orderBy === 'random') $q->inRandomOrder();
             elseif ($orderBy === 'popular') $q->withCount('posts')->orderBy('posts_count', $order);
             else $q->orderBy('name', $order);
         } elseif ($source === 'product-categories') {
             $q = \App\Models\ProductCategory::query();
-            if ($include) $q->whereIn('id', $include);
-            if ($exclude) $q->whereNotIn('id', $exclude);
+            if ($legacyInclude) $q->whereIn('id', $legacyInclude);
+            if ($legacyExclude) $q->whereNotIn('id', $legacyExclude);
             if ($orderBy === 'random') $q->inRandomOrder();
             elseif ($orderBy === 'popular') $q->withCount('products')->orderBy('products_count', $order);
             else $q->orderBy('name', $order);
@@ -2171,8 +2385,48 @@ if (!function_exists('pbLoopRecordField')) {
                 case 'image':    return '';
                 case 'link':     return route('shop.index', ['category' => $m->slug]);
             }
+        } elseif ($source === 'projects') {
+            switch ($field) {
+                case 'title':    return $m->title ?? '';
+                case 'excerpt':  return $m->excerpt ?? '';
+                case 'date':     return $m->published_at ? $m->published_at->format('Y/m/d') : '';
+                case 'author':   return $m->user->name ?? '';
+                case 'category': return $m->category->name ?? '';
+                case 'price':    return '';
+                case 'image':    return $m->featured_image ? asset('storage/' . $m->featured_image) : '';
+                case 'link':     return route('projects.show', $m->slug);
+            }
+        } elseif ($source === 'pages') {
+            // ادامه ۱۸۱ — برگه نه excerpt/featured_image/author/category
+            // واقعی دارد (چک‌شده با Schema::getColumnListing) — Honest Gap
+            // برای همین فیلدها (RULES.md ۴.۵)، نه مقدار ساختگی.
+            switch ($field) {
+                case 'title':    return $m->title ?? '';
+                case 'excerpt':  return '';
+                case 'date':     return $m->created_at ? $m->created_at->format('Y/m/d') : '';
+                case 'author':   return '';
+                case 'category': return '';
+                case 'price':    return '';
+                case 'image':    return '';
+                case 'link':     return route('page.show', $m->slug);
+            }
         }
         return '';
+    }
+}
+
+if (!function_exists('pbLoopGridResolvedSource')) {
+    // معادل PHP تابع loopGridTemplateSource() سمت JS — manual/related به
+    // itemType انتخابی کاربر resolve می‌شن، current_query (تفسیر
+    // گزارش‌شده، RULES.md ۱.۱ — توضیح کامل بالای pbLoopGridQuery) به
+    // 'posts'. برای pbLoopRecordField() لازمه چون اون تابع نوع واقعی
+    // مدل رو از همین مقدار تشخیص می‌ده، نه از source خام (که برای این سه
+    // حالت فقط یک «حالت»، نه یک نوع محتواست).
+    function pbLoopGridResolvedSource(array $loopGrid): string {
+        $source = $loopGrid['source'] ?? 'posts';
+        if ($source === 'manual' || $source === 'related') return $loopGrid['itemType'] ?? 'posts';
+        if ($source === 'current_query') return 'posts';
+        return $source;
     }
 }
 
@@ -5647,7 +5901,11 @@ if (!function_exists('pbRenderLoopGridItems')) {
             return ['<div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:#94a3b8">' . $msg . '</div>', ''];
         }
 
-        $source     = $loopGrid['source'] ?? 'posts';
+        // ادامه ۱۸۱ — loopRecord باید نوع واقعیِ مدل رو بگیره، نه source خام
+        // (manual/related/current_query خودشون نوع محتوا نیستن، یک «حالت»ن
+        // — pbLoopRecordField() بدون این resolve برای این سه حالت همیشه ''
+        // برمی‌گردوند).
+        $source     = pbLoopGridResolvedSource($loopGrid);
         $itemsHtml  = '';
         foreach ($items as $record) {
             $loopRecord = ['source' => $source, 'model' => $record];
@@ -5723,7 +5981,7 @@ if (!function_exists('pbRenderLoopCarouselItems')) {
             return '<div style="width:100%;text-align:center;padding:40px 20px;color:#94a3b8">' . $msg . '</div>';
         }
 
-        $source    = $loopGrid['source'] ?? 'posts';
+        $source    = pbLoopGridResolvedSource($loopGrid); // ادامه ۱۸۱ — همون دلیل بالاتر در pbRenderLoopGridItems
         $realCount = $items->count();
 
         $spv        = max(1, (int) ($lc['slidesPerView'] ?? 3));

@@ -65,6 +65,14 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/api/builder/product-terms', [PageBuilderController::class, 'productTerms'])->name('builder.product.terms');
     Route::get('/api/builder/product-sellers', [PageBuilderController::class, 'productSellers'])->name('builder.product.sellers');
     Route::get('/api/builder/product-search', [PageBuilderController::class, 'productSearch'])->name('builder.product.search');
+    // ادامه ۱۸۱ — کوئری «شبکه حلقه»/«چرخ و فلک حلقه»: منابع posts/projects/pages
+    Route::get('/api/builder/post-terms', [PageBuilderController::class, 'postTerms'])->name('builder.post.terms');
+    Route::get('/api/builder/post-authors', [PageBuilderController::class, 'postAuthors'])->name('builder.post.authors');
+    Route::get('/api/builder/post-search', [PageBuilderController::class, 'postSearch'])->name('builder.post.search');
+    Route::get('/api/builder/project-terms', [PageBuilderController::class, 'projectTerms'])->name('builder.project.terms');
+    Route::get('/api/builder/project-authors', [PageBuilderController::class, 'projectAuthors'])->name('builder.project.authors');
+    Route::get('/api/builder/project-search', [PageBuilderController::class, 'projectSearch'])->name('builder.project.search');
+    Route::get('/api/builder/page-search', [PageBuilderController::class, 'pageSearch'])->name('builder.page.search');
     // Range-aware media streaming — see PageBuilderController::mediaStream()'s
     // docblock for why this route exists (php artisan serve doesn't support
     // HTTP Range requests for static files, breaking <video> playback).

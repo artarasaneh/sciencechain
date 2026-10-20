@@ -3862,6 +3862,37 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // Header/Footer Builder) اشاره می‌کنه؛ رندر واقعی (PHP) اون صفحه رو
         // لود و به‌ازای هر رکورد واقعی تکرار می‌کنه. کانواس هرگز محتوای الگو
         // رو رندر نمی‌کنه (بدون دسترسی به دیتابیس) — فقط یک بج/empty-state.
+        // ادامه ۱۸۱ — فیلدهای کوئری «شبکه حلقه»، هم‌تراز با Elementor Pro
+        // Loop Grid واقعی (تأییدشده با ویدیوی مرجع کاربر، ۲۰۲۶-۱۰-۲۰): source
+        // گسترده‌تر (posts/products/projects/pages + manual/current_query/
+        // related مطابق المنتور + post-categories/product-categories که
+        // اختصاصی ArtaCMS هستن و به تصمیم صریح کاربر نگه داشته شدن)،
+        // include/exclude دوحالته + «شامل بر اساس» چندمعیاره (شرط=تاکسونومی،
+        // نویسنده)، فیلتر تاریخ، مرتب‌سازی گسترده، شناسه‌ی کوئری (فقط
+        // ذخیره — افزونه‌ی فیلتری روی سایت مرجع نصب نبود، پس بدون رفتار
+        // اجراییه، دقیقاً مثل خودِ المنتور بدون افزونه‌ی همراه).
+        // category/author/includeIds/excludeIds قدیمی حذف نشدن — فقط برای
+        // سازگاری با صفحات ذخیره‌شده‌ی قبل از این تغییر، رندرر PHP
+        // (pbLoopGridQuery) همچنان بهشون fallback می‌کنه؛ کانتینر تازه
+        // دیگه این کلیدها رو نمی‌سازه.
+        defaultLoopGridQueryFields() {
+            return {
+                source: 'posts',
+                includeExclude: 'include',   // 'include' | 'exclude'
+                includeBy: [],               // [{ type:'term'|'author', items:[{id,label}] }]
+                itemType: 'posts',           // source==='manual'|'related' → posts|products|projects|pages
+                manualItems: [],             // source==='manual'
+                relatedRefId: null,          // source==='related'
+                relatedRefLabel: '',
+                dateFilter: 'all',           // all|last-day|last-week|last-month|last-3-months|last-year|custom
+                dateFrom: '',
+                dateTo: '',
+                orderBy: 'date',             // date|title|random|menu_order|modified|comment_count
+                order: 'desc',
+                queryId: '',
+            };
+        },
+
         defaultLoopGridContainer() {
             const base = this.defaultContainer();
             base.layout.containerType = 'loop-grid';
@@ -3871,15 +3902,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             base.layout.gridRowGap = '20';
             base.layout.gridColGap = '20';
             base.loopGrid = {
-                source: 'posts',          // 'posts' | 'products' | 'post-categories' | 'product-categories'
+                ...this.defaultLoopGridQueryFields(),
                 templatePageId: null,     // id واقعی صفحه‌ی «Page» که نقش قالب آیتم رو داره
                 templateName: '',         // فقط برای نمایش نام الگو در بج کانواس، بدون دسترسی به DB
-                category: '',
-                author: '',
-                includeIds: '',
-                excludeIds: '',
-                orderBy: 'date',          // 'date' | 'title' | 'random' | 'popular'
-                order: 'desc',            // 'asc' | 'desc'
                 offset: 0,
                 postsPerPage: 6,
                 rows: 0,                  // 0 = بدون سقف نمایشی (فقط postsPerPage حساب می‌شه)
@@ -3908,15 +3933,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             const base = this.defaultContainer();
             base.layout.containerType = 'loop-carousel';
             base.loopGrid = {
-                source: 'posts',
+                ...this.defaultLoopGridQueryFields(),
                 templatePageId: null,
                 templateName: '',
-                category: '',
-                author: '',
-                includeIds: '',
-                excludeIds: '',
-                orderBy: 'date',
-                order: 'desc',
                 offset: 0,
                 postsPerPage: 8,           // تعداد کل آیتم‌های بارگذاری‌شده در کاروسل (نه «در هر صفحه»)
             };
@@ -3936,6 +3955,45 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             };
             base.children = [];
             return base;
+        },
+
+        // ادامه ۱۸۱ — «انتخاب دستی»/«مرتبط»/«کوئری کنونی» خودشون مدل رو
+        // مشخص نمی‌کنن (source فقط یک «حالت» است، نه یک نوع محتوا) — این
+        // تابع همیشه source واقعیِ قابل‌استفاده برای استعلام الگو/تاکسونومی/
+        // جستجو رو برمی‌گردونه: برای manual/related یعنی itemType انتخابی
+        // کاربر، برای current_query (تفسیر گزارش‌شده، نه حدس — این پروژه
+        // صفحه‌ی آرشیو/تک‌پست قابل‌بایند نداره) یعنی 'posts'، برای بقیه خودِ
+        // source.
+        loopGridTemplateSource(loopGrid) {
+            if (loopGrid.source === 'manual' || loopGrid.source === 'related') return loopGrid.itemType || 'posts';
+            if (loopGrid.source === 'current_query') return 'posts';
+            return loopGrid.source;
+        },
+
+        // ادامه ۱۸۱ — endpointهای «شرط»/«نویسنده»/جستجوی آیتم بسته به
+        // source فعلی (از loopGridTemplateSource) — دقیقاً همون سه
+        // endpoint per-model که برای posts/products/projects ساخته شد.
+        loopGridTermsEndpoint(loopGrid) {
+            const rs = this.loopGridTemplateSource(loopGrid);
+            if (rs === 'products') return '/api/builder/product-terms';
+            if (rs === 'projects') return '/api/builder/project-terms';
+            return '/api/builder/post-terms';
+        },
+        loopGridAuthorsEndpoint(loopGrid) {
+            const rs = this.loopGridTemplateSource(loopGrid);
+            if (rs === 'products') return '/api/builder/product-sellers';
+            if (rs === 'projects') return '/api/builder/project-authors';
+            return '/api/builder/post-authors';
+        },
+        loopGridSearchEndpoint(loopGrid) {
+            const rs = this.loopGridTemplateSource(loopGrid);
+            if (rs === 'products') return '/api/builder/product-search';
+            if (rs === 'projects') return '/api/builder/project-search';
+            if (rs === 'pages') return '/api/builder/page-search';
+            return '/api/builder/post-search';
+        },
+        loopGridCriterionEndpoint(loopGrid, critType) {
+            return critType === 'author' ? this.loopGridAuthorsEndpoint(loopGrid) : this.loopGridTermsEndpoint(loopGrid);
         },
 
         // ادامه ۱۷۱ — لیست الگوهای شبکه‌حلقه (Page هایی با
@@ -3966,7 +4024,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         async createLoopTemplate(container) {
             const title = window.prompt('نام الگو را وارد کنید:', '');
             if (!title || !title.trim()) return;
-            const source = container.loopGrid.source;
+            const source = this.loopGridTemplateSource(container.loopGrid);
             try {
                 const res = await fetch('/api/builder/loop-templates', {
                     method: 'POST',
@@ -4314,10 +4372,36 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (this.selected && this.selected.type === 'widget') {
                 this.backfillWidgetFields(this.selected);
             }
+            if (this.selected && this.selected.type === 'container' && this.selected.layout &&
+                (this.selected.layout.containerType === 'loop-grid' || this.selected.layout.containerType === 'loop-carousel')) {
+                this.backfillLoopGridFields(this.selected);
+            }
             // خودکار تب ویرایش را باز کن وقتی المانی انتخاب می‌شه
             if (this.selected && typeof window.pbOpenEditTab === 'function') {
                 window.pbOpenEditTab();
             }
+        },
+
+        // ادامه ۱۸۱ — صفحات ذخیره‌شده قبل از گسترش کوئری «شبکه حلقه»/«چرخ و
+        // فلک حلقه» فقط فیلدهای قدیمی (category/author/includeIds/excludeIds)
+        // رو دارن. `includeBy` روی چنین کانتینری `undefined`ه و
+        // `x-for="item in selected.loopGrid.includeBy"` روی undefined throw
+        // می‌کنه (قانون ۴.۴ RULES.md) — پنل ساکت «غیرفعال» به نظر می‌رسه.
+        // ??= نوپ‌ـه برای کانتینرهای تازه (defaultLoopGridQueryFields از قبل
+        // پرشون کرده).
+        backfillLoopGridFields(container) {
+            const lg = container.loopGrid;
+            if (!lg) return;
+            lg.includeExclude ??= 'include';
+            lg.includeBy ??= [];
+            lg.itemType ??= 'posts';
+            lg.manualItems ??= [];
+            lg.relatedRefId ??= null;
+            lg.relatedRefLabel ??= '';
+            lg.dateFilter ??= 'all';
+            lg.dateFrom ??= '';
+            lg.dateTo ??= '';
+            lg.queryId ??= '';
         },
 
         // Style-tab bindings for newer widget fields (heading's Typography/
