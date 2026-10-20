@@ -898,6 +898,16 @@
                                         <div x-html="postsListPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
                                     </template>
 
+                                    {{-- ۲۰۲۶-۱۰-۲۰ — همون canvas-live-parity، این‌بار برای ویجت مستقل «نوشته‌ها». --}}
+                                    <template x-if="{{ $childVar }}.widget === 'posts' && postsPreviewHtml[{{ $childVar }}.id] === undefined">
+                                        <div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">
+                                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> در حال بارگذاری پیش‌نمایش...
+                                        </div>
+                                    </template>
+                                    <template x-if="{{ $childVar }}.widget === 'posts' && postsPreviewHtml[{{ $childVar }}.id] !== undefined">
+                                        <div x-html="postsPreviewHtml[{{ $childVar }}.id]" style="padding:4px"></div>
+                                    </template>
+
                                     {{-- ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، این‌بار برای ویجت مستقل «شبکه محصولات». --}}
                                     <template x-if="{{ $childVar }}.widget === 'products-grid' && productsGridWidgetPreviewHtml[{{ $childVar }}.id] === undefined">
                                         <div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">

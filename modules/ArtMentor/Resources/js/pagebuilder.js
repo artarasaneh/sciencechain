@@ -1013,6 +1013,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // «شبکه مطالب»/«لیست مطالب»/«شبکه محصولات» — به‌ازای widgetId، ephemeral.
         postsGridPreviewHtml: {},
         postsListPreviewHtml: {},
+        postsPreviewHtml: {},
         productsGridWidgetPreviewHtml: {},
         // ادامه ۱۴۷ (فالوآپ) — «قابل جمع شدن» toc باید توی خودِ کانواس هم
         // واقعاً کلیک‌پذیر باشه، طبق قانون دائمی canvas-live-parity (نه
@@ -1073,6 +1074,11 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // تنها آکاردئونِ تب محتوای ویجت «صفحه‌های فروشگاه» (shop-pages) —
             // یک disclosure تک/بدون سیبلینگ، مثل iconStyle.
             shopPagesElement: true,
+            // سه آکاردئونِ تب محتوای ویجت «نوشته‌ها» (posts) — ۲۰۲۶-۱۰-۲۰، قدم
+            // اول: فقط شِل (هدرها)، طبق الگوی «فرم» بالا. فیلدهای «چیدمان»
+            // (بر اساس پوسته) در تسک‌های پوسته، «کوئری»/«صفحه‌بندی» در
+            // تسک‌های جدا پر می‌شن.
+            postsLayout: true, postsQuery: false, postsPagination: false,
             // ۷ آکاردئونِ تب محتوای ویجت «فرم» (form) — ۲۰۲۶-۰۹-۲۷، قدم اول:
             // فقط شِل (هدرها)، طبق عکس مرجع کاربر؛ محتوای هرکدوم در قدم‌های
             // بعدی پر می‌شه. اولین عضو (زمینه‌های فرم) طبق قانون همیشگی باز.
@@ -1330,6 +1336,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             this._scanAndFetchPostsGridPreviews(this.config.containers);
             this._scanAndFetchPostsListPreviews(this.config.containers);
             this._scanAndFetchProductsGridWidgetPreviews(this.config.containers);
+            // ۲۰۲۶-۱۰-۲۰ — همون قانون، این‌بار برای هر ویجت «نوشته‌ها»
+            // (posts) که از قبل روی صفحه هست.
+            this._scanAndFetchPostsPreviews(this.config.containers);
             this.$nextTick(() => {
                 // ── حفظ موقعیت اسکرول کانواس (Elementor-parity) ──────────
                 // گزارش کاربر (2026-09-09): «وقتی صفحه رو رفرش می‌کنم، از
@@ -1615,6 +1624,12 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'posts-list') {
                     clearTimeout(this._postsListPreviewTimer);
                     this._postsListPreviewTimer = setTimeout(() => this.fetchPostsListPreview(this.selected), 500);
+                }
+                // ۲۰۲۶-۱۰-۲۰ — همون canvas-live-parity، این‌بار برای ویجت
+                // مستقل «نوشته‌ها» (posts، بازسازی کامل Posts واقعی المنتور).
+                if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'posts') {
+                    clearTimeout(this._postsPreviewTimer);
+                    this._postsPreviewTimer = setTimeout(() => this.fetchPostsPreview(this.selected), 500);
                 }
                 if (this.selected && this.selected.type === 'widget' && this.selected.widget === 'products-grid') {
                     clearTimeout(this._productsGridWidgetPreviewTimer);
@@ -4380,6 +4395,36 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     this.fetchPostsListPreview(c);
                 }
                 if (c.children && c.children.length) this._scanAndFetchPostsListPreviews(c.children);
+            }
+        },
+
+        // ۲۰۲۶-۱۰-۲۰ — عیناً همون canvas-live-parity، این‌بار برای ویجت
+        // مستقل «نوشته‌ها» (posts).
+        _postsFetchSeq: {},
+        async fetchPostsPreview(widget) {
+            if (!widget) return;
+            this._postsFetchSeq[widget.id] = (this._postsFetchSeq[widget.id] || 0) + 1;
+            const mySeq = this._postsFetchSeq[widget.id];
+            try {
+                const res = await fetch('/api/builder/posts-preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body: JSON.stringify({ content: widget.content, widgetId: widget.id }),
+                });
+                const data = await res.json();
+                if (this._postsFetchSeq[widget.id] === mySeq) {
+                    this.postsPreviewHtml[widget.id] = data.html || '';
+                }
+            } catch (e) {
+                console.error('[posts-preview] fetch failed', e);
+            }
+        },
+        _scanAndFetchPostsPreviews(containers) {
+            for (const c of containers || []) {
+                if (c.type === 'widget' && c.widget === 'posts') {
+                    this.fetchPostsPreview(c);
+                }
+                if (c.children && c.children.length) this._scanAndFetchPostsPreviews(c.children);
             }
         },
 
@@ -8145,6 +8190,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (widgetType === 'posts-list') {
                 this.fetchPostsListPreview(widget);
             }
+            if (widgetType === 'posts') {
+                this.fetchPostsPreview(widget);
+            }
             if (widgetType === 'products-grid') {
                 this.fetchProductsGridWidgetPreview(widget);
             }
@@ -8507,6 +8555,68 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // ── المان‌های مطالب و محصولات ──────────────────────────────
                 'posts-grid':       { title:'', count:6, columns:3, category:'', orderBy:'latest', layout:'card', showImage:true, showExcerpt:true, showDate:true, showCategory:true, showAuthor:false, btnText:'بیشتر بخوانید', cardBg:'#ffffff', cardRadius:10 },
                 'posts-list':       { count:5, category:'', orderBy:'latest', showImage:true, showExcerpt:true, showDate:true, showCategory:true, showAuthor:false, imageWidth:120, imgHeight:90, divider:true, excerptWords:20, showReadMore:true, btnText:'بیشتر بخوانید', noResultsMessage:'موردی یافت نشد', paginationType:'none' },
+                // ویجت «نوشته‌ها» — بازسازی کامل ویجت Posts واقعی المنتور (۳
+                // پوسته، تصمیم کاربر 2026-10-20 بر اساس ویدیوی مرجع، مستقل از
+                // posts-grid/posts-list). قدم ۲ («کلاسیک»، تأییدشده با کاربر
+                // روی فریم‌های واقعی ویدیو + ۳ سؤال رفع‌ابهام): فیلدهای
+                // «چیدمان»ِ کلاسیک. columns/imagePosition/masonry فقط کلاسیک؛
+                // showImage/equalHeight (پوسته کارت‌ها) و rowGap/showThumbnail
+                // (محتوای کامل) در تسک‌های بعدی اضافه می‌شن. imageResolution/
+                // imageRatio/imageWidth/showTitle/titleTag/showExcerpt/
+                // excerptLength/openInNewTab/metaItems مشترک کلاسیک+کارت‌هاست
+                // (محتوای کامل بخشی از همین‌ها رو داره، بدون excerpt).
+                // imageResolution چون این پروژه conversion واقعی وردپرسی
+                // (thumbnail/medium/large) نداره، به‌جای دانلود فایل جدا،
+                // یک محدودیت CSS واقعی (max-width) روی تگ <img> اعمال می‌شه —
+                // تصمیم معماری، نه حدس روی محتوای ویدیو.
+                'posts': {
+                    skin: 'classic',
+                    columns: 3,
+                    postsPerPage: 6,
+                    imagePosition: 'top',
+                    masonry: false,
+                    showImage: true,
+                    equalHeight: false,
+                    rowGap: { value: 35, unit: 'px' },
+                    showThumbnail: false,
+                    imageResolution: 'medium',
+                    imageRatio: 0.66,
+                    imageWidth: 100,
+                    showTitle: true,
+                    titleTag: 'h3',
+                    showExcerpt: true,
+                    excerptLength: 25,
+                    readMoreText: 'ادامه مطلب',
+                    openInNewTab: false,
+                    metaItems: [{ type: 'date' }, { type: 'author' }],
+                    // آکاردئون «کوئری» — عیناً شکل selected.loopGrid (شبکه
+                    // حلقه) تا pbLoopGridQuery() PHP بدون تغییر مستقیم روی
+                    // همین content هم کار کنه (source همیشه ضمنی 'posts').
+                    // «شامل بر اساس» نوع term از /api/builder/post-terms
+                    // می‌خونه که از قبل هم دسته‌بندی هم برچسب برمی‌گردونه —
+                    // پس خواسته‌ی صریح کاربر («برچسب هم اضافه بشه») با همین
+                    // endpoint موجود (بدون تغییر) برآورده می‌شه.
+                    includeExclude: 'include',
+                    includeBy: [],
+                    dateFilter: 'all',
+                    dateFrom: '',
+                    dateTo: '',
+                    orderBy: 'date',
+                    order: 'desc',
+                    queryId: '',
+                    // آکاردئون «صفحه‌بندی» — عیناً شکل selected.loopGrid.pagination
+                    // (شبکه حلقه) تا pbRenderPostsPagination() PHP بتونه از
+                    // همون کمک‌تابع‌های تاریخ/ترازبندی مشترک استفاده کنه؛
+                    // فقط spinnerIcon/buttonIcon واقعاً icon-picker‌ان (نه
+                    // toggle ساده‌ی شبکه حلقه) — تصمیم صریح کاربر.
+                    paginationType: 'none',
+                    pagination: {
+                        pageLimit: 5, shorten: false, prevLabel: 'قبلی', nextLabel: 'بعد',
+                        align: 'center', loadType: 'reload', perInstance: false,
+                        spinnerIcon: 'ti ti-loader-2', buttonText: 'بارگذاری بیشتر', buttonIcon: 'ti ti-reload', buttonId: '',
+                        noMoreAlign: 'center', noMoreCustomEnabled: false, noMoreMessage: '',
+                    },
+                },
                 'products-grid':    { title:'', count:8, columns:4, category:'', orderBy:'latest', featured:false, showImage:true, showPrice:true, showComparePrice:true, showAddToCart:true, cardBg:'#ffffff', cardRadius:10 },
                 // ویجت «دسته‌های محصولات» — بازسازی کامل (نسخه‌ی قبلی فقط
                 // یک placeholder ساده بود). columns دقیقاً همون الگوی
@@ -9288,7 +9398,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 'google-map':'نقشه', gallery:'گالری', tabs:'تب‌بندی', accordion:'آکاردئون',
                 countdown:'شمارش معکوس', 'image-gallery':'گالری تصاویر',
                 'image-carousel':'کاروسل تصویر', slides:'اسلاید', toggle:'تغییر وضعیت', 'read-more':'بیشتر بخوانید',
-                'posts-grid':'شبکه مطالب', 'posts-list':'لیست مطالب',
+                'posts-grid':'شبکه مطالب', 'posts-list':'لیست مطالب', posts:'نوشته‌ها',
                 'products-grid':'شبکه محصولات', 'product-categories':'دسته‌های محصولات', 'add-to-cart':'افزودن به سبد خرید',
                 'cart-menu':'سبد خرید منو', 'shop-pages':'صفحه‌های فروشگاه',
                 products:'محصولات', 'products-pro':'محصولات حرفه‌ای',

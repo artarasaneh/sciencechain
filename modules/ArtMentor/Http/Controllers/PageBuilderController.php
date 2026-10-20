@@ -613,6 +613,75 @@ class PageBuilderController extends Controller
     }
 
     /**
+     * canvas-live-parity: پیش‌نمایش زنده‌ی ویجت مستقل «نوشته‌ها»
+     * (posts، بازسازی کامل Posts واقعی المنتور). عیناً الگوی
+     * postsListPreview() بالا.
+     */
+    public function postsPreview(Request $request): JsonResponse
+    {
+        $request->validate([
+            'content'  => 'required|array',
+            'widgetId' => 'nullable|string',
+        ]);
+
+        view('artmentor::partials._render_functions')->render();
+
+        $html = pbRenderPostsInner(
+            (array) $request->input('content', []),
+            (string) $request->input('widgetId', 'preview')
+        );
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
+     * ادامه ۲۰۲۶-۱۰-۲۰ — صفحه‌بندی AJAX واقعیِ ویجت «نوشته‌ها» روی سایت
+     * منتشرشده (عمومی، بدون نیاز به لاگین — دقیقاً همون الگوی
+     * productsWidgetPage()/loopGridWidgetPage() بالا): حالت‌های شماره‌دار
+     * با loadType='ajax' کل ویجت رو دوباره رندر می‌کنن (مثل محصولات)؛
+     * «روی کلیک بارگذاری کنید»/«اسکرول بی‌نهایت» فقط آیتم‌های صفحه‌ی هدف
+     * رو برمی‌گردونن (target_page) تا runtime به انتهای گرید موجود append
+     * کنه، نه کل ویجت رو جایگزین کنه.
+     */
+    public function postsWidgetPage(Page $page, Request $request): JsonResponse
+    {
+        $widgetId = (string) $request->query('widget_id', '');
+        if ($widgetId === '') {
+            return response()->json(['html' => ''], 404);
+        }
+
+        view('artmentor::partials._render_functions')->render();
+
+        $content = pbFindWidgetContent($page->config['containers'] ?? [], $widgetId);
+        if ($content === null) {
+            return response()->json(['html' => '<div style="text-align:center;padding:40px 20px;color:#94a3b8">این ویجت پیدا نشد</div>'], 404);
+        }
+
+        $type = $content['paginationType'] ?? 'none';
+        if ($type === 'load-more' || $type === 'infinite-scroll') {
+            $pageParam  = !empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page';
+            $targetPage = max(1, (int) $request->query('target_page', 1));
+            // همون ترفند productsWidgetPage/loopGridWidgetPage: pbRenderPostsInner()
+            // خودش صفحه رو از request()->query($pageParam) می‌خونه، پس
+            // target_page رو زیر همون کلید توی query واقعی تزریق می‌کنیم —
+            // یک‌بار تعریف «کدوم صفحه» فقط داخل خودِ رندرر می‌مونه.
+            $request->query->set($pageParam, (string) $targetPage);
+
+            $perPage = max(1, min((int) ($content['postsPerPage'] ?? 6), 100));
+            [, $total] = pbLoopGridQuery($content, $targetPage, $perPage);
+
+            $itemsHtml      = pbRenderPostsInner($content, $widgetId, true);
+            $paginationHtml = pbRenderPostsPagination($content, $widgetId, $targetPage, $total, $perPage, $pageParam);
+
+            return response()->json(['itemsHtml' => $itemsHtml, 'paginationHtml' => $paginationHtml]);
+        }
+
+        $html = pbRenderPostsInner($content, $widgetId);
+
+        return response()->json(['html' => $html]);
+    }
+
+    /**
      * ۲۰۲۶-۱۰-۱۸ — همون canvas-live-parity، برای ویجت مستقل «شبکه محصولات»
      * (products-grid، نه ویجت 'products' بالا). عیناً الگوی productsPreview() بالا.
      */
