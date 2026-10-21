@@ -8569,6 +8569,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // (thumbnail/medium/large) نداره، به‌جای دانلود فایل جدا،
                 // یک محدودیت CSS واقعی (max-width) روی تگ <img> اعمال می‌شه —
                 // تصمیم معماری، نه حدس روی محتوای ویدیو.
+                // ویجت «نوشته‌ها» — بازسازی دوم تب المان‌ها طبق ۴ اسکرین‌شات
+                // مرجع کاربر (Capture362-365، ۲۰۲۶-۱۰-۲۱): نسبت تصویر حذف
+                // شد (در عکس نیست)، «طرح آجری»→«پازلی» تغییر نام داد،
+                // «بیشتر بدانید» toggle مستقل اضافه شد، جداکننده‌ی متا یک
+                // فیلد تکی شد (نه آیتم تو در توی repeater)، «نادیده گرفتن
+                // نوشته‌های چسبان» اضافه شد، اسپینر/آیکون صفحه‌بندی به
+                // toggle ساده‌ی شبکه حلقه برگشت (نه icon-picker — تصحیح
+                // تصمیم قبلی طبق عکس جدید)، محل/فاصله‌ی آیکون دکمه اضافه شد.
                 'posts': {
                     skin: 'classic',
                     columns: 3,
@@ -8580,22 +8588,27 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     rowGap: { value: 35, unit: 'px' },
                     showThumbnail: false,
                     imageResolution: 'medium',
-                    imageRatio: 0.66,
                     imageWidth: 100,
                     showTitle: true,
                     titleTag: 'h3',
                     showExcerpt: true,
                     excerptLength: 25,
-                    readMoreText: 'ادامه مطلب',
+                    showReadMore: true,
+                    readMoreText: 'مطالعه بیشتر این مقاله »',
                     openInNewTab: false,
                     metaItems: [{ type: 'date' }, { type: 'author' }],
+                    metaSeparator: '',
                     // آکاردئون «کوئری» — عیناً شکل selected.loopGrid (شبکه
                     // حلقه) تا pbLoopGridQuery() PHP بدون تغییر مستقیم روی
                     // همین content هم کار کنه (source همیشه ضمنی 'posts').
                     // «شامل بر اساس» نوع term از /api/builder/post-terms
                     // می‌خونه که از قبل هم دسته‌بندی هم برچسب برمی‌گردونه —
                     // پس خواسته‌ی صریح کاربر («برچسب هم اضافه بشه») با همین
-                    // endpoint موجود (بدون تغییر) برآورده می‌شه.
+                    // endpoint موجود (بدون تغییر) برآورده می‌شه. ignoreSticky
+                    // روی ستون واقعی is_featured پست سوار می‌شه (پروژه ستون
+                    // جدای is_sticky نداره؛ همون مفهوم «سنجاق‌شده» رو پوشش
+                    // می‌ده) — پیش‌فرض true یعنی طبق عکس مرجع، چسبان‌ها
+                    // نادیده گرفته می‌شن.
                     includeExclude: 'include',
                     includeBy: [],
                     dateFilter: 'all',
@@ -8603,18 +8616,20 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     dateTo: '',
                     orderBy: 'date',
                     order: 'desc',
+                    ignoreSticky: true,
                     queryId: '',
                     // آکاردئون «صفحه‌بندی» — عیناً شکل selected.loopGrid.pagination
                     // (شبکه حلقه) تا pbRenderPostsPagination() PHP بتونه از
-                    // همون کمک‌تابع‌های تاریخ/ترازبندی مشترک استفاده کنه؛
-                    // فقط spinnerIcon/buttonIcon واقعاً icon-picker‌ان (نه
-                    // toggle ساده‌ی شبکه حلقه) — تصمیم صریح کاربر.
+                    // همون کمک‌تابع‌های تاریخ/ترازبندی مشترک استفاده کنه.
                     paginationType: 'none',
                     pagination: {
                         pageLimit: 5, shorten: false, prevLabel: 'قبلی', nextLabel: 'بعد',
                         align: 'center', loadType: 'reload', perInstance: false,
-                        spinnerIcon: 'ti ti-loader-2', buttonText: 'بارگذاری بیشتر', buttonIcon: 'ti ti-reload', buttonId: '',
-                        noMoreAlign: 'center', noMoreCustomEnabled: false, noMoreMessage: '',
+                        spinner: true,
+                        buttonText: 'بیشتر بدانید در اینجا', showIcon: true,
+                        iconPosition: 'end', iconGap: { value: 18, unit: 'px' },
+                        buttonId: '',
+                        noMoreAlign: 'center', noMoreCustomEnabled: false, noMoreMessage: 'پست دیگری برای نمایش وجود ندارد',
                     },
                 },
                 'products-grid':    { title:'', count:8, columns:4, category:'', orderBy:'latest', featured:false, showImage:true, showPrice:true, showComparePrice:true, showAddToCart:true, cardBg:'#ffffff', cardRadius:10 },
