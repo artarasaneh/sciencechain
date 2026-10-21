@@ -429,6 +429,15 @@ if (!function_exists('pbLoopGridQuery')) {
             }
             pbApplyLoopDateFilter($q, 'published_at', $dateFilter, $dateFrom, $dateTo);
 
+            // «نادیده گرفتن نوشته‌های چسبان» — ویجت «نوشته‌ها» (posts، نه
+            // شبکه حلقه که این کلید رو هیچ‌وقت نمی‌فرسته، پس پیش‌فرض true
+            // رفتار قبلی شبکه حلقه رو کامل دست‌نخورده نگه می‌داره). این
+            // پروژه ستون جدای is_sticky نداره؛ روی همون is_featured واقعی
+            // Post سوار می‌شه (همون مفهوم «سنجاق‌شده»، تأییدشده با Schema).
+            if (($loopGrid['ignoreSticky'] ?? true) === false) {
+                $q->orderByDesc('is_featured');
+            }
+
             if ($orderBy === 'random') $q->inRandomOrder();
             elseif ($orderBy === 'title') $q->orderBy('title', $order);
             elseif ($orderBy === 'modified') $q->orderBy('updated_at', $order);
@@ -1753,10 +1762,11 @@ if (!function_exists('pbRenderPostsListInner')) {
 }
 
 if (!function_exists('pbRenderPostsMetaItems')) {
-    // چیپ‌های «داده‌ها» (تاریخ/نویسنده/جداکننده) مشترک هر سه پوسته‌ی
-    // ویجت «نوشته‌ها» — طبق ترتیب واقعی repeater (تأییدشده روی فریم‌های
-    // ویدیوی مرجع، هر سه پوسته).
-    function pbRenderPostsMetaItems($post, array $metaItems): string
+    // چیپ‌های «داده‌ها» (تاریخ/نویسنده) مشترک هر سه پوسته‌ی ویجت
+    // «نوشته‌ها» — طبق Capture363: یک فیلد تکیِ «فاصله جداساز» سراسری
+    // (نه آیتم تو در توی repeater) بین آیتم‌های نمایش‌داده‌شده قرار
+    // می‌گیره.
+    function pbRenderPostsMetaItems($post, array $metaItems, string $separator = ''): string
     {
         if (!$metaItems) return '';
         $parts = [];
@@ -1766,12 +1776,11 @@ if (!function_exists('pbRenderPostsMetaItems')) {
                 $parts[] = '<span>' . $post->published_at->format('Y/m/d') . '</span>';
             } elseif ($type === 'author' && $post->user) {
                 $parts[] = '<span>' . htmlspecialchars($post->user->name) . '</span>';
-            } elseif ($type === 'separator') {
-                $parts[] = '<span style="color:#cbd5e1">' . htmlspecialchars($item['value'] ?? '•') . '</span>';
             }
         }
         if (!$parts) return '';
-        return '<div style="font-size:11px;color:#94a3b8;display:flex;gap:6px;align-items:center;margin-bottom:4px">' . implode('', $parts) . '</div>';
+        $sepHtml = $separator !== '' ? '<span style="color:#cbd5e1">' . htmlspecialchars($separator) . '</span>' : '';
+        return '<div style="font-size:11px;color:#94a3b8;display:flex;gap:6px;align-items:center;margin-bottom:4px">' . implode($sepHtml, $parts) . '</div>';
     }
 }
 
@@ -1860,17 +1869,20 @@ if (!function_exists('pbRenderPostsPagination')) {
 }
 
 if (!function_exists('pbRenderPostsAjaxPagination')) {
+    // اسپینر/آیکون دکمه toggle ساده‌ی نمایش/هیچ‌کدام‌اند (طبق Capture365،
+    // عیناً الگوی شبکه حلقه) — تصحیح تصمیم قبلی که icon-picker واقعی
+    // ساخته بود. محل/فاصله‌ی آیکون هم طبق همون عکس اضافه شد.
     function pbRenderPostsAjaxPagination(string $type, array $p, string $id, int $page, int $perPage, string $align, bool $hasMore): string
     {
-        $spinnerIcon = trim((string) ($p['spinnerIcon'] ?? ''));
-        $noMoreAlign = in_array($p['noMoreAlign'] ?? '', ['right', 'center', 'left'], true) ? $p['noMoreAlign'] : 'center';
+        $spinner     = !empty($p['spinner'] ?? true);
+        $noMoreAlign = in_array($p['noMoreAlign'] ?? '', ['right', 'center', 'left', 'justify'], true) ? $p['noMoreAlign'] : 'center';
         $noMoreMsg   = !empty($p['noMoreCustomEnabled'])
             ? htmlspecialchars($p['noMoreMessage'] ?? 'پست دیگری برای نمایش وجود ندارد')
             : 'پست دیگری برای نمایش وجود ندارد';
         $idAttr = htmlspecialchars($id);
 
-        $spinnerHtml = $spinnerIcon !== ''
-            ? '<div class="pb-posts-ajax-spinner" style="display:none;text-align:center;padding:16px"><i class="' . htmlspecialchars($spinnerIcon) . '" style="font-size:22px;color:#1967d2;animation:pbSpin 0.8s linear infinite"></i></div>'
+        $spinnerHtml = $spinner
+            ? '<div class="pb-posts-ajax-spinner" style="display:none;text-align:center;padding:16px"><i class="ti ti-loader-2" style="font-size:22px;color:#1967d2;animation:pbSpin 0.8s linear infinite"></i></div>'
             : '';
         $noMoreHtml = '<div class="pb-posts-ajax-nomore" style="display:none;text-align:' . $noMoreAlign . ';padding:16px;color:#94a3b8;font-size:13px">' . $noMoreMsg . '</div>';
 
@@ -1879,12 +1891,21 @@ if (!function_exists('pbRenderPostsAjaxPagination')) {
             $btnId = trim((string) ($p['buttonId'] ?? ''));
             $btnIdAttr = $btnId !== '' ? ' id="' . htmlspecialchars($btnId) . '"' : '';
             $btnText = htmlspecialchars($p['buttonText'] ?? 'بارگذاری بیشتر');
-            $btnIconCls = trim((string) ($p['buttonIcon'] ?? ''));
-            $btnIcon = $btnIconCls !== '' ? '<i class="' . htmlspecialchars($btnIconCls) . '" style="margin-left:6px"></i>' : '';
+            $btnIcon = '';
+            if (!empty($p['showIcon'] ?? true)) {
+                $iconPos = (($p['iconPosition'] ?? 'end') === 'start') ? 'start' : 'end';
+                $gapVal  = (float) ($p['iconGap']['value'] ?? 8);
+                $gapUnit = $p['iconGap']['unit'] ?? 'px';
+                $gapCss  = $iconPos === 'start' ? "margin-left:{$gapVal}{$gapUnit}" : "margin-right:{$gapVal}{$gapUnit}";
+                $btnIcon = '<i class="ti ti-reload" style="' . $gapCss . '"></i>';
+            }
+            $btnInner = (!empty($p['showIcon'] ?? true) && ($p['iconPosition'] ?? 'end') === 'start')
+                ? $btnIcon . $btnText
+                : $btnText . $btnIcon;
             $wrapAlign = $align === 'right' ? 'right' : ($align === 'left' ? 'left' : 'center');
             return '<div class="pb-posts-loadmore-wrap" data-posts-pagination="' . $idAttr . '" style="text-align:' . $wrapAlign . ';margin-top:20px;position:relative;z-index:2">'
                 . '<button type="button" class="pb-posts-loadmore-btn"' . $btnIdAttr . ' data-container="' . $idAttr . '" data-page="' . $page . '" data-per-page="' . $perPage . '"'
-                . ' onclick="pbPostsLoadMore(this)" style="padding:10px 22px;border:1px solid #1967d2;background:#fff;color:#1967d2;border-radius:6px;cursor:pointer;font-size:13px">' . $btnIcon . $btnText . '</button>'
+                . ' onclick="pbPostsLoadMore(this)" style="padding:10px 22px;border:1px solid #1967d2;background:#fff;color:#1967d2;border-radius:6px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center">' . $btnInner . '</button>'
                 . $spinnerHtml . $noMoreHtml
                 . '</div>';
         }
@@ -1929,15 +1950,16 @@ if (!function_exists('pbRenderPostsClassicInner')) {
         $imgPos      = in_array($content['imagePosition'] ?? 'top', ['top', 'left', 'right', 'none'], true) ? $content['imagePosition'] : 'top';
         $masonry     = !empty($content['masonry']);
         $imgRes      = $content['imageResolution'] ?? 'medium';
-        $imgRatio    = is_numeric($content['imageRatio'] ?? null) ? max(0, (float) $content['imageRatio']) : 0.66;
         $imgWidthPct = max(0, min(100, (int) ($content['imageWidth'] ?? 100)));
         $showTitle   = ($content['showTitle'] ?? true) !== false;
         $titleTag    = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? $content['titleTag'] : 'h3';
         $showExcerpt = ($content['showExcerpt'] ?? true) !== false;
         $excLen      = max(1, (int) ($content['excerptLength'] ?? 25));
-        $readMoreTxt = htmlspecialchars($content['readMoreText'] ?? 'ادامه مطلب');
+        $showReadMore = ($content['showReadMore'] ?? true) !== false;
+        $readMoreTxt = htmlspecialchars($content['readMoreText'] ?? 'مطالعه بیشتر این مقاله »');
         $newTab      = !empty($content['openInNewTab']);
         $metaItems   = is_array($content['metaItems'] ?? null) ? $content['metaItems'] : [];
+        $metaSep     = (string) ($content['metaSeparator'] ?? '');
 
         // این پروژه conversion واقعی وردپرسی (thumbnail/medium/large) نداره
         // (یک featured_image خام در دیتابیس)؛ «رزولوشن تصویر» این‌جا به یک
@@ -1972,13 +1994,14 @@ if (!function_exists('pbRenderPostsClassicInner')) {
 
             $imgHtml = '';
             if ($imgPos !== 'none') {
-                $imgStyle = "width:{$imgWidthPct}%;aspect-ratio:1/{$imgRatio};";
+                $imgStyle = "width:{$imgWidthPct}%;";
                 if ($resMaxW) $imgStyle .= "max-width:{$resMaxW}px;";
-                $imgStyle .= 'object-fit:cover;display:block;border-radius:8px';
                 if ($post->featured_image) {
+                    $imgStyle .= 'height:auto;object-fit:cover;display:block;border-radius:8px';
                     $imgHtml = "<a href=\"{$url}\"{$target} style=\"display:block;flex-shrink:0\">"
                              . "<img src=\"" . asset('storage/' . $post->featured_image) . "\" alt=\"" . htmlspecialchars($post->title) . "\" loading=\"lazy\" style=\"{$imgStyle}\"></a>";
                 } else {
+                    $imgStyle .= 'height:160px;object-fit:cover;display:block;border-radius:8px';
                     $imgHtml = "<div style=\"{$imgStyle};background:#f1f5f9;display:flex;align-items:center;justify-content:center;flex-shrink:0\">"
                              . '<i class="fa-regular fa-image" style="font-size:24px;color:#94a3b8"></i></div>';
                 }
@@ -1990,13 +2013,18 @@ if (!function_exists('pbRenderPostsClassicInner')) {
                            . htmlspecialchars($post->title) . "</{$titleTag}></a>";
             }
 
-            $metaHtml = pbRenderPostsMetaItems($post, $metaItems);
+            $metaHtml = pbRenderPostsMetaItems($post, $metaItems, $metaSep);
 
+            // «بیشتر بدانید» (showReadMore) مستقل از «خلاصه‌سازی» (showExcerpt)
+            // است (دو toggle جدا طبق Capture363) — باید حتی وقتی خلاصه
+            // خاموشه هم نمایش داده بشه.
             $excHtml = '';
             if ($showExcerpt && $post->excerpt) {
                 $excHtml = '<div style="font-size:13px;color:#6b7280;line-height:1.7;margin-top:6px">'
-                         . htmlspecialchars(\Illuminate\Support\Str::words($post->excerpt, $excLen, '...')) . '</div>'
-                         . "<a href=\"{$url}\"{$target} style=\"display:inline-block;margin-top:8px;font-size:12px;color:#1967d2;font-weight:600\">{$readMoreTxt} &larr;</a>";
+                         . htmlspecialchars(\Illuminate\Support\Str::words($post->excerpt, $excLen, '...')) . '</div>';
+            }
+            if ($showReadMore) {
+                $excHtml .= "<a href=\"{$url}\"{$target} style=\"display:inline-block;margin-top:8px;font-size:12px;color:#1967d2;font-weight:600\">{$readMoreTxt} &larr;</a>";
             }
 
             $bodyHtml     = "<div style=\"flex:1;min-width:0\">{$metaHtml}{$titleHtml}{$excHtml}</div>";
@@ -2022,15 +2050,16 @@ if (!function_exists('pbRenderPostsCardsInner')) {
         $showImage   = ($content['showImage'] ?? true) !== false;
         $equalHeight = !empty($content['equalHeight']);
         $imgRes      = $content['imageResolution'] ?? 'medium';
-        $imgRatio    = is_numeric($content['imageRatio'] ?? null) ? max(0, (float) $content['imageRatio']) : 0.66;
         $imgWidthPct = max(0, min(100, (int) ($content['imageWidth'] ?? 100)));
         $showTitle   = ($content['showTitle'] ?? true) !== false;
         $titleTag    = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? $content['titleTag'] : 'h3';
         $showExcerpt = ($content['showExcerpt'] ?? true) !== false;
         $excLen      = max(1, (int) ($content['excerptLength'] ?? 25));
-        $readMoreTxt = htmlspecialchars($content['readMoreText'] ?? 'ادامه مطلب');
+        $showReadMore = ($content['showReadMore'] ?? true) !== false;
+        $readMoreTxt = htmlspecialchars($content['readMoreText'] ?? 'مطالعه بیشتر این مقاله »');
         $newTab      = !empty($content['openInNewTab']);
         $metaItems   = is_array($content['metaItems'] ?? null) ? $content['metaItems'] : [];
+        $metaSep     = (string) ($content['metaSeparator'] ?? '');
 
         $resMaxW = ['thumbnail' => 150, 'medium' => 300, 'medium_large' => 768, 'large' => 1024, 'full' => null][$imgRes] ?? 300;
 
@@ -2057,17 +2086,18 @@ if (!function_exists('pbRenderPostsCardsInner')) {
 
             $imgHtml = '';
             if ($showImage) {
-                $imgStyle = "width:{$imgWidthPct}%;aspect-ratio:1/{$imgRatio};";
+                $imgStyle = "width:{$imgWidthPct}%;";
                 if ($resMaxW) $imgStyle .= "max-width:{$resMaxW}px;";
-                $imgStyle .= 'object-fit:cover;display:block';
                 $badgeHtml = '';
                 if ($post->category) {
                     $badgeHtml = '<span style="position:absolute;top:10px;right:10px;background:#22c55e;color:#fff;font-size:11px;'
                                . 'font-weight:600;padding:3px 10px;border-radius:999px">' . htmlspecialchars($post->category->name) . '</span>';
                 }
-                $imgInner = $post->featured_image
-                    ? '<img src="' . asset('storage/' . $post->featured_image) . '" alt="' . htmlspecialchars($post->title) . '" loading="lazy" style="' . $imgStyle . '">'
-                    : "<div style=\"{$imgStyle};background:#f1f5f9;display:flex;align-items:center;justify-content:center\"><i class=\"fa-regular fa-image\" style=\"font-size:28px;color:#94a3b8\"></i></div>";
+                if ($post->featured_image) {
+                    $imgInner = '<img src="' . asset('storage/' . $post->featured_image) . '" alt="' . htmlspecialchars($post->title) . '" loading="lazy" style="' . $imgStyle . 'height:auto;object-fit:cover;display:block">';
+                } else {
+                    $imgInner = "<div style=\"{$imgStyle}height:160px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#f1f5f9\"><i class=\"fa-regular fa-image\" style=\"font-size:28px;color:#94a3b8\"></i></div>";
+                }
                 $imgHtml = "<a href=\"{$url}\"{$target} style=\"display:block;position:relative\">{$imgInner}{$badgeHtml}</a>";
             }
 
@@ -2077,14 +2107,19 @@ if (!function_exists('pbRenderPostsCardsInner')) {
                            . htmlspecialchars($post->title) . "</{$titleTag}></a>";
             }
 
-            $metaHtml = pbRenderPostsMetaItems($post, $metaItems);
+            $metaHtml = pbRenderPostsMetaItems($post, $metaItems, $metaSep);
 
+            // «بیشتر بدانید» (showReadMore) مستقل از «خلاصه‌سازی» (showExcerpt)
+            // است (دو toggle جدا طبق Capture363) — باید حتی وقتی خلاصه
+            // خاموشه هم نمایش داده بشه.
             $excHtml = '';
             if ($showExcerpt && $post->excerpt) {
                 $excHtml = '<div style="font-size:13px;color:#6b7280;line-height:1.7;margin-top:6px">'
-                         . htmlspecialchars(\Illuminate\Support\Str::words($post->excerpt, $excLen, '...')) . '</div>'
-                         . "<a href=\"{$url}\"{$target} style=\"display:inline-block;margin-top:10px;font-size:13px;color:#fff;font-weight:600;"
-                         . "background:#1967d2;padding:8px 18px;border-radius:6px;text-decoration:none\">{$readMoreTxt}</a>";
+                         . htmlspecialchars(\Illuminate\Support\Str::words($post->excerpt, $excLen, '...')) . '</div>';
+            }
+            if ($showReadMore) {
+                $excHtml .= "<a href=\"{$url}\"{$target} style=\"display:inline-block;margin-top:10px;font-size:13px;color:#fff;font-weight:600;"
+                          . "background:#1967d2;padding:8px 18px;border-radius:6px;text-decoration:none\">{$readMoreTxt}</a>";
             }
 
             $bodyStyle = 'padding:16px' . ($equalHeight ? ';flex:1;display:flex;flex-direction:column' : '');
@@ -2110,6 +2145,7 @@ if (!function_exists('pbRenderPostsFullContentInner')) {
         $titleTag      = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? $content['titleTag'] : 'h3';
         $newTab        = !empty($content['openInNewTab']);
         $metaItems     = is_array($content['metaItems'] ?? null) ? $content['metaItems'] : [];
+        $metaSep       = (string) ($content['metaSeparator'] ?? '');
 
         // کوئری واقعی — آکاردئون «کوئری» (شامل/محروم، شامل بر اساس
         // دسته‌بندی/برچسب/نویسنده، تاریخ، مرتب‌سازی) از همون
@@ -2142,7 +2178,7 @@ if (!function_exists('pbRenderPostsFullContentInner')) {
                            . htmlspecialchars($post->title) . "</{$titleTag}></a>";
             }
 
-            $metaHtml = pbRenderPostsMetaItems($post, $metaItems);
+            $metaHtml = pbRenderPostsMetaItems($post, $metaItems, $metaSep);
 
             // محتوای کامل پست — همون الگوی {!! $post->content !!} خام که
             // frontend/posts/show.blade.php هم استفاده می‌کنه (محتوای

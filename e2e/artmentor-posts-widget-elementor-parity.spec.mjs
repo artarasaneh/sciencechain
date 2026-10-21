@@ -229,7 +229,7 @@ test('pagination: load-more AJAX append (no reload) on published site', async ({
     await expect(page.locator('.pb-posts-grid article')).toHaveCount(4, { timeout: 10000 });
 });
 
-test('pagination: spinner/button-icon fields open the real icon picker (not a toggle)', async ({ page }) => {
+test('pagination: spinner/icon fields are simple show/none toggles (Capture365, not an icon picker), icon position + gap work', async ({ page }) => {
     await waitForAlpineReady(page);
     const widgetId = await freshWidget(page);
     await page.evaluate((wid) => { Alpine.$data(document.querySelector('[x-data]')).findContainer(wid).content.paginationType = 'load-more'; }, widgetId);
@@ -238,17 +238,108 @@ test('pagination: spinner/button-icon fields open the real icon picker (not a to
     await page.locator('.pb-accordion-header', { hasText: 'صفحه‌بندی' }).click();
     await page.waitForTimeout(200);
 
-    const spinnerBtn = page.locator('label.pb-label', { hasText: 'اسپینر' }).locator('xpath=following-sibling::button[1]');
-    await spinnerBtn.click();
+    // spinner: 2-button toggle (show/none), same pattern as Loop Grid — no icon-picker modal
+    const spinnerNoneBtn = page.locator('label.pb-label', { hasText: 'اسپینر' }).locator('xpath=following-sibling::div[1]//button[@title="هیچ‌کدام"]');
+    await spinnerNoneBtn.click();
+    let spinnerVal = await page.evaluate((wid) => Alpine.$data(document.querySelector('[x-data]')).findContainer(wid).content.pagination.spinner, widgetId);
+    expect(spinnerVal).toBe(false);
 
-    await expect(page.locator('text=انتخاب آیکون')).toBeVisible({ timeout: 3000 });
-    await page.locator('input[placeholder*="جستجوی آیکون"]').fill('star');
-    await page.waitForTimeout(200);
-    const firstIcon = page.locator('div[style*="grid-template-columns"] button[title]').first();
-    await expect(firstIcon).toBeVisible({ timeout: 3000 });
-    const iconClass = await firstIcon.getAttribute('title');
-    await firstIcon.click();
+    // icon: 2-button toggle; when shown, icon position + gap fields appear
+    const iconShowBtn = page.locator('label.pb-label', { hasText: 'آیکون' }).locator('xpath=following-sibling::div[1]//button[@title="نمایش"]');
+    await iconShowBtn.click();
+    await expect(page.locator('label.pb-label', { hasText: 'محل قرارگیری آیکون' })).toBeVisible();
+    await expect(page.locator('label.pb-label', { hasText: 'فاصله بین آیکون‌ها' })).toBeVisible();
 
-    const applied = await page.evaluate((wid) => Alpine.$data(document.querySelector('[x-data]')).findContainer(wid).content.pagination.spinnerIcon, widgetId);
-    expect(applied).toBe(iconClass);
+    const iconStartBtn = page.locator('label.pb-label', { hasText: 'محل قرارگیری آیکون' }).locator('xpath=following-sibling::div[1]//button[@title="ابتدا"]');
+    await iconStartBtn.click();
+    const posVal = await page.evaluate((wid) => Alpine.$data(document.querySelector('[x-data]')).findContainer(wid).content.pagination.iconPosition, widgetId);
+    expect(posVal).toBe('start');
+
+    // no icon-picker modal should ever be reachable from these fields
+    await expect(page.locator('text=انتخاب آیکون')).toHaveCount(0);
+});
+
+test('layout accordion matches Capture362-363: exactly 3 top-level accordions, no image-ratio field, "پازلی" label, independent read-more toggle, single separator field', async ({ page }) => {
+    await waitForAlpineReady(page);
+    await freshWidget(page);
+
+    // exactly 3 accordions: طرح بندی / کوئری / صفحه‌بندی (Capture362)
+    const headerLabels = page.locator('.pb-accordion-header > span:first-child').filter({ hasText: /^(طرح بندی|کوئری|صفحه‌بندی)$/ });
+    await expect(headerLabels).toHaveCount(3);
+
+    // Capture363: «نسبت تصویر» حذف شد، لیبل «پازلی» (نه «طرح آجری»)
+    await expect(page.locator('label.pb-label', { hasText: 'نسبت تصویر' })).toHaveCount(0);
+    await expect(page.locator('label.pb-label', { hasText: 'پازلی' })).toBeVisible();
+    await expect(page.locator('label.pb-label', { hasText: 'طرح آجری' })).toHaveCount(0);
+
+    // عنوان‌تگ فقط وقتی عنوان روشنه نشون داده می‌شه
+    const titleTagLabel = page.locator('label.pb-label', { hasText: 'عنوان تگ HTML' });
+    await expect(titleTagLabel).toBeVisible();
+    await page.evaluate(() => { Alpine.$data(document.querySelector('[x-data]')).selected.content.showTitle = false; });
+    await expect(titleTagLabel).toHaveCount(0);
+    await page.evaluate(() => { Alpine.$data(document.querySelector('[x-data]')).selected.content.showTitle = true; });
+
+    // «بیشتر بدانید» toggle مستقل از «خلاصه‌سازی» + «فاصله جداساز» تکی (نه repeater)
+    await expect(page.locator('label.pb-label', { hasText: 'بیشتر بدانید' })).toBeVisible();
+    await expect(page.locator('label.pb-label', { hasText: 'فاصله جداساز' })).toBeVisible();
+    await expect(page.locator('option', { hasText: 'جداکننده' })).toHaveCount(0);
+
+    // کوئری: «نادیده گرفتن نوشته‌های چسبان»
+    await page.locator('.pb-accordion-header', { hasText: 'کوئری' }).click();
+    await expect(page.locator('label.pb-label', { hasText: 'نادیده گرفتن نوشته‌های چسبان' })).toBeVisible();
+});
+
+test('ignoreSticky has a real effect on post ordering (Capture364)', async ({ page }) => {
+    // dev DB may already have other featured posts — snapshot + clear them
+    // so the sticky-first assertion below is deterministic, then restore in
+    // finally. Make only the oldest published post sticky: with orderBy=
+    // date/desc it would normally sort last; ignoreSticky=false must pin it
+    // first.
+    const out = await tinker(`
+        $prevFeaturedIds = \\App\\Models\\Post::where('is_featured', true)->pluck('id')->implode(',');
+        \\App\\Models\\Post::where('is_featured', true)->update(['is_featured' => false]);
+        $p = \\App\\Models\\Post::published()->orderBy('published_at', 'asc')->first();
+        $p->is_featured = true; $p->save();
+        echo 'OK=' . $p->id . ',' . $p->slug . ',' . $prevFeaturedIds;
+    `);
+    const [, stickyId, stickySlug, prevFeaturedIdsRaw] = out.match(/OK=(\d+),([^,]+),(.*)/);
+
+    try {
+        await waitForAlpineReady(page);
+        const widgetId = await freshWidget(page);
+        await page.evaluate((wid) => {
+            const w = Alpine.$data(document.querySelector('[x-data]')).findContainer(wid);
+            w.content.orderBy = 'date'; w.content.order = 'desc'; w.content.ignoreSticky = false;
+        }, widgetId);
+        await page.waitForTimeout(800);
+        await page.waitForFunction((wid) => Alpine.$data(document.querySelector('[x-data]')).postsPreviewHtml?.[wid]?.includes('pb-posts-grid'), widgetId, { timeout: 10000 });
+
+        const firstHref = await page.locator('.pb-posts-grid article a').first().getAttribute('href');
+        expect(firstHref).toContain(stickySlug);
+    } finally {
+        const restoreIds = prevFeaturedIdsRaw ? `[${prevFeaturedIdsRaw}]` : '[]';
+        await tinker(`
+            \\App\\Models\\Post::where('id', ${stickyId})->update(['is_featured' => false]);
+            \\App\\Models\\Post::whereIn('id', ${restoreIds})->update(['is_featured' => true]);
+            echo 'reset';
+        `);
+    }
+});
+
+test('showReadMore renders independently of showExcerpt (code-review fix: was nested inside excerpt block)', async ({ page }) => {
+    await waitForAlpineReady(page);
+    const widgetId = await freshWidget(page);
+    await page.evaluate((wid) => {
+        const w = Alpine.$data(document.querySelector('[x-data]')).findContainer(wid);
+        w.content.showExcerpt = false;
+        w.content.showReadMore = true;
+        w.content.readMoreText = 'E2E-READMORE-MARKER';
+    }, widgetId);
+    await page.waitForTimeout(800);
+    await page.evaluate(async () => { await Alpine.$data(document.querySelector('[x-data]')).save(); });
+    await page.waitForTimeout(500);
+
+    await page.goto('/' + PAGE_SLUG);
+    await expect(page.locator('.pb-posts-grid article').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.pb-posts-grid article', { hasText: 'E2E-READMORE-MARKER' }).first()).toBeVisible();
 });
