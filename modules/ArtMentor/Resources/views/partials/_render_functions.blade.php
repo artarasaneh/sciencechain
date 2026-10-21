@@ -1765,8 +1765,10 @@ if (!function_exists('pbRenderPostsMetaItems')) {
     // چیپ‌های «داده‌ها» (تاریخ/نویسنده) مشترک هر سه پوسته‌ی ویجت
     // «نوشته‌ها» — طبق Capture363: یک فیلد تکیِ «فاصله جداساز» سراسری
     // (نه آیتم تو در توی repeater) بین آیتم‌های نمایش‌داده‌شده قرار
-    // می‌گیره.
-    function pbRenderPostsMetaItems($post, array $metaItems, string $separator = ''): string
+    // می‌گیره. $extraCss/$sepColor از تب استایل («محتوا» ‹ «متا»،
+    // Capture370) میان — پارامترهای اختیاری با پیش‌فرض قبلی، صفر اثر روی
+    // هر call site‌ای که قبل از این فیچر نوشته شده.
+    function pbRenderPostsMetaItems($post, array $metaItems, string $separator = '', string $extraCss = '', string $sepColor = ''): string
     {
         if (!$metaItems) return '';
         $parts = [];
@@ -1779,8 +1781,148 @@ if (!function_exists('pbRenderPostsMetaItems')) {
             }
         }
         if (!$parts) return '';
-        $sepHtml = $separator !== '' ? '<span style="color:#cbd5e1">' . htmlspecialchars($separator) . '</span>' : '';
-        return '<div style="font-size:11px;color:#94a3b8;display:flex;gap:6px;align-items:center;margin-bottom:4px">' . implode($sepHtml, $parts) . '</div>';
+        $sepColorCss = $sepColor !== '' ? htmlspecialchars($sepColor) : '#cbd5e1';
+        $sepHtml = $separator !== '' ? '<span style="color:' . $sepColorCss . '">' . htmlspecialchars($separator) . '</span>' : '';
+        return '<div style="font-size:11px;color:#94a3b8;display:flex;gap:6px;align-items:center;margin-bottom:4px;' . $extraCss . '">' . implode($sepHtml, $parts) . '</div>';
+    }
+}
+
+if (!function_exists('pbPostsTypoDecls')) {
+    // تایپوگرافی عمومی تب استایل «نوشته‌ها» — عیناً همون فیلدهای
+    // تایپوگرافیِ ویجت «سبد خرید» (cartButtonStyle)، فقط به یک آرایه‌ی
+    // CSS decl تبدیل می‌شه تا در ۴ جای مختلف (متا/بیشتر‌بدانید/دکمه/پیام‌پایان)
+    // reuse بشه.
+    function pbPostsTypoDecls(array $t): array
+    {
+        $decls = [];
+        if (!empty($t['fontFamily'])) $decls[] = "font-family:'" . htmlspecialchars($t['fontFamily']) . "',Vazirmatn,sans-serif";
+        if (($t['fontWeight'] ?? '') !== '') $decls[] = 'font-weight:' . (int) $t['fontWeight'];
+        if (!empty($t['textTransform'])) $decls[] = 'text-transform:' . htmlspecialchars($t['textTransform']);
+        if (!empty($t['fontStyle'])) $decls[] = 'font-style:' . htmlspecialchars($t['fontStyle']);
+        if (!empty($t['textDecoration'])) $decls[] = 'text-decoration:' . htmlspecialchars($t['textDecoration']);
+        if (($t['fontSize']['value'] ?? '') !== '') $decls[] = 'font-size:' . (float) $t['fontSize']['value'] . ($t['fontSize']['unit'] ?? 'px');
+        if (($t['lineHeight']['value'] ?? '') !== '') $decls[] = 'line-height:' . (float) $t['lineHeight']['value'] . ($t['lineHeight']['unit'] ?? 'px');
+        if (($t['letterSpacing']['value'] ?? '') !== '') $decls[] = 'letter-spacing:' . (float) $t['letterSpacing']['value'] . ($t['letterSpacing']['unit'] ?? 'px');
+        if (($t['wordSpacing']['value'] ?? '') !== '') $decls[] = 'word-spacing:' . (float) $t['wordSpacing']['value'] . ($t['wordSpacing']['unit'] ?? 'px');
+        return $decls;
+    }
+}
+
+if (!function_exists('pbPostsStyleCss')) {
+    // تب استایل «نوشته‌ها» (Capture366-371) — محاسبه‌ی یک‌جای همه‌ی
+    // CSSهای حالت-عادی (هاور جدا، در pbBuildCustomCss() با سلکتور واقعی
+    // :hover، چون کارت/دکمه نیاز به تعامل واقعی مرورگر دارن). هر مقدار
+    // خالی/پیش‌فرض یعنی دقیقاً ظاهر قبل از این فیچر حفظ می‌شه (fallback
+    // فقط رندر، نه دیتا — قرارداد همیشگی پروژه).
+    function pbPostsStyleCss(array $ps): array
+    {
+        $boxDecls = [];
+        $bw = (array) ($ps['boxBorderWidth'] ?? []);
+        if ((($bw['top'] ?? 0) ?: 0) || (($bw['right'] ?? 0) ?: 0) || (($bw['bottom'] ?? 0) ?: 0) || (($bw['left'] ?? 0) ?: 0)) {
+            $bu = $bw['unit'] ?? 'px';
+            $boxDecls[] = 'border-style:solid';
+            $boxDecls[] = 'border-color:' . htmlspecialchars($ps['boxBorderColor'] ?: '#e2e8f0');
+            $boxDecls[] = 'border-width:' . (float) ($bw['top'] ?? 0) . $bu . ' ' . (float) ($bw['right'] ?? 0) . $bu . ' ' . (float) ($bw['bottom'] ?? 0) . $bu . ' ' . (float) ($bw['left'] ?? 0) . $bu;
+        }
+        $br = (array) ($ps['boxBorderRadius'] ?? []);
+        if (($br['value'] ?? '') !== '') $boxDecls[] = 'border-radius:' . (float) $br['value'] . ($br['unit'] ?? 'px');
+        $bp = (array) ($ps['boxPadding'] ?? []);
+        if (($bp['top'] ?? '') !== '' || ($bp['right'] ?? '') !== '' || ($bp['bottom'] ?? '') !== '' || ($bp['left'] ?? '') !== '') {
+            $pu = $bp['unit'] ?? 'px';
+            $boxDecls[] = 'padding:' . ((($bp['top'] ?? 0)) ?: 0) . $pu . ' ' . ((($bp['right'] ?? 0)) ?: 0) . $pu . ' ' . ((($bp['bottom'] ?? 0)) ?: 0) . $pu . ' ' . ((($bp['left'] ?? 0)) ?: 0) . $pu;
+        }
+        if (!empty($ps['boxBgColor'])) $boxDecls[] = 'background-color:' . htmlspecialchars($ps['boxBgColor']);
+        $bs = (array) ($ps['boxShadow'] ?? []);
+        if (!empty($bs['enabled'])) {
+            $boxDecls[] = 'box-shadow:' . (!empty($bs['inset']) ? 'inset ' : '') . ((($bs['x'] ?? '') ?: 0)) . 'px ' . ((($bs['y'] ?? '') ?: 0)) . 'px ' . ((($bs['blur'] ?? '') ?: 0)) . 'px ' . ((($bs['spread'] ?? '') ?: 0)) . 'px ' . htmlspecialchars((($bs['color'] ?? '') ?: 'rgba(0,0,0,.2)'));
+        }
+        $boxCss = $boxDecls ? implode(';', $boxDecls) . ';' : '';
+
+        $bcp = (array) ($ps['boxContentPadding'] ?? []);
+        $contentPadCss = '';
+        if (($bcp['top'] ?? '') !== '' || ($bcp['right'] ?? '') !== '' || ($bcp['bottom'] ?? '') !== '' || ($bcp['left'] ?? '') !== '') {
+            $pu = $bcp['unit'] ?? 'px';
+            $contentPadCss = 'padding:' . ((($bcp['top'] ?? 0)) ?: 0) . $pu . ' ' . ((($bcp['right'] ?? 0)) ?: 0) . $pu . ' ' . ((($bcp['bottom'] ?? 0)) ?: 0) . $pu . ' ' . ((($bcp['left'] ?? 0)) ?: 0) . $pu . ';';
+        }
+
+        $ir = (array) ($ps['imageBorderRadius'] ?? []);
+        $imgRadiusCss = '';
+        if (($ir['tl'] ?? '') !== '' || ($ir['tr'] ?? '') !== '' || ($ir['br'] ?? '') !== '' || ($ir['bl'] ?? '') !== '') {
+            $ru = $ir['unit'] ?? 'px';
+            $imgRadiusCss = 'border-radius:' . ((($ir['tl'] ?? 0)) ?: 0) . $ru . ' ' . ((($ir['tr'] ?? 0)) ?: 0) . $ru . ' ' . ((($ir['br'] ?? 0)) ?: 0) . $ru . ' ' . ((($ir['bl'] ?? 0)) ?: 0) . $ru . ';';
+        }
+        $imgSpacing = (array) ($ps['imageSpacingStyle'] ?? []);
+        $imgSpacingVal = ($imgSpacing['value'] ?? '') !== '' ? (float) $imgSpacing['value'] . ($imgSpacing['unit'] ?? 'px') : null;
+
+        $metaDecls = [];
+        if (!empty($ps['metaColor'])) $metaDecls[] = 'color:' . htmlspecialchars($ps['metaColor']);
+        $metaDecls = array_merge($metaDecls, pbPostsTypoDecls((array) ($ps['metaTypography'] ?? [])));
+        $metaCss = $metaDecls ? implode(';', $metaDecls) . ';' : '';
+        $metaSepColor = (string) ($ps['metaSeparatorColor'] ?? '');
+        $metaSpacing = (array) ($ps['metaSpacingStyle'] ?? []);
+        $metaSpacingVal = ($metaSpacing['value'] ?? '') !== '' ? (float) $metaSpacing['value'] . ($metaSpacing['unit'] ?? 'px') : null;
+
+        $rmDecls = [];
+        if (!empty($ps['readMoreColor'])) $rmDecls[] = 'color:' . htmlspecialchars($ps['readMoreColor']) . ' !important';
+        $rmDecls = array_merge($rmDecls, pbPostsTypoDecls((array) ($ps['readMoreTypography'] ?? [])));
+        $readMoreCss = $rmDecls ? implode(';', $rmDecls) . ';' : '';
+        $rmSpacing = (array) ($ps['readMoreSpacingStyle'] ?? []);
+        $readMoreSpacingVal = ($rmSpacing['value'] ?? '') !== '' ? (float) $rmSpacing['value'] . ($rmSpacing['unit'] ?? 'px') : null;
+
+        // صفحه‌گذاری — دکمه‌ی «بارگذاری بیشتر»/«اسکرول بی‌نهایت» (Capture371).
+        $btnDecls = [];
+        if (!empty($ps['btnTextColor'])) $btnDecls[] = 'color:' . htmlspecialchars($ps['btnTextColor']);
+        $btnDecls = array_merge($btnDecls, pbPostsTypoDecls((array) ($ps['btnTypography'] ?? [])));
+        $bts = (array) ($ps['btnTextShadow'] ?? []);
+        if (!empty($bts['enabled'])) {
+            $btnDecls[] = 'text-shadow:' . ((($bts['offsetX'] ?? '') ?: 0)) . 'px ' . ((($bts['offsetY'] ?? '') ?: 0)) . 'px ' . ((($bts['blur'] ?? '') ?: 0)) . 'px ' . htmlspecialchars((($bts['color'] ?? '') ?: 'rgba(0,0,0,.3)'));
+        }
+        if (($ps['btnBgType'] ?? 'color') === 'gradient') {
+            $bg = (array) ($ps['btnBgGradient'] ?? []);
+            if (!empty($bg['stops'])) {
+                $stops = implode(', ', array_map(fn ($st) => htmlspecialchars($st['color'] ?? '#ccc') . ' ' . (float) ($st['position'] ?? 0) . '%', $bg['stops']));
+                $grad = ($bg['type'] ?? 'linear') === 'radial' ? "radial-gradient(circle, {$stops})" : 'linear-gradient(' . (float) ($bg['angle'] ?? 90) . "deg, {$stops})";
+                $btnDecls[] = "background:{$grad}";
+            }
+        } elseif (!empty($ps['btnBgColor'])) {
+            $btnDecls[] = 'background-color:' . htmlspecialchars($ps['btnBgColor']);
+            $btnDecls[] = 'background-image:none';
+        }
+        $bbs = (array) ($ps['btnBoxShadow'] ?? []);
+        if (!empty($bbs['enabled'])) {
+            $btnDecls[] = 'box-shadow:' . (!empty($bbs['inset']) ? 'inset ' : '') . ((($bbs['x'] ?? '') ?: 0)) . 'px ' . ((($bbs['y'] ?? '') ?: 0)) . 'px ' . ((($bbs['blur'] ?? '') ?: 0)) . 'px ' . ((($bbs['spread'] ?? '') ?: 0)) . 'px ' . htmlspecialchars((($bbs['color'] ?? '') ?: 'rgba(0,0,0,.2)'));
+        }
+        $bb = (array) ($ps['btnBorder'] ?? []);
+        if (($bb['type'] ?? 'none') !== 'none') {
+            $bbw = (array) ($bb['width'] ?? []);
+            $bbu = $bbw['unit'] ?? 'px';
+            $btnDecls[] = 'border-style:' . htmlspecialchars($bb['type']);
+            $btnDecls[] = 'border-color:' . htmlspecialchars($bb['color'] ?: '#e5e7eb');
+            $btnDecls[] = 'border-width:' . (float) ($bbw['top'] ?? 0) . $bbu . ' ' . (float) ($bbw['right'] ?? 0) . $bbu . ' ' . (float) ($bbw['bottom'] ?? 0) . $bbu . ' ' . (float) ($bbw['left'] ?? 0) . $bbu;
+        }
+        $bbr = (array) ($ps['btnBorderRadius'] ?? []);
+        if (($bbr['tl'] ?? '') !== '' || ($bbr['tr'] ?? '') !== '' || ($bbr['br'] ?? '') !== '' || ($bbr['bl'] ?? '') !== '') {
+            $ru = $bbr['unit'] ?? 'px';
+            $btnDecls[] = 'border-radius:' . ((($bbr['tl'] ?? 0)) ?: 0) . $ru . ' ' . ((($bbr['tr'] ?? 0)) ?: 0) . $ru . ' ' . ((($bbr['br'] ?? 0)) ?: 0) . $ru . ' ' . ((($bbr['bl'] ?? 0)) ?: 0) . $ru;
+        }
+        $bpad = (array) ($ps['btnPadding'] ?? []);
+        if (($bpad['top'] ?? '') !== '' || ($bpad['right'] ?? '') !== '' || ($bpad['bottom'] ?? '') !== '' || ($bpad['left'] ?? '') !== '') {
+            $pu = $bpad['unit'] ?? 'px';
+            $btnDecls[] = 'padding:' . ((($bpad['top'] ?? 0)) ?: 0) . $pu . ' ' . ((($bpad['right'] ?? 0)) ?: 0) . $pu . ' ' . ((($bpad['bottom'] ?? 0)) ?: 0) . $pu . ' ' . ((($bpad['left'] ?? 0)) ?: 0) . $pu;
+        }
+        $btnCss = $btnDecls ? implode(';', $btnDecls) . ';' : '';
+        $btnAlign = in_array($ps['btnAlign'] ?? '', ['right', 'center', 'left', 'justify'], true) ? $ps['btnAlign'] : '';
+
+        // صفحه‌گذاری — «دیگر پیام ارسال نمی‌شود».
+        $nmDecls = [];
+        if (!empty($ps['noMoreColor'])) $nmDecls[] = 'color:' . htmlspecialchars($ps['noMoreColor']) . ' !important';
+        $nmDecls = array_merge($nmDecls, pbPostsTypoDecls((array) ($ps['noMoreTypography'] ?? [])));
+        $noMoreCss = $nmDecls ? implode(';', $nmDecls) . ';' : '';
+        $noMoreSpinnerColor = (string) ($ps['noMoreSpinnerColor'] ?? '');
+        $nmSpacing = (array) ($ps['noMoreSpacingStyle'] ?? []);
+        $noMoreSpacingVal = ($nmSpacing['value'] ?? '') !== '' ? (float) $nmSpacing['value'] . ($nmSpacing['unit'] ?? 'px') : null;
+
+        return compact('boxCss', 'contentPadCss', 'imgRadiusCss', 'imgSpacingVal', 'metaCss', 'metaSepColor', 'metaSpacingVal', 'readMoreCss', 'readMoreSpacingVal', 'btnCss', 'btnAlign', 'noMoreCss', 'noMoreSpinnerColor', 'noMoreSpacingVal');
     }
 }
 
@@ -1799,10 +1941,11 @@ if (!function_exists('pbRenderPostsPagination')) {
         if ($type === 'none') return '';
         $hasMore = ($page * $perPage) < $total;
         $p = (array) ($content['pagination'] ?? []);
-        $align = in_array($p['align'] ?? '', ['right', 'center', 'left'], true) ? $p['align'] : 'center';
+        $ps = pbPostsStyleCss((array) ($content['postsStyle'] ?? []));
+        $align = $ps['btnAlign'] ?: (in_array($p['align'] ?? '', ['right', 'center', 'left'], true) ? $p['align'] : 'center');
 
         if ($type === 'load-more' || $type === 'infinite-scroll') {
-            return pbRenderPostsAjaxPagination($type, $p, $id, $page, $perPage, $align, $hasMore);
+            return pbRenderPostsAjaxPagination($type, $p, $id, $page, $perPage, $align, $hasMore, $ps);
         }
 
         if ($total <= $perPage) return '';
@@ -1872,7 +2015,7 @@ if (!function_exists('pbRenderPostsAjaxPagination')) {
     // اسپینر/آیکون دکمه toggle ساده‌ی نمایش/هیچ‌کدام‌اند (طبق Capture365،
     // عیناً الگوی شبکه حلقه) — تصحیح تصمیم قبلی که icon-picker واقعی
     // ساخته بود. محل/فاصله‌ی آیکون هم طبق همون عکس اضافه شد.
-    function pbRenderPostsAjaxPagination(string $type, array $p, string $id, int $page, int $perPage, string $align, bool $hasMore): string
+    function pbRenderPostsAjaxPagination(string $type, array $p, string $id, int $page, int $perPage, string $align, bool $hasMore, array $ps = []): string
     {
         $spinner     = !empty($p['spinner'] ?? true);
         $noMoreAlign = in_array($p['noMoreAlign'] ?? '', ['right', 'center', 'left', 'justify'], true) ? $p['noMoreAlign'] : 'center';
@@ -1881,10 +2024,13 @@ if (!function_exists('pbRenderPostsAjaxPagination')) {
             : 'پست دیگری برای نمایش وجود ندارد';
         $idAttr = htmlspecialchars($id);
 
+        $spinnerColor = ($ps['noMoreSpinnerColor'] ?? '') ?: '#1967d2';
         $spinnerHtml = $spinner
-            ? '<div class="pb-posts-ajax-spinner" style="display:none;text-align:center;padding:16px"><i class="ti ti-loader-2" style="font-size:22px;color:#1967d2;animation:pbSpin 0.8s linear infinite"></i></div>'
+            ? '<div class="pb-posts-ajax-spinner" style="display:none;text-align:center;padding:16px"><i class="ti ti-loader-2" style="font-size:22px;color:' . htmlspecialchars($spinnerColor) . ';animation:pbSpin 0.8s linear infinite"></i></div>'
             : '';
-        $noMoreHtml = '<div class="pb-posts-ajax-nomore" style="display:none;text-align:' . $noMoreAlign . ';padding:16px;color:#94a3b8;font-size:13px">' . $noMoreMsg . '</div>';
+        $noMoreStyle = 'display:none;text-align:' . $noMoreAlign . ';padding:16px;color:#94a3b8;font-size:13px;'
+            . ($ps['noMoreCss'] ?? '') . (($ps['noMoreSpacingVal'] ?? null) !== null ? 'margin-top:' . $ps['noMoreSpacingVal'] . ';' : '');
+        $noMoreHtml = '<div class="pb-posts-ajax-nomore" style="' . $noMoreStyle . '">' . $noMoreMsg . '</div>';
 
         if ($type === 'load-more') {
             if (!$hasMore) return '';
@@ -1902,10 +2048,12 @@ if (!function_exists('pbRenderPostsAjaxPagination')) {
             $btnInner = (!empty($p['showIcon'] ?? true) && ($p['iconPosition'] ?? 'end') === 'start')
                 ? $btnIcon . $btnText
                 : $btnText . $btnIcon;
-            $wrapAlign = $align === 'right' ? 'right' : ($align === 'left' ? 'left' : 'center');
+            $wrapAlign = $align === 'right' ? 'right' : ($align === 'left' ? 'left' : ($align === 'justify' ? 'center' : 'center'));
+            $btnStyle = 'padding:10px 22px;border:1px solid #1967d2;background:#fff;color:#1967d2;border-radius:6px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;'
+                      . ($ps['btnCss'] ?? '') . ($align === 'justify' ? 'width:100%;justify-content:center' : '');
             return '<div class="pb-posts-loadmore-wrap" data-posts-pagination="' . $idAttr . '" style="text-align:' . $wrapAlign . ';margin-top:20px;position:relative;z-index:2">'
                 . '<button type="button" class="pb-posts-loadmore-btn"' . $btnIdAttr . ' data-container="' . $idAttr . '" data-page="' . $page . '" data-per-page="' . $perPage . '"'
-                . ' onclick="pbPostsLoadMore(this)" style="padding:10px 22px;border:1px solid #1967d2;background:#fff;color:#1967d2;border-radius:6px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center">' . $btnInner . '</button>'
+                . ' onclick="pbPostsLoadMore(this)" style="' . $btnStyle . '">' . $btnInner . '</button>'
                 . $spinnerHtml . $noMoreHtml
                 . '</div>';
         }
@@ -1983,9 +2131,15 @@ if (!function_exists('pbRenderPostsClassicInner')) {
         }
 
         $target    = $newTab ? ' target="_blank" rel="noopener"' : '';
+        $ps        = pbPostsStyleCss((array) ($content['postsStyle'] ?? []));
+        $gapCss    = (($content['postsStyle']['columnGap']['value'] ?? '') !== '' || ($content['postsStyle']['rowGap']['value'] ?? '') !== '')
+            ? 'column-gap:' . ((float) ($content['postsStyle']['columnGap']['value'] ?? 30)) . ($content['postsStyle']['columnGap']['unit'] ?? 'px')
+              . ';row-gap:' . ((float) ($content['postsStyle']['rowGap']['value'] ?? 35)) . ($content['postsStyle']['rowGap']['unit'] ?? 'px')
+            : 'gap:20px';
+        $gridAlign = in_array($content['postsStyle']['align'] ?? '', ['right', 'center', 'left'], true) ? ';justify-items:' . $content['postsStyle']['align'] : '';
         $gridStyle = $masonry
-            ? "column-count:{$cols};column-gap:20px"
-            : "display:grid;grid-template-columns:repeat({$cols},1fr);gap:20px";
+            ? "column-count:{$cols};{$gapCss}"
+            : "display:grid;grid-template-columns:repeat({$cols},1fr);{$gapCss}{$gridAlign}";
 
         $html = $onlyItems ? '' : "<div class=\"pb-posts-grid\" style=\"{$gridStyle}\">\n";
         foreach ($posts as $post) {
@@ -1996,12 +2150,13 @@ if (!function_exists('pbRenderPostsClassicInner')) {
             if ($imgPos !== 'none') {
                 $imgStyle = "width:{$imgWidthPct}%;";
                 if ($resMaxW) $imgStyle .= "max-width:{$resMaxW}px;";
+                if ($ps['imgSpacingVal'] !== null) $imgStyle .= 'margin:0 0 ' . $ps['imgSpacingVal'] . ';';
                 if ($post->featured_image) {
-                    $imgStyle .= 'height:auto;object-fit:cover;display:block;border-radius:8px';
+                    $imgStyle .= 'height:auto;object-fit:cover;display:block;' . ($ps['imgRadiusCss'] ?: 'border-radius:8px;');
                     $imgHtml = "<a href=\"{$url}\"{$target} style=\"display:block;flex-shrink:0\">"
                              . "<img src=\"" . asset('storage/' . $post->featured_image) . "\" alt=\"" . htmlspecialchars($post->title) . "\" loading=\"lazy\" style=\"{$imgStyle}\"></a>";
                 } else {
-                    $imgStyle .= 'height:160px;object-fit:cover;display:block;border-radius:8px';
+                    $imgStyle .= 'height:160px;object-fit:cover;display:block;' . ($ps['imgRadiusCss'] ?: 'border-radius:8px;');
                     $imgHtml = "<div style=\"{$imgStyle};background:#f1f5f9;display:flex;align-items:center;justify-content:center;flex-shrink:0\">"
                              . '<i class="fa-regular fa-image" style="font-size:24px;color:#94a3b8"></i></div>';
                 }
@@ -2013,7 +2168,8 @@ if (!function_exists('pbRenderPostsClassicInner')) {
                            . htmlspecialchars($post->title) . "</{$titleTag}></a>";
             }
 
-            $metaHtml = pbRenderPostsMetaItems($post, $metaItems, $metaSep);
+            $metaExtraCss = $ps['metaCss'] . ($ps['metaSpacingVal'] !== null ? 'margin-bottom:' . $ps['metaSpacingVal'] . ';' : '');
+            $metaHtml = pbRenderPostsMetaItems($post, $metaItems, $metaSep, $metaExtraCss, $ps['metaSepColor']);
 
             // «بیشتر بدانید» (showReadMore) مستقل از «خلاصه‌سازی» (showExcerpt)
             // است (دو toggle جدا طبق Capture363) — باید حتی وقتی خلاصه
@@ -2024,15 +2180,16 @@ if (!function_exists('pbRenderPostsClassicInner')) {
                          . htmlspecialchars(\Illuminate\Support\Str::words($post->excerpt, $excLen, '...')) . '</div>';
             }
             if ($showReadMore) {
-                $excHtml .= "<a href=\"{$url}\"{$target} style=\"display:inline-block;margin-top:8px;font-size:12px;color:#1967d2;font-weight:600\">{$readMoreTxt} &larr;</a>";
+                $rmStyle = 'display:inline-block;margin-top:' . ($ps['readMoreSpacingVal'] ?? '8px') . ';font-size:12px;color:#1967d2;font-weight:600;' . $ps['readMoreCss'];
+                $excHtml .= "<a href=\"{$url}\"{$target} style=\"{$rmStyle}\">{$readMoreTxt} &larr;</a>";
             }
 
-            $bodyHtml     = "<div style=\"flex:1;min-width:0\">{$metaHtml}{$titleHtml}{$excHtml}</div>";
+            $bodyHtml     = "<div style=\"flex:1;min-width:0;{$ps['contentPadCss']}\">{$metaHtml}{$titleHtml}{$excHtml}</div>";
             $itemDisplay  = in_array($imgPos, ['left', 'right'], true)
                 ? 'display:flex;gap:14px;align-items:flex-start' . ($imgPos === 'right' ? ';flex-direction:row-reverse' : '')
                 : '';
 
-            $html .= "<article style=\"{$itemDisplay};{$breakInside}\">{$imgHtml}{$bodyHtml}</article>\n";
+            $html .= "<article style=\"{$itemDisplay};{$breakInside};{$ps['boxCss']}\">{$imgHtml}{$bodyHtml}</article>\n";
         }
         if ($onlyItems) return $html;
         $html .= "</div>\n";
@@ -2076,10 +2233,20 @@ if (!function_exists('pbRenderPostsCardsInner')) {
         }
 
         $target    = $newTab ? ' target="_blank" rel="noopener"' : '';
-        $cardStyle = 'border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#fff'
+        $ps        = pbPostsStyleCss((array) ($content['postsStyle'] ?? []));
+        // پیش‌فرض‌های قدیمی اول نوشته می‌شن، $ps['boxCss'] بعدش میاد — طبق
+        // ترتیب cascade همون style attribute، فقط propertyهایی که کاربر
+        // واقعاً در «باکس» ست کرده override می‌شن (نه جایگزینی کامل، وگرنه
+        // مثلاً فقط ست‌کردن سایه‌جعبه، بردر/رادیوس پیش‌فرض رو هم پاک می‌کرد).
+        $cardStyle = 'border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#fff;' . $ps['boxCss']
                    . ($equalHeight ? ';display:flex;flex-direction:column;height:100%' : '');
+        $gapCss    = (($content['postsStyle']['columnGap']['value'] ?? '') !== '' || ($content['postsStyle']['rowGap']['value'] ?? '') !== '')
+            ? 'column-gap:' . ((float) ($content['postsStyle']['columnGap']['value'] ?? 30)) . ($content['postsStyle']['columnGap']['unit'] ?? 'px')
+              . ';row-gap:' . ((float) ($content['postsStyle']['rowGap']['value'] ?? 35)) . ($content['postsStyle']['rowGap']['unit'] ?? 'px')
+            : 'gap:20px';
+        $gridAlign = in_array($content['postsStyle']['align'] ?? '', ['right', 'center', 'left'], true) ? ';justify-items:' . $content['postsStyle']['align'] : '';
 
-        $html = $onlyItems ? '' : ("<div class=\"pb-posts-grid\" style=\"display:grid;grid-template-columns:repeat({$cols},1fr);gap:20px"
+        $html = $onlyItems ? '' : ("<div class=\"pb-posts-grid\" style=\"display:grid;grid-template-columns:repeat({$cols},1fr);{$gapCss}{$gridAlign}"
               . ($equalHeight ? ';align-items:stretch' : '') . "\">\n");
         foreach ($posts as $post) {
             $url = route('blog.show', $post->slug);
@@ -2088,6 +2255,7 @@ if (!function_exists('pbRenderPostsCardsInner')) {
             if ($showImage) {
                 $imgStyle = "width:{$imgWidthPct}%;";
                 if ($resMaxW) $imgStyle .= "max-width:{$resMaxW}px;";
+                if ($ps['imgRadiusCss']) $imgStyle .= $ps['imgRadiusCss'];
                 $badgeHtml = '';
                 if ($post->category) {
                     $badgeHtml = '<span style="position:absolute;top:10px;right:10px;background:#22c55e;color:#fff;font-size:11px;'
@@ -2107,7 +2275,8 @@ if (!function_exists('pbRenderPostsCardsInner')) {
                            . htmlspecialchars($post->title) . "</{$titleTag}></a>";
             }
 
-            $metaHtml = pbRenderPostsMetaItems($post, $metaItems, $metaSep);
+            $metaExtraCss = $ps['metaCss'] . ($ps['metaSpacingVal'] !== null ? 'margin-bottom:' . $ps['metaSpacingVal'] . ';' : '');
+            $metaHtml = pbRenderPostsMetaItems($post, $metaItems, $metaSep, $metaExtraCss, $ps['metaSepColor']);
 
             // «بیشتر بدانید» (showReadMore) مستقل از «خلاصه‌سازی» (showExcerpt)
             // است (دو toggle جدا طبق Capture363) — باید حتی وقتی خلاصه
@@ -2118,11 +2287,12 @@ if (!function_exists('pbRenderPostsCardsInner')) {
                          . htmlspecialchars(\Illuminate\Support\Str::words($post->excerpt, $excLen, '...')) . '</div>';
             }
             if ($showReadMore) {
-                $excHtml .= "<a href=\"{$url}\"{$target} style=\"display:inline-block;margin-top:10px;font-size:13px;color:#fff;font-weight:600;"
-                          . "background:#1967d2;padding:8px 18px;border-radius:6px;text-decoration:none\">{$readMoreTxt}</a>";
+                $rmStyle = 'display:inline-block;margin-top:' . ($ps['readMoreSpacingVal'] ?? '10px') . ';font-size:13px;color:#fff;font-weight:600;'
+                         . 'background:#1967d2;padding:8px 18px;border-radius:6px;text-decoration:none;' . $ps['readMoreCss'];
+                $excHtml .= "<a href=\"{$url}\"{$target} style=\"{$rmStyle}\">{$readMoreTxt}</a>";
             }
 
-            $bodyStyle = 'padding:16px' . ($equalHeight ? ';flex:1;display:flex;flex-direction:column' : '');
+            $bodyStyle = 'padding:16px;' . $ps['contentPadCss'] . ($equalHeight ? 'flex:1;display:flex;flex-direction:column' : '');
 
             $html .= "<article style=\"{$cardStyle}\">{$imgHtml}<div style=\"{$bodyStyle}\">{$metaHtml}{$titleHtml}{$excHtml}</div></article>\n";
         }
@@ -2160,6 +2330,7 @@ if (!function_exists('pbRenderPostsFullContentInner')) {
         }
 
         $target = $newTab ? ' target="_blank" rel="noopener"' : '';
+        $ps     = pbPostsStyleCss((array) ($content['postsStyle'] ?? []));
 
         $html = $onlyItems ? '' : "<div class=\"pb-posts-fullcontent\" style=\"display:flex;flex-direction:column;gap:{$rowGapVal}{$rowGapUnit}\">\n";
         foreach ($posts as $post) {
@@ -2178,7 +2349,8 @@ if (!function_exists('pbRenderPostsFullContentInner')) {
                            . htmlspecialchars($post->title) . "</{$titleTag}></a>";
             }
 
-            $metaHtml = pbRenderPostsMetaItems($post, $metaItems, $metaSep);
+            $metaExtraCss = $ps['metaCss'] . ($ps['metaSpacingVal'] !== null ? 'margin-bottom:' . $ps['metaSpacingVal'] . ';' : '');
+            $metaHtml = pbRenderPostsMetaItems($post, $metaItems, $metaSep, $metaExtraCss, $ps['metaSepColor']);
 
             // محتوای کامل پست — همون الگوی {!! $post->content !!} خام که
             // frontend/posts/show.blade.php هم استفاده می‌کنه (محتوای
@@ -7528,6 +7700,60 @@ if (!function_exists('pbBuildCustomCss')) {
                     $cartDur = (int) ($cartBorderH['transitionDuration'] ?? 300);
                     $cartDecls[] = "transition:background-color {$cartDur}ms ease, background {$cartDur}ms ease, color {$cartDur}ms ease, border {$cartDur}ms ease";
                     $css .= "{$cartSel}:hover{" . implode(';', $cartDecls) . "}\n";
+                }
+            }
+
+            // ویجت «نوشته‌ها» — هاور واقعی تب استایل («باکس» ‹ کارت هر پست،
+            // «صفحه‌گذاری» ‹ دکمه «بارگذاری بیشتر»، Capture368/371). فقط
+            // سایت منتشرشده واقعاً :hover مرورگر داره — کانواس از همون
+            // snapshot AJAX (postsPreview()) استفاده می‌کنه که تعامل ماوس
+            // رو شبیه‌سازی نمی‌کنه (محدودیت شناخته‌شده، نه باگ).
+            $isPosts = (($container['type'] ?? 'container') === 'widget') && (($container['widget'] ?? '') === 'posts');
+            if ($isPosts) {
+                $postsContent = $container['content'] ?? [];
+                $postsPs = (array) ($postsContent['postsStyle'] ?? []);
+
+                $boxH = [];
+                if (!empty($postsPs['boxBgColorHover'])) $boxH[] = 'background-color:' . htmlspecialchars($postsPs['boxBgColorHover']) . ' !important';
+                if (!empty($postsPs['boxBorderColorHover'])) $boxH[] = 'border-color:' . htmlspecialchars($postsPs['boxBorderColorHover']) . ' !important';
+                $boxShH = (array) ($postsPs['boxShadowHover'] ?? []);
+                if (!empty($boxShH['enabled'])) {
+                    $boxH[] = 'box-shadow:' . (!empty($boxShH['inset']) ? 'inset ' : '') . ((($boxShH['x'] ?? '') ?: 0)) . 'px ' . ((($boxShH['y'] ?? '') ?: 0)) . 'px '
+                        . ((($boxShH['blur'] ?? '') ?: 0)) . 'px ' . ((($boxShH['spread'] ?? '') ?: 0)) . 'px ' . htmlspecialchars((($boxShH['color'] ?? '') ?: 'rgba(0,0,0,.2)')) . ' !important';
+                }
+                if ($boxH) {
+                    $boxH[] = 'transition:background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease';
+                    $css .= "[data-container-id=\"{$id}\"] .pb-posts-grid > article:hover{" . implode(';', $boxH) . "}\n";
+                }
+
+                $btnH = [];
+                if (!empty($postsPs['btnTextColorHover'])) $btnH[] = 'color:' . htmlspecialchars($postsPs['btnTextColorHover']) . ' !important';
+                if (($postsPs['btnBgTypeHover'] ?? 'color') === 'gradient') {
+                    $bgH3 = (array) ($postsPs['btnBgGradientHover'] ?? []);
+                    if (!empty($bgH3['stops'])) {
+                        $stopsH3 = implode(', ', array_map(fn ($st) => htmlspecialchars($st['color'] ?? '#ccc') . ' ' . (float) ($st['position'] ?? 0) . '%', $bgH3['stops']));
+                        $gradH3  = ($bgH3['type'] ?? 'linear') === 'radial' ? "radial-gradient(circle, {$stopsH3})" : 'linear-gradient(' . (float) ($bgH3['angle'] ?? 90) . "deg, {$stopsH3})";
+                        $btnH[] = "background:{$gradH3} !important";
+                    }
+                } elseif (!empty($postsPs['btnBgColorHover'])) {
+                    $btnH[] = 'background-color:' . htmlspecialchars($postsPs['btnBgColorHover']) . ' !important';
+                }
+                $btnBorderH = (array) ($postsPs['btnBorderHover'] ?? []);
+                if (($btnBorderH['type'] ?? 'none') !== 'none') {
+                    $bbwH = (array) ($btnBorderH['width'] ?? []);
+                    $bbuH = $bbwH['unit'] ?? 'px';
+                    $btnH[] = 'border-style:' . htmlspecialchars($btnBorderH['type']) . ' !important';
+                    $btnH[] = 'border-color:' . htmlspecialchars($btnBorderH['color'] ?: '#e5e7eb') . ' !important';
+                    $btnH[] = 'border-width:' . (float) ($bbwH['top'] ?? 0) . $bbuH . ' ' . (float) ($bbwH['right'] ?? 0) . $bbuH . ' ' . (float) ($bbwH['bottom'] ?? 0) . $bbuH . ' ' . (float) ($bbwH['left'] ?? 0) . $bbuH . ' !important';
+                }
+                $btnShH = (array) ($postsPs['btnBoxShadowHover'] ?? []);
+                if (!empty($btnShH['enabled'])) {
+                    $btnH[] = 'box-shadow:' . (!empty($btnShH['inset']) ? 'inset ' : '') . ((($btnShH['x'] ?? '') ?: 0)) . 'px ' . ((($btnShH['y'] ?? '') ?: 0)) . 'px '
+                        . ((($btnShH['blur'] ?? '') ?: 0)) . 'px ' . ((($btnShH['spread'] ?? '') ?: 0)) . 'px ' . htmlspecialchars((($btnShH['color'] ?? '') ?: 'rgba(0,0,0,.2)')) . ' !important';
+                }
+                if ($btnH) {
+                    $btnH[] = 'transition:background-color 200ms ease, background 200ms ease, color 200ms ease, border 200ms ease, box-shadow 200ms ease';
+                    $css .= "[data-container-id=\"{$id}\"] .pb-posts-loadmore-btn:hover{" . implode(';', $btnH) . "}\n";
                 }
             }
 

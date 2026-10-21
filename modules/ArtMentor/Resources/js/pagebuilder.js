@@ -966,7 +966,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // resources/views/builder/render.blade.php, which needs the same
         // numbers for its @media query boundaries.
         CANVAS_BREAKPOINTS: { tablet: 1024, mobile: 767 },
-        stateTab: { background: 'normal', border: 'normal', shadow: 'normal', transform: 'normal', overlay: 'normal', buttonColor: 'normal', headingColor: 'normal', widgetBg: 'normal', iconColor: 'normal', navMenuToggle: 'normal', navMenuMain: 'normal', navMenuDropdownItem: 'normal', navMenuDropdownBorder: 'normal', navMenuDropdownShadow: 'normal', partStyle: 'normal', cartStyle: 'normal', slideButtonColor: 'normal', formButtonColor: 'normal', formStepColor: 'inactive', ptFooterButton: 'normal' },
+        stateTab: { background: 'normal', border: 'normal', shadow: 'normal', transform: 'normal', overlay: 'normal', buttonColor: 'normal', headingColor: 'normal', widgetBg: 'normal', iconColor: 'normal', navMenuToggle: 'normal', navMenuMain: 'normal', navMenuDropdownItem: 'normal', navMenuDropdownBorder: 'normal', navMenuDropdownShadow: 'normal', partStyle: 'normal', cartStyle: 'normal', slideButtonColor: 'normal', formButtonColor: 'normal', formStepColor: 'inactive', ptFooterButton: 'normal', postsBox: 'normal', postsImage: 'normal', postsBtn: 'normal' },
         widgetPickerFor: null,
         // Live hover-preview in the canvas (button widget's Style tab
         // hover colors/border/shadow) — id of whichever widget the mouse
@@ -1079,6 +1079,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // (بر اساس پوسته) در تسک‌های پوسته، «کوئری»/«صفحه‌بندی» در
             // تسک‌های جدا پر می‌شن.
             postsLayout: true, postsQuery: false, postsPagination: false,
+            postsStyleLayout: false, postsStyleBox: false, postsStyleImage: false, postsStyleContent: false, postsStylePagination: false,
             // ۷ آکاردئونِ تب محتوای ویجت «فرم» (form) — ۲۰۲۶-۰۹-۲۷، قدم اول:
             // فقط شِل (هدرها)، طبق عکس مرجع کاربر؛ محتوای هرکدوم در قدم‌های
             // بعدی پر می‌شه. اولین عضو (زمینه‌های فرم) طبق قانون همیشگی باز.
@@ -1162,6 +1163,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             ['loopQuery', 'loopLayout', 'loopPagination'],
             ['loopCarouselQuery', 'loopCarouselSettings'],
             ['richtextTypography', 'richtextTextShadow', 'richtextLinkColor'],
+            // تب محتوا + تب استایل ویجت «نوشته‌ها» (posts) — طبق قانون مستند
+            // بالای گروه فرم: «فقط یک آکاردئونی در کل پنل، نه فقط داخل یک
+            // تب»؛ postsLayout/postsQuery/postsPagination (تب محتوا) قبلاً
+            // اصلاً اینجا دیکلر نشده بودن (باگ واقعی، رفع ۲۰۲۶-۱۰-۲۱) — حالا
+            // با ۵ آکاردئونِ تب استایل (طرح‌بندی/باکس/تصویر/محتوا/صفحه‌گذاری)
+            // هم‌گروه شدن.
+            ['postsLayout', 'postsQuery', 'postsPagination', 'postsStyleLayout', 'postsStyleBox', 'postsStyleImage', 'postsStyleContent', 'postsStylePagination'],
             ['slidesStyleSlides', 'slidesStyleTitle', 'slidesStyleDescription', 'slidesStyleButton', 'slidesStyleNavigation'],
             // ۲۰۲۶-۰۹-۲۷ — تب محتوای ویجت «فرم» (form)، هر ۷ آکاردئون طبق عکس مرجع.
             // ⚠️ قانون «فقط یک آکاردئونی در کل پنل» سراسریه، نه فقط داخل یک
@@ -1196,6 +1204,15 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         descriptionStyleTypographyOpen: false,
         // pencil-toggle «تایپوگرافی»ِ آکاردئون «دکمه».
         buttonStyleTypographyOpen: false,
+        // pencil-toggleهای تب استایل ویجت «نوشته‌ها» — سطح‌ریشه، عیناً الگوی
+        // navMenuTypographyOpen (UI-state سراسری، نه دیتای ذخیره‌شده).
+        postsBoxShadowOpen: false,
+        postsMetaTypoOpen: false,
+        postsReadMoreTypoOpen: false,
+        postsBtnTypoOpen: false,
+        postsBtnTextShadowOpen: false,
+        postsBtnBoxShadowOpen: false,
+        postsNoMoreTypoOpen: false,
         // ── LISTS FOR SETTINGS DROPDOWNS ─────────────────────────
         postCategories: [],   // [{id, name, slug}] — بارگذاری در init
         menus: [],             // [{id, name, location, items}] — بارگذاری در init
@@ -4710,6 +4727,57 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 c.countFontFamily ??= '';
                 c.countFontSize ??= { value:'', unit:'px' };
                 c.countFontWeight ??= 400;
+            }
+            if (widget.widget === 'posts') {
+                // تب استایل (Capture366-371) بعد از commit اولیه‌ی این ویجت
+                // اضافه شد — هر ویجت از قبل ساخته‌شده این‌ها رو نداره.
+                const c = widget.content;
+                c.postsStyle ??= {};
+                const ps = c.postsStyle;
+                // هر سه فیلد زیر معادل یک CSS قبلاً hardcode‌شده‌ی رندرر
+                // (gap:20px، بدون justify-items) بودن — برخلاف بقیه‌ی
+                // فیلدهای جدید این تب، باید خالی/unset بک‌فیل بشن (نه همون
+                // پیش‌فرض defaultWidget() تازه‌ساز) وگرنه ظاهر صفحات قدیمیِ
+                // از قبل منتشرشده با همین commit عوض می‌شه.
+                ps.columnGap ??= { value: '', unit: 'px' };
+                ps.rowGap ??= { value: '', unit: 'px' };
+                ps.align ??= '';
+                ps.boxBorderWidth ??= { top: 0, right: 0, bottom: 0, left: 0, unit: 'px', linked: true };
+                ps.boxBorderRadius ??= { value: '', unit: 'px' };
+                ps.boxPadding ??= { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true };
+                ps.boxContentPadding ??= { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true };
+                ps.boxShadow ??= { enabled: false, x: 0, y: 0, blur: 0, spread: 0, color: 'rgba(0,0,0,.2)', inset: false };
+                ps.boxShadowHover ??= { enabled: false, x: 0, y: 0, blur: 0, spread: 0, color: 'rgba(0,0,0,.2)', inset: false };
+                ps.boxBgColor ??= ''; ps.boxBgColorHover ??= '';
+                ps.boxBorderColor ??= ''; ps.boxBorderColorHover ??= '';
+                ps.imageBorderRadius ??= { tl: '', tr: '', br: '', bl: '', linked: true, unit: 'px' };
+                ps.imageSpacingStyle ??= { value: 20, unit: 'px' };
+                const typo = () => ({ fontFamily: '', fontWeight: '', textTransform: '', fontStyle: '', textDecoration: '', fontSize: { value: '', unit: 'px' }, lineHeight: { value: '', unit: 'px' }, letterSpacing: { value: '', unit: 'px' }, wordSpacing: { value: '', unit: 'px' } });
+                ps.metaColor ??= ''; ps.metaSeparatorColor ??= '';
+                ps.metaTypography ??= typo();
+                ps.metaSpacingStyle ??= { value: '', unit: 'px' };
+                ps.readMoreColor ??= '';
+                ps.readMoreTypography ??= typo();
+                ps.readMoreSpacingStyle ??= { value: '', unit: 'px' };
+                ps.btnAlign ??= '';
+                ps.btnTypography ??= typo();
+                ps.btnTextShadow ??= { enabled: false, color: 'rgba(0,0,0,.3)', offsetX: 0, offsetY: 0, blur: 0 };
+                ps.btnTextColor ??= ''; ps.btnTextColorHover ??= '';
+                ps.btnBgType ??= 'color'; ps.btnBgTypeHover ??= 'color';
+                ps.btnBgColor ??= ''; ps.btnBgColorHover ??= '';
+                ps.btnBgGradient ??= { type: 'linear', angle: 90, stops: [{ color: '#1967d2', position: 0 }, { color: '#6e8efb', position: 100 }] };
+                ps.btnBgGradientHover ??= { type: 'linear', angle: 90, stops: [{ color: '#1967d2', position: 0 }, { color: '#6e8efb', position: 100 }] };
+                ps.btnBoxShadow ??= { enabled: false, x: 0, y: 0, blur: 0, spread: 0, color: 'rgba(0,0,0,.2)', inset: false };
+                ps.btnBoxShadowHover ??= { enabled: false, x: 0, y: 0, blur: 0, spread: 0, color: 'rgba(0,0,0,.2)', inset: false };
+                ps.btnBorder ??= { type: 'none', color: '', width: { top: 0, right: 0, bottom: 0, left: 0, unit: 'px', linked: true } };
+                ps.btnBorder.width ??= { top: 0, right: 0, bottom: 0, left: 0, unit: 'px', linked: true };
+                ps.btnBorderHover ??= { type: 'none', color: '', width: { top: 0, right: 0, bottom: 0, left: 0, unit: 'px', linked: true } };
+                ps.btnBorderHover.width ??= { top: 0, right: 0, bottom: 0, left: 0, unit: 'px', linked: true };
+                ps.btnBorderRadius ??= { tl: '', tr: '', br: '', bl: '', linked: true, unit: 'px' };
+                ps.btnPadding ??= { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true };
+                ps.noMoreTypography ??= typo();
+                ps.noMoreColor ??= ''; ps.noMoreSpinnerColor ??= '';
+                ps.noMoreSpacingStyle ??= { value: '', unit: 'px' };
             }
             if (widget.widget === 'add-to-cart') {
                 const c = widget.content;
@@ -8630,6 +8698,61 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                         iconPosition: 'end', iconGap: { value: 18, unit: 'px' },
                         buttonId: '',
                         noMoreAlign: 'center', noMoreCustomEnabled: false, noMoreMessage: 'پست دیگری برای نمایش وجود ندارد',
+                    },
+                    // تب استایل — طبق Capture366-371. رنگ‌ها عمداً بدون دکمه‌ی
+                    // گلوب/ریست (همون قانون مستند شده بالای «دسته‌های
+                    // محصولات»: باکس رنگ پیش‌فرض خالی/ترنسپرنت خودش معادل
+                    // ریسته؛ grep کامل تأیید کرد این آیکون هیچ‌جای پروژه
+                    // ساخته نشده). «باکس» = کارت تک‌تک پست (عکس+عنوان+...)،
+                    // جدا از آکاردئون‌های مشترکِ «پس‌زمینه»/«حاشیه» که برای
+                    // کل ویجت از قبل خودکار فعالن (posts توی exclusion آرایه‌ی
+                    // اون بخش نیست).
+                    postsStyle: {
+                        // طرح‌بندی
+                        columnGap: { value: 30, unit: 'px' },
+                        rowGap: { value: 35, unit: 'px' },
+                        align: 'center',
+                        // باکس (کارت هر پست)
+                        boxBorderWidth: { top: 0, right: 0, bottom: 0, left: 0, unit: 'px', linked: true },
+                        boxBorderRadius: { value: '', unit: 'px' },
+                        boxPadding: { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true },
+                        boxContentPadding: { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true },
+                        boxShadow: { enabled: false, x: 0, y: 0, blur: 0, spread: 0, color: 'rgba(0,0,0,.2)', inset: false },
+                        boxShadowHover: { enabled: false, x: 0, y: 0, blur: 0, spread: 0, color: 'rgba(0,0,0,.2)', inset: false },
+                        boxBgColor: '', boxBgColorHover: '',
+                        boxBorderColor: '', boxBorderColorHover: '',
+                        // تصویر
+                        imageBorderRadius: { tl: '', tr: '', br: '', bl: '', linked: true, unit: 'px' },
+                        imageSpacingStyle: { value: 20, unit: 'px' },
+                        // محتوا — متا
+                        metaColor: '', metaSeparatorColor: '',
+                        metaTypography: { fontFamily: '', fontWeight: '', textTransform: '', fontStyle: '', textDecoration: '', fontSize: { value: '', unit: 'px' }, lineHeight: { value: '', unit: 'px' }, letterSpacing: { value: '', unit: 'px' }, wordSpacing: { value: '', unit: 'px' } },
+                        metaSpacingStyle: { value: '', unit: 'px' },
+                        // محتوا — بیشتر بدانید
+                        readMoreColor: '',
+                        readMoreTypography: { fontFamily: '', fontWeight: '', textTransform: '', fontStyle: '', textDecoration: '', fontSize: { value: '', unit: 'px' }, lineHeight: { value: '', unit: 'px' }, letterSpacing: { value: '', unit: 'px' }, wordSpacing: { value: '', unit: 'px' } },
+                        readMoreSpacingStyle: { value: '', unit: 'px' },
+                        // صفحه‌گذاری — دکمه
+                        btnAlign: '',
+                        btnTypography: { fontFamily: '', fontWeight: '', textTransform: '', fontStyle: '', textDecoration: '', fontSize: { value: '', unit: 'px' }, lineHeight: { value: '', unit: 'px' }, letterSpacing: { value: '', unit: 'px' }, wordSpacing: { value: '', unit: 'px' } },
+                        btnTextShadow: { enabled: false, color: 'rgba(0,0,0,.3)', offsetX: 0, offsetY: 0, blur: 0 },
+                        btnTextColor: '', btnTextColorHover: '',
+                        btnBgType: 'color', btnBgTypeHover: 'color',
+                        btnBgColor: '', btnBgColorHover: '',
+                        btnBgGradient: { type: 'linear', angle: 90, stops: [{ color: '#1967d2', position: 0 }, { color: '#6e8efb', position: 100 }] },
+                        btnBgGradientHover: { type: 'linear', angle: 90, stops: [{ color: '#1967d2', position: 0 }, { color: '#6e8efb', position: 100 }] },
+                        btnBoxShadow: { enabled: false, x: 0, y: 0, blur: 0, spread: 0, color: 'rgba(0,0,0,.2)', inset: false },
+                        btnBoxShadowHover: { enabled: false, x: 0, y: 0, blur: 0, spread: 0, color: 'rgba(0,0,0,.2)', inset: false },
+                        // عادی/هاور، عیناً شکل selected.style.border/.borderHover ویجت
+                        // «سبد خرید» (cartButtonStyle) — type هم جزو state است.
+                        btnBorder: { type: 'none', color: '', width: { top: 0, right: 0, bottom: 0, left: 0, unit: 'px', linked: true } },
+                        btnBorderHover: { type: 'none', color: '', width: { top: 0, right: 0, bottom: 0, left: 0, unit: 'px', linked: true } },
+                        btnBorderRadius: { tl: '', tr: '', br: '', bl: '', linked: true, unit: 'px' },
+                        btnPadding: { top: '', right: '', bottom: '', left: '', unit: 'px', linked: true },
+                        // صفحه‌گذاری — پیام پایان
+                        noMoreTypography: { fontFamily: '', fontWeight: '', textTransform: '', fontStyle: '', textDecoration: '', fontSize: { value: '', unit: 'px' }, lineHeight: { value: '', unit: 'px' }, letterSpacing: { value: '', unit: 'px' }, wordSpacing: { value: '', unit: 'px' } },
+                        noMoreColor: '', noMoreSpinnerColor: '',
+                        noMoreSpacingStyle: { value: '', unit: 'px' },
                     },
                 },
                 'products-grid':    { title:'', count:8, columns:4, category:'', orderBy:'latest', featured:false, showImage:true, showPrice:true, showComparePrice:true, showAddToCart:true, cardBg:'#ffffff', cardRadius:10 },

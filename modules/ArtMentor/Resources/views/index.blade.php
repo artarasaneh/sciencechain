@@ -16248,6 +16248,857 @@
                                 </div>
                                 </template>
 
+                                <!-- ═══ ویجت «نوشته‌ها» (posts) — تب استایل، طبق Capture366-371 ═══
+                                     «باکس» = کارت تک‌تک پست (عکس/عنوان/خلاصه/...)، جدای آکاردئونی‌های
+                                     مشترک «پس‌زمینه»/«حاشیه» که برای کل ویجت پایین‌تر خودکار فعالن
+                                     (posts در exclusion آرایه‌ی اون بخش نیست — طبق دستور صریح کاربر). -->
+                                <template x-if="selected.type === 'widget' && selected.widget === 'posts'">
+                                <div>
+
+                                <!-- طرح‌بندی -->
+                                <div class="pb-accordion-header" @click="toggleSection('postsStyleLayout')">
+                                    <span>طرح بندی</span>
+                                    <span x-text="activeSidebarSections.postsStyleLayout ? '▲' : '▼'"></span>
+                                </div>
+                                <template x-if="activeSidebarSections.postsStyleLayout">
+                                    <div class="pb-accordion-body">
+                                        <div class="pb-field">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">مرز میان ستون‌ها</label>
+                                                <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                        :value="selected.content.postsStyle.columnGap.unit"
+                                                        @change="selected.content.postsStyle.columnGap.unit=$event.target.value">
+                                                    <option value="px">px</option><option value="%">%</option><option value="em">em</option>
+                                                </select>
+                                            </div>
+                                            <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                                                <input type="number" class="pb-input" style="width:64px" min="0"
+                                                       :value="selected.content.postsStyle.columnGap.value"
+                                                       @input="selected.content.postsStyle.columnGap.value = $event.target.value === '' ? '' : +$event.target.value">
+                                                <input type="range" min="0" max="100" style="flex:1"
+                                                       :value="selected.content.postsStyle.columnGap.value || 0"
+                                                       @input="selected.content.postsStyle.columnGap.value = +$event.target.value">
+                                            </div>
+                                        </div>
+                                        <div class="pb-field" style="margin-top:10px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">ردیف Gap</label>
+                                                <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                        :value="selected.content.postsStyle.rowGap.unit"
+                                                        @change="selected.content.postsStyle.rowGap.unit=$event.target.value">
+                                                    <option value="px">px</option><option value="%">%</option><option value="em">em</option>
+                                                </select>
+                                            </div>
+                                            <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                                                <input type="number" class="pb-input" style="width:64px" min="0"
+                                                       :value="selected.content.postsStyle.rowGap.value"
+                                                       @input="selected.content.postsStyle.rowGap.value = $event.target.value === '' ? '' : +$event.target.value">
+                                                <input type="range" min="0" max="100" style="flex:1"
+                                                       :value="selected.content.postsStyle.rowGap.value || 0"
+                                                       @input="selected.content.postsStyle.rowGap.value = +$event.target.value">
+                                            </div>
+                                        </div>
+                                        <div class="pb-field" style="margin-top:10px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">ترازبندی</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-btn-group pb-btn-group-icons">
+                                                    <button :class="{active: getResponsiveField(selected,'content.postsStyle.align')==='right'}" @click="setResponsiveField(selected,'content.postsStyle.align','right')" title="راست"><i class="mdi mdi-format-align-right"></i></button>
+                                                    <button :class="{active: getResponsiveField(selected,'content.postsStyle.align')==='center'}" @click="setResponsiveField(selected,'content.postsStyle.align','center')" title="مرکز"><i class="mdi mdi-format-align-center"></i></button>
+                                                    <button :class="{active: getResponsiveField(selected,'content.postsStyle.align')==='left'}" @click="setResponsiveField(selected,'content.postsStyle.align','left')" title="چپ"><i class="mdi mdi-format-align-left"></i></button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                </div>
+                                </template><!-- /posts style: طرح‌بندی -->
+
+                                <!-- باکس — کارت تک‌تک پست (Capture368) -->
+                                <template x-if="selected.type === 'widget' && selected.widget === 'posts'">
+                                <div>
+                                <div class="pb-accordion-header" @click="toggleSection('postsStyleBox')">
+                                    <span>باکس</span>
+                                    <span x-text="activeSidebarSections.postsStyleBox ? '▲' : '▼'"></span>
+                                </div>
+                                <template x-if="activeSidebarSections.postsStyleBox">
+                                    <div class="pb-accordion-body">
+                                        <!-- عرض کادر -->
+                                        <div class="pb-field">
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">عرض کادر</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                        :value="getResponsiveField(selected,'content.postsStyle.boxBorderWidth').unit"
+                                                        @change="setResponsiveField(selected,'content.postsStyle.boxBorderWidth', {...getResponsiveField(selected,'content.postsStyle.boxBorderWidth'), unit: $event.target.value})">
+                                                    <option value="px">px</option><option value="em">em</option>
+                                                </select>
+                                            </div>
+                                            <div style="display:flex;align-items:flex-start;gap:4px">
+                                                <div style="flex:1">
+                                                    <div class="pb-4-grid">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.boxBorderWidth').top" @input="const b={...getResponsiveField(selected,'content.postsStyle.boxBorderWidth')}; b.top=+$event.target.value; if(b.linked){b.right=b.top;b.bottom=b.top;b.left=b.top;} setResponsiveField(selected,'content.postsStyle.boxBorderWidth',b)">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.boxBorderWidth').right" @input="const b={...getResponsiveField(selected,'content.postsStyle.boxBorderWidth')}; b.right=+$event.target.value; if(b.linked){b.top=b.right;b.bottom=b.right;b.left=b.right;} setResponsiveField(selected,'content.postsStyle.boxBorderWidth',b)">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.boxBorderWidth').bottom" @input="const b={...getResponsiveField(selected,'content.postsStyle.boxBorderWidth')}; b.bottom=+$event.target.value; if(b.linked){b.top=b.bottom;b.right=b.bottom;b.left=b.bottom;} setResponsiveField(selected,'content.postsStyle.boxBorderWidth',b)">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.boxBorderWidth').left" @input="const b={...getResponsiveField(selected,'content.postsStyle.boxBorderWidth')}; b.left=+$event.target.value; if(b.linked){b.top=b.left;b.right=b.left;b.bottom=b.left;} setResponsiveField(selected,'content.postsStyle.boxBorderWidth',b)">
+                                                    </div>
+                                                    <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
+                                                </div>
+                                                <button class="pb-link-btn" :class="{ active: getResponsiveField(selected,'content.postsStyle.boxBorderWidth').linked }"
+                                                        @click="setResponsiveField(selected,'content.postsStyle.boxBorderWidth', {...getResponsiveField(selected,'content.postsStyle.boxBorderWidth'), linked: !getResponsiveField(selected,'content.postsStyle.boxBorderWidth').linked})"
+                                                        :title="linkTooltip(getResponsiveField(selected,'content.postsStyle.boxBorderWidth').linked)">
+                                                    <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- حاشیه گرد -->
+                                        <div class="pb-field" style="margin-top:10px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                <label class="pb-label" style="margin:0">حاشیه گرد</label>
+                                                <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                        :value="getResponsiveField(selected,'content.postsStyle.boxBorderRadius').unit"
+                                                        @change="setResponsiveField(selected,'content.postsStyle.boxBorderRadius', {...getResponsiveField(selected,'content.postsStyle.boxBorderRadius'), unit: $event.target.value})">
+                                                    <option value="px">px</option><option value="%">%</option>
+                                                </select>
+                                            </div>
+                                            <div style="display:flex;align-items:center;gap:8px">
+                                                <input type="number" class="pb-input" style="width:64px" min="0"
+                                                       :value="getResponsiveField(selected,'content.postsStyle.boxBorderRadius').value"
+                                                       @input="setResponsiveField(selected,'content.postsStyle.boxBorderRadius', {...getResponsiveField(selected,'content.postsStyle.boxBorderRadius'), value: $event.target.value===''?'':+$event.target.value})">
+                                                <input type="range" min="0" max="100" style="flex:1"
+                                                       :value="getResponsiveField(selected,'content.postsStyle.boxBorderRadius').value || 0"
+                                                       @input="setResponsiveField(selected,'content.postsStyle.boxBorderRadius', {...getResponsiveField(selected,'content.postsStyle.boxBorderRadius'), value: +$event.target.value})">
+                                            </div>
+                                        </div>
+
+                                        <!-- فاصله داخلی -->
+                                        <div class="pb-field" style="margin-top:10px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                <label class="pb-label" style="margin:0">فاصله داخلی</label>
+                                                <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                        :value="getResponsiveField(selected,'content.postsStyle.boxPadding').unit"
+                                                        @change="setResponsiveField(selected,'content.postsStyle.boxPadding', {...getResponsiveField(selected,'content.postsStyle.boxPadding'), unit: $event.target.value})">
+                                                    <option value="px">px</option><option value="%">%</option><option value="em">em</option>
+                                                </select>
+                                            </div>
+                                            <div style="display:flex;align-items:flex-start;gap:4px">
+                                                <div style="flex:1">
+                                                    <div class="pb-4-grid">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.boxPadding').top" @input="const b={...getResponsiveField(selected,'content.postsStyle.boxPadding')}; b.top=$event.target.value===''?'':+$event.target.value; if(b.linked){b.right=b.top;b.bottom=b.top;b.left=b.top;} setResponsiveField(selected,'content.postsStyle.boxPadding',b)">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.boxPadding').right" @input="const b={...getResponsiveField(selected,'content.postsStyle.boxPadding')}; b.right=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.right;b.bottom=b.right;b.left=b.right;} setResponsiveField(selected,'content.postsStyle.boxPadding',b)">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.boxPadding').bottom" @input="const b={...getResponsiveField(selected,'content.postsStyle.boxPadding')}; b.bottom=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.bottom;b.right=b.bottom;b.left=b.bottom;} setResponsiveField(selected,'content.postsStyle.boxPadding',b)">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.boxPadding').left" @input="const b={...getResponsiveField(selected,'content.postsStyle.boxPadding')}; b.left=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.left;b.right=b.left;b.bottom=b.left;} setResponsiveField(selected,'content.postsStyle.boxPadding',b)">
+                                                    </div>
+                                                    <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
+                                                </div>
+                                                <button class="pb-link-btn" :class="{ active: getResponsiveField(selected,'content.postsStyle.boxPadding').linked }"
+                                                        @click="setResponsiveField(selected,'content.postsStyle.boxPadding', {...getResponsiveField(selected,'content.postsStyle.boxPadding'), linked: !getResponsiveField(selected,'content.postsStyle.boxPadding').linked})"
+                                                        :title="linkTooltip(getResponsiveField(selected,'content.postsStyle.boxPadding').linked)">
+                                                    <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- فاصله داخلی محتوا -->
+                                        <div class="pb-field" style="margin-top:10px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                <label class="pb-label" style="margin:0">فاصله داخلی محتوا</label>
+                                                <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                        :value="getResponsiveField(selected,'content.postsStyle.boxContentPadding').unit"
+                                                        @change="setResponsiveField(selected,'content.postsStyle.boxContentPadding', {...getResponsiveField(selected,'content.postsStyle.boxContentPadding'), unit: $event.target.value})">
+                                                    <option value="px">px</option><option value="%">%</option><option value="em">em</option>
+                                                </select>
+                                            </div>
+                                            <div style="display:flex;align-items:flex-start;gap:4px">
+                                                <div style="flex:1">
+                                                    <div class="pb-4-grid">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.boxContentPadding').top" @input="const b={...getResponsiveField(selected,'content.postsStyle.boxContentPadding')}; b.top=$event.target.value===''?'':+$event.target.value; if(b.linked){b.right=b.top;b.bottom=b.top;b.left=b.top;} setResponsiveField(selected,'content.postsStyle.boxContentPadding',b)">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.boxContentPadding').right" @input="const b={...getResponsiveField(selected,'content.postsStyle.boxContentPadding')}; b.right=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.right;b.bottom=b.right;b.left=b.right;} setResponsiveField(selected,'content.postsStyle.boxContentPadding',b)">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.boxContentPadding').bottom" @input="const b={...getResponsiveField(selected,'content.postsStyle.boxContentPadding')}; b.bottom=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.bottom;b.right=b.bottom;b.left=b.bottom;} setResponsiveField(selected,'content.postsStyle.boxContentPadding',b)">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.boxContentPadding').left" @input="const b={...getResponsiveField(selected,'content.postsStyle.boxContentPadding')}; b.left=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.left;b.right=b.left;b.bottom=b.left;} setResponsiveField(selected,'content.postsStyle.boxContentPadding',b)">
+                                                    </div>
+                                                    <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
+                                                </div>
+                                                <button class="pb-link-btn" :class="{ active: getResponsiveField(selected,'content.postsStyle.boxContentPadding').linked }"
+                                                        @click="setResponsiveField(selected,'content.postsStyle.boxContentPadding', {...getResponsiveField(selected,'content.postsStyle.boxContentPadding'), linked: !getResponsiveField(selected,'content.postsStyle.boxContentPadding').linked})"
+                                                        :title="linkTooltip(getResponsiveField(selected,'content.postsStyle.boxContentPadding').linked)">
+                                                    <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- عادی/هاور -->
+                                        <div class="pb-state-tabs" style="margin-top:10px">
+                                            <button :class="{active: stateTab.postsBox==='normal'}" @click="stateTab.postsBox='normal'">عادی</button>
+                                            <button :class="{active: stateTab.postsBox==='hover'}" @click="stateTab.postsBox='hover'">هاور</button>
+                                        </div>
+
+                                        <!-- سایه جعبه -->
+                                        <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+                                            <label class="pb-label" style="margin:0">سایه جعبه</label>
+                                            <button type="button" class="pb-link-btn" :class="{active: postsBoxShadowOpen}" @click="postsBoxShadowOpen = !postsBoxShadowOpen" title="ویرایش سایه جعبه">
+                                                <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                        <template x-if="postsBoxShadowOpen">
+                                            <div style="margin-top:8px;padding:10px;background:#f8fafc;border-radius:6px">
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">فعال</label>
+                                                        <label class="pb-toggle" style="display:inline-block">
+                                                            <input type="checkbox"
+                                                                   :checked="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).enabled"
+                                                                   @change="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).enabled = $event.target.checked">
+                                                            <span class="pb-toggle-slider"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <template x-if="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).enabled">
+                                                    <div>
+                                                        <div class="pb-row" style="margin-top:8px">
+                                                            <div style="flex:1"><label class="pb-label">X</label><input type="number" class="pb-input" :value="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).x" @input="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).x=+$event.target.value"></div>
+                                                            <div style="flex:1"><label class="pb-label">Y</label><input type="number" class="pb-input" :value="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).y" @input="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).y=+$event.target.value"></div>
+                                                            <div style="flex:1"><label class="pb-label">تاری</label><input type="number" class="pb-input" min="0" :value="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).blur" @input="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).blur=+$event.target.value"></div>
+                                                            <div style="flex:1"><label class="pb-label">گسترش</label><input type="number" class="pb-input" :value="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).spread" @input="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).spread=+$event.target.value"></div>
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">رنگ سایه</label>
+                                                            <button type="button" class="pb-color-preview" :style="`background:${(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).color}`" @click.stop="openColorPicker($event, ()=>(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).color, v=>(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).color=v)"></button>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">Inset</label>
+                                                                <label class="pb-toggle" style="display:inline-block">
+                                                                    <input type="checkbox" :checked="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).inset" @change="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxShadowHover : selected.content.postsStyle.boxShadow).inset=$event.target.checked">
+                                                                    <span class="pb-toggle-slider"></span>
+                                                                </label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+
+                                        <!-- رنگ پس‌زمینه -->
+                                        <div class="pb-field" style="margin-top:8px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">رنگ پس‌زمینه</label>
+                                                <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                        :style="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxBgColorHover : selected.content.postsStyle.boxBgColor) ? `background-color:${stateTab.postsBox==='hover' ? selected.content.postsStyle.boxBgColorHover : selected.content.postsStyle.boxBgColor};background-image:none` : 'background-color:transparent'"
+                                                        @click.stop="openColorPicker($event, ()=>stateTab.postsBox==='hover' ? selected.content.postsStyle.boxBgColorHover : selected.content.postsStyle.boxBgColor, v=>{ if(stateTab.postsBox==='hover'){selected.content.postsStyle.boxBgColorHover=v}else{selected.content.postsStyle.boxBgColor=v} })"></button>
+                                            </div>
+                                        </div>
+
+                                        <!-- رنگ کادر دور -->
+                                        <div class="pb-field" style="margin-top:8px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">رنگ کادر دور</label>
+                                                <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                        :style="(stateTab.postsBox==='hover' ? selected.content.postsStyle.boxBorderColorHover : selected.content.postsStyle.boxBorderColor) ? `background-color:${stateTab.postsBox==='hover' ? selected.content.postsStyle.boxBorderColorHover : selected.content.postsStyle.boxBorderColor};background-image:none` : 'background-color:transparent'"
+                                                        @click.stop="openColorPicker($event, ()=>stateTab.postsBox==='hover' ? selected.content.postsStyle.boxBorderColorHover : selected.content.postsStyle.boxBorderColor, v=>{ if(stateTab.postsBox==='hover'){selected.content.postsStyle.boxBorderColorHover=v}else{selected.content.postsStyle.boxBorderColor=v} })"></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                                </div>
+                                </template><!-- /posts style: باکس -->
+
+                                <!-- تصویر — فقط روی عکس پست اثر دارد (Capture369) -->
+                                <template x-if="selected.type === 'widget' && selected.widget === 'posts'">
+                                <div>
+                                <div class="pb-accordion-header" @click="toggleSection('postsStyleImage')">
+                                    <span>تصویر</span>
+                                    <span x-text="activeSidebarSections.postsStyleImage ? '▲' : '▼'"></span>
+                                </div>
+                                <template x-if="activeSidebarSections.postsStyleImage">
+                                    <div class="pb-accordion-body">
+                                        <!-- حاشیه گرد -->
+                                        <div class="pb-field">
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                <label class="pb-label" style="margin:0">حاشیه گرد</label>
+                                                <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                        :value="getResponsiveField(selected,'content.postsStyle.imageBorderRadius').unit"
+                                                        @change="setResponsiveField(selected,'content.postsStyle.imageBorderRadius', {...getResponsiveField(selected,'content.postsStyle.imageBorderRadius'), unit: $event.target.value})">
+                                                    <option value="px">px</option><option value="%">%</option>
+                                                </select>
+                                            </div>
+                                            <div style="display:flex;align-items:flex-start;gap:4px">
+                                                <div style="flex:1">
+                                                    <div class="pb-4-grid">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0" :value="getResponsiveField(selected,'content.postsStyle.imageBorderRadius').tl" @input="const b={...getResponsiveField(selected,'content.postsStyle.imageBorderRadius')}; b.tl=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tr=b.tl;b.br=b.tl;b.bl=b.tl;} setResponsiveField(selected,'content.postsStyle.imageBorderRadius',b)">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0" :value="getResponsiveField(selected,'content.postsStyle.imageBorderRadius').tr" @input="const b={...getResponsiveField(selected,'content.postsStyle.imageBorderRadius')}; b.tr=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tl=b.tr;b.br=b.tr;b.bl=b.tr;} setResponsiveField(selected,'content.postsStyle.imageBorderRadius',b)">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0" :value="getResponsiveField(selected,'content.postsStyle.imageBorderRadius').br" @input="const b={...getResponsiveField(selected,'content.postsStyle.imageBorderRadius')}; b.br=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tl=b.br;b.tr=b.br;b.bl=b.br;} setResponsiveField(selected,'content.postsStyle.imageBorderRadius',b)">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0" :value="getResponsiveField(selected,'content.postsStyle.imageBorderRadius').bl" @input="const b={...getResponsiveField(selected,'content.postsStyle.imageBorderRadius')}; b.bl=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tl=b.bl;b.tr=b.bl;b.br=b.bl;} setResponsiveField(selected,'content.postsStyle.imageBorderRadius',b)">
+                                                    </div>
+                                                    <div class="pb-4-grid-labels"><span>بالا‌چپ</span><span>بالا‌راست</span><span>پایین‌راست</span><span>پایین‌چپ</span></div>
+                                                </div>
+                                                <button class="pb-link-btn" :class="{ active: getResponsiveField(selected,'content.postsStyle.imageBorderRadius').linked }"
+                                                        @click="setResponsiveField(selected,'content.postsStyle.imageBorderRadius', {...getResponsiveField(selected,'content.postsStyle.imageBorderRadius'), linked: !getResponsiveField(selected,'content.postsStyle.imageBorderRadius').linked})"
+                                                        :title="linkTooltip(getResponsiveField(selected,'content.postsStyle.imageBorderRadius').linked)">
+                                                    <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- فاصله -->
+                                        <div class="pb-field" style="margin-top:10px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">فاصله</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                                                <input type="number" class="pb-input" style="width:64px" min="0"
+                                                       :value="getResponsiveField(selected,'content.postsStyle.imageSpacingStyle').value"
+                                                       @input="setResponsiveField(selected,'content.postsStyle.imageSpacingStyle',{value:$event.target.value===''?'':+$event.target.value, unit:getResponsiveField(selected,'content.postsStyle.imageSpacingStyle').unit})">
+                                                <input type="range" min="0" max="60" style="flex:1"
+                                                       :value="getResponsiveField(selected,'content.postsStyle.imageSpacingStyle').value || 0"
+                                                       @input="setResponsiveField(selected,'content.postsStyle.imageSpacingStyle',{value:+$event.target.value, unit:getResponsiveField(selected,'content.postsStyle.imageSpacingStyle').unit})">
+                                            </div>
+                                        </div>
+
+                                        <!-- عادی/هاور -->
+                                        <div class="pb-state-tabs" style="margin-top:10px">
+                                            <button :class="{active: stateTab.postsImage==='normal'}" @click="stateTab.postsImage='normal'">عادی</button>
+                                            <button :class="{active: stateTab.postsImage==='hover'}" @click="stateTab.postsImage='hover'">هاور</button>
+                                        </div>
+
+                                        <!-- فیلترهای CSS — هانست‌گپ: هیچ‌جای پروژه پیاده‌سازی نشده
+                                             (grep کامل، ۲۰۲۶-۱۰-۲۱)، فقط دکمه‌ی تزئینی با پیام صریح. -->
+                                        <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+                                            <label class="pb-label" style="margin:0">فیلترهای CSS</label>
+                                            <button type="button" class="pb-link-btn" @click="alert('فیلترهای CSS برای این فیلد هنوز در این سایت پیاده‌سازی نشده است.')" title="ویرایش فیلترهای CSS">
+                                                <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                                </div>
+                                </template><!-- /posts style: تصویر -->
+
+                                <!-- محتوا — فقط روی متن پست اثر دارد (Capture370) -->
+                                <template x-if="selected.type === 'widget' && selected.widget === 'posts'">
+                                <div>
+                                <div class="pb-accordion-header" @click="toggleSection('postsStyleContent')">
+                                    <span>محتوا</span>
+                                    <span x-text="activeSidebarSections.postsStyleContent ? '▲' : '▼'"></span>
+                                </div>
+                                <template x-if="activeSidebarSections.postsStyleContent">
+                                    <div class="pb-accordion-body">
+                                        <!-- استروک متن — هانست‌گپ: هیچ‌جای پروژه پیاده‌سازی نشده. -->
+                                        <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between">
+                                            <label class="pb-label" style="margin:0">استروک متن</label>
+                                            <button type="button" class="pb-link-btn" @click="alert('استروک متن برای این فیلد هنوز در این سایت پیاده‌سازی نشده است.')" title="ویرایش استروک متن">
+                                                <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+
+                                        <!-- متا -->
+                                        <div style="margin-top:14px;padding-top:10px;border-top:1px solid #f1f5f9;font-size:12px;font-weight:700;color:#374151">متا</div>
+                                        <div class="pb-field" style="margin-top:8px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">رنگ</label>
+                                                <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                        :style="selected.content.postsStyle.metaColor ? `background-color:${selected.content.postsStyle.metaColor};background-image:none` : 'background-color:transparent'"
+                                                        @click.stop="openColorPicker($event, ()=>selected.content.postsStyle.metaColor, v=>selected.content.postsStyle.metaColor=v)"></button>
+                                            </div>
+                                        </div>
+                                        <div class="pb-field" style="margin-top:8px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">رنگ جداکننده</label>
+                                                <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                        :style="selected.content.postsStyle.metaSeparatorColor ? `background-color:${selected.content.postsStyle.metaSeparatorColor};background-image:none` : 'background-color:transparent'"
+                                                        @click.stop="openColorPicker($event, ()=>selected.content.postsStyle.metaSeparatorColor, v=>selected.content.postsStyle.metaSeparatorColor=v)"></button>
+                                            </div>
+                                        </div>
+                                        <div class="pb-field" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between">
+                                            <label class="pb-label" style="margin:0">تایپوگرافی</label>
+                                            <button type="button" class="pb-link-btn" :class="{active: postsMetaTypoOpen}" @click="postsMetaTypoOpen = !postsMetaTypoOpen" title="ویرایش تایپوگرافی سفارشی">
+                                                <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                        <template x-if="postsMetaTypoOpen">
+                                            @include('artmentor::partials.widget-settings.posts-style-typography', ['target' => "selected.content.postsStyle.metaTypography"])
+                                        </template>
+                                        <div class="pb-field" style="margin-top:10px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">فاصله</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                                                <input type="number" class="pb-input" style="width:64px" min="0"
+                                                       :value="getResponsiveField(selected,'content.postsStyle.metaSpacingStyle').value"
+                                                       @input="setResponsiveField(selected,'content.postsStyle.metaSpacingStyle',{value:$event.target.value===''?'':+$event.target.value, unit:getResponsiveField(selected,'content.postsStyle.metaSpacingStyle').unit})">
+                                                <input type="range" min="0" max="60" style="flex:1"
+                                                       :value="getResponsiveField(selected,'content.postsStyle.metaSpacingStyle').value || 0"
+                                                       @input="setResponsiveField(selected,'content.postsStyle.metaSpacingStyle',{value:+$event.target.value, unit:getResponsiveField(selected,'content.postsStyle.metaSpacingStyle').unit})">
+                                            </div>
+                                        </div>
+
+                                        <!-- بیشتر بدانید -->
+                                        <div style="margin-top:14px;padding-top:10px;border-top:1px solid #f1f5f9;font-size:12px;font-weight:700;color:#374151">بیشتر بدانید</div>
+                                        <div class="pb-field" style="margin-top:8px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">رنگ</label>
+                                                <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                        :style="selected.content.postsStyle.readMoreColor ? `background-color:${selected.content.postsStyle.readMoreColor};background-image:none` : 'background-color:transparent'"
+                                                        @click.stop="openColorPicker($event, ()=>selected.content.postsStyle.readMoreColor, v=>selected.content.postsStyle.readMoreColor=v)"></button>
+                                            </div>
+                                        </div>
+                                        <div class="pb-field" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between">
+                                            <label class="pb-label" style="margin:0">تایپوگرافی</label>
+                                            <button type="button" class="pb-link-btn" :class="{active: postsReadMoreTypoOpen}" @click="postsReadMoreTypoOpen = !postsReadMoreTypoOpen" title="ویرایش تایپوگرافی سفارشی">
+                                                <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                        <template x-if="postsReadMoreTypoOpen">
+                                            @include('artmentor::partials.widget-settings.posts-style-typography', ['target' => "selected.content.postsStyle.readMoreTypography"])
+                                        </template>
+                                        <div class="pb-field" style="margin-top:10px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">فاصله</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                                                <input type="number" class="pb-input" style="width:64px" min="0"
+                                                       :value="getResponsiveField(selected,'content.postsStyle.readMoreSpacingStyle').value"
+                                                       @input="setResponsiveField(selected,'content.postsStyle.readMoreSpacingStyle',{value:$event.target.value===''?'':+$event.target.value, unit:getResponsiveField(selected,'content.postsStyle.readMoreSpacingStyle').unit})">
+                                                <input type="range" min="0" max="60" style="flex:1"
+                                                       :value="getResponsiveField(selected,'content.postsStyle.readMoreSpacingStyle').value || 0"
+                                                       @input="setResponsiveField(selected,'content.postsStyle.readMoreSpacingStyle',{value:+$event.target.value, unit:getResponsiveField(selected,'content.postsStyle.readMoreSpacingStyle').unit})">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                                </div>
+                                </template><!-- /posts style: محتوا -->
+
+                                <!-- صفحه‌گذاری — استایل دکمه + پیام پایان (Capture371) -->
+                                <template x-if="selected.type === 'widget' && selected.widget === 'posts'">
+                                <div>
+                                <div class="pb-accordion-header" @click="toggleSection('postsStylePagination')">
+                                    <span>صفحه‌گذاری</span>
+                                    <span x-text="activeSidebarSections.postsStylePagination ? '▲' : '▼'"></span>
+                                </div>
+                                <template x-if="activeSidebarSections.postsStylePagination">
+                                    <div class="pb-accordion-body">
+                                        <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:8px">دکمه</div>
+
+                                        <!-- موقعیت — الگوی رسمی «تراز دکمه» (RULES.md §3.4) -->
+                                        <div class="pb-field">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">موقعیت</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-btn-group pb-btn-group-icons">
+                                                    <button :class="{active: (getResponsiveField(selected,'content.postsStyle.btnAlign')||'')==='right'}" @click="setResponsiveField(selected,'content.postsStyle.btnAlign',(getResponsiveField(selected,'content.postsStyle.btnAlign')||'')==='right' ? '' : 'right')" title="راست"><i class="mdi mdi-format-align-right"></i></button>
+                                                    <button :class="{active: (getResponsiveField(selected,'content.postsStyle.btnAlign')||'')==='center'}" @click="setResponsiveField(selected,'content.postsStyle.btnAlign',(getResponsiveField(selected,'content.postsStyle.btnAlign')||'')==='center' ? '' : 'center')" title="مرکز"><i class="mdi mdi-format-align-center"></i></button>
+                                                    <button :class="{active: (getResponsiveField(selected,'content.postsStyle.btnAlign')||'')==='left'}" @click="setResponsiveField(selected,'content.postsStyle.btnAlign',(getResponsiveField(selected,'content.postsStyle.btnAlign')||'')==='left' ? '' : 'left')" title="چپ"><i class="mdi mdi-format-align-left"></i></button>
+                                                    <button :class="{active: (getResponsiveField(selected,'content.postsStyle.btnAlign')||'')==='justify'}" @click="setResponsiveField(selected,'content.postsStyle.btnAlign',(getResponsiveField(selected,'content.postsStyle.btnAlign')||'')==='justify' ? '' : 'justify')" title="کشیده"><i class="mdi mdi-format-align-justify"></i></button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- تایپوگرافی -->
+                                        <div class="pb-field" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between">
+                                            <label class="pb-label" style="margin:0">تایپوگرافی</label>
+                                            <button type="button" class="pb-link-btn" :class="{active: postsBtnTypoOpen}" @click="postsBtnTypoOpen = !postsBtnTypoOpen" title="ویرایش تایپوگرافی سفارشی">
+                                                <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                        <template x-if="postsBtnTypoOpen">
+                                            @include('artmentor::partials.widget-settings.posts-style-typography', ['target' => "selected.content.postsStyle.btnTypography"])
+                                        </template>
+
+                                        <!-- سایه متن -->
+                                        <div class="pb-field" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between">
+                                            <label class="pb-label" style="margin:0">سایه متن</label>
+                                            <button type="button" class="pb-link-btn" :class="{active: postsBtnTextShadowOpen}" @click="postsBtnTextShadowOpen = !postsBtnTextShadowOpen" title="ویرایش سایه متن">
+                                                <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                        <template x-if="postsBtnTextShadowOpen">
+                                            <div style="margin-top:8px;padding:10px;background:#f8fafc;border-radius:6px">
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">فعال</label>
+                                                        <label class="pb-toggle" style="display:inline-block">
+                                                            <input type="checkbox" x-model="selected.content.postsStyle.btnTextShadow.enabled">
+                                                            <span class="pb-toggle-slider"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <template x-if="selected.content.postsStyle.btnTextShadow.enabled">
+                                                    <div>
+                                                        <div class="pb-field" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">رنگ</label>
+                                                            <button type="button" class="pb-color-preview" :style="`background:${selected.content.postsStyle.btnTextShadow.color}`" @click.stop="openColorPicker($event, ()=>selected.content.postsStyle.btnTextShadow.color, v=>selected.content.postsStyle.btnTextShadow.color=v)"></button>
+                                                        </div>
+                                                        <div class="pb-row" style="margin-top:8px">
+                                                            <div style="flex:1"><label class="pb-label">افقی</label><input type="number" class="pb-input" x-model.number="selected.content.postsStyle.btnTextShadow.offsetX"></div>
+                                                            <div style="flex:1"><label class="pb-label">عمودی</label><input type="number" class="pb-input" x-model.number="selected.content.postsStyle.btnTextShadow.offsetY"></div>
+                                                            <div style="flex:1"><label class="pb-label">تاری</label><input type="number" class="pb-input" min="0" x-model.number="selected.content.postsStyle.btnTextShadow.blur"></div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+
+                                        <!-- عادی/هاور -->
+                                        <div class="pb-state-tabs" style="margin-top:8px">
+                                            <button :class="{active: stateTab.postsBtn==='normal'}" @click="stateTab.postsBtn='normal'">عادی</button>
+                                            <button :class="{active: stateTab.postsBtn==='hover'}" @click="stateTab.postsBtn='hover'">هاور</button>
+                                        </div>
+
+                                        <!-- رنگ متن -->
+                                        <div class="pb-field" style="margin-top:8px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">رنگ متن</label>
+                                                <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                        :style="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnTextColorHover : selected.content.postsStyle.btnTextColor) ? `background-color:${stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnTextColorHover : selected.content.postsStyle.btnTextColor};background-image:none` : 'background-color:transparent'"
+                                                        @click.stop="openColorPicker($event, ()=>stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnTextColorHover : selected.content.postsStyle.btnTextColor, v=>{ if(stateTab.postsBtn==='hover'){selected.content.postsStyle.btnTextColorHover=v}else{selected.content.postsStyle.btnTextColor=v} })"></button>
+                                            </div>
+                                        </div>
+
+                                        <!-- نوع پس‌زمینه -->
+                                        <div class="pb-field" style="margin-top:8px">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">نوع پس‌زمینه</label>
+                                                <div class="pb-btn-group pb-btn-group-icons">
+                                                    <button :class="{active: (stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgTypeHover : selected.content.postsStyle.btnBgType)==='color'}"
+                                                            @click="stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgTypeHover='color' : selected.content.postsStyle.btnBgType='color'" title="رنگ ساده"><i class="mdi mdi-palette"></i></button>
+                                                    <button :class="{active: (stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgTypeHover : selected.content.postsStyle.btnBgType)==='gradient'}"
+                                                            @click="stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgTypeHover='gradient' : selected.content.postsStyle.btnBgType='gradient'" title="گرادیانت"><i class="mdi mdi-gradient-horizontal"></i></button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- ادیتور گرادیانت -->
+                                        <template x-if="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgTypeHover : selected.content.postsStyle.btnBgType) === 'gradient'">
+                                            <div style="margin-top:8px">
+                                                <div class="pb-field">
+                                                    <label class="pb-label">نوع گرادیان</label>
+                                                    <div class="pb-btn-group">
+                                                        <button :class="{active: (stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgGradientHover.type : selected.content.postsStyle.btnBgGradient.type)==='linear'}"
+                                                                @click="stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgGradientHover.type='linear' : selected.content.postsStyle.btnBgGradient.type='linear'">خطی</button>
+                                                        <button :class="{active: (stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgGradientHover.type : selected.content.postsStyle.btnBgGradient.type)==='radial'}"
+                                                                @click="stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgGradientHover.type='radial' : selected.content.postsStyle.btnBgGradient.type='radial'">دایره‌ای</button>
+                                                    </div>
+                                                </div>
+                                                <template x-if="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgGradientHover.type : selected.content.postsStyle.btnBgGradient.type) === 'linear'">
+                                                    <div class="pb-field">
+                                                        <label class="pb-label">زاویه: <span x-text="stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgGradientHover.angle : selected.content.postsStyle.btnBgGradient.angle"></span>°</label>
+                                                        <input type="range" min="0" max="360" style="width:100%"
+                                                               :value="stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgGradientHover.angle : selected.content.postsStyle.btnBgGradient.angle"
+                                                               @input="stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgGradientHover.angle=+$event.target.value : selected.content.postsStyle.btnBgGradient.angle=+$event.target.value">
+                                                    </div>
+                                                </template>
+                                                <div class="pb-field">
+                                                    <label class="pb-label">رنگ‌های گرادیان</label>
+                                                    <template x-for="(stop, idx) in (stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgGradientHover.stops : selected.content.postsStyle.btnBgGradient.stops)" :key="idx">
+                                                        <div class="pb-row" style="margin-bottom:6px">
+                                                            <button type="button" class="pb-color-preview"
+                                                                    :style="(stop.color ? `background-color:${stop.color};background-image:none` : 'background-color:transparent')"
+                                                                    @click.stop="openColorPicker($event, ()=>stop.color, v=>stop.color=v)"></button>
+                                                            <input type="number" class="pb-input" min="0" max="100" style="width:60px"
+                                                                   :value="stop.position"
+                                                                   @input="stop.position=+$event.target.value">
+                                                            <span style="font-size:11px;color:#6b7280">٪</span>
+                                                            <button style="padding:2px 8px;border:1px solid #fca5a5;background:#fff5f5;color:#ef4444;border-radius:4px;cursor:pointer;font-size:12px"
+                                                                    :disabled="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgGradientHover.stops : selected.content.postsStyle.btnBgGradient.stops).length <= 2"
+                                                                    @click="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgGradientHover.stops : selected.content.postsStyle.btnBgGradient.stops).splice(idx,1)"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                                                        </div>
+                                                    </template>
+                                                    <button style="width:100%;padding:6px;border:1px dashed #1967d2;background:#f5f3ff;color:#1967d2;border-radius:6px;cursor:pointer;font-size:11px;font-family:inherit;margin-top:2px"
+                                                            @click="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgGradientHover.stops : selected.content.postsStyle.btnBgGradient.stops).push({color:'#cccccc',position:50})">
+                                                        + افزودن رنگ
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <!-- رنگ (پس‌زمینه‌ی ساده) -->
+                                        <template x-if="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgTypeHover : selected.content.postsStyle.btnBgType) === 'color'">
+                                            <div class="pb-field" style="margin-top:8px">
+                                                <div style="display:flex;align-items:center;justify-content:space-between">
+                                                    <label class="pb-label" style="margin:0">رنگ</label>
+                                                    <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                            :style="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgColorHover : selected.content.postsStyle.btnBgColor) ? `background-color:${stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgColorHover : selected.content.postsStyle.btnBgColor};background-image:none` : 'background-color:transparent'"
+                                                            @click.stop="openColorPicker($event, ()=>stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBgColorHover : selected.content.postsStyle.btnBgColor, v=>{ if(stateTab.postsBtn==='hover'){selected.content.postsStyle.btnBgColorHover=v}else{selected.content.postsStyle.btnBgColor=v} })"></button>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <!-- سایه جعبه -->
+                                        <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+                                            <label class="pb-label" style="margin:0">سایه جعبه</label>
+                                            <button type="button" class="pb-link-btn" :class="{active: postsBtnBoxShadowOpen}" @click="postsBtnBoxShadowOpen = !postsBtnBoxShadowOpen" title="ویرایش سایه جعبه">
+                                                <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                        <template x-if="postsBtnBoxShadowOpen">
+                                            <div style="margin-top:8px;padding:10px;background:#f8fafc;border-radius:6px">
+                                                <div class="pb-field">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                        <label class="pb-label" style="margin:0">فعال</label>
+                                                        <label class="pb-toggle" style="display:inline-block">
+                                                            <input type="checkbox"
+                                                                   :checked="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).enabled"
+                                                                   @change="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).enabled = $event.target.checked">
+                                                            <span class="pb-toggle-slider"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <template x-if="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).enabled">
+                                                    <div>
+                                                        <div class="pb-row" style="margin-top:8px">
+                                                            <div style="flex:1"><label class="pb-label">X</label><input type="number" class="pb-input" :value="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).x" @input="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).x=+$event.target.value"></div>
+                                                            <div style="flex:1"><label class="pb-label">Y</label><input type="number" class="pb-input" :value="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).y" @input="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).y=+$event.target.value"></div>
+                                                            <div style="flex:1"><label class="pb-label">تاری</label><input type="number" class="pb-input" min="0" :value="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).blur" @input="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).blur=+$event.target.value"></div>
+                                                            <div style="flex:1"><label class="pb-label">گسترش</label><input type="number" class="pb-input" :value="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).spread" @input="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).spread=+$event.target.value"></div>
+                                                        </div>
+                                                        <div class="pb-field" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between">
+                                                            <label class="pb-label" style="margin:0">رنگ سایه</label>
+                                                            <button type="button" class="pb-color-preview" :style="`background:${(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).color}`" @click.stop="openColorPicker($event, ()=>(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).color, v=>(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).color=v)"></button>
+                                                        </div>
+                                                        <div class="pb-field">
+                                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                                <label class="pb-label" style="margin:0">Inset</label>
+                                                                <label class="pb-toggle" style="display:inline-block">
+                                                                    <input type="checkbox" :checked="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).inset" @change="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBoxShadowHover : selected.content.postsStyle.btnBoxShadow).inset=$event.target.checked">
+                                                                    <span class="pb-toggle-slider"></span>
+                                                                </label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+
+                                        <!-- نوع حاشیه -->
+                                        <div class="pb-field" style="margin-top:8px">
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center">
+                                                <label class="pb-label" style="margin:0">نوع حاشیه</label>
+                                                <select class="pb-input pb-select" style="width:auto;min-width:130px"
+                                                        :value="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBorderHover : selected.content.postsStyle.btnBorder).type"
+                                                        @change="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBorderHover : selected.content.postsStyle.btnBorder).type=$event.target.value">
+                                                    <option value="none">پیش‌فرض</option>
+                                                    <option value="solid">توپر</option>
+                                                    <option value="dashed">خط‌چین</option>
+                                                    <option value="dotted">نقطه‌چین</option>
+                                                    <option value="double">دوخطی</option>
+                                                    <option value="groove">شیاردار</option>
+                                                    <option value="ridge">برجسته</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <template x-if="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBorderHover : selected.content.postsStyle.btnBorder).type !== 'none'">
+                                            <div>
+                                                <div class="pb-field" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+                                                    <label class="pb-label" style="margin:0">رنگ حاشیه</label>
+                                                    <button type="button" class="pb-color-preview"
+                                                            :style="((stateTab.postsBtn==='hover'?selected.content.postsStyle.btnBorderHover:selected.content.postsStyle.btnBorder).color ? `background-color:${(stateTab.postsBtn==='hover'?selected.content.postsStyle.btnBorderHover:selected.content.postsStyle.btnBorder).color};background-image:none` : 'background-color:transparent')"
+                                                            @click.stop="openColorPicker($event, ()=>(stateTab.postsBtn==='hover'?selected.content.postsStyle.btnBorderHover:selected.content.postsStyle.btnBorder).color, v=>(stateTab.postsBtn==='hover'?selected.content.postsStyle.btnBorderHover:selected.content.postsStyle.btnBorder).color=v)"></button>
+                                                </div>
+                                                <div class="pb-field" style="margin-top:8px">
+                                                    <div class="pb-row" style="justify-content:space-between;align-items:center;margin-bottom:4px">
+                                                        <label class="pb-label" style="margin:0">ضخامت</label>
+                                                        <button class="pb-link-btn" :class="{ active: (stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBorderHover : selected.content.postsStyle.btnBorder).width.linked }"
+                                                                @click="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBorderHover : selected.content.postsStyle.btnBorder).width.linked = !(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBorderHover : selected.content.postsStyle.btnBorder).width.linked"
+                                                                :title="linkTooltip((stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBorderHover : selected.content.postsStyle.btnBorder).width.linked)">
+                                                            <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                        </button>
+                                                    </div>
+                                                    <div class="pb-4-grid">
+                                                        <input type="number" class="pb-input" min="0" :value="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBorderHover : selected.content.postsStyle.btnBorder).width.top" @input="const b=stateTab.postsBtn==='hover'?selected.content.postsStyle.btnBorderHover:selected.content.postsStyle.btnBorder; b.width.top=+$event.target.value; if(b.width.linked){b.width.right=b.width.top;b.width.bottom=b.width.top;b.width.left=b.width.top;}">
+                                                        <input type="number" class="pb-input" min="0" :value="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBorderHover : selected.content.postsStyle.btnBorder).width.right" @input="const b=stateTab.postsBtn==='hover'?selected.content.postsStyle.btnBorderHover:selected.content.postsStyle.btnBorder; b.width.right=+$event.target.value; if(b.width.linked){b.width.top=b.width.right;b.width.bottom=b.width.right;b.width.left=b.width.right;}">
+                                                        <input type="number" class="pb-input" min="0" :value="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBorderHover : selected.content.postsStyle.btnBorder).width.bottom" @input="const b=stateTab.postsBtn==='hover'?selected.content.postsStyle.btnBorderHover:selected.content.postsStyle.btnBorder; b.width.bottom=+$event.target.value; if(b.width.linked){b.width.top=b.width.bottom;b.width.right=b.width.bottom;b.width.left=b.width.bottom;}">
+                                                        <input type="number" class="pb-input" min="0" :value="(stateTab.postsBtn==='hover' ? selected.content.postsStyle.btnBorderHover : selected.content.postsStyle.btnBorder).width.left" @input="const b=stateTab.postsBtn==='hover'?selected.content.postsStyle.btnBorderHover:selected.content.postsStyle.btnBorder; b.width.left=+$event.target.value; if(b.width.linked){b.width.top=b.width.left;b.width.right=b.width.left;b.width.bottom=b.width.left;}">
+                                                    </div>
+                                                    <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <!-- حاشیه گرد -->
+                                        <div class="pb-field" style="margin-top:10px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                <label class="pb-label" style="margin:0">حاشیه گرد</label>
+                                                <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                        :value="getResponsiveField(selected,'content.postsStyle.btnBorderRadius').unit"
+                                                        @change="setResponsiveField(selected,'content.postsStyle.btnBorderRadius', {...getResponsiveField(selected,'content.postsStyle.btnBorderRadius'), unit: $event.target.value})">
+                                                    <option value="px">px</option><option value="%">%</option>
+                                                </select>
+                                            </div>
+                                            <div style="display:flex;align-items:flex-start;gap:4px">
+                                                <div style="flex:1">
+                                                    <div class="pb-4-grid">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0" :value="getResponsiveField(selected,'content.postsStyle.btnBorderRadius').tl" @input="const b={...getResponsiveField(selected,'content.postsStyle.btnBorderRadius')}; b.tl=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tr=b.tl;b.br=b.tl;b.bl=b.tl;} setResponsiveField(selected,'content.postsStyle.btnBorderRadius',b)">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0" :value="getResponsiveField(selected,'content.postsStyle.btnBorderRadius').tr" @input="const b={...getResponsiveField(selected,'content.postsStyle.btnBorderRadius')}; b.tr=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tl=b.tr;b.br=b.tr;b.bl=b.tr;} setResponsiveField(selected,'content.postsStyle.btnBorderRadius',b)">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0" :value="getResponsiveField(selected,'content.postsStyle.btnBorderRadius').br" @input="const b={...getResponsiveField(selected,'content.postsStyle.btnBorderRadius')}; b.br=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tl=b.br;b.tr=b.br;b.bl=b.br;} setResponsiveField(selected,'content.postsStyle.btnBorderRadius',b)">
+                                                        <input type="number" class="pb-input" min="0" placeholder="0" :value="getResponsiveField(selected,'content.postsStyle.btnBorderRadius').bl" @input="const b={...getResponsiveField(selected,'content.postsStyle.btnBorderRadius')}; b.bl=$event.target.value===''?'':+$event.target.value; if(b.linked){b.tl=b.bl;b.tr=b.bl;b.br=b.bl;} setResponsiveField(selected,'content.postsStyle.btnBorderRadius',b)">
+                                                    </div>
+                                                    <div class="pb-4-grid-labels"><span>بالا‌چپ</span><span>بالا‌راست</span><span>پایین‌راست</span><span>پایین‌چپ</span></div>
+                                                </div>
+                                                <button class="pb-link-btn" :class="{ active: getResponsiveField(selected,'content.postsStyle.btnBorderRadius').linked }"
+                                                        @click="setResponsiveField(selected,'content.postsStyle.btnBorderRadius', {...getResponsiveField(selected,'content.postsStyle.btnBorderRadius'), linked: !getResponsiveField(selected,'content.postsStyle.btnBorderRadius').linked})"
+                                                        :title="linkTooltip(getResponsiveField(selected,'content.postsStyle.btnBorderRadius').linked)">
+                                                    <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- فاصله داخلی -->
+                                        <div class="pb-field" style="margin-top:10px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                                                <label class="pb-label" style="margin:0">فاصله داخلی</label>
+                                                <select class="pb-input pb-select pb-unit-select" style="width:auto;padding:2px 4px;font-size:11px;height:24px"
+                                                        :value="getResponsiveField(selected,'content.postsStyle.btnPadding').unit"
+                                                        @change="setResponsiveField(selected,'content.postsStyle.btnPadding', {...getResponsiveField(selected,'content.postsStyle.btnPadding'), unit: $event.target.value})">
+                                                    <option value="px">px</option><option value="%">%</option><option value="em">em</option>
+                                                </select>
+                                            </div>
+                                            <div style="display:flex;align-items:flex-start;gap:4px">
+                                                <div style="flex:1">
+                                                    <div class="pb-4-grid">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.btnPadding').top" @input="const b={...getResponsiveField(selected,'content.postsStyle.btnPadding')}; b.top=$event.target.value===''?'':+$event.target.value; if(b.linked){b.right=b.top;b.bottom=b.top;b.left=b.top;} setResponsiveField(selected,'content.postsStyle.btnPadding',b)">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.btnPadding').right" @input="const b={...getResponsiveField(selected,'content.postsStyle.btnPadding')}; b.right=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.right;b.bottom=b.right;b.left=b.right;} setResponsiveField(selected,'content.postsStyle.btnPadding',b)">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.btnPadding').bottom" @input="const b={...getResponsiveField(selected,'content.postsStyle.btnPadding')}; b.bottom=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.bottom;b.right=b.bottom;b.left=b.bottom;} setResponsiveField(selected,'content.postsStyle.btnPadding',b)">
+                                                        <input type="number" class="pb-input" min="0" :value="getResponsiveField(selected,'content.postsStyle.btnPadding').left" @input="const b={...getResponsiveField(selected,'content.postsStyle.btnPadding')}; b.left=$event.target.value===''?'':+$event.target.value; if(b.linked){b.top=b.left;b.right=b.left;b.bottom=b.left;} setResponsiveField(selected,'content.postsStyle.btnPadding',b)">
+                                                    </div>
+                                                    <div class="pb-4-grid-labels"><span>بالا</span><span>راست</span><span>پایین</span><span>چپ</span></div>
+                                                </div>
+                                                <button class="pb-link-btn" :class="{ active: getResponsiveField(selected,'content.postsStyle.btnPadding').linked }"
+                                                        @click="setResponsiveField(selected,'content.postsStyle.btnPadding', {...getResponsiveField(selected,'content.postsStyle.btnPadding'), linked: !getResponsiveField(selected,'content.postsStyle.btnPadding').linked})"
+                                                        :title="linkTooltip(getResponsiveField(selected,'content.postsStyle.btnPadding').linked)">
+                                                    <i class="mdi mdi-vector-link" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- دیگر پیام ارسال نمی‌شود (پیام پایان صفحه‌بندی) -->
+                                        <div style="margin-top:16px;padding-top:12px;border-top:1px solid #f1f5f9;font-size:12px;font-weight:700;color:#374151">دیگر پیام ارسال نمی‌شود</div>
+                                        <div class="pb-field" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between">
+                                            <label class="pb-label" style="margin:0">تایپوگرافی</label>
+                                            <button type="button" class="pb-link-btn" :class="{active: postsNoMoreTypoOpen}" @click="postsNoMoreTypoOpen = !postsNoMoreTypoOpen" title="ویرایش تایپوگرافی سفارشی">
+                                                <i class="mdi mdi-circle-edit-outline" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                        <template x-if="postsNoMoreTypoOpen">
+                                            @include('artmentor::partials.widget-settings.posts-style-typography', ['target' => "selected.content.postsStyle.noMoreTypography"])
+                                        </template>
+                                        <div class="pb-field" style="margin-top:8px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">رنگ</label>
+                                                <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                        :style="selected.content.postsStyle.noMoreColor ? `background-color:${selected.content.postsStyle.noMoreColor};background-image:none` : 'background-color:transparent'"
+                                                        @click.stop="openColorPicker($event, ()=>selected.content.postsStyle.noMoreColor, v=>selected.content.postsStyle.noMoreColor=v)"></button>
+                                            </div>
+                                        </div>
+                                        <div class="pb-field" style="margin-top:8px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <label class="pb-label" style="margin:0">رنگ اسپینر</label>
+                                                <button type="button" class="pb-color-preview pb-color-preview-sm"
+                                                        :style="selected.content.postsStyle.noMoreSpinnerColor ? `background-color:${selected.content.postsStyle.noMoreSpinnerColor};background-image:none` : 'background-color:transparent'"
+                                                        @click.stop="openColorPicker($event, ()=>selected.content.postsStyle.noMoreSpinnerColor, v=>selected.content.postsStyle.noMoreSpinnerColor=v)"></button>
+                                            </div>
+                                        </div>
+                                        <div class="pb-field" style="margin-top:10px">
+                                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                                <div style="display:flex;align-items:center;gap:4px">
+                                                    <label class="pb-label" style="margin:0">فاصله</label>
+                                                    <div class="pb-bp-dropdown" x-data="{ bpOpen: false }" @click.outside="bpOpen = false">
+                                                        <button class="pb-bp-dropdown-btn" @click.stop="bpOpen = !bpOpen" :title="activeBreakpoint === 'desktop' ? 'دسکتاپ' : activeBreakpoint === 'tablet' ? 'تبلت' : 'موبایل'">
+                                                            <i :class="activeBreakpoint === 'desktop' ? 'ti ti-device-desktop' : activeBreakpoint === 'tablet' ? 'ti ti-device-ipad-horizontal' : 'ti ti-device-mobile'" aria-hidden="true"></i>
+                                                        </button>
+                                                        <div class="pb-bp-dropdown-menu" x-show="bpOpen" x-cloak>
+                                                            <button :class="{active: activeBreakpoint==='desktop'}" @click.stop="activeBreakpoint='desktop'; bpOpen=false" title="دسکتاپ"><i class="ti ti-device-desktop"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='tablet'}" @click.stop="activeBreakpoint='tablet'; bpOpen=false" title="تبلت"><i class="ti ti-device-ipad-horizontal"></i></button>
+                                                            <button :class="{active: activeBreakpoint==='mobile'}" @click.stop="activeBreakpoint='mobile'; bpOpen=false" title="موبایل"><i class="ti ti-device-mobile"></i></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                                                <input type="number" class="pb-input" style="width:64px" min="0"
+                                                       :value="getResponsiveField(selected,'content.postsStyle.noMoreSpacingStyle').value"
+                                                       @input="setResponsiveField(selected,'content.postsStyle.noMoreSpacingStyle',{value:$event.target.value===''?'':+$event.target.value, unit:getResponsiveField(selected,'content.postsStyle.noMoreSpacingStyle').unit})">
+                                                <input type="range" min="0" max="60" style="flex:1"
+                                                       :value="getResponsiveField(selected,'content.postsStyle.noMoreSpacingStyle').value || 0"
+                                                       @input="setResponsiveField(selected,'content.postsStyle.noMoreSpacingStyle',{value:+$event.target.value, unit:getResponsiveField(selected,'content.postsStyle.noMoreSpacingStyle').unit})">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                                </div>
+                                </template><!-- /posts style: صفحه‌گذاری -->
+
                                 <!-- Background / Overlay / Border+Shadow / Shape Divider / Global
                                      Colors (Link Color) — container-only concepts, hidden for the
                                      heading, richtext, and button widgets (each has its own curated
