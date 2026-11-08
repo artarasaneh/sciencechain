@@ -42,10 +42,13 @@
       window.pbScopeInits.forEach(function (init) { init(scan); });
     };
     // IntersectionObserver for entrance animations
+    // 🐛 ۲۰۲۶-۱۱-۰۸ — المان بلندتر از ۵ برابر صفحه (مثلاً ستون متن بلند روی موبایل) هیچ‌وقت به ۲۰٪ دیده‌شدن
+    // نمی‌رسید ⇒ انیمیشن هرگز اجرا نمی‌شد و با «ظهور نرم» (پیش‌فرض پنهان) کل محتوا نامرئی می‌ماند.
+    // حالا: ۲۰٪ خودِ المان یا ۲۰٪ ارتفاع صفحه، هر کدام زودتر.
     pbOnScope(function (scan) { scan('[data-entrance]').forEach(el => {
       const obs = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting && (entry.intersectionRatio >= 0.2 || entry.intersectionRect.height >= window.innerHeight * 0.2)) {
             const anim = el.dataset.entrance;
             const duration = el.dataset.entranceDuration || 1000;
             const delay = el.dataset.entranceDelay || 0;
@@ -55,7 +58,7 @@
             obs.disconnect();
           }
         });
-      }, { threshold: 0.2 });
+      }, { threshold: [0, 0.02, 0.05, 0.1, 0.2] });
       obs.observe(el);
     }); });
     // Block reveal
