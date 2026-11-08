@@ -31,6 +31,8 @@ export function blogSingleSettingsDraft() {
         blog_single_related_columns: window.pbcInitialBlogSingleRelatedColumns || '3',
         blog_single_related_image_size: document.getElementById('pbcBlogSingleRelatedImageSize').value,
         blog_single_related_title: document.getElementById('pbcBlogSingleRelatedTitle').value,
+        // «قالب تک‌نوشته» — فقط وقتی آرت‌منتور فعال است فیلد وجود دارد؛ وگرنه کلید ارسال نمی‌شود
+        ...(document.getElementById('pbcBlogSingleTemplate') ? { blog_single_template: document.getElementById('pbcBlogSingleTemplate').value } : {}),
     };
 }
 
@@ -51,8 +53,21 @@ function sendBlogSingleSettingsPreview(draft, sendPreview) {
  * سیم‌کشی رفتار پنل این بخش.
  * @param {{draft: Object, sendPreview: Function, wireTextGridDropdown: Function, wirePillToggle: Function}} deps
  */
-export function initBlogSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle }) {
+export function initBlogSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle, iframe }) {
     const sendBlogSinglePreview = () => sendBlogSingleSettingsPreview(draft, sendPreview);
+
+    // «قالب تک‌نوشته»: تغییر کل ساختار صفحه ⇒ پیش‌نمایش با query-reload آیفریم (الگوی «تنظیمات صفحه خانه»)
+    const tplSel = document.getElementById('pbcBlogSingleTemplate');
+    if (tplSel && iframe) {
+        tplSel.addEventListener('change', function () {
+            draft.blog_single_template = this.value;
+            try {
+                const u = new URL(iframe.contentWindow.location.href);
+                u.searchParams.set('bs_pv_single_tpl', this.value);
+                iframe.src = u.pathname + u.search;
+            } catch (e) { /* آیفریم روی دامنه‌ی دیگر نیست؛ بی‌اثر */ }
+        });
+    }
 
     wireTextGridDropdown('pbcBlogSingleSidebarBtn', 'pbcBlogSingleSidebarMenu', 'pbcBlogSingleSidebarBtnLabel', 'blog-single-sidebar', 'blog_single_sidebar');
     wireTextGridDropdown('pbcBlogSingleRelatedColumnsBtn', 'pbcBlogSingleRelatedColumnsMenu', 'pbcBlogSingleRelatedColumnsBtnLabel', 'blog-single-related-columns', 'blog_single_related_columns');

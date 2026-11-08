@@ -91,7 +91,30 @@ class PostController extends Controller
         // SEO meta tags
         $this->setSeoMeta($post);
 
+        // ۲۰۲۶-۱۱-۰۸ — «قالب تک‌نوشته (آرت‌منتور)»: اگر در کاستومایزر برگه‌ای انتخاب شده، همه‌ی نوشته‌ها با آن
+        // برگه نمایش داده می‌شوند؛ ویجت‌های پویا مقدارشان را از همین نوشته می‌گیرند ($loopRecord).
+        $templatePage = $this->singleTemplatePage();
+        if ($templatePage !== null) {
+            request()->attributes->set('pb_current_post', $post);
+
+            return view('artmentor::single-post', ['page' => $templatePage, 'post' => $post]);
+        }
+
         return view('frontend.posts.show', compact('post', 'relatedPosts', 'prevPost', 'nextPost'));
+    }
+
+    /**
+     * برگه‌ی «قالب تک‌نوشته» (فقط وقتی آرت‌منتور فعال است و برگه واقعاً محتوای آرت‌منتوری دارد).
+     */
+    private function singleTemplatePage(): ?\App\Models\Page
+    {
+        $id = \App\Support\BlogSingleSettings::templatePageId();
+        if ($id === null || ! module_active('art-mentor') || ! view()->exists('artmentor::single-post')) {
+            return null;
+        }
+        $page = \App\Models\Page::find($id);
+
+        return ($page && ! empty($page->config['containers'])) ? $page : null;
     }
 
     /**

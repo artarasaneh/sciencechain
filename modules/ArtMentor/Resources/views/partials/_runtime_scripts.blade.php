@@ -1480,3 +1480,5 @@
       });
     })();
   </script>
+  {{-- ویجت‌های «جلوه‌های تعاملی» — runtime سایت --}}
+  @include('artmentor::partials.widget-runtime.scripts')

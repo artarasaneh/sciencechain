@@ -91,3 +91,5 @@
     /* ادامه ۱۸۵ — «غیرفعال‌سازی لینک‌های اسلاید؟» */
     .pb-loop-carousel--no-links .pb-loop-carousel-slide a { pointer-events: none; }
   </style>
+  {{-- ویجت‌های «جلوه‌های تعاملی» (سکانس اسکرول/گالری سه‌بعدی/کارت‌های پشته‌ای/کره‌ی نقطه‌ای) --}}
+  @include('artmentor::partials.widget-runtime.effects-css')

@@ -4275,6 +4275,10 @@ class BootstrapCustomizerController extends Controller
         $settings['blog_single_related_columns'] = Setting::get('bootstrap_theme_blog_single_related_columns', '3');
         $settings['blog_single_related_image_size'] = Setting::get('bootstrap_theme_blog_single_related_image_size', 'default');
         $settings['blog_single_related_title'] = Setting::get('bootstrap_theme_blog_single_related_title', 'نوشته های مرتبط');
+        $settings['blog_single_template'] = Setting::get('bootstrap_theme_blog_single_template', '');
+        $settings['blog_single_template_pages'] = module_active('art-mentor')
+            ? Page::whereNotIn('slug', ['__header__', '__footer__'])->whereNotNull('config')->orderBy('title')->get(['id', 'title'])
+            : collect();
         return $settings;
     }
 
@@ -4294,6 +4298,7 @@ class BootstrapCustomizerController extends Controller
         $rules['blog_single_related_columns'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_SINGLE_RELATED_COLUMNS_OPTIONS)];
         $rules['blog_single_related_image_size'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_IMAGE_SIZE_OPTIONS)];
         $rules['blog_single_related_title'] = ['nullable', 'string', 'max:200'];
+        $rules['blog_single_template'] = ['nullable', 'string', 'regex:/^(|page:\d+)$/'];
         return $rules;
     }
 
@@ -4316,6 +4321,9 @@ class BootstrapCustomizerController extends Controller
         }
         if (isset($data['blog_single_related_columns'])) {
             Setting::set('bootstrap_theme_blog_single_related_columns', $data['blog_single_related_columns']);
+        }
+        if (array_key_exists('blog_single_template', $data)) {
+            Setting::set('bootstrap_theme_blog_single_template', $data['blog_single_template'] ?? '');
         }
         if (isset($data['blog_single_related_image_size'])) {
             Setting::set('bootstrap_theme_blog_single_related_image_size', $data['blog_single_related_image_size']);

@@ -1209,6 +1209,7 @@
             font-size: 10px !important;
         }
     </style>
+    @include('artmentor::partials.widget-runtime.effects-css')
 </head>
 <body>
 @php
@@ -1839,6 +1840,29 @@
                     <span class="pb-el-icon pb-el-icon--2x"><i class="fa-solid fa-table-columns" aria-hidden="true"></i></span><span>جدول قیمت</span>
                 </div>
 
+                <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>جلوه‌های تعاملی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="scroll-sequence">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-movie" aria-hidden="true"></i></span><span>سکانس اسکرول</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="gallery-3d">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-3d-rotate" aria-hidden="true"></i></span><span>گالری سه‌بعدی</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="stacked-cards">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-stack-2" aria-hidden="true"></i></span><span>کارت‌های پشته‌ای</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="dot-globe">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-world" aria-hidden="true"></i></span><span>کره‌ی نقطه‌ای</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="back-to-top">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-arrow-bar-to-up" aria-hidden="true"></i></span><span>بازگشت به بالا</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="post-content">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-article" aria-hidden="true"></i></span><span>محتوای نوشته</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="reading-progress">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-progress" aria-hidden="true"></i></span><span>نوار پیشرفت مطالعه</span>
+                </div>
+
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>عمومی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="image-carousel">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-carousel-horizontal" aria-hidden="true"></i></span><span>کاروسل تصویر</span>
@@ -2053,6 +2077,8 @@
                                                     <option value="author">نویسنده</option>
                                                     <option value="category">دسته‌بندی</option>
                                                     <option value="price">قیمت</option>
+                                                    <option value="jdate">تاریخ شمسی</option>
+                                                    <option value="readtime">زمان مطالعه</option>
                                                 </select>
                                             </div>
                                             <p style="margin:6px 0 0;font-size:11px;color:#94a3b8;line-height:1.7">فقط داخل «شبکه حلقه» اثر دارد — با انتخابِ غیر «دستی»، به‌جای متن ثابت زیر، مقدار واقعیِ همان فیلد از هر رکورد نشان داده می‌شود.</p>
@@ -2379,6 +2405,8 @@
                                                     <option value="author">نویسنده</option>
                                                     <option value="category">دسته‌بندی</option>
                                                     <option value="price">قیمت</option>
+                                                    <option value="jdate">تاریخ شمسی</option>
+                                                    <option value="readtime">زمان مطالعه</option>
                                                 </select>
                                             </div>
                                             <p style="margin:6px 0 0;font-size:11px;color:#94a3b8;line-height:1.7">فقط داخل «شبکه حلقه» اثر دارد — با انتخابِ غیر «دستی»، به‌جای متن ثابتِ دکمه، مقدار واقعیِ همان فیلد از هر رکورد نشان داده می‌شود.</p>
@@ -4258,7 +4286,7 @@
                                                     <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
                                                         <template x-for="(item, idx) in (selected.content.metaItems || [])" :key="idx">
                                                             <span style="display:inline-flex;align-items:center;gap:4px;background:#1e293b;color:#fff;border-radius:4px;padding:4px 8px;font-size:11px">
-                                                                <span x-text="item.type === 'date' ? 'تاریخ' : (item.type === 'author' ? 'نویسنده' : 'جداکننده (قدیمی، حذف‌شدنی)')"></span>
+                                                                <span x-text="({date:'تاریخ', author:'نویسنده', jdate:'تاریخ شمسی', readtime:'زمان مطالعه'})[item.type] || 'جداکننده (قدیمی، حذف‌شدنی)'"></span>
                                                                 <button type="button" @click="selected.content.metaItems.splice(idx, 1)" style="background:none;border:none;color:#fff;cursor:pointer;padding:0;font-size:12px">×</button>
                                                             </span>
                                                         </template>
@@ -4267,6 +4295,8 @@
                                                             <option value="">+ افزودن</option>
                                                             <option value="date">تاریخ</option>
                                                             <option value="author">نویسنده</option>
+                                                            <option value="jdate">تاریخ شمسی</option>
+                                                            <option value="readtime">زمان مطالعه</option>
                                                         </select>
                                                     </div>
                                                 </div>
@@ -4276,6 +4306,9 @@
                                                         <input type="text" class="pb-input" style="flex:1;text-align:center" x-model="selected.content.metaSeparator" placeholder="-----">
                                                     </div>
                                                 </div>
+
+                                                {{-- ۲۰۲۶-۱۱-۰۷ — فیلتر دسته‌ها/جستجو/نوشته‌ی ویژه/«بیشتر» (فایل مستقل، قانون ۴.۷) --}}
+                                                @include('artmentor::partials.widget-settings.posts-filter')
 
                                                 {{-- بیشتر بدانید — فقط کلاسیک/کارت‌ها. --}}
                                                 <template x-if="selected.content.skin === 'classic' || selected.content.skin === 'cards'">
@@ -7710,6 +7743,14 @@
                                      مستقل منتقل شده (اولین اجرای واقعی این قانون). --}}
                                 @include('artmentor::partials.widget-settings.price-table')
 
+                                {{-- ویجت‌های «جلوه‌های تعاملی» — هر کدام فایل مستقل (قانون ۴.۷) --}}
+                                @include('artmentor::partials.widget-settings.scroll-sequence')
+                                @include('artmentor::partials.widget-settings.gallery-3d')
+                                @include('artmentor::partials.widget-settings.stacked-cards')
+                                @include('artmentor::partials.widget-settings.dot-globe')
+                                @include('artmentor::partials.widget-settings.back-to-top')
+                                @include('artmentor::partials.widget-settings.post-content')
+
                                 <!-- ══ TESTIMONIAL CAROUSEL ══ -->
                                 <template x-if="selected.widget === 'testimonial-carousel'">
                                     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
@@ -7789,6 +7830,8 @@
                                 <!-- ══ TOC ══ -->
                                 <template x-if="selected.widget === 'toc'">
                                     <div class="pb-accordion-body" style="border-top:1px solid #f1f5f9">
+                                        {{-- ۲۰۲۶-۱۱-۰۸ — محدوده‌ی عنوان‌ها (مثلاً .bp__body در «قالب تک‌نوشته»)؛ خالی = کل صفحه --}}
+                                        @include('artmentor::partials.widget-settings._fx_row', ['type' => 'text', 'path' => 'content.scopeSelector', 'label' => 'محدوده (انتخابگر CSS)'])
                                         <div class="pb-field">
                                             <div style="display:flex;align-items:center;justify-content:space-between">
                                                 <label class="pb-label" style="margin:0">نمایش عنوان</label>
@@ -8125,6 +8168,8 @@
                                             </div>
                                             <div style="font-size:11px;color:#94a3b8;margin-top:4px">برای تمام‌عرض کردن پنل منو در موبایل روشن کنید</div>
                                         </div>
+                                        {{-- ۲۰۲۶-۱۱-۰۸ — «حالت منوی موبایل»: کشویی زیر سربرگ | کشوی کناری (فایل مستقل) --}}
+                                        @include('artmentor::partials.widget-settings.nav-menu-drawer')
                                         <div class="pb-field" style="margin-top:8px">
                                             <div style="display:flex;align-items:center;justify-content:space-between">
                                                 <label class="pb-label" style="margin:0">چینش متن</label>
@@ -18389,9 +18434,21 @@
                                                         <label class="pb-label">سرعت (<span x-text="selected.advanced.motionEffects.mouse.speed"></span>)</label>
                                                         <input type="range" style="width:100%" x-model.number="selected.advanced.motionEffects.mouse.speed" min="1" max="5" step="1">
                                                     </div>
+                                                    <template x-if="selected.advanced.motionEffects.mouse.hoverOnly !== undefined">
+                                                        <div>
+                                                            @include('artmentor::partials.widget-settings._fx_row', ['type' => 'toggle', 'path' => 'advanced.motionEffects.mouse.hoverOnly', 'label' => 'فقط هنگام قرار گرفتن ماوس روی المان'])
+                                                            @include('artmentor::partials.widget-settings._fx_row', ['type' => 'toggle', 'path' => 'advanced.motionEffects.mouse.glare', 'label' => 'بازتاب نور'])
+                                                            <template x-if="selected.advanced.motionEffects.mouse.glare">
+                                                                <div>@include('artmentor::partials.widget-settings._color_field', ['path' => 'advanced.motionEffects.mouse.glareColor', 'label' => 'رنگ بازتاب'])</div>
+                                                            </template>
+                                                        </div>
+                                                    </template>
                                                 </div>
                                             </template>
                                         </div>
+
+                                        {{-- ۲۰۲۶-۱۱-۰۷ — جلوه‌های اسکرولی عمومی کانتینر (فایل مستقل، قانون ۴.۷) --}}
+                                        @include('artmentor::partials.widget-settings.container-scroll-effects')
 
                                         <!-- 3. Sticky shortcut -->
                                         <div class="pb-field" style="border-top:1px solid #f1f5f9;padding-top:8px">
@@ -18433,6 +18490,8 @@
                                                     <option value="fadeInRight">ظاهر شدن از چپ</option>
                                                     <option value="zoomIn">بزرگ‌نمایی</option>
                                                     <option value="slideInUp">اسلاید از پایین</option>
+                                                    <option value="softReveal">ظهور نرم</option>
+                                                    <option value="riseIn">برخاستن سه‌بعدی</option>
                                                 </select>
                                             </div>
                                             <template x-if="getResponsiveField(selected, 'advanced.motionEffects.entrance.animation') !== 'none'">

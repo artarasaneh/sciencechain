@@ -144,6 +144,23 @@ layouts.app  (master — full HTML, header, footer)
 
 ---
 
+## آرت‌منتور ‹ ویجت‌های «جلوه‌های تعاملی» و قالب تک‌نوشته (۲۰۲۶-۱۱-۰۸)
+
+| موضوع | فایل‌ها |
+|---|---|
+| ثبت ویجت‌ها (کانواس) | `EFFECT_WIDGETS` در `modules/ArtMentor/Resources/js/pagebuilder.js` ← `js/widgets/{type}.js` (defaultContent/backfillContent/renderHTML) |
+| رندر سایت | `case`های `scroll-sequence`…`reading-progress` در `_render_functions.blade.php` ← `views/widgets/{type}.blade.php` (با `$loopRecord`) |
+| پنل تنظیمات | `partials/widget-settings/{type}.blade.php` + ردیف تک‌خطی مشترک `_fx_row.blade.php` |
+| runtime + CSS (سایت و کانواس) | `partials/widget-runtime/scripts.blade.php` و `effects-css.blade.php` (include در `_runtime_*` و `index.blade.php`) |
+| جلوه‌های کانتینر | `pbContainerScrollFxAttrs()` (data-pb-mouse/scrollbg/progress/scrollvar/center) + `widget-settings/container-scroll-effects.blade.php` + `backfillContainerMotion()` |
+| قالب تک‌نوشته | `BlogSingleSettings::templatePageId()` ← `PostController::show()` ← `artmentor::single-post`؛ «نوشته‌ی جاری» = `request()->attributes['pb_current_post']` |
+| منوی «کشوی کناری» | `views/widgets/nav-menu-drawer.blade.php` (از `case 'nav-menu'`) |
+
+⚠️ `html` و `body` قالب `bootstrap-classic` هر دو overflow-x دارند؛ CSS سفارشی که `body{overflow-x:hidden}` بگذارد همه‌ی `position:sticky`ها
+(سکانس/گالری/کارت‌ها) را می‌شکند ⇒ همیشه `overflow-x:clip`.
+⚠️ `.pb-ci` هر کانتینر `z-index:2` inline دارد (stacking context)؛ المان `position:fixed` داخل محتوای صفحه (مثل نوار پیشرفت مطالعه)
+زیر سربرگ می‌ماند مگر `z-index:auto!important` روی `.pb-ci` والد.
+
 ## باگ‌های حل‌شده (Arta Builder)
 
 

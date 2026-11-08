@@ -1778,6 +1778,11 @@ if (!function_exists('pbRenderPostsMetaItems')) {
                 $parts[] = '<span>' . $post->published_at->format('Y/m/d') . '</span>';
             } elseif ($type === 'author' && $post->user) {
                 $parts[] = '<span>' . htmlspecialchars($post->user->name) . '</span>';
+            } elseif ($type === 'jdate' && $post->published_at) {
+                // ۲۰۲۶-۱۱-۰۷ — «تاریخ شمسی» (ارقام فارسی) و «زمان مطالعه» (واژه‌ها ÷ ۲۰۰) — تصمیم کاربر
+                $parts[] = '<span>' . \App\Support\JalaliDate::format($post->published_at) . '</span>';
+            } elseif ($type === 'readtime') {
+                $parts[] = '<span>' . \App\Support\JalaliDate::faDigits((string) \App\Support\JalaliDate::readMinutes($post->content)) . ' دقیقه مطالعه</span>';
             }
         }
         if (!$parts) return '';
@@ -2079,14 +2084,92 @@ if (!function_exists('pbRenderPostsInner')) {
     // می‌کنن، نه جایگزین کل ویجت.
     function pbRenderPostsInner(array $content, string $widgetId = '', bool $onlyItems = false): string
     {
+        // ۲۰۲۶-۱۱-۰۸ — «مرتبط با نوشته‌ی جاری» (قالب تک‌نوشته): همان کوئری «مرتبط» شبکه حلقه با شناسه‌ی نوشته‌ی جاری
+        $pbCurPost = request()->attributes->get('pb_current_post');
+        if (!empty($content['relatedToCurrent']) && $pbCurPost) {
+            $content['source'] = 'related';
+            $content['itemType'] = 'posts';
+            $content['relatedRefId'] = $pbCurPost->id;
+        }
         $skin = $content['skin'] ?? 'classic';
         if ($skin === 'cards') {
-            return pbRenderPostsCardsInner($content, $widgetId, $onlyItems);
+            $out = pbRenderPostsCardsInner($content, $widgetId, $onlyItems);
+        } elseif ($skin === 'full_content') {
+            $out = pbRenderPostsFullContentInner($content, $widgetId, $onlyItems);
+        } else {
+            $out = pbRenderPostsClassicInner($content, $widgetId, $onlyItems);
         }
-        if ($skin === 'full_content') {
-            return pbRenderPostsFullContentInner($content, $widgetId, $onlyItems);
+        // «مرتبط با نوشته‌ی جاری» بدون نتیجه ⇒ هیچ خروجی (نه پیام «موردی یافت نشد») تا بخش «مطالب مرتبط» پنهان شود
+        if (!empty($content['relatedToCurrent']) && $pbCurPost && !str_contains($out, '<article')) {
+            return '';
         }
-        return pbRenderPostsClassicInner($content, $widgetId, $onlyItems);
+        return $onlyItems ? $out : pbPostsFilterWrap($content, $out);
+    }
+}
+
+if (!function_exists('pbPostItemAttrs')) {
+    /**
+     * ۲۰۲۶-۱۱-۰۷ — data-attributeهای هر نوشته برای «فیلتر دسته‌ها + جستجو» (تصمیم کاربر). همیشه خروجی
+     * داده می‌شود (بی‌اثر وقتی فیلتر خاموش است) تا بارگذاری AJAX صفحه‌بندی هم همان شکل را داشته باشد.
+     *
+     * @param  \App\Models\Post  $post
+     */
+    function pbPostItemAttrs($post, int $index, array $content = []): string
+    {
+        $fx = '';
+        // کج‌شدن + بازتاب نور کارت‌ها (همان runtime افکت ماوس کانتینر) و انیمیشن ورود هر کارت با تأخیر آبشاری
+        if (!empty($content['cardTilt'])) {
+            $fx .= " data-pb-mouse='" . htmlspecialchars(json_encode(['effect' => 'tilt', 'speed' => 1, 'hover' => true, 'glare' => (string) ($content['cardGlareColor'] ?? 'rgba(255,210,170,.12)')]), ENT_QUOTES) . "'";
+        }
+        $anim = (string) ($content['cardEntrance'] ?? '');
+        if ($anim !== '' && $anim !== 'none') {
+            $fx .= ' data-entrance="' . htmlspecialchars($anim) . '" data-entrance-duration="900" data-entrance-delay="' . (($index % 3) * 70) . '"';
+        }
+        $cat = $post->category->name ?? '';
+        $text = mb_strtolower($post->title . ' ' . ($post->excerpt ?? '') . ' ' . $cat . ' ' . mb_substr(strip_tags((string) $post->content), 0, 3000));
+        return ' class="pb-post' . ($index === 0 ? ' pb-post--first' : '') . '" data-cat="' . htmlspecialchars($cat) . '" data-search="' . htmlspecialchars(preg_replace('/\s+/u', ' ', $text)) . '"' . $fx;
+    }
+}
+
+if (!function_exists('pbPostsFilterWrap')) {
+    /**
+     * «فیلتر دسته‌ها + جستجو» و «اولین نوشته ویژه» ویجت «نوشته‌ها» (۲۰۲۶-۱۱-۰۷). فیلتر سمت مرورگر روی همان
+     * نوشته‌های واقعی رندرشده (runtime: [data-pb-postfilter] در widget-runtime/scripts.blade.php).
+     * «ویژه»: کلاس pb-posts--featured روی wrapper؛ اولین نوشته فقط وقتی فیلتر/جستجو خالی است ویژه می‌ماند.
+     *
+     * @param  array<string, mixed>  $content
+     */
+    function pbPostsFilterWrap(array $content, string $html): string
+    {
+        $filter = !empty($content['filterBar']);
+        $search = !empty($content['searchBox']);
+        $featured = !empty($content['featuredFirst']);
+        $more = max(0, (int) ($content['clientPerPage'] ?? 0));
+        if (!$filter && !$search && !$featured && !$more) return $html;
+        $tools = '';
+        if ($search || $filter) {
+            $tools .= '<div class="pb-posts-tools">';
+            if ($search) {
+                $ph = htmlspecialchars((string) ($content['searchPlaceholder'] ?? 'جستجو'));
+                $tools .= '<label class="pb-posts-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>'
+                        . '<input type="search" placeholder="' . $ph . '" aria-label="' . $ph . '" autocomplete="off"></label>';
+            }
+            if ($filter) {
+                $cats = \App\Models\Category::whereHas('posts', fn ($q) => $q->where('status', 'published'))->orderBy('id')->pluck('name');
+                $tools .= '<div class="pb-posts-cats" role="tablist"><span class="pb-posts-cats-ind" aria-hidden="true"></span>'
+                        . '<button type="button" role="tab" class="pb-posts-cat" data-cat="" aria-selected="true">' . htmlspecialchars((string) ($content['filterAllLabel'] ?? 'همه')) . '</button>';
+                foreach ($cats as $c) {
+                    $tools .= '<button type="button" role="tab" class="pb-posts-cat" data-cat="' . htmlspecialchars($c) . '" aria-selected="false">' . htmlspecialchars($c) . '</button>';
+                }
+                $tools .= '</div>';
+            }
+            $tools .= '</div>';
+        }
+        $after = '<p class="pb-posts-empty" hidden>' . htmlspecialchars((string) ($content['emptyText'] ?? 'مطلبی با این مشخصات پیدا نشد.')) . '</p>';
+        if ($more) {
+            $after .= '<div class="pb-posts-more-wrap"><button type="button" class="pb-posts-more" hidden>' . htmlspecialchars((string) ($content['moreText'] ?? 'بیشتر')) . '</button></div>';
+        }
+        return '<div class="pb-posts-filter' . ($featured ? ' pb-posts--featured' : '') . '" data-pb-postfilter data-pp="' . $more . '">' . $tools . $html . $after . '</div>';
     }
 }
 
@@ -2142,6 +2225,7 @@ if (!function_exists('pbRenderPostsClassicInner')) {
             : "display:grid;grid-template-columns:repeat({$cols},1fr);{$gapCss}{$gridAlign}";
 
         $html = $onlyItems ? '' : "<div class=\"pb-posts-grid\" style=\"{$gridStyle}\">\n";
+        $pbPostIdx = 0;
         foreach ($posts as $post) {
             $url         = route('blog.show', $post->slug);
             $breakInside = $masonry ? 'break-inside:avoid;margin-bottom:20px' : '';
@@ -2189,7 +2273,7 @@ if (!function_exists('pbRenderPostsClassicInner')) {
                 ? 'display:flex;gap:14px;align-items:flex-start' . ($imgPos === 'right' ? ';flex-direction:row-reverse' : '')
                 : '';
 
-            $html .= "<article style=\"{$itemDisplay};{$breakInside};{$ps['boxCss']}\">{$imgHtml}{$bodyHtml}</article>\n";
+            $html .= "<article" . pbPostItemAttrs($post, $pbPostIdx++, $content) . " style=\"{$itemDisplay};{$breakInside};{$ps['boxCss']}\">{$imgHtml}{$bodyHtml}</article>\n";
         }
         if ($onlyItems) return $html;
         $html .= "</div>\n";
@@ -2248,6 +2332,7 @@ if (!function_exists('pbRenderPostsCardsInner')) {
 
         $html = $onlyItems ? '' : ("<div class=\"pb-posts-grid\" style=\"display:grid;grid-template-columns:repeat({$cols},1fr);{$gapCss}{$gridAlign}"
               . ($equalHeight ? ';align-items:stretch' : '') . "\">\n");
+        $pbPostIdx = 0;
         foreach ($posts as $post) {
             $url = route('blog.show', $post->slug);
 
@@ -2294,7 +2379,7 @@ if (!function_exists('pbRenderPostsCardsInner')) {
 
             $bodyStyle = 'padding:16px;' . $ps['contentPadCss'] . ($equalHeight ? 'flex:1;display:flex;flex-direction:column' : '');
 
-            $html .= "<article style=\"{$cardStyle}\">{$imgHtml}<div style=\"{$bodyStyle}\">{$metaHtml}{$titleHtml}{$excHtml}</div></article>\n";
+            $html .= "<article" . pbPostItemAttrs($post, $pbPostIdx++, $content) . " style=\"{$cardStyle}\">{$imgHtml}<div class=\"pb-post__body\" style=\"{$bodyStyle}\">{$metaHtml}{$titleHtml}{$excHtml}</div></article>\n";
         }
         if ($onlyItems) return $html;
         $html .= "</div>\n";
@@ -2993,6 +3078,10 @@ if (!function_exists('pbLoopRecordField')) {
                 case 'price':    return '';
                 case 'image':    return $m->featured_image ? asset('storage/' . $m->featured_image) : '';
                 case 'link':     return route('blog.show', $m->slug);
+                // ۲۰۲۶-۱۱-۰۸ — «قالب تک‌نوشته»: متن کامل، تاریخ شمسی، زمان مطالعه
+                case 'content':  return (string) ($m->content ?? '');
+                case 'jdate':    return $m->published_at ? \App\Support\JalaliDate::format($m->published_at) : '';
+                case 'readtime': return \App\Support\JalaliDate::faDigits((string) \App\Support\JalaliDate::readMinutes($m->content)) . ' دقیقه مطالعه';
             }
         } elseif ($source === 'products') {
             switch ($field) {
@@ -5033,8 +5122,9 @@ if (!function_exists('pbRenderWidget')) {
                        . "function buildToc(){"
                        . "var nav=document.getElementById(uid+'_nav');"
                        . "if(!nav)return;"
-                       . "var sel=levels.join(',');"
-                       . "var allH=Array.from(document.querySelectorAll(sel));"
+                       . "var scope=" . json_encode((string) ($content['scopeSelector'] ?? '')) . ";"
+                       . "var sel=scope?levels.map(function(l){return scope+' '+l;}).join(','):levels.join(',');"
+                       . "var allH=[];try{allH=Array.from(document.querySelectorAll(sel));}catch(e){}"
                        . "var self=document.getElementById(uid);"
                        . "var headings=allH.filter(function(h){return !h.closest('header')&&!h.closest('nav')&&!h.closest('.site__header')&&!(self&&self.contains(h));});"
                        . "if(!headings.length){nav.innerHTML='<div style=\"color:#9ca3af;font-size:13px;padding:4px 8px\">عنوانی در صفحه یافت نشد</div>';return;}"
@@ -5381,6 +5471,17 @@ if (!function_exists('pbRenderWidget')) {
                 // یک تابع خام PHP داخل @php است، نه یک Blade view — به‌جاش از
                 // helper سراسری view() استفاده می‌شه (از هر جای PHP کار می‌کنه).
                 $html .= view('artmentor::widgets.price-table', ['content' => $content, 'widget' => $widget])->render();
+                break;
+
+            // ویجت‌های «جلوه‌های تعاملی» (۲۰۲۶-۱۱-۰۷) — هر کدام فایل مستقل (قانون ۴.۷).
+            case 'scroll-sequence':
+            case 'gallery-3d':
+            case 'stacked-cards':
+            case 'dot-globe':
+            case 'back-to-top':
+            case 'post-content':
+            case 'reading-progress':
+                $html .= view('artmentor::widgets.' . $widget['widget'], ['content' => $content, 'widget' => $widget, 'loopRecord' => $loopRecord])->render();
                 break;
 
             case 'testimonial-carousel':
@@ -6053,12 +6154,24 @@ if (!function_exists('pbRenderWidget')) {
                        . "<i class=\"{$toggleIcon}\" id=\"{$uid}_toggle_icon\" data-icon-open=\"" . htmlspecialchars($toggleIcon, ENT_QUOTES) . "\" data-icon-close=\"" . htmlspecialchars($toggleIconClose, ENT_QUOTES) . "\"" . ($toggleIconHover ? " data-icon-hover=\"" . htmlspecialchars($toggleIconHover, ENT_QUOTES) . "\"" : '') . " style=\"font-size:{$toggleSizeCss}\"></i>"
                        . '</button>'
                        . '</div>'
-                       . "<div id=\"{$uid}_mobile_panel\" style=\"display:none;position:absolute;top:100%;" . ($toggleFullWidth ? 'right:0;left:0;' : 'left:0;min-width:220px;') . "background:{$mobileBg};z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:0 0 8px 8px;max-height:60vh;overflow:auto\">{$mobileHtml}</div>"
+                       // ۲۰۲۶-۱۱-۰۸ — حالت موبایل «کشوی کناری» (فایل مستقل widgets/nav-menu-drawer.blade.php)
+                       . ((($content['mobileMode'] ?? 'dropdown') === 'drawer')
+                           ? view('artmentor::widgets.nav-menu-drawer', ['uid' => $uid, 'items' => $menuItems, 'isActiveUrl' => $isActiveUrl, 'content' => $content])->render()
+                           : "<div id=\"{$uid}_mobile_panel\" style=\"display:none;position:absolute;top:100%;" . ($toggleFullWidth ? 'right:0;left:0;' : 'left:0;min-width:220px;') . "background:{$mobileBg};z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:0 0 8px 8px;max-height:60vh;overflow:auto\">{$mobileHtml}</div>")
                        . '<script>'
                        . '(function(){'
                        . 'var root=document.getElementById(' . json_encode($uid) . ');if(!root)return;'
                        . 'var toggleBtn=document.getElementById(' . json_encode("{$uid}_toggle") . ');'
                        . 'var panel=document.getElementById(' . json_encode("{$uid}_mobile_panel") . ');'
+                       // «کشوی کناری»: باز/بستن با کلاس is-open، بستن با پس‌زمینه/دکمه/Esc/کلیک لینک، قفل اسکرول بدنه
+                       . 'var drawer=document.getElementById(' . json_encode("{$uid}_drawer") . ');'
+                       . 'if(drawer&&toggleBtn){document.body.appendChild(drawer);var dPanel=drawer.querySelector(".pb-nm-drawer__panel");'
+                       . 'var setD=function(on){drawer.classList.toggle("is-open",on);drawer.setAttribute("aria-hidden",on?"false":"true");document.body.classList.toggle("pb-nm-locked",on);toggleBtn.setAttribute("aria-expanded",on?"true":"false");if(on)setTimeout(function(){dPanel.focus({preventScroll:true});},50);else toggleBtn.focus({preventScroll:true});};'
+                       . 'toggleBtn.addEventListener("click",function(){setD(!drawer.classList.contains("is-open"));});'
+                       . 'drawer.querySelectorAll("[data-nm-close],.pb-nm-drawer__link,.pb-nm-drawer__cta").forEach(function(n){n.addEventListener("click",function(){setD(false);});});'
+                       . 'document.addEventListener("keydown",function(e){if(e.key==="Escape"&&drawer.classList.contains("is-open"))setD(false);});'
+                       . 'window.matchMedia("(min-width:' . ($breakpointPx ?: 1024) . 'px)").addEventListener("change",function(m){if(m.matches)setD(false);});'
+                       . 'return;}'
                        . 'var icon=document.getElementById(' . json_encode("{$uid}_toggle_icon") . ');'
                        . "var activeColor=" . json_encode($toggleColorActive) . ';'
                        . "var normalColor=" . json_encode($toggleColor) . ';'
@@ -6215,6 +6328,44 @@ if (!function_exists('pbRenderWidget')) {
 
 // ── MAIN RECURSIVE CONTAINER RENDERER ────────────────────────────────────
 if (!function_exists('renderContainer')) {
+    /**
+     * data-attributeهای جلوه‌های حرکتی کانتینر که runtime سایت می‌خواند (۲۰۲۶-۱۱-۰۷):
+     * افکت ماوس (🐛 قبلاً فقط در کانواس اجرا می‌شد، روی سایت هیچ خروجی نداشت) + بازتاب نور،
+     * پس‌زمینه بعد از اسکرول، خط پیشرفت اسکرول، متغیر اسکرول، کلاس وسط صفحه.
+     * runtime: partials/widget-runtime/scripts.blade.php
+     *
+     * @param  array<string, mixed>  $me  advanced.motionEffects
+     */
+    function pbContainerScrollFxAttrs(array $me): string {
+        $a = '';
+        $j = fn (array $v) => htmlspecialchars(json_encode($v, JSON_UNESCAPED_UNICODE), ENT_QUOTES);
+        $mouse = $me['mouse'] ?? [];
+        if (!empty($mouse['enabled'])) {
+            $a .= " data-pb-mouse='" . $j([
+                'effect' => in_array($mouse['effect'] ?? 'tilt', ['tilt', 'move', 'scale'], true) ? ($mouse['effect'] ?? 'tilt') : 'tilt',
+                'speed' => (float) ($mouse['speed'] ?? 1),
+                'hover' => !empty($mouse['hoverOnly']),
+                'glare' => !empty($mouse['glare']) ? (string) ($mouse['glareColor'] ?? 'rgba(255,200,150,.14)') : '',
+            ]) . "'";
+        }
+        $sb = $me['scrollBg'] ?? [];
+        if (!empty($sb['enabled'])) {
+            $a .= ' data-pb-scrollbg="' . (int) ($sb['offset'] ?? 40) . '"';
+            $a .= " data-pb-scrollbg-v='" . $j(['color' => (string) ($sb['color'] ?? ''), 'blur' => (float) ($sb['blur'] ?? 0)]) . "'";
+        }
+        $sp = $me['scrollProgress'] ?? [];
+        if (!empty($sp['enabled'])) {
+            $a .= " data-pb-progress='" . $j([
+                'side' => ($sp['side'] ?? 'right') === 'left' ? 'left' : 'right',
+                'offset' => (float) ($sp['offset'] ?? 28), 'width' => max(1, (float) ($sp['width'] ?? 1)),
+                'color' => (string) ($sp['color'] ?? '#ff6a00'), 'track' => (string) ($sp['trackColor'] ?? 'rgba(255,255,255,.08)'),
+            ]) . "'";
+        }
+        if (!empty(($me['scrollVar'] ?? [])['enabled'])) $a .= ' data-pb-scrollvar="1"';
+        if (!empty(($me['centerClass'] ?? [])['enabled'])) $a .= ' data-pb-center="1"';
+        return $a;
+    }
+
     function renderContainer(array $container, int $depth = 0, array $parentCtx = [], $parentAlign = null, ?array $loopRecord = null): string {
         $maxDepth = config('builder.max_nesting_depth', 10);
         if ($depth > $maxDepth) {
@@ -6287,7 +6438,7 @@ if (!function_exists('renderContainer')) {
         $html .= ' data-container-id="' . htmlspecialchars($id) . '"';
         $html .= ' class="' . $allClass . '"';
         $html .= ' style="' . $inlineStyle . '"';
-        $html .= $customDataAttrs . $entranceAttrs . $parallaxAttrs;
+        $html .= $customDataAttrs . $entranceAttrs . $parallaxAttrs . pbContainerScrollFxAttrs($adv['motionEffects'] ?? []);
         $html .= ">\n";
 
         // Video background

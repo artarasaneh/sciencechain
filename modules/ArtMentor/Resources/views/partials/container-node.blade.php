@@ -955,6 +955,11 @@
                                         <div x-html="renderWidgetHTML({{ $childVar }})"></div>
                                     </template>
 
+                                    <!-- ══ جلوه‌های تعاملی (scroll-sequence / gallery-3d / stacked-cards / dot-globe) ══ -->
+                                    <template x-if="['scroll-sequence','gallery-3d','stacked-cards','dot-globe','back-to-top','post-content','reading-progress'].includes({{ $childVar }}.widget)">
+                                        <div x-html="renderWidgetHTML({{ $childVar }})"></div>
+                                    </template>
+
                                     <!-- ══ TESTIMONIAL CAROUSEL ══ -->
                                     <template x-if="{{ $childVar }}.widget === 'testimonial-carousel'">
                                         <div x-html="renderWidgetHTML({{ $childVar }})"></div>

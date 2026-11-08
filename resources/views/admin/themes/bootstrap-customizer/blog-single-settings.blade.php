@@ -55,6 +55,23 @@
 <div class="pbc-page" data-page="blog-single-settings">
     <div class="pbc-crumb" data-goto="blog"><i class="ti ti-arrow-big-right-lines"></i><span>وبلاگ - تنظیمات برای هر نوشته</span></div>
 
+    {{-- ۲۰۲۶-۱۱-۰۸ — «قالب تک‌نوشته (آرت‌منتور)»: با انتخاب یک برگه‌ی آرت‌منتوری، همه‌ی نوشته‌ها با همان برگه
+         نمایش داده می‌شوند (ویجت‌های پویا: عنوان/تاریخ شمسی/زمان مطالعه/تصویر/«محتوای نوشته»/«مرتبط با نوشته‌ی
+         جاری») و بقیه‌ی تنظیمات این صفحه فقط برای قالب پیش‌فرض است. App\Support\BlogSingleSettings::templatePageId() --}}
+    @if($settings['blog_single_template_pages']->isNotEmpty())
+    <div class="pbc-field">
+        <div class="pbc-field-label">
+            <span style="white-space:nowrap">قالب تک‌نوشته</span>
+            <select class="pbc-select" id="pbcBlogSingleTemplate" style="width:150px">
+                <option value="" @selected($settings['blog_single_template'] === '')>~ پیش‌فرض قالب ~</option>
+                @foreach($settings['blog_single_template_pages'] as $bsTplP)
+                    <option value="page:{{ $bsTplP->id }}" @selected($settings['blog_single_template'] === 'page:' . $bsTplP->id)>{{ $bsTplP->title }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+    @endif
+
     @php
         $bcBlogSingleFeaturesCol1 = ['featured-image' => 'تصویر نوشته', 'author' => 'نویسنده', 'categories' => 'دسته بندی ها', 'prev-next' => 'مطالب قبلی و بعدی'];
         $bcBlogSingleFeaturesCol2 = ['date' => 'تاریخ', 'tags' => 'برچسب ها', 'views' => 'بازدید پست'];

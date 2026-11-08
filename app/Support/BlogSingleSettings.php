@@ -32,6 +32,22 @@ namespace App\Support;
  */
 class BlogSingleSettings
 {
+    /**
+     * ۲۰۲۶-۱۱-۰۸ — «قالب تک‌نوشته (آرت‌منتور)»: شناسه‌ی برگه‌ی آرت‌منتوری که همه‌ی نوشته‌ها با آن نمایش داده
+     * می‌شوند (null = قالب پیش‌فرض). پیش‌نمایش زنده‌ی کاستومایزر (فقط مدیر): ?bs_pv_single_tpl=page:N|''.
+     * مصرف: App\Http\Controllers\Front\PostController::show() ⇒ artmentor::single-post
+     */
+    public static function templatePageId(): ?int
+    {
+        $v = (string) self::get('template', '');
+        $req = request();
+        if ($req->has('bs_pv_single_tpl') && auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin'])) {
+            $v = (string) $req->query('bs_pv_single_tpl', '');
+        }
+
+        return preg_match('/^page:(\d+)$/', $v, $m) ? (int) $m[1] : null;
+    }
+
     private static function get(string $key, mixed $default = null): mixed
     {
         return \App\Models\Setting::get('bootstrap_theme_blog_single_' . $key, $default);

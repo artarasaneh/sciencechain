@@ -39,6 +39,15 @@ import interact from 'interactjs';
 // طبق قانون ۴.۷ RULES.md — اولین ویجت آرت‌منتور که منطق JS‌ش به یک ماژول
 // ES مستقل منتقل شده (به‌جای تلنبار شدن داخل همین فایل مونولیتیک).
 import * as PriceTableWidget from './widgets/price-table.js';
+// ویجت‌های «جلوه‌های تعاملی» (۲۰۲۶-۱۱-۰۷) — هر کدام ماژول مستقل (قانون ۴.۷).
+import * as ScrollSequenceWidget from './widgets/scroll-sequence.js';
+import * as Gallery3dWidget from './widgets/gallery-3d.js';
+import * as StackedCardsWidget from './widgets/stacked-cards.js';
+import * as DotGlobeWidget from './widgets/dot-globe.js';
+import * as BackToTopWidget from './widgets/back-to-top.js';
+import * as PostContentWidget from './widgets/post-content.js';
+import * as ReadingProgressWidget from './widgets/reading-progress.js';
+const EFFECT_WIDGETS = { 'post-content': PostContentWidget, 'reading-progress': ReadingProgressWidget, 'scroll-sequence': ScrollSequenceWidget, 'gallery-3d': Gallery3dWidget, 'stacked-cards': StackedCardsWidget, 'dot-globe': DotGlobeWidget, 'back-to-top': BackToTopWidget };
 import { tsParticles } from 'tsparticles-engine';
 import { loadFull } from 'tsparticles';
 // ادامه ۱۶۹ — ویجت «HTML»: باکس کد با شماره‌خط/مکان‌نمای واقعی، دقیقاً
@@ -1183,6 +1192,8 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // ۲۰۲۶-۰۹-۲۹ — بازطراحی کامل ویجت «جدول قیمت»، هر دو تب محتوا و
             // استایل (۱۰ آکاردئون جمعاً) در یک گروه — طبق قانون «فقط یک
             // آکاردئونی در کل پنل، نه فقط داخل یک تب» (مستند در فرم widget).
+            // ویجت‌های «جلوه‌های تعاملی» (۲۰۲۶-۱۱-۰۷)
+            ['fxMain', 'fxMedia', 'fxItems', 'fxLayout', 'fxColors', 'fxHint', 'fxLoader'],
             ['ptHeader', 'ptPrice', 'ptFeatures', 'ptFooter', 'ptRibbon',
              'ptStyleBg', 'ptStyleHeader', 'ptStylePrice', 'ptStyleFeatures', 'ptStyleFooter', 'ptStyleRibbon'],
         ],
@@ -3841,8 +3852,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     conditionalDisplay: { enabled: false, rules: [] },
                     motionEffects: {
                         scroll:   { enabled: false, direction: 'vertical', speed: 4, viewportStart: 0, viewportEnd: 100 },
-                        mouse:    { enabled: false, effect: 'tilt', speed: 1 },
+                        mouse:    { enabled: false, effect: 'tilt', speed: 1, hoverOnly: false, glare: false, glareColor: 'rgba(255,200,150,.14)' },
                         sticky:   'none',
+                        // ۲۰۲۶-۱۱-۰۷ — جلوه‌های اسکرولی عمومی کانتینر (تصمیم کاربر؛ طرح Orange Squre):
+                        scrollBg:       { enabled: false, offset: 40, color: 'rgba(11,11,12,.72)', blur: 14 },
+                        scrollProgress: { enabled: false, side: 'right', offset: 28, width: 1, color: '#ff6a00', trackColor: 'rgba(255,255,255,.08)' },
+                        scrollVar:      { enabled: false },
+                        centerClass:    { enabled: false },
                         entrance: { animation: 'none', duration: 1000, delay: 0 }
                     },
                     blockReveal: { enabled: false, type: 'reveal-left', color: '#1967d2' },
@@ -4482,6 +4498,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             if (this.selected && this.selected.type === 'widget') {
                 this.backfillWidgetFields(this.selected);
             }
+            if (this.selected && this.selected.type === 'container') {
+                this.backfillContainerMotion(this.selected);
+            }
             if (this.selected && this.selected.type === 'container' && this.selected.layout &&
                 (this.selected.layout.containerType === 'loop-grid' || this.selected.layout.containerType === 'loop-carousel')) {
                 this.backfillLoopGridFields(this.selected);
@@ -4499,6 +4518,25 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // می‌کنه (قانون ۴.۴ RULES.md) — پنل ساکت «غیرفعال» به نظر می‌رسه.
         // ??= نوپ‌ـه برای کانتینرهای تازه (defaultLoopGridQueryFields از قبل
         // پرشون کرده).
+        /**
+         * کانتینرهای ذخیره‌شده قبل از ۲۰۲۶-۱۱-۰۷ فیلدهای جدید «جلوه‌ها» را ندارند؛ بدون این،
+         * x-model روی undefined در پنل پیشرفته throw می‌کند (قانون ۴.۴).
+         */
+        backfillContainerMotion(container) {
+            const adv = container.advanced;
+            if (!adv) return;
+            adv.motionEffects ??= {};
+            const me = adv.motionEffects;
+            me.mouse ??= { enabled: false, effect: 'tilt', speed: 1 };
+            me.mouse.hoverOnly ??= false;
+            me.mouse.glare ??= false;
+            me.mouse.glareColor ??= 'rgba(255,200,150,.14)';
+            me.scrollBg ??= { enabled: false, offset: 40, color: 'rgba(11,11,12,.72)', blur: 14 };
+            me.scrollProgress ??= { enabled: false, side: 'right', offset: 28, width: 1, color: '#ff6a00', trackColor: 'rgba(255,255,255,.08)' };
+            me.scrollVar ??= { enabled: false };
+            me.centerClass ??= { enabled: false };
+        },
+
         backfillLoopGridFields(container) {
             const lg = container.loopGrid;
             if (!lg) return;
@@ -5365,6 +5403,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // فقط شکل جدیدِ تک‌کارتی رو تضمین می‌کنه.
             if (widget.widget === 'price-table') {
                 PriceTableWidget.backfillContent(widget.content);
+            }
+            if (EFFECT_WIDGETS[widget.widget]) {
+                EFFECT_WIDGETS[widget.widget].backfillContent(widget.content);
             }
         },
 
@@ -6643,6 +6684,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             // modules/ArtMentor/Resources/js/widgets/price-table.js منتقل شده.
             if (widget.widget === 'price-table') {
                 return PriceTableWidget.renderHTML(widget);
+            }
+            if (EFFECT_WIDGETS[widget.widget]) {
+                return EFFECT_WIDGETS[widget.widget].renderHTML(widget);
             }
             // ── Testimonial Carousel ──────────────────────────────────────────
             if (widget.widget === 'testimonial-carousel') {
@@ -8665,6 +8709,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     readMoreText: 'مطالعه بیشتر این مقاله »',
                     openInNewTab: false,
                     metaItems: [{ type: 'date' }, { type: 'author' }],
+                    // ۲۰۲۶-۱۱-۰۷ — فیلتر دسته‌ها/جستجو/نوشته‌ی ویژه/«بیشتر» (pbPostsFilterWrap)
+                    filterBar: false, filterAllLabel: 'همه', searchBox: false, searchPlaceholder: 'جستجو',
+                    relatedToCurrent: false, featuredFirst: false, clientPerPage: 0, moreText: 'بیشتر', emptyText: 'مطلبی با این مشخصات پیدا نشد.', cardTilt: false, cardGlareColor: 'rgba(255,210,170,.12)', cardEntrance: '',
                     metaSeparator: '',
                     // آکاردئون «کوئری» — عیناً شکل selected.loopGrid (شبکه
                     // حلقه) تا pbLoopGridQuery() PHP بدون تغییر مستقیم روی
@@ -9134,6 +9181,13 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // طبق قانون ۴.۷ RULES.md — دیتای پیش‌فرض این ویجت به
                 // modules/ArtMentor/Resources/js/widgets/price-table.js منتقل شده.
                 'price-table': PriceTableWidget.defaultContent(),
+                'scroll-sequence': ScrollSequenceWidget.defaultContent(),
+                'gallery-3d': Gallery3dWidget.defaultContent(),
+                'stacked-cards': StackedCardsWidget.defaultContent(),
+                'dot-globe': DotGlobeWidget.defaultContent(),
+                'back-to-top': BackToTopWidget.defaultContent(),
+                'post-content': PostContentWidget.defaultContent(),
+                'reading-progress': ReadingProgressWidget.defaultContent(),
                 'testimonial-carousel': {
                     items:[
                         {name:'علی محمدی',  role:'مدیرعامل',        avatar:'', text:'این محصول کاملاً کار ما را متحول کرد. کیفیت بی‌نظیر و پشتیبانی عالی دارد.', rating:5},
@@ -9171,6 +9225,9 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // با «ترازبندی دکمه» مستقل (toggleAlign، جدا از align که
                 // فقط برای چیدمان خودِ آیتم‌های منوئه) تبدیل شد.
                 'nav-menu': {
+                    // ۲۰۲۶-۱۱-۰۸ — حالت موبایل: 'dropdown' (قبلی) | 'drawer' «کشوی کناری» (widgets/nav-menu-drawer.blade.php)
+                    mobileMode: 'dropdown', drawerSide: 'right', drawerLogo: '', drawerLogo2: '', drawerLogoLink: '/',
+                    drawerCtaText: '', drawerCtaUrl: '', drawerBg: '#160a04', drawerAccent: '#ff6a00', drawerLinkColor: 'rgba(255,255,255,.82)',
                     menuLocation: 'main_menu',
                     layout: 'horizontal', align: 'right',
                     pointer: 'underline', pointerAnimation: 'grow',
@@ -9541,6 +9598,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 'cart-menu':'سبد خرید منو', 'shop-pages':'صفحه‌های فروشگاه',
                 products:'محصولات', 'products-pro':'محصولات حرفه‌ای',
                 form:'فرم تماس', login:'ورود', cta:'CTA', 'price-table':'جدول قیمت', 'testimonial-carousel':'کاروسل نظرات',
+                'scroll-sequence':'سکانس اسکرول', 'gallery-3d':'گالری سه‌بعدی', 'stacked-cards':'کارت‌های پشته‌ای', 'dot-globe':'کره‌ی نقطه‌ای', 'back-to-top':'بازگشت به بالا', 'post-content':'محتوای نوشته', 'reading-progress':'نوار پیشرفت مطالعه',
                 toc:'فهرست مطالب',
                 'site-logo':'لوگو سایت', 'nav-menu':'منوی ناوبری',
                 'search-bar':'نوار جستجو', 'header-cart':'سبد خرید',

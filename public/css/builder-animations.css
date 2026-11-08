@@ -36,6 +36,15 @@
 .pb-anim-zoomIn     { animation: pb-zoomIn      0.6s ease-out both; }
 .pb-anim-slideInUp  { animation: pb-slideInUp   0.6s ease-out both; overflow: hidden; }
 
+/* ۲۰۲۶-۱۱-۰۷ — «ظهور نرم» و «برخاستن سه‌بعدی» (هم‌ارز data-reveal و ورود کارت‌های خدمات طرح Orange Squre).
+   تا قبل از ورود به دید پنهان‌اند (بقیه‌ی انیمیشن‌ها رفتار قبلی خود را حفظ می‌کنند). */
+@keyframes pb-softReveal { from { opacity: 0; transform: translate3d(0, 28px, 0); } to { opacity: 1; transform: none; } }
+@keyframes pb-riseIn { from { opacity: 0; transform: translate3d(0, 70px, 0) rotateX(-18deg); } to { opacity: 1; transform: none; } }
+[data-entrance="softReveal"]:not(.pb-anim-softReveal), [data-entrance="riseIn"]:not(.pb-anim-riseIn) { opacity: 0; }
+.pb-anim-softReveal { animation: pb-softReveal 1.1s cubic-bezier(.16, 1, .3, 1) both; }
+.pb-anim-riseIn { animation: pb-riseIn 1.2s cubic-bezier(.16, 1, .3, 1) both; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: reduce) { [data-entrance="softReveal"], [data-entrance="riseIn"] { opacity: 1 !important; animation: none !important; } }
+
 /* ── BLOCK REVEAL OVERLAY PANELS ────────────────────────────── */
 .pb-reveal-left,
 .pb-reveal-right,

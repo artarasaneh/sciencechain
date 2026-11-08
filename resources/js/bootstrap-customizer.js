@@ -1632,7 +1632,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initBlogArchiveSettingsSection({ draft, sendPreview, iframe, wireTextGridDropdown, wireNumRangePair, wirePillToggle, openIconPicker, BLOG_ARCHIVE_PATTERNS, renderBlogPatternTile, blogPatternLabel });
 
     // طبق قانون ۴.۱۰ RULES.md — sections/blog-single-settings.js (همین نقطه، همون ترتیب listenerها)
-    initBlogSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle });
+    initBlogSingleSettingsSection({ draft, sendPreview, wireTextGridDropdown, wirePillToggle, iframe });
 
     // طبق قانون ۴.۱۰ RULES.md — sections/blog-search.js (همین نقطه، همون ترتیب listenerها)
     initBlogSearchSection({ draft, sendPreview, wireTextGridDropdown, wireNumRangePair });
