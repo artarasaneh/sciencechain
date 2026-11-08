@@ -1911,7 +1911,7 @@ if (!function_exists('pbPostsStyleCss')) {
             $btnDecls[] = 'padding:' . ((($bpad['top'] ?? 0)) ?: 0) . $pu . ' ' . ((($bpad['right'] ?? 0)) ?: 0) . $pu . ' ' . ((($bpad['bottom'] ?? 0)) ?: 0) . $pu . ' ' . ((($bpad['left'] ?? 0)) ?: 0) . $pu;
         }
         $btnCss = $btnDecls ? implode(';', $btnDecls) . ';' : '';
-        $btnAlign = in_array($ps['btnAlign'] ?? '', ['right', 'center', 'left', 'justify'], true) ? $ps['btnAlign'] : '';
+        $btnAlign = in_array($ps['btnAlign'] ?? '', ['right', 'center', 'left', 'justify'], true) ? ($ps['btnAlign'] ?? '') : '';
 
         // صفحه‌گذاری — «دیگر پیام ارسال نمی‌شود».
         $nmDecls = [];
@@ -1942,7 +1942,7 @@ if (!function_exists('pbRenderPostsPagination')) {
         $hasMore = ($page * $perPage) < $total;
         $p = (array) ($content['pagination'] ?? []);
         $ps = pbPostsStyleCss((array) ($content['postsStyle'] ?? []));
-        $align = $ps['btnAlign'] ?: (in_array($p['align'] ?? '', ['right', 'center', 'left'], true) ? $p['align'] : 'center');
+        $align = $ps['btnAlign'] ?: (in_array($p['align'] ?? '', ['right', 'center', 'left'], true) ? ($p['align'] ?? '') : 'center');
 
         if ($type === 'load-more' || $type === 'infinite-scroll') {
             return pbRenderPostsAjaxPagination($type, $p, $id, $page, $perPage, $align, $hasMore, $ps);
@@ -2018,7 +2018,7 @@ if (!function_exists('pbRenderPostsAjaxPagination')) {
     function pbRenderPostsAjaxPagination(string $type, array $p, string $id, int $page, int $perPage, string $align, bool $hasMore, array $ps = []): string
     {
         $spinner     = !empty($p['spinner'] ?? true);
-        $noMoreAlign = in_array($p['noMoreAlign'] ?? '', ['right', 'center', 'left', 'justify'], true) ? $p['noMoreAlign'] : 'center';
+        $noMoreAlign = in_array($p['noMoreAlign'] ?? '', ['right', 'center', 'left', 'justify'], true) ? ($p['noMoreAlign'] ?? '') : 'center';
         $noMoreMsg   = !empty($p['noMoreCustomEnabled'])
             ? htmlspecialchars($p['noMoreMessage'] ?? 'پست دیگری برای نمایش وجود ندارد')
             : 'پست دیگری برای نمایش وجود ندارد';
@@ -2095,12 +2095,12 @@ if (!function_exists('pbRenderPostsClassicInner')) {
     {
         $cols        = max(1, min((int) ($content['columns'] ?? 3), 6));
         $perPage     = max(1, min((int) ($content['postsPerPage'] ?? 6), 100));
-        $imgPos      = in_array($content['imagePosition'] ?? 'top', ['top', 'left', 'right', 'none'], true) ? $content['imagePosition'] : 'top';
+        $imgPos      = in_array($content['imagePosition'] ?? 'top', ['top', 'left', 'right', 'none'], true) ? ($content['imagePosition'] ?? 'top') : 'top';
         $masonry     = !empty($content['masonry']);
         $imgRes      = $content['imageResolution'] ?? 'medium';
         $imgWidthPct = max(0, min(100, (int) ($content['imageWidth'] ?? 100)));
         $showTitle   = ($content['showTitle'] ?? true) !== false;
-        $titleTag    = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? $content['titleTag'] : 'h3';
+        $titleTag    = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? ($content['titleTag'] ?? 'h3') : 'h3';
         $showExcerpt = ($content['showExcerpt'] ?? true) !== false;
         $excLen      = max(1, (int) ($content['excerptLength'] ?? 25));
         $showReadMore = ($content['showReadMore'] ?? true) !== false;
@@ -2209,7 +2209,7 @@ if (!function_exists('pbRenderPostsCardsInner')) {
         $imgRes      = $content['imageResolution'] ?? 'medium';
         $imgWidthPct = max(0, min(100, (int) ($content['imageWidth'] ?? 100)));
         $showTitle   = ($content['showTitle'] ?? true) !== false;
-        $titleTag    = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? $content['titleTag'] : 'h3';
+        $titleTag    = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? ($content['titleTag'] ?? 'h3') : 'h3';
         $showExcerpt = ($content['showExcerpt'] ?? true) !== false;
         $excLen      = max(1, (int) ($content['excerptLength'] ?? 25));
         $showReadMore = ($content['showReadMore'] ?? true) !== false;
@@ -2312,7 +2312,7 @@ if (!function_exists('pbRenderPostsFullContentInner')) {
         $rowGapUnit    = $content['rowGap']['unit'] ?? 'px';
         $showThumbnail = !empty($content['showThumbnail']);
         $showTitle     = ($content['showTitle'] ?? true) !== false;
-        $titleTag      = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? $content['titleTag'] : 'h3';
+        $titleTag      = preg_match('/^(h[1-6]|div|span|p)$/', (string) ($content['titleTag'] ?? 'h3')) ? ($content['titleTag'] ?? 'h3') : 'h3';
         $newTab        = !empty($content['openInNewTab']);
         $metaItems     = is_array($content['metaItems'] ?? null) ? $content['metaItems'] : [];
         $metaSep       = (string) ($content['metaSeparator'] ?? '');
@@ -4670,7 +4670,7 @@ if (!function_exists('pbRenderWidget')) {
                 $carGap      = max(0, (int)($content['gap'] ?? 16));
                 $carHeight   = (int)($content['height']       ?? 220);
                 $carRadius   = (int)($content['borderRadius'] ?? 8);
-                $carFit      = in_array($content['objectFit'] ?? 'cover', ['cover','contain','fill']) ? $content['objectFit'] : 'cover';
+                $carFit      = in_array($content['objectFit'] ?? 'cover', ['cover','contain','fill']) ? ($content['objectFit'] ?? 'cover') : 'cover';
                 $carAutoplay = ($content['autoplay'] ?? true) !== false;
                 $carSpeed    = max(500, (int)($content['autoplaySpeed'] ?? 3000));
                 $carPauseHov = ($content['pauseOnHover'] ?? true) !== false;
@@ -4743,19 +4743,19 @@ if (!function_exists('pbRenderWidget')) {
                 // (همون محدودیت مستندشده‌ی قبلی برای انیمیشن ورود همین ویجت).
                 $slHeightVal  = $content['height']['value'] ?? 100;
                 $slHeightUnit = $content['height']['unit']  ?? 'vh';
-                $slTransition   = in_array($content['transition'] ?? 'fade', ['slide','fade']) ? $content['transition'] : 'fade';
+                $slTransition   = in_array($content['transition'] ?? 'fade', ['slide','fade']) ? ($content['transition'] ?? 'fade') : 'fade';
                 $slTransSpeed   = max(100, (int)($content['transitionSpeed'] ?? 500));
-                $slEntrance     = in_array($content['entranceAnimation'] ?? 'up', ['none','up','down','right','left','zoom']) ? $content['entranceAnimation'] : 'up';
+                $slEntrance     = in_array($content['entranceAnimation'] ?? 'up', ['none','up','down','right','left','zoom']) ? ($content['entranceAnimation'] ?? 'up') : 'up';
                 $slAutoplay     = ($content['autoplay'] ?? true) !== false;
                 $slSpeed        = max(500, (int)($content['autoplaySpeed'] ?? 5000));
                 $slPauseHover   = ($content['pauseOnHover'] ?? true) !== false;
                 $slPauseInteract= ! empty($content['pauseOnInteraction']);
                 $slInfinite     = ($content['infinite'] ?? true) !== false && $slCount > 1;
-                $slNavigation   = in_array($content['navigation'] ?? 'arrows-dots', ['arrows-dots','arrows','dots','none']) ? $content['navigation'] : 'arrows-dots';
+                $slNavigation   = in_array($content['navigation'] ?? 'arrows-dots', ['arrows-dots','arrows','dots','none']) ? ($content['navigation'] ?? 'arrows-dots') : 'arrows-dots';
                 $slArrows       = in_array($slNavigation, ['arrows-dots','arrows']);
                 $slDots         = in_array($slNavigation, ['arrows-dots','dots']);
                 $slTitleTag       = in_array($content['titleTag']       ?? 'div', ['h1','h2','h3','h4','h5','h6','div','span','p']) ? $content['titleTag']       : 'div';
-                $slDescriptionTag = in_array($content['descriptionTag'] ?? 'div', ['h1','h2','h3','h4','h5','h6','div','span','p']) ? $content['descriptionTag'] : 'div';
+                $slDescriptionTag = in_array($content['descriptionTag'] ?? 'div', ['h1','h2','h3','h4','h5','h6','div','span','p']) ? ($content['descriptionTag'] ?? 'div') : 'div';
                 $slUid = 'slides_' . substr($id, 0, 12);
                 $heightCss = $slHeightVal . $slHeightUnit;
 
@@ -4772,9 +4772,9 @@ if (!function_exists('pbRenderWidget')) {
                     $btnLink     = htmlspecialchars($s['buttonLink'] ?? '#');
 
                     $custom = ! empty($s['customStyle']);
-                    $hAlign     = ($custom && in_array($s['hAlign'] ?? '', ['right','center','left'])) ? $s['hAlign'] : 'center';
-                    $vAlign     = ($custom && in_array($s['vAlign'] ?? '', ['top','middle','bottom'])) ? $s['vAlign'] : 'middle';
-                    $textAlign  = ($custom && in_array($s['textAlign'] ?? '', ['right','center','left'])) ? $s['textAlign'] : 'center';
+                    $hAlign     = ($custom && in_array($s['hAlign'] ?? '', ['right','center','left'])) ? ($s['hAlign'] ?? '') : 'center';
+                    $vAlign     = ($custom && in_array($s['vAlign'] ?? '', ['top','middle','bottom'])) ? ($s['vAlign'] ?? '') : 'middle';
+                    $textAlign  = ($custom && in_array($s['textAlign'] ?? '', ['right','center','left'])) ? ($s['textAlign'] ?? '') : 'center';
                     $contentColor = ($custom && ! empty($s['contentColor'])) ? htmlspecialchars($s['contentColor']) : '#ffffff';
                     $alignItemsMap = ['right' => 'flex-end', 'center' => 'center', 'left' => 'flex-start'];
                     $justifyMap    = ['top' => 'flex-start', 'middle' => 'center', 'bottom' => 'flex-end'];
@@ -4885,8 +4885,8 @@ if (!function_exists('pbRenderWidget')) {
                 $rmBtnTxt   = htmlspecialchars($content['btnTextColor'] ?? '#ffffff');
                 $rmTxtClr   = htmlspecialchars($content['textColor']   ?? '#374151');
                 $rmFontSize = (int)($content['fontSize'] ?? 14);
-                $rmAlign    = in_array($content['align'] ?? 'right', ['right','center','left']) ? $content['align'] : 'right';
-                $rmBtnAlign = in_array($content['btnAlign'] ?? 'right', ['right','center','left']) ? $content['btnAlign'] : 'right';
+                $rmAlign    = in_array($content['align'] ?? 'right', ['right','center','left']) ? ($content['align'] ?? 'right') : 'right';
+                $rmBtnAlign = in_array($content['btnAlign'] ?? 'right', ['right','center','left']) ? ($content['btnAlign'] ?? 'right') : 'right';
                 $rmUid      = 'rm_' . substr($id, 0, 12);
                 $html .= "<div>"
                        . "<div id=\"{$rmUid}_preview\" style=\"font-size:{$rmFontSize}px;color:{$rmTxtClr};text-align:{$rmAlign};margin-bottom:8px;line-height:1.7\">{$rmPreview}</div>"
@@ -6398,8 +6398,8 @@ if (!function_exists('renderContainer')) {
             // from pbBuildResponsiveCss()'s loop-grid branch as real @media
             // rules, since a plain inline style can't be breakpoint-aware.
             $lgCols   = (int) ($l['gridCols'] ?? 3);
-            $lgRowGap = (($l['gridRowGap'] ?? '') !== '') ? $l['gridRowGap'] : '0';
-            $lgColGap = (($l['gridColGap'] ?? '') !== '') ? $l['gridColGap'] : '0';
+            $lgRowGap = (($l['gridRowGap'] ?? '') !== '') ? ($l['gridRowGap'] ?? '') : '0';
+            $lgColGap = (($l['gridColGap'] ?? '') !== '') ? ($l['gridColGap'] ?? '') : '0';
             $lgLoopGrid = $container['loopGrid'] ?? [];
             // ادامه ۱۸۲ — همون محدودیت/توضیح CSS-columns masonry که در
             // childrenAreaStyle() (pagebuilder.js) مستند شده.
@@ -6561,7 +6561,7 @@ if (!function_exists('pbRenderLoopPagination')) {
         if ($type === 'none') return '';
         $hasMore = ($page * $perPage) < $total;
         $p = (array) ($loopGrid['pagination'] ?? []);
-        $align = in_array($p['align'] ?? '', ['right', 'center', 'left'], true) ? $p['align'] : 'center';
+        $align = in_array($p['align'] ?? '', ['right', 'center', 'left'], true) ? ($p['align'] ?? '') : 'center';
 
         if ($type === 'load-more' || $type === 'infinite-scroll') {
             return pbRenderLoopAjaxPagination($type, $p, $id, $page, $perPage, $align, $hasMore);
@@ -6639,7 +6639,7 @@ if (!function_exists('pbRenderLoopAjaxPagination')) {
     // واقعی هم داره، اسکرول‌بی‌نهایت یک sentinel نامرئی (IntersectionObserver).
     function pbRenderLoopAjaxPagination(string $type, array $p, string $id, int $page, int $perPage, string $align, bool $hasMore): string {
         $spinner = !empty($p['spinner'] ?? true);
-        $noMoreAlign = in_array($p['noMoreAlign'] ?? '', ['right', 'center', 'left'], true) ? $p['noMoreAlign'] : 'center';
+        $noMoreAlign = in_array($p['noMoreAlign'] ?? '', ['right', 'center', 'left'], true) ? ($p['noMoreAlign'] ?? '') : 'center';
         $noMoreMsg  = !empty($p['noMoreCustomEnabled'])
             ? htmlspecialchars($p['noMoreMessage'] ?? 'پست دیگری برای نمایش وجود ندارد')
             : 'پست دیگری برای نمایش وجود ندارد';
