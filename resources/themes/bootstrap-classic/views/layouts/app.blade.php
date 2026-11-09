@@ -39,7 +39,11 @@
     <meta name="viewport" content="{{ $bsNoResponsive ? 'width=' . $bsSiteWidth : 'width=device-width, initial-scale=1' }}">
     <meta name="format-detection" content="telephone=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', bs_site_title())</title>
+    @php
+        // ۲۰۲۶-۱۱-۰۹ سئو فاز ۲: صفحه‌ی ۲+ بایگانی‌ها پسوند «صفحه N» می‌گیرد (App\Support\ArchiveSeo)؛ محتوای section از قبل e() شده
+        $bsTitleHtml = \App\Support\ArchiveSeo::title($__env->hasSection('title') ? $__env->yieldContent('title') : e(bs_site_title()));
+    @endphp
+    <title>{!! $bsTitleHtml !!}</title>
     @php
         // «عمومی ‹ برچسب‌های سئو و عنوان»: توضیحات/کلیدواژه‌ی پیش‌فرض سراسری — فقط اگر صفحه خودش تگ نداده باشد
         $bsHeadHtml = (string) $__env->yieldPushContent('head');
@@ -67,8 +71,7 @@
         <meta name="keywords" content="{{ $bsSeoKeys }}">
     @endif
     @if(!str_contains($bsHeadHtml, 'property="og:title"'))
-        {{-- محتوای @section('title', ...) از قبل e() شده؛ دوباره escape نشود --}}
-        <meta property="og:title" content="{!! $__env->hasSection('title') ? $__env->yieldContent('title') : e(bs_site_title()) !!}">
+        <meta property="og:title" content="{!! $bsTitleHtml !!}">
     @endif
     @if($bsOgDesc !== '' && !str_contains($bsHeadHtml, 'property="og:description"'))
         <meta property="og:description" content="{{ $bsOgDesc }}">
@@ -79,12 +82,18 @@
     @if(!str_contains($bsHeadHtml, 'property="og:type"'))
         <meta property="og:type" content="website">
     @endif
+    @if(!$bsHasOgImage && ($bsOgLogo = \App\Support\SeoSchema::absolute(\App\Support\HeaderLogo::url())) !== '')
+        {{-- صفحه‌ی بدون تصویر (برگه/بایگانی بدون تصویر شاخص) ⇒ لوگوی سایت، تا پیش‌نمایش شبکه‌های اجتماعی خالی نباشد --}}
+        <meta property="og:image" content="{{ $bsOgLogo }}">
+    @endif
     <meta property="og:site_name" content="{{ bs_site_title() }}">
     <meta property="og:locale" content="fa_IR">
     <meta name="twitter:card" content="{{ $bsHasOgImage ? 'summary_large_image' : 'summary' }}">
     @if(($bsGscCode = \App\Support\SeoLabels::googleVerification()) !== '')
         <meta name="google-site-verification" content="{{ $bsGscCode }}">
     @endif
+    {{-- JSON-LD (WebSite/Organization + نوشته/برگه/بایگانی + راهنمای مسیر) — App\Support\SeoSchema --}}
+    {!! \App\Support\SeoSchema::render() !!}
 
     @php
         // لوگوی هدر (از /admin/settings، سراسری — مستقل از قالب فعال) به‌عنوان

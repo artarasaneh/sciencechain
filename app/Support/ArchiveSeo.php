@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Support;
+
+use Artesaos\SEOTools\Facades\OpenGraph;
+use Artesaos\SEOTools\Facades\SEOMeta;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+/**
+ * سئوی صفحات بایگانی صفحه‌بندی‌شده (وبلاگ، دسته، برچسب، پروژه‌ها) — سئو فاز ۲، ۲۰۲۶-۱۱-۰۹.
+ *
+ * قبلاً این صفحات هیچ canonical نداشتند و صفحه‌ی ۲، ۳، ... عنوانی دقیقاً برابر صفحه‌ی ۱ داشتند (محتوای تکراری از نگاه
+ * گوگل). حالا: canonical هر صفحه = خودش (صفحه‌ی ۱ بدون ?page)، rel=prev/next، و پسوند «صفحه N» در <title>.
+ */
+class ArchiveSeo
+{
+    private const PAGE_ATTR = 'seo_archive_page';
+
+    /**
+     * ثبت canonical/prev/next/CollectionPage برای یک بایگانی.
+     *
+     * @param  LengthAwarePaginator  $paginator
+     * @param  string  $name  نام بایگانی (برای CollectionPage)
+     * @return void
+     */
+    public static function apply(LengthAwarePaginator $paginator, string $name): void
+    {
+        $base = request()->url();
+        $page = max(1, $paginator->currentPage());
+        $pageUrl = fn (int $n): string => $n <= 1 ? $base : $base . '?page=' . $n;
+        $canonical = $pageUrl($page);
+
+        SEOMeta::setCanonical($canonical);
+        OpenGraph::setUrl($canonical);
+        // هر دو همیشه صریح ست می‌شوند (null = بدون لینک): SEOMeta singleton است و در یک پردازه‌ی ماندگار (تست/worker)
+        // مقدار درخواست قبلی را نگه می‌دارد
+        SEOMeta::setPrev($page > 1 ? $pageUrl($page - 1) : null);
+        SEOMeta::setNext($page < $paginator->lastPage() ? $pageUrl($page + 1) : null);
+        if ($page > 1) {
+            request()->attributes->set(self::PAGE_ATTR, $page);
+        }
+        // بایگانی روزانه/ماهانه‌ی ابزارک‌ها (?month= / ?day=) فهرستی تکراری از نوشته‌هاست ⇒ ایندکس نشود (مثل پیش‌فرض Rank Math)
+        if (request()->filled('month') || request()->filled('day')) {
+            SEOMeta::setRobots('noindex, follow');
+        }
+
+        SeoSchema::add(['@type' => 'CollectionPage', '@id' => $canonical . '#webpage', 'url' => $canonical,
+            'name' => $name, 'inLanguage' => 'fa-IR', 'isPartOf' => ['@id' => SeoSchema::id('website')]]);
+    }
+
+    /**
+     * عنوان <title> با پسوند «صفحه N» (فقط صفحه‌ی ۲ به بعدِ بایگانی‌ای که apply() شده): قبل از آخرین « | نام سایت».
+     * ورودی/خروجی HTML-escaped است (همان محتوای @section('title')).
+     *
+     * @param  string  $title
+     * @return string
+     */
+    public static function title(string $title): string
+    {
+        $page = (int) request()->attributes->get(self::PAGE_ATTR, 0);
+        if ($page < 2) {
+            return $title;
+        }
+        $suffix = ' - صفحه ' . strtr((string) $page, ['0' => '۰', '1' => '۱', '2' => '۲', '3' => '۳', '4' => '۴', '5' => '۵', '6' => '۶', '7' => '۷', '8' => '۸', '9' => '۹']);
+        $pos = mb_strrpos($title, ' | ');
+
+        return $pos === false ? $title . $suffix : mb_substr($title, 0, $pos) . $suffix . mb_substr($title, $pos);
+    }
+}

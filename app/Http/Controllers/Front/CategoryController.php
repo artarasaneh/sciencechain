@@ -29,6 +29,7 @@ class CategoryController extends Controller
 
         SEOMeta::setTitle($category->meta_title ?: $category->name);
         SEOMeta::setDescription($category->meta_description ?: "مطالب دسته‌بندی {$category->name}");
+        \App\Support\ArchiveSeo::apply($posts, $category->name); // canonical/prev/next/«صفحه N» — سئو فاز ۲
 
         return view('frontend.category.show', compact('category', 'posts'));
     }

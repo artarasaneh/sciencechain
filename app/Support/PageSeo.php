@@ -94,5 +94,39 @@ class PageSeo
         OpenGraph::setTitle(self::isFrontPage($page) ? self::title($page) : $title);
         OpenGraph::setUrl($url);
         OpenGraph::setType('website');
+
+        // سئو فاز ۲ (۲۰۲۶-۱۱-۰۹): «تصویر شاخص» برگه (ستون جدید pages.featured_image) ⇒ og:image + JSON-LD؛
+        // بدون تصویر، لایوت لوگوی سایت را برای og:image می‌گذارد
+        $image = self::imageUrl($page);
+        if ($image !== '') {
+            OpenGraph::addImage($image);
+        }
+        $node = ['@type' => 'WebPage', '@id' => $url . '#webpage', 'url' => $url, 'name' => self::isFrontPage($page) && trim((string) $page->meta_title) === '' ? bs_site_title() : $title, 'inLanguage' => 'fa-IR',
+            'isPartOf' => ['@id' => SeoSchema::id('website')], 'datePublished' => $page->created_at?->toIso8601String(),
+            'dateModified' => $page->updated_at?->toIso8601String()];
+        if ($desc !== '') {
+            $node['description'] = $desc;
+        }
+        if ($image !== '') {
+            $node['primaryImageOfPage'] = ['@type' => 'ImageObject', 'url' => $image];
+        }
+        SeoSchema::add(array_filter($node, fn ($v) => $v !== null));
+        // برگه‌ی آرت‌منتوری نوار عنوان ندارد ⇒ راهنمای مسیر پیش‌فرض «خانه › برگه» (برگه‌ی ساده: _title_bar همین را می‌نویسد)
+        if (! self::isFrontPage($page)) {
+            SeoSchema::breadcrumb([['خانه', url('/')], [(string) $page->title, null]]);
+        }
+    }
+
+    /**
+     * آدرس مطلق تصویر شاخص برگه؛ '' اگر ندارد (یا ستونش هنوز migrate نشده).
+     *
+     * @param  Page  $page
+     * @return string
+     */
+    public static function imageUrl(Page $page): string
+    {
+        $path = trim((string) ($page->featured_image ?? ''));
+
+        return $path !== '' ? asset('storage/' . $path) : '';
     }
 }

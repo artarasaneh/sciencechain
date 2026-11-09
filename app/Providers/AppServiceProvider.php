@@ -68,6 +68,12 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Post::class, PostPolicy::class);
 
+        // سئو فاز ۲ (۲۰۲۶-۱۱-۰۹): کش نقشه‌ی سایت با هر تغییر محتوا/تنظیمات پاک می‌شود — Front\SitemapController
+        foreach ([\App\Models\Post::class, \App\Models\Page::class, \App\Models\Category::class, \App\Models\Tag::class, \App\Models\Setting::class] as $sitemapModel) {
+            $sitemapModel::saved(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
+            $sitemapModel::deleted(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
+        }
+
         // 🐛 آدرس اشتباه چندتکه (مثل /a/b) با هیچ مسیری جور نمی‌شد ⇒ گروه web (قالب فعال، سشن، ادمین)
         // اجرا نمی‌شد و ۴۰۴ قدیمیِ core (resources/views/errors) به‌جای ۴۰۴ قالب/«برگه ۴۰۴» می‌آمد.
         // یک fallback سراسری **بعد از** ثبت مسیرهای همه‌ی ماژول‌ها (booted)، تا fallbackهای خودشان

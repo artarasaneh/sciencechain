@@ -120,6 +120,8 @@ class PageController extends Controller
             'meta_title'       => ['nullable', 'string', 'max:60'],
             'meta_description' => ['nullable', 'string', 'max:160'],
             'order_column'     => ['nullable', 'integer', 'min:0'],
+            // مسیر نسبی دیسک public از انتخابگر رسانه (مثل posts/x.jpg یا uploads/...) — بدون «..»/آدرس خارجی
+            'featured_image'   => ['nullable', 'string', 'max:255', 'regex:/^(?!.*\.\.)[A-Za-z0-9_\-\/\.]+\.(jpe?g|png|gif|webp)$/i'],
         ];
     }
 
@@ -138,6 +140,7 @@ class PageController extends Controller
             'template.in'          => 'قالب انتخاب‌شده معتبر نیست.',
             'meta_title.max'       => 'عنوان SEO نباید بیشتر از ۶۰ کاراکتر باشد.',
             'meta_description.max' => 'توضیحات SEO نباید بیشتر از ۱۶۰ کاراکتر باشد.',
+            'featured_image.regex' => 'تصویر شاخص باید از رسانه انتخاب شود.',
         ];
     }
 }

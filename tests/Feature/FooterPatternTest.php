@@ -101,7 +101,7 @@ test('a page used as the site header/footer is noindex and left out of the sitem
         ->and($this->get('/' . $header->slug)->assertOk()->headers->get('X-Robots-Tag'))->toBe('noindex, follow')
         ->and($this->get('/' . $normal->slug)->assertOk()->headers->get('X-Robots-Tag'))->toBeNull();
 
-    $map = $this->get('/sitemap.xml')->assertOk()->getContent();
+    $map = $this->get('/sitemap-pages.xml')->assertOk()->getContent();
     expect($map)->toContain($normal->slug)->not->toContain($footer->slug)->not->toContain($header->slug);
 });
 

@@ -20,6 +20,8 @@
     $bsTbCustom = \App\Support\TitleBreadcrumb::customHtml();
     $bsTbOn = $bsTbType === 'title-breadcrumb' || $bsTbCustom !== '';
     $bsTbTop = \App\Support\TitleBreadcrumb::headerAfterTitle();
+    // سئو فاز ۲ (۲۰۲۶-۱۱-۰۹): همین راهنمای مسیر ⇒ JSON-LD BreadcrumbList (حتی وقتی نوار پنهان است) — App\Support\SeoSchema
+    \App\Support\SeoSchema::breadcrumb($bsTbCrumbs);
 @endphp
 {{-- جای اصلی نوار (پیش‌نمایش زنده با تغییر «موقعیت سربرگ» نوار رو بین این‌جا و بالای سربرگ جابه‌جا می‌کنه) --}}
 <span id="bsTitleBarHome" hidden></span>

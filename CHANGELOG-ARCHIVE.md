@@ -25431,8 +25431,38 @@ IntersectionObserver با `threshold: 0.2`: المانی بلندتر از ۵ ب
 
 ---
 
+## سئو ‹ فاز ۲ — JSON-LD، صفحه‌بندی بایگانی‌ها، sitemap index، تصویر شاخص برگه — ۲۰۲۶-۱۱-۰۹
+
+تصمیم‌های کاربر (`AskUserQuestion`): برگه «تصویر شاخص» بگیرد؛ تاریخ به‌روزرسانی فقط در متادیتا (نه نمایش روی صفحه)؛
+موجودیت سایت در JSON-LD = Organization.
+- **JSON-LD** (`App\Support\SeoSchema`، یک `@graph` در <head> لایوت تم): همیشه WebSite (+ SearchAction روی `/search?q=`) و
+  Organization (نام سایت، لوگوی سربرگ `HeaderLogo::url()`، sameAs = لینک‌های http(s) «شبکه‌های اجتماعی» سربرگ)؛ نوشته
+  BlogPosting (headline/description/image/datePublished/dateModified/author/articleSection/keywords)؛ برگه WebPage
+  (+ primaryImageOfPage)؛ بایگانی‌ها CollectionPage؛ BreadcrumbList از همان `$bsTbCrumbs` نوار عنوان (حتی وقتی نوار
+  پنهان است) و برای برگه‌ی آرت‌منتوری/قالب تک‌نوشته (بدون نوار) یک پیش‌فرض از کنترلر. گره‌ها در request attributes
+  (نه static). `JSON_HEX_TAG` تا «</script>» داخل عنوان بلوک را نبندد.
+- **صفحه‌بندی** (`App\Support\ArchiveSeo`؛ /blog، دسته، برچسب، پروژه‌ها، دسته/برچسب پروژه): قبلاً بدون canonical و
+  صفحه‌ی ۲+ با title یکسان ⇒ canonical خودِ صفحه (صفحه‌ی ۱ بدون ?page)، `rel=prev/next`، پسوند « - صفحه N» قبل از
+  « | نام سایت» در <title>/og:title؛ `?month=`/`?day=` ابزارک‌ها noindex. نکته: SEOMeta singleton است ⇒ prev/next همیشه
+  صریح (null) ست می‌شوند وگرنه در پردازه‌ی ماندگار (تست/worker) از درخواست قبل نشت می‌کردند.
+- **sitemap:** `/sitemap.xml` حالا sitemap index است + `/sitemap-{pages,posts,categories,tags}.xml` (فقط نوع‌های غیرخالی)،
+  `image:image` برای تصویر نوشته/برگه، سقف ۵۰٬۰۰۰، کش یک‌ساعته که با saved/deleted نوشته/برگه/دسته/برچسب/Setting پاک
+  می‌شود (`AppServiceProvider`). 🐛 کشف جانبی: هیچ برچسبی هرگز در نقشه نبود — `select()` بعد از `withCount()` ستون
+  `posts_count` را دور می‌ریخت؛ حالا select اول و فقط نوشته‌های منتشرشده شمرده می‌شوند. محدودیت آگاهانه: پروژه‌ها/
+  محصولات مثل قبل در نقشه نیستند (فاز ماژول سئو).
+- **تصویر شاخص برگه:** migration افزایشی `2026_11_09_000001_add_featured_image_to_pages_table` (hasColumn)، باکس هم‌شکل فرم
+  نوشته در فرم ساخت/ویرایش برگه (انتخابگر رسانه، پوشه‌ی pages)، اعتبارسنجی مسیر نسبی تصویر (بدون «..»/آدرس خارجی/پسوند
+  غیرتصویری)؛ og:image + JSON-LD. صفحه‌ی بدون تصویر ⇒ og:image = لوگوی سایت (اگر هست).
+- رفع جانبی: توضیح پیش‌فرض نوشته قبلاً قبل از strip_tags برش می‌خورد (وسط تگ) ⇒ اول strip بعد برش.
+- تست: `SeoPhase2Test.php` (۶ تست)؛ تست‌های sitemap در `FooterPatternTest`/`Page404Test`/`SeoPhase1Test` به
+  `/sitemap-pages.xml` منتقل شدند. کل Pest ۷۷۲ سبز؛ `CustomizerBlogSearchTest › posts_per_page` همان شکستِ از قبل.
+  فرم ادمین فقط با تست رندر تأیید شد (اسکرین‌شات گرفته نشد).
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- بوت‌استرپ کاستومایزر ‹ «عمومی ‹ برچسب سفید» — اصلاح گزارش اشتباه خودم در ردیف بالا: کل بخش Honest Gap نبود، هر ۷ فیلدش (آیکون منو، نام هسته، نام/توضیح/تصویر قالب، سازنده‌ی نام/لینک) از قبل واقعاً وصل بودن (`App\Support\WhiteLabel` ← `admin/layouts/app.blade.php`, `admin/themes/index.blade.php`, `admin/updates/index.blade.php` + ShopAnalytics, `frontend/partials/_footer.blade.php`)؛ تأیید زنده با Setting واقعی + تست موجود `WhiteLabelTest.php` (سبز، قبلاً هم بود)؛ تنها باگ واقعی: یک داک‌بلاک کهنه‌ی ۲۰۲۶-۱۰-۰۶ در `whiteLabelDefaults()` که اشتباهاً می‌گفت «بدون اثر واقعی» ⇒ اصلاح شد (بدون تغییر رفتار) — ۲۰۲۶-۱۰-۱۹
 - بوت‌استرپ کاستومایزر ‹ «چک نهایی» کل بخش‌ها (عمومی، تایپوگرافی، سربرگ، پاورقی، وبلاگ، پروژه‌ها، هویت سایت، فهرست‌ها، فروشگاه، ابزارک‌ها، تنظیمات برگه خانه، CSS اضافی) با ۶ فورک موازی — 🐛 ۲ باگ واقعی رفع شد: «فروشگاه ‹ تنظیمات برای هر نوشته» ‹ `shop_single_faq_items.*.q` با `required` بود ⇒ ردیف FAQ خالی کل انتشار را ۴۲۲ می‌کرد ⇒ `nullable` شد؛ دکمه‌ی «بازگشت به بالا»ی پاورقی بدون `aria-label` ⇒ اضافه شد؛ + ۶ کامنت کهنه (data-URI/zone فیلتر/نقشه‌ی فایل) اصلاح شد؛ تأیید زنده‌ی مجدد فیکس duplicate-render نوار کناری روی هر ۵ صفحه؛ یافته‌ی طراحی گزارش‌شده همین ردیف («برچسب سفید» ۸ فیلد بدون اثر) در ردیف بعدی همین روز اصلاح شد: گزارش اشتباه بود (کامنت کهنه‌ی ۲۰۲۶-۱۰-۰۶، خودِ فیچر از قبل واقعی بود)؛ ۲ تست جدید، کل Pest ۷۲۰ سبز — ۲۰۲۶-۱۰-۱۹
 - بوت‌استرپ کاستومایزر ‹ «عمومی ‹ طرح‌بندی» ‹ «نوار کناری» — اصلاح گزارش اشتباه خودم در ردیف بالا: «نوار کناری» Honest Gap نبود، از ۲۰۲۶-۱۰-۱۵ واقعاً کار می‌کرد (`GeneralLayout::resolveSidebar()` + `bs_sidebar_classes()` + `_sidebar_col.blade.php`)، فقط کامنت پنل کهنه بود ⇒ اصلاح شد؛ 🐛 ضمن تأیید زنده پیدا و رفع شد: `_sidebar_col.blade.php` از هر دو طرف (راست/چپ) بدون قید include می‌شد ⇒ طرف پنهان (`d-none`) هم همون ابزارک‌های zone «sidebar» را واقعی رندر می‌کرد ⇒ id تکراری در DOM + کوئری/رندر اضافه بی‌فایده؛ حالا فقط طرف نمایان رندر می‌شود؛ «عرض موبایل/تبلت» (حذف‌شده‌ی ۲۰۲۶-۱۰-۱۵) تصمیم بسته باقی می‌ماند، نه Gap؛ تست جدید در `DeadControlsCleanupTest.php` (۱ تست، کل Pest ۷۱۸ سبز) — ۲۰۲۶-۱۰-۱۹
 

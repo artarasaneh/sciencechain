@@ -51,6 +51,7 @@ class PostController extends Controller
 
         SEOMeta::setTitle('وبلاگ');
         SEOMeta::setDescription('آخرین مطالب و مقالات');
+        \App\Support\ArchiveSeo::apply($posts, 'وبلاگ'); // canonical/prev/next/«صفحه N» — سئو فاز ۲
 
         return view('frontend.posts.index', compact('posts'));
     }
@@ -122,7 +123,8 @@ class PostController extends Controller
     private function setSeoMeta(\App\Models\Post $post): void
     {
         $title       = $post->meta_title       ?: $post->title;
-        $description = $post->meta_description ?: strip_tags(mb_substr($post->excerpt ?: $post->content, 0, 160));
+        // اول strip_tags بعد برش (قبلاً برش وسط تگ HTML انجام می‌شد و توضیح ناقص/کوتاه‌تر درمی‌آمد)
+        $description = $post->meta_description ?: trim(mb_substr(trim(preg_replace('/\s+/u', ' ', strip_tags((string) ($post->excerpt ?: $post->content)))), 0, 160));
 
         SEOMeta::setTitle($title);
         SEOMeta::setDescription($description);
@@ -151,5 +153,11 @@ class PostController extends Controller
             // آدرس مطلق — شبکه‌های اجتماعی آدرس نسبی (/storage/...) را باز نمی‌کنند (الگوی تصویر پست: CLAUDE.md)
             OpenGraph::addImage(asset('storage/' . $post->featured_image));
         }
+
+        // ۲۰۲۶-۱۱-۰۹ سئو فاز ۲: JSON-LD BlogPosting + راهنمای مسیر پیش‌فرض (قالب تک‌نوشته‌ی آرت‌منتور نوار عنوان ندارد؛
+        // در قالب عادی، _title_bar همین را با راهنمای مسیر واقعی خودش جایگزین می‌کند)
+        \App\Support\SeoSchema::add(\App\Support\SeoSchema::article($post, route('blog.show', $post->slug), $description));
+        \App\Support\SeoSchema::breadcrumb(array_values(array_filter([['خانه', url('/')], ['وبلاگ', route('blog.index')],
+            $post->category ? [$post->category->name, route('category.show', $post->category->slug)] : null, [$post->title, null]])));
     }
 }

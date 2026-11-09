@@ -21,7 +21,10 @@ class ProjectController extends Controller
     {
         abort_if($this->disabled() || ! view()->exists('frontend.projects.index'), 404); // قالب فعال ممکن است صفحه‌ی پروژه نداشته باشد
         $q = \App\Support\ProjectArchiveSettings::orderedQuery(Project::published());
-        return view('frontend.projects.index', ['projects' => $q->paginate(\App\Support\ProjectArchiveSettings::postsPerPage())]);
+        $projects = $q->paginate(\App\Support\ProjectArchiveSettings::postsPerPage());
+        \App\Support\ArchiveSeo::apply($projects, \App\Support\ProjectArchiveSettings::archiveTitle()); // سئو فاز ۲
+
+        return view('frontend.projects.index', ['projects' => $projects]);
     }
 
     /**

@@ -59,7 +59,7 @@ test('the chosen page\'s own address is a 404 too and it is left out of the site
     Setting::set(Page404::SETTING, 'page:' . $page->id);
 
     expect($this->get('/lost-direct')->assertNotFound()->getContent())->toContain('محتوای ۴۰۴ دلخواه');
-    expect($this->get('/sitemap.xml')->assertOk()->getContent())->not->toContain('lost-direct');
+    expect($this->get('/sitemap-pages.xml')->assertOk()->getContent())->not->toContain('lost-direct');
 
     Setting::set(Page404::SETTING, '');
     $this->get('/lost-direct')->assertOk();

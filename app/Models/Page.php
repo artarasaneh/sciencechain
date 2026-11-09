@@ -23,6 +23,7 @@ class Page extends Model
         'slug',
         'config',
         'content',
+        'featured_image',
         'template',
         'status',
         'meta_title',

@@ -125,6 +125,8 @@ Route::post('/cookie-consent', [\App\Http\Controllers\Front\CookieConsentControl
 
 // فیدها
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+// سئو فاز ۲ (۲۰۲۶-۱۱-۰۹): نقشه‌ی جدای هر نوع محتوا — /sitemap.xml فهرست این‌هاست
+Route::get('/sitemap-{type}.xml', [SitemapController::class, 'show'])->where('type', '[a-z]+')->name('sitemap.type');
 Route::get('/feed', [FeedController::class, 'index'])->name('feed');
 // ۲۰۲۶-۱۱-۰۹ سئو: robots.txt پویا (به‌جای فایل ثابت public/robots.txt) — محتوا از فیلد «تنظیمات ‹ سئو ‹ محتوای
 // robots.txt» (قبلاً ذخیره می‌شد ولی هیچ اثری نداشت) + خط Sitemap با دامنه‌ی واقعی سایت — App\Support\SeoLabels::robotsTxt()

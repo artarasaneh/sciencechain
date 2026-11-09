@@ -76,7 +76,7 @@ test('the front page canonicalises to / and internal/front pages stay out of the
 
     expect($this->get('/seo1-front')->getContent())->toContain('<link rel="canonical" href="' . url('/') . '">');
 
-    $xml = $this->get('/sitemap.xml')->assertOk()->getContent();
+    $xml = $this->get('/sitemap-pages.xml')->assertOk()->getContent();
     expect($xml)->toContain(url('/seo1-normal'))
         ->not->toContain('/seo1-front<')
         ->not->toContain('__loop-item');
