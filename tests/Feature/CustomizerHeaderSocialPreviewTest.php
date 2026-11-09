@@ -7,6 +7,7 @@ use App\Models\Setting;
  * + تابع بازسازی + شاخه‌ی listener پیام‌های کاستومایزر در لایوت قالب.
  */
 test('the layout wires the social networks live preview', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     Setting::set('bootstrap_theme_header_social_networks', json_encode([['id' => 's1', 'title' => 'tg', 'type' => 'icon', 'icon' => 'fa-brands fa-telegram', 'image' => '', 'link' => 'https://t.me/x']]));
     $html = $this->get('/')->assertOk()->getContent();
@@ -35,6 +36,7 @@ test('the mobile menu keeps its own color mode; only its «default» takes the s
 });
 
 test('the two GSE tiles target the top-bar element and the mobile menu', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     Setting::set('bootstrap_theme_social_icons_style', json_encode(['typography' => ['normal' => ['fontSize' => ['value' => 22, 'unit' => 'px']]]]));
     Setting::set('bootstrap_theme_social_container_style', json_encode(['typography' => ['normal' => ['fontSize' => ['value' => 19, 'unit' => 'px']]]]));

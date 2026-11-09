@@ -46,7 +46,7 @@
         </div>
 
         @if($post->featured_image)
-            <img data-bs-sg="featured-image" src="{{ asset('storage/' . $post->featured_image) }}" class="img-fluid rounded mb-4 w-100 bs-bsg-image" alt="{{ $post->title }}" style="aspect-ratio:16/8;object-fit:cover;{{ $bsSgOn('featured-image') ? '' : 'display:none;' }}">
+            <img data-bs-sg="featured-image" src="{{ asset('storage/' . $post->featured_image) }}"{!! \App\Support\ImageAttrs::for($post->featured_image, true) !!} class="img-fluid rounded mb-4 w-100 bs-bsg-image" alt="{{ $post->title }}" style="aspect-ratio:16/8;object-fit:cover;{{ $bsSgOn('featured-image') ? '' : 'display:none;' }}">
         @endif
 
         <div class="fs-6 lh-lg">{!! $post->content !!}</div>
@@ -80,7 +80,7 @@
                         <div class="card h-100 border-0 shadow-sm bs-bsg-rel-post">
                             @if($related->featured_image)
                                 <a href="{{ route('blog.show', $related->slug) }}">
-                                    <img src="{{ asset('storage/' . $related->featured_image) }}" class="card-img-top bs-bsg-rel-image" alt="{{ $related->title }}" style="aspect-ratio:{{ $bsSgRelImgRatio ?? '16/9' }};object-fit:cover;">
+                                    <img src="{{ asset('storage/' . $related->featured_image) }}"{!! \App\Support\ImageAttrs::for($related->featured_image) !!} class="card-img-top bs-bsg-rel-image" alt="{{ $related->title }}" style="aspect-ratio:{{ $bsSgRelImgRatio ?? '16/9' }};object-fit:cover;">
                                 </a>
                             @endif
                             <div class="card-body">
@@ -111,7 +111,7 @@
 
         @forelse($post->comments as $comment)
             <div class="d-flex gap-3 mb-4">
-                <img src="{{ $comment->user->avatar_url ?? '' }}" alt="" width="44" height="44" class="rounded-circle" style="object-fit:cover;" onerror="this.style.display='none'">
+                <img src="{{ $comment->user->avatar_url ?? '' }}" alt="" width="44" height="44" loading="lazy" decoding="async" class="rounded-circle" style="object-fit:cover;" onerror="this.style.display='none'">
                 <div class="flex-grow-1">
                     <div class="d-flex align-items-center gap-2 mb-1">
                         <strong>{{ $comment->user->display_name ?? $comment->user->name ?? $comment->author_name }}</strong>

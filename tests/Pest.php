@@ -48,3 +48,15 @@ function something()
 {
     // ..
 }
+
+/**
+ * ۲۰۲۶-۱۱-۰۹ (سئو فاز ۳): آینه‌ی JS پیش‌نمایش زنده‌ی کاستومایزر (مارک‌آپ/listener پیام‌ها) فقط برای مدیر رندر
+ * می‌شود — آیفریم پنل با سشن مدیر باز می‌شود. تست‌هایی که آن کد را بررسی می‌کنند، صفحه را مثل همان آیفریم می‌گیرند.
+ */
+function actingAsPreviewAdmin($test): void
+{
+    $admin = \App\Models\User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+    $test->actingAs($admin);
+}

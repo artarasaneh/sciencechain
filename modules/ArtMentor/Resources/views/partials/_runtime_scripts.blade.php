@@ -14,9 +14,19 @@
     };
   </script>
 
-  <!-- Particles + entrance animation runtime (lightweight, public version) -->
-  <script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>
+  {{-- ۲۰۲۶-۱۱-۰۹ سئو فاز ۳: قبلاً tsParticles از cdn.jsdelivr.net و render-blocking روی هر صفحه‌ی دارای محتوای
+       آرت‌منتوری لود می‌شد (نقض قانون «بدون CDN» + کند کردن همه‌ی صفحه‌ها، حتی بدون ذرات). حالا همان tsParticles 2.x
+       self-hosted (resources/js/bs-particles.js، مشترک با ذرات قالب) فقط وقتی [data-particles] در صفحه هست، بعداً لود می‌شود. --}}
   <script>
+    window.pbLoadParticles = window.pbLoadParticles || function (cb) {
+      if (window.pbParticlesLoad) { cb(); return; }
+      window.addEventListener('bsParticlesReady', cb, { once: true });
+      if (!document.getElementById('bsParticlesLib')) {
+        var s = document.createElement('script'); s.type = 'module'; s.id = 'bsParticlesLib';
+        s.src = @json(\Illuminate\Support\Facades\Vite::asset('resources/js/bs-particles.js'));
+        document.head.appendChild(s);
+      }
+    };
     // ── «سرعت و عملکرد ‹ عناصر سازنده صفحه بدون سئو» (۲۰۲۶-۱۰-۰۶) ──────────
     // هر اسکن اولیه‌ی این runtime (پیدا کردن ویجت‌ها/کانتینرها و بستن
     // listener/تایمر/موقعیت اولیه) با pbOnScope ثبت می‌شه: یک‌بار همین الان
@@ -74,9 +84,9 @@
       obs.observe(el);
     }); });
     // Particles
-    pbOnScope(function (scan) { scan('[data-particles]').forEach(el => {
+    pbOnScope(function (scan) { const pEls = scan('[data-particles]'); if (!pEls.length) return; window.pbLoadParticles(function () { pEls.forEach(el => {
       const cfg = JSON.parse(el.dataset.particles);
-      tsParticles.load(el.id, {
+      window.pbParticlesLoad(el.id, {
         particles: {
           number:  { value: cfg.density },
           color:   { value: cfg.color },
@@ -87,7 +97,7 @@
         },
         background: { color: 'transparent' }
       });
-    }); });
+    }); }); });
     // Scroll parallax (lightweight)
     pbOnScope(function (scan) {
     const parallaxEls = scan('[data-parallax]');

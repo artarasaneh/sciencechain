@@ -6,6 +6,7 @@ use App\Models\Setting;
  * «سربرگ ‹ سربرگ (تنظیمات بیشتر)» — یافته‌های audit ۲۰۲۶-۱۰-۰۷.
  */
 test('the banner live preview renders multi-line text like the site (escaped + <br>)', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     Setting::set('bootstrap_theme_header_banner_content', "سطر یک\nسطر دو <x>");
     $html = $this->get('/')->assertOk()->getContent();
@@ -23,6 +24,7 @@ test('the menu overlay keeps only header bars above it; other bars rise only whi
 });
 
 test('«پیشخوان اضافی سربرگ» renders a closed full-width panel with a toggle tab for the chosen page', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     $off = $this->get('/')->assertOk()->getContent();
     expect($off)->toContain('<div id="bsHdrDash" class="bs-hdash" hidden >');
@@ -89,6 +91,7 @@ test('every «افکت منوهای داخلی» option animates the hover-opene
 });
 
 test('the banner live preview falls back to the text when the chosen page renders nothing (draft), like the site', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     $draft = \App\Models\Page::create(['title' => 'B', 'slug' => 'hx-draft-banner', 'status' => 'draft', 'content' => '<p>x</p>']);
     Setting::set('bootstrap_theme_header_banner_select', 'page:' . $draft->id);

@@ -75,4 +75,34 @@ class BrandingImageUpload
 
         return '/' . self::UPLOAD_DIR . '/' . $name;
     }
+
+    /**
+     * ۲۰۲۶-۱۱-۰۹ (سئو فاز ۳ / PageSpeed): مقدار قدیمیِ data-URI (لوگوهای ذخیره‌شده قبل از آپلود واقعی) ⇒ یک فایل واقعی
+     * در همین پوشه و آدرسش؛ قبلاً همان data-URI (ده‌ها KB) در HTML هر صفحه — و برای لوگو تا ۳ بار — چاپ می‌شد و قابل
+     * کش مرورگر نبود. بدون نوشتن در DB (RULES.md ۱.۳): نام فایل = هش محتوا، پس تکراری ساخته نمی‌شود و مقدار ذخیره‌شده دست
+     * نمی‌خورد. فقط بیت‌مپ (png/jpeg/gif/webp) با محتوای تصویر معتبر؛ SVG و هر چیز دیگر ⇒ null (همان رفتار قبلی).
+     *
+     * @param  string  $value
+     * @return ?string  آدرس ریشه‌ای فایل، یا null اگر data-URI بیت‌مپ معتبر نیست/ذخیره نشد
+     */
+    public static function fromDataUri(string $value): ?string
+    {
+        if (! preg_match('#^data:image/(png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=\s]+)$#', $value, $m)) {
+            return null;
+        }
+        $ext = $m[1] === 'jpeg' ? 'jpg' : $m[1];
+        $name = 'legacy_' . md5($value) . '.' . $ext;
+        $dest = real_public_path(self::UPLOAD_DIR);
+        if (! is_file($dest . '/' . $name)) {
+            $bytes = base64_decode($m[2], true);
+            if ($bytes === false || @getimagesizefromstring($bytes) === false) {
+                return null;
+            }
+            if ((! is_dir($dest) && ! @mkdir($dest, 0755, true)) || @file_put_contents($dest . '/' . $name, $bytes) === false) {
+                return null;
+            }
+        }
+
+        return '/' . self::UPLOAD_DIR . '/' . $name;
+    }
 }

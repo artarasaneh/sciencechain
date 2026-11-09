@@ -60,6 +60,7 @@ function hmnSite(array $settings): string
 }
 
 test('the expand button is only rendered when there are inner menus, and has an accessible name + state', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     $items = [['title' => 'خانه', 'type' => 'icon', 'icon' => 'fa-solid fa-house', 'link' => '/']];
     $none = hmnSite(['mobile_nav_items' => $items, 'mobile_nav_inner_menus' => []]);
     expect($none)->not->toContain('bs-mn-expand-icon"><i class="fa-solid fa-bars" style="font-size:28px">');

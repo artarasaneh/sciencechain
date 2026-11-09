@@ -112,7 +112,12 @@ class ThemeService
             return asset($path);
         }
 
-        return $theme->assetUrl($path);
+        $url = $theme->assetUrl($path);
+        // ۲۰۲۶-۱۱-۰۹ سئو فاز ۳: نسخه = زمان تغییر فایل ⇒ کش طولانی مرورگر (public/.htaccess) بعد از هر آپدیت خودش باطل
+        // می‌شود (قبلاً آدرس ثابت بود و کش طولانی ممکن نبود)
+        $mtime = @filemtime(real_public_path('themes/' . $theme->slug . '/' . ltrim(strtok($path, '?'), '/')));
+
+        return $mtime && ! str_contains($path, '?') ? $url . '?v=' . $mtime : $url;
     }
 
     /**

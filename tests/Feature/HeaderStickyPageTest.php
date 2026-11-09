@@ -66,6 +66,7 @@ test('every «نوع» makes exactly its bars sticky (bottom bar included)', fun
 ]);
 
 test('sticky bars stack: offsets script + bottom bar rule', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     $html = $this->get('/')->assertOk()->getContent();
     expect($html)->toContain('body.bsc-st-bot .bsc-bar-bottombar { position: sticky; top: calc(var(--bsc-admin-bar, 0px) + var(--bsc-st-off-bot, 0px));')
@@ -75,6 +76,7 @@ test('sticky bars stack: offsets script + bottom bar rule', function () {
 });
 
 test('«ساخت سربرگ چسبان دلخواه» turns on the «الگوی دلخواه» custom sticky header with its page', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     $p = \App\Models\Page::create(['title' => 'CS', 'slug' => 'cs-page', 'status' => 'published', 'content' => '<div class="cs-mark">چسبان</div>']);
     Setting::set('bootstrap_theme_header_sticky_custom_select', 'page:' . $p->id); // سوییچ «سربرگ چسبان» خاموش
@@ -92,6 +94,7 @@ test('«ساخت سربرگ چسبان دلخواه» turns on the «الگوی 
 });
 
 test('«موبایل چسبان» overrides below 992px: empty follows desktop, sticky / smart-sticky header only', function (string $mobile, array $classes) {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     Setting::set('bootstrap_theme_sticky_page_type', 'all-headers');
     Setting::set('bootstrap_theme_sticky_page_mobile_type', $mobile);
@@ -107,6 +110,7 @@ test('«موبایل چسبان» overrides below 992px: empty follows desktop, 
 ]);
 
 test('the 5 «طرح» tiles style the header only in the stuck state', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     $f = fn (int $n) => json_encode(['typography' => ['normal' => ['fontSize' => ['value' => $n, 'unit' => 'px']]]]);
     Setting::set('bootstrap_theme_sticky_container_style', $f(21));

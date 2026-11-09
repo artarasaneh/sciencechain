@@ -7,6 +7,7 @@ use App\Models\Setting;
  * پیش‌نمایش زنده (bscEnsureBarZone، وقتی نوار موقع لود خالی بوده) هم باید همون‌جا بسازه.
  */
 test('the bottom bar renders after #bsMobAfter and the live preview builds it in the same place', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     Setting::set('bootstrap_theme_header_bottom_center', json_encode([['id' => 'b1', 'type' => 'divider']]));
 

@@ -83,7 +83,7 @@
                     <div class="card h-100 border-0 shadow-sm bs-blog-post {{ $bsBlogCardCls }}">
                         @if($post->featured_image)
                             <a href="{{ route('blog.show', $post->slug) }}" class="position-relative d-block overflow-hidden bs-blog-img">
-                                <img src="{{ asset('storage/' . $post->featured_image) }}" class="card-img-top bs-blog-image" alt="{{ $post->title }}">
+                                <img src="{{ asset('storage/' . $post->featured_image) }}"{!! \App\Support\ImageAttrs::for($post->featured_image, $loop->index < 2) !!} class="card-img-top bs-blog-image" alt="{{ $post->title }}">
                                 <span class="bs-blog-hover-icon"><i class="{{ $bsBlogHoverIcon }}" data-bs-blog-hover-icon></i></span>
                             </a>
                         @elseif($bsBlogPlaceholder)

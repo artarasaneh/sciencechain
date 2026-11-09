@@ -27,4 +27,14 @@ window.bsParticlesInit = async function (el, cfg) {
         },
     });
 };
+/**
+ * ذرات ویجت/کانتینر آرت‌منتور (۲۰۲۶-۱۱-۰۹): همان tsParticles.load قبلی با همان تنظیمات — فقط به‌جای CDN از همین باندل
+ * self-hosted (_runtime_scripts.blade.php ‹ pbLoadParticles).
+ * @param {string} id
+ * @param {object} options
+ */
+window.pbParticlesLoad = async function (id, options) {
+    if (!loaded) { await loadFull(tsParticles); loaded = true; }
+    return tsParticles.load(id, options);
+};
 window.dispatchEvent(new Event('bsParticlesReady'));

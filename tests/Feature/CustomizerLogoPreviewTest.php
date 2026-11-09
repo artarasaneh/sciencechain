@@ -8,6 +8,7 @@ use App\Models\Setting;
  * fallback واقعی از BSC_LOGO_FALLBACK_URL سمت کلاینت ساخته می‌شه.
  */
 test('the live preview gets the global logo fallback and never reloads on an empty override', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     Setting::set('header_logo', 'global.png');
     Setting::set('bootstrap_theme_header_logo_override', '/override.png');
@@ -25,6 +26,7 @@ test('the live preview gets the global logo fallback and never reloads on an emp
 });
 
 test('without a global logo the fallback is null (site name text)', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     expect($this->get('/')->assertOk()->getContent())->toContain('var BSC_LOGO_FALLBACK_URL = null;');
 });

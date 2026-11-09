@@ -6,6 +6,7 @@ use App\Models\Setting;
  * «سربرگ ‹ سربرگ (موبایل)» — یافته‌های audit ۲۰۲۶-۱۰-۰۷.
  */
 test('the offcanvas search form has a search icon and its «آیکون جستجو» tile styles it', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     Setting::set('bootstrap_theme_mobile_above_search_icon_style', json_encode(['typography' => ['normal' => ['fontSize' => ['value' => 24, 'unit' => 'px']]]]));
     $html = $this->get('/')->assertOk()->getContent();

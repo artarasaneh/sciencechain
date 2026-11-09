@@ -3,7 +3,7 @@
      App\Support\BuilderRuntime (هر جای دیگه‌ی سایت که محتوای آرت‌منتوری رندر می‌شه: الگوهای دلخواه،
      سربرگ/پاورقی آرت‌منتوری). فقط قوانین عمومی — CSS خاص هر صفحه (.site__body، واکنشگرا/دلخواه)
      مال خودِ render.blade.php است. --}}
-  <link rel="stylesheet" href="{{ asset('css/builder-animations.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/builder-animations.css') }}?v={{ @filemtime(real_public_path('css/builder-animations.css')) ?: 1 }}">
   <script>
     // Stretch Rows' full-bleed breakout (below) needs the TRUE viewport
     // width, but the 100vw CSS unit is defined relative to the initial

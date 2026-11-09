@@ -31,6 +31,8 @@
     // «افکت‌های شناور منو» (سربرگ ‹ تنظیمات بیشتر): طبق قانون ۴.۱۰ RULES.md — App\Support\HeaderExtra::bodyClasses()
     // «عنوان و راهنمای مسیر»: نوع (نوار/غیرفعال) و موقعیت سربرگ نسبت به نوار — طبق قانون ۴.۱۰ RULES.md در App\Support\TitleBreadcrumb::bodyClasses()
     $bsNoResponsive = \App\Support\GeneralLayout::noResponsive();
+    // آینه‌ی JS پیش‌نمایش زنده‌ی کاستومایزر فقط برای مدیر (همان شرط AdminMiddleware؛ آیفریم پنل با سشن مدیر باز می‌شود)
+    $bsLivePreview = (bool) auth()->user()?->hasAnyRole(['admin', 'super-admin']);
 @endphp
 <!DOCTYPE html>
 <html lang="fa" dir="rtl" data-bs-theme="{{ $bsDarkMode ? 'dark' : 'light' }}">
@@ -734,6 +736,9 @@
 
 <script src="{{ theme_asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 <script>
+/* ۲۰۲۶-۱۱-۰۹ سئو فاز ۳ (PageSpeed): این بلوک برای همه‌ی بازدیدکننده‌ها — فقط چیزهایی که سایت واقعاً اجرا می‌کند
+   (آدرس‌ها/داده‌ی BSC_*، مینی‌سبد، جستجوی زنده، شمارنده‌ی سبد و toast). آینه‌ی JS پیش‌نمایش زنده‌ی کاستومایزر
+   (~۲۲۰KB) پایین‌تر فقط برای مدیر (آیفریم پنل با سشن مدیر باز می‌شود) — قبلاً به همه ارسال می‌شد. */
 var BSC_AUTHED = @json(auth()->check());
 var BSC_SHOP_ACTIVE = @json(module_active('shop'));
 var BSC_SEARCH_URL = @json(route('search'));
@@ -756,7 +761,6 @@ var BSC_PAGE_URL = @json(url('/_bsc/page'));
 var BSC_FOOTER_THEME = @json(\App\Support\FooterBars::theme()); // حالت رنگی نوارهای بالا/پائین پاورقی (آینه‌ی FooterBars::render)
 var BSC_PARTICLES_URL = @json(\Illuminate\Support\Facades\Vite::asset('resources/js/bs-particles.js'));
 var BSC_SHAPES_URL = @json(url('/_bsc/shapes'));
-@include('frontend.partials._builder_runtime_preview')
 var BSC_CART_URL = @json(\Illuminate\Support\Facades\Route::has('shop.cart.index') ? route('shop.cart.index') : '#');
 /* «سبد خرید کشویی» (App\Support\BarMiniCart): محتوای همه‌ی مینی‌سبدهای نوارها رو از سرور تازه کن —
    با هر بار باز شدن (بعد از «افزودن به سبد» با AJAX کهنه نمونه) و در پیش‌نمایش زنده بعد از ساخت المان */
@@ -793,6 +797,30 @@ document.addEventListener('show.bs.dropdown', function (e) { if (e.target.closes
     document.addEventListener('click', function (e) { document.querySelectorAll('.bsc-el-search-results.show').forEach(function (b) { if (!b.closest('form').contains(e.target)) b.classList.remove('show'); }); });
 })();
 var BSC_CART_COUNT = @json($bscCartCount);
+// ابزارهای سراسری «افزودن به سبد با ای‌جکس»: به‌روزرسانی شمارنده‌ی سبد هدر + پیام شناور (toast)
+window.bsSetCartCount = function (n) {
+    n = parseInt(n, 10) || 0;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-bs-cart-count]'), function (b) { b.textContent = n; b.style.display = n > 0 ? '' : 'none'; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-bs-cart-count-text]'), function (b) { b.textContent = n; });
+};
+window.bsToast = function (text, ok, linkUrl, linkLabel) {
+    var t = document.getElementById('bsToast');
+    if (!t) {
+        t = document.createElement('div'); t.id = 'bsToast';
+        t.style.cssText = 'position:fixed;top:1rem;left:50%;transform:translateX(-50%);z-index:3000;max-width:92vw;';
+        document.body.appendChild(t);
+    }
+    var d = document.createElement('div');
+    d.className = 'alert alert-' + (ok ? 'success' : 'danger') + ' shadow d-flex align-items-center gap-3 py-2 mb-2';
+    var s = document.createElement('span'); s.textContent = text; d.appendChild(s);
+    if (linkUrl) { var a = document.createElement('a'); a.href = linkUrl; a.className = 'fw-semibold text-nowrap'; a.textContent = linkLabel || 'مشاهده سبد'; d.appendChild(a); }
+    t.appendChild(d);
+    setTimeout(function () { d.remove(); }, 4500);
+};
+</script>
+@if($bsLivePreview)
+<script>
+@include('frontend.partials._builder_runtime_preview')
 @include('frontend.partials._header_social_preview')
 @include('frontend.partials._header_custom_sticky_preview')
 var BSC_MENUS = @json($bscMenus);
@@ -1459,26 +1487,6 @@ function bscEnsureLiveStyleTag(id, insertBeforeId) {
    مکرر اسکریپت/تزریق HTML خام روی هر keystroke می‌تونه اثرات جانبی
    جمع‌شونده/غیرقابل‌برگشت داشته باشه (بر خلاف CSS که هر بار کامل
    جایگزین می‌شه، بی‌خطر). */
-// ابزارهای سراسری «افزودن به سبد با ای‌جکس»: به‌روزرسانی شمارنده‌ی سبد هدر + پیام شناور (toast)
-window.bsSetCartCount = function (n) {
-    n = parseInt(n, 10) || 0;
-    Array.prototype.forEach.call(document.querySelectorAll('[data-bs-cart-count]'), function (b) { b.textContent = n; b.style.display = n > 0 ? '' : 'none'; });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-bs-cart-count-text]'), function (b) { b.textContent = n; });
-};
-window.bsToast = function (text, ok, linkUrl, linkLabel) {
-    var t = document.getElementById('bsToast');
-    if (!t) {
-        t = document.createElement('div'); t.id = 'bsToast';
-        t.style.cssText = 'position:fixed;top:1rem;left:50%;transform:translateX(-50%);z-index:3000;max-width:92vw;';
-        document.body.appendChild(t);
-    }
-    var d = document.createElement('div');
-    d.className = 'alert alert-' + (ok ? 'success' : 'danger') + ' shadow d-flex align-items-center gap-3 py-2 mb-2';
-    var s = document.createElement('span'); s.textContent = text; d.appendChild(s);
-    if (linkUrl) { var a = document.createElement('a'); a.href = linkUrl; a.className = 'fw-semibold text-nowrap'; a.textContent = linkLabel || 'مشاهده سبد'; d.appendChild(a); }
-    t.appendChild(d);
-    setTimeout(function () { d.remove(); }, 4500);
-};
 window.addEventListener('message', function (event) {
     if (event.origin !== window.location.origin) return;
     var msg = event.data;
@@ -1954,6 +1962,7 @@ window.addEventListener('message', function (event) {
     }
 }, false);
 </script>
+@endif
 
 @include('frontend.partials._header_sticky_scroll')
 @include('frontend.partials._header_extra_scripts')

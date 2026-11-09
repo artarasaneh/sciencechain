@@ -25,6 +25,7 @@ test('the custom sticky header renders the chosen page only when enabled', funct
 });
 
 test('the layout wires the custom sticky live preview', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     $html = $this->get('/')->assertOk()->getContent();
     $start = strpos($html, "msg.field === 'header_sticky'");

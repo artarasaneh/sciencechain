@@ -85,7 +85,11 @@ class HeaderLogo
     public static function url(): ?string
     {
         try {
-            $override = Setting::get('bootstrap_theme_header_logo_override', '');
+            $override = (string) Setting::get('bootstrap_theme_header_logo_override', '');
+            // data-URI قدیمی ⇒ فایل واقعی (یک‌بار، بدون تغییر DB) — BrandingImageUpload::fromDataUri
+            if (str_starts_with($override, 'data:')) {
+                $override = BrandingImageUpload::fromDataUri($override) ?? $override;
+            }
             return $override !== '' ? $override : self::fallbackUrl();
         } catch (\Throwable $e) {
             return null;
@@ -98,7 +102,11 @@ class HeaderLogo
     public static function altUrl(): ?string
     {
         try {
-            return Setting::get('bootstrap_theme_header_logo_alt_image', '') ?: null;
+            $alt = (string) Setting::get('bootstrap_theme_header_logo_alt_image', '');
+            if (str_starts_with($alt, 'data:')) {
+                $alt = BrandingImageUpload::fromDataUri($alt) ?? $alt; // همان تبدیل url()
+            }
+            return $alt !== '' ? $alt : null;
         } catch (\Throwable $e) {
             return null;
         }

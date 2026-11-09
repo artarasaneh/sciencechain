@@ -72,7 +72,11 @@ class BuilderRuntime
             return '';
         }
 
-        return self::full();
+        // 🐛 ۲۰۲۶-۱۱-۰۹ (سئو فاز ۳): قبلاً همیشه full() ⇒ «سر» runtime (~۲۴KB CSS + لینک builder-animations.css) که open()
+        // همین صفحه قبلاً چاپ کرده بود دوباره آخر صفحه تکرار می‌شد
+        return ($attrs->get(self::HEAD) ? '' : view('artmentor::partials._runtime_head')->render())
+            . view('artmentor::partials._runtime_scripts', ['page' => null])->render()
+            . self::lateBlocksScript();
     }
 
     /**

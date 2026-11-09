@@ -54,6 +54,7 @@ test('panel: both breadcrumb icons have a clear button that resets the site icon
 });
 
 test('location «breadcrumb + post title above» shows only the breadcrumb in the bar and keeps the page title', function () {
+    actingAsPreviewAdmin($this); // ۲۰۲۶-۱۱-۰۹: آینه‌ی JS پیش‌نمایش زنده فقط برای مدیر رندر می‌شود
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     Setting::set('bootstrap_theme_title_breadcrumb_type', 'title-breadcrumb');
     Setting::set('bootstrap_theme_title_breadcrumb_location', 'breadcrumb-plus-title-above');
