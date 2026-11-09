@@ -33,7 +33,8 @@
     @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['right'], 'bsSbSide' => 'right'])
     <div class="{{ $bsSbc['main'] }} bs-sbl-main">
     <article>
-        <h1 class="h3 mb-3 bs-bsg-title bs-tb-inline">{{ $post->title }}</h1>
+@php $bsInlineH1Tag = \App\Support\TitleBreadcrumb::inlineTitleTag(); @endphp{{-- سئو: یک h1 در صفحه — TitleBreadcrumb::barHoldsH1() --}}
+        <{{ $bsInlineH1Tag }} class="h3 mb-3 bs-bsg-title bs-tb-inline">{{ $post->title }}</{{ $bsInlineH1Tag }}>
 
         <div id="bsBsgTitleMeta" class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-bsg-title-meta{{ $bsSgMetaBlock ? ' bs-bsg-meta-block' : '' }}">
             <span class="bs-bsg-meta" data-bs-sg="author" @if(!$bsSgOn('author')) style="display:none" @endif><i class="fa-regular fa-user me-1 bs-bsg-meta-icon"></i><span class="bs-bsg-meta-label" @if(!$bsSgTitleMeta) style="display:none" @endif>منتشر شده توسط </span>{{ $post->user->display_name ?? $post->user->name ?? '' }}</span>

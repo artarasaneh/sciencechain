@@ -51,4 +51,40 @@ class SeoLabels
 
         return in_array($tag, self::TAGS, true) ? $tag : 'h5';
     }
+
+    /**
+     * محتوای /robots.txt (۲۰۲۶-۱۱-۰۹): فیلد «تنظیمات ‹ سئو ‹ محتوای robots.txt» (Setting robots_txt — قبلاً ذخیره
+     * می‌شد ولی هیچ‌جا خوانده نمی‌شد)؛ خالی ⇒ پیش‌فرض (پنل ادمین بسته). اگر خط Sitemap ندارد، آدرس نقشه‌ی سایت
+     * با دامنه‌ی واقعی اضافه می‌شود.
+     *
+     * @return string
+     */
+    public static function robotsTxt(): string
+    {
+        $body = trim(str_replace("\r\n", "\n", (string) Setting::get('robots_txt', '')));
+        if ($body === '') {
+            $body = "User-agent: *\nDisallow: /admin/";
+        }
+        if (! preg_match('/^\s*sitemap\s*:/im', $body)) {
+            $body .= "\n\nSitemap: " . route('sitemap');
+        }
+
+        return $body . "\n";
+    }
+
+    /**
+     * کد تأیید Google Search Console (Setting google_search_console — قبلاً بی‌اثر). هم خودِ کد را می‌پذیرد هم کل
+     * تگ <meta name="google-site-verification" content="..."> کپی‌شده را؛ '' وقتی خالی.
+     *
+     * @return string
+     */
+    public static function googleVerification(): string
+    {
+        $raw = trim((string) Setting::get('google_search_console', ''));
+        if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $raw, $m)) {
+            $raw = $m[1];
+        }
+
+        return preg_match('/^[A-Za-z0-9_\-]+$/', $raw) ? $raw : '';
+    }
 }

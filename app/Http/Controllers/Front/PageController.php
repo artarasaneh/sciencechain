@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
 use App\Models\Page;
-use Artesaos\SEOTools\Facades\SEOMeta;
+use App\Support\PageSeo;
 use Illuminate\View\View;
 
 class PageController extends Controller
@@ -32,19 +32,17 @@ class PageController extends Controller
         }
 
         // صفحات page builder — نیازی به published ندارند (preview هم کار کند)
+        // ۲۰۲۶-۱۱-۰۹: متای سئو (description/canonical/OG/robots) برای هر دو نوع برگه از یک منبع — App\Support\PageSeo
         if (!empty($page->config['containers']) && module_active('art-mentor')) {
+            PageSeo::apply($page);
+
             return view('artmentor::render', compact('page'));
         }
 
         // صفحات استاتیک — باید published باشند
         abort_unless($page->status === 'published', 404);
 
-        $title       = $page->meta_title       ?: $page->title;
-        $description = $page->meta_description ?: strip_tags(mb_substr($page->content ?? '', 0, 160));
-
-        SEOMeta::setTitle($title);
-        SEOMeta::setDescription($description);
-        SEOMeta::setCanonical(route('page.show', $page->slug));
+        PageSeo::apply($page);
 
         return view('frontend.page.show', compact('page'));
     }

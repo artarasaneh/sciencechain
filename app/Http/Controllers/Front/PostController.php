@@ -7,7 +7,6 @@ use App\Repositories\Contracts\PostRepositoryInterface;
 use Artesaos\SEOTools\Facades\SEOMeta;
 use Artesaos\SEOTools\Facades\OpenGraph;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class PostController extends Controller
@@ -139,11 +138,18 @@ class PostController extends Controller
         OpenGraph::setDescription($description);
         OpenGraph::setUrl(route('blog.show', $post->slug));
         OpenGraph::setType('article');
-        OpenGraph::addProperty('article:published_time', $post->published_at?->toIso8601String());
-        OpenGraph::addProperty('article:author', $post->user?->name);
+        // ۲۰۲۶-۱۱-۰۹: addProperty پیشوند og: می‌گذاشت (og:article:published_time، نام غیرمعتبر) ⇒ setArticle
+        // خروجی استاندارد article:* می‌دهد؛ modified_time و section هم اضافه شد
+        OpenGraph::setArticle([
+            'published_time' => $post->published_at?->toIso8601String(),
+            'modified_time'  => $post->updated_at?->toIso8601String(),
+            'author'         => $post->user?->display_name ?: $post->user?->name,
+            'section'        => $post->category?->name,
+        ]);
 
         if ($post->featured_image) {
-            OpenGraph::addImage(Storage::url($post->featured_image));
+            // آدرس مطلق — شبکه‌های اجتماعی آدرس نسبی (/storage/...) را باز نمی‌کنند (الگوی تصویر پست: CLAUDE.md)
+            OpenGraph::addImage(asset('storage/' . $post->featured_image));
         }
     }
 }

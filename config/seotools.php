@@ -10,9 +10,9 @@ return [
          * The default configurations to be used by the meta generator.
          */
         'defaults'       => [
-            'title'        => "It's Over 9000!", // set false to total remove
+            'title'        => false, // ۲۰۲۶-۱۱-۰۹: متن نمونه‌ی پکیج روی سایت نشت می‌کرد؛ <title> را لایوت قالب می‌سازد
             'titleBefore'  => false, // Put defaults.title before page title, like 'It's Over 9000! - Dashboard'
-            'description'  => 'For those who helped create the Genki Dama', // set false to total remove
+            'description'  => false, // ۲۰۲۶-۱۱-۰۹: نبودِ توضیح ⇒ لایوت توضیح سراسری «برچسب‌های سئو» را می‌گذارد
             'separator'    => ' - ',
             'keywords'     => [],
             'canonical'    => false, // Set to null or 'full' to use Url::full(), set to 'current' to use Url::current(), set false to total remove
@@ -37,8 +37,8 @@ return [
          * The default configurations to be used by the opengraph generator.
          */
         'defaults' => [
-            'title'       => 'Over 9000 Thousand!', // set false to total remove
-            'description' => 'For those who helped create the Genki Dama', // set false to total remove
+            'title'       => false, // ۲۰۲۶-۱۱-۰۹: متن نمونه‌ی پکیج حذف شد
+            'description' => false, // ۲۰۲۶-۱۱-۰۹: متن نمونه‌ی پکیج حذف شد
             'url'         => false, // Set null for using Url::current(), set false to total remove
             'type'        => false,
             'site_name'   => false,
@@ -59,8 +59,8 @@ return [
          * The default configurations to be used by the json-ld generator.
          */
         'defaults' => [
-            'title'       => 'Over 9000 Thousand!', // set false to total remove
-            'description' => 'For those who helped create the Genki Dama', // set false to total remove
+            'title'       => false, // ۲۰۲۶-۱۱-۰۹: متن نمونه‌ی پکیج حذف شد
+            'description' => false, // ۲۰۲۶-۱۱-۰۹: متن نمونه‌ی پکیج حذف شد
             'url'         => false, // Set to null or 'full' to use Url::full(), set to 'current' to use Url::current(), set false to total remove
             'type'        => 'WebPage',
             'images'      => [],

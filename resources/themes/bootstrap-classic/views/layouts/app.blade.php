@@ -51,6 +51,13 @@
         if ($bsUseGlobalDesc && $bsPageDesc !== '') {
             $bsHeadHtml = preg_replace('/<meta name="description" content="[^"]*"\s*\/?>/', '', $bsHeadHtml, 1);
         }
+        // ۲۰۲۶-۱۱-۰۹ — SEOMeta::generate() خودش یک <title> دوم (با پسوند پیش‌فرض پکیج) می‌ساخت ⇒ دو تگ title
+        // در هر صفحه. تنها منبع <title> همان @yield('title') بالاست؛ title پکیج حذف می‌شود.
+        $bsHeadHtml = preg_replace('/<title>.*?<\/title>\s*/s', '', $bsHeadHtml);
+        // Open Graph/Twitter پشتیبان: صفحه‌ای که خودش og:* نداده، از عنوان/توضیح/آدرس همین صفحه می‌گیرد
+        // (قبلاً یا هیچ og نبود یا متن نمونه‌ی پکیج «Over 9000» می‌آمد)
+        $bsOgDesc = $bsUseGlobalDesc ? $bsSeoDesc : html_entity_decode($bsPageDesc, ENT_QUOTES);
+        $bsHasOgImage = str_contains($bsHeadHtml, 'property="og:image"');
     @endphp
     {!! $bsHeadHtml !!}
     @if($bsUseGlobalDesc)
@@ -58,6 +65,25 @@
     @endif
     @if($bsSeoKeys !== '' && !str_contains($bsHeadHtml, 'name="keywords"'))
         <meta name="keywords" content="{{ $bsSeoKeys }}">
+    @endif
+    @if(!str_contains($bsHeadHtml, 'property="og:title"'))
+        {{-- محتوای @section('title', ...) از قبل e() شده؛ دوباره escape نشود --}}
+        <meta property="og:title" content="{!! $__env->hasSection('title') ? $__env->yieldContent('title') : e(bs_site_title()) !!}">
+    @endif
+    @if($bsOgDesc !== '' && !str_contains($bsHeadHtml, 'property="og:description"'))
+        <meta property="og:description" content="{{ $bsOgDesc }}">
+    @endif
+    @if(!str_contains($bsHeadHtml, 'property="og:url"'))
+        <meta property="og:url" content="{{ url()->current() }}">
+    @endif
+    @if(!str_contains($bsHeadHtml, 'property="og:type"'))
+        <meta property="og:type" content="website">
+    @endif
+    <meta property="og:site_name" content="{{ bs_site_title() }}">
+    <meta property="og:locale" content="fa_IR">
+    <meta name="twitter:card" content="{{ $bsHasOgImage ? 'summary_large_image' : 'summary' }}">
+    @if(($bsGscCode = \App\Support\SeoLabels::googleVerification()) !== '')
+        <meta name="google-site-verification" content="{{ $bsGscCode }}">
     @endif
 
     @php

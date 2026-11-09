@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', ($page->meta_title ?: $page->title) . ' | ' . bs_site_title())
+@section('title', \App\Support\PageSeo::title($page))
 
 @section('page-content')
 @include('frontend.partials._title_bar', ['bsTbTitle' => $page->title, 'bsTbCrumbs' => [['خانه', url('/')], [$page->title, null]]])
@@ -12,7 +12,8 @@
         </ol>
     </nav>
 
-    <h1 class="h3 mb-4 bs-tb-inline">{{ $page->title }}</h1>
+@php $bsInlineH1Tag = \App\Support\TitleBreadcrumb::inlineTitleTag(); @endphp{{-- سئو: یک h1 در صفحه — TitleBreadcrumb::barHoldsH1() --}}
+    <{{ $bsInlineH1Tag }} class="h3 mb-4 bs-tb-inline">{{ $page->title }}</{{ $bsInlineH1Tag }}>
 
     <div class="fs-6 lh-lg">{!! $page->content !!}</div>
 

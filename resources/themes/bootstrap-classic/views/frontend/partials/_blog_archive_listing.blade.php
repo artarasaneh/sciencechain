@@ -63,7 +63,8 @@
             @endforeach
         </ol>
     </nav>
-    <h1 class="h4 mb-4 bs-tb-inline" id="bsBlogTitle" @if($bsBlogTitleOff) style="display:none" @endif>{!! $bsBlogArchiveH1Html ?? e($bsBlogArchiveTbTitle) !!}</h1>
+@php $bsInlineH1Tag = \App\Support\TitleBreadcrumb::inlineTitleTag(); @endphp{{-- سئو: یک h1 در صفحه — TitleBreadcrumb::barHoldsH1() --}}
+    <{{ $bsInlineH1Tag }} class="h4 mb-4 bs-tb-inline" id="bsBlogTitle" @if($bsBlogTitleOff) style="display:none" @endif>{!! $bsBlogArchiveH1Html ?? e($bsBlogArchiveTbTitle) !!}</{{ $bsInlineH1Tag }}>
     @php $bsSbc = bs_sidebar_classes((string) $bsBlogSb); @endphp
     <div class="row g-4 bs-sbl-row" id="bsBlogRow">
     @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['right'], 'bsSbSide' => 'right'])

@@ -14,7 +14,8 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
 
 @extends('frontend.layouts.app')
 
-@section('title', $page->title)
+{{-- ۲۰۲۶-۱۱-۰۹: قبلاً فقط $page->title (بدون «عنوان سئو» و نام سایت) — منبع واحد: App\Support\PageSeo --}}
+@section('title', \App\Support\PageSeo::title($page))
 
 @push('styles')
   {{-- runtime مشترک (CSS پایه + viewport) — partials/_runtime_head؛ این صفحه خودش runtime رو داره، پس

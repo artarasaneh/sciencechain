@@ -59,7 +59,9 @@ test('location «breadcrumb + post title above» shows only the breadcrumb in th
     Setting::set('bootstrap_theme_title_breadcrumb_location', 'breadcrumb-plus-title-above');
     $html = $this->get('/blog')->assertOk()->getContent();
     expect($html)->toMatch('#<body class="[^"]* bs-tb-on[^"]* bs-tb-keep-title#')
-        ->toContain('<div class="bs-tb-row"  hidden ><h1 class="bs-tb-title">')
+        // ۲۰۲۶-۱۱-۰۹ سئو: نوار عنوان را نشان نمی‌دهد ⇒ h1 مال عنوانِ خودِ صفحه است، عنوان نوار div (یک h1 در صفحه)
+        ->toContain('<div class="bs-tb-row"  hidden ><div class="bs-tb-title">')
+        ->toContain('<h1 class="h4 mb-4 bs-tb-inline" id="bsBlogTitle"')
         ->toContain('body.bs-tb-on:not(.bs-tb-keep-title) .bs-tb-inline, body.bs-tb-on.bs-tb-keep-title nav.bs-tb-inline, body.bs-tb-off .bs-tb-inline { display: none !important; }')
         ->toContain("'breadcrumb-plus-title-above': [0, 1, 'stack']");
 

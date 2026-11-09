@@ -61,7 +61,8 @@
             @endforeach
         </ol>
     </nav>
-    <h1 class="h4 mb-2 bs-tb-inline" id="bsProjTitle" style="overflow-wrap:break-word;word-break:break-word;{{ $bsPjTitleOff ? 'display:none' : '' }}">{!! $bsPjArchiveH1Html ?? e($bsPjArchiveTbTitle) !!}</h1>
+@php $bsInlineH1Tag = \App\Support\TitleBreadcrumb::inlineTitleTag(); @endphp{{-- سئو: یک h1 در صفحه — TitleBreadcrumb::barHoldsH1() --}}
+    <{{ $bsInlineH1Tag }} class="h4 mb-2 bs-tb-inline" id="bsProjTitle" style="overflow-wrap:break-word;word-break:break-word;{{ $bsPjTitleOff ? 'display:none' : '' }}">{!! $bsPjArchiveH1Html ?? e($bsPjArchiveTbTitle) !!}</{{ $bsInlineH1Tag }}>
     <span id="bsProjDescTop" hidden></span>
     {{-- «توضیحات بعدی»: بالای گرید یا («توضیحات بعدی» فعال) بعد از گرید+صفحه‌بندی — عیناً وبلاگ --}}
     @if(! $bsPjDescAfter)

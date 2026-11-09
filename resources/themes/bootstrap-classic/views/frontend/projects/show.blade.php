@@ -28,7 +28,8 @@
     @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['right'], 'bsSbSide' => 'right'])
     <div class="{{ $bsSbc['main'] }} bs-sbl-main">
     <article>
-        <h1 class="h3 mb-3 bs-proj-s-title bs-tb-inline">{{ $project->title }}</h1>
+@php $bsInlineH1Tag = \App\Support\TitleBreadcrumb::inlineTitleTag(); @endphp{{-- سئو: یک h1 در صفحه — TitleBreadcrumb::barHoldsH1() --}}
+        <{{ $bsInlineH1Tag }} class="h3 mb-3 bs-proj-s-title bs-tb-inline">{{ $project->title }}</{{ $bsInlineH1Tag }}>
         <div class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-proj-s-meta">
             <span class="bs-proj-s-date" data-bs-ps="date" @if(! $bsPsOn('date')) style="display:none" @endif><i class="fa-regular fa-calendar me-1 bs-proj-s-meta-icon"></i>{{ $project->published_at?->format('Y/m/d') }}</span>
             <span class="bs-proj-s-author" data-bs-ps="author" @if(! $bsPsOn('author')) style="display:none" @endif><i class="fa-regular fa-user me-1 bs-proj-s-meta-icon"></i>{{ $project->user->display_name ?? $project->user->name ?? '' }}</span>

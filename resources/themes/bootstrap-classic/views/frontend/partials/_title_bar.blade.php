@@ -28,7 +28,7 @@
     <div class="bs-tb-custom-body">{!! $bsTbCustom !!}</div>
     <div id="bsTbParticles" class="bs-tb-particles" data-cfg='@json($bsTbPt)' @if(! $bsTbPt['enabled']) hidden @endif></div>
     <div class="container bs-tb-inner">
-        <div class="bs-tb-row" @if(! $bsTbShowTitle) hidden @endif><h1 class="bs-tb-title">{{ $bsTbTitle }}</h1></div>
+        <div class="bs-tb-row" @if(! $bsTbShowTitle) hidden @endif><{{ $bsTbH1Tag = \App\Support\TitleBreadcrumb::barHoldsH1() ? 'h1' : 'div' }} class="bs-tb-title">{{ $bsTbTitle }}</{{ $bsTbH1Tag }}></div>
         <div class="bs-tb-br" @if(! $bsTbShowBc) hidden @endif>
             <div class="bs-tb-br-row">
                 <nav class="bs-tb-path" aria-label="breadcrumb">

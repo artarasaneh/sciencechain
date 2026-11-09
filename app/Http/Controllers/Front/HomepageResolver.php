@@ -41,6 +41,8 @@ class HomepageResolver extends Controller
         }
         $builderPage = $this->resolveBuilderFrontPage();
         if ($builderPage !== null) {
+            \App\Support\PageSeo::apply($builderPage); // ۲۰۲۶-۱۱-۰۹: canonical «/» + description/OG
+
             return view('artmentor::render', ['page' => $builderPage]);
         }
 

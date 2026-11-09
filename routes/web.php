@@ -126,6 +126,10 @@ Route::post('/cookie-consent', [\App\Http\Controllers\Front\CookieConsentControl
 // فیدها
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/feed', [FeedController::class, 'index'])->name('feed');
+// ۲۰۲۶-۱۱-۰۹ سئو: robots.txt پویا (به‌جای فایل ثابت public/robots.txt) — محتوا از فیلد «تنظیمات ‹ سئو ‹ محتوای
+// robots.txt» (قبلاً ذخیره می‌شد ولی هیچ اثری نداشت) + خط Sitemap با دامنه‌ی واقعی سایت — App\Support\SeoLabels::robotsTxt()
+Route::get('/robots.txt', fn () => response(\App\Support\SeoLabels::robotsTxt(), 200)
+    ->header('Content-Type', 'text/plain; charset=utf-8'))->name('robots');
 
 // -------------------------------------------------------------------------
 // Breeze dashboard

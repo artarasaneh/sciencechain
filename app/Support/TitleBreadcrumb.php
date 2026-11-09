@@ -31,9 +31,35 @@ class TitleBreadcrumb
     ];
 
     /**
+     * ۲۰۲۶-۱۱-۰۹ (سئو): کدام عنوان h1 صفحه است؟ قبلاً هم h1 نوار عنوان (حتی پنهان با hidden) و هم h1 خودِ صفحه
+     * در HTML بودند ⇒ دو h1. قاعده: اگر نوار عنوان روشن است و عنوان را نشان می‌دهد ⇒ h1 مال نوار؛ در غیر این صورت
+     * (پیش‌فرض/غیرفعال/فقط راهنمای مسیر/محتوای دلخواه) ⇒ h1 مال عنوانِ خودِ صفحه. ظاهر با کلاس‌ها تعیین می‌شود، نه تگ.
+     *
+     * @return bool
+     */
+    public static function barHoldsH1(): bool
+    {
+        return self::type() === 'title-breadcrumb'
+            && self::customHtml() === ''
+            && self::locationLayout(self::location())[0];
+    }
+
+    /**
+     * تگ عنوانِ خودِ صفحه (h1.bs-tb-inline در نوشته/برگه/پروژه/بایگانی‌ها): وقتی نوار عنوان h1 را دارد ⇒ div.
+     *
+     * @return string
+     */
+    public static function inlineTitleTag(): string
+    {
+        return self::barHoldsH1() ? 'div' : 'h1';
+    }
+
+    /**
      * کلاس‌های body: bs-tb-on / bs-tb-off (پنهان‌کردن عنوان/راهنمای مسیرِ خودِ صفحه)، bs-hp-overlay-* (سربرگ روی
      * نوار) و bs-tb-keep-title (مکان «راهنمای مسیر + عنوان مطالب در بالا»: عنوانِ خودِ صفحه پنهان نمی‌شه) — همون
      * جای قبلی رشته‌ی کلاس <body> لایوت.
+     *
+     * @return string
      */
     public static function bodyClasses(): string
     {
