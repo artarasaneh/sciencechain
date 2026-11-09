@@ -51,6 +51,10 @@
             </div>
 
             {{-- ویرایشگر محتوا --}}
+            {{-- SEO — ماژول سئو فعال ⇒ جعبه‌ی سئوی ماژول (تب‌دار، امتیاز، تحلیل)؛ وگرنه کارت پایه‌ی هسته (۲۰۲۶-۱۱-۰۹) --}}
+            @if(module_active('seo') && view()->exists('seo::metabox'))
+                @include('seo::metabox', ['model' => null, 'type' => 'post'])
+            @else
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                 <label class="block text-sm font-medium text-gray-700 mb-2">محتوا</label>
                 <textarea name="content" id="content" class="w-full">{{ old('content') }}</textarea>
@@ -58,6 +62,7 @@
                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                 @enderror
             </div>
+            @endif
 
             {{-- تنظیمات SEO --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
@@ -244,7 +249,7 @@ document.getElementById('statusSelect').addEventListener('change', function () {
 // شمارنده SEO
 const metaTitle = document.getElementById('metaTitle');
 const metaDesc = document.getElementById('metaDesc');
-metaTitle.addEventListener('input', () => document.getElementById('metaTitleCount').textContent = metaTitle.value.length + '/60');
-metaDesc.addEventListener('input', () => document.getElementById('metaDescCount').textContent = metaDesc.value.length + '/160');
+document.getElementById('metaTitleCount') && metaTitle.addEventListener('input', () => document.getElementById('metaTitleCount').textContent = metaTitle.value.length + '/60');
+document.getElementById('metaDescCount') && metaDesc.addEventListener('input', () => document.getElementById('metaDescCount').textContent = metaDesc.value.length + '/160');
 </script>
 @endpush

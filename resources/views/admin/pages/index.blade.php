@@ -44,10 +44,12 @@
                     <a href="{{ request()->fullUrlWithQuery(['sort_by' => 'created_at', 'sort_dir' => request('sort_dir') === 'asc' ? 'desc' : 'asc']) }}"
                        class="flex items-center gap-1 hover:text-blue-600">تاریخ</a>
                 </th>
+                @if(module_active('seo'))<th class="px-4 py-3 w-16" title="امتیاز سئو">سئو</th>@endif
                 <th class="px-4 py-3 w-20">عملیات</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
+            @php $seoScores = module_active('seo') ? \Modules\Seo\Support\SeoMetaService::scores((new \App\Models\Page)->getMorphClass(), collect($pages->items())->pluck('id')->all()) : []; @endphp
             @forelse($pages as $page)
                 <tr class="hover:bg-gray-50 transition">
                     <td class="px-4 py-3">
@@ -75,6 +77,7 @@
                     <td class="px-4 py-3 hidden xl:table-cell text-gray-500 text-xs">
                         {{ $page->created_at->format('Y/m/d') }}
                     </td>
+                    @if(module_active('seo'))<td class="px-4 py-3">@include('seo::score-badge', ['score' => $seoScores[$page->id] ?? null])</td>@endif
                     <td class="px-4 py-3">
                         <div class="flex items-center gap-1">
                             @if(module_active('art-mentor'))
@@ -109,7 +112,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="px-4 py-12 text-center text-gray-400">
+                    <td colspan="7" class="px-4 py-12 text-center text-gray-400">
                         <svg class="w-12 h-12 mx-auto mb-3 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
                         </svg>

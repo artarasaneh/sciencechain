@@ -149,7 +149,11 @@ class PostController extends Controller
             'section'        => $post->category?->name,
         ]);
 
-        if ($post->featured_image) {
+        // ماژول سئو (اگر فعال): تصویر اختصاصی شبکه‌های اجتماعی جای تصویر شاخص — App\Contracts\SeoOverrides
+        $ogImage = \App\Support\SeoExtension::get()?->ogImage($post);
+        if ($ogImage) {
+            OpenGraph::addImage($ogImage);
+        } elseif ($post->featured_image) {
             // آدرس مطلق — شبکه‌های اجتماعی آدرس نسبی (/storage/...) را باز نمی‌کنند (الگوی تصویر پست: CLAUDE.md)
             OpenGraph::addImage(asset('storage/' . $post->featured_image));
         }
@@ -159,5 +163,8 @@ class PostController extends Controller
         \App\Support\SeoSchema::add(\App\Support\SeoSchema::article($post, route('blog.show', $post->slug), $description));
         \App\Support\SeoSchema::breadcrumb(array_values(array_filter([['خانه', url('/')], ['وبلاگ', route('blog.index')],
             $post->category ? [$post->category->name, route('category.show', $post->category->slug)] : null, [$post->title, null]])));
+
+        // ماژول سئو (اگر فعال): canonical/robots/og دلخواه این نوشته، بعد از متای پایه
+        \App\Support\SeoExtension::get()?->apply($post);
     }
 }

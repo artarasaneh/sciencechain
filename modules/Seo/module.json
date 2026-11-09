@@ -1,0 +1,12 @@
+{
+    "name": "سئو (آرتا سئو)",
+    "slug": "seo",
+    "version": "1.0.0",
+    "description": "بهینه‌سازی سئوی هر نوشته و برگه، مشابه Rank Math: کلمه کلیدی کانونی، عنوان و توضیحات سئو با پیش‌نمایش گوگل، امتیاز ۰ تا ۱۰۰ با چک‌لیست تحلیل محتوای فارسی، canonical و noindex/nofollow هر صفحه، و عنوان/توضیحات/تصویر اختصاصی شبکه‌های اجتماعی. بدون این ماژول، سئوی پایه‌ی هسته همچنان کار می‌کند.",
+    "author": "Arta Rasaneh",
+    "homepage": "https://artarasaneh.com",
+    "icon": "magnifying-glass",
+    "requires_laravel": "^11.0",
+    "requires_php": "^8.2",
+    "dependencies": []
+}

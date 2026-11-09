@@ -136,11 +136,13 @@
                            class="hover:text-blue-600">بازدید</a>
                     </th>
                     <th class="px-4 py-3 hidden xl:table-cell">تاریخ</th>
-                    <th class="px-4 py-3 w-20">عملیات</th>
+                    @if(module_active('seo'))<th class="px-4 py-3 w-16" title="امتیاز سئو">سئو</th>@endif
+                <th class="px-4 py-3 w-20">عملیات</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-50">
-                @forelse($posts as $post)
+                @php $seoScores = module_active('seo') ? \Modules\Seo\Support\SeoMetaService::scores((new \App\Models\Post)->getMorphClass(), collect($posts->items())->pluck('id')->all()) : []; @endphp
+@forelse($posts as $post)
                     <tr class="hover:bg-gray-50 transition">
                         <td class="px-4 py-3">
                             <input type="checkbox" name="post_ids[]" value="{{ $post->id }}"
@@ -196,6 +198,7 @@
                         <td class="px-4 py-3 hidden xl:table-cell text-gray-500 text-xs">
                             {{ $post->created_at->format('Y/m/d') }}
                         </td>
+                        @if(module_active('seo'))<td class="px-4 py-3">@include('seo::score-badge', ['score' => $seoScores[$post->id] ?? null])</td>@endif
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-1">
                                 <a href="{{ route('admin.posts.edit', $post) }}"
@@ -228,7 +231,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" class="px-4 py-12 text-center text-gray-400">
+                        <td colspan="10" class="px-4 py-12 text-center text-gray-400">
                             <svg class="w-12 h-12 mx-auto mb-3 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                             </svg>

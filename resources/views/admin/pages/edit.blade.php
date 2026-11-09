@@ -83,6 +83,10 @@
                 @enderror
             </div>
 
+            {{-- SEO — ماژول سئو فعال ⇒ جعبه‌ی سئوی ماژول (تب‌دار، امتیاز، تحلیل)؛ وگرنه کارت پایه‌ی هسته (۲۰۲۶-۱۱-۰۹) --}}
+            @if(module_active('seo') && view()->exists('seo::metabox'))
+                @include('seo::metabox', ['model' => $page, 'type' => 'page'])
+            @else
             {{-- SEO --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                 <h3 class="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
@@ -112,6 +116,7 @@
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- اطلاعات صفحه --}}
             <div class="bg-gray-50 rounded-xl border border-gray-100 p-4 text-xs text-gray-500 flex flex-wrap gap-4">
@@ -252,7 +257,7 @@ Jodit.make('#content', {
 
 const metaTitle = document.getElementById('metaTitle');
 const metaDesc  = document.getElementById('metaDesc');
-metaTitle.addEventListener('input', () => document.getElementById('metaTitleCount').textContent = metaTitle.value.length + '/60');
-metaDesc.addEventListener('input',  () => document.getElementById('metaDescCount').textContent  = metaDesc.value.length  + '/160');
+document.getElementById('metaTitleCount') && metaTitle.addEventListener('input', () => document.getElementById('metaTitleCount').textContent = metaTitle.value.length + '/60');
+document.getElementById('metaDescCount') && metaDesc.addEventListener('input',  () => document.getElementById('metaDescCount').textContent  = metaDesc.value.length  + '/160');
 </script>
 @endpush

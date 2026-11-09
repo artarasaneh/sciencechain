@@ -98,8 +98,9 @@ class PageSeo
         // سئو فاز ۲ (۲۰۲۶-۱۱-۰۹): «تصویر شاخص» برگه (ستون جدید pages.featured_image) ⇒ og:image + JSON-LD؛
         // بدون تصویر، لایوت لوگوی سایت را برای og:image می‌گذارد
         $image = self::imageUrl($page);
-        if ($image !== '') {
-            OpenGraph::addImage($image);
+        $ogImage = SeoExtension::get()?->ogImage($page); // ماژول سئو: تصویر اختصاصی شبکه‌های اجتماعی
+        if ($ogImage || $image !== '') {
+            OpenGraph::addImage($ogImage ?: $image);
         }
         $node = ['@type' => 'WebPage', '@id' => $url . '#webpage', 'url' => $url, 'name' => self::isFrontPage($page) && trim((string) $page->meta_title) === '' ? bs_site_title() : $title, 'inLanguage' => 'fa-IR',
             'isPartOf' => ['@id' => SeoSchema::id('website')], 'datePublished' => $page->created_at?->toIso8601String(),
@@ -115,6 +116,7 @@ class PageSeo
         if (! self::isFrontPage($page)) {
             SeoSchema::breadcrumb([['خانه', url('/')], [(string) $page->title, null]]);
         }
+        SeoExtension::get()?->apply($page); // ماژول سئو: canonical/robots/og دلخواه، بعد از متای پایه
     }
 
     /**

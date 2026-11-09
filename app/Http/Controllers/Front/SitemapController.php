@@ -105,10 +105,13 @@ class SitemapController extends Controller
                     ->whereRaw("substr(slug, 1, 2) <> '__'")
                     // صفحه‌ی نخست (نسخه‌ی اصلی‌اش «/» است) و «قالب تک‌نوشته» — App\Support\PageSeo
                     ->when(\App\Support\PageSeo::nonIndexableIds(), fn ($q, $ids) => $q->whereKeyNot($ids))
+                    // ماژول سئو: برگه‌های noindex
+                    ->when(\App\Support\SeoExtension::get()?->sitemapExcludedIds((new Page)->getMorphClass()), fn ($q, $ids) => $q->whereKeyNot($ids))
                     ->orderBy('order_column')->limit(self::MAX_URLS)->get()
                     ->map(fn (Page $p) => ['loc' => route('page.show', $p->slug), 'lastmod' => $iso($p->updated_at),
                         'image' => \App\Support\PageSeo::imageUrl($p) ?: null])),
-            'posts' => Post::published()->select('slug', 'updated_at', 'published_at', 'featured_image')
+            'posts' => Post::published()->select('id', 'slug', 'updated_at', 'published_at', 'featured_image')
+                ->when(\App\Support\SeoExtension::get()?->sitemapExcludedIds((new Post)->getMorphClass()), fn ($q, $ids) => $q->whereKeyNot($ids)) // ماژول سئو: noindex
                 ->latest('published_at')->limit(self::MAX_URLS)->get()
                 ->map(fn (Post $p) => ['loc' => route('blog.show', $p->slug), 'lastmod' => $iso($p->updated_at ?? $p->published_at),
                     'image' => $p->featured_image ? asset('storage/' . $p->featured_image) : null]),
