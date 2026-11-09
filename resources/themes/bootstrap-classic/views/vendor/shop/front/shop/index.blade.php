@@ -1,6 +1,7 @@
 @extends('frontend.layouts.theme')
 
 @section('title', ($category?->name ?? 'فروشگاه') . ' | ' . bs_site_title())
+@php \App\Support\SeoContext::set('shop', ['term' => $category?->name ?? 'فروشگاه', 'title' => $category?->name ?? 'فروشگاه']); @endphp
 
 @section('content')
 @php

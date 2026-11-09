@@ -27,4 +27,25 @@ interface SeoOverrides
      * @return array<int, int>
      */
     public function sitemapExcludedIds(string $morphClass): array;
+
+    /**
+     * عنوان کامل <title> از قالب ماژول برای زمینه‌ی App\Support\SeoContext، یا null = همان عنوان هسته (قالب سفارشی نشده).
+     *
+     * @param  array<string, mixed>  $context
+     */
+    public function title(array $context): ?string;
+
+    /**
+     * توضیحات متا از قالب ماژول (فقط وقتی صفحه توضیح اختصاصی ندارد)، یا null = همان رفتار هسته.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    public function description(array $context): ?string;
+
+    /**
+     * نوع‌های فعال نقشه‌ی سایت (کلیدهای Front\SitemapController::TYPES).
+     *
+     * @return array<int, string>
+     */
+    public function sitemapTypes(): array;
 }

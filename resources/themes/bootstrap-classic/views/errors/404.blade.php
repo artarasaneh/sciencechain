@@ -1,6 +1,7 @@
 @extends('frontend.layouts.app')
 
 @section('title', 'صفحه پیدا نشد | ' . bs_site_title())
+@php \App\Support\SeoContext::set('notfound'); @endphp
 
 {{-- ۲۰۲۶-۱۱-۰۹ سئو: صفحه‌ی خطا ایندکس نشود؛ لینک‌هایش دنبال شوند --}}
 @push('head')

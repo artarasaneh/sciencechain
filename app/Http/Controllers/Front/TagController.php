@@ -26,7 +26,8 @@ class TagController extends Controller
 
         SEOMeta::setTitle("برچسب: {$tag->name}");
         SEOMeta::setDescription("مطالب با برچسب {$tag->name}");
-        \App\Support\ArchiveSeo::apply($posts, $tag->name); // canonical/prev/next/«صفحه N» — سئو فاز ۲
+        \App\Support\ArchiveSeo::apply($posts, $tag->name);
+        \App\Support\SeoContext::set('tag', ['term' => $tag->name, 'title' => $tag->name]); // canonical/prev/next/«صفحه N» — سئو فاز ۲
 
         return view('frontend.tag.show', compact('tag', 'posts'));
     }

@@ -40,6 +40,8 @@ class ProjectController extends Controller
         $related = Project::published()->where('id', '!=', $project->id)->orderByDesc('published_at')->limit(6)->get();
         $prev = Project::published()->where('published_at', '<', $project->published_at)->orderByDesc('published_at')->first();
         $next = Project::published()->where('published_at', '>', $project->published_at)->orderBy('published_at')->first();
+        \App\Support\SeoContext::set('project', ['title' => $project->title, 'excerpt' => \App\Support\SeoContext::excerpt($project->excerpt ?? $project->content ?? ''), 'category' => $project->category?->name]);
+
         return view('frontend.projects.show', compact('project', 'related', 'prev', 'next'));
     }
 

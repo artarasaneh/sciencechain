@@ -1,6 +1,7 @@
 @extends('frontend.layouts.theme')
 
 @section('title', $product->title . ' | ' . bs_site_title())
+@php \App\Support\SeoContext::set('product', ['title' => $product->title, 'excerpt' => \App\Support\SeoContext::excerpt($product->short_description ?: $product->description)]); @endphp
 
 @section('content')
 @php

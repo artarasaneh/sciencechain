@@ -23,7 +23,10 @@ use Illuminate\Support\Facades\Cache;
 class SitemapController extends Controller
 {
     /** انواع نقشه‌های فرزند به ترتیب نمایش در index. */
-    public const TYPES = ['pages', 'posts', 'categories', 'tags'];
+    public const TYPES = ['pages', 'posts', 'categories', 'tags', 'projects', 'project-categories', 'project-tags', 'products', 'product-categories'];
+
+    /** نوع‌های پیش‌فرض بدون ماژول سئو (همان نقشه‌ی قبلی). */
+    public const DEFAULT_TYPES = ['pages', 'posts', 'categories', 'tags'];
 
     private const CACHE_PREFIX = 'sitemap_xml_';
 
@@ -38,7 +41,7 @@ class SitemapController extends Controller
     {
         $xml = Cache::remember(self::CACHE_PREFIX . 'index', 3600, function () {
             $maps = [];
-            foreach (self::TYPES as $type) {
+            foreach (self::enabledTypes() as $type) {
                 $urls = $this->urls($type);
                 if ($urls->isNotEmpty()) {
                     $maps[] = ['loc' => route('sitemap.type', $type), 'lastmod' => $urls->max('lastmod')];
@@ -59,7 +62,7 @@ class SitemapController extends Controller
      */
     public function show(string $type): Response
     {
-        abort_unless(in_array($type, self::TYPES, true), 404);
+        abort_unless(in_array($type, self::enabledTypes(), true), 404);
 
         $xml = Cache::remember(self::CACHE_PREFIX . $type, 3600, function () use ($type) {
             $urls = $this->urls($type);
@@ -69,6 +72,18 @@ class SitemapController extends Controller
         });
 
         return $this->xml($xml);
+    }
+
+    /**
+     * نوع‌های فعال: ماژول سئو (فاز ۴b — تیک «نقشه سایت» هر نوع، شامل پروژه/محصول) وگرنه همان چهار نوع قبلی.
+     *
+     * @return array<int, string>
+     */
+    public static function enabledTypes(): array
+    {
+        $types = \App\Support\SeoExtension::get()?->sitemapTypes() ?? self::DEFAULT_TYPES;
+
+        return array_values(array_intersect(self::TYPES, $types));
     }
 
     /**
@@ -123,7 +138,37 @@ class SitemapController extends Controller
             'tags' => Tag::select('id', 'slug', 'updated_at')->withCount(['posts' => fn ($q) => $q->published()])->get()
                 ->filter(fn ($t) => $t->posts_count > 0)->take(self::MAX_URLS)->values()
                 ->map(fn (Tag $t) => ['loc' => route('tag.show', $t->slug), 'lastmod' => $iso($t->updated_at), 'image' => null]),
+            // ── سئو فاز ۴b: پروژه‌ها و محصولات (فقط با ماژول سئو و تیک نوع؛ پروژه‌ها فقط وقتی «غیرفعال کردن پروژه‌ها» خاموش است) ──
+            'projects' => $this->projectsOn() ? \App\Models\Project::published()->select('id', 'slug', 'updated_at', 'featured_image')->latest('published_at')
+                ->limit(self::MAX_URLS)->get()->map(fn ($p) => ['loc' => route('projects.show', $p->slug), 'lastmod' => $iso($p->updated_at),
+                    'image' => $p->featured_image ? asset('storage/' . $p->featured_image) : null]) : collect(),
+            'project-categories' => $this->projectsOn() ? \App\Models\ProjectCategory::active()->whereHas('projects', fn ($q) => $q->published())
+                ->limit(self::MAX_URLS)->get(['id', 'slug', 'updated_at'])->map(fn ($c) => ['loc' => route('project-category.show', $c->slug), 'lastmod' => $iso($c->updated_at), 'image' => null]) : collect(),
+            'project-tags' => $this->projectsOn() ? \App\Models\ProjectTag::whereHas('projects', fn ($q) => $q->published())
+                ->limit(self::MAX_URLS)->get(['id', 'slug', 'updated_at'])->map(fn ($t) => ['loc' => route('project-tag.show', $t->slug), 'lastmod' => $iso($t->updated_at), 'image' => null]) : collect(),
+            'products' => module_active('shop') && \Illuminate\Support\Facades\Route::has('shop.show')
+                ? \Modules\Shop\Models\Product::published()->with(['mainImage', 'images'])->limit(self::MAX_URLS)->get(['id', 'slug', 'title', 'updated_at'])
+                    ->map(function ($p) use ($iso) {
+                        $img = $p->mainImage ?? $p->images->first(); // همان منبع main_image_url محصول (بدون placeholder خارجی)
+
+                        return ['loc' => route('shop.show', $p->slug), 'lastmod' => $iso($p->updated_at),
+                            'image' => $img ? asset('storage/' . $img->image_path) : null];
+                    }) : collect(),
+            // دسته‌ی محصول route جدا ندارد ⇒ /shop?category={slug} (همان پیوند منو/فیلتر فروشگاه)
+            'product-categories' => module_active('shop')
+                ? \Modules\Shop\Models\ProductCategory::active()->limit(self::MAX_URLS)->get(['id', 'slug', 'updated_at'])
+                    ->map(fn ($c) => ['loc' => route('shop.index', ['category' => $c->slug]), 'lastmod' => $iso($c->updated_at), 'image' => null]) : collect(),
+            default => collect(),
         };
+    }
+
+    /**
+     * پروژه‌ها روشن‌اند؟ (قالب صفحه‌ی پروژه دارد و «غیرفعال کردن پروژه‌ها» خاموش است — همان شرط ProjectController)
+     */
+    private function projectsOn(): bool
+    {
+        return \Illuminate\Support\Facades\Route::has('projects.show') && view()->exists('frontend.projects.show')
+            && ! filter_var(\App\Models\Setting::get('bootstrap_theme_project_module_disabled', false), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**

@@ -25,7 +25,8 @@ class ProjectCategoryController extends Controller
 
         SEOMeta::setTitle($category->meta_title ?: $category->name);
         SEOMeta::setDescription($category->meta_description ?: "پروژه‌های دسته‌بندی {$category->name}");
-        \App\Support\ArchiveSeo::apply($projects, $category->name); // canonical/prev/next/«صفحه N» — سئو فاز ۲
+        \App\Support\ArchiveSeo::apply($projects, $category->name);
+        \App\Support\SeoContext::set('project_category', ['term' => $category->name, 'title' => $category->name, 'has_desc' => trim((string) $category->meta_description) !== '']); // canonical/prev/next/«صفحه N» — سئو فاز ۲
 
         return view('frontend.project-category.show', compact('category', 'projects'));
     }

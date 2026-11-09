@@ -48,7 +48,10 @@ class HomepageResolver extends Controller
 
         // «تنظیمات صفحه خانه ‹ آخرین نوشته‌های شما»: صفحه اصلی = لیست نوشته‌ها
         if ($this->homeDisplay() === 'latest-posts') {
-            return app(PostController::class)->index($request);
+            $view = app(PostController::class)->index($request);
+            \App\Support\SeoContext::set('home'); // صفحه اصلی = لیست نوشته‌ها ⇒ قالب «صفحه اصلی» ماژول سئو، نه «بایگانی وبلاگ»
+
+            return $view;
         }
 
         // «برگه ایستا» با یک برگه‌ی ساده (غیر آرت‌منتور): همان برگه در صفحه اصلی

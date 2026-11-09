@@ -49,6 +49,16 @@ class ArchiveSeo
     }
 
     /**
+     * شماره‌ی صفحه‌ی بایگانی جاری (۰ وقتی صفحه‌ی ۱ یا بایگانی نیست) — برای %page% قالب‌های ماژول سئو.
+     *
+     * @return int
+     */
+    public static function currentPage(): int
+    {
+        return (int) request()->attributes->get(self::PAGE_ATTR, 0);
+    }
+
+    /**
      * عنوان <title> با پسوند «صفحه N» (فقط صفحه‌ی ۲ به بعدِ بایگانی‌ای که apply() شده): قبل از آخرین « | نام سایت».
      * ورودی/خروجی HTML-escaped است (همان محتوای @section('title')).
      *

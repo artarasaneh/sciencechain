@@ -36,6 +36,7 @@ class SearchController extends Controller
         SEOMeta::setDescription("نتایج جستجو برای {$keyword}");
         // صفحات جستجو نباید ایندکس شوند
         SEOMeta::addMeta('robots', 'noindex, follow');
+        \App\Support\SeoContext::set('search', ['query' => $keyword, 'title' => $keyword]);
 
         return view('frontend.search.index', compact('keyword', 'posts'));
     }

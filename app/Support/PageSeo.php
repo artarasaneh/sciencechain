@@ -116,6 +116,8 @@ class PageSeo
         if (! self::isFrontPage($page)) {
             SeoSchema::breadcrumb([['خانه', url('/')], [(string) $page->title, null]]);
         }
+        SeoContext::set(self::isFrontPage($page) ? 'home' : 'page', ['title' => $title, 'excerpt' => SeoContext::excerpt($page->content),
+            'has_desc' => trim((string) $page->meta_description) !== '']); // قالب عنوان/توضیحات ماژول سئو (فاز ۴b)
         SeoExtension::get()?->apply($page); // ماژول سئو: canonical/robots/og دلخواه، بعد از متای پایه
     }
 

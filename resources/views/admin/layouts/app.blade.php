@@ -561,6 +561,19 @@
             @endhasanyrole
             @endif
 
+            {{-- سئو (ماژول seo — فاز ۴b) --}}
+            @if(module_active('seo') && \Illuminate\Support\Facades\Route::has('admin.seo.settings'))
+            @hasanyrole(['admin', 'super-admin'])
+            <a href="{{ route('admin.seo.settings') }}"
+               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.seo.*') ? 'active' : 'text-blue-100' }}">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+                </svg>
+                سئو
+            </a>
+            @endhasanyrole
+            @endif
+
             {{-- ماژول‌ها --}}
             @hasanyrole(['admin', 'super-admin'])
             <a href="{{ route('admin.modules.index') }}"

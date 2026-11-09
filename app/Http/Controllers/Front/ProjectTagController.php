@@ -25,7 +25,8 @@ class ProjectTagController extends Controller
 
         SEOMeta::setTitle("برچسب: {$tag->name}");
         SEOMeta::setDescription("پروژه‌های با برچسب {$tag->name}");
-        \App\Support\ArchiveSeo::apply($projects, $tag->name); // canonical/prev/next/«صفحه N» — سئو فاز ۲
+        \App\Support\ArchiveSeo::apply($projects, $tag->name);
+        \App\Support\SeoContext::set('project_tag', ['term' => $tag->name, 'title' => $tag->name]); // canonical/prev/next/«صفحه N» — سئو فاز ۲
 
         return view('frontend.project-tag.show', compact('tag', 'projects'));
     }

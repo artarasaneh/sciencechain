@@ -80,7 +80,33 @@ class SeoLabels
      */
     public static function googleVerification(): string
     {
-        $raw = trim((string) Setting::get('google_search_console', ''));
+        return self::verificationCode('google_search_console');
+    }
+
+    /**
+     * کدهای تأیید موتورهای جستجو: [name متا => کد] برای Google، Bing (msvalidate.01) و Yandex — دو مورد آخر از صفحه‌ی
+     * «سئو ‹ ابزار وبمستر» ماژول سئو (فاز ۴b) ذخیره می‌شوند؛ خالی‌ها حذف.
+     *
+     * @return array<string, string>
+     */
+    public static function verificationTags(): array
+    {
+        return array_filter([
+            'google-site-verification' => self::verificationCode('google_search_console'),
+            'msvalidate.01'            => self::verificationCode('seo_bing_verification'),
+            'yandex-verification'      => self::verificationCode('seo_yandex_verification'),
+        ], fn ($v) => $v !== '');
+    }
+
+    /**
+     * کد تأیید یک کلید Setting: خودِ کد یا کل تگ <meta ... content="..."> کپی‌شده؛ '' وقتی خالی/نامعتبر.
+     *
+     * @param  string  $key
+     * @return string
+     */
+    private static function verificationCode(string $key): string
+    {
+        $raw = trim((string) Setting::get($key, ''));
         if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $raw, $m)) {
             $raw = $m[1];
         }

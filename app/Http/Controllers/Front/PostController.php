@@ -51,6 +51,7 @@ class PostController extends Controller
 
         SEOMeta::setTitle('وبلاگ');
         SEOMeta::setDescription('آخرین مطالب و مقالات');
+        \App\Support\SeoContext::set('blog', ['title' => 'وبلاگ', 'term' => 'وبلاگ']); // قالب عنوان ماژول سئو (فاز ۴b)
         \App\Support\ArchiveSeo::apply($posts, 'وبلاگ'); // canonical/prev/next/«صفحه N» — سئو فاز ۲
 
         return view('frontend.posts.index', compact('posts'));
@@ -128,6 +129,9 @@ class PostController extends Controller
 
         SEOMeta::setTitle($title);
         SEOMeta::setDescription($description);
+        // زمینه‌ی قالب عنوان/توضیحات ماژول سئو (فاز ۴b)
+        \App\Support\SeoContext::set('post', ['title' => $title, 'excerpt' => \App\Support\SeoContext::excerpt($post->excerpt ?: $post->content),
+            'category' => $post->category?->name, 'has_desc' => trim((string) $post->meta_description) !== '']);
 
         if ($post->meta_keywords) {
             SEOMeta::setKeywords(explode(',', $post->meta_keywords));

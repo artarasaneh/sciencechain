@@ -170,6 +170,7 @@
                                        placeholder="G-XXXXXXXXXX"
                                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 ltr">
                             </div>
+                            @if(! module_active('seo'))
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Google Search Console</label>
                                 <input type="text" name="settings[google_search_console]"
@@ -177,13 +178,20 @@
                                        placeholder="verification token"
                                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 ltr">
                             </div>
+                            @endif
                         </div>
 
+                        {{-- ماژول سئو فعال ⇒ Search Console و robots.txt در صفحه‌ی «سئو ‹ ابزار وبمستر» (همان مقدارهای ذخیره‌شده؛ تصمیم کاربر ۲۰۲۶-۱۱-۰۹) --}}
+                        @if(module_active('seo') && \Illuminate\Support\Facades\Route::has('admin.seo.settings'))
+                            <p class="text-sm text-gray-600">کد تأیید Google Search Console و محتوای robots.txt به صفحه‌ی
+                                <a href="{{ route('admin.seo.settings', ['tab' => 'webmaster']) }}" class="text-blue-600 hover:underline">سئو ‹ ابزار وبمستر</a> منتقل شده‌اند.</p>
+                        @else
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">محتوای robots.txt</label>
                             <textarea name="settings[robots_txt]" rows="6"
                                       class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none ltr">{{ old('settings.robots_txt', $grouped['seo']['robots_txt'] ?? "User-agent: *\nAllow: /") }}</textarea>
                         </div>
+                        @endif
 
                     </div>
                 </div>

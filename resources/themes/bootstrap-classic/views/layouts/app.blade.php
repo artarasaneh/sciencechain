@@ -43,7 +43,16 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
         // ۲۰۲۶-۱۱-۰۹ سئو فاز ۲: صفحه‌ی ۲+ بایگانی‌ها پسوند «صفحه N» می‌گیرد (App\Support\ArchiveSeo)؛ محتوای section از قبل e() شده
-        $bsTitleHtml = \App\Support\ArchiveSeo::title($__env->hasSection('title') ? $__env->yieldContent('title') : e(bs_site_title()));
+        // ماژول سئو (فاز ۴b): قالب عنوان/توضیحات — فقط وقتی کاربر قالب/جداکننده را عوض کرده؛ وگرنه null ⇒ همین عنوان هسته
+        $bsSeoExt = \App\Support\SeoExtension::get();
+        $bsSeoCtx = $bsSeoExt ? \App\Support\SeoContext::get() : null;
+        if ($bsSeoCtx !== null) {
+            $bsSeoCtx['page'] = \App\Support\ArchiveSeo::currentPage();
+        }
+        $bsTitleOverride = $bsSeoCtx !== null ? $bsSeoExt->title($bsSeoCtx) : null;
+        $bsDescOverride = $bsSeoCtx !== null ? $bsSeoExt->description($bsSeoCtx) : null;
+        $bsTitleHtml = $bsTitleOverride !== null ? e($bsTitleOverride)
+            : \App\Support\ArchiveSeo::title($__env->hasSection('title') ? $__env->yieldContent('title') : e(bs_site_title()));
     @endphp
     <title>{!! $bsTitleHtml !!}</title>
     @php
@@ -54,6 +63,15 @@
         $bsPageDesc = preg_match('/<meta name="description" content="([^"]*)"/', $bsHeadHtml, $bsM) ? $bsM[1] : '';
         // توضیح پیش‌فرضِ placeholder پکیج SEOTools = «توضیح ندارد» → با توضیح سراسری جایگزین می‌شود (نه اینکه دو تگ description بیاید)
         $bsUseGlobalDesc = $bsSeoDesc !== '' && ($bsPageDesc === '' || $bsPageDesc === config('seotools.meta.defaults.description'));
+        if ($bsDescOverride !== null) {
+            // قالب توضیحات ماژول سئو (صفحه توضیح اختصاصی نداشت) جای توضیح خودکار/سراسری
+            $bsHeadHtml = preg_replace('/<meta name="description" content="[^"]*"\s*\/?>/', '<meta name="description" content="' . e($bsDescOverride) . '">', $bsHeadHtml, 1, $bsDescReplaced);
+            if (! $bsDescReplaced) {
+                $bsHeadHtml = '<meta name="description" content="' . e($bsDescOverride) . '">' . "\n    " . $bsHeadHtml;
+            }
+            $bsPageDesc = e($bsDescOverride);
+            $bsUseGlobalDesc = false;
+        }
         if ($bsUseGlobalDesc && $bsPageDesc !== '') {
             $bsHeadHtml = preg_replace('/<meta name="description" content="[^"]*"\s*\/?>/', '', $bsHeadHtml, 1);
         }
@@ -91,9 +109,9 @@
     <meta property="og:site_name" content="{{ bs_site_title() }}">
     <meta property="og:locale" content="fa_IR">
     <meta name="twitter:card" content="{{ $bsHasOgImage ? 'summary_large_image' : 'summary' }}">
-    @if(($bsGscCode = \App\Support\SeoLabels::googleVerification()) !== '')
-        <meta name="google-site-verification" content="{{ $bsGscCode }}">
-    @endif
+    @foreach(\App\Support\SeoLabels::verificationTags() as $bsVerName => $bsVerCode)
+        <meta name="{{ $bsVerName }}" content="{{ $bsVerCode }}">
+    @endforeach
     {{-- JSON-LD (WebSite/Organization + نوشته/برگه/بایگانی + راهنمای مسیر) — App\Support\SeoSchema --}}
     {!! \App\Support\SeoSchema::render() !!}
 

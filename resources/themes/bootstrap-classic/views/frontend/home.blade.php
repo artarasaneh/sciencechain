@@ -1,6 +1,7 @@
 @extends('frontend.layouts.theme')
 
 @section('title', bs_site_title() . (bs_site_tagline() !== '' ? ' | ' . bs_site_tagline() : ' | صفحه اصلی'))
+@php \App\Support\SeoContext::set('home'); @endphp
 
 @section('content')
 
