@@ -52,6 +52,32 @@ class SeoServiceProvider extends ServiceProvider
             });
         }
 
+        // ── فاز ۴c: ریدایرکت‌ها + مانیتور ۴۰۴ (انتهای گروه web، بعد از LoadActiveTheme) ──
+        $this->app['router']->pushMiddlewareToGroup('web', \Modules\Seo\Http\Middleware\SeoRedirects::class);
+
+        // ریدایرکت 301 خودکار با تغییر نامک محتوای منتشرشده (تصمیم کاربر: نوشته، برگه، پروژه، محصول)
+        $slugModels = [Post::class, Page::class, \App\Models\Project::class];
+        if (class_exists(\Modules\Shop\Models\Product::class) && module_active('shop')) {
+            $slugModels[] = \Modules\Shop\Models\Product::class;
+        }
+        // نامک قبلی در updating گرفته می‌شود (getPrevious در این نسخه‌ی لاراول نیست) و ریدایرکت فقط بعد از ذخیره‌ی موفق ساخته می‌شود
+        $oldUrls = new \WeakMap;
+        foreach ($slugModels as $model) {
+            $model::updating(function ($m) use ($oldUrls) {
+                if ($m->isDirty('slug') && $m->getOriginal('status') === 'published' && (string) $m->getOriginal('slug') !== '') {
+                    $oldUrls[$m] = \Modules\Seo\Support\RedirectService::modelUrl($m, (string) $m->getOriginal('slug'));
+                }
+            });
+            $model::updated(function ($m) use ($oldUrls) {
+                $old = $oldUrls[$m] ?? null;
+                unset($oldUrls[$m]);
+                $new = $old ? \Modules\Seo\Support\RedirectService::modelUrl($m, (string) $m->slug) : null;
+                if ($old && $new) {
+                    \Modules\Seo\Support\RedirectService::slugChanged($old, $new);
+                }
+            });
+        }
+
         // noindex تازه ⇒ نقشه‌ی سایت هسته (کش‌شده) باید عوض شود
         SeoMeta::saved(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
         SeoMeta::deleted(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());

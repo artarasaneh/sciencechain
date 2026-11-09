@@ -1,0 +1,31 @@
+<?php
+
+namespace Modules\Seo\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * یک آدرس شکسته (۴۰۴) با تعداد بازدید (ماژول سئو فاز ۴c). تصمیم کاربر: بدون IP/مرورگر.
+ *
+ * @property string $path
+ * @property int $hits
+ */
+class Seo404Log extends Model
+{
+    protected $table = 'seo_404_logs';
+
+    public $timestamps = false;
+
+    /**
+     * @var list<string>
+     */
+    protected $fillable = ['path', 'path_hash', 'hits', 'first_seen_at', 'last_seen_at', 'last_referrer'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['hits' => 'integer', 'first_seen_at' => 'datetime', 'last_seen_at' => 'datetime'];
+    }
+}

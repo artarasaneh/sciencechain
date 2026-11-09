@@ -561,16 +561,33 @@
             @endhasanyrole
             @endif
 
-            {{-- سئو (ماژول seo — فاز ۴b) --}}
+            {{-- سئو (ماژول seo) — گروه: تنظیمات (۴b) / ریدایرکت‌ها و خطاهای ۴۰۴ (۴c، تصمیم کاربر) --}}
             @if(module_active('seo') && \Illuminate\Support\Facades\Route::has('admin.seo.settings'))
             @hasanyrole(['admin', 'super-admin'])
-            <a href="{{ route('admin.seo.settings') }}"
-               class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.seo.*') ? 'active' : 'text-blue-100' }}">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
-                </svg>
-                سئو
-            </a>
+            <div x-data="{ open: {{ request()->routeIs('admin.seo.*') ? 'true' : 'false' }} }">
+                <button @click="open = !open"
+                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.seo.*') ? 'active' : 'text-blue-100' }}">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+                        </svg>
+                        سئو
+                    </span>
+                    <svg class="w-4 h-4 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+                <div x-show="open" class="mr-8 mt-1 space-y-0.5">
+                    @foreach(['admin.seo.settings' => 'تنظیمات', 'admin.seo.redirects' => 'ریدایرکت‌ها', 'admin.seo.404' => 'خطاهای ۴۰۴'] as $seoNavRoute => $seoNavLabel)
+                        @if(\Illuminate\Support\Facades\Route::has($seoNavRoute))
+                        <a href="{{ route($seoNavRoute) }}"
+                           class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs($seoNavRoute) ? 'active' : 'text-blue-200' }}">
+                            {{ $seoNavLabel }}
+                        </a>
+                        @endif
+                    @endforeach
+                </div>
+            </div>
             @endhasanyrole
             @endif
 
