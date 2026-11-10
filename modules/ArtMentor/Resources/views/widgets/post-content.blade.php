@@ -5,8 +5,16 @@
 --}}
 @php
     $post = (($loopRecord['source'] ?? '') === 'posts') ? ($loopRecord['model'] ?? null) : null;
+    // ۲۰۲۶-۱۱-۱۰ — «قالب بایگانی دسته»: همین ویجت توضیحات HTML دسته‌ی جاری را نشان می‌دهد (خالی ⇒ هیچ)
+    $pbCat = (($loopRecord['source'] ?? '') === 'post-categories') ? ($loopRecord['model'] ?? null) : null;
     $sample = '<p>این متن نمونه است؛ روی سایت، متن کامل هر نوشته همین‌جا نمایش داده می‌شود.</p>'
         . '<h2>یک زیرعنوان نمونه</h2><p>پاراگراف دوم برای دیدن فاصله‌ها و رنگ متن.</p>'
         . '<ul><li>بند اول فهرست</li><li>بند دوم فهرست</li></ul><blockquote>یک نقل‌قول نمونه.</blockquote>';
 @endphp
+@if($pbCat)
+    @if(trim(strip_tags((string) $pbCat->description, '<img><iframe><video>')) !== '')
+        <div class="pb-post-content">{!! $pbCat->description !!}</div>
+    @endif
+@else
 <div class="pb-post-content">{!! $post ? $post->content : $sample !!}</div>
+@endif

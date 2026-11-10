@@ -47,6 +47,23 @@
 <div class="pbc-page" data-page="blog-archive-settings">
     <div class="pbc-crumb" data-goto="blog"><i class="ti ti-arrow-big-right-lines"></i><span>وبلاگ - تنظیمات بایگانی</span></div>
 
+    {{-- ۲۰۲۶-۱۱-۱۰ — «قالب بایگانی دسته (آرت‌منتور)»: با انتخاب یک برگه‌ی آرت‌منتوری، صفحه‌ی هر دسته‌بندی وبلاگ با همان
+         برگه نمایش داده می‌شود («عنوان» پویا = نام دسته، «محتوای نوشته» = توضیحات دسته، «نوشته‌ها ‹ نوشته‌های دسته‌ی جاری»).
+         /blog و برچسب‌ها همچنان قالب پیش‌فرض‌اند. App\Support\BlogArchiveSettings::templatePageId() --}}
+    @if($settings['blog_archive_template_pages']->isNotEmpty())
+    <div class="pbc-field">
+        <div class="pbc-field-label">
+            <span style="white-space:nowrap">قالب بایگانی دسته</span>
+            <select class="pbc-select" id="pbcBlogArchiveTemplate" style="width:150px">
+                <option value="" @selected($settings['blog_archive_template'] === '')>~ پیش‌فرض قالب ~</option>
+                @foreach($settings['blog_archive_template_pages'] as $bsTplP)
+                    <option value="page:{{ $bsTplP->id }}" @selected($settings['blog_archive_template'] === 'page:' . $bsTplP->id)>{{ $bsTplP->title }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+    @endif
+
     <div class="pbc-field">
         <div style="display:flex;align-items:center;justify-content:space-between;position:relative">
             <label class="pb-label" style="margin:0;font-size:13px;color:#dfe4ea">نوع عنوان</label>

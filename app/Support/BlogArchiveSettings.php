@@ -61,6 +61,22 @@ class BlogArchiveSettings
     ];
 
     /** «الگو» ذخیره‌شده؛ مقدار ناشناخته ⇒ '' (چیدمان قبلی). */
+    /**
+     * ۲۰۲۶-۱۱-۱۰ — «قالب بایگانی دسته (آرت‌منتور)»: شناسه‌ی برگه‌ی آرت‌منتوری که صفحه‌ی هر دسته‌بندی وبلاگ با آن
+     * نمایش داده می‌شود (null = قالب پیش‌فرض). هم‌الگوی BlogSingleSettings::templatePageId(). پیش‌نمایش زنده‌ی
+     * کاستومایزر (فقط مدیر): ?bs_pv_archive_tpl=page:N|''. مصرف: Front\CategoryController::show() ⇒ artmentor::category-archive
+     */
+    public static function templatePageId(): ?int
+    {
+        $v = (string) self::get('template', '');
+        $req = request();
+        if ($req->has('bs_pv_archive_tpl') && auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin'])) {
+            $v = (string) $req->query('bs_pv_archive_tpl', '');
+        }
+
+        return preg_match('/^page:(\d+)$/', $v, $m) ? (int) $m[1] : null;
+    }
+
     public static function pattern(): string
     {
         $p = (string) self::get('pattern', '');

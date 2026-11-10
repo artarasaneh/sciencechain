@@ -4014,6 +4014,10 @@ class BootstrapCustomizerController extends Controller
     {
         $settings = [];
         $settings['blog_archive_title_type'] = Setting::get('bootstrap_theme_blog_archive_title_type', 'default');
+        $settings['blog_archive_template'] = Setting::get('bootstrap_theme_blog_archive_template', '');
+        $settings['blog_archive_template_pages'] = module_active('art-mentor')
+            ? Page::whereNotIn('slug', ['__header__', '__footer__'])->whereNotNull('config')->orderBy('title')->get(['id', 'title'])
+            : collect();
         $settings['blog_archive_sidebar'] = Setting::get('bootstrap_theme_blog_archive_sidebar', 'default');
         $settings['blog_archive_title_image'] = Setting::get('bootstrap_theme_blog_archive_title_image', '');
         $settings['blog_archive_title_shortcode'] = Setting::get('bootstrap_theme_blog_archive_title_shortcode', '');
@@ -4043,6 +4047,7 @@ class BootstrapCustomizerController extends Controller
     {
         $rules = [];
         $rules['blog_archive_title_type'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_TITLE_TYPE_OPTIONS)];
+        $rules['blog_archive_template'] = ['nullable', 'string', 'regex:/^(|page:\d+)$/'];
         $rules['blog_archive_sidebar'] = ['nullable', 'string', 'in:' . implode(',', self::BLOG_ARCHIVE_SIDEBAR_OPTIONS)];
         $rules['blog_archive_title_image'] = ['nullable', 'string', 'max:60000'];
         $rules['blog_archive_title_shortcode'] = ['nullable', 'string', 'max:20000'];
@@ -4068,6 +4073,9 @@ class BootstrapCustomizerController extends Controller
     {
         if (isset($data['blog_archive_title_type'])) {
             Setting::set('bootstrap_theme_blog_archive_title_type', $data['blog_archive_title_type']);
+        }
+        if (array_key_exists('blog_archive_template', $data)) {
+            Setting::set('bootstrap_theme_blog_archive_template', $data['blog_archive_template'] ?? '');
         }
         foreach (['image', 'shortcode', 'page'] as $bcBlogTitleKey) {
             if (array_key_exists('blog_archive_title_' . $bcBlogTitleKey, $data)) {

@@ -408,6 +408,7 @@ if (!function_exists('pbLoopGridQuery')) {
 
         if ($source === 'posts' || $source === 'current_query') {
             $q = \App\Models\Post::published()->with(['category', 'user']);
+            if (!empty($loopGrid['archiveCategoryId'])) $q->where('category_id', (int) $loopGrid['archiveCategoryId']);
             if ($legacyCatSlug) {
                 $cat = \App\Models\Category::where('slug', $legacyCatSlug)->first();
                 $cat ? $q->where('category_id', $cat->id) : $q->whereRaw('1=0');
@@ -2091,6 +2092,18 @@ if (!function_exists('pbRenderPostsInner')) {
             $content['itemType'] = 'posts';
             $content['relatedRefId'] = $pbCurPost->id;
         }
+        // ۲۰۲۶-۱۱-۱۰ — «نوشته‌های دسته‌ی جاری» (قالب بایگانی دسته): فقط نوشته‌های همین دسته. با صفحه‌بندی ⇒ پارامتر ?page و
+        // «تعداد پست‌ها در هر صفحه»ی «وبلاگ ‹ تنظیمات بایگانی» (همان صفحه‌بندی‌ای که canonical/prev/next کنترلر بر آن است)؛
+        // بدون صفحه‌بندی (مثلاً فهرست کوتاه نوار کناری) ⇒ همان «تعداد» خودِ ویجت، مستقل از صفحه‌ی جاری.
+        $pbCurCat = request()->attributes->get('pb_current_category');
+        if (!empty($content['currentArchive']) && $pbCurCat) {
+            $content['archiveCategoryId'] = $pbCurCat->id;
+            if (($content['paginationType'] ?? 'none') !== 'none') {
+                $content['pageParam'] = 'page';
+                $pbArchivePer = (int) request()->attributes->get('pb_archive_per_page', 0);
+                if ($pbArchivePer > 0) $content['postsPerPage'] = $pbArchivePer;
+            }
+        }
         $skin = $content['skin'] ?? 'classic';
         if ($skin === 'cards') {
             $out = pbRenderPostsCardsInner($content, $widgetId, $onlyItems);
@@ -2206,7 +2219,7 @@ if (!function_exists('pbRenderPostsClassicInner')) {
         // صفحه‌ی فعلی از همون query-param‌ای خونده می‌شه که
         // pbRenderPostsPagination() خودش تولید می‌کنه (دقیقاً الگوی
         // pbRenderPostsListInner بالاتر همین فایل).
-        $pageParam = !empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page';
+        $pageParam = ($content['pageParam'] ?? '') !== '' ? (string) $content['pageParam'] : (!empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page');
         $page      = ($content['paginationType'] ?? 'none') !== 'none' ? max(1, (int) request()->query($pageParam, 1)) : 1;
         [$posts, $postsTotal] = pbLoopGridQuery($content, $page, $perPage);
         if ($posts->isEmpty()) {
@@ -2309,7 +2322,7 @@ if (!function_exists('pbRenderPostsCardsInner')) {
         // pbLoopGridQuery() شبکه حلقه استفاده می‌کنه (source همیشه ضمنی
         // 'posts'، چون این content شکلش دقیقاً مثل selected.loopGrid است) —
         // صفر reimplementation جدا، صفر واگرایی ممکن با شبکه حلقه.
-        $pageParam = !empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page';
+        $pageParam = ($content['pageParam'] ?? '') !== '' ? (string) $content['pageParam'] : (!empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page');
         $page      = ($content['paginationType'] ?? 'none') !== 'none' ? max(1, (int) request()->query($pageParam, 1)) : 1;
         [$posts, $postsTotal] = pbLoopGridQuery($content, $page, $perPage);
         if ($posts->isEmpty()) {
@@ -2407,7 +2420,7 @@ if (!function_exists('pbRenderPostsFullContentInner')) {
         // pbLoopGridQuery() شبکه حلقه استفاده می‌کنه (source همیشه ضمنی
         // 'posts'، چون این content شکلش دقیقاً مثل selected.loopGrid است) —
         // صفر reimplementation جدا، صفر واگرایی ممکن با شبکه حلقه.
-        $pageParam = !empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page';
+        $pageParam = ($content['pageParam'] ?? '') !== '' ? (string) $content['pageParam'] : (!empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page');
         $page      = ($content['paginationType'] ?? 'none') !== 'none' ? max(1, (int) request()->query($pageParam, 1)) : 1;
         [$posts, $postsTotal] = pbLoopGridQuery($content, $page, $perPage);
         if ($posts->isEmpty()) {

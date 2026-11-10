@@ -8711,7 +8711,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     metaItems: [{ type: 'date' }, { type: 'author' }],
                     // ۲۰۲۶-۱۱-۰۷ — فیلتر دسته‌ها/جستجو/نوشته‌ی ویژه/«بیشتر» (pbPostsFilterWrap)
                     filterBar: false, filterAllLabel: 'همه', searchBox: false, searchPlaceholder: 'جستجو',
-                    relatedToCurrent: false, featuredFirst: false, clientPerPage: 0, moreText: 'بیشتر', emptyText: 'مطلبی با این مشخصات پیدا نشد.', cardTilt: false, cardGlareColor: 'rgba(255,210,170,.12)', cardEntrance: '',
+                    relatedToCurrent: false, currentArchive: false, featuredFirst: false, clientPerPage: 0, moreText: 'بیشتر', emptyText: 'مطلبی با این مشخصات پیدا نشد.', cardTilt: false, cardGlareColor: 'rgba(255,210,170,.12)', cardEntrance: '',
                     metaSeparator: '',
                     // آکاردئون «کوئری» — عیناً شکل selected.loopGrid (شبکه
                     // حلقه) تا pbLoopGridQuery() PHP بدون تغییر مستقیم روی

@@ -31,6 +31,8 @@ const TITLE_IMAGE_MAX_SIDE = 1920;
  */
 export function blogArchiveSettingsDraft() {
     return {
+        // «قالب بایگانی دسته» — فقط وقتی آرت‌منتور فعال است فیلد وجود دارد؛ وگرنه کلید ارسال نمی‌شود
+        ...(document.getElementById('pbcBlogArchiveTemplate') ? { blog_archive_template: document.getElementById('pbcBlogArchiveTemplate').value } : {}),
         blog_archive_title_type: window.pbcInitialBlogTitleType || 'default',
         blog_archive_sidebar: window.pbcInitialBlogSidebar || 'default',
         blog_archive_title_image: document.getElementById('pbcBlogTitleImageUrl').value,
@@ -81,6 +83,19 @@ function sendBlogArchiveSettingsPreview(draft, sendPreview) {
  */
 export function initBlogArchiveSettingsSection({ draft, sendPreview, iframe, wireTextGridDropdown, wireNumRangePair, wirePillToggle, openIconPicker, BLOG_ARCHIVE_PATTERNS, renderBlogPatternTile, blogPatternLabel }) {
     const sendBlogArchivePreview = () => sendBlogArchiveSettingsPreview(draft, sendPreview);
+
+    // «قالب بایگانی دسته»: تغییر کل ساختار صفحه ⇒ پیش‌نمایش با query-reload آیفریم (هم‌الگوی «قالب تک‌نوشته»)
+    const archTplSel = document.getElementById('pbcBlogArchiveTemplate');
+    if (archTplSel && iframe) {
+        archTplSel.addEventListener('change', function () {
+            draft.blog_archive_template = this.value;
+            try {
+                const u = new URL(iframe.contentWindow.location.href);
+                u.searchParams.set('bs_pv_archive_tpl', this.value);
+                iframe.src = u.pathname + u.search;
+            } catch (e) { /* آیفریم روی دامنه‌ی دیگر نیست؛ بی‌اثر */ }
+        });
+    }
 
     wireTextGridDropdown('pbcBlogTitleTypeBtn', 'pbcBlogTitleTypeMenu', 'pbcBlogTitleTypeBtnLabel', 'blog-title-type', 'blog_archive_title_type');
     wireTextGridDropdown('pbcBlogSidebarBtn', 'pbcBlogSidebarMenu', 'pbcBlogSidebarBtnLabel', 'blog-sidebar', 'blog_archive_sidebar');
