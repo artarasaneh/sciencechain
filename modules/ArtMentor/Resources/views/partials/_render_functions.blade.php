@@ -3772,7 +3772,9 @@ if (!function_exists('pbRenderWidget')) {
 
         switch ($wType) {
             case 'heading':
-                $tag    = in_array($content['tag'] ?? 'h2', ['h1','h2','h3','h4','h5','h6']) ? ($content['tag'] ?? 'h2') : 'h2';
+                // ۲۰۲۶-۱۱-۱۰ (Elementor parity، سئو): «تگ HTML» علاوه بر h1–h6، div/p/span — متن تیتر‌مانند تزئینی (مثل هیروی
+                // برگه که هم‌متن h1 است) بدون ساختن یک تیتر اضافه در outline صفحه. کانواس همیشه <div> رندر می‌کند (تگ فقط سایت).
+                $tag    = in_array($content['tag'] ?? 'h2', ['h1','h2','h3','h4','h5','h6','div','p','span'], true) ? ($content['tag'] ?? 'h2') : 'h2';
                 // empty color = no inline color at all, so the heading inherits
                 // the theme's own text color via normal CSS cascade.
                 $color  = $content['color'] ?? '';
@@ -3831,6 +3833,9 @@ if (!function_exists('pbRenderWidget')) {
                              . (int)($hShadow['blur'] ?? 0) . 'px ' . htmlspecialchars($hShadow['color'] ?? 'rgba(0,0,0,0.3)');
                 }
 
+                // span: display:block — کانواس تیتر را همیشه <div> (بلوکی) رندر می‌کند؛ span درون‌خطی روی سایت ۱–۳px جابه‌جایی
+                // عمودی می‌ساخت (قانون ۴.۲: سایت = کانواس). ۷۶ تیترِ «span» داده‌ی artarasaneh قبلاً به‌اشتباه h2 بلوکی رندر می‌شدند.
+                if ($tag === 'span') $hStyle = 'display:block;' . $hStyle;
                 $html  .= "<{$tag} style=\"{$hStyle}\">{$text}</{$tag}>\n";
                 break;
 
