@@ -14,7 +14,7 @@ use Spatie\Sluggable\SlugOptions;
 
 class Category extends Model
 {
-    use HasFactory, SoftDeletes, HasSlug;
+    use HasFactory, SoftDeletes, HasSlug, \App\Models\Concerns\HasGlobalPermalink;
 
     /**
      * @var list<string>
@@ -171,5 +171,15 @@ class Category extends Model
         }
 
         return $ids;
+    }
+
+    /**
+     * دسته‌بندی فقط وقتی پیشوندش خالی است (/{slug}) با برگه/نوشته فضای نامک مشترک دارد
+     *
+     * @return bool
+     */
+    public function usesGlobalPermalink(): bool
+    {
+        return \App\Support\Permalinks::postCategoryBase() === '';
     }
 }

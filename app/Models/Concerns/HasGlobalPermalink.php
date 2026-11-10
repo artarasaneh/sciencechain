@@ -27,6 +27,11 @@ trait HasGlobalPermalink
                 return;
             }
 
+            // مدلی که فقط گاهی بدون پیشوند است (دسته‌بندی) خودش می‌گوید الان در فضای /{slug} هست یا نه
+            if (method_exists($model, 'usesGlobalPermalink') && ! $model->usesGlobalPermalink()) {
+                return;
+            }
+
             if ($model->exists && ! $model->isDirty('slug')) {
                 return;
             }

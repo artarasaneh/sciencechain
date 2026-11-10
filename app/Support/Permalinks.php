@@ -54,6 +54,18 @@ class Permalinks
      */
     public static function postCategoryBase(): string
     {
+        // مقدار ذخیره‌شده‌ی دقیقاً خالی = «حذف پیشوند دسته‌بندی» (مثل Yoast/وردپرس و Botble) ⇒ /{slug}؛
+        // نبودن تنظیم (نصب تازه) همچنان پیش‌فرض category است
+        try {
+            $raw = Cache::remember('settings.key.' . self::KEY_POST_CATEGORY_BASE . '.raw', 86400,
+                fn () => Setting::get(self::KEY_POST_CATEGORY_BASE, null) ?? false);
+        } catch (Throwable) {
+            $raw = false;
+        }
+        if (is_string($raw) && trim($raw) === '') {
+            return '';
+        }
+
         return self::readBase(self::KEY_POST_CATEGORY_BASE, self::DEFAULT_POST_CATEGORY_BASE);
     }
 
@@ -188,6 +200,10 @@ class Permalinks
     public static function contentModels(): array
     {
         $models = [Page::class, Post::class];
+
+        if (self::postCategoryBase() === '') {
+            $models[] = \App\Models\Category::class;
+        }
 
         if (class_exists(\Modules\Shop\Models\Product::class) && function_exists('module_active') && module_active('shop')) {
             $models[] = \Modules\Shop\Models\Product::class;

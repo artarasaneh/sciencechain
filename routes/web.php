@@ -96,7 +96,10 @@ if (Permalinks::postBase() !== 'blog') {
 Route::get('/page/{slug}', fn (string $slug) => redirect()->route('page.show', $slug, 301))->name('page.legacy');
 
 // دسته‌بندی نوشته‌ها — پیشوند از «تنظیمات ‹ پیوندهای یکتا» (پیش‌فرض category)
-Route::get('/' . Permalinks::postCategoryBase() . '/{slug}', [CategoryController::class, 'show'])->name('category.show');
+// پیشوند خالی ⇒ دسته‌بندی در /{slug} (مسیر fallback پایین همین فایل، PermalinkController)
+if (Permalinks::postCategoryBase() !== '') {
+    Route::get('/' . Permalinks::postCategoryBase() . '/{slug}', [CategoryController::class, 'show'])->name('category.show');
+}
 if (Permalinks::postCategoryBase() !== Permalinks::DEFAULT_POST_CATEGORY_BASE) {
     Route::get('/' . Permalinks::DEFAULT_POST_CATEGORY_BASE . '/{slug}', fn (string $slug) => redirect()->route('category.show', $slug, 301));
 }
@@ -355,6 +358,9 @@ require __DIR__.'/auth.php';
 Route::get('/{slug}', [PermalinkController::class, 'show'])->name('page.show')->fallback();
 if (Permalinks::postBase() === '') {
     Route::get('/{postSlug}', [PermalinkController::class, 'show'])->name('blog.show')->fallback();
+}
+if (Permalinks::postCategoryBase() === '') {
+    Route::get('/{categorySlug}', [PermalinkController::class, 'show'])->name('category.show')->fallback();
 }
 
 

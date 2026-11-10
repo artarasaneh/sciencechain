@@ -52,6 +52,11 @@ class PermalinkController extends Controller
             return app()->call([app(PostController::class), 'show'], ['slug' => $slug]);
         }
 
+        // دسته‌بندی بدون پیشوند (تنظیم permalink_post_category_base خالی)
+        if (Permalinks::postCategoryBase() === '' && \App\Models\Category::where('slug', $slug)->exists()) {
+            return app()->call([app(CategoryController::class), 'show'], ['slug' => $slug]);
+        }
+
         if (module_active('shop') && \Modules\Shop\Models\Product::where('slug', $slug)->exists()) {
             if (Permalinks::productBase() !== '') {
                 return redirect()->route('shop.show', $slug, 301);
