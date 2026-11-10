@@ -28,7 +28,7 @@
     </div>
 
     <div class="flex gap-1 border-b border-gray-100 mb-4 text-sm">
-        @foreach(['general' => 'عمومی', 'advanced' => 'پیشرفته', 'social' => 'شبکه‌های اجتماعی'] as $seoTab => $seoTabLabel)
+        @foreach(['general' => 'عمومی', 'advanced' => 'پیشرفته', 'social' => 'شبکه‌های اجتماعی', 'schema' => 'اسکیما'] as $seoTab => $seoTabLabel)
             <button type="button" @click="tab = '{{ $seoTab }}'" title="{{ $seoTabLabel }}"
                     class="px-3 py-2 -mb-px border-b-2 whitespace-nowrap"
                     :class="tab === '{{ $seoTab }}' ? 'border-blue-600 text-blue-600 font-medium' : 'border-transparent text-gray-500 hover:text-gray-700'">{{ $seoTabLabel }}</button>
@@ -84,6 +84,19 @@
                 </div>
             </template>
         </div>
+        {{-- فاز ۴d: پیشنهاد پیوند داخلی (از همان تحلیل زنده) --}}
+        <div class="pt-2" x-show="suggestions.length">
+            <div class="text-xs font-semibold text-gray-600 mb-2">پیشنهاد پیوند داخلی</div>
+            <ul class="space-y-1">
+                <template x-for="sg in suggestions" :key="sg.url">
+                    <li class="flex items-center gap-2 text-xs" data-seo-suggestion>
+                        <span class="shrink-0 text-gray-400" x-text="sg.type"></span>
+                        <a :href="sg.url" target="_blank" class="text-blue-600 hover:underline truncate" :title="sg.title" x-text="sg.title"></a>
+                        <button type="button" class="mr-auto shrink-0 text-gray-500 hover:text-blue-600 whitespace-nowrap" title="کپی آدرس" @click="copy(sg.url)" x-text="copied === sg.url ? 'کپی شد' : 'کپی آدرس'"></button>
+                    </li>
+                </template>
+            </ul>
+        </div>
     </div>
 
     {{-- ── پیشرفته ── --}}
@@ -131,6 +144,39 @@
         </div>
         <p class="text-xs text-gray-400">خالی = تصویر شاخص (و اگر نیست، لوگوی سایت).</p>
     </div>
+
+    {{-- ── اسکیما (فاز ۴d) — تصمیم کاربر: نوع + سؤالات متداول (بدون HowTo)؛ FAQ روی صفحه هم نمایش داده می‌شود ── --}}
+    <div x-show="tab === 'schema'" style="display:none" class="space-y-3"
+         x-data="{ faq: @js(old('seo.faq', $seoMeta?->faq ?? [])) }">
+        <div class="{{ $seoRow }}">
+            <label for="seoSchemaType" class="{{ $seoLabel }}" title="نوع محتوا (schema.org)">نوع محتوا</label>
+            <select id="seoSchemaType" name="seo[schema_type]" class="{{ $seoInput }} pr-3 pl-9 bg-[left_0.5rem_center]">
+                @foreach(\Modules\Seo\Models\SeoMeta::SCHEMA_TYPES[$type === 'page' ? 'page' : 'post'] as $seoStK => $seoStL)
+                    <option value="{{ $seoStK }}" @selected(old('seo.schema_type', $seoMeta?->schema_type ?? '') === $seoStK)>{{ $seoStL }}</option>
+                @endforeach
+            </select>
+        </div>
+        <input type="hidden" name="seo[faq_present]" value="1">
+        <div class="flex items-center justify-between pt-2">
+            <span class="text-xs font-semibold text-gray-600">سؤالات متداول (FAQ)</span>
+            <button type="button" class="text-xs text-blue-600 hover:underline whitespace-nowrap" title="افزودن سؤال"
+                    x-show="faq.length < {{ \Modules\Seo\Models\SeoMeta::FAQ_MAX }}" @click="faq.push({ q: '', a: '' })">+ افزودن سؤال</button>
+        </div>
+        <template x-for="(row, i) in faq" :key="i">
+            <div class="border border-gray-100 rounded-lg p-3 space-y-2 bg-gray-50" data-seo-faq-row>
+                <div class="{{ $seoRow }}">
+                    <label class="{{ $seoLabel }}" :for="'seoFaqQ' + i" x-text="'سؤال ' + (i + 1)"></label>
+                    <input type="text" :id="'seoFaqQ' + i" :name="'seo[faq][' + i + '][q]'" x-model="row.q" maxlength="300" class="{{ $seoInput }}">
+                    <button type="button" class="text-xs text-red-500 hover:underline whitespace-nowrap" title="حذف سؤال" @click="faq.splice(i, 1)">حذف</button>
+                </div>
+                <div class="{{ $seoRow }}">
+                    <label class="{{ $seoLabel }}" :for="'seoFaqA' + i">پاسخ</label>
+                    <textarea :id="'seoFaqA' + i" :name="'seo[faq][' + i + '][a]'" x-model="row.a" maxlength="3000" rows="3" class="{{ $seoInput }} resize-y" style="min-height:4.75rem"></textarea>
+                </div>
+            </div>
+        </template>
+        <p class="text-xs text-gray-400">سؤال‌ها به‌صورت یک بلوک «سؤالات متداول» انتهای محتوا هم نمایش داده می‌شوند (شرط گوگل برای اسکیمای FAQ). ردیف بدون پاسخ ذخیره نمی‌شود.</p>
+    </div>
 </div>
 
 @once
@@ -141,11 +187,12 @@
  */
 function seoBox(cfg) {
     return {
-        tab: 'general', keyword: '', metaTitle: '', metaDesc: '', score: cfg.score, checks: [], loading: false, lastSig: '',
+        tab: 'general', keyword: '', metaTitle: '', metaDesc: '', score: cfg.score, checks: [], suggestions: [], copied: '', loading: false, lastSig: '',
         groups: [{ id: 'basic', label: 'پایه' }, { id: 'extra', label: 'اضافی' }, { id: 'readability', label: 'عنوان، توضیحات و خوانایی' }],
         init() { this.$nextTick(() => this.analyze()); setInterval(() => this.analyze(), 2000); },
         field(name) { var el = document.querySelector('[name="' + name + '"]'); return el ? el.value : ''; },
         content() { var el = document.getElementById('content'); return el ? el.value : ''; },
+        copy(url) { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { this.copied = url; setTimeout(() => this.copied = '', 1500); }).catch(() => window.prompt('آدرس:', url)); },
         fa(n) { return String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]); },
         level() { return this.score === null || this.score === undefined ? 'none' : (this.score >= 80 ? 'good' : (this.score >= 50 ? 'ok' : 'bad')); },
         snippetUrl() { var slug = this.field('slug') || '…'; return cfg.urlTpl.replace('__SLUG__', slug).replace(/^https?:\/\//, '').replace(/\//g, ' › '); },
@@ -162,7 +209,7 @@ function seoBox(cfg) {
             this.lastSig = sig; this.loading = true;
             fetch(cfg.analyzeUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': cfg.csrf }, body: sig })
                 .then(r => r.ok ? r.json() : null)
-                .then(d => { if (d) { this.score = d.score; this.checks = d.checks; } })
+                .then(d => { if (d) { this.score = d.score; this.checks = d.checks; this.suggestions = d.suggestions || []; } })
                 .catch(() => {})
                 .finally(() => { this.loading = false; });
         },

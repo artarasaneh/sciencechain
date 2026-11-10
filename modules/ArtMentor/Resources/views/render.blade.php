@@ -35,6 +35,10 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
   @foreach($page->config['containers'] ?? [] as $container)
     {!! renderContainer($container) !!}
   @endforeach
+  {{-- ماژول سئو ‹ «اسکیما»: سؤالات متداول قابل‌مشاهده (اگر برای این برگه تعریف شده) --}}
+  @if(($pbSeoFaq = (string) \App\Support\SeoExtension::get()?->faqHtml($page)) !== '')
+    <div class="container py-4">{!! $pbSeoFaq !!}</div>
+  @endif
 @endsection
 
 @push('scripts')

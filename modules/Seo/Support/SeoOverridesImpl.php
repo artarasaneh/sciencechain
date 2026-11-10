@@ -27,6 +27,13 @@ class SeoOverridesImpl implements SeoOverrides
     public function apply(Model $model): void
     {
         SeoMetaService::applyFrontend($model);
+        // تب «اسکیما»: سؤالات متداول ⇒ گره FAQPage در همان @graph (بلوک قابل‌مشاهده‌اش faqHtml())
+        $faq = SeoMeta::for($model)?->faq ?? [];
+        if ($faq) {
+            \App\Support\SeoSchema::add(['@type' => 'FAQPage', '@id' => url()->current() . '#faq', 'mainEntity' => array_map(fn ($r) => [
+                '@type' => 'Question', 'name' => $r['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $r['a']],
+            ], $faq)]);
+        }
     }
 
     /**
@@ -76,5 +83,23 @@ class SeoOverridesImpl implements SeoOverrides
     public function sitemapTypes(): array
     {
         return SeoSettings::sitemapTypes();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function schemaType(Model $model): ?string
+    {
+        return SeoMeta::for($model)?->schema_type ?: null;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function faqHtml(Model $model): string
+    {
+        $faq = SeoMeta::for($model)?->faq ?? [];
+
+        return $faq ? view('seo::faq', ['faq' => $faq, 'uid' => 'seoFaq' . $model->getKey()])->render() : '';
     }
 }

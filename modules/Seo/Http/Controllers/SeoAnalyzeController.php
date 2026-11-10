@@ -33,11 +33,16 @@ class SeoAnalyzeController extends Controller
         $model = ! empty($data['id']) ? $class::find($data['id']) : null;
         $model ??= new $class;
 
-        return response()->json(SeoMetaService::analyzeModel($model, $data['keyword'] ?? null, [
+        $result = SeoMetaService::analyzeModel($model, $data['keyword'] ?? null, [
             'title'       => $data['title'] ?? null,
             'description' => $data['description'] ?? null,
             'slug'        => $data['slug'] ?? null,
             'content'     => $data['content'] ?? null,
-        ]));
+        ]);
+        // فاز ۴d: پیشنهاد پیوند داخلی (همان درخواست تحلیل زنده)
+        $result['suggestions'] = SeoMetaService::linkSuggestions($model, $data['keyword'] ?? null, $data['title'] ?? $model->title,
+            trim(strip_tags((string) ($data['content'] ?? ''))) !== '' ? (string) $data['content'] : SeoMetaService::contentHtml($model));
+
+        return response()->json($result);
     }
 }

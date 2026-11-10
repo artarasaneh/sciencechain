@@ -36,6 +36,23 @@ class SeoMetaService
             'og_description'  => self::clean($in['og_description'] ?? null, 300),
             'og_image'        => self::cleanImagePath($in['og_image'] ?? null),
         ]);
+        // تب «اسکیما» (فاز ۴d) — فقط وقتی فرم این بخش را فرستاده (ویرایش گروهی/درون‌ریزی آن را نمی‌فرستند)
+        if (array_key_exists('schema_type', $in)) {
+            $kind = $model instanceof Page ? 'page' : 'post';
+            $meta->schema_type = array_key_exists((string) $in['schema_type'], SeoMeta::SCHEMA_TYPES[$kind]) && $in['schema_type'] !== '' ? (string) $in['schema_type'] : null;
+        }
+        if (array_key_exists('faq', $in) || ! empty($in['faq_present'])) {
+            // faq_present: نشانگر فرم تا «حذف همه‌ی سؤال‌ها» (هیچ ردیفی ارسال نمی‌شود) هم ذخیره شود
+            $faq = [];
+            foreach (array_slice((array) ($in['faq'] ?? []), 0, SeoMeta::FAQ_MAX) as $row) {
+                $q = self::clean($row['q'] ?? null, 300);
+                $a = trim(strip_tags((string) ($row['a'] ?? '')));
+                if ($q !== null && $a !== '') {
+                    $faq[] = ['q' => $q, 'a' => mb_substr($a, 0, 3000)];
+                }
+            }
+            $meta->faq = $faq ?: null;
+        }
         $meta->score = self::analyzeModel($model, $meta->focus_keyword)['score'];
         $meta->save();
 
@@ -69,6 +86,49 @@ class SeoMetaService
             'site_host'              => (string) parse_url(url('/'), PHP_URL_HOST),
             'keyword_used_elsewhere' => self::keywordUsedElsewhere($keyword, $model),
         ]);
+    }
+
+    /** واژه‌های بی‌معنا برای جستجوی پیوند داخلی. */
+    private const STOPWORDS = ['برای', 'این', 'آن', 'که', 'با', 'از', 'در', 'به', 'را', 'و', 'یا', 'تا', 'های', 'هایی', 'است', 'یک', 'the', 'and', 'for', 'with'];
+
+    /**
+     * پیشنهاد پیوند داخلی (فاز ۴d): تا ۵ نوشته/برگه‌ی منتشرشده‌ی دیگر که عنوان/کلمه کلیدی‌شان با کلمه کلیدی (یا عنوان) این صفحه
+     * هم‌پوشانی دارد؛ صفحه‌هایی که محتوا همین حالا به آن‌ها پیوند داده حذف می‌شوند.
+     *
+     * @param  Model  $model
+     * @param  ?string  $keyword
+     * @param  ?string  $title
+     * @param  string  $html
+     * @return array<int, array{title: string, url: string, type: string}>
+     */
+    public static function linkSuggestions(Model $model, ?string $keyword, ?string $title, string $html): array
+    {
+        $terms = array_values(array_unique(array_filter(
+            preg_split('/[^\p{L}\p{N}]+/u', SeoAnalyzer::normalize(trim((string) $keyword) !== '' ? (string) $keyword : (string) $title)) ?: [],
+            fn ($w) => mb_strlen($w) >= 3 && ! in_array($w, self::STOPWORDS, true)
+        )));
+        if ($terms === []) {
+            return [];
+        }
+        $terms = array_slice($terms, 0, 5);
+        $candidates = collect();
+        foreach (self::TYPES as $kind => $class) {
+            $q = $class::query()->where('status', 'published')
+                ->when($model->exists && $model instanceof $class, fn ($w) => $w->whereKeyNot($model->getKey()))
+                ->where(fn ($w) => collect($terms)->each(fn ($t) => $w->orWhere('title', 'like', '%' . $t . '%')->orWhere('meta_title', 'like', '%' . $t . '%')));
+            if ($kind === 'page') {
+                $q->whereRaw("substr(slug, 1, 2) <> '__'");
+            }
+            foreach ($q->limit(20)->get(['id', 'title', 'slug', 'meta_title']) as $item) {
+                $hay = SeoAnalyzer::normalize($item->title . ' ' . $item->meta_title);
+                $candidates->push(['score' => count(array_filter($terms, fn ($t) => mb_strpos($hay, $t) !== false)), 'title' => (string) $item->title,
+                    'url' => $kind === 'post' ? route('blog.show', $item->slug) : route('page.show', $item->slug), 'type' => $kind === 'post' ? 'نوشته' : 'برگه']);
+            }
+        }
+        $linked = strtolower($html);
+
+        return $candidates->filter(fn ($c) => ! str_contains($linked, strtolower((string) parse_url($c['url'], PHP_URL_PATH))))
+            ->sortByDesc('score')->take(5)->map(fn ($c) => ['title' => $c['title'], 'url' => $c['url'], 'type' => $c['type']])->values()->all();
     }
 
     /**

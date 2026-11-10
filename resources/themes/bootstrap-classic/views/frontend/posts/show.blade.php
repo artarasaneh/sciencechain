@@ -50,6 +50,8 @@
         @endif
 
         <div class="fs-6 lh-lg">{!! $post->content !!}</div>
+        {{-- ماژول سئو ‹ تب «اسکیما»: سؤالات متداول قابل‌مشاهده (همان FAQPage در JSON-LD) --}}
+        {!! \App\Support\SeoExtension::get()?->faqHtml($post) !!}
 
         @if($post->tags->isNotEmpty())
             <div class="d-flex flex-wrap gap-2 mt-4" data-bs-sg="tags" @if(!$bsSgOn('tags')) style="display:none" @endif>

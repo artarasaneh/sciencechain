@@ -33,6 +33,10 @@ $pbLoopRecord  = ['source' => 'posts', 'model' => $post];
   @foreach($allContainers as $container)
     {!! renderContainer($container, 0, [], null, $pbLoopRecord) !!}
   @endforeach
+  {{-- ماژول سئو ‹ «اسکیما»: سؤالات متداول قابل‌مشاهده‌ی این نوشته (اگر تعریف شده) --}}
+  @if(($pbSeoFaq = (string) \App\Support\SeoExtension::get()?->faqHtml($post)) !== '')
+    <div class="container py-4">{!! $pbSeoFaq !!}</div>
+  @endif
 @endsection
 
 @push('scripts')

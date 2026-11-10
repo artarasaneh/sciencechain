@@ -68,7 +68,7 @@ class SeoSchema
     public static function article(Post $post, string $url, string $description): array
     {
         $node = [
-            '@type'            => 'BlogPosting',
+            '@type'            => SeoExtension::get()?->schemaType($post) ?? 'BlogPosting', // ماژول سئو ‹ تب «اسکیما»
             '@id'              => $url . '#article',
             'headline'         => mb_substr((string) ($post->meta_title ?: $post->title), 0, 110),
             'description'      => $description,

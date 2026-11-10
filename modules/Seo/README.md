@@ -26,6 +26,16 @@
 - 301 خودکار با تغییر نامک نوشته/برگه/پروژه/محصولِ منتشرشده (زنجیره صاف، بدون حلقه).
 - middleware `Http/Middleware/SeoRedirects` انتهای گروه web؛ نقشه‌ی ریدایرکت‌ها یک کلید کش (`seo_redirects_map`).
 
+## فاز ۴d (۲۰۲۶-۱۱-۰۹)
+- تب «اسکیما» در جعبه‌ی سئو: نوع schema.org (نوشته: BlogPosting/Article/NewsArticle؛ برگه: WebPage/AboutPage/ContactPage/
+  CollectionPage) + سازنده‌ی «سؤالات متداول» (حداکثر ۲۰) ⇒ گره FAQPage در @graph + آکاردئون قابل‌مشاهده‌ی انتهای محتوا
+  (`seo::faq`؛ شرط گوگل). HowTo عمداً نه (گوگل ۲۰۲۳ نتیجه‌ی غنی‌اش را حذف کرد).
+- پیشنهاد پیوند داخلی: تا ۵ نوشته/برگه‌ی منتشرشده‌ی مرتبط با کلمه کلیدی/عنوان (بدون آن‌هایی که محتوا همین الان پیوند داده) در
+  جعبه‌ی سئو، با «کپی آدرس» — از همان `POST admin/seo/analyze`.
+- «ویرایش گروهی» (`/admin/seo/bulk`): عنوان/توضیحات سئو، کلمه کلیدی و noindex چند ردیف؛ فقط ردیف‌های تغییرکرده ذخیره می‌شوند.
+- «درون‌ریزی از وردپرس» (`/admin/seo/import`): فایل WXR ⇒ پیش‌نمایش ⇒ اعمال؛ داده‌ی Yoast/Rank Math برای نامک‌های موجود، فقط
+  فیلدهای خالی، مقدارهای حاوی متغیر قالب رد. XMLReader با LIBXML_NONET؛ robots رنک‌مث unserialize نمی‌شود.
+
 ## معماری
 - عنوان/توضیحات سئو = ستون‌های `meta_title`/`meta_description` خودِ posts/pages (تصمیم کاربر). بقیه در جدول `seo_meta` (polymorphic).
 - اتصال به هسته فقط از راه `App\Contracts\SeoOverrides` (پیاده‌سازی: `Support/SeoOverridesImpl`)، `App\Support\SeoExtension::get()`
@@ -34,4 +44,4 @@
 - ⚠️ نام کلاس PHP به حروف حساس نیست: facade `SEOMeta` و مدل `SeoMeta` در یک فایل ⇒ facade با نام مستعار (`SeoTags`).
 
 ## فازهای بعدی
-- ۴d: Schema Builder (FAQ/HowTo/...)، پیشنهاد لینک داخلی، ویرایش گروهی، درون‌ریزی از Yoast/Rank Math
+- (برنامه‌ی فعلی تمام شد) — ایده‌ها: نقشه‌ی سایت/اسکیمای محصول در خودِ ماژول، تحلیل خوانایی پیشرفته‌تر، IndexNow.

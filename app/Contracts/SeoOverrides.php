@@ -48,4 +48,14 @@ interface SeoOverrides
      * @return array<int, string>
      */
     public function sitemapTypes(): array;
+
+    /**
+     * نوع schema.org انتخاب‌شده برای این نوشته/برگه (مثل Article، AboutPage)، یا null = پیش‌فرض هسته.
+     */
+    public function schemaType(Model $model): ?string;
+
+    /**
+     * HTML بلوک «سؤالات متداول» قابل‌مشاهده‌ی انتهای محتوا (همان سؤال‌های JSON-LD FAQPage)، یا '' .
+     */
+    public function faqHtml(Model $model): string;
 }
