@@ -25637,8 +25637,63 @@ IntersectionObserver با `threshold: 0.2`: المانی بلندتر از ۵ ب
 
 ---
 
+## کاهش حجم HTML هر صفحه (runtime استاتیک آرت‌منتور، منوی ناوبری، سربرگ پیش‌فرض پنهان) — ۲۰۲۶-۱۱-۱۰
+
+**چرا:** روی سایت‌هایی که سربرگ/پاورقی‌شان الگوی آرت‌منتوری است (نمونه: بازسازی artarasaneh.com، دیتابیس `arta_site`) هر
+صفحه ~۵۰۰KB HTML بود (سایت Botble قبلی ~۱۲۶KB): ~۱۶۰KB اسکریپت inline، ~۱۰۰KB+ CSS inline و منوی ۱۱۷ آیتمی چند بار.
+شرط کاربر: بدون هیچ تغییر ظاهری/رفتاری، برای همه‌ی سایت‌های ArtaCMS.
+
+**۱) runtime آرت‌منتور ⇒ فایل استاتیک کش‌شونده** — کد/CSS ثابت `_runtime_head`/`_runtime_scripts`/`widget-runtime/*` عیناً
+(بدون تبدیل/minify) به `public/js/artmentor/{runtime-core,runtime-widgets,effects}.js` و `public/css/artmentor/{runtime,effects}.css`
+منتقل شد؛ آدرس با `BuilderRuntime::asset()` (`?v=filemtime`، همان الگوی `builder-animations.css`/`theme_asset`). هر بلوک `<script>`
+قبلی = یک `<script src>` کلاسیک در **همان جا** ⇒ ترتیب/زمان اجرا و مرز خطای هر بلوک دقیقاً مثل قبل (عمداً Vite نه: خروجی ES
+module یا defer است و تابع‌های سراسری مثل `pbSwitchTab` که فقط از `onclick` صدا زده می‌شوند tree-shake/rename می‌شدند).
+مقادیر پویا inline ماندند: `PB_WIDGET_PAGE_URLS`، `PB_DEFAULT_PAGE`، و دو مقدار جدید `window.PB_CSRF` (قبلاً `{{ csrf_token() }}`
+داخل ۵ fetch) و `window.PB_PARTICLES_URL` (قبلاً `Vite::asset` داخل `pbLoadParticles`). CSS «Image Carousel/اسلاید» که آخر
+`<body>` بود به `runtime.css` (سر صفحه) رفت؛ `id="pb-runtime-css"` روی `<link>` ماند (تست‌ها/نشانه). `effects-css.blade.php` حالا
+یک `<link>` است و کانواس ویرایشگر (`index.blade.php`) هم همان فایل را می‌گیرد (قانون ۴.۲ — یک CSS برای هر دو). پیش‌نمایش زنده‌ی
+کاستومایزر (`/_bsc/builder-runtime`) از قبل `<script src>`/`<link>` را پشتیبانی می‌کرد. کامنت بلند `--pb-vw100` به کامنت Blade رفت.
+
+**۲) منوی ناوبری (فلای‌اوت دسکتاپ، `case 'nav-menu'`)** — هر `<li>` دو handler `onmouseenter/onmouseleave` (~۲۷۰ بایت) و هر
+`<li>/<a>/<i>/پل/پنل` رشته‌ی style کامل خودش را تکرار می‌کرد (منوی ۱۱۷ آیتمی ≈ ۸۹KB). حالا: هر رشته‌ی style یکتا یک‌بار کلاس
+`pb-nm-sN` (`$nmIntern`) با قانون `#uid #uid_desktop .pb-nm-sN{…}` در `<style>` همان ویجت (اعلان‌ها دقیقاً همان؛ قانون‌های
+`!important` هاور/نمایش زیرمنو/@media مثل قبل غالب‌اند؛ قانون‌های عادی دیگر که قبلاً به inline می‌باختند به سلکتور دو-ID هم
+می‌بازند)، و همان handler z-index با `addEventListener` در اسکریپت انتهای ویجت. آکاردئون موبایل/«کشوی کناری» دست‌نخورده
+(کشو از قبل جمع‌وجور بود، ~۱۴KB؛ دو نسخه‌ی منو لازم است چون ساختار/رفتار متفاوت دارند). کانواس (`pagebuilder.js`) مارک‌آپ
+خودش را دارد و تغییری لازم نداشت (خروجی بصری PHP عوض نشد).
+بررسی‌شده و رد شد: «ساخت کشو از روی مارک‌آپ دسکتاپ» یا `<template>` تأخیری — کشو با کلیک باز می‌شود و لینک‌هایش باید برای
+خزنده‌ها در HTML بمانند؛ صرفه‌ی خام کم (~۱۴KB) و ریسک رفتاری.
+
+**۳) سربرگ پیش‌فرض پنهان** — وقتی الگوی سربرگ همه‌ی اندازه‌ها را می‌پوشاند، `#bsHdrDefault` (~۲۰KB، همیشه `d-none`) و منوی
+کشویی `#bsMobileMenu` (~۳۴KB، کل منوی اصلی + `.bs-mm-list`؛ فقط دکمه‌های داخل همان سربرگ پنهان بازش می‌کنند) برای بازدیدکننده
+رندر نمی‌شوند — دقیقاً قاعده‌ی موجود `$bsFpSkipDefault` پاورقی (`$bsHpSkipDefault` در `components/theme/header.blade.php`)؛ برای مدیر
+می‌مانند (پیش‌نمایش زنده‌ی کاستومایزر). همه‌ی اسکریپت‌های قالب که `.bsc-main-header`/`#bsMob*` را می‌خوانند null-safe‌اند (و
+نسخه‌ی پنهان هم ارتفاع ۰ می‌داد).
+
+**نتیجه (لوکال `arta_site`، بدون debugbar، خام / gzip):**
+
+| صفحه | قبل | بعد |
+|---|---|---|
+| `/` | ۵۶۸ / ۹۲ KB | ۳۰۶ / ۵۲ KB |
+| `/solana-token-programming` | ۵۲۲ / ۸۹ KB | ۲۵۹ / ۴۹ KB |
+| `/what-is-nft` | ۵۱۵ / ۹۶ KB | ۲۵۳ / ۵۶ KB |
+
+(فایل‌های استاتیک جدید: JS ‏~۱۰۸KB + CSS ‏~۳۰KB، یک‌بار برای کل سایت در کش مرورگر.)
+
+**تأیید:** اسکرین‌شات تمام‌صفحه‌ی Playwright (قبل/بعد، ۱۴۴۰ و ۳۹۰، `reducedMotion`) روی هر ۳ صفحه **پیکسل‌به‌پیکسل یکسان**
+(۰ پیکسل اختلاف، ارتفاع برابر)، صفر `pageerror`؛ computed style + هندسه‌ی هر ۴۱۶ المان منوی دسکتاپ قبل/بعد یکسان؛ هاور واقعی
+(زیرمنو باز، z-index `.pb-ci` روی ورود ۹۹۹۹۹ و روی خروج پاک)؛ کشوی موبایل ۳۹۰px باز می‌شود (۱۱۹ لینک).
+تست جدید `tests/Feature/HtmlWeightTest.php` (۵ تست)؛ ۴ تست قدیمی که متن runtime را inline انتظار داشتند به فایل‌های استاتیک اشاره
+می‌کنند (`SeoPhase3Test`، `PatternPageTest`، `BuilderLazyContainersTest`). کل Pest سبز به‌جز `CustomizerBlogSearchTest` (از قبل قرمز).
+
+**باقی‌مانده (خارج از این کار):** بلوک `<style>` بزرگ لایوت قالب (~۵۸KB، `layouts/app.blade.php` خط ~۳۴۴؛ ترکیب CSS ثابت و
+مقادیر/partialهای وابسته به تنظیمات) و `window.BSC_COOKIE` (~۱۵KB) هنوز inline هستند — جداسازی بخش ثابت آن‌ها کار جدای قالب است.
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- سئو ‹ فاز ۱ (رفع باگ‌های head نوشته/برگه): title تکراری + متن نمونه‌ی SEOTools «Over 9000» روی سایت، برگه‌ی آرت‌منتوری بی‌متا (`App\Support\PageSeo`)، صفحات داخلی/صفحه‌ی نخست در sitemap، og:image نسبی، `og:article:*` نامعتبر، دو h1 (`TitleBreadcrumb::barHoldsH1()`)، noindex ۴۰۴، robots.txt پویا + 🐛 فیلدهای بی‌اثر robots_txt/Search Console وصل شد؛ ۸ تست، Pest ۷۶۷ سبز — ۲۰۲۶-۱۱-۰۹
 - آرت‌منتور ‹ «جلوه‌های تعاملی» (۵ ویجت: سکانس اسکرول، گالری سه‌بعدی، کارت‌های پشته‌ای، کره‌ی نقطه‌ای، بازگشت به بالا) + جلوه‌های اسکرولی کانتینر + «نوشته‌ها» (تاریخ شمسی/زمان مطالعه/فیلتر و جستجو/مرتبط) + «قالب تک‌نوشته» + منوی «کشوی کناری» + ۲ باگ‌فیکس (کرش کلید غایب، انیمیشن ورود المان بلند) — برای ساخت سایت marziehraziei.ir با آرت‌منتور (دیتابیس `marzieh_site`) — ۲۰۲۶-۱۱-۰۸
 - «چک نهایی» دوم کل بخش سفارشی‌سازی (۵۱ زیربخش) با ۶ فورک موازی — 🐛 ۳ باگ واقعی رفع شد: «پروژه‌ها ‹ ترتیب نمایش ‹ دیدگاه‌ها» خاموش بی‌اثر بود (مدل `Project` دیدگاه ندارد) + کشف جانبی `menu_order` کل انتشار را ۴۲۲ می‌کرد (قانون سرور از ثابت مشترک وبلاگ بازاستفاده می‌شد) ⇒ ثابت اختصاصی `PROJECT_ARCHIVE_SORT_BY_OPTIONS` ساخته شد و گزینه‌ی مرده حذف شد؛ «پروژه‌ها ‹ تنظیمات بایگانی» توگل «توضیحات بعدی» وبلاگ را نداشت ⇒ `ProjectArchiveSettings::descriptionAfter()` اضافه شد (پاریتی کامل)؛ صفحه‌ی یتیم `/admin/themes/customize-bootstrap` (ریسک رونویسی بی‌صدای رنگ سایت) کامل حذف شد؛ هر سه با تصمیم صریح کاربر (`AskUserQuestion`)؛ ۳ تست جدید، کل Pest ۷۴۲ → ۷۴۵ سبز — ۲۰۲۶-۱۰-۲۰
 - «پروژه‌ها ‹ تنظیمات بایگانی» ‹ taxonomy کامل (دسته‌بندی + برچسب) — فیچر جدید به درخواست کاربر: جدول‌ها/مدل‌های مستقل `ProjectCategory`/`ProjectTag` (طبق الگوی معماری پروژه: هر نوع محتوا taxonomy مستقل خودش را دارد، نه مشترک)؛ CRUD کامل ادمین (`/admin/project-categories`, `/admin/project-tags`) + انتخاب در فرم پروژه؛ صفحات واقعی `/projects/cat/{slug}` و `/projects/tags/{slug}` با partial مشترک جدید `_project_archive_listing.blade.php` (یکسان‌سازی با `/projects`، منبع واحد `ProjectArchiveSettings`)؛ ضمناً ۲ Honest Gap قدیمی «پروژه‌ها ‹ تنظیمات برای هر نوشته» ‹ «دسته‌بندی‌ها»/«برچسب‌ها» واقعی شدن (رندر روی صفحه‌ی تک‌پروژه)؛ ۱۶ تست جدید (`ProjectTaxonomyAdminCrudTest.php`, `ProjectTaxonomyFrontendTest.php`)، کل Pest ۷۲۶ → ۷۴۲ سبز — ۲۰۲۶-۱۰-۲۰

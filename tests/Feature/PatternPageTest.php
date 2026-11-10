@@ -71,7 +71,7 @@ test('an ArtMentor pattern brings the interactive runtime once, wrapped with its
         ->and($second)->not->toContain('id="pb-runtime-css"')->toContain('data-pb-page="' . $page->id . '"');
 
     $tail = \App\Support\BuilderRuntime::tail();
-    expect($tail)->toContain('window.pbInitScope = function (root)')->toContain('window.pbWidgetPageUrl')
+    expect($tail)->toContain('js/artmentor/runtime-core.js?v=')->toContain('js/artmentor/runtime-widgets.js?v=')->toContain('window.pbWidgetPageUrl')
         ->toContain('new MutationObserver')->toContain('PB_DEFAULT_PAGE = null');
 });
 

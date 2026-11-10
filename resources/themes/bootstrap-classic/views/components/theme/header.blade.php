@@ -60,10 +60,17 @@
     $bsHpSame = $bsHpDeskV !== 'default' && $bsHpDeskV === (string) \App\Models\Setting::get('bootstrap_theme_header_pattern_tablet_mobile', 'default');
     $bsHpDesk = bs_pattern_html('header_pattern_select');
     $bsHpMob = $bsHpSame ? '' : bs_pattern_html('header_pattern_tablet_mobile');
+    // ۲۰۲۶-۱۱-۱۰ (کاهش حجم HTML) — دقیقاً همان قاعده‌ی $bsFpSkipDefault پاورقی (frontend/partials/_footer.blade.php):
+    // الگو روی همه‌ی اندازه‌ها ⇒ سربرگ پیش‌فرض (~۲۰KB، همیشه d-none) و منوی کشویی #bsMobileMenu (~۳۴KB، کل منوی اصلی؛
+    // فقط دکمه‌های داخل همین سربرگ پنهان بازش می‌کنن) برای بازدیدکننده رندر نمی‌شن. برای مدیر می‌مونن چون پیش‌نمایش
+    // زنده‌ی کاستومایزر برای برگشت به «پیش‌فرض» و بخش‌های دیگه‌ی سربرگ به همین DOM نیاز داره.
+    $bsHpSkipDefault = $bsHpDesk !== '' && ($bsHpSame || $bsHpMob !== '')
+        && ! (auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']));
 @endphp
 <div id="bsHdrPatDesk" class="{{ $bsHpSame ? '' : 'd-none d-lg-block' }}">{!! $bsHpDesk !!}</div>
 <div id="bsHdrPatMob" class="d-lg-none">{!! $bsHpMob !!}</div>
 <div id="bsHdrDefault" class="bs-pat-default {{ bs_pattern_classes($bsHpDesk !== '', $bsHpSame ? $bsHpDesk !== '' : $bsHpMob !== '') }}">
+@unless($bsHpSkipDefault)
 @include('frontend.partials._header_topbar')
 
 @php
@@ -183,11 +190,13 @@
 </header>
 <div id="bsMobAfter" class="d-lg-none">{!! \App\Support\HeaderMobile::pageHtml('after') !!}</div>
 {!! bs_render_bar('header_bottom', 'bottombar') !!}
+@endunless
 </div>
 {{-- «سربرگ ‹ سربرگ (تنظیمات بیشتر)» ‹ «پیشخوان اضافی سربرگ» (بعد از کل سربرگ پیش‌فرض، مستقل از الگوهای دلخواه) --}}
 @include('frontend.partials._header_extra_dashboard')
 
-{{-- منوی موبایل (Bootstrap Offcanvas) --}}
+{{-- منوی موبایل (Bootstrap Offcanvas) — فقط همراه سربرگ پیش‌فرض ($bsHpSkipDefault بالا) --}}
+@unless($bsHpSkipDefault)
 <div class="offcanvas offcanvas-end" tabindex="-1" id="bsMobileMenu" aria-labelledby="bsMobileMenuLabel">
     <div class="offcanvas-header border-bottom">
         <h5 class="offcanvas-title" id="bsMobileMenuLabel">منو</h5>
@@ -243,5 +252,6 @@
         @include('frontend.partials._header_mobile_offcanvas_below')
     </div>
 </div>
+@endunless
 {{-- «سربرگ ‹ سربرگ (الگوی دلخواه)» ‹ سربرگ چسبان دلخواه (App\Support\HeaderCustomSticky) --}}
 @include('frontend.partials._header_custom_sticky')
