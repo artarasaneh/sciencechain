@@ -113,7 +113,12 @@
 
         @forelse($post->comments as $comment)
             <div class="d-flex gap-3 mb-4">
-                <img src="{{ $comment->user->avatar_url ?? '' }}" alt="" width="44" height="44" loading="lazy" decoding="async" class="rounded-circle" style="object-fit:cover;" onerror="this.style.display='none'">
+                {{-- بدون آواتار: src خالی باعث درخواست دوباره‌ی خودِ صفحه می‌شد ⇒ حرف اول نام به‌جای تصویر --}}
+                @if(! empty($comment->user?->avatar_url))
+                    <img src="{{ $comment->user->avatar_url }}" alt="{{ $comment->author_name ?? $comment->user->name }}" width="44" height="44" loading="lazy" decoding="async" class="rounded-circle" style="object-fit:cover;" onerror="this.style.display='none'">
+                @else
+                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 bg-light text-secondary fw-bold" style="width:44px;height:44px" aria-hidden="true">{{ mb_substr(trim((string) ($comment->author_name ?? $comment->user?->name ?? '?')), 0, 1) ?: '?' }}</span>
+                @endif
                 <div class="flex-grow-1">
                     <div class="d-flex align-items-center gap-2 mb-1">
                         <strong>{{ $comment->user->display_name ?? $comment->user->name ?? $comment->author_name }}</strong>
