@@ -46,6 +46,10 @@
     $bsBlogExcerpt = fn ($post) => \App\Support\BlogArchiveSettings::excerptFor($post, $bsBlogExcerptBy, $bsBlogExcerptLen);
     $bsBlogLayout = \App\Support\BlogArchiveSettings::layout(\App\Support\BlogArchiveSettings::pattern(), \App\Support\BlogArchiveSettings::imageSize(), \App\Support\BlogArchiveSettings::dualImageHeight());
     $bsBlogCatDesc = $bsBlogArchiveDesc;
+    // 🐛 ۲۰۲۶-۱۱-۱۰: توضیح دسته/برچسبی که HTML است (مثلاً درون‌ریزی از Botble/وردپرس) قبلاً escape و به‌صورت کد خام
+    // چاپ می‌شد. حالا HTML ⇒ همان مدل اعتماد محتوای نوشته/برگه ({!! !!}، ورودی فقط مدیر) داخل <div> (نه <p> — بلوک‌های
+    // <p>/<nav> داخل <p> نامعتبرند)؛ متن ساده دقیقاً مثل قبل escape داخل <p>.
+    $bsBlogCatDescIsHtml = $bsBlogCatDesc !== strip_tags($bsBlogCatDesc);
     $bsBlogDescAfter = \App\Support\BlogArchiveSettings::descriptionAfter();
     $bsBlogIsAdmin = auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']);
 @endphp
@@ -72,7 +76,7 @@
 
     {{-- توضیحات (دسته/برچسب): بالای نوشته‌ها یا («توضیحات بعدی») بعد از صفحه‌بندی --}}
     <span id="bsBlogDescTop" hidden></span>
-    @if($bsBlogCatDesc !== '' && ! $bsBlogDescAfter)<p class="bs-mutedtxt mb-4 bs-blog-cat-desc" id="bsBlogCatDesc">{{ $bsBlogCatDesc }}</p>@endif
+    @if($bsBlogCatDesc !== '' && ! $bsBlogDescAfter)@if($bsBlogCatDescIsHtml)<div class="bs-mutedtxt mb-4 bs-blog-cat-desc" id="bsBlogCatDesc">{!! $bsBlogCatDesc !!}</div>@else<p class="bs-mutedtxt mb-4 bs-blog-cat-desc" id="bsBlogCatDesc">{{ $bsBlogCatDesc }}</p>@endif @endif
     @if($posts->isEmpty())
         <div class="alert alert-light border text-center py-5">مطلبی یافت نشد.</div>
     @else
@@ -117,7 +121,7 @@
             {{ $posts->links('pagination::bootstrap-5') }}
         </div>
     @endif
-    @if($bsBlogCatDesc !== '' && $bsBlogDescAfter)<p class="bs-mutedtxt mt-4 mb-0 bs-blog-cat-desc" id="bsBlogCatDesc">{{ $bsBlogCatDesc }}</p>@endif
+    @if($bsBlogCatDesc !== '' && $bsBlogDescAfter)@if($bsBlogCatDescIsHtml)<div class="bs-mutedtxt mt-4 mb-0 bs-blog-cat-desc" id="bsBlogCatDesc">{!! $bsBlogCatDesc !!}</div>@else<p class="bs-mutedtxt mt-4 mb-0 bs-blog-cat-desc" id="bsBlogCatDesc">{{ $bsBlogCatDesc }}</p>@endif @endif
     <span id="bsBlogDescBottom" hidden></span>
     </div>
     @include('frontend.partials._sidebar_col', ['bsSbClass' => $bsSbc['left'], 'bsSbSide' => 'left'])

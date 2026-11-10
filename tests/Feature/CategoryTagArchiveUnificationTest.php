@@ -115,3 +115,16 @@ test('an inactive category still 404s; a non-existent tag still 404s (unchanged)
     $this->get('/category/' . $cat->slug)->assertStatus(404);
     $this->get('/tag/ctau-no-such-tag-' . uniqid())->assertStatus(404);
 });
+
+test('an HTML category description renders as HTML, a plain-text one stays escaped', function () {
+    // 🐛 ۲۰۲۶-۱۱-۱۰: توضیح HTML (درون‌ریزی از Botble) به‌صورت کد خام (&lt;p&gt;…) روی صفحه‌ی دسته دیده می‌شد
+    ctauActingAdmin($this);
+    $html = Category::create(['name' => 'دسته HTML', 'slug' => 'ctau-html-desc', 'description' => '<p><strong>آموزش</strong> طراحی</p><nav>فهرست</nav>']);
+    $plain = Category::create(['name' => 'دسته ساده', 'slug' => 'ctau-plain-desc', 'description' => 'متن ساده با 2 < 3']);
+
+    $this->get(route('category.show', $html->slug))->assertOk()
+        ->assertSee('<div class="bs-mutedtxt mb-4 bs-blog-cat-desc" id="bsBlogCatDesc"><p><strong>آموزش</strong> طراحی</p><nav>فهرست</nav></div>', false)
+        ->assertDontSee('&lt;strong&gt;', false);
+    $this->get(route('category.show', $plain->slug))->assertOk()
+        ->assertSee('<p class="bs-mutedtxt mb-4 bs-blog-cat-desc" id="bsBlogCatDesc">متن ساده با 2 &lt; 3</p>', false);
+});
