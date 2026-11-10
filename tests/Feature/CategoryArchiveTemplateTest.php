@@ -82,7 +82,9 @@ test('a selected archive template renders the category with its name, HTML descr
     $page2 = $this->get(route('category.show', $cat->slug) . '?page=2')->assertOk()->getContent();
     [$main2, $side2] = explode('CTT-SIDE-MARK', $page2, 2);
     expect($main2)->toContain('سوم هم‌دسته')->not->toContain('اول هم‌دسته')
-        ->and($side2)->toContain('اول هم‌دسته')->not->toContain('دوم هم‌دسته');
+        ->and($side2)->toContain('اول هم‌دسته')->not->toContain('دوم هم‌دسته')
+        // ۲۰۲۶-۱۱-۱۰ (سئو، کنیبالیزیشن): توضیح دسته فقط روی صفحه‌ی ۱
+        ->and($page2)->not->toContain('<p>توضیح <strong>HTML</strong> دسته</p>');
 });
 
 test('without a template, or with a missing page, the default theme category view is used', function () {

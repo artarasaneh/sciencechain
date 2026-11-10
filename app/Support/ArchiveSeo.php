@@ -59,6 +59,32 @@ class ArchiveSeo
     }
 
     /**
+     * پسوند « - صفحه N» (ارقام فارسی) برای صفحه‌ی ۲ به بعدِ بایگانی؛ '' در غیر این صورت.
+     *
+     * @return string
+     */
+    public static function pageSuffix(): string
+    {
+        $page = (int) request()->attributes->get(self::PAGE_ATTR, 0);
+
+        return $page < 2 ? '' : ' - صفحه ' . strtr((string) $page, ['0' => '۰', '1' => '۱', '2' => '۲', '3' => '۳', '4' => '۴', '5' => '۵', '6' => '۶', '7' => '۷', '8' => '۸', '9' => '۹']);
+    }
+
+    /**
+     * ۲۰۲۶-۱۱-۱۰ (سئو، کنیبالیزیشن): meta description صفحه‌ی ۲+ بایگانی قبلاً دقیقاً برابر صفحه‌ی ۱ بود (۱۸ گروه تکراری در
+     * artarasaneh) ⇒ همان پسوند «صفحه N» عنوان، انتهای توضیح. ورودی/خروجی HTML-escaped (محتوای attribute).
+     *
+     * @param  string  $description
+     * @return string
+     */
+    public static function description(string $description): string
+    {
+        $suffix = self::pageSuffix();
+
+        return ($suffix === '' || $description === '') ? $description : rtrim($description) . $suffix;
+    }
+
+    /**
      * عنوان <title> با پسوند «صفحه N» (فقط صفحه‌ی ۲ به بعدِ بایگانی‌ای که apply() شده): قبل از آخرین « | نام سایت».
      * ورودی/خروجی HTML-escaped است (همان محتوای @section('title')).
      *
@@ -67,11 +93,10 @@ class ArchiveSeo
      */
     public static function title(string $title): string
     {
-        $page = (int) request()->attributes->get(self::PAGE_ATTR, 0);
-        if ($page < 2) {
+        $suffix = self::pageSuffix();
+        if ($suffix === '') {
             return $title;
         }
-        $suffix = ' - صفحه ' . strtr((string) $page, ['0' => '۰', '1' => '۱', '2' => '۲', '3' => '۳', '4' => '۴', '5' => '۵', '6' => '۶', '7' => '۷', '8' => '۸', '9' => '۹']);
         $pos = mb_strrpos($title, ' | ');
 
         return $pos === false ? $title . $suffix : mb_substr($title, 0, $pos) . $suffix . mb_substr($title, $pos);

@@ -45,7 +45,9 @@
     $bsBlogPlaceholder = \App\Support\BlogArchiveSettings::placeholderEnabled();
     $bsBlogExcerpt = fn ($post) => \App\Support\BlogArchiveSettings::excerptFor($post, $bsBlogExcerptBy, $bsBlogExcerptLen);
     $bsBlogLayout = \App\Support\BlogArchiveSettings::layout(\App\Support\BlogArchiveSettings::pattern(), \App\Support\BlogArchiveSettings::imageSize(), \App\Support\BlogArchiveSettings::dualImageHeight());
-    $bsBlogCatDesc = $bsBlogArchiveDesc;
+    // ۲۰۲۶-۱۱-۱۰ (سئو، کنیبالیزیشن): توضیح دسته/برچسب فقط روی صفحه‌ی ۱ — قبلاً همان متن (گاهی یک مقاله‌ی کامل) روی
+    // صفحه‌ی ۲، ۳، … هم تکرار می‌شد ⇒ چند آدرس با محتوای اصلی یکسان (App\Support\ArchiveSeo::currentPage())
+    $bsBlogCatDesc = \App\Support\ArchiveSeo::currentPage() >= 2 ? '' : $bsBlogArchiveDesc;
     // 🐛 ۲۰۲۶-۱۱-۱۰: توضیح دسته/برچسبی که HTML است (مثلاً درون‌ریزی از Botble/وردپرس) قبلاً escape و به‌صورت کد خام
     // چاپ می‌شد. حالا HTML ⇒ همان مدل اعتماد محتوای نوشته/برگه ({!! !!}، ورودی فقط مدیر) داخل <div> (نه <p> — بلوک‌های
     // <p>/<nav> داخل <p> نامعتبرند)؛ متن ساده دقیقاً مثل قبل escape داخل <p>.

@@ -80,6 +80,12 @@
         $bsHeadHtml = preg_replace('/<title>.*?<\/title>\s*/s', '', $bsHeadHtml);
         // Open Graph/Twitter پشتیبان: صفحه‌ای که خودش og:* نداده، از عنوان/توضیح/آدرس همین صفحه می‌گیرد
         // (قبلاً یا هیچ og نبود یا متن نمونه‌ی پکیج «Over 9000» می‌آمد)
+        // ۲۰۲۶-۱۱-۱۰ (سئو): صفحه‌ی ۲+ بایگانی ⇒ پسوند «صفحه N» روی meta description هم (مثل <title>) — App\Support\ArchiveSeo
+        if (\App\Support\ArchiveSeo::pageSuffix() !== '') {
+            $bsHeadHtml = preg_replace_callback('/(<meta name="description" content=")([^"]*)(")/', fn ($m) => $m[1] . \App\Support\ArchiveSeo::description($m[2]) . $m[3], $bsHeadHtml, 1);
+            $bsPageDesc = \App\Support\ArchiveSeo::description($bsPageDesc);
+            $bsSeoDesc = \App\Support\ArchiveSeo::description($bsSeoDesc);
+        }
         $bsOgDesc = $bsUseGlobalDesc ? $bsSeoDesc : html_entity_decode($bsPageDesc, ENT_QUOTES);
         $bsHasOgImage = str_contains($bsHeadHtml, 'property="og:image"');
     @endphp
