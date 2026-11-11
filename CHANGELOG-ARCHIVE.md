@@ -25741,8 +25741,22 @@ module یا defer است و تابع‌های سراسری مثل `pbSwitchTab` 
 
 ---
 
+## آرت‌منتور ‹ ویجت «ویدیو» — ویدیوی کتابخانه‌ی رسانه برای مهمان 401 می‌داد (۲۰۲۶-۱۱-۱۰)
+
+- **چی بود:** `pbMediaStreamUrl()` (رندرر PHP ویجت «ویدیو») هر آدرس `/storage/...` را به `/api/builder/media-stream/{path}`
+  بازنویسی می‌کند (به‌خاطر نبودِ پشتیبانی Range در `php artisan serve`)، ولی آن route داخل گروه `['auth','admin']` بود ⇒
+  روی سایت منتشرشده (لوکال و هاست اصلی) بازدیدکننده‌ی مهمان 401 می‌گرفت و ویدیو اصلاً پخش نمی‌شد. ضمن بازسازی برگه‌ی
+  `/buy-site` (artarasaneh.com) با آرت‌منتور پیدا شد (`read_network_requests`: 401 روی `site-design.mp4`).
+- **رفع (با تصمیم صریح کاربر):** route به بیرون گروه auth منتقل شد (نام `builder.media.stream` حفظ شد). امن است: کنترلر
+  فقط فایل‌های زیر `storage/app/public` (که از قبل از `/storage` عمومی‌اند) را با محافظ realpath/path traversal سرو می‌کند.
+- **تست:** `tests/Feature/BuilderMediaStreamPublicTest.php` — مهمان 200، Range ⇒ 206 + `Content-Range`، مسیر بیرون/ناموجود ⇒ 404.
+  بدون رفع، هر ۳ تست قرمز (تأیید شد).
+
+---
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- ماژول سئو (`modules/Seo`، slug `seo`) ‹ فاز ۴a: جعبه‌ی سئوی تب‌دار در فرم نوشته/برگه (پیش‌نمایش گوگل، کلمه کلیدی کانونی، ۱۷ بررسی تحلیل فارسی + امتیاز زنده از `POST admin/seo/analyze`، canonical/noindex/nofollow، og اختصاصی)، ستون امتیاز در لیست‌ها؛ اتصال به هسته فقط با `App\Contracts\SeoOverrides`؛ ۶ تست، Pest ۷۸۵ سبز — ۲۰۲۶-۱۱-۰۹
 - سئو ‹ فاز ۳ (PageSpeed): حجم HTML نصف شد — آینه‌ی JS پیش‌نمایش کاستومایزر (~۲۲۰KB) فقط برای مدیر (`$bsLivePreview`؛ تست‌ها: `actingAsPreviewAdmin()`)، 🐛 tsParticles از CDN ⇒ self-hosted و تنبل، 🐛 «سر» runtime آرت‌منتور تکراری، لوگوی data-URI ⇒ فایل (بدون تغییر DB)، `ImageAttrs` (lazy/fetchpriority/ابعاد)، `theme_asset` با `?v=` + کش/فشرده‌سازی در `.htaccess`؛ Pest ۷۷۹ سبز — ۲۰۲۶-۱۱-۰۹
 - سئو ‹ فاز ۲: JSON-LD (`App\Support\SeoSchema` — WebSite/Organization/BlogPosting/WebPage/CollectionPage/BreadcrumbList)، صفحه‌بندی بایگانی‌ها (`App\Support\ArchiveSeo` — canonical/prev/next/«صفحه N»)، sitemap index + نقشه‌ی هر نوع (کش‌شده)، «تصویر شاخص» برگه (migration جدید) + 🐛 برچسب‌ها هرگز در sitemap نبودند؛ ۶ تست، Pest ۷۷۲ سبز — ۲۰۲۶-۱۱-۰۹
 - سئو ‹ فاز ۱ (رفع باگ‌های head نوشته/برگه): title تکراری + متن نمونه‌ی SEOTools «Over 9000» روی سایت، برگه‌ی آرت‌منتوری بی‌متا (`App\Support\PageSeo`)، صفحات داخلی/صفحه‌ی نخست در sitemap، og:image نسبی، `og:article:*` نامعتبر، دو h1 (`TitleBreadcrumb::barHoldsH1()`)، noindex ۴۰۴، robots.txt پویا + 🐛 فیلدهای بی‌اثر robots_txt/Search Console وصل شد؛ ۸ تست، Pest ۷۶۷ سبز — ۲۰۲۶-۱۱-۰۹
