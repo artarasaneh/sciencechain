@@ -97,6 +97,9 @@ class TagController extends Controller
             'slug'        => ['nullable', 'string', 'max:60', Rule::unique('tags', 'slug')->ignore($ignoreId)],
             'description' => ['nullable', 'string', 'max:300'],
             'color'       => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            // سئوی اختصاصی برچسب (۲۰۲۶-۱۱-۱۳)؛ سقف ۲۵۵ چون داده‌ی منتقل‌شده از سایت قبلی تا ~۱۷۰ نویسه توضیح دارد
+            'meta_title'       => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -111,6 +114,8 @@ class TagController extends Controller
             'name.max'      => 'نام تگ نباید بیشتر از ۵۰ کاراکتر باشد.',
             'slug.unique'   => 'این slug قبلاً استفاده شده است.',
             'color.regex'   => 'رنگ باید در فرمت هگز باشد (مثال: #FF5733).',
+            'meta_title.max'       => 'عنوان SEO نباید بیشتر از ۲۵۵ کاراکتر باشد.',
+            'meta_description.max' => 'توضیحات SEO نباید بیشتر از ۲۵۵ کاراکتر باشد.',
         ];
     }
 }

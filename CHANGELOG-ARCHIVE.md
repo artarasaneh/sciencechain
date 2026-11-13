@@ -25754,8 +25754,21 @@ module یا defer است و تابع‌های سراسری مثل `pbSwitchTab` 
 
 ---
 
+## سئو ‹ هم‌خوانی با سایت قبلی artarasaneh — برچسب‌ها و بلوک FAQ (۲۰۲۶-۱۱-۱۳)
+
+- **زمینه:** مقایسه‌ی crawl کامل ۱۰۲۳ آدرس سایت قبلی (Botble) با بازسازی ArtaCMS؛ باقی‌مانده‌هایی که فقط با کد درست می‌شدند (تصمیم کاربر: «اگر به بخش‌های دیگر آسیب نمی‌زند، با کد»).
+- **برچسب‌ها:** migration افزایشی `2026_11_13_000001` (ستون‌های nullable `tags.meta_title`, `tags.meta_description`)؛ فرم ایجاد/ویرایش برچسب بخش «تنظیمات SEO» مثل دسته‌بندی‌ها؛
+  `Front\TagController` + `@section('title')` قالب برچسب از آن‌ها استفاده می‌کنند و SeoContext حالا `title`=عنوان سئو (یا نام) و `has_desc` می‌فرستد ⇒ قالب `%title%` ماژول سئو
+  هم عنوان اختصاصی را نشان می‌دهد. خالی ⇒ دقیقاً همان «برچسب: نام» / «مطالب با برچسب نام» قبلی. سقف ۲۵۵ (داده‌ی سایت قبلی تا ~۱۷۰ نویسه توضیح داشت).
+- **H1 برچسب:** «#» از متن H1 به `.bs-tag-hash::before` در `theme.css` رفت؛ ظاهر نشان رنگی بدون تغییر، متن H1 فقط نام برچسب (مثل سایت قبلی). نوار عنوان همچنان «#نام» دارد.
+- **بلوک FAQ ماژول سئو:** migration افزایشی `2026_11_13_100004` (`seo_meta.faq_title`, `seo_meta.faq_heading`)؛ دو فیلد تک‌خطی در تب «اسکیما» (عنوان بلوک، تیتر سؤال‌ها h3..h6)؛
+  `faq.blade.php` با `$title`/`$qTag`. خالی/نامعتبر ⇒ همان «سؤالات متداول» (h2) و h3. ویرایش گروهی/درون‌ریزی این فیلدها را دست نمی‌زنند (فقط وقتی فرم FAQ ارسال شده).
+- **آسیب به بخش‌های دیگر:** همه‌ی ستون‌ها nullable و پیش‌فرض‌ها همان رفتار قبلی؛ کد قدیمی‌تر (8002/8012) ستون‌های تازه را نادیده می‌گیرد.
+- **تست:** `tests/Feature/SeoOldSiteParityTest.php` (۶ تست: پیش‌فرض برچسب، عنوان/توضیح اختصاصی، ذخیره/پاک/سقف در ادمین، قالب `%title%`، FAQ سفارشی، پیش‌فرض FAQ + تیتر نامعتبر)؛ کل Pest ۸۲۶ سبز، فقط CustomizerBlogSearchTest (قبلی).
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- ماژول سئو ‹ فاز ۴b: صفحه‌ی «سئو» (`/admin/seo/settings`) — قالب عنوان/توضیحات ۱۳ نوع صفحه با متغیر و جداکننده (پیش‌فرض = عنوان‌های فعلی، `App\Support\SeoContext`)، تیک نوع‌های نقشه‌ی سایت + پروژه/محصول، ابزار وبمستر (Google/Bing/Yandex + robots.txt، منتقل از /admin/settings)؛ ۵ تست، Pest ۷۹۰ سبز — ۲۰۲۶-۱۱-۰۹
 - ماژول سئو (`modules/Seo`، slug `seo`) ‹ فاز ۴a: جعبه‌ی سئوی تب‌دار در فرم نوشته/برگه (پیش‌نمایش گوگل، کلمه کلیدی کانونی، ۱۷ بررسی تحلیل فارسی + امتیاز زنده از `POST admin/seo/analyze`، canonical/noindex/nofollow، og اختصاصی)، ستون امتیاز در لیست‌ها؛ اتصال به هسته فقط با `App\Contracts\SeoOverrides`؛ ۶ تست، Pest ۷۸۵ سبز — ۲۰۲۶-۱۱-۰۹
 - سئو ‹ فاز ۳ (PageSpeed): حجم HTML نصف شد — آینه‌ی JS پیش‌نمایش کاستومایزر (~۲۲۰KB) فقط برای مدیر (`$bsLivePreview`؛ تست‌ها: `actingAsPreviewAdmin()`)، 🐛 tsParticles از CDN ⇒ self-hosted و تنبل، 🐛 «سر» runtime آرت‌منتور تکراری، لوگوی data-URI ⇒ فایل (بدون تغییر DB)، `ImageAttrs` (lazy/fetchpriority/ابعاد)، `theme_asset` با `?v=` + کش/فشرده‌سازی در `.htaccess`؛ Pest ۷۷۹ سبز — ۲۰۲۶-۱۱-۰۹
 - سئو ‹ فاز ۲: JSON-LD (`App\Support\SeoSchema` — WebSite/Organization/BlogPosting/WebPage/CollectionPage/BreadcrumbList)، صفحه‌بندی بایگانی‌ها (`App\Support\ArchiveSeo` — canonical/prev/next/«صفحه N»)، sitemap index + نقشه‌ی هر نوع (کش‌شده)، «تصویر شاخص» برگه (migration جدید) + 🐛 برچسب‌ها هرگز در sitemap نبودند؛ ۶ تست، Pest ۷۷۲ سبز — ۲۰۲۶-۱۱-۰۹

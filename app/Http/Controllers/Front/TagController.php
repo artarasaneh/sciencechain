@@ -24,10 +24,14 @@ class TagController extends Controller
             ->latest('published_at')
             ->paginate(\App\Support\BlogArchiveSettings::postsPerPage());
 
-        SEOMeta::setTitle("برچسب: {$tag->name}");
-        SEOMeta::setDescription("مطالب با برچسب {$tag->name}");
+        // عنوان/توضیحات سئوی اختصاصی برچسب (۲۰۲۶-۱۱-۱۳)؛ خالی ⇒ همان پیش‌فرض قبلی
+        $metaTitle = trim((string) $tag->meta_title);
+        $metaDesc  = trim((string) $tag->meta_description);
+        SEOMeta::setTitle($metaTitle !== '' ? $metaTitle : "برچسب: {$tag->name}");
+        SEOMeta::setDescription($metaDesc !== '' ? $metaDesc : "مطالب با برچسب {$tag->name}");
         \App\Support\ArchiveSeo::apply($posts, $tag->name);
-        \App\Support\SeoContext::set('tag', ['term' => $tag->name, 'title' => $tag->name]); // canonical/prev/next/«صفحه N» — سئو فاز ۲
+        // %term% = نام برچسب، %title% = عنوان سئو (اگر وارد شده) — مثل نوشته/برگه؛ has_desc ⇒ قالب توضیحات ماژول سئو جای توضیح دستی را نمی‌گیرد
+        \App\Support\SeoContext::set('tag', ['term' => $tag->name, 'title' => $metaTitle !== '' ? $metaTitle : $tag->name, 'has_desc' => $metaDesc !== '']); // canonical/prev/next/«صفحه N» — سئو فاز ۲
 
         return view('frontend.tag.show', compact('tag', 'posts'));
     }

@@ -157,6 +157,19 @@
             </select>
         </div>
         <input type="hidden" name="seo[faq_present]" value="1">
+        {{-- عنوان بلوک + سطح تیتر سؤال‌ها (۲۰۲۶-۱۱-۱۳) — خالی = «سؤالات متداول» و h3 --}}
+        <div class="{{ $seoRow }}">
+            <label for="seoFaqTitle" class="{{ $seoLabel }}" title="عنوان بلوک سؤالات متداول روی صفحه (h2)">عنوان بلوک</label>
+            <input type="text" id="seoFaqTitle" name="seo[faq_title]" value="{{ old('seo.faq_title', $seoMeta?->faq_title ?? '') }}" maxlength="191" placeholder="سؤالات متداول" class="{{ $seoInput }}">
+        </div>
+        <div class="{{ $seoRow }}">
+            <label for="seoFaqHeading" class="{{ $seoLabel }}" title="سطح تیتر هر سؤال روی صفحه">تیتر سؤال‌ها</label>
+            <select id="seoFaqHeading" name="seo[faq_heading]" class="{{ $seoInput }} pr-3 pl-9 bg-[left_0.5rem_center]">
+                @foreach(\Modules\Seo\Models\SeoMeta::FAQ_HEADINGS as $seoFh)
+                    <option value="{{ $seoFh }}" @selected(old('seo.faq_heading', $seoMeta?->faq_heading ?? 'h3') === $seoFh)>{{ strtoupper($seoFh) }}</option>
+                @endforeach
+            </select>
+        </div>
         <div class="flex items-center justify-between pt-2">
             <span class="text-xs font-semibold text-gray-600">سؤالات متداول (FAQ)</span>
             <button type="button" class="text-xs text-blue-600 hover:underline whitespace-nowrap" title="افزودن سؤال"

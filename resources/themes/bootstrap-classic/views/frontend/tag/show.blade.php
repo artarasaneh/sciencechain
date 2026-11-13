@@ -1,6 +1,6 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'برچسب: ' . $tag->name . ' | ' . bs_site_title())
+@section('title', (trim((string) $tag->meta_title) !== '' ? $tag->meta_title : 'برچسب: ' . $tag->name) . ' | ' . bs_site_title())
 
 @section('page-content')
 {{-- ۲۰۲۶-۱۰-۲۰ (تصمیم کاربر، یکسان‌سازی): این صفحه قبلاً کاملاً جدا/دستی‌نویس بود و هیچ تنظیم «وبلاگ ‹
@@ -11,7 +11,8 @@
     'posts' => $posts,
     'bsBlogArchiveTbTitle' => '#' . $tag->name,
     'bsBlogArchiveTbCrumbs' => [['خانه', url('/')], ['وبلاگ', route('blog.index')], ['برچسب: ' . $tag->name, null]],
-    'bsBlogArchiveH1Html' => '<span class="badge" style="background:' . e($tag->color ?? '#6c757d') . ';">#' . e($tag->name) . '</span>',
+    // «#» با CSS (.bs-tag-hash::before در theme.css) تا متن H1 فقط نام برچسب باشد (سئو، ۲۰۲۶-۱۱-۱۳) — ظاهر بدون تغییر
+    'bsBlogArchiveH1Html' => '<span class="badge bs-tag-hash" style="background:' . e($tag->color ?? '#6c757d') . ';">' . e($tag->name) . '</span>',
     'bsBlogArchiveDesc' => (string) $tag->description,
 ])
 @endsection

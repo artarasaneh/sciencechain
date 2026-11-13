@@ -52,6 +52,10 @@ class SeoMetaService
                 }
             }
             $meta->faq = $faq ?: null;
+            // عنوان بلوک و سطح تیتر سؤال‌ها (۲۰۲۶-۱۱-۱۳) — خالی/نامعتبر ⇒ پیش‌فرض («سؤالات متداول»، h3)
+            $meta->faq_title = self::clean($in['faq_title'] ?? null, 191);
+            $fh = (string) ($in['faq_heading'] ?? '');
+            $meta->faq_heading = in_array($fh, SeoMeta::FAQ_HEADINGS, true) && $fh !== SeoMeta::FAQ_HEADINGS[0] ? $fh : null;
         }
         $meta->score = self::analyzeModel($model, $meta->focus_keyword)['score'];
         $meta->save();
