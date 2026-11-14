@@ -173,6 +173,8 @@
                 @enderror
             </div>
 
+            @include('admin.posts._author_select', ['selectedAuthor' => auth()->id()])
+
             {{-- دسته‌بندی --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
                 <h3 class="text-sm font-semibold text-gray-700 mb-3">دسته‌بندی</h3>

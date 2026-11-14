@@ -225,6 +225,8 @@
                 <input type="hidden" name="featured_image" id="featured_image" value="{{ old('featured_image', $post->featured_image) }}">
             </div>
 
+            @include('admin.posts._author_select', ['selectedAuthor' => $post->user_id])
+
             {{-- دسته‌بندی --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
                 <h3 class="text-sm font-semibold text-gray-700 mb-3">دسته‌بندی</h3>

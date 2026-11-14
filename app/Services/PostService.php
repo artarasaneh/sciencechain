@@ -28,7 +28,8 @@ class PostService
     {
         $this->validatePostData($data);
 
-        $data['user_id'] = $author->id;
+        // نویسنده‌ی انتخابی فرم (فقط مدیر/ویرایشگر — StorePostRequest) وگرنه سازنده
+        $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : $author->id;
 
         // آپلود featured_image اگر وجود داشت
         if (isset($data['featured_image']) && $data['featured_image'] instanceof UploadedFile) {
@@ -63,6 +64,11 @@ class PostService
         Gate::authorize('update', $post);
 
         $this->validatePostData($data, isUpdate: true);
+
+        // «نویسنده» خالی ⇒ نویسنده‌ی فعلی حفظ شود
+        if (array_key_exists('user_id', $data) && empty($data['user_id'])) {
+            unset($data['user_id']);
+        }
 
         // آپلود تصویر جدید و حذف تصویر قدیمی
         if (isset($data['featured_image']) && $data['featured_image'] instanceof UploadedFile) {
@@ -146,6 +152,7 @@ class PostService
             'content'          => ($isUpdate ? 'sometimes|' : 'required|') . 'string',
             'status'           => 'sometimes|in:draft,published,archived,scheduled',
             'category_id'      => 'nullable|integer|exists:categories,id',
+            'user_id'          => 'nullable|integer|exists:users,id',
             'excerpt'          => 'nullable|string|max:500',
             'meta_title'       => 'nullable|string|max:255',
             'meta_description' => 'nullable|string|max:255',

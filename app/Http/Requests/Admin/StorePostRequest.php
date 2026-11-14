@@ -7,6 +7,9 @@ use Illuminate\Validation\Rule;
 
 class StorePostRequest extends FormRequest
 {
+    /** نقش‌هایی که می‌توانند «نویسنده»ی نوشته را انتخاب/عوض کنند (۲۰۲۶-۱۱-۱۴)؛ بقیه ⇒ user_id نادیده گرفته می‌شود. */
+    public const AUTHOR_CHANGERS = ['admin', 'super-admin', 'editor'];
+
     /**
      * فقط کاربران ادمین/editor/author مجاز به ایجاد پست هستند
      */
@@ -30,6 +33,7 @@ class StorePostRequest extends FormRequest
             'content'          => ['required', 'string'],
             'excerpt'          => ['nullable', 'string', 'max:500'],
             'category_id'      => ['nullable', 'integer', 'exists:categories,id'],
+            'user_id'          => ['nullable', 'integer', 'exists:users,id'],
             'status'           => ['required', Rule::in(['draft', 'published', 'scheduled', 'archived'])],
             'featured_image'   => ['nullable', 'string', 'max:500'],
             'is_featured'      => ['nullable', 'boolean'],
@@ -58,6 +62,7 @@ class StorePostRequest extends FormRequest
             'content.required'         => 'محتوای پست الزامی است.',
             'excerpt.max'              => 'چکیده نباید بیشتر از ۵۰۰ کاراکتر باشد.',
             'category_id.exists'       => 'دسته‌بندی انتخاب‌شده در سیستم وجود ندارد.',
+            'user_id.exists'           => 'نویسنده‌ی انتخاب‌شده در سیستم وجود ندارد.',
             'status.required'          => 'وضعیت پست الزامی است.',
             'status.in'                => 'وضعیت انتخاب‌شده معتبر نیست.',
             'tags.array'               => 'تگ‌ها باید به صورت آرایه ارسال شوند.',
@@ -78,6 +83,9 @@ class StorePostRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        if (! ($this->user()?->hasAnyRole(self::AUTHOR_CHANGERS) ?? false)) {
+            $this->request->remove('user_id'); // نویسنده‌ی عادی فقط برای خودش می‌نویسد
+        }
         $this->merge([
             'is_featured'    => $this->boolean('is_featured'),
             'is_commentable' => $this->boolean('is_commentable', true),

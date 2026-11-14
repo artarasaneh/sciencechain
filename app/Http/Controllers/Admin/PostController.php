@@ -45,8 +45,9 @@ class PostController extends Controller
     {
         $categories = Category::active()->orderBy('order_column')->get(['id', 'name']);
         $tags       = Tag::orderBy('name')->get(['id', 'name', 'color']);
+        $authors    = $this->authorOptions();
 
-        return view('admin.posts.create', compact('categories', 'tags'));
+        return view('admin.posts.create', compact('categories', 'tags', 'authors'));
     }
 
     /**
@@ -110,8 +111,9 @@ class PostController extends Controller
         $categories   = Category::active()->orderBy('order_column')->get(['id', 'name']);
         $tags         = Tag::orderBy('name')->get(['id', 'name', 'color']);
         $selectedTags = $post->tags->pluck('id')->toArray();
+        $authors      = $this->authorOptions();
 
-        return view('admin.posts.edit', compact('post', 'categories', 'tags', 'selectedTags'));
+        return view('admin.posts.edit', compact('post', 'categories', 'tags', 'selectedTags', 'authors'));
     }
 
     /**
@@ -209,5 +211,19 @@ class PostController extends Controller
         return redirect()
             ->route('admin.posts.index')
             ->with('success', "عملیات روی {$count} پست با موفقیت انجام شد.");
+    }
+
+    /**
+     * فهرست کاربران برای «نویسنده» — فقط مدیر/ویرایشگر حق انتخاب نویسنده دارد (۲۰۲۶-۱۱-۱۴)؛ بقیه ⇒ خالی (فیلد پنهان).
+     *
+     * @return \Illuminate\Support\Collection<int, \App\Models\User>
+     */
+    private function authorOptions(): \Illuminate\Support\Collection
+    {
+        if (! (auth()->user()?->hasAnyRole(\App\Http\Requests\Admin\StorePostRequest::AUTHOR_CHANGERS) ?? false)) {
+            return collect();
+        }
+
+        return \App\Models\User::orderBy('name')->get();
     }
 }

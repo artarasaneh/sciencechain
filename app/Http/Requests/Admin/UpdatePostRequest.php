@@ -45,6 +45,7 @@ class UpdatePostRequest extends FormRequest
             'content'          => ['sometimes', 'required', 'string'],
             'excerpt'          => ['nullable', 'string', 'max:500'],
             'category_id'      => ['nullable', 'integer', 'exists:categories,id'],
+            'user_id'          => ['nullable', 'integer', 'exists:users,id'],
             'status'           => ['sometimes', 'required', Rule::in(['draft', 'published', 'scheduled', 'archived'])],
             'featured_image'   => ['nullable', 'string', 'max:500'],
             'is_featured'      => ['nullable', 'boolean'],
@@ -74,6 +75,7 @@ class UpdatePostRequest extends FormRequest
             'content.required'         => 'محتوای پست الزامی است.',
             'excerpt.max'              => 'چکیده نباید بیشتر از ۵۰۰ کاراکتر باشد.',
             'category_id.exists'       => 'دسته‌بندی انتخاب‌شده در سیستم وجود ندارد.',
+            'user_id.exists'           => 'نویسنده‌ی انتخاب‌شده در سیستم وجود ندارد.',
             'status.required'          => 'وضعیت پست الزامی است.',
             'status.in'                => 'وضعیت انتخاب‌شده معتبر نیست.',
             'tags.array'               => 'تگ‌ها باید به صورت آرایه ارسال شوند.',
@@ -93,6 +95,9 @@ class UpdatePostRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        if (! ($this->user()?->hasAnyRole(StorePostRequest::AUTHOR_CHANGERS) ?? false)) {
+            $this->request->remove('user_id'); // فقط مدیر/ویرایشگر نویسنده را عوض می‌کند
+        }
         if ($this->has('is_featured')) {
             $this->merge(['is_featured' => $this->boolean('is_featured')]);
         }

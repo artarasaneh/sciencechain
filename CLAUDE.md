@@ -100,7 +100,6 @@ Arta Rasaneh (تهران). هدف: فروش در ThemeForest.
 بقیه‌ی عناوین (از جدید به قدیم) در `CHANGELOG-ARCHIVE.md` زیر «## فهرست
 عناوین قدیمی (منتقل‌شده از CLAUDE.md)». قاعده‌ی اضافه/جابه‌جا کردن: `RULES.md` ۶.
 
-- سئو ‹ فاز ۲: JSON-LD (`App\Support\SeoSchema` — WebSite/Organization/BlogPosting/WebPage/CollectionPage/BreadcrumbList)، صفحه‌بندی بایگانی‌ها (`App\Support\ArchiveSeo` — canonical/prev/next/«صفحه N»)، sitemap index + نقشه‌ی هر نوع (کش‌شده)، «تصویر شاخص» برگه (migration جدید) + 🐛 برچسب‌ها هرگز در sitemap نبودند؛ ۶ تست، Pest ۷۷۲ سبز — ۲۰۲۶-۱۱-۰۹
 - سئو ‹ فاز ۳ (PageSpeed): حجم HTML نصف شد — آینه‌ی JS پیش‌نمایش کاستومایزر (~۲۲۰KB) فقط برای مدیر (`$bsLivePreview`؛ تست‌ها: `actingAsPreviewAdmin()`)، 🐛 tsParticles از CDN ⇒ self-hosted و تنبل، 🐛 «سر» runtime آرت‌منتور تکراری، لوگوی data-URI ⇒ فایل (بدون تغییر DB)، `ImageAttrs` (lazy/fetchpriority/ابعاد)، `theme_asset` با `?v=` + کش/فشرده‌سازی در `.htaccess`؛ Pest ۷۷۹ سبز — ۲۰۲۶-۱۱-۰۹
 - ماژول سئو (`modules/Seo`، slug `seo`) ‹ فاز ۴a: جعبه‌ی سئوی تب‌دار در فرم نوشته/برگه (پیش‌نمایش گوگل، کلمه کلیدی کانونی، ۱۷ بررسی تحلیل فارسی + امتیاز زنده از `POST admin/seo/analyze`، canonical/noindex/nofollow، og اختصاصی)، ستون امتیاز در لیست‌ها؛ اتصال به هسته فقط با `App\Contracts\SeoOverrides`؛ ۶ تست، Pest ۷۸۵ سبز — ۲۰۲۶-۱۱-۰۹
 - ماژول سئو ‹ فاز ۴b: صفحه‌ی «سئو» (`/admin/seo/settings`) — قالب عنوان/توضیحات ۱۳ نوع صفحه با متغیر و جداکننده (پیش‌فرض = عنوان‌های فعلی، `App\Support\SeoContext`)، تیک نوع‌های نقشه‌ی سایت + پروژه/محصول، ابزار وبمستر (Google/Bing/Yandex + robots.txt، منتقل از /admin/settings)؛ ۵ تست، Pest ۷۹۰ سبز — ۲۰۲۶-۱۱-۰۹
@@ -108,6 +107,7 @@ Arta Rasaneh (تهران). هدف: فروش در ThemeForest.
 - ماژول سئو ‹ فاز ۴d: تب «اسکیما» (نوع schema.org + FAQ با بلوک قابل‌مشاهده)، پیشنهاد پیوند داخلی در جعبه‌ی سئو، «ویرایش گروهی» (`/admin/seo/bulk`)، «درون‌ریزی از وردپرس» Yoast/Rank Math با پیش‌نمایش (فقط فیلدهای خالی)؛ ۴ تست، Pest ۷۹۸ سبز — ۲۰۲۶-۱۱-۰۹
 - پیوند یکتا ‹ «حذف پیشوند دسته‌بندی» (`permalink_post_category_base` خالی ⇒ دسته در `/{slug}`، مثل Botble/وردپرس) — برای انتقال artarasaneh.com (Botble) به ArtaCMS با آدرس‌های یکسان (دیتابیس `arta_site`)؛ ۳ تست، Pest ۸۰۳ سبز — ۲۰۲۶-۱۱-۱۰
 - «تیم» (`App\Models\TeamMember`، جدول `team_members`): مدیریت اعضا در `/admin/teams` + صفحه‌ی هر عضو `/teams/{slug}` (هم‌آدرس Botble) با عنوان/توضیحات سئو و انتخاب ایندکس/نوایندکس، نقشه‌ی «اعضای تیم» (با ماژول سئو، بدون نوایندکس‌ها)، 301 خودکار تغییر نامک؛ ۳ تست، Pest ۸۰۵ سبز — ۲۰۲۶-۱۱-۱۴
+- نوشته‌ها ‹ فیلد «نویسنده» در فرم ایجاد/ویرایش (`admin/posts/_author_select`؛ فقط مدیر/ویرایشگر — `StorePostRequest::AUTHOR_CHANGERS`، بقیه user_id نادیده)، خالی ⇒ نویسنده‌ی فعلی؛ ۲ تست، Pest ۸۰۷ سبز — ۲۰۲۶-۱۱-۱۴
 ## درس‌های کلیدی (خلاصه‌ی بخش‌های منتقل‌شده)
 - **`:style` و `style` جدا روی یک المان Alpine نذار**؛ همه را در یک `:style` ادغام کن (Alpine کل cssText را جایگزین می‌کند).
 - **`x-show` کنار `:style`/`:class` جدا بعد از `undo()`/`redo()` stale می‌ماند**؛ شرط را داخل همان `:style` ببر (BUG-11).
