@@ -82,6 +82,16 @@ class SeoSchema
         ];
         if ($post->user) {
             $node['author'] = ['@type' => 'Person', 'name' => $post->user->display_name ?: $post->user->name];
+            // نویسنده به صفحه‌ی «تیم» وصل است (از روی ایمیل) ⇒ آدرس پروفایل، سمت، تصویر و شبکه‌ها (E-E-A-T)
+            if ($member = \App\Models\TeamMember::forUser($post->user)) {
+                $photo = $member->photoUrl();
+                $node['author'] += array_filter([
+                    'url'      => $member->url(),
+                    'jobTitle' => $member->position,
+                    'image'    => $photo ? (str_starts_with($photo, '/') && ! str_starts_with($photo, '//') ? url($photo) : $photo) : null,
+                    'sameAs'   => array_values($member->filledSocials()) ?: null,
+                ]);
+            }
         }
         if ($post->featured_image) {
             $node['image'] = asset('storage/' . $post->featured_image);

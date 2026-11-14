@@ -21,6 +21,7 @@
             <div><label class="block text-sm mb-1">سمت</label><input name="position" value="{{ old('position', $member->position) }}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
         </div>
         <div><label class="block text-sm mb-1">نامک (اختیاری)</label><input name="slug" dir="ltr" value="{{ old('slug', $member->slug) }}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="block text-sm mb-1">معرفی کوتاه (جعبه‌ی نویسنده‌ی پایین نوشته‌ها؛ حداکثر ۳۰۰ حرف)</label><textarea name="short_bio" rows="3" maxlength="300" class="w-full border rounded-lg px-3 py-2 text-sm" style="min-height:76px">{{ old('short_bio', $member->short_bio) }}</textarea></div>
         <div><label class="block text-sm mb-1">معرفی پروفایل (کنار عکس؛ بدون محدودیت طول، هر خط = یک بند)</label><textarea name="description" rows="6" class="w-full border rounded-lg px-3 py-2 text-sm" style="min-height:140px">{{ old('description', $member->description) }}</textarea></div>
         <div><label class="block text-sm mb-1">درباره (HTML)</label><textarea name="content" rows="8" class="w-full border rounded-lg px-3 py-2 text-sm" style="min-height:160px">{{ old('content', $member->content) }}</textarea></div>
         <div>
@@ -48,6 +49,7 @@
 
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
         <h3 class="text-sm font-bold text-gray-700">سئو</h3>
+        <div><label class="block text-sm mb-1">ایمیل حساب نویسنده — نوشته‌های کاربری با این ایمیل به این صفحه وصل می‌شوند (نمایش داده نمی‌شود)</label><input name="user_email" type="email" dir="ltr" value="{{ old('user_email', $member->user_email) }}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
         <div><label class="block text-sm mb-1">عنوان سئو (خالی = نام)</label><input name="seo_title" value="{{ old('seo_title', $member->seo_title) }}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
         <div><label class="block text-sm mb-1">توضیحات متا (خالی = معرفی کوتاه)</label><textarea name="seo_description" rows="2" maxlength="400" class="w-full border rounded-lg px-3 py-2 text-sm" style="min-height:60px">{{ old('seo_description', $member->seo_description) }}</textarea></div>
         <div>

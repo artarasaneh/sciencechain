@@ -5419,7 +5419,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // PHP/سایت منتشرشده رکورد واقعی داره)، فقط برچسب داخل کروشه نشون
         // می‌ده — دقیقاً رفتار خودِ کانواس المنتور هم برای دیتاهای پویا.
         dynamicTagPlaceholder(key) {
-            const labels = { title:'عنوان', excerpt:'خلاصه', date:'تاریخ', author:'نویسنده', category:'دسته‌بندی', price:'قیمت', image:'تصویر آیتم', link:'لینک آیتم' };
+            const labels = { title:'عنوان', excerpt:'خلاصه', date:'تاریخ', author:'نویسنده', category:'دسته‌بندی', price:'قیمت', image:'تصویر آیتم', link:'لینک آیتم', jdate:'تاریخ شمسی', readtime:'زمان مطالعه', author_position:'سمت نویسنده', author_bio:'معرفی کوتاه نویسنده', author_image:'تصویر نویسنده' };
             return '[' + (labels[key] || key) + ']';
         },
 

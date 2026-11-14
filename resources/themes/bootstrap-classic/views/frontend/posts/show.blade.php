@@ -37,7 +37,7 @@
         <{{ $bsInlineH1Tag }} class="h3 mb-3 bs-bsg-title bs-tb-inline">{{ $post->title }}</{{ $bsInlineH1Tag }}>
 
         <div id="bsBsgTitleMeta" class="d-flex align-items-center gap-3 small bs-mutedtxt mb-4 flex-wrap bs-bsg-title-meta{{ $bsSgMetaBlock ? ' bs-bsg-meta-block' : '' }}">
-            <span class="bs-bsg-meta" data-bs-sg="author" @if(!$bsSgOn('author')) style="display:none" @endif><i class="fa-regular fa-user me-1 bs-bsg-meta-icon"></i><span class="bs-bsg-meta-label" @if(!$bsSgTitleMeta) style="display:none" @endif>منتشر شده توسط </span>{{ $post->user->display_name ?? $post->user->name ?? '' }}</span>
+            <span class="bs-bsg-meta" data-bs-sg="author" @if(!$bsSgOn('author')) style="display:none" @endif><i class="fa-regular fa-user me-1 bs-bsg-meta-icon"></i><span class="bs-bsg-meta-label" @if(!$bsSgTitleMeta) style="display:none" @endif>منتشر شده توسط </span>@php $bsAuthorMember = \App\Models\TeamMember::forUser($post->user); @endphp @if($bsAuthorMember)<a href="{{ $bsAuthorMember->url() }}" class="text-reset" rel="author">{{ $post->user->display_name ?? $post->user->name ?? '' }}</a> @else {{ $post->user->display_name ?? $post->user->name ?? '' }} @endif</span>
             <span class="bs-bsg-meta" data-bs-sg="date" @if(!$bsSgOn('date')) style="display:none" @endif><i class="fa-regular fa-calendar me-1 bs-bsg-meta-icon"></i><span class="bs-bsg-meta-label" @if(!$bsSgTitleMeta) style="display:none" @endif>منتشر شده در </span>{{ $post->published_at?->format('Y/m/d') }}</span>
             <span class="bs-bsg-meta" data-bs-sg="views" @if(!$bsSgOn('views')) style="display:none" @endif><i class="fa-regular fa-eye me-1 bs-bsg-meta-icon"></i>{{ number_format($post->view_count) }} بازدید</span>
             @if($post->category)
@@ -60,6 +60,8 @@
                 @endforeach
             </div>
         @endif
+
+        @include('frontend.posts._author_box')
 
         @include('frontend.partials._share_icons', ['bsShareType' => 'post', 'bsShareTitle' => $post->title])
     </article>

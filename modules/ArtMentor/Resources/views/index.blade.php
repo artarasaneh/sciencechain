@@ -2079,6 +2079,8 @@
                                                     <option value="price">قیمت</option>
                                                     <option value="jdate">تاریخ شمسی</option>
                                                     <option value="readtime">زمان مطالعه</option>
+                                                    <option value="author_position">سمت نویسنده (تیم)</option>
+                                                    <option value="author_bio">معرفی کوتاه نویسنده (تیم)</option>
                                                 </select>
                                             </div>
                                             <p style="margin:6px 0 0;font-size:11px;color:#94a3b8;line-height:1.7">فقط داخل «شبکه حلقه» اثر دارد — با انتخابِ غیر «دستی»، به‌جای متن ثابت زیر، مقدار واقعیِ همان فیلد از هر رکورد نشان داده می‌شود.</p>
@@ -2108,6 +2110,7 @@
                                                     <option value="h1">H1</option><option value="h2">H2</option>
                                                     <option value="h3">H3</option><option value="h4">H4</option>
                                                     <option value="h5">H5</option><option value="h6">H6</option>
+                                                    <option value="div">div</option><option value="span">span</option><option value="p">p</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -2407,6 +2410,8 @@
                                                     <option value="price">قیمت</option>
                                                     <option value="jdate">تاریخ شمسی</option>
                                                     <option value="readtime">زمان مطالعه</option>
+                                                    <option value="author_position">سمت نویسنده (تیم)</option>
+                                                    <option value="author_bio">معرفی کوتاه نویسنده (تیم)</option>
                                                 </select>
                                             </div>
                                             <p style="margin:6px 0 0;font-size:11px;color:#94a3b8;line-height:1.7">فقط داخل «شبکه حلقه» اثر دارد — با انتخابِ غیر «دستی»، به‌جای متن ثابتِ دکمه، مقدار واقعیِ همان فیلد از هر رکورد نشان داده می‌شود.</p>
@@ -2480,6 +2485,10 @@
                                             <div class="pb-row" style="justify-content:space-between;align-items:center">
                                                 <label class="pb-label" style="margin:0">تصویر پویا (آیتم حلقه)</label>
                                                 <label class="pb-toggle"><input type="checkbox" :checked="selected.content.dynamicSource==='image'" @change="selected.content.dynamicSource = $event.target.checked ? 'image' : ''"><span class="pb-toggle-slider"></span></label>
+                                            </div>
+                                            <div class="pb-row" style="justify-content:space-between;align-items:center;margin-top:8px">
+                                                <label class="pb-label" style="margin:0">تصویر پروفایل نویسنده (تیم)</label>
+                                                <label class="pb-toggle"><input type="checkbox" :checked="selected.content.dynamicSource==='author_image'" @change="selected.content.dynamicSource = $event.target.checked ? 'author_image' : ''"><span class="pb-toggle-slider"></span></label>
                                             </div>
                                             <p style="margin:6px 0 0;font-size:11px;color:#94a3b8;line-height:1.7">فقط داخل «شبکه حلقه» اثر دارد — با روشن‌کردنش، به‌جای تصویر ثابتِ پایین، تصویر واقعیِ هر رکورد نشان داده می‌شود.</p>
                                         </div>

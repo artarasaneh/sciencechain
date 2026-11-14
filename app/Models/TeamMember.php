@@ -23,7 +23,7 @@ class TeamMember extends Model
     ];
 
     /** @var list<string> */
-    protected $fillable = ['name', 'slug', 'position', 'photo', 'description', 'content', 'phone', 'email', 'address', 'location',
+    protected $fillable = ['name', 'slug', 'position', 'photo', 'description', 'short_bio', 'content', 'phone', 'email', 'user_email', 'address', 'location',
         'website', 'socials', 'status', 'sort_order', 'seo_title', 'seo_description', 'noindex'];
 
     /**
@@ -78,5 +78,60 @@ class TeamMember extends Model
     public function filledSocials(): array
     {
         return array_filter(array_intersect_key((array) ($this->socials ?? []), self::SOCIALS), fn ($v) => is_string($v) && trim($v) !== '');
+    }
+
+    /**
+     * عضو تیمِ منتشرشده‌ی متناظر با یک کاربر (نویسنده‌ی نوشته) — از روی ایمیل: اول «ایمیل حساب نویسنده»، بعد ایمیل تماس.
+     *
+     * @param  ?User  $user
+     * @return ?self
+     */
+    public static function forUser(?User $user): ?self
+    {
+        if (! $user) {
+            return null;
+        }
+        // صفحه‌ی نوشته کاربر را با ستون‌های محدود (بدون email) بار می‌کند ⇒ در آن صورت ایمیل جدا خوانده شود
+        $email = array_key_exists('email', $user->getAttributes()) ? $user->email : User::whereKey($user->getKey())->value('email');
+        $email = mb_strtolower(trim((string) $email));
+        if ($email === '') {
+            return null;
+        }
+        // حافظه‌ی همین درخواست (نوار متا + جعبه‌ی نویسنده + اسکیما ⇒ یک کوئری)
+        $memo = request()->attributes->get('team_member_by_email', []);
+        if (! array_key_exists($email, $memo)) {
+            $memo[$email] = self::published()
+                ->where(fn ($q) => $q->whereRaw('LOWER(user_email) = ?', [$email])->orWhereRaw('LOWER(email) = ?', [$email]))
+                ->orderByRaw('CASE WHEN LOWER(user_email) = ? THEN 0 ELSE 1 END', [$email])->first();
+            request()->attributes->set('team_member_by_email', $memo);
+        }
+
+        return $memo[$email];
+    }
+
+    /**
+     * معرفی کوتاه برای جعبه‌ی نویسنده: «معرفی کوتاه» وگرنه ابتدای «معرفی پروفایل» (۲۰۰ حرف).
+     *
+     * @return string
+     */
+    public function shortBio(): string
+    {
+        $bio = trim((string) $this->short_bio);
+        if ($bio !== '') {
+            return $bio;
+        }
+        $desc = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $this->description)));
+
+        return mb_strlen($desc) > 200 ? rtrim(mb_substr($desc, 0, 200)) . '…' : $desc;
+    }
+
+    /**
+     * آدرس صفحه‌ی عضو.
+     *
+     * @return string
+     */
+    public function url(): string
+    {
+        return route('teams.show', $this->slug);
     }
 }

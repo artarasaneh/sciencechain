@@ -3082,6 +3082,17 @@ if (!function_exists('pbLoopRecordField')) {
                 case 'content':  return (string) ($m->content ?? '');
                 case 'jdate':    return $m->published_at ? \App\Support\JalaliDate::format($m->published_at) : '';
                 case 'readtime': return \App\Support\JalaliDate::faDigits((string) \App\Support\JalaliDate::readMinutes($m->content)) . ' دقیقه مطالعه';
+                // ۲۰۲۶-۱۱-۱۴ — نویسنده ⇒ عضو «تیم» از روی ایمیل (App\Models\TeamMember::forUser): سمت، معرفی کوتاه، تصویر، آدرس پروفایل
+                case 'author_position':
+                case 'author_bio':
+                case 'author_image':
+                case 'author_url':
+                    $tm = class_exists(\App\Models\TeamMember::class) ? \App\Models\TeamMember::forUser($m->user) : null;
+                    if (!$tm) return '';
+                    if ($field === 'author_position') return (string) ($tm->position ?? '');
+                    if ($field === 'author_bio')      return $tm->shortBio();
+                    if ($field === 'author_image')    return (string) ($tm->photoUrl() ?? '');
+                    return $tm->url();
             }
         } elseif ($source === 'products') {
             switch ($field) {
@@ -3759,7 +3770,8 @@ if (!function_exists('pbRenderWidget')) {
 
         switch ($wType) {
             case 'heading':
-                $tag    = in_array($content['tag'] ?? 'h2', ['h1','h2','h3','h4','h5','h6']) ? ($content['tag'] ?? 'h2') : 'h2';
+                // div/span/p هم مجاز (هم‌خوان المنتور) — ۲۰۲۶-۱۱-۱۴: متن پویای غیرتیتر (سمت/معرفی نویسنده) نباید تگ تیتر بگیرد
+                $tag    = in_array($content['tag'] ?? 'h2', ['h1','h2','h3','h4','h5','h6','div','span','p']) ? ($content['tag'] ?? 'h2') : 'h2';
                 // empty color = no inline color at all, so the heading inherits
                 // the theme's own text color via normal CSS cascade.
                 $color  = $content['color'] ?? '';
@@ -3818,6 +3830,11 @@ if (!function_exists('pbRenderWidget')) {
                              . (int)($hShadow['blur'] ?? 0) . 'px ' . htmlspecialchars($hShadow['color'] ?? 'rgba(0,0,0,0.3)');
                 }
 
+                // ۲۰۲۶-۱۱-۱۴ — نام نویسنده‌ی وصل به «تیم» ⇒ پیوند به صفحه‌ی پروفایلش (rel=author)
+                if ($loopRecord !== null && ($content['dynamicSource'] ?? '') === 'author' && $text !== ''
+                    && ($authorUrl = pbLoopRecordField($loopRecord, 'author_url')) !== '' && $authorUrl !== null) {
+                    $text = '<a href="' . htmlspecialchars($authorUrl) . '" rel="author" style="color:inherit;text-decoration:none">' . $text . '</a>';
+                }
                 $html  .= "<{$tag} style=\"{$hStyle}\">{$text}</{$tag}>\n";
                 break;
 
@@ -4016,6 +4033,12 @@ if (!function_exists('pbRenderWidget')) {
                 // ادامه ۱۴۵ — تصویر پویا (فقط یک گزینه واقعی: 'image').
                 if ($loopRecord !== null && ($content['dynamicSource'] ?? '') === 'image') {
                     $src = pbLoopRecordField($loopRecord, 'image') ?? '';
+                }
+                // ۲۰۲۶-۱۱-۱۴ — «تصویر پروفایل نویسنده» (عضو تیم) + پیوند به صفحه‌ی پروفایل؛ بدون عضو/عکس ⇒ چیزی نمایش داده نمی‌شود
+                if ($loopRecord !== null && ($content['dynamicSource'] ?? '') === 'author_image') {
+                    $src = pbLoopRecordField($loopRecord, 'author_image') ?? '';
+                    $authorImgUrl = pbLoopRecordField($loopRecord, 'author_url') ?? '';
+                    if ($authorImgUrl !== '') { $content['linkTo'] = 'custom'; $content['link'] = $authorImgUrl; }
                 }
                 $alt    = htmlspecialchars($content['alt']        ?? '');
                 $align  = htmlspecialchars($content['align']      ?? 'center');

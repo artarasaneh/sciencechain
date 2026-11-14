@@ -103,6 +103,8 @@ class TeamMemberController extends Controller
             'slug' => ['nullable', 'string', 'max:255', 'unique:team_members,slug,' . ($member->id ?? 'NULL')],
             'position' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:20000'], // معرفی پروفایل — متن بلند مجاز
+            'short_bio' => ['nullable', 'string', 'max:300'],
+            'user_email' => ['nullable', 'email', 'max:255'],
             'content' => ['nullable', 'string'],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -125,7 +127,8 @@ class TeamMemberController extends Controller
         $slug = trim((string) ($v['slug'] ?? ''));
         $slug = $slug !== '' ? (Str::slug($slug, '-', null) ?: $slug) : (Str::slug($v['name'], '-', null) ?: 'member-' . time());
         $data = [
-            'name' => $v['name'], 'slug' => $slug, 'position' => $v['position'] ?? null, 'description' => $v['description'] ?? null,
+            'name' => $v['name'], 'slug' => $slug, 'position' => $v['position'] ?? null, 'description' => $v['description'] ?? null, 'short_bio' => $v['short_bio'] ?? null,
+            'user_email' => isset($v['user_email']) ? mb_strtolower(trim($v['user_email'])) : null,
             'content' => $v['content'] ?? null, 'phone' => $v['phone'] ?? null, 'email' => $v['email'] ?? null,
             'address' => $v['address'] ?? null, 'location' => $v['location'] ?? null, 'website' => $v['website'] ?? null,
             'socials' => array_filter(array_intersect_key($v['socials'] ?? [], TeamMember::SOCIALS)) ?: null,
