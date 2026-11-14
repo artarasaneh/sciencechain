@@ -15,6 +15,10 @@ Route::prefix('admin/seo')->middleware(['web', 'auth', 'admin'])->group(function
 
     Route::get('/redirects', [SeoRedirectController::class, 'index'])->name('admin.seo.redirects');
     Route::post('/redirects', [SeoRedirectController::class, 'store'])->name('admin.seo.redirects.store');
+    // ویرایش، فعال/غیرفعال و درون‌ریزی گروهی CSV (۲۰۲۶-۱۱-۱۴)
+    Route::put('/redirects/{redirect}', [SeoRedirectController::class, 'update'])->name('admin.seo.redirects.update');
+    Route::post('/redirects/{redirect}/toggle', [SeoRedirectController::class, 'toggle'])->name('admin.seo.redirects.toggle');
+    Route::post('/redirects/import', [SeoRedirectController::class, 'import'])->name('admin.seo.redirects.import');
     Route::delete('/redirects/{redirect}', [SeoRedirectController::class, 'destroy'])->name('admin.seo.redirects.destroy');
 
     // فاز ۴d: ویرایش گروهی + درون‌ریزی از وردپرس

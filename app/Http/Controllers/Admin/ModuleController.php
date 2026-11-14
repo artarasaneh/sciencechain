@@ -82,6 +82,21 @@ class ModuleController extends Controller
     }
 
     /**
+     * به‌روزرسانی ماژول نصب‌شده (بدون از‌بین‌رفتن داده).
+     *
+     * @return RedirectResponse
+     */
+    public function refresh(string $slug): RedirectResponse
+    {
+        try {
+            $module = $this->manager->refresh($slug);
+            return back()->with('success', 'ماژول به‌روزرسانی شد (نسخه ' . $module->version . ') — هیچ داده‌ای حذف نشد.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'خطا در به‌روزرسانی: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * @return RedirectResponse
      */
     public function uninstall(string $slug): RedirectResponse

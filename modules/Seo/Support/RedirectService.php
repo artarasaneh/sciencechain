@@ -5,6 +5,7 @@ namespace Modules\Seo\Support;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Seo\Models\Seo404Log;
 use Modules\Seo\Models\SeoRedirect;
 
@@ -89,7 +90,11 @@ class RedirectService
     {
         return Cache::rememberForever(self::CACHE_KEY, function () {
             $map = ['exact' => [], 'prefix' => []];
-            foreach (SeoRedirect::query()->get(['id', 'source', 'match_type', 'target', 'status_code']) as $r) {
+            // ستون is_active در آپدیت ممکن است هنوز migrate نشده باشد ⇒ در آن حالت همه‌ی ردیف‌ها فعال حساب می‌شوند
+            $rows = SeoRedirect::query()
+                ->when(Schema::hasColumn('seo_redirects', 'is_active'), fn ($q) => $q->where('is_active', true))
+                ->get(['id', 'source', 'match_type', 'target', 'status_code']);
+            foreach ($rows as $r) {
                 $map[$r->match_type === 'prefix' ? 'prefix' : 'exact'][$r->source] = ['id' => $r->id, 'target' => $r->target, 'code' => $r->status_code];
             }
             uksort($map['prefix'], fn ($a, $b) => strlen($b) <=> strlen($a));

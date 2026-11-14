@@ -13,6 +13,7 @@ use Modules\Seo\Support\RedirectService;
  * @property string|null $target
  * @property int $status_code
  * @property bool $is_auto
+ * @property bool $is_active
  * @property int $hits
  */
 class SeoRedirect extends Model
@@ -28,14 +29,14 @@ class SeoRedirect extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['source', 'source_hash', 'match_type', 'target', 'status_code', 'is_auto', 'hits', 'last_hit_at'];
+    protected $fillable = ['source', 'source_hash', 'match_type', 'target', 'status_code', 'is_auto', 'is_active', 'hits', 'last_hit_at'];
 
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['is_auto' => 'boolean', 'hits' => 'integer', 'status_code' => 'integer', 'last_hit_at' => 'datetime'];
+        return ['is_auto' => 'boolean', 'is_active' => 'boolean', 'hits' => 'integer', 'status_code' => 'integer', 'last_hit_at' => 'datetime'];
     }
 
     /**

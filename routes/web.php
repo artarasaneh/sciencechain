@@ -270,6 +270,8 @@ Route::prefix('admin')
         Route::post('modules/{slug}/install', [ModuleController::class, 'install'])->name('modules.install');
         Route::post('modules/{slug}/activate', [ModuleController::class, 'activate'])->name('modules.activate');
         Route::post('modules/{slug}/deactivate', [ModuleController::class, 'deactivate'])->name('modules.deactivate');
+        // به‌روزرسانی ماژول نصب‌شده: migrate بدون rollback (هیچ داده‌ای حذف نمی‌شود) + نسخه از module.json
+        Route::post('modules/{slug}/refresh', [ModuleController::class, 'refresh'])->name('modules.refresh');
         Route::post('modules/{slug}/uninstall', [ModuleController::class, 'uninstall'])->name('modules.uninstall');
 
         // به‌روزرسانی سیستم (فقط super-admin — داخل کنترلر) — docs/UPDATER.md

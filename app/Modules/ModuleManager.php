@@ -123,6 +123,45 @@ class ModuleManager
     }
 
     /**
+     * به‌روزرسانی (نصب مجدد) یک ماژول نصب‌شده بعد از جایگزینی فایل‌هایش: فقط migrationهای جدید را اجرا می‌کند
+     * و متای رکورد (نسخه/نام/توضیح/وابستگی) را از module.json تازه می‌کند.
+     *
+     * هیچ rollback و drop‌ای انجام نمی‌شود ⇒ دادهٔ موجود ماژول (مثل ریدایرکت‌ها و متای سئو) دست‌نخورده می‌ماند.
+     * وضعیت فعال/غیرفعال هم عوض نمی‌شود (برخلاف install که ماژول را inactive می‌گذارد).
+     */
+    public function refresh(string $slug): Module
+    {
+        $module   = Module::where('slug', $slug)->firstOrFail();
+        $manifest = $this->discover()->firstWhere('slug', $slug);
+
+        if (! $manifest) {
+            throw new \RuntimeException("ماژول [{$slug}] در پوشه modules یافت نشد.");
+        }
+
+        $migrationsPath = base_path($manifest['path'] . '/Database/Migrations');
+        if (File::isDirectory($migrationsPath)) {
+            Artisan::call('migrate', [
+                '--path'  => $manifest['path'] . '/Database/Migrations',
+                '--force' => true,
+            ]);
+        }
+
+        $module->update([
+            'name'         => $manifest['name'],
+            'version'      => $manifest['version'] ?? $module->version,
+            'description'  => $manifest['description'] ?? $module->description,
+            'author'       => $manifest['author'] ?? $module->author,
+            'icon'         => $manifest['icon'] ?? $module->icon,
+            'dependencies' => $manifest['dependencies'] ?? [],
+            'path'         => $manifest['path'],
+        ]);
+
+        $this->clearCache();
+
+        return $module->refresh();
+    }
+
+    /**
      * حذف ماژول: rollback migrations و حذف رکورد DB
      */
     public function uninstall(string $slug): void

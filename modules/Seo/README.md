@@ -36,6 +36,18 @@
 - «درون‌ریزی از وردپرس» (`/admin/seo/import`): فایل WXR ⇒ پیش‌نمایش ⇒ اعمال؛ داده‌ی Yoast/Rank Math برای نامک‌های موجود، فقط
   فیلدهای خالی، مقدارهای حاوی متغیر قالب رد. XMLReader با LIBXML_NONET؛ robots رنک‌مث unserialize نمی‌شود.
 
+## نسخه‌ی ۱.۱.۰ (۲۰۲۶-۱۱-۱۴) — ریدایرکت‌ها: ویرایش، فعال/غیرفعال، درون‌ریزی CSV
+- **ویرایش هر ردیف** (`PUT admin/seo/redirects/{redirect}`): مبدأ/مقصد/نوع تطبیق/کد (۳۰۱↔۳۰۲) درون‌خطی در همان جدول،
+  با همان اعتبارسنجی فرم افزودن (`SeoRedirectController::validated()`/`clean()` مشترک‌اند). ویرایش دستی ⇒ `is_auto = false`.
+- **فعال/غیرفعال** (`POST .../toggle`، ستون `is_active` با پیش‌فرض `true`): ریدایرکت غیرفعال اعمال نمی‌شود ولی ردیف و
+  شمارش بازدیدش می‌ماند. `RedirectService::buildMap()` فقط ردیف‌های فعال را می‌گیرد؛ اگر ستون هنوز migrate نشده باشد
+  (فاصله‌ی جایگزینی فایل تا migrate)، همه فعال حساب می‌شوند.
+- **درون‌ریزی گروهی CSV** (`POST .../import`، حداکثر ۲ مگابایت): هر خط `مبدأ,مقصد[,کد[,نوع]]`؛ کد پیش‌فرض ۳۰۱، نوع
+  پیش‌فرض `exact`. سطر عنوان و BOM اکسل نادیده؛ مبدأ تکراری/نامعتبر «رد شد» شمارش می‌شود، چیزی بازنویسی نمی‌شود.
+- ⚠️ به‌روزرسانی روی سایت زنده: فایل‌های `modules/Seo` را جایگزین کنید و در `/admin/modules` دکمه‌ی **«به‌روزرسانی»**
+  را بزنید (`ModuleManager::refresh()` — فقط `migrate`، بدون rollback). هرگز «حذف» را نزنید: آن `migrate:rollback`
+  می‌زند و جدول‌های `seo_meta`/`seo_redirects`/`seo_404_logs` را drop می‌کند.
+
 ## معماری
 - عنوان/توضیحات سئو = ستون‌های `meta_title`/`meta_description` خودِ posts/pages (تصمیم کاربر). بقیه در جدول `seo_meta` (polymorphic).
 - اتصال به هسته فقط از راه `App\Contracts\SeoOverrides` (پیاده‌سازی: `Support/SeoOverridesImpl`)، `App\Support\SeoExtension::get()`
