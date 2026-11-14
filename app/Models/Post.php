@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\Concerns\HasGlobalPermalink;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
+use Illuminate\Support\Facades\Cache;
 
 class Post extends Model
 {
@@ -87,6 +88,23 @@ class Post extends Model
                 $post->published_at = now();
             }
         });
+
+        // 🐛🔴 باگ واقعی (پیدا‌شده ۲۰۲۶-۱۱-۱۴ ضمن تست کش صفحه، رفع‌شده در همین‌جا):
+        // EloquentPostRepository::findBySlug() نتیجه را یک ساعت زیر «posts.slug.{slug}»
+        // کش می‌کند، ولی این کش **فقط** در متدهای create/update/delete همان ریپازیتوری
+        // پاک می‌شد. یعنی هر ذخیره‌ای که از ریپازیتوری نگذرد (ذخیره‌ی مستقیم مدل، ذخیره
+        // از آرت‌منتور، تغییر گروهی وضعیت، هر سرویس دیگر) تا یک ساعت نسخه‌ی قدیمی نوشته
+        // را به بازدیدکننده‌ی سایت نشان می‌داد. با Playwright/تست بازتولید شد: ویرایش
+        // عنوان ⇒ صفحه‌ی نوشته همان عنوان قبلی را نشان می‌داد.
+        // رخداد مدل تنها جایی است که «هر» مسیر ذخیره از آن می‌گذرد، پس باطل‌سازی این‌جا
+        // می‌نشیند نه در ریپازیتوری. slug قبلی هم پاک می‌شود تا تغییر نامک، کلید کهنه جا نگذارد.
+        $forgetSlug = function (Post $post) {
+            foreach (array_unique(array_filter([$post->slug, $post->getOriginal('slug')])) as $slug) {
+                Cache::forget("posts.slug.{$slug}");
+            }
+        };
+        static::saved($forgetSlug);
+        static::deleted($forgetSlug);
     }
 
     // -------------------------------------------------------------------------
