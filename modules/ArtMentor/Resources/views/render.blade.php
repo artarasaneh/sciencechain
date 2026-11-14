@@ -37,7 +37,8 @@ $customCss     = pbBuildCustomCss($cssSourceContainers);
   @endforeach
   {{-- ماژول سئو ‹ «اسکیما»: سؤالات متداول قابل‌مشاهده (اگر برای این برگه تعریف شده) --}}
   @if(($pbSeoFaq = (string) \App\Support\SeoExtension::get()?->faqHtml($page)) !== '')
-    <div class="container py-4">{!! $pbSeoFaq !!}</div>
+    {{-- جعبه‌ای (۲۰۲۶-۱۱-۱۴): در چیدمان «تمام‌عرض» قالب، .container تمام‌عرض می‌شد ⇒ عرض ثابت مثل کانتینر «جعبه‌ای» آرت‌منتور (۱۱۴۰) --}}
+    <div class="pb-seo-faq-wrap" style="max-width:1140px;margin:0 auto;padding:24px 15px 60px;box-sizing:content-box">{!! $pbSeoFaq !!}</div>
   @endif
 @endsection
 
