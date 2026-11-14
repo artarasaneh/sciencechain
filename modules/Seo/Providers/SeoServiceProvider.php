@@ -56,7 +56,7 @@ class SeoServiceProvider extends ServiceProvider
         $this->app['router']->pushMiddlewareToGroup('web', \Modules\Seo\Http\Middleware\SeoRedirects::class);
 
         // ریدایرکت 301 خودکار با تغییر نامک محتوای منتشرشده (تصمیم کاربر: نوشته، برگه، پروژه، محصول)
-        $slugModels = [Post::class, Page::class, \App\Models\Project::class];
+        $slugModels = [Post::class, Page::class, \App\Models\Project::class, \App\Models\TeamMember::class];
         if (class_exists(\Modules\Shop\Models\Product::class) && module_active('shop')) {
             $slugModels[] = \Modules\Shop\Models\Product::class;
         }

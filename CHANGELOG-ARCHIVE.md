@@ -25637,8 +25637,41 @@ IntersectionObserver با `threshold: 0.2`: المانی بلندتر از ۵ ب
 
 ---
 
+## «تیم» — صفحه‌ی اختصاصی هر عضو با ایندکس/نوایندکس — ۲۰۲۶-۱۱-۱۴
+
+**چرا:** در انتقال artarasaneh.com (Botble) آدرس‌های `/teams/{slug}` (برگه‌ی هر عضو تیم؛ ویرایش در Botble:
+`/admin/teams/edit/{id}`) معادلی در ArtaCMS نداشتند و با 301 به `/about` رفته بودند؛ کارت‌های «با تیم ما آشنا
+شوید» صفحه‌ی اصلی هم به جایی نمی‌رفتند. کاربر خواست بخش تیم ساخته شود، اطلاعات منتقل شود و هر عضو قابلیت ایندکس/نوایندکس داشته باشد.
+
+**چه ساخته شد (هسته، هم‌الگوی «پروژه‌ها»):**
+- migration `2026_11_14_000001_create_team_members_table` — نام، نامک یکتا، سمت، تصویر، معرفی کوتاه (۴۰۰)، درباره (HTML)،
+  تلفن/ایمیل/نشانی/شهر/وب‌سایت، `socials` (JSON: instagram/linkedin/telegram/twitter/facebook)، وضعیت، ترتیب،
+  `seo_title`، `seo_description`، `noindex` (پیش‌فرض false).
+- `App\Models\TeamMember` (`URL_PREFIX = 'teams'`، `SOCIALS`، `photoUrl()` — مسیر نسبی دیسک public یا آدرس کامل، `filledSocials()`).
+- ادمین: `Admin\TeamMemberController` + `admin/team/{index,form}` — `Route::resource('teams')` ⇒ `/admin/teams`،
+  لینک «تیم» در سایدبار زیر «برچسب‌های پروژه‌ها»؛ فرم: سه بخش (اطلاعات، تماس، سئو) + select «ایندکس/نوایندکس».
+  تصویر بارگذاری‌شده در `storage/app/public/team/`؛ حذف فقط همان (نه عکس‌های منتقل‌شده).
+- فرانت: `Front\TeamMemberController::show` ⇒ `/teams/{slug}` (route `teams.show`، قبل از fallbackهای `/{slug}`)؛
+  ویو فقط در تم `bootstrap-classic/views/frontend/team/show.blade.php` (بدون ویو ⇒ ۴۰۴، مثل پروژه‌ها). عنوان =
+  `seo_title` یا نام؛ توضیحات = `seo_description` یا معرفی کوتاه/متن (۱۶۰)؛ canonical؛ OG (type=profile، تصویر)؛
+  `noindex` ⇒ `robots: noindex, follow`. یک h1 (`TitleBreadcrumb::inlineTitleTag()`).
+- نقشه‌ی سایت: نوع `teams` («اعضای تیم») در `SitemapController::TYPES` و `SeoSettings::SITEMAP_TYPES` — مثل
+  پروژه‌ها فقط با ماژول سئو و تیک نوع (`DEFAULT_TYPES` بدون ماژول دست نخورد)؛ اعضای نوایندکس/پیش‌نویس حذف.
+  کش نقشه با ذخیره/حذف عضو پاک می‌شود (`AppServiceProvider`).
+- ماژول سئو: `TeamMember` به مدل‌های «301 خودکار با تغییر نامک» (`SeoServiceProvider`، `RedirectService::modelUrl`).
+
+**داده‌ی سایت آرتا رسانه (خارج از گیت، `.arta-work/`):** `teams.php` (از `import.php` هم صدا زده می‌شود) ۱۰ عضو را با
+همان id و نامک منتقل می‌کند (عکس‌ها همان `/storage/*.jpg`)، ریدایرکت‌های قبلی `/teams/* → /about` را پاک و
+`teams` را به تیک‌های نقشه‌ی ذخیره‌شده اضافه می‌کند؛ `team-links.php` کارت‌های تیم صفحه‌ی اصلی (۴) و «درباره ما» (۱۰)
+را به `/teams/{slug}` پیوند می‌دهد (کلاس `ar-team-card` در `site.css` کل کارت را قابل کلیک می‌کند).
+
+**تست:** `tests/Feature/TeamMemberPageTest.php` (۳ تست: متا/ایندکس پیش‌فرض/نقشه با و بدون ماژول؛ نوایندکس + خروج از
+نقشه + پیش‌نویس ۴۰۴؛ ایجاد/ویرایش ادمین و تغییر به نوایندکس). کل Pest: ۸۰۵ سبز؛ دو قرمز قبلی/نامرتبط:
+`CustomizerBlogSearchTest` (پیش از این تغییر هم قرمز) و `TypographyTest` فقط در `--parallel` (تنها سبز).
+
 ## فهرست عناوین قدیمی (منتقل‌شده از CLAUDE.md)
 
+- سئو ‹ فاز ۱ (رفع باگ‌های head نوشته/برگه): title تکراری + متن نمونه‌ی SEOTools «Over 9000» روی سایت، برگه‌ی آرت‌منتوری بی‌متا (`App\Support\PageSeo`)، صفحات داخلی/صفحه‌ی نخست در sitemap، og:image نسبی، `og:article:*` نامعتبر، دو h1 (`TitleBreadcrumb::barHoldsH1()`)، noindex ۴۰۴، robots.txt پویا + 🐛 فیلدهای بی‌اثر robots_txt/Search Console وصل شد؛ ۸ تست، Pest ۷۶۷ سبز — ۲۰۲۶-۱۱-۰۹
 - آرت‌منتور ‹ «جلوه‌های تعاملی» (۵ ویجت: سکانس اسکرول، گالری سه‌بعدی، کارت‌های پشته‌ای، کره‌ی نقطه‌ای، بازگشت به بالا) + جلوه‌های اسکرولی کانتینر + «نوشته‌ها» (تاریخ شمسی/زمان مطالعه/فیلتر و جستجو/مرتبط) + «قالب تک‌نوشته» + منوی «کشوی کناری» + ۲ باگ‌فیکس (کرش کلید غایب، انیمیشن ورود المان بلند) — برای ساخت سایت marziehraziei.ir با آرت‌منتور (دیتابیس `marzieh_site`) — ۲۰۲۶-۱۱-۰۸
 - «چک نهایی» دوم کل بخش سفارشی‌سازی (۵۱ زیربخش) با ۶ فورک موازی — 🐛 ۳ باگ واقعی رفع شد: «پروژه‌ها ‹ ترتیب نمایش ‹ دیدگاه‌ها» خاموش بی‌اثر بود (مدل `Project` دیدگاه ندارد) + کشف جانبی `menu_order` کل انتشار را ۴۲۲ می‌کرد (قانون سرور از ثابت مشترک وبلاگ بازاستفاده می‌شد) ⇒ ثابت اختصاصی `PROJECT_ARCHIVE_SORT_BY_OPTIONS` ساخته شد و گزینه‌ی مرده حذف شد؛ «پروژه‌ها ‹ تنظیمات بایگانی» توگل «توضیحات بعدی» وبلاگ را نداشت ⇒ `ProjectArchiveSettings::descriptionAfter()` اضافه شد (پاریتی کامل)؛ صفحه‌ی یتیم `/admin/themes/customize-bootstrap` (ریسک رونویسی بی‌صدای رنگ سایت) کامل حذف شد؛ هر سه با تصمیم صریح کاربر (`AskUserQuestion`)؛ ۳ تست جدید، کل Pest ۷۴۲ → ۷۴۵ سبز — ۲۰۲۶-۱۰-۲۰
 - «پروژه‌ها ‹ تنظیمات بایگانی» ‹ taxonomy کامل (دسته‌بندی + برچسب) — فیچر جدید به درخواست کاربر: جدول‌ها/مدل‌های مستقل `ProjectCategory`/`ProjectTag` (طبق الگوی معماری پروژه: هر نوع محتوا taxonomy مستقل خودش را دارد، نه مشترک)؛ CRUD کامل ادمین (`/admin/project-categories`, `/admin/project-tags`) + انتخاب در فرم پروژه؛ صفحات واقعی `/projects/cat/{slug}` و `/projects/tags/{slug}` با partial مشترک جدید `_project_archive_listing.blade.php` (یکسان‌سازی با `/projects`، منبع واحد `ProjectArchiveSettings`)؛ ضمناً ۲ Honest Gap قدیمی «پروژه‌ها ‹ تنظیمات برای هر نوشته» ‹ «دسته‌بندی‌ها»/«برچسب‌ها» واقعی شدن (رندر روی صفحه‌ی تک‌پروژه)؛ ۱۶ تست جدید (`ProjectTaxonomyAdminCrudTest.php`, `ProjectTaxonomyFrontendTest.php`)، کل Pest ۷۲۶ → ۷۴۲ سبز — ۲۰۲۶-۱۰-۲۰

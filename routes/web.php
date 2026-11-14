@@ -37,6 +37,8 @@ use App\Http\Controllers\Front\FeedController;
 use App\Http\Controllers\Front\HomepageResolver;
 use App\Http\Controllers\Front\ProjectCategoryController as FrontProjectCategoryController;
 use App\Http\Controllers\Front\ProjectController as FrontProjectController;
+use App\Http\Controllers\Front\TeamMemberController as FrontTeamMemberController;
+use App\Http\Controllers\Admin\TeamMemberController as AdminTeamMemberController;
 use App\Http\Controllers\Front\ProjectTagController as FrontProjectTagController;
 use App\Http\Controllers\Front\NewsletterController;
 use App\Http\Controllers\Front\PageController;
@@ -83,6 +85,9 @@ try {
 }
 Route::get('/' . $bsProjectCategorySlug . '/{slug}', [FrontProjectCategoryController::class, 'show'])->name('project-category.show');
 Route::get('/' . $bsProjectTagSlug . '/{slug}', [FrontProjectTagController::class, 'show'])->name('project-tag.show');
+
+// «تیم» — صفحه‌ی هر عضو (۲۰۲۶-۱۱-۱۴؛ هم‌آدرس بخش Teams سایت‌های Botble)
+Route::get('/' . \App\Models\TeamMember::URL_PREFIX . '/{slug}', [FrontTeamMemberController::class, 'show'])->name('teams.show');
 
 // پیوندهای یکتا: نوشته/برگه/محصول بدون پیشوند (/{slug} — پایین همین فایل)؛
 // آدرس‌های قدیمی با 301 به آدرس جدید منتقل می‌شوند تا لینک‌ها و سئو نشکنند
@@ -184,6 +189,9 @@ Route::prefix('admin')
         // ⚠️ except(['show']) — این دو کنترلر متد show() ندارند (عیناً خودِ «پروژه‌ها»، بالاتر)
         Route::resource('project-categories', AdminProjectCategoryController::class)->except(['show']);
         Route::resource('project-tags', AdminProjectTagController::class)->except(['show']);
+
+        // تیم (اعضا + صفحه‌ی هر عضو)
+        Route::resource('teams', AdminTeamMemberController::class)->except(['show']);
 
         // دیدگاه‌ها (بدون create و store چون از فرانت‌اند ثبت می‌شوند)
         Route::post('comments/{comment}/approve', [AdminCommentController::class, 'approve'])

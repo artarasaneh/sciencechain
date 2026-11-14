@@ -158,6 +158,14 @@
                     </a>
                     @endhasanyrole
 
+                    {{-- تیم — صفحه‌ی هر عضو در /teams/{slug} (۲۰۲۶-۱۱-۱۴) --}}
+                    @hasanyrole(['admin', 'super-admin', 'editor'])
+                    <a href="{{ route('admin.teams.index') }}"
+                       class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.teams.*') ? 'active' : 'text-blue-200' }}">
+                        تیم
+                    </a>
+                    @endhasanyrole
+
                     {{-- کامنت‌ها --}}
                     @hasanyrole(['admin', 'super-admin', 'editor'])
                     <a href="{{ route('admin.comments.index') }}"

@@ -58,6 +58,7 @@ class SeoSettings
         'projects'           => 'پروژه‌ها',
         'project-categories' => 'دسته‌های پروژه',
         'project-tags'       => 'برچسب‌های پروژه',
+        'teams'              => 'اعضای تیم',
         'products'           => 'محصولات',
         'product-categories' => 'دسته‌های محصول',
     ];

@@ -69,7 +69,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Post::class, PostPolicy::class);
 
         // سئو فاز ۲ (۲۰۲۶-۱۱-۰۹): کش نقشه‌ی سایت با هر تغییر محتوا/تنظیمات پاک می‌شود — Front\SitemapController
-        foreach ([\App\Models\Post::class, \App\Models\Page::class, \App\Models\Category::class, \App\Models\Tag::class, \App\Models\Setting::class] as $sitemapModel) {
+        foreach ([\App\Models\Post::class, \App\Models\Page::class, \App\Models\Category::class, \App\Models\Tag::class, \App\Models\TeamMember::class, \App\Models\Setting::class] as $sitemapModel) {
             $sitemapModel::saved(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
             $sitemapModel::deleted(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
         }

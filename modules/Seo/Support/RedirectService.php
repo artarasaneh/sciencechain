@@ -202,6 +202,7 @@ class RedirectService
             $model instanceof \App\Models\Post => 'blog.show',
             $model instanceof \App\Models\Page => 'page.show',
             $model instanceof \App\Models\Project => 'projects.show',
+            $model instanceof \App\Models\TeamMember => 'teams.show',
             class_exists(\Modules\Shop\Models\Product::class) && $model instanceof \Modules\Shop\Models\Product => 'shop.show',
             default => null,
         };

@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Cache;
 class SitemapController extends Controller
 {
     /** انواع نقشه‌های فرزند به ترتیب نمایش در index. */
-    public const TYPES = ['pages', 'posts', 'categories', 'tags', 'projects', 'project-categories', 'project-tags', 'products', 'product-categories'];
+    public const TYPES = ['pages', 'posts', 'categories', 'tags', 'projects', 'project-categories', 'project-tags', 'teams', 'products', 'product-categories'];
 
     /** نوع‌های پیش‌فرض بدون ماژول سئو (همان نقشه‌ی قبلی). */
     public const DEFAULT_TYPES = ['pages', 'posts', 'categories', 'tags'];
@@ -146,6 +146,10 @@ class SitemapController extends Controller
                 ->limit(self::MAX_URLS)->get(['id', 'slug', 'updated_at'])->map(fn ($c) => ['loc' => route('project-category.show', $c->slug), 'lastmod' => $iso($c->updated_at), 'image' => null]) : collect(),
             'project-tags' => $this->projectsOn() ? \App\Models\ProjectTag::whereHas('projects', fn ($q) => $q->published())
                 ->limit(self::MAX_URLS)->get(['id', 'slug', 'updated_at'])->map(fn ($t) => ['loc' => route('project-tag.show', $t->slug), 'lastmod' => $iso($t->updated_at), 'image' => null]) : collect(),
+            // تیم (۲۰۲۶-۱۱-۱۴): مثل پروژه‌ها فقط با ماژول سئو و تیک نوع؛ فقط اعضای منتشرشده‌ای که مدیر «نوایندکس» نکرده
+            'teams' => \App\Models\TeamMember::published()->where('noindex', false)->ordered()->limit(self::MAX_URLS)
+                ->get(['id', 'slug', 'photo', 'updated_at'])->map(fn ($m) => ['loc' => route('teams.show', $m->slug), 'lastmod' => $iso($m->updated_at),
+                    'image' => ($u = $m->photoUrl()) ? (str_starts_with($u, '/') ? url($u) : $u) : null]),
             'products' => module_active('shop') && \Illuminate\Support\Facades\Route::has('shop.show')
                 ? \Modules\Shop\Models\Product::published()->with(['mainImage', 'images'])->limit(self::MAX_URLS)->get(['id', 'slug', 'title', 'updated_at'])
                     ->map(function ($p) use ($iso) {
