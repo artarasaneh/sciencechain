@@ -102,7 +102,7 @@ class TeamMemberController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:team_members,slug,' . ($member->id ?? 'NULL')],
             'position' => ['nullable', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:400'],
+            'description' => ['nullable', 'string', 'max:20000'], // معرفی پروفایل — متن بلند مجاز
             'content' => ['nullable', 'string'],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],

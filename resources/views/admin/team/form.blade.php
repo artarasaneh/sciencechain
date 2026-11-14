@@ -21,7 +21,7 @@
             <div><label class="block text-sm mb-1">سمت</label><input name="position" value="{{ old('position', $member->position) }}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
         </div>
         <div><label class="block text-sm mb-1">نامک (اختیاری)</label><input name="slug" dir="ltr" value="{{ old('slug', $member->slug) }}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
-        <div><label class="block text-sm mb-1">معرفی کوتاه</label><textarea name="description" rows="2" maxlength="400" class="w-full border rounded-lg px-3 py-2 text-sm" style="min-height:60px">{{ old('description', $member->description) }}</textarea></div>
+        <div><label class="block text-sm mb-1">معرفی پروفایل (کنار عکس؛ بدون محدودیت طول، هر خط = یک بند)</label><textarea name="description" rows="6" class="w-full border rounded-lg px-3 py-2 text-sm" style="min-height:140px">{{ old('description', $member->description) }}</textarea></div>
         <div><label class="block text-sm mb-1">درباره (HTML)</label><textarea name="content" rows="8" class="w-full border rounded-lg px-3 py-2 text-sm" style="min-height:160px">{{ old('content', $member->content) }}</textarea></div>
         <div>
             <label class="block text-sm mb-1">تصویر</label>

@@ -24,7 +24,8 @@
     .bs-team-s-photo{border-radius:10px;width:100%;height:auto;display:block}
     .bs-team-s-name{font-size:40px;font-weight:600;color:#14176C;line-height:1.25;margin:0 0 10px}
     .bs-team-s-position{display:block;font-size:18px;font-weight:500;color:#F7A400;margin-bottom:20px}
-    .bs-team-s-desc,.bs-team-s-content{font-size:16px;color:#3E4073;line-height:1.75}
+    .bs-team-s-desc,.bs-team-s-content{font-size:16px;color:#3E4073;line-height:1.85}
+    .bs-team-s-desc p{margin:0 0 12px}.bs-team-s-desc p:last-child{margin-bottom:0}
     .bs-team-s-info{list-style:none;padding:0;margin:30px 0 0}
     .bs-team-s-info>li{display:flex;align-items:center;gap:10px;font-size:18px;color:#191D88;margin-bottom:15px}
     .bs-team-s-info>li:last-child{margin-bottom:0}
@@ -34,6 +35,10 @@
     .bs-team-s-social{width:34px;height:34px;border-radius:50%;border:1px solid #D6E4F0;color:#191D88;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
     .bs-team-s-social:hover{background:#191D88;color:#fff}
     .bs-team-s-content{margin-top:30px}
+    .bs-team-s-content h2{font-size:26px;font-weight:600;color:#14176C;margin:36px 0 16px}
+    .bs-team-s-content h3{font-size:21px;font-weight:600;color:#14176C;margin:28px 0 12px}
+    .bs-team-s-content ul{padding-right:20px;margin:0 0 16px}.bs-team-s-content li{margin-bottom:8px}
+    .bs-team-s-content li::marker{color:#F7A400}
     @media (min-width:992px){.bs-team-col-img{flex:0 0 36%;max-width:36%}.bs-team-col-txt{flex:0 0 64%;max-width:64%}}
     @media (max-width:991px){.bs-team-band{padding:70px 0}.bs-team-band-title{font-size:38px}.bs-team-single{padding-top:80px!important;padding-bottom:80px!important}.bs-team-s-name{font-size:32px}}
     @media (max-width:767px){.bs-team-band{padding:48px 0}.bs-team-band-title{font-size:30px}.bs-team-single{padding-top:50px!important;padding-bottom:60px!important}.bs-team-s-name{font-size:26px}.bs-team-s-info>li{font-size:16px}}
@@ -63,7 +68,7 @@
             @php $bsInlineH1Tag = \App\Support\TitleBreadcrumb::inlineTitleTag(); @endphp{{-- سئو: یک h1 در صفحه --}}
             <{{ $bsInlineH1Tag }} class="bs-team-s-name">{{ $member->name }}</{{ $bsInlineH1Tag }}>
             @if($member->position)<span class="bs-team-s-position">{{ $member->position }}</span>@endif
-            @if($member->description)<p class="bs-team-s-desc mb-0">{{ $member->description }}</p>@endif
+            @if($member->description)<div class="bs-team-s-desc">{!! collect(preg_split('/\R+/u', trim($member->description)))->map(fn ($l) => '<p>' . e(trim($l)) . '</p>')->implode('') !!}</div>@endif
             @if($member->phone || $member->email || $member->address || $member->website || $bsTeamSocials)
                 <ul class="bs-team-s-info">
                     @if($member->phone)<li><span class="bs-team-s-icon"><i class="fa-solid fa-phone"></i></span><a href="tel:{{ preg_replace('/[^0-9+]/', '', $member->phone) }}" dir="ltr">{{ $member->phone }}</a></li>@endif

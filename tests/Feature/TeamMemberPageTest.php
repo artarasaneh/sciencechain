@@ -59,3 +59,16 @@ test('admin can create a member and switch it to noindex', function () {
     expect($m->fresh()->noindex)->toBeTrue();
     $this->actingAs($admin)->get('/admin/teams/' . $m->id . '/edit')->assertOk()->assertSee('نوایندکس');
 });
+
+test('profile description accepts long text and renders each line as a paragraph', function () {
+    $admin = User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+    $long = str_repeat('متخصص سئو و تولید محتوا. ', 60) . "\nبند دوم معرفی";
+
+    $this->actingAs($admin)->post('/admin/teams', ['name' => 'سعیده', 'slug' => 'saeedeh', 'status' => 'published', 'robots' => 'index',
+        'description' => $long])->assertSessionHasNoErrors();
+
+    expect(mb_strlen(TeamMember::where('slug', 'saeedeh')->value('description')))->toBeGreaterThan(1000);
+    $this->get('/teams/saeedeh')->assertOk()->assertSee('<p>بند دوم معرفی</p>', false);
+});
