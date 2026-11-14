@@ -77,6 +77,23 @@ class BlogArchiveSettings
         return preg_match('/^page:(\d+)$/', $v, $m) ? (int) $m[1] : null;
     }
 
+    /**
+     * برگه‌ی «قالب بایگانی» (فقط وقتی آرت‌منتور فعال است و برگه واقعاً محتوای آرت‌منتوری دارد) — مشترک دسته و برچسب
+     * (۲۰۲۶-۱۱-۱۴: صفحه‌ی برچسب هم با همین قالب).
+     *
+     * @return ?\App\Models\Page
+     */
+    public static function templatePage(): ?\App\Models\Page
+    {
+        $id = self::templatePageId();
+        if ($id === null || ! module_active('art-mentor') || ! view()->exists('artmentor::category-archive')) {
+            return null;
+        }
+        $page = \App\Models\Page::find($id);
+
+        return ($page && ! empty($page->config['containers'])) ? $page : null;
+    }
+
     public static function pattern(): string
     {
         $p = (string) self::get('pattern', '');

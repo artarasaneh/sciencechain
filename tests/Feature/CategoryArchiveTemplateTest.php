@@ -104,3 +104,18 @@ test('the posts widget current-category option is inert outside an archive templ
     $html = $this->get('/' . $page->slug)->assertOk()->getContent();
     expect($html)->toContain('نوشته‌ی بیگانه')->toContain('اول هم‌دسته');
 });
+
+test('tag pages use the same archive template: tag name, its description and only posts with that tag', function () {
+    [$cat, $other] = catTplData();
+    $tag = \App\Models\Tag::create(['name' => 'برچسب قالب', 'slug' => 'ctt-tag-' . uniqid(), 'description' => 'توضیح برچسب']);
+    $tagged = Post::where('title', 'دوم هم‌دسته')->first();
+    $tagged->tags()->attach($tag->id);
+    Post::where('title', 'نوشته‌ی بیگانه')->first()->tags()->attach($tag->id);
+    Setting::set('bootstrap_theme_blog_archive_template', 'page:' . catTplPage()->id);
+
+    $html = $this->get(route('tag.show', $tag->slug))->assertOk()->getContent();
+    expect($html)->toContain('>برچسب قالب</h1>')->toContain('توضیح برچسب')
+        ->toContain('دوم هم‌دسته')->toContain('نوشته‌ی بیگانه')
+        ->not->toContain('اول هم‌دسته')->not->toContain('سوم هم‌دسته')
+        ->not->toContain('bsBlogContainer');
+});

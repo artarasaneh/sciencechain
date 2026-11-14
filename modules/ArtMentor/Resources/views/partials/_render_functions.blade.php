@@ -409,6 +409,7 @@ if (!function_exists('pbLoopGridQuery')) {
         if ($source === 'posts' || $source === 'current_query') {
             $q = \App\Models\Post::published()->with(['category', 'user']);
             if (!empty($loopGrid['archiveCategoryId'])) $q->where('category_id', (int) $loopGrid['archiveCategoryId']);
+            if (!empty($loopGrid['archiveTagId'])) $q->whereHas('tags', fn ($t) => $t->where('tags.id', (int) $loopGrid['archiveTagId']));
             if ($legacyCatSlug) {
                 $cat = \App\Models\Category::where('slug', $legacyCatSlug)->first();
                 $cat ? $q->where('category_id', $cat->id) : $q->whereRaw('1=0');
@@ -2096,8 +2097,10 @@ if (!function_exists('pbRenderPostsInner')) {
         // «تعداد پست‌ها در هر صفحه»ی «وبلاگ ‹ تنظیمات بایگانی» (همان صفحه‌بندی‌ای که canonical/prev/next کنترلر بر آن است)؛
         // بدون صفحه‌بندی (مثلاً فهرست کوتاه نوار کناری) ⇒ همان «تعداد» خودِ ویجت، مستقل از صفحه‌ی جاری.
         $pbCurCat = request()->attributes->get('pb_current_category');
-        if (!empty($content['currentArchive']) && $pbCurCat) {
-            $content['archiveCategoryId'] = $pbCurCat->id;
+        $pbCurTag = request()->attributes->get('pb_current_tag'); // ۲۰۲۶-۱۱-۱۴: صفحه‌ی برچسب با همین قالب
+        if (!empty($content['currentArchive']) && ($pbCurCat || $pbCurTag)) {
+            if ($pbCurCat) $content['archiveCategoryId'] = $pbCurCat->id;
+            else $content['archiveTagId'] = $pbCurTag->id;
             if (($content['paginationType'] ?? 'none') !== 'none') {
                 $content['pageParam'] = 'page';
                 $pbArchivePer = (int) request()->attributes->get('pb_archive_per_page', 0);
@@ -3127,7 +3130,7 @@ if (!function_exists('pbLoopRecordField')) {
                 case 'category': return $m->name ?? '';
                 case 'price':    return '';
                 case 'image':    return '';
-                case 'link':     return route('category.show', $m->slug);
+                case 'link':     return $m instanceof \App\Models\Tag ? route('tag.show', $m->slug) : route('category.show', $m->slug);
             }
         } elseif ($source === 'product-categories') {
             switch ($field) {

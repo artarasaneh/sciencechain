@@ -33,6 +33,15 @@ class TagController extends Controller
         // %term% = نام برچسب، %title% = عنوان سئو (اگر وارد شده) — مثل نوشته/برگه؛ has_desc ⇒ قالب توضیحات ماژول سئو جای توضیح دستی را نمی‌گیرد
         \App\Support\SeoContext::set('tag', ['term' => $tag->name, 'title' => $metaTitle !== '' ? $metaTitle : $tag->name, 'has_desc' => $metaDesc !== '']); // canonical/prev/next/«صفحه N» — سئو فاز ۲
 
+        // ۲۰۲۶-۱۱-۱۴ — «قالب بایگانی» آرت‌منتور (همان قالب دسته‌ها): عنوان/«محتوای نوشته» = نام/توضیحات برچسب،
+        // ویجت «نوشته‌ها» با «نوشته‌های دسته‌ی جاری» = نوشته‌های همین برچسب (pb_current_tag)
+        if (($templatePage = \App\Support\BlogArchiveSettings::templatePage()) !== null) {
+            request()->attributes->set('pb_current_tag', $tag);
+            request()->attributes->set('pb_archive_per_page', \App\Support\BlogArchiveSettings::postsPerPage());
+
+            return view('artmentor::category-archive', ['page' => $templatePage, 'category' => $tag]);
+        }
+
         return view('frontend.tag.show', compact('tag', 'posts'));
     }
 }
