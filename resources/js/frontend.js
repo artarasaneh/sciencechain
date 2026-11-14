@@ -15,12 +15,13 @@ import '@fortawesome/fontawesome-free/css/solid.css';
 import '@fortawesome/fontawesome-free/css/regular.css';
 import '@fortawesome/fontawesome-free/css/brands.css';
 
-// Tabler Icons — self-hosted (طبق قانون مطلق پروژه: هیچ CDN برای آیکون/فونت
-// مجاز نیست؛ کاربر یک لینک CDN برای آیکون «چرخ دنده» مدادهای ویرایش
-// خواسته بود، همون پکیج npm از قبل نصب‌شده — resources/js/app.js — این‌جا
-// هم import شد). فقط وزن پایه لازمه (`ti ti-settings` در
-// `_admin_edit_pencils.blade.php`).
-import '@tabler/icons-webfont/dist/tabler-icons.css';
+// Tabler Icons — عمداً این‌جا import نمی‌شود (۲۰۲۶-۱۱-۱۴، بهینه‌سازی PageSpeed).
+// اندازه‌گیری واقعی: tabler-icons.css = ۲۵۸KB خام و با Font Awesome در یک فایل
+// CSS مسدودکننده‌ی رندر (۲۸۸KB / ۵۹KB gzip) باندل می‌شد، در حالی که پوشش CSS
+// واقعی Chrome روی صفحه‌ی زنده ۹۹٪ بی‌استفاده را نشان داد: `ti ti-*` فقط در
+// resources/views/admin/** و resources/js/bootstrap-customizer*.js به کار می‌رود
+// (آیکون چرخ‌دنده‌ی مدادهای ویرایش ادمین)، هیچ‌جای فرانت‌اند. باندل ادمین
+// (resources/js/app.js) همان import را دست‌نخورده دارد، پس ظاهر پنل عوض نمی‌شود.
 
 // Vazirmatn — self-hosted. سایت زنده تا این خط این فونت رو فقط از یک لینک
 // قدیمی Google Fonts CDN توی layouts/app.blade.php می‌گرفت (فراموش‌شده از
@@ -30,22 +31,14 @@ import '@tabler/icons-webfont/dist/tabler-icons.css';
 import '@fontsource/vazirmatn/400.css';
 import '@fontsource/vazirmatn/700.css';
 
-// انتخاب فونت ویجت‌ها (Arta Builder، تب استایل) — همون لیست resources/js/app.js،
-// تا فونت انتخاب‌شده روی سایت منتشرشده هم دقیقاً مثل کانواس ویرایشگر دیده بشه.
-import '@fontsource/roboto/400.css';
-import '@fontsource/roboto/700.css';
-import '@fontsource/open-sans/400.css';
-import '@fontsource/open-sans/700.css';
-import '@fontsource/lato/400.css';
-import '@fontsource/lato/700.css';
-import '@fontsource/montserrat/400.css';
-import '@fontsource/montserrat/700.css';
-import '@fontsource/poppins/400.css';
-import '@fontsource/poppins/700.css';
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/700.css';
-import '@fontsource/playfair-display/400.css';
-import '@fontsource/playfair-display/700.css';
+// انتخاب فونت ویجت‌ها (Arta Builder، تب استایل) — از ۲۰۲۶-۱۱-۱۴ در این باندل
+// نیست: ۱۴ فایل @fontsource (۷ خانواده × ۲ وزن) یک چانک CSS ۴۰KB می‌ساختند که
+// پوشش واقعی Chrome روی صفحه‌ی زنده ۱۰۰٪ بی‌استفاده گزارش کرد و مسدودکننده‌ی
+// رندر هم بود. همان ۱۴ import عیناً به resources/css/frontend-fonts.css منتقل
+// شد و قالب آن را غیرمسدودکننده لود می‌کند (فقط @font-face است؛ فایل فونت تا
+// وقتی ویجتی واقعاً آن خانواده را استفاده نکند دانلود نمی‌شود، و با
+// font-display:swap دیر رسیدنش متن را پنهان نمی‌کند). لیست باید با
+// FONT_FAMILIES در pagebuilder.js و CustomFonts::BUILT_IN هم‌خوان بماند.
 
 // فرم عضویت خبرنامه فوتر (ویجت "خبرنامه" در /admin/widgets) — CSRF token
 // همیشه لحظه‌ی ارسال از تگ <meta name="csrf-token"> صفحه خونده می‌شه، نه از

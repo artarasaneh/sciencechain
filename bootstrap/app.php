@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdminMiddleware;
+use App\Http\Middleware\CacheGuestPages;
 use App\Http\Middleware\CheckPermissionMiddleware;
 use App\Http\Middleware\CheckPostOwnership;
 use App\Http\Middleware\InjectAdminToolbar;
@@ -26,7 +27,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // قبلاً تعریف شده بود ولی هیچ‌جا در استک میدل‌ور ثبت نشده بود — یعنی
         // هیچ‌وقت واقعاً اجرا نمی‌شد. باید روی هر درخواست وب (هم فرانت هم ادمین،
         // چون theme_asset() و $activeTheme هردو جا لازم است) اجرا شود.
-        $middleware->web(append: [LoadActiveTheme::class, InjectAdminToolbar::class]);
+        // CacheGuestPages عمداً **آخر** گروه web می‌آید (بعد از StartSession/CSRF): کش
+        // کامل صفحه‌ی مهمان به سشن نیاز دارد، چون توکن CSRF لحظه‌ی سرو با توکن سشن همان
+        // بازدیدکننده پر می‌شود و هرگز کش نمی‌شود — App\Support\PageCache (۲۰۲۶-۱۱-۱۴).
+        $middleware->web(append: [LoadActiveTheme::class, InjectAdminToolbar::class, CacheGuestPages::class]);
 
         // صفحه‌ی «به‌روزرسانی سیستم» باید وسط حالت تعمیرِ خودِ آپدیت در دسترس
         // بماند تا مراحل بعدی (و ادامه بعد از بستن مرورگر) اجرا شوند

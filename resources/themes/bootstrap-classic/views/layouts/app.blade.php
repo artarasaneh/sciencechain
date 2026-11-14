@@ -134,13 +134,35 @@
         <link rel="icon" id="bsFavicon" type="image/png" href="{{ $bsFaviconUrl }}">
     @endif
 
+    {{-- preload تصویر نامزد LCP (۲۰۲۶-۱۱-۱۴) — عمداً قبل از استایل‌شیت‌ها تا
+         اسکنر مرورگر اول آن را ببیند. فقط وقتی خودِ صفحه og:image داده باشد،
+         یعنی یک تصویر شاخص واقعی دارد؛ صفحه‌های بدون تصویر (بایگانی/برگه‌ی ساده)
+         پائین‌تر لوگوی سایت را og:image می‌گذارند و آن هرگز LCP نیست، پس preload
+         شدنش فقط هزینه و هشدار کنسول بود. --}}
+    @if($bsHasOgImage && preg_match('/property="og:image" content="([^"]+)"/', $bsHeadHtml, $bsLcpMatch))
+        {!! \App\Support\ResponsiveImage::preloadTag(html_entity_decode($bsLcpMatch[1], ENT_QUOTES)) !!}
+    @endif
+
     {{-- Bootstrap 5 (self-hosted، بدون CDN) --}}
     <link rel="stylesheet" href="{{ theme_asset('vendor/bootstrap/css/bootstrap.rtl.min.css') }}">
     <link rel="stylesheet" href="{{ theme_asset('css/theme.css') }}">
 
     {{-- فونت Vazirmatn + Font Awesome — self-hosted از npm (@fontsource / @fortawesome)،
          همان باندل frontend که قالب RedShop هم استفاده می‌کند --}}
+    {{-- فونت پیش‌فرض سایت قبل از کشف‌شدن از داخل CSS شروع شود (App\Support\FrontendFonts) --}}
+    {!! \App\Support\FrontendFonts::preloadTags() !!}
     @vite(['resources/css/frontend.css', 'resources/js/frontend.js'])
+
+    {{-- فونت‌های اختیاری «انتخاب فونت» ویجت‌ها — غیرمسدودکننده‌ی رندر (۲۰۲۶-۱۱-۱۴).
+         محتوایش فقط @font-face با font-display:swap است، پس دیر رسیدنش هیچ متنی
+         را پنهان نمی‌کند؛ قبلاً داخل باندل frontend یک چانک ۴۰KB مسدودکننده بود
+         که پوشش واقعی Chrome ۱۰۰٪ بی‌استفاده گزارش کرد. <noscript> برای مرورگر
+         بدون JS همان استایل‌شیت را عادی لود می‌کند. --}}
+    @php $bsOptionalFontsCss = \App\Support\FrontendFonts::optionalCssUrl(); @endphp
+    @if($bsOptionalFontsCss !== '')
+        <link rel="stylesheet" href="{{ $bsOptionalFontsCss }}" media="print" onload="this.media='all';this.onload=null">
+        <noscript><link rel="stylesheet" href="{{ $bsOptionalFontsCss }}"></noscript>
+    @endif
 
     @php
         // رنگ‌ها و فوتر قابل‌تنظیم از پنل پیش‌نمایش زنده‌ی قالب بوت‌استرپ
@@ -758,7 +780,11 @@
     @include('frontend.partials._footer')
 </div>
 
-<script src="{{ theme_asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+{{-- `defer` (۲۰۲۶-۱۱-۱۴، بهینه‌سازی PageSpeed): ۸۰KB پارس/اجرای هم‌زمان که روی
+     TBT می‌نشست. هیچ کد درون‌خطیِ بعد از این خط در قالب به `bootstrap.*` دست
+     نمی‌زند (با grep تأیید شد)؛ تنها مصرف‌کننده‌ی واقعی، تولتیپ‌های
+     `_header_social_preview.blade.php` بود که به DOMContentLoaded منتقل شد. --}}
+<script defer src="{{ theme_asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 <script>
 /* ۲۰۲۶-۱۱-۰۹ سئو فاز ۳ (PageSpeed): این بلوک برای همه‌ی بازدیدکننده‌ها — فقط چیزهایی که سایت واقعاً اجرا می‌کند
    (آدرس‌ها/داده‌ی BSC_*، مینی‌سبد، جستجوی زنده، شمارنده‌ی سبد و toast). آینه‌ی JS پیش‌نمایش زنده‌ی کاستومایزر

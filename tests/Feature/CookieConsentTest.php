@@ -76,11 +76,21 @@ test('Google Analytics from /admin/settings is rendered blocked under «analytic
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
     Setting::set('google_analytics_id', 'G-TEST1234');
     $html = $this->get('/')->getContent();
-    expect($html)->toContain('<script type="text/plain" data-cookie-category="analytics" data-src="https://www.googletagmanager.com/gtag/js?id=G-TEST1234"></script>')
-        ->not->toContain('<script src="https://www.googletagmanager.com');
+
+    // ۲۰۲۶-۱۱-۱۴ (بهینه‌سازی PageSpeed): gtag دیگر با `data-src` به موتور رضایت
+    // سپرده نمی‌شود؛ خودِ اسکریپتِ برچسب‌دار بعد از رضایت اجرا می‌شود و دانلود
+    // کتابخانه (۵۴۲KB) را تا اولین تعامل/بی‌کاری عقب می‌اندازد. دو چیزی که این
+    // تست واقعاً محافظت می‌کند بی‌تغییر مانده: (۱) کد داخل دسته‌ی «analytics»
+    // مسدود است، (۲) هیچ تگ <script src> مستقیمی به گوگل در HTML نیست.
+    expect($html)->toContain('<script type="text/plain" data-cookie-category="analytics">')
+        ->toContain("var ID = \"G-TEST1234\";")
+        ->not->toContain('<script src="https://www.googletagmanager.com')
+        ->not->toContain('<script async src="https://www.googletagmanager.com');
 
     Setting::set('google_analytics_id', '"><script>alert(1)</script>');
-    expect($this->get('/')->getContent())->not->toContain('googletagmanager.com/gtag/js?id=');
+    expect($this->get('/')->getContent())
+        ->not->toContain('googletagmanager.com/gtag/js?id=')
+        ->not->toContain('alert(1)');
 });
 
 test('the admin consent report and its CSV export work', function () {

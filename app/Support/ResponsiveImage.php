@@ -1,0 +1,253 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Intervention\Image\Laravel\Facades\Image;
+
+/**
+ * تصاویر واکنشگرا (srcset + WebP) برای فایل‌های دیسک public — بهینه‌سازی LCP، ۲۰۲۶-۱۱-۱۴.
+ *
+ * ── مسئله‌ی واقعی اندازه‌گیری‌شده ───────────────────────────────────────────
+ * روی artarasaneh.com، عنصر LCP صفحه‌ی مقاله `/storage/ai-site.jpeg` بود:
+ * فایل ۱۲۸۰×۷۲۰ و ۹۵KB، در حالی که روی موبایل ۳۵۲×۱۹۸ نمایش داده می‌شد —
+ * یعنی حدود ۱۳ برابر پیکسل لازم. آواتار نویسنده هم ۸۰۰×۸۰۰ و ۵۹KB بود برای
+ * نمایش ۸۸px. LCP اندازه‌گیری‌شده ۵۷۱۲ms.
+ *
+ * ── طراحی: هرگز به فایلی که وجود ندارد ارجاع نده ───────────────────────────
+ * ساخت نسخه‌های کوچک با GD هزینه‌ی CPU دارد و اگر وسط رندر یک صفحه‌ی بایگانی
+ * با ۱۲ تصویر انجام شود، TTFB را خراب می‌کند. در عین حال اگر srcset به فایلی
+ * اشاره کند که هنوز ساخته نشده، مرورگر ۴۰۴ می‌گیرد و تصویر می‌شکند.
+ *
+ * پس قاعده‌ی این کلاس: **srcset فقط شامل عرض‌هایی است که فایلشان همین حالا
+ * روی دیسک هست.** برای عرض‌های نبوده، ساخت با یک «بودجه‌ی زمانی» برای هر
+ * درخواست تلاش می‌شود (BUDGET_MS)؛ اگر بودجه تمام شود، بی‌سر‌و‌صدا رد می‌شود و
+ * تصویر همان اصل خودش را می‌گیرد — دفعه‌ی بعد که صفحه رندر شود ساخته می‌شود.
+ * نتیجه: هیچ تصویر شکسته‌ای، هیچ TTFB بی‌مرز، و بعد از چند بازدید همه‌ی
+ * نسخه‌ها آماده‌اند. (با کش کامل صفحه‌ی مهمان، عملاً فقط یک‌بار.)
+ *
+ * نسخه‌ها در `storage/app/public/rs/{عرض}/{مسیر}.webp` ساخته می‌شوند و کلیدشان
+ * شامل زمان تغییر فایل اصلی است، پس جایگزینی تصویر نسخه‌ی تازه می‌سازد.
+ * فایل اصلی هرگز دست نمی‌خورد (الزام کاربر: «اطلاعات سایت مشکلی براش پیش نیاد»).
+ */
+class ResponsiveImage
+{
+    /** عرض‌های هدف — عمداً کم (۳ تا) تا هزینه‌ی ساخت و تعداد فایل کنترل‌شده بماند. */
+    public const WIDTHS = [480, 768, 1200];
+
+    /** کیفیت WebP — ۸۲ نقطه‌ی تعادل حجم/کیفیت برای عکس محتوایی. */
+    private const QUALITY = 82;
+
+    /** بودجه‌ی ساخت نسخه در هر درخواست (میلی‌ثانیه). */
+    private const BUDGET_MS = 1200;
+
+    /** زمان مصرف‌شده‌ی ساخت در این درخواست. */
+    private static float $spentMs = 0;
+
+    /** `sizes` پیش‌فرض تصویر محتوایی تمام‌عرض ستون اصلی. */
+    public const SIZES_CONTENT = '(max-width: 767px) 100vw, (max-width: 1199px) 720px, 1140px';
+
+    /** `sizes` کارت‌های شبکه‌ی بایگانی/مرتبط (۳ ستون دسکتاپ). */
+    public const SIZES_CARD = '(max-width: 575px) 100vw, (max-width: 991px) 50vw, 380px';
+
+    /** کلید «اولین تصویر محتوایی این درخواست مصرف شد» در request attributes. */
+    private const FIRST_CLAIMED = 'rs_first_image_claimed';
+
+    /**
+     * true فقط برای اولین فراخوان در هر درخواست — «این تصویر، نامزد LCP است».
+     *
+     * در request()->attributes نگه داشته می‌شود نه یک static، تا بین درخواست‌ها
+     * (تست‌ها، Octane/پردازه‌ی ماندگار) نشت نکند — همان الگوی App\Support\BuilderRuntime.
+     */
+    public static function claimFirst(): bool
+    {
+        $attrs = request()->attributes;
+        if ($attrs->get(self::FIRST_CLAIMED)) {
+            return false;
+        }
+        $attrs->set(self::FIRST_CLAIMED, true);
+
+        return true;
+    }
+
+    /**
+     * رشته‌ی ویژگی‌های آماده‌ی تگ <img> (با فاصله‌ی ابتدایی): width/height +
+     * loading یا fetchpriority + decoding + (اگر نسخه‌ای آماده باشد) srcset و sizes.
+     *
+     * @param  ?string  $path      مسیر نسبی دیسک public (مثل `ai-site.jpeg` یا `posts/x.jpg`)
+     * @param  bool     $priority  تصویر اصلی بالای صفحه (LCP) ⇒ fetchpriority=high و بدون lazy
+     * @param  string   $sizes     مقدار `sizes` مناسب جای نمایش
+     */
+    public static function attrs(?string $path, bool $priority = false, string $sizes = self::SIZES_CONTENT): string
+    {
+        $attrs = ImageAttrs::for($path, $priority);
+        $srcset = self::srcset($path);
+        if ($srcset !== '') {
+            $attrs .= ' srcset="' . e($srcset) . '" sizes="' . e($sizes) . '"';
+        }
+
+        return $attrs;
+    }
+
+    /**
+     * تگ <link rel="preload"> تصویر نامزد LCP ('' وقتی تصویر محلی نیست).
+     *
+     * چرا لازم است: تصویر شاخص از عمق DOM (داخل ویجت آرت‌منتور یا بدنه‌ی نوشته)
+     * می‌آید، پس مرورگر تا پارس شدن آن بخش کشفش نمی‌کند — روی artarasaneh.com
+     * این یعنی LCP در ۵۷۱۲ms. preload در <head> دانلود را هم‌زمان با CSS شروع
+     * می‌کند. `imagesrcset`/`imagesizes` باید **عیناً** با srcset/sizes خودِ تگ
+     * <img> یکی باشند، وگرنه مرورگر دو فایل متفاوت دانلود می‌کند (هزینه‌ی خالص).
+     *
+     * @param  string  $url    آدرس کامل یا مسیر نسبی تصویر (og:image صفحه)
+     * @param  string  $sizes  همان `sizes` تگ <img>
+     */
+    public static function preloadTag(string $url, string $sizes = self::SIZES_CONTENT): string
+    {
+        $rel = self::normalize($url);
+        if ($rel === null) {
+            return '';
+        }
+
+        $srcset = self::srcset($rel);
+        $tag = '<link rel="preload" as="image" fetchpriority="high" href="' . e(asset('storage/' . $rel)) . '"';
+        if ($srcset !== '') {
+            $tag .= ' imagesrcset="' . e($srcset) . '" imagesizes="' . e($sizes) . '"';
+        }
+
+        return $tag . '>';
+    }
+
+    /**
+     * مقدار srcset ('' وقتی تصویر کوچک است، WebP پشتیبانی نمی‌شود، یا هنوز
+     * هیچ نسخه‌ای آماده نیست).
+     */
+    public static function srcset(?string $path): string
+    {
+        $rel = self::normalize($path);
+        if ($rel === null || ! self::webpSupported()) {
+            return '';
+        }
+
+        [$natW] = ImageAttrs::size($rel);
+        if ($natW <= 0) {
+            return '';
+        }
+
+        $parts = [];
+        foreach (self::WIDTHS as $w) {
+            // عرضی بزرگ‌تر از خودِ فایل بی‌معنی است (بزرگ‌نمایی = حجم بیشتر، کیفیت کمتر)
+            if ($w >= $natW) {
+                continue;
+            }
+            $url = self::variantUrl($rel, $w);
+            if ($url !== '') {
+                $parts[] = $url . ' ' . $w . 'w';
+            }
+        }
+
+        return $parts ? implode(', ', $parts) : '';
+    }
+
+    /**
+     * آدرس عمومی نسخه‌ی یک عرض — می‌سازدش اگر نبود و بودجه اجازه داد؛ '' اگر آماده نشد.
+     */
+    private static function variantUrl(string $rel, int $width): string
+    {
+        $target = self::variantPath($rel, $width);
+        $disk = Storage::disk('public');
+
+        if ($disk->exists($target)) {
+            return asset('storage/' . $target);
+        }
+        if (! self::generate($rel, $width, $target)) {
+            return '';
+        }
+
+        return asset('storage/' . $target);
+    }
+
+    /**
+     * مسیر نسخه روی دیسک public — زمان تغییر فایل اصلی در نام پوشه است تا
+     * جایگزینی تصویر، نسخه‌ی کهنه را سرو نکند.
+     */
+    private static function variantPath(string $rel, int $width): string
+    {
+        $mtime = @filemtime(storage_path('app/public/' . $rel)) ?: 0;
+        $name = preg_replace('/\.[A-Za-z0-9]+$/', '', basename($rel));
+
+        return 'rs/' . $width . '/' . substr(md5($rel . '|' . $mtime), 0, 16) . '-' . $name . '.webp';
+    }
+
+    /**
+     * ساخت یک نسخه. true فقط وقتی فایل واقعاً روی دیسک نوشته شد.
+     *
+     * شکست (فرمت نامعتبر، کمبود حافظه‌ی GD، دیسک پرُ) هیچ‌وقت صفحه را نمی‌شکند:
+     * false برمی‌گردد و فراخوان از srcset حذفش می‌کند.
+     */
+    private static function generate(string $rel, int $width, string $target): bool
+    {
+        if (self::$spentMs >= self::BUDGET_MS) {
+            return false;
+        }
+        // تلاش ناموفق را برای ۶ ساعت به خاطر بسپار تا هر رندر دوباره CPU نسوزاند
+        $failKey = 'rs_fail_' . md5($target);
+        if (Cache::get($failKey)) {
+            return false;
+        }
+
+        $started = microtime(true);
+        try {
+            $source = storage_path('app/public/' . $rel);
+            $image = Image::read($source)->scaleDown(width: $width);
+            Storage::disk('public')->put($target, (string) $image->toWebp(self::QUALITY));
+            $ok = Storage::disk('public')->exists($target);
+        } catch (\Throwable) {
+            $ok = false;
+        }
+        self::$spentMs += (microtime(true) - $started) * 1000;
+
+        if (! $ok) {
+            Cache::put($failKey, 1, now()->addHours(6));
+        }
+
+        return $ok;
+    }
+
+    /**
+     * مسیر نسبی امن دیسک public، یا null اگر فایل تصویر قابل‌استفاده‌ای نیست.
+     */
+    private static function normalize(?string $path): ?string
+    {
+        $rel = ltrim(trim((string) $path), '/');
+        // آدرس کامل همین سایت ⇒ مسیر نسبی؛ دامنه‌ی بیرونی ⇒ کاری نمی‌کنیم
+        if (preg_match('#^https?://#i', $rel)) {
+            $prefix = rtrim(asset('storage'), '/') . '/';
+            if (! str_starts_with($rel, $prefix)) {
+                return null;
+            }
+            $rel = substr($rel, strlen($prefix));
+        }
+        $rel = preg_replace('#^storage/#', '', $rel);
+
+        if ($rel === '' || str_contains($rel, '..') || str_starts_with($rel, 'rs/')) {
+            return null;
+        }
+        // GIF متحرک با resize انیمیشنش را از دست می‌دهد ⇒ دست نمی‌زنیم. SVG برداری است.
+        if (! preg_match('/\.(jpe?g|png|webp)$/i', $rel)) {
+            return null;
+        }
+
+        return is_file(storage_path('app/public/' . $rel)) ? $rel : null;
+    }
+
+    /**
+     * GD این نصب PHP می‌تواند WebP بنویسد؟ (ea-php83 میزبان: بله — ولی فرض نمی‌کنیم.)
+     */
+    private static function webpSupported(): bool
+    {
+        return Cache::remember('rs_webp_support', now()->addDay(), function () {
+            return function_exists('imagewebp') || class_exists(\Imagick::class);
+        });
+    }
+}

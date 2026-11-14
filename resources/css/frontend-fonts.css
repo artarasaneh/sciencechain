@@ -1,0 +1,37 @@
+/* ═══ فونت‌های اختیاری «انتخاب فونت» ویجت‌های آرت‌منتور (تب استایل) ═══
+   منتقل‌شده از resources/js/frontend.js در ۲۰۲۶-۱۱-۱۴ (بهینه‌سازی PageSpeed).
+
+   چرا جدا شد: این ۱۴ فایل @fontsource در باندل frontend یک چانک CSS ۴۰KB
+   می‌ساختند که روی هر صفحه‌ی سایت مسدودکننده‌ی رندر بود، و پوشش واقعی CSS
+   Chrome روی صفحه‌ی زنده ۱۰۰٪ بی‌استفاده گزارش کرد (صفحه‌های معمولی سایت
+   هیچ‌کدام از این خانواده‌ها را به کار نمی‌برند — پیش‌فرض Vazirmatn است که
+   در خودِ باندل frontend می‌ماند).
+
+   چرا حذف نشد: هر کدام از این ۷ خانواده یک گزینه‌ی واقعی در فیلد «انتخاب
+   فونت» ویجت‌هاست (FONT_FAMILIES در pagebuilder.js و CustomFonts::BUILT_IN)،
+   پس باید روی سایت منتشرشده در دسترس بماند وگرنه ویجتی که ادمین روی Poppins
+   گذاشته به فونت پیش‌فرض برمی‌گردد.
+
+   این فایل در قالب غیرمسدودکننده لود می‌شود. محتوایش فقط @font-face است:
+   مرورگر فایل فونت را تا وقتی عنصری واقعاً آن خانواده را استفاده نکند دانلود
+   نمی‌کند، و @fontsource خودش font-display:swap دارد، پس دیر رسیدن این
+   استایل‌شیت هیچ متنی را پنهان نمی‌کند.
+
+   ⚠️ افزودن فونت جدید: `npm install @fontsource/X` + import در resources/js/app.js
+   (باندل ادمین) + import در همین فایل + افزودن به FONT_FAMILIES در pagebuilder.js
+   و CustomFonts::BUILT_IN. (قاعده‌ی CLAUDE.md، فقط «frontend.js» با همین فایل جا عوض کرد.) */
+
+@import '@fontsource/roboto/400.css';
+@import '@fontsource/roboto/700.css';
+@import '@fontsource/open-sans/400.css';
+@import '@fontsource/open-sans/700.css';
+@import '@fontsource/lato/400.css';
+@import '@fontsource/lato/700.css';
+@import '@fontsource/montserrat/400.css';
+@import '@fontsource/montserrat/700.css';
+@import '@fontsource/poppins/400.css';
+@import '@fontsource/poppins/700.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/playfair-display/400.css';
+@import '@fontsource/playfair-display/700.css';

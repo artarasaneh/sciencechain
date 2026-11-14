@@ -47,7 +47,14 @@ function bscHeaderSocialStylePreview(v) {
 }
 // «متن راهنما» — تولتیپ نام شبکه با هاور؛ «پیش‌فرض» = پائین. در RTL، Bootstrap
 // left/right رو برعکس می‌کنه، پس برای جهت فیزیکی واقعی همین‌جا جابه‌جا می‌شن.
-if (window.bootstrap && bootstrap.Tooltip) {
+//
+// ⚠️ ۲۰۲۶-۱۱-۱۴: از وقتی bootstrap.bundle.min.js در قالب `defer` شد (بهینه‌سازی
+// PageSpeed)، این بلوک لحظه‌ی پارس شدن اجرا می‌شود ولی `window.bootstrap` هنوز
+// وجود ندارد ⇒ شرط زیر خاموش رد می‌شد و تولتیپ‌ها بی‌صدا از بین می‌رفتند. اسکریپت
+// `defer` تضمیناً قبل از DOMContentLoaded اجرا می‌شود، پس راه‌اندازی به آن رویداد
+// موکول شد (و اگر رویداد از قبل گذشته بود، همان لحظه اجرا می‌شود).
+function bscInitSocialTooltips() {
+    if (!window.bootstrap || !bootstrap.Tooltip) return;
     new bootstrap.Tooltip(document.body, {
         selector: '.bsc-el-social-link[title], .bs-mm-social .bs-share-icon[title]',
         placement: function () {
@@ -64,4 +71,9 @@ if (window.bootstrap && bootstrap.Tooltip) {
             return cfg;
         },
     });
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bscInitSocialTooltips);
+} else {
+    bscInitSocialTooltips();
 }

@@ -46,7 +46,7 @@
         </div>
 
         @if($post->featured_image)
-            <img data-bs-sg="featured-image" src="{{ asset('storage/' . $post->featured_image) }}"{!! \App\Support\ImageAttrs::for($post->featured_image, true) !!} class="img-fluid rounded mb-4 w-100 bs-bsg-image" alt="{{ $post->title }}" style="aspect-ratio:16/8;object-fit:cover;{{ $bsSgOn('featured-image') ? '' : 'display:none;' }}">
+            <img data-bs-sg="featured-image" src="{{ asset('storage/' . $post->featured_image) }}"{!! \App\Support\ResponsiveImage::attrs($post->featured_image, true, \App\Support\ResponsiveImage::SIZES_CONTENT) !!} class="img-fluid rounded mb-4 w-100 bs-bsg-image" alt="{{ $post->title }}" style="aspect-ratio:16/8;object-fit:cover;{{ $bsSgOn('featured-image') ? '' : 'display:none;' }}">
         @endif
 
         <div class="fs-6 lh-lg">{!! $post->content !!}</div>
@@ -84,7 +84,7 @@
                         <div class="card h-100 border-0 shadow-sm bs-bsg-rel-post">
                             @if($related->featured_image)
                                 <a href="{{ route('blog.show', $related->slug) }}">
-                                    <img src="{{ asset('storage/' . $related->featured_image) }}"{!! \App\Support\ImageAttrs::for($related->featured_image) !!} class="card-img-top bs-bsg-rel-image" alt="{{ $related->title }}" style="aspect-ratio:{{ $bsSgRelImgRatio ?? '16/9' }};object-fit:cover;">
+                                    <img src="{{ asset('storage/' . $related->featured_image) }}"{!! \App\Support\ResponsiveImage::attrs($related->featured_image, false, \App\Support\ResponsiveImage::SIZES_CARD) !!} class="card-img-top bs-bsg-rel-image" alt="{{ $related->title }}" style="aspect-ratio:{{ $bsSgRelImgRatio ?? '16/9' }};object-fit:cover;">
                                 </a>
                             @endif
                             <div class="card-body">

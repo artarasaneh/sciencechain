@@ -2254,7 +2254,9 @@ if (!function_exists('pbRenderPostsClassicInner')) {
                 if ($post->featured_image) {
                     $imgStyle .= 'height:auto;object-fit:cover;display:block;' . ($ps['imgRadiusCss'] ?: 'border-radius:8px;');
                     $imgHtml = "<a href=\"{$url}\"{$target} style=\"display:block;flex-shrink:0\">"
-                             . "<img src=\"" . asset('storage/' . $post->featured_image) . "\" alt=\"" . htmlspecialchars($post->title) . "\" loading=\"lazy\" style=\"{$imgStyle}\"></a>";
+                             . "<img src=\"" . asset('storage/' . $post->featured_image) . "\" alt=\"" . htmlspecialchars($post->title) . "\""
+                             . \App\Support\ResponsiveImage::attrs($post->featured_image, false, \App\Support\ResponsiveImage::SIZES_CARD)
+                             . " style=\"{$imgStyle}\"></a>";
                 } else {
                     $imgStyle .= 'height:160px;object-fit:cover;display:block;' . ($ps['imgRadiusCss'] ?: 'border-radius:8px;');
                     $imgHtml = "<div style=\"{$imgStyle};background:#f1f5f9;display:flex;align-items:center;justify-content:center;flex-shrink:0\">"
@@ -2363,7 +2365,9 @@ if (!function_exists('pbRenderPostsCardsInner')) {
                                . 'font-weight:600;padding:3px 10px;border-radius:999px">' . htmlspecialchars($post->category->name) . '</span>';
                 }
                 if ($post->featured_image) {
-                    $imgInner = '<img src="' . asset('storage/' . $post->featured_image) . '" alt="' . htmlspecialchars($post->title) . '" loading="lazy" style="' . $imgStyle . 'height:auto;object-fit:cover;display:block">';
+                    $imgInner = '<img src="' . asset('storage/' . $post->featured_image) . '" alt="' . htmlspecialchars($post->title) . '"'
+                            . \App\Support\ResponsiveImage::attrs($post->featured_image, false, \App\Support\ResponsiveImage::SIZES_CARD)
+                            . ' style="' . $imgStyle . 'height:auto;object-fit:cover;display:block">';
                 } else {
                     $imgInner = "<div style=\"{$imgStyle}height:160px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#f1f5f9\"><i class=\"fa-regular fa-image\" style=\"font-size:28px;color:#94a3b8\"></i></div>";
                 }
@@ -2440,7 +2444,9 @@ if (!function_exists('pbRenderPostsFullContentInner')) {
             $imgHtml = '';
             if ($showThumbnail && $post->featured_image) {
                 $imgHtml = "<a href=\"{$url}\"{$target} style=\"display:block;margin-bottom:14px;border-radius:8px;overflow:hidden\">"
-                         . '<img src="' . asset('storage/' . $post->featured_image) . '" alt="' . htmlspecialchars($post->title) . '" loading="lazy" style="width:100%;height:auto;display:block">'
+                         . '<img src="' . asset('storage/' . $post->featured_image) . '" alt="' . htmlspecialchars($post->title) . '"'
+                         . \App\Support\ResponsiveImage::attrs($post->featured_image, false, \App\Support\ResponsiveImage::SIZES_CARD)
+                         . ' style="width:100%;height:auto;display:block">'
                          . '</a>';
             }
 
@@ -4064,7 +4070,16 @@ if (!function_exists('pbRenderWidget')) {
                 $align  = htmlspecialchars($content['align']      ?? 'center');
                 $width  = htmlspecialchars($content['width']      ?? '100%');
                 if ($src) {
+                    // ۲۰۲۶-۱۱-۱۴ (بهینه‌سازی LCP): width/height واقعی فایل + srcset/WebP +
+                    // fetchpriority برای اولین تصویر صفحه — App\Support\ResponsiveImage.
+                    // روی artarasaneh.com همین ویجت عنصر LCP صفحه‌ی مقاله بود و فایل
+                    // ۱۲۸۰×۷۲۰/۹۵KB را برای نمایش ۳۵۲px موبایل سرو می‌کرد.
+                    // «اولین تصویر» یک تفسیر گزارش‌شده است نه حدس: در صفحه‌های مقاله
+                    // تصویر شاخص بالای متن عملاً همیشه LCP است (با اندازه‌گیری Chrome
+                    // تأیید شد). اگر جایی اشتباه باشد تنها اثرش یک راهنمای اولویت
+                    // اضافه است، نه تغییر ظاهر. آدرس بیرونی/SVG ⇒ ویژگی‌ای اضافه نمی‌شود.
                     $imgTag = '<img src="' . htmlspecialchars($src) . "\" alt=\"{$alt}\""
+                            . \App\Support\ResponsiveImage::attrs($src, \App\Support\ResponsiveImage::claimFirst())
                             . " style=\"max-width:{$width};height:auto;display:inline-block\">";
                     // زیرنویس — آینه‌ی دقیق imageCaptionText() سمت کانواس
                     // (pagebuilder.js)؛ «پیوست کپشن» = نام فایل عکس (این

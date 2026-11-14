@@ -7,6 +7,9 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/css/frontend.css',
+                // فونت‌های اختیاری «انتخاب فونت» ویجت‌ها — ورودی جدا تا قالب بتواند
+                // غیرمسدودکننده لودش کند (۲۰۲۶-۱۱-۱۴، بهینه‌سازی PageSpeed)
+                'resources/css/frontend-fonts.css',
                 'resources/js/app.js',
                 'resources/js/admin-dashboard.js',
                 'resources/js/frontend.js',
