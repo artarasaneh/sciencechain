@@ -75,7 +75,8 @@ class PageSeo
         $title = trim((string) $page->meta_title) !== '' ? (string) $page->meta_title : (string) $page->title;
         $desc = trim((string) $page->meta_description);
         if ($desc === '' && trim(strip_tags((string) $page->content)) !== '') {
-            $desc = trim(mb_substr(preg_replace('/\s+/u', ' ', strip_tags((string) $page->content)), 0, 160));
+            // 🐛 ۲۰۲۶-۱۱-۱۰: strip_tags بدون فاصله بین بلوک‌ها کلمه‌ها را به هم می‌چسباند («…در ایرانبرنامه نویسی…»)
+            $desc = trim(mb_substr(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(preg_replace('#</?(?:p|div|h[1-6]|li|ul|ol|br|tr|td|th|section|article|header|footer|blockquote|figure|figcaption|nav)\b[^>]*>#i', '$0 ', (string) $page->content)), ENT_QUOTES | ENT_HTML5)), 0, 160));
         }
         $url = self::isFrontPage($page) ? url('/') : route('page.show', $page->slug);
 

@@ -408,6 +408,7 @@ if (!function_exists('pbLoopGridQuery')) {
 
         if ($source === 'posts' || $source === 'current_query') {
             $q = \App\Models\Post::published()->with(['category', 'user']);
+            if (!empty($loopGrid['archiveCategoryId'])) $q->where('category_id', (int) $loopGrid['archiveCategoryId']);
             if ($legacyCatSlug) {
                 $cat = \App\Models\Category::where('slug', $legacyCatSlug)->first();
                 $cat ? $q->where('category_id', $cat->id) : $q->whereRaw('1=0');
@@ -2091,6 +2092,18 @@ if (!function_exists('pbRenderPostsInner')) {
             $content['itemType'] = 'posts';
             $content['relatedRefId'] = $pbCurPost->id;
         }
+        // ۲۰۲۶-۱۱-۱۰ — «نوشته‌های دسته‌ی جاری» (قالب بایگانی دسته): فقط نوشته‌های همین دسته. با صفحه‌بندی ⇒ پارامتر ?page و
+        // «تعداد پست‌ها در هر صفحه»ی «وبلاگ ‹ تنظیمات بایگانی» (همان صفحه‌بندی‌ای که canonical/prev/next کنترلر بر آن است)؛
+        // بدون صفحه‌بندی (مثلاً فهرست کوتاه نوار کناری) ⇒ همان «تعداد» خودِ ویجت، مستقل از صفحه‌ی جاری.
+        $pbCurCat = request()->attributes->get('pb_current_category');
+        if (!empty($content['currentArchive']) && $pbCurCat) {
+            $content['archiveCategoryId'] = $pbCurCat->id;
+            if (($content['paginationType'] ?? 'none') !== 'none') {
+                $content['pageParam'] = 'page';
+                $pbArchivePer = (int) request()->attributes->get('pb_archive_per_page', 0);
+                if ($pbArchivePer > 0) $content['postsPerPage'] = $pbArchivePer;
+            }
+        }
         $skin = $content['skin'] ?? 'classic';
         if ($skin === 'cards') {
             $out = pbRenderPostsCardsInner($content, $widgetId, $onlyItems);
@@ -2206,7 +2219,7 @@ if (!function_exists('pbRenderPostsClassicInner')) {
         // صفحه‌ی فعلی از همون query-param‌ای خونده می‌شه که
         // pbRenderPostsPagination() خودش تولید می‌کنه (دقیقاً الگوی
         // pbRenderPostsListInner بالاتر همین فایل).
-        $pageParam = !empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page';
+        $pageParam = ($content['pageParam'] ?? '') !== '' ? (string) $content['pageParam'] : (!empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page');
         $page      = ($content['paginationType'] ?? 'none') !== 'none' ? max(1, (int) request()->query($pageParam, 1)) : 1;
         [$posts, $postsTotal] = pbLoopGridQuery($content, $page, $perPage);
         if ($posts->isEmpty()) {
@@ -2309,7 +2322,7 @@ if (!function_exists('pbRenderPostsCardsInner')) {
         // pbLoopGridQuery() شبکه حلقه استفاده می‌کنه (source همیشه ضمنی
         // 'posts'، چون این content شکلش دقیقاً مثل selected.loopGrid است) —
         // صفر reimplementation جدا، صفر واگرایی ممکن با شبکه حلقه.
-        $pageParam = !empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page';
+        $pageParam = ($content['pageParam'] ?? '') !== '' ? (string) $content['pageParam'] : (!empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page');
         $page      = ($content['paginationType'] ?? 'none') !== 'none' ? max(1, (int) request()->query($pageParam, 1)) : 1;
         [$posts, $postsTotal] = pbLoopGridQuery($content, $page, $perPage);
         if ($posts->isEmpty()) {
@@ -2407,7 +2420,7 @@ if (!function_exists('pbRenderPostsFullContentInner')) {
         // pbLoopGridQuery() شبکه حلقه استفاده می‌کنه (source همیشه ضمنی
         // 'posts'، چون این content شکلش دقیقاً مثل selected.loopGrid است) —
         // صفر reimplementation جدا، صفر واگرایی ممکن با شبکه حلقه.
-        $pageParam = !empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page';
+        $pageParam = ($content['pageParam'] ?? '') !== '' ? (string) $content['pageParam'] : (!empty($content['pagination']['perInstance']) ? ('posts_page_' . $widgetId) : 'posts_page');
         $page      = ($content['paginationType'] ?? 'none') !== 'none' ? max(1, (int) request()->query($pageParam, 1)) : 1;
         [$posts, $postsTotal] = pbLoopGridQuery($content, $page, $perPage);
         if ($posts->isEmpty()) {
@@ -3770,8 +3783,9 @@ if (!function_exists('pbRenderWidget')) {
 
         switch ($wType) {
             case 'heading':
-                // div/span/p هم مجاز (هم‌خوان المنتور) — ۲۰۲۶-۱۱-۱۴: متن پویای غیرتیتر (سمت/معرفی نویسنده) نباید تگ تیتر بگیرد
-                $tag    = in_array($content['tag'] ?? 'h2', ['h1','h2','h3','h4','h5','h6','div','span','p']) ? ($content['tag'] ?? 'h2') : 'h2';
+                // ۲۰۲۶-۱۱-۱۰ (Elementor parity، سئو): «تگ HTML» علاوه بر h1–h6، div/p/span — متن تیتر‌مانند تزئینی (مثل هیروی
+                // برگه که هم‌متن h1 است) بدون ساختن یک تیتر اضافه در outline صفحه. کانواس همیشه <div> رندر می‌کند (تگ فقط سایت).
+                $tag    = in_array($content['tag'] ?? 'h2', ['h1','h2','h3','h4','h5','h6','div','p','span'], true) ? ($content['tag'] ?? 'h2') : 'h2';
                 // empty color = no inline color at all, so the heading inherits
                 // the theme's own text color via normal CSS cascade.
                 $color  = $content['color'] ?? '';
@@ -3830,6 +3844,9 @@ if (!function_exists('pbRenderWidget')) {
                              . (int)($hShadow['blur'] ?? 0) . 'px ' . htmlspecialchars($hShadow['color'] ?? 'rgba(0,0,0,0.3)');
                 }
 
+                // span: display:block — کانواس تیتر را همیشه <div> (بلوکی) رندر می‌کند؛ span درون‌خطی روی سایت ۱–۳px جابه‌جایی
+                // عمودی می‌ساخت (قانون ۴.۲: سایت = کانواس). ۷۶ تیترِ «span» داده‌ی artarasaneh قبلاً به‌اشتباه h2 بلوکی رندر می‌شدند.
+                if ($tag === 'span') $hStyle = 'display:block;' . $hStyle;
                 // ۲۰۲۶-۱۱-۱۴ — نام نویسنده‌ی وصل به «تیم» ⇒ پیوند به صفحه‌ی پروفایلش (rel=author)
                 if ($loopRecord !== null && ($content['dynamicSource'] ?? '') === 'author' && $text !== ''
                     && ($authorUrl = pbLoopRecordField($loopRecord, 'author_url')) !== '' && $authorUrl !== null) {
@@ -5928,14 +5945,27 @@ if (!function_exists('pbRenderWidget')) {
                 // زیرمنو، :hover قطع بشه) — یک لایه‌ی «پل» نامرئی
                 // (`pb-nm-fly-bridge`) بدون margin به `<li>` می‌چسبه و فاصله‌ی
                 // بصری رو با padding (قابل‌هاور) شبیه‌سازی می‌کنه.
+                // ۲۰۲۶-۱۱-۱۰ (کاهش حجم HTML) — منوی بزرگ (مثلاً ۱۱۷ آیتم) هر <li>/<a>/<i>/پل/پنل را با همان رشته‌ی
+                // style inline تکرار می‌کرد (~۶۰۰ بایت در هر آیتم). حالا هر رشته‌ی style یکتا یک‌بار به کلاس
+                // pb-nm-sN تبدیل می‌شود و قانونش در <style> همین ویجت می‌آید با سلکتور دو-ID
+                // (#uid #uid_desktop .pb-nm-sN، specificity 2,1,0): اعلان‌ها دقیقاً همان‌اند؛ قانون‌های !important
+                // (هاور/نمایش زیرمنو/@media) مثل قبل غالب‌اند و قانون‌های عادی دیگر — که قبلاً به inline می‌باختند —
+                // به این سلکتور دو-ID هم می‌بازند. فقط فلای‌اوت دسکتاپ؛ آکاردئون موبایل/کشو دست‌نخورده.
+                $nmStyleClasses = [];
+                $nmIntern = function (string $style) use (&$nmStyleClasses): string {
+                    if (!isset($nmStyleClasses[$style])) {
+                        $nmStyleClasses[$style] = 'pb-nm-s' . count($nmStyleClasses);
+                    }
+                    return $nmStyleClasses[$style];
+                };
                 $buildFlyoutItem = null;
-                $buildFlyout = function (array $list, int $depth) use (&$buildFlyout, &$buildFlyoutItem, $layout, $justify, $itemGap, $dropdownDistance, $dropdownMinWidth, $dropdownBg, $dropdownRadius, $dropdownShadow): string {
+                $buildFlyout = function (array $list, int $depth) use (&$buildFlyout, &$buildFlyoutItem, $nmIntern, $layout, $justify, $itemGap, $dropdownDistance, $dropdownMinWidth, $dropdownBg, $dropdownRadius, $dropdownShadow): string {
                     if (empty($list)) {
                         return '';
                     }
                     if ($depth === 0) {
                         $rootStyle = 'display:flex;flex-direction:' . ($layout === 'vertical' ? 'column' : 'row') . ";justify-content:{$justify};gap:{$itemGap};";
-                        $out = "<ul class=\"pb-nm-fly\" style=\"list-style:none;margin:0;padding:0;{$rootStyle}\">";
+                        $out = '<ul class="pb-nm-fly ' . $nmIntern("list-style:none;margin:0;padding:0;{$rootStyle}") . '">';
                         foreach (array_values($list) as $i => $it) {
                             $out .= $buildFlyoutItem($it, $depth, $i);
                         }
@@ -5946,13 +5976,13 @@ if (!function_exists('pbRenderWidget')) {
                         ? "position:absolute;top:100%;right:0;padding-top:{$dropdownDistance}px;display:none;z-index:50;"
                         : "position:absolute;top:0;right:100%;padding-right:{$dropdownDistance}px;display:none;z-index:50;";
                     $panelStyle = "list-style:none;margin:0;min-width:{$dropdownMinWidth}px;background:{$dropdownBg};border-radius:{$dropdownRadius}px;" . ($dropdownShadow ? 'box-shadow:0 8px 24px rgba(0,0,0,.12);' : '') . 'padding:6px;';
-                    $out = "<div class=\"pb-nm-fly-bridge\" style=\"{$bridgeStyle}\"><ul class=\"pb-nm-fly\" style=\"{$panelStyle}\">";
+                    $out = '<div class="pb-nm-fly-bridge ' . $nmIntern($bridgeStyle) . '"><ul class="pb-nm-fly ' . $nmIntern($panelStyle) . '">';
                     foreach (array_values($list) as $i => $it) {
                         $out .= $buildFlyoutItem($it, $depth, $i);
                     }
                     return $out . '</ul></div>';
                 };
-                $buildFlyoutItem = function (array $it, int $depth, int $i = 0) use (&$buildFlyout, $indicatorClass, $dropdownIndColor, $indicatorSize, $linkColor, $linkColorActive, $fontSize, $fontWeight, $padX, $padY, $navTypoCss, $isActiveUrl, $ddPadX, $ddPadY, $ddFontSize, $ddFontWeight, $ddRowExtraCss, $ddItemColor, $ddItemBg): string {
+                $buildFlyoutItem = function (array $it, int $depth, int $i = 0) use (&$buildFlyout, $nmIntern, $indicatorClass, $dropdownIndColor, $indicatorSize, $linkColor, $linkColorActive, $fontSize, $fontWeight, $padX, $padY, $navTypoCss, $isActiveUrl, $ddPadX, $ddPadY, $ddFontSize, $ddFontWeight, $ddRowExtraCss, $ddItemColor, $ddItemBg): string {
                     $kids    = $it['children'] ?? [];
                     $hasKids = !empty($kids);
                     $label   = htmlspecialchars($it['label'] ?? $it['title'] ?? '', ENT_QUOTES);
@@ -5968,7 +5998,7 @@ if (!function_exists('pbRenderWidget')) {
                     $extraCss = $depth === 0 ? '' : $ddRowExtraCss;
                     $rowFontSize   = $depth === 0 ? $fontSize : $ddFontSize;
                     $rowFontWeight = $depth === 0 ? $fontWeight : $ddFontWeight;
-                    $icon    = ($hasKids && $indicatorClass) ? "<i class=\"{$indicatorClass}\" style=\"font-size:{$indicatorSize};color:{$dropdownIndColor};" . ($depth > 0 ? 'transform:rotate(90deg);' : '') . "\"></i>" : '';
+                    $icon    = ($hasKids && $indicatorClass) ? "<i class=\"{$indicatorClass} " . $nmIntern("font-size:{$indicatorSize};color:{$dropdownIndColor};" . ($depth > 0 ? 'transform:rotate(90deg);' : '')) . "\"></i>" : '';
                     $pad     = $depth === 0 ? "{$padY} {$padX}" : "{$ddPadY} {$ddPadX}";
                     // ادامه ۱۵۷ — «تقسیم‌کننده» دیگه اینجا (inline روی <li>)
                     // اعمال نمی‌شه؛ به یک قانون ::before مستقل توی <style>
@@ -5991,11 +6021,12 @@ if (!function_exists('pbRenderWidget')) {
                     // `<li>` تا ریشه، *هر* `.pb-ci`ای (نه `.pb-c` — چون
                     // `.pb-ci`ست که z-index:2 واقعی داره) که رد می‌شه
                     // z-index می‌گیره، نه فقط نزدیک‌ترین.
-                    $zEsc = "onmouseenter=\"for(var e=this;e;e=e.parentElement){if(e.classList&&e.classList.contains('pb-ci'))e.style.setProperty('z-index','99999','important')}\" onmouseleave=\"for(var e=this;e;e=e.parentElement){if(e.classList&&e.classList.contains('pb-ci'))e.style.removeProperty('z-index')}\"";
+                    // ۲۰۲۶-۱۱-۱۰: همین دو handler دیگر روی هر <li> تکرار نمی‌شوند — اسکریپت انتهای ویجت (پایین‌تر،
+                    // «z-index هاور») همان کد را با addEventListener روی هر .pb-nm-fly-item می‌بندد.
                     $liClass = 'pb-nm-fly-item' . ($depth > 0 ? ' pb-nm-ddli' : '');
                     $itemClass = 'pb-nm-link' . ($depth > 0 ? ' pb-nm-dditem' : '') . ($active ? ' pb-nm-active' : '');
-                    $out = "<li class=\"{$liClass}\" style=\"position:relative\" {$zEsc}>"
-                          . "<a href=\"{$url}\" class=\"{$itemClass}\" style=\"display:flex;align-items:center;justify-content:space-between;gap:6px;padding:{$pad};color:{$color};{$bgCss}font-size:{$rowFontSize};font-weight:{$rowFontWeight};text-decoration:none;white-space:nowrap;border-radius:6px;position:relative;" . ($depth === 0 ? $navTypoCss : $extraCss) . "\">"
+                    $out = '<li class="' . $liClass . ' ' . $nmIntern('position:relative') . '">'
+                          . "<a href=\"{$url}\" class=\"{$itemClass} " . $nmIntern("display:flex;align-items:center;justify-content:space-between;gap:6px;padding:{$pad};color:{$color};{$bgCss}font-size:{$rowFontSize};font-weight:{$rowFontWeight};text-decoration:none;white-space:nowrap;border-radius:6px;position:relative;" . ($depth === 0 ? $navTypoCss : $extraCss)) . "\">"
                           . "<span>{$label}</span>{$icon}</a>";
                     if ($hasKids) {
                         $out .= $buildFlyout($kids, $depth + 1);
@@ -6095,6 +6126,7 @@ if (!function_exists('pbRenderWidget')) {
 
                 $html .= "<nav class=\"pb-nm-{$uid}\" id=\"{$uid}\" style=\"direction:rtl;position:relative;display:block;font-family:Vazirmatn,Tahoma,sans-serif\">"
                        . "<style>"
+                       . implode('', array_map(static fn ($style, $cls) => "#{$uid} #{$uid}_desktop .{$cls}{{$style}}", array_keys($nmStyleClasses), $nmStyleClasses))
                        // 🐛 رفع باگ واقعی — استایل inline `display:none` روی
                        // خودِ <ul class="pb-nm-fly"> همیشه روی این قانون CSS
                        // (بدون !important) غالب بود؛ inline style همیشه از
@@ -6123,7 +6155,7 @@ if (!function_exists('pbRenderWidget')) {
                        // زیرمنو واقعاً به یک div از فوتر می‌خورد، نه به خودِ
                        // لینک. ادامه ۱۵۸ — رفعِ اولیه با `:has()` جایگزین
                        // شد با mouseenter/mouseleave خام (رجوع کن به
-                       // $zEsc داخل $buildFlyoutItem بالاتر همین case) چون
+                       // «z-index هاور» در اسکریپت انتهای همین ویجت) چون
                        // `:has(:hover)` احتمالاً باعث کندی/جاماندن مرورگر
                        // از رویدادهای واقعی هاور می‌شد — دقیقاً همون «قطع
                        // شدن وسط راه» که کاربر گزارش داد.
@@ -6184,6 +6216,11 @@ if (!function_exists('pbRenderWidget')) {
                        . '<script>'
                        . '(function(){'
                        . 'var root=document.getElementById(' . json_encode($uid) . ');if(!root)return;'
+                       // z-index هاور (ادامه ۱۵۸، قبلاً onmouseenter/onmouseleave روی هر <li>)
+                       . 'root.querySelectorAll(".pb-nm-fly-item").forEach(function(li){'
+                       . 'li.addEventListener("mouseenter",function(){for(var e=li;e;e=e.parentElement){if(e.classList&&e.classList.contains("pb-ci"))e.style.setProperty("z-index","99999","important")}});'
+                       . 'li.addEventListener("mouseleave",function(){for(var e=li;e;e=e.parentElement){if(e.classList&&e.classList.contains("pb-ci"))e.style.removeProperty("z-index")}});'
+                       . '});'
                        . 'var toggleBtn=document.getElementById(' . json_encode("{$uid}_toggle") . ');'
                        . 'var panel=document.getElementById(' . json_encode("{$uid}_mobile_panel") . ');'
                        // «کشوی کناری»: باز/بستن با کلاس is-open، بستن با پس‌زمینه/دکمه/Esc/کلیک لینک، قفل اسکرول بدنه

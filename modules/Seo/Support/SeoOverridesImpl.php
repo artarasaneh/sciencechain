@@ -98,8 +98,11 @@ class SeoOverridesImpl implements SeoOverrides
      */
     public function faqHtml(Model $model): string
     {
-        $faq = SeoMeta::for($model)?->faq ?? [];
+        $meta = SeoMeta::for($model);
+        $faq = $meta?->faq ?? [];
+        $qTag = in_array($meta?->faq_heading, SeoMeta::FAQ_HEADINGS, true) ? $meta->faq_heading : SeoMeta::FAQ_HEADINGS[0];
 
-        return $faq ? view('seo::faq', ['faq' => $faq, 'uid' => 'seoFaq' . $model->getKey()])->render() : '';
+        return $faq ? view('seo::faq', ['faq' => $faq, 'uid' => 'seoFaq' . $model->getKey(),
+            'title' => trim((string) ($meta->faq_title ?? '')) ?: 'سؤالات متداول', 'qTag' => $qTag])->render() : '';
     }
 }

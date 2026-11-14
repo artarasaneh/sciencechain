@@ -152,6 +152,7 @@ layouts.app  (master — full HTML, header, footer)
 | رندر سایت | `case`های `scroll-sequence`…`reading-progress` در `_render_functions.blade.php` ← `views/widgets/{type}.blade.php` (با `$loopRecord`) |
 | پنل تنظیمات | `partials/widget-settings/{type}.blade.php` + ردیف تک‌خطی مشترک `_fx_row.blade.php` |
 | runtime + CSS (سایت و کانواس) | `partials/widget-runtime/scripts.blade.php` و `effects-css.blade.php` (include در `_runtime_*` و `index.blade.php`) |
+| runtime استاتیک (از ۲۰۲۶-۱۱-۱۰) | کد/CSS ثابت در `public/js/artmentor/{runtime-core,runtime-widgets,effects}.js` و `public/css/artmentor/{runtime,effects}.css`؛ partialهای بالا فقط `<script src>`/`<link>` با `BuilderRuntime::asset()` (`?v=filemtime`) + مقادیر پویا (`window.PB_*`). کد runtime را در همین فایل‌های public ویرایش کن، نه در Blade |
 | جلوه‌های کانتینر | `pbContainerScrollFxAttrs()` (data-pb-mouse/scrollbg/progress/scrollvar/center) + `widget-settings/container-scroll-effects.blade.php` + `backfillContainerMotion()` |
 | قالب تک‌نوشته | `BlogSingleSettings::templatePageId()` ← `PostController::show()` ← `artmentor::single-post`؛ «نوشته‌ی جاری» = `request()->attributes['pb_current_post']` |
 | منوی «کشوی کناری» | `views/widgets/nav-menu-drawer.blade.php` (از `case 'nav-menu'`) |

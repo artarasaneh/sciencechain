@@ -25,7 +25,7 @@ class SeoMeta extends Model
      * @var list<string>
      */
     protected $fillable = ['seoable_type', 'seoable_id', 'focus_keyword', 'canonical', 'robots_noindex', 'robots_nofollow',
-        'og_title', 'og_description', 'og_image', 'score', 'schema_type', 'faq'];
+        'og_title', 'og_description', 'og_image', 'score', 'schema_type', 'faq', 'faq_title', 'faq_heading'];
 
     /**
      * نوع‌های schema.org قابل انتخاب در تب «اسکیما» (فاز ۴d) — کلید خالی = پیش‌فرض هسته.
@@ -39,6 +39,13 @@ class SeoMeta extends Model
 
     /** حداکثر تعداد سؤال FAQ. */
     public const FAQ_MAX = 20;
+
+    /**
+     * سطح تیتر هر سؤال در بلوک «سؤالات متداول» (۲۰۲۶-۱۱-۱۳) — اولی = پیش‌فرض.
+     *
+     * @var list<string>
+     */
+    public const FAQ_HEADINGS = ['h3', 'h4', 'h5', 'h6'];
 
     /**
      * @return array<string, string>

@@ -50,6 +50,29 @@
                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none">{{ old('description', $tag->description) }}</textarea>
             </div>
 
+            {{-- SEO (۲۰۲۶-۱۱-۱۳) — مثل دسته‌بندی‌ها؛ خالی = «برچسب: نام» و «مطالب با برچسب نام» --}}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                <h3 class="text-sm font-semibold text-gray-700 mb-4">تنظیمات SEO</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">عنوان SEO <span class="text-gray-300">(پیشنهاد: حداکثر ۶۰ کاراکتر)</span></label>
+                        <input type="text" name="meta_title" value="{{ old('meta_title', $tag->meta_title) }}" maxlength="255"
+                               class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        @error('meta_title')
+                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">توضیحات SEO <span class="text-gray-300">(پیشنهاد: حداکثر ۱۶۰ کاراکتر)</span></label>
+                        <textarea name="meta_description" rows="2" maxlength="255"
+                                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none">{{ old('meta_description', $tag->meta_description) }}</textarea>
+                        @error('meta_description')
+                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+            </div>
+
             {{-- اطلاعات --}}
             <div class="bg-gray-50 rounded-xl border border-gray-100 p-4 text-xs text-gray-500 flex flex-wrap gap-4">
                 <span>ایجاد: {{ $tag->created_at->format('Y/m/d H:i') }}</span>

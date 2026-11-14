@@ -44,6 +44,8 @@
     $bsPjExcerpt = fn ($p) => \App\Support\ProjectArchiveSettings::excerptFor($p, $bsPjExcerptBy, $bsPjExcerptLen);
     $bsPjLayout = \App\Support\ProjectArchiveSettings::layout(\App\Support\ProjectArchiveSettings::pattern(), \App\Support\ProjectArchiveSettings::dualImageHeight());
     $bsPjDesc = $bsPjArchiveDesc !== '' ? $bsPjArchiveDesc : \App\Support\ProjectArchiveSettings::archiveDescription();
+    // ۲۰۲۶-۱۱-۱۰ (سئو، کنیبالیزیشن): توضیح فقط روی صفحه‌ی ۱ بایگانی (مثل _blog_archive_listing)
+    if (\App\Support\ArchiveSeo::currentPage() >= 2) { $bsPjDesc = ''; }
     $bsPjDescAfter = \App\Support\ProjectArchiveSettings::descriptionAfter();
     $bsPjIsAdmin = auth()->check() && auth()->user()->hasAnyRole(['admin', 'super-admin']);
 @endphp

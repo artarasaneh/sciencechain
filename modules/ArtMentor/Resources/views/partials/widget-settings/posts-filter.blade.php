@@ -4,6 +4,7 @@
 --}}
 <div style="margin-top:10px;border-top:1px solid #f1f5f9;padding-top:10px">
     @include('artmentor::partials.widget-settings._fx_row', ['type' => 'toggle', 'path' => 'content.relatedToCurrent', 'label' => 'مرتبط با نوشته‌ی جاری (قالب تک‌نوشته)'])
+    @include('artmentor::partials.widget-settings._fx_row', ['type' => 'toggle', 'path' => 'content.currentArchive', 'label' => 'نوشته‌های دسته‌ی جاری (قالب بایگانی)'])
     @include('artmentor::partials.widget-settings._fx_row', ['type' => 'toggle', 'path' => 'content.filterBar', 'label' => 'فیلتر دسته‌ها'])
     <template x-if="selected.content.filterBar">
         <div>@include('artmentor::partials.widget-settings._fx_row', ['type' => 'text', 'path' => 'content.filterAllLabel', 'label' => 'برچسب «همه»'])</div>

@@ -60,3 +60,6 @@
 /* هدر */
 .navbar .nav-link { font-weight: 500; }
 .navbar .dropdown-menu { border: none; box-shadow: 0 .5rem 1rem rgba(0,0,0,.1); }
+
+/* برچسب‌ها: «#» پیش از نام در H1 (متن خود H1 فقط نام برچسب است — سئو، ۲۰۲۶-۱۱-۱۳) */
+.bs-tag-hash::before { content: "#"; }

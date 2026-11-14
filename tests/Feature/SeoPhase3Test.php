@@ -47,10 +47,11 @@ test('visitors get only the runtime script; the live-preview mirror is admin-onl
 
 test('ArtMentor runtime has no CDN script and loads particles lazily from the self-hosted bundle', function () {
     $html = view('artmentor::partials._runtime_scripts', ['page' => null])->render();
+    $core = file_get_contents(public_path('js/artmentor/runtime-core.js')); // ۲۰۲۶-۱۱-۱۰: کد ثابت runtime استاتیک شد
 
-    expect($html)->not->toContain('cdn.jsdelivr')
-        ->toContain('window.pbLoadParticles')
-        ->toContain('bs-particles')
+    expect($html . $core)->not->toContain('cdn.jsdelivr')
+        ->and($html)->toContain('window.PB_PARTICLES_URL')->toContain('bs-particles')
+        ->and($core)->toContain('window.pbLoadParticles')->toContain('s.src = window.PB_PARTICLES_URL;')
         ->toContain("if (!pEls.length) return;");
 });
 
@@ -59,7 +60,7 @@ test('BuilderRuntime tail does not repeat the runtime head that open() already p
     $tail = BuilderRuntime::tail();
 
     expect(substr_count($head . $tail, 'builder-animations.css'))->toBe(1)
-        ->and($tail)->toContain('window.pbOnScope');
+        ->and($tail)->toContain('js/artmentor/runtime-core.js?v=');
 });
 
 test('a legacy data-URI header logo is served as a real file without touching the stored setting', function () {

@@ -74,13 +74,18 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/api/builder/project-authors', [PageBuilderController::class, 'projectAuthors'])->name('builder.project.authors');
     Route::get('/api/builder/project-search', [PageBuilderController::class, 'projectSearch'])->name('builder.project.search');
     Route::get('/api/builder/page-search', [PageBuilderController::class, 'pageSearch'])->name('builder.page.search');
-    // Range-aware media streaming — see PageBuilderController::mediaStream()'s
-    // docblock for why this route exists (php artisan serve doesn't support
-    // HTTP Range requests for static files, breaking <video> playback).
-    Route::get('/api/builder/media-stream/{path}', [PageBuilderController::class, 'mediaStream'])
-        ->where('path', '.*')
-        ->name('builder.media.stream');
 });
+
+// Range-aware media streaming — see PageBuilderController::mediaStream()'s
+// docblock for why this route exists (php artisan serve doesn't support
+// HTTP Range requests for static files, breaking <video> playback).
+// 🐛 ۲۰۲۶-۱۱-۱۰: عمومی (بیرون گروه auth/admin). رندرر سایت (pbMediaStreamUrl()) آدرس ویجت «ویدیو» را برای
+// همه — از جمله بازدیدکننده‌ی مهمان — به این مسیر می‌برد؛ پشت auth، مهمان 401 می‌گرفت و هیچ ویدیوی کتابخانه‌ی
+// رسانه روی سایت منتشرشده پخش نمی‌شد. امن است: فقط فایل‌های زیر storage/app/public (که از /storage از قبل
+// عمومی‌اند) با محافظ path traversal سرو می‌شوند.
+Route::get('/api/builder/media-stream/{path}', [PageBuilderController::class, 'mediaStream'])
+    ->where('path', '.*')
+    ->name('builder.media.stream');
 
 // رفرش AJAX واقعیِ «سبد خرید منو» روی سایت منتشرشده (عمومی، بدون نیاز به لاگین — بازدیدکننده‌ی واقعی سایت، نه ادمین)
 Route::get('/api/builder/cart-menu-widget-page/{page}', [PageBuilderController::class, 'cartMenuWidgetPage'])->name('builder.cart-menu.widget-page');

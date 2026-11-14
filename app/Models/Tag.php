@@ -20,6 +20,8 @@ class Tag extends Model
         'slug',
         'description',
         'color',
+        'meta_title',
+        'meta_description',
     ];
 
     // -------------------------------------------------------------------------

@@ -31,6 +31,18 @@ class BuilderRuntime
     private const PAGE = 'pb_runtime_page';
 
     /**
+     * آدرس یک فایل استاتیک runtime آرت‌منتور (public/js|css/artmentor/*) با ?v=filemtime — ۲۰۲۶-۱۱-۱۰: کد/CSS ثابت
+     * runtime دیگر inline در HTML هر صفحه تکرار نمی‌شود؛ مرورگر یک‌بار می‌گیرد و با هر تغییر فایل، نسخه‌ی تازه.
+     *
+     * @param  string  $path  مسیر نسبت به public (مثلاً 'js/artmentor/runtime-core.js')
+     * @return string
+     */
+    public static function asset(string $path): string
+    {
+        return asset($path) . '?v=' . (@filemtime(real_public_path($path)) ?: 1);
+    }
+
+    /**
      * صفحه‌ی آرت‌منتوری کامل runtime رو خودش (در stackهای styles/scripts) داره.
      */
     public static function markPageRuntime(): void
