@@ -81,7 +81,20 @@ class UpdaterRelease extends Command
 
         $this->info("ساخت بسته‌ی نسخه‌ی {$version} ...");
 
-        $this->shell('git archive --format=tar HEAD | tar -x -C ' . escapeshellarg($build), base_path(), 120, 'استخراج HEAD');
+        // 🐛🔴 ۲۰۲۶-۱۱-۱۵: قبلاً این یک پایپ بود (`git archive … | tar -x`) و shell() فقط
+        // وضعیت خروج **آخرین** دستور پایپ را می‌بیند، یعنی tar. اگر git archive وسط کار
+        // می‌مرد، tar همان جریان ناقص را باز می‌کرد و موفق خارج می‌شد ⇒ «✓ استخراج HEAD»
+        // روی یک درخت ناقص چاپ می‌شد. بار اول با شکست مرموز `npm run build`
+        // («Could not resolve ../menus.js» در حالی که فایل در مخزن بود و پوشه‌ی sections
+        // صفر فایل داشت) خودش را نشان داد — ولی سناریوی بدتر این بود که build موفق شود و
+        // یک بسته‌ی **ناقص** روی سایت زنده نصب شود.
+        // حالا دو مرحله‌ی جدا، هرکدام با وضعیت خروج واقعی خودش، به‌علاوه‌ی یک وارسی سلامت.
+        $tar = $build . '.tar';
+        @unlink($tar);
+        $this->shell('git archive --format=tar -o ' . escapeshellarg($tar) . ' HEAD', base_path(), 120, 'استخراج HEAD (آرشیو)');
+        $this->shell('tar -xf ' . escapeshellarg($tar) . ' -C ' . escapeshellarg($build), base_path(), 120, 'استخراج HEAD (بازکردن)');
+        @unlink($tar);
+        $this->assertExtracted($build);
         $this->shell('composer install --no-dev --optimize-autoloader --no-interaction --no-scripts --no-progress', $build, 1200, 'composer install --no-dev');
 
         if ($this->option('reuse-assets')) {
@@ -226,6 +239,14 @@ class UpdaterRelease extends Command
             }
             // پوشه‌های VCS (مثلاً وقتی composer پکیجی را از source/git نصب کرده)
             if (preg_match('#(^|/)\.(git|svn|hg)(/|$)#', $relative) === 1) {
+                continue;
+            }
+            // 🐛 ۲۰۲۶-۱۱-۱۵: آشغال‌های سیستم‌عامل. مک وقتی پوشه‌ی موقت build در Finder باز
+            // باشد مدام .DS_Store می‌نویسد — بین لحظه‌ی محاسبه‌ی sha256 و لحظه‌ی زیپ‌شدن
+            // تغییر می‌کردند و نصب روی سایت با «فایل .DS_Store با امضای بسته نمی‌خواند
+            // (بسته خراب یا دستکاری‌شده است)» رد می‌شد. ۸ مورد در بسته‌ی ۰٫۹٫۱۰ بود.
+            // در هر عمقی حذف می‌شوند (نه با fnmatch که از '/' رد نمی‌شود).
+            if (preg_match('#(^|/)(\.DS_Store|Thumbs\.db|\._.+)$#', $relative) === 1) {
                 continue;
             }
             if (! $file->isFile() || UpdatePaths::normalize($relative) === null) {
@@ -397,6 +418,29 @@ class UpdaterRelease extends Command
 
         if (! $zip->close()) {
             throw new RuntimeException('نوشتن فایل زیپ کامل نشد.');
+        }
+    }
+
+    /**
+     * وارسی سلامت استخراج: چند مسیر که در هر نسخه‌ای باید باشند.
+     *
+     * استخراج ناقص قبلاً بی‌صدا رد می‌شد (توضیح بالای فراخوان). این وارسی ارزان است و
+     * جلوی ساخته‌شدن بسته از یک درخت نصفه را می‌گیرد.
+     */
+    private function assertExtracted(string $build): void
+    {
+        foreach (['artisan', 'composer.json', 'package.json', 'app', 'resources', 'routes'] as $must) {
+            if (! file_exists($build . '/' . $must)) {
+                throw new RuntimeException("استخراج HEAD ناقص بود — «{$must}» در پوشه‌ی موقت نیست.");
+            }
+        }
+
+        $tracked = (int) trim((string) shell_exec('cd ' . escapeshellarg(base_path()) . ' && git ls-files | wc -l'));
+        $got = iterator_count(new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($build, FilesystemIterator::SKIP_DOTS)
+        ));
+        if ($tracked > 0 && $got < (int) ($tracked * 0.9)) {
+            throw new RuntimeException("استخراج HEAD ناقص بود — {$got} فایل به‌جای ~{$tracked}.");
         }
     }
 }
