@@ -15,7 +15,7 @@
 @php $bsInlineH1Tag = \App\Support\TitleBreadcrumb::inlineTitleTag(); @endphp{{-- سئو: یک h1 در صفحه — TitleBreadcrumb::barHoldsH1() --}}
     <{{ $bsInlineH1Tag }} class="h3 mb-4 bs-tb-inline">{{ $page->title }}</{{ $bsInlineH1Tag }}>
 
-    <div class="fs-6 lh-lg">{!! $page->content !!}</div>
+    <div class="fs-6 lh-lg">{!! \App\Support\ContentImages::optimize($page->content) !!}</div>
     {!! \App\Support\SeoExtension::get()?->faqHtml($page) !!}{{-- ماژول سئو ‹ «اسکیما»: سؤالات متداول --}}
 
     @include('frontend.partials._share_icons', ['bsShareType' => 'page', 'bsShareTitle' => $page->title])

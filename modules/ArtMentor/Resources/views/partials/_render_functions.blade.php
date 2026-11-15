@@ -3874,7 +3874,8 @@ if (!function_exists('pbRenderWidget')) {
                 break;
 
             case 'html':
-                $html .= ($content['html'] ?? '') . "\n";
+                // ۲۰۲۶-۱۱-۱۵: فقط صفت به <img>های داخلی اضافه می‌شود؛ خودِ HTML دست‌نخورده می‌ماند
+                $html .= \App\Support\ContentImages::optimize($content['html'] ?? '') . "\n";
                 break;
 
             case 'richtext':
@@ -3890,7 +3891,8 @@ if (!function_exists('pbRenderWidget')) {
                 if ($rtHtml !== '') {
                     $rtStyle = pbRichTextContentStyle($widget);
                     $html .= "<div class=\"pb-richtext\" style=\"direction:rtl;text-align:right;line-height:1.8;font-family:Vazirmatn,Tahoma,sans-serif;" . $rtStyle['wrapperStyle'] . "\">"
-                           . $rtHtml
+                           // ۲۰۲۶-۱۱-۱۵: تصاویر داخل همین HTML تا امروز هیچ width/height و srcset نمی‌گرفتند
+                           . \App\Support\ContentImages::optimize($rtHtml)
                            . "</div>\n";
                     if ($rtStyle['extraCss'] !== '') {
                         $html .= '<style>' . $rtStyle['extraCss'] . '</style>' . "\n";
@@ -4187,6 +4189,22 @@ if (!function_exists('pbRenderWidget')) {
                         $poster = trim($content['poster'] ?? '');
                         if ($poster !== '') {
                             $attrs .= ' poster="' . htmlspecialchars($poster) . '"';
+                        }
+                        // 🔴 ۲۰۲۶-۱۱-۱۵ (بهینه‌سازی PageSpeed): بدون صفت preload، مرورگر
+                        // پیش‌فرض خودش را به کار می‌برد و **کل فایل** را لحظه‌ی باز شدن صفحه
+                        // دانلود می‌کند. اندازه‌گیری واقعی روی /seo-site سایت زنده: ۵ ویدیو،
+                        // مجموعاً ۷۸٬۷۲۸٬۷۷۵ بایت (~۷۹MB) که بازدیدکننده بدون زدن دکمه‌ی پخش
+                        // می‌گرفت — بیش از ۹۸٪ کل حجم صفحه، و روی ۴G شبیه‌سازی‌شده‌ی PageSpeed
+                        // پهنای باند را از CSS/فونت/تصویر می‌دزدید. همین یک صفت آن را صفر می‌کند.
+                        //
+                        // 'none' (نه 'metadata') انتخاب شد: پوستر از قبل هست، پس ظاهر صفر تغییر
+                        // می‌کند؛ تنها هزینه‌اش این است که مدت زمان ویدیو تا قبل از اولین پخش در
+                        // نوار کنترل دیده نمی‌شود — در برابر ۷۹ مگابایت، معاوضه‌ی روشنی است.
+                        //
+                        // ⚠️ با autoplay عمداً دست نمی‌زنیم: مرورگر برای شروع پخش خودکار به داده
+                        // نیاز دارد و preload=none آن را می‌شکند.
+                        if (! $autoplay) {
+                            $attrs .= ' preload="none"';
                         }
                         // aspect-ratio از تب استایل (نه ثابت ۱۶:۹) + object-
                         // fit:cover (نه fill — اصلاح‌شده، 2026-08-25): اولویت

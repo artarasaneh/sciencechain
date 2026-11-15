@@ -49,7 +49,7 @@
             <img data-bs-sg="featured-image" src="{{ asset('storage/' . $post->featured_image) }}"{!! \App\Support\ResponsiveImage::attrs($post->featured_image, true, \App\Support\ResponsiveImage::SIZES_CONTENT) !!} class="img-fluid rounded mb-4 w-100 bs-bsg-image" alt="{{ $post->title }}" style="aspect-ratio:16/8;object-fit:cover;{{ $bsSgOn('featured-image') ? '' : 'display:none;' }}">
         @endif
 
-        <div class="fs-6 lh-lg">{!! $post->content !!}</div>
+        <div class="fs-6 lh-lg">{!! \App\Support\ContentImages::optimize($post->content) !!}</div>
         {{-- ماژول سئو ‹ تب «اسکیما»: سؤالات متداول قابل‌مشاهده (همان FAQPage در JSON-LD) --}}
         {!! \App\Support\SeoExtension::get()?->faqHtml($post) !!}
 
