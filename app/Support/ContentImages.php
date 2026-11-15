@@ -123,27 +123,19 @@ class ContentImages
 
     /**
      * مسیر نسبی دیسک public از یک src، یا null اگر محلی نیست.
+     *
+     * 🐛 ۲۰۲۶-۱۱-۱۵ (خزش سوم): این متد نسخه‌ی **سوم** همان منطق عادی‌سازی مسیر بود و مثل
+     * دو نسخه‌ی قبلی به طرح (http/https) حساس — پیشوند را با رشته‌ی کامل
+     * `asset('storage') . '/'` می‌سنجید. نتیجه: ۲۰۳ تصویر داخل متن محتوا که آدرسشان
+     * `https://…/storage/x.jpg` بود همچنان بدون ابعاد می‌ماندند، حتی بعد از رفع دو نسخه‌ی
+     * دیگر. حالا به همان منبع واحد `ImageAttrs::relativePath()` تکیه می‌کند.
+     *
+     * تنها کار اضافه‌ی این‌جا: رمزگشایی موجودیت‌های HTML، چون src داخل محتوای ذخیره‌شده
+     * می‌تواند `&amp;` داشته باشد.
      */
     private static function publicPath(string $src): ?string
     {
-        $src = trim(html_entity_decode($src, ENT_QUOTES));
-        if ($src === '' || str_starts_with($src, 'data:')) {
-            return null;
-        }
-
-        // آدرس کامل همین سایت ⇒ مسیر نسبی؛ دامنه‌ی دیگر ⇒ کاری نمی‌کنیم
-        if (preg_match('#^https?://#i', $src)) {
-            $prefix = rtrim(asset('storage'), '/') . '/';
-            if (! str_starts_with($src, $prefix)) {
-                return null;
-            }
-            $src = substr($src, strlen($prefix));
-        } else {
-            $src = preg_replace('#^/?storage/#', '', $src);
-        }
-
-        $src = ltrim((string) $src, '/');
-
-        return $src === '' || str_contains($src, '..') ? null : $src;
+        return ImageAttrs::relativePath(html_entity_decode($src, ENT_QUOTES));
     }
 }
+

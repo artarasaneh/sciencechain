@@ -137,3 +137,28 @@ test('ResponsiveImage and ContentImages agree on the srcset, so the browser fetc
     expect($fromHelper)->not->toBe('');
     expect($out)->toContain('srcset="' . e($fromHelper) . '"');
 });
+
+test('content images work whichever protocol their stored URL uses', function () {
+    // 🐛 ۲۰۲۶-۱۱-۱۵ (خزش سوم): ContentImages نسخه‌ی **سوم** همان منطق عادی‌سازی مسیر را
+    // داشت و مثل دو نسخه‌ی قبلی به طرح حساس بود ⇒ ۲۰۳ تصویر داخل متن محتوا که آدرسشان
+    // https بود، حتی بعد از رفع دو نسخه‌ی دیگر همچنان بدون ابعاد می‌ماندند.
+    $rel = ciImage('ci/proto.jpg', 1280, 720);
+    $host = parse_url(asset('/'), PHP_URL_HOST);
+
+    foreach (["https://{$host}/storage/{$rel}", "http://{$host}/storage/{$rel}", "/storage/{$rel}"] as $src) {
+        expect(ContentImages::optimize('<img src="' . $src . '">'))
+            ->toContain('width="1280"')->toContain('height="720"')->toContain('.webp');
+    }
+
+    // دامنه‌ی بیرونی همچنان دست‌نخورده
+    $ext = '<img src="https://example.com/storage/x.jpg">';
+    expect(ContentImages::optimize($ext))->toBe($ext);
+});
+
+test('an entity-encoded src is still resolved', function () {
+    $rel = ciImage('ci/ent.jpg', 800, 600);
+    $host = parse_url(asset('/'), PHP_URL_HOST);
+
+    expect(ContentImages::optimize('<img src="https://' . $host . '/storage/' . $rel . '?a=1&amp;b=2">'))
+        ->toContain('width="800"');
+});
