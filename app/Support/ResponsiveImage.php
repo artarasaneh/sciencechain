@@ -119,6 +119,59 @@ class ResponsiveImage
     }
 
     /**
+     * آدرس نسخه‌ی WebP **هم‌اندازه‌ی** اصل ('' وقتی آماده/به‌صرفه نیست).
+     *
+     * برای جاهایی که `srcset` وجود ندارد و باید یک آدرس تنها داد — مشخصاً صفت
+     * `poster` تگ <video>. اندازه‌گیری روی `/seo-site`: ۵ پوستر، همه ۶۰۰×۴۰۰،
+     * مجموعاً ۱۹۱٬۶۸۰ بایت JPEG؛ بعد از `preload="none"` بزرگ‌ترین هزینه‌ی
+     * باقی‌مانده‌ی ویدیوها بودند.
+     *
+     * عمداً **بدون** تغییر ابعاد: این پوسترها از اندازه‌ی نمایششان کوچک‌ترند
+     * (۶۰۰px برای کادری که روی دسکتاپ تا ۱۱۴۰px می‌رسد)، پس هر downscale
+     * تصویر را از امروز بی‌کیفیت‌تر می‌کرد. فقط کدگذاری عوض می‌شود، نه پیکسل‌ها.
+     *
+     * ⚠️ WebP همیشه از JPEG کوچک‌تر نیست (روی تصاویر کم‌جزئیات یا JPEGی که از
+     * قبل خوب فشرده شده، می‌تواند بزرگ‌تر شود). پس نسخه‌ی ساخته‌شده فقط وقتی
+     * نگه داشته و برگردانده می‌شود که واقعاً کوچک‌تر باشد؛ وگرنه پاک می‌شود و
+     * '' برمی‌گردد تا فراخوان همان اصل را سرو کند. این تصمیم کش می‌شود تا هر
+     * رندر دوباره CPU نسوزاند.
+     */
+    public static function webpUrl(?string $path): string
+    {
+        $rel = self::normalize($path);
+        if ($rel === null || ! self::webpSupported()) {
+            return '';
+        }
+        [$natW] = ImageAttrs::size($rel);
+        if ($natW <= 0) {
+            return '';
+        }
+
+        $target = self::variantPath($rel, 'same');
+        $disk = Storage::disk('public');
+
+        if ($disk->exists($target)) {
+            return asset('storage/' . $target);
+        }
+        // «WebP به‌صرفه نبود» از تلاش ناموفق جداست: این یکی دائمی‌تر است
+        if (Cache::get('rs_nogain_' . md5($target))) {
+            return '';
+        }
+        if (! self::generate($rel, $natW, $target)) {
+            return '';
+        }
+
+        if ($disk->size($target) >= (int) @filesize(storage_path('app/public/' . $rel))) {
+            $disk->delete($target);
+            Cache::put('rs_nogain_' . md5($target), 1, now()->addDays(30));
+
+            return '';
+        }
+
+        return asset('storage/' . $target);
+    }
+
+    /**
      * مقدار srcset ('' وقتی تصویر کوچک است، WebP پشتیبانی نمی‌شود، یا هنوز
      * هیچ نسخه‌ای آماده نیست).
      */
@@ -171,7 +224,7 @@ class ResponsiveImage
      * مسیر نسخه روی دیسک public — زمان تغییر فایل اصلی در نام پوشه است تا
      * جایگزینی تصویر، نسخه‌ی کهنه را سرو نکند.
      */
-    private static function variantPath(string $rel, int $width): string
+    private static function variantPath(string $rel, int|string $width): string
     {
         $mtime = @filemtime(storage_path('app/public/' . $rel)) ?: 0;
         $name = preg_replace('/\.[A-Za-z0-9]+$/', '', basename($rel));

@@ -4188,7 +4188,13 @@ if (!function_exists('pbRenderWidget')) {
                         $attrs .= ' playsinline';
                         $poster = trim($content['poster'] ?? '');
                         if ($poster !== '') {
-                            $attrs .= ' poster="' . htmlspecialchars($poster) . '"';
+                            // ۲۰۲۶-۱۱-۱۵: نسخه‌ی WebP هم‌اندازه (ResponsiveImage::webpUrl) —
+                            // صفت poster از srcset پشتیبانی نمی‌کند، پس یک آدرس تنها می‌دهیم.
+                            // بعد از preload="none"، پوسترها بزرگ‌ترین هزینه‌ی باقی‌مانده‌ی
+                            // ویدیوها بودند (اندازه‌گیری /seo-site: ۵ فایل، ۱۹۱٬۶۸۰ بایت).
+                            // '' یعنی نسخه آماده/به‌صرفه نیست ⇒ همان اصل سرو می‌شود.
+                            $posterWebp = \App\Support\ResponsiveImage::webpUrl($poster);
+                            $attrs .= ' poster="' . htmlspecialchars($posterWebp !== '' ? $posterWebp : $poster) . '"';
                         }
                         // 🔴 ۲۰۲۶-۱۱-۱۵ (بهینه‌سازی PageSpeed): بدون صفت preload، مرورگر
                         // پیش‌فرض خودش را به کار می‌برد و **کل فایل** را لحظه‌ی باز شدن صفحه
