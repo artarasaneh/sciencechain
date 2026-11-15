@@ -42,8 +42,8 @@ class ResponsiveImage
     /** بودجه‌ی ساخت نسخه در هر درخواست (میلی‌ثانیه). */
     private const BUDGET_MS = 1200;
 
-    /** زمان مصرف‌شده‌ی ساخت در این درخواست. */
-    private static float $spentMs = 0;
+    /** کلید زمان مصرف‌شده‌ی ساخت در این درخواست (request attributes، نه static). */
+    private const SPENT_KEY = 'rs_spent_ms';
 
     /** `sizes` پیش‌فرض تصویر محتوایی تمام‌عرض ستون اصلی. */
     public const SIZES_CONTENT = '(max-width: 767px) 100vw, (max-width: 1199px) 720px, 1140px';
@@ -187,7 +187,7 @@ class ResponsiveImage
      */
     private static function generate(string $rel, int $width, string $target): bool
     {
-        if (self::$spentMs >= self::BUDGET_MS) {
+        if (self::spentMs() >= self::BUDGET_MS) {
             return false;
         }
         // تلاش ناموفق را برای ۶ ساعت به خاطر بسپار تا هر رندر دوباره CPU نسوزاند
@@ -205,13 +205,29 @@ class ResponsiveImage
         } catch (\Throwable) {
             $ok = false;
         }
-        self::$spentMs += (microtime(true) - $started) * 1000;
+        request()->attributes->set(self::SPENT_KEY, self::spentMs() + (microtime(true) - $started) * 1000);
 
         if (! $ok) {
             Cache::put($failKey, 1, now()->addHours(6));
         }
 
         return $ok;
+    }
+
+    /**
+     * زمان مصرف‌شده‌ی ساخت نسخه در همین درخواست (میلی‌ثانیه).
+     *
+     * 🐛 ۲۰۲۶-۱۱-۱۵: قبلاً یک `static float` بود. در PHP-FPM که هر درخواست یک پردازه‌ی
+     * تازه است مشکلی نداشت، ولی در هر پردازه‌ی ماندگار (Octane، worker صف که ویو رندر
+     * می‌کند، و خودِ اجرای تست) بین درخواست‌ها نشت می‌کرد: بعد از ~۱٫۲ ثانیه ساخت
+     * تجمعی، بودجه تا آخر عمر پردازه تمام‌شده می‌ماند و هیچ نسخه‌ی تازه‌ای ساخته
+     * نمی‌شد. با تست واقعی دیده شد (تست preload تصویر LCP بعد از اضافه‌شدن تست‌های
+     * تصویرِ محتوا شکست). همان الگوی claimFirst()/BuilderRuntime: وضعیت در
+     * request()->attributes، نه static.
+     */
+    private static function spentMs(): float
+    {
+        return (float) request()->attributes->get(self::SPENT_KEY, 0);
     }
 
     /**
