@@ -68,6 +68,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Post::class, PostPolicy::class);
 
+        self::forceHttpsUrls();
+
         // سئو فاز ۲ (۲۰۲۶-۱۱-۰۹): کش نقشه‌ی سایت با هر تغییر محتوا/تنظیمات پاک می‌شود — Front\SitemapController
         foreach ([\App\Models\Post::class, \App\Models\Page::class, \App\Models\Category::class, \App\Models\Tag::class, \App\Models\TeamMember::class, \App\Models\Setting::class] as $sitemapModel) {
             $sitemapModel::saved(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
@@ -139,6 +141,33 @@ class AppServiceProvider extends ServiceProvider
                 'aparat'        => null,
                 'youtube'       => null,
             ]);
+        }
+    }
+
+    /**
+     * تولید آدرس‌ها روی https، وقتی سایت واقعاً https است.
+     *
+     * 🐛🔴 باگ واقعی سئو (پیدا‌شده ۲۰۲۶-۱۱-۱۵ با بررسی هر ۱۰۰۶ آدرس سایت زنده):
+     * نقشه‌ی سایت artarasaneh.com هر ۱۰۰۷ آدرس را با `http://` می‌داد (صفر `https://`)،
+     * و روی درخواست http خودِ تگ canonical هم `http://` می‌شد. یعنی هر صفحه روی دو
+     * پروتکل زندگی می‌کرد و هرکدام **خودش** را canonical معرفی می‌کرد — محتوای تکراری
+     * کلاسیک، و نقشه‌ی سایت فعالانه گوگل را به نسخه‌ی اشتباه هدایت می‌کرد.
+     *
+     * ریشه: `route()`/`url()` طرح را از درخواست (یا APP_URL) می‌گیرند و روی آن میزبان
+     * `APP_URL` با http ثبت شده بود.
+     *
+     * عمداً فقط وقتی فعال می‌شود که مطمئن باشیم سایت https است — درخواست امن باشد یا
+     * `APP_URL` با https شروع شود. این‌طور محیط توسعه‌ی محلی روی http دست‌نخورده می‌ماند
+     * و هیچ حلقه‌ی ریدایرکتی هم ساخته نمی‌شود (این‌جا فقط تولید آدرس عوض می‌شود، نه مسیریابی).
+     *
+     * ⚠️ این متد ریدایرکت http→https نمی‌سازد؛ آن کار وب‌سرور است
+     * (`public/.htaccess` که در `config/updater.php` محافظت‌شده است و آپدیت دست نمی‌زند).
+     */
+    private static function forceHttpsUrls(): void
+    {
+        if (str_starts_with((string) config('app.url'), 'https://')
+            || (\Illuminate\Support\Facades\App::runningInConsole() === false && request()->isSecure())) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
         }
     }
 }
