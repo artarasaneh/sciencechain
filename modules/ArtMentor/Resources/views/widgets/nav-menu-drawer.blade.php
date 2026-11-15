@@ -29,7 +29,9 @@
         <div class="pb-nm-drawer__head">
             @if (($c['drawerLogo'] ?? '') !== '' || ($c['drawerLogo2'] ?? '') !== '')
                 <a class="pb-nm-drawer__brand" href="{{ $c['drawerLogoLink'] ?? '/' }}" aria-label="خانه">
-                    @if (($c['drawerLogo'] ?? '') !== '')<img class="pb-nm-drawer__mark" src="{{ $c['drawerLogo'] }}" alt="">@endif
+                    {{-- ۲۰۲۶-۱۱-۱۵: ابعاد صریح — این لوگو در هر ۱۰۰۶ صفحه‌ی سایت بود و تنها
+                         تصویر بدون width/height باقی‌مانده پس از رفع دور قبل (خزش کامل تأیید کرد). --}}
+                    @if (($c['drawerLogo'] ?? '') !== '')<img class="pb-nm-drawer__mark" src="{{ $c['drawerLogo'] }}"{!! \App\Support\ImageAttrs::dimensions($c['drawerLogo']) !!} alt="">@endif
                     @if (($c['drawerLogo2'] ?? '') !== '')<img class="pb-nm-drawer__word" src="{{ $c['drawerLogo2'] }}" alt="">@endif
                 </a>
             @else

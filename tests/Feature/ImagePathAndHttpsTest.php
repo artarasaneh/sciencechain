@@ -111,3 +111,34 @@ test('the sitemap and the canonical tag agree on one protocol', function () {
 
     expect($canonicalScheme)->not->toBe('')->toBe($sitemapScheme);
 });
+
+test('matching the site URL ignores the scheme — the 118-image bug', function () {
+    // 🐛 ۲۰۲۶-۱۱-۱۵ (خزش دوم): مقایسه قبلاً روی رشته‌ی کامل asset('storage').'/' بود و به
+    // طرح حساس — محتوای ذخیره‌شده `https://…/storage/x.jpg` دارد ولی روی میزبانی که
+    // APP_URL آن http است asset() آدرس http می‌داد ⇒ پیشوند جور نمی‌شد و تصویر بی‌صدا
+    // بدون ابعاد می‌ماند. ۱۱۸ تصویر سایت زنده از همین راه رد می‌شدند.
+    // میزبان را از خودِ asset() می‌گیریم چون تولیدکننده‌ی URL (نه config) مرجع واقعی است.
+    $host = parse_url(asset('/'), PHP_URL_HOST);
+
+    foreach (['https', 'http'] as $scheme) {
+        expect(ImageAttrs::relativePath("{$scheme}://{$host}/storage/a/b.jpg"))->toBe('a/b.jpg');
+        // دامنه‌ی دیگر همچنان رد می‌شود، با هر طرحی
+        expect(ImageAttrs::relativePath("{$scheme}://evil.example/storage/a/b.jpg"))->toBeNull();
+    }
+});
+
+test('a scheme-matched image really gets its dimensions end to end', function () {
+    $rel = ipImage('ip/scheme.jpg', 800, 600);
+    $host = parse_url(asset('/'), PHP_URL_HOST);
+
+    foreach (["https://{$host}/storage/{$rel}", "http://{$host}/storage/{$rel}"] as $form) {
+        expect(ImageAttrs::size($form))->toBe([800, 600]);
+        expect(ImageAttrs::dimensions($form))->toBe(' width="800" height="600"');
+    }
+});
+
+test('the nav-menu drawer logo reserves its space too', function () {
+    $src = file_get_contents(base_path('modules/ArtMentor/Resources/views/widgets/nav-menu-drawer.blade.php'));
+
+    expect($src)->toContain("\App\Support\ImageAttrs::dimensions(\$c['drawerLogo'])");
+});

@@ -59,13 +59,19 @@ class ImageAttrs
             return null;
         }
 
-        // آدرس کامل همین سایت ⇒ مسیر نسبی؛ دامنه‌ی دیگر ⇒ قابل‌استفاده نیست
+        // آدرس کامل همین سایت ⇒ مسیر نسبی؛ دامنه‌ی دیگر ⇒ قابل‌استفاده نیست.
+        //
+        // 🐛 ۲۰۲۶-۱۱-۱۵ (خزش دوم): مقایسه قبلاً روی رشته‌ی کامل `asset('storage').'/'` بود و
+        // به **طرح** حساس: محتوای ذخیره‌شده `https://…/storage/x.jpg` دارد ولی asset() روی
+        // میزبانی که APP_URL آن http است `http://…` می‌دهد ⇒ پیشوند جور نمی‌شد و تصویر
+        // بی‌صدا بدون ابعاد می‌ماند. ۱۱۸ تصویر سایت زنده دقیقاً از همین راه رد می‌شدند.
+        // حالا فقط **میزبان** مقایسه می‌شود، نه طرح و نه پورت.
         if (preg_match('#^https?://#i', $rel)) {
-            $prefix = rtrim(asset('storage'), '/') . '/';
-            if (! str_starts_with($rel, $prefix)) {
+            $host = parse_url($rel, PHP_URL_HOST);
+            if ($host === null || strcasecmp((string) $host, (string) parse_url(asset('/'), PHP_URL_HOST)) !== 0) {
                 return null;
             }
-            $rel = substr($rel, strlen($prefix));
+            $rel = (string) parse_url($rel, PHP_URL_PATH);
         }
 
         $rel = ltrim((string) preg_replace('#^/?storage/#', '', $rel), '/');
