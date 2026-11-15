@@ -4367,7 +4367,23 @@ if (!function_exists('pbRenderWidget')) {
                 if ($iconLink !== '') {
                     $iconTarget = htmlspecialchars($content['linkTarget'] ?? '_self');
                     $iconBoxStyle .= ';text-decoration:none;cursor:pointer';
-                    $iconBoxTag = 'a href="' . htmlspecialchars($iconLink) . "\" target=\"{$iconTarget}\"{$iconExtraAttrs}";
+                    // 🐛 دسترس‌پذیری (۲۰۲۶-۱۱-۱۵): این ویجت هیچ فیلد متنی ندارد، پس وقتی
+                    // لینک‌دار می‌شود یک <a> با فقط یک <i> تولید می‌کرد ⇒ صفحه‌خوان فقط
+                    // «پیوند» می‌گفت. (ضمن تست رندر محلی پیدا شد — اسکن سایت زنده نشانش
+                    // نداد چون آن صفحه‌ها این ویجت را نداشتند.)
+                    // نام: اگر آیکون یک شبکه‌ی شناخته‌شده است ⇒ نام فارسی‌اش؛ وگرنه دامنه‌ی
+                    // مقصد که یک نام صادقانه و واقعی است، نه یک متن ساختگی.
+                    // اگر ادمین خودش در «خصوصیات سفارشی» aria-label گذاشته، دست نمی‌زنیم
+                    // (وگرنه صفت تکراری تولید می‌شد).
+                    $iconAria = '';
+                    if (! preg_match('/\baria-label\s*=/i', $iconExtraAttrs)) {
+                        $iconAria = \App\Support\SocialLabels::forIcon($iconClass);
+                        if ($iconAria === \App\Support\SocialLabels::FALLBACK) {
+                            $iconAria = (string) (parse_url($iconLink, PHP_URL_HOST) ?: '');
+                        }
+                        $iconAria = $iconAria !== '' ? ' aria-label="' . htmlspecialchars($iconAria) . '"' : '';
+                    }
+                    $iconBoxTag = 'a href="' . htmlspecialchars($iconLink) . "\" target=\"{$iconTarget}\"{$iconAria}{$iconExtraAttrs}";
                     $iconBoxCloseTag = 'a';
                 } else {
                     $iconBoxTag = 'div';
@@ -4376,7 +4392,7 @@ if (!function_exists('pbRenderWidget')) {
 
                 $iconWrapStyle = $iconAlign !== '' ? "text-align:{$iconAlign}" : '';
                 $html .= "<div style=\"{$iconWrapStyle}\"><{$iconBoxTag} class=\"pb-icon-box{$iconHoverAnimClass}\" style=\"{$iconBoxStyle}\">"
-                       . "<i class=\"{$iconClass}\" style=\"{$iconGlyphStyle}\"></i></{$iconBoxCloseTag}></div>\n";
+                       . "<i class=\"{$iconClass}\" aria-hidden=\"true\" style=\"{$iconGlyphStyle}\"></i></{$iconBoxCloseTag}></div>\n";
                 break;
 
             case 'alert':
@@ -4627,8 +4643,15 @@ if (!function_exists('pbRenderWidget')) {
                         $borderSt = ';border:none';
                         $textClr  = $itemColor;
                     }
-                    $icons .= "<a href=\"{$url}\" style=\"display:inline-flex;align-items:center;justify-content:center;width:{$size}px;height:{$size}px;{$bgStyle}{$borderSt};border-radius:{$radius}px;color:{$textClr};text-decoration:none\">"
-                            . "<i class=\"{$faIcon}\" style=\"font-size:" . (int)round($size * .45) . "px\"></i></a>";
+                    // 🐛 دسترس‌پذیری (۲۰۲۶-۱۱-۱۵): این پیوندها فقط یک <i> آیکون داشتند،
+                    // بدون متن و بدون aria-label ⇒ صفحه‌خوان فقط «پیوند» می‌گفت. اسکن ۵
+                    // صفحه‌ی سایت زنده روی هر پنج صفحه همین ۷ پیوند را گزارش کرد (قاعده‌ی
+                    // link-name، شدت «serious»؛ امتیاز Accessibility سایت ۸۸ بود).
+                    // نام از منبع واحد App\Support\SocialLabels می‌آید. aria-hidden روی
+                    // خودِ آیکون تا صفحه‌خوان نام را دوبار نخواند. صفر تغییر بصری.
+                    $aria = \App\Support\SocialLabels::for($platform);
+                    $icons .= "<a href=\"{$url}\" aria-label=\"" . htmlspecialchars($aria) . "\" style=\"display:inline-flex;align-items:center;justify-content:center;width:{$size}px;height:{$size}px;{$bgStyle}{$borderSt};border-radius:{$radius}px;color:{$textClr};text-decoration:none\">"
+                            . "<i class=\"{$faIcon}\" aria-hidden=\"true\" style=\"font-size:" . (int)round($size * .45) . "px\"></i></a>";
                 }
                 $html .= "<div style=\"display:flex;gap:{$spacing}px;flex-wrap:wrap;justify-content:{$justify};padding:8px\">{$icons}</div>\n";
                 break;

@@ -540,13 +540,21 @@ if (! function_exists('bs_render_topbar_element')) {
                 // 🐛 بدون «لینک» ⇒ آیکون نمایش داده می‌شه ولی کلیکش هیچ رفتاری نداره (بدون href/target — تصمیم کاربر؛
                 // قبلاً href="#" target=_blank یک تب تکراری از همین صفحه باز می‌کرد)
                 $nLink = (string) ($n['link'] ?? '');
-                $links .= '<a' . ($nLink !== '' ? ' href="' . e($nLink) . '" target="_blank" rel="noopener"' : '') . ' class="bsc-el-social-link" title="' . e($n['title'] ?? '') . '"' . (($n['title'] ?? '') !== '' ? ' aria-label="' . e($n['title']) . '"' : '') . '>' . $inner . '</a>';
+                // دسترس‌پذیری (۲۰۲۶-۱۱-۱۵): aria-label از قبل بود ولی **فقط** وقتی ادمین
+                // «متن راهنما» را پر کرده بود؛ با راهنمای خالی، پیوند آیکونی هیچ نامی
+                // نداشت. حالا نام از کلاس آیکون استنتاج می‌شود (SocialLabels::forIcon)
+                // تا هیچ حالتی بی‌نام نماند.
+                $nAria = trim((string) ($n['title'] ?? '')) !== ''
+                    ? (string) $n['title']
+                    : \App\Support\SocialLabels::forIcon($n['icon'] ?? '');
+                $links .= '<a' . ($nLink !== '' ? ' href="' . e($nLink) . '" target="_blank" rel="noopener"' : '') . ' class="bsc-el-social-link" title="' . e($n['title'] ?? '') . '" aria-label="' . e($nAria) . '">' . $inner . '</a>';
             }
             $col = ! empty($item['socialColumnar']) ? ' flex-column' : '';
             $box = '<div class="bsc-el-social d-flex gap-2' . $col . '">' . $links . '</div>';
             // 'popup' (گزینه‌ی حذف‌شده‌ی پنل، ۲۰۲۶-۱۰-۱۶) برای داده‌ی قدیمی همچنان مثل «آبشاری» رندر می‌شه
             if (in_array($item['socialType'] ?? 'static', ['dropdown', 'popup'], true)) {
-                $box = '<div class="dropdown"><button type="button" class="btn btn-link p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-share-nodes"></i></button><div class="dropdown-menu p-2">' . $box . '</div></div>';
+                // دکمه‌ی بازکننده هم فقط یک آیکون داشت ⇒ بی‌نام برای صفحه‌خوان (۲۰۲۶-۱۱-۱۵)
+                $box = '<div class="dropdown"><button type="button" class="btn btn-link p-0" data-bs-toggle="dropdown" aria-expanded="false" aria-label="شبکه‌های اجتماعی"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i></button><div class="dropdown-menu p-2">' . $box . '</div></div>';
             }
             return $wrap('bsc-el-social-wrap', $box);
         }

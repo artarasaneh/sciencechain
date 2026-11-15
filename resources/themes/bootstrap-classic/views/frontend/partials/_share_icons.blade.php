@@ -12,6 +12,9 @@
     $bsShInline = \App\Support\ShareIcons::inlineTitle();
     $bsShMap = \App\Support\ShareIcons::map(url()->current(), (string) ($bsShareTitle ?? ''));
 @endphp
+{{-- دسترس‌پذیری (۲۰۲۶-۱۱-۱۵): این آیکون‌ها از قبل `title` داشتند (پس axe ردشان نمی‌کرد)، ولی
+     `title` نام ضعیفی است و همه‌ی صفحه‌خوان‌ها یکسان نمی‌خوانندش ⇒ `aria-label` صریح کنارش،
+     و `aria-hidden` روی خودِ آیکون تا نام دوبار خوانده نشود. منبع نام‌ها: App\Support\ShareIcons --}}
 <div id="bsShareSlot" data-share-type="{{ $bsShareType }}" data-share-title="{{ $bsShareTitle ?? '' }}" data-share-url="{{ url()->current() }}">
 @if(in_array($bsShareType, $bsShTypes, true) && count($bsShIcons) > 0)
     <div class="bs-share d-flex flex-wrap align-items-center gap-2 my-4 bs-share-mode-{{ $bsShMode }}" id="bsShare">
@@ -19,9 +22,9 @@
         @foreach($bsShIcons as $k)
             @if(isset($bsShMap[$k]))
                 @if(in_array($k, ['print', 'shortlink', 'device'], true))
-                    <a href="#" role="button" class="bs-share-icon" title="{{ $bsShMap[$k][3] }}" data-share-key="{{ $k }}" style="--bs-share-brand: {{ $bsShMap[$k][2] }}{{ $k === 'device' ? '; display: none' : '' }}"><i class="{{ $bsShMap[$k][0] }}"></i></a>
+                    <a href="#" role="button" class="bs-share-icon" title="{{ $bsShMap[$k][3] }}" aria-label="{{ $bsShMap[$k][3] }}" data-share-key="{{ $k }}" style="--bs-share-brand: {{ $bsShMap[$k][2] }}{{ $k === 'device' ? '; display: none' : '' }}"><i class="{{ $bsShMap[$k][0] }}" aria-hidden="true"></i></a>
                 @else
-                    <a href="{{ $bsShMap[$k][1] }}" target="_blank" rel="noopener" class="bs-share-icon" title="{{ $bsShMap[$k][3] }}" data-share-key="{{ $k }}" style="--bs-share-brand: {{ $bsShMap[$k][2] }}"><i class="{{ $bsShMap[$k][0] }}"></i></a>
+                    <a href="{{ $bsShMap[$k][1] }}" target="_blank" rel="noopener" class="bs-share-icon" title="{{ $bsShMap[$k][3] }}" aria-label="{{ $bsShMap[$k][3] }}" data-share-key="{{ $k }}" style="--bs-share-brand: {{ $bsShMap[$k][2] }}"><i class="{{ $bsShMap[$k][0] }}" aria-hidden="true"></i></a>
                 @endif
             @endif
         @endforeach
