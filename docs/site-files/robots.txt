@@ -1,0 +1,92 @@
+# robots.txt — artarasaneh.com
+# آخرین به‌روزرسانی: ۲۰۲۶-۱۱-۱۵
+
+User-agent: *
+Allow: /
+
+# ── پنل مدیریت و مسیرهای داخلی ─────────────────────────────
+Disallow: /admin/
+Disallow: /api/
+Disallow: /_bsc/
+Disallow: /login$
+Disallow: /register$
+Disallow: /forgot-password$
+Disallow: /reset-password
+
+# ── حساب کاربری، سبد خرید و پرداخت (خصوصی یا بی‌ارزش برای ایندکس) ──
+# ⚠️ «$» یعنی «دقیقاً همین آدرس». بدون آن، /cart و /compare و /search پیشوندی عمل می‌کنند و
+# مقاله‌های واقعیِ سایت را هم می‌بندند (مثل /search-intent یا /compare-hyperledger-besu-hyperledger-indy).
+Disallow: /account/
+Disallow: /cart$
+Disallow: /cart/
+Disallow: /checkout/
+Disallow: /payment/
+Disallow: /compare$
+Disallow: /compare?
+
+# ── نتایج جستجوی داخلی (گوگل ایندکس‌شدنشان را توصیه نمی‌کند) ──
+Disallow: /search$
+Disallow: /search?
+Disallow: /*?q=
+
+# ── برگه‌های داخلیِ قالب آرت‌منتور (محتوای واقعی سایت نیستند) ──
+Disallow: /__
+Disallow: /site-header
+Disallow: /site-footer
+Disallow: /post-template
+Disallow: /category-template
+
+# ── نسخه‌های تکراریِ ساخته‌شده با پارامتر ────────────────────
+Disallow: /*?sort=
+Disallow: /*?filter
+Disallow: /*?replytocom=
+Disallow: /*?utm_
+
+# ⚠️ صفحه‌بندی (‎?page=‎) عمداً باز است: بستنش جلوی کشف مقاله‌های قدیمی را می‌گیرد.
+
+# ── موتورهای هوش مصنوعی: صریحاً مجاز ────────────────────────
+# این سایت می‌خواهد در پاسخ‌های هوش مصنوعی دیده و ارجاع داده شود.
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: Amazonbot
+Allow: /
+
+User-agent: meta-externalagent
+Allow: /
+
+User-agent: cohere-ai
+Allow: /
+
+# ── نقشه‌های سایت ───────────────────────────────────────────
+Sitemap: https://artarasaneh.com/sitemap.xml

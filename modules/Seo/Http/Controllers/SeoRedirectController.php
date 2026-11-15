@@ -217,9 +217,25 @@ class SeoRedirectController extends Controller
      *
      * @return View
      */
-    public function notFound(): View
+    public function notFound(Request $request): View
     {
-        return view('seo::not-found', ['logs' => Seo404Log::orderByDesc('hits')->orderByDesc('last_seen_at')->paginate(50), 'limit' => RedirectService::LOG_LIMIT]);
+        // «اسکن ربات» پیش‌فرض نمایش داده نمی‌شود: روی سایت واقعی دوسوم ردیف‌ها اسکن دنبال بک‌دور بود
+        $tab     = $request->query('tab') === 'probe' ? 'probe' : 'real';
+        $hasFlag = \Illuminate\Support\Facades\Schema::hasColumn('seo_404_logs', 'is_probe');
+
+        $logs = Seo404Log::query()
+            ->when($hasFlag, fn ($q) => $q->where('is_probe', $tab === 'probe'))
+            ->orderByDesc('hits')->orderByDesc('last_seen_at')->paginate(50)->withQueryString();
+
+        return view('seo::not-found', [
+            'logs'       => $logs,
+            'limit'      => RedirectService::LOG_LIMIT,
+            'probeLimit' => RedirectService::PROBE_LIMIT,
+            'tab'        => $tab,
+            'hasFlag'    => $hasFlag,
+            'realCount'  => $hasFlag ? Seo404Log::where('is_probe', false)->count() : Seo404Log::count(),
+            'probeCount' => $hasFlag ? Seo404Log::where('is_probe', true)->count() : 0,
+        ]);
     }
 
     /**
@@ -240,8 +256,14 @@ class SeoRedirectController extends Controller
      *
      * @return RedirectResponse
      */
-    public function clearLogs(): RedirectResponse
+    public function clearLogs(Request $request): RedirectResponse
     {
+        $only = $request->input('only');
+        if ($only === 'probe' && \Illuminate\Support\Facades\Schema::hasColumn('seo_404_logs', 'is_probe')) {
+            $n = Seo404Log::where('is_probe', true)->delete();
+
+            return back()->with('success', SeoAnalyzer::fa($n) . ' اسکن ربات پاک شد (لینک‌های واقعی دست‌نخورده‌اند).');
+        }
         Seo404Log::query()->delete();
 
         return back()->with('success', 'لاگ خطاهای ۴۰۴ پاک شد.');

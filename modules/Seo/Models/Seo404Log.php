@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property string $path
  * @property int $hits
+ * @property bool $is_probe اسکن خودکار ربات/هکر (نه لینک شکسته‌ی واقعی)
  */
 class Seo404Log extends Model
 {
@@ -19,13 +20,13 @@ class Seo404Log extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['path', 'path_hash', 'hits', 'first_seen_at', 'last_seen_at', 'last_referrer'];
+    protected $fillable = ['path', 'path_hash', 'is_probe', 'hits', 'first_seen_at', 'last_seen_at', 'last_referrer'];
 
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['hits' => 'integer', 'first_seen_at' => 'datetime', 'last_seen_at' => 'datetime'];
+        return ['hits' => 'integer', 'is_probe' => 'boolean', 'first_seen_at' => 'datetime', 'last_seen_at' => 'datetime'];
     }
 }

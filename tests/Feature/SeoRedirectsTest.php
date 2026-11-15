@@ -109,3 +109,16 @@ test('admin can add and delete redirects with validation; 404 page links to a pr
     expect(SeoRedirect::value('source'))->toBe('/مقاله-قدیمی');
     $this->get('/' . rawurlencode('مقاله-قدیمی'))->assertStatus(301)->assertRedirect(url('/blog'));
 });
+
+test('a prefix redirect keeps the original capitalisation of the rest of the path', function () {
+    // 🐛 پیدا شد روی داده‌ی واقعی: ‎/public/word/Sample-contract-site.docx به ‎/word/sample-...docx
+    // می‌رفت (normalize حروف را کوچک می‌کند) و روی لینوکس ۴۰۴ می‌شد.
+    SeoRedirect::create(['source' => '/public', 'match_type' => 'prefix', 'target' => '/', 'status_code' => 301]);
+
+    $this->get('/public/word/Sample-Contract-Site.docx')
+        ->assertStatus(301)->assertRedirect(url('/word/Sample-Contract-Site.docx'));
+
+    // نامک‌های معمولی (همه کوچک) مثل قبل کار می‌کنند
+    $this->get('/public/seo-educational-articles')->assertStatus(301)->assertRedirect(url('/seo-educational-articles'));
+    $this->get('/PUBLIC/Some-Page')->assertStatus(301)->assertRedirect(url('/Some-Page'));
+});

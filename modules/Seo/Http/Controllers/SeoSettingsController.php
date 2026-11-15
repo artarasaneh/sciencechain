@@ -57,6 +57,10 @@ class SeoSettingsController extends Controller
             'google_verification' => ['nullable', 'string', 'max:300'],
             'bing_verification'   => ['nullable', 'string', 'max:300'],
             'yandex_verification' => ['nullable', 'string', 'max:300'],
+            // ⚠️ بدون این قانون، validate() کلید را دور می‌ریزد و فیلد هرگز ذخیره نمی‌شود
+            // (باگ واقعی: کاربر متن را می‌نوشت، ذخیره می‌کرد و کادر خالی برمی‌گشت).
+            // عمداً بدون max: متن معرفی سقف ندارد و ستون settings.value به LONGTEXT عریض شده است.
+            'llms_intro'          => ['nullable', 'string'],
         ], [
             'separator.in' => 'جداکننده‌ی انتخاب‌شده معتبر نیست.',
             'tpl.*.title.max' => 'قالب عنوان حداکثر ۲۵۵ نویسه است.',

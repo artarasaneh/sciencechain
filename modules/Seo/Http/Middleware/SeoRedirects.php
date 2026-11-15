@@ -25,7 +25,8 @@ class SeoRedirects
         }
         $path = RedirectService::normalize($request->getPathInfo());
         if (! str_starts_with($path, '/admin')) {
-            $rule = RedirectService::match($path);
+            // مسیر خام هم داده می‌شود تا در ریدایرکت «شروع با»، حروف بزرگِ ادامه‌ی مسیر حفظ شود
+            $rule = RedirectService::match($path, RedirectService::rawPath($request->getPathInfo()));
             if ($rule !== null) {
                 try {
                     RedirectService::recordHit($rule['id']);

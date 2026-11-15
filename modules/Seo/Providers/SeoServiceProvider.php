@@ -36,6 +36,13 @@ class SeoServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(module_path('seo', 'Database/Migrations'));
         $this->loadViewsFrom(module_path('seo', 'Resources/views'), 'seo');
         $this->loadRoutesFrom(module_path('seo', 'Routes/admin.php'));
+        // روت‌های عمومی (/llms.txt) — loadRoutesFrom گروه web را اضافه نمی‌کند (docs/ARCHITECTURE.md)
+        \Illuminate\Support\Facades\Route::middleware('web')->group(module_path('seo', 'Routes/web.php'));
+
+        // دستور cron برای اسکن وضعیت ایندکس (سئو ‹ وضعیت ایندکس)
+        if ($this->app->runningInConsole()) {
+            $this->commands([\Modules\Seo\Console\ScanIndexStatusCommand::class]);
+        }
 
         foreach ([Post::class, Page::class] as $model) {
             $model::saved(function ($m) {
@@ -54,6 +61,9 @@ class SeoServiceProvider extends ServiceProvider
 
         // ── فاز ۴c: ریدایرکت‌ها + مانیتور ۴۰۴ (انتهای گروه web، بعد از LoadActiveTheme) ──
         $this->app['router']->pushMiddlewareToGroup('web', \Modules\Seo\Http\Middleware\SeoRedirects::class);
+
+        // منوی ادمین + اجرای خودکار migrationهای ماژول (تا به‌روزرسانی فقط با جایگزینی پوشه‌ی ماژول کافی باشد)
+        $this->app['router']->pushMiddlewareToGroup('web', \Modules\Seo\Http\Middleware\SeoAdminMenu::class);
 
         // ریدایرکت 301 خودکار با تغییر نامک محتوای منتشرشده (تصمیم کاربر: نوشته، برگه، پروژه، محصول)
         $slugModels = [Post::class, Page::class, \App\Models\Project::class, \App\Models\TeamMember::class];
@@ -81,5 +91,14 @@ class SeoServiceProvider extends ServiceProvider
         // noindex تازه ⇒ نقشه‌ی سایت هسته (کش‌شده) باید عوض شود
         SeoMeta::saved(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
         SeoMeta::deleted(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
+
+        // کش /llms.txt با هر تغییر برگه، دسته، منو یا تنظیمات سایت پاک شود
+        foreach ([Page::class, \App\Models\Category::class, \App\Models\Menu::class, \App\Models\Setting::class] as $llmsModel) {
+            if (! class_exists($llmsModel)) {
+                continue;
+            }
+            $llmsModel::saved(fn () => \Modules\Seo\Support\LlmsTxt::flushCache());
+            $llmsModel::deleted(fn () => \Modules\Seo\Support\LlmsTxt::flushCache());
+        }
     }
 }

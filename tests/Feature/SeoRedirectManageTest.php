@@ -117,7 +117,10 @@ test('refreshing an installed module runs migrations without dropping its data',
     $this->actingAs($admin)->post(route('admin.modules.refresh', 'seo'))->assertRedirect()->assertSessionHas('success');
 
     $module = Module::where('slug', 'seo')->first();
-    expect($module->version)->toBe('1.1.0')          // نسخه از module.json تازه شد
+    // نسخه از module.json تازه می‌شود ⇒ مقدار را از خود فایل بخوان تا با هر bump نشکند
+    $manifestVersion = json_decode(file_get_contents(base_path('modules/Seo/module.json')), true)['version'];
+    expect($module->version)->toBe($manifestVersion)
+        ->and($manifestVersion)->not->toBe('1.0.0')   // یعنی refresh واقعاً مقدار را عوض کرد
         ->and($module->status)->toBe('active')        // فعال‌بودن دست‌نخورده (برخلاف install)
         ->and(SeoRedirect::where('source', '/keep-me')->exists())->toBeTrue();
 });

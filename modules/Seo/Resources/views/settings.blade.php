@@ -111,6 +111,27 @@
                         <a href="{{ url('/robots.txt') }}" target="_blank" class="text-blue-600 hover:underline">مشاهده</a></p>
                 </div>
             </div>
+
+            {{-- معرفی سایت به موتورهای هوش مصنوعی — خلاصه‌ی بالای /llms.txt (بقیه‌ی فایل خودکار ساخته می‌شود) --}}
+            @if(\Illuminate\Support\Facades\Route::has('llms'))
+            <div class="flex items-start gap-3">
+                <label for="llms_intro" class="{{ $seoLabel }} pt-2" title="معرفی برای هوش مصنوعی">معرفی برای هوش مصنوعی</label>
+                {{-- ⚠️ عمداً بدون maxlength (درخواست کاربر): هر سقفی روی textarea، پیست را بی‌صدا می‌بُرد. --}}
+                <div class="flex-1" x-data="{ len: @js(mb_strlen((string) old('llms_intro', \App\Models\Setting::get(\Modules\Seo\Support\LlmsTxt::KEY_INTRO, '')))), fa(n) { return new Intl.NumberFormat('fa-IR').format(n); } }">
+                    <textarea id="llms_intro" name="llms_intro" rows="12"
+                              class="{{ $seoInput }}" style="min-height:16rem;resize:vertical"
+                              @input="len = $el.value.length"
+                              placeholder="سایت در چند جمله: چه کسی هستید، چه کاری انجام می‌دهید و برای چه کسی">{{ old('llms_intro', \App\Models\Setting::get(\Modules\Seo\Support\LlmsTxt::KEY_INTRO, '')) }}</textarea>
+                    <p class="text-xs text-gray-500 mt-1">خلاصه‌ی بالای <span class="font-mono" dir="ltr">/llms.txt</span>؛ خالی = معرفی کوتاه سایت.
+                        بقیه‌ی فایل (بخش‌ها از منوی اصلی، دسته‌های مقالات، نقشه‌ی سایت) خودکار ساخته می‌شود.
+                        <a href="{{ url('/llms.txt') }}" target="_blank" class="text-blue-600 hover:underline">مشاهده</a>
+                        <span class="mr-2 text-gray-400" x-show="len > 0" x-cloak>
+                            <span x-text="fa(len)"></span> نویسه (بدون محدودیت)
+                        </span>
+                    </p>
+                </div>
+            </div>
+            @endif
         </div>
     </div>
 </form>

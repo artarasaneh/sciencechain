@@ -155,7 +155,10 @@ class SeoSettings
      */
     public static function save(array $in): void
     {
-        Setting::set('seo_separator', in_array($in['separator'] ?? '|', self::SEPARATORS, true) ? $in['separator'] : '|');
+        // 🐛 قبلاً شرط روی `$in['separator'] ?? '|'` بود ولی شاخه‌ی درست `$in['separator']` را مستقیم می‌خواند؛
+        // چون '|' خودش عضو SEPARATORS است، نبودِ کلید به همان شاخه می‌رفت و خطای «Undefined array key» می‌داد.
+        $separator = (string) ($in['separator'] ?? '|');
+        Setting::set('seo_separator', in_array($separator, self::SEPARATORS, true) ? $separator : '|');
         foreach (array_keys(self::TYPES) as $type) {
             if (! array_key_exists($type, (array) ($in['tpl'] ?? []))) {
                 continue; // نوعِ نمایش‌داده‌نشده (مثلاً فروشگاه غیرفعال) ⇒ مقدار قبلی دست نخورد
@@ -175,6 +178,12 @@ class SeoSettings
         \Illuminate\Support\Facades\Cache::forget('settings.group.seo');
         \Illuminate\Support\Facades\Cache::forget('settings.key.robots_txt');
         \Illuminate\Support\Facades\Cache::forget('settings.key.google_search_console');
+        // معرفی سایت برای /llms.txt (فقط وقتی فیلدش در فرم بوده — یعنی ماژول روت llms را دارد)
+        if (array_key_exists('llms_intro', $in)) {
+            // بدون mb_substr: متن معرفی سقف ندارد (ستون LONGTEXT است)
+            Setting::set(\Modules\Seo\Support\LlmsTxt::KEY_INTRO, trim(strip_tags((string) $in['llms_intro'])));
+            \Modules\Seo\Support\LlmsTxt::flushCache();
+        }
         Setting::set('seo_bing_verification', mb_substr(trim((string) ($in['bing_verification'] ?? '')), 0, 300));
         Setting::set('seo_yandex_verification', mb_substr(trim((string) ($in['yandex_verification'] ?? '')), 0, 300));
     }

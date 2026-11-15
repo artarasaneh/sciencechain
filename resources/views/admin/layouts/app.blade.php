@@ -586,7 +586,7 @@
                     </svg>
                 </button>
                 <div x-show="open" class="mr-8 mt-1 space-y-0.5">
-                    @foreach(['admin.seo.settings' => 'تنظیمات', 'admin.seo.bulk' => 'ویرایش گروهی', 'admin.seo.redirects' => 'ریدایرکت‌ها', 'admin.seo.404' => 'خطاهای ۴۰۴', 'admin.seo.import' => 'درون‌ریزی از وردپرس'] as $seoNavRoute => $seoNavLabel)
+                    @foreach(['admin.seo.settings' => 'تنظیمات', 'admin.seo.bulk' => 'ویرایش گروهی', 'admin.seo.index-status' => 'وضعیت ایندکس', 'admin.seo.redirects' => 'ریدایرکت‌ها', 'admin.seo.404' => 'خطاهای ۴۰۴', 'admin.seo.import' => 'درون‌ریزی از وردپرس'] as $seoNavRoute => $seoNavLabel)
                         @if(\Illuminate\Support\Facades\Route::has($seoNavRoute))
                         <a href="{{ route($seoNavRoute) }}"
                            class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs($seoNavRoute) ? 'active' : 'text-blue-200' }}">

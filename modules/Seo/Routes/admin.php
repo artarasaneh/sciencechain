@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Seo\Http\Controllers\SeoAnalyzeController;
 use Modules\Seo\Http\Controllers\SeoBulkController;
 use Modules\Seo\Http\Controllers\SeoImportController;
+use Modules\Seo\Http\Controllers\SeoIndexStatusController;
 use Modules\Seo\Http\Controllers\SeoRedirectController;
 use Modules\Seo\Http\Controllers\SeoSettingsController;
 
@@ -27,6 +28,14 @@ Route::prefix('admin/seo')->middleware(['web', 'auth', 'admin'])->group(function
     Route::get('/import', [SeoImportController::class, 'index'])->name('admin.seo.import');
     Route::post('/import', [SeoImportController::class, 'preview'])->name('admin.seo.import.preview');
     Route::post('/import/apply', [SeoImportController::class, 'apply'])->name('admin.seo.import.apply');
+
+    // وضعیت ایندکس در گوگل (۲۰۲۶-۱۱-۱۵) — فقط خواندن از URL Inspection API سرچ کنسول
+    Route::get('/index-status', [SeoIndexStatusController::class, 'index'])->name('admin.seo.index-status');
+    Route::post('/index-status/connect', [SeoIndexStatusController::class, 'connect'])->name('admin.seo.index-status.connect');
+    Route::post('/index-status/sync', [SeoIndexStatusController::class, 'sync'])->name('admin.seo.index-status.sync');
+    Route::post('/index-status/scan', [SeoIndexStatusController::class, 'scan'])->name('admin.seo.index-status.scan');
+    Route::post('/index-status/{status}/recheck', [SeoIndexStatusController::class, 'recheck'])->name('admin.seo.index-status.recheck');
+    Route::get('/index-status/export', [SeoIndexStatusController::class, 'export'])->name('admin.seo.index-status.export');
 
     Route::get('/404', [SeoRedirectController::class, 'notFound'])->name('admin.seo.404');
     Route::delete('/404', [SeoRedirectController::class, 'clearLogs'])->name('admin.seo.404.clear');

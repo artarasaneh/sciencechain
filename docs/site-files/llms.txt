@@ -1,0 +1,125 @@
+# آرتا رسانه (Arta Rasaneh)
+
+> آژانس دیجیتال ایرانی مستقر در تهران، متخصص در برنامه‌نویسی بلاکچین و ساخت ارز دیجیتال و توکن،
+> طراحی و برنامه‌نویسی اختصاصی وب‌سایت، سئو و دیجیتال مارکتینگ، و طراحی گرافیک.
+> English: Arta Rasaneh is a Tehran-based digital agency specializing in blockchain and token
+> development, custom web development, SEO and digital marketing. Primary language: Persian (fa-IR).
+
+وب‌سایت: https://artarasaneh.com
+زبان محتوا: فارسی
+تماس: https://artarasaneh.com/contact
+درباره ما: https://artarasaneh.com/about
+
+راهنمای ساختار آدرس‌ها: نوشته‌ها و دسته‌ها هر دو مستقیماً زیر ریشه قرار دارند
+(`/{نامک-نوشته}` و `/{نامک-دسته}`)، برچسب‌ها زیر `/tag/{نامک}`، اعضای تیم زیر `/teams/{نامک}`
+و نمونه‌کارها زیر `/projects/{نامک}`.
+
+## خدمات بلاکچین و ارز دیجیتال
+
+- [ساخت ارز دیجیتال](https://artarasaneh.com/create-cryptocurrency): ساخت رمزارز اختصاصی
+- [برنامه‌نویسی بلاکچین](https://artarasaneh.com/blockchain-programming): توسعه‌ی بلاکچین از پایه
+- [برنامه‌نویسی قرارداد هوشمند](https://artarasaneh.com/smart-contract-programming): نوشتن و ممیزی قرارداد هوشمند
+- [برنامه‌نویسی توکن اتریوم](https://artarasaneh.com/ethereum-token-programming): توکن ERC-20 و استانداردهای اتریوم
+- [برنامه‌نویسی توکن بایننس اسمارت چین](https://artarasaneh.com/bep20-token-programming): توکن BEP-20
+- [برنامه‌نویسی توکن ترون](https://artarasaneh.com/tron-token-programming): توکن TRC-20
+- [برنامه‌نویسی توکن سولانا](https://artarasaneh.com/solana-token-programming): توکن روی شبکه‌ی Solana
+- [برنامه‌نویسی شبکه TON در تلگرام](https://artarasaneh.com/programming-ton-network-telegram): توسعه روی TON
+- [برنامه‌نویسی دیفای](https://artarasaneh.com/defi-programming): پروتکل‌های مالی غیرمتمرکز
+- [برنامه‌نویسی پلتفرم استیکینگ](https://artarasaneh.com/stacking-platform-programming): سامانه‌ی استیکینگ
+- [برنامه‌نویسی کیف پول ارز دیجیتال](https://artarasaneh.com/cryptocurrency-wallet-programming): کیف پول اختصاصی
+- [برنامه‌نویسی ربات ترید ارز دیجیتال](https://artarasaneh.com/cryptocurrency-trader-robot-programming): ربات معامله‌گر
+- [برنامه‌نویسی لایه دوم بلاکچین](https://artarasaneh.com/blockchain-second-layer): راهکار Layer 2
+- [طراحی بلاکچین اختصاصی](https://artarasaneh.com/building-private-blockchain): بلاکچین خصوصی
+- [ساخت بلاکچین خصوصی اتریوم](https://artarasaneh.com/building-private-ethereum-blokchain): شبکه‌ی خصوصی اتریوم
+- [زنجیره تأمین در بلاکچین](https://artarasaneh.com/blockchain-and-supply-chain): کاربرد بلاکچین در زنجیره تأمین
+- [برنامه‌نویسی dApp](https://artarasaneh.com/what-is-dapp): اپلیکیشن غیرمتمرکز
+- [برنامه‌نویسی درگاه پرداخت ارز دیجیتال](https://artarasaneh.com/crypto-currency-peyment-for-site): درگاه کریپتو
+- [طراحی سایت صرافی ارز دیجیتال](https://artarasaneh.com/crypto-currency-exchange-development): صرافی آنلاین
+- [توسعه متاورس](https://artarasaneh.com/metaverse-development): برنامه‌نویسی در متاورس
+- [وب ۳ چیست](https://artarasaneh.com/web-3): معرفی وب ۳
+
+## NFT
+
+- [ساخت و طراحی NFT مارکت‌پلیس](https://artarasaneh.com/buy-nft-marketplace): بازار NFT اختصاصی
+- [NFT مارکت هنر و هنرمندان](https://artarasaneh.com/digital-art-nftmarket): بازار هنر دیجیتال
+- [NFT مارکت موزیک](https://artarasaneh.com/programming-nft-market-music): بازار موسیقی NFT
+- [پلتفرم فروش NFT فیجیتال](https://artarasaneh.com/physical-goods-nft-market): NFT کالای فیزیکی
+- [فروش بلیط کنسرت با NFT](https://artarasaneh.com/digital-ticket-nft-market): بلیط دیجیتال
+
+## طراحی و برنامه‌نویسی وب‌سایت
+
+- [طراحی سایت اختصاصی کدنویسی‌شده](https://artarasaneh.com/exclusive-website-design): توسعه‌ی اختصاصی در تهران
+- [خرید سایت](https://artarasaneh.com/buy-site): بسته‌های آماده‌ی سایت
+- [طراحی سایت شرکتی](https://artarasaneh.com/buy-company-site)
+- [طراحی سایت فروشگاهی](https://artarasaneh.com/buy-site-store)
+- [طراحی سایت خدماتی](https://artarasaneh.com/service-website-design)
+- [طراحی سایت آموزشی](https://artarasaneh.com/buy-online-education-site)
+- [طراحی سایت خبری](https://artarasaneh.com/buy-news-site)
+- [طراحی سایت بازرگانی](https://artarasaneh.com/export-website-design)
+- [طراحی سایت رستوران و کافه](https://artarasaneh.com/buy-resturant-site)
+- [طراحی سایت کلینیک زیبایی و پزشکی](https://artarasaneh.com/beauty-clinic-site-design)
+- [طراحی سایت مهاجرتی](https://artarasaneh.com/immigration-site-design)
+- [طراحی سایت ثبت آگهی](https://artarasaneh.com/buy-advertising-site)
+- [طراحی سایت شخصی](https://artarasaneh.com/personal-site)
+- [سایت فروش فایل](https://artarasaneh.com/file-sales-site-design)
+- [طراحی سایت سه‌بعدی](https://artarasaneh.com/3d-websites)
+- [عیب‌یابی و خطایابی وردپرس](https://artarasaneh.com/wordpress-troubleshooting-and-error-correction)
+- [نمونه‌کار طراحی سایت](https://artarasaneh.com/portfolio-website)
+
+## اپلیکیشن موبایل
+
+- [طراحی اپلیکیشن اندروید و iOS](https://artarasaneh.com/application-android-ios-design)
+- [اپلیکیشن فروشگاهی وردپرس](https://artarasaneh.com/wordpress-woocommerce-application)
+- [اپلیکیشن خبری وردپرس](https://artarasaneh.com/wp-news-application)
+
+## سئو، دیجیتال مارکتینگ و شبکه‌های اجتماعی
+
+- [قیمت سئو](https://artarasaneh.com/seo-site): خدمات و تعرفه‌ی سئو
+- [تعرفه دیجیتال مارکتینگ](https://artarasaneh.com/digital-marketing)
+- [خدمات ادمین پیج اینستاگرام](https://artarasaneh.com/instagram-page-admin-services)
+
+## گرافیک و تولید محتوا
+
+- [طراحی لوگو](https://artarasaneh.com/logo-design)
+- [طراحی بنر و پوستر](https://artarasaneh.com/banner-design)
+- [طراحی کاتالوگ و بروشور](https://artarasaneh.com/catalog-design)
+- [طراحی ست اداری گرافیکی](https://artarasaneh.com/graphic-office-set-design)
+- [تعرفه موشن گرافیک](https://artarasaneh.com/motion-graphic-price-graphic-design)
+- [پادکست‌های آرتا رسانه](https://artarasaneh.com/podcast)
+
+## آموزش
+
+- [تعرفه تدریس خصوصی برنامه‌نویسی](https://artarasaneh.com/price-of-programming-tutoring)
+
+## مقالات آموزشی (بیش از ۹۰۰ مقاله‌ی فارسی)
+
+- [همه‌ی مقالات](https://artarasaneh.com/blog): فهرست کامل وبلاگ
+- [مقالات آموزشی سئو](https://artarasaneh.com/seo-educational-articles): ۱۵۳ مقاله
+- [آموزش برنامه‌نویسی بلاکچین](https://artarasaneh.com/blockchain-programming-training-articles): ۱۳۷ مقاله
+- [ارز دیجیتال](https://artarasaneh.com/cyptocurrency): ۱۲۹ مقاله
+- [آموزش برنامه‌نویسی](https://artarasaneh.com/programming-training-articles): ۱۲۷ مقاله
+- [دیجیتال مارکتینگ](https://artarasaneh.com/digital-marketing-article): ۸۶ مقاله
+- [آموزش طراحی سایت](https://artarasaneh.com/website-design-educational-articles): ۷۱ مقاله
+- [آموزش المنتور وردپرس](https://artarasaneh.com/elementor-wordpress-tutorial): ۶۹ مقاله
+- [آموزش NFT](https://artarasaneh.com/nft): ۴۲ مقاله
+- [آموزش هوش مصنوعی](https://artarasaneh.com/artificial-intelligence-training-articles): ۴۲ مقاله
+- [تحلیل تکنیکال ارز دیجیتال](https://artarasaneh.com/cryptocurrency-technical-analysis): ۴۰ مقاله
+- [تحلیل فاندامنتال ارز دیجیتال](https://artarasaneh.com/fundamental-analysis-of-crypto-currencies): ۱۹ مقاله
+- [آموزش بلاکچین خصوصی](https://artarasaneh.com/private-blockchain-tutorial): ۱۸ مقاله
+- [کسب و کار](https://artarasaneh.com/business): ۱۷ مقاله
+- [وایت‌پیپر ارزهای دیجیتال](https://artarasaneh.com/whittepapaercrypto): ۷ مقاله
+- [آموزش مدیریت اینستاگرام](https://artarasaneh.com/instagram-management): ۶ مقاله
+
+## درباره‌ی شرکت
+
+- [درباره ما](https://artarasaneh.com/about): معرفی آرتا رسانه
+- [تماس با ما](https://artarasaneh.com/contact): راه‌های ارتباطی
+- [دعوت به همکاری](https://artarasaneh.com/hire-blockchain-developers): فرصت‌های شغلی
+
+## Optional
+
+- [نقشه‌ی سایت](https://artarasaneh.com/sitemap.xml): فهرست کامل و ماشین‌خوان همه‌ی آدرس‌ها
+- [نقشه‌ی نوشته‌ها](https://artarasaneh.com/sitemap-posts.xml): همه‌ی مقالات
+- [نقشه‌ی برگه‌ها](https://artarasaneh.com/sitemap-pages.xml): همه‌ی صفحات خدمات
+- [نقشه‌ی دسته‌ها](https://artarasaneh.com/sitemap-categories.xml): همه‌ی دسته‌بندی‌ها
+- [اعضای تیم](https://artarasaneh.com/sitemap-teams.xml): نویسندگان و متخصصان

@@ -22,6 +22,24 @@ class RedirectService
     /** سقف ردیف‌های لاگ ۴۰۴. */
     public const LOG_LIMIT = 2000;
 
+    /** سقف ردیف‌های «اسکن ربات» داخل همان سقف کل — تا نویز حمله جای ۴۰۴های واقعی را نگیرد. */
+    public const PROBE_LIMIT = 300;
+
+    /** پسوندهایی که روی این سایت هیچ‌وقت وجود ندارند ⇒ درخواستشان یعنی اسکن دنبال بک‌دور. */
+    private const PROBE_EXT = ['php', 'php5', 'php7', 'phtml', 'asp', 'aspx', 'jsp', 'cgi', 'pl', 'sh', 'exe', 'dll', 'bak', 'old', 'sql', 'env', 'ini', 'yml', 'yaml'];
+
+    /** الگوهای مسیرِ شناخته‌شده‌ی اسکن (وردپرس، پنل‌های آماده، فایل‌های پیکربندی). */
+    private const PROBE_PATTERNS = [
+        '#^/wp-(content|admin|includes|login|json|config)#',
+        '#^/(xmlrpc|wlwmanifest)#',
+        '#^/\.(env|git|svn|aws|ssh|htaccess|htpasswd|ds_store)#',
+        '#^/(phpmyadmin|pma|myadmin|adminer|phpinfo|cpanel|webmail|shell|cmd|backup|dump)#',
+        '#^/vendor/(phpunit|composer)#',
+        '#^/(autodiscover|owa|ecp|boaform|hudson|jenkins|solr|struts)#',
+        '#/(eval-stdin|wp_filemanager|filemanager|alfa|wso|c99|r57|indoxploit)#',
+        '#^/(administrator|typo3|bitrix|magento_version|telescope/requests)#',
+    ];
+
     /** پسوندهای فایل ثابت که ۴۰۴شان لاگ نمی‌شود. */
     private const STATIC_EXT = ['css', 'js', 'map', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'svg', 'ico', 'woff', 'woff2', 'ttf', 'eot', 'mp4', 'webm', 'mp3', 'pdf', 'zip', 'txt', 'xml', 'json'];
 
@@ -48,7 +66,7 @@ class RedirectService
      * @param  string  $path
      * @return array{id: int, target: ?string, code: int}|null
      */
-    public static function match(string $path): ?array
+    public static function match(string $path, ?string $rawPath = null): ?array
     {
         $map = self::map();
         if (isset($map['exact'][$path])) {
@@ -56,7 +74,10 @@ class RedirectService
         }
         foreach ($map['prefix'] as $source => $rule) {
             if ($path === $source || str_starts_with($path, rtrim($source, '/') . '/')) {
-                $rest = substr($path, strlen(rtrim($source, '/')));
+                $cut  = strlen(rtrim($source, '/'));
+                // 🐛 باقی‌ماندهٔ مسیر باید از نسخه‌ی **خام** برداشته شود، نه یکسان‌شده: normalize حروف را
+                // کوچک می‌کند و برای فایل‌های با حرف بزرگ (‎/public/word/Sample.docx) مقصدِ ۴۰۴ می‌ساخت.
+                $rest = $rawPath !== null && strlen($rawPath) >= $cut ? substr($rawPath, $cut) : substr($path, $cut);
                 $rule['target'] = $rule['target'] !== null ? rtrim($rule['target'], '/') . $rest : null;
 
                 return $rule;
@@ -64,6 +85,21 @@ class RedirectService
         }
 
         return null;
+    }
+
+    /**
+     * مسیر خام (decode‌شده، بدون دامنه/کوئری) — مثل normalize ولی **بدون** کوچک‌کردن حروف.
+     *
+     * @param  string  $urlOrPath
+     * @return string
+     */
+    public static function rawPath(string $urlOrPath): string
+    {
+        $path = preg_replace('#^[a-z][a-z0-9+.-]*://[^/?\#]*#i', '', trim($urlOrPath)) ?? '';
+        $path = preg_replace('#[?\#].*$#s', '', $path) ?? '';
+        $path = rawurldecode($path);
+
+        return '/' . trim(preg_replace('#/+#', '/', $path) ?? $path, '/');
     }
 
     /**
@@ -133,7 +169,31 @@ class RedirectService
     }
 
     /**
-     * ثبت/افزایش یک ۴۰۴ (حداکثر LOG_LIMIT ردیف — قدیمی‌ترین «آخرین بازدید» حذف می‌شود).
+     * آیا این ۴۰۴ یک «اسکن خودکار» است، نه لینک شکسته‌ی واقعی؟
+     *
+     * ربات‌ها دنبال فایل‌های بک‌دور/پنل‌های آماده روی هر سایتی می‌گردند؛ این آدرس‌ها هیچ‌وقت روی این CMS
+     * وجود نداشته‌اند، پس نه ارزش ریدایرکت دارند نه باید جای ۴۰۴های واقعی را در لاگ بگیرند.
+     *
+     * @param  string  $path  مسیر یکسان‌شده (خروجی normalize)
+     * @return bool
+     */
+    public static function isProbe(string $path): bool
+    {
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        if ($ext !== '' && in_array($ext, self::PROBE_EXT, true)) {
+            return true;
+        }
+        foreach (self::PROBE_PATTERNS as $pattern) {
+            if (preg_match($pattern, $path)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * ثبت/افزایش یک ۴۰۴ (حداکثر LOG_LIMIT ردیف؛ اول «اسکن ربات»های اضافی حذف می‌شوند، بعد قدیمی‌ترین واقعی‌ها).
      *
      * @param  string  $path
      * @param  ?string  $referrer
@@ -149,10 +209,47 @@ class RedirectService
         if ($updated > 0) {
             return;
         }
-        Seo404Log::insertOrIgnore(['path' => $path, 'path_hash' => sha1($path), 'hits' => 1, 'first_seen_at' => $now, 'last_seen_at' => $now, 'last_referrer' => $ref]);
+
+        $hasFlag = Schema::hasColumn('seo_404_logs', 'is_probe'); // ممکن است هنوز migrate نشده باشد
+        $isProbe = self::isProbe($path);
+        Seo404Log::insertOrIgnore(['path' => $path, 'path_hash' => sha1($path), 'hits' => 1, 'first_seen_at' => $now,
+            'last_seen_at' => $now, 'last_referrer' => $ref] + ($hasFlag ? ['is_probe' => $isProbe] : []));
+
+        self::trimLog($hasFlag);
+    }
+
+    /**
+     * نگه‌داشتن جدول زیر سقف: اول اسکن‌های ربات بیش از PROBE_LIMIT (قدیمی‌ترین اول)، بعد اگر هنوز لازم بود
+     * قدیمی‌ترین ردیف‌ها. بدون ستون is_probe، همان رفتار قبلی.
+     *
+     * @param  bool  $hasFlag
+     * @return void
+     */
+    private static function trimLog(bool $hasFlag): void
+    {
+        // ⚠️ «DELETE … ORDER BY … LIMIT» روی sqlite پشتیبانی نمی‌شود ⇒ اول idها انتخاب، بعد حذف با whereIn
+        $deleteOldest = function ($query, int $count) {
+            $ids = $query->limit($count)->pluck('id')->all();
+            if ($ids !== []) {
+                Seo404Log::whereIn('id', $ids)->delete();
+            }
+        };
+
+        if ($hasFlag) {
+            $probeOver = Seo404Log::where('is_probe', true)->count() - self::PROBE_LIMIT;
+            if ($probeOver > 0) {
+                $deleteOldest(Seo404Log::where('is_probe', true)->orderBy('last_seen_at')->orderBy('id')->select('id'), $probeOver);
+            }
+        }
+
         $over = Seo404Log::count() - self::LOG_LIMIT;
         if ($over > 0) {
-            Seo404Log::orderBy('last_seen_at')->orderBy('id')->limit($over)->delete();
+            // حتی زیر فشار، اول اسکن‌های ربات قربانی می‌شوند نه لینک واقعی
+            $query = Seo404Log::query()->select('id');
+            if ($hasFlag) {
+                $query->orderByDesc('is_probe');
+            }
+            $deleteOldest($query->orderBy('last_seen_at')->orderBy('id'), $over);
         }
     }
 
