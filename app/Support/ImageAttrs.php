@@ -31,6 +31,49 @@ class ImageAttrs
     }
 
     /**
+     * فقط ` width="..." height="..."` ('' اگر ابعاد خوانده نشد).
+     *
+     * برای جاهایی که `loading`/`fetchpriority` را **نمی‌خواهیم** — مشخصاً لوگوی
+     * سربرگ که بالای صفحه است و `lazy` کردنش به LCP ضربه می‌زند.
+     */
+    public static function dimensions(?string $path): string
+    {
+        [$w, $h] = self::size($path);
+
+        return $w > 0 && $h > 0 ? ' width="' . $w . '" height="' . $h . '"' : '';
+    }
+
+    /**
+     * مسیر نسبی دیسک public از هر شکلی که فراخوان‌ها می‌دهند، یا null.
+     *
+     * 🐛 ۲۰۲۶-۱۱-۱۵ — چرا این‌جاست: قبلاً size() فقط `/` ابتدایی را می‌گرفت، در حالی که
+     * App\Support\ResponsiveImage نسخه‌ی کامل‌تری از همین منطق را جدا داشت (پیشوند
+     * `storage/` و آدرس کامل همین سایت). دو پیاده‌سازی واگرا شدند و نتیجه‌اش این شد که
+     * هر فراخوانی با `/storage/...` یا URL کامل، srcset می‌گرفت ولی width/height نه —
+     * ۵٬۶۲۳ از ۱۹٬۶۳۲ تصویر سایت زنده (۲۹٪). حالا یک منبع واحد، تا دوباره واگرا نشوند.
+     */
+    public static function relativePath(?string $path): ?string
+    {
+        $rel = trim((string) $path);
+        if ($rel === '' || str_starts_with($rel, 'data:')) {
+            return null;
+        }
+
+        // آدرس کامل همین سایت ⇒ مسیر نسبی؛ دامنه‌ی دیگر ⇒ قابل‌استفاده نیست
+        if (preg_match('#^https?://#i', $rel)) {
+            $prefix = rtrim(asset('storage'), '/') . '/';
+            if (! str_starts_with($rel, $prefix)) {
+                return null;
+            }
+            $rel = substr($rel, strlen($prefix));
+        }
+
+        $rel = ltrim((string) preg_replace('#^/?storage/#', '', $rel), '/');
+
+        return $rel === '' || str_contains($rel, '..') ? null : $rel;
+    }
+
+    /**
      * ابعاد طبیعی فایل [عرض، ارتفاع]؛ [0، 0] اگر فایل/تصویر نیست.
      *
      * @param  ?string  $path
@@ -38,8 +81,8 @@ class ImageAttrs
      */
     public static function size(?string $path): array
     {
-        $path = ltrim(trim((string) $path), '/');
-        if ($path === '' || str_contains($path, '..')) {
+        $path = self::relativePath($path);
+        if ($path === null) {
             return [0, 0];
         }
         $file = storage_path('app/public/' . $path);

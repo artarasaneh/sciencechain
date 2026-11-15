@@ -81,8 +81,20 @@ class ResponsiveImage
      */
     public static function attrs(?string $path, bool $priority = false, string $sizes = self::SIZES_CONTENT): string
     {
-        $attrs = ImageAttrs::for($path, $priority);
-        $srcset = self::srcset($path);
+        // 🐛🔴 باگ واقعی (پیدا‌شده ۲۰۲۶-۱۱-۱۵ با بررسی هر ۱۰۰۶ آدرس سایت زنده):
+        // ImageAttrs::size() فقط `/` ابتدایی را می‌گیرد، ولی self::normalize() پیشوند
+        // `storage/` و آدرس کامل همین سایت را هم می‌فهمد. پس هر فراخوانی که مسیر را با
+        // پیشوند `/storage/...` یا به‌صورت URL کامل می‌داد (ویجت «تصویر» آرت‌منتور با
+        // منبع پویا، و بخش بزرگی از محتوا)، **srcset می‌گرفت ولی width/height نه** —
+        // چون ImageAttrs دنبال `storage/app/public/storage/...` می‌گشت و پیدا نمی‌کرد و
+        // بی‌صدا [0,0] برمی‌گرداند.
+        // اثر واقعی: ۵٬۶۲۳ از ۱۹٬۶۳۲ تصویر سایت (۲۹٪) بدون ابعاد بودند — یعنی همان
+        // علت ریشه‌ای CLS که قرار بود رفع شده باشد، روی بخش بزرگی از صفحه‌ها رفع نشده بود.
+        // رفع: مسیر یک‌بار این‌جا عادی می‌شود و همان شکل عادی‌شده به هر دو داده می‌شود.
+        $rel = self::normalize($path) ?? $path;
+
+        $attrs = ImageAttrs::for($rel, $priority);
+        $srcset = self::srcset($rel);
         if ($srcset !== '') {
             $attrs .= ' srcset="' . e($srcset) . '" sizes="' . e($sizes) . '"';
         }
@@ -288,18 +300,10 @@ class ResponsiveImage
      */
     private static function normalize(?string $path): ?string
     {
-        $rel = ltrim(trim((string) $path), '/');
-        // آدرس کامل همین سایت ⇒ مسیر نسبی؛ دامنه‌ی بیرونی ⇒ کاری نمی‌کنیم
-        if (preg_match('#^https?://#i', $rel)) {
-            $prefix = rtrim(asset('storage'), '/') . '/';
-            if (! str_starts_with($rel, $prefix)) {
-                return null;
-            }
-            $rel = substr($rel, strlen($prefix));
-        }
-        $rel = preg_replace('#^storage/#', '', $rel);
-
-        if ($rel === '' || str_contains($rel, '..') || str_starts_with($rel, 'rs/')) {
+        // منبع واحد عادی‌سازی مسیر (ImageAttrs) — قبلاً این منطق این‌جا تکرار شده بود و
+        // با نسخه‌ی ImageAttrs واگرا شد؛ باگ ۲۰۲۶-۱۱-۱۵ از همان‌جا آمد.
+        $rel = ImageAttrs::relativePath($path);
+        if ($rel === null || str_starts_with($rel, 'rs/')) {
             return null;
         }
         // GIF متحرک با resize انیمیشنش را از دست می‌دهد ⇒ دست نمی‌زنیم. SVG برداری است.

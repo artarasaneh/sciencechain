@@ -193,3 +193,25 @@ test('the page cache stays off while APP_DEBUG is on, so debug output never reac
     $this->get('/site-speed')->assertOk()->assertHeaderMissing('X-Arta-Page-Cache');
     expect(PageCache::cacheable(\Illuminate\Http\Request::create('/site-speed')))->toBeFalse();
 });
+
+test('width/height survive every path form the renderers actually pass', function () {
+    // 🐛 باگ واقعی ۲۰۲۶-۱۱-۱۵: ImageAttrs::size() فقط `/` ابتدایی را می‌گرفت، ولی
+    // ResponsiveImage::normalize() پیشوند `storage/` و URL کامل را هم می‌فهمید. پس هر
+    // فراخوانی با `/storage/...` یا URL کامل، srcset می‌گرفت ولی width/height **نه**.
+    // بررسی هر ۱۰۰۶ آدرس سایت زنده: ۵٬۶۲۳ از ۱۹٬۶۳۲ تصویر (۲۹٪) بدون ابعاد بودند.
+    $rel = psImage('nf/shape.jpg', 1280, 720);
+
+    foreach ([$rel, '/storage/' . $rel, 'storage/' . $rel, asset('storage/' . $rel)] as $form) {
+        expect(ResponsiveImage::attrs($form, true))
+            ->toContain('width="1280"')
+            ->toContain('height="720"')
+            ->toContain('.webp');
+    }
+});
+
+test('a path that is not a usable local image gets neither dimensions nor srcset', function () {
+    foreach (['https://example.com/a.jpg', 'nf/missing.jpg', '', null, '../../etc/passwd'] as $form) {
+        $a = ResponsiveImage::attrs($form, false);
+        expect($a)->not->toContain('width=')->not->toContain('srcset=');
+    }
+});

@@ -5690,7 +5690,12 @@ if (!function_exists('pbRenderWidget')) {
                 };
 
                 if (!empty($logoUrl)) {
+                    // ۲۰۲۶-۱۱-۱۵: لوگو در همه‌ی ۱۰۰۶ صفحه‌ی سایت بدون width/height بود (۲ تا ۳ بار
+                    // در هر صفحه). عرضش با CSS رزرو می‌شد ولی ارتفاعش نه، پس تا لحظه‌ی رسیدن فایل
+                    // می‌توانست سربرگ را جابه‌جا کند. فقط ابعاد اضافه می‌شود (نه loading/fetchpriority):
+                    // لوگو بالای صفحه است و lazy کردنش به LCP ضربه می‌زند.
                     $img = "<img src=\"" . htmlspecialchars($logoUrl, ENT_QUOTES) . "\""
+                         . \App\Support\ImageAttrs::dimensions($logoUrl)
                          . " alt=\"{$logoAlt}\" style=\"width:{$logoWidth}px;max-height:70px;object-fit:contain\">";
                     $html .= $logoLink !== null ? "<a href=\"{$logoLink}\" style=\"display:inline-block\">{$img}</a>" : $img;
                 } elseif ($showSiteName) {
