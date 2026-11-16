@@ -139,6 +139,38 @@ if (!function_exists('pbImageCaptionText')) {
     }
 }
 
+// ── ابعاد صریح + srcset برای تگ‌های <img>ی که خودِ رندرر می‌سازد (۲۰۲۶-۱۱-۱۶) ──
+//
+// 🐛 چرا یک منبع واحد و نه کپی در هر ویجت: دقیقاً همین منطق در یک روز سه بار
+// جا افتاد (ویجت «محتوای نوشته»، «اسلایدر تصاویر»، و کارت‌های حلقه‌ی نوشته/محصول)
+// و هر بار یک دور خزش کامل لازم شد تا پیدا شود. پیش‌تر هم سه کپیِ واگرا از
+// «عادی‌سازی مسیر تصویر» سه بار باگ یکسان ساخت (۲۰۲۶-۱۱-۱۵، `ImageAttrs::relativePath`).
+//
+// ⚠️ `ContentImages::optimize()` فقط HTMLِ **ذخیره‌شده** را پوشش می‌دهد؛ هر جا رندرر
+// خودش رشته‌ی <img> را می‌سازد، باید این را صدا بزند.
+//
+// عمداً `ImageAttrs::dimensions()` و نه `for()`: صفت `loading`/`fetchpriority` تصمیمِ
+// خودِ فراخوان است (کارت‌ها از قبل `loading="lazy"` دارند و کاروسل عمداً eager است).
+if (!function_exists('pbImageSizeAttrs')) {
+    /**
+     * رشته‌ی ` width=".." height=".." srcset=".." sizes=".."` برای یک مسیر/آدرس تصویر،
+     * یا '' اگر تصویر محلیِ قابل‌خواندن نباشد (آدرس بیرونی، SVG، data: …).
+     *
+     * @param  ?string  $path   مسیر نسبی دیسک public، `/storage/...` یا آدرس کامل همین سایت
+     * @param  ?string  $sizes  مقدار `sizes`؛ پیش‌فرض اندازه‌ی کارت
+     */
+    function pbImageSizeAttrs(?string $path, ?string $sizes = null): string {
+        $out = \App\Support\ImageAttrs::dimensions($path);
+        $set = \App\Support\ResponsiveImage::srcset($path);
+        if ($set !== '') {
+            $out .= ' srcset="' . e($set) . '" sizes="'
+                  . e($sizes ?? \App\Support\ResponsiveImage::SIZES_CARD) . '"';
+        }
+
+        return $out;
+    }
+}
+
 // ── NAV MENU — CSS انیمیشن Pointer، وابسته به نوع Pointer (ادامه ۱۵۴) ────
 // آینه‌ی دقیق buildPointerAnimationCss() در pagebuilder.js — همون «دستور
 // واحد» طبق نوع pointer/animation، این‌بار به PHP (نه اینکه کدی واقعاً بین
@@ -1504,7 +1536,7 @@ if (!function_exists('pbRenderProductsGridInner')) {
             $pUrl     = route('shop.show', $pProd->slug);
             $pImgPath = $pProd->mainImage->image_path ?? null;
             $pImgHtml = $pImgPath
-                ? "<a href=\"{$pUrl}\" style=\"display:block;overflow:hidden;height:200px\"><img src=\"" . asset('storage/' . $pImgPath) . "\" alt=\"" . htmlspecialchars($pProd->title) . "\" loading=\"lazy\" style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>"
+                ? "<a href=\"{$pUrl}\" style=\"display:block;overflow:hidden;height:200px\"><img src=\"" . asset('storage/' . $pImgPath) . "\" alt=\"" . htmlspecialchars($pProd->title) . "\" loading=\"lazy\"" . pbImageSizeAttrs($pImgPath) . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>"
                 : "<div style=\"background:#f1f5f9;height:200px;display:flex;align-items:center;justify-content:center\"><i class=\"fa-solid fa-box\" style=\"font-size:32px;color:#94a3b8\"></i></div>";
             $pCmpHtml = '';
             if ($pProd->compare_price && $pProd->compare_price > $pProd->price) {
@@ -1599,6 +1631,7 @@ if (!function_exists('pbRenderPostsGridInner')) {
                     $pgImgUrl  = asset('storage/' . $pgPost->featured_image);
                     $pgImgHtml = "<a href=\"{$pgUrl}\" style=\"display:block;overflow:hidden;height:180px\">"
                                . "<img src=\"{$pgImgUrl}\" alt=\"" . htmlspecialchars($pgPost->title) . "\" loading=\"lazy\""
+                               . pbImageSizeAttrs($pgPost->featured_image)
                                . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>";
                 } else {
                     $pgImgHtml = "<div style=\"background:#f1f5f9;height:180px;display:flex;align-items:center;justify-content:center\">"
@@ -2519,6 +2552,7 @@ if (!function_exists('pbRenderProductsGridWidgetInner')) {
                     $prImgSrc  = asset('storage/' . $prImgPath);
                     $prImgHtml = "<a href=\"{$prUrl}\" style=\"display:block;overflow:hidden;height:200px\">"
                                . "<img src=\"{$prImgSrc}\" alt=\"" . htmlspecialchars($prProd->title) . "\" loading=\"lazy\""
+                               . pbImageSizeAttrs($prImgPath)
                                . " style=\"width:100%;height:100%;object-fit:cover;display:block\"></a>";
                 } else {
                     $prImgHtml = "<div style=\"background:#f1f5f9;height:200px;display:flex;align-items:center;justify-content:center\">"
@@ -4888,14 +4922,10 @@ if (!function_exists('pbRenderWidget')) {
                     // `for()`: تصمیم بالا (بدون lazy) حفظ می‌شود و `fetchpriority` هم روی
                     // چند اسلاید — از جمله کلون‌های حلقه — بی‌معنی است.
                     // صفر تغییر بصری: `height`/`object-fit` در CSS همان بالا تعیین می‌شوند.
-                    $dim = \App\Support\ImageAttrs::dimensions($raw);
-                    $set = \App\Support\ResponsiveImage::srcset($raw);
-                    $resp = $set === ''
-                        ? ''
-                        : ' srcset="' . e($set) . '" sizes="' . e(\App\Support\ResponsiveImage::SIZES_CARD) . '"';
+                    $resp = pbImageSizeAttrs($raw);
 
                     return "<div class=\"pb-image-carousel-slide\" style=\"flex-shrink:0\">"
-                         . "<img src=\"{$src}\" alt=\"{$alt}\"{$dim}{$resp}"
+                         . "<img src=\"{$src}\" alt=\"{$alt}\"{$resp}"
                          . " style=\"width:100%;height:{$carHeight}px;object-fit:{$carFit};display:block;border-radius:{$carRadius}px\">"
                          . "</div>";
                 };
