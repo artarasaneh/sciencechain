@@ -4874,14 +4874,28 @@ if (!function_exists('pbRenderWidget')) {
                 $carUid      = 'imgcar_' . substr($id, 0, 12);
 
                 $renderSlide = function ($ci) use ($carFit, $carRadius, $carHeight) {
-                    $src = htmlspecialchars($ci['src'] ?? (is_string($ci) ? $ci : ''));
+                    $raw = $ci['src'] ?? (is_string($ci) ? $ci : '');
+                    $src = htmlspecialchars($raw);
                     $alt = htmlspecialchars($ci['alt'] ?? '');
                     // بدون loading="lazy" — چون کاروسل معمولاً یک المان
                     // بصریِ اصلیه که کاربر عمداً بهش رسیده، نه محتوای
                     // پایینِ صفحه‌ی قابل‌تأخیر؛ المنتور اصلی هم پیش‌فرض
                     // تصاویر کاروسل رو eager لود می‌کنه.
+                    //
+                    // 🐛 ۲۰۲۶-۱۱-۱۶: ابعاد صریح و srcset این‌جا جا افتاده بود ⇒ هر اسلاید
+                    // کاروسل بدون width/height و بدون WebP بود (خزش: ۲۵ ارجاع روی ۴ صفحه،
+                    // آخرین دسته‌ی تصاویر بدون ابعادِ سایت). عمداً `dimensions()` و نه
+                    // `for()`: تصمیم بالا (بدون lazy) حفظ می‌شود و `fetchpriority` هم روی
+                    // چند اسلاید — از جمله کلون‌های حلقه — بی‌معنی است.
+                    // صفر تغییر بصری: `height`/`object-fit` در CSS همان بالا تعیین می‌شوند.
+                    $dim = \App\Support\ImageAttrs::dimensions($raw);
+                    $set = \App\Support\ResponsiveImage::srcset($raw);
+                    $resp = $set === ''
+                        ? ''
+                        : ' srcset="' . e($set) . '" sizes="' . e(\App\Support\ResponsiveImage::SIZES_CARD) . '"';
+
                     return "<div class=\"pb-image-carousel-slide\" style=\"flex-shrink:0\">"
-                         . "<img src=\"{$src}\" alt=\"{$alt}\""
+                         . "<img src=\"{$src}\" alt=\"{$alt}\"{$dim}{$resp}"
                          . " style=\"width:100%;height:{$carHeight}px;object-fit:{$carFit};display:block;border-radius:{$carRadius}px\">"
                          . "</div>";
                 };
