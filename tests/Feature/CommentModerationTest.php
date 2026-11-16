@@ -161,3 +161,35 @@ test('a non-admin cannot run bulk actions', function () {
 
     expect($c->fresh()->status)->toBe('pending');
 });
+
+/**
+ * 🐛 از سایت زنده (۲۰۲۶-۱۱-۱۶): دیدگاه گروهی تأیید می‌شد ولی بازدیدکننده تا ۶ ساعت
+ * (TTL کش صفحه‌ی مهمان) همان صفحه‌ی قدیمی را می‌دید. علت: باطل‌سازی کش به رخدادهای
+ * Eloquent وصل است و update/delete گروهیِ query builder هیچ رخداد مدلی شلیک نمی‌کند.
+ */
+test('a bulk action invalidates the guest page cache', function () {
+    $post = cmPost();
+    $c = Comment::create(['post_id' => $post->id, 'author_name' => 'n', 'content' => 'م', 'status' => 'pending']);
+
+    $before = \App\Support\PageCache::version();
+
+    $this->actingAs(cmAdmin())->post(route('admin.comments.bulk'), ['action' => 'approve', 'ids' => [$c->id]]);
+
+    expect(\App\Support\PageCache::version())->toBeGreaterThan($before);
+});
+
+test('a bulk delete invalidates it too', function () {
+    $c = Comment::create(['post_id' => cmPost()->id, 'author_name' => 'n', 'content' => 'م', 'status' => 'approved']);
+
+    $before = \App\Support\PageCache::version();
+
+    $this->actingAs(cmAdmin())->post(route('admin.comments.bulk'), ['action' => 'delete', 'ids' => [$c->id]]);
+
+    expect(\App\Support\PageCache::version())->toBeGreaterThan($before);
+});
+
+test('a filter that matches nothing reports it instead of claiming success', function () {
+    $this->actingAs(cmAdmin())
+        ->post(route('admin.comments.bulk'), ['action' => 'approve', 'all' => 1, 'status' => 'spam'])
+        ->assertSessionHas('error');
+});

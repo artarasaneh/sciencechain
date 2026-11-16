@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use App\Models\Post;
+use App\Support\PageCache;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -96,6 +97,10 @@ class CommentController extends Controller
 
         $count = (clone $query)->count();
 
+        if ($count === 0) {
+            return back()->with('error', 'هیچ دیدگاهی با این فیلتر پیدا نشد.');
+        }
+
         if ($data['action'] === 'delete') {
             $query->delete();   // soft delete — مثل دکمه‌ی تکیِ همین صفحه
             $msg = sprintf('%d دیدگاه حذف شد.', $count);
@@ -108,6 +113,14 @@ class CommentController extends Controller
             $query->update(['status' => $status]);
             $msg = sprintf('%d دیدگاه %s شد.', $count, $label);
         }
+
+        // 🐛 ۲۰۲۶-۱۱-۱۶ (از سایت زنده): `PageCacheInvalidationProvider` به رخدادهای
+        // Eloquent (`saved`/`deleted`) وصل است، ولی این‌جا عمداً از query builder
+        // به‌صورت گروهی update/delete می‌شود — و update گروهی **هیچ رخداد مدلی
+        // شلیک نمی‌کند**. نتیجه: دیدگاه تأیید می‌شد ولی تا ۶ ساعت (TTL کش صفحه‌ی
+        // مهمان) بازدیدکننده همان نسخه‌ی قدیمی را می‌دید. دکمه‌های تکی این مشکل را
+        // نداشتند چون `$comment->update()` روی مدل است.
+        PageCache::bump();
 
         return back()->with('success', $msg);
     }
