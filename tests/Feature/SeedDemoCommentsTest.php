@@ -45,14 +45,15 @@ test('with --write it creates between min and max comments per post', function (
     expect(Comment::whereNull('parent_id')->count())->toBe(4);
 });
 
-test('every seeded row is guest, approved and carries the marker ip', function () {
+test('every seeded row is guest, pending by default and carries the marker ip', function () {
     sdcPost('sdc-a');
 
     $this->artisan('artacms:seed-comments', ['--write' => true, '--min' => 3, '--max' => 3])->assertSuccessful();
 
     Comment::all()->each(function (Comment $c) {
         expect($c->user_id)->toBeNull()
-            ->and($c->status)->toBe('approved')
+            // ۲۰۲۶-۱۱-۱۶ (تصمیم کاربر): پیش‌فرض `pending` شد تا چیزی بدون تأیید مدیر منتشر نشود
+            ->and($c->status)->toBe('pending')
             ->and($c->ip_address)->toStartWith(DemoCommentContent::MARKER_PREFIX)
             ->and($c->author_email)->toEndWith('@example.com')
             ->and($c->content)->not->toContain('<');
@@ -210,4 +211,22 @@ test('--enable-commentable flips pages.is_commentable as well', function () {
         ->assertSuccessful();
 
     expect(\App\Models\Page::where('slug', 'sdc-p1')->value('is_commentable'))->toBeTruthy();
+});
+
+test('--status=approved brings back the old behaviour', function () {
+    sdcPost('sdc-a');
+
+    $this->artisan('artacms:seed-comments', ['--write' => true, '--min' => 2, '--max' => 2, '--status' => 'approved'])
+        ->assertSuccessful();
+
+    expect(Comment::where('status', 'approved')->count())->toBeGreaterThan(0)
+        ->and(Comment::where('status', 'pending')->count())->toBe(0);
+});
+
+test('an invalid --status is refused instead of writing a broken value', function () {
+    sdcPost('sdc-a');
+
+    $this->artisan('artacms:seed-comments', ['--write' => true, '--status' => 'published'])->assertFailed();
+
+    expect(Comment::count())->toBe(0);
 });

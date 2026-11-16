@@ -17,7 +17,9 @@ use Illuminate\Support\Collection;
  * ── چه می‌کند ───────────────────────────────────────────────────────────────
  * برای هر نوشته‌ی منتشرشده ۱ تا ۵ دیدگاه مهمان با نام خیالی، متن متناسب با
  * دسته‌ی نوشته و تاریخِ تصادفیِ **بعد از تاریخ انتشار** می‌سازد و وضعیتشان را
- * `approved` می‌گذارد تا روی سایت دیده شوند.
+ * `pending` می‌گذارد — یعنی **روی سایت دیده نمی‌شوند** تا مدیر در
+ * `/admin/comments` تأییدشان کند (تصمیم کاربر، ۲۰۲۶-۱۱-۱۶؛ پیش‌فرض قبلی
+ * `approved` بود). با `--status=approved` می‌توان رفتار قبلی را گرفت.
  *
  * با `--pages` همین کار روی برگه‌ها انجام می‌شود (ستون افزایشی
  * `comments.page_id`؛ مبنای تاریخ `created_at` چون برگه `published_at` ندارد،
@@ -49,6 +51,7 @@ class SeedDemoComments extends Command
         {--slug=* : فقط این اسلاگ‌ها (قابل تکرار)}
         {--category= : فقط نوشته‌های این دسته (id یا slug)}
         {--pages : به‌جای نوشته‌ها روی برگه‌ها کار کن (ستون comments.page_id)}
+        {--status=pending : وضعیت ردیف‌های ساخته‌شده — pending (پیش‌فرض) یا approved}
         {--with-existing : روی نوشته‌هایی که از قبل دیدگاه دارند هم بگذار}
         {--reply-chance=25 : درصد احتمال اینکه هر دیدگاه یک پاسخ بگیرد}
         {--days-after=3 : کمترین فاصله‌ی دیدگاه از تاریخ انتشار (روز)}
@@ -62,6 +65,9 @@ class SeedDemoComments extends Command
     /** روی برگه‌ها کار می‌کنیم؟ (‎--pages‎) */
     private bool $onPages = false;
 
+    /** وضعیت ردیف‌های ساخته‌شده (‎--status‎). */
+    private string $status = 'pending';
+
     public function handle(): int
     {
         $write         = (bool) $this->option('write');
@@ -70,6 +76,14 @@ class SeedDemoComments extends Command
         if ($this->option('purge')) {
             return $this->purge($write);
         }
+
+        $status = (string) $this->option('status');
+        if (! in_array($status, ['pending', 'approved'], true)) {
+            $this->error('--status فقط pending یا approved می‌پذیرد.');
+
+            return self::FAILURE;
+        }
+        $this->status = $status;
 
         $min = max(0, (int) $this->option('min'));
         $max = max($min, (int) $this->option('max'));
@@ -184,7 +198,7 @@ class SeedDemoComments extends Command
         $this->newLine();
         $this->info(sprintf(
             '%s %d دیدگاه + %d پاسخ روی %d %s (%d %s‌ی خیلی تازه رد شد).',
-            $write ? 'ساخته شد:' : '[dry-run] ساخته می‌شود:',
+            $write ? sprintf('ساخته شد (%s):', $this->status) : sprintf('[dry-run] ساخته می‌شود (%s):', $this->status),
             $madeComments,
             $madeReplies,
             $posts->count() - $skipped,
@@ -328,7 +342,7 @@ class SeedDemoComments extends Command
             'author_name'  => $name,
             'author_email' => DemoCommentContent::emailFor($name, $ownerId),
             'content'      => $text,
-            'status'       => 'approved',
+            'status'       => $this->status,
             'ip_address'   => DemoCommentContent::markerIp(),
         ]);
 

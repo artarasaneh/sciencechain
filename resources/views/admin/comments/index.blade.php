@@ -52,6 +52,13 @@
                placeholder="جستجو در محتوا، نام یا ایمیل..."
                class="flex-1 min-w-[180px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
 
+        <select name="type"
+                class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">نوشته و برگه</option>
+            <option value="posts" {{ request('type') === 'posts' ? 'selected' : '' }}>فقط نوشته‌ها</option>
+            <option value="pages" {{ request('type') === 'pages' ? 'selected' : '' }}>فقط برگه‌ها</option>
+        </select>
+
         <select name="post_id"
                 class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="">همه پست‌ها</option>
@@ -73,9 +80,48 @@
     </form>
 </div>
 
+{{-- عملیات گروهی (۲۰۲۶-۱۱-۱۶): بدون این، تأیید یک دسته‌ی بزرگ عملاً ممکن نبود —
+     هر صفحه ۲۰ ردیف است و پنل فقط دکمه‌ی تک‌تک داشت. --}}
+<form method="POST" action="{{ route('admin.comments.bulk') }}" id="cmBulkForm" class="hidden">
+    @csrf
+    @foreach(['status' => request('status'), 'post_id' => request('post_id'), 'type' => request('type'), 'search' => request('search')] as $k => $v)
+        @if($v !== null && $v !== '')<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
+    @endforeach
+</form>
+
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 p-3 mb-3 flex flex-wrap items-center gap-3">
+        <label class="flex items-center gap-2 text-sm text-gray-700">
+            <input type="checkbox" id="cmCheckAll" class="rounded border-gray-300">
+            انتخاب همه‌ی این صفحه
+        </label>
+
+        <select name="action" form="cmBulkForm" required
+                class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">عملیات…</option>
+            <option value="approve">تأیید</option>
+            <option value="pending">بازگرداندن به «در انتظار»</option>
+            <option value="spam">علامت‌گذاری اسپم</option>
+            <option value="delete">حذف</option>
+        </select>
+
+        <label class="flex items-center gap-2 text-sm text-gray-700">
+            <input type="checkbox" name="all" value="1" id="cmAll" form="cmBulkForm" class="rounded border-gray-300">
+            روی همه‌ی <strong>{{ number_format($comments->total()) }}</strong> نتیجه‌ی این فیلتر (نه فقط این صفحه)
+        </label>
+
+        <button type="submit" form="cmBulkForm"
+                class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded-lg transition"
+                onclick="return confirm('مطمئنی؟ این عملیات روی دیدگاه‌های انتخاب‌شده اجرا می‌شود.')">
+            اجرا
+        </button>
+</div>
+
 <div class="bg-white rounded-xl shadow-sm border border-gray-100 divide-y divide-gray-50">
     @forelse($comments as $comment)
         <div class="flex items-start gap-4 px-5 py-4 hover:bg-gray-50 transition">
+
+            <input type="checkbox" name="ids[]" value="{{ $comment->id }}" form="cmBulkForm"
+                   class="cm-row-check mt-2 rounded border-gray-300">
 
             {{-- آواتار --}}
             <div class="flex-shrink-0 w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-sm font-bold text-gray-600">
@@ -92,10 +138,16 @@
                         <span class="text-xs text-gray-400">{{ $comment->author_email }}</span>
                     @endif
                     @if($comment->post)
-                        <span class="text-gray-300 text-xs">در</span>
+                        <span class="text-gray-300 text-xs">در نوشته</span>
                         <a href="{{ route('admin.posts.show', $comment->post) }}"
                            class="text-xs text-blue-600 hover:underline truncate max-w-[200px]">
                             {{ $comment->post->title }}
+                        </a>
+                    @elseif($comment->page)
+                        <span class="text-gray-300 text-xs">در برگه</span>
+                        <a href="{{ route('admin.pages.edit', $comment->page) }}"
+                           class="text-xs text-blue-600 hover:underline truncate max-w-[200px]">
+                            {{ $comment->page->title }}
                         </a>
                     @endif
                     <span class="mr-auto text-xs text-gray-400">{{ $comment->created_at->diffForHumans() }}</span>
@@ -180,5 +232,27 @@
         {{ $comments->links() }}
     </div>
 @endif
+
+<script>
+    // تیک «انتخاب همه‌ی این صفحه» + وقتی «همه‌ی نتایج فیلتر» فعال است، تیک‌های
+    // تکی بی‌معنا می‌شوند (سمت سرور هم نادیده گرفته می‌شوند) پس غیرفعال می‌شوند.
+    (function () {
+        var all  = document.getElementById('cmAll');
+        var head = document.getElementById('cmCheckAll');
+        var rows = function () { return document.querySelectorAll('.cm-row-check'); };
+
+        if (head) {
+            head.addEventListener('change', function () {
+                rows().forEach(function (c) { c.checked = head.checked; });
+            });
+        }
+        if (all) {
+            all.addEventListener('change', function () {
+                rows().forEach(function (c) { c.disabled = all.checked; });
+                if (head) head.disabled = all.checked;
+            });
+        }
+    })();
+</script>
 
 @endsection

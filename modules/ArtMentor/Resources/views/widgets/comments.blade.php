@@ -138,7 +138,7 @@
     {{-- فرم ارسال (تصمیم کاربر: لیست + فرم). route('comments.store') میدل‌ور auth دارد.
          برگه: `pages.is_commentable` پیش‌فرض false است، پس برگه‌های موجود بعد از آپدیت
          ناگهان فرم نمی‌گیرند (قانون ۴.۱۱.۲). --}}
-    @if($pbCmOwner && $pbCmOwner->is_commentable)
+    @if($pbCmOwner && $pbCmOwner->is_commentable && \App\Support\CommentSettings::allowed())
         @auth
             <form action="{{ route('comments.store') }}" method="POST" class="mt-4">
                 @csrf

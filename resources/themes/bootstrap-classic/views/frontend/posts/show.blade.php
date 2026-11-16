@@ -145,7 +145,7 @@
             <p class="text-muted">هنوز دیدگاهی ثبت نشده — اولین نفر باشید.</p>
         @endforelse
 
-        @if($post->is_commentable)
+        @if($post->is_commentable && \App\Support\CommentSettings::allowed())
             @auth
                 <form action="{{ route('comments.store') }}" method="POST" class="mt-4">
                     @csrf

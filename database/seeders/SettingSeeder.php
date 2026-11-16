@@ -17,7 +17,9 @@ class SettingSeeder extends Seeder
             ['key' => 'admin_email',      'value' => 'admin@techblog.ir',                    'type' => 'string',  'group' => 'general', 'description' => 'ایمیل مدیر'],
             ['key' => 'posts_per_page',   'value' => '12',                                   'type' => 'integer', 'group' => 'general', 'description' => 'تعداد پست در هر صفحه'],
             ['key' => 'allow_comments',   'value' => '1',                                    'type' => 'boolean', 'group' => 'general', 'description' => 'اجازه ارسال دیدگاه'],
-            ['key' => 'comment_moderation', 'value' => '1',                                  'type' => 'boolean', 'group' => 'general', 'description' => 'تأیید دیدگاه قبل از نمایش'],
+            // ۲۰۲۶-۱۱-۱۶ — کلید عوض شد: صفحه‌ی تنظیمات ادمین `require_comment_approval` ذخیره می‌کند،
+            // نه `comment_moderation`. سیدر قدیمی کلیدی می‌نوشت که هیچ‌جا خوانده نمی‌شد.
+            ['key' => 'require_comment_approval', 'value' => '1',                            'type' => 'boolean', 'group' => 'general', 'description' => 'تأیید دیدگاه قبل از نمایش'],
 
             // SEO
             ['key' => 'meta_title',       'value' => 'تک‌بلاگ — آموزش برنامه‌نویسی و فناوری', 'type' => 'string', 'group' => 'seo', 'description' => 'عنوان متا پیش‌فرض'],

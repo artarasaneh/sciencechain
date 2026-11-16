@@ -16,25 +16,7 @@ class CommentController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = Comment::with(['post:id,title,slug', 'user:id,name,email'])
-            ->latest();
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->get('status'));
-        }
-
-        if ($request->filled('post_id')) {
-            $query->where('post_id', (int) $request->get('post_id'));
-        }
-
-        if ($request->filled('search')) {
-            $keyword = $request->get('search');
-            $query->where(function ($q) use ($keyword) {
-                $q->where('content', 'LIKE', "%{$keyword}%")
-                  ->orWhere('author_name', 'LIKE', "%{$keyword}%")
-                  ->orWhere('author_email', 'LIKE', "%{$keyword}%");
-            });
-        }
+        $query = $this->filtered($request)->with(['post:id,title,slug', 'page:id,title,slug', 'user:id,name,email']);
 
         $comments     = $query->paginate(20)->withQueryString();
         $pendingCount = Comment::pending()->count();
@@ -46,12 +28,98 @@ class CommentController extends Controller
     }
 
     /**
+     * کوئری فیلترشده‌ی لیست — منبع واحد برای نمایش و برای «انتخاب همه‌ی نتایج»
+     * در عملیات گروهی، تا این دو هیچ‌وقت از هم واگرا نشوند.
+     *
+     * ۲۰۲۶-۱۱-۱۶ — فیلتر `type` اضافه شد چون دیدگاه برگه‌ها از این لیست
+     * قابل‌تشخیص نبود (ستون «در» خالی می‌ماند).
+     */
+    private function filtered(Request $request): \Illuminate\Database\Eloquent\Builder
+    {
+        $query = Comment::query()->latest();
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->get('status'));
+        }
+
+        if ($request->filled('post_id')) {
+            $query->where('post_id', (int) $request->get('post_id'));
+        }
+
+        if (($type = $request->get('type')) === 'posts') {
+            $query->whereNotNull('post_id');
+        } elseif ($type === 'pages') {
+            $query->whereNotNull('page_id');
+        }
+
+        if ($request->filled('search')) {
+            $keyword = $request->get('search');
+            $query->where(function ($q) use ($keyword) {
+                $q->where('content', 'LIKE', "%{$keyword}%")
+                  ->orWhere('author_name', 'LIKE', "%{$keyword}%")
+                  ->orWhere('author_email', 'LIKE', "%{$keyword}%");
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * عملیات گروهی روی دیدگاه‌ها — ۲۰۲۶-۱۱-۱۶.
+     *
+     * بدون این، تأیید یک دسته‌ی بزرگ (مثلاً هزاران دیدگاه در انتظار) عملاً ممکن
+     * نبود: پنل فقط دکمه‌ی تک‌تک داشت و هر صفحه ۲۰ ردیف است.
+     *
+     * دو حالت: idهای تیک‌خورده، یا `all=1` که **همه‌ی نتایج فیلتر فعلی** را
+     * می‌گیرد (نه فقط صفحه‌ی جاری) — عمداً همان کوئری `filtered()` استفاده
+     * می‌شود تا چیزی که کاربر می‌بیند با چیزی که عمل می‌شود یکی باشد.
+     */
+    public function bulk(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'action' => ['required', 'in:approve,spam,pending,delete'],
+            'ids'    => ['array'],
+            'ids.*'  => ['integer'],
+            'all'    => ['nullable', 'boolean'],
+        ], [
+            'action.required' => 'عملیات مشخص نیست.',
+            'action.in'       => 'عملیات نامعتبر است.',
+        ]);
+
+        $query = $request->boolean('all')
+            ? $this->filtered($request)
+            : Comment::whereIn('id', $data['ids'] ?? []);
+
+        if (! $request->boolean('all') && empty($data['ids'])) {
+            return back()->with('error', 'هیچ دیدگاهی انتخاب نشده بود.');
+        }
+
+        $count = (clone $query)->count();
+
+        if ($data['action'] === 'delete') {
+            $query->delete();   // soft delete — مثل دکمه‌ی تکیِ همین صفحه
+            $msg = sprintf('%d دیدگاه حذف شد.', $count);
+        } else {
+            // 🐛 نام عملیات با مقدار ستون یکی نیست: `approve` در برابر `approved`.
+            // بدون این نگاشت، `status` مقدار نامعتبر `approve` می‌گرفت (تست گرفت).
+            $status = ['approve' => 'approved', 'spam' => 'spam', 'pending' => 'pending'][$data['action']];
+            $label  = ['approve' => 'تأیید', 'spam' => 'اسپم', 'pending' => 'در انتظار تأیید'][$data['action']];
+
+            $query->update(['status' => $status]);
+            $msg = sprintf('%d دیدگاه %s شد.', $count, $label);
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    /**
      * نمایش کامنت با پست مربوطه و پاسخ‌ها
      */
     public function show(Comment $comment): View
     {
         $comment->load([
             'post:id,title,slug',
+            'page:id,title,slug',
             'user:id,name,email,avatar',
             'parent.user:id,name',
             'replies.user:id,name',

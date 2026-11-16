@@ -198,6 +198,9 @@ Route::prefix('admin')
             ->name('comments.approve');
         Route::post('comments/{comment}/spam', [AdminCommentController::class, 'markAsSpam'])
             ->name('comments.spam');
+        // عملیات گروهی (تأیید/اسپم/در انتظار/حذف) — قبل از resource تا {comment} آن را نبلعد
+        Route::post('comments/bulk', [AdminCommentController::class, 'bulk'])
+            ->name('comments.bulk');
         Route::resource('comments', AdminCommentController::class)
             ->except(['create', 'store']);
 

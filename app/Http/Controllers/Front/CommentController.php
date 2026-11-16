@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use App\Models\Page;
 use App\Models\Post;
+use App\Support\CommentSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -21,6 +22,11 @@ class CommentController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // کلید اصلی «تنظیمات ‹ عمومی ‹ اجازه ارسال دیدگاه» (تا ۲۰۲۶-۱۱-۱۶ بی‌اثر بود)
+        if (! CommentSettings::allowed()) {
+            return back()->withErrors(['content' => 'ارسال دیدگاه در این سایت غیرفعال است.']);
+        }
+
         $data = $request->validate([
             'post_id'   => ['nullable', 'integer', 'exists:posts,id', 'required_without:page_id'],
             'page_id'   => ['nullable', 'integer', 'exists:pages,id', 'required_without:post_id'],
@@ -73,12 +79,15 @@ class CommentController extends Controller
             'author_name'  => $user->display_name ?? $user->name,
             'author_email' => $user->email,
             'content'      => $data['content'],
-            'status'       => 'pending',
+            // «نیاز به تأیید دیدگاه» (پیش‌فرض روشن ⇒ همان رفتار قبلی: pending)
+            'status'       => CommentSettings::initialStatus(),
             'ip_address'   => $request->ip(),
         ]);
 
         return redirect()
             ->to(($isPost ? route('blog.show', $target->slug) : route('page.show', $target->slug)) . '#comments')
-            ->with('success', 'دیدگاه شما با موفقیت ثبت شد و پس از تأیید نمایش داده می‌شود.');
+            ->with('success', CommentSettings::needsApproval()
+                ? 'دیدگاه شما با موفقیت ثبت شد و پس از تأیید نمایش داده می‌شود.'
+                : 'دیدگاه شما ثبت شد.');
     }
 }
