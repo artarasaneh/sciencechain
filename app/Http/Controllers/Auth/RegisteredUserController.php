@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\SpamGuard;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,16 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // ضد اسپم (۲۰۲۶-۱۱-۱۶): ثبت‌نام باز است، پس بدون این، ربات حساب می‌سازد
+        // و بعد از پشتِ لاگین دیدگاه اسپم می‌فرستد. (App\Support\SpamGuard)
+        if (SpamGuard::tripped($request)) {
+            return back()->withErrors(['email' => 'ثبت‌نام ناموفق بود. دوباره تلاش کنید.'], 'register');
+        }
+
+        if (! SpamGuard::captchaPassed($request)) {
+            return back()->withErrors(['captcha_answer' => 'پاسخ پرسش امنیتی درست نیست.'], 'register')->withInput();
+        }
+
         $request->validateWithBag('register', [
             'name'     => ['required', 'string', 'max:255'],
             'email'    => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],

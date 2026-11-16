@@ -118,12 +118,15 @@ Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
 Route::view('/faq', 'frontend.faq')->name('faq');
 
 // کامنت‌ها فقط برای کاربران لاگین‌شده
+// محدودیت نرخ (۲۰۲۶-۱۱-۱۶): لاگین به‌تنهایی کافی نبود — ثبت‌نام باز است، پس یک
+// ربات می‌توانست حساب بسازد و بدون سقف دیدگاه بفرستد.
 Route::post('/comments', [CommentController::class, 'store'])
-    ->middleware('auth')
+    ->middleware(['auth', 'throttle:10,1'])
     ->name('comments.store');
 
 // عضویت در خبرنامه — فقط جمع‌آوری ایمیل
 Route::post('/newsletter/subscribe', [NewsletterController::class, 'subscribe'])
+    ->middleware('throttle:10,1')
     ->name('newsletter.subscribe');
 
 // «عمومی ‹ پیغام کوکی» — ثبت ناشناس انتخاب رضایت کوکی (App\Support\CookieConsent)

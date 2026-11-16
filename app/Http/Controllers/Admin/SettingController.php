@@ -73,7 +73,7 @@ class SettingController extends Controller
         return [
             // general
             'site_name', 'site_description', 'site_logo', 'site_favicon',
-            'posts_per_page', 'allow_comments', 'require_comment_approval',
+            'posts_per_page', 'allow_comments', 'require_comment_approval', 'form_captcha_enabled',
             'maintenance_mode', 'admin_email',
 
             // seo

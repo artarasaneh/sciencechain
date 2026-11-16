@@ -5473,7 +5473,13 @@ if (!function_exists('pbRenderWidget')) {
                     $btnStyle = "width:100%;box-sizing:border-box;{$btnStyle}";
                 }
 
-                $html .= "<input type=\"hidden\" name=\"_widget_id\" value=\"" . htmlspecialchars($widgetId) . "\">"
+                // ضد اسپم (۲۰۲۶-۱۱-۱۶) — این فرم کاملاً عمومی است و تا امروز هیچ محافظی نداشت.
+                // honeypot با position:absolute پنهان می‌شود نه display:none (بعضی ربات‌ها
+                // فیلد display:none را رد می‌کنند). منطق: App\Support\SpamGuard
+                $html .= "<div aria-hidden=\"true\" style=\"position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden\">"
+                       . "<input type=\"text\" name=\"" . \App\Support\SpamGuard::HONEYPOT . "\" value=\"\" tabindex=\"-1\" autocomplete=\"off\"></div>"
+                       . "<input type=\"hidden\" name=\"" . \App\Support\SpamGuard::TIMESTAMP . "\" value=\"" . htmlspecialchars(\App\Support\SpamGuard::timestamp()) . "\">"
+                       . "<input type=\"hidden\" name=\"_widget_id\" value=\"" . htmlspecialchars($widgetId) . "\">"
                        . "<input type=\"hidden\" name=\"_to_email\" value=\"" . htmlspecialchars($toEmail) . "\">"
                        . "<input type=\"hidden\" name=\"_subject\" value=\"" . htmlspecialchars($subject) . "\">"
                        . "<div style=\"display:flex;justify-content:{$btnJustify};align-self:{$btnAlignSelf};margin-top:8px" . ($btnJustify === 'stretch' || $btnColW !== '' ? ';width:100%' : '') . "\">"

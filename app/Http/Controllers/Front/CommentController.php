@@ -7,6 +7,7 @@ use App\Models\Comment;
 use App\Models\Page;
 use App\Models\Post;
 use App\Support\CommentSettings;
+use App\Support\SpamGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -25,6 +26,16 @@ class CommentController extends Controller
         // کلید اصلی «تنظیمات ‹ عمومی ‹ اجازه ارسال دیدگاه» (تا ۲۰۲۶-۱۱-۱۶ بی‌اثر بود)
         if (! CommentSettings::allowed()) {
             return back()->withErrors(['content' => 'ارسال دیدگاه در این سایت غیرفعال است.']);
+        }
+
+        // ضد اسپم: honeypot + تله‌ی زمانی. عمداً ساکت و با پیام عمومی — به ربات
+        // نمی‌گوییم کدام لایه گرفتش. (App\Support\SpamGuard)
+        if (SpamGuard::tripped($request)) {
+            return back()->withErrors(['content' => 'ارسال دیدگاه ناموفق بود. دوباره تلاش کنید.']);
+        }
+
+        if (! SpamGuard::captchaPassed($request)) {
+            return back()->withErrors(['captcha_answer' => 'پاسخ پرسش امنیتی درست نیست.'])->withInput();
         }
 
         $data = $request->validate([

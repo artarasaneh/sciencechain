@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
 use App\Models\NewsletterSubscriber;
+use App\Support\SpamGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -14,6 +15,12 @@ class NewsletterController extends Controller
      */
     public function subscribe(Request $request): JsonResponse
     {
+        // ضد اسپم: ربات‌های جمع‌کننده‌ی ایمیل هدف رایج این فرم‌اند.
+        // پاسخ عمداً شبیه موفقیت است تا ربات نفهمد گرفته شده (و دوباره تلاش نکند).
+        if (SpamGuard::tripped($request) || ! SpamGuard::captchaPassed($request)) {
+            return response()->json(['success' => true, 'message' => 'با موفقیت در خبرنامه عضو شدید.']);
+        }
+
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
         ], [

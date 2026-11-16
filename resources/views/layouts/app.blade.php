@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="format-detection" content="telephone=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- مُهر زمان امضاشده‌ی ضد اسپم برای فرم‌هایی که مارک‌آپشان در Blade نیست
+         (خبرنامه، فرم‌های آرت‌منتور) و با JS ارسال می‌شوند — App\Support\SpamGuard --}}
+    <meta name="spam-ts" content="{{ \App\Support\SpamGuard::timestamp() }}">
     <title>@yield('title', site_name())</title>
     @stack('head')
     <link rel="icon" type="image/png" href="{{ theme_asset('images/favicon.png') }}">

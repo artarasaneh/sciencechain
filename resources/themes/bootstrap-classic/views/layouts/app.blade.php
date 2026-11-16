@@ -41,6 +41,9 @@
     <meta name="viewport" content="{{ $bsNoResponsive ? 'width=' . $bsSiteWidth : 'width=device-width, initial-scale=1' }}">
     <meta name="format-detection" content="telephone=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- مُهر زمان امضاشده‌ی ضد اسپم برای فرم‌هایی که مارک‌آپشان در Blade نیست
+         (خبرنامه، فرم‌های آرت‌منتور) و با JS ارسال می‌شوند — App\Support\SpamGuard --}}
+    <meta name="spam-ts" content="{{ \App\Support\SpamGuard::timestamp() }}">
     @php
         // ۲۰۲۶-۱۱-۰۹ سئو فاز ۲: صفحه‌ی ۲+ بایگانی‌ها پسوند «صفحه N» می‌گیرد (App\Support\ArchiveSeo)؛ محتوای section از قبل e() شده
         // ماژول سئو (فاز ۴b): قالب عنوان/توضیحات — فقط وقتی کاربر قالب/جداکننده را عوض کرده؛ وگرنه null ⇒ همین عنوان هسته

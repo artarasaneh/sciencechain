@@ -11,7 +11,10 @@ use Modules\ArtMentor\Http\Controllers\PostBuilderController;
 // فرم‌های ArtMentor — بدون CSRF middleware مجزا (از طریق JS با هدر
 // X-CSRF-Token ارسال می‌شود؛ توسط middleware استاندارد web پذیرفته می‌شود)
 // -------------------------------------------------------------------------
-Route::post('/form-submit', [FormSubmitController::class, 'submit'])->name('form.submit');
+// ضد اسپم (۲۰۲۶-۱۱-۱۶): مسیر عمومی و بدون احراز هویت
+Route::post('/form-submit', [FormSubmitController::class, 'submit'])
+    ->middleware('throttle:5,1')
+    ->name('form.submit');
 
 // -------------------------------------------------------------------------
 // ⚠️ امنیتی (۲۰۲۶-۱۰-۰۴): این بلوک قبلاً هیچ middleware احراز هویتی

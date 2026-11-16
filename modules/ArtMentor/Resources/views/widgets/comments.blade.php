@@ -142,6 +142,7 @@
         @auth
             <form action="{{ route('comments.store') }}" method="POST" class="mt-4">
                 @csrf
+                @include('partials._spam_fields')
                 <input type="hidden" name="{{ $pbCmKey }}" value="{{ $pbCmOwner->id }}">
                 {{-- 🐛 ۲۰۲۶-۱۱-۱۶ (تست گرفت): `@error` به `$errors` تکیه می‌کند که فقط میدل‌ور
                      `web` به ویو share می‌کند. این ویجت از `pbRenderWidget()` رندر می‌شود و می‌تواند

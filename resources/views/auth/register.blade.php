@@ -13,6 +13,7 @@
 
                     <form method="POST" action="{{ route('register') }}">
                         @csrf
+                        @include('partials._spam_fields')
 
                         <div class="form-group">
                             <label for="signup-name">نام</label>

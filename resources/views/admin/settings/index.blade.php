@@ -116,6 +116,19 @@
                                 </div>
                             </label>
 
+                            {{-- ۲۰۲۶-۱۱-۱۶ — کپچای فرم‌ها (App\Support\SpamGuard). پیش‌فرض خاموش:
+                                 honeypot و تله‌ی زمانی همیشه فعال و نامرئی‌اند؛ کپچا اصطکاک واقعی دارد. --}}
+                            <label class="flex items-center gap-3 cursor-pointer">
+                                <input type="hidden" name="settings[form_captcha_enabled]" value="0">
+                                <input type="checkbox" name="settings[form_captcha_enabled]" value="1"
+                                       class="w-4 h-4 text-blue-600 rounded border-gray-300"
+                                       {{ ($grouped['general']['form_captcha_enabled'] ?? false) ? 'checked' : '' }}>
+                                <div>
+                                    <span class="text-sm font-medium text-gray-700">کپچای فرم‌ها</span>
+                                    <p class="text-xs text-gray-400">یک پرسش ساده‌ی ریاضی در فرم دیدگاه و ثبت‌نام. فیلتر نامرئی ضد ربات همیشه فعال است؛ این را وقتی روشن کن که اسپم از آن رد شد</p>
+                                </div>
+                            </label>
+
                             <label class="flex items-center gap-3 cursor-pointer">
                                 <input type="hidden" name="settings[maintenance_mode]" value="0">
                                 <input type="checkbox" name="settings[maintenance_mode]" value="1"

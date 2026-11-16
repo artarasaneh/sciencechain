@@ -20,6 +20,8 @@ class SettingSeeder extends Seeder
             // ۲۰۲۶-۱۱-۱۶ — کلید عوض شد: صفحه‌ی تنظیمات ادمین `require_comment_approval` ذخیره می‌کند،
             // نه `comment_moderation`. سیدر قدیمی کلیدی می‌نوشت که هیچ‌جا خوانده نمی‌شد.
             ['key' => 'require_comment_approval', 'value' => '1',                            'type' => 'boolean', 'group' => 'general', 'description' => 'تأیید دیدگاه قبل از نمایش'],
+            // ۲۰۲۶-۱۱-۱۶ — کپچا پیش‌فرض خاموش: honeypot و تله‌ی زمانی نامرئی‌اند و برای اکثر سایت‌ها کافی‌اند
+            ['key' => 'form_captcha_enabled', 'value' => '0',                                'type' => 'boolean', 'group' => 'general', 'description' => 'کپچای ریاضی فرم‌های عمومی'],
 
             // SEO
             ['key' => 'meta_title',       'value' => 'تک‌بلاگ — آموزش برنامه‌نویسی و فناوری', 'type' => 'string', 'group' => 'seo', 'description' => 'عنوان متا پیش‌فرض'],

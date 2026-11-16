@@ -62,7 +62,14 @@ window.newsletterSubscribe = function (event) {
             'Accept': 'application/json',
             'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email: emailInput ? emailInput.value : '' }),
+        body: JSON.stringify({
+            email: emailInput ? emailInput.value : '',
+            // ضد اسپم (App\Support\SpamGuard): مُهر زمان از متای صفحه، و honeypot
+            // اگر مارک‌آپ ویجت داشته باشد. مارک‌آپ این فرم در دیتابیس ویجت ذخیره
+            // شده، نه در Blade، پس نمی‌شد partial را داخلش include کرد.
+            _ts: document.querySelector('meta[name="spam-ts"]')?.content || '',
+            website: form.querySelector('input[name="website"]')?.value || '',
+        }),
     })
         .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
         .then(({ ok, data }) => {

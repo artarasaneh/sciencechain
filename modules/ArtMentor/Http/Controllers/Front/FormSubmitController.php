@@ -3,6 +3,7 @@
 namespace Modules\ArtMentor\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
+use App\Support\SpamGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -19,6 +20,16 @@ class FormSubmitController extends Controller
      */
     public function submit(Request $request): JsonResponse
     {
+        // ضد اسپم (۲۰۲۶-۱۱-۱۶): این مسیر کاملاً عمومی است و تا امروز هیچ محافظی
+        // نداشت — در عمل بازترین فرم سایت. پاسخ عمداً شبیه موفقیت است تا ربات
+        // نفهمد گرفته شده و دوباره تلاش نکند. (App\Support\SpamGuard)
+        if (SpamGuard::tripped($request) || ! SpamGuard::captchaPassed($request)) {
+            return response()->json([
+                'success' => true,
+                'message' => 'پیام شما با موفقیت ارسال شد.',
+            ]);
+        }
+
         // فیلدهای سیستمی را جدا کن
         $widgetId = $request->input('_widget_id', '');
         $toEmail  = $request->input('_to_email', '');
@@ -38,7 +49,10 @@ class FormSubmitController extends Controller
         }
 
         // همه فیلدهای غیر سیستمی را جمع‌آوری کن
-        $fields = collect($request->except(['_widget_id', '_to_email', '_subject', '_token']))
+        $fields = collect($request->except([
+            '_widget_id', '_to_email', '_subject', '_token',
+            SpamGuard::HONEYPOT, SpamGuard::TIMESTAMP, 'captcha_id', 'captcha_answer',
+        ]))
             ->filter(fn ($v) => $v !== null && $v !== '')
             ->toArray();
 

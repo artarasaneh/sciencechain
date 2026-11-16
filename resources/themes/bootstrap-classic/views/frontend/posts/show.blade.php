@@ -149,6 +149,7 @@
             @auth
                 <form action="{{ route('comments.store') }}" method="POST" class="mt-4">
                     @csrf
+                    @include('partials._spam_fields')
                     <input type="hidden" name="post_id" value="{{ $post->id }}">
                     <div class="mb-3">
                         <label class="form-label small">دیدگاه شما</label>
