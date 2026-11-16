@@ -10,6 +10,12 @@ $loopTemplateContainers = pbCollectLoopTemplateContainers($allContainers);
 $cssSourceContainers    = array_merge($allContainers, $loopTemplateContainers);
 $responsiveCss = pbBuildResponsiveCss($cssSourceContainers);
 $customCss     = pbBuildCustomCss($cssSourceContainers);
+
+// ۲۰۲۶-۱۱-۱۶ — ویجت «دیدگاه‌ها» باید بداند روی کدام برگه است. عمداً از
+// request()->attributes می‌رود، نه از $loopRecord: یک source تازه در loopRecord
+// باعث می‌شد هر ویجتی که `dynamicSource` ست‌شده دارد lookup پویا کند و متن ثابتش
+// خالی شود (۶۴ برگه‌ی زنده). renderContainer() یک تابع ساده است و $page را نمی‌بیند.
+request()->attributes->set('pb_current_page', $page);
 @endphp
 
 @extends('frontend.layouts.app')

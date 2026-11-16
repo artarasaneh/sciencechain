@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Category;
 use App\Models\Comment;
+use App\Models\Page;
 use App\Models\Post;
 use App\Support\DemoCommentContent;
 use Carbon\CarbonImmutable;
@@ -11,12 +12,16 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 
 /**
- * ساخت دیدگاه‌های ساختگی برای نوشته‌ها — ۲۰۲۶-۱۱-۱۶.
+ * ساخت دیدگاه‌های ساختگی برای نوشته‌ها و برگه‌ها — ۲۰۲۶-۱۱-۱۶.
  *
  * ── چه می‌کند ───────────────────────────────────────────────────────────────
  * برای هر نوشته‌ی منتشرشده ۱ تا ۵ دیدگاه مهمان با نام خیالی، متن متناسب با
  * دسته‌ی نوشته و تاریخِ تصادفیِ **بعد از تاریخ انتشار** می‌سازد و وضعیتشان را
  * `approved` می‌گذارد تا روی سایت دیده شوند.
+ *
+ * با `--pages` همین کار روی برگه‌ها انجام می‌شود (ستون افزایشی
+ * `comments.page_id`؛ مبنای تاریخ `created_at` چون برگه `published_at` ندارد،
+ * و مخزن متن فقط عمومی است چون برگه دسته‌بندی ندارد).
  *
  * ── ⚠️ ماهیت داده ──────────────────────────────────────────────────────────
  * این دیدگاه‌ها **واقعی نیستند**. نام‌ها خیالی‌اند و هیچ‌کدام به ردیفی در
@@ -43,19 +48,24 @@ class SeedDemoComments extends Command
         {--limit= : فقط روی این تعداد نوشته‌ی اول کار کن}
         {--slug=* : فقط این اسلاگ‌ها (قابل تکرار)}
         {--category= : فقط نوشته‌های این دسته (id یا slug)}
+        {--pages : به‌جای نوشته‌ها روی برگه‌ها کار کن (ستون comments.page_id)}
         {--with-existing : روی نوشته‌هایی که از قبل دیدگاه دارند هم بگذار}
         {--reply-chance=25 : درصد احتمال اینکه هر دیدگاه یک پاسخ بگیرد}
         {--days-after=3 : کمترین فاصله‌ی دیدگاه از تاریخ انتشار (روز)}
         {--seed= : بذر تصادفی برای خروجی تکرارپذیر}
-        {--enable-commentable : ستون is_commentable نوشته‌های هدف را هم روشن کن}
+        {--enable-commentable : ستون is_commentable هدف‌ها را هم روشن کن}
         {--purge : به‌جای ساخت، دیدگاه‌های ساخته‌شده با همین دستور را حذف کن}
         {--write : واقعاً در دیتابیس بنویس (بدون این فقط گزارش می‌دهد)}';
 
-    protected $description = 'دیدگاه‌های ساختگی برای نوشته‌ها می‌سازد (پیش‌فرض: فقط گزارش)';
+    protected $description = 'دیدگاه‌های ساختگی برای نوشته‌ها/برگه‌ها می‌سازد (پیش‌فرض: فقط گزارش)';
+
+    /** روی برگه‌ها کار می‌کنیم؟ (‎--pages‎) */
+    private bool $onPages = false;
 
     public function handle(): int
     {
-        $write = (bool) $this->option('write');
+        $write         = (bool) $this->option('write');
+        $this->onPages = (bool) $this->option('pages');
 
         if ($this->option('purge')) {
             return $this->purge($write);
@@ -74,15 +84,16 @@ class SeedDemoComments extends Command
             mt_srand((int) $seed);
         }
 
-        $posts = $this->targetPosts();
+        $posts = $this->onPages ? $this->targetPages() : $this->targetPosts();
+        $noun  = $this->onPages ? 'برگه' : 'نوشته';
 
         if ($posts->isEmpty()) {
-            $this->warn('هیچ نوشته‌ای با این فیلترها پیدا نشد.');
+            $this->warn(sprintf('هیچ %s‌ای با این فیلترها پیدا نشد.', $noun));
 
             return self::SUCCESS;
         }
 
-        $this->line(sprintf('نوشته‌های هدف: %d', $posts->count()));
+        $this->line(sprintf('%s‌های هدف: %d', $noun, $posts->count()));
         $this->newLine();
 
         $now       = CarbonImmutable::now();
@@ -95,6 +106,7 @@ class SeedDemoComments extends Command
         $samples      = [];
 
         foreach ($posts as $post) {
+            // برگه `published_at` ندارد ⇒ مبنا تاریخ ساختش است
             $base = CarbonImmutable::parse($post->published_at ?? $post->created_at);
             $from = $base->addDays($daysAfter);
 
@@ -105,7 +117,9 @@ class SeedDemoComments extends Command
                 continue;
             }
 
-            $pool  = DemoCommentContent::poolFor($post->category?->name);
+            $pool  = $this->onPages
+                ? DemoCommentContent::pagePool()
+                : DemoCommentContent::poolFor($post->category?->name);
             $count = random_int($min, $max);
 
             if ($count === 0) {
@@ -157,23 +171,26 @@ class SeedDemoComments extends Command
         }
 
         if ($write && $this->option('enable-commentable')) {
-            $enabled = Post::whereIn('id', $posts->pluck('id'))->where('is_commentable', false)
+            $model   = $this->onPages ? Page::class : Post::class;
+            $enabled = $model::whereIn('id', $posts->pluck('id'))->where('is_commentable', false)
                 ->update(['is_commentable' => true]);
-            $this->line(sprintf('is_commentable روشن شد روی %d نوشته.', $enabled));
+            $this->line(sprintf('is_commentable روشن شد روی %d %s.', $enabled, $noun));
         }
 
         if ($samples !== []) {
-            $this->table(['نوشته', 'نام', 'متن', 'تاریخ'], $samples);
+            $this->table([$noun, 'نام', 'متن', 'تاریخ'], $samples);
         }
 
         $this->newLine();
         $this->info(sprintf(
-            '%s %d دیدگاه + %d پاسخ روی %d نوشته (%d نوشته‌ی خیلی تازه رد شد).',
+            '%s %d دیدگاه + %d پاسخ روی %d %s (%d %s‌ی خیلی تازه رد شد).',
             $write ? 'ساخته شد:' : '[dry-run] ساخته می‌شود:',
             $madeComments,
             $madeReplies,
             $posts->count() - $skipped,
+            $noun,
             $skipped,
+            $noun,
         ));
 
         if (! $write) {
@@ -243,20 +260,73 @@ class SeedDemoComments extends Command
     }
 
     /**
+     * برگه‌های هدف — ۲۰۲۶-۱۱-۱۶.
+     *
+     * برگه دسته‌بندی ندارد، پس ‎--category‎ اینجا بی‌اثر است (قانون ۴.۵: چیزی
+     * که داده‌ی پشتیبان ندارد، ساختگی ساخته نمی‌شود).
+     *
+     * @return Collection<int, Page>
+     */
+    private function targetPages(): Collection
+    {
+        $query = Page::query()
+            ->where('status', 'published')
+            ->select('id', 'slug', 'created_at', 'is_commentable')
+            // برگه‌های سیستمی آرت‌منتور (__header__، __loop-item-…__) — در فرانت ۴۰۴
+            ->whereRaw("substr(slug, 1, 2) <> '__'")
+            // قالب/سربرگ/پاورقی: محتوایشان روی همه‌ی صفحات تکرار می‌شود، دیدگاه آنجا بی‌معناست
+            // (همان منبع واحدی که SitemapController برای کنار گذاشتنشان استفاده می‌کند)
+            ->whereKeyNot(array_values(array_unique(array_merge(
+                \App\Support\PageSeo::nonIndexableIds(),
+                \App\Support\PatternPage::sitePartIds(),
+                $this->archiveTemplateIds(),
+            ))));
+
+        if ($slugs = $this->option('slug')) {
+            $query->whereIn('slug', $slugs);
+        }
+
+        if (! $this->option('with-existing')) {
+            $query->whereDoesntHave('comments');
+        }
+
+        $query->orderBy('id');
+
+        if (($limit = $this->option('limit')) !== null) {
+            $query->limit((int) $limit);
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * شناسه‌ی «قالب بایگانی دسته» (در PageSeo::nonIndexableIds نیست).
+     *
+     * @return int[]
+     */
+    private function archiveTemplateIds(): array
+    {
+        $v = (string) \App\Models\Setting::get('bootstrap_theme_blog_archive_template', '');
+
+        return preg_match('/^page:(\d+)$/', $v, $m) ? [(int) $m[1]] : [];
+    }
+
+    /**
      * ساخت یک ردیف دیدگاه با تاریخ دلخواه.
      *
      * نکته: `created_at`/`updated_at` قبل از `save()` ست می‌شوند، پس Eloquent
      * رویشان نمی‌نویسد — ولی رخداد `saved` همچنان شلیک می‌شود و
      * `PageCacheInvalidationProvider` کش صفحه‌ی مهمان را باطل می‌کند.
      */
-    private function makeComment(int $postId, ?int $parentId, string $name, string $text, CarbonImmutable $at): Comment
+    private function makeComment(int $ownerId, ?int $parentId, string $name, string $text, CarbonImmutable $at): Comment
     {
         $comment = new Comment([
-            'post_id'      => $postId,
+            'post_id'      => $this->onPages ? null : $ownerId,
+            'page_id'      => $this->onPages ? $ownerId : null,
             'user_id'      => null,
             'parent_id'    => $parentId,
             'author_name'  => $name,
-            'author_email' => DemoCommentContent::emailFor($name, $postId),
+            'author_email' => DemoCommentContent::emailFor($name, $ownerId),
             'content'      => $text,
             'status'       => 'approved',
             'ip_address'   => DemoCommentContent::markerIp(),

@@ -236,3 +236,81 @@ test('the widget is wired into the editor: element tile and settings panel', fun
     expect($editor)->toContain('data-widget-type="comments"')
         ->toContain("@include('artmentor::partials.widget-settings.comments')");
 });
+
+/**
+ * ─── دیدگاه برای برگه‌ها (۲۰۲۶-۱۱-۱۶) ───────────────────────────────────────
+ *
+ * ستون افزایشی `comments.page_id` (تصمیم کاربر؛ دلیلش در migration). برگه عمداً
+ * از `request()->attributes` می‌آید نه `$loopRecord` — چون source تازه در
+ * loopRecord روی ۶۴ برگه‌ی زنده‌ی آرت‌منتور اثر می‌گذاشت.
+ */
+function cwPage(bool $commentable = false): Page
+{
+    return Page::create([
+        'title'          => 'برگه‌ی تست دیدگاه',
+        'slug'           => 'cw-page',
+        'content'        => '',
+        'status'         => 'published',
+        'is_commentable' => $commentable,
+    ]);
+}
+
+function cwRenderPage(Page $page, array $content = []): string
+{
+    request()->attributes->set('pb_current_page', $page);
+
+    try {
+        return pbRenderWidget(
+            ['id' => 'w_cwp', 'type' => 'widget', 'widget' => 'comments', 'content' => $content, 'style' => [], 'advanced' => []],
+            null,
+            null,
+        );
+    } finally {
+        request()->attributes->remove('pb_current_page');
+    }
+}
+
+test('a page comment is stored on page_id and never on post_id', function () {
+    $page = cwPage();
+    Comment::create(['page_id' => $page->id, 'author_name' => 'سارا نجفی', 'content' => 'دیدگاه برگه', 'status' => 'approved']);
+
+    $row = Comment::first();
+
+    expect($row->post_id)->toBeNull()
+        ->and($row->page_id)->toBe($page->id)
+        ->and($row->page->slug)->toBe('cw-page')
+        ->and($page->comments()->count())->toBe(1);
+});
+
+test('the widget renders the comments of the current page', function () {
+    $page = cwPage();
+    Comment::create(['page_id' => $page->id, 'author_name' => 'سارا نجفی', 'content' => 'دیدگاه روی برگه', 'status' => 'approved']);
+
+    expect(cwRenderPage($page))->toContain('دیدگاه روی برگه')->toContain('سارا نجفی')->toContain('(۱)');
+});
+
+test('post comments and page comments never leak into each other', function () {
+    $post = cwPost();
+    $page = cwPage();
+    cwComment($post, 'فقط مال نوشته');
+    Comment::create(['page_id' => $page->id, 'author_name' => 'ن', 'content' => 'فقط مال برگه', 'status' => 'approved']);
+
+    expect(cwRender($post))->toContain('فقط مال نوشته')->not->toContain('فقط مال برگه')
+        ->and(cwRenderPage($page))->toContain('فقط مال برگه')->not->toContain('فقط مال نوشته');
+});
+
+test('the page form follows pages.is_commentable, which defaults to off', function () {
+    $this->actingAs(User::factory()->create());
+
+    expect(cwPage()->is_commentable)->toBeFalsy()
+        ->and(cwRenderPage(cwPage()))->not->toContain('<form');
+
+    $page = Page::first();
+    $page->update(['is_commentable' => true]);
+
+    expect(cwRenderPage($page->fresh()))->toContain('<form')->toContain('name="page_id"');
+});
+
+test('with neither a post nor a page it still falls back to the sample', function () {
+    expect(cwRender(null))->toContain('دیدگاه نمونه');
+});

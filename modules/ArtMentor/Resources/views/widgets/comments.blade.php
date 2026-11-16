@@ -23,7 +23,15 @@
     هم‌ارز JS کانواس: js/widgets/comments.js
 --}}
 @php
+    // هدف این ویجت: نوشته‌ی جاری («قالب تک‌نوشته») یا — ۲۰۲۶-۱۱-۱۶ — برگه‌ی جاری.
+    // برگه عمداً از `request()->attributes` می‌آید نه از `$loopRecord`: اضافه‌کردن یک
+    // source تازه به loopRecord روی ۶۴ برگه‌ی زنده‌ی آرت‌منتور اثر می‌گذاشت (هر ویجتی
+    // که `dynamicSource` ست‌شده دارد شروع می‌کرد به lookup پویا و متن ثابتش خالی می‌شد).
+    // همان الگوی `ResponsiveImage::$spentMs` که به request()->attributes منتقل شد.
     $pbCmPost = (($loopRecord['source'] ?? '') === 'posts') ? ($loopRecord['model'] ?? null) : null;
+    $pbCmPage = $pbCmPost === null ? request()->attributes->get('pb_current_page') : null;
+    $pbCmOwner = $pbCmPost ?? $pbCmPage;
+    $pbCmKey   = $pbCmPost !== null ? 'post_id' : 'page_id';
 
     $pbCmTitle     = trim((string) ($content['title'] ?? 'دیدگاه‌ها'));
     $pbCmShowTitle = ($content['showTitle']   ?? true) ? true : false;
@@ -49,10 +57,10 @@
             : '';
     };
 
-    if ($pbCmPost) {
+    if ($pbCmOwner) {
         // کوئری مستقل از eager-loadِ PostController، چون ترتیب/سقف از تنظیمات همین ویجت می‌آید
         $pbCmQuery = \App\Models\Comment::query()
-            ->where('post_id', $pbCmPost->id)
+            ->where($pbCmKey, $pbCmOwner->id)
             ->where('status', 'approved')
             ->whereNull('parent_id')
             ->with(['user:id,name,display_name,avatar'])
@@ -63,7 +71,7 @@
                 ->with('user:id,name,display_name,avatar')->orderBy('created_at')]);
         }
 
-        $pbCmTotal = \App\Models\Comment::where('post_id', $pbCmPost->id)->where('status', 'approved')->count();
+        $pbCmTotal = \App\Models\Comment::where($pbCmKey, $pbCmOwner->id)->where('status', 'approved')->count();
 
         if ($pbCmLimit > 0) {
             $pbCmQuery->limit($pbCmLimit);
@@ -127,12 +135,14 @@
         <p class="text-muted">هنوز دیدگاهی ثبت نشده — اولین نفر باشید.</p>
     @endforelse
 
-    {{-- فرم ارسال (تصمیم کاربر: لیست + فرم). route('comments.store') میدل‌ور auth دارد. --}}
-    @if($pbCmPost && $pbCmPost->is_commentable)
+    {{-- فرم ارسال (تصمیم کاربر: لیست + فرم). route('comments.store') میدل‌ور auth دارد.
+         برگه: `pages.is_commentable` پیش‌فرض false است، پس برگه‌های موجود بعد از آپدیت
+         ناگهان فرم نمی‌گیرند (قانون ۴.۱۱.۲). --}}
+    @if($pbCmOwner && $pbCmOwner->is_commentable)
         @auth
             <form action="{{ route('comments.store') }}" method="POST" class="mt-4">
                 @csrf
-                <input type="hidden" name="post_id" value="{{ $pbCmPost->id }}">
+                <input type="hidden" name="{{ $pbCmKey }}" value="{{ $pbCmOwner->id }}">
                 {{-- 🐛 ۲۰۲۶-۱۱-۱۶ (تست گرفت): `@error` به `$errors` تکیه می‌کند که فقط میدل‌ور
                      `web` به ویو share می‌کند. این ویجت از `pbRenderWidget()` رندر می‌شود و می‌تواند
                      بیرون از آن زمینه هم صدا زده شود ⇒ «Undefined variable $errors» = ۵۰۰ واقعی.

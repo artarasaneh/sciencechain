@@ -26,6 +26,7 @@ class Page extends Model
         'featured_image',
         'template',
         'status',
+        'is_commentable',
         'meta_title',
         'meta_description',
         'order_column',
@@ -37,8 +38,9 @@ class Page extends Model
     protected function casts(): array
     {
         return [
-            'config'       => 'array',
-            'order_column' => 'integer',
+            'config'         => 'array',
+            'order_column'   => 'integer',
+            'is_commentable' => 'boolean',
         ];
     }
 
@@ -67,6 +69,19 @@ class Page extends Model
     public function sections(): HasMany
     {
         return $this->hasMany(PageSection::class)->orderBy('order_index');
+    }
+
+    /**
+     * دیدگاه‌های این برگه — ۲۰۲۶-۱۱-۱۶.
+     *
+     * ستون افزایشی `comments.page_id` (نه چندریختی) — دلیلش در خودِ migration
+     * `2026_11_16_000001_add_page_id_to_comments_table` نوشته شده.
+     *
+     * @return HasMany<Comment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
     }
 
     // -------------------------------------------------------------------------

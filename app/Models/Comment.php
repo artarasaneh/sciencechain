@@ -18,6 +18,7 @@ class Comment extends Model
      */
     protected $fillable = [
         'post_id',
+        'page_id',
         'user_id',
         'parent_id',
         'author_name',
@@ -47,6 +48,16 @@ class Comment extends Model
     public function post(): BelongsTo
     {
         return $this->belongsTo(Post::class);
+    }
+
+    /**
+     * برگه‌ای که این دیدگاه برای آن ارسال شده (۲۰۲۶-۱۱-۱۶).
+     *
+     * یک دیدگاه یا `post_id` دارد یا `page_id` — هرگز هر دو.
+     */
+    public function page(): BelongsTo
+    {
+        return $this->belongsTo(Page::class);
     }
 
     /**

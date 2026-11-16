@@ -142,3 +142,72 @@ test('a post published today gets no comment', function () {
 
     expect(Comment::count())->toBe(0);
 });
+
+/**
+ * ─── ‎--pages‎ (۲۰۲۶-۱۱-۱۶) ─────────────────────────────────────────────────
+ */
+function sdcPage(string $slug, string $status = 'published'): \App\Models\Page
+{
+    $page = \App\Models\Page::create([
+        'title' => 'برگه ' . $slug, 'slug' => $slug, 'content' => '',
+        'status' => $status, 'is_commentable' => false,
+    ]);
+
+    // برگه `published_at` ندارد و مبنای تاریخ دیدگاه `created_at` است؛ برگه‌ی
+    // همین الان ساخته‌شده در پنجره‌ی --days-after نمی‌افتد و عمداً رد می‌شود.
+    $page->forceFill(['created_at' => now()->subYear()])->save();
+
+    return $page->fresh();
+}
+
+test('--pages writes page_id and leaves post_id null', function () {
+    sdcPage('sdc-p1');
+    sdcPost('sdc-a');   // نوشته نباید دست بخورد
+
+    $this->artisan('artacms:seed-comments', ['--pages' => true, '--write' => true, '--min' => 2, '--max' => 2, '--reply-chance' => 0])
+        ->assertSuccessful();
+
+    expect(Comment::count())->toBe(2);
+
+    Comment::all()->each(fn (Comment $c) => expect($c->page_id)->not->toBeNull()->and($c->post_id)->toBeNull());
+});
+
+test('without --pages no page gets a comment', function () {
+    sdcPage('sdc-p1');
+    sdcPost('sdc-a');
+
+    $this->artisan('artacms:seed-comments', ['--write' => true, '--reply-chance' => 0])->assertSuccessful();
+
+    expect(Comment::whereNotNull('page_id')->count())->toBe(0)
+        ->and(Comment::whereNotNull('post_id')->count())->toBeGreaterThan(0);
+});
+
+test('a draft page is never seeded', function () {
+    sdcPage('sdc-draft', 'draft');
+
+    $this->artisan('artacms:seed-comments', ['--pages' => true, '--write' => true])->assertSuccessful();
+
+    expect(Comment::count())->toBe(0);
+});
+
+test('--purge clears seeded page comments too', function () {
+    sdcPage('sdc-p1');
+    sdcPost('sdc-a');
+
+    $this->artisan('artacms:seed-comments', ['--pages' => true, '--write' => true, '--reply-chance' => 0])->assertSuccessful();
+    $this->artisan('artacms:seed-comments', ['--write' => true, '--reply-chance' => 0])->assertSuccessful();
+    expect(Comment::count())->toBeGreaterThan(1);
+
+    $this->artisan('artacms:seed-comments', ['--purge' => true, '--write' => true])->assertSuccessful();
+
+    expect(Comment::withTrashed()->count())->toBe(0);
+});
+
+test('--enable-commentable flips pages.is_commentable as well', function () {
+    sdcPage('sdc-p1');
+
+    $this->artisan('artacms:seed-comments', ['--pages' => true, '--write' => true, '--enable-commentable' => true])
+        ->assertSuccessful();
+
+    expect(\App\Models\Page::where('slug', 'sdc-p1')->value('is_commentable'))->toBeTruthy();
+});
