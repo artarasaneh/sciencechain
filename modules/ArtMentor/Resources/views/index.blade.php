@@ -1862,6 +1862,9 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="reading-progress">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-progress" aria-hidden="true"></i></span><span>نوار پیشرفت مطالعه</span>
                 </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="comments">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-message-circle" aria-hidden="true"></i></span><span>دیدگاه‌ها</span>
+                </div>
 
                 <div class="pb-el-section-label" onclick="pbToggleSection(this)"><span>عمومی</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="image-carousel">
@@ -7759,6 +7762,7 @@
                                 @include('artmentor::partials.widget-settings.dot-globe')
                                 @include('artmentor::partials.widget-settings.back-to-top')
                                 @include('artmentor::partials.widget-settings.post-content')
+                                @include('artmentor::partials.widget-settings.comments')
 
                                 <!-- ══ TESTIMONIAL CAROUSEL ══ -->
                                 <template x-if="selected.widget === 'testimonial-carousel'">

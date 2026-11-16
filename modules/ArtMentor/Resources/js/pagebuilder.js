@@ -47,7 +47,8 @@ import * as DotGlobeWidget from './widgets/dot-globe.js';
 import * as BackToTopWidget from './widgets/back-to-top.js';
 import * as PostContentWidget from './widgets/post-content.js';
 import * as ReadingProgressWidget from './widgets/reading-progress.js';
-const EFFECT_WIDGETS = { 'post-content': PostContentWidget, 'reading-progress': ReadingProgressWidget, 'scroll-sequence': ScrollSequenceWidget, 'gallery-3d': Gallery3dWidget, 'stacked-cards': StackedCardsWidget, 'dot-globe': DotGlobeWidget, 'back-to-top': BackToTopWidget };
+import * as CommentsWidget from './widgets/comments.js';
+const EFFECT_WIDGETS = { 'post-content': PostContentWidget, 'reading-progress': ReadingProgressWidget, 'scroll-sequence': ScrollSequenceWidget, 'gallery-3d': Gallery3dWidget, 'stacked-cards': StackedCardsWidget, 'dot-globe': DotGlobeWidget, 'back-to-top': BackToTopWidget, 'comments': CommentsWidget };
 import { tsParticles } from 'tsparticles-engine';
 import { loadFull } from 'tsparticles';
 // ادامه ۱۶۹ — ویجت «HTML»: باکس کد با شماره‌خط/مکان‌نمای واقعی، دقیقاً
@@ -9188,6 +9189,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 'back-to-top': BackToTopWidget.defaultContent(),
                 'post-content': PostContentWidget.defaultContent(),
                 'reading-progress': ReadingProgressWidget.defaultContent(),
+                'comments': CommentsWidget.defaultContent(),
                 'testimonial-carousel': {
                     items:[
                         {name:'علی محمدی',  role:'مدیرعامل',        avatar:'', text:'این محصول کاملاً کار ما را متحول کرد. کیفیت بی‌نظیر و پشتیبانی عالی دارد.', rating:5},
@@ -9598,7 +9600,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 'cart-menu':'سبد خرید منو', 'shop-pages':'صفحه‌های فروشگاه',
                 products:'محصولات', 'products-pro':'محصولات حرفه‌ای',
                 form:'فرم تماس', login:'ورود', cta:'CTA', 'price-table':'جدول قیمت', 'testimonial-carousel':'کاروسل نظرات',
-                'scroll-sequence':'سکانس اسکرول', 'gallery-3d':'گالری سه‌بعدی', 'stacked-cards':'کارت‌های پشته‌ای', 'dot-globe':'کره‌ی نقطه‌ای', 'back-to-top':'بازگشت به بالا', 'post-content':'محتوای نوشته', 'reading-progress':'نوار پیشرفت مطالعه',
+                'scroll-sequence':'سکانس اسکرول', 'gallery-3d':'گالری سه‌بعدی', 'stacked-cards':'کارت‌های پشته‌ای', 'dot-globe':'کره‌ی نقطه‌ای', 'back-to-top':'بازگشت به بالا', 'post-content':'محتوای نوشته', 'reading-progress':'نوار پیشرفت مطالعه', comments:'دیدگاه‌ها',
                 toc:'فهرست مطالب',
                 'site-logo':'لوگو سایت', 'nav-menu':'منوی ناوبری',
                 'search-bar':'نوار جستجو', 'header-cart':'سبد خرید',

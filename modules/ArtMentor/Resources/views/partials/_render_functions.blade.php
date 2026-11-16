@@ -5630,6 +5630,7 @@ if (!function_exists('pbRenderWidget')) {
             case 'back-to-top':
             case 'post-content':
             case 'reading-progress':
+            case 'comments':
                 $html .= view('artmentor::widgets.' . $widget['widget'], ['content' => $content, 'widget' => $widget, 'loopRecord' => $loopRecord])->render();
                 break;
 
