@@ -3137,6 +3137,11 @@ if (!function_exists('pbLoopRecordField')) {
                 // ۲۰۲۶-۱۱-۰۸ — «قالب تک‌نوشته»: متن کامل، تاریخ شمسی، زمان مطالعه
                 case 'content':  return (string) ($m->content ?? '');
                 case 'jdate':    return $m->published_at ? \App\Support\JalaliDate::format($m->published_at) : '';
+                // ۲۰۲۶-۱۱-۱۶ — تاریخ به‌روزرسانی. `updated_at` با هر ذخیره خودکار جلو می‌رود،
+                // پس «آخرین به‌روزرسانی» روی سایت بدون کار اضافه تازه می‌ماند. همان ستونی است
+                // که `SitemapController` برای `lastmod` و `SeoSchema` برای `dateModified` می‌خوانند.
+                case 'updated':  return $m->updated_at ? $m->updated_at->format('Y/m/d') : '';
+                case 'jupdated': return $m->updated_at ? \App\Support\JalaliDate::format($m->updated_at) : '';
                 case 'readtime': return \App\Support\JalaliDate::faDigits((string) \App\Support\JalaliDate::readMinutes($m->content)) . ' دقیقه مطالعه';
                 // ۲۰۲۶-۱۱-۱۴ — نویسنده ⇒ عضو «تیم» از روی ایمیل (App\Models\TeamMember::forUser): سمت، معرفی کوتاه، تصویر، آدرس پروفایل
                 case 'author_position':
@@ -3150,11 +3155,31 @@ if (!function_exists('pbLoopRecordField')) {
                     if ($field === 'author_image')    return (string) ($tm->photoUrl() ?? '');
                     return $tm->url();
             }
+        } elseif ($source === 'pages') {
+            // ۲۰۲۶-۱۱-۱۶ — منبع «برگه». تاریخ انتشار برگه از `created_at` می‌آید
+            // (تصمیم کاربر): جدول `pages` ستون `published_at` ندارد و اضافه‌کردنش
+            // برای این کار لازم نبود. قانون ۴.۵ («هانست گپ»): فیلدهایی که برگه
+            // معادل واقعی ندارد (نویسنده، دسته، قیمت) رشته‌ی خالی برمی‌گردانند،
+            // نه یک مقدار ساختگی.
+            switch ($field) {
+                case 'title':    return $m->title ?? '';
+                case 'excerpt':  return (string) ($m->meta_description ?? '');
+                case 'content':  return (string) ($m->content ?? '');
+                case 'date':     return $m->created_at ? $m->created_at->format('Y/m/d') : '';
+                case 'jdate':    return $m->created_at ? \App\Support\JalaliDate::format($m->created_at) : '';
+                case 'updated':  return $m->updated_at ? $m->updated_at->format('Y/m/d') : '';
+                case 'jupdated': return $m->updated_at ? \App\Support\JalaliDate::format($m->updated_at) : '';
+                case 'readtime': return \App\Support\JalaliDate::faDigits((string) \App\Support\JalaliDate::readMinutes($m->content)) . ' دقیقه مطالعه';
+                case 'image':    return $m->featured_image ? asset('storage/' . $m->featured_image) : '';
+                case 'link':     return route('page.show', $m->slug);
+            }
         } elseif ($source === 'products') {
             switch ($field) {
                 case 'title':    return $m->title ?? '';
                 case 'excerpt':  return $m->short_description ?? '';
                 case 'date':     return $m->created_at ? $m->created_at->format('Y/m/d') : '';
+                case 'updated':  return $m->updated_at ? $m->updated_at->format('Y/m/d') : '';
+                case 'jupdated': return $m->updated_at ? \App\Support\JalaliDate::format($m->updated_at) : '';
                 case 'author':   return '';
                 case 'category': $c = $m->categories->first() ?? null; return $c->name ?? '';
                 case 'price':    return $m->price ? number_format((float) $m->price) . ' تومان' : '';

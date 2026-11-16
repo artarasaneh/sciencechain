@@ -158,6 +158,8 @@ class PostService
             'meta_description' => 'nullable|string|max:255',
             'is_featured'      => 'nullable|boolean',
             'is_commentable'   => 'nullable|boolean',
+            // تاریخ انتشار می‌تواند گذشته باشد (اصلاح مقاله‌های مهاجرت‌شده)
+            'published_at'     => 'nullable|date',
             'scheduled_at'     => 'nullable|date|after:now',
             'tags'             => 'sometimes|nullable|array',
             'tags.*'           => 'integer|exists:tags,id',

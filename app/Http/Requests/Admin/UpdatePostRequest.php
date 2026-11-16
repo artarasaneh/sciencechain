@@ -55,6 +55,10 @@ class UpdatePostRequest extends FormRequest
             'meta_title'       => ['nullable', 'string', 'max:60'],
             'meta_description' => ['nullable', 'string', 'max:160'],
             'meta_keywords'    => ['nullable', 'string', 'max:255'],
+            // ۲۰۲۶-۱۱-۱۶ — تاریخ انتشار قابل ویرایش: عمداً `after:now` ندارد (برخلاف
+            // `scheduled_at`) چون باید بتوان تاریخ گذشته گذاشت — مقاله‌های مهاجرت‌شده
+            // از وردپرس تاریخ انتشار اشتباه دارند و باید دستی اصلاح شوند.
+            'published_at'     => ['nullable', 'date'],
             'scheduled_at'     => ['required_if:status,scheduled', 'nullable', 'date', 'after:now'],
         ];
     }
@@ -83,6 +87,7 @@ class UpdatePostRequest extends FormRequest
             'meta_title.max'           => 'عنوان SEO نباید بیشتر از ۶۰ کاراکتر باشد.',
             'meta_description.max'     => 'توضیحات SEO نباید بیشتر از ۱۶۰ کاراکتر باشد.',
             'scheduled_at.required_if' => 'برای پست زمان‌بندی‌شده، تاریخ انتشار الزامی است.',
+            'published_at.date'        => 'تاریخ انتشار معتبر نیست.',
             'scheduled_at.date'        => 'تاریخ زمان‌بندی معتبر نیست.',
             'scheduled_at.after'       => 'تاریخ زمان‌بندی باید در آینده باشد.',
         ];

@@ -2081,6 +2081,8 @@
                                                     <option value="category">دسته‌بندی</option>
                                                     <option value="price">قیمت</option>
                                                     <option value="jdate">تاریخ شمسی</option>
+                                                    <option value="jupdated">تاریخ به‌روزرسانی (شمسی)</option>
+                                                    <option value="updated">تاریخ به‌روزرسانی (میلادی)</option>
                                                     <option value="readtime">زمان مطالعه</option>
                                                     <option value="author_position">سمت نویسنده (تیم)</option>
                                                     <option value="author_bio">معرفی کوتاه نویسنده (تیم)</option>
@@ -2412,6 +2414,8 @@
                                                     <option value="category">دسته‌بندی</option>
                                                     <option value="price">قیمت</option>
                                                     <option value="jdate">تاریخ شمسی</option>
+                                                    <option value="jupdated">تاریخ به‌روزرسانی (شمسی)</option>
+                                                    <option value="updated">تاریخ به‌روزرسانی (میلادی)</option>
                                                     <option value="readtime">زمان مطالعه</option>
                                                     <option value="author_position">سمت نویسنده (تیم)</option>
                                                     <option value="author_bio">معرفی کوتاه نویسنده (تیم)</option>
@@ -4298,7 +4302,7 @@
                                                     <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
                                                         <template x-for="(item, idx) in (selected.content.metaItems || [])" :key="idx">
                                                             <span style="display:inline-flex;align-items:center;gap:4px;background:#1e293b;color:#fff;border-radius:4px;padding:4px 8px;font-size:11px">
-                                                                <span x-text="({date:'تاریخ', author:'نویسنده', jdate:'تاریخ شمسی', readtime:'زمان مطالعه'})[item.type] || 'جداکننده (قدیمی، حذف‌شدنی)'"></span>
+                                                                <span x-text="({date:'تاریخ', author:'نویسنده', jdate:'تاریخ شمسی', jupdated:'تاریخ به‌روزرسانی (شمسی)', updated:'تاریخ به‌روزرسانی (میلادی)', readtime:'زمان مطالعه'})[item.type] || 'جداکننده (قدیمی، حذف‌شدنی)'"></span>
                                                                 <button type="button" @click="selected.content.metaItems.splice(idx, 1)" style="background:none;border:none;color:#fff;cursor:pointer;padding:0;font-size:12px">×</button>
                                                             </span>
                                                         </template>
@@ -4308,6 +4312,8 @@
                                                             <option value="date">تاریخ</option>
                                                             <option value="author">نویسنده</option>
                                                             <option value="jdate">تاریخ شمسی</option>
+                                                    <option value="jupdated">تاریخ به‌روزرسانی (شمسی)</option>
+                                                    <option value="updated">تاریخ به‌روزرسانی (میلادی)</option>
                                                             <option value="readtime">زمان مطالعه</option>
                                                         </select>
                                                     </div>

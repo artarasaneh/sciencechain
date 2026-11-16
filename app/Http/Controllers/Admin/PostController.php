@@ -131,6 +131,12 @@ class PostController extends Controller
             $data['featured_image'] = $request->file('featured_image');
         }
 
+        // تاریخ انتشار خالی ⇒ دست‌نخورده بماند، نه null. خالی‌کردنش یعنی نوشته‌ی
+        // منتشرشده تاریخش را از دست بدهد و `jdate`/نقشه‌ی سایت خالی شوند.
+        if (array_key_exists('published_at', $data) && ($data['published_at'] === '' || $data['published_at'] === null)) {
+            unset($data['published_at']);
+        }
+
         $this->postService->updatePost($post, $data);
 
         return redirect()

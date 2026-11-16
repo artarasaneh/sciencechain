@@ -11,11 +11,16 @@ $cssSourceContainers    = array_merge($allContainers, $loopTemplateContainers);
 $responsiveCss = pbBuildResponsiveCss($cssSourceContainers);
 $customCss     = pbBuildCustomCss($cssSourceContainers);
 
-// ۲۰۲۶-۱۱-۱۶ — ویجت «دیدگاه‌ها» باید بداند روی کدام برگه است. عمداً از
-// request()->attributes می‌رود، نه از $loopRecord: یک source تازه در loopRecord
-// باعث می‌شد هر ویجتی که `dynamicSource` ست‌شده دارد lookup پویا کند و متن ثابتش
-// خالی شود (۶۴ برگه‌ی زنده). renderContainer() یک تابع ساده است و $page را نمی‌بیند.
+// ۲۰۲۶-۱۱-۱۶ — ویجت «دیدگاه‌ها» باید بداند روی کدام برگه است. renderContainer()
+// یک تابع ساده است و $page را نمی‌بیند، پس از request()->attributes می‌رود.
 request()->attributes->set('pb_current_page', $page);
+
+// ۲۰۲۶-۱۱-۱۶ (دور دوم) — منبع پویای «برگه» تا فیلدهای تاریخ انتشار/به‌روزرسانی
+// روی برگه هم کار کنند. دور اول این کار **نشد** چون نگرانی این بود که هر ویجتی
+// با `dynamicSource` ست‌شده متن ثابتش خالی شود؛ قبل از این تغییر شمارش واقعی شد:
+// روی ۶۱ برگه‌ی غیرقالبِ سایت، **صفر** ویجت `dynamicSource` غیرخالی دارد (دو مورد
+// موجود روی خودِ «قالب بایگانی» است و عمدی). پس ریسک سنجیده و صفر بود، نه فرض.
+$pbLoopRecord = ['source' => 'pages', 'model' => $page];
 @endphp
 
 @extends('frontend.layouts.app')
@@ -39,7 +44,7 @@ request()->attributes->set('pb_current_page', $page);
 
 @section('page-content')
   @foreach($page->config['containers'] ?? [] as $container)
-    {!! renderContainer($container) !!}
+    {!! renderContainer($container, 0, [], null, $pbLoopRecord) !!}
   @endforeach
   {{-- ماژول سئو ‹ «اسکیما»: سؤالات متداول قابل‌مشاهده (اگر برای این برگه تعریف شده) --}}
   @if(($pbSeoFaq = (string) \App\Support\SeoExtension::get()?->faqHtml($page)) !== '')

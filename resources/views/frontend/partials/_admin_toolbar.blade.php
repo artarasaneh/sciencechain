@@ -36,6 +36,21 @@
             $atCurrentPage = null;
         }
 
+        // ۲۰۲۶-۱۱-۱۶ — نوشته هم: تا امروز نوار فقط «ویرایش برگه» داشت، پس روی
+        // صفحه‌ی یک مقاله هیچ راه میان‌بری به ویرایشش نبود. ترتیب «اول برگه بعد
+        // نوشته» عیناً همان اولویت PermalinkController است، تا اگر نامکی در هر
+        // دو جدول بود همان چیزی ویرایش شود که واقعاً رندر شده.
+        $atCurrentPost = null;
+        if (! $atCurrentPage) {
+            try {
+                if (isset($atSlug) && is_string($atSlug) && $atSlug !== '') {
+                    $atCurrentPost = \App\Models\Post::where('slug', $atSlug)->first();
+                }
+            } catch (\Throwable $e) {
+                $atCurrentPost = null;
+            }
+        }
+
         $adminToolbarItems = [];
         if ($atCurrentPage) {
             $adminToolbarItems[] = [
@@ -43,13 +58,35 @@
                 'url'   => route('admin.pages.edit', $atCurrentPage),
                 'icon'  => 'fa-solid fa-file-pen',
             ];
-            if (module_active('art-mentor')) {
+            // ⚠️ `module_active()` تنها کافی نیست: ماژول می‌تواند در DB فعال باشد
+            // ولی روت‌هایش در این پردازه ثبت نشده باشند — آن‌وقت `route()` پرت
+            // می‌کند و چون میدل‌ور نوار همه‌ی Throwable را می‌گیرد، **کل نوار
+            // بی‌صدا ناپدید می‌شود**، نه فقط این یک آیتم. (تست گرفت.)
+            if (module_active('art-mentor') && \Illuminate\Support\Facades\Route::has('builder.edit')) {
                 $adminToolbarItems[] = [
                     'label' => 'ویرایش با آرت‌منتور',
                     'url'   => route('builder.edit', $atCurrentPage),
                     'icon'  => 'fa-solid fa-swatchbook',
                 ];
             }
+        } elseif ($atCurrentPost) {
+            $adminToolbarItems[] = [
+                'label' => 'ویرایش نوشته',
+                'url'   => route('admin.posts.edit', $atCurrentPost),
+                'icon'  => 'fa-solid fa-pen-to-square',
+            ];
+            if (module_active('art-mentor') && \Illuminate\Support\Facades\Route::has('post-builder.edit')) {
+                $adminToolbarItems[] = [
+                    'label' => 'ویرایش با آرت‌منتور',
+                    'url'   => route('post-builder.edit', $atCurrentPost),
+                    'icon'  => 'fa-solid fa-swatchbook',
+                ];
+            }
+            $adminToolbarItems[] = [
+                'label' => 'دیدگاه‌های این نوشته',
+                'url'   => route('admin.comments.index', ['post_id' => $atCurrentPost->id]),
+                'icon'  => 'fa-solid fa-comments',
+            ];
         }
         $adminToolbarItems[] = [
             'label' => 'سفارشی‌سازی',

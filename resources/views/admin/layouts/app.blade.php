@@ -194,8 +194,12 @@
             </a>
             @endhasanyrole
 
-            {{-- Header Builder / Footer Builder — فقط وقتی ماژول ArtMentor فعال است --}}
-            @if(module_active('art-mentor'))
+            {{-- Header Builder / Footer Builder — فقط وقتی ماژول ArtMentor فعال است.
+                 ⚠️ ۲۰۲۶-۱۱-۱۶ — محافظ `Route::has` اضافه شد: `module_active()` از DB
+                 می‌خواند، ولی روت‌های ماژول موقع boot ثبت می‌شوند. اگر ماژول در همان
+                 درخواست فعال شده باشد، این دو `route()` پرت می‌کنند و **کل پنل ادمین
+                 ۵۰۰ می‌دهد** (نه فقط این دو لینک). تست همین را گرفت. --}}
+            @if(module_active('art-mentor') && \Illuminate\Support\Facades\Route::has('admin.header-builder') && \Illuminate\Support\Facades\Route::has('admin.footer-builder'))
             {{-- Header Builder --}}
             @hasanyrole(['admin', 'super-admin'])
             <a href="{{ route('admin.header-builder') }}"

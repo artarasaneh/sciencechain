@@ -20,7 +20,8 @@
     </div>
     <div class="flex items-center gap-3">
         {{-- دکمه ویرایش با آرت‌منتور --}}
-        @if(module_active('art-mentor'))
+        {{-- محافظ Route::has: ماژول می‌تواند فعال باشد ولی روت‌هایش ثبت نشده باشند ⇒ route() پرت می‌کند (۲۰۲۶-۱۱-۱۶) --}}
+        @if(module_active('art-mentor') && \Illuminate\Support\Facades\Route::has('builder.edit'))
         <a href="{{ route('builder.edit', $page) }}" target="_blank"
            class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition shadow-sm">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -120,8 +121,10 @@
 
             {{-- اطلاعات صفحه --}}
             <div class="bg-gray-50 rounded-xl border border-gray-100 p-4 text-xs text-gray-500 flex flex-wrap gap-4">
-                <span>ایجاد: {{ $page->created_at->format('Y/m/d H:i') }}</span>
-                <span>آخرین ویرایش: {{ $page->updated_at->format('Y/m/d H:i') }}</span>
+{{-- ۲۰۲۶-۱۱-۱۶ — شمسی، هم‌خوان با نمایش سایت. برگه ستون `published_at` ندارد
+                     (تصمیم کاربر) پس «ایجاد» همان تاریخ انتشاری است که روی سایت نشان داده می‌شود. --}}
+                <span>تاریخ انتشار (ایجاد): {{ \App\Support\JalaliDate::format($page->created_at) }} {{ \App\Support\JalaliDate::faDigits($page->created_at->format('H:i')) }}</span>
+                <span>آخرین به‌روزرسانی: {{ \App\Support\JalaliDate::format($page->updated_at) }} {{ \App\Support\JalaliDate::faDigits($page->updated_at->format('H:i')) }}</span>
             </div>
 
         </div>

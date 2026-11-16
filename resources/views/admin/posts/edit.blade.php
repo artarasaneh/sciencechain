@@ -18,7 +18,8 @@
     </div>
     <div class="flex items-center gap-2">
         {{-- دکمه ویرایش با آرت‌منتور --}}
-        @if(module_active('art-mentor'))
+        {{-- محافظ Route::has: ماژول می‌تواند فعال باشد ولی روت‌هایش ثبت نشده باشند ⇒ route() پرت می‌کند (۲۰۲۶-۱۱-۱۶) --}}
+        @if(module_active('art-mentor') && \Illuminate\Support\Facades\Route::has('post-builder.edit'))
         <a href="{{ route('post-builder.edit', $post) }}" target="_blank"
            class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition shadow-sm">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -142,7 +143,7 @@
             {{-- اطلاعات پست --}}
             <div class="bg-gray-50 rounded-xl border border-gray-100 p-4 text-xs text-gray-500 flex flex-wrap gap-4">
                 <span>ایجاد: {{ $post->created_at->format('Y/m/d H:i') }}</span>
-                <span>آخرین ویرایش: {{ $post->updated_at->format('Y/m/d H:i') }}</span>
+                <span>آخرین ویرایش: {{ \App\Support\JalaliDate::format($post->updated_at) }} {{ \App\Support\JalaliDate::faDigits($post->updated_at->format('H:i')) }}</span>
                 <span>بازدید: {{ number_format($post->view_count) }}</span>
                 <span>زمان خواندن: {{ $post->reading_time }}</span>
             </div>
@@ -179,6 +180,22 @@
                     <option value="scheduled"  {{ old('status', $post->status) === 'scheduled'  ? 'selected' : '' }}>زمان‌بندی</option>
                     <option value="archived"   {{ old('status', $post->status) === 'archived'   ? 'selected' : '' }}>آرشیو</option>
                 </select>
+
+                {{-- ۲۰۲۶-۱۱-۱۶ — تاریخ انتشار قابل ویرایش. جدا از «تاریخ زمان‌بندی» است:
+                     آن یکی فقط برای حالت «زمان‌بندی‌شده» و باید در آینده باشد؛ این یکی تاریخی
+                     است که روی سایت نشان داده می‌شود و می‌تواند گذشته باشد. خالی گذاشتنش
+                     تاریخ فعلی را دست‌نخورده نگه می‌دارد (در کنترلر). --}}
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">تاریخ انتشار</label>
+                    <input type="datetime-local" name="published_at"
+                           value="{{ old('published_at', $post->published_at?->format('Y-m-d\TH:i')) }}"
+                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 @error('published_at') border-red-400 @enderror">
+                    @error('published_at')<p class="text-xs text-red-500 mt-1">{{ $message }}</p>@enderror
+                    <p class="text-[11px] text-gray-400 mt-1">
+                        شمسی روی سایت: {{ $post->published_at ? \App\Support\JalaliDate::format($post->published_at) : '—' }}
+                        · آخرین به‌روزرسانی: {{ $post->updated_at ? \App\Support\JalaliDate::format($post->updated_at) : '—' }}
+                    </p>
+                </div>
 
                 <div id="scheduledAtRow" class="{{ old('status', $post->status) === 'scheduled' ? '' : 'hidden' }}">
                     <label class="block text-xs text-gray-500 mb-1">تاریخ انتشار</label>
