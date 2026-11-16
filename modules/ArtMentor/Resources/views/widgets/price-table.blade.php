@@ -120,7 +120,11 @@
     $title = $h['title'] ?? '';
     $description = $h['description'] ?? '';
     $allowedTags = ['h2', 'h3', 'h4', 'h5', 'h6'];
-    $titleTag = in_array($h['titleTag'] ?? 'h3', $allowedTags, true) ? $h['titleTag'] : 'h3';
+    // 🐛 ۲۰۲۶-۱۱-۱۶ — شرط `??` داشت ولی شاخه‌ی درستِ ternary نه: با نبودِ کلید،
+    // `in_array('h3', …)` درست می‌شد و بعد `$h['titleTag']` یک Undefined-array-key
+    // واقعی پرت می‌کرد (قانون ۴.۳ RULES.md). یک‌بار خوانده و بعد استفاده می‌شود.
+    $titleTagRaw = $h['titleTag'] ?? 'h3';
+    $titleTag    = in_array($titleTagRaw, $allowedTags, true) ? $titleTagRaw : 'h3';
 
     $headerStyle = implode(';', array_filter([
         ($sh['bg'] ?? '') !== '' ? 'background:' . $sh['bg'] : '',

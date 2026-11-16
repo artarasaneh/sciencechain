@@ -104,9 +104,9 @@ if (!function_exists('pbVideoPlayIconHtml')) {
         // تغییر نیست.
         $sizeRaw = $content['playIconSize'] ?? null;
         $size = (is_array($sizeRaw) && ($sizeRaw['value'] ?? '') !== '')
-            ? $sizeRaw['value'] . ($sizeRaw['unit'] ?: 'px')
+            ? $sizeRaw['value'] . (($sizeRaw['unit'] ?? '') ?: 'px')
             : '64px';
-        $color = htmlspecialchars($content['playIconColor'] ?: '#fff');
+        $color = htmlspecialchars(($content['playIconColor'] ?? '') ?: '#fff');
         if ($type === 'svg' && !empty($content['playIconSvg'])) {
             return '<img src="' . htmlspecialchars($content['playIconSvg']) . '" style="width:' . $size . ';height:' . $size . ';display:block">';
         }
@@ -1861,7 +1861,7 @@ if (!function_exists('pbPostsStyleCss')) {
         if ((($bw['top'] ?? 0) ?: 0) || (($bw['right'] ?? 0) ?: 0) || (($bw['bottom'] ?? 0) ?: 0) || (($bw['left'] ?? 0) ?: 0)) {
             $bu = $bw['unit'] ?? 'px';
             $boxDecls[] = 'border-style:solid';
-            $boxDecls[] = 'border-color:' . htmlspecialchars($ps['boxBorderColor'] ?: '#e2e8f0');
+            $boxDecls[] = 'border-color:' . htmlspecialchars(($ps['boxBorderColor'] ?? '') ?: '#e2e8f0');
             $boxDecls[] = 'border-width:' . (float) ($bw['top'] ?? 0) . $bu . ' ' . (float) ($bw['right'] ?? 0) . $bu . ' ' . (float) ($bw['bottom'] ?? 0) . $bu . ' ' . (float) ($bw['left'] ?? 0) . $bu;
         }
         $br = (array) ($ps['boxBorderRadius'] ?? []);
@@ -1937,7 +1937,7 @@ if (!function_exists('pbPostsStyleCss')) {
             $bbw = (array) ($bb['width'] ?? []);
             $bbu = $bbw['unit'] ?? 'px';
             $btnDecls[] = 'border-style:' . htmlspecialchars($bb['type']);
-            $btnDecls[] = 'border-color:' . htmlspecialchars($bb['color'] ?: '#e5e7eb');
+            $btnDecls[] = 'border-color:' . htmlspecialchars(($bb['color'] ?? '') ?: '#e5e7eb');
             $btnDecls[] = 'border-width:' . (float) ($bbw['top'] ?? 0) . $bbu . ' ' . (float) ($bbw['right'] ?? 0) . $bbu . ' ' . (float) ($bbw['bottom'] ?? 0) . $bbu . ' ' . (float) ($bbw['left'] ?? 0) . $bbu;
         }
         $bbr = (array) ($ps['btnBorderRadius'] ?? []);
@@ -1982,7 +1982,7 @@ if (!function_exists('pbRenderPostsPagination')) {
         $hasMore = ($page * $perPage) < $total;
         $p = (array) ($content['pagination'] ?? []);
         $ps = pbPostsStyleCss((array) ($content['postsStyle'] ?? []));
-        $align = $ps['btnAlign'] ?: (in_array($p['align'] ?? '', ['right', 'center', 'left'], true) ? ($p['align'] ?? '') : 'center');
+        $align = ($ps['btnAlign'] ?? '') ?: (in_array($p['align'] ?? '', ['right', 'center', 'left'], true) ? ($p['align'] ?? '') : 'center');
 
         if ($type === 'load-more' || $type === 'infinite-scroll') {
             return pbRenderPostsAjaxPagination($type, $p, $id, $page, $perPage, $align, $hasMore, $ps);
@@ -2285,13 +2285,13 @@ if (!function_exists('pbRenderPostsClassicInner')) {
                 if ($resMaxW) $imgStyle .= "max-width:{$resMaxW}px;";
                 if ($ps['imgSpacingVal'] !== null) $imgStyle .= 'margin:0 0 ' . $ps['imgSpacingVal'] . ';';
                 if ($post->featured_image) {
-                    $imgStyle .= 'height:auto;object-fit:cover;display:block;' . ($ps['imgRadiusCss'] ?: 'border-radius:8px;');
+                    $imgStyle .= 'height:auto;object-fit:cover;display:block;' . (($ps['imgRadiusCss'] ?? '') ?: 'border-radius:8px;');
                     $imgHtml = "<a href=\"{$url}\"{$target} style=\"display:block;flex-shrink:0\">"
                              . "<img src=\"" . asset('storage/' . $post->featured_image) . "\" alt=\"" . htmlspecialchars($post->title) . "\""
                              . \App\Support\ResponsiveImage::attrs($post->featured_image, false, \App\Support\ResponsiveImage::SIZES_CARD)
                              . " style=\"{$imgStyle}\"></a>";
                 } else {
-                    $imgStyle .= 'height:160px;object-fit:cover;display:block;' . ($ps['imgRadiusCss'] ?: 'border-radius:8px;');
+                    $imgStyle .= 'height:160px;object-fit:cover;display:block;' . (($ps['imgRadiusCss'] ?? '') ?: 'border-radius:8px;');
                     $imgHtml = "<div style=\"{$imgStyle};background:#f1f5f9;display:flex;align-items:center;justify-content:center;flex-shrink:0\">"
                              . '<i class="fa-regular fa-image" style="font-size:24px;color:#94a3b8"></i></div>';
                 }
@@ -2653,7 +2653,7 @@ if (!function_exists('pbRenderProductCategoriesGridInner')) {
         if (($pcImgBorder['type'] ?? 'none') !== 'none') {
             $pcImgBW = (array) ($pcImgBorder['width'] ?? []);
             $pcImgBorderCss = 'border-style:' . htmlspecialchars($pcImgBorder['type']) . ';'
-                . 'border-color:' . htmlspecialchars($pcImgBorder['color'] ?: '#e2e8f0') . ';'
+                . 'border-color:' . htmlspecialchars(($pcImgBorder['color'] ?? '') ?: '#e2e8f0') . ';'
                 . 'border-top-width:' . (int) ($pcImgBW['top'] ?? 0) . 'px;'
                 . 'border-right-width:' . (int) ($pcImgBW['right'] ?? 0) . 'px;'
                 . 'border-bottom-width:' . (int) ($pcImgBW['bottom'] ?? 0) . 'px;'
@@ -5372,7 +5372,7 @@ if (!function_exists('pbRenderWidget')) {
                 $fieldBg       = $content['fieldBgColor']     ?? '#ffffff';
                 $fbw           = $content['fieldBorderWidth'] ?? [];
                 $fbr           = $content['fieldBorderRadius'] ?? [];
-                $fieldBorderColor = $content['fieldBorderColor'] ?: '#e5e7eb';
+                $fieldBorderColor = ($content['fieldBorderColor'] ?? '') ?: '#e5e7eb';
                 $fieldBorderCss = 'border-style:solid;border-color:' . htmlspecialchars($fieldBorderColor)
                     . ';border-top-width:' . (($fbw['top'] ?? '') !== '' ? $fbw['top'] : 1) . ($fbw['unit'] ?? 'px')
                     . ';border-right-width:' . (($fbw['right'] ?? '') !== '' ? $fbw['right'] : 1) . ($fbw['unit'] ?? 'px')
@@ -5386,7 +5386,7 @@ if (!function_exists('pbRenderWidget')) {
                 $fieldStyle = "width:100%;box-sizing:border-box;background:" . htmlspecialchars($fieldBg) . ";{$fieldBorderCss};{$fieldRadiusCss};color:" . htmlspecialchars($fieldColor) . ";direction:rtl" . $typoCss('field');
 
                 // ── آکاردئون «فرم» — رنگ/تایپوگرافیِ برچسب + فاصله‌ی ستون‌ها
-                $labelColor = $content['labelColor'] ?: '#374151';
+                $labelColor = ($content['labelColor'] ?? '') ?: '#374151';
                 $labelSpacing = $content['labelSpacing']['value'] ?? '';
                 $labelSpacingCss = ($labelSpacing !== '' && $labelSpacing !== null) ? ';margin-top:' . $labelSpacing . ($content['labelSpacing']['unit'] ?? 'px') : '';
                 $labelStyle = 'display:block;color:' . htmlspecialchars($labelColor) . ';margin-bottom:4px;font-weight:500' . $labelSpacingCss . $typoCss('label');
@@ -5396,8 +5396,8 @@ if (!function_exists('pbRenderWidget')) {
                 $rowGapUnit = $content['formRowGap']['unit'] ?? 'px';
 
                 $html .= "<div class=\"pb-widget-form\" style=\"direction:rtl;font-family:Vazirmatn,Tahoma,sans-serif\">"
-                       . "<div class=\"pb-form-success\" id=\"success_{$widgetId}\" style=\"display:none;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:14px;margin-bottom:12px;color:" . htmlspecialchars($content['successMsgColor'] ?: '#166534') . $typoCss('message') . "\">" . htmlspecialchars($successMsg) . "</div>"
-                       . "<div class=\"pb-form-error\" id=\"error_{$widgetId}\" style=\"display:none;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:14px;margin-bottom:12px;color:" . htmlspecialchars($content['errorMsgColor'] ?: '#991b1b') . $typoCss('message') . "\">" . htmlspecialchars($errorMsg) . "</div>"
+                       . "<div class=\"pb-form-success\" id=\"success_{$widgetId}\" style=\"display:none;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:14px;margin-bottom:12px;color:" . htmlspecialchars(($content['successMsgColor'] ?? '') ?: '#166534') . $typoCss('message') . "\">" . htmlspecialchars($successMsg) . "</div>"
+                       . "<div class=\"pb-form-error\" id=\"error_{$widgetId}\" style=\"display:none;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:14px;margin-bottom:12px;color:" . htmlspecialchars(($content['errorMsgColor'] ?? '') ?: '#991b1b') . $typoCss('message') . "\">" . htmlspecialchars($errorMsg) . "</div>"
                        . "<form id=\"form_{$widgetId}\" data-widget-id=\"" . htmlspecialchars($widgetId) . "\" onsubmit=\"pbFormSubmit(event,'" . htmlspecialchars($widgetId) . "')\" style=\"display:flex;flex-direction:column\">"
                        . "<div style=\"display:flex;flex-wrap:wrap;margin:-" . ($rowGap/2) . $rowGapUnit . " -" . ($colGap/2) . $colGapUnit . "\">";
 
@@ -5440,14 +5440,14 @@ if (!function_exists('pbRenderWidget')) {
                 $btnColW  = $content['buttonColumnWidth'] ?? '';
                 $btnAlignMap = ['right'=>'flex-end', 'center'=>'center', 'left'=>'flex-start', 'justify'=>'stretch'];
                 $btnJustify = $btnAlignMap[$content['buttonAlign'] ?? ''] ?? 'flex-end';
-                $btnAlignSelf = $content['buttonPosition'] ?: 'flex-start';
-                $btnBg    = $content['nextBtnBgColor']  ?: ($content['submitBg']    ?? '#1967d2');
-                $btnColor = $content['nextBtnTextColor'] ?: ($content['submitColor'] ?? '#ffffff');
+                $btnAlignSelf = ($content['buttonPosition'] ?? '') ?: 'flex-start';
+                $btnBg    = ($content['nextBtnBgColor'] ?? '')  ?: ($content['submitBg']    ?? '#1967d2');
+                $btnColor = ($content['nextBtnTextColor'] ?? '') ?: ($content['submitColor'] ?? '#ffffff');
                 $btnBt = $content['buttonBorderType'] ?? 'none';
                 $btnBorderCss = '';
                 if ($btnBt !== 'none') {
                     $bbw = $content['buttonBorderWidth'] ?? [];
-                    $btnBorderCss = ';border-style:' . htmlspecialchars($btnBt) . ';border-color:' . htmlspecialchars($content['buttonBorderColor'] ?: '#e5e7eb')
+                    $btnBorderCss = ';border-style:' . htmlspecialchars($btnBt) . ';border-color:' . htmlspecialchars(($content['buttonBorderColor'] ?? '') ?: '#e5e7eb')
                         . ';border-top-width:' . (($bbw['top'] ?? '') !== '' ? $bbw['top'] : 1) . ($bbw['unit'] ?? 'px')
                         . ';border-right-width:' . (($bbw['right'] ?? '') !== '' ? $bbw['right'] : 1) . ($bbw['unit'] ?? 'px')
                         . ';border-bottom-width:' . (($bbw['bottom'] ?? '') !== '' ? $bbw['bottom'] : 1) . ($bbw['unit'] ?? 'px')
@@ -8075,7 +8075,7 @@ if (!function_exists('pbBuildCustomCss')) {
                     $bbwH = (array) ($btnBorderH['width'] ?? []);
                     $bbuH = $bbwH['unit'] ?? 'px';
                     $btnH[] = 'border-style:' . htmlspecialchars($btnBorderH['type']) . ' !important';
-                    $btnH[] = 'border-color:' . htmlspecialchars($btnBorderH['color'] ?: '#e5e7eb') . ' !important';
+                    $btnH[] = 'border-color:' . htmlspecialchars(($btnBorderH['color'] ?? '') ?: '#e5e7eb') . ' !important';
                     $btnH[] = 'border-width:' . (float) ($bbwH['top'] ?? 0) . $bbuH . ' ' . (float) ($bbwH['right'] ?? 0) . $bbuH . ' ' . (float) ($bbwH['bottom'] ?? 0) . $bbuH . ' ' . (float) ($bbwH['left'] ?? 0) . $bbuH . ' !important';
                 }
                 $btnShH = (array) ($postsPs['btnBoxShadowHover'] ?? []);
