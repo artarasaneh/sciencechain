@@ -2,6 +2,11 @@
     ویجت «گالری سه‌بعدی» (gallery-3d) — رندرر PHP سایت (قانون ۴.۷). دو چیدمان: ring | tunnel.
     هم‌ارز کانواس: modules/ArtMentor/Resources/js/widgets/gallery-3d.js
     runtime (چرخش/عمق با اسکرول، کشیدن، lightbox): partials/widget-runtime/scripts.blade.php
+
+    ۲۰۲۶-۱۱-۱۶: `pbImageSizeAttrs()` (منبع واحد در `_render_functions.blade.php`) ⇒ ابعاد صریح +
+    srcset/WebP. این ویجت در خزش سایت ظاهر نشد چون هیچ صفحه‌ی زنده‌ای با تصویر محلی از آن استفاده
+    نمی‌کند؛ ولی همان ایراد سه ویجت دیگر را داشت و به‌محض استفاده بروز می‌کرد. اندازه‌ی نمایش با
+    CSS (`.pb-g3d__img`) تعیین می‌شود، پس این صفت‌ها اثر بصری ندارند.
 --}}
 @php
     $c = $content ?? [];
@@ -43,13 +48,13 @@
         @if ($layout === 'ring')
             <div class="pb-g3d__stage"><div class="pb-g3d__ring">
                 @foreach ($images as $k => $im)
-                    <button type="button" class="pb-g3d__item" data-g3d-lb="{{ $k }}" style="--i:{{ $k }}" aria-label="نمایش بزرگ {{ $alt($im, $k) }}"><span class="pb-g3d__frame"><img class="pb-g3d__img" src="{{ $im['src'] }}" alt="{{ $alt($im, $k) }}" decoding="async" draggable="false" loading="lazy"></span></button>
+                    <button type="button" class="pb-g3d__item" data-g3d-lb="{{ $k }}" style="--i:{{ $k }}" aria-label="نمایش بزرگ {{ $alt($im, $k) }}"><span class="pb-g3d__frame"><img class="pb-g3d__img" src="{{ $im['src'] }}" alt="{{ $alt($im, $k) }}"{!! pbImageSizeAttrs($im['src']) !!} decoding="async" draggable="false" loading="lazy"></span></button>
                 @endforeach
             </div></div>
         @else
             <div class="pb-g3d__space">
                 @foreach ($images as $k => $im)
-                    <button type="button" class="pb-g3d__item" data-g3d-lb="{{ $k }}" aria-label="نمایش بزرگ {{ $alt($im, $k) }}"><span class="pb-g3d__frame"><img class="pb-g3d__img" src="{{ $im['src'] }}" alt="{{ $alt($im, $k) }}" decoding="async" draggable="false"></span></button>
+                    <button type="button" class="pb-g3d__item" data-g3d-lb="{{ $k }}" aria-label="نمایش بزرگ {{ $alt($im, $k) }}"><span class="pb-g3d__frame"><img class="pb-g3d__img" src="{{ $im['src'] }}" alt="{{ $alt($im, $k) }}"{!! pbImageSizeAttrs($im['src']) !!} decoding="async" draggable="false"></span></button>
                 @endforeach
             </div>
         @endif

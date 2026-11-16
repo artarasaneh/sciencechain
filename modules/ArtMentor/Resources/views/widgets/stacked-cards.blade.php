@@ -46,7 +46,10 @@
                                 @foreach ($lines as $line)<li>{{ $line }}</li>@endforeach
                             </ul>
                         </div>
-                        <div class="pb-deck__visual" aria-hidden="true">{!! $it['visual'] ?? '' !!}</div>
+                        {{-- ۲۰۲۶-۱۱-۱۶: «نمای کارت» HTMLِ ذخیره‌شده‌ی خودِ مدیر است (می‌تواند <img>
+                             داشته باشد) ⇒ همان مسیر ویجت‌های `html`/`richtext`: ContentImages.
+                             این‌جا pbImageSizeAttrs کار نمی‌کند چون تگ را رندرر نمی‌سازد. --}}
+                        <div class="pb-deck__visual" aria-hidden="true">{!! \App\Support\ContentImages::optimize($it['visual'] ?? '') !!}</div>
                         <span class="pb-deck__sweep" aria-hidden="true"></span>
                     </div>
                 </article>
