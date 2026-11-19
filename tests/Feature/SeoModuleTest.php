@@ -130,3 +130,20 @@ test('the post and page lists show the stored SEO score', function () {
         ->assertSee('title="امتیاز سئو">سئو</th>', false)->assertSee('۸۳');
     $this->get(route('admin.pages.index'))->assertOk()->assertSee('title="امتیاز سئو">سئو</th>', false);
 });
+
+test('with the module active the new-post form still has the content editor and only the module SEO box', function () {
+    // 🐛 ۲۰۲۶-۱۱-۱۹: سوییچ ماژول سئو به‌جای کارت پایه‌ی SEO دور کارت «محتوا» بود ⇒ فرم «پست جدید» جعبه‌ی محتوا نداشت
+    seoModuleOn();
+    $html = $this->actingAs(seoAdmin())->get(route('admin.posts.create'))->assertOk()->getContent();
+
+    expect($html)->toContain('name="content" id="content"')
+        ->toContain('id="seoBox"')
+        ->not->toContain('تنظیمات SEO')
+        ->and(substr_count($html, 'name="meta_title"'))->toBe(1);
+});
+
+test('without the module the new-post form has the content editor and the core SEO card', function () {
+    $html = $this->actingAs(seoAdmin())->get(route('admin.posts.create'))->assertOk()->getContent();
+
+    expect($html)->toContain('name="content" id="content"')->toContain('تنظیمات SEO')->not->toContain('id="seoBox"');
+});

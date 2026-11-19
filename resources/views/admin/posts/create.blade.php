@@ -50,11 +50,8 @@
                           class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none">{{ old('excerpt') }}</textarea>
             </div>
 
-            {{-- ویرایشگر محتوا --}}
-            {{-- SEO — ماژول سئو فعال ⇒ جعبه‌ی سئوی ماژول (تب‌دار، امتیاز، تحلیل)؛ وگرنه کارت پایه‌ی هسته (۲۰۲۶-۱۱-۰۹) --}}
-            @if(module_active('seo') && view()->exists('seo::metabox'))
-                @include('seo::metabox', ['model' => null, 'type' => 'post'])
-            @else
+            {{-- ویرایشگر محتوا — 🐛 ۲۰۲۶-۱۱-۱۹: سوییچ ماژول سئو (52d55c18) به‌اشتباه دور همین کارت بود ⇒ با ماژول سئوی فعال
+                 فرم «پست جدید» اصلاً جعبه‌ی محتوا نداشت (و کارت پایه‌ی SEO هم کنار جعبه‌ی ماژول تکراری می‌آمد). --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                 <label class="block text-sm font-medium text-gray-700 mb-2">محتوا</label>
                 <textarea name="content" id="content" class="w-full">{{ old('content') }}</textarea>
@@ -62,8 +59,11 @@
                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                 @enderror
             </div>
-            @endif
 
+            {{-- SEO — ماژول سئو فعال ⇒ جعبه‌ی سئوی ماژول (تب‌دار، امتیاز، تحلیل)؛ وگرنه کارت پایه‌ی هسته (۲۰۲۶-۱۱-۰۹) --}}
+            @if(module_active('seo') && view()->exists('seo::metabox'))
+                @include('seo::metabox', ['model' => null, 'type' => 'post'])
+            @else
             {{-- تنظیمات SEO --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                 <h3 class="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
@@ -96,6 +96,7 @@
                     </div>
                 </div>
             </div>
+            @endif
 
         </div>
 
