@@ -91,6 +91,43 @@ class PageController extends Controller
     }
 
     /**
+     * کپی برگه (۲۰۲۶-۱۱-۱۹): عیناً همان برگه — طراحی آرت‌منتور (config)، محتوا، تصویر، قالب/نوع، تنظیمات دیدگاه،
+     * متای سئو و بخش‌های سازنده‌ی قدیمی — به‌صورت **پیش‌نویس** با عنوان «… (کپی)» و نامک یکتای تازه، تا بعداً ویرایش شود.
+     * پیش‌نویس ⇒ تا مدیر منتشرش نکند نه روی سایت است نه در نقشه‌ی سایت (محتوای تکراری برای گوگل ساخته نمی‌شود).
+     * داده‌ی ماژول‌ها (مثل seo_meta) با رخداد PageDuplicated کپی می‌شود.
+     *
+     * @param  Page  $page
+     * @return RedirectResponse
+     */
+    public function duplicate(Page $page): RedirectResponse
+    {
+        $copy = \Illuminate\Support\Facades\DB::transaction(function () use ($page) {
+            $copy = $page->replicate(['created_at', 'updated_at', 'deleted_at']);
+            $copy->title = $page->title . ' (کپی)';
+            // HasGlobalPermalink ⇒ اگر «-copy» هم گرفته شده باشد، پسوند عددی می‌گیرد
+            $copy->slug = $page->slug . '-copy';
+            $copy->status = 'draft';
+            $copy->save();
+
+            // سازنده‌ی قدیمی (page_sections ⇒ page_elements)؛ برگه‌های آرت‌منتوری همه‌چیز را در config دارند
+            foreach ($page->sections()->with('elements')->get() as $section) {
+                $newSection = $copy->sections()->save($section->replicate(['page_id', 'created_at', 'updated_at']));
+                foreach ($section->elements as $element) {
+                    $newSection->elements()->save($element->replicate(['section_id', 'created_at', 'updated_at']));
+                }
+            }
+
+            event(new \App\Events\PageDuplicated($page, $copy));
+
+            return $copy;
+        });
+
+        return redirect()
+            ->route('admin.pages.edit', $copy)
+            ->with('success', 'کپی برگه ساخته شد (پیش‌نویس). عنوان و نامک را بررسی و بعد منتشر کنید.');
+    }
+
+    /**
      * حذف (soft delete) صفحه
      */
     public function destroy(Page $page): RedirectResponse

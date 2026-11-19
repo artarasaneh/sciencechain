@@ -33,6 +33,17 @@ class SeoServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // کپی برگه ⇒ متای سئوی برگه‌ی اصلی هم کپی شود؛ canonical نه (به آدرس برگه‌ی اصلی اشاره می‌کرد)
+        \Illuminate\Support\Facades\Event::listen(\App\Events\PageDuplicated::class, function (\App\Events\PageDuplicated $e) {
+            $meta = SeoMeta::for($e->source);
+            if ($meta) {
+                $copy = $meta->replicate(['created_at', 'updated_at']);
+                $copy->seoable_id = $e->copy->getKey();
+                $copy->canonical = null;
+                $copy->save();
+            }
+        });
+
         $this->loadMigrationsFrom(module_path('seo', 'Database/Migrations'));
         $this->loadViewsFrom(module_path('seo', 'Resources/views'), 'seo');
         $this->loadRoutesFrom(module_path('seo', 'Routes/admin.php'));

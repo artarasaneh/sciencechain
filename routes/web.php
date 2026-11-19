@@ -208,6 +208,7 @@ Route::prefix('admin')
             ->except(['create', 'store']);
 
         // صفحات
+        Route::post('pages/{page}/duplicate', [AdminPageController::class, 'duplicate'])->name('pages.duplicate');
         Route::resource('pages', AdminPageController::class);
 
         // رسانه (فقط لیست، آپلود، حذف)
