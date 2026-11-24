@@ -1,0 +1,41 @@
+# ═════════════════════════════════════════════════════════════════════
+#  بلوک بالای public_html/.htaccess — artarasaneh.com
+#  این تکه جایگزین همه‌چیزِ *قبل از* بلوک استاندارد لاراول می‌شود،
+#  یعنی جایگزین: خط «RewriteEngine On» تنها + بلوک /public + دو خط
+#  RewriteCond %{HTTPS} !=on / RewriteRule ^ https://...
+#
+#  ترتیب عمدی است: اول دامنه و پروتکل یکدست می‌شوند، بعد /public حذف
+#  می‌شود. برعکسش زنجیره‌ی ریدایرکت را طولانی‌تر می‌کند.
+# ═════════════════════════════════════════════════════════════════════
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # ── ۱) www ⇒ بدون www (و همزمان https) ─────────────────────────
+    # یک پرش، نه دو تا. بدون این قانون، کل سایت روی دو آدرس باز است و
+    # canonical هر نسخه به خودش اشاره می‌کند ⇒ محتوای تکراری.
+    RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+    RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301,NE]
+
+    # ── ۲) http ⇒ https (فقط وقتی دامنه از قبل بدون www است) ────────
+    RewriteCond %{HTTPS} !=on
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301,NE]
+
+    # ── ۳) /public/index.php/هر-چیزی ⇒ /هر-چیزی ────────────────────
+    # THE_REQUEST عمدی است: با بازنویسی داخلی لاراول عوض نمی‌شود، پس
+    # حلقه نمی‌سازد. NE هم الزامی است وگرنه %D8 فارسی به %25D8 می‌رود.
+    RewriteCond %{THE_REQUEST} \s/+public/index\.php/([^\s?]*) [NC]
+    RewriteRule ^ /%1 [R=301,L,NE]
+
+    # ── ۴) /public/هر-چیزی ⇒ /هر-چیزی ──────────────────────────────
+    # اسلشِ بعد از public اجباری است ⇒ /public-relations دست‌نخورده می‌ماند.
+    RewriteCond %{THE_REQUEST} \s/+public/([^\s?]*) [NC]
+    RewriteRule ^ /%1 [R=301,L,NE]
+
+    # ── ۵) خودِ /public یا /public/ ⇒ صفحه‌ی اصلی ───────────────────
+    RewriteCond %{THE_REQUEST} \s/+public/?[\s?] [NC]
+    RewriteRule ^ / [R=301,L,NE]
+</IfModule>
+
+# ⚠️ بلوک انتهای فایل (RewriteCond %{HTTPS} off + شرط‌های HTTP_HOST)
+#    حالا کاملاً اضافه است و هیچ‌وقت اجرا نمی‌شد — پاکش کنید.

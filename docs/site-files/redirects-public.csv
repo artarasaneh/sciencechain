@@ -1,0 +1,3 @@
+﻿source,target,code,type
+/public/index.php,/,301,prefix
+/public,/,301,prefix
