@@ -1160,6 +1160,11 @@
             min-width: 90px !important;
             padding: 0 6px !important;
         }
+        /* ۲۰۲۶-۱۱-۲۴ — نوار شناور اندازه‌ی تصویر (۲۵/۵۰/۷۵/۱۰۰٪): دکمه‌های متنی کوتاه‌اند، حداقل ۹۰px بالا
+           (مخصوص دراپ‌داون‌ها) هر کدام را ۱۰۲px می‌کرد و «۱۰۰٪» از کادر بیرون می‌افتاد. ارتفاع همان ۲۶px ثابت. */
+        .tox .tox-pop .tox-tbtn--select[data-mce-name^="pbimg"] {
+            min-width: 0 !important;
+        }
         /* ردیف ۳ (فونت‌فمیلی/فونت‌سایز/ساختارها) سه دراپ‌داون داره، نه یک
            دونه مثل ردیف ۱. اولین رفع (یک min-width یکسان ۶۴px برای هر
            سه) کاربر رو ناراضی کرد — درست بود که همه روی یک خط جا می‌شدن،
@@ -1209,6 +1214,11 @@
             font-size: 10px !important;
         }
     </style>
+    {{-- ۲۰۲۶-۱۱-۲۴ — تایپوگرافی واقعی سایت برای متن روی بوم (تیترها/بندها/لینک‌ها/تصاویر) + همان داخل ویرایشگر «متن»
+         (TinyMCE)؛ ویرایش نوشته ⇒ CSS بدنه‌ی «قالب تک‌نوشته» هم. Modules\ArtMentor\Support\EditorContentCss --}}
+    @php $pbEditingPost = isset($post) && $post instanceof \App\Models\Post; @endphp
+    <style>{!! \Modules\ArtMentor\Support\EditorContentCss::css(\Modules\ArtMentor\Support\EditorContentCss::CANVAS_ROOT, $pbEditingPost) !!}</style>
+    <script>window.pbEditorContentCss = @json(\Modules\ArtMentor\Support\EditorContentCss::css('body', $pbEditingPost));</script>
     @include('artmentor::partials.widget-runtime.effects-css')
 </head>
 <body>

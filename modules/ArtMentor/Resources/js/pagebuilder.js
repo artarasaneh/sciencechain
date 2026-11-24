@@ -9791,6 +9791,10 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     'table { border-collapse: collapse; width: 100%; }',
                     'td, th { border: 1px solid #e5e7eb; padding: 6px 10px; }',
                     'blockquote { border-right: 4px solid #1967d2; margin: 0; padding: 8px 16px; background: #f8fafc; }',
+                    // ۲۰۲۶-۱۱-۲۴ — تیتر/بند/لینک با اندازه و رنگ واقعی سایت (همان CSS بوم؛ ویرایش نوشته ⇒ قالب تک‌نوشته)
+                    // — Modules\ArtMentor\Support\EditorContentCss، ریشه = body
+                    window.pbEditorContentCss || '',
+                    'img[data-mce-selected] { outline: 2px solid #1967d2; }',
                     // @font-face فونت‌های دلخواه داخل iframe خودِ TinyMCE (استایل صفحه به آن ارث نمی‌رسد)
                     window.pbFontFaceCss || ''
                 ].join(''),
@@ -9883,6 +9887,37 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     // دقیقاً یک مسیرن. یک override اینجا خودکار روی همه‌شون
                     // اثر می‌ذاره، نیازی به override جدا برای هرکدوم نیست.
                     editor.ui.registry.addIcon('chevron-down', mdiIcon(mdiMenuDown));
+
+                    // ── اندازه/تراز تصویر (۲۰۲۶-۱۱-۲۴) ─────────────────
+                    // کاربر: «عکس رو هم بشه اندازه‌ش رو بزرگ و کوچیک کرد». کشیدن دستگیره‌های تصویر در این کادر باریکِ
+                    // پنل عملاً ممکن نیست ⇒ با کلیک روی تصویر یک نوار شناور (contextToolbar رسمی TinyMCE) می‌آید:
+                    // عرض ۲۵/۵۰/۷۵/۱۰۰٪ (نسبت به عرض متن؛ ارتفاع خودکار تا تصویر کش نیاید) + تراز راست/وسط/چپ +
+                    // «ویژگی‌های تصویر» (پنجره‌ی رسمی افزونه‌ی image: متن جایگزین و ابعاد دقیق به پیکسل).
+                    // درصدی و نه پیکسلی: روی موبایل هم همان نسبت می‌ماند (max-width:100% سایت هم سر جایش است).
+                    const pbImgWidth = (pct) => () => {
+                        const img = editor.selection.getNode();
+                        if (!img || img.nodeName !== 'IMG') return;
+                        editor.undoManager.transact(() => {
+                            // width/height صفت‌ها برداشته می‌شوند تا با عرض درصدی ناسازگار نباشند (سایت خودش
+                            // ابعاد واقعی فایل را برای CLS دوباره می‌گذارد — ContentImages::optimize)
+                            editor.dom.setAttribs(img, { width: null, height: null });
+                            editor.dom.setStyles(img, { width: pct + '%', height: 'auto' });
+                        });
+                        editor.nodeChanged();
+                    };
+                    [25, 50, 75, 100].forEach((pct) => {
+                        editor.ui.registry.addButton('pbimg' + pct, {
+                            text: pct + '٪',
+                            tooltip: 'عرض تصویر ' + pct + '٪',
+                            onAction: pbImgWidth(pct),
+                        });
+                    });
+                    editor.ui.registry.addContextToolbar('pbimagesize', {
+                        predicate: (node) => node.nodeName === 'IMG',
+                        items: 'pbimg25 pbimg50 pbimg75 pbimg100 | alignright aligncenter alignleft | image',
+                        position: 'node',
+                        scope: 'node',
+                    });
 
                     // ── «ساختارها» (Row 3's 3rd dropdown) ──────────────
                     // TinyMCE only has ONE native style_formats-driven

@@ -4128,6 +4128,14 @@ if (!function_exists('pbRenderWidget')) {
                     if ($authorImgUrl !== '') { $content['linkTo'] = 'custom'; $content['link'] = $authorImgUrl; }
                 }
                 $alt    = htmlspecialchars($content['alt']        ?? '');
+                // ۲۰۲۶-۱۱-۲۴ (سئو) — تصویر پویا ⇒ alt از خود رکورد: تصویر شاخص = عنوان نوشته/برگه، تصویر نویسنده = نام
+                // نویسنده. قبلاً alt ثابت ویجت قالب (مثلاً «تصویر شاخص نوشته») روی همه‌ی مقاله‌ها یکسان می‌نشست.
+                // رکورد بی‌عنوان ⇒ همان alt ثابت ویجت (عقب‌گرد امن).
+                $pbDynAltField = match ($content['dynamicSource'] ?? '') { 'image' => 'title', 'author_image' => 'author', default => null };
+                if ($loopRecord !== null && $pbDynAltField !== null) {
+                    $pbDynAlt = trim((string) (pbLoopRecordField($loopRecord, $pbDynAltField) ?? ''));
+                    if ($pbDynAlt !== '') { $alt = htmlspecialchars($pbDynAlt); }
+                }
                 $align  = htmlspecialchars($content['align']      ?? 'center');
                 $width  = htmlspecialchars($content['width']      ?? '100%');
                 if ($src) {

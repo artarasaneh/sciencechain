@@ -446,7 +446,7 @@
                                     <template x-if="{{ $childVar }}.widget === 'richtext'">
                                         <div>
                                             <div class="pb-richtext"
-                                                 :style="'direction:rtl;font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.8;font-size:14px;' + generateRichTextContentStyle({{ $childVar }}).wrapperStyle"
+                                                 :style="'direction:rtl;font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.8;font-size:16px;' + generateRichTextContentStyle({{ $childVar }}).wrapperStyle"
                                                  x-html="{{ $childVar }}.content.html || '<p style=\'color:#94a3b8;text-align:center;padding:12px\'>ویرایشگر متن پیشرفته — محتوا اینجا نمایش می‌یابد</p>'"></div>
                                             <template x-if="generateRichTextContentStyle({{ $childVar }}).extraCss">
                                                 <div x-html="'<style>' + generateRichTextContentStyle({{ $childVar }}).extraCss + '</style>'"></div>

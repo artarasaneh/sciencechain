@@ -8,11 +8,14 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Modules\ModuleManager;
 use Illuminate\Support\Facades\Cache;
+use Modules\ArtMentor\Support\EditorContentCss;
 
 /**
  * ویرایش نوشته با آرت‌منتور (۲۰۲۶-۱۱-۲۴):
  * - ذخیره به متن واقعی نوشته (`content`) می‌رسد — قبلاً فقط builder_data ذخیره می‌شد که سایت هرگز نمی‌خواند.
  * - اگر بعد از آن متن در فرم معمولی عوض شود، ویرایشگر از متن تازه ساخته می‌شود (نه نسخه‌ی کهنه‌ی آرت‌منتور).
+ * - تصویر شاخص پویای «قالب تک‌نوشته» alt = عنوان نوشته.
+ * - تایپوگرافی بوم ویرایشگر از CSS «قالب تک‌نوشته» گرفته می‌شود.
  */
 beforeEach(function () {
     app(\App\Services\ThemeService::class)->activate('bootstrap-classic');
@@ -102,4 +105,36 @@ test('after the text is changed in the normal post form, the editor rebuilds fro
 
             return str_contains($json, 'ویرایش‌شده در فرم معمولی') && ! str_contains($json, 'نسخه‌ی آرت‌منتور');
         });
+});
+
+test('the dynamic featured image of the single-post template uses the post title as alt', function () {
+    $post = pbcPost();
+    $tpl = Page::create(['title' => 'قالب pbc', 'slug' => 'pbc-tpl-' . uniqid(), 'content' => '', 'status' => 'draft', 'config' => ['containers' => [
+        pbcContainer([
+            ['id' => 'w_pbc_img', 'type' => 'widget', 'widget' => 'image', 'content' => ['alt' => 'تصویر شاخص نوشته', 'dynamicSource' => 'image', 'width' => '100%'], 'style' => [], 'advanced' => []],
+            ['id' => 'w_pbc_pc', 'type' => 'widget', 'widget' => 'post-content', 'content' => [], 'style' => [], 'advanced' => []],
+        ]),
+    ]]]);
+    Setting::set('bootstrap_theme_blog_single_template', 'page:' . $tpl->id);
+
+    $html = $this->get(route('blog.show', $post->slug))->assertOk()->getContent();
+
+    expect($html)->toContain('alt="عنوان مقاله pbc"')->not->toContain('alt="تصویر شاخص نوشته"');
+});
+
+test('editor typography takes the post-body rules of the single-post template', function () {
+    $tpl = Page::create(['title' => 'قالب css', 'slug' => 'pbc-css-' . uniqid(), 'content' => '', 'status' => 'draft', 'config' => ['containers' => [
+        pbcContainer([
+            pbcContainer([['id' => 'w_pc', 'type' => 'widget', 'widget' => 'post-content', 'content' => [], 'style' => [], 'advanced' => ['cssClass' => 'ar-post-body']]]),
+        ], ['customCss' => "selector .ar-post-body h2{font-size:32px;color:#14176C}\nselector .ar-post-body a{color:#F7A400}\nselector .ar-post-meta ul{display:flex}\n@media (max-width:1024px){selector .ar-post-body h2{font-size:20px}}"]),
+    ]]]);
+    Setting::set('bootstrap_theme_blog_single_template', 'page:' . $tpl->id);
+
+    $css = EditorContentCss::css('body', true);
+
+    expect($css)->toContain('body h2{font-size:32px;color:#14176C}')
+        ->toContain('body a{color:#F7A400}')
+        ->not->toContain('ar-post-meta')          // ربطی به بدنه‌ی نوشته ندارد
+        ->not->toContain('font-size:20px')        // قواعد @media کنار می‌روند
+        ->and(EditorContentCss::css('body', false))->not->toContain('#F7A400'); // برگه‌ها: فقط پیش‌فرض بوت‌استرپ
 });
