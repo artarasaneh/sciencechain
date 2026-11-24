@@ -115,3 +115,59 @@ test('existing rows are classified when the migration runs on a log that is alre
         ->and(Seo404Log::where('path', '/wp-content/plugins/x/wp_filemanager.php')->value('is_probe'))->toBeTrue()
         ->and(Seo404Log::where('path', '/gen-z')->value('is_probe'))->toBeFalse();
 });
+
+test('javascript fragments picked up by a bad crawler are classified as bot noise', function (string $path) {
+    expect(RedirectService::isProbe(RedirectService::normalize($path)))->toBeTrue();
+})->with([
+    // عین ردیف‌های لاگ زنده‌ی artarasaneh.com — همه از ویجت «منوی ناوبری»
+    '/projects/);});}}root.queryselectorall(',
+    '/projects/):icon.getattribute(',
+    '/projects/,on);drawer.setattribute(',
+    '/projects/));});drawer.queryselectorall(',
+    '/projects/))setd(false);});window.matchmedia(',
+    '/tag/);});}}root.queryselectorall(',
+    '/tag/,on);drawer.setattribute(',
+    '/tag/))setd(false);});window.matchmedia(',
+    // تلاش تزریق فرمان از همان لاگ
+    '/x$(echo${ifs}rj0nl3zhci93d3cvbmv4dgnsb3vk',
+    // نمونه‌های دیگر از همین خانواده
+    '/foo"bar',
+    '/a<script>',
+    '/b|c',
+    '/d`e`',
+    '/x[data-nm-toggle]',
+]);
+
+test('real URLs of this site are never mistaken for code', function (string $path) {
+    expect(RedirectService::isProbe(RedirectService::normalize($path)))->toBeFalse();
+})->with([
+    '/podcast',
+    '/seo-educational-articles',
+    '/teams/آقای-سجاد-رفیعی',
+    '/what-is-ethereum-hard-fork',
+    '/academy/product-category/برنامه-نویسی/page/2',
+    '/رتبه-الکسا-چیست؟',                      // «؟» در نامک واقعی دیده شده
+    '/motion-graphic-price-graphic-design',
+    '/public/index.php/podcast',               // پیشوند اشتباه ولی آدرس واقعی
+    '/tag/javascript',
+    '/projects/touchvitrine',
+]);
+
+test('the migration moves already-logged code fragments out of the real tab', function () {
+    foreach ([
+        ['/tag/);});}}root.queryselectorall(', true],
+        ['/projects/):icon.getattribute(', true],
+        ['/gen-z', false],                       // لینک شکسته‌ی واقعی — باید بماند
+        ['/how-to-do-email-marketing', false],
+    ] as [$path, $_]) {
+        Seo404Log::insert(['path' => $path, 'path_hash' => sha1($path), 'is_probe' => false,
+            'hits' => 4, 'first_seen_at' => now(), 'last_seen_at' => now()]);
+    }
+    expect(Seo404Log::where('is_probe', false)->count())->toBe(4); // قبل از migration همه «واقعی»اند
+
+    (require base_path('modules/Seo/Database/Migrations/2026_11_21_100009_reclassify_code_like_404_logs.php'))->up();
+
+    expect(Seo404Log::where('is_probe', true)->count())->toBe(2)
+        ->and(Seo404Log::where('path', '/gen-z')->value('is_probe'))->toBeFalse()
+        ->and(Seo404Log::where('path', '/how-to-do-email-marketing')->value('is_probe'))->toBeFalse();
+});

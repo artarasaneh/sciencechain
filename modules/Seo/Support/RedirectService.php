@@ -28,6 +28,12 @@ class RedirectService
     /** پسوندهایی که روی این سایت هیچ‌وقت وجود ندارند ⇒ درخواستشان یعنی اسکن دنبال بک‌دور. */
     private const PROBE_EXT = ['php', 'php5', 'php7', 'phtml', 'asp', 'aspx', 'jsp', 'cgi', 'pl', 'sh', 'exe', 'dll', 'bak', 'old', 'sql', 'env', 'ini', 'yml', 'yaml'];
 
+    /**
+     * نویسه‌هایی که در نامک واقعی این سایت هرگز نمی‌آیند ولی در کد فراوان‌اند.
+     * (روی ۱۰۶۸ نامک واقعی سایت تأیید شد: صفر تضاد.)
+     */
+    private const CODE_CHARS = ['(', ')', ';', '{', '}', '"', "'", '<', '>', '|', '$', '\\', '^', '`', '=', '[', ']'];
+
     /** الگوهای مسیرِ شناخته‌شده‌ی اسکن (وردپرس، پنل‌های آماده، فایل‌های پیکربندی). */
     private const PROBE_PATTERNS = [
         '#^/wp-(content|admin|includes|login|json|config)#',
@@ -179,6 +185,9 @@ class RedirectService
      */
     public static function isProbe(string $path): bool
     {
+        if (self::looksLikeCode($path)) {
+            return true;
+        }
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
         if ($ext !== '' && in_array($ext, self::PROBE_EXT, true)) {
             return true;
@@ -190,6 +199,32 @@ class RedirectService
         }
 
         return false;
+    }
+
+    /**
+     * آیا این مسیر در واقع یک تکه **کد** است، نه آدرس؟
+     *
+     * دو منبع واقعی روی artarasaneh.com:
+     * ۱) خزنده‌ای که محتوای `<script>` را رد نمی‌کند و گیومه‌ها را یکی جابه‌جا جفت می‌گیرد، پس متنِ
+     *    *بین* دو رشته‌ی جاوااسکریپت را آدرس نسبی می‌پندارد — مثل `/projects/);});}}root.queryselectorall(`
+     *    که دقیقاً فاصله‌ی بین "data-icon-open" و "[data-nm-toggle]" در ویجت «منوی ناوبری» است.
+     * ۲) تلاش تزریق فرمان — مثل `/x$(echo${ifs}...`.
+     *
+     * هیچ‌کدام آدرس واقعی نیستند و نباید در فهرست «لینک شکسته‌ی واقعی» بنشینند.
+     *
+     * @param  string  $path
+     * @return bool
+     */
+    public static function looksLikeCode(string $path): bool
+    {
+        foreach (self::CODE_CHARS as $char) {
+            if (str_contains($path, $char)) {
+                return true;
+            }
+        }
+
+        // فراخوانی متد جاوااسکریپت بدون پرانتز هم (اگر خزنده پرانتز را بریده باشد) آدرس نیست
+        return (bool) preg_match('#\.(get|set|remove|query|add|create|append)[a-z]*$#i', $path);
     }
 
     /**
