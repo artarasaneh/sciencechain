@@ -46,7 +46,9 @@ class PostBuilderController extends Controller
         $data = $post->builder_data;
 
         // اگر builder_data تنظیم شده و containers دارد → تبدیل html به richtext و برگردان
-        if (!empty($data['containers'])) {
+        // ۲۰۲۶-۱۱-۲۴ — فقط اگر متن نوشته از آخرین ذخیره‌ی آرت‌منتور دست نخورده باشد؛ اگر کسی بعدش در فرم معمولی
+        // «ویرایش نوشته» متن را عوض کرده، نسخه‌ی آرت‌منتور کهنه است ⇒ از خود متن نوشته از نو ساخته می‌شود.
+        if (!empty($data['containers']) && ($data['contentHash'] ?? null) === md5((string) $post->content)) {
             $data['containers'] = $this->migrateHtmlToRichtext($data['containers']);
             return $data;
         }
@@ -126,9 +128,57 @@ class PostBuilderController extends Controller
     {
         $request->validate(['config' => 'required|array']);
 
-        $post->update(['builder_data' => $request->input('config')]);
+        // 🐛 ۲۰۲۶-۱۱-۲۴ — تا امروز فقط builder_data ذخیره می‌شد و هیچ‌جای سایت آن را نمی‌خواند (قالب تک‌نوشته،
+        // جستجو، زمان مطالعه، نقشه‌ی سایت همه `content` را می‌خوانند) ⇒ هر ویرایش نوشته در آرت‌منتور روی سایت بی‌اثر
+        // بود. حالا متن ساخته‌شده در `content` هم نوشته می‌شود (تصمیم کاربر: یک منبع برای سایت و فرم ویرایش).
+        $config  = $request->input('config');
+        $content = $this->configToContent($config['containers'] ?? []);
+        $config['contentHash'] = md5($content);
+
+        $post->update(['builder_data' => $config, 'content' => $content]);
 
         return response()->json(['success' => true, 'message' => 'ذخیره شد']);
+    }
+
+    /**
+     * HTML متن نوشته از ساختار آرت‌منتور.
+     *
+     * حالت ساده (همان ساختاری که resolveBuilderConfig() از متن نوشته می‌سازد: یک کانتینر و فقط ویجت‌های
+     * متن/HTML بدون استایل اختصاصی) ⇒ خودِ HTML ویجت‌ها، بدون هیچ پوسته‌ای — تا متن نوشته همان HTML تمیز
+     * بماند (و فرم «ویرایش نوشته» همان را نشان دهد). هر چیدمان دیگری ⇒ رندر کامل آرت‌منتور + CSS آن
+     * (همان الگوی App\Support\PatternPage).
+     *
+     * @param  array  $containers
+     * @return string
+     */
+    private function configToContent(array $containers): string
+    {
+        view('artmentor::partials._render_functions')->render();
+
+        if (count($containers) === 1 && empty($containers[0]['advanced']['customCss']) && empty($containers[0]['advanced']['cssClass'])) {
+            $parts = [];
+            foreach ($containers[0]['children'] ?? [] as $child) {
+                $isText = ($child['type'] ?? '') === 'widget' && in_array($child['widget'] ?? '', ['richtext', 'html'], true);
+                $style  = $isText ? pbRichTextContentStyle($child) : null;
+                if (! $isText || $style['wrapperStyle'] !== '' || $style['extraCss'] !== ''
+                    || ! empty($child['advanced']['customCss']) || ! empty($child['advanced']['cssClass'])) {
+                    $parts = null;
+                    break;
+                }
+                $parts[] = trim((string) ($child['content']['html'] ?? ''));
+            }
+            if ($parts !== null) {
+                return implode("\n", array_filter($parts, fn ($h) => $h !== ''));
+            }
+        }
+
+        $css  = pbBuildResponsiveCss($containers) . pbBuildCustomCss($containers);
+        $html = $css !== '' ? '<style>' . $css . '</style>' : '';
+        foreach ($containers as $container) {
+            $html .= renderContainer($container);
+        }
+
+        return $html;
     }
 
     /**
