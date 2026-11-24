@@ -30,7 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // CacheGuestPages عمداً **آخر** گروه web می‌آید (بعد از StartSession/CSRF): کش
         // کامل صفحه‌ی مهمان به سشن نیاز دارد، چون توکن CSRF لحظه‌ی سرو با توکن سشن همان
         // بازدیدکننده پر می‌شود و هرگز کش نمی‌شود — App\Support\PageCache (۲۰۲۶-۱۱-۱۴).
-        $middleware->web(append: [LoadActiveTheme::class, InjectAdminToolbar::class, CacheGuestPages::class]);
+        // CanonicalQueryRedirect اول: ?page=1، ?amp و پارامترهای وردپرس روی / ⇒ 301 به آدرس اصلی (۲۰۲۶-۱۱-۲۴)
+        $middleware->web(append: [\App\Http\Middleware\CanonicalQueryRedirect::class, LoadActiveTheme::class, InjectAdminToolbar::class, CacheGuestPages::class]);
 
         // صفحه‌ی «به‌روزرسانی سیستم» باید وسط حالت تعمیرِ خودِ آپدیت در دسترس
         // بماند تا مراحل بعدی (و ادامه بعد از بستن مرورگر) اجرا شوند
