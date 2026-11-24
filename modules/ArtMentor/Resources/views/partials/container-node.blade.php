@@ -956,7 +956,7 @@
                                     </template>
 
                                     <!-- ══ جلوه‌های تعاملی (scroll-sequence / gallery-3d / stacked-cards / dot-globe) ══ -->
-                                    <template x-if="['scroll-sequence','gallery-3d','stacked-cards','dot-globe','back-to-top','post-content','reading-progress','comments'].includes({{ $childVar }}.widget)">
+                                    <template x-if="['scroll-sequence','gallery-3d','stacked-cards','dot-globe','back-to-top','post-content','reading-progress','comments','aparat-video'].includes({{ $childVar }}.widget)">
                                         <div x-html="renderWidgetHTML({{ $childVar }})"></div>
                                     </template>
 

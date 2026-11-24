@@ -1768,6 +1768,9 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="video">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-video" aria-hidden="true"></i></span><span>ویدیو</span>
                 </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="aparat-video" title="ویدیوی آپارات">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-movie" aria-hidden="true"></i></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">ویدیوی آپارات</span>
+                </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="button">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-toggle-left" aria-hidden="true"></i></span><span>دکمه</span>
                 </div>
@@ -7769,6 +7772,7 @@
                                 @include('artmentor::partials.widget-settings.back-to-top')
                                 @include('artmentor::partials.widget-settings.post-content')
                                 @include('artmentor::partials.widget-settings.comments')
+                                @include('artmentor::partials.widget-settings.aparat-video')
 
                                 <!-- ══ TESTIMONIAL CAROUSEL ══ -->
                                 <template x-if="selected.widget === 'testimonial-carousel'">

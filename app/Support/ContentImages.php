@@ -40,6 +40,9 @@ class ContentImages
     public static function optimize(?string $html): string
     {
         $html = (string) $html;
+        // امبدهای قدیمی آپارات / شورت‌کد [custom-html] منتقل‌شده از Botble ⇒ پخش‌کننده (۲۰۲۶-۱۱-۲۴). این‌جا، چون همه‌ی
+        // مسیرهای رندر HTML ذخیره‌شده (نوشته/برگه/ویجت‌های متنی آرت‌منتور) از همین تابع می‌گذرند.
+        $html = AparatEmbed::convertLegacy($html);
         if ($html === '' || stripos($html, '<img') === false) {
             return $html;
         }
