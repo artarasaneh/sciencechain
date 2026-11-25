@@ -6,6 +6,7 @@
 @push('styles')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jodit@3.24.6/build/jodit.min.css">
 <script src="https://cdn.jsdelivr.net/npm/jodit@3.24.6/build/jodit.min.js"></script>
+@include('admin.partials._editor-content-css', ['editorForPost' => false])
 @endpush
 
 @section('content')
@@ -219,7 +220,9 @@ Jodit.make('#content', {
         'fullsize','source'
     ],
     uploader: { insertImageAsBase64URI: true },
-    style: { font: 'Vazirmatn, sans-serif', fontSize: '14px' },
+    // اندازه/فونت از `admin.partials._editor-content-css` می‌آید (تایپوگرافی واقعی سایت)؛
+    // inline نگذار وگرنه قواعد «قالب تک‌نوشته» را بازنویسی می‌کند.
+    style: { font: 'Vazirmatn, sans-serif' },
 });
 
 const metaTitle = document.getElementById('metaTitle');

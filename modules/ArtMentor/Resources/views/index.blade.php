@@ -1226,10 +1226,10 @@
         }
     </style>
     {{-- ۲۰۲۶-۱۱-۲۴ — تایپوگرافی واقعی سایت برای متن روی بوم (تیترها/بندها/لینک‌ها/تصاویر) + همان داخل ویرایشگر «متن»
-         (TinyMCE)؛ ویرایش نوشته ⇒ CSS بدنه‌ی «قالب تک‌نوشته» هم. Modules\ArtMentor\Support\EditorContentCss --}}
+         (TinyMCE)؛ ویرایش نوشته ⇒ CSS بدنه‌ی «قالب تک‌نوشته» هم. App\Support\EditorContentCss --}}
     @php $pbEditingPost = isset($post) && $post instanceof \App\Models\Post; @endphp
-    <style>{!! \Modules\ArtMentor\Support\EditorContentCss::css(\Modules\ArtMentor\Support\EditorContentCss::CANVAS_ROOT, $pbEditingPost) !!}</style>
-    <script>window.pbEditorContentCss = @json(\Modules\ArtMentor\Support\EditorContentCss::css('body', $pbEditingPost));</script>
+    <style>{!! \App\Support\EditorContentCss::css(\App\Support\EditorContentCss::CANVAS_ROOT, $pbEditingPost) !!}</style>
+    <script>window.pbEditorContentCss = @json(\App\Support\EditorContentCss::css('body', $pbEditingPost));</script>
     @include('artmentor::partials.widget-runtime.effects-css')
 </head>
 <body>

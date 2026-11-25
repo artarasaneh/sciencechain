@@ -8,7 +8,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Modules\ModuleManager;
 use Illuminate\Support\Facades\Cache;
-use Modules\ArtMentor\Support\EditorContentCss;
+use App\Support\EditorContentCss;
 
 /**
  * ویرایش نوشته با آرت‌منتور (۲۰۲۶-۱۱-۲۴):

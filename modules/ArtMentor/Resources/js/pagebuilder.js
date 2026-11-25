@@ -9901,7 +9901,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                     'td, th { border: 1px solid #e5e7eb; padding: 6px 10px; }',
                     'blockquote { border-right: 4px solid #1967d2; margin: 0; padding: 8px 16px; background: #f8fafc; }',
                     // ۲۰۲۶-۱۱-۲۴ — تیتر/بند/لینک با اندازه و رنگ واقعی سایت (همان CSS بوم؛ ویرایش نوشته ⇒ قالب تک‌نوشته)
-                    // — Modules\ArtMentor\Support\EditorContentCss، ریشه = body
+                    // — App\Support\EditorContentCss، ریشه = body
                     window.pbEditorContentCss || '',
                     'img[data-mce-selected] { outline: 2px solid #1967d2; }',
                     // @font-face فونت‌های دلخواه داخل iframe خودِ TinyMCE (استایل صفحه به آن ارث نمی‌رسد)
