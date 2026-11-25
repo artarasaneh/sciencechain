@@ -1,9 +1,13 @@
 <?php
 
+use App\Models\Module;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Setting;
 use App\Models\User;
+use App\Modules\ModuleManager;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * تایپوگرافی واقعی سایت داخل ویرایشگر معمولی نوشته/برگه (Jodit) — ۲۰۲۶-۱۱-۲۵.
@@ -61,4 +65,25 @@ test('editing a post also applies the single-post template body CSS; a page does
 
     expect($this->actingAs($admin)->get(route('admin.pages.edit', $page))->getContent())
         ->not->toContain('#14176C');
+});
+
+test('the shop product editor gets the same real typography', function () {
+    $admin = aetAdmin();
+    Cache::forget('active_modules');
+    Module::updateOrCreate(['slug' => 'shop'], ['name' => 'فروشگاه‌ساز', 'status' => 'active', 'path' => 'modules/Shop', 'activated_at' => now()]);
+    app(ModuleManager::class)->loadActive();
+    app('router')->getRoutes()->refreshNameLookups();
+    if (! Schema::hasTable('products')) {
+        $this->artisan('migrate', ['--path' => 'modules/Shop/Database/Migrations', '--force' => true]);
+    }
+
+    $product = \Modules\Shop\Models\Product::create(['title' => 'محصول تایپوگرافی', 'slug' => 'aet-prod-' . uniqid(),
+        'description' => '<h2>تیتر</h2>', 'price' => 1000, 'status' => 'published']);
+
+    foreach ([route('admin.shop.products.create'), route('admin.shop.products.edit', $product)] as $url) {
+        expect($this->actingAs($admin)->get($url)->assertOk()->getContent())
+            ->toContain('.jodit-wysiwyg h2{font-size:2rem}')
+            ->toContain('.jodit-wysiwyg a{color:#0d6efd;text-decoration:underline}')
+            ->not->toContain("fontSize: '14px'");
+    }
 });
