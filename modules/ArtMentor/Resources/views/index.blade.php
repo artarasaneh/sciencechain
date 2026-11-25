@@ -786,6 +786,8 @@
         }
         .pb-toast.success { background: #10b981; color: white; }
         .pb-toast.error { background: #ef4444; color: white; }
+        /* 'warning' قبلاً کلاس نداشت ⇒ toastِ بی‌پس‌زمینه (عملاً نامرئی) */
+        .pb-toast.warning { background: #f59e0b; color: white; }
 
         /* CONTEXT MENU */
         .pb-context-menu {
