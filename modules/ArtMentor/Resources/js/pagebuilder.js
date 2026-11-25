@@ -1340,9 +1340,18 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 this.showDraftBanner = !!localStorage.getItem(this.draftKey);
             } catch (e) { /* localStorage در دسترس نیست (حالت خصوصی/...) */ }
 
-            // Clipboard is session-only — intentionally not restored from localStorage.
-            // User must explicitly Copy in this session before Paste is enabled.
-            this._clipboard = null;
+            // کلیپ‌بورد سراسری است (نه session-only): هر المان/کانتینری که
+            // در *هر* برگه یا نوشته‌ای کپی شده باشد، همین‌جا از localStorage
+            // بازخوانی می‌شود تا «چسباندن» از اولین لحظه‌ی باز شدن ویرایشگر
+            // فعال باشد — همان رفتار المنتور وردپرس.
+            this._clipboard = this.loadClipboardFromStorage();
+            // اگر در تبِ دیگری (برگه‌ی دیگر) چیزی کپی شود، این تب هم همان
+            // لحظه به‌روز می‌شود؛ رخداد `storage` فقط در تب‌های *دیگر* fire
+            // می‌شود، پس حلقه‌ی بازگشتی ندارد.
+            window.addEventListener('storage', (e) => {
+                if (e.key !== this.CLIPBOARD_KEY) return;
+                this._clipboard = this.loadClipboardFromStorage();
+            });
             this._dedupeIds(this.config.containers);
             this._normalizeContainerDefaults(this.config.containers);
             // ادامه ۱۷۳ — canvas-live-parity: هر شبکه‌حلقه‌ای که از قبل
@@ -1521,6 +1530,14 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 // as normal text copy/paste inside any input/textarea/color
                 // field in the sidebar, not get hijacked into a container
                 // clipboard operation.
+                // Ctrl+V عمداً *بدون* نیاز به انتخاب هم کار می‌کند: روی یک
+                // برگه‌ی تازه/خالی هیچ گره‌ای برای انتخاب وجود ندارد، و
+                // همان‌جاست که چسباندنِ بین‌برگه‌ای بیشترین کاربرد را دارد.
+                if (!this.isTypingContext() && !this.selected && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'v') {
+                    e.preventDefault();
+                    this.pasteFromClipboard(null);
+                    return;
+                }
                 if (!this.isTypingContext() && this.selected && (e.ctrlKey || e.metaKey)) {
                     const key = e.key.toLowerCase();
                     if (!e.shiftKey && key === 'd') { e.preventDefault(); this.duplicateContainer(this.selected.id); }
@@ -3269,17 +3286,27 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
         // through this shared clipboard, which is what makes Paste insert
         // whatever was last explicitly copied — possibly a completely
         // different node — rather than re-cloning the paste target.
+        // ── کلیپ‌بورد سراسری (بین برگه‌ها/نوشته‌ها) ───────────────
+        // قبل از این، کلیپ‌بورد عملاً session-only بود: کپیِ کانتینر در
+        // localStorage نوشته می‌شد ولی `init()` صریحاً `_clipboard = null`
+        // می‌کرد و هیچ‌وقت از storage بازخوانی نمی‌شد، و کپیِ *ویجت* هم
+        // اصلاً در storage نوشته نمی‌شد. نتیجه: کپی یک المان از یک برگه و
+        // چسباندنش در برگه‌ی دیگر (کاری که المنتور وردپرس دارد) ناممکن بود.
+        // الان یک کلیپ‌بورد واحد برای هر دو نوع گره (کانتینر و ویجت) در
+        // localStorage نگه داشته می‌شود — پس بین برگه/نوشته، بین تب‌ها و
+        // بعد از reload هم باقی می‌ماند. قالب ذخیره‌شده نسخه‌دار است
+        // (`v: 2`) ولی قالب قدیمیِ «گرهِ لخت» هم هنوز خوانده می‌شود تا
+        // کلیپ‌بوردِ جاماندهٔ نسخه‌ی قبل بی‌صدا دور ریخته نشود.
         CLIPBOARD_KEY: 'artabuilder_clipboard',
 
-        // A minimal shape check — enough to reject empty/corrupt/foreign
-        // localStorage content (e.g. another app's data under a colliding
-        // key) without needing a full schema validator. Only container/grid
-        // nodes are ever copyable (the context menu's @contextmenu handler
-        // is only wired to .pb-container-wrapper, never widgets), so
-        // requiring a `layout` object is a real, meaningful check, not a
-        // rubber stamp.
+        // یک بررسی حداقلی شکل داده — فقط برای رد کردن محتوای خالی/خراب/
+        // بیگانه‌ی localStorage (مثلاً داده‌ی اپ دیگری زیر همین کلید).
+        // کانتینر با وجود آبجکت `layout` شناخته می‌شود و ویجت با
+        // `type === 'widget'` + نام ویجت؛ هر دو کپی‌شدنی‌اند.
         isValidClipboardNode(obj) {
-            return !!(obj && typeof obj === 'object' && typeof obj.id === 'string' && obj.layout && typeof obj.layout === 'object');
+            if (!obj || typeof obj !== 'object' || typeof obj.id !== 'string') return false;
+            if (obj.type === 'widget') return typeof obj.widget === 'string' && !!obj.widget;
+            return !!(obj.layout && typeof obj.layout === 'object');
         },
 
         loadClipboardFromStorage() {
@@ -3287,39 +3314,94 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 const raw = localStorage.getItem(this.CLIPBOARD_KEY);
                 if (!raw) return null;
                 const parsed = JSON.parse(raw);
-                return this.isValidClipboardNode(parsed) ? parsed : null;
+                // قالب نسخه‌دار جدید، و قالب لختِ قدیمی (سازگاری عقب‌رو)
+                const node = (parsed && parsed.v && parsed.node) ? parsed.node : parsed;
+                return this.isValidClipboardNode(node) ? node : null;
             } catch (e) {
                 return null;
             }
         },
 
-        // Copy writes to BOTH the reactive in-memory field (so Paste's
-        // `:class="{ disabled: !_clipboard }"` binding updates immediately)
-        // and localStorage (so the clipboard survives navigation/reload —
-        // Alpine's component re-inits from scratch on a full page load,
-        // there is no SPA state to carry it across otherwise).
+        /** نوشتن یک گره (کانتینر یا ویجت) در کلیپ‌بورد — هم در فیلد
+         *  reactive حافظه (تا `:class="{ disabled: !_clipboard }"` همان
+         *  لحظه آپدیت شود) و هم در localStorage (تا بین برگه‌ها/تب‌ها و
+         *  بعد از reload بماند؛ Alpine با هر بارگذاری کامل صفحه از صفر
+         *  init می‌شود و حالت SPA‌ای برای حملش وجود ندارد). */
+        clipboardWrite(node) {
+            if (!this.isValidClipboardNode(node)) return null;
+            const clone = JSON.parse(JSON.stringify(node));
+            this._clipboard = clone;
+            try {
+                localStorage.setItem(this.CLIPBOARD_KEY, JSON.stringify({
+                    v: 2,
+                    node: clone,
+                    kind: clone.type === 'widget' ? 'widget' : 'container',
+                    at: Date.now(),
+                }));
+            } catch (e) { /* storage در دسترس نیست/پر است — کلیپ‌بورد حافظه همین نشست کار می‌کند */ }
+            return clone;
+        },
+
+        /** برچسب فارسی گره‌ی کلیپ‌بورد، برای متن toast و منوی راست‌کلیک */
+        clipboardLabel() {
+            const c = this._clipboard;
+            if (!this.isValidClipboardNode(c)) return '';
+            return c.type === 'widget' ? (this.widgetLabel ? this.widgetLabel(c) : 'المان') : 'کانتینر';
+        },
+
         copyToClipboard(id) {
             const original = this.findContainer(id);
             if (!original) return;
-            const clone = JSON.parse(JSON.stringify(original));
-            this._clipboard = clone;
-            try { localStorage.setItem(this.CLIPBOARD_KEY, JSON.stringify(clone)); } catch (e) { /* storage unavailable/full — in-memory clipboard still works this session */ }
+            const clone = this.clipboardWrite(original);
+            if (clone) this.showToast((clone.type === 'widget' ? this.clipboardLabel() : 'کانتینر') + ' کپی شد', 'success');
         },
 
-        // Pastes the clipboard element as a new sibling immediately after
-        // `targetId` in targetId's OWN parent list — into the right-clicked
-        // container's parent at the correct position (Phase 3.2), never
-        // inside the target and never overwriting it.
+        /** چسباندن محتوای کلیپ‌بورد.
+         *  - اگر کلیپ‌بورد «ویجت» باشد و هدف یک کانتینر: به‌عنوان آخرین
+         *    فرزند *داخل* همان کانتینر (رفتار المنتور).
+         *  - در غیر این صورت: به‌عنوان خواهر/برادر بلافاصله بعد از هدف،
+         *    داخل لیست والدِ خودِ هدف — هرگز داخل هدف و هرگز با بازنویسی آن.
+         *  - بدون هدف (Ctrl+V با هیچ انتخابی / بوم خالی): کانتینر به انتهای
+         *    ریشه، و ویجت داخل آخرین کانتینر ریشه. */
         pasteFromClipboard(targetId) {
-            if (!this.isValidClipboardNode(this._clipboard)) return;
-            const list = this.findParentList(targetId);
-            const idx = list.findIndex(c => c.id === targetId);
+            if (!this.isValidClipboardNode(this._clipboard)) {
+                this.showToast('کلیپ‌بورد خالی است', 'warning');
+                return;
+            }
+            const isWidget = this._clipboard.type === 'widget';
+            const target = targetId ? this.findContainer(targetId) : null;
             const clone = JSON.parse(JSON.stringify(this._clipboard));
             this._regenerateIds(clone);
-            list.splice(idx + 1, 0, clone);
-            this.saveHistory('جایگذاری شد');
+
+            if (!target) {
+                if (isWidget) {
+                    // ویجت در ریشه رندر نمی‌شود — باید داخل یک کانتینر برود
+                    const host = [...this.config.containers].reverse().find(c => c.type !== 'widget');
+                    if (!host) {
+                        this.showToast('برای چسباندن المان، اول یک کانتینر بسازید', 'warning');
+                        return;
+                    }
+                    if (!Array.isArray(host.children)) host.children = [];
+                    host.children.push(clone);
+                } else {
+                    this.config.containers.push(clone);
+                }
+            } else if (isWidget && target.type !== 'widget') {
+                if (!Array.isArray(target.children)) target.children = [];
+                target.children.push(clone);
+            } else {
+                const list = this.findParentList(targetId);
+                const idx = list.findIndex(c => c.id === targetId);
+                list.splice(idx + 1, 0, clone);
+            }
+
+            this.saveHistory((isWidget ? this.clipboardLabel() : 'کانتینر') + ' چسبانده شد');
             this.isDirty = true;
-            this.refreshSortable();
+            this.$nextTick(() => {
+                this.refreshSortable();
+                if (typeof this.refreshResize === 'function') this.refreshResize();
+            });
+            this.showToast((isWidget ? this.clipboardLabel() : 'کانتینر') + ' چسبانده شد', 'success');
             return clone;
         },
 
@@ -3457,8 +3539,18 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
             this.widgetContextMenu.show = false;
             const widget = this.findContainer(id);
             if (!widget) return;
-            this._clipboard = JSON.parse(JSON.stringify(widget));
+            // از مسیر مشترک کلیپ‌بورد می‌رود تا در localStorage هم بنشیند و
+            // در برگه/نوشته‌ی دیگر قابل چسباندن باشد.
+            this.clipboardWrite(widget);
             this.showToast('المان کپی شد', 'success');
+        },
+
+        /** چسباندن کلیپ‌بورد بعد از این المان (یا داخل کانتینرِ والد، اگر
+         *  کلیپ‌بورد یک ویجت باشد و هدف خودش ویجت باشد ⇒ خواهر/برادر). */
+        ctxPasteWidget() {
+            const id = this.widgetContextMenu.widgetId;
+            this.widgetContextMenu.show = false;
+            this.pasteFromClipboard(id);
         },
 
         ctxCopyWidgetStyle() {

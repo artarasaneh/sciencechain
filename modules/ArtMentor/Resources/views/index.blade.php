@@ -492,6 +492,15 @@
             transition: background 0.15s, transform 0.15s; margin-bottom: 14px; padding: 0;
         }
         .pb-empty-canvas-add:hover { background: #4f46e5; transform: scale(1.06); }
+        /* دکمه‌ی «چسباندن» بوم خالی — ارتفاع ثابت (قانون ۲.۲)، تک‌خطی با ellipsis */
+        .pb-empty-canvas-paste {
+            display: inline-flex; align-items: center; gap: 6px; height: 30px; max-width: 100%;
+            margin-top: 10px; padding: 0 12px; border: 1px solid #c7d2fe; border-radius: 6px;
+            background: #eef2ff; color: #3730a3; font-family: 'Vazirmatn', 'Segoe UI', sans-serif;
+            font-size: 12px; cursor: pointer; white-space: nowrap; overflow: hidden;
+        }
+        .pb-empty-canvas-paste span { overflow: hidden; text-overflow: ellipsis; }
+        .pb-empty-canvas-paste:hover { background: #e0e7ff; border-color: #a5b4fc; }
         .pb-empty-canvas p { color: #4f4f4f; font-size: 14px; text-align: center; margin: 0; font-family: 'Vazirmatn', 'Segoe UI', sans-serif; }
         /* Smaller drop zone shown after at least one container already
            exists (Fix 1) — same dashed-box look as the root .pb-empty-canvas,
@@ -1464,6 +1473,14 @@
                             <i class="fa-solid fa-plus" aria-hidden="true"></i>
                         </button>
                         <p>آیتم مورد نظر خود را اینجا کشیده و رها کنید</p>
+                        <!-- چسباندن بین‌برگه‌ای: روی یک برگه‌ی خالی هیچ گره‌ای
+                             برای راست‌کلیک وجود ندارد، پس دکمه همین‌جا می‌آید
+                             و فقط وقتی کلیپ‌بورد پر است دیده می‌شود. -->
+                        <button type="button" class="pb-empty-canvas-paste" x-show="!!_clipboard" @click.stop="pasteFromClipboard(null)"
+                                :title="_clipboard ? 'چسباندن ' + clipboardLabel() + ' کپی‌شده' : ''" x-cloak>
+                            <i class="fa-regular fa-paste" aria-hidden="true"></i>
+                            <span x-text="'چسباندن ' + clipboardLabel() + ' کپی‌شده'"></span>
+                        </button>
                     </div>
 
                     <!-- STATE 2 — layout type selector (flex vs grid) -->
@@ -19247,7 +19264,7 @@
             <span class="pb-context-menu-label"><i class="fa-regular fa-copy" aria-hidden="true"></i>کپی</span>
             <span class="pb-context-menu-shortcut">Ctrl+C</span>
         </div>
-        <div class="pb-context-menu-item" :class="{ 'disabled': !_clipboard }" @click="ctxPasteContainer()">
+        <div class="pb-context-menu-item" :class="{ 'disabled': !_clipboard }" @click="ctxPasteContainer()" :title="_clipboard ? 'چسباندن ' + clipboardLabel() + ' کپی‌شده' : 'کلیپ‌بورد خالی است'">
             <span class="pb-context-menu-label"><i class="fa-regular fa-paste" aria-hidden="true"></i>چسباندن</span>
             <span class="pb-context-menu-shortcut">Ctrl+V</span>
         </div>
@@ -19291,6 +19308,10 @@
         <div class="pb-context-menu-item" @click="ctxCopyWidget()">
             <span class="pb-context-menu-label"><i class="fa-regular fa-copy" aria-hidden="true"></i>کپی</span>
             <span class="pb-context-menu-shortcut">Ctrl+C</span>
+        </div>
+        <div class="pb-context-menu-item" :class="{ 'disabled': !_clipboard }" @click="ctxPasteWidget()" :title="_clipboard ? 'چسباندن ' + clipboardLabel() + ' کپی‌شده' : 'کلیپ‌بورد خالی است'">
+            <span class="pb-context-menu-label"><i class="fa-regular fa-paste" aria-hidden="true"></i>چسباندن</span>
+            <span class="pb-context-menu-shortcut">Ctrl+V</span>
         </div>
         <div class="pb-context-menu-separator"></div>
         <div class="pb-context-menu-item" @click="ctxCopyWidgetStyle()">
