@@ -1894,6 +1894,12 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="reading-progress">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-progress" aria-hidden="true"></i></span><span>نوار پیشرفت مطالعه</span>
                 </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="breadcrumb">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-chevrons-left" aria-hidden="true"></i></span><span>بردکرامب</span>
+                </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="post-meta">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-list-details" aria-hidden="true"></i></span><span>مشخصات نوشته</span>
+                </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="comments">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-message-circle" aria-hidden="true"></i></span><span>دیدگاه‌ها</span>
                 </div>
@@ -7802,6 +7808,7 @@
                                 @include('artmentor::partials.widget-settings.post-content')
                                 @include('artmentor::partials.widget-settings.comments')
                                 @include('artmentor::partials.widget-settings.aparat-video')
+                                @include('artmentor::partials.widget-settings.post-parts')
 
                                 <!-- ══ TESTIMONIAL CAROUSEL ══ -->
                                 <template x-if="selected.widget === 'testimonial-carousel'">

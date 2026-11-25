@@ -15,6 +15,9 @@ use Symfony\Component\HttpFoundation\Response;
  * - `?amp` (نسخه‌ی AMP وردپرس قدیمی؛ این سایت AMP ندارد)
  * - صفحه‌ی اصلی با پارامترهای وردپرس (`?p=…`، `?page_id=…`، `?post_type=…`، `?attachment_id=…`) که صفحه‌ی اصلی را
  *   تکرار می‌کردند ⇒ `post_type=podcast` به برگه‌ی /podcast (اگر هست)، بقیه به /.
+ * - صفحه‌بندی مسیریِ وردپرس `/<صفحه>/page/N` (گزارش سئوی ۴ آذر ۱۴۰۵، بند ۲): روی این سایت ۴۰۴ می‌داد
+ *   (صفحه‌بندی با `?page=N` است) ⇒ 301 به همان آدرس بدون `/page/N`. چون مسیر است نه کوئری، قبل از
+ *   بررسی کوئری‌استرینگ انجام می‌شود.
  * فقط GET/HEAD صفحه‌های عمومی؛ پنل مدیریت، API و درخواست‌های AJAX/JSON دست نمی‌خورند.
  */
 class CanonicalQueryRedirect
@@ -35,6 +38,13 @@ class CanonicalQueryRedirect
         if ($request->expectsJson() || $request->ajax() || $request->is('admin', 'admin/*', 'api/*', 'builder/*', 'login', 'register')) {
             return $next($request);
         }
+        // صفحه‌بندی مسیریِ وردپرس: /blog/page/2 ⇒ /blog (آدرس تمیز؛ صفحه‌بندی این سایت با ?page=N است)
+        // مسیرهای داخلی با «_» (مثل پیش‌نمایش سازنده /_bsc/page/{id}) مستثنا هستند — آن‌جا page/N یک روت واقعی است
+        $path = '/' . trim($request->path(), '/');
+        if (! str_starts_with($path, '/_') && preg_match('~^(/.+)/page/\d+$~', $path, $m)) {
+            return redirect()->to(url($m[1]), 301);
+        }
+
         $query = $request->query();
         if ($query === []) {
             return $next($request);

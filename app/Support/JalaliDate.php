@@ -44,6 +44,21 @@ class JalaliDate
         return self::faDigits(sprintf('%04d/%02d/%02d', $y, $m, $d));
     }
 
+    /** نام ماه‌های شمسی. */
+    private const MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+
+    /**
+     * «۴ آذر ۱۴۰۵» — تاریخ شمسی با نام ماه (هم‌ارز Intl.DateTimeFormat('fa-IR', {day,month:'long',year})).
+     * ویجت «مشخصات نوشته»ی آرت‌منتور از این استفاده می‌کند (۲۰۲۶-۱۱-۲۵، رفع CLS: تاریخ‌ها قبلاً
+     * سمت مرورگر با Intl ساخته می‌شدند و بعد از نمایش اول متن را پایین می‌پراندند).
+     */
+    public static function formatLong(DateTimeInterface $date): string
+    {
+        [$y, $m, $d] = self::fromGregorian((int) $date->format('Y'), (int) $date->format('n'), (int) $date->format('j'));
+
+        return self::faDigits($d . ' ' . self::MONTHS[$m - 1] . ' ' . $y);
+    }
+
     /**
      * ارقام لاتین ⇒ فارسی.
      */

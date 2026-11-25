@@ -47,6 +47,17 @@ class SeoSchema
     }
 
     /**
+     * راهنمای مسیر ثبت‌شده‌ی همین صفحه (همان چیزی که BreadcrumbList از آن ساخته می‌شود).
+     * ویجت «بردکرامب» آرت‌منتور آن را سمت سرور رندر می‌کند (۲۰۲۶-۱۱-۲۵).
+     *
+     * @return array<int, array{0: string, 1?: ?string}>
+     */
+    public static function crumbs(): array
+    {
+        return request()->attributes->get(self::CRUMBS, []);
+    }
+
+    /**
      * شناسه‌ی گره‌های سراسری (برای ارجاع @id در publisher/isPartOf).
      *
      * @param  string  $type  website|organization

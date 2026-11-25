@@ -29,6 +29,19 @@ test('old WordPress params on the home page redirect home, podcast posts to /pod
     $this->get('/?post_type=podcast&p=31811')->assertStatus(301)->assertRedirect(url('/podcast'));
 });
 
+test('WordPress path pagination /<page>/page/N redirects to the clean url', function () {
+    // گزارش سئوی ۴ آذر ۱۴۰۵، بند ۲: این شکل روی سایت ۴۰۴ می‌داد (صفحه‌بندی این سایت ?page=N است)
+    $this->get('/blog/page/2')->assertStatus(301)->assertRedirect(url('/blog'));
+    $this->get('/projects/page/12')->assertStatus(301)->assertRedirect(url('/projects'));
+    $this->get('/' . rawurlencode('قرارداد-طراحی-سایت') . '/page/3')->assertStatus(301)
+        ->assertRedirect(url('/' . rawurlencode('قرارداد-طراحی-سایت')));
+    // «page» بدون عدد دست نمی‌خورد (‎/page/{slug} روت قدیمی خودِ سایت است و دست این میدل‌ور نیست)
+    // و مسیرهای داخلی «_» هم نه: /_bsc/page/{id} پیش‌نمایش سازنده است، نه صفحه‌بندی
+    $pg = Page::create(['title' => 'الگو', 'slug' => 'pgn-' . uniqid(), 'content' => 'x', 'status' => 'published']);
+    expect($this->get('/blog/page/x')->status())->not->toBe(301)
+        ->and($this->get('/_bsc/page/' . $pg->id)->status())->not->toBe(301);
+});
+
 test('clean urls, admin, POST and JSON requests are untouched', function () {
     $this->get('/blog')->assertOk();
     $this->get('/admin/posts?page=1')->assertStatus(302);            // ورود لازم ⇒ ریدایرکت لاگین، نه حذف page

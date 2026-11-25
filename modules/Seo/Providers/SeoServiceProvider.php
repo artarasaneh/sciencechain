@@ -52,7 +52,7 @@ class SeoServiceProvider extends ServiceProvider
 
         // دستور cron برای اسکن وضعیت ایندکس (سئو ‹ وضعیت ایندکس)
         if ($this->app->runningInConsole()) {
-            $this->commands([\Modules\Seo\Console\ScanIndexStatusCommand::class]);
+            $this->commands([\Modules\Seo\Console\ScanIndexStatusCommand::class, \Modules\Seo\Console\OffNicheCommand::class]);
         }
 
         foreach ([Post::class, Page::class] as $model) {
