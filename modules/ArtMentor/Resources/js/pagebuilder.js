@@ -1600,8 +1600,21 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 e.returnValue = '';
             });
             window.addEventListener('pagehide', flushSaveBeacon);
+            // 🐛 ۲۰۲۶-۱۱-۲۵ — «این صفحه توسط یک نشست دیگر تغییر کرده» با وجود
+            // اینکه کاربر تنها بود: visibilitychange→hidden فقط برای بستنِ تب
+            // نیست، با **عوض‌کردن تب** یا کوچک‌کردن پنجره هم می‌آید. مسیر قبلی
+            // این‌جا flushSaveBeacon می‌زد؛ sendBeacon پاسخ ندارد، پس ذخیره
+            // انجام می‌شد و `updated_at` صفحه جلو می‌رفت ولی knownUpdatedAt
+            // همین تب قدیمی می‌ماند ⇒ هر ذخیره‌ی بعدیِ همان تب (که هنوز باز
+            // است) با ۴۰۹ رد می‌شد تا کاربر صفحه را از نو باز کند — و چون
+            // isDirty بعد از ۴۰۹ true می‌ماند، عوض‌کردن دوباره‌ی تب باز هم
+            // beacon می‌فرستاد و وضعیت را بدتر می‌کرد.
+            // تب پنهان (نه بسته) زنده است و می‌تواند یک fetch معمولی را تمام
+            // کند و پاسخش را بخواند ⇒ همان مسیر save() که knownUpdatedAt را
+            // سینک می‌کند. sendBeacon فقط برای pagehide (بستن/رفرش/bfcache)
+            // می‌ماند، که بعدش تب تازه بارگذاری می‌شود و خودش سینک است.
             document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'hidden') flushSaveBeacon();
+                if (document.visibilityState === 'hidden' && this.isDirty) this.save();
             });
 
             let _motionDebounce;
