@@ -35,12 +35,73 @@ class HeaderSocial
     }
 
     /**
+     * نگاشت کلید تنظیمات «تنظیمات ‹ شبکه‌های اجتماعی» به آیکون Font Awesome 6 Free (brands).
+     *
+     * @var array<string, string>
+     */
+    public const SETTING_ICONS = [
+        'social_instagram' => 'fa-brands fa-instagram',
+        'social_telegram'  => 'fa-brands fa-telegram',
+        'social_twitter'   => 'fa-brands fa-x-twitter',
+        'social_linkedin'  => 'fa-brands fa-linkedin-in',
+        'social_youtube'   => 'fa-brands fa-youtube',
+        'social_github'    => 'fa-brands fa-github',
+    ];
+
+    /**
      * خروجی خام json_decode لیست شبکه‌ها (آرایه، یا null اگه JSON نامعتبر باشه)
      * — دقیقاً همون عبارت قبلیِ هر سه مصرف‌کننده.
+     *
+     * اگر لیست کاستومایزر خالی باشد، آدرس‌های «تنظیمات ‹ شبکه‌های اجتماعی» جای آن می‌نشینند
+     * (۲۰۲۶-۱۱-۲۶، تصمیم کاربر): آن فرم از قبل وجود داشت و مقدار هم در آن ذخیره شده بود، ولی
+     * هیچ‌جای سایت خوانده نمی‌شد — یعنی مدیر آدرس وارد می‌کرد و هیچ اتفاقی نمی‌افتاد. حالا
+     * همان آدرس‌ها، وقتی فهرست دقیق‌ترِ کاستومایزر خالی است، در نوارهای سربرگ/پاورقی و
+     * `sameAs` داده‌ی ساختاریافته دیده می‌شوند. به‌محض ساختن حتی یک ردیف در کاستومایزر،
+     * همان فهرست (که ترتیب/آیکون/تصویر/تولتیپ دلخواه دارد) اولویت می‌گیرد.
+     *
+     * @param  bool  $withFallback  false ⇒ فقط فهرست خودِ کاستومایزر (برای ویرایشگر/تست)
      */
-    public static function networks(): mixed
+    public static function networks(bool $withFallback = true): mixed
     {
-        return json_decode((string) Setting::get('bootstrap_theme_header_social_networks', '[]'), true);
+        $raw = json_decode((string) Setting::get('bootstrap_theme_header_social_networks', '[]'), true);
+
+        if (! $withFallback || (is_array($raw) && $raw !== [])) {
+            return $raw;
+        }
+
+        return self::fromSiteSettings() ?: $raw;
+    }
+
+    /**
+     * ساخت فهرست شبکه‌ها از آدرس‌های «تنظیمات ‹ شبکه‌های اجتماعی» (کلیدهای `social_*`).
+     *
+     * خروجی دقیقاً همان قالبی است که المان نوارها انتظار دارد (`app/helpers.php`):
+     * type/icon/link/title — با نام فارسی از `App\Support\SocialLabels` تا تولتیپ و
+     * `aria-label` هم‌لحن بقیه‌ی سایت بماند.
+     *
+     * @return array<int, array<string, string>>
+     */
+    public static function fromSiteSettings(): array
+    {
+        $out = [];
+
+        foreach (self::SETTING_ICONS as $key => $icon) {
+            $link = trim((string) Setting::get($key, ''));
+            if ($link === '') {
+                continue;
+            }
+
+            $platform = str_replace('social_', '', $key);
+
+            $out[] = [
+                'type'  => 'icon',
+                'icon'  => $icon,
+                'link'  => $link,
+                'title' => SocialLabels::for($platform),
+            ];
+        }
+
+        return $out;
     }
 
     /**
