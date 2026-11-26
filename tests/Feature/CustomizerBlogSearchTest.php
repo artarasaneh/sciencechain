@@ -121,7 +121,7 @@ test('the real search page reflects sidebar and title_prefix settings', function
     Setting::set('bootstrap_theme_blog_search_sidebar', 'full-width');
     Setting::set('bootstrap_theme_blog_search_title_prefix', 'نتیجه‌ی ویژه برای');
 
-    $html = $this->get('/search?q=جستجو')->assertOk()->getContent();
+    $html = $this->get('/search?q=' . urlencode('جستجو'))->assertOk()->getContent();
 
     expect($html)->toContain('container-fluid px-4 py-4')
         ->and($html)->toContain('>نتیجه‌ی ویژه برای<');
@@ -135,7 +135,7 @@ test('posts_per_page and sort_order settings really change the search results pa
     Setting::set('bootstrap_theme_blog_search_sort_by', 'title');
     Setting::set('bootstrap_theme_blog_search_sort_order', 'asc');
 
-    $html = $this->get('/search?q=جستجو')->assertOk()->getContent();
+    $html = $this->get('/search?q=' . urlencode('جستجو'))->assertOk()->getContent();
     expect(substr_count($html, 'list-group-item-action'))->toBe(2);
 
     $titles = [];
@@ -166,10 +166,10 @@ test('post_types is a documented Honest Gap with zero effect on search results',
     bsrCreatePublishedPosts(3);
 
     Setting::set('bootstrap_theme_blog_search_post_types', '');
-    $without = $this->get('/search?q=جستجو')->assertOk()->getContent();
+    $without = $this->get('/search?q=' . urlencode('جستجو'))->assertOk()->getContent();
 
     Setting::set('bootstrap_theme_blog_search_post_types', 'page,product');
-    $with = $this->get('/search?q=جستجو')->assertOk()->getContent();
+    $with = $this->get('/search?q=' . urlencode('جستجو'))->assertOk()->getContent();
 
     expect($with)->toBe($without);
     expect(BlogSearchSettings::postTypes())->toBe('page,product');
