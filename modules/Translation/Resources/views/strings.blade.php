@@ -93,6 +93,58 @@
                 </div>
             </form>
 
+            {{-- رابط پنل مدیریت: رشته‌هایی که حین باز شدن صفحه‌های پنل دیده شده‌اند --}}
+            <form method="POST" action="{{ route('admin.languages.strings.update') }}"
+                  class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                @csrf
+                <input type="hidden" name="locale" value="{{ $language->code }}">
+
+                <div class="p-4 border-b border-gray-50 flex items-center justify-between gap-3 flex-wrap">
+                    <h3 class="text-sm font-semibold text-gray-700">رابط پنل مدیریت</h3>
+                    <span class="flex items-center gap-3 text-xs text-gray-500">
+                        <span>{{ number_format($adminUiStats['total']) }} رشته، {{ number_format($adminUiStats['missing']) }} ترجمه‌نشده</span>
+                        <a href="{{ route('admin.languages.strings', array_filter(['locale' => $language->code, 'q' => $search, 'only' => $onlyMissing ? null : 'missing'])) }}"
+                           class="text-blue-600 hover:underline"
+                           title="{{ $onlyMissing ? 'نمایش همه‌ی رشته‌ها' : 'فقط رشته‌های ترجمه‌نشده' }}">{{ $onlyMissing ? 'نمایش همه' : 'فقط ترجمه‌نشده‌ها' }}</a>
+                    </span>
+                </div>
+
+                <table class="w-full text-sm table-fixed">
+                    <thead class="bg-gray-50 text-gray-500 text-xs">
+                        <tr>
+                            <th class="px-4 py-2 text-right font-medium w-1/2">متن فارسی در پنل</th>
+                            <th class="px-4 py-2 text-right font-medium">ترجمه ({{ $language->name }})</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-50">
+                        @forelse($adminUi as $uiRow)
+                            <tr class="hover:bg-gray-50/60">
+                                <td class="px-4 py-2 align-middle">
+                                    <span class="block truncate" title="{{ $uiRow['key'] }}">{{ $uiRow['key'] }}</span>
+                                </td>
+                                <td class="px-4 py-2 align-middle">
+                                    <input name="admin_ui[{{ $uiRow['key'] }}]" value="{{ $uiRow['value'] }}"
+                                           dir="{{ $language->dir() }}" class="{{ $strInput }} w-full"
+                                           placeholder="{{ $uiRow['seeded'] ? 'ترجمه‌ی پیش‌فرض ماژول' : 'بدون ترجمه' }}">
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="2" class="px-4 py-6 text-center text-sm text-gray-500">
+                                رشته‌ای برای نمایش نیست. زبان پنل را روی «{{ $language->name }}» بگذارید و چند صفحه‌ی پنل را باز کنید؛ متن‌های دیده‌شده خودکار اینجا فهرست می‌شوند.
+                            </td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+
+                <div class="p-4 border-t border-gray-50 flex items-center gap-3">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2 rounded-lg" title="ذخیره">ذخیره</button>
+                    <span class="text-xs text-gray-400 leading-6">
+                        این فهرست خودکار پر می‌شود: هر متن فارسیِ تازه‌ای که در صفحه‌های پنل دیده شود اینجا اضافه می‌شود
+                        (حداکثر {{ number_format($adminUiLimit) }} ردیف در هر صفحه). ترجمه‌ی شما بر ترجمه‌ی پیش‌فرض ماژول اولویت دارد.
+                    </span>
+                </div>
+            </form>
+
             {{-- متن‌های ثابت قالب که در تنظیمات نیستند (با t_string در قالب صدا زده می‌شوند) --}}
             @if(! empty($themeStrings))
                 <form method="POST" action="{{ route('admin.languages.strings.update') }}"

@@ -181,8 +181,14 @@ class TranslationServiceProvider extends ServiceProvider
             \App\Http\Controllers\Front\SitemapController::flushCache();
         });
 
-        TranslationString::saved(fn () => Strings::flush());
-        TranslationString::deleted(fn () => Strings::flush());
+        TranslationString::saved(function () {
+            Strings::flush();
+            \Modules\Translation\Support\AdminUiTranslator::flush();
+        });
+        TranslationString::deleted(function () {
+            Strings::flush();
+            \Modules\Translation\Support\AdminUiTranslator::flush();
+        });
 
         // حذف نهایی یک محتوا ⇒ پیوند زبانش هم برود (نه حذف نرم، که ممکن است بازگردانی شود)
         foreach (Translatable::scopedModels() as $class) {

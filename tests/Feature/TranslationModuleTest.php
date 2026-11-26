@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\User;
 use Modules\Translation\Models\Language;
 use Modules\Translation\Models\TranslationLink;
+use Modules\Translation\Models\TranslationString;
 use Modules\Translation\Support\ContentDuplicator;
 use Modules\Translation\Support\Locales;
 use Modules\Translation\Support\Strings;
@@ -477,6 +478,76 @@ test('the widget renders nothing when the site has a single language (no fake ou
     ]);
 
     expect($html)->not->toContain('arta-lang-switcher');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// زبان رابط پنل مدیریت
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('the admin UI translator swaps whole visible strings and never touches scripts, styles or user content', function () {
+    translationModuleOn();
+    translationAddEnglish();
+
+    $html = '<html><body>'
+        . '<a href="/admin/posts" title="نوشته‌ها">نوشته‌ها</a>'
+        . '<button>ذخیره تغییرات</button>'
+        . '<script>var t = "نوشته‌ها"; // ذخیره تغییرات</script>'
+        . '<style>/* نوشته‌ها */</style>'
+        . '<textarea>نوشته‌ها</textarea>'
+        . '<p>یک متن کاملاً ناشناخته که ترجمه ندارد</p>'
+        . '</body></html>';
+
+    $out = \Modules\Translation\Support\AdminUiTranslator::apply($html, 'en');
+
+    expect($out)->toContain('<a href="/admin/posts" title="Posts">Posts</a>')
+        ->toContain('<button>Save changes</button>')
+        ->toContain('<script>var t = "نوشته‌ها"; // ذخیره تغییرات</script>')   // اسکریپت دست‌نخورده
+        ->toContain('<style>/* نوشته‌ها */</style>')                            // استایل دست‌نخورده
+        ->toContain('<textarea>نوشته‌ها</textarea>')                            // محتوای کاربر دست‌نخورده
+        ->toContain('یک متن کاملاً ناشناخته که ترجمه ندارد');                   // بدون ترجمه = دست‌نخورده
+});
+
+test('the admin UI stays untouched in the default language', function () {
+    translationModuleOn();
+    translationAddEnglish();
+
+    $html = '<p>ذخیره تغییرات</p>';
+
+    expect(\Modules\Translation\Support\AdminUiTranslator::apply($html, 'fa'))->toBe($html);
+});
+
+test('a saved translation wins over the shipped default, and unknown strings are collected for the panel', function () {
+    translationModuleOn();
+    translationAddEnglish();
+
+    \Modules\Translation\Support\Strings::put('en', \Modules\Translation\Support\AdminUiTranslator::GROUP, 'ذخیره تغییرات', 'Apply changes');
+    \Modules\Translation\Support\AdminUiTranslator::flush();
+
+    $out = \Modules\Translation\Support\AdminUiTranslator::apply('<b>ذخیره تغییرات</b><i>یک عبارت تازه‌ی پنل</i>', 'en');
+
+    expect($out)->toContain('<b>Apply changes</b>');
+
+    // رشته‌ی ناشناخته ثبت شده تا در «ترجمه‌ی رشته‌ها ‹ رابط پنل مدیریت» دیده و پر شود
+    expect(TranslationString::query()->where('locale', 'en')
+        ->where('group', \Modules\Translation\Support\AdminUiTranslator::GROUP)
+        ->where('key', 'یک عبارت تازه‌ی پنل')->exists())->toBeTrue();
+});
+
+test('a real admin page is served in English when the panel language is English', function () {
+    translationModuleOn();
+    translationAddEnglish();
+
+    $admin = User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+
+    $this->actingAs($admin)
+        ->post(route('admin.languages.admin-locale'), ['locale' => 'en'])
+        ->assertRedirect();
+
+    $html = $this->actingAs($admin)->get(route('admin.languages.index'))->assertOk()->getContent();
+
+    expect($html)->toContain('Languages')->toContain('Dashboard');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

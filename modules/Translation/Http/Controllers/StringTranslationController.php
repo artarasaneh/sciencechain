@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Translation\Models\TranslationString;
 use Modules\Translation\Support\Locales;
+use Modules\Translation\Support\AdminUiTranslator;
 use Modules\Translation\Support\Strings;
 
 /**
@@ -23,6 +24,9 @@ class StringTranslationController extends Controller
 {
     /** حداکثر طول مقداری که «متن قابل ترجمه» حساب می‌شود. */
     private const MAX_LEN = 2000;
+
+    /** سقف ردیف‌های «پنل مدیریت» در یک صفحه (فهرست کامل می‌تواند هزار ردیف باشد). */
+    private const ADMIN_UI_LIMIT = 150;
 
     /**
      * کلیدهایی که هرگز ترجمه‌شدنی نیستند (مسیر فایل، رنگ، کد، اسکریپت، …).
@@ -55,6 +59,10 @@ class StringTranslationController extends Controller
             'search'       => $search,
             'rows'         => $language !== null ? $this->rows($language->code, $search) : [],
             'themeStrings' => $language !== null ? Strings::map($language->code, TranslationString::GROUP_THEME) : [],
+            'adminUi'      => $language !== null ? $this->adminUiRows($language->code, $search, $request->query('only') === 'missing') : [],
+            'adminUiStats' => $language !== null ? $this->adminUiStats($language->code) : ['total' => 0, 'missing' => 0],
+            'onlyMissing'  => $request->query('only') === 'missing',
+            'adminUiLimit' => self::ADMIN_UI_LIMIT,
         ]);
     }
 
@@ -67,9 +75,10 @@ class StringTranslationController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'locale'  => ['required', 'string', 'max:12'],
-            'values'  => ['nullable', 'array'],
-            'theme'   => ['nullable', 'array'],
+            'locale'   => ['required', 'string', 'max:12'],
+            'values'   => ['nullable', 'array'],
+            'theme'    => ['nullable', 'array'],
+            'admin_ui' => ['nullable', 'array'],
         ]);
 
         $locale = $data['locale'];
@@ -82,9 +91,79 @@ class StringTranslationController extends Controller
         foreach ((array) ($data['theme'] ?? []) as $key => $value) {
             Strings::put($locale, TranslationString::GROUP_THEME, (string) $key, is_string($value) ? $value : null);
         }
+        // رابط پنل: مقدار خالی ردیف را حذف نمی‌کند (ردیف خالی همان «هنوز ترجمه نشده» است و باید
+        // در فهرست بماند) ⇒ به‌جای Strings::put مستقیم به‌روزرسانی می‌شود
+        foreach ((array) ($data['admin_ui'] ?? []) as $key => $value) {
+            TranslationString::query()->updateOrCreate(
+                ['locale' => $locale, 'group' => AdminUiTranslator::GROUP, 'key' => (string) $key],
+                ['value' => is_string($value) && trim($value) !== '' ? $value : null]
+            );
+        }
+        Strings::flush();
+        AdminUiTranslator::flush();
 
         return redirect()->route('admin.languages.strings', ['locale' => $locale])
             ->with('success', 'ترجمه‌ی رشته‌ها ذخیره شد.');
+    }
+
+    /**
+     * ردیف‌های «رابط پنل مدیریت»: متن فارسیِ دیده‌شده روی صفحه ⇒ ترجمه‌ی فعلی.
+     *
+     * منبع: رشته‌هایی که `AdminUiTranslator` حین باز شدن صفحه‌های پنل ثبت کرده + ترجمه‌های
+     * پیش‌فرضِ همراه ماژول. (ترجمه‌ی ذخیره‌شده بر پیش‌فرض اولویت دارد.)
+     *
+     * @param  string  $locale
+     * @param  string  $search
+     * @param  bool  $onlyMissing
+     * @return array<int, array{key: string, value: string, seeded: bool}>
+     */
+    private function adminUiRows(string $locale, string $search, bool $onlyMissing): array
+    {
+        $seed = AdminUiTranslator::seed($locale);
+        $saved = Strings::map($locale, AdminUiTranslator::GROUP);
+
+        $keys = array_values(array_unique(array_merge(array_keys($saved), array_keys($seed))));
+        sort($keys);
+
+        $rows = [];
+        foreach ($keys as $key) {
+            $value = $saved[$key] ?? '';
+            $seeded = $value === '' && isset($seed[$key]);
+            if ($onlyMissing && ($value !== '' || $seeded)) {
+                continue;
+            }
+            if ($search !== '' && ! str_contains($key, $search) && ! str_contains($value, $search)) {
+                continue;
+            }
+            $rows[] = ['key' => $key, 'value' => $value !== '' ? $value : ($seed[$key] ?? ''), 'seeded' => $seeded];
+            if (count($rows) >= self::ADMIN_UI_LIMIT) {
+                break;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * شمارش رشته‌های رابط پنل: کل و ترجمه‌نشده.
+     *
+     * @param  string  $locale
+     * @return array{total: int, missing: int}
+     */
+    private function adminUiStats(string $locale): array
+    {
+        $seed = AdminUiTranslator::seed($locale);
+        $saved = Strings::map($locale, AdminUiTranslator::GROUP);
+        $all = array_unique(array_merge(array_keys($saved), array_keys($seed)));
+
+        $missing = 0;
+        foreach ($all as $key) {
+            if (($saved[$key] ?? '') === '' && ! isset($seed[$key])) {
+                $missing++;
+            }
+        }
+
+        return ['total' => count($all), 'missing' => $missing];
     }
 
     /**

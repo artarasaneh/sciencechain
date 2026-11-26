@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Modules\Translation\Support\AdminLocale;
+use Modules\Translation\Support\AdminUiTranslator;
 use Modules\Translation\Support\TranslationSelfMigrate;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -17,6 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
  * ۲. اعمال زبان انتخابیِ پنل روی درخواست‌های `/admin/...`.
  * ۳. تزریق پیوند «زبان‌ها» در سایدبار ادمین، اگر هسته‌ی نصب‌شده آن را نداشته باشد (تا
  *    به‌روزرسانی ماژول بدون به‌روزرسانی هسته هم کار کند).
+ * ۴. ترجمه‌ی رابط پنل روی خروجی HTML وقتی زبان پنل، زبان پیش‌فرض نیست
+ *    (`Support\AdminUiTranslator` — چرا روی خروجی و نه `__()` در ۱۹۳ ویو، آنجا توضیح داده شده).
  */
 class TranslationAdminMenu
 {
@@ -52,16 +55,26 @@ class TranslationAdminMenu
         }
 
         $content = $response->getContent();
-        if (! is_string($content) || ! RouteFacade::has('admin.languages.index')) {
+        if (! is_string($content)) {
             return $response;
         }
 
-        $url = route('admin.languages.index');
-        if (str_contains($content, self::path($url) . '"')) {
-            return $response; // هسته خودش این آیتم را دارد
+        if (RouteFacade::has('admin.languages.index')) {
+            $url = route('admin.languages.index');
+            // اگر هسته خودش این آیتم را دارد، دوباره تزریق نشود
+            if (! str_contains($content, self::path($url) . '"')) {
+                $content = self::inject($content, $url, 'زبان‌ها', $routeName === 'admin.languages.index');
+            }
         }
 
-        $response->setContent(self::inject($content, $url, 'زبان‌ها', $routeName === 'admin.languages.index'));
+        // ترجمه‌ی رابط پنل (بعد از تزریق منو، تا خودِ آن آیتم هم ترجمه شود).
+        // ⚠️ صفحه‌ی «ترجمه‌ی رشته‌ها» استثناست: ستون «متن زبان پیش‌فرض» همان رشته‌هایی است که
+        // مدیر دارد ترجمه‌شان می‌کند؛ اگر ترجمه شود، دیگر معلوم نیست چه چیزی ترجمه می‌شود.
+        if ($routeName !== 'admin.languages.strings') {
+            $content = AdminUiTranslator::apply($content, AdminLocale::current());
+        }
+
+        $response->setContent($content);
 
         return $response;
     }
