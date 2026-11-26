@@ -1897,6 +1897,9 @@
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="breadcrumb">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-chevrons-left" aria-hidden="true"></i></span><span>بردکرامب</span>
                 </div>
+                <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="language-switcher">
+                    <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-language" aria-hidden="true"></i></span><span>سوییچر زبان</span>
+                </div>
                 <div class="pb-element-item pb-element-item--tall" draggable="true" data-widget-type="post-meta">
                     <span class="pb-el-icon pb-el-icon--2x"><i class="ti ti-list-details" aria-hidden="true"></i></span><span>مشخصات نوشته</span>
                 </div>
@@ -7809,6 +7812,7 @@
                                 @include('artmentor::partials.widget-settings.comments')
                                 @include('artmentor::partials.widget-settings.aparat-video')
                                 @include('artmentor::partials.widget-settings.post-parts')
+                                @include('artmentor::partials.widget-settings.language-switcher')
 
                                 <!-- ══ TESTIMONIAL CAROUSEL ══ -->
                                 <template x-if="selected.widget === 'testimonial-carousel'">

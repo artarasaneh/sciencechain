@@ -50,8 +50,9 @@ import * as ReadingProgressWidget from './widgets/reading-progress.js';
 import * as CommentsWidget from './widgets/comments.js';
 import * as AparatVideoWidget from './widgets/aparat-video.js';
 import * as BreadcrumbWidget from './widgets/breadcrumb.js';
+import * as LanguageSwitcherWidget from './widgets/language-switcher.js';
 import * as PostMetaWidget from './widgets/post-meta.js';
-const EFFECT_WIDGETS = { 'post-content': PostContentWidget, 'reading-progress': ReadingProgressWidget, 'scroll-sequence': ScrollSequenceWidget, 'gallery-3d': Gallery3dWidget, 'stacked-cards': StackedCardsWidget, 'dot-globe': DotGlobeWidget, 'back-to-top': BackToTopWidget, 'comments': CommentsWidget, 'aparat-video': AparatVideoWidget, 'breadcrumb': BreadcrumbWidget, 'post-meta': PostMetaWidget };
+const EFFECT_WIDGETS = { 'post-content': PostContentWidget, 'reading-progress': ReadingProgressWidget, 'scroll-sequence': ScrollSequenceWidget, 'gallery-3d': Gallery3dWidget, 'stacked-cards': StackedCardsWidget, 'dot-globe': DotGlobeWidget, 'back-to-top': BackToTopWidget, 'comments': CommentsWidget, 'aparat-video': AparatVideoWidget, 'breadcrumb': BreadcrumbWidget, 'post-meta': PostMetaWidget, 'language-switcher': LanguageSwitcherWidget };
 import { tsParticles } from 'tsparticles-engine';
 import { loadFull } from 'tsparticles';
 // ادامه ۱۶۹ — ویجت «HTML»: باکس کد با شماره‌خط/مکان‌نمای واقعی، دقیقاً
@@ -9300,6 +9301,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 'comments': CommentsWidget.defaultContent(),
                 'aparat-video': AparatVideoWidget.defaultContent(),
                 'breadcrumb': BreadcrumbWidget.defaultContent(),
+                'language-switcher': LanguageSwitcherWidget.defaultContent(),
                 'post-meta': PostMetaWidget.defaultContent(),
                 'testimonial-carousel': {
                     items:[
@@ -9711,7 +9713,7 @@ function pageBuilder(initialConfig, saveUrl, publishUrl, csrfToken, siteLogoUrl,
                 'cart-menu':'سبد خرید منو', 'shop-pages':'صفحه‌های فروشگاه',
                 products:'محصولات', 'products-pro':'محصولات حرفه‌ای',
                 form:'فرم تماس', login:'ورود', cta:'CTA', 'price-table':'جدول قیمت', 'testimonial-carousel':'کاروسل نظرات',
-                'scroll-sequence':'سکانس اسکرول', 'gallery-3d':'گالری سه‌بعدی', 'stacked-cards':'کارت‌های پشته‌ای', 'dot-globe':'کره‌ی نقطه‌ای', 'back-to-top':'بازگشت به بالا', 'post-content':'محتوای نوشته', 'reading-progress':'نوار پیشرفت مطالعه', comments:'دیدگاه‌ها', 'aparat-video':'ویدیوی آپارات', breadcrumb:'بردکرامب', 'post-meta':'مشخصات نوشته',
+                'scroll-sequence':'سکانس اسکرول', 'gallery-3d':'گالری سه‌بعدی', 'stacked-cards':'کارت‌های پشته‌ای', 'dot-globe':'کره‌ی نقطه‌ای', 'back-to-top':'بازگشت به بالا', 'post-content':'محتوای نوشته', 'reading-progress':'نوار پیشرفت مطالعه', comments:'دیدگاه‌ها', 'aparat-video':'ویدیوی آپارات', breadcrumb:'بردکرامب', 'post-meta':'مشخصات نوشته', 'language-switcher':'سوییچر زبان',
                 toc:'فهرست مطالب',
                 'site-logo':'لوگو سایت', 'nav-menu':'منوی ناوبری',
                 'search-bar':'نوار جستجو', 'header-cart':'سبد خرید',

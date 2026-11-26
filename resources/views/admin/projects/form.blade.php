@@ -53,4 +53,11 @@
     </div>
     <button class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2 rounded-lg">ذخیره</button>
 </form>
+
+{{-- زبان‌ها و ترجمه‌ها — ماژول چندزبانگی (translation)؛ فقط در حالت ویرایش و بیرون از فرم --}}
+@if(! $isNew && module_active('translation') && view()->exists('translation::metabox'))
+    <div class="mt-4 max-w-3xl">
+        @include('translation::metabox', ['model' => $project, 'type' => 'project'])
+    </div>
+@endif
 @endsection

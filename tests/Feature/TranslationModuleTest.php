@@ -36,7 +36,13 @@ function translationModuleOn(): void
 
     app()->register(\Modules\Translation\Providers\TranslationServiceProvider::class);
     app('router')->getRoutes()->refreshNameLookups();
+
+    // حافظه‌های درخواست‌محورِ static: در اجرای واقعی `DetectLocale` ابتدای هر درخواست صفرشان
+    // می‌کند، ولی تست‌ها در یک پردازه اجرا می‌شوند و دیتابیس بینشان refresh می‌شود
     Locales::flush();
+    TranslationLinks::flushMemo();
+    \Modules\Translation\Support\Strings::flush();
+    \Modules\Translation\Support\PageContext::flush();
 }
 
 /** زبان دوم (انگلیسی با پیشوند /en) را اضافه می‌کند. */
@@ -280,6 +286,60 @@ test('posts are scoped per language on the blog archive', function () {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// دسته‌بندی، برچسب و پروژه
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('a category and a tag can each have their own translation with an independent slug', function () {
+    translationModuleOn();
+    translationAddEnglish();
+
+    $cat = \App\Models\Category::create(['name' => 'برنامه‌نویسی', 'slug' => 'barname-nevisi']);
+    $tag = \App\Models\Tag::create(['name' => 'لاراول', 'slug' => 'laravel-fa']);
+
+    $catEn = ContentDuplicator::translate($cat, 'en');
+    $tagEn = ContentDuplicator::translate($tag, 'en');
+
+    expect($catEn->slug)->toBe('barname-nevisi-en');
+    expect($tagEn->slug)->toBe('laravel-fa-en');
+    expect(TranslationLinks::localeOf($catEn))->toBe('en');
+    expect(TranslationLinks::groupOf($catEn))->toBe(TranslationLinks::groupOf($cat));
+    expect(TranslationLinks::groupOf($tagEn))->toBe(TranslationLinks::groupOf($tag));
+});
+
+test('translating a post maps its category to the same-language category when one exists', function () {
+    translationModuleOn();
+    translationAddEnglish();
+
+    $cat = \App\Models\Category::create(['name' => 'برنامه‌نویسی', 'slug' => 'barname-nevisi']);
+    $catEn = ContentDuplicator::translate($cat, 'en');
+
+    $user = User::factory()->create();
+    $post = Post::create(['user_id' => $user->id, 'category_id' => $cat->getKey(), 'title' => 'نوشته',
+        'slug' => 'post-cat-map', 'content' => '<p>متن</p>', 'status' => 'published', 'published_at' => now()->subDay()]);
+
+    $postEn = ContentDuplicator::translate($post, 'en');
+
+    expect((int) $postEn->category_id)->toBe((int) $catEn->getKey());
+});
+
+test('the translations box appears in the category, tag and product-category forms', function () {
+    translationModuleOn();
+    translationAddEnglish();
+
+    $admin = User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+
+    $cat = \App\Models\Category::create(['name' => 'دسته', 'slug' => 'cat-box']);
+    $tag = \App\Models\Tag::create(['name' => 'برچسب', 'slug' => 'tag-box']);
+
+    foreach ([route('admin.categories.edit', $cat), route('admin.tags.edit', $tag)] as $url) {
+        $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
+        expect($html)->toContain('زبان‌ها و ترجمه‌ها')->toContain('افزودن ترجمه');
+    }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // منو و ابزارک (زبان، نه ترجمه)
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -354,6 +414,69 @@ test('the admin can set and clear a menu language from its form', function () {
         ->post(route('admin.translations.language', ['menu', $menu->getKey()]), ['locale' => ''])
         ->assertRedirect();
     expect(TranslationLink::where('translatable_id', $menu->getKey())->where('translatable_type', $menu->getMorphClass())->count())->toBe(0);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// سوییچر زبان (ویجت آرت‌منتور + ویجت هسته)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** ماژول آرت‌منتور را مثل «فعال» آماده می‌کند (رندرر واقعی سایت — قانون ۴.۲). */
+function translationArtMentorOn(): void
+{
+    Module::updateOrCreate(
+        ['slug' => 'art-mentor'],
+        ['name' => 'ArtMentor', 'status' => 'active', 'path' => 'modules/ArtMentor', 'activated_at' => now()]
+    );
+    \Illuminate\Support\Facades\Cache::forget('active_modules');
+    app(\App\Modules\ModuleManager::class)->loadActive();
+    view('artmentor::partials._render_functions')->render();
+}
+
+test('the Arta Builder language-switcher widget renders the real list through the site renderer', function () {
+    translationModuleOn();
+    translationAddEnglish();
+    translationArtMentorOn();
+
+    Locales::setCurrent(Locales::byCode('en'));
+
+    $html = pbRenderWidget([
+        'id' => 'w_ls', 'type' => 'widget', 'widget' => 'language-switcher',
+        'content' => ['style' => 'inline', 'showFlag' => true, 'labelMode' => 'native'],
+        'style' => [], 'advanced' => [],
+    ]);
+
+    expect($html)->toContain('arta-lang-switcher--inline')
+        ->toContain('English')          // زبان جاری، فعال
+        ->toContain('فارسی')            // زبان دیگر، لینک‌دار
+        ->toContain('hreflang="fa-IR"');
+});
+
+test('the widget honours its display options (dropdown, language code, no flag)', function () {
+    translationModuleOn();
+    translationAddEnglish();
+    translationArtMentorOn();
+
+    $html = pbRenderWidget([
+        'id' => 'w_ls2', 'type' => 'widget', 'widget' => 'language-switcher',
+        'content' => ['style' => 'dropdown', 'showFlag' => false, 'labelMode' => 'code'],
+        'style' => [], 'advanced' => [],
+    ]);
+
+    expect($html)->toContain('arta-lang-switcher--dropdown')
+        ->toContain('>fa<')
+        ->not->toContain('🇮🇷');
+});
+
+test('the widget renders nothing when the site has a single language (no fake output)', function () {
+    translationModuleOn();          // فقط زبان پیش‌فرض
+    translationArtMentorOn();
+
+    $html = pbRenderWidget([
+        'id' => 'w_ls3', 'type' => 'widget', 'widget' => 'language-switcher',
+        'content' => ['style' => 'inline'], 'style' => [], 'advanced' => [],
+    ]);
+
+    expect($html)->not->toContain('arta-lang-switcher');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

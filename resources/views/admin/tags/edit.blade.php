@@ -131,6 +131,13 @@
     </div>
 </form>
 
+{{-- زبان‌ها و ترجمه‌ها — ماژول چندزبانگی (translation)؛ بیرون از فرم ویرایش (nested form ممنوع) --}}
+@if(module_active('translation') && view()->exists('translation::metabox'))
+    <div class="mt-4 max-w-3xl">
+        @include('translation::metabox', ['model' => $tag, 'type' => 'tag'])
+    </div>
+@endif
+
 {{-- فرم حذف — خارج از فرم ویرایش تا nested form نشود --}}
 <form id="delete-tag-form" method="POST" action="{{ route('admin.tags.destroy', $tag) }}"
       onsubmit="return confirm('برچسب «{{ $tag->name }}» حذف شود؟')">

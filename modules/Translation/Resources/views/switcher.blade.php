@@ -6,7 +6,8 @@
     به خانه‌ی همان زبان لینک می‌شود و با `title` توضیح داده می‌شود — نه لینک به آدرسی که
     وجود ندارد.
 
-    ویژگی‌ها: $style = 'inline' (پیش‌فرض، ردیفی) یا 'dropdown'.
+    ویژگی‌ها: $style = 'inline' (پیش‌فرض، ردیفی) یا 'dropdown'؛ $showFlag (پیش‌فرض true)؛
+    $labelMode = 'native' (پیش‌فرض، نام بومی) یا 'code' (کد زبان).
 --}}
 @php
     use Modules\Translation\Support\Locales;
@@ -17,6 +18,8 @@
     $lsCurrent = Locales::current();
     $lsAlternates = PageContext::alternates();
     $lsStyle = $style ?? 'inline';
+    $lsFlag = ($showFlag ?? true) ? true : false;
+    $lsText = fn ($lang) => (($labelMode ?? 'native') === 'code') ? $lang->code : $lang->label();
 @endphp
 
 @if($lsLanguages->count() > 1 && $lsCurrent !== null)
@@ -25,8 +28,8 @@
             <button type="button" class="arta-lang-switcher__toggle" @click="open = !open"
                     aria-haspopup="true" :aria-expanded="open ? 'true' : 'false'"
                     title="{{ $lsCurrent->label() }}">
-                <span>{{ $lsCurrent->flag }}</span>
-                <span>{{ $lsCurrent->label() }}</span>
+                @if($lsFlag)<span>{{ $lsCurrent->flag }}</span>@endif
+                <span>{{ $lsText($lsCurrent) }}</span>
             </button>
             <ul class="arta-lang-switcher__menu" x-show="open" x-cloak>
                 @foreach($lsLanguages as $lsLang)
@@ -38,8 +41,8 @@
                     <li>
                         <a href="{{ $lsHref }}" hreflang="{{ $lsLang->hreflangTag() }}" lang="{{ $lsLang->code }}"
                            rel="alternate" title="{{ $lsHasTranslation ? $lsLang->label() : $lsLang->label() . ' — این صفحه در این زبان ترجمه نشده؛ به خانه می‌روید' }}">
-                            <span>{{ $lsLang->flag }}</span>
-                            <span>{{ $lsLang->label() }}</span>
+                            @if($lsFlag)<span>{{ $lsLang->flag }}</span>@endif
+                            <span>{{ $lsText($lsLang) }}</span>
                         </a>
                     </li>
                 @endforeach
@@ -55,13 +58,13 @@
                 @endphp
                 @if($lsIsCurrent)
                     <span class="arta-lang-switcher__item is-active" aria-current="true" title="{{ $lsLang->label() }}">
-                        <span>{{ $lsLang->flag }}</span><span>{{ $lsLang->label() }}</span>
+                        @if($lsFlag)<span>{{ $lsLang->flag }}</span>@endif<span>{{ $lsText($lsLang) }}</span>
                     </span>
                 @else
                     <a class="arta-lang-switcher__item" href="{{ $lsHref }}" hreflang="{{ $lsLang->hreflangTag() }}"
                        lang="{{ $lsLang->code }}" rel="alternate"
                        title="{{ $lsHasTranslation ? $lsLang->label() : $lsLang->label() . ' — این صفحه در این زبان ترجمه نشده؛ به خانه می‌روید' }}">
-                        <span>{{ $lsLang->flag }}</span><span>{{ $lsLang->label() }}</span>
+                        @if($lsFlag)<span>{{ $lsLang->flag }}</span>@endif<span>{{ $lsText($lsLang) }}</span>
                     </a>
                 @endif
             @endforeach

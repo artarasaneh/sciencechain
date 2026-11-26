@@ -5673,6 +5673,7 @@ if (!function_exists('pbRenderWidget')) {
             case 'aparat-video':
             case 'breadcrumb':
             case 'post-meta':
+            case 'language-switcher':
                 $html .= view('artmentor::widgets.' . $widget['widget'], ['content' => $content, 'widget' => $widget, 'loopRecord' => $loopRecord])->render();
                 break;
 

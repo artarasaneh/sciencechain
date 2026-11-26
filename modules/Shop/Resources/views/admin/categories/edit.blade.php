@@ -108,6 +108,13 @@
     </div>
 </form>
 
+{{-- زبان‌ها و ترجمه‌ها — ماژول چندزبانگی (translation)؛ بیرون از فرم ویرایش (nested form ممنوع) --}}
+@if(module_active('translation') && view()->exists('translation::metabox'))
+    <div class="mt-4 max-w-3xl">
+        @include('translation::metabox', ['model' => $category, 'type' => 'product_category'])
+    </div>
+@endif
+
 @push('scripts')
 <script>
 function previewCatImage(input) {
