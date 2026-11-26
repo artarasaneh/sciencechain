@@ -4,12 +4,14 @@ namespace Modules\Shop\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Laravel\Facades\Image;
 use Modules\Shop\Models\Product;
 use Modules\Shop\Models\ProductAttributeValue;
 use Modules\Shop\Models\ProductTag;
+use Modules\Shop\Models\ProductVariation;
 use Modules\Shop\Repositories\Contracts\ProductRepositoryInterface;
 
 class ProductService
@@ -252,6 +254,11 @@ class ProductService
      * حالت روی ستون `attributes` به‌صورت name => value ذخیره می‌شود — همان
      * فرمتی که فرانت‌اند فروشگاه از قبل انتظار دارد.
      *
+     * ⚠️ از ۲۰۲۶-۱۱-۲۶ ردیف‌ها **در جا** به‌روز می‌شوند و شناسه‌شان حفظ می‌شود (پیش از آن هر
+     * ذخیره، همه‌ی متغیرها را حذف و از نو می‌ساخت ⇒ `variation_id` عوض می‌شد و تاریخچه‌ی انبار،
+     * سبدهای باز، لیست علاقه و ارجاع سفارش‌ها می‌شکست). تطبیق با «کلید طبیعی» انجام می‌شود:
+     * ترکیب ویژگی‌های همان متغیر (و SKU وقتی ویژگی ندارد).
+     *
      * @param  array<int, array<string, mixed>>  $variations
      */
     public function syncVariations(Product $product, array $variations): void
@@ -260,10 +267,11 @@ class ProductService
             return;
         }
 
-        // حذف تنوع‌های موجود و جایگزینی با لیست جدید
-        $product->variations()->delete();
-
         $valueMap = ProductAttributeValue::with('attribute')->get()->keyBy('id');
+
+        /** @var \Illuminate\Support\Collection<string, ProductVariation> $existing */
+        $existing = $product->variations()->get()->keyBy(fn (ProductVariation $v) => self::variationKey($v->attributes ?? [], $v->sku));
+        $keptIds = [];
 
         foreach ($variations as $row) {
             $attributesJson = [];
@@ -281,7 +289,7 @@ class ProductService
 
             $manageStock = (bool) ($row['manage_stock'] ?? false);
 
-            $product->variations()->create([
+            $payload = [
                 'sku'           => $row['sku'] ?? null,
                 'price'         => $row['price'],
                 'compare_price' => $row['compare_price'] ?? null,
@@ -300,8 +308,90 @@ class ProductService
                 'images'        => $this->mergeVariationGallery($this->resolveVariationImages($row), (array) ($row['gallery_paths'] ?? [])),
                 'description'   => trim((string) ($row['description'] ?? '')) !== '' ? (string) $row['description'] : null,
                 'is_active'     => (bool) ($row['is_active'] ?? false),
-            ]);
+            ];
+
+            $key = self::variationKey($attributesJson, $payload['sku']);
+            $match = $existing->get($key);
+
+            if ($match instanceof ProductVariation) {
+                $match->update($payload);          // همان شناسه می‌ماند ⇒ سبد/سفارش/تاریخچه سالم
+                $keptIds[] = (int) $match->getKey();
+
+                continue;
+            }
+
+            $keptIds[] = (int) $product->variations()->create($payload)->getKey();
         }
+
+        $this->removeMissingVariations($product, $keptIds);
+    }
+
+    /**
+     * کلید طبیعیِ یک متغیر: ترکیب ویژگی‌هایش (مرتب‌شده) — همان چیزی که یک متغیر را برای
+     * خریدار تعریف می‌کند. اگر ویژگی ندارد، از SKU استفاده می‌شود.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @param  string|null  $sku
+     * @return string
+     */
+    private static function variationKey(array $attributes, ?string $sku = null): string
+    {
+        $attributes = array_map(fn ($v) => (string) $v, $attributes);
+        ksort($attributes);
+
+        $key = json_encode($attributes, JSON_UNESCAPED_UNICODE);
+
+        return ($key === false || $key === '[]' || $key === '{}')
+            ? 'sku:' . trim((string) $sku)
+            : $key;
+    }
+
+    /**
+     * متغیرهایی که دیگر در فرم نیستند.
+     *
+     * متغیری که جایی به آن ارجاع هست (سفارش، سبد، لیست علاقه، هشدار موجودی یا تاریخچه‌ی
+     * انبار) **حذف نمی‌شود**، فقط غیرفعال می‌شود: کلید خارجی این جدول‌ها `nullOnDelete` است،
+     * یعنی حذف فیزیکی یعنی پاک‌شدن تاریخچه‌ی انبار و گم‌شدن متغیرِ سبدهای باز
+     * (`order_items` اصلاً کلید خارجی ندارد و ارجاعش معلق می‌شد). متغیر بدون هیچ ارجاعی
+     * عادی حذف می‌شود تا جدول تمیز بماند.
+     *
+     * @param  Product  $product
+     * @param  array<int, int>  $keptIds
+     * @return void
+     */
+    private function removeMissingVariations(Product $product, array $keptIds): void
+    {
+        $missing = $product->variations()->whereNotIn('id', $keptIds === [] ? [0] : $keptIds)->get();
+
+        foreach ($missing as $variation) {
+            if ($this->variationIsReferenced((int) $variation->getKey())) {
+                $variation->update(['is_active' => false, 'stock' => 0, 'stock_status' => 'out_of_stock']);
+
+                continue;
+            }
+
+            $variation->delete();
+        }
+    }
+
+    /**
+     * آیا جایی به این متغیر ارجاع هست؟ (فقط جدول‌هایی که واقعاً در این نصب وجود دارند)
+     *
+     * @param  int  $variationId
+     * @return bool
+     */
+    private function variationIsReferenced(int $variationId): bool
+    {
+        foreach (['order_items', 'cart_items', 'wishlists', 'stock_movements', 'stock_alerts'] as $table) {
+            if (! Schema::hasTable($table)) {
+                continue;
+            }
+            if (DB::table($table)->where('variation_id', $variationId)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -326,8 +416,8 @@ class ProductService
      * عکس اختصاصی یک ردیف تنوع را برمی‌گرداند: اگر عکس تازه آپلود شده،
      * ذخیره‌اش می‌کند (و عکس قبلی را از دیسک پاک می‌کند)؛ اگر «حذف عکس»
      * زده شده، عکس قبلی را پاک و خالی برمی‌گرداند؛ وگرنه همان عکس قبلی
-     * (که کلاینت در یک فیلد مخفی برگردانده) را حفظ می‌کند — چون
-     * `syncVariations` هر بار همه‌ی ردیف‌ها را حذف و از نو می‌سازد.
+     * (که کلاینت در یک فیلد مخفی برگردانده) را حفظ می‌کند. (از ۲۰۲۶-۱۱-۲۶ ردیف‌ها دیگر
+     * حذف‌و‌بازسازی نمی‌شوند و در جا به‌روز می‌شوند، ولی همین فیلد مخفی همچنان منبع عکس قبلی است.)
      *
      * @param  array<string, mixed>  $row
      * @return array<int, string>|null
