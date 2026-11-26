@@ -4,8 +4,7 @@
 @section('page-title', 'ویرایش پست')
 
 @push('styles')
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jodit@3.24.6/build/jodit.min.css">
-<script src="https://cdn.jsdelivr.net/npm/jodit@3.24.6/build/jodit.min.js"></script>
+@include('admin.partials._jodit-assets')
 @include('admin.partials._editor-content-css', ['editorForPost' => true])
 @endpush
 

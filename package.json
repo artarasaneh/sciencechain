@@ -9,7 +9,8 @@
         "build": "vite build",
         "dev": "vite",
         "test:aggregator": "playwright test e2e/aggregator-sync.spec.mjs e2e/aggregator-bulk-toggle-and-nav.spec.mjs e2e/aggregator-canonical-matching.spec.mjs e2e/aggregator-primary-store.spec.mjs e2e/aggregator-primary-store-phase04.spec.mjs e2e/aggregator-category-taxonomy.spec.mjs e2e/aggregator-category-browsing.spec.mjs e2e/aggregator-products-filter-pagination.spec.mjs e2e/homepage-menu-module-fallback.spec.mjs e2e/aggregator-homepage-product-limit.spec.mjs --workers=1",
-        "test:pencils": "playwright test e2e/customizer-edit-pencils.spec.mjs --workers=1"
+        "test:pencils": "playwright test e2e/customizer-edit-pencils.spec.mjs --workers=1",
+        "jodit:sync": "cp node_modules/jodit/build/jodit.min.js node_modules/jodit/build/jodit.min.css public/vendor/jodit/"
     },
     "devDependencies": {
         "@playwright/test": "^1.61.0",
@@ -41,6 +42,7 @@
         "chart.js": "4.4.0",
         "codemirror": "^5.65.21",
         "interactjs": "1.10.27",
+        "jodit": "^3.24.6",
         "sortablejs": "^1.15.7",
         "tinymce": "^8.8.2",
         "tsparticles": "2.12.0",
