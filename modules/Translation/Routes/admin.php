@@ -29,10 +29,16 @@ Route::prefix('admin/languages')->middleware(['web', 'auth', 'admin'])->group(fu
 });
 
 Route::prefix('admin/translations')->middleware(['web', 'auth', 'admin'])->group(function () {
-    Route::post('/{type}/{id}/{locale}', [TranslationController::class, 'store'])
-        ->whereNumber('id')->name('admin.translations.store');
-    Route::delete('/{type}/{id}', [TranslationController::class, 'detach'])
-        ->whereNumber('id')->name('admin.translations.detach');
+    // ⚠️ ترتیب مهم است: `store` الگوی عمومی `/{type}/{id}/{locale}` دارد و اگر اول بیاید،
+    // `/menu/5/language` را با locale='language' می‌گیرد. علاوه بر ترتیب، `{locale}` هم با
+    // الگوی واقعی کد زبان محدود شده تا این تداخل دوباره برنگردد.
+    // زبان یک منو/ابزارک (ترجمه نمی‌شود، فقط به یک زبان تعلق می‌گیرد؛ خالی = همه‌ی زبان‌ها)
+    Route::post('/{type}/{id}/language', [TranslationController::class, 'setLanguage'])
+        ->whereNumber('id')->name('admin.translations.language');
     Route::post('/{type}/{id}/link/{targetId}', [TranslationController::class, 'link'])
         ->whereNumber('id')->whereNumber('targetId')->name('admin.translations.link');
+    Route::post('/{type}/{id}/{locale}', [TranslationController::class, 'store'])
+        ->whereNumber('id')->where('locale', '[a-z]{2,3}(-[A-Za-z0-9]{2,8})?')->name('admin.translations.store');
+    Route::delete('/{type}/{id}', [TranslationController::class, 'detach'])
+        ->whereNumber('id')->name('admin.translations.detach');
 });

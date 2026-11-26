@@ -92,6 +92,41 @@ class TranslationController extends Controller
     }
 
     /**
+     * تعیین زبان یک رکورد — برای منو و ابزارک که «ترجمه» نمی‌شوند، فقط به یک زبان تعلق دارند.
+     *
+     * مقدار خالی = «همه‌ی زبان‌ها» (پیوند زبان برداشته می‌شود) ⇒ همان منوی فعلی سایت در هر
+     * زبانی دیده می‌شود. این پیش‌فرضِ امن است و با افزودن زبان دوم چیزی از سایت ناپدید نمی‌شود.
+     *
+     * @param  Request  $request
+     * @param  string  $type
+     * @param  int  $id
+     * @return RedirectResponse
+     */
+    public function setLanguage(Request $request, string $type, int $id): RedirectResponse
+    {
+        $data = $request->validate(['locale' => ['nullable', 'string', 'max:12']]);
+        $locale = trim((string) ($data['locale'] ?? ''));
+
+        $model = $this->model($type, $id);
+
+        if ($locale === '') {
+            TranslationLinks::detach($model);
+
+            return back()->with('success', 'این مورد دیگر به زبان خاصی محدود نیست و در همه‌ی زبان‌ها دیده می‌شود.');
+        }
+
+        $language = Locales::byCode($locale);
+        if ($language === null) {
+            return back()->withErrors(['translation' => 'زبان انتخاب‌شده فعال نیست.']);
+        }
+
+        // منو/ابزارک گروه ترجمه‌ی مشترک لازم ندارد؛ هر کدام فقط زبان خودش را می‌گیرد
+        TranslationLinks::attach($model, $language->code, TranslationLinks::groupOf($model));
+
+        return back()->with('success', 'زبان این مورد روی «' . $language->name . '» تنظیم شد.');
+    }
+
+    /**
      * یافتن رکورد محتوا بر اساس نوع و شناسه (بدون scope زبان، چون پنل همه‌ی زبان‌ها را می‌بیند).
      *
      * @param  string  $type

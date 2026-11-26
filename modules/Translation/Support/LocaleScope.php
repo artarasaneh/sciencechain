@@ -23,6 +23,12 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 class LocaleScope implements Scope
 {
     /**
+     * @param  bool  $fallbackToUnlinked  رکورد بدون زبان در همه‌ی زبان‌ها دیده شود، نه فقط
+     *                                    زبان پیش‌فرض (منو و ابزارک — `Translatable::TYPES`)
+     */
+    public function __construct(private readonly bool $fallbackToUnlinked = false) {}
+
+    /**
      * @param  Builder<Model>  $builder
      * @param  Model  $model
      * @return void
@@ -56,8 +62,10 @@ class LocaleScope implements Scope
         $builder->where(function (Builder $q) use ($exists, $anyLink, $isDefault): void {
             $q->whereExists($exists);
 
-            if ($isDefault) {
-                // زبان پیش‌فرض: محتوای بدون هیچ پیوندی هم مال خودش است
+            if ($isDefault || $this->fallbackToUnlinked) {
+                // زبان پیش‌فرض: محتوای بدون هیچ پیوندی هم مال خودش است.
+                // منو/ابزارک: رکورد بدون زبان در هر زبانی دیده می‌شود (تا با افزودن زبان دوم،
+                // منوی فعلی سایت از صفحه‌های آن زبان ناپدید نشود).
                 $q->orWhereNotExists($anyLink);
             }
         });

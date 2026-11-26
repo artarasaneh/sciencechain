@@ -280,6 +280,83 @@ test('posts are scoped per language on the blog archive', function () {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// منو و ابزارک (زبان، نه ترجمه)
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('a menu with no language stays visible in every language, so adding a second language removes nothing', function () {
+    translationModuleOn();
+    translationAddEnglish();
+
+    $menu = \App\Models\Menu::create(['name' => 'منوی اصلی', 'location' => 'main_menu', 'items' => [
+        ['label' => 'خانه', 'url' => '/', 'type' => 'custom'],
+    ]]);
+
+    // بدون پیوند زبان ⇒ در هر دو زبان همان منو برمی‌گردد (برخلاف محتوا که سخت‌گیر است)
+    Locales::setCurrent(Locales::byCode('fa'));
+    expect(\App\Models\Menu::where('location', 'main_menu')->first()?->getKey())->toBe($menu->getKey());
+
+    Locales::setCurrent(Locales::byCode('en'));
+    expect(\App\Models\Menu::where('location', 'main_menu')->first()?->getKey())->toBe($menu->getKey());
+});
+
+test('a menu marked for one language is hidden from the other, and the per-language menu wins', function () {
+    translationModuleOn();
+    translationAddEnglish();
+
+    $fa = \App\Models\Menu::create(['name' => 'منوی فارسی', 'location' => 'main_menu', 'items' => []]);
+    $en = \App\Models\Menu::create(['name' => 'English menu', 'location' => 'main_menu', 'items' => []]);
+
+    TranslationLinks::attach($fa, 'fa');
+    TranslationLinks::attach($en, 'en');
+
+    Locales::setCurrent(Locales::byCode('fa'));
+    expect(\App\Models\Menu::where('location', 'main_menu')->pluck('id')->all())->toBe([$fa->getKey()]);
+
+    Locales::setCurrent(Locales::byCode('en'));
+    expect(\App\Models\Menu::where('location', 'main_menu')->pluck('id')->all())->toBe([$en->getKey()]);
+});
+
+test('widgets follow the same rule: no language means every language', function () {
+    translationModuleOn();
+    translationAddEnglish();
+
+    $shared = \App\Models\Widget::create(['title' => 'ابزارک مشترک', 'type' => 'html', 'content' => 'x', 'is_active' => true]);
+    $onlyEn = \App\Models\Widget::create(['title' => 'English only', 'type' => 'html', 'content' => 'y', 'is_active' => true]);
+    TranslationLinks::attach($onlyEn, 'en');
+
+    Locales::setCurrent(Locales::byCode('fa'));
+    expect(\App\Models\Widget::pluck('id')->all())->toBe([$shared->getKey()]);
+
+    Locales::setCurrent(Locales::byCode('en'));
+    expect(\App\Models\Widget::pluck('id')->sort()->values()->all())->toBe([$shared->getKey(), $onlyEn->getKey()]);
+});
+
+test('the admin can set and clear a menu language from its form', function () {
+    translationModuleOn();
+    translationAddEnglish();
+
+    $admin = User::factory()->create();
+    \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
+    $admin->assignRole('admin');
+
+    $menu = \App\Models\Menu::create(['name' => 'منو', 'location' => 'main_menu', 'items' => []]);
+
+    $html = $this->actingAs($admin)->get(route('admin.menus.edit', $menu))->assertOk()->getContent();
+    expect($html)->toContain('زبان این منو')->toContain('همه‌ی زبان‌ها');
+
+    $this->actingAs($admin)
+        ->post(route('admin.translations.language', ['menu', $menu->getKey()]), ['locale' => 'en'])
+        ->assertRedirect();
+    expect(TranslationLinks::localeOf($menu->fresh()))->toBe('en');
+
+    // مقدار خالی = «همه‌ی زبان‌ها» ⇒ پیوند برداشته می‌شود
+    $this->actingAs($admin)
+        ->post(route('admin.translations.language', ['menu', $menu->getKey()]), ['locale' => ''])
+        ->assertRedirect();
+    expect(TranslationLink::where('translatable_id', $menu->getKey())->where('translatable_type', $menu->getMorphClass())->count())->toBe(0);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // ترجمه‌ی رشته‌ها و حذف زبان
 // ─────────────────────────────────────────────────────────────────────────────
 

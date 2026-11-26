@@ -74,38 +74,5 @@
     @endif
 </div>
 
-@once
-@push('scripts')
-<script>
-    /**
-     * ارسال یک درخواست POST/DELETE با فرمی موقت در سطح body — چون این جعبه داخل فرم
-     * اصلیِ محتوا رندر می‌شود و <form> تودرتو در HTML معتبر نیست.
-     */
-    function artaTranslationPost(url, method) {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = url;
-        form.style.display = 'none';
-
-        const token = document.createElement('input');
-        token.type = 'hidden';
-        token.name = '_token';
-        token.value = document.querySelector('meta[name="csrf-token"]')?.content
-            || document.querySelector('input[name="_token"]')?.value || '';
-        form.appendChild(token);
-
-        if (method) {
-            const spoof = document.createElement('input');
-            spoof.type = 'hidden';
-            spoof.name = '_method';
-            spoof.value = method;
-            form.appendChild(spoof);
-        }
-
-        document.body.appendChild(form);
-        form.submit();
-    }
-</script>
-@endpush
-@endonce
+@include('translation::_post-helper')
 @endif

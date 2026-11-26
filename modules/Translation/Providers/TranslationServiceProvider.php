@@ -127,9 +127,13 @@ class TranslationServiceProvider extends ServiceProvider
             return;
         }
 
-        foreach (Translatable::scopedModels() as $class) {
+        foreach (Translatable::available() as $meta) {
+            if (! $meta['scope']) {
+                continue;
+            }
             /** @var class-string<Model> $class */
-            $class::addGlobalScope(LocaleScope::class, new LocaleScope);
+            $class = $meta['model'];
+            $class::addGlobalScope(LocaleScope::class, new LocaleScope($meta['fallback']));
         }
     }
 

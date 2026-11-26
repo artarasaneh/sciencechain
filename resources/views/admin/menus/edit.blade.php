@@ -50,6 +50,12 @@
         </form>
     </div>
 
+    {{-- زبان این منو — ماژول چندزبانگی (translation). عمداً **بیرون** از فرم بالا است:
+         HTML تودرتو کردن <form> را نمی‌دهد --}}
+    @if(module_active('translation') && view()->exists('translation::language-box'))
+        @include('translation::language-box', ['model' => $menu, 'type' => 'menu', 'label' => 'منو'])
+    @endif
+
     {{-- ===================== مدیریت آیتم‌های منو ===================== --}}
     {{-- توجه: x-data باید با کوتیشن تک (') باشد نه دوتایی — چون @json() مقادیر
          داخل رشته را با HEX_APOS/HEX_QUOT اسکیپ می‌کند، اما کوتیشن‌های ساختاری

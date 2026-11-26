@@ -107,6 +107,12 @@
         </form>
     </div>
 
+    {{-- زبان این ابزارک — ماژول چندزبانگی (translation). عمداً **بیرون** از فرم بالا است:
+         HTML تودرتو کردن <form> را نمی‌دهد --}}
+    @if(module_active('translation') && view()->exists('translation::language-box'))
+        @include('translation::language-box', ['model' => $widget, 'type' => 'widget', 'label' => 'ابزارک'])
+    @endif
+
     {{-- ===================== مدیریت آیتم‌ها — فقط برای links و menu ===================== --}}
     <div x-show="type === 'links' || type === 'menu'" x-cloak
          x-data="widgetItemsManager({{ $widget->id }}, @json($widget->items))">

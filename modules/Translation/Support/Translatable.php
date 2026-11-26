@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Route;
  *
  * - `route`: نام روت صفحه‌ی عمومی (null = محتوای بدون آدرس عمومی، مثل منو/ابزارک)
  * - `scope`: آیا کوئری‌های سمت سایت باید به زبان جاری محدود شوند؟
+ * - `fallback`: رکورد بدون زبان در **همه‌ی** زبان‌ها دیده شود (نه فقط زبان پیش‌فرض). برای منو و
+ *   ابزارک لازم است: سایتی که تازه زبان دوم اضافه کرده هنوز منوی انگلیسی نساخته، و منویش
+ *   نباید از صفحه‌های انگلیسی ناپدید شود. برای محتوا (نوشته/برگه/محصول) باید false بماند،
+ *   وگرنه محتوای فارسی در آدرس‌های انگلیسی هم باز می‌شد (محتوای تکراری از نگاه گوگل).
  * - `module`: ماژولی که باید فعال باشد (null = هسته)
  */
 class Translatable
@@ -24,39 +28,39 @@ class Translatable
     public const TYPES = [
         'page' => [
             'model' => \App\Models\Page::class,
-            'label' => 'برگه', 'route' => 'page.show', 'admin' => 'admin.pages.edit', 'scope' => true, 'module' => null,
+            'label' => 'برگه', 'route' => 'page.show', 'admin' => 'admin.pages.edit', 'scope' => true, 'module' => null, 'fallback' => false,
         ],
         'post' => [
             'model' => \App\Models\Post::class,
-            'label' => 'نوشته', 'route' => 'blog.show', 'admin' => 'admin.posts.edit', 'scope' => true, 'module' => null,
+            'label' => 'نوشته', 'route' => 'blog.show', 'admin' => 'admin.posts.edit', 'scope' => true, 'module' => null, 'fallback' => false,
         ],
         'category' => [
             'model' => \App\Models\Category::class,
-            'label' => 'دسته‌بندی نوشته', 'route' => 'category.show', 'admin' => 'admin.categories.edit', 'scope' => true, 'module' => null,
+            'label' => 'دسته‌بندی نوشته', 'route' => 'category.show', 'admin' => 'admin.categories.edit', 'scope' => true, 'module' => null, 'fallback' => false,
         ],
         'tag' => [
             'model' => \App\Models\Tag::class,
-            'label' => 'برچسب', 'route' => 'tag.show', 'admin' => 'admin.tags.edit', 'scope' => true, 'module' => null,
+            'label' => 'برچسب', 'route' => 'tag.show', 'admin' => 'admin.tags.edit', 'scope' => true, 'module' => null, 'fallback' => false,
         ],
         'project' => [
             'model' => \App\Models\Project::class,
-            'label' => 'پروژه', 'route' => 'projects.show', 'admin' => 'admin.projects.edit', 'scope' => true, 'module' => null,
+            'label' => 'پروژه', 'route' => 'projects.show', 'admin' => 'admin.projects.edit', 'scope' => true, 'module' => null, 'fallback' => false,
         ],
         'product' => [
             'model' => \Modules\Shop\Models\Product::class,
-            'label' => 'محصول', 'route' => 'shop.show', 'admin' => 'admin.shop.products.edit', 'scope' => true, 'module' => 'shop',
+            'label' => 'محصول', 'route' => 'shop.show', 'admin' => 'admin.shop.products.edit', 'scope' => true, 'module' => 'shop', 'fallback' => false,
         ],
         'product_category' => [
             'model' => \Modules\Shop\Models\ProductCategory::class,
-            'label' => 'دسته‌بندی محصول', 'route' => 'shop.category', 'admin' => 'admin.shop.categories.edit', 'scope' => true, 'module' => 'shop',
+            'label' => 'دسته‌بندی محصول', 'route' => 'shop.category', 'admin' => 'admin.shop.categories.edit', 'scope' => true, 'module' => 'shop', 'fallback' => false,
         ],
         'menu' => [
             'model' => \App\Models\Menu::class,
-            'label' => 'منو', 'route' => null, 'admin' => 'admin.menus.edit', 'scope' => true, 'module' => null,
+            'label' => 'منو', 'route' => null, 'admin' => 'admin.menus.edit', 'scope' => true, 'module' => null, 'fallback' => true,
         ],
         'widget' => [
             'model' => \App\Models\Widget::class,
-            'label' => 'ابزارک', 'route' => null, 'admin' => 'admin.widgets.edit', 'scope' => true, 'module' => null,
+            'label' => 'ابزارک', 'route' => null, 'admin' => 'admin.widgets.edit', 'scope' => true, 'module' => null, 'fallback' => true,
         ],
     ];
 
