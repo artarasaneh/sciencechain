@@ -128,11 +128,15 @@ class PageCache
     }
 
     /**
-     * کلید کش: نسخه + آدرس کامل (شامل کوئری مجاز).
+     * کلید کش: نسخه + زبان + آدرس کامل (شامل کوئری مجاز).
+     *
+     * ⚠️ زبان جزء کلید است: ماژول چندزبانگی مسیر درخواست را بدون پیشوند زبان بازنویسی
+     * می‌کند، پس `/en/about` و `/about` آدرس کامل یکسان می‌دهند و بدون این تفکیک، نسخه‌ی
+     * انگلیسی به‌جای فارسی (یا برعکس) سرو می‌شد.
      */
     private static function key(Request $request): string
     {
-        return 'pagecache:' . self::version() . ':' . sha1($request->fullUrl());
+        return 'pagecache:' . self::version() . ':' . app()->getLocale() . ':' . sha1($request->fullUrl());
     }
 
     /**

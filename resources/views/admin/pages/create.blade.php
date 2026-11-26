@@ -57,6 +57,11 @@
             </div>
 
             {{-- SEO — ماژول سئو فعال ⇒ جعبه‌ی سئوی ماژول (تب‌دار، امتیاز، تحلیل)؛ وگرنه کارت پایه‌ی هسته (۲۰۲۶-۱۱-۰۹) --}}
+            {{-- زبان‌ها و ترجمه‌ها — ماژول چندزبانگی (translation) --}}
+            @if(module_active('translation') && view()->exists('translation::metabox'))
+                @include('translation::metabox', ['model' => null, 'type' => 'page'])
+            @endif
+
             @if(module_active('seo') && view()->exists('seo::metabox'))
                 @include('seo::metabox', ['model' => null, 'type' => 'page'])
             @else

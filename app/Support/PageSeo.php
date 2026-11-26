@@ -103,7 +103,7 @@ class PageSeo
         if ($ogImage || $image !== '') {
             OpenGraph::addImage($ogImage ?: $image);
         }
-        $node = ['@type' => SeoExtension::get()?->schemaType($page) ?? 'WebPage', '@id' => $url . '#webpage', 'url' => $url, 'name' => self::isFrontPage($page) && trim((string) $page->meta_title) === '' ? bs_site_title() : $title, 'inLanguage' => 'fa-IR',
+        $node = ['@type' => SeoExtension::get()?->schemaType($page) ?? 'WebPage', '@id' => $url . '#webpage', 'url' => $url, 'name' => self::isFrontPage($page) && trim((string) $page->meta_title) === '' ? bs_site_title() : $title, 'inLanguage' => SeoSchema::language(),
             'isPartOf' => ['@id' => SeoSchema::id('website')], 'datePublished' => $page->created_at?->toIso8601String(),
             'dateModified' => $page->updated_at?->toIso8601String()];
         if ($desc !== '') {

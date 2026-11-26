@@ -603,6 +603,36 @@
             @endhasanyrole
             @endif
 
+            {{-- چندزبانگی (ماژول translation) — زبان‌ها + ترجمه‌ی رشته‌ها --}}
+            @if(module_active('translation') && \Illuminate\Support\Facades\Route::has('admin.languages.index'))
+            @hasanyrole(['admin', 'super-admin'])
+            <div x-data="{ open: {{ request()->routeIs('admin.languages.*') ? 'true' : 'false' }} }">
+                <button @click="open = !open"
+                        class="w-full sidebar-link flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.languages.*') ? 'active' : 'text-blue-100' }}">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7m-6 3h5m-2.5-3l2.5 6 2.5-6"/>
+                        </svg>
+                        چندزبانگی
+                    </span>
+                    <svg class="w-4 h-4 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+                <div x-show="open" class="mr-8 mt-1 space-y-0.5">
+                    @foreach(['admin.languages.index' => 'زبان‌ها', 'admin.languages.strings' => 'ترجمه‌ی رشته‌ها'] as $lngNavRoute => $lngNavLabel)
+                        @if(\Illuminate\Support\Facades\Route::has($lngNavRoute))
+                        <a href="{{ route($lngNavRoute) }}"
+                           class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs($lngNavRoute) ? 'active' : 'text-blue-200' }}">
+                            {{ $lngNavLabel }}
+                        </a>
+                        @endif
+                    @endforeach
+                </div>
+            </div>
+            @endhasanyrole
+            @endif
+
             {{-- ماژول‌ها --}}
             @hasanyrole(['admin', 'super-admin'])
             <a href="{{ route('admin.modules.index') }}"

@@ -111,6 +111,11 @@
             {{-- ویژگی‌ها + متغیرها --}}
             @include('shop::admin.products.partials.attributes-variations')
 
+            {{-- زبان‌ها و ترجمه‌ها — ماژول چندزبانگی (translation) --}}
+            @if(module_active('translation') && view()->exists('translation::metabox'))
+                @include('translation::metabox', ['model' => $product, 'type' => 'product'])
+            @endif
+
             {{-- SEO --}}
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                 <h3 class="text-sm font-semibold text-gray-700 mb-3">تنظیمات SEO</h3>

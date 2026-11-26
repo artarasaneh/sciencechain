@@ -25,7 +25,9 @@ class ArchiveSeo
      */
     public static function apply(LengthAwarePaginator $paginator, string $name): void
     {
-        $base = request()->url();
+        // url()->current() (نه request()->url()): پیشوند زبان جاری را هم دارد — ماژول چندزبانگی
+        // مسیر درخواست را بدون پیشوند بازنویسی می‌کند، پس آدرس خام درخواست برای canonical غلط بود
+        $base = url()->current();
         $page = max(1, $paginator->currentPage());
         $pageUrl = fn (int $n): string => $n <= 1 ? $base : $base . '?page=' . $n;
         $canonical = $pageUrl($page);
@@ -45,7 +47,7 @@ class ArchiveSeo
         }
 
         SeoSchema::add(['@type' => 'CollectionPage', '@id' => $canonical . '#webpage', 'url' => $canonical,
-            'name' => $name, 'inLanguage' => 'fa-IR', 'isPartOf' => ['@id' => SeoSchema::id('website')]]);
+            'name' => $name, 'inLanguage' => SeoSchema::language(), 'isPartOf' => ['@id' => SeoSchema::id('website')]]);
     }
 
     /**

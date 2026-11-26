@@ -30,6 +30,14 @@ class SitemapController extends Controller
 
     private const CACHE_PREFIX = 'sitemap_xml_';
 
+    /**
+     * کدهای زبانی که کش نقشه‌هایشان هم باید باطل شود — ماژول چندزبانگی پرش می‌کند
+     * (هر زبان نقشه‌ی سایت جدای خودش را دارد). خالی = سایت تک‌زبانه، مثل قبل.
+     *
+     * @var array<int, string>
+     */
+    public static array $cacheLocales = [];
+
     private const MAX_URLS = 50000;
 
     /**
@@ -39,7 +47,7 @@ class SitemapController extends Controller
      */
     public function index(): Response
     {
-        $xml = Cache::remember(self::CACHE_PREFIX . 'index', 3600, function () {
+        $xml = Cache::remember(self::CACHE_PREFIX . app()->getLocale() . '_' . 'index', 3600, function () {
             $maps = [];
             foreach (self::enabledTypes() as $type) {
                 $urls = $this->urls($type);
@@ -64,7 +72,7 @@ class SitemapController extends Controller
     {
         abort_unless(in_array($type, self::enabledTypes(), true), 404);
 
-        $xml = Cache::remember(self::CACHE_PREFIX . $type, 3600, function () use ($type) {
+        $xml = Cache::remember(self::CACHE_PREFIX . app()->getLocale() . '_' . $type, 3600, function () use ($type) {
             $urls = $this->urls($type);
             abort_if($urls->isEmpty(), 404);
 
@@ -93,8 +101,13 @@ class SitemapController extends Controller
      */
     public static function flushCache(): void
     {
+        $locales = array_values(array_unique(array_merge([app()->getLocale()], self::$cacheLocales)));
+
         foreach (array_merge(['index'], self::TYPES) as $key) {
-            Cache::forget(self::CACHE_PREFIX . $key);
+            Cache::forget(self::CACHE_PREFIX . $key); // کلید نسخه‌های قبلی (بدون زبان)
+            foreach ($locales as $locale) {
+                Cache::forget(self::CACHE_PREFIX . $locale . '_' . $key);
+            }
         }
     }
 

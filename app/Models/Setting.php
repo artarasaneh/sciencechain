@@ -21,6 +21,13 @@ class Setting extends Model
         'description',
     ];
 
+    /**
+     * قلاب اختیاری تبدیل مقدار موقع خواندن (ماژول چندزبانگی) — null یعنی رفتار عادی.
+     *
+     * @var (callable(string, mixed): mixed)|null
+     */
+    protected static $valueResolver = null;
+
     // -------------------------------------------------------------------------
     // Static Methods
     // -------------------------------------------------------------------------
@@ -45,11 +52,23 @@ class Setting extends Model
     {
         $row = app(\App\Support\SettingsMemo::class)->row($key);
 
-        if ($row === null) {
-            return $default;
-        }
+        $value = $row === null ? $default : static::castValue($row[0], $row[1]);
 
-        return static::castValue($row[0], $row[1]);
+        return static::$valueResolver !== null ? (static::$valueResolver)($key, $value) : $value;
+    }
+
+    /**
+     * قلاب «تغییر مقدار یک تنظیم در لحظه‌ی خواندن» — برای ماژول چندزبانگی (ترجمه‌ی عنوان
+     * سایت، شعار، متن دکمه‌های کاستومایزر و … در هر زبان) بدون دست‌زدن به هیچ ویو/کنترلری.
+     *
+     * بدون ماژول، `$valueResolver` همیشه null است و این متد هیچ رفتاری را عوض نمی‌کند.
+     *
+     * @param  callable(string, mixed): mixed|null  $resolver
+     * @return void
+     */
+    public static function resolveValueUsing(?callable $resolver): void
+    {
+        static::$valueResolver = $resolver;
     }
 
     /**

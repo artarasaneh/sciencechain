@@ -22,6 +22,35 @@ class SeoSchema
     private const CRUMBS = 'seo_schema_breadcrumb';
 
     /**
+     * قلاب «زبان صفحه» — ماژول چندزبانگی زبان جاری را اعلام می‌کند (fa-IR, en, …)؛ بدون
+     * ماژول همان fa-IR قبلی می‌ماند.
+     *
+     * @var (callable(): string)|null
+     */
+    private static $languageResolver = null;
+
+    /**
+     * ثبت تعیین‌کننده‌ی زبان داده‌ی ساختاریافته.
+     *
+     * @param  (callable(): string)|null  $resolver
+     * @return void
+     */
+    public static function resolveLanguageUsing(?callable $resolver): void
+    {
+        self::$languageResolver = $resolver;
+    }
+
+    /**
+     * برچسب زبان صفحه برای `inLanguage` (پیش‌فرض fa-IR).
+     *
+     * @return string
+     */
+    public static function language(): string
+    {
+        return self::$languageResolver !== null ? (string) (self::$languageResolver)() : 'fa-IR';
+    }
+
+    /**
      * افزودن یک گره به graph همین صفحه.
      *
      * @param  array<string, mixed>  $node
@@ -87,7 +116,7 @@ class SeoSchema
             'mainEntityOfPage' => $url,
             'datePublished'    => $post->published_at?->toIso8601String(),
             'dateModified'     => ($post->updated_at ?? $post->published_at)?->toIso8601String(),
-            'inLanguage'       => 'fa-IR',
+            'inLanguage'       => self::language(),
             'publisher'        => ['@id' => self::id('organization')],
             'isPartOf'         => ['@id' => self::id('website')],
         ];
@@ -141,7 +170,7 @@ class SeoSchema
         }
 
         $site = ['@type' => 'WebSite', '@id' => self::id('website'), 'url' => url('/'), 'name' => $name,
-            'inLanguage' => 'fa-IR', 'publisher' => ['@id' => self::id('organization')]];
+            'inLanguage' => self::language(), 'publisher' => ['@id' => self::id('organization')]];
         if (bs_site_tagline() !== '') {
             $site['description'] = bs_site_tagline();
         }
