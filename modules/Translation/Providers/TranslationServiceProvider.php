@@ -163,6 +163,13 @@ class TranslationServiceProvider extends ServiceProvider
         if (property_exists(\App\Http\Controllers\Front\SitemapController::class, 'cacheLocales')) {
             \App\Http\Controllers\Front\SitemapController::$cacheLocales = Locales::all()->pluck('code')->all();
         }
+
+        // آدرس‌های هم‌ارز هر ردیف نقشه (`xhtml:link hreflang`) — ۲۰۲۶-۱۱-۲۸
+        if (method_exists(\App\Http\Controllers\Front\SitemapController::class, 'resolveAlternatesUsing')) {
+            \App\Http\Controllers\Front\SitemapController::resolveAlternatesUsing(
+                fn ($urls) => \Modules\Translation\Support\SitemapAlternates::resolve($urls)
+            );
+        }
     }
 
     /**
@@ -180,6 +187,11 @@ class TranslationServiceProvider extends ServiceProvider
             Locales::flush();
             \App\Http\Controllers\Front\SitemapController::flushCache();
         });
+
+        // جدا/وصل کردن دستی یک ترجمه هیچ محتوایی را ذخیره نمی‌کند، ولی آدرس‌های هم‌ارز
+        // نقشه‌ی سایت را عوض می‌کند ⇒ کش نقشه باید باطل شود
+        TranslationLink::saved(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
+        TranslationLink::deleted(fn () => \App\Http\Controllers\Front\SitemapController::flushCache());
 
         TranslationString::saved(function () {
             Strings::flush();

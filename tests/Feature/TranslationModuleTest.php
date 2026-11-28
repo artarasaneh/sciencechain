@@ -205,8 +205,10 @@ test('each language has its own sitemap and never lists the other language conte
 
     \App\Http\Controllers\Front\SitemapController::flushCache();
 
+    // از ۲۰۲۶-۱۱-۲۸ نقشه‌ی هر زبان آدرس زبان دیگر را به‌عنوان `xhtml:link hreflang` **دارد**؛
+    // چیزی که نباید باشد، `<loc>` زبان دیگر است (همان شرطی که خط بعد برای جهت مقابل می‌سنجد).
     $fa = $this->get('/sitemap-pages.xml')->assertOk()->getContent();
-    expect($fa)->toContain('/darbare-ma')->not->toContain('/en/about-us');
+    expect($fa)->toContain('/darbare-ma')->not->toContain('<loc>' . rtrim(url('/'), '/') . '/en/about-us</loc>');
 
     $en = $this->get('/en/sitemap-pages.xml')->assertOk()->getContent();
     expect($en)->toContain('/en/about-us')->not->toContain('<loc>' . rtrim(url('/'), '/') . '/darbare-ma</loc>');
