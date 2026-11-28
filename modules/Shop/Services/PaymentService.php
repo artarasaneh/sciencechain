@@ -45,6 +45,8 @@ class PaymentService
         $payment = Payment::create([
             'order_id'    => $orderId,
             'user_id'     => $userId,
+            // زبان مشتری در لحظه‌ی شروع پرداخت (ایمیل‌های صف در همین زبان ساخته می‌شوند)
+            'locale'      => app()->getLocale(),
             'gateway'     => $gateway,
             'amount'      => $amount,
             'currency'    => $currency,

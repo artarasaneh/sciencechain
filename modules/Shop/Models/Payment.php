@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Payment extends Model
 {
     protected $fillable = [
-        'order_id', 'user_id', 'gateway', 'amount', 'currency', 'status',
+        'order_id', 'user_id', 'locale', 'gateway', 'amount', 'currency', 'status',
         'payment_ref', 'transaction_id', 'ref_id', 'card_number',
         'gateway_data', 'error_message', 'initiated_at', 'paid_at',
     ];
@@ -35,6 +35,12 @@ class Payment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(\App\Models\User::class);
+    }
+
+    /** @return BelongsTo<Order, $this> */
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
     }
 
     /** @return HasMany<Refund> */

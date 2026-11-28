@@ -10,11 +10,12 @@ use Modules\Shop\Events\OrderShipped;
 use Modules\Shop\Events\OrderStatusChanged;
 use Modules\Shop\Mail\OrderPlacedMail;
 use Modules\Shop\Mail\OrderShippedMail;
+use Modules\Shop\Listeners\Concerns\SendsInCustomerLocale;
 use Modules\Shop\Mail\OrderStatusChangedMail;
 
 class SendOrderNotification implements ShouldQueue
 {
-    use InteractsWithQueue;
+    use InteractsWithQueue, SendsInCustomerLocale;
 
     public string $queue = 'notifications';
 
@@ -22,7 +23,8 @@ class SendOrderNotification implements ShouldQueue
     {
         $email = $event->order->user?->email;
         if ($email) {
-            Mail::to($email)->send(new OrderPlacedMail($event->order));
+            $this->inLocale($event->order->locale, fn () => Mail::to($email)
+                ->send(new OrderPlacedMail($event->order)));
         }
     }
 
@@ -30,11 +32,13 @@ class SendOrderNotification implements ShouldQueue
     {
         $email = $event->order->user?->email;
         if ($email) {
-            Mail::to($email)->send(new OrderStatusChangedMail(
-                $event->order,
-                $event->fromStatus,
-                $event->toStatus,
-                $event->comment,
+            $this->inLocale($event->order->locale, fn () => Mail::to($email)->send(
+                new OrderStatusChangedMail(
+                    $event->order,
+                    $event->fromStatus,
+                    $event->toStatus,
+                    $event->comment,
+                )
             ));
         }
     }
@@ -43,7 +47,8 @@ class SendOrderNotification implements ShouldQueue
     {
         $email = $event->order->user?->email;
         if ($email) {
-            Mail::to($email)->send(new OrderShippedMail($event->order));
+            $this->inLocale($event->order->locale, fn () => Mail::to($email)
+                ->send(new OrderShippedMail($event->order)));
         }
     }
 }

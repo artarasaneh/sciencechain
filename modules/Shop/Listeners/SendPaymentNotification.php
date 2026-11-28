@@ -7,12 +7,13 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Mail;
 use Modules\Shop\Events\PaymentFailed;
 use Modules\Shop\Events\PaymentSucceeded;
+use Modules\Shop\Listeners\Concerns\SendsInCustomerLocale;
 use Modules\Shop\Mail\PaymentSuccessfulMail;
 use Modules\Shop\Mail\PaymentFailedMail;
 
 class SendPaymentNotification implements ShouldQueue
 {
-    use InteractsWithQueue;
+    use InteractsWithQueue, SendsInCustomerLocale;
 
     public string $queue = 'notifications';
 
@@ -25,7 +26,8 @@ class SendPaymentNotification implements ShouldQueue
             return;
         }
 
-        Mail::to($user->email)->send(new PaymentSuccessfulMail($payment));
+        $this->inLocale($this->paymentLocale($payment), fn () => Mail::to($user->email)
+            ->send(new PaymentSuccessfulMail($payment)));
     }
 
     public function handleFailed(PaymentFailed $event): void
@@ -37,6 +39,15 @@ class SendPaymentNotification implements ShouldQueue
             return;
         }
 
-        Mail::to($user->email)->send(new PaymentFailedMail($payment, $event->reason));
+        $this->inLocale($this->paymentLocale($payment), fn () => Mail::to($user->email)
+            ->send(new PaymentFailedMail($payment, $event->reason)));
+    }
+
+    /**
+     * زبان پرداخت؛ برای پرداخت‌های قبل از این نسخه (`locale` خالی) از سفارش خوانده می‌شود.
+     */
+    private function paymentLocale(\Modules\Shop\Models\Payment $payment): ?string
+    {
+        return $payment->locale ?: $payment->order?->locale;
     }
 }

@@ -56,6 +56,8 @@ class OrderService
             $order = Order::create([
                 'order_number'   => $this->generateOrderNumber(),
                 'user_id'        => $payment->user_id,
+                // زبان مشتری در لحظه‌ی ثبت، تا ایمیل‌های صف در همین زبان ساخته شوند
+                'locale'         => app()->getLocale(),
                 'status'         => Order::STATUS_PROCESSING,
                 'payment_status' => Order::PAYMENT_PAID,
                 'subtotal'       => $subtotal,

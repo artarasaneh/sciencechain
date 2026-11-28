@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Order extends Model
 {
     protected $fillable = [
-        'order_number', 'user_id', 'vendor_id', 'status', 'payment_status',
+        'order_number', 'user_id', 'locale', 'vendor_id', 'status', 'payment_status',
         'subtotal', 'discount_amount', 'coupon_code', 'coupon_discount',
         'shipping_cost', 'tax_amount', 'total',
         'shipping_address', 'billing_address', 'shipping_method',

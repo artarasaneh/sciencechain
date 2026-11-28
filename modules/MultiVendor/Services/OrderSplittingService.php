@@ -77,6 +77,8 @@ class OrderSplittingService
         $subOrder = Order::create([
             'order_number'    => $this->subOrderNumber($parent->order_number, $vendorId),
             'user_id'         => $parent->user_id,
+            // زبان سفارش مادر به زیرسفارش ارث می‌رسد (ایمیل فروشنده/مشتری همان زبان)
+            'locale'          => $parent->locale,
             'vendor_id'       => $vendorId,
             'parent_order_id' => $parent->id,
             'is_sub_order'    => true,

@@ -7,11 +7,12 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Modules\Shop\Mail\Concerns\MailLocale;
 use Modules\Shop\Models\Order;
 
 class OrderStatusChangedMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, MailLocale;
 
     public function __construct(
         public readonly Order  $order,
@@ -22,12 +23,17 @@ class OrderStatusChangedMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $label = Order::statusLabel($this->toStatus);
-        return new Envelope(subject: "وضعیت سفارش {$this->order->order_number}: {$label}");
+        return new Envelope(subject: __('shop::mail.status.subject', [
+            'number' => $this->order->order_number,
+            'status' => $this->mailStatusLabel($this->toStatus),
+        ]));
     }
 
     public function content(): Content
     {
-        return new Content(view: 'shop::mail.order-status-changed');
+        return new Content(view: 'shop::mail.order-status-changed', with: [
+            'dir'         => $this->mailDir(),
+            'statusLabel' => $this->mailStatusLabel($this->toStatus),
+        ]);
     }
 }
