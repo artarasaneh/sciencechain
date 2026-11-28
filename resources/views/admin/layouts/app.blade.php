@@ -620,7 +620,7 @@
                     </svg>
                 </button>
                 <div x-show="open" class="mr-8 mt-1 space-y-0.5">
-                    @foreach(['admin.languages.index' => 'زبان‌ها', 'admin.languages.strings' => 'ترجمه‌ی رشته‌ها'] as $lngNavRoute => $lngNavLabel)
+                    @foreach(['admin.languages.index' => 'زبان‌ها', 'admin.languages.content' => 'وضعیت ترجمه‌ها', 'admin.languages.strings' => 'ترجمه‌ی رشته‌ها'] as $lngNavRoute => $lngNavLabel)
                         @if(\Illuminate\Support\Facades\Route::has($lngNavRoute))
                         <a href="{{ route($lngNavRoute) }}"
                            class="sidebar-link flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition {{ request()->routeIs($lngNavRoute) ? 'active' : 'text-blue-200' }}">

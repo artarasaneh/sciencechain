@@ -37,6 +37,7 @@ class DetectLocale
         Locales::resetRequestState();
         \Modules\Translation\Support\Strings::flush();
         \Modules\Translation\Support\TranslationLinks::flushMemo();
+        \Modules\Translation\Support\Translatable::flush();
         PageContext::flush();
 
         if (! Locales::multilingual()) {

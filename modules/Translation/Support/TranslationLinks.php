@@ -156,6 +156,64 @@ class TranslationLinks
     }
 
     /**
+     * خانواده‌ی ترجمه‌ی **چند** رکورد با تعداد کوئری ثابت — برای صفحه‌ی «وضعیت ترجمه‌ها».
+     *
+     * `family()` برای هر رکورد دو کوئری می‌زند؛ روی یک صفحه‌ی ۲۵تایی یعنی ۵۰ کوئری. این متد
+     * همان نتیجه را با سه کوئری می‌دهد: پیوندهای همین رکوردها، پیوندهای هم‌گروهشان، و خودِ
+     * رکوردهای مقصد.
+     *
+     * @param  \Illuminate\Support\Collection<int, Model>|array<int, Model>  $models  همه از یک نوع
+     * @return array<int, array<string, Model>>  شناسه‌ی رکورد ⇒ [کد زبان ⇒ رکورد]
+     */
+    public static function familiesFor($models): array
+    {
+        $models = $models instanceof \Illuminate\Support\Collection ? $models : collect($models);
+        if ($models->isEmpty()) {
+            return [];
+        }
+
+        /** @var Model $sample */
+        $sample = $models->first();
+        $type = $sample->getMorphClass();
+        $defaultLocale = Locales::defaultCode();
+
+        $ownLinks = TranslationLink::query()
+            ->where('translatable_type', $type)
+            ->whereIn('translatable_id', $models->map(fn (Model $m) => $m->getKey())->all())
+            ->get()
+            ->keyBy('translatable_id');
+
+        $groups = $ownLinks->pluck('group_uuid')->unique()->values()->all();
+
+        $siblings = $groups === [] ? collect() : TranslationLink::query()
+            ->where('translatable_type', $type)
+            ->whereIn('group_uuid', $groups)
+            ->get();
+
+        $rows = $siblings->isEmpty() ? collect() : $sample->newQuery()->withoutGlobalScopes()
+            ->whereIn($sample->getKeyName(), $siblings->pluck('translatable_id')->unique()->all())
+            ->get()->keyBy($sample->getKeyName());
+
+        $byGroup = [];
+        foreach ($siblings as $link) {
+            $row = $rows->get($link->translatable_id);
+            if ($row !== null) {
+                $byGroup[$link->group_uuid][$link->locale] = $row;
+            }
+        }
+
+        $out = [];
+        foreach ($models as $model) {
+            $link = $ownLinks->get($model->getKey());
+            $out[$model->getKey()] = $link !== null
+                ? ($byGroup[$link->group_uuid] ?? [$link->locale => $model])
+                : [$defaultLocale => $model];   // بدون پیوند = زبان پیش‌فرض، بدون ترجمه
+        }
+
+        return $out;
+    }
+
+    /**
      * نسخه‌ی یک محتوا در زبان دلخواه (null اگر ترجمه نشده).
      *
      * @param  Model  $model

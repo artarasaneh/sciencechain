@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Translation\Http\Controllers\ContentOverviewController;
 use Modules\Translation\Http\Controllers\LanguageController;
 use Modules\Translation\Http\Controllers\StringTranslationController;
 use Modules\Translation\Http\Controllers\TranslationController;
@@ -9,6 +10,7 @@ use Modules\Translation\Http\Controllers\TranslationController;
  * پنل ماژول چندزبانگی.
  *
  * - `زبان‌ها`: افزودن/ویرایش/ترتیب/فعال‌سازی زبان‌ها و انتخاب زبان پیش‌فرض.
+ * - `وضعیت ترجمه‌ها`: جدول محتوا × زبان — چه چیزی هنوز ترجمه نشده.
  * - `ترجمه‌ی رشته‌ها`: مقدار هر تنظیم متنی (عنوان سایت، شعار، متن‌های کاستومایزر) در هر زبان.
  * - `ترجمه‌ی محتوا`: ساخت/جدا کردن نسخه‌ی زبان دیگر یک نوشته/برگه/محصول/دسته/… .
  */
@@ -22,6 +24,9 @@ Route::prefix('admin/languages')->middleware(['web', 'auth', 'admin'])->group(fu
 
     // زبان پنل مدیریت (جدا از زبان محتوای سایت)
     Route::post('/admin-locale', [LanguageController::class, 'setAdminLocale'])->name('admin.languages.admin-locale');
+
+    // وضعیت ترجمه‌ها: جدول «محتوا × زبان» با فیلتر نوع/جستجو/فقط ترجمه‌نشده‌ها
+    Route::get('/content', [ContentOverviewController::class, 'index'])->name('admin.languages.content');
 
     // ترجمه‌ی رشته‌ها (تنظیمات متنی + متن‌های ثابت قالب)
     Route::get('/strings', [StringTranslationController::class, 'index'])->name('admin.languages.strings');

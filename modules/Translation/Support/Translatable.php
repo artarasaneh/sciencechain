@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\Route;
  */
 class Translatable
 {
+    /** @var array<string, array<string, mixed>>|null حافظه‌ی درخواست‌محور `available()` */
+    private static ?array $memo = null;
+
     /**
      * @var array<string, array{model: class-string, label: string, route: string|null, admin: string|null, scope: bool, module: string|null}>
      */
@@ -71,6 +74,13 @@ class Translatable
      */
     public static function available(): array
     {
+        // ⚠️ حافظه‌ی درخواست‌محور لازم است: این متد در هر `keyOf`/`urlOf`/`adminUrlOf` صدا
+        // زده می‌شود و `module_active()` هر بار یک کوئری به جدول `modules` می‌زند — روی
+        // صفحه‌ی «وضعیت ترجمه‌ها» (هر ردیف چند فراخوانی) ده‌ها کوئری اضافه می‌شد.
+        if (self::$memo !== null) {
+            return self::$memo;
+        }
+
         $out = [];
         foreach (self::TYPES as $key => $meta) {
             if (! class_exists($meta['model'])) {
@@ -82,7 +92,19 @@ class Translatable
             $out[$key] = $meta;
         }
 
+        self::$memo = $out;
+
         return $out;
+    }
+
+    /**
+     * خالی‌کردن حافظه (تست‌ها / بعد از فعال یا غیرفعال‌شدن یک ماژول).
+     *
+     * @return void
+     */
+    public static function flush(): void
+    {
+        self::$memo = null;
     }
 
     /**

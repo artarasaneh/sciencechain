@@ -40,6 +40,7 @@
 | منوی ادمین + migration + زبان پنل | `Http/Middleware/TranslationAdminMenu.php` |
 | پنل زبان‌ها | `Http/Controllers/LanguageController.php` + `Resources/views/languages.blade.php` |
 | پنل ترجمه‌ی رشته‌ها | `Http/Controllers/StringTranslationController.php` + `Resources/views/strings.blade.php` |
+| صفحه‌ی «وضعیت ترجمه‌ها» (جدول محتوا × زبان) | `Http/Controllers/ContentOverviewController.php` + `Resources/views/content-overview.blade.php` |
 | ساخت/جدا کردن ترجمه | `Http/Controllers/TranslationController.php` |
 | جعبه‌ی «زبان‌ها و ترجمه‌ها»ی فرم محتوا | `Resources/views/metabox.blade.php` |
 | کارت «زبان این منو/ابزارک» | `Resources/views/language-box.blade.php` |
@@ -144,6 +145,11 @@
 - **ترتیب روت‌های `admin/translations`:** `store` الگوی عمومی `/{type}/{id}/{locale}` دارد و
   `/{type}/{id}/language` را می‌بلعد؛ روت `language` باید **قبلش** بیاید و `{locale}` با الگوی
   کد زبان محدود شود.
+- **`Translatable::available()` حافظه‌ی درخواست‌محور دارد:** در هر `keyOf`/`urlOf`/`adminUrlOf`
+  صدا زده می‌شود و `module_active()` هر بار یک کوئری به جدول `modules` می‌زند؛ بدون حافظه،
+  صفحه‌ی «وضعیت ترجمه‌ها» ده‌ها کوئری اضافه می‌گرفت (اندازه‌گیری: ~۳ کوئری به ازای هر ردیف).
+- **فیلتر «ناقص/کامل» باید داخل کوئری باشد، نه بعد از صفحه‌بندی:** وگرنه صفحه‌ی اول خالی
+  به نظر می‌رسد در حالی که نتیجه در صفحات بعدی هست (باگ واقعی، در تأیید زنده دیده شد).
 - **`PageContext` فقط نوع‌هایی را کوئری می‌زند که شکل آدرسشان با مسیر جاری می‌خواند** (وگرنه
   هر صفحه چند کوئری اضافی می‌گرفت).
 
@@ -155,5 +161,7 @@
 منو/ابزارک (دیده‌شدن در همه‌ی زبان‌ها + اختصاص به یک زبان از فرم ادمین)، ترجمه‌ی دسته/برچسب و
 نقشه‌شدن دسته‌ی نوشته‌ی ترجمه‌شده، ویجت سوییچر آرت‌منتور روی رندرر واقعی سایت، و ترجمه‌ی رابط پنل (جایگزینی امن، دست‌نخوردن
 اسکریپت/استایل/محتوای کاربر، اولویت ترجمه‌ی ذخیره‌شده، و جمع‌آوری خودکار رشته‌های تازه).
+`tests/Feature/TranslationOverviewTest.php` — ۸ تست صفحه‌ی «وضعیت ترجمه‌ها» (ستون هر زبان،
+وضعیت ترجمه، نیامدن خودِ نسخه‌ی ترجمه به‌عنوان ردیف، فیلترها داخل کوئری، و نبود N+1).
 `tests/Feature/BarLanguageSwitcherTest.php` — ۶ تست المان نوار (بدون ماژول = نشان ثابت و بدون
 فهرست جعلی، ردیفی/کشویی، پرچم و عنوان دلخواه، سه رنگ پنل، و لینک به ترجمه‌ی همان صفحه).
