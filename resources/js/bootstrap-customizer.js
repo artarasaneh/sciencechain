@@ -2803,14 +2803,17 @@ document.addEventListener('DOMContentLoaded', function () {
             ${topbarVisibilityStickyGapHtml(item)}`;
     }
     // «سربرگ ‹ نوار بالا» ‹ المان «انتخاب زبان» — آخرین نوع «المان» نوار
-    // بالا. کادر راهنمای زرد/طلاییِ عکس مرجع (وابستگی به WPML) طبق روال
+    // بالا. از ۲۰۲۶-۱۱-۲۶ این المان واقعاً کار می‌کند: داده‌اش از ماژول
+    // «چندزبانگی» می‌آید (Modules\Translation\Support\BarSwitcher) و راهنمای
+    // قبلی که به WPML اشاره می‌کرد به همان ماژول تغییر کرد.
+    // کادر راهنمای زرد/طلاییِ عکس مرجع طبق روال
     // همیشگی این پنل با `.pbc-info-note` آبی جایگزین شد. سه ردیف رنگی
     // پایانی («Current language»/«پس‌زمینه»/«Inner color») برخلاف بقیه‌ی
     // این پنل، پاپ‌آپ GSE نیستن — پاپ‌آپ ساده‌ی انتخاب رنگ (همون سیستم
     // «باکس رنگ اختیاری»ی ماوس جادویی، پورت‌شده برای ردیف‌های داینامیک).
     function topbarLanguageSwitcherFieldsHtml(item) {
         return `
-            <div class="pbc-info-note" style="margin:0 0 12px">مطمئن شوید که WPML فعال است و حداقل دو زبان تنظیم شده است.</div>
+            <div class="pbc-info-note" style="margin:0 0 12px">برای کار کردن این المان، ماژول «چندزبانگی» باید فعال باشد و حداقل دو زبان در «چندزبانگی ‹ زبان‌ها» ساخته شده باشد؛ وگرنه فقط یک نشان ثابت دیده می‌شود.</div>
             <div class="pbc-field-label" style="margin-bottom:12px">
                 <span>عنوان</span>
                 <input type="text" class="pbc-color-hex" style="flex:1;margin-right:10px" placeholder="نام ترجمه شود" data-tb-field="languageTitle" value="${escapeHtml(item.languageTitle)}">

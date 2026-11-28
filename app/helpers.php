@@ -637,6 +637,16 @@ if (! function_exists('bs_render_topbar_element')) {
             return $wrap('bsc-el-avatar-wrap', '<a href="' . e($href) . '"' . $tab . '>' . $inner . '</a>');
         }
         if ($type === 'language-switcher') {
+            // ماژول چندزبانگی فعال و بیش از یک زبان ⇒ سوییچر واقعی (فهرست زبان‌ها + لینک ترجمه‌ی
+            // همین صفحه). وگرنه عیناً همان نشانِ ثابت قبلی می‌ماند تا سایت‌های موجود تغییری نکنند
+            // (قانون ۴.۵: بدون ماژول، سوییچری در کار نیست و نباید فهرست جعلی ساخت).
+            if (class_exists(\Modules\Translation\Support\BarSwitcher::class)
+                && module_active('translation')
+                && \Modules\Translation\Support\BarSwitcher::available()
+                && ($langHtml = \Modules\Translation\Support\BarSwitcher::html($item)) !== '') {
+                return $wrap('bsc-el-lang', $langHtml);
+            }
+
             $title = trim((string) ($item['languageTitle'] ?? '')) ?: 'فارسی';
             return $wrap('bsc-el-lang', '<span class="bsc-el-lang-current">' . e($title) . '</span>');
         }

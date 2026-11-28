@@ -44,14 +44,20 @@
 | جعبه‌ی «زبان‌ها و ترجمه‌ها»ی فرم محتوا | `Resources/views/metabox.blade.php` |
 | کارت «زبان این منو/ابزارک» | `Resources/views/language-box.blade.php` |
 | کمکی مشترک ارسال POST از داخل فرم | `Resources/views/_post-helper.blade.php` |
-| سوییچر زبان (منبع واحد هر سه مصرف‌کننده) | `Resources/views/switcher.blade.php` |
+| سوییچر زبان (منبع واحد سه مصرف‌کننده‌ی اول) | `Resources/views/switcher.blade.php` |
+| المان «سوییچر زبان» نوارهای کاستومایزر | `Support/BarSwitcher.php` |
 
 **جداول:** `translation_languages`, `translation_links`, `translation_strings`.
 
-**سه جای مصرفِ سوییچر زبان** (همه از همان پارشال `translation::switcher`):
-ویجت هسته `language-switcher` (zoneهای سربرگ/پاورقی/سایدبار و کاستومایزر)، ویجت آرت‌منتور
-`language-switcher` (هدر/فوتر/برگه‌های ساخته‌شده با آرت‌منتور)، و کامپوننت
-`<x-language-switcher />` برای قالب‌ها.
+**چهار جای مصرفِ سوییچر زبان:** سه‌تای اول از پارشال `translation::switcher` می‌آیند — ویجت هسته
+`language-switcher` (zoneهای سربرگ/پاورقی/سایدبار)، ویجت آرت‌منتور `language-switcher`، و کامپوننت
+`<x-language-switcher />`. چهارمی **المان نوارهای بوت‌استرپ کاستومایزر** است که مارک‌آپ خودش را
+دارد (`Support/BarSwitcher.php`)، چون المان‌های نوار قراردادهای کلاس/استایل خودشان را دارند و
+`@push('styles')`ِ پارشال در میانه‌ی `<body>` دیگر به `<head>` نمی‌رسد.
+
+⚠️ المان نوار **آینه‌ی JS** دارد (`bscRenderTopbarElement` در لایوت قالب، داده از
+`BSC_LANGS` در `_lang_switcher_preview.blade.php`): هر تغییر مارک‌آپ در `BarSwitcher::html()`
+باید آنجا هم انجام شود. برابری این دو با مقایسه‌ی بایت‌به‌بایت خروجی تأیید شده (۲۰۲۶-۱۱-۲۶).
 
 **نقاط اتصال در هسته (همه بدون ماژول بی‌اثرند):**
 `App\Models\Setting::resolveValueUsing()`، `App\Support\SeoSchema::resolveLanguageUsing()`،
@@ -149,3 +155,5 @@
 منو/ابزارک (دیده‌شدن در همه‌ی زبان‌ها + اختصاص به یک زبان از فرم ادمین)، ترجمه‌ی دسته/برچسب و
 نقشه‌شدن دسته‌ی نوشته‌ی ترجمه‌شده، ویجت سوییچر آرت‌منتور روی رندرر واقعی سایت، و ترجمه‌ی رابط پنل (جایگزینی امن، دست‌نخوردن
 اسکریپت/استایل/محتوای کاربر، اولویت ترجمه‌ی ذخیره‌شده، و جمع‌آوری خودکار رشته‌های تازه).
+`tests/Feature/BarLanguageSwitcherTest.php` — ۶ تست المان نوار (بدون ماژول = نشان ثابت و بدون
+فهرست جعلی، ردیفی/کشویی، پرچم و عنوان دلخواه، سه رنگ پنل، و لینک به ترجمه‌ی همان صفحه).

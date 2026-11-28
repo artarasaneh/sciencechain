@@ -455,6 +455,17 @@
         /* المان‌های نوار سربرگ/پاورقی: منو، جستجو، دکمه، شبکه‌های اجتماعی، سبد خرید */
         .bsc-el-social-link { color: inherit; text-decoration: none; }
 @include('frontend.partials._header_social_styles')
+        /* المان «سوییچر زبان» (ماژول چندزبانگی) — سه رنگ اختیاری پنل روی متغیرهای CSS همین المان */
+        .bsc-el-lang-inline { display: inline-flex; align-items: center; gap: .5rem; background: var(--bsc-lang-bg, transparent); border-radius: .375rem; }
+        .bsc-el-lang-item, .bsc-el-lang-current { display: inline-flex; align-items: center; gap: .3rem; text-decoration: none; color: inherit; white-space: nowrap; padding: .1rem .35rem; }
+        .bsc-el-lang-inline .bsc-el-lang-current, .bsc-el-lang-dd .bsc-el-lang-current { font-weight: 600; color: var(--bsc-lang-current, inherit); }
+        .bsc-el-lang-dd { position: relative; display: inline-block; background: var(--bsc-lang-bg, transparent); border-radius: .375rem; }
+        .bsc-el-lang-dd > .bsc-el-lang-current { background: none; border: 0; font: inherit; cursor: pointer; }
+        .bsc-el-lang-caret { opacity: .6; font-size: .8em; }
+        .bsc-el-lang-menu { display: none; position: absolute; z-index: 1041; inset-inline-start: 0; top: 100%; min-width: 9rem; padding: .25rem;
+            background: var(--bs-body-bg, #fff); border: 1px solid var(--bs-border-color, #e5e7eb); border-radius: .5rem; box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+        .bsc-el-lang-menu .bsc-el-lang-item { display: flex; padding: .3rem .5rem; border-radius: .375rem; color: var(--bsc-lang-inner, inherit); }
+        .bsc-el-lang-menu .bsc-el-lang-item:hover { background: rgba(0,0,0,.05); }
         .bsc-el-divider { display: inline-block; background: currentColor; opacity: .35; }
         /* «آیکون»/«زیرنویس» آیتم‌های منو (bs_menu_label_html) */
         .bs-menu-icon { margin-inline-end: .4em; }
@@ -875,6 +886,7 @@ window.bsToast = function (text, ok, linkUrl, linkLabel) {
 <script>
 @include('frontend.partials._builder_runtime_preview')
 @include('frontend.partials._header_social_preview')
+@include('frontend.partials._lang_switcher_preview')
 @include('frontend.partials._header_custom_sticky_preview')
 var BSC_MENUS = @json($bscMenus);
 @include('frontend.partials._header_logo_preview')
@@ -1414,7 +1426,46 @@ function bscRenderTopbarElement(item, logoUrl, logoAltUrl, siteName) {
         var ainner = BSC_AVATAR_URL ? '<img src="' + E(BSC_AVATAR_URL) + '" alt="" style="width:' + asz + 'px;height:' + asz + 'px;object-fit:cover;border-radius:50%" class="bsc-el-avatar">' : '<span class="bsc-el-avatar d-inline-flex align-items-center justify-content-center bg-secondary text-white" style="width:' + asz + 'px;height:' + asz + 'px;border-radius:50%">' + E((BSC_USER_NAME || '?').slice(0, 1)) + '</span>';
         return wrap('bsc-el-avatar-wrap', '<a href="' + E(ilink || BSC_ACCOUNT_URL) + '"' + itab + '>' + ainner + '</a>');
     }
-    if (type === 'language-switcher') return wrap('bsc-el-lang', '<span class="bsc-el-lang-current">' + E((item.languageTitle || '').trim() || 'فارسی') + '</span>');
+    if (type === 'language-switcher') {
+        // آینه‌ی Modules\Translation\Support\BarSwitcher::html() — هر تغییر مارک‌آپ آنجا باید اینجا هم بیاید.
+        // BSC_LANGS را frontend/partials/_lang_switcher_preview تزریق می‌کند (خالی = ماژول غیرفعال یا تک‌زبانه)
+        var langs = (typeof BSC_LANGS !== 'undefined' && Array.isArray(BSC_LANGS)) ? BSC_LANGS : [];
+        var lTitle = (item.languageTitle || '').trim();
+        if (langs.length < 2) return wrap('bsc-el-lang', '<span class="bsc-el-lang-current">' + E(lTitle || 'فارسی') + '</span>');
+        var lFlag = !!item.languageShowFlag, lDd = !!item.languageToggleModeEnabled;
+        var lVars = '';
+        if ((item.languageCurrentColor || '').trim()) lVars += '--bsc-lang-current:' + item.languageCurrentColor + ';';
+        if ((item.languageBgColor || '').trim()) lVars += '--bsc-lang-bg:' + item.languageBgColor + ';';
+        if ((item.languageInnerColor || '').trim()) lVars += '--bsc-lang-inner:' + item.languageInnerColor + ';';
+        var lStyle = lVars ? ' style="' + E(lVars) + '"' : '';
+        var lPiece = function (l) {
+            return (lFlag && l.flag ? '<span class="bsc-el-lang-flag">' + E(l.flag) + '</span>' : '')
+                + '<span class="bsc-el-lang-label">' + E(l.label) + '</span>';
+        };
+        var lHint = function (l) { return l.translated ? l.label : l.label + ' — این صفحه در این زبان ترجمه نشده؛ به خانه می‌روید'; };
+        var lCur = langs.filter(function (l) { return l.active; })[0] || langs[0];
+        if (!lDd) {
+            var lItems = langs.map(function (l) {
+                return l.active
+                    ? '<span class="bsc-el-lang-current" aria-current="true" title="' + E(l.label) + '">'
+                        + (lTitle ? '<span class="bsc-el-lang-label">' + E(lTitle) + '</span>' : lPiece(l)) + '</span>'
+                    : '<a class="bsc-el-lang-item" href="' + E(l.url) + '" hreflang="' + E(l.code) + '" lang="' + E(l.code)
+                        + '" rel="alternate" title="' + E(lHint(l)) + '">' + lPiece(l) + '</a>';
+            }).join('');
+            return wrap('bsc-el-lang', '<div class="bsc-el-lang-inline"' + lStyle + '>' + lItems + '</div>');
+        }
+        var lId = 'bscLangPv' + (bscLangSeq++);
+        var lMenu = langs.filter(function (l) { return !l.active; }).map(function (l) {
+            return '<a class="bsc-el-lang-item" href="' + E(l.url) + '" hreflang="' + E(l.code) + '" lang="' + E(l.code)
+                + '" rel="alternate" title="' + E(lHint(l)) + '">' + lPiece(l) + '</a>';
+        }).join('');
+        return wrap('bsc-el-lang', '<div class="bsc-el-lang-dd" id="' + lId + '"' + lStyle + '>'
+            + '<button type="button" class="bsc-el-lang-current" aria-haspopup="true" aria-expanded="false" title="' + E(lCur.label) + '">'
+            + (lTitle ? '<span class="bsc-el-lang-label">' + E(lTitle) + '</span>' : lPiece(lCur))
+            + '<span class="bsc-el-lang-caret" aria-hidden="true">▾</span></button>'
+            + '<div class="bsc-el-lang-menu">' + lMenu + '</div></div>'
+            + '<style>#' + lId + ':hover .bsc-el-lang-menu,#' + lId + ':focus-within .bsc-el-lang-menu{display:block}</style>');
+    }
     if (type === 'login-popup') {
         if (BSC_AUTHED) return wrap('bsc-el-login-wrap', '<a href="' + E(BSC_ACCOUNT_URL) + '" class="btn btn-outline-primary btn-sm bsc-el-login-btn">' + E((item.afterLoginButtonText || '').trim() || 'حساب کاربری') + '</a>');
         var ltxt = (item.loginButtonText || '').trim() || 'ورود', lic = (item.loginIcon || '').trim(), lih = lic ? '<i class="' + E(lic) + '"></i>' : '', lafter = (item.iconPosition || 'before') === 'after';
