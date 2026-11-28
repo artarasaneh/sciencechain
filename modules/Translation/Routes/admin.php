@@ -11,7 +11,8 @@ use Modules\Translation\Http\Controllers\TranslationController;
  *
  * - `زبان‌ها`: افزودن/ویرایش/ترتیب/فعال‌سازی زبان‌ها و انتخاب زبان پیش‌فرض.
  * - `وضعیت ترجمه‌ها`: جدول محتوا × زبان — چه چیزی هنوز ترجمه نشده.
- * - `ترجمه‌ی رشته‌ها`: مقدار هر تنظیم متنی (عنوان سایت، شعار، متن‌های کاستومایزر) در هر زبان.
+ * - `ترجمه‌ی رشته‌ها`: مقدار هر تنظیم متنی (عنوان سایت، شعار، متن‌های کاستومایزر) در هر زبان،
+ *   به‌علاوه‌ی ورود/خروج CSV همان ترجمه‌ها.
  * - `ترجمه‌ی محتوا`: ساخت/جدا کردن نسخه‌ی زبان دیگر یک نوشته/برگه/محصول/دسته/… .
  */
 Route::prefix('admin/languages')->middleware(['web', 'auth', 'admin'])->group(function () {
@@ -34,6 +35,10 @@ Route::prefix('admin/languages')->middleware(['web', 'auth', 'admin'])->group(fu
     // ترجمه‌ی رشته‌ها (تنظیمات متنی + متن‌های ثابت قالب)
     Route::get('/strings', [StringTranslationController::class, 'index'])->name('admin.languages.strings');
     Route::post('/strings', [StringTranslationController::class, 'update'])->name('admin.languages.strings.update');
+
+    // ورود/خروج CSV ترجمه‌ها (برای سپردن به مترجم بیرونی)
+    Route::get('/strings/export', [StringTranslationController::class, 'export'])->name('admin.languages.strings.export');
+    Route::post('/strings/import', [StringTranslationController::class, 'import'])->name('admin.languages.strings.import');
 });
 
 Route::prefix('admin/translations')->middleware(['web', 'auth', 'admin'])->group(function () {

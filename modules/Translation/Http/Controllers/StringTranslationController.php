@@ -7,6 +7,7 @@ use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Modules\Translation\Models\TranslationString;
 use Modules\Translation\Support\Locales;
 use Modules\Translation\Support\AdminUiTranslator;
@@ -104,6 +105,203 @@ class StringTranslationController extends Controller
 
         return redirect()->route('admin.languages.strings', ['locale' => $locale])
             ->with('success', 'ترجمه‌ی رشته‌ها ذخیره شد.');
+    }
+
+
+    /**
+     * خروجی CSV ترجمه‌های یک زبان — ۲۰۲۶-۱۱-۲۸.
+     *
+     * ستون‌ها: `group,key,original,translation`. ستون `original` فقط برای **خواندنِ** مترجم است
+     * (در ورود نادیده گرفته می‌شود؛ اگر متن زبان پیش‌فرض عوض شود نباید روی کلید اثر بگذارد).
+     *
+     * BOM عمداً نوشته می‌شود: بدون آن Excel فارسی فایل UTF-8 را خراب نشان می‌دهد.
+     *
+     * @param  Request  $request
+     * @return StreamedResponse
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $locale = (string) $request->query('locale', '');
+        $language = Locales::byCode($locale);
+        abort_if($language === null, 404);
+        abort_if($locale === Locales::defaultCode(), 422, 'زبان پیش‌فرض ترجمه ندارد؛ مقدارش همان تنظیمات سایت است.');
+
+        $rows = $this->exportRows($locale);
+        $name = 'arta-strings-' . $locale . '-' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // BOM برای Excel
+            fputcsv($out, ['group', 'key', 'original', 'translation']);
+            foreach ($rows as $row) {
+                fputcsv($out, $row);
+            }
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=utf-8']);
+    }
+
+    /**
+     * ورود CSV: فقط کلیدهای شناخته‌شده اعمال می‌شوند و بقیه گزارش می‌شوند (بدون ساختن کلید
+     * جعلی در جدول ترجمه‌ها).
+     *
+     * @param  Request  $request
+     * @return RedirectResponse
+     */
+    public function import(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'locale' => ['required', 'string', 'max:12'],
+            'file'   => ['required', 'file', 'max:4096', 'mimetypes:text/plain,text/csv,application/csv,application/vnd.ms-excel,text/tab-separated-values'],
+        ]);
+
+        $locale = $data['locale'];
+        abort_if(Locales::byCode($locale) === null, 404);
+        abort_if($locale === Locales::defaultCode(), 422, 'زبان پیش‌فرض ترجمه نمی‌خواهد.');
+
+        $result = $this->applyCsv($locale, $request->file('file')->getRealPath());
+
+        Strings::flush();
+        AdminUiTranslator::flush();
+
+        $message = "ورود CSV: {$result['imported']} ترجمه ذخیره شد";
+        if ($result['cleared'] > 0) {
+            $message .= "، {$result['cleared']} ترجمه خالی شد";
+        }
+        if ($result['skipped'] > 0) {
+            $message .= "، {$result['skipped']} ردیف نادیده گرفته شد (کلید ناشناخته یا گروه نامعتبر)";
+        }
+
+        return redirect()->route('admin.languages.strings', ['locale' => $locale])->with('success', $message . '.');
+    }
+
+    /**
+     * ردیف‌های خروجی CSV (هر سه گروه، به همان ترتیب صفحه).
+     *
+     * @param  string  $locale
+     * @return array<int, array<int, string>>
+     */
+    private function exportRows(string $locale): array
+    {
+        $out = [];
+
+        foreach ($this->rows($locale) as $row) {
+            $out[] = [TranslationString::GROUP_SETTING, $row['key'], $row['original'], $row['value']];
+        }
+
+        $themeSaved = Strings::map($locale, TranslationString::GROUP_THEME);
+        foreach ($this->themeKeys() as $key) {
+            $out[] = [TranslationString::GROUP_THEME, $key, $key, $themeSaved[$key] ?? ''];
+        }
+
+        $seed = AdminUiTranslator::seed($locale);
+        $savedUi = Strings::map($locale, AdminUiTranslator::GROUP);
+        $uiKeys = array_values(array_unique(array_merge(array_keys($savedUi), array_keys($seed))));
+        sort($uiKeys);
+        foreach ($uiKeys as $key) {
+            $out[] = [AdminUiTranslator::GROUP, $key, $key, $savedUi[$key] ?? ($seed[$key] ?? '')];
+        }
+
+        return $out;
+    }
+
+    /**
+     * اعمال یک فایل CSV روی ترجمه‌های یک زبان.
+     *
+     * @param  string  $locale
+     * @param  string  $path
+     * @return array{imported: int, cleared: int, skipped: int}
+     */
+    private function applyCsv(string $locale, string $path): array
+    {
+        $allowed = [
+            TranslationString::GROUP_SETTING => array_column($this->rows($locale), 'key'),
+            TranslationString::GROUP_THEME   => $this->themeKeys(),
+            AdminUiTranslator::GROUP         => array_values(array_unique(array_merge(
+                array_keys(Strings::map($locale, AdminUiTranslator::GROUP)),
+                array_keys(AdminUiTranslator::seed($locale))
+            ))),
+        ];
+        $allowed = array_map(fn (array $keys) => array_fill_keys($keys, true), $allowed);
+
+        $imported = $cleared = $skipped = 0;
+        $handle = fopen($path, 'r');
+        if ($handle === false) {
+            return ['imported' => 0, 'cleared' => 0, 'skipped' => 0];
+        }
+
+        $delimiter = $this->sniffDelimiter($path);
+        $first = true;
+
+        while (($cells = fgetcsv($handle, 0, $delimiter)) !== false) {
+            if ($cells === [null] || $cells === []) {
+                continue;
+            }
+            $cells = array_map(fn ($c) => is_string($c) ? trim($c) : '', $cells);
+            if ($first) {
+                $first = false;
+                // سرستون (با یا بدون BOM) رد می‌شود؛ فایل بدون سرستون هم کار می‌کند
+                if (strtolower(ltrim($cells[0] ?? '', "\xEF\xBB\xBF")) === 'group') {
+                    continue;
+                }
+                $cells[0] = ltrim($cells[0] ?? '', "\xEF\xBB\xBF");
+            }
+
+            $group = $cells[0] ?? '';
+            $key = $cells[1] ?? '';
+            $value = $cells[3] ?? '';
+
+            if ($key === '' || ! isset($allowed[$group][$key])) {
+                $skipped++;
+                continue;
+            }
+
+            if ($group === AdminUiTranslator::GROUP) {
+                // رابط پنل: ردیف خالی حذف نمی‌شود (باید در فهرست «ترجمه‌نشده‌ها» بماند)
+                TranslationString::query()->updateOrCreate(
+                    ['locale' => $locale, 'group' => AdminUiTranslator::GROUP, 'key' => $key],
+                    ['value' => $value !== '' ? $value : null]
+                );
+            } else {
+                Strings::put($locale, $group, $key, $value !== '' ? $value : null);
+            }
+
+            $value !== '' ? $imported++ : $cleared++;
+        }
+        fclose($handle);
+
+        return ['imported' => $imported, 'cleared' => $cleared, 'skipped' => $skipped];
+    }
+
+    /**
+     * کلیدهای شناخته‌شده‌ی «متن ثابت قالب»: هر کلیدی که در هر زبانی یک‌بار ذخیره شده باشد.
+     *
+     * منبع دیگری ندارد — این رشته‌ها با `t_string()` در قالب صدا زده می‌شوند و تا یک‌بار
+     * ذخیره نشوند هیچ‌جا ثبت نیستند. پس ورود CSV هم فقط همین‌ها را می‌پذیرد (کلید جعلی ساخته
+     * نمی‌شود).
+     *
+     * @return array<int, string>
+     */
+    private function themeKeys(): array
+    {
+        $keys = TranslationString::query()
+            ->where('group', TranslationString::GROUP_THEME)
+            ->distinct()->orderBy('key')->pluck('key')->all();
+
+        return array_values(array_unique(array_map('strval', $keys)));
+    }
+
+    /**
+     * جداکننده‌ی CSV: Excel فارسی/اروپایی اغلب `;` می‌نویسد.
+     *
+     * @param  string  $path
+     * @return string
+     */
+    private function sniffDelimiter(string $path): string
+    {
+        $line = (string) @file_get_contents($path, false, null, 0, 2048);
+        $line = strtok($line, "\n") ?: '';
+
+        return substr_count($line, ';') > substr_count($line, ',') ? ';' : ',';
     }
 
     /**

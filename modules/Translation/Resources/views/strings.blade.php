@@ -45,6 +45,35 @@
                 </span>
             </form>
 
+            {{-- ورود/خروج CSV: برای سپردن ترجمه به مترجم بیرونی بدون دادن دسترسی پنل --}}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-sm text-gray-600 shrink-0">خروجی CSV همه‌ی رشته‌های این زبان</span>
+                    <a href="{{ route('admin.languages.strings.export', ['locale' => $language->code]) }}"
+                       class="bg-gray-100 hover:bg-gray-200 text-sm px-4 py-2 rounded-lg shrink-0"
+                       title="دریافت فایل CSV">دریافت CSV</a>
+                </div>
+
+                <form method="POST" action="{{ route('admin.languages.strings.import') }}" enctype="multipart/form-data"
+                      class="flex items-center justify-between gap-3 pt-3 border-t border-gray-50">
+                    @csrf
+                    <input type="hidden" name="locale" value="{{ $language->code }}">
+                    <label for="strCsv" class="text-sm text-gray-600 shrink-0">ورود فایل CSV ترجمه‌شده</label>
+                    <span class="flex items-center gap-2">
+                        <input id="strCsv" type="file" name="file" accept=".csv,text/csv" required
+                               class="text-sm file:mr-2 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-sm">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg" title="ورود">ورود</button>
+                    </span>
+                </form>
+
+                <p class="text-xs text-gray-400 leading-6">
+                    ستون‌ها: <span dir="ltr" class="font-mono">group,key,original,translation</span>. فقط ستون آخر خوانده
+                    می‌شود؛ <span dir="ltr" class="font-mono">original</span> فقط برای دیدن متن اصلی است. کلیدی که در
+                    همین صفحه نباشد نادیده گرفته می‌شود (گزارشش بعد از ورود می‌آید) و سلول خالی ترجمه را پاک می‌کند.
+                    فایل با BOM ذخیره می‌شود تا Excel فارسی را درست نشان دهد.
+                </p>
+            </div>
+
             <form method="POST" action="{{ route('admin.languages.strings.update') }}"
                   class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                 @csrf
