@@ -6,12 +6,13 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as LaravelResponse;
 use Modules\Translation\Support\HeadTags;
+use Modules\Translation\Support\LocaleBanner;
 use Modules\Translation\Support\LocaleUrl;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * تزریق سئوی چندزبانگی در خروجی نهایی HTML سایت: `<html lang/dir>`، `og:locale` و تگ‌های
- * `hreflang` (+ `x-default`).
+ * `hreflang` (+ `x-default`)، و بنر اختیاری «پیشنهاد زبان مرورگر» (`LocaleBanner`).
  *
  * در **ابتدای** گروه `web` ثبت می‌شود (prepend)، یعنی بیرونی‌ترین لایه؛ پس حتی وقتی
  * `CacheGuestPages` یک صفحه‌ی کش‌شده را برمی‌گرداند هم این تگ‌ها برای همان درخواست ساخته
@@ -48,7 +49,10 @@ class LocalizeHtml
             return $response;
         }
 
-        $response->setContent(HeadTags::inject($content));
+        // بنر پیشنهاد زبان (پیش‌فرض خاموش) — همان‌جا تزریق می‌شود که تگ‌های سئو، یعنی بیرون
+        // از کش صفحه؛ تشخیص زبان خودِ بازدیدکننده سمت مرورگر انجام می‌شود، پس خروجی برای
+        // همه یکسان و کش‌شدنی می‌ماند.
+        $response->setContent(LocaleBanner::inject(HeadTags::inject($content)));
 
         return $response;
     }

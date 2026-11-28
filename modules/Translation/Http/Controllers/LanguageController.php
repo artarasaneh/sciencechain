@@ -3,6 +3,7 @@
 namespace Modules\Translation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -10,6 +11,7 @@ use Illuminate\View\View;
 use Modules\Translation\Models\Language;
 use Modules\Translation\Models\TranslationLink;
 use Modules\Translation\Support\AdminLocale;
+use Modules\Translation\Support\LocaleBanner;
 use Modules\Translation\Support\Locales;
 
 /**
@@ -37,6 +39,7 @@ class LanguageController extends Controller
             'counts'      => $this->contentCounts(),
             'editId'      => (int) $request->query('edit', 0),
             'adminLocale' => AdminLocale::current(),
+            'localeBanner' => LocaleBanner::enabled(),
         ]);
     }
 
@@ -160,6 +163,25 @@ class LanguageController extends Controller
         AdminLocale::put($data['locale']);
 
         return back()->with('success', 'زبان پنل مدیریت ذخیره شد.');
+    }
+
+    /**
+     * روشن/خاموش کردن بنر «پیشنهاد زبان مرورگر» (۲۰۲۶-۱۱-۲۸).
+     *
+     * عمداً ریدایرکت خودکار نیست — دلیلش در `Support\LocaleBanner`.
+     *
+     * @param  Request  $request
+     * @return RedirectResponse
+     */
+    public function setLocaleBanner(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['enabled' => ['required', 'in:0,1']]);
+
+        Setting::set(LocaleBanner::SETTING, $data['enabled'] === '1' ? '1' : '0');
+
+        return back()->with('success', $data['enabled'] === '1'
+            ? 'بنر پیشنهاد زبان روشن شد.'
+            : 'بنر پیشنهاد زبان خاموش شد.');
     }
 
     /**

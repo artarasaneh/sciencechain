@@ -25,6 +25,9 @@ Route::prefix('admin/languages')->middleware(['web', 'auth', 'admin'])->group(fu
     // زبان پنل مدیریت (جدا از زبان محتوای سایت)
     Route::post('/admin-locale', [LanguageController::class, 'setAdminLocale'])->name('admin.languages.admin-locale');
 
+    // بنر «پیشنهاد زبان مرورگر» (روشن/خاموش — پیش‌فرض خاموش)
+    Route::post('/locale-banner', [LanguageController::class, 'setLocaleBanner'])->name('admin.languages.banner');
+
     // وضعیت ترجمه‌ها: جدول «محتوا × زبان» با فیلتر نوع/جستجو/فقط ترجمه‌نشده‌ها
     Route::get('/content', [ContentOverviewController::class, 'index'])->name('admin.languages.content');
 

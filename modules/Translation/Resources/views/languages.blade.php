@@ -162,6 +162,30 @@
         </table>
     </div>
 
+    {{-- پیشنهاد زبان مرورگر (بنر، نه ریدایرکت) --}}
+    <form method="POST" action="{{ route('admin.languages.banner') }}"
+          class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 space-y-3">
+        @csrf
+        <h3 class="text-sm font-semibold text-gray-700">پیشنهاد زبان مرورگر</h3>
+        <div class="flex items-center justify-between gap-3">
+            <label for="lng-banner" class="text-sm text-gray-600 shrink-0">نمایش نوار پیشنهاد زبان به بازدیدکننده</label>
+            <select id="lng-banner" name="enabled" class="{{ $lngSelect }} w-64">
+                <option value="0" @selected(! $localeBanner)>خاموش</option>
+                <option value="1" @selected($localeBanner)>روشن</option>
+            </select>
+        </div>
+        <div class="flex items-center gap-3 pt-2 border-t border-gray-50">
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2 rounded-lg" title="ذخیره">ذخیره</button>
+            <span class="text-xs text-gray-400 leading-6">
+                اگر زبان مرورگر بازدیدکننده با زبان صفحه‌ای که باز کرده یکی نباشد و همان صفحه در زبان او موجود باشد،
+                یک نوار پایین صفحه پیشنهاد می‌دهد. <b>هیچ ریدایرکت خودکاری انجام نمی‌شود</b> — ریدایرکت زبانی به سئو
+                ضربه می‌زند (خزنده‌ی گوگل با زبان انگلیسی می‌آید) و کاربری که آدرس را به‌عمد باز کرده پرت می‌شود.
+                متن نوار در «ترجمه‌ی رشته‌ها» برای هر زبان جدا قابل نوشتن است
+                (<span dir="ltr" class="font-mono">translation_banner_text</span>).
+            </span>
+        </div>
+    </form>
+
     {{-- زبان پنل مدیریت (جدا از زبان سایت) --}}
     <form method="POST" action="{{ route('admin.languages.admin-locale') }}"
           class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 space-y-3">
