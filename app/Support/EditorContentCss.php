@@ -48,6 +48,11 @@ class EditorContentCss
             . '__ROOT__ blockquote{margin:0 0 1rem}'
             . '__ROOT__ hr{margin:1rem 0;border:0;border-top:1px solid;opacity:.25}'
             . '__ROOT__ table{border-collapse:collapse;caption-side:bottom}'
+            // آینه‌ی `.ar-table` سایت (`resources/css/frontend.css`، ۲۰۲۶-۱۲-۰۱): در ویرایشگر، HTML ذخیره‌شده
+            // هنوز کلاس ندارد (کلاس را `ContentTables` لحظه‌ی رندر می‌گذارد) ⇒ همان استثنا با `:not([class])`.
+            . '__ROOT__ table:not([class]){border-collapse:collapse!important;max-width:100%;margin-bottom:1rem}'
+            . '__ROOT__ table:not([class]) :is(th,td){border:1px solid #dee2e6;padding:.5rem .75rem;vertical-align:top}'
+            . '__ROOT__ table:not([class]) :is(th,thead td){background-color:#f8f9fa;font-weight:600}'
             . '__ROOT__ pre{margin:0 0 1rem;overflow:auto}'
             // کلاس‌های تایپوگرافی بوت‌استرپ که داخل متن‌ها استفاده شده‌اند (مثلاً <p class="h3 fw-bold"> در «خرید سایت»)
             . '__ROOT__ .h1,__ROOT__ .h2,__ROOT__ .h3,__ROOT__ .h4,__ROOT__ .h5,__ROOT__ .h6{font-weight:500;line-height:1.2}'

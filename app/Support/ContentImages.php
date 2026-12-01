@@ -43,6 +43,8 @@ class ContentImages
         // امبدهای قدیمی آپارات / شورت‌کد [custom-html] منتقل‌شده از Botble ⇒ پخش‌کننده (۲۰۲۶-۱۱-۲۴). این‌جا، چون همه‌ی
         // مسیرهای رندر HTML ذخیره‌شده (نوشته/برگه/ویجت‌های متنی آرت‌منتور) از همین تابع می‌گذرند.
         $html = AparatEmbed::convertLegacy($html);
+        // جدول‌های متن ⇒ کلاس `ar-table` (۲۰۲۶-۱۲-۰۱). قبل از return زیر، چون جدول لزوماً تصویر ندارد.
+        $html = ContentTables::mark($html);
         if ($html === '' || stripos($html, '<img') === false) {
             return $html;
         }

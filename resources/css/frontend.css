@@ -25,3 +25,29 @@
         margin-top: 40px;
     }
 }
+
+/*
+    جدول‌های داخل متن نوشته/برگه — ۲۰۲۶-۱۲-۰۱.
+    کلاس `ar-table` را `App\Support\ContentTables` موقع رندر می‌گذارد (جدولی که از قبل کلاس دارد و
+    جدول چیدمانیِ فقط-تصویر استثنا هستند). بوت‌استرپ ۵ بدون کلاس `.table` هیچ کادری نمی‌دهد ⇒ قبلاً
+    جدول‌های متن کاملاً بی‌خط دیده می‌شدند. رنگ‌ها = همان متغیرهای خود بوت‌استرپ (طوسی کمرنگ).
+*/
+.ar-table {
+    max-width: 100%;
+    margin-bottom: 1rem;
+    /* `!important` فقط برای این یک ویژگی: ۱۱ جدول منتقل‌شده از وردپرس inline‌ـشان `separate` است */
+    border-collapse: collapse !important;
+}
+
+.ar-table th,
+.ar-table td {
+    border: 1px solid #dee2e6;
+    padding: 0.5rem 0.75rem;
+    vertical-align: top;
+}
+
+.ar-table th,
+.ar-table thead td {
+    background-color: #f8f9fa;
+    font-weight: 600;
+}
