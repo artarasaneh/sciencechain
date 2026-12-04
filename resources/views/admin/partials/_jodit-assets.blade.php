@@ -19,3 +19,6 @@
 @endphp
 <link rel="stylesheet" href="{{ asset('vendor/jodit/jodit.min.css') }}{{ is_file($joditCss) ? '?v=' . filemtime($joditCss) : '' }}">
 <script src="{{ asset('vendor/jodit/jodit.min.js') }}{{ is_file($joditJs) ? '?v=' . filemtime($joditJs) : '' }}"></script>
+
+{{-- اتصال به کتابخانه‌ی رسانه (آپلود واقعی به‌جای base64) — باید بعد از jodit.min.js و قبل از Jodit.make بیاید --}}
+@include('admin.partials._jodit-media')

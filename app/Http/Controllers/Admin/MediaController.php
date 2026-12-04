@@ -167,6 +167,11 @@ class MediaController extends Controller
         if ($request->input('type') === 'video') {
             return $this->storeVideo($request);
         }
+        // کشیدن/رها کردن چند تصویر در ویرایشگر Jodit ⇒ همه در **یک** درخواست با
+        // کلید `files[0]`, `files[1]`, … (افزودنی؛ مسیر تک‌فایلیِ `file` دست‌نخورده).
+        if ($request->hasFile('files')) {
+            return $this->storeMany($request);
+        }
 
         $request->validate([
             'file'   => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
@@ -190,6 +195,52 @@ class MediaController extends Controller
                 'medium_url'    => $result['medium_url'],
                 'path'          => $result['original'],
                 'message'       => 'تصویر با موفقیت آپلود شد.',
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * آپلود چند تصویر در یک درخواست (`files[]`) — فقط مسیر drag & drop ویرایشگر
+     * Jodit. پاسخ `files` (آرایه‌ی آدرس) و `paths` (آرایه‌ی مسیر دیسک) می‌دهد؛
+     * `url`/`path` تکی هم برای سازگاری با مصرف‌کننده‌های قدیمی برمی‌گردد.
+     */
+    private function storeMany(Request $request): JsonResponse
+    {
+        $request->validate([
+            'files'   => ['required', 'array', 'max:20'],
+            'files.*' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'folder'  => ['nullable', 'string', 'max:50', 'regex:/^[a-z0-9_-]+$/'],
+        ], [
+            'files.max'       => 'حداکثر ۲۰ تصویر در هر بار.',
+            'files.*.image'   => 'فایل باید تصویر باشد.',
+            'files.*.mimes'   => 'فرمت تصویر باید jpg، png، gif یا webp باشد.',
+            'files.*.max'     => 'حجم تصویر نباید بیشتر از ۵ مگابایت باشد.',
+            'folder.regex'    => 'نام پوشه فقط می‌تواند شامل حروف کوچک، اعداد، - و _ باشد.',
+        ]);
+
+        try {
+            $folder = $request->input('folder', 'general');
+            $urls   = [];
+            $paths  = [];
+
+            foreach ($request->file('files') as $file) {
+                $result  = $this->mediaService->uploadImage($file, $folder);
+                $urls[]  = $result['url'];
+                $paths[] = $result['original'];
+            }
+
+            return response()->json([
+                'success' => true,
+                'files'   => $urls,
+                'paths'   => $paths,
+                'url'     => $urls[0] ?? null,
+                'path'    => $paths[0] ?? null,
+                'message' => count($urls) . ' تصویر با موفقیت آپلود شد.',
             ]);
         } catch (\InvalidArgumentException $e) {
             return response()->json([

@@ -231,13 +231,13 @@ Jodit.make('#content', {
         'bold','italic','underline','strikethrough','|',
         'ul','ol','|',
         'paragraph','fontsize','|',
-        'image','link','table','|',
+        'artaImage','link','table','|',
         'align','|',
         'undo','redo','|',
         'hr','eraser','|',
         'fullsize','source'
     ],
-    uploader: { insertImageAsBase64URI: true },
+    uploader: window.ArtaJodit.uploader,
     // اندازه/فونت از `admin.partials._editor-content-css` می‌آید (تایپوگرافی واقعی سایت)؛
     // inline نگذار وگرنه قواعد «قالب تک‌نوشته» را بازنویسی می‌کند.
     style: { font: 'Vazirmatn, sans-serif' },

@@ -296,8 +296,8 @@
 Jodit.make('#description', {
     language: 'fa', direction: 'rtl', height: 400,
     toolbarButtonSize: 'small',
-    buttons: ['bold','italic','underline','|','ul','ol','|','paragraph','|','image','link','table','|','align','|','undo','redo','|','fullsize','source'],
-    uploader: { insertImageAsBase64URI: true },
+    buttons: ['bold','italic','underline','|','ul','ol','|','paragraph','|','artaImage','link','table','|','align','|','undo','redo','|','fullsize','source'],
+    uploader: window.ArtaJodit.uploader,
     // اندازه/فونت از `admin.partials._editor-content-css` می‌آید (تایپوگرافی واقعی سایت)؛ inline نگذار.
     style: { font: 'Vazirmatn, sans-serif' },
 });
