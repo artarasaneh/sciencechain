@@ -7,8 +7,13 @@ use Illuminate\Http\UploadedFile;
 use Modules\Seo\Models\SeoRedirect;
 
 /**
- * قانون پیشنهادی برای سایت زنده: کل خانواده‌ی `/public/...` با دو ریدایرکت «شروع با».
- * داده از لاگ ۴۰۴ واقعی artarasaneh.com (۸۴۸ ردیف در دو روز) گرفته شده.
+ * قانون پیشنهادی برای هر نصب cPanel که `public_html` میان‌بُر به `public` است:
+ * کل خانواده‌ی `/public/...` با دو ریدایرکت «شروع با».
+ * داده از لاگ ۴۰۴ یک سایت زنده (۸۴۸ ردیف در دو روز) گرفته شده.
+ *
+ * ⚠️ فایل CSV عمداً fixture تست است (`tests/Fixtures/seo/`)، نه مستند سایت: از
+ * ۲۰۲۶-۱۲-۰۷ فایل‌های ریشه‌ی یک سایت مشخص در ریپوی خودش است، نه در هسته.
+ * BOM ابتدای فایل بخشی از تست است — واردکننده باید با آن هم کار کند.
  */
 
 beforeEach(function () {
@@ -26,12 +31,12 @@ beforeEach(function () {
     app('router')->getRoutes()->refreshNameLookups();
 });
 
-test('the shipped CSV imports cleanly through the admin importer', function () {
+test('the sample CSV imports cleanly through the admin importer', function () {
     $admin = User::factory()->create();
     \Spatie\Permission\Models\Role::findOrCreate('admin', 'web');
     $admin->assignRole('admin');
 
-    $csv = file_get_contents(base_path('docs/site-files/redirects-public.csv'));
+    $csv = file_get_contents(base_path('tests/Fixtures/seo/redirects-public.csv'));
 
     $this->actingAs($admin)->post(route('admin.seo.redirects.import'), [
         'file' => UploadedFile::fake()->createWithContent('redirects-public.csv', $csv),

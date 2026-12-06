@@ -4,9 +4,26 @@
 Arta Builder یک page builder بصری برای ArtaCMS است — CMS اختصاصی Laravel ساخته‌شده توسط
 Arta Rasaneh (تهران). هدف: فروش در ThemeForest.
 
-محصولات مرتبط:
-- **ArtaCMS** — CMS اصلی (Laravel 11)
-- **Arta Builder** — page builder بصری داخل ArtaCMS
+## ⚠️ این ریپو = محصول. سایت‌ها جای دیگرند (از ۲۰۲۶-۱۲-۰۶)
+این ریپو فقط **ArtaCMS و ماژول‌هایش** است. هر سایت مشتری یک ریپوی مستقل دارد که
+این ریپو را به‌عنوان remote `core` دارد. نقشه‌ی کامل: **`../PROJECTS.md`**.
+
+| پروژه | پوشه | پورت لوکال | چیست |
+|---|---|---|---|
+| **ArtaCMS** (همین) | `../Arta-CMS` | ۸۰۰۰ | محصول/هسته + ماژول‌ها |
+| **ArtMentor** | `../artmentor` | — | ماژول پیج‌بیلدر، subtree از `modules/ArtMentor` |
+| artarasaneh.com | `../artarasaneh-com` | ۸۰۰۲ | سایت آژانس آرتا رسانه |
+| marziehraziei.ir | `../marziehraziei-ir` | ۸۰۰۱ | استودیو Orange Squre |
+| buy-sell.shop | `../buysell-cms` | ۸۰۰۳ | بازارگاه محصولات دیجیتال |
+| elephantashop.com | `../elephantashop-com` | ۸۰۰۴ | فروشگاه آلبوم الفانتا شاپ |
+| sitesazplus.ir | `../sitesazplus` | ۸۱۰۰ | Control Plane سایت‌ساز (اپ مستقل، نه fork) |
+
+**قاعده:** کار محتوا/قالب/سئو/دیپلویِ یک سایت در ریپوی خودش انجام می‌شود، نه اینجا.
+فیچر یا باگ‌فیکسی که به همه‌ی سایت‌ها نفع می‌رساند اینجا نوشته می‌شود و سایت‌ها با
+`git fetch core && git merge core/main` می‌گیرندش. ⚠️ هر `git push` اینجا روی هر شش
+پروژه اثر می‌گذارد.
+
+محصولات مرتبط (بیرون از این خانواده):
 - **TouchVitrine** — پلتفرم مقایسه قیمت (مدل Torob)
 - **Arta Rasaneh** — آژانس دیجیتال مارکتینگ
 
@@ -41,9 +58,13 @@ Arta Rasaneh (تهران). هدف: فروش در ThemeForest.
 - SortableJS، interact.js، tsParticles (drag-drop و افکت‌های builder)
 - **Dev:** `php artisan serve` روی `127.0.0.1:8000` — فقط برای یکدستی با `playwright.config.mjs`/e2eها/این مستندات؛
   از ۲۰۲۶-۱۰-۱۸ دیگر صرفاً قرارداد است، نه الزام CORS (رفع شد، پایین‌تر)
-- **Production (الفانتا شاپ):** cPanel/WHM روی Ubuntu 22.04، `ea-php83` (PHP-FPM) + MariaDB، کد در
-  `/home/elephantashop/Arta-CMS` و `public_html` میان‌بُر به `public`؛ آپدیت از «به‌روزرسانی سیستم»، نصب
-  تازه بدون SSH با cron یک‌باره (`docs/cpanel-deploy.sh` + `docs/UPDATER.md` ۸)
+- **Production (هدف نصب معمولِ مشتری):** cPanel/WHM روی Ubuntu 22.04، `ea-php83` (PHP-FPM) +
+  MariaDB، کد در `/home/<user>/Arta-CMS` و `public_html` میان‌بُر به `public`؛ آپدیت از
+  «به‌روزرسانی سیستم»، نصب تازه بدون SSH با cron یک‌باره (`docs/cpanel-deploy.sh` +
+  `docs/UPDATER.md` ۸).
+  ⚠️ قواعد و دام‌های **یک هاست مشخص** در ریپوی همان سایت است، نه اینجا — مثال کامل‌ترش:
+  `../elephantashop-com/CLAUDE.md` (نقشه‌ی split مسیرها، دسترسی ۷۵۵ پوشه‌ها، بلوک `.htaccess`،
+  سیستم «پکیج قالب» که روت‌ها را سایه می‌اندازد).
 
 ### ممنوعات مطلق
 - React، Vue، Livewire، Inertia
