@@ -5,6 +5,7 @@ namespace Modules\BalePay\Providers;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Modules\BalePay\Console\BaleWebhookCommand;
 use Modules\BalePay\Gateways\BaleGateway;
 use Modules\BalePay\Services\BaleClient;
 use Modules\Shop\Services\PaymentService;
@@ -29,6 +30,11 @@ class BalePayServiceProvider extends ServiceProvider
     {
         $this->loadViewsFrom(module_path('bale-pay', 'Resources/views'), 'bale-pay');
         Route::middleware([])->group(module_path('bale-pay', 'Routes/web.php'));
+
+        // ثبت و بررسی وب‌هوک از خط فرمان، بی‌آنکه توکن بازو در نوار آدرس مرورگر برود
+        if ($this->app->runningInConsole()) {
+            $this->commands([BaleWebhookCommand::class]);
+        }
 
         // درگاه از بیرون به ماژول فروشگاه معرفی می‌شود؛ هسته دست نمی‌خورد
         if (class_exists(PaymentService::class)) {
