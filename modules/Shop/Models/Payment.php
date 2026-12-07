@@ -25,6 +25,8 @@ class Payment extends Model
 
     public const STATUS_PENDING    = 'pending';
     public const STATUS_PROCESSING = 'processing';
+    /** فیش کارت‌به‌کارت ثبت شده و منتظر تأیید/رد ادمین است — هنوز پرداخت‌شده نیست. */
+    public const STATUS_AWAITING_REVIEW = 'awaiting_review';
     public const STATUS_COMPLETED  = 'completed';
     public const STATUS_FAILED     = 'failed';
     public const STATUS_REFUNDED   = 'refunded';
@@ -64,6 +66,12 @@ class Payment extends Model
     }
 
     /** @param Builder<Payment> $query */
+    public function scopeAwaitingReview(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_AWAITING_REVIEW);
+    }
+
+    /** @param Builder<Payment> $query */
     public function scopeFailed(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_FAILED);
@@ -84,6 +92,11 @@ class Payment extends Model
     public function isFailed(): bool
     {
         return $this->status === self::STATUS_FAILED;
+    }
+
+    public function isAwaitingReview(): bool
+    {
+        return $this->status === self::STATUS_AWAITING_REVIEW;
     }
 
     /** مبلغ به تومان (تقسیم بر ۱۰) */

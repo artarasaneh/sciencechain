@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Shop\Console\Commands\CancelUnpaidOrdersCommand;
 use Modules\Shop\Console\Commands\CheckLowStockCommand;
+use Modules\Shop\Console\Commands\SecureOfflineReceiptsCommand;
 use Modules\Shop\Events\OrderPlaced;
 use Modules\Shop\Events\OrderShipped;
 use Modules\Shop\Events\OrderStatusChanged;
@@ -110,6 +111,7 @@ class ShopServiceProvider extends ServiceProvider
             $this->commands([
                 CancelUnpaidOrdersCommand::class,
                 CheckLowStockCommand::class,
+                SecureOfflineReceiptsCommand::class,
             ]);
 
             $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {

@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Modules\Shop\Contracts\PaymentGatewayInterface;
 use Modules\Shop\Models\Payment;
+use Modules\Shop\Payments\OfflineReceipts;
 use Modules\Shop\Payments\ValueObjects\PaymentResponse;
 use Modules\Shop\Payments\ValueObjects\VerifyResponse;
 
@@ -30,33 +31,41 @@ class OfflineGateway implements PaymentGatewayInterface
     }
 
     /**
-     * آپلود رسید و منتظر تایید ادمین ماندن
+     * ثبت فیش — پرداخت نیست، فقط ادعای پرداخت است.
+     *
+     * 🐛 قبلاً `VerifyResponse::success()` برمی‌گرداند ⇒ `PaymentService` پرداخت
+     * را completed و سفارش را paid می‌کرد و دانلود محصول دیجیتال فوراً باز
+     * می‌شد: هر عکسی به‌جای فیش = خرید رایگان. حالا `pending` است و فقط
+     * `OfflinePaymentReviewService::approve()` پرداخت را کامل می‌کند.
+     *
      * @inheritDoc
      */
     public function verify(Request $request, Payment $payment): VerifyResponse
     {
         $request->validate([
-            'receipt' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'receipt'        => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'account_number' => ['nullable', 'string', 'max:100'],
+            'transfer_date'  => ['nullable', 'string', 'max:50'],
         ]);
 
-        $path = $request->file('receipt')?->store('payment-receipts', 'public');
+        // فیش اطلاعات بانکی مشتری است ⇒ دیسک خصوصی، نه `public` (زیر ریشه‌ی وب)
+        $previous = OfflineReceipts::locate($payment);
+        $receipt  = OfflineReceipts::store($request->file('receipt'));
 
         $payment->update([
-            'gateway_data' => array_merge($payment->gateway_data ?? [], [
-                'receipt_path'  => $path,
-                'account_number'=> $request->input('account_number', ''),
-                'transfer_date' => $request->input('transfer_date', ''),
+            'gateway_data' => array_merge($payment->gateway_data ?? [], $receipt, [
+                'account_number'=> (string) $request->input('account_number', ''),
+                'transfer_date' => (string) $request->input('transfer_date', ''),
                 'submitted_at'  => now()->toDateTimeString(),
             ]),
-            // وضعیت processing — تا تایید ادمین تغییر نمی‌کند
         ]);
 
-        // پیام موفقیت بدون تایید واقعی
-        return VerifyResponse::success(
-            transactionId: "OFFLINE-{$payment->payment_ref}",
-            refId:         '',
-            gatewayData:   ['status' => 'awaiting_admin_approval'],
-        );
+        // فیش دوباره پیش از بررسی ادمین: فیش قبلی جایگزین می‌شود، یتیم نمی‌ماند
+        if ($previous !== null && $previous['path'] !== $receipt['receipt_path']) {
+            Storage::disk($previous['disk'])->delete($previous['path']);
+        }
+
+        return VerifyResponse::pending(['status' => 'awaiting_admin_approval']);
     }
 
     /** @inheritDoc */

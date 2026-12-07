@@ -31,6 +31,7 @@
             <option value="unpaid"  @selected(request('payment_status') === 'unpaid')>پرداخت‌نشده</option>
             <option value="paid"    @selected(request('payment_status') === 'paid')>پرداخت‌شده</option>
             <option value="refunded"@selected(request('payment_status') === 'refunded')>مرجوع</option>
+            <option value="awaiting_review" @selected(request('payment_status') === 'awaiting_review')>منتظر بررسی فیش</option>
         </select>
 
         <input type="date" name="from" value="{{ request('from') }}"

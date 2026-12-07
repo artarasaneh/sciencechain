@@ -13,6 +13,7 @@ use Modules\Shop\Http\Controllers\Front\WalletController;
 use Modules\Shop\Http\Controllers\Front\WishlistController;
 use Modules\Shop\Http\Controllers\Admin\AttributeController;
 use Modules\Shop\Http\Controllers\Admin\OrderController as AdminOrderController;
+use Modules\Shop\Http\Controllers\Admin\OfflinePaymentController;
 use Modules\Shop\Http\Controllers\Admin\ProductCategoryController;
 use Modules\Shop\Http\Controllers\Admin\ProductController;
 use Modules\Shop\Http\Controllers\Admin\ShippingController;
@@ -67,6 +68,14 @@ Route::prefix('admin/shop')
         Route::get('orders/{order}/invoice', [AdminOrderController::class, 'invoice'])->name('orders.invoice');
         Route::post('orders/{order}/notes', [AdminOrderController::class, 'storeNote'])->name('orders.note');
         Route::post('orders/bulk', [AdminOrderController::class, 'bulkAction'])->name('orders.bulk');
+
+        // پرداخت کارت‌به‌کارت: فیش (روی دیسک خصوصی، فقط از این مسیر) + تأیید/رد
+        Route::get('payments/{payment}/receipt', [OfflinePaymentController::class, 'receipt'])
+            ->name('payments.receipt');
+        Route::post('payments/{payment}/approve', [OfflinePaymentController::class, 'approve'])
+            ->name('payments.approve');
+        Route::post('payments/{payment}/reject', [OfflinePaymentController::class, 'reject'])
+            ->name('payments.reject');
 
         // ─── فاز ۶: انبارداری ─────────────────────────────────────────────────
         Route::prefix('warehouses')->name('warehouses.')->group(function () {

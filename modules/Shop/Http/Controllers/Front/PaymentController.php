@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Shop\Models\Payment;
 use Modules\Shop\Services\CartService;
+use Modules\Shop\Services\OfflinePaymentReviewService;
 use Modules\Shop\Services\PaymentService;
 
 class PaymentController extends Controller
@@ -15,6 +16,7 @@ class PaymentController extends Controller
     public function __construct(
         private readonly PaymentService $paymentService,
         private readonly CartService    $cartService,
+        private readonly OfflinePaymentReviewService $offlineReview,
     ) {}
 
     /**
@@ -166,12 +168,10 @@ class PaymentController extends Controller
      */
     public function offlineForm(Request $request): View|RedirectResponse
     {
-        $ref = $request->query('payment_ref', '');
+        $payment = $this->ownOfflinePayment($request);
 
-        try {
-            $payment = $this->paymentService->findByRef($ref);
-        } catch (\Throwable) {
-            return redirect()->route('shop.cart.index');
+        if ($redirect = $this->closedOfflinePayment($payment)) {
+            return $redirect;
         }
 
         $bankAccounts = config('payment.gateways.offline.bank_accounts', []);
@@ -181,26 +181,77 @@ class PaymentController extends Controller
 
     /**
      * ثبت رسید پرداخت آفلاین
+     *
+     * فیش ≠ پرداخت: سفارش «در انتظار» ساخته می‌شود و دانلود تا تأیید ادمین
+     * بسته می‌ماند (`OfflinePaymentReviewService`).
      */
     public function offlineStore(Request $request): RedirectResponse
     {
-        $ref = $request->query('payment_ref', '');
+        $payment = $this->ownOfflinePayment($request);
 
-        try {
-            $payment  = $this->paymentService->findByRef($ref);
-            $response = $this->paymentService->verify($request, $payment);
-        } catch (\Throwable $e) {
-            return back()->with('error', $e->getMessage());
+        if ($redirect = $this->closedOfflinePayment($payment)) {
+            return $redirect;
         }
 
-        if ($response->success) {
-            session()->forget(['checkout.address_id', 'checkout.shipping_method',
-                               'checkout.shipping_cost', 'checkout.cart_id', 'checkout.ready']);
-            $this->cartService->clear();
+        try {
+            $response = $this->paymentService->verify($request, $payment);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            // هر دو ویوی فرم (هسته و قالب) فقط `$errors` را نشان می‌دهند، نه session('error')
+            return back()->withErrors($e->getMessage());
+        }
 
+        if (! $response->pending) {
+            return back()->withErrors($response->errorMessage ?: 'ثبت رسید ناموفق بود.');
+        }
+
+        // پیش از خالی‌کردن سبد: اقلام سفارش از همین سبد خوانده می‌شوند
+        try {
+            $order = $this->offlineReview->openOrder($payment);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withErrors('رسید ثبت شد ولی ساخت سفارش ناموفق بود. با پشتیبانی تماس بگیرید.');
+        }
+
+        session()->forget(['checkout.address_id', 'checkout.shipping_method',
+                           'checkout.shipping_cost', 'checkout.cart_id', 'checkout.ready']);
+        $this->cartService->clear();
+
+        return redirect()->route('shop.orders.show', $order)
+            ->with('success', 'رسید پرداخت ثبت شد. پس از تأیید آن توسط مدیر فروشگاه، سفارش فعال می‌شود.');
+    }
+
+    /**
+     * پرداخت آفلاینِ خودِ کاربر — وگرنه ۴۰۴. قبلاً هر کاربر واردشده‌ای که
+     * payment_ref را داشت می‌توانست برای پرداخت دیگری فیش بفرستد.
+     */
+    private function ownOfflinePayment(Request $request): Payment
+    {
+        $payment = Payment::where('payment_ref', (string) $request->query('payment_ref', ''))->first();
+
+        abort_unless(
+            $payment !== null && $payment->gateway === 'offline' && (int) $payment->user_id === (int) auth()->id(),
+            404,
+        );
+
+        return $payment;
+    }
+
+    /** فیشِ پرداختی که بررسی‌اش تمام شده دیگر عوض نمی‌شود. */
+    private function closedOfflinePayment(Payment $payment): ?RedirectResponse
+    {
+        if ($payment->isCompleted()) {
             return redirect()->route('shop.payment.success', ['payment_ref' => $payment->payment_ref]);
         }
 
-        return back()->withErrors($response->errorMessage);
+        if (! in_array($payment->status, [Payment::STATUS_PENDING, Payment::STATUS_PROCESSING, Payment::STATUS_AWAITING_REVIEW], true)) {
+            // سبد خرید، نه تسویه‌حساب: مسیر تسویه‌حساب در هسته و قالب‌ها یکی نیست
+            return redirect()->route('shop.cart.index')
+                ->with('error', 'این پرداخت بسته شده است. لطفاً دوباره سفارش دهید.');
+        }
+
+        return null;
     }
 }

@@ -152,7 +152,56 @@
                     @if($order->tracking_code)
                     <div class="flex justify-between py-1"><span>کد رهگیری</span><span class="font-mono">{{ $order->tracking_code }}</span></div>
                     @endif
+                    {{-- پرداخت آفلاین: فیش از دیسک خصوصی، فقط از مسیر ادمین --}}
+                    @if($order->payment?->gateway === 'offline')
+                    @php
+                        $offlineData = $order->payment->gateway_data ?? [];
+                        $hasReceipt  = \Modules\Shop\Payments\OfflineReceipts::locate($order->payment) !== null;
+                    @endphp
+                    <div class="flex justify-between py-1"><span>فیش واریز</span>
+                        @if($hasReceipt)
+                        <a href="{{ route('admin.shop.payments.receipt', $order->payment) }}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">مشاهده</a>
+                        @else
+                        <span class="text-red-500">ندارد</span>
+                        @endif
+                    </div>
+                    @if(($offlineData['account_number'] ?? '') !== '')
+                    <div class="flex justify-between py-1"><span>شماره حساب/پیگیری</span><span class="font-mono">{{ $offlineData['account_number'] }}</span></div>
+                    @endif
+                    @if(($offlineData['transfer_date'] ?? '') !== '')
+                    <div class="flex justify-between py-1"><span>تاریخ واریز</span><span>{{ $offlineData['transfer_date'] }}</span></div>
+                    @endif
+                    <div class="flex justify-between py-1"><span>بررسی فیش</span>
+                        @if($order->payment->isAwaitingReview())
+                        <span class="text-red-500">در انتظار</span>
+                        @elseif($order->payment->isCompleted())
+                        <span class="text-green-600">تأییدشده</span>
+                        @elseif($order->payment->isFailed())
+                        <span class="text-red-500">ردشده</span>
+                        @else
+                        <span class="text-gray-400">فیشی ثبت نشده</span>
+                        @endif
+                    </div>
+                    @endif
                 </div>
+
+                {{-- تأیید/رد فیش: تا تأیید، سفارش پرداخت‌نشده و دانلود بسته است --}}
+                @if($order->payment?->gateway === 'offline' && $order->payment->isAwaitingReview() && $order->status === \Modules\Shop\Models\Order::STATUS_PENDING)
+                <div class="mt-3 pt-3 border-t border-gray-100 space-y-2">
+                    <form method="POST" action="{{ route('admin.shop.payments.approve', $order->payment) }}"
+                          onsubmit="return confirm('فیش با حساب بانکی تطبیق داده شد؟ با تأیید، دانلود برای مشتری باز می‌شود.')">
+                        @csrf
+                        <button class="w-full py-2 bg-indigo-600 text-white rounded-lg text-sm">تأیید فیش</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.shop.payments.reject', $order->payment) }}"
+                          onsubmit="return confirm('فیش رد و سفارش لغو شود؟')">
+                        @csrf
+                        <input type="text" name="reason" placeholder="دلیل رد فیش..." required maxlength="500"
+                               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-2">
+                        <button class="w-full py-2 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm hover:bg-red-100">رد فیش</button>
+                    </form>
+                </div>
+                @endif
             </div>
 
             {{-- اطلاعات مشتری --}}

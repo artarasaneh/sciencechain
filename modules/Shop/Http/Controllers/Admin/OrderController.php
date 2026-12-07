@@ -30,7 +30,10 @@ class OrderController extends Controller
         }
 
         if ($payment = $request->query('payment_status')) {
-            $query->where('payment_status', $payment);
+            // «منتظر بررسی فیش» وضعیت پرداخت است، نه سفارش (سفارش همان unpaid است)
+            $payment === \Modules\Shop\Models\Payment::STATUS_AWAITING_REVIEW
+                ? $query->whereHas('payment', fn ($q) => $q->where('status', $payment))
+                : $query->where('payment_status', $payment);
         }
 
         if ($search = $request->query('search')) {

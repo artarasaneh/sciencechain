@@ -86,6 +86,18 @@ class PaymentService
         $instance = $this->resolveGateway($payment->gateway);
         $response = $instance->verify($request, $payment);
 
+        // دریافت شد، ولی پرداخت‌شده نیست (فیش کارت‌به‌کارت): نه رویداد موفقیت،
+        // نه شکست — تا ادمین تأیید/رد کند (`OfflinePaymentReviewService`).
+        if ($response->pending) {
+            $payment->update([
+                'status'        => Payment::STATUS_AWAITING_REVIEW,
+                'gateway_data'  => array_merge($payment->gateway_data ?? [], $response->gatewayData),
+                'error_message' => null,
+            ]);
+
+            return $response;
+        }
+
         if ($response->success) {
             $payment->update([
                 'status'         => Payment::STATUS_COMPLETED,

@@ -42,6 +42,9 @@ return [
         'offline' => [
             'enabled' => (bool) env('OFFLINE_PAYMENT_ENABLED', true),
             'label'   => 'انتقال بانکی',
+            // فیش واریز اطلاعات بانکی مشتری است: دیسک خصوصی، هرگز `public`
+            // (ریشه‌ی آن زیر ریشه‌ی وب است). دانلود فقط از مسیر ادمین.
+            'receipt_disk' => env('OFFLINE_RECEIPT_DISK', 'local'),
             'bank_accounts' => [
                 [
                     'bank'    => 'بانک ملت',

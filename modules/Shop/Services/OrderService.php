@@ -25,9 +25,13 @@ class OrderService
      * ساخت سفارش از Payment تکمیل‌شده
      * فراخوانی از UpdateOrderStatus Listener
      *
+     * با `$paid = false` سفارش «در انتظار/پرداخت‌نشده» ساخته می‌شود: برای فیش
+     * کارت‌به‌کارت که اقلام باید همان لحظه از سبد ثبت شوند (سبد بلافاصله خالی
+     * و دوباره استفاده می‌شود) ولی پرداخت تا تأیید ادمین قطعی نیست.
+     *
      * @throws \Throwable
      */
-    public function createFromPayment(Payment $payment): Order
+    public function createFromPayment(Payment $payment, bool $paid = true): Order
     {
         if ($payment->order_id) {
             return Order::findOrFail($payment->order_id);
@@ -48,7 +52,7 @@ class OrderService
 
         $address = $addressId ? Address::find($addressId) : null;
 
-        return DB::transaction(function () use ($payment, $cart, $address, $shipping, $shipCost) {
+        return DB::transaction(function () use ($payment, $cart, $address, $shipping, $shipCost, $paid) {
             $subtotal       = $cart->subtotal();
             $couponDiscount = $cart->couponDiscount();
             $total          = $payment->amount;
@@ -58,8 +62,8 @@ class OrderService
                 'user_id'        => $payment->user_id,
                 // زبان مشتری در لحظه‌ی ثبت، تا ایمیل‌های صف در همین زبان ساخته شوند
                 'locale'         => app()->getLocale(),
-                'status'         => Order::STATUS_PROCESSING,
-                'payment_status' => Order::PAYMENT_PAID,
+                'status'         => $paid ? Order::STATUS_PROCESSING : Order::STATUS_PENDING,
+                'payment_status' => $paid ? Order::PAYMENT_PAID : Order::PAYMENT_UNPAID,
                 'subtotal'       => $subtotal,
                 'discount_amount'=> $couponDiscount,
                 'coupon_code'    => $cart->coupon?->code,
@@ -91,8 +95,8 @@ class OrderService
             OrderStatusHistory::create([
                 'order_id'             => $order->id,
                 'from_status'          => null,
-                'to_status'            => Order::STATUS_PROCESSING,
-                'comment'              => 'سفارش پس از پرداخت موفق ثبت شد.',
+                'to_status'            => $paid ? Order::STATUS_PROCESSING : Order::STATUS_PENDING,
+                'comment'              => $paid ? 'سفارش پس از پرداخت موفق ثبت شد.' : 'سفارش ثبت شد؛ در انتظار تأیید پرداخت.',
                 'is_customer_notified' => true,
                 'created_at'           => now(),
             ]);

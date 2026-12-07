@@ -4,6 +4,7 @@ namespace Modules\Shop\Console\Commands;
 
 use Illuminate\Console\Command;
 use Modules\Shop\Models\Order;
+use Modules\Shop\Models\Payment;
 use Modules\Shop\Services\OrderService;
 
 /**
@@ -28,6 +29,9 @@ class CancelUnpaidOrdersCommand extends Command
         $orders = Order::where('status', Order::STATUS_PENDING)
             ->where('payment_status', Order::PAYMENT_UNPAID)
             ->where('created_at', '<', $threshold)
+            // فیش کارت‌به‌کارتی که منتظر ادمین است پرداخت‌نشده نیست، بررسی‌نشده است:
+            // لغو خودکارش یعنی مشتریِ پول‌داده سفارشش را از دست بدهد.
+            ->whereDoesntHave('payment', fn ($q) => $q->where('status', Payment::STATUS_AWAITING_REVIEW))
             ->get();
 
         if ($orders->isEmpty()) {
