@@ -1,0 +1,158 @@
+<?php
+
+namespace Modules\Academy\Listeners;
+
+use Closure;
+use Illuminate\Support\Facades\DB;
+use Modules\Academy\Models\Course;
+use Modules\Academy\Models\CourseEnrollment;
+use Modules\Academy\Services\EnrollmentService;
+use Modules\Shop\Events\OrderPlaced;
+use Modules\Shop\Events\OrderStatusChanged;
+use Modules\Shop\Events\PaymentRefunded;
+use Modules\Shop\Events\PaymentSucceeded;
+use Modules\Shop\Models\Order;
+use Modules\Shop\Models\Refund;
+
+/**
+ * پل فروشگاه ← دسترسی دوره. فقط وقتی فایل‌های ماژول فروشگاه هست ثبت می‌شود
+ * (`AcademyServiceProvider::bootShopBridge`).
+ *
+ * سفارش از دو راه «پرداخت‌شده» می‌شود و هر دو پوشش داده شده‌اند:
+ * - درگاه آنلاین: `PaymentSucceeded` ← شنونده‌ی صف‌دار فروشگاه سفارش را می‌سازد ← `OrderPlaced`
+ *   (پرداخت‌شده). در لحظه‌ی `PaymentSucceeded` هنوز سفارشی نیست، پس ثبت‌نام از `OrderPlaced` می‌آید.
+ * - کارت‌به‌کارت: سفارش پرداخت‌نشده ساخته می‌شود (`OrderPlaced` بی‌اثر)، و بعد از تأیید فیش
+ *   `PaymentSucceeded` با سفارشِ حالا پرداخت‌شده می‌رسد.
+ *
+ * لغو یا استرداد کامل ⇒ دسترسی همان سفارش لغو می‌شود. استرداد جزئی دسترسی را نمی‌گیرد (اگر لازم
+ * شد، مدیر دستی لغو می‌کند).
+ *
+ * عمداً هم‌زمان (نه صف‌دار) است تا دانشجو بلافاصله بعد از پرداخت دوره را ببیند، و هر کارش بعد از
+ * commit تراکنش فروشگاه و داخل try اجرا می‌شود: خطای ثبت‌نام هرگز نباید ثبت یک سفارش پرداخت‌شده
+ * را برگرداند (`OrderPlaced` داخل تراکنش `OrderService::createFromPayment` شلیک می‌شود).
+ */
+class ShopEnrollmentSync
+{
+    /**
+     * @param  EnrollmentService  $enrollments
+     */
+    public function __construct(private readonly EnrollmentService $enrollments) {}
+
+    /**
+     * سفارش ثبت شد (پرداخت درگاه آنلاین، یا سفارش در انتظار کارت‌به‌کارت که بی‌اثر می‌ماند).
+     *
+     * @param  OrderPlaced  $event
+     * @return void
+     */
+    public function handleOrderPlaced(OrderPlaced $event): void
+    {
+        $orderId = (int) $event->order->getKey();
+        $this->afterCommit(fn () => $this->enrollForOrder($orderId));
+    }
+
+    /**
+     * پرداخت موفق: فقط وقتی سفارش از قبل وجود دارد (تأیید فیش کارت‌به‌کارت).
+     *
+     * @param  PaymentSucceeded  $event
+     * @return void
+     */
+    public function handlePaymentSucceeded(PaymentSucceeded $event): void
+    {
+        $orderId = (int) ($event->payment->order_id ?? 0);
+        if ($orderId === 0) {
+            return;
+        }
+        $this->afterCommit(fn () => $this->enrollForOrder($orderId));
+    }
+
+    /**
+     * تغییر وضعیت سفارش: لغو یا مسترد ⇒ لغو دسترسی همان سفارش.
+     *
+     * @param  OrderStatusChanged  $event
+     * @return void
+     */
+    public function handleStatusChanged(OrderStatusChanged $event): void
+    {
+        if (! in_array($event->toStatus, [Order::STATUS_CANCELLED, Order::STATUS_REFUNDED], true)) {
+            return;
+        }
+        $orderId = (int) $event->order->getKey();
+        $reason = 'order_' . $event->toStatus;
+        $this->afterCommit(fn () => $this->enrollments->revokeForOrder($orderId, $reason));
+    }
+
+    /**
+     * استرداد: فقط وقتی جمع استردادهای تکمیل‌شده به کل مبلغ پرداخت رسیده باشد.
+     *
+     * @param  PaymentRefunded  $event
+     * @return void
+     */
+    public function handleRefunded(PaymentRefunded $event): void
+    {
+        $payment = $event->payment;
+        $orderId = (int) ($payment->order_id ?? 0);
+        if ($orderId === 0) {
+            return;
+        }
+
+        $this->afterCommit(function () use ($payment, $orderId) {
+            $refunded = (int) Refund::query()
+                ->where('payment_id', $payment->getKey())
+                ->where('status', Refund::STATUS_COMPLETED)
+                ->sum('amount');
+            if ($refunded >= (int) $payment->amount) {
+                $this->enrollments->revokeForOrder($orderId, 'refunded');
+            }
+        });
+    }
+
+    /**
+     * ثبت‌نام در همه‌ی دوره‌هایی که محصولشان در یک سفارش پرداخت‌شده است.
+     *
+     * @param  int  $orderId
+     * @return void
+     */
+    private function enrollForOrder(int $orderId): void
+    {
+        /** @var Order|null $order */
+        $order = Order::query()->with('items')->find($orderId);
+        if ($order === null || ! $order->isPaid() || ! $order->user_id) {
+            return;
+        }
+
+        $productIds = $order->items->pluck('product_id')->filter()->unique()->values();
+        if ($productIds->isEmpty()) {
+            return;
+        }
+        $courses = Course::query()->whereIn('product_id', $productIds)->get()->keyBy('product_id');
+
+        foreach ($order->items as $item) {
+            $course = $courses->get($item->product_id);
+            if ($course === null) {
+                continue;
+            }
+            $this->enrollments->enroll((int) $order->user_id, $course, CourseEnrollment::SOURCE_PURCHASE, [
+                'order_id'    => (int) $order->getKey(),
+                'amount_paid' => (int) $item->total,
+            ]);
+        }
+    }
+
+    /**
+     * اجرای کار بعد از commit تراکنش جاری (یا همین حالا اگر تراکنشی باز نیست)، بدون اینکه
+     * خطایش به فروشگاه برسد.
+     *
+     * @param  Closure  $work
+     * @return void
+     */
+    private function afterCommit(Closure $work): void
+    {
+        DB::afterCommit(function () use ($work) {
+            try {
+                $work();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
+    }
+}
