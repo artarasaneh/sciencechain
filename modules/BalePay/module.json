@@ -1,0 +1,14 @@
+{
+    "name": "پرداخت با بله",
+    "slug": "bale-pay",
+    "version": "1.0.0",
+    "description": "پرداخت سفارش با کیف پول پیام‌رسان بله از طریق بازوی بله — بدون قرارداد PSP. شامل بازو، وب‌هوک و درگاه ماژول فروشگاه.",
+    "author": "آرتا رسانه",
+    "homepage": "https://artarasaneh.com",
+    "icon": "credit-card",
+    "requires_laravel": "^11.0",
+    "requires_php": "^8.2",
+    "dependencies": {
+        "shop": "^1.0"
+    }
+}
